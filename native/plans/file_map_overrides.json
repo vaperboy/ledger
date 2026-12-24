@@ -118,7 +118,7 @@
     "redeem_gift_only.sql"
    ]
   },
-  "Build": {
+  "Map": {
    "migrations": [
     "0179_shared_land.sql"
    ],
@@ -267,7 +267,8 @@
     "Features/Root"
    ],
    "migrations": [
-    "0116_feature_levels.sql"
+    "0116_feature_levels.sql",
+    "0191_open_company_apps_feature_levels.sql"
    ],
    "sqltests": [
     "feature_levels.sql"

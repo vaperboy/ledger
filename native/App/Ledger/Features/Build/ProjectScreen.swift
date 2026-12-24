@@ -27,7 +27,7 @@ struct ProjectScreen: View {
         let project: BuildProjectRead? = store.buildProjectNow(projectID)
         let overview: BuildOverview? = store.buildOverviewNow
         VStack(spacing: 0) {
-            BuildHeader(title: project.map { $0.isUpgrade ? "\($0.kind.title) upgrade" : "\($0.kind.title) in \($0.district)" } ?? "Build")
+            BuildHeader(title: project.map { $0.isUpgrade ? "\($0.kind.title) upgrade" : "\($0.kind.title) in \($0.district)" } ?? "Map")
             MBScroll {
                 if let project {
                     content(project, overview)
@@ -43,7 +43,7 @@ struct ProjectScreen: View {
     private var finished: some View {
         VStack(spacing: MB.Space.l) {
             BuildNote(text: "This build is finished. Find the building on your map.")
-            Button("Back to Build") { store.selectTab(.build, resetRoot: true) }
+            Button("Back to Map") { store.selectTab(.build, resetRoot: true) }
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("project-done-back")
         }

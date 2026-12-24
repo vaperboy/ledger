@@ -250,7 +250,7 @@ final class PerfMetricsTests: XCTestCase {
         waitForHome()
         clearMoments()
         measure(metrics: [XCTClockMetric(), XCTCPUMetric(application: app)], options: options()) {
-            for title in ["Build", "Group", "Phone", "Store", "Home"] where app.buttons["tab-" + title].exists {
+            for title in ["Map", "Group", "Phone", "Store", "Home"] where app.buttons["tab-" + title].exists {
                 app.buttons["tab-" + title].tap()
             }
         }
@@ -303,7 +303,7 @@ final class PerfMetricsTests: XCTestCase {
         openForMoves()
         var first: [Double] = [], hitch: [Double] = []
         for _ in 0..<3 {
-            for title in ["Group", "Phone", "Build", "Home"] {
+            for title in ["Group", "Phone", "Map", "Home"] {
                 let tab = app.buttons["tab-" + title]
                 XCTAssertTrue(tab.waitForExistence(timeout: 10), title)
                 navigate(&first, &hitch) { tab.tap() }

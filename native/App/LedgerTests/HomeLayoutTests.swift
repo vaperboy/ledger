@@ -15,9 +15,9 @@ final class HomeLayoutTests: XCTestCase {
     }
 
     func testContentBelowTheBarIsLiftedAboveIt() {
-        XCTAssertEqual(MBClearsTabBarModifier.overlap(bottomEdge: 852, barTop: 770), 90)
-        XCTAssertEqual(MBClearsTabBarModifier.overlap(bottomEdge: 700, barTop: 770), 0)
-        XCTAssertEqual(MBClearsTabBarModifier.overlap(bottomEdge: 852, barTop: nil), 0)
+        XCTAssertEqual(MBClearsTabBarModifier<EmptyView>.overlap(bottomEdge: 852, barTop: 770), 90)
+        XCTAssertEqual(MBClearsTabBarModifier<EmptyView>.overlap(bottomEdge: 700, barTop: 770), 0)
+        XCTAssertEqual(MBClearsTabBarModifier<EmptyView>.overlap(bottomEdge: 852, barTop: nil), 0)
     }
 }
 
