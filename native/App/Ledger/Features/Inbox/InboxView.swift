@@ -107,6 +107,7 @@ struct InboxView: View {
     }
 
     private func takeRequest() {
+        if store.takePrivateOffersRequest() { showOffers = true }
         guard let id = store.takeMessageRequest() else { return }
         query = ""
         searching = false

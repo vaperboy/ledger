@@ -103,7 +103,7 @@ struct HomeOfferPage: View {
             }
             switch result {
             case .success(let key)?:
-                MBHaptics.play(.success)
+                MBHaptics.play(.sealThud)
                 bought(key)
             case .failure(let refusal)?:
                 problem = refusal.message
@@ -268,7 +268,7 @@ struct HomePage: View {
         switch store.act(body) {
         case .success?:
             problem = nil
-            MBHaptics.play(.success)
+            MBHaptics.play(.outcomeGood)
             if online.isSignedIn { Task { await HomeRentals.sync(store: store, service: online.service) } }
         case .failure(let refusal)?:
             problem = refusal.message
@@ -281,7 +281,7 @@ struct HomePage: View {
         pending = PendingAction(title: read.saleText, message: read.sellMessage, button: "Sell", destructive: true, alwaysAsk: true) {
             switch store.act({ (e: inout GameEngine) -> Result<Double, HomeRefusal> in e.sellHome(homeKey) }) {
             case .success?:
-                MBHaptics.play(.success)
+                MBHaptics.play(.sealThud)
                 if online.isSignedIn { Task { try? await online.service.shareHome(key: homeKey, visit: nil) } }
                 gone()
             case .failure(let refusal)?:

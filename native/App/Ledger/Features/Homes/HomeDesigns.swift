@@ -87,7 +87,7 @@ struct HomeDesignBuild: View {
         pending = PendingAction(title: "Build this home", message: price, button: "Sign", alwaysAsk: true) {
             switch store.act({ (e: inout GameEngine) -> Result<Int, ContractRefusal> in e.signHomeBuild(plot: plot, classID: design.classID) }) {
             case .success(let contract)?:
-                MBHaptics.play(.success)
+                MBHaptics.play(.sealThud)
                 if let project = store.engine?.state.paymentContracts.first(where: { $0.id == contract })?.projectID { store.push(.buildProject(project)) }
             case .failure(let why)?:
                 problem = why.message

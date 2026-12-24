@@ -77,7 +77,7 @@ struct MarketTickerBand: View, Equatable {
             .frame(minHeight: 32)
         }
         .scrollIndicators(.hidden)
-        .frame(height: 32)
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity)
         .background(palette.isPhone ? Color.clear : MB.chromeTop)
         .overlay(alignment: .top) { Rectangle().fill(palette.hair).frame(height: MB.Stroke.hair) }

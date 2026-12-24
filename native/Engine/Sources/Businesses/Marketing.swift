@@ -164,7 +164,7 @@ public enum Marketing {
     static func nationalFit(_ co: Company, _ w: World) -> Double {
         let national: Set<String> = ["webshop", "shipping", "airline", "bank", "insco", "fund", "factory", "brewery", "furniture", "power", "mktg", "courier", "trucking", "casino", "hotel"]
         if national.contains(co.type) { return 1 }
-        let n = Double(Competition.chainOutlets(co, w))
+        let n = Competition.reachingOutlets(co, w)
         return clamp(0.12 + 0.88 * min(1, log2(n) / 4), 0.12, 1)
     }
 

@@ -87,6 +87,10 @@ extension CompanySetup {
         s.setBuildingDetail(building, BuildingDetail.main, nil)
         s.setBuildingDetail(building, BuildingDetail.fitReady, .number(Double(s.week + Stores.fitOutWeeks(kind: kind, squareMetres: squareMetres, pace: pace))))
         s.setBuildingDetail(building, BuildingDetail.movingIn, moving ? .bool(true) : nil)
+        if !moving, let id = s.holdings.record(building)?.usedBy, let co = s.company(id) {
+            let team = s.staff(of: co).reduce(into: [String: Double]()) { $0[$1.role, default: 0] += 1 }
+            s.setBuildingDetail(building, BuildingDetail.homeTeam, .object(team.mapValues { .number($0) }))
+        }
     }
 
     public static func payFitOut(_ s: inout GameState, companyID: Int, amount: Double, added: Bool) {

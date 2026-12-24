@@ -88,7 +88,7 @@ struct FounderSetupScreen: View {
     private var card: MBFounderCard.Summary {
         MBFounderCard.Summary(
             name: step.rawValue >= FounderStep.name.rawValue || startStep != .face ? ProfileRules.clean(draft.username) : "",
-            look: cardStage == .blank ? nil : draft.look,
+            look: draft.look,
             flag: country?.flag ?? "",
             country: country?.name ?? "",
             tradeLine: "",

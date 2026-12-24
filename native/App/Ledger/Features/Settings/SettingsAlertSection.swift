@@ -7,8 +7,8 @@ enum SettingsAlertSection: String, CaseIterable, Identifiable {
 
     var categories: [PushCategory] {
         switch self {
-        case .business: return [.events, .daily, .board, .supplier, .delivery, .contracts, .franchise]
-        case .market: return [.sale, .bid, .auction, .shares]
+        case .business: return [.events, .daily, .money, .property, .rewards, .board, .supplier, .delivery, .contracts, .franchise]
+        case .market: return [.sale, .bid, .auction, .shares, .city]
         case .people: return [.gift, .friends, .messages, .rank, .race]
         }
     }
