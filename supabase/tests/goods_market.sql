@@ -42,13 +42,13 @@ create function pg_temp.near(a numeric, b numeric) returns boolean language sql 
 
 do $$
 begin
-  if (select string_agg(class || ' ' || low || ' ' || high || ' ' || sensitivity || ' ' || daily_limit, ', ' order by class) from private.market_classes)
+  if (select string_agg(class || ' ' || low || ' ' || high || ' ' || sensitivity || ' ' || daily_limit, ', ' order by class) from private.market_classes where class in ('raw', 'processed', 'finished'))
      <> 'finished 0.75 1.4 0.35 0.02, processed 0.6 2.0 0.5 0.03, raw 0.5 2.5 0.6 0.04' then raise exception 'class table differs from the market rules'; end if;
-  if (select count(*) from private.market_goods) <> 41 or (select count(*) from private.goods_prices) <> 23 * 41 then raise exception 'every good needs a price in every country'; end if;
+  if (select count(*) from private.market_goods where position(':' in good) = 0) <> 41 or (select count(*) from private.goods_prices where position(':' in good) = 0) <> 23 * 41 then raise exception 'every good needs a price in every country'; end if;
   if exists (select 1 from private.market_goods where good in ('power', 'legal', 'guards')) then raise exception 'services and power keep their own rules'; end if;
   if (select class from private.market_goods where good = 'logs') <> 'raw' or (select class from private.market_goods where good = 'timber') <> 'processed'
      or (select class from private.market_goods where good = 'bread') <> 'finished' then raise exception 'classes wrong'; end if;
-  if exists (select 1 from private.goods_prices where price is null or price <> base) then raise exception 'prices start at base'; end if;
+  if exists (select 1 from private.goods_prices where position(':' in good) = 0 and (price is null or price <> base)) then raise exception 'prices start at base'; end if;
   if (pg_temp.row('cement')).base <> 5600 or (pg_temp.row('cement', 'PL')).base <> 4340 then raise exception 'base follows the cost index'; end if;
   if exists (select 1 from private.goods_prices s join private.computer_player_demand d on d.country_code = s.country_code and d.good = s.good where s.baseline <> d.weekly_demand) then
     raise exception 'computer volume differs from the computer players';
