@@ -450,6 +450,7 @@ public enum CompanyWeek {
         CompanyCosts.equipmentWeek(&s, companyIndex: i, utilisation: ctx.util == 0 ? 0.6 : ctx.util, bd, data: data)
         EquipmentUnits.after(&s, companyIndex: i, bd, utilisation: ctx.util == 0 ? 0.6 : ctx.util, data: data)
         PersonalEquipment.weeklyCosts(&s, companyIndex: i, bd, data: data)
+        CompanyCosts.groupOverhead(&s, companyIndex: i)
 
         co = s.companies[i]
         let w3 = World(state: s, data: data)
