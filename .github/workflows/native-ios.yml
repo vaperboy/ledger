@@ -675,8 +675,10 @@ jobs:
           xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
             -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$DD" \
             $SELECT -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 180 \
             -resultBundlePath "$RUNNER_TEMP/unit.xcresult" > "$RUNNER_TEMP/unit.log" 2>&1 || echo "UNIT_FAILED=1" >> "$GITHUB_ENV"
-          grep -E "Executed [0-9]+ tests|error: -\[" "$RUNNER_TEMP/unit.log" | head -400
+          grep -E "Executed [0-9]+ tests|error: -\[|exceeded execution time allowance" "$RUNNER_TEMP/unit.log" | head -400
+          grep -E "^Test Case .* (passed|failed) \([0-9.]+ seconds\)" "$RUNNER_TEMP/unit.log" | sed -E 's/.*\[(.*)\]. (passed|failed) \(([0-9.]+) seconds\).*/\3 \2 \1/' | sort -rn | head -12
       - name: Export the accessibility audit pages
         if: always()
         run: |
