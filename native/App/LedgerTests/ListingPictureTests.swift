@@ -1,5 +1,6 @@
 import XCTest
 import Businesses
+import Production
 import Simulation
 @testable import Ledger
 
@@ -65,6 +66,24 @@ final class ListingPictureTests: XCTestCase {
                 XCTAssertTrue(exists(TradePicture.premises(title: title, seed: String(seed))), title)
                 XCTAssertTrue(exists(MarketPhoto.business(seed: String(seed))), "business")
             }
+        }
+    }
+}
+
+extension ListingPictureTests {
+    func testEveryTradeGoodAndMaterialHasAPicture() throws {
+        let goods = try ProductionCatalogue.bundled().goods
+        XCTAssertFalse(goods.isEmpty)
+        for good in goods {
+            let keys: [String] = MarketPhoto.goodProducts[good.id.rawValue] ?? ProductArt.keys(tradeID: "", name: good.name, brand: "")
+            let source: ArtSource? = ArtLibrary.productSource(keys)
+            var found = false
+            switch source {
+            case .file(let url): found = FileManager.default.fileExists(atPath: url.path)
+            case .catalogue(let name): found = ArtCatalogue.has(name)
+            default: found = false
+            }
+            XCTAssertTrue(found, (good.construction ? "material " : "good ") + good.id.rawValue)
         }
     }
 }
