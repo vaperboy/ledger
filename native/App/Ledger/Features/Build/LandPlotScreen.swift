@@ -63,7 +63,7 @@ struct LandPlotScreen: View {
                 .padding(.horizontal, -MB.Space.page)
                 .overlay(alignment: .topLeading) { BuildFloatingBack() }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text("Plot in \(district)").mbFace(26, 800, MB.ink, .title).accessibilityAddTraits(.isHeader)
+                Text("Plot in \(district)").mbFace(22, 800, MB.ink, .title).accessibilityAddTraits(.isHeader)
                 BuildNote(text: summary.seller.isEmpty ? summary.cityName : "\(summary.cityName), sold by \(summary.seller)")
             }
             costs(summary)
@@ -87,9 +87,9 @@ struct LandPlotScreen: View {
         VStack(spacing: 0) {
             ForEach(summary.costs) { (l: LandUseLine) in BuildLine(label: l.title, value: l.value) }
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                Text("Price").mbFace(17, 700)
+                Text("Price").mbFace(15, 700)
                 Spacer(minLength: MB.Space.s)
-                Text(store.buildMoney(summary.price)).mbFace(30, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
+                Text(store.buildMoney(summary.price)).mbFace(26, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
             }
             .frame(minHeight: MB.Space.touch)
             .accessibilityElement(children: .combine)
@@ -107,8 +107,8 @@ struct LandPlotScreen: View {
 
     private func option(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(title).mbFace(14, 500, MB.inkSoft)
-            Text(value).mbFace(15, 700).fixedSize(horizontal: false, vertical: true)
+            Text(title).mbFace(12, 500, MB.inkSoft)
+            Text(value).mbFace(13, 700).fixedSize(horizontal: false, vertical: true)
         }
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)

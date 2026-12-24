@@ -98,8 +98,8 @@ struct HomeLookPreview: View {
         return ZStack(alignment: .top) {
             LookBackdrop(backgroundID: backgroundID)
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text("Net worth").font(MBFont.fixed(size: 10, weight: 500))
-                Text(worth).font(MBFont.fixed(size: 26, weight: 300)).lineLimit(1).minimumScaleFactor(0.6)
+                Text("Net worth").font(MBFont.fixed(size: 11, weight: 500))
+                Text(worth).font(MBFont.fixed(size: 22, weight: 300)).lineLimit(1).minimumScaleFactor(0.6)
                 BankCardFace(cardID: cardID, balance: balance, digits: digits, width: 212)
                     .padding(.top, MB.Space.l)
                 Spacer(minLength: 0)

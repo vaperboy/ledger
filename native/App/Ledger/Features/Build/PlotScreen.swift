@@ -75,10 +75,10 @@ struct PlotScreen: View {
             .padding(.horizontal, -MB.Space.page)
             .overlay(alignment: .topLeading) { BuildFloatingBack() }
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text("Your plot in \(plot.district)").mbFace(26, 800, MB.ink, .title).accessibilityAddTraits(.isHeader)
+            Text("Your plot in \(plot.district)").mbFace(22, 800, MB.ink, .title).accessibilityAddTraits(.isHeader)
             BuildNote(text: "Worth \(store.buildMoney(plot.value)) today, the price you paid was \(store.buildMoney(plot.paid))")
             if let letting {
-                Text("Let as \(letting.use.buildTitle.lowercased()), +\(store.buildMoney(letting.monthlyRent)) a month").mbFace(15, 700, MB.gain)
+                Text("Let as \(letting.use.buildTitle.lowercased()), +\(store.buildMoney(letting.monthlyRent)) a month").mbFace(13, 700, MB.gain)
             }
         }
         let target: AssetRef = ref
@@ -102,9 +102,9 @@ struct PlotScreen: View {
             } label: {
                 VStack(spacing: MB.Space.s) {
                     HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                        Text("\(Figures.percent(s.share, decimals: 0)) paid, \(s.daysLeft) days left").mbFace(14, 600)
+                        Text("\(Figures.percent(s.share, decimals: 0)) paid, \(s.daysLeft) days left").mbFace(12, 600)
                         Spacer(minLength: MB.Space.s)
-                        Text("\(store.buildMoney(s.daily)) a day").mbFace(14, 700).lineLimit(1).minimumScaleFactor(0.6)
+                        Text("\(store.buildMoney(s.daily)) a day").mbFace(12, 700).lineLimit(1).minimumScaleFactor(0.6)
                     }
                     MBProgressBar(fraction: s.share, tint: MB.brass, height: 8)
                 }
@@ -134,7 +134,7 @@ struct PlotScreen: View {
         let rent: String = letting.map { (l: PlotLetRead) -> String in store.compact(l.monthlyRent) + "/mo" }
             ?? best.map { (u: PlotUseRead) -> String in store.compact(u.fairRent) + "/mo" } ?? ""
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("What will you do with it?").mbFace(16, 700).accessibilityAddTraits(.isHeader)
+            Text("What will you do with it?").mbFace(14, 700).accessibilityAddTraits(.isHeader)
             BuildWayRow(icon: .wrench, title: "Build on it", detail: letting != nil ? "End the letting first" : (buildDetail.isEmpty ? plot.intendedKind.title : buildDetail), value: "Design", main: true, identifier: "plot-build") {
                 store.push(.designBuilding(plotID))
             }

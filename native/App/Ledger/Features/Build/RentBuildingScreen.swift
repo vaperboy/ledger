@@ -68,16 +68,16 @@ struct RentBuildingScreen: View {
             units(building, occupancy: occupancy)
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    Text(store.buildMoney(current)).mbFace(34, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
-                    Text("per \(building.unitSingular), a month").mbFace(15, 500, MB.inkSoft)
+                    Text(store.buildMoney(current)).mbFace(29, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
+                    Text("per \(building.unitSingular), a month").mbFace(13, 500, MB.inkSoft)
                 }
                 MBSlider(value: Binding(get: { current }, set: { (v: Double) in rent = v.rounded() }), range: (fair * 0.4).rounded()...(fair * 2).rounded(),
                          step: max(1, (fair / 50).rounded()), marks: [MBSliderMark(value: fair.rounded(), label: "Fair")], label: "Rent per unit")
                     .accessibilityIdentifier("rent-slider")
                 HStack(spacing: MB.Space.s) {
-                    Text("Cheaper, fills faster").mbFace(13, 500, MB.inkSoft)
+                    Text("Cheaper, fills faster").mbFace(11, 500, MB.inkSoft)
                     Spacer(minLength: MB.Space.s)
-                    Text("Dearer, more stand empty").mbFace(13, 500, MB.inkSoft).multilineTextAlignment(.trailing)
+                    Text("Dearer, more stand empty").mbFace(11, 500, MB.inkSoft).multilineTextAlignment(.trailing)
                 }
             }
             VStack(spacing: 0) {
@@ -105,8 +105,8 @@ struct RentBuildingScreen: View {
                         .aspectRatio(1.5, contentMode: .fit)
                 }
             }
-            Text("About \(Int((Double(total) * occupancy).rounded())) of \(building.unitCountText) let").mbFace(17, 700)
-            if grid.each > 1 { Text("Each square is \(grid.each)").mbFace(12, 500, MB.inkSoft) }
+            Text("About \(Int((Double(total) * occupancy).rounded())) of \(building.unitCountText) let").mbFace(15, 700)
+            if grid.each > 1 { Text("Each square is \(grid.each)").mbFace(11, 500, MB.inkSoft) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(building.unitCountText), about \(Figures.percent(occupancy, decimals: 0)) let at this rent")

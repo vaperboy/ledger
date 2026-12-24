@@ -97,10 +97,10 @@ struct BuyLandScreen: View {
     private func header(_ summary: BuyLandSummary, top: CGFloat) -> some View {
         HStack(spacing: MB.Space.xs) {
             MBAppBack()
-            Text("Land in \(summary.cityName)").mbFace(17, 800, MB.ink, .title).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
+            Text("Land in \(summary.cityName)").mbFace(15, 800, MB.ink, .title).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
             Spacer(minLength: MB.Space.s)
             Button("Change city") { choosingCity = true }
-                .mbFace(15, 700, MB.brass)
+                .mbFace(13, 700, MB.brass)
                 .frame(minHeight: MB.Space.touch)
                 .accessibilityIdentifier("land-city")
         }
@@ -161,7 +161,7 @@ struct BuyLandScreen: View {
 
     private func panel(_ summary: BuyLandSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("What should fit on it?").mbFace(15, 700)
+            Text("What should fit on it?").mbFace(13, 700)
             kinds
             if let offer = summary.offer(district) {
                 ViewThatFits(in: .horizontal) {
@@ -193,10 +193,10 @@ struct BuyLandScreen: View {
 
     private func offerTitle(_ summary: BuyLandSummary) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(district).mbFace(24, 800, MB.ink, .title)
+            Text(district).mbFace(21, 800, MB.ink, .title)
             if let offer = summary.offer(district) {
                 let room: String = summary.floorsHigh > 0 ? ", room for \(BuildText.floorRange(summary.floorsLow, summary.floorsHigh))" : ""
-                Text(BuildText.size(offer.sizeM2) + room).mbFace(14, 500, MB.inkSoft)
+                Text(BuildText.size(offer.sizeM2) + room).mbFace(12, 500, MB.inkSoft)
             }
         }
         .lineLimit(2)
@@ -204,8 +204,8 @@ struct BuyLandScreen: View {
 
     private func offerPrice(_ offer: LandOffer) -> some View {
         VStack(alignment: .trailing, spacing: 0) {
-            Text(store.compact(offer.price)).mbFace(24, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
-            Text("\(store.buildMoney(offer.price / max(offer.sizeM2, 1))) per m\u{00B2} of land").mbFace(14, 500, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
+            Text(store.compact(offer.price)).mbFace(21, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
+            Text("\(store.buildMoney(offer.price / max(offer.sizeM2, 1))) per m\u{00B2} of land").mbFace(12, 500, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
         }
         .accessibilityElement(children: .combine)
     }
@@ -213,7 +213,7 @@ struct BuyLandScreen: View {
     private func landLeft(_ summary: BuyLandSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             MBProgressBar(fraction: summary.landShare, tint: MB.brass, height: 6)
-            Text("\(Figures.percent(summary.landShare, decimals: 0)) of \(summary.countryName)'s building land is on sale now").mbFace(14, 500, MB.inkSoft)
+            Text("\(Figures.percent(summary.landShare, decimals: 0)) of \(summary.countryName)'s building land is on sale now").mbFace(12, 500, MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("land-left")
         }

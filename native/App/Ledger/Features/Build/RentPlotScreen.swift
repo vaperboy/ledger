@@ -35,7 +35,7 @@ struct RentPlotScreen: View {
             PlotSurvey(tenant: letting.use.tenant, headline: BuildText.size(plot.sizeM2), caption: letting.use.buildTitle)
                 .padding(.horizontal, -MB.Space.page)
                 .overlay(alignment: .topLeading) { BuildFloatingBack() }
-            Text("Rent out this plot").mbFace(26, 800, MB.ink, .title).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+            Text("Rent out this plot").mbFace(22, 800, MB.ink, .title).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
                 BuildLine(label: "Rent", value: "\(store.buildMoney(letting.monthlyRent)) a month", tint: MB.gain)
                 BuildLine(label: "Tenant", value: tenant(letting))
@@ -79,15 +79,15 @@ struct RentPlotScreen: View {
             PlotSurvey(tenant: chosen?.use.tenant ?? .bare, headline: BuildText.size(plot.sizeM2), caption: chosen?.use.buildTitle ?? plot.district)
                 .padding(.horizontal, -MB.Space.page)
                 .overlay(alignment: .topLeading) { BuildFloatingBack() }
-            Text("Rent out this plot").mbFace(26, 800, MB.ink, .title).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+            Text("Rent out this plot").mbFace(22, 800, MB.ink, .title).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
             VStack(spacing: MB.Space.s) {
                 ForEach(uses, id: \.use) { (u: PlotUseRead) in useRow(u, selected: u.use == chosen?.use, open: open) }
             }
             if let chosen {
                 HStack(spacing: MB.Space.m) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("Your rent a month").mbFace(14, 500, MB.inkSoft)
-                        Text(store.buildMoney(price)).mbFace(28, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
+                        Text("Your rent a month").mbFace(12, 500, MB.inkSoft)
+                        Text(store.buildMoney(price)).mbFace(24, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
                     }
                     .accessibilityElement(children: .combine)
                     Spacer(minLength: MB.Space.s)
@@ -139,16 +139,16 @@ struct RentPlotScreen: View {
                     .frame(width: MB.Space.touch, height: MB.Space.touch)
                     .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(selected ? palette.look.accent : palette.well))
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(u.use.buildTitle).mbFace(17, 700)
-                    Text(Self.subtitle(u, open: open)).mbFace(13, 500, u.blocked == nil || Self.unsuited(u) ? MB.inkSoft : MB.caution)
+                    Text(u.use.buildTitle).mbFace(15, 700)
+                    Text(Self.subtitle(u, open: open)).mbFace(11, 500, u.blocked == nil || Self.unsuited(u) ? MB.inkSoft : MB.caution)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: MB.Space.s)
                 if u.blocked == nil {
-                    Text(store.buildMoney(u.fairRent)).mbFace(15, 700, MB.gain, .figure).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(store.buildMoney(u.fairRent)).mbFace(13, 700, MB.gain, .figure).lineLimit(1).minimumScaleFactor(0.6)
                         .accessibilityLabel("\(store.buildMoney(u.fairRent)) a month")
                 } else if Self.unsuited(u) {
-                    Text("Not here").mbFace(14, 500, MB.inkSoft).lineLimit(1)
+                    Text("Not here").mbFace(12, 500, MB.inkSoft).lineLimit(1)
                 }
             }
             .padding(MB.Space.m)

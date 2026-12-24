@@ -242,7 +242,7 @@ struct CountryPage: View {
 
     private func hero(_ s: CountryPageSummary) -> some View {
         HStack(spacing: MB.Space.l) {
-            Text(s.flag).font(MBFont.fixed(size: 40, weight: 400))
+            Text(s.flag).font(MBFont.fixed(size: 34, weight: 400))
                 .frame(width: 78, height: 78)
                 .background(Circle().fill(MB.well))
                 .modifier(FlagEntrance())

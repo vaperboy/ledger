@@ -66,8 +66,8 @@ struct DesignNumbers: View {
 
     private func figure(_ title: String, _ value: String, _ identifier: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).mbFace(14, 500, MB.inkSoft).lineLimit(1)
-            Text(value).mbFace(24, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
+            Text(title).mbFace(12, 500, MB.inkSoft).lineLimit(1)
+            Text(value).mbFace(21, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -100,8 +100,8 @@ struct DesignCountRow: View {
     var body: some View {
         HStack(spacing: MB.Space.s) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(title).mbFace(17, 600)
-                if !caption.isEmpty { Text(caption).mbFace(13, 500, MB.inkSoft) }
+                Text(title).mbFace(15, 600)
+                if !caption.isEmpty { Text(caption).mbFace(11, 500, MB.inkSoft) }
             }
             Spacer(minLength: MB.Space.s)
             MBStepper(value: $value, range: range, label: title)
