@@ -19,9 +19,7 @@ public enum WorldWeek {
             E.weeksLeftInPhase = s.random.int(20, 80)
             s.news("The economy shifts to a \"\(E.phase)\" phase.", tone: E.phase == "recession" ? "bad" : E.phase == "boom" ? "good" : "n")
         }
-        let targets: [String: Double] = ["boom": 1.05, "steady": 1.0, "slowdown": 0.96, "recession": 0.9]
-        let tgt = targets[E.phase] ?? 1
-        E.demand += (tgt - E.demand) * 0.04 + s.random.gauss() * 0.002
+        E.demand = EconomyPhases.step(E.demand, phase: E.phase) + s.random.gauss() * 0.002
         func meanRevert(_ x: Double, _ m: Double, _ k: Double, _ v: Double, _ r: inout DeterministicRandom) -> Double { x + (m - x) * k + r.gauss() * v }
         E.power = EnergyMarket.step(index: E.power, target: EnergyMarket.prepare(&s, data: data), noise: s.random.gauss(), band: s.worldRules.powerBand)
         CommodityMarket.step(&s, economy: &E)

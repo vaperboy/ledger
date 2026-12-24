@@ -11,5 +11,6 @@
  "importMarkupLow": 1.25,
  "importMarkupHigh": 1.5,
  "expressMarkup": 1.5,
- "deliveryDays": 5
+ "deliveryDays": 5,
+ "local": {"markup": 1.8, "quality": 8, "deliveryDays": 1, "never": ["fuel"]}
 }

@@ -457,6 +457,15 @@ struct ManagerPage: View {
         if desk.actions.isEmpty {
             Text("Nothing yet. Everything they do on their own shows here with its reason.").mbText(.body, color: MB.inkSoft)
         } else {
+            if let gain = ManagerGains.total(desk.actions.map { (a: ManagerAction) -> Double? in a.weeklyGain }) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(ManagerGains.text(gain, cur) + " a week").mbText(.cardFigure, color: gain < 0 ? MB.loss : MB.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Compared with doing nothing. An estimate.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("manager-gain")
+            }
             VStack(spacing: 0) {
                 ForEach(desk.actions) { (a: ManagerAction) in
                     HStack(alignment: .top, spacing: MB.Space.m) {
@@ -465,8 +474,13 @@ struct ManagerPage: View {
                             HStack(alignment: .firstTextBaseline) {
                                 Text(a.title).mbText(.name).fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: MB.Space.s)
-                                if a.amount > 0 { Text("\u{2212}" + cur.amount(a.amount)).mbText(.rowFigure) }
+                                if let gain = a.weeklyGain {
+                                    Text(ManagerGains.text(gain, cur)).mbText(.rowFigure, color: gain < 0 ? MB.loss : MB.gain).accessibilityLabel("About \(ManagerGains.text(gain, cur)) a week")
+                                } else if a.amount > 0 {
+                                    Text("\u{2212}" + cur.amount(a.amount)).mbText(.rowFigure)
+                                }
                             }
+                            if a.weeklyGain != nil, a.amount > 0 { Text("Paid \(cur.amount(a.amount)) once").mbText(.caption, color: MB.inkSoft) }
                             if a.weekly != 0 {
                                 Text(a.weekly > 0 ? "Saves \(cur.amount(a.weekly)) a week" : "Costs \(cur.amount(-a.weekly)) more a week")
                                     .mbText(.caption, color: a.weekly > 0 ? MB.gain : MB.inkSoft)

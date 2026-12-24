@@ -263,9 +263,11 @@ public enum StaffingPlan {
     static func hire(_ s: inout GameState, _ ci: Int, _ row: Row, waitForSearch: Bool, data: GameData) -> Bool {
         let co = s.companies[ci]
         let outlay = hireOutlay(s, co, role: row.role, data: data)
+        let before = s
         guard let r = ManagerHiring.fill(&s, companyID: co.id, role: row.role, target: row.target, waitForSearch: waitForSearch, data: data) else { return true }
         s.note("\(co.name): \(r.person.name) hired as \(row.roleName.lowercased()) by the manager\(ManagerHiring.earlyNote(r.verdict)).", tone: "n", companyID: co.id)
-        ManagerModel.recordAction(&s, companyIndex: ci, kind: "hire", title: "Hired \(r.person.name) as \(row.roleName.lowercased())", amount: outlay, reason: gapReason(row))
+        ManagerModel.recordAction(&s, companyIndex: ci, kind: "hire", title: "Hired \(r.person.name) as \(row.roleName.lowercased())", amount: outlay, reason: gapReason(row),
+                                  gain: WeekEstimate.gain(from: before, to: s, companyID: co.id, data: data))
         return true
     }
 

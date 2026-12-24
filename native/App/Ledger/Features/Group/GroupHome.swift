@@ -535,6 +535,7 @@ struct GroupBrandPage: View {
                         .accessibilityAddTraits(.isHeader)
                     names(sum, look)
                 }
+                OneNameCard()
                 GroupBrandLine(engine: engine)
                 ForEach(franchisors) { (g: GroupEntity) in
                     VStack(alignment: .leading, spacing: MB.Space.s) {
