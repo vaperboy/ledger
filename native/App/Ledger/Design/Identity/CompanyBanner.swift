@@ -48,9 +48,9 @@ struct CompanyBanner: View, Equatable {
             .frame(minHeight: crestDrop + MB.Space.xxl, alignment: .top)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(palette.isPhone ? palette.surface : MB.cardFill)
+        .background(palette.isPhone ? palette.surface : palette.onPage(MB.cardFill))
         .clipShape(shape)
-        .overlay(shape.strokeBorder(palette.isPhone ? palette.edge : MB.cardHair, lineWidth: MB.Stroke.hair))
+        .overlay(shape.strokeBorder(palette.isPhone ? palette.edge : palette.onPage(MB.cardHair), lineWidth: MB.Stroke.hair))
         .animation(MBMotion.fade, value: identity.standing)
         .accessibilityElement(children: .contain)
     }

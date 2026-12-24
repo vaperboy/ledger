@@ -69,6 +69,8 @@ struct MBChip: View {
             .background {
                 if isSelected {
                     Capsule().fill(MBInk(MB.selectedTop))
+                } else if let player = palette.player {
+                    Capsule().fill(player.tile)
                 } else {
                     Capsule().fill(Color.clear).mbGlass(Capsule())
                 }
@@ -181,14 +183,14 @@ struct MBStatusPill: View {
         .frame(minHeight: state == .mark ? 26 : 22)
         .background {
             if state == .mark {
-                Capsule().fill(palette.isPhone ? accent.color.opacity(MBPhoneGlass.iconWell) : MB.brassWash)
+                Capsule().fill(palette.isPhone ? accent.color.opacity(MBPhoneGlass.iconWell) : palette.onPage(MB.brassWash))
             } else if overPicture {
                 Capsule().fill(Color.clear).mbGlass(Capsule())
             } else {
                 Capsule().fill(palette.well)
             }
         }
-        .overlay(Capsule().strokeBorder(state == .mark ? (palette.isPhone ? Color.clear : MB.brassWashEdge) : palette.ink(MB.hairStrong, accent), lineWidth: MB.Stroke.hair))
+        .overlay(Capsule().strokeBorder(state == .mark ? (palette.isPhone ? Color.clear : palette.onPage(MB.brassWashEdge)) : palette.ink(MB.hairStrong, accent), lineWidth: MB.Stroke.hair))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(state == .mark ? text : "Status: \(text)")
     }

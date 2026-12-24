@@ -266,7 +266,7 @@ struct MBLockedCard<Preview: View>: View {
                     .saturation(0)
                     .opacity(0.3)
                     .frame(maxWidth: .infinity)
-                shape.fill((palette.isPhone ? palette.surface : MB.cardBottom).opacity(0.72))
+                shape.fill((palette.isPhone ? palette.surface : palette.onPage(MB.cardBottom)).opacity(0.72))
                 VStack(spacing: MB.Space.s) {
                     MBIconView(.lock, size: 22, color: MB.brass)
                     Text(title).mbText(.name)
