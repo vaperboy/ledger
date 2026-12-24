@@ -20,7 +20,6 @@ final class TutorialTour: LoopTourCase {
         "Tap Team to see your people.": "company-tab-team",
         "Tap Bank to see your money.": "home-bank",
         "Tap Bank.": "phone-app-Bank",
-        "Tap Account.": "bank-tab-Account",
         "Tap Tax.": "bank-tab-Tax",
         "Tap Insurance.": "phone-app-Insurance",
         "Tap Phone at the bottom.": "tab-Phone",

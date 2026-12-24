@@ -55,7 +55,7 @@ struct MarketSectionTitle: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
             Text(title)
-                .marketSerif(22)
+                .marketSerif(19)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: MB.Space.s)
@@ -103,12 +103,12 @@ private struct MarketHeader<Trailing: View>: View {
     var body: some View {
         HStack(spacing: MB.Space.s) {
             MBAppBack()
-            titleBlock
-            Spacer(minLength: MB.Space.xs)
+            titleBlock.frame(maxWidth: .infinity, alignment: .leading)
             trailing
             MBAppTools(place: title)
         }
         .mbHeaderRow()
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     private var titleBlock: some View {
@@ -208,7 +208,7 @@ struct MarketTabs: View {
         } label: {
             HStack(spacing: MB.Space.xs) {
                 Text(item.rawValue)
-                    .marketType(14, 600, on ? MB.ink : MB.inkSoft)
+                    .marketType(13, 600, on ? MB.ink : MB.inkSoft)
                     .lineLimit(1)
                     .fixedSize()
                 if count > 0 { MBBadge(count: count) }
@@ -264,7 +264,6 @@ struct MarketSearchBar: View {
     @Binding var query: String
     let placeholder: String
     let filterOn: Bool
-    let sort: () -> Void
     let filter: () -> Void
     @Environment(\.mbPalette) private var palette
     @Environment(\.dynamicTypeSize) private var type
@@ -323,7 +322,6 @@ struct MarketSearchBar: View {
     }
 
     @ViewBuilder private var tools: some View {
-        tool(.sort, "Sort", id: "mk-sort", action: sort)
         tool(.filter, "Filter", id: "mk-filter", action: filter)
             .overlay(alignment: .topTrailing) { if filterOn { MBNewDot().padding(MB.Space.s) } }
     }

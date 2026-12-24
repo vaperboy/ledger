@@ -49,7 +49,7 @@ struct LuxuryShowroom: View {
     @State private var highFirst = true
     @State private var position = ScrollPosition(edge: .top)
 
-    private static let coverHeight: CGFloat = 560
+    private static let coverHeight: CGFloat = 640
 
     private var key: String { category + (highFirst ? "-high" : "-low") }
 
@@ -104,7 +104,7 @@ struct LuxuryShowroom: View {
 
     private func cover(_ p: LuxuryShowroomSummary.Page, _ currency: Currency) -> some View {
         piece(p, at: 0) {
-            LuxuryCover(source: p.photo, title: p.name, line: p.category + " \u{00B7} " + p.trend + " \u{00B7} " + currency.compact(p.upkeep) + " a month to keep",
+            LuxuryCover(source: p.photo, title: p.name, line: p.category,
                         price: currency.compact(p.price), tag: p.owned ? "In your vault" : nil, height: Self.coverHeight)
         }
     }
@@ -120,7 +120,7 @@ struct LuxuryShowroom: View {
 
     private func plate(_ p: LuxuryShowroomSummary.Page, at n: Int, _ currency: Currency) -> some View {
         piece(p, at: n) {
-            LuxuryHeroPlate(source: p.photo, title: p.name, line: p.category + " \u{00B7} " + p.trend + " \u{00B7} " + currency.compact(p.upkeep) + " a month to keep",
+            LuxuryHeroPlate(source: p.photo, title: p.name, line: p.category,
                             price: currency.compact(p.price), tag: p.owned ? "In your vault" : nil, height: 220)
         }
     }
@@ -128,7 +128,7 @@ struct LuxuryShowroom: View {
     private func tile(_ p: LuxuryShowroomSummary.Page, at n: Int, _ currency: Currency) -> some View {
         piece(p, at: n) {
             LuxuryTile(source: p.photo, title: p.name, price: currency.compact(p.price),
-                       lines: [currency.compact(p.upkeep) + " a month to keep", p.trend], tag: p.owned ? "In your vault" : nil)
+                       lines: [], tag: p.owned ? "In your vault" : nil)
         }
     }
 

@@ -9,7 +9,7 @@ enum CoachStop: Hashable {
     case customersPage, supplierList, teamWall, results
     case hireApplicant, hireActions, hireTalk
     case phoneHome, phoneApp(String), homeBank, homeGoals
-    case bankAccount, bankAccountTab, bankTaxTab, bankTax, insuranceHome, goalsPage
+    case bankAccount, bankTaxTab, bankTax, insuranceHome, goalsPage
     case tabBar, customTab, tabItem(String)
     case groupCard
     case appHeader

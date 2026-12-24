@@ -2,6 +2,7 @@ import SwiftUI
 import Simulation
 
 struct RankBoardList: View {
+    var title = "Top players"
     let lines: [RankRowLine]
     let around: [RankRowLine]
     let tradingResult: Bool
@@ -10,7 +11,7 @@ struct RankBoardList: View {
     var body: some View {
         VStack(spacing: 0) {
             if !around.isEmpty { block(title: "Around you", rows: around, start: 0) }
-            if !lines.isEmpty { block(title: "Top players", rows: lines, start: around.count) }
+            if !lines.isEmpty { block(title: title == "Nearby" ? "Around you" : title, rows: lines, start: around.count) }
         }
         .transition(.opacity)
     }
@@ -101,11 +102,31 @@ struct RankRow: View {
     }
 
     private var place: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            number
+            if let moved = line.moved, moved != 0 { movement(moved) }
+        }
+        .frame(minWidth: MB.Space.xxl, alignment: .leading)
+    }
+
+    private func movement(_ moved: Int) -> some View {
+        let places: Int = abs(moved)
+        let words: String = (moved > 0 ? "Up " : "Down ") + "\(places) " + (places == 1 ? "place" : "places") + " since last week"
+        let tint: Color = line.isYou ? MB.brassInk : (moved > 0 ? MB.gain : MB.loss)
+        return HStack(spacing: MB.Space.xxs) {
+            MBIconView(moved > 0 ? .chartUp : .chartDown, size: 14, color: tint)
+            Text("\(places)")
+        }
+        .mbText(.caption, color: tint)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(words)
+    }
+
+    private var number: some View {
         Text("\(line.rank)")
             .mbText(.displayFigure, color: ink)
             .lineLimit(1)
             .contentTransition(.numericText(value: Double(line.rank)))
-            .frame(minWidth: MB.Space.xxl, alignment: .leading)
     }
 
     private var words: some View {

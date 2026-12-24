@@ -3,8 +3,9 @@ import Countries
 
 enum BankMetrics {
     static let rise: CGFloat = 36
+    static let figureSize: CGFloat = 48
+    static let curve: CGFloat = 88
     static let circle: CGFloat = 52
-    static let figureSize: CGFloat = 50
     static let headingSize: CGFloat = 18
     static let rowHeight: CGFloat = 58
     static let fillBelow: CGFloat = 900
@@ -13,6 +14,7 @@ enum BankMetrics {
 
 struct BankPage<Hero: View, Sheet: View>: View {
     var active: Bool
+    var flush = false
     @ViewBuilder var hero: () -> Hero
     @ViewBuilder var sheet: () -> Sheet
 
@@ -24,7 +26,7 @@ struct BankPage<Hero: View, Sheet: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 0) {
+            VStack(spacing: flush ? -MBAppLook.bankSheet.radii.card : 0) {
                 top
                 BankSheet(content: sheet)
                     .offset(y: raised || reduceMotion ? 0 : BankMetrics.rise)
@@ -45,9 +47,9 @@ struct BankPage<Hero: View, Sheet: View>: View {
 
     private var top: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) { hero() }
-            .padding(.horizontal, MB.Space.xl)
-            .padding(.top, MB.Space.s)
-            .padding(.bottom, MB.Space.xl)
+            .padding(.horizontal, MB.Space.page)
+            .padding(.top, MB.Space.xs)
+            .padding(.bottom, flush ? 0 : MB.Space.l)
             .frame(maxWidth: BankMetrics.readable, alignment: .leading)
             .frame(maxWidth: .infinity)
     }
@@ -61,9 +63,9 @@ private struct BankSheet<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xl) { content() }
-            .padding(.horizontal, MB.Space.xl)
-            .padding(.vertical, MB.Space.xl)
+        VStack(alignment: .leading, spacing: MB.Space.l) { content() }
+            .padding(.horizontal, MB.Space.page)
+            .padding(.vertical, MB.Space.l)
             .frame(maxWidth: BankMetrics.readable, alignment: .leading)
             .frame(maxWidth: .infinity)
             .background(alignment: .top) {
@@ -137,79 +139,115 @@ struct BankBigFigure: View {
     }
 }
 
-struct BankTabs: View {
-    @Binding var selection: BankTab
-    @Namespace private var space
-    @Environment(\.dynamicTypeSize) private var type
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @Environment(\.mbPalette) private var palette
-    @Environment(\.mbAccent) private var accent
-
-    var body: some View {
-        Group {
-            if type.isAccessibilitySize {
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: MB.Space.s) {
-                    ForEach(BankTab.allCases, id: \.self) { (t: BankTab) in button(t) }
-                }
-            } else {
-                HStack(alignment: .top, spacing: 0) {
-                    ForEach(BankTab.allCases, id: \.self) { (t: BankTab) in button(t) }
-                }
-            }
+enum BankCurveShape {
+    static func points(_ values: [Double], size: CGSize) -> [CGPoint] {
+        guard values.count >= 2 else { return [] }
+        let low: Double = values.min() ?? 0
+        let high: Double = values.max() ?? 1
+        let span: Double = max(high - low, abs(high) * 0.002, 1)
+        let step: CGFloat = size.width / CGFloat(values.count - 1)
+        return values.enumerated().map { (i: Int, v: Double) -> CGPoint in
+            CGPoint(x: step * CGFloat(i), y: size.height * (0.9 - 0.8 * CGFloat((v - low) / span)))
         }
-        .padding(.horizontal, MB.Space.page)
-        .padding(.vertical, MB.Space.s)
-        .frame(maxWidth: BankMetrics.readable)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Bank")
     }
 
-    private func button(_ tab: BankTab) -> some View {
-        let on: Bool = tab == selection
-        return Button {
-            guard !on else { return }
-            MBHaptics.play(.select)
-            MBSound.play(.select)
-            withAnimation(reduceMotion ? nil : MBMotion.pill) { selection = tab }
+    static func line(_ points: [CGPoint]) -> Path {
+        var path = Path()
+        guard let first = points.first else { return path }
+        path.move(to: first)
+        for (from, to) in zip(points, points.dropFirst()) {
+            let middle: CGFloat = (from.x + to.x) / 2
+            path.addCurve(to: to, control1: CGPoint(x: middle, y: from.y), control2: CGPoint(x: middle, y: to.y))
+        }
+        return path
+    }
+}
+
+struct BankCurve: View {
+    var points: [Double]
+    var texts: [String]
+    @Binding var selection: Int?
+    @State private var width: CGFloat = 0
+
+    var body: some View {
+        Canvas { (ctx: inout GraphicsContext, size: CGSize) in
+            let dots: [CGPoint] = BankCurveShape.points(points, size: size)
+            guard let last = dots.last else {
+                ctx.fill(Path(CGRect(x: 0, y: size.height - 1, width: size.width, height: 1)), with: .color(MBAppLook.bank.surface))
+                return
+            }
+            let line: Path = BankCurveShape.line(dots)
+            var area: Path = line
+            area.addLine(to: CGPoint(x: last.x, y: size.height))
+            area.addLine(to: CGPoint(x: 0, y: size.height))
+            area.closeSubpath()
+            ctx.fill(area, with: .color(MBAppLook.bank.surface))
+            ctx.stroke(line, with: .color(MBAppLook.bank.accent), lineWidth: MB.Stroke.rim)
+            if let picked = selection, dots.indices.contains(picked) {
+                let dot = CGRect(x: min(max(dots[picked].x - 4, 0), size.width - 8), y: dots[picked].y - 4, width: 8, height: 8)
+                ctx.fill(Path(ellipseIn: dot), with: .color(MBAppLook.bank.ink))
+            }
+        }
+        .frame(height: BankMetrics.curve)
+        .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.width } action: { (w: CGFloat) in width = w }
+        .contentShape(Rectangle())
+        .mbHorizontalDrag(onMove: scrub, onEnd: { selection = nil })
+        .overlay {
+            if points.count < 2 { Text("Your chart starts tomorrow").mbText(.caption, color: MB.inkSoft) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Balance chart")
+        .accessibilityValue(selection.flatMap { (i: Int) -> String? in texts.indices.contains(i) ? texts[i] : nil } ?? texts.last ?? "")
+        .accessibilityAdjustableAction { (direction: AccessibilityAdjustmentDirection) in step(direction) }
+        .accessibilityIdentifier("bank-chart")
+    }
+
+    private func scrub(_ x: CGFloat) {
+        guard points.count >= 2, width > 0 else { return }
+        let i: Int = min(max(Int((x / width * CGFloat(points.count - 1)).rounded()), 0), points.count - 1)
+        guard selection != i else { return }
+        MBHaptics.play(.tick)
+        selection = i
+    }
+
+    private func step(_ direction: AccessibilityAdjustmentDirection) {
+        guard !points.isEmpty else { return }
+        let now: Int = selection ?? points.count - 1
+        switch direction {
+        case .increment: selection = min(now + 1, points.count - 1)
+        case .decrement: selection = max(now - 1, 0)
+        @unknown default: break
+        }
+    }
+}
+
+struct BankShortcuts: View {
+    var items: [MBShortcut]
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(items) { (item: MBShortcut) in button(item) }
+        }
+    }
+
+    private func button(_ item: MBShortcut) -> some View {
+        Button {
+            MBHaptics.play(.tick)
+            item.action()
         } label: {
             VStack(spacing: MB.Space.snug) {
-                circle(tab, on: on)
-                Text(tab.rawValue)
-                    .mbText(on ? .bodyStrong : .body, color: on ? MB.ink : MB.inkSoft)
-                    .multilineTextAlignment(.center)
-                    .mbOneLine(shrinkTo: 0.7)
+                MBIconView(item.icon, size: MB.Icon.l, color: MBAppLook.bank.ink)
+                    .frame(width: BankMetrics.circle, height: BankMetrics.circle)
+                    .background(Circle().fill(MBAppLook.bank.well))
+                    .overlay(Circle().strokeBorder(MBAppLook.bank.edge, lineWidth: MB.Stroke.hair))
+                Text(item.title).mbText(.caption, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBScalePressStyle())
-        .accessibilityLabel(tab.rawValue)
-        .coachAnchor(tab == .tax ? .bankTaxTab : .bankAccountTab, enabled: tab == .tax || tab == .account)
-        .accessibilityIdentifier("bank-tab-\(tab.rawValue)")
-        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-    }
-
-    private func circle(_ tab: BankTab, on: Bool) -> some View {
-        ZStack {
-            Circle().fill(palette.well)
-            Circle().strokeBorder(palette.edge, lineWidth: MB.Stroke.hair)
-            if on {
-                Circle().fill(accent.color)
-                    .matchedGeometryEffect(id: "bank-tab-mark", in: space)
-            }
-            MBIconView(tab.icon, size: MB.Icon.l, color: on ? MB.brassInk : MB.ink)
-        }
-        .frame(width: BankMetrics.circle, height: BankMetrics.circle)
-    }
-}
-
-extension BankTab {
-    var icon: MBIcon {
-        switch self {
-        case .account: return .bank
-        case .loans: return .coin
-        case .tax: return .document
-        case .statements: return .stats
-        }
+        .coachAnchor(.bankTaxTab, enabled: item.id == "bank-tab-Tax")
+        .accessibilityLabel(item.title)
+        .accessibilityIdentifier(item.id)
     }
 }
