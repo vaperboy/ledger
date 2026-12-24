@@ -66,6 +66,9 @@ struct StoreLookShelf: View {
                     MBStoreRays(color: MBStoreTone.lookRay, size: 560, strength: 0.4).offset(y: -62)
                     RadialGradient(colors: [MBStoreTone.lookRay.opacity(0.45), .clear], center: .center, startRadius: 0, endRadius: 190)
                         .offset(y: -62)
+                    LinearGradient(stops: [.init(color: MBStoreTone.navy.opacity(0.75), location: 0),
+                                           .init(color: MBStoreTone.navy.opacity(0.6), location: 0.14),
+                                           .init(color: MBStoreTone.navy.opacity(0), location: 0.26)], startPoint: .top, endPoint: .bottom)
                 }
             }
             .clipped()
@@ -180,7 +183,7 @@ struct StoreLookShelf: View {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 heading("Your Home could be here", face: .section)
                 ScrollView(.horizontal) {
-                    LazyHStack(alignment: .center, spacing: MB.Space.page) {
+                    HStack(alignment: .top, spacing: MB.Space.page) {
                         ForEach(items) { (item: MBSkinItem) in preview(item, big: item.id == featured, owned: isOwned(item.id, owned)) }
                     }
                     .padding(.horizontal, MBStoreTone.side)

@@ -86,6 +86,7 @@ struct BoxView: View {
                 MBGoldPill(id: "boxScreen", showsPlus: false)
             }
         }
+        .environment(\.mbPlaceGround, .plain(MBStoreTone.navy))
         .cosmeticTryOn($tryOn, onShort: { (need: Int) in ask(gold: need) })
         .task {
             Analytics.shared.track(.storeView, ["screen": .text("box")])

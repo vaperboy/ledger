@@ -247,6 +247,9 @@ private struct PhoneIconLabel: View {
 struct PhoneWidgetRows: View {
     let s: PhoneHomeSummary
     let open: (PhoneApp) -> Void
+    @Environment(\.dynamicTypeSize) private var type
+
+    static let sparkWidth: CGFloat = 64
 
     var body: some View {
         VStack(spacing: 0) {
@@ -267,14 +270,19 @@ struct PhoneWidgetRows: View {
     }
 
     private func line<Trailing: View>(_ icon: MBIcon, _ title: String, _ detail: String, @ViewBuilder trailing: () -> Trailing) -> some View {
-        HStack(spacing: MB.Space.m) {
+        let large: Bool = type.isAccessibilitySize
+        let layout: AnyLayout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xs)) : AnyLayout(HStackLayout(spacing: MB.Space.m))
+        return HStack(alignment: large ? .top : .center, spacing: MB.Space.m) {
             MBIconView(icon, size: MB.Icon.s, color: MB.brass)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(title).mbText(.bodyStrong, color: MB.ink).lineLimit(1)
-                if !detail.isEmpty { Text(detail).mbText(.caption, color: MB.inkSoft).lineLimit(1) }
+            layout {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title).mbText(.bodyStrong, color: MB.ink).lineLimit(large ? nil : 1)
+                    if !detail.isEmpty { Text(detail).mbText(.caption, color: MB.inkSoft).lineLimit(large ? nil : 1) }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                trailing().fixedSize(horizontal: !large, vertical: true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            trailing().fixedSize()
         }
         .frame(minHeight: MB.Space.touch)
         .contentShape(Rectangle())
@@ -286,9 +294,11 @@ struct PhoneWidgetRows: View {
         return Button { open(.bank) } label: {
             line(.bank, "Bank balance", "") {
                 HStack(spacing: MB.Space.s) {
-                    MBSparkline(points: s.balanceSpark, tone: tone)
-                        .frame(width: 32, height: 16)
-                        .accessibilityHidden(true)
+                    if !type.isAccessibilitySize {
+                        MBSparkline(points: s.balanceSpark, tone: tone)
+                            .frame(width: Self.sparkWidth)
+                            .accessibilityHidden(true)
+                    }
                     MBRollingFigure(value: s.balance, currency: s.currency, role: .rowFigure, kind: .amount)
                 }
             }

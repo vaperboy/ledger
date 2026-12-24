@@ -90,6 +90,13 @@ struct StoreItemTile: View {
     }
 }
 
+enum StoreGrid {
+    static func columns(count: Int, most: Int) -> Int {
+        guard count > 1 else { return 1 }
+        return count % most == 1 ? 2 : min(count, most)
+    }
+}
+
 private struct StoreTileGrid<Content: View>: View {
     var columns: Int
     @ViewBuilder var content: () -> Content
@@ -118,7 +125,7 @@ struct StoreTodayShelf: View {
         if !deals.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 StoreShelfTitle(title: "Today only", ends: ends)
-                StoreTileGrid(columns: 3) {
+                StoreTileGrid(columns: StoreGrid.columns(count: deals.count, most: 3)) {
                     ForEach(Array(deals.enumerated()), id: \.element.id) { (entry: EnumeratedSequence<[StoreDeal]>.Element) in
                         tile(entry.element, at: entry.offset)
                     }
@@ -145,7 +152,7 @@ struct StorePicksShelf: View {
         if !picks.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 StoreShelfTitle(title: "Season picks", note: daysLeft == 1 ? "1 day left" : "\(daysLeft) days left")
-                StoreTileGrid(columns: 3) {
+                StoreTileGrid(columns: StoreGrid.columns(count: picks.count, most: 3)) {
                     ForEach(picks) { (p: SeasonPick) in
                         StoreItemTile(reward: p.item.item, rarity: MBRarity(p.item.rarity), price: p.price) { ask(.limited(p)) }
                             .accessibilityIdentifier("store-season-" + p.id)

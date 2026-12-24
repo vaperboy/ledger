@@ -78,7 +78,6 @@ struct NicheCell: View {
                 }
                 .clipShape(shape)
             }
-            .overlay(alignment: .bottom) { plateView.offset(y: 9) }
             .overlay(alignment: .topTrailing) {
                 if locked {
                     MBIconView(.lock, size: 14, color: MB.inkFaint).padding(MB.Space.s)
@@ -91,6 +90,7 @@ struct NicheCell: View {
             }
             .mbGlow(edge?.color.opacity(edge?.glowOpacity ?? 0) ?? .clear, radius: edge?.glowRadius ?? 0)
             .modifier(LegendarySheen(on: edge == .legendary, radius: radius))
+            .overlay(alignment: .bottom) { plateView.offset(y: 9) }
             .padding(.bottom, MB.Space.s)
     }
 
@@ -103,6 +103,7 @@ struct NicheCell: View {
             .padding(.horizontal, MB.Space.xs)
             .frame(height: 18)
             .background(Capsule().fill(MBInk(MB.well)))
+            .background(Capsule().fill(MBInk(MB.cardBottom)))
             .overlay(Capsule().strokeBorder(MBEdge(MB.brassEdge), lineWidth: MB.Stroke.hair))
     }
 

@@ -7,6 +7,7 @@ struct TabPalette: Equatable, Sendable {
     var accent: Color
     var accentInk: Color
     var ground: Color
+    var floor: Color
 
     init(bar: Color, ink: Color, accent: Color, accentInk: Color, ground: Color) {
         self.bar = bar
@@ -14,6 +15,7 @@ struct TabPalette: Equatable, Sendable {
         self.accent = accent
         self.accentInk = accentInk
         self.ground = ground
+        self.floor = ground
     }
 
     init(look: MBAppLook) {
@@ -82,13 +84,15 @@ struct TabShades: Equatable, Sendable {
     var accent: TabTint
     var accentInk: TabTint
     var ground: TabTint
+    var floor: TabTint
 
-    init(bar: TabTint, ink: TabTint, accent: TabTint, accentInk: TabTint, ground: TabTint) {
+    init(bar: TabTint, ink: TabTint, accent: TabTint, accentInk: TabTint, ground: TabTint, floor: TabTint? = nil) {
         self.bar = bar
         self.ink = ink
         self.accent = accent
         self.accentInk = accentInk
         self.ground = ground
+        self.floor = floor ?? ground
     }
 
     init(_ palette: TabPalette) {
@@ -99,7 +103,8 @@ struct TabShades: Equatable, Sendable {
                   ink: Self.legible(TabTint(palette.ink, over: surface), on: surface, either: []),
                   accent: drop,
                   accentInk: Self.legible(TabTint(palette.accentInk, over: drop), on: drop, either: []),
-                  ground: under)
+                  ground: under,
+                  floor: TabTint(palette.floor, over: under))
     }
 
     var isLight: Bool { bar.luminance > 0.4 }
@@ -120,7 +125,8 @@ struct TabShades: Equatable, Sendable {
                          ink: legible(a.ink.mix(b.ink, s), on: bar, either: [a.ink, b.ink]),
                          accent: accent,
                          accentInk: legible(a.accentInk.mix(b.accentInk, s), on: accent, either: [a.accentInk, b.accentInk]),
-                         ground: a.ground.mix(b.ground, s))
+                         ground: a.ground.mix(b.ground, s),
+                         floor: a.floor.mix(b.floor, s))
     }
 
     static let plain = TabShades(TabPalette(look: .phoneHome))

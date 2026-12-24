@@ -104,7 +104,7 @@ struct ProMemberCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbFeatureCard(sheenPhase: sheen)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("Ledger Pro member card, \(name). " + perks.joined(separator: ", "))
     }
 

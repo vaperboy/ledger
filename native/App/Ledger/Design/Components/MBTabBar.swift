@@ -134,7 +134,7 @@ struct MBTabBar: View {
     }
 
     private func fade(_ shades: TabShades) -> some View {
-        let ground: Color = shades.ground.color
+        let ground: Color = shades.floor.color
         return LinearGradient(stops: [.init(color: ground.opacity(0), location: 0), .init(color: ground.opacity(0.85), location: 0.62), .init(color: ground, location: 1)],
                               startPoint: .top, endPoint: .bottom)
             .ignoresSafeArea(edges: .bottom)

@@ -18,7 +18,10 @@ struct InvestOffersSection: View {
                 if !summary.offers.isEmpty { Text("\(summary.offers.count)").mbText(.caption, color: MB.inkSoft) }
             }) {
                 if summary.offers.isEmpty {
-                    MBEmptyState(drawing: .calendar, title: "A new set of private equity funds opens every calendar year.")
+                    Text("A new set of private equity funds opens every calendar year.")
+                        .mbText(.caption, color: MB.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 } else if let cur {
                     MBRowStack {
                         ForEach(summary.offers) { (o: FundOfferLine) in
