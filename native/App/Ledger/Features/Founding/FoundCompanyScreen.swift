@@ -50,8 +50,8 @@ struct FoundCompanyScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         .mbScreen(title: "Found a company", subtitle: "Step \(max(1, step.rawValue)) of 5", showsBack: step == .trade)
-        .mbSheet(isPresented: $showCities, title: "City", detent: .fit) { cityList }
-        .mbSheet(isPresented: $showDetails, title: "Price details", detent: .full) {
+        .mbSheet(isPresented: $showCities, title: "City", detent: .page) { cityList }
+        .mbSheet(isPresented: $showDetails, title: "Price details", detent: .page) {
             if let s = summary { detailsSheet(s) }
         }
         .task(id: "\(draft.cityID)|\(draft.tradeID)") {
