@@ -24,6 +24,8 @@ struct FoundCompanyScreen: View {
     @State private var refusal: String?
     @State private var founding = false
     @State private var showDetails = false
+    @State private var showAllTrades = false
+    @State private var starts: [String]?
 
     private var key: String {
         FoundingRefresh.key(draft: draft, cash: summary?.cash ?? 0, shown: estimator.shown)
@@ -57,6 +59,7 @@ struct FoundCompanyScreen: View {
             estimator.warm(e, cityID: draft.cityID, chosen: draft.tradeID)
         }
         .task(id: key) { await rebuild() }
+        .task(id: draft.cityID.isEmpty) { await chooseStarts() }
         .onDisappear { estimator.cancelWarm() }
     }
 
@@ -67,6 +70,20 @@ struct FoundCompanyScreen: View {
         let built = await Task.detached(priority: .userInitiated) { FoundCompanySummary.make(e, draft: d, estimates: done) }.value
         if !Task.isCancelled, built != summary { summary = built }
     }
+
+    private func chooseStarts() async {
+        guard !draft.cityID.isEmpty else { return }
+        starts = await store.firstStartChoices()
+    }
+
+    private var firstChoices: [TradeChoice] {
+        guard let s = summary else { return [] }
+        return (starts ?? []).compactMap { id in s.trades.first { $0.id == id } }
+    }
+
+    private var choosingStarts: Bool { !showAllTrades && starts == nil && store.engine?.isFirstFounding == true }
+
+    private var onlyFour: Bool { !showAllTrades && !firstChoices.isEmpty }
 
     private var preview: some View {
         FoundingPreview(draft: draft, summary: summary, trade: summary?.trades.first { $0.id == draft.tradeID })
@@ -162,28 +179,44 @@ struct FoundCompanyScreen: View {
     private var tradeStep: some View {
         MBScroll {
             scrolledPreview
-            MBField(text: $query, placeholder: "Search trades")
-                .accessibilityIdentifier("start-search")
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: MB.Space.s) {
-                    MBChip(title: "Fits my cash", isSelected: fitsCash) { fitsCash.toggle() }
-                    MBChip(title: "Fast payback", isSelected: fastPayback) { fastPayback.toggle() }
-                    MBChip(title: "Hands-off", isSelected: handsOffOnly) { handsOffOnly.toggle() }
-                    MBChip(title: "Skill", isSelected: skillOnly) { skillOnly.toggle() }
-                    cityChip("Priced for \(summary?.cityName ?? "your city")")
-                }
-            }
-            if let s = summary {
-                MBSegmented(selection: $sector, items: ["All"] + s.sectors, title: { $0 }, style: .tabs, label: "Sector")
-                tradeList(s)
-            } else {
+            if choosingStarts {
                 LazyVGrid(columns: tradeColumns, spacing: MB.Space.gutter) {
-                    ForEach(0..<6, id: \.self) { _ in MBSkeletonCard(kind: .half) }
+                    ForEach(0..<StartChoices.count, id: \.self) { _ in MBSkeletonCard(kind: .half) }
                 }
+            } else if onlyFour, let s = summary {
+                LazyVGrid(columns: tradeColumns, spacing: MB.Space.gutter) {
+                    ForEach(firstChoices) { t in tradeCard(t, s) }
+                }
+                MBChip(title: "See all trades") { showAllTrades = true }
+                    .accessibilityIdentifier("start-see-all")
+            } else {
+                everyTrade
             }
             Text("Nothing is guaranteed: a new business can lose money at first.")
                 .mbText(.caption, color: MB.inkFaint)
                 .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder private var everyTrade: some View {
+        MBField(text: $query, placeholder: "Search trades")
+            .accessibilityIdentifier("start-search")
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: MB.Space.s) {
+                MBChip(title: "Fits my cash", isSelected: fitsCash) { fitsCash.toggle() }
+                MBChip(title: "Fast payback", isSelected: fastPayback) { fastPayback.toggle() }
+                MBChip(title: "Hands-off", isSelected: handsOffOnly) { handsOffOnly.toggle() }
+                MBChip(title: "Skill", isSelected: skillOnly) { skillOnly.toggle() }
+                cityChip("Priced for \(summary?.cityName ?? "your city")")
+            }
+        }
+        if let s = summary {
+            MBSegmented(selection: $sector, items: ["All"] + s.sectors, title: { $0 }, style: .tabs, label: "Sector")
+            tradeList(s)
+        } else {
+            LazyVGrid(columns: tradeColumns, spacing: MB.Space.gutter) {
+                ForEach(0..<6, id: \.self) { _ in MBSkeletonCard(kind: .half) }
+            }
         }
     }
 
@@ -209,7 +242,7 @@ struct FoundCompanyScreen: View {
         TradeChoiceCard(choice: t, selected: t.id == draft.tradeID, currency: s.currency) { select(t) }
             .equatable()
             .animation(MBMotion.fade, value: t.payback)
-            .coachAnchor(.tradeList, enabled: t.id == s.trades.first(where: { $0.choosable })?.id)
+            .coachAnchor(.tradeList, enabled: t.id == (onlyFour ? firstChoices.first?.id : s.trades.first(where: { $0.choosable })?.id))
     }
 
     private func stockTitle(_ s: SetupChoices.Stock) -> String { s == .full ? "Full stock" : s == .half ? "Half" : "None" }

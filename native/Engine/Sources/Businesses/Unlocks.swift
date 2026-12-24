@@ -125,7 +125,7 @@ public enum FeatureUnlocks {
 }
 
 public enum TradeUnlocks {
-    public static let starterIDs: [String] = ["cafe", "barber", "foodtruck", "cleaning", "handy", "webdev", "photo", "kiosk", "bakery", "boutique", "carclean"]
+    public static let starterIDs: [String] = ["cafe", "barber", "foodtruck", "cleaning", "handy", "webdev", "photo", "kiosk", "bakery", "boutique", "carclean", "tutor", "cons", "pets", "mktg", "webshop"]
     public static let secondCompanyIDs: Set<String> = ["gym"]
     public static let bigOpeningCost = 300_000.0
     public static let largestOpeningCost = 1_500_000.0
