@@ -126,14 +126,14 @@ public extension GameEngine {
 
     func wantedHomeDesign(plotID: Int) -> HomeDesign? {
         guard let id = state.homesRecord.wanted.flatMap(HomeClassID.init(rawValue:)), let land = state.plot(AssetRef(kind: .plot, id: plotID)) else { return nil }
-        let design = HomeCatalog.design(countryCode: land.country, id)
-        return land.sizeM2 >= design.minPlot ? design : nil
+        return HomeCatalog.design(countryCode: land.country, id)
     }
 
     mutating func expectBuiltHome(_ classID: HomeClassID? = nil) {
         update { s, _, _ in
             var record = s.homesRecord
             record.wanted = classID?.rawValue
+            record.landSize = classID.map { HomeCatalog.design(countryCode: s.homeCountryCode, $0).plot }
             record.expect = s.homeBuildings().map(\.id).sorted()
             s.homesRecord = record
         }
@@ -146,11 +146,21 @@ public extension GameEngine {
         return new.map(\.id).max().map(HomeKey.building)
     }
 
+    mutating func forgetHomePlotSize() {
+        guard state.homesRecord.landSize != nil else { return }
+        update { s, _, _ in
+            var record = s.homesRecord
+            record.landSize = nil
+            s.homesRecord = record
+        }
+    }
+
     mutating func clearBuiltHome() {
         update { s, _, _ in
             var record = s.homesRecord
             record.expect = nil
             record.wanted = nil
+            record.landSize = nil
             s.homesRecord = record
         }
     }
@@ -225,6 +235,9 @@ public struct HomeRentOffer: Equatable, Sendable {
     public var buildingID: Int
     public var design: String
     public var countryCode: String
+    public var cityID: String
+    public var district: String
+    public var title: String
     public var monthlyRent: Double
 }
 
@@ -232,7 +245,7 @@ public extension GameEngine {
     func homeRentOffers() -> [HomeRentOffer] {
         homes().compactMap { home in
             guard !home.designID.isEmpty, let id = home.buildingRef?.id, case .offered(let rent, _) = home.letting else { return nil }
-            return HomeRentOffer(buildingID: id, design: home.designID, countryCode: home.countryCode, monthlyRent: rent)
+            return HomeRentOffer(buildingID: id, design: home.designID, countryCode: home.countryCode, cityID: home.cityID, district: home.district, title: home.title, monthlyRent: rent)
         }
     }
 }

@@ -11,6 +11,8 @@ private final class HomeShareFake: HomesOnlineService, @unchecked Sendable {
     var forSale: [HomeListingRow] = []
     var rentals: [HomeRentRow] = []
     var withdrawn: [String] = []
+    var leases: [HomeLeaseRow] = []
+    var signed: [String] = []
 
     func shareHome(key: String, visit: HomeVisit?) async throws {
         if fails { throw OnlineError.offline }
@@ -26,6 +28,10 @@ private final class HomeShareFake: HomesOnlineService, @unchecked Sendable {
         withdrawn.append(listingID)
         rentals.removeAll { $0.id == listingID }
     }
+
+    func signHomeLease(_ listingID: String, requestID: String) async throws { signed.append(listingID) }
+    func homeLeases() async throws -> [HomeLeaseRow] { leases }
+    func evictHomeTenant(_ leaseID: String) async throws {}
 
     func browseHomes(country: String) async throws -> [HomeListingRow] { forSale }
     func myHomeListings() async throws -> [HomeListingRow] { [] }

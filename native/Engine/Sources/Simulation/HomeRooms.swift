@@ -218,7 +218,7 @@ public extension GameEngine {
             .gallery: Set(things.filter { $0.kind == .art }.map(\.artItemID)).count,
             .watches: Set(things.filter { $0.kind == .watches }.map(\.artItemID)).count,
             .garage: cars().filter { $0.homeID != nil }.count,
-            .abroad: Set(homes().filter { !$0.isLuxury }.map(\.countryCode)).count,
+            .abroad: Set(homes().filter { !$0.isLuxury && !$0.isRented }.map(\.countryCode)).count,
         ]
         return HomeCollectionID.allCases.map { id in
             HomeCollectionRead(id: id, have: min(id.target, count[id] ?? 0), target: id.target, earned: earned.contains(id.rawValue))

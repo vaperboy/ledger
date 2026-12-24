@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 63 (tabs 5, phone apps 12, systems 46, screens 0).
 - Features with no files: 1.
-- Files read: app 810, engine 907, tours 78, migrations 163, server functions 12, SQL tests 90.
+- Files read: app 810, engine 908, tours 78, migrations 163, server functions 12, SQL tests 91.
 - Shared infrastructure files (design system, core, test kits; not a feature): 325.
-- Orphans (match no feature and no shared group): 6.
+- Orphans (match no feature and no shared group): 7.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -57,7 +57,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Private offers | system | 2 | 1 | 1 | 0 |
 | Market research | system | 0 | 1 | 0 | 0 |
 | Weekly plan | system | 0 | 1 | 0 | 0 |
-| Homes, garage, rooms, wine | system | 6 | 8 | 1 | 0 |
+| Homes, garage, rooms, wine | system | 6 | 9 | 1 | 0 |
 | Football club | system | 1 | 1 | 0 | 0 |
 | Expand abroad | system | 1 | 2 | 2 | 1 |
 | Goals, missions, level ladder, streak | system | 14 | 1 | 4 | 0 |
@@ -430,7 +430,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Features/Homes/`: HomeDesigns, HomeGaragePage, HomePages, HomePictures, HomeVisits, HomesApp
 - Engine rules:
-  - `E:Simulation/`: HomeArt, HomeCatalog, HomeGarage, HomeMarket, HomeOnline, HomeRooms, HomeWeek, Homes
+  - `E:Simulation/`: HomeArt, HomeCatalog, HomeGarage, HomeMarket, HomeOnline, HomeRooms, HomeTenancy, HomeWeek, Homes
 - Server migrations: 0250_homes
 - Server SQL tests: homes
 
@@ -649,8 +649,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 **Server migrations (2)**
 - `S:./`: 0195_goods_prices_match_the_game.sql, 0205_market_item_prices.sql
 
-**Server SQL tests (4)**
-- `supabase/tests/./`: feature_usage.sql, goods_prices_match_the_game.sql, market_item_prices.sql, market_trades_move_prices.sql
+**Server SQL tests (5)**
+- `supabase/tests/./`: feature_usage.sql, goods_prices_match_the_game.sql, home_rent.sql, market_item_prices.sql, market_trades_move_prices.sql
 
 ## Duplicates and dead code
 

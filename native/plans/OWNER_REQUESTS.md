@@ -27,7 +27,9 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - 24 Dec 2026, owner: each home design has its own listing photo and one fixed building cost; a built or bought home keeps its design; one listing record shown in Homes and in AirStay, server checks design, owner and cost. Built in v-homes, not in a build, app not compiled.
 - Selling to players: price set by the owner inside 85 to 120 percent with the design's average beside it. Friends can visit is a switch that stays. Build a home opens the Map land flow and the finished home opens in Homes.
 - 24 Dec 2026, corrections: every design has its own name, area, floors, plot, rooms, parking and pool from its picture (no "Studio" or "Flat"); a let home is published with its design (server checked) and shown in AirStay with its photo; garage cars use the car pictures by type.
-- Not done: another player cannot rent a let home yet (the app has no lease between players), the card only shows it. Map still has to call `openHome(buildingID:)`.
+- 24 Dec 2026, owner: "All renting goes on airstay also for real players too". Built in v-homes (app not compiled, 0250 not applied): a player signs a let home in AirStay (rent, 12 months, first month now, no deposit, average rent for the design and country) through the existing player lease; the tenant lives in it, parks, furnishes and shows it, cannot sell or let it; rent by the server clock; it ends at the term or after two missed months (owner ends it); furniture and cars come back to the tenant. A computer guest and a player cannot hold it together.
+- A design needs its own plot size to build; the land page offers that size and the design page says when none is free.
+- Not done: Map still has to call `openHome(buildingID:)`.
 
 ## Selling a company, deal and friend screens (branch v-deals, not in a build)
 - Companies are sold player to player by bids, decided by the server (migration 0240, not applied to the live server). Instant buy is gone. New sale, bid, deal and friend screens. Home visits have one route (`PlayerProfileView.visitRoute`) and no button yet.

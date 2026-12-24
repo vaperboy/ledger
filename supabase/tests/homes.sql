@@ -111,12 +111,12 @@ begin
 
   perform pg_temp.as_user(cat);
   insert into public.player_holdings (owner_id, kind, item_id, quantity, value) values (cat, 'building', 31, 1, 6000000);
-  perform pg_temp.fails('select public.home_rent_publish(gen_random_uuid(), 31, ''europe.4'', ''NO'', 33000)', 'invalid_home');
-  perform pg_temp.fails('select public.home_rent_publish(gen_random_uuid(), 99, ''nordic.4'', ''NO'', 33000)', 'not_held');
+  perform pg_temp.fails('select public.home_rent_publish(gen_random_uuid(), 31, ''europe.4'', ''NO'', ''oslo'', ''Centre'', ''Home'', 33000)', 'invalid_home');
+  perform pg_temp.fails('select public.home_rent_publish(gen_random_uuid(), 99, ''nordic.4'', ''NO'', ''oslo'', ''Centre'', ''Home'', 33000)', 'not_held');
   k := gen_random_uuid();
-  r := public.home_rent_publish(k, 31, 'nordic.4', 'NO', 33000);
+  r := public.home_rent_publish(k, 31, 'nordic.4', 'NO', 'oslo', 'Centre', 'Home', 33000);
   if r ->> 'design' <> 'nordic.4' or r ->> 'kind' <> 'buildingForRent' then raise exception 'rent %', r; end if;
-  if public.home_rent_publish(k, 31, 'nordic.4', 'NO', 33000) ->> 'id' <> r ->> 'id' then raise exception 'rent twice'; end if;
+  if public.home_rent_publish(k, 31, 'nordic.4', 'NO', 'oslo', 'Centre', 'Home', 33000) ->> 'id' <> r ->> 'id' then raise exception 'rent twice'; end if;
   perform pg_temp.as_user(ann);
   if (select count(*) from jsonb_array_elements(public.player_market_browse('NO', 'buildingForRent')) e where e ->> 'design' = 'nordic.4' and not (e ->> 'mine')::boolean) <> 1 then
     raise exception 'rent not shown';

@@ -175,10 +175,11 @@ public extension GameEngine {
         guard let city = data.countries[code]?.cities.first(where: { $0.id == cityID }) else { return [] }
         let spec = rules.property.spec(for: kind)
         let landLeft = landRead()?.leftM2 ?? 0
+        let size = max(state.wantedPlotSize(kind) ?? spec.plotSizeM2, spec.plotSizeM2)
         return BuildDistrictTemplates.all.map { template in
             let index = state.district(country: code, city: cityID, name: template.name)?.valueIndex ?? template.baseline
             let perM2 = PlotPricing.pricePerM2(cityPriceLevel: city.rent, districtIndex: index, landPriceFactor: spec.landPriceFactor, tuning: rules.property)
-            return PlotOfferRead(district: template.name, valueIndex: index, sizeM2: spec.plotSizeM2, price: (perM2 * spec.plotSizeM2).rounded(), fitsLand: spec.plotSizeM2 <= landLeft)
+            return PlotOfferRead(district: template.name, valueIndex: index, sizeM2: size, price: (perM2 * size).rounded(), fitsLand: size <= landLeft)
         }
     }
 

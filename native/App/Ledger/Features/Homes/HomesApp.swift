@@ -77,8 +77,11 @@ enum HomeWords {
 
     static func spaces(_ n: Int) -> String { n == 0 ? "No parking" : (n == 1 ? "1 car" : "\(n) cars") }
 
+    static func plot(_ d: HomeDesign) -> String { "\(Int(d.plot)) m\u{00B2} plot" }
+
     static func state(_ h: Home) -> String {
         if h.isMain { return "You live here" }
+        if h.isRented { return "Rented" }
         switch h.letting {
         case .none: return ""
         case .offered: return "Looking for a tenant"
@@ -105,6 +108,7 @@ struct HomesApp: View {
             }, trailing: { EmptyView() })
             .navigationDestination(item: $opened) { (route: HomesRoute) in destination(route) }
             .onAppear {
+                if store.engine?.state.homesRecord.landSize != nil { store.act { (e: inout GameEngine) in e.forgetHomePlotSize() } }
                 take()
                 takeBuilt()
                 if online.isSignedIn { Task { await HomeShowing.refresh(store: store, service: online.service, leaving: false) } }

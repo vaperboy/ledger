@@ -52,7 +52,7 @@ public struct HomeDesign: Equatable, Sendable, Identifiable {
     public var driveSpaces: Int { HomeArt.data.homes[picture]?.spots.count ?? 1 }
     public var parking: Int { driveSpaces + garageSpaces }
     public var hasPool: Bool { rooms.contains(.pool) }
-    public var minPlot: Double { plot >= HomeCatalog.mansionPlot ? HomeCatalog.mansionPlot : 250 }
+    public var minPlot: Double { plot }
     public var buildingKind: BuildingKind { plot >= HomeCatalog.mansionPlot ? .mansion : .house }
 }
 
