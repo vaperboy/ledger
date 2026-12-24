@@ -155,3 +155,25 @@ The owner picked every option.
 
 **Limits**
 - The server decides owners, prices and every payment. Renovation adds value only up to the street's ceiling, so buying and selling between friends can't create money.
+
+## Decided 24 Dec: people, property and easy to use
+
+**People**
+- Residents live in the flats and houses. Tap one for one small card: name, age, job, home, where they shop. The card is worked out from the same customer rules that decide sales, never a separate story.
+- Regulars tell friends when happy; you see when one stops coming and why.
+- Your staff have a home on the map. Distance and rent change what pay they ask for.
+- Families, students and older people look for different homes, which shows what to build where.
+
+**Property**
+- When a company closes, its premises, machines and stock are sold cheaply for a few days.
+- Areas slowly rise or fall by what is opened, built and renovated there. Not every area takes off.
+- Changing what a building is (factory to flats, church to restaurant) needs a permit and money.
+- Tenants differ in rent, wear and complaints.
+
+**Easy to use**
+- One coloured layer at a time: customers, price, noise, free places. Green good, red bad, with a sign as well as colour.
+- Every place has three short lines saying why, and one main button.
+- Offered but not picked by the owner: the map marking the three best places, and features opening slowly by level. Do not build these.
+
+**When**
+- Owner: everything before release. The first App Store version waits for all of this.
