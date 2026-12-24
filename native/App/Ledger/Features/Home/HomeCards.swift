@@ -186,7 +186,7 @@ struct HomeProfitCard: View {
         let figures: AnyLayout = row(spacing: MB.Space.m)
         return VStack(alignment: .leading, spacing: MB.Space.xxs) {
             head {
-                Text("Profit this " + range.rawValue).mbText(.caption, color: look.soft).lineLimit(2).accessibilityIdentifier("home-profit-title")
+                Text("Profit by " + range.rawValue).mbText(.caption, color: look.soft).lineLimit(2).accessibilityIdentifier("home-profit-title")
                 if !Self.stacks(type) { Spacer(minLength: MB.Space.s) }
                 MBPillToggle(selection: $range, items: HomeProfitRange.allCases, title: { $0.title },
                              identifier: { "profit-range-" + $0.rawValue }, label: "Profit period")
@@ -194,7 +194,7 @@ struct HomeProfitCard: View {
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
             figures {
-                Text(summary.currency.change(series.total))
+                Text(summary.currency.change(series.total) + " this " + range.rawValue)
                     .mbText(.cardFigure, color: look.money(series.total))
                     .contentTransition(.numericText(value: series.total))
                     .lineLimit(1)
