@@ -61,7 +61,7 @@ begin
 end $$;
 
 create function pg_temp.put(u uuid, place text) returns void language sql as $$
-  insert into public.city_holds (place_id, owner_id, tenure, source, billed_until, empty_since) values (place, u, 'own', 'city', now() + interval '400 days', now());
+  insert into public.city_holds (place_id, owner_id, tenure, source, billed_until, empty_since) values (place, u, 'own', (select case when p.starter then 'saved' else 'city' end from public.city_places p where p.id = place), now() + interval '400 days', now());
 $$;
 
 do $$

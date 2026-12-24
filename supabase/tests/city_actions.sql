@@ -27,7 +27,7 @@ create function pg_temp.free(p_area int, p_skip int default 0, p_kind text defau
 $$;
 
 create function pg_temp.spare(p_area int) returns text language sql as $$
-  select p.id from public.city_places p where p.country_code = 'NO' and p.city_id = 'oslo' and p.area = p_area and p.role not in ('home', 'public')
+  select p.id from public.city_places p where p.country_code = 'NO' and p.city_id = 'oslo' and p.area = p_area and p.role not in ('home', 'public') and not p.starter
      and not exists (select 1 from public.city_holds h where h.place_id = p.id) order by p.block desc, p.lot desc limit 1;
 $$;
 
