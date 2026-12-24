@@ -55,4 +55,9 @@ final class PageChromeTests: XCTestCase {
         XCTAssertEqual(LuxuryTitle.lines("Penthouse"), 1)
         XCTAssertEqual(LuxuryTitle.lines("Harbour view penthouse"), 3)
     }
+
+    func testExpectedAndDeliveredWorkNeverReadTheSameWhenTheyDiffer() {
+        XCTAssertNotEqual(WorkerProfileSheet.standard(0.74, beside: 0.66), WorkerProfileSheet.standard(0.66, beside: 0.74))
+        XCTAssertEqual(WorkerProfileSheet.standard(0.95, beside: 0.10), Words.level(95, scale: .quality))
+    }
 }
