@@ -66,7 +66,8 @@ enum SupplierListModel {
         guard let average, average > 0 else { return nil }
         let percent: Int = Int(((price / average - 1) * 100).rounded())
         if percent == 0 { return "Average price" }
-        return percent < 0 ? "\(-percent)% below average" : "\(percent)% above average"
+        let size: String = Figures.percentPoints(Double(abs(percent)), decimals: 0)
+        return size + (percent < 0 ? " below average" : " above average")
     }
 
     static func sorted(_ rows: [SupplierRowModel], by sort: SupplierSort, offers: [SupplierOffer]) -> [SupplierRowModel] {

@@ -165,7 +165,8 @@ struct WorkerProfileSummary: ScreenSummary {
         guard city > 0 else { return "" }
         let percent: Int = Int(((pay / city - 1) * 100).rounded())
         if percent == 0 { return "At the city average" }
-        return percent < 0 ? "\(-percent)% below the city" : "\(percent)% above the city"
+        let size: String = Figures.percentPoints(Double(abs(percent)), decimals: 0)
+        return size + (percent < 0 ? " below the city" : " above the city")
     }
 
     private static func cap(_ t: String) -> String { String(t.prefix(1).uppercased() + t.dropFirst()) }
