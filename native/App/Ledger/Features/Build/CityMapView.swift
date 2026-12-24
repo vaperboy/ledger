@@ -206,7 +206,9 @@ struct CityBottomPanel: View {
     var body: some View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: MBLandShape.sheet, topTrailingRadius: MBLandShape.sheet, style: .continuous)
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            if let read = summary.read, let id = selection, let place = read.place(id) {
+            if let id = selection, id.hasPrefix("walker|") {
+                CityWalkerCard(selection: id) { selection = nil }
+            } else if let read = summary.read, let id = selection, let place = read.place(id) {
                 CityPlacePanel(summary: summary, place: place, choose: choose) { selection = nil }
             } else {
                 overview

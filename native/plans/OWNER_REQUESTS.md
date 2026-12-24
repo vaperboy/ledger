@@ -772,4 +772,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 
 ## 24 Dec: the map is finished only when all of it is there
 - Owner: "I don't wanna see half ass everything done properly and checked with the mockups and correctly connected to engines." No early cut. Not in a build yet: the city map (layers, price tags, place pages, records page, town rules on building) is on branch ui-mapdraw and has not been compiled on a Mac.
-
+- 25 Dec 2026: city people screens written on b-people (not compiled, not seen on a Mac, mockup sheet "people" not yet approved): tap a passer-by or "Who lives here" on a map place for a person card, Regulars on a company's Customers page, home and pay consequence and staff flats on a worker in Team, tenant choice on Rent out a home.
