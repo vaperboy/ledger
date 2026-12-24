@@ -201,6 +201,13 @@ public enum Stores {
         unknownAtOpening + (1 - unknownAtOpening) * clamp(Double(weeksOpen) / weeksToBeKnown, 0, 1)
     }
 
+    public static func settling(_ s: GameState, businessID: Int) -> [(building: AssetRef, known: Double)] {
+        branches(s, businessID: businessID)
+            .filter { !isMove($0) && readyWeek($0) <= s.week }
+            .map { (building: $0.ref, known: known(weeksOpen: s.week - readyWeek($0))) }
+            .filter { $0.known < 1 }
+    }
+
     private static func people(_ record: HoldingRecord, _ co: Company, _ w: World) -> Double {
         let country = w.state.countryCode(ofBuilding: record, fallback: co.countryCode)
         return max(1, w.countries.city(w.state.cityID(ofBuilding: record, fallback: co.cityID), preferring: country)?.city.population ?? 1)
