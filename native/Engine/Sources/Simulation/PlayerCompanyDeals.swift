@@ -103,11 +103,7 @@ enum PlayerCompanyDeals {
         guard item.meta["snapshot"] != .null, price > 0 else { return failedBuy(&s, offer: offer, name: name) }
         let listing: PlayerDeals.CompanyListing = PlayerDeals.listing(fromSnapshot: item.meta["snapshot"], id: item.id, ownerID: "", ownerName: item.meta["seller"].string, profileCode: "",
                                                                       linkKey: "", isFriend: false, askPrice: price, expiresDay: 0, currencyCode: item.currency)
-        let alreadyTaken: Double = item.accountAmount < 0 && s.cash < price + tax ? price + tax : 0
-        Ledger.moveRaw(&s, alreadyTaken)
-        let result: PlayerDeals.BuyResult = PlayerDeals.bookPurchase(&s, listing: listing, paid: price, data: data, context: fc)
-        Ledger.moveRaw(&s, -alreadyTaken)
-        guard case .ok(let newID) = result else { return failedBuy(&s, offer: offer, name: listing.companyName) }
+        guard case .ok(let newID) = PlayerDeals.bookPurchase(&s, listing: listing, paid: price, data: data, context: fc) else { return failedBuy(&s, offer: offer, name: listing.companyName) }
         record(&s, key: "bought", offer: offer, .number(Double(newID)))
         if tax > 0 { Payments.playerPays(&s, tax, label: "Transfer tax on \(listing.companyName)") }
         OnlineSettlements.noteWalletMovement(&s, item, data: data)

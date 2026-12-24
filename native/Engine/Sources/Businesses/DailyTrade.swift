@@ -45,15 +45,6 @@ public enum DailyTrade {
             && !bd.hasTrait("sub") && !divisibleUnits.contains(bd.unit)
     }
 
-    public static func servesWalkIns(_ bd: Trade) -> Bool {
-        switch bd.family {
-        case "venue": return true
-        case "retail": return !bd.hasTrait("ecom")
-        case "svc": return shape(bd) != work
-        default: return false
-        }
-    }
-
     static func weekday(week: Int, day: Int) -> Int { GameCalendar.date(week: week, dayOffset: day).weekday }
 
     static func binomial(_ n: Double, _ p: Double, _ r: inout DeterministicRandom) -> Double {
@@ -256,9 +247,7 @@ public enum DailyTrade {
         L.queue -= sold
         if let cr = L.cumulativeRoom { L.cumulativeRoom = max(0, cr - sold) }
         let cash = jsRound(sold * price * (1 + vr) * (1 - CustomerMix.invoicedShare(bd)))
-        var row: [String: JSONValue] = ["u": .number(sold), "r": .number(sold * price), "wd": .number(Double(wd))]
-        if s > 0 && servesWalkIns(bd) { row["x"] = .number(L.queue.rounded()) }
-        L.days[String(d)] = .object(row)
+        L.days[String(d)] = .object(["u": .number(sold), "r": .number(sold * price), "wd": .number(Double(wd))])
         L.units += sold
         L.revenue += sold * price
         L.paid += cash

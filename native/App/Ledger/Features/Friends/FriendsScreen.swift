@@ -45,7 +45,7 @@ struct FriendsScreen: View {
         MBScroll {
             if online.needsApple { AppleGateCard(feature: "friends") } else if online.isSignedIn && !online.awaitingAdultConfirmation { signedIn } else { AccountSettingsGroup() }
         }
-        .peoplePage(title: "Friends") { PeopleHeader(title: "Friends", subtitle: "Requests, search and your friends") }
+        .peoplePage(title: "Friends") { PeopleHeader(title: "Friends") }
         .navigationDestination(item: $chat) { (f: PlayerProfile) in chatScreen(f) }
         .mbSheet(isPresented: $inviting, title: "Invite a friend", detent: .fit) { FriendInviteSheet(service: online.service) }
         .overlay { flightLayer }
@@ -190,10 +190,7 @@ struct FriendsScreen: View {
     private func friendsGroup(_ list: [PlayerProfile]) -> some View {
         OnlineGroup(title: "Friends") {
             if list.isEmpty {
-                MBEmptyState(drawing: .emptyFriends, title: "No friends yet. Search a name above to add one.",
-                             actionTitle: "Find a player", action: { searchFocused = true })
-                    .frame(maxWidth: .infinity)
-                    .accessibilityIdentifier("empty-friends")
+                FriendsEmptyRow { searchFocused = true }
             } else {
                 MBRowStack(inset: 0) {
                     ForEach(list) { (p: PlayerProfile) in friendRow(p) }
@@ -412,5 +409,21 @@ struct FriendsScreen: View {
         await reload()
         guard !first else { return }
         for p in overview?.friends ?? [] where !had.contains(p.id) { announceFriend(p) }
+    }
+}
+
+struct FriendsEmptyRow: View {
+    var find: () -> Void
+
+    var body: some View {
+        HStack(spacing: MB.Space.s) {
+            Text("No friends yet.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: MB.Space.s)
+            Button("Find a player", action: find)
+                .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+        }
+        .frame(minHeight: MB.Space.touch)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("empty-friends")
     }
 }

@@ -4,14 +4,13 @@ import Simulation
 import GameCore
 
 enum LeaderboardScope: String, CaseIterable, Sendable {
-    case global, city, country, friends
+    case global, city, country
 
     var title: String {
         switch self {
         case .global: return "World"
-        case .city: return "Nearby"
+        case .city: return "City"
         case .country: return "Country"
-        case .friends: return "Friends"
         }
     }
 }
@@ -19,13 +18,6 @@ enum LeaderboardScope: String, CaseIterable, Sendable {
 protocol LeaderboardService: Sendable {
     func publish(_ mine: LeaderboardSubmission) async
     func submissions(scope: LeaderboardScope) async -> [LeaderboardSubmission]
-    func friends() async -> [LeaderboardSubmission]?
-    func changes(scope: LeaderboardScope) async -> BoardChanges
-}
-
-extension LeaderboardService {
-    func friends() async -> [LeaderboardSubmission]? { nil }
-    func changes(scope: LeaderboardScope) async -> BoardChanges { BoardChanges() }
 }
 
 struct OfflineLeaderboardService: LeaderboardService {

@@ -37,8 +37,8 @@ enum ForcedSaleCandidates {
     }
 
     static func stockLotValue(_ record: HoldingRecord) -> Double {
-        let quantity = record.detail[MarketStockDetail.quantity]?.double ?? 0
-        let unitCost = record.detail[MarketStockDetail.unitCost]?.double ?? 0
+        let quantity = record.detail["quantity"]?.double ?? 0
+        let unitCost = record.detail["unitCost"]?.double ?? 0
         return (quantity * unitCost).finiteOrZero
     }
 
@@ -48,7 +48,6 @@ enum ForcedSaleCandidates {
         s.holdings.idle(of: s.playerOwner).filter { !s.isUnderContract($0.ref) }.compactMap { record in
             switch record.ref.kind {
             case .stockLot:
-                guard s.isFreeStock(record.detail[MarketStockDetail.business]?.int) else { return nil }
                 return ForcedSaleCandidate(tier: .idleStock, item: .idleHolding(record.ref), name: "unused stock", value: stockLotValue(record))
             case .equipment:
                 return ForcedSaleCandidate(tier: .idleEquipment, item: .idleHolding(record.ref), name: "an unused machine", value: record.securityValue)

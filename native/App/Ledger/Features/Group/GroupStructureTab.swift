@@ -207,7 +207,7 @@ struct GroupStructureTab: View {
                 p.addLine(to: CGPoint(x: x, y: g.size.height / 2))
                 p.addLine(to: CGPoint(x: x + 6, y: g.size.height / 2))
             }
-            .stroke(MB.hair, lineWidth: 1)
+            .stroke(MBPageInk(MB.hair), lineWidth: 1)
         }
         .allowsHitTesting(false)
     }
@@ -236,7 +236,6 @@ struct GroupStructureTab: View {
             Text(sum.line).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("structure-summary")
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }

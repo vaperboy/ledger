@@ -76,12 +76,6 @@ public enum CommodityMarket {
         return clamp(demand / supply, band.lowerBound, band.upperBound)
     }
 
-    public static func constructionGoodsIndex(_ s: GameState) -> Double {
-        let goods = GoodID.buildingMaterials
-        guard !goods.isEmpty else { return 1 }
-        return goods.reduce(0) { $0 + GoodsMarket.index(s, $1, countryCode: s.homeCountryCode) } / Double(goods.count)
-    }
-
     public static func step(_ s: inout GameState, economy E: inout Economy) {
         var store = s.rest[key] ?? .object([:])
         for d in defs {
@@ -90,8 +84,7 @@ public enum CommodityMarket {
             store[d.id] = .object(["z": .number(z)])
             let f = flows(s, d, shock: -z)
             let now = index(s, d.id)
-            let next = d.id == "materials" ? clamp(constructionGoodsIndex(s), d.band.lowerBound, d.band.upperBound)
-                : clamp(now + (target(demand: f.demand, supply: f.supply, band: d.band) - now) * followRate, d.band.lowerBound, d.band.upperBound)
+            let next = clamp(now + (target(demand: f.demand, supply: f.supply, band: d.band) - now) * followRate, d.band.lowerBound, d.band.upperBound)
             switch d.id {
             case "oil": E.oil = next
             case "fuel": E.fuel = next

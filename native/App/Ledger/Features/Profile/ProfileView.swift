@@ -81,17 +81,18 @@ struct ProfileView: View {
             HStack(spacing: MB.Space.s) { lookButton; cardButton }
             VStack(spacing: MB.Space.s) { lookButton; cardButton }
         }
+        .frame(maxWidth: .infinity)
     }
 
     private var lookButton: some View {
-        Button("Change your look") { store.push(.customise) }
+        Button { store.push(.customise) } label: { Text("Change your look").frame(maxWidth: .infinity) }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
             .accessibilityIdentifier("profile-customise")
     }
 
     private var cardButton: some View {
-        Button("Your card") { showCard = true }
-            .buttonStyle(MBSecondaryButtonStyle())
+        Button { showCard = true } label: { Text("Your card").frame(maxWidth: .infinity) }
+            .buttonStyle(MBSecondaryButtonStyle(size: .large))
             .accessibilityIdentifier("profile-card")
     }
 
@@ -101,7 +102,6 @@ struct ProfileView: View {
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
         ProfileLevelButton(summary: s, seal: seal, onOpen: { showLadder = true })
-        if let e = store.engine, !s.companies.isEmpty { GroupNameRow(name: e.groupName) }
         ProfileLinks(summary: s, friends: friends)
         InviteAcceptCard()
         ProfileShelfSection(trophyCount: s.trophyCount, trophyTotal: s.trophyTotal)

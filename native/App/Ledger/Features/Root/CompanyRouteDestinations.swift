@@ -4,6 +4,7 @@ import Simulation
 
 struct CompanyRouteDestination: View {
     @Environment(GameStore.self) var store
+    @Environment(\.horizontalSizeClass) private var sizeClass
     var route: NavRoute
 
     private var companyGround: SeasonReward? {
@@ -20,8 +21,10 @@ struct CompanyRouteDestination: View {
         }
     }
 
+    private var barHidden: Bool { route.coversTabBar || sizeClass == .regular }
+
     private var phoneHome: (() -> Void)? {
-        guard route.homeTab == .phone, store.tabLockReason(.phone) == nil else { return nil }
+        guard barHidden, route.homeTab == .phone, store.tabLockReason(.phone) == nil else { return nil }
         let s: GameStore = store
         return { s.goPhoneHome() }
     }
@@ -65,8 +68,6 @@ struct CompanyRouteDestination: View {
             case .plot(let id): PlotScreen(plotID: id)
             case .buildProject(let id): ProjectScreen(projectID: id)
             case .building(let id): BuildingScreen(buildingID: id)
-            case .productionPlan(let recipe): ProductionPlanScreen(recipeID: recipe)
-            case .factory(let line): FactoryScreen(lineID: line)
             case .contractDeal(let purchase): ContractDealScreen(purchase: purchase)
             case .contract(let id): ContractAgreementScreen(contractID: id)
             case .findLand(let kind): BuyLandScreen(kind: kind)

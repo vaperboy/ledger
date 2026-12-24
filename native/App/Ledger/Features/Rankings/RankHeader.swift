@@ -14,32 +14,18 @@ struct RankHeader: View {
     }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: MB.Space.s) {
-                MBAppBack()
-                Spacer(minLength: 0)
-                tabs
-                MBAppTools(place: "Rankings")
-            }
-            VStack(spacing: 0) {
-                HStack(spacing: MB.Space.s) {
-                    MBAppBack()
-                    Spacer(minLength: 0)
-                    MBAppTools(place: "Rankings")
-                }
+        HStack(spacing: MB.Space.s) {
+            MBAppBack()
+            ViewThatFits(in: .horizontal) {
+                tabs.frame(maxWidth: .infinity, alignment: .trailing)
                 ScrollView(.horizontal) { tabs }
                     .scrollIndicators(.hidden)
             }
+            MBAppTools(place: "Rankings")
         }
-        .padding(.horizontal, MB.Space.stageSide)
-        .padding(.top, MB.Space.snug)
-        .padding(.bottom, MB.Space.xs)
+        .mbHeaderRow()
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Rankings sections")
-    }
-
-    private var shownScopes: [LeaderboardScope] {
-        LeaderboardScope.allCases.filter { (s: LeaderboardScope) -> Bool in s != .friends || selection.boardFriends }
     }
 
     private var tabs: some View {
@@ -47,7 +33,7 @@ struct RankHeader: View {
             if selection.tab == .reviews {
                 tab("Board", isOn: false, identifier: "phone-tab-Board") { selection.tab = .board }
             } else {
-                ForEach(shownScopes, id: \.self) { (s: LeaderboardScope) in
+                ForEach(LeaderboardScope.allCases, id: \.self) { (s: LeaderboardScope) in
                     tab(s.title, isOn: selection.boardScope == s, identifier: "board-scope-\(s.rawValue)") { selection.boardScope = s }
                 }
             }

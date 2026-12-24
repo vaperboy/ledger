@@ -66,21 +66,6 @@ public enum LivingWorld {
         return (12 - length / 2, 12 + length / 2)
     }
 
-    static func shifts(_ s: GameState, _ co: Company, _ p: Profile, tradingDays: Double) -> (byHour: [Int], total: Int) {
-        let span = Double(p.to - p.from)
-        var byHour = Array(repeating: 0, count: 24)
-        var total = 0
-        let crew = s.staff(of: co).filter { ($0.sickUntilWeek ?? 0) <= s.week && !$0.isOffSeason }
-        for (i, m) in crew.enumerated() {
-            let weekly = m.weeklyHours ?? 40 * m.partTimeShare
-            let length = Int(min(span, max(3, (weekly / tradingDays).rounded())))
-            let start = i % 2 == 0 ? p.from : p.to - length
-            for h in start..<(start + length) where h >= 0 && h < 24 { byHour[h] += 1 }
-            total += 1
-        }
-        return (byHour, total)
-    }
-
     public static func scene(_ s: GameState, _ data: GameData, companyID: Int) -> WorldScene? {
         guard let co = s.company(companyID), co.status == .open, let bd = data.catalog[co.type], DailyTrade.tradesDaily(co, bd) else { return nil }
         let wd = DailyTrade.weekday(week: s.week, day: s.day)
@@ -90,7 +75,19 @@ public enum LivingWorld {
         let sold = DailyTrade.soldOn(co, week: s.week, day: s.day)["u"].double
         let arrivals = closed ? Array(repeating: 0, count: 24) : spread(Int(max(0, sold).rounded()), weights(p))
         let tradingDays = Double(max(1, shape.filter { $0 > 0 }.count))
-        let shifts: (byHour: [Int], total: Int) = closed ? (Array(repeating: 0, count: 24), 0) : shifts(s, co, p, tradingDays: tradingDays)
+        let span = Double(p.to - p.from)
+        var staffByHour = Array(repeating: 0, count: 24)
+        var total = 0
+        if !closed {
+            let crew = s.staff(of: co).filter { ($0.sickUntilWeek ?? 0) <= s.week && !$0.isOffSeason }
+            for (i, m) in crew.enumerated() {
+                let weekly = m.weeklyHours ?? 40 * m.partTimeShare
+                let length = Int(min(span, max(3, (weekly / tradingDays).rounded())))
+                let start = i % 2 == 0 ? p.from : p.to - length
+                for h in start..<(start + length) where h >= 0 && h < 24 { staffByHour[h] += 1 }
+                total += 1
+            }
+        }
         var delivery: Int?
         if !closed, DailyTrade.kind(bd) == .goods, !co.value(CompanyKey.shelf).isNull, Shelf.isDeliveryDay(bd, weekday: wd) {
             let r = HashedRandom.first("\(s.seed):dlv:\(co.id):\(s.week):\(s.day)")
@@ -98,7 +95,7 @@ public enum LivingWorld {
         }
         let sun = daylight(s, data, country: co.countryCode)
         let w = Weather.draw(country: co.countryCode, week: s.week, seed: s.seed, tables: data.balance.weather)
-        return WorldScene(closed: closed, openFrom: p.from, openTo: p.to, arrivals: arrivals, staffByHour: shifts.byHour, staffTotal: shifts.total,
+        return WorldScene(closed: closed, openFrom: p.from, openTo: p.to, arrivals: arrivals, staffByHour: staffByHour, staffTotal: total,
                           deliveryHour: delivery, weather: w.kind, temperature: w.temperature, sunrise: sun.0, sunset: sun.1)
     }
 }

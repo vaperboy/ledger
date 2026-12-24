@@ -296,7 +296,6 @@ struct TourLeaderboardService: LeaderboardService {
         case .global: count = TourWorld.bots.count
         case .country: count = 5
         case .city: count = 3
-        case .friends: count = 0
         }
         return TourWorld.bots.prefix(count).map { (b: TourWorld.Bot) -> LeaderboardSubmission in
             LeaderboardSubmission(playerID: b.id, name: b.name, week: 0, netWorth: b.worth, tradingResult: b.trading)

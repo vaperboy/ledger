@@ -48,9 +48,9 @@ struct TalkReply: View {
                     MBIconView(.chevron, size: MB.Icon.s, color: MB.brass)
                         .rotationEffect(.degrees(expanded ? -90 : 90))
                 }
-                .padding(.horizontal, 14)
+                .padding(.horizontal, MB.Space.m)
                 .frame(minHeight: MB.Space.touch)
-                .overlay(Capsule().strokeBorder(MB.brass.opacity(0.6), lineWidth: MB.Stroke.hair))
+                .overlay(Capsule().strokeBorder(MB.brass.opacity(0.6), lineWidth: MB.Stroke.hair).padding(.vertical, MB.Space.snug))
                 .contentShape(Capsule())
             }
             .buttonStyle(MBTouchPressStyle())

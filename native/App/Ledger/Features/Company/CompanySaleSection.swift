@@ -32,6 +32,15 @@ struct CompanySaleSection: View {
         return (store.summary("sale.\(id)") { (e: GameEngine) -> SaleSummary? in SaleSummary.make(e, companyID: id) }) ?? nil
     }
 
+    @ViewBuilder private var sellButtons: some View {
+        Button("Sell company") { MBHaptics.play(.tick); marketplaceOpen = true }
+            .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+            .accessibilityIdentifier("sell-open")
+        Button("Go public") { MBHaptics.play(.tick); publicOpen = true }
+            .buttonStyle(MBQuietButtonStyle())
+            .accessibilityIdentifier("sell-open-public")
+    }
+
     var body: some View {
         if let s = summary {
             let cur: Currency = engine.currency(for: company)
@@ -46,12 +55,10 @@ struct CompanySaleSection: View {
                         .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                         .accessibilityIdentifier("sell-open-marketplace")
                 } else {
-                    Button("Sell company") { MBHaptics.play(.tick); marketplaceOpen = true }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                        .accessibilityIdentifier("sell-open")
-                    Button("Go public") { MBHaptics.play(.tick); publicOpen = true }
-                        .buttonStyle(MBQuietButtonStyle())
-                        .accessibilityIdentifier("sell-open-public")
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: MB.Space.s) { sellButtons }
+                        VStack(alignment: .leading, spacing: MB.Space.s) { sellButtons }
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

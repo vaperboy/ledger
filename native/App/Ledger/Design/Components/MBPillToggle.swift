@@ -23,7 +23,7 @@ struct MBPillToggle<T: Hashable>: View {
                         .frame(minHeight: 30)
                         .background {
                             if on {
-                                Capsule().fill(MB.buttonTint)
+                                Capsule().fill(MBInk(MB.buttonTint))
                                 Capsule().strokeBorder(MBInk(MB.brass), lineWidth: MB.Stroke.hair)
                             }
                         }

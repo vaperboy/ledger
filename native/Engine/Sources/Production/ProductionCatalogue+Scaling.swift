@@ -1,9 +1,9 @@
 extension ProductionCatalogue {
-    public func scaled(by factor: Double) -> ProductionCatalogue {
+    public func scaled(by factor: Double, constructionGoodsBy constructionFactor: Double = 1) -> ProductionCatalogue {
         var next = self
         next.goods = goods.map { good in
             var scaledGood = good
-            scaledGood.basePrice = good.basePrice * factor
+            scaledGood.basePrice = good.basePrice * factor * (good.construction ? constructionFactor : 1)
             return scaledGood
         }
         next.machines = machines.map { machine in

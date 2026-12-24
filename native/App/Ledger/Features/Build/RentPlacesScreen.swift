@@ -32,12 +32,12 @@ struct RentPlacesScreen: View {
             store.openApp(.airStay, request: .airStayListing(card.id))
         } label: {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(card.title).mbFace(17, 700).lineLimit(2)
-                Text(card.line).mbFace(14, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Text(card.title).mbFace(15, 700).lineLimit(2)
+                Text(card.line).mbFace(12, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    Text("\(BuildText.money(card.amount, card.currency)) a month").mbFace(20, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
+                    Text("\(BuildText.money(card.amount, card.currency)) a month").mbFace(17, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
                     Spacer(minLength: MB.Space.s)
-                    if let fits = card.fits { Text(fits).mbFace(13, 700, MB.gain).lineLimit(1) }
+                    if let fits = card.fits { Text(fits).mbFace(11, 700, MB.gain).lineLimit(1) }
                 }
             }
             .multilineTextAlignment(.leading)

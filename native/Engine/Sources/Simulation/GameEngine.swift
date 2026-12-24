@@ -282,7 +282,6 @@ public struct GameEngine: Sendable {
         let day = state.day
         state.transient.simulatingWeek = true
         Valuation.recordDayNetWorth(&state, trades: data.catalog)
-        GoodsMarket.step(&state, countries: data.countries)
         PlayerMarketWeek.arrive(&state)
         runCompanyModels(day: day)
         runWorldProcesses(day: day)

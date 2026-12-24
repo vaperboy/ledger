@@ -48,7 +48,9 @@ final class PlayerMarketBuyTests: XCTestCase {
 
     func testBuyRevalidatesBandAgainstCurrentReference() {
         let (state, id) = MarketFixtures.listed(MarketFixtures.goodsRequest(price: 10))
-        XCTAssertEqual(MarketFixtures.buy(state, id, base: 30).mapError { $0 }, .failure(.priceOutsideBand(reference: 30)))
+        var moved = state
+        moved.trades = (0..<3).map { TradeRecord(countryCode: "NO", subject: .good(MarketFixtures.flour), unitPrice: 30, day: $0) }
+        XCTAssertEqual(MarketFixtures.buy(moved, id).mapError { $0 }, .failure(.priceOutsideBand(reference: 30)))
     }
 
     func testSameCountryDeliversNextDayWithoutShipping() throws {

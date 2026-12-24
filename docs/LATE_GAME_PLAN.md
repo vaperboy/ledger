@@ -14,7 +14,7 @@ A rich player can change the city, but cannot earn an advantage over new players
 | City projects | City view | `Giving.swift` places and marks, elections and government |
 | Own museum | Luxury, My vault | `LuxuryVault.swift` loans to a museum, "Fund a museum gallery" |
 | Hosted events | City view, and Decisions for the invited company | `WorldAndGivingActions` tourist events and yacht dinner, football club stadium |
-| Most helpful | Rankings, a third list | friends and weekly change (0191, 0193) |
+| Most helpful | Rankings, a third list | friends and weekly change (0186, 0188) |
 | Starter land | Build, Buy land | shared land (0179) |
 
 ## Stage 1. Fairness first

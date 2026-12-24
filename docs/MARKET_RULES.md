@@ -5,7 +5,7 @@ One path for goods: every good is made, imported, stored, listed, bought and use
 ## Price per good and country
 - `base` = catalogue base price x country cost index x inflation. One scale for all goods, construction goods included.
 - `demand` = smoothed weekly quantity bought plus quantity wanted but not bought (businesses, builds, factories, households).
-- `supply` = smoothed weekly quantity produced and offered by players, fake players included. Imports are not supply.
+- `supply` = smoothed weekly quantity produced and offered by players, real and fake. Imports are not supply.
 - `target` = base x (demand / supply) ^ sensitivity, held inside the range of the good's class.
 - The price moves toward `target` a little at each update, never more than the class limit per day.
 
@@ -22,13 +22,6 @@ Zero supply gives the top of the range. Zero demand gives the bottom.
 - Always available, any quantity, price = market price x 1.25, rising to x 1.5 as imports' share of recent purchases goes from 0 to 100%.
 - Arrive after 5 game days. Local goods arrive at once or next day as today.
 - An import counts as demand. It never counts as supply.
-- A business's standing order to the state pays the top import price (market x 1.5): it buys everything abroad. The 1.25 to 1.5 scale applies to the player's own import orders. Without this a shop's opening stock was bought at 1.25 and used at 1.5, so a shop left alone grew faster than before the market.
-- The profit and loss read shows express delivery as its own cost.
-- A shortfall bought on the spot arrives the same day and costs 1.5 x the import price; the extra is its own cost line, "Express delivery". A business whose orders cover the good (stock and goods on the way reach the order target) pays the import price, never the extra.
-- A shop loses sales only when it has spare cash and too little in stock or on order. Goods on the way count as available.
-- A shop's use of goods is measured at the 1.5 x import price, so its margin holds when it imports everything.
-- A business's first supplier order, and an imported service, arrive at once.
-- Vehicles are priced as finished goods on this market; a fleet or dealer purchase is a planned order and carries no express extra.
 
 ## Selling
 - Listing at the seller's price inside the allowed band around the market price, supply contract, or auto-sell at the market price.
@@ -36,17 +29,8 @@ Zero supply gives the top of the range. Zero demand gives the bottom.
 
 ## Who decides
 - The server holds the price, demand and supply per good and country and gives them to the game. The game never sets its own price while a server price exists.
-- The engine has the same formula for tests and for fake players inside a save.
+- The engine has the same formula for tests and for fake players.
 - One table of classes and numbers, used by both sides, with a test that they match.
-
-## Making goods
-- Land, a quarter of a building, the machine and one week of inputs and wages pay back in 60 to 150 weeks on every recipe when inputs are bought locally at base price; raw goods sit at the long end.
-- The recipe quote shows the weekly profit with local and with imported inputs, and warns when the line makes more than the country buys.
-- Households in a country spend 40000 a week per million people on each good.
-
-## Open points
-- Small countries buy little. Norway takes about 11 timber a week and one sawmill line makes 15; it takes 4 steel and one furnace line makes 8; 244 furniture against 280 from one workshop line; 1 car against 2. There is no export outlet and no floor buyer: the approved trade between countries stage solves this.
-- The server rule table needs `expressMarkup` 1.5 next to the import markups; the migrations do not carry it yet.
 
 ## Land
 - One amount of land per country, shared by every player and every use: apartments, factories, farms, shops. Held on the server.

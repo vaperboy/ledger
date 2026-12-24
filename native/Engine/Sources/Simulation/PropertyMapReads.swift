@@ -123,7 +123,7 @@ public extension GameEngine {
             let lease = rents[record.ref]
             let status: PropertyStatus = lease != nil ? .rentedOut : record.usedBy != nil ? .usedByBusiness(business?.name ?? "A business") : .empty
             let units = Int((record.detail["units"]?.double ?? 1).rounded())
-            found[PropertyPlace(country: country, city: cityID, district: PropertyMapNames.district(of: record.ref)), default: []].append(PropertyItemRead(
+            found[PropertyPlace(country: country, city: cityID, district: PropertyMapNames.otherDistrict), default: []].append(PropertyItemRead(
                 ref: record.ref, title: PropertyMapNames.title(record, fallback: state.marketPropertyTitle(record)), projectID: nil, kind: PropertyMapNames.kind(record), status: status,
                 value: state.marketAssetValue(record.ref), monthlyRent: lease ?? 0, unitsLet: lease != nil ? units : 0, units: units, floors: 0,
                 sizeM2: record.detail[BuildingDetail.squareMetres]?.double ?? 0))
@@ -149,13 +149,8 @@ public extension GameEngine {
 }
 
 private enum PropertyMapNames {
+    static let otherDistrict = "Other"
     static let subjects: Set<ContractSubject> = [.plot, .construction, .premises]
-
-    static func district(of ref: AssetRef) -> String {
-        let names = BuildDistrictTemplates.all
-        let mixed = UInt64(bitPattern: Int64(ref.id)) &* 0x9E37_79B9_7F4A_7C15
-        return names[Int((mixed >> 32) % UInt64(names.count))].name
-    }
 
     static func kind(_ record: HoldingRecord) -> BuildingKind {
         let raw = record.detail[BuildingDetail.placeKind]?.string ?? record.detail["kind"]?.string ?? ""

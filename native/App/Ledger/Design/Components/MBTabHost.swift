@@ -47,9 +47,10 @@ struct MBBarBackingKey: PreferenceKey {
     }
 }
 
-struct MBClearsTabBarModifier: ViewModifier {
+struct MBClearsTabBarModifier<Backdrop: View>: ViewModifier {
+    let backdrop: Backdrop
     @Environment(\.mbTabBarTop) private var barTop
-    @State private var bottomEdge: CGFloat = 0
+    @State private var frame: CGRect = .zero
     @State private var backing: Color?
 
     static func overlap(bottomEdge: CGFloat, barTop: CGFloat?) -> CGFloat {
@@ -58,24 +59,43 @@ struct MBClearsTabBarModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .safeAreaPadding(.bottom, Self.overlap(bottomEdge: bottomEdge, barTop: barTop))
-            .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.frame(in: .global).maxY } action: { (y: CGFloat) in bottomEdge = y }
-            .mask { MBTabFadeMask(barTop: barTop) }
+            .safeAreaPadding(.bottom, Self.overlap(bottomEdge: frame.maxY, barTop: barTop))
+            .onGeometryChange(for: CGRect.self) { (g: GeometryProxy) -> CGRect in g.frame(in: .global) } action: { (now: CGRect) in frame = now }
             .onPreferenceChange(MBBarBackingKey.self) { (color: Color?) in
                 MainActor.assumeIsolated { backing = color }
             }
             .background(alignment: .bottom) {
                 if let backing, let barTop {
                     backing
-                        .frame(height: max(0, bottomEdge - MBTabFade.solidPoint(barTop: barTop)))
+                        .frame(height: max(0, frame.maxY - MBTabFade.solidPoint(barTop: barTop)))
                         .ignoresSafeArea(edges: .bottom)
                 }
             }
+            .background { backdrop }
+            .overlay { fade }
+    }
+
+    @ViewBuilder private var fade: some View {
+        if let barTop, frame.height > 0 {
+            let strip: MBTabFade.Strip = MBTabFade.strip(barTop: barTop, originY: frame.minY)
+            if let backing {
+                MBTabFadeColour(colour: backing, strip: strip)
+            } else {
+                Color.clear
+                    .overlay { backdrop }
+                    .clipShape(MBBelow(top: strip.top))
+                    .mask(alignment: .top) { MBTabFadeRamp(colour: .black, strip: strip) }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
     }
 }
 
 extension View {
-    func mbClearsTabBar() -> some View { modifier(MBClearsTabBarModifier()) }
+    func mbClearsTabBar<Backdrop: View>(@ViewBuilder over backdrop: () -> Backdrop) -> some View {
+        modifier(MBClearsTabBarModifier(backdrop: backdrop()))
+    }
 
     func mbTabLive() -> some View { modifier(MBTabLiveModifier()) }
 }
@@ -93,25 +113,50 @@ enum MBTabFade {
 
     static func solidPoint(barTop: CGFloat) -> CGFloat { barTop - ramp }
 
-    static func locations(barTop: CGFloat, originY: CGFloat, height: CGFloat) -> (solid: CGFloat, clear: CGFloat) {
-        guard height > 0 else { return (1, 1) }
-        let solid: CGFloat = min(max((solidPoint(barTop: barTop) - originY) / height, 0), 1)
-        let clear: CGFloat = min(max((clearPoint(barTop: barTop) - originY) / height, solid), 1)
-        return (solid, clear)
+    struct Strip: Equatable {
+        var top: CGFloat
+        var ramp: CGFloat
+    }
+
+    static func strip(barTop: CGFloat, originY: CGFloat) -> Strip {
+        Strip(top: solidPoint(barTop: barTop) - originY, ramp: clearPoint(barTop: barTop) - solidPoint(barTop: barTop))
     }
 }
 
-private struct MBTabFadeMask: View {
-    let barTop: CGFloat?
+struct MBBelow: Shape {
+    static let slack: CGFloat = 2000
+
+    var top: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX - Self.slack, y: rect.minY + top, width: rect.width + Self.slack * 2, height: Self.slack))
+    }
+}
+
+private struct MBTabFadeRamp: View {
+    let colour: Color
+    let strip: MBTabFade.Strip
+    static let tail: CGFloat = 400
 
     var body: some View {
-        GeometryReader { (proxy: GeometryProxy) in
-            let frame: CGRect = proxy.frame(in: .global)
-            let stops: (solid: CGFloat, clear: CGFloat) = barTop.map { MBTabFade.locations(barTop: $0, originY: frame.minY, height: frame.height) } ?? (1, 1)
-            LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: stops.solid), .init(color: .clear, location: stops.clear), .init(color: .clear, location: 1)],
-                           startPoint: .top, endPoint: .bottom)
+        VStack(spacing: 0) {
+            LinearGradient(colors: [colour.opacity(0), colour], startPoint: .top, endPoint: .bottom)
+                .frame(height: strip.ramp)
+            colour.frame(height: Self.tail)
         }
-        .ignoresSafeArea()
+        .offset(y: strip.top)
+    }
+}
+
+private struct MBTabFadeColour: View {
+    let colour: Color
+    let strip: MBTabFade.Strip
+
+    var body: some View {
+        Color.clear
+            .overlay(alignment: .top) { MBTabFadeRamp(colour: colour, strip: strip) }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
@@ -120,6 +165,7 @@ private struct TabPageMotion: ViewModifier {
     let travel: TabTravel
     let slides: Bool
     let active: Bool
+    let insets: EdgeInsets
 
     func body(content: Content) -> some View {
         let offset: Double? = slides ? travel.offset(of: tab) : (active ? 0 : nil)
@@ -127,7 +173,7 @@ private struct TabPageMotion: ViewModifier {
         let lane: CGFloat = shown ? CGFloat(offset ?? 0) : 0
         let turn: CGFloat = min(1, abs(lane) * 2.2)
         content
-            .mask { RoundedRectangle(cornerRadius: MB.Radius.stage * 1.5 * turn, style: .continuous).ignoresSafeArea() }
+            .clipShape(MBTabStage(turn: turn, insets: insets))
             .visualEffect { (view, proxy) in
                 view
                     .scaleEffect(1 - 0.05 * turn * turn * (3 - 2 * turn))
@@ -135,6 +181,25 @@ private struct TabPageMotion: ViewModifier {
             }
             .opacity(shown ? 1 : 0)
             .animation(slides ? nil : MBMotion.fade, value: shown)
+    }
+}
+
+struct MBTabStage: Shape {
+    static let slack: CGFloat = 2000
+
+    var turn: CGFloat
+    var insets: EdgeInsets
+
+    var animatableData: CGFloat {
+        get { turn }
+        set { turn = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        guard turn > 0 else { return Path(rect.insetBy(dx: -Self.slack, dy: -Self.slack)) }
+        let page: CGRect = CGRect(x: rect.minX - insets.leading, y: rect.minY - insets.top,
+                                  width: rect.width + insets.leading + insets.trailing, height: rect.height + insets.top + insets.bottom)
+        return Path(roundedRect: page, cornerRadius: MB.Radius.stage * 1.5 * turn, style: .continuous)
     }
 }
 
@@ -158,6 +223,7 @@ struct MBTabHost<Content: View>: View {
 
     let travel: TabTravel
     let content: (AppTab) -> Content
+    @State private var insets = EdgeInsets()
 
     init(travel: TabTravel, @ViewBuilder content: @escaping (AppTab) -> Content) {
         self.travel = travel
@@ -177,7 +243,7 @@ struct MBTabHost<Content: View>: View {
                 page(tab)
             }
         }
-        .mask { Rectangle().ignoresSafeArea() }
+        .onGeometryChange(for: EdgeInsets.self) { (g: GeometryProxy) -> EdgeInsets in g.safeAreaInsets } action: { (now: EdgeInsets) in insets = now }
         .background { TabGround(travel: travel) }
         .onAppear {
             travel.rest(at: store.tab)
@@ -192,7 +258,7 @@ struct MBTabHost<Content: View>: View {
         .task(id: TabWarmKey(settled: travel.settled, mounted: travel.mounted.count, still: still)) {
             guard still, !TestHooks.shared.calm else { return }
             await MBMotion.sleep(1.2)
-            guard !Task.isCancelled, still, let next = travel.neighbourToWarm else { return }
+            guard !Task.isCancelled, still, let next = travel.nextToWarm else { return }
             travel.mount(next)
         }
     }
@@ -212,7 +278,7 @@ struct MBTabHost<Content: View>: View {
             .transformPreference(CoachAnchorKey.self) { (value: inout [CoachStop: Anchor<CGRect>]) in
                 if !active { value = [:] }
             }
-            .modifier(TabPageMotion(tab: tab, travel: travel, slides: slides, active: active))
+            .modifier(TabPageMotion(tab: tab, travel: travel, slides: slides, active: active, insets: insets))
             .zIndex(active ? 1 : 0)
     }
 }

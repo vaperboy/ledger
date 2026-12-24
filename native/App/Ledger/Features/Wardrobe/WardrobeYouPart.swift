@@ -37,7 +37,8 @@ struct WardrobeYouPart: View {
     }
 
     var body: some View {
-        LookEditor(item: tab == .name ? nil : picked, changed: lookChanged, canTakeOff: canTakeOff(picked), onUse: { use() }, onBuy: { buy() }, onTakeOff: { takeOff() }) {
+        LookEditor(item: tab == .name ? nil : picked, heading: tab == .name ? shownName : "", changed: lookChanged, canTakeOff: canTakeOff(picked), trying: trying,
+                   onUse: { use() }, onBuy: { buy() }, onTakeOff: { takeOff() }, onStopTrying: { stopTrying() }) {
             preview
         } tabs: {
             MBSegmented(selection: $tab, items: WardrobeTab.allCases, title: { (t: WardrobeTab) -> String in t.rawValue }, style: .tabs, label: "Wardrobe items",
@@ -67,31 +68,22 @@ struct WardrobeYouPart: View {
         .onChange(of: tab) { _, _ in place() }
     }
 
-    private var preview: some View {
-        VStack(spacing: MB.Space.s) {
-            if let e = store.engine {
-                PlayerCardFace(data: PlayerCardData.mine(e, store: store, trial: trial, trialLook: trialLook), width: 220)
-                    .id(changeKey)
-                    .transition(.opacity)
-                    .accessibilityIdentifier("wardrobe-you-stage")
-            }
-            if trying {
-                Button("Stop trying") { MBHaptics.play(.tick); stopTrying() }
-                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                    .accessibilityIdentifier("customise-stop-trying")
-            }
+    private var shownName: String { local.shown(store.engine?.state.player.name ?? "") }
+
+    @ViewBuilder private var preview: some View {
+        if let e = store.engine {
+            PlayerCardFace(data: PlayerCardData.mine(e, store: store, trial: trial, trialLook: trialLook), width: 200)
+                .id(changeKey)
+                .transition(.opacity)
+                .animation(MBMotion.fade, value: changeKey)
+                .accessibilityIdentifier("wardrobe-you-stage")
         }
-        .animation(MBMotion.fade, value: changeKey)
     }
 
     private var nameSection: some View {
-        VStack(spacing: MB.Space.s) {
-            Text(local.shown(store.engine?.state.player.name ?? "")).mbText(.pageTitle, color: MB.ink).multilineTextAlignment(.center)
-            Button { MBHaptics.play(.tick); renaming = true } label: { Text("Change username").frame(maxWidth: .infinity) }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .accessibilityIdentifier("wardrobe-username")
-        }
-        .frame(maxWidth: .infinity)
+        Button { MBHaptics.play(.tick); renaming = true } label: { Text("Change username").frame(maxWidth: .infinity) }
+            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .accessibilityIdentifier("wardrobe-username")
     }
 
     private var swatchRow: some View {

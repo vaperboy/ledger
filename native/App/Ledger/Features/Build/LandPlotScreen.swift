@@ -16,8 +16,6 @@ struct LandPlotSummary: ScreenSummary {
     var price: Double = 0
     var costs: [LandUseLine] = []
     var builds: [PlotChoiceRead] = []
-    var ground: GroundSize?
-    var worths: [BuildWorthRead] = []
     var lets: [LandUseLine] = []
     var refusal: String?
     var seller: String = ""
@@ -39,10 +37,6 @@ struct LandPlotSummary: ScreenSummary {
         }
         if let trial = PlotTrial.make(e, city: city, district: district, kind: kind) {
             s.builds = PlotTrial.choices(trial.engine, plot: trial.ref)
-            s.ground = trial.engine.buildPlot(trial.ref.id)?.ground
-            s.worths = s.builds.compactMap { (c: PlotChoiceRead) -> BuildWorthRead? in
-                trial.engine.buildWorth(plot: trial.ref, kind: c.kind, floors: c.floorsLow)
-            }
             s.lets = trial.engine.plotUses(trial.ref).compactMap { (u: PlotUseRead) -> LandUseLine? in
                 u.blocked == nil ? LandUseLine(title: u.use.buildTitle, value: "\(BuildText.money(u.fairRent, cur)) a month") : nil
             }
@@ -65,11 +59,11 @@ struct LandPlotScreen: View {
             LandPlotSummary.make(e, city: cityID, district: area, kind: chosen)
         } ?? LandPlotSummary()
         MBScroll {
-            PlotSurvey(ground: summary.ground, headline: BuildText.size(summary.size), caption: "Empty land")
+            PlotSurvey(headline: BuildText.size(summary.size), caption: "Empty land")
                 .padding(.horizontal, -MB.Space.page)
                 .overlay(alignment: .topLeading) { BuildFloatingBack() }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text("Plot in \(district)").mbFace(26, 800, MB.ink, .title).accessibilityAddTraits(.isHeader)
+                Text("Plot in \(district)").mbFace(22, 800, MB.ink, .title).accessibilityAddTraits(.isHeader)
                 BuildNote(text: summary.seller.isEmpty ? summary.cityName : "\(summary.cityName), sold by \(summary.seller)")
             }
             costs(summary)
@@ -77,7 +71,6 @@ struct LandPlotScreen: View {
                 HStack(alignment: .top, spacing: MB.Space.m) { options(summary) }
                 VStack(spacing: MB.Space.s) { options(summary) }
             }
-            worths(summary)
             if let why = summary.refusal { BuildNote(text: why, color: MB.caution) }
             Button("Read the contract") {
                 MBHaptics.play(.tick)
@@ -94,26 +87,13 @@ struct LandPlotScreen: View {
         VStack(spacing: 0) {
             ForEach(summary.costs) { (l: LandUseLine) in BuildLine(label: l.title, value: l.value) }
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                Text("Price").mbFace(17, 700)
+                Text("Price").mbFace(15, 700)
                 Spacer(minLength: MB.Space.s)
                 Text(store.buildMoney(summary.price)).mbFace(26, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
             }
             .frame(minHeight: MB.Space.touch)
             .accessibilityElement(children: .combine)
         }
-    }
-
-    private func worths(_ summary: LandPlotSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.l) {
-            if !summary.worths.isEmpty {
-                Text("What you could build").mbFace(17, 700).accessibilityAddTraits(.isHeader)
-                BuildNote(text: "Smallest size, basic finish, at today's rents.")
-            }
-            ForEach(summary.worths, id: \.kind) { (w: BuildWorthRead) in
-                BuildWorthCard(worth: w, title: "\(w.kind.title), \(BuildText.floors(w.floors))", identifier: "plot-worth-\(w.kind.rawValue)")
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder private func options(_ summary: LandPlotSummary) -> some View {
@@ -127,8 +107,8 @@ struct LandPlotScreen: View {
 
     private func option(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(title).mbFace(14, 500, MB.inkSoft)
-            Text(value).mbFace(15, 700).fixedSize(horizontal: false, vertical: true)
+            Text(title).mbFace(12, 500, MB.inkSoft)
+            Text(value).mbFace(13, 700).fixedSize(horizontal: false, vertical: true)
         }
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)

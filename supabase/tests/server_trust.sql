@@ -49,8 +49,8 @@ begin
   perform pg_temp.as_user(reader);
   r := public.read_leaderboards('global', 300);
   select (x ->> 'netWorth')::numeric into v from jsonb_array_elements(r) x where x ->> 'playerID' = jp::text;
-  if v is distinct from 1000000 then
-    raise exception 'a board figure is game money and is not converted: %', v;
+  if v is null or abs(v - 1000000 * private.market_fx(private.country_currency('JP')) / private.market_fx(private.country_currency('NO'))) > 1 then
+    raise exception 'yen not converted: %', v;
   end if;
   if exists (select 1 from jsonb_array_elements(r) x where x ->> 'playerID' = big::text) then raise exception 'unreviewed giant listed'; end if;
 end $$;

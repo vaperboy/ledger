@@ -19,9 +19,9 @@ final class MoneyLoopBuildTests: XCTestCase {
             for quantity in [1.0, 37.0, 500.0] {
                 var e = probe
                 let a = MoneyLoop.book(e)
-                guard case .success(let paid) = e.placeStock(good: good.id, quantity: quantity, building: farm) else { continue }
+                guard case .success(let paid) = e.buyStockFromTown(good: good.id, quantity: quantity, building: farm) else { continue }
                 MoneyLoop.noGain("\(good.id.rawValue) x\(quantity) bought from the town (cost \(MoneyLoop.money(paid)))", from: a, to: MoneyLoop.book(e))
-                guard case .success(let got) = e.sellAtMarket(good: good.id, building: farm) else { continue }
+                guard case .success(let got) = e.sellLeftoversToTown(building: farm, good: good.id) else { continue }
                 checked += 1
                 XCTAssertLessThanOrEqual(got, paid + 0.01, "\(good.id.rawValue) x\(quantity): paid \(MoneyLoop.money(paid)), got back \(MoneyLoop.money(got)) from the town the same week")
             }
@@ -33,29 +33,27 @@ final class MoneyLoopBuildTests: XCTestCase {
         var e = try BuildTestSupport.engine()
         let farm = BuildTestSupport.addBuilding(&e, kind: .farm, insured: true)
         let bread = GoodID(rawValue: "bread")
-        guard case .success(let paid) = e.placeStock(good: bread, quantity: 100, building: farm) else { return XCTFail("could not stock the farm") }
+        guard case .success(let paid) = e.buyStockFromTown(good: bread, quantity: 100, building: farm) else { return XCTFail("could not stock the farm") }
         for q in [-100.0, -1e9, 1e9, .infinity, .nan, 0.0] {
             var c = e
             let a = c.state.cash
-            let got = (try? c.sellAtMarket(good: bread, quantity: q, building: farm).get()) ?? 0
+            let got = (try? c.sellLeftoversToTown(building: farm, good: bread, quantity: q).get()) ?? 0
             XCTAssertLessThanOrEqual(c.state.cash - a, paid + 0.01, "selling quantity \(q) of 100 bought for \(MoneyLoop.money(paid)) paid \(MoneyLoop.money(got))")
             XCTAssertLessThanOrEqual(c.netWorth.total, e.netWorth.total + paid + 0.01)
         }
     }
 
-    func testImportsAndSalesOfNothingOrLessNeverPay() throws {
+    func testTownPurchaseWithTinyOrNegativeQuantityIsNotFreeStock() throws {
         var e = try BuildTestSupport.engine()
         let farm = BuildTestSupport.addBuilding(&e, kind: .farm, insured: true)
         let bread = GoodID(rawValue: "bread")
-        let cash = e.state.cash
-        for q in [-500, 0] {
-            XCTAssertThrowsError(try e.importGoods(bread, quantity: q).get())
+        let a = MoneyLoop.book(e)
+        for q in [-500.0, 1e-9, 0.004, 0.0] {
+            _ = e.buyStockFromTown(good: bread, quantity: q, building: farm)
         }
-        for q in [-500.0, 1e-9, 0.0] {
-            _ = e.sellAtMarket(good: bread, quantity: q, building: farm)
-        }
-        XCTAssertEqual(e.state.cash, cash, accuracy: 0.01)
-        XCTAssertEqual(e.state.stockHeld(of: bread), 0)
+        let paid = a.cash - e.state.cash
+        let got = (try? e.sellLeftoversToTown(building: farm, good: bread).get()) ?? 0
+        XCTAssertLessThanOrEqual(got, paid + 0.01, "tiny quantities cost \(MoneyLoop.money(paid)) and sold for \(MoneyLoop.money(got))")
     }
 
     func testPlotBoughtThenCountedAtNoMoreThanItsPrice() throws {

@@ -1,6 +1,5 @@
 import XCTest
 import GameCore
-import Simulation
 @testable import Ledger
 
 @MainActor
@@ -11,14 +10,14 @@ final class InvestStyleTests: XCTestCase {
                           risk: "", sellable: sellable, sellNote: nil, wholeOnly: false)
     }
 
-    func testAShortHistorySaysSinceWhen() {
-        var series = PriceSeries()
-        XCTAssertEqual(PriceWords.sinceNote(series, range: .week), "The chart starts after the next day.")
-        series.since = 7
-        series.daily = [PriceBar(stamp: 8, open: 1, high: 2, low: 1, close: 2)]
-        XCTAssertNotNil(PriceWords.sinceNote(series, range: .month))
-        XCTAssertEqual(MarketRange.week.bars(series).count, 1)
-        XCTAssertTrue(MarketRange.year.bars(series).isEmpty)
+    func testEveryChartPointHasADateAndTheCurrentWeekIsNow() {
+        let dates: [String] = InvestChart.dates([4, 5, 6], now: 6)
+        XCTAssertEqual(dates.count, 3)
+        XCTAssertEqual(dates.last, "Now")
+        XCTAssertNotEqual(dates.first, dates[1])
+        XCTAssertEqual(InvestChart.axis([6], now: 6), [])
+        XCTAssertEqual(InvestChart.axis(Array(0...30), now: 30).count, 3)
+        XCTAssertEqual(InvestChart.axis(Array(0...30), now: 30).last, "Now")
     }
 
     func testTheWeekShareIsAgainstLastWeeksValue() throws {

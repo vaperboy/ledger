@@ -28,7 +28,6 @@ struct RankingsBoards: View {
     @State private var climbed: Int?
     @State private var profiles: [String: PlayerProfile] = [:]
     @State private var opened: RankOpened?
-    @State private var changes = BoardChanges()
 
     private static let service: any LeaderboardService = LeaderboardBackend.make()
     private static let publishedKey = "rankings.publishedWeek"
@@ -129,7 +128,6 @@ struct RankingsBoards: View {
         case .global: return "In the whole world"
         case .city: return "In your city"
         case .country: return "In your country"
-        case .friends: return "Among your friends"
         }
     }
 
@@ -150,8 +148,7 @@ struct RankingsBoards: View {
         return RankRowLine(id: x.id, rank: x.rank, name: x.name, value: x.value,
                            valueText: kind == .netWorth ? cur.compact(x.value) : MarketFormat.money(x.value, cur),
                            isYou: x.isYou, avatar: avatar,
-                           showsFigure: ProfileVisibility.showsBoardFigure(privacy),
-                           moved: (kind == .netWorth ? changes.netWorth : changes.tradingResult)[x.id])
+                           showsFigure: ProfileVisibility.showsBoardFigure(privacy))
     }
 
     private func summarise(_ e: GameEngine, _ me: LeaderboardSubmission) -> RankBoardSummary {
@@ -234,15 +231,10 @@ struct RankingsBoards: View {
             await Self.service.publish(me)
             UserDefaults.standard.set(e.state.week, forKey: publishedKey)
         }
-        let friendRows: [LeaderboardSubmission]? = await Self.service.friends()
-        selection.boardFriends = friendRows != nil
-        if friendRows == nil, scope == .friends { selection.boardScope = .global }
         let wanted: LeaderboardScope = scope
-        let moves: BoardChanges = await Self.service.changes(scope: wanted)
         let real: [LeaderboardSubmission] = await Self.service.submissions(scope: wanted).filter { (s: LeaderboardSubmission) -> Bool in s.playerID != me.playerID }
         guard wanted == scope else { return }
         others = real
-        changes = moves
         realCount = real.count
         profiles = Dictionary(OnlineDirectoryCache.players.map { (p: PlayerProfile) -> (String, PlayerProfile) in (p.id, p) }, uniquingKeysWith: { a, _ in a })
         loaded = true

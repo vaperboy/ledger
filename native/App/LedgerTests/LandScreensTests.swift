@@ -89,17 +89,10 @@ final class LandScreensTests: XCTestCase {
         XCTAssertEqual(who.contractPrice, quote.cashPrice)
     }
 
-    func testSiteStepsFollowThePermitAndProgress() throws {
-        var e = try engine()
-        let ref = try e.buyPlot(cityID: e.homeBuildCityID, district: "Outskirts", intendedKind: .house).get()
-        _ = try e.signConstructionContract(plot: ref, kind: .house, floors: 1).get()
-        let project = try XCTUnwrap(e.buildOverview().projects.first)
-        XCTAssertEqual(project.stages.first?.kind, .permit)
-        XCTAssertEqual(project.currentStage?.status, .now)
-        XCTAssertEqual(SiteSteps.look(project, standing: 0), .site(stage: .permit, floor: 1, progress: 0))
-        XCTAssertEqual(SiteSteps.drawnFloors(project, standing: 0), 1)
-        XCTAssertEqual(SiteSteps.priceChange(0.061), "Up 6%")
-        XCTAssertEqual(SiteSteps.priceChange(0), "No change")
+    func testSiteStepsFollowThePermitAndProgress() {
+        XCTAssertEqual(SiteSteps.step(permitWeeksLeft: 3, progress: 0), 0)
+        XCTAssertEqual(SiteSteps.step(permitWeeksLeft: 0, progress: 0.4), 1)
+        XCTAssertEqual(SiteSteps.step(permitWeeksLeft: 0, progress: 1), 2)
     }
 
     func testLongAmountsAreShortened() throws {

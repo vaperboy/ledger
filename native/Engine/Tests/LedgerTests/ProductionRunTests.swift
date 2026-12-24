@@ -30,7 +30,7 @@ final class ProductionRunTests: XCTestCase {
         let wear = catalogue.machineSpec(.oven)!.wearCostPerBatch * 10
         XCTAssertEqual(result.effects.wearCost, wear, accuracy: 0.001)
         let produced = result.effects.produced[0]
-        XCTAssertEqual(produced.quantity, 2700 * 10 * (0.8 + 0.2), accuracy: 0.001)
+        XCTAssertEqual(produced.quantity, 1600 * 10 * (0.8 + 0.2), accuracy: 0.001)
         XCTAssertEqual(produced.unitCost * produced.quantity, 5000 + 5400 + wear, accuracy: 0.01)
         XCTAssertEqual(result.warehouse.quantity(of: good("flour")), 0, accuracy: 0.001)
         XCTAssertEqual(result.warehouse.quantity(of: good("bread")), produced.quantity, accuracy: 0.001)
@@ -82,8 +82,8 @@ final class ProductionRunTests: XCTestCase {
         let autumn = ProductionRun.week(line: farm, warehouse: stocked([]), week: 30, catalogue: catalogue)
         let spring = ProductionRun.week(line: farm, warehouse: stocked([]), week: 1, catalogue: catalogue)
         XCTAssertEqual(autumn.batches, 10)
-        XCTAssertEqual(autumn.effects.produced[0].quantity, 2900 * 10 * 2.4, accuracy: 0.01)
-        XCTAssertEqual(spring.effects.produced[0].quantity, 2900 * 10 * 0.4, accuracy: 0.01)
+        XCTAssertEqual(autumn.effects.produced[0].quantity, 4000 * 10 * 2.4, accuracy: 0.01)
+        XCTAssertEqual(spring.effects.produced[0].quantity, 4000 * 10 * 0.4, accuracy: 0.01)
         XCTAssertTrue(spring.effects.notices.contains(.outOfSeason(.spring)))
     }
 
@@ -101,7 +101,7 @@ final class ProductionRunTests: XCTestCase {
         var tired = line("bake-bread", machines: 1, workers: 3, kind: .oven)
         tired.machines[0].condition = 0.5
         let result = ProductionRun.week(line: tired, warehouse: stocked([("flour", 1000, 0.5)]), week: 0, catalogue: catalogue)
-        XCTAssertEqual(result.effects.produced[0].quantity, 2700 * 0.9, accuracy: 0.001)
+        XCTAssertEqual(result.effects.produced[0].quantity, 1600 * 0.9, accuracy: 0.001)
     }
 
     func testTwoStepChainCarriesUnitCost() {

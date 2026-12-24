@@ -60,7 +60,8 @@ final class HomeSummaryTests: XCTestCase {
     func testNetWorthChangeUsesCurrencyStyle() throws {
         let e = try GameEngine.showcase(wealthy: false)
         let n = HomeSummary.makeNetWorth(e, liveCount: 1)
-        XCTAssertEqual(n.card.changeMonth, e.netWorthChange(days: 30)?.amount)
+        let series: [Double] = e.netWorthSeries(days: 30)
+        XCTAssertEqual(n.card.changeMonth, series.count >= 2 ? (series.last ?? 0) - (series.first ?? 0) : nil)
         XCTAssertFalse(n.card.spoken.contains(e.homeCurrency.country.currencyCode))
     }
 

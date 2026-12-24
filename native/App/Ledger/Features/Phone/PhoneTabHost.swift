@@ -5,7 +5,6 @@ import GameCore
     var tab: PhoneTab
     var marketMode: MarketMode = .browse
     var boardScope: LeaderboardScope = .global
-    var boardFriends = false
 
     init(_ tab: PhoneTab) { self.tab = tab }
 

@@ -1,16 +1,10 @@
 import XCTest
 import GameCore
-import Businesses
 import PlayerMarket
 import ComputerPlayers
 @testable import Simulation
 
 final class ComputerPlayerWorldTests: XCTestCase {
-    private static func withoutOffer(_ market: MarketState, _ code: String, _ catalog: MarketCatalog, _ today: Int) -> [GoodID] {
-        let offered = Set(market.listings.filter { $0.kind == .goods && $0.countryCode == code && $0.isLive(on: today) }.compactMap(\.good))
-        return catalog.essentialGoods.filter { !offered.contains($0) }
-    }
-
     private func advanceWeek(_ e: inout GameEngine) {
         e.update { s, d, _ in
             s.week += 1
@@ -44,7 +38,7 @@ final class ComputerPlayerWorldTests: XCTestCase {
         let catalog = MarketCatalog(state: e.state, data: e.data)
         let world = e.state.marketWorld
         for code in catalog.countryCodes {
-            let missing = Self.withoutOffer(world.market, code, catalog, e.state.marketToday)
+            let missing = MissingOfferFiller.goodsWithoutOffer(state: world.market, countryCode: code, essentialGoods: catalog.essentialGoods, today: e.state.marketToday)
             XCTAssertTrue(missing.isEmpty, "\(code) \(missing)")
         }
     }
@@ -56,7 +50,7 @@ final class ComputerPlayerWorldTests: XCTestCase {
             var world = s.marketWorld
             world.market.listings.removeAll { $0.kind == .goods && $0.good == cement && $0.countryCode == "NO" }
             s.marketWorld = world
-            s.refreshImportOffers(world: &world, catalog: MarketCatalog(state: s, data: d))
+            s.fillMissingOffers(world: &world, catalog: MarketCatalog(state: s, data: d))
             s.marketWorld = world
         }
         let offer = try XCTUnwrap(e.firstListing(of: cement, country: "NO"))
@@ -87,13 +81,13 @@ final class ComputerPlayerWorldTests: XCTestCase {
             var world = s.marketWorld
             world.market.listings.removeAll { $0.kind == .goods && $0.good == cement && $0.countryCode == "NO" }
             s.marketWorld = world
-            s.refreshImportOffers(world: &world, catalog: MarketCatalog(state: s, data: d))
+            s.fillMissingOffers(world: &world, catalog: MarketCatalog(state: s, data: d))
             s.marketWorld = world
         }
         let offer = try XCTUnwrap(e.firstListing(of: cement, country: "NO"))
         XCTAssertEqual(offer.seller, MarketFiller.owner)
         let band = try XCTUnwrap(e.marketReference(good: cement, countryCode: "NO"))
-        XCTAssertEqual(offer.unitPrice, band.referencePrice * GoodsMarket.rules.importMarkupLow, accuracy: 0.01)
+        XCTAssertEqual(offer.unitPrice, band.referencePrice, accuracy: 0.01)
         XCTAssertFalse(e.buyFromMarket(listingID: offer.id, quantity: 2).isRefused)
     }
 
@@ -119,7 +113,7 @@ final class ComputerPlayerWorldTests: XCTestCase {
             world = e.state.marketWorld
             let today = e.state.marketToday
             for code in catalog.countryCodes {
-                let missing = Self.withoutOffer(world.market, code, catalog, today)
+                let missing = MissingOfferFiller.goodsWithoutOffer(state: world.market, countryCode: code, essentialGoods: catalog.essentialGoods, today: today)
                 XCTAssertTrue(missing.isEmpty, "week \(week) \(code) \(missing)")
             }
             for listing in world.market.listings where listing.isLive(on: today) {

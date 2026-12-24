@@ -3,26 +3,26 @@ import GameCore
 import Finance
 import Property
 import Production
-@testable import Businesses
 @testable import Simulation
 
 final class ProductionStockTests: XCTestCase {
     private let bread = GoodID(rawValue: "bread")
     private let grain = GoodID(rawValue: "grain")
 
-    func testProducedGoodsSellAtTheMarketPrice() throws {
+    func testTheTownBuysLeftoversAtFortyPercentOfTheBasePrice() throws {
         var e = try BuildTestSupport.engine()
         let farm = BuildTestSupport.addBuilding(&e, kind: .farm)
-        _ = try e.placeStock(good: bread, quantity: 1000, building: farm).get()
-        let price = try XCTUnwrap(e.goodsMarketQuote(bread, countryCode: "UK")).price
+        _ = try e.buyStockFromTown(good: bread, quantity: 1000, building: farm).get()
+        let price = BuildTestSupport.rules(e).production.good(bread)!.basePrice
         let cash = e.state.cash
-        let revenue = try e.sellAtMarket(good: bread, quantity: 400, building: farm).get()
-        XCTAssertEqual(revenue, 400 * price, accuracy: 0.01)
+        let revenue = try e.sellLeftoversToTown(building: farm, good: bread, quantity: 400).get()
+        XCTAssertEqual(revenue, 400 * price * 0.4, accuracy: 0.01)
         XCTAssertEqual(e.state.cash - cash, revenue, accuracy: 1)
         XCTAssertEqual(e.state.stock(of: bread, in: farm), 600, accuracy: 0.001)
-        _ = try e.sellAtMarket(good: bread, building: farm).get()
+        let rest = try e.sellLeftoversToTown(building: farm, good: bread).get()
+        XCTAssertEqual(rest, 600 * price * 0.4, accuracy: 0.01)
         XCTAssertEqual(e.state.stock(of: bread, in: farm), 0)
-        XCTAssertEqual(e.sellAtMarket(good: bread, building: farm).failure, .notEnoughStock)
+        XCTAssertEqual(e.sellLeftoversToTown(building: farm, good: bread).failure, .notEnoughStock)
         XCTAssertTrue(BuildTestSupport.gapsAreEmpty(e))
     }
 
@@ -30,33 +30,24 @@ final class ProductionStockTests: XCTestCase {
         var e = try BuildTestSupport.engine()
         let house = BuildTestSupport.addBuilding(&e, kind: .house)
         let farm = BuildTestSupport.addBuilding(&e, kind: .farm)
-        XCTAssertEqual(e.sellAtMarket(good: bread, building: house).failure, .notAStorageBuilding)
-        XCTAssertEqual(e.sellAtMarket(good: GoodID(rawValue: "unobtainium"), building: farm).failure, .unknownGood)
+        XCTAssertEqual(e.sellLeftoversToTown(building: house, good: bread).failure, .notAStorageBuilding)
+        XCTAssertEqual(e.sellLeftoversToTown(building: farm, good: GoodID(rawValue: "unobtainium")).failure, .unknownGood)
     }
 
-    func testAutoSellIsLimitedByDemandAndLowersThePrice() throws {
+    func testSoldLeftoversLeaveTheBooksAtCostAndComeBackAtTheTownPrice() throws {
         var e = try BuildTestSupport.engine()
         let farm = BuildTestSupport.addBuilding(&e, kind: .farm)
-        let demand = GoodsMarket.householdDemand(grain, countryCode: "UK", countries: e.data.countries)
-        e.update { s, _, _ in s.addMarketStock(owner: s.playerOwner, good: self.grain, quantity: Int(demand) * 3, unitCost: 1, countryCode: "UK") }
-        let before = try XCTUnwrap(e.goodsMarketQuote(grain, countryCode: "UK")).price
-        e.setAutoSell(grain, on: true)
-        XCTAssertEqual(e.autoSellGoods, [grain])
-        e.update { s, d, _ in s.runAutoSell(data: d) }
-        XCTAssertEqual(e.state.stockHeld(of: grain), demand * 2, accuracy: 1)
-        for _ in 0..<7 { e.update { s, d, _ in GoodsMarket.step(&s, countries: d.countries) } }
-        XCTAssertLessThan(try XCTUnwrap(e.goodsMarketQuote(grain, countryCode: "UK")).price, before * 0.95)
-        e.setAutoSell(grain, on: false)
-        XCTAssertTrue(e.autoSellGoods.isEmpty)
-        _ = farm
-        XCTAssertTrue(BuildTestSupport.gapsAreEmpty(e))
+        _ = try e.buyStockFromTown(good: bread, quantity: 1000, building: farm).get()
+        let worth = e.netWorth.total
+        _ = try e.sellLeftoversToTown(building: farm, good: bread).get()
+        XCTAssertEqual(worth - e.netWorth.total, 1000 * BuildTestSupport.rules(e).production.good(bread)!.basePrice * 0.6, accuracy: 2)
     }
 
     func testStockMovesBetweenBuildingsKeepingCostAndAge() throws {
         var e = try BuildTestSupport.engine()
         let farm = BuildTestSupport.addBuilding(&e, kind: .farm)
         let warehouse = BuildTestSupport.addBuilding(&e, kind: .warehouse)
-        _ = try e.placeStock(good: grain, quantity: 5000, building: farm).get()
+        _ = try e.buyStockFromTown(good: grain, quantity: 5000, building: farm).get()
         BuildTestSupport.week(&e, count: 3)
         let before = try XCTUnwrap(e.state.stockLots(in: farm).first)
         let held = before.quantity
@@ -92,15 +83,15 @@ final class ProductionStockTests: XCTestCase {
     func testBuyingGoodsIsCheckedForRoomCashAndPlace() throws {
         var e = try BuildTestSupport.engine()
         let farm = BuildTestSupport.addBuilding(&e, kind: .farm)
-        XCTAssertEqual(e.placeStock(good: grain, quantity: 10).failure, .notAStorageBuilding, "only building goods can sit in the yard")
-        XCTAssertEqual(e.placeStock(good: grain, quantity: 1e12, building: farm).failure, .notEnoughRoom)
-        XCTAssertEqual(e.placeStock(good: grain, quantity: -3, building: farm).failure, .unknownGood)
+        XCTAssertEqual(e.buyStockFromTown(good: grain, quantity: 10).failure, .notAStorageBuilding, "only building goods can sit in the yard")
+        XCTAssertEqual(e.buyStockFromTown(good: grain, quantity: 1e12, building: farm).failure, .notEnoughRoom)
+        XCTAssertEqual(e.buyStockFromTown(good: grain, quantity: -3, building: farm).failure, .unknownGood)
         let house = BuildTestSupport.addBuilding(&e, kind: .house)
-        XCTAssertEqual(e.placeStock(good: grain, quantity: 10, building: house).failure, .notAStorageBuilding)
+        XCTAssertEqual(e.buyStockFromTown(good: grain, quantity: 10, building: house).failure, .notAStorageBuilding)
         e.update { s, _, _ in Ledger.set(&s, to: 1) }
-        XCTAssertEqual(e.placeStock(good: grain, quantity: 100_000, building: farm).failure, .notEnoughCash)
+        XCTAssertEqual(e.buyStockFromTown(good: grain, quantity: 100_000, building: farm).failure, .notEnoughCash)
         let cash = e.state.cash
-        _ = try e.placeStock(good: .bricks, quantity: 0.0001).get()
+        _ = try e.buyStockFromTown(good: .bricks, quantity: 0.0001).get()
         XCTAssertEqual(e.state.cash, cash, accuracy: 1)
     }
 
@@ -111,8 +102,8 @@ final class ProductionStockTests: XCTestCase {
         let fee = try e.installColdStorage(building: cold).get()
         XCTAssertEqual(fee, e.state.building(cold)!.buildCost * 0.2, accuracy: 1)
         XCTAssertTrue(e.state.isCold(cold))
-        _ = try e.placeStock(good: bread, quantity: 500, building: plain).get()
-        _ = try e.placeStock(good: bread, quantity: 500, building: cold).get()
+        _ = try e.buyStockFromTown(good: bread, quantity: 500, building: plain).get()
+        _ = try e.buyStockFromTown(good: bread, quantity: 500, building: cold).get()
         BuildTestSupport.week(&e, count: 2)
         XCTAssertEqual(e.state.stock(of: bread, in: plain), 0, "bread keeps one week without cold")
         XCTAssertEqual(e.state.stock(of: bread, in: cold), 500, accuracy: 0.001)
@@ -136,46 +127,12 @@ final class ProductionStockTests: XCTestCase {
     func testSpoilageWritesDownTheNetWorthOfTheGoodsLost() throws {
         var e = try BuildTestSupport.engine()
         let farm = BuildTestSupport.addBuilding(&e, kind: .farm)
-        _ = try e.placeStock(good: bread, quantity: 1000, building: farm).get()
+        _ = try e.buyStockFromTown(good: bread, quantity: 1000, building: farm).get()
         let value = e.state.stockValue()
         e.update { s, _, _ in Ledger.set(&s, to: 0) }
         let worth = e.netWorth.total
         BuildTestSupport.week(&e, count: 2)
         XCTAssertEqual(e.state.stockValue(), 0)
         XCTAssertLessThan(e.netWorth.total, worth - value * 0.9)
-    }
-}
-
-final class ProductionPaybackTests: XCTestCase {
-    private let targetPayback = 60.0...150.0
-
-    func testEveryRecipePaysBackInOneBandAndNoneLosesOnLocalInputs() throws {
-        let catalogue = try ProductionCatalogue.bundled()
-        let property = PropertyTuning.bundled
-        let linesPerBuilding = 4.0
-        func building(_ kind: BuildingKind) -> Double {
-            let spec = property.spec(for: kind)
-            let land = spec.plotSizeM2 * property.plot.basePricePerM2 * spec.landPriceFactor
-            var cost = 0.0
-            for (name, quantity) in spec.materialsPerFloor { cost += quantity * (catalogue.good(GoodID(rawValue: name))?.basePrice ?? 0) }
-            let weeks = (spec.fixedWeeks + spec.weeksPerFloor).rounded(.up)
-            return (land + cost + Double(spec.crewSize) * weeks * property.crewWeeklyWage + spec.permit.fee) / linesPerBuilding
-        }
-        var report: [String] = []
-        for recipe in catalogue.recipes where !recipe.isExternal {
-            let batches = min(catalogue.machineHoursPerWeek / recipe.hoursPerBatch, catalogue.workerHoursPerWeek / recipe.hoursPerBatch).rounded(.down)
-            let yield = ProductionSeason.allCases.reduce(0) { $0 + recipe.yieldFactor(in: $1) } / 4
-            func value(_ flows: [(GoodID, Double)]) -> Double { flows.reduce(0) { $0 + $1.1 * (catalogue.good($1.0)?.basePrice ?? 0) } }
-            let revenue = value(recipe.outputs.map { ($0.good, $0.quantity) }) * yield * batches
-            let inputs = value(recipe.inputs.map { ($0.good, $0.quantity) }) * batches
-            let machine = try XCTUnwrap(catalogue.machineSpec(recipe.machine))
-            let wages = Double(recipe.workers) * catalogue.workerHoursPerWeek * catalogue.wagePerHour
-            let profit = revenue - inputs - wages - machine.wearCostPerBatch * batches
-            let investment = building(recipe.isExtraction ? .farm : .factory) + machine.purchasePrice + inputs + wages
-            report.append("\(recipe.id) profit \(Int(profit)) invest \(Int(investment)) payback \(Int(investment / max(1, profit)))")
-            XCTAssertGreaterThan(profit, 0, recipe.id)
-            XCTAssertTrue(targetPayback.contains(investment / profit), "\(recipe.id): \(investment / profit)")
-        }
-        print(report.joined(separator: "\n"))
     }
 }

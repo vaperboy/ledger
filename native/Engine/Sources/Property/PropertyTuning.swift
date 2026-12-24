@@ -1,6 +1,5 @@
 import Foundation
 import GameCore
-import Production
 
 public struct PropertyTuning: Codable, Equatable, Sendable {
     public struct PlotRules: Codable, Equatable, Sendable {
@@ -76,23 +75,8 @@ public struct PropertyTuning: Codable, Equatable, Sendable {
         public var minimumRentShare: Double
     }
 
-    public struct RentLevelRules: Codable, Equatable, Sendable {
-        public var base: Double
-        public var slope: Double
-    }
-
-    public struct StageRules: Codable, Equatable, Sendable {
-        public var groundWorksEnd: Double
-        public var frameEnd: Double
-        public var windowsAndRoofEnd: Double
-        public var insideWorkEnd: Double
-    }
-
-    public var materialPrices: [String: Double] = [:]
+    public var materialPrices: [String: Double]
     public var crewWeeklyWage: Double
-    public var floorHeightM: Double
-    public var townRentLevel: RentLevelRules
-    public var stages: StageRules
     public var luxuryCostMultiplier: [Double]
     public var luxuryWeeksMultiplier: [Double]
     public var luxuryRentMultiplier: [Double]
@@ -108,14 +92,7 @@ public struct PropertyTuning: Codable, Equatable, Sendable {
     public var tenants: TenantRules
     public var kinds: [String: BuildingSpec]
 
-    private enum CodingKeys: String, CodingKey {
-        case crewWeeklyWage, floorHeightM, townRentLevel, stages, luxuryCostMultiplier, luxuryWeeksMultiplier, luxuryRentMultiplier, luxuryValuePremium
-        case plot, projectManager, permits, upgrades, district, condition, valuation, insurance, tenants, kinds
-    }
-
     public func spec(for kind: BuildingKind) -> BuildingSpec { kinds[kind.rawValue]! }
-
-    public func townRentLevel(cityRent: Double) -> Double { townRentLevel.base + townRentLevel.slope * cityRent }
 
     public func materialPrice(_ good: GoodID) -> Double { materialPrices[good.rawValue] ?? 0 }
 
@@ -126,11 +103,9 @@ public struct PropertyTuning: Codable, Equatable, Sendable {
     public static let bundled: PropertyTuning = {
         guard let url = Bundle.module.url(forResource: "buildings", withExtension: "json", subdirectory: "Resources"),
               let data = try? Data(contentsOf: url),
-              var tuning = try? JSONDecoder().decode(PropertyTuning.self, from: data),
-              let catalogue = try? ProductionCatalogue.bundled() else {
-            fatalError("buildings.json or production.json missing or invalid")
+              let tuning = try? JSONDecoder().decode(PropertyTuning.self, from: data) else {
+            fatalError("buildings.json missing or invalid")
         }
-        tuning.materialPrices = Dictionary(uniqueKeysWithValues: catalogue.constructionGoods.map { ($0.id.rawValue, $0.basePrice) })
         return tuning
     }()
 }

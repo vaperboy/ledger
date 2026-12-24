@@ -72,8 +72,8 @@ struct BuildMapLabel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text(title).mbFace(13, 700, MBLandTone.label)
-            if !detail.isEmpty { Text(detail).mbFace(12, 600, MBLandTone.labelSoft) }
+            Text(title).mbFace(11, 700, MBLandTone.label)
+            if !detail.isEmpty { Text(detail).mbFace(11, 600, MBLandTone.labelSoft) }
         }
         .lineLimit(1)
         .padding(.horizontal, MB.Space.xs)

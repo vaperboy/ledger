@@ -5,24 +5,22 @@ struct PeopleHeader: View {
     var subtitle: String = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            HStack(spacing: MB.Space.s) {
-                MBAppBack()
-                Spacer(minLength: MB.Space.s)
-                MBAppTools(place: title)
+        HStack(spacing: MB.Space.s) {
+            MBAppBack()
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title)
+                    .mbText(.screenTitle)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .accessibilityAddTraits(.isHeader)
+                if !subtitle.isEmpty {
+                    Text(subtitle).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                }
             }
-            Text(title)
-                .mbText(.storyTitle)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
-            if !subtitle.isEmpty {
-                Text(subtitle).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            }
+            Spacer(minLength: MB.Space.s)
+            MBAppTools(place: title)
         }
-        .padding(.horizontal, MB.Space.stageSide)
-        .padding(.top, MB.Space.snug)
-        .padding(.bottom, MB.Space.s)
+        .mbHeaderRow()
     }
 }
 

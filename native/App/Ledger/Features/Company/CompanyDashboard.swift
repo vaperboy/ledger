@@ -122,15 +122,13 @@ struct CompanyDashboardSummary: ScreenSummary {
     var month: Double? = nil
     var reason: String = ""
     var chart: Chart? = nil
-    var hours: CustomerHours? = nil
-    var places: StaffingPlan.Places? = nil
 
     var today: Double? { dayProfits.last }
     var yesterday: Double? { dayProfits.count >= 2 ? dayProfits[dayProfits.count - 2] : nil }
     var week: [Double] { Array(dayProfits.suffix(7)) }
     var trading: Bool { status == .open || status == .closed }
 
-    static func make(_ e: GameEngine, companyID: Int) -> CompanyDashboardSummary {
+    static func make(_ e: GameEngine, companyID: Int, team: TeamOverview? = nil) -> CompanyDashboardSummary {
         guard let co = e.state.company(companyID) else {
             return CompanyDashboardSummary(status: .bust, verdict: "", dayProfits: [], live: nil, stockDays: nil, staffByHour: [], staffTotal: 0, rating: nil,
                                            reviews: 0, issues: [], offer: nil, sellers: [], sellsServices: false)
@@ -174,9 +172,7 @@ struct CompanyDashboardSummary: ScreenSummary {
             sellsServices: !items.isEmpty && items.allSatisfy { (i: SalesItem) -> Bool in i.isService },
             month: e.businessResults(companyID: co.id)?.month.estimatedProfit,
             reason: reason(co, h, ops),
-            chart: chart(e, co, ops),
-            hours: e.customerHours(companyID: co.id),
-            places: e.staffPlaces(companyID: co.id))
+            chart: chart(e, co, ops))
     }
 
     private static let weekdays: [String] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -239,7 +235,7 @@ struct CompanyDashboardSummary: ScreenSummary {
         }
         let asks = e.state.messages.filter { $0.companyID == co.id && $0.status == "open" }.sorted { $0.week > $1.week }
         let people = e.state.staff(of: co).filter { !$0.value("flag").isNull || $0.noticeWeeks > 0 || $0.sickUntilWeek != nil }.count
-        let matters = e.teamOverview().issues.filter { $0.companyID == co.id && $0.needsOwner && [.tired, .managerLeaving, .managerWeak].contains($0.kind) }
+        let matters = (team ?? e.teamOverview()).issues.filter { $0.companyID == co.id && $0.needsOwner && [.tired, .managerLeaving, .managerWeak].contains($0.kind) }
         let runner: CompanyRunner.Reading = CompanyRunner.of(co, e)
         let setupLeft = co.status == .setup ? e.openingChecklist(companyID: co.id).filter { !$0.isDone }.count : 0
         let behind = co.int("supCut") > 0
@@ -275,7 +271,7 @@ struct CompanyDashboard: View {
 
     var body: some View {
         let co = company
-        let s: CompanyDashboardSummary = store.summary("coDashboard\(co.id)", live: tabActive) { CompanyDashboardSummary.make($0, companyID: co.id) }
+        let s: CompanyDashboardSummary = store.summary("coDashboard\(co.id)", live: tabActive) { CompanyDashboardSummary.make($0, companyID: co.id, team: store.teamOverviewNow) }
             ?? CompanyDashboardSummary.make(engine, companyID: co.id)
         let cur: Currency = engine.currency(for: co)
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
@@ -284,11 +280,7 @@ struct CompanyDashboard: View {
             } else {
                 month(s, cur)
                 urgent(s)
-                if let hours = s.hours {
-                    CompanyHoursCard(hours: hours)
-                } else if let chart = s.chart {
-                    chartCard(chart, cur)
-                }
+                if let chart = s.chart { chartCard(chart, cur) }
                 headline(s, cur)
                 kpis(s, cur)
                 needs(s)
@@ -336,7 +328,7 @@ struct CompanyDashboard: View {
     @ViewBuilder private func ratingWords(_ s: CompanyDashboardSummary, _ alignment: HorizontalAlignment) -> some View {
         if let rating = s.rating {
             VStack(alignment: alignment, spacing: 0) {
-                Text(Words.level(rating, scale: .quality, of: 5)).mbText(.body, color: MB.ink)
+                Text(rating.formatted(.number.precision(.fractionLength(1))) + " of 5").mbText(.body, color: MB.ink)
                 Text(s.reviews.countText("review")).mbText(.caption, color: MB.inkSoft)
             }
             .fixedSize()
@@ -461,9 +453,6 @@ struct CompanyDashboard: View {
             let hour: Int = min(23, max(0, ambient.phase.clockHour))
             let on: Int = s.staffByHour[hour]
             out.append(Tile(id: "staff", label: "On shift", value: "\(on) of \(s.staffTotal)", sub: on == 0 ? "no one at this hour" : "staff working now", tint: accent))
-        }
-        if let p = s.places, s.trading {
-            out.append(Tile(id: "places", label: "Team", value: CompanyPlaceWords.filled(p), sub: CompanyPlaceWords.open(p), tint: p.open.isEmpty ? accent : MB.caution))
         }
         return out
     }

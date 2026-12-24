@@ -26,26 +26,6 @@ public enum StaffingPlan {
         public var hirerName: String
     }
 
-    public struct OpenRole: Equatable, Sendable, Identifiable {
-        public var id: String
-        public var name: String
-        public var count: Int
-    }
-
-    public struct Places: Equatable, Sendable {
-        public var filled: Int
-        public var total: Int
-        public var open: [OpenRole]
-    }
-
-    public static func places(_ rows: [Row]) -> Places? {
-        let total = rows.reduce(0) { $0 + max(0, $1.target) }
-        guard total > 0 else { return nil }
-        let filled = rows.reduce(0) { $0 + min(max(0, $1.filled), max(0, $1.target)) }
-        let open = rows.filter { $0.vacancies > 0 }.map { OpenRole(id: $0.id, name: $0.roleName, count: $0.vacancies) }
-        return Places(filled: filled, total: total, open: open)
-    }
-
     struct Hirer {
         var name: String
         var authority: Authority

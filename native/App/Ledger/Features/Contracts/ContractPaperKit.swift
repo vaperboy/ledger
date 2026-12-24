@@ -39,12 +39,11 @@ struct ContractDesk<Content: View>: View {
         VStack(spacing: 0) {
             HStack(spacing: MB.Space.xs) {
                 MBAppBack(color: MBPaperTone.deskInk)
-                Text(title).mbFace(17, 600, MBPaperTone.deskInk).lineLimit(2).accessibilityAddTraits(.isHeader)
+                Text(title).mbFace(15, 600, MBPaperTone.deskInk).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: MB.Space.s)
                 MBAppTools(place: title).environment(\.mbPalette, deskPalette)
             }
-            .padding(.horizontal, MB.Space.s)
-            .padding(.vertical, MB.Space.xs)
+            .mbHeaderRow(inset: MB.Space.s)
             ScrollView {
                 VStack(alignment: .leading, spacing: MB.Space.l) { content() }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -67,8 +66,8 @@ struct PaperTitle: View {
     var body: some View {
         HStack(alignment: .top, spacing: MB.Space.s) {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(title).mbFace(26, 700, MB.ink, .title).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                Text(line).mbFace(16, 400, MB.ink, .title).fixedSize(horizontal: false, vertical: true)
+                Text(title).mbFace(22, 700, MB.ink, .title).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                Text(line).mbFace(14, 400, MB.ink, .title).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: MB.Space.xs)
             if seal { PaperSeal() }
@@ -102,9 +101,9 @@ struct PaperRow: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                Text(line.label).mbFace(16, 400, MB.ink, .title)
+                Text(line.label).mbFace(14, 400, MB.ink, .title)
                 Spacer(minLength: MB.Space.s)
-                Text(line.value).mbFace(16, 700, MB.ink, .title).multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.6)
+                Text(line.value).mbFace(14, 700, MB.ink, .title).multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.6)
             }
             .frame(minHeight: 38)
             Line()
@@ -130,9 +129,9 @@ struct PaperClause: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: MB.Space.l) {
-            Text("\(number)").mbFace(16, 700, MB.ink, .title).frame(minWidth: MB.Space.page, alignment: .leading)
+            Text("\(number)").mbFace(14, 700, MB.ink, .title).frame(minWidth: MB.Space.page, alignment: .leading)
             (Text(clause.lead).bold() + Text(" " + clause.text))
-                .mbFace(16, 400, MB.ink, .title)
+                .mbFace(14, 400, MB.ink, .title)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
@@ -154,7 +153,7 @@ struct PaperSwitch: View {
             .padding(MB.Space.xs)
             .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(palette.track))
             ForEach(options.filter { $0.blocked != nil }) { (o: ContractOption) in
-                Text("\(o.title): \(o.blocked ?? "")").mbFace(14, 500, MB.caution)
+                Text("\(o.title): \(o.blocked ?? "")").mbFace(12, 500, MB.caution)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("contract-blocked-\(o.id)")
             }
@@ -168,7 +167,7 @@ struct PaperSwitch: View {
             pick(o.id)
         } label: {
             Text(o.title)
-                .mbFace(15, 600)
+                .mbFace(13, 600)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.7)
@@ -202,11 +201,11 @@ struct PaperDays: View {
                 }
             }
             HStack(spacing: MB.Space.s) {
-                Text("\(Figures.counted(boxes.daysPaid, "day", "days")) paid").mbFace(14, 500, MB.inkSoft)
+                Text("\(Figures.counted(boxes.daysPaid, "day", "days")) paid").mbFace(12, 500, MB.inkSoft)
                 Spacer(minLength: MB.Space.s)
-                Text("\(Figures.counted(boxes.daysLeft, "day", "days")) left").mbFace(14, 500, MB.inkSoft)
+                Text("\(Figures.counted(boxes.daysLeft, "day", "days")) left").mbFace(12, 500, MB.inkSoft)
             }
-            if !boxes.caption.isEmpty { Text(boxes.caption).mbFace(13, 500, MB.inkSoft) }
+            if !boxes.caption.isEmpty { Text(boxes.caption).mbFace(11, 500, MB.inkSoft) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(Figures.counted(boxes.daysPaid, "day", "days")) paid, \(Figures.counted(boxes.daysLeft, "day", "days")) left")
@@ -220,7 +219,7 @@ struct PaperDays: View {
 struct PaperStamp: View {
     var body: some View {
         Text("SIGNED")
-            .mbFace(23, 700, MBPaperTone.stamp, .title)
+            .mbFace(20, 700, MBPaperTone.stamp, .title)
             .padding(.horizontal, MB.Space.l)
             .padding(.vertical, MB.Space.snug)
             .overlay(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous).strokeBorder(MBPaperTone.stamp, lineWidth: MB.Stroke.rim))

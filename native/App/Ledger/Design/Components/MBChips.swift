@@ -64,11 +64,13 @@ struct MBChip: View {
                 if let icon { MBIconView(icon, size: Self.iconSize, color: isSelected ? MB.brass : MB.ink) }
                 Text(title).mbText(.buttonS, color: isSelected ? MB.brass : MB.ink).lineLimit(1)
             }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 40)
+            .padding(.horizontal, MB.Space.l)
+            .frame(minHeight: MBPhoneGlass.chipHeight)
             .background {
                 if isSelected {
                     Capsule().fill(MBInk(MB.selectedTop))
+                } else if let player = palette.player {
+                    Capsule().fill(player.tile)
                 } else {
                     Capsule().fill(Color.clear).mbGlass(Capsule())
                 }
@@ -181,14 +183,14 @@ struct MBStatusPill: View {
         .frame(minHeight: state == .mark ? 26 : 22)
         .background {
             if state == .mark {
-                Capsule().fill(palette.isPhone ? accent.color.opacity(MBPhoneGlass.iconWell) : MB.brassWash)
+                Capsule().fill(palette.isPhone ? accent.color.opacity(MBPhoneGlass.iconWell) : palette.onPage(MB.brassWash))
             } else if overPicture {
                 Capsule().fill(Color.clear).mbGlass(Capsule())
             } else {
                 Capsule().fill(palette.well)
             }
         }
-        .overlay(Capsule().strokeBorder(state == .mark ? (palette.isPhone ? Color.clear : MB.brassWashEdge) : palette.ink(MB.hairStrong, accent), lineWidth: MB.Stroke.hair))
+        .overlay(Capsule().strokeBorder(state == .mark ? (palette.isPhone ? Color.clear : palette.onPage(MB.brassWashEdge)) : palette.ink(MB.hairStrong, accent), lineWidth: MB.Stroke.hair))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(state == .mark ? text : "Status: \(text)")
     }

@@ -132,7 +132,6 @@ struct PlotSurvey: View {
     static let ratio: CGFloat = 390.0 / 270.0
 
     var tenant: PlotTenant = .bare
-    var ground: GroundSize?
     var headline: String = ""
     var caption: String = ""
 
@@ -144,11 +143,10 @@ struct PlotSurvey: View {
             Self.plot(tenant, in: page)
         }
         .aspectRatio(Self.ratio, contentMode: .fit)
-        .overlay { sides }
         .overlay {
             VStack(spacing: MB.Space.xxs) {
-                if !headline.isEmpty { Text(headline).mbFace(26, 800, MBLandTone.label, .figure).lineLimit(1) }
-                if !caption.isEmpty { Text(caption).mbFace(14, 600, MBLandTone.labelSoft).lineLimit(1) }
+                if !headline.isEmpty { Text(headline).mbFace(22, 800, MBLandTone.label, .figure).lineLimit(1) }
+                if !caption.isEmpty { Text(caption).mbFace(12, 600, MBLandTone.labelSoft).lineLimit(1) }
             }
             .minimumScaleFactor(0.6)
             .frame(maxWidth: 160)
@@ -156,26 +154,7 @@ struct PlotSurvey: View {
         }
         .background(MBLandTone.survey)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(["Plot drawing", headline, caption, spokenSides].filter { !$0.isEmpty }.joined(separator: ", "))
-    }
-
-    private var spokenSides: String {
-        ground.map { (g: GroundSize) -> String in "\(g.width) by \(g.depth) metres" } ?? ""
-    }
-
-    @ViewBuilder private var sides: some View {
-        if let ground {
-            GeometryReader { (geo: GeometryProxy) in
-                let sx: CGFloat = geo.size.width / 390
-                let sy: CGFloat = geo.size.height / 270
-                Text("\(ground.width) m").mbFace(14, 700, MBLandTone.label)
-                    .position(x: 205 * sx, y: 66 * sy)
-                Text("\(ground.depth) m").mbFace(14, 700, MBLandTone.label)
-                    .rotationEffect(.degrees(-90))
-                    .position(x: 100 * sx, y: 158 * sy)
-            }
-            .dynamicTypeSize(...DynamicTypeSize.xLarge)
-        }
+        .accessibilityLabel(["Plot drawing", headline, caption].filter { !$0.isEmpty }.joined(separator: ", "))
     }
 
     private static func ground(in context: GraphicsContext) {
@@ -251,7 +230,7 @@ struct PlotSurvey: View {
 
 enum TowerLook: Equatable {
     case design(finish: Int)
-    case site(stage: BuildStageKind, floor: Int, progress: Double)
+    case site(progress: Double)
     case lit(taken: Int, total: Int)
 }
 
@@ -261,7 +240,7 @@ struct TowerDrawing: View {
     var floors: Int
     var bays: Int = 6
     var look: TowerLook
-    var height: CGFloat = 250
+    var height: CGFloat = 200
 
     private var shownFloors: Int { min(max(floors, 1), Self.mostFloors) }
 
@@ -280,25 +259,8 @@ struct TowerDrawing: View {
     private var spoken: String {
         switch look {
         case .design: return "\(BuildText.floors(floors)) drawing"
-        case .site(let stage, _, let progress): return "Building site, \(stage.title), \(Int(saturating: (progress * 100).rounded())) per cent built"
+        case .site(let progress): return "Building site, \(Int(saturating: (progress * 100).rounded())) per cent built"
         case .lit(let taken, let total): return "\(taken) of \(total) let"
-        }
-    }
-
-    private var stage: BuildStageKind? {
-        if case .site(let stage, _, _) = look { return stage }
-        return nil
-    }
-
-    private var hasCrane: Bool {
-        stage == .groundWorks || stage == .frame || stage == .windowsAndRoof
-    }
-
-    private var hasRoof: Bool {
-        switch stage {
-        case .none: return true
-        case .windowsAndRoof, .insideWork, .handover: return true
-        case .permit, .groundWorks, .frame: return false
         }
     }
 
@@ -310,41 +272,29 @@ struct TowerDrawing: View {
         let width: CGFloat = min(190, size.width * 0.52)
         let ground: CGFloat = 26
         let roof: CGFloat = 12
-        let room: CGFloat = size.height - 3 - ground - roof - (self.stage == nil ? 6 : 56)
+        let room: CGFloat = size.height - 3 - ground - roof - (isSite ? 56 : 6)
         let storey: CGFloat = min(34, room / CGFloat(shownFloors))
         let left: CGFloat = (size.width - width) / 2
         let base: CGFloat = size.height - 3 - ground
-        drawBase(context, CGRect(x: left, y: base, width: width, height: ground))
+        let entrance = CGRect(x: left, y: base, width: width, height: ground)
+        context.fill(Path(entrance), with: .color(groundFill))
+        context.stroke(Path(entrance), with: .color(MBPrintTone.line), lineWidth: MB.Stroke.icon)
+        context.stroke(Path(CGRect(x: left + width / 2 - 13, y: base + 5, width: 26, height: ground - 5)), with: .color(MBPrintTone.line), lineWidth: MB.Stroke.icon)
         for index in 0..<shownFloors {
             let rect = CGRect(x: left, y: base - storey * CGFloat(index + 1), width: width, height: storey)
             drawStorey(context, rect: rect, index: index)
         }
         let top: CGFloat = base - storey * CGFloat(shownFloors)
-        if hasCrane {
+        if isSite {
             drawCrane(context, size: size, towerLeft: left, towerTop: top)
-        }
-        if hasRoof {
+        } else {
             context.stroke(Path(CGRect(x: left + width / 2 - 22, y: top - roof, width: 44, height: roof)), with: .color(MBPrintTone.line), lineWidth: MB.Stroke.icon)
         }
     }
 
-    private func drawBase(_ context: GraphicsContext, _ rect: CGRect) {
-        let planned: Bool = stage == .permit || stage == .groundWorks
-        if !planned { context.fill(Path(rect), with: .color(groundFill)) }
-        context.stroke(Path(rect), with: .color(planned ? MBPrintTone.lineSoft : MBPrintTone.line),
-                       style: StrokeStyle(lineWidth: MB.Stroke.icon, dash: planned ? [5, 4] : []))
-        if stage == .groundWorks {
-            var soil = Path()
-            var x: CGFloat = rect.minX
-            while x < rect.maxX - rect.height {
-                soil.move(to: CGPoint(x: x, y: rect.maxY))
-                soil.addLine(to: CGPoint(x: x + rect.height, y: rect.minY))
-                x += 16
-            }
-            context.stroke(soil, with: .color(MBPrintTone.lamp), lineWidth: MB.Stroke.icon)
-        } else if !planned {
-            context.stroke(Path(CGRect(x: rect.midX - 13, y: rect.minY + 5, width: 26, height: rect.height - 5)), with: .color(MBPrintTone.line), lineWidth: MB.Stroke.icon)
-        }
+    private var isSite: Bool {
+        if case .site = look { return true }
+        return false
     }
 
     private var groundFill: Color {
@@ -355,58 +305,45 @@ struct TowerDrawing: View {
         }
     }
 
-    private func isPlanned(_ index: Int) -> Bool {
-        guard case .site(let stage, let floor, _) = look else { return false }
-        switch stage {
-        case .permit, .groundWorks: return true
-        case .frame: return index >= floor - 1
-        case .windowsAndRoof, .insideWork, .handover: return false
-        }
-    }
+    private func builtFloors(_ progress: Double) -> Int { Int(saturating: (progress * Double(shownFloors)).rounded(.down)) }
 
     private func drawStorey(_ context: GraphicsContext, rect: CGRect, index: Int) {
-        let planned: Bool = isPlanned(index)
+        var planned = false
         switch look {
         case .design(let finish):
             context.fill(Path(rect), with: .color(MBPrintTone.line.opacity(finish <= 1 ? 0.04 : (finish == 2 ? 0.1 : 0.18))))
-        case .site:
+        case .site(let progress):
+            planned = index >= builtFloors(progress)
             if !planned { context.fill(Path(rect), with: .color(MBPrintTone.built)) }
         case .lit:
             context.fill(Path(rect), with: .color(MBPrintTone.night))
         }
         context.stroke(Path(rect), with: .color(planned ? MBPrintTone.lineSoft : MBPrintTone.line),
                        style: StrokeStyle(lineWidth: MB.Stroke.icon, dash: planned ? [5, 4] : []))
-        if stage == nil || hasRoof { drawWindows(context, rect: rect, floor: index) }
-    }
-
-    private var hasDimFrames: Bool {
-        if case .design = look { return false }
-        return true
-    }
-
-    private func litCells(cells: Int) -> Int {
-        switch look {
-        case .lit(let taken, let total): return total > 0 ? Int(saturating: (Double(taken) / Double(total) * Double(cells)).rounded()) : 0
-        case .site(let stage, _, _): return stage == .handover ? cells : (stage == .insideWork ? cells / 3 : 0)
-        case .design: return 0
-        }
+        drawWindows(context, rect: rect, floor: index)
     }
 
     private func drawWindows(_ context: GraphicsContext, rect: CGRect, floor: Int) {
         let count: Int = max(1, bays)
         let slot: CGFloat = rect.width / CGFloat(count)
         let size = CGSize(width: min(18, slot * 0.6), height: min(15, rect.height * 0.55))
-        let cells: Int = max(1, shownFloors * count)
-        let filled: Int = litCells(cells: cells)
         for bay in 0..<count {
             let window = CGRect(x: rect.minX + slot * CGFloat(bay) + (slot - size.width) / 2, y: rect.midY - size.height / 2, width: size.width, height: size.height)
-            if (floor * count + bay) * 7 % cells < filled {
-                context.fill(Path(window), with: .color(MBPrintTone.lamp))
+            if case .lit(let taken, let total) = look {
+                let cells: Int = max(1, shownFloors * count)
+                let filled: Int = total > 0 ? Int(saturating: (Double(taken) / Double(total) * Double(cells)).rounded()) : 0
+                let position: Int = (floor * count + bay) * 7 % cells
+                if position < filled {
+                    context.fill(Path(window), with: .color(MBPrintTone.lamp))
+                } else {
+                    context.stroke(Path(window), with: .color(MBPrintTone.lineSoft), lineWidth: MB.Stroke.icon)
+                }
             } else {
-                context.stroke(Path(window), with: .color(hasDimFrames ? MBPrintTone.lineSoft : MBPrintTone.line), lineWidth: MB.Stroke.icon)
+                context.stroke(Path(window), with: .color(MBPrintTone.line), lineWidth: MB.Stroke.icon)
             }
         }
     }
+
     private func drawCrane(_ context: GraphicsContext, size: CGSize, towerLeft: CGFloat, towerTop: CGFloat) {
         let mast: CGFloat = max(14, towerLeft - 36)
         let jib: CGFloat = 26

@@ -36,8 +36,6 @@ enum NavRoute: Hashable {
     case plot(Int)
     case buildProject(Int)
     case building(Int)
-    case productionPlan(String)
-    case factory(Int)
     case contractDeal(ContractPurchase)
     case contract(Int)
     case findLand(BuildingKind?)
@@ -74,8 +72,6 @@ enum NavRoute: Hashable {
         case .plot(let id): return "build.plot.\(id)"
         case .buildProject(let id): return "build.project.\(id)"
         case .building(let id): return "build.building.\(id)"
-        case .productionPlan(let recipe): return "build.plan.\(recipe)"
-        case .factory(let line): return "build.factory.\(line)"
         case .contractDeal: return "contract.deal"
         case .contract(let id): return "contract.\(id)"
         case .findLand: return "build.findLand"

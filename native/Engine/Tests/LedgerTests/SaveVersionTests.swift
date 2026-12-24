@@ -79,7 +79,7 @@ final class SaveVersionTests: XCTestCase {
     }
 
     func testCurrentFormatGoldenSaveLoadsAndRoundTripsMoney() throws {
-        let name = "save_native_v24_cafe"
+        let name = "save_native_v23_cafe"
         let env = try Self.fixture(name)
         XCTAssertEqual(env["version"]?.int, NativeSaveFormat.currentVersion, name)
         let raw = try XCTUnwrap(env["state"]?.object)
@@ -102,24 +102,6 @@ final class SaveVersionTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(again).map(\.holder) == Ledger.gaps(loaded).map(\.holder), name)
     }
 
-    func testTheSaveFromBeforeTheOneGoodsMarketLoadsItsStockOnOnePriceList() throws {
-        let name = "save_native_v23_cafe"
-        let env = try Self.fixture(name)
-        XCTAssertEqual(env["version"]?.int, 23, name)
-        let raw = try XCTUnwrap(env["state"]?.object)
-        let (store, dir) = try Self.store()
-        defer { try? FileManager.default.removeItem(at: dir) }
-        try Self.place(env, in: dir)
-        let loaded = try store.load()
-        XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
-        XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), name)
-        func value(_ holdings: [JSONValue]) -> Double { holdings.filter { $0["k"].string == "stockLot" }.reduce(0) { $0 + $1["d"]["sq"].double * $1["d"]["su"].double } }
-        let before = value(raw["hold"]?.array ?? [])
-        let after = loaded.holdings.records.filter { $0.ref.kind == .stockLot }.reduce(0) { $0 + ($1.detail[MarketStockDetail.quantity]?.double ?? 0) * ($1.detail[MarketStockDetail.unitCost]?.double ?? 0) }
-        XCTAssertGreaterThan(before, 0)
-        XCTAssertEqual(after, before, accuracy: 1)
-    }
-
     func testThePreviousVersionTwentyTwoGoldenSaveLoadsThroughTheUpgradeAndKeepsItsMoney() throws {
         let name = "save_native_v22_cafe"
         let env = try Self.fixture(name)
@@ -130,7 +112,7 @@ final class SaveVersionTests: XCTestCase {
         try Self.place(env, in: dir)
         let loaded = try store.load()
         XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
-        XCTAssertEqual(NativeSaveFormat.currentVersion, 24)
+        XCTAssertEqual(NativeSaveFormat.currentVersion, 23)
         XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), name)
     }
 

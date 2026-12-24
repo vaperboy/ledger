@@ -18,27 +18,6 @@ extension FeatureToursTests {
             snap("market-browse")
             return health("marketplace browse")
         }
-        step("market: the Materials chip lists every material with its price") {
-            guard openSection("Browse", marker: "mk-search"), tapID("mk-chip-Materials", wait: 3, search: true) else { return .fail("no Materials chip: \(signature().text)") }
-            guard find(wait: 5, { (h: Hit) -> Bool in h.id.hasPrefix("material-row-") }) != nil else { return .fail("no material rows: \(signature().text)") }
-            snap("market-materials")
-            return health("materials list")
-        }
-        step("market: a material opens with its price, its sellers and the import") {
-            guard tapPrefix("material-row-", wait: 3), has("material-price", wait: 5) else { return .fail("no material page: \(signature().text)") }
-            guard bringIn({ (h: Hit) -> Bool in h.id == "material-buy" }, wait: 3, search: true) != nil else { return .fail("no Buy button: \(signature().text)") }
-            snap("market-material")
-            return health("material page")
-        }
-        step("market: the material leads to its production plan") {
-            guard tapID("material-plan", wait: 3, search: true) else { return .skip("this material is not made by a recipe") }
-            guard has("plan-profit", wait: 5) else { return .fail("no production plan: \(signature().text)") }
-            snap("market-plan")
-            let checked = health("production plan")
-            _ = tapBack()
-            _ = tapBack()
-            return checked
-        }
         step("market: a machine of yours can be listed inside the price band") {
             guard openSection("Sell", marker: "mk-sell") else { return .skip("no Sell page: \(signature().text)") }
             guard find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("trade-machine-sell-") }) != nil else { return .skip("no machine of yours in this game") }

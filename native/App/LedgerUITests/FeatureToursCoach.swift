@@ -50,7 +50,7 @@ final class FeatureCoachTours: FeatureTourCase {
             step("app help: \(app) explains itself from the header and Got it closes it") {
                 guard openPhoneApp(app) else { return .fail("cannot open \(app): \(lastOpenWhy)") }
                 defer { toRoot(); _ = goTab("Home") }
-                guard tapLabel("What this app does", wait: 4) else { return .fail("no help button in the \(app) header") }
+                guard tapID("header-menu", wait: 4) else { return .fail("no help button in the \(app) header") }
                 guard popupUp(3) else { return .fail("the help button opened nothing") }
                 let problems: [String] = rawProblems("\(app) help")
                 guard tapLabel("Got it", wait: 3) else { return .fail("the help sheet has no Got it button") }

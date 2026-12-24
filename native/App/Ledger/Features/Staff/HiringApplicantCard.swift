@@ -73,8 +73,6 @@ struct ApplicantCard: View {
             }
             if open { details.transition(.opacity.combined(with: .move(edge: .top))) }
         }
-        .padding(.vertical, MB.Space.s)
-        .padding(.horizontal, MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard(lift: .flat)
         .animation(MBMotion.enter, value: open)

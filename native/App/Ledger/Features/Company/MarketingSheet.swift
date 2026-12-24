@@ -84,7 +84,8 @@ struct MarketingSheet: View {
         if !store.levelOpen(.marketing) {
             LevelLockCard(feature: .marketing)
         } else if let e = store.engine, let co = e.state.company(companyID) {
-            content(MarketingSummary.make(e, co, companyID: companyID))
+            content(store.memo("marketing-\(companyID)") { (engine: GameEngine) -> MarketingSummary in MarketingSummary.make(engine, co, companyID: companyID) }
+                    ?? MarketingSummary.make(e, co, companyID: companyID))
                 .mbConfirm($pending)
                 .mbSheet(item: $note, title: { (n: MarketingNote) -> String in n.title }, detent: .fit) { (n: MarketingNote) in
                     Text(n.text).mbText(.body, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
@@ -158,7 +159,6 @@ struct MarketingSheet: View {
                 }
             }
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
         .animation(MBMotion.enter, value: r.value > 0)

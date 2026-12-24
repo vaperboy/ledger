@@ -103,7 +103,6 @@ struct MarketCard: View {
 
     static func icon(_ category: MarketCategory) -> MBIcon {
         switch category {
-        case .materials: return .cart
         case .machines: return .wrench
         case .vehicles: return .truck
         case .places: return .building

@@ -9,14 +9,6 @@ final class HiringPaybackTests: XCTestCase {
     private let weeks = 26
     private let turnedAway = 1.6
     private let paybackWeeks = 4...16
-    private let widerSample = ["carclean": 30]
-    private let requiredRate = 8.0 / 9.0
-
-    private func requiredWinsWithinOneStandardError(of runs: Int) -> Int {
-        guard runs > 9 else { return runs - 1 }
-        let expected = Double(runs) * requiredRate
-        return Int((expected - (expected * (1 - requiredRate)).squareRoot()).rounded(.up))
-    }
 
     private func money(_ e: GameEngine) -> Double { e.netWorth.total - e.netWorth.companies + e.state.companies.reduce(0) { $0 + CompanyFigures.assets($1, in: e.state) - CompanyFigures.billsOwed($1, bills: e.state.bills) } }
 
@@ -74,21 +66,14 @@ final class HiringPaybackTests: XCTestCase {
 
     func testAFullShopThatHiresBeatsOneThatDoesNot() throws {
         let trades = (ProcessInfo.processInfo.environment["LEDGER_HIRE_TRADES"] ?? "cafe,foodtruck,barber,photo,handy,carclean,webdev,boutique").split(separator: ",").map(String.init)
-        let jobs = trades.flatMap { trade in ["UK", "US", "NO"].flatMap { country in (1...(widerSample[trade] ?? 3)).flatMap { seed in [false, true].map { (trade: trade, country: country, seed: seed, hires: $0) } } } }
-        var finished = [Result<(money: Double, staff: Int, weekly: [Double], hiredWeek: Int?), Error>?](repeating: nil, count: jobs.count)
-        let lock = NSLock()
-        DispatchQueue.concurrentPerform(iterations: jobs.count) { n in
-            let result = Result { try run(trade: jobs[n].trade, country: jobs[n].country, seed: jobs[n].seed, hires: jobs[n].hires) }
-            lock.lock(); finished[n] = result; lock.unlock()
-        }
         for trade in trades {
             var gains: [Double] = []
             var paybacks: [Int] = []
             var lines: [String] = []
             for country in ["UK", "US", "NO"] {
-                for seed in 1...(widerSample[trade] ?? 3) {
-                    let pair = try jobs.indices.filter { jobs[$0].trade == trade && jobs[$0].country == country && jobs[$0].seed == seed }.map { try XCTUnwrap(finished[$0]).get() }
-                    let alone = pair[0], hired = pair[1]
+                for seed in 1...3 {
+                    let alone = try run(trade: trade, country: country, seed: seed, hires: false)
+                    let hired = try run(trade: trade, country: country, seed: seed, hires: true)
                     XCTAssertNotNil(hired.hiredWeek, "\(trade) \(country) seed \(seed): the full shop never hired")
                     let pay = hired.hiredWeek.flatMap { payback(hired.weekly, alone.weekly, from: $0) }
                     if let pay { paybacks.append(pay) }
@@ -97,9 +82,9 @@ final class HiringPaybackTests: XCTestCase {
                 }
             }
             print("HIRING " + lines.joined(separator: "; "))
-            XCTAssertGreaterThanOrEqual(gains.filter { $0 > 0 }.count, requiredWinsWithinOneStandardError(of: gains.count), "\(trade): hiring lost money in a shop turning customers away: " + lines.joined(separator: "; "))
+            XCTAssertGreaterThanOrEqual(gains.filter { $0 > 0 }.count, gains.count - 1, "\(trade): hiring lost money in a shop turning customers away: " + lines.joined(separator: "; "))
             XCTAssertGreaterThan(gains.sorted()[gains.count / 2], 0, "\(trade): " + lines.joined(separator: "; "))
-            XCTAssertGreaterThanOrEqual(paybacks.count, requiredWinsWithinOneStandardError(of: gains.count), "\(trade): " + lines.joined(separator: "; "))
+            XCTAssertGreaterThanOrEqual(paybacks.count, gains.count - 1, "\(trade): " + lines.joined(separator: "; "))
             XCTAssertTrue(paybacks.sorted().dropFirst(paybacks.count / 2).first.map { paybackWeeks.contains($0) } ?? false, "\(trade): a hire pays back in \(paybackWeeks.lowerBound) to \(paybackWeeks.upperBound) weeks: " + lines.joined(separator: "; "))
         }
     }

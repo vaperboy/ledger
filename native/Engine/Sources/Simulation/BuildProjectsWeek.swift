@@ -1,6 +1,5 @@
 import Foundation
 import GameCore
-import Businesses
 import Finance
 import Property
 import Production
@@ -48,13 +47,11 @@ extension BuildRules {
 
     private func deliverHeldMaterials(_ project: ConstructionProject, _ s: inout GameState) -> ConstructionProject {
         var delivering = project
-        let country = project.plot.country
         for (good, missing) in project.missingMaterials().sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
-            let available = Int(s.playerLots(of: good, countryCode: country).reduce(0) { $0 + $1.lot.quantity }.rounded(.down))
+            let available = Int(s.stockHeld(of: good).rounded(.down))
             let amount = min(missing, available)
-            GoodsMarket.wanted(&s, good, country, units: Double(missing - amount))
             guard amount > 0 else { continue }
-            let taken = s.consumeStock(good: good, quantity: Double(amount), countryCode: country)
+            let taken = s.consumeStock(good: good, quantity: Double(amount))
             let whole = Int(taken.taken.reduce(0) { $0 + $1.quantity }.rounded(.down))
             delivering = ConstructionRules.deliver([good: whole], to: delivering).project
         }

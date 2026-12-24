@@ -101,39 +101,25 @@ private struct MarketHeader<Trailing: View>: View {
     }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: MB.Space.s) {
-                MBAppBack()
-                titleBlock.fixedSize(horizontal: true, vertical: false)
-                Spacer(minLength: MB.Space.s)
-                trailing
-                MBAppTools(place: title)
-            }
-            VStack(alignment: .trailing, spacing: MB.Space.xs) {
-                HStack(spacing: MB.Space.s) {
-                    MBAppBack()
-                    titleBlock
-                    Spacer(minLength: MB.Space.s)
-                }
-                HStack(spacing: MB.Space.m) {
-                    trailing
-                    MBAppTools(place: title)
-                }
-            }
+        HStack(spacing: MB.Space.s) {
+            MBAppBack()
+            titleBlock
+            Spacer(minLength: MB.Space.xs)
+            trailing
+            MBAppTools(place: title)
         }
-        .frame(minHeight: MB.Space.touch)
-        .padding(.horizontal, MB.Space.page)
-        .padding(.vertical, MB.Space.xs)
+        .mbHeaderRow()
     }
 
     private var titleBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title)
                 .marketType(17, 700)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
             if !subtitle.isEmpty {
-                Text(subtitle).marketType(12, 400, MB.inkSoft)
+                Text(subtitle).marketType(12, 400, MB.inkSoft).lineLimit(1)
             }
         }
     }

@@ -181,11 +181,6 @@ final class MoneyLiteralLintTests: XCTestCase {
         "CompanySaleSettlement.swift": ["10000": "ratio: a share of ownership as a percent with two decimals, not an amount"],
         "PlayerDeals.swift": ["1000": "rounding step of a counter offer in the deal's own currency, not an amount"],
         
-        "CityMapReads.swift": ["1000": "unit conversion of per mille and ppm into fractions, not money", "100_000_000": "unit conversion of per mille and ppm into fractions, not money"],
-        "CityPlace.swift": ["1000": "city rent level held as per mille, not money", "100_000": "percent and per mille divisor of the land value shared with the server"],
-        "CityLayout.swift": ["2_147_483_647": "hash arithmetic, per mille and percent divisors and price rounding of the layout shared with the server", "48271": "hash arithmetic, per mille and percent divisors and price rounding of the layout shared with the server", "1000": "hash arithmetic, per mille and percent divisors and price rounding of the layout shared with the server", "100_000": "hash arithmetic, per mille and percent divisors and price rounding of the layout shared with the server", "1_200_000": "hash arithmetic, per mille and percent divisors and price rounding of the layout shared with the server"],
-        "CityHoldingRules.swift": ["1000": "per mille, ppm and percent divisors, not amounts", "1_200_000_000": "per mille, ppm and percent divisors, not amounts"],
-        "GroupNaming.swift": ["2019": "curly apostrophe escape, not money"],
         "IllegalRoutes.swift": ["20_000": "cost at the reference level; scaled with scaledPrice where charged", "30_000": "cost at the reference level; scaled with scaledPrice where charged", "60_000": "cost at the reference level; scaled with scaledPrice where charged"],
         "GovernmentMachineShop.swift": ["1_000_000_000": "first id of the machine shops a government creates, an id range, not money"],
         "GovernmentBridge.swift": ["1_000_000_000": "fallback money supply of a government created on the spot, the reference economy's billion"],
@@ -199,7 +194,6 @@ final class MoneyLiteralLintTests: XCTestCase {
         "Unlocks.swift": ["300_000": "compared with a trade's opening cost from trades.json, which is at the reference level", "1_500_000": "compared with a trade's opening cost from trades.json, which is at the reference level"],
         "PlayMissions.swift": ["86400": "seconds in a day (clock arithmetic, not money)"],
         "TradeGauge.swift": ["2013": "en dash escape, not money"],
-        "GroupNaming.swift": ["2019": "right quote escape, not money"],
         "Backoff.swift": ["1001": "URL error code, not money", "1003": "URL error code, not money", "1004": "URL error code, not money", "1005": "URL error code, not money", "1009": "URL error code, not money"],
         "WriteQueue.swift": ["3600": "seconds in an hour: queue time to live, not money", "3_600": "seconds in an hour: queue time to live, not money", "86_400": "seconds in a day: queue time to live, not money", "21_600": "seconds in six hours: queue time to live, not money"],
     ]

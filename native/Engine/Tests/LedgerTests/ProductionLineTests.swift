@@ -124,7 +124,7 @@ final class ProductionLineTests: XCTestCase {
     func testOutputCostsCarryTheInputsOfTheStepsBefore() throws {
         var e = try BuildTestSupport.engine()
         let setup = try ProductionTestSupport.setup(&e)
-        _ = try e.placeStock(good: GoodID(rawValue: "flour"), quantity: 5000, building: setup.farm).get()
+        _ = try e.buyStockFromTown(good: GoodID(rawValue: "flour"), quantity: 5000, building: setup.farm).get()
         _ = try ProductionTestSupport.runLine(&e, recipe: "bake-bread", in: setup.farm, machine: .oven, workers: 3, company: setup.company)
         BuildTestSupport.week(&e)
         let bread = e.state.stockLots(in: setup.farm).filter { $0.good == GoodID(rawValue: "bread") }

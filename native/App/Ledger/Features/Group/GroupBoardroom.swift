@@ -102,8 +102,11 @@ struct BoardReviews: View {
                 if showsEmpty || !s.rows.isEmpty { Text("Quarterly review").mbText(.cardTitle, color: MB.ink) }
                 if s.rows.isEmpty {
                     if showsEmpty {
-                    MBEmptyState(drawing: .emptyBoardroom, title: s.coOwners == 0 ? "Nobody runs it but you. A board forms when you sell shares."
-                                                                                                  : "Nobody runs it but you and your \(s.coOwners == 1 ? "co-owner" : "co-owners"). Hire a manager and they report here.")
+                    Text(s.coOwners == 0 ? "Nobody runs it but you. A board forms when you sell shares."
+                                         : "Nobody runs it but you and your \(s.coOwners == 1 ? "co-owner" : "co-owners"). Hire a manager and they report here.")
+                        .mbText(.body, color: MB.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .mbCard()
                         .accessibilityIdentifier("empty-boardroom")
                     }
@@ -312,7 +315,8 @@ final class BoardMeetingFlow {
             BoardMeetingFlow.seat(id: a.id, name: a.name, title: "Co-owner", percent: a.percent, isYou: false)
         }
         table = MBBoardTableSummary(seats: seats, yesPercent: 0, showsTally: false, seal: nil, dividend: nil,
-                                    spoken: "Board meeting, \(seats.count) \(seats.count == 1 ? "seat" : "seats")")
+                                    spoken: "Board meeting, \(seats.count) \(seats.count == 1 ? "seat" : "seats")",
+                                    stake: max(0, 100 - others))
     }
 
     private static func seat(id: String, name: String, title: String, percent: Double, isYou: Bool) -> MBBoardSeat {
@@ -342,7 +346,8 @@ final class BoardMeetingFlow {
         skipped = false
         var seats: [MBBoardSeat] = table.seats
         for n in seats.indices { seats[n].vote = .none }
-        table = MBBoardTableSummary(seats: seats, yesPercent: 0, showsTally: false, seal: nil, dividend: nil, spoken: table.spoken)
+        table = MBBoardTableSummary(seats: seats, yesPercent: 0, showsTally: false, seal: nil, dividend: nil, spoken: table.spoken,
+                                    stake: seats.first { (x: MBBoardSeat) -> Bool in x.isYou }?.percent)
     }
 
     private func settle(_ r: ManagerModel.MeetingRuling) {
@@ -393,8 +398,10 @@ struct BoardMeetingScreen: View {
     private func proposal(_ d: ManagerModel.BoardDecision, _ flow: BoardMeetingFlow) -> some View {
         let company: Company? = store.engine?.state.company(d.companyID)
         let cost: String = d.cost > 0 ? (company.flatMap { (c: Company) -> String? in store.engine?.currency(for: c).amount(d.cost) } ?? "") : ""
+        let asked: String = [company?.name ?? "", d.advisor.isEmpty ? "" : "asked by " + d.advisor].filter { !$0.isEmpty }.joined(separator: ", ")
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text(d.title).mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            if !asked.isEmpty { Text(asked).mbText(.caption, color: MB.inkSoft).lineLimit(2) }
+            Text(d.title).mbText(.momentTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             Text(d.effect).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             if !d.reason.isEmpty {
                 Text(d.advisor + ": " + d.reason).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -414,20 +421,19 @@ struct BoardMeetingScreen: View {
                     MBHaptics.play(.tick)
                     withAnimation(MBMotion.enter) { flow.advance() }
                 }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .accessibilityIdentifier("board-next")
             } else {
                 HStack(spacing: MB.Space.s) {
-                    Button("Vote no") { cast(false, flow) }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                    Button { cast(false, flow) } label: { Text("Vote no").frame(maxWidth: .infinity) }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                         .accessibilityIdentifier("board-vote-no")
-                    Button("Vote yes") { cast(true, flow) }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    Button { cast(true, flow) } label: { Text("Vote yes").frame(maxWidth: .infinity) }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                         .accessibilityIdentifier("board-vote-yes")
                 }
             }
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }
@@ -438,10 +444,9 @@ struct BoardMeetingScreen: View {
                 .mbText(.pageTitle, color: MB.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Close") { dismiss() }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .accessibilityIdentifier("board-close")
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }

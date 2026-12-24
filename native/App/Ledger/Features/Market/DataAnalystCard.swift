@@ -33,7 +33,6 @@ struct DataAnalystCard: View {
                     unhired(e)
                 }
             }
-            .padding(MB.Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
             .mbConfirm($pending)

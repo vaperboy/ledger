@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 import GameCore
 import Simulation
@@ -96,5 +97,38 @@ final class DayTurnTests: XCTestCase {
         XCTAssertFalse(s.isDayTurning)
         XCTAssertFalse(s.isAdvancing)
         XCTAssertEqual(s.engine?.state.day, before)
+    }
+
+    func testTheCoverStaysUntilItHasFadedAndThenGoes() async throws {
+        let s = await makeStore()
+        let cover = DayCover.make(try XCTUnwrap(s.engine))
+        var stage = DayCoverStage()
+        stage.follow(cover)
+        XCTAssertTrue(stage.running)
+        stage.clear()
+        XCTAssertEqual(stage.shown, cover)
+        stage.follow(nil)
+        XCTAssertFalse(stage.running)
+        XCTAssertEqual(stage.shown, cover)
+        stage.clear()
+        XCTAssertNil(stage.shown)
+    }
+
+    func testTheDateTurnsInTheMiddleOfTheCover() {
+        XCTAssertGreaterThan(DayCoverTiming.flip(reduceMotion: false), 0.6)
+        XCTAssertLessThan(DayCoverTiming.flip(reduceMotion: false), DayCoverTiming.minimum - 0.5)
+        XCTAssertLessThan(DayCoverTiming.flip(reduceMotion: true), DayCoverTiming.reduced)
+    }
+
+    func testAStoppedFilmNoLongerPlays() {
+        let before: Int = NextDayFilmPlayer.playing
+        let film = NextDayFilmPlayer(item: AVPlayerItem(asset: AVMutableComposition()))
+        film.start()
+        film.start()
+        XCTAssertEqual(NextDayFilmPlayer.playing, before + 1)
+        film.stop()
+        film.stop()
+        XCTAssertEqual(NextDayFilmPlayer.playing, before)
+        XCTAssertEqual(film.player.rate, 0)
     }
 }

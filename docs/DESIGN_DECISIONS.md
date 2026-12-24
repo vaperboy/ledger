@@ -6,6 +6,7 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 24 Dec 2026, owner after build 73: the real pages may stay where they are better than the mockups; no blind copying. Home: net worth goes inside the bank card and the card gets slimmer. Insurance: same as the mockup, covers may be reworked with their effect on the game. Phone: app icons back. Marketplace: Auctions must not push the submenu down, and every listed item gets a real picture. Profile: smaller, submenu never over the bottom bar. Everything much smaller overall. No screen wider than the phone.
 - 23 Dec 2026, owner: the city map, homes, showrooms, local and import prices, weather, traffic, reputation, accidents and the late game are version 1.1. The rest of the work for the current release is finished first. All choices are in docs/VERSION_1_1_PLAN.md.
 - 23 Dec 2026, owner, late game round 1 and the city map:
   - New player protection ends after 60 game days or at level 10, whichever comes first. Large groups pay up to 6% more in running costs (none up to 10 companies, 2% at 20, 6% at 60), phased in over 30 game days for existing saves.
@@ -17,7 +18,6 @@ Newest first. Only decisions the owner approved are listed as decided.
 - 23 Dec 2026, owner approved the late game drawings ("Yes they look amazing"). Before coding, each stage is settled with the owner by questions.
 - 23 Dec 2026, owner chose for the late game: landmarks, city projects, own museum, hosted events, and the fairness rules. Plan in `docs/LATE_GAME_PLAN.md`, drawings at https://claude.ai/artifact/Dh4Ffv238JzEFRApBWHSCv. Drawings wait for approval; no code before that.
 - 23 Dec 2026: real space agency logos on three outfits replaced by our own badge (ringed planet and star).
-- 23 Dec 2026, decided by Claude from the owner's balance report, open to change (numbers in `buildings.json`): upkeep about 1% of the build price a year (mansion about 5%); town rent level is 0.95 + 0.25 x the city rent level; office, house and flat rents a little higher; mansion materials 30% more. Old town tenancies keep the better of the old and new level until the player changes the rent.
 - 23 Dec 2026, owner chose the Liquid navigation bar (https://claude.ai/artifact/GQnAQUZJPKJpkSYMQHZruU): a full bar in the open page's colour, a highlight that stretches after the finger and grows into the round Next day button on Home, pages and colours that follow a finger sliding along the bar. Pages themselves have no sideways swipe, because rows, charts and swipe back need it.
 - 23 Dec 2026, owner approved round two of the mockups (https://claude.ai/artifact/UGQaiZ2K6dyToL2TJtNPoH), all five parts:
   - Home: the whole bank card with its picture; the player chooses background, card and the order of the page. Money warnings cannot be hidden.

@@ -253,7 +253,7 @@ struct ShadowScreen: View {
             HStack(spacing: MB.Space.m) {
                 MBIconView(.warning, size: MB.Icon.l, color: MBAccent.shadow.color)
                     .frame(width: 64, height: 64)
-                    .mbWell(radius: 32)
+                    .background(Circle().fill(MB.well))
                 Text("This is a crime.").mbText(.momentTitle, color: MB.ink)
             }
             Text(warningText).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)

@@ -3,7 +3,6 @@ public enum ReferencePrice {
     public static let minimumTrades = 3
 
     public static func resolve(trades: [TradeRecord], countryCode: String, subject: ReferenceSubject, basePrice: Double, ageYears: Int = 0) -> Double {
-        if case .good = subject { return basePrice }
         let recent = trades
             .filter { $0.countryCode == countryCode && $0.subject == subject }
             .suffix(window)

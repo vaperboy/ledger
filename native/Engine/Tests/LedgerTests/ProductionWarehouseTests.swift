@@ -69,4 +69,17 @@ final class ProductionColdAndTownTests: XCTestCase {
         XCTAssertEqual(cold.spoiling(week: 1, catalogue: catalogue).warehouse.quantity(of: good("milk")), 1000)
         XCTAssertEqual(cold.spoiling(week: 4, catalogue: catalogue).warehouse.quantity(of: good("milk")), 0)
     }
+
+    func testTownBuysLeftoversAtFortyPercent() {
+        var w = Warehouse(owner: owner, building: building, capacity: 100000)
+        w = w.adding(StockMovement(good: good("steel"), quantity: 10, unitCost: 100), week: 0, catalogue: catalogue).warehouse
+        XCTAssertEqual(TownWholesale.unitPrice(of: good("steel"), catalogue: catalogue) ?? 0, 920, accuracy: 0.0001)
+        let sale = TownWholesale.buyLeftovers(good: good("steel"), quantity: 4, from: w, catalogue: catalogue)
+        XCTAssertEqual(sale.revenue, 3680, accuracy: 0.0001)
+        XCTAssertEqual(sale.profit, 3680 - 400, accuracy: 0.0001)
+        XCTAssertEqual(sale.warehouse.quantity(of: good("steel")), 6)
+        let rest = TownWholesale.buyAllLeftovers(good: good("steel"), from: sale.warehouse, catalogue: catalogue)
+        XCTAssertEqual(rest.warehouse.lots.count, 0)
+        XCTAssertEqual(rest.shortfall, 0)
+    }
 }

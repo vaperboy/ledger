@@ -37,6 +37,7 @@ struct StoreApp: View {
     @State private var celebration: StoreCelebrationData?
     @State private var tryOn: TryOnRequest?
     @State private var feedback: FeedbackModel?
+    @State private var scrolled = false
 
     private var summaryKey: Int {
         var h = Hasher()
@@ -54,7 +55,7 @@ struct StoreApp: View {
         page
             .background(MBStoreTone.navy.ignoresSafeArea())
             .safeAreaInset(edge: .top, spacing: 0) { header }
-            .mbClearsTabBar()
+            .mbClearsTabBar { MBStoreTone.navy.ignoresSafeArea() }
             .toolbar(.hidden, for: .navigationBar)
             .mbFeedbackHost($feedback)
             .task { await session.load(); if !purchases.catalogLoaded { await purchases.loadProducts() } }
@@ -72,7 +73,11 @@ struct StoreApp: View {
             }
             .boxStage($stageRequest)
             .cosmeticTryOn($tryOn, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, onBox: { (kind: BoxKind) in store.push(.box(kind)) })
-            .mbSheet(isPresented: $showFreeGold, title: "Free gold", detent: .fit) { StoreFreeGoldSection() }
+            .mbSheet(isPresented: $showFreeGold, title: "Free gold", detent: .fit) {
+                StoreFreeGoldSection(openPass: { leaveFreeGold { store.openGoals(tab: .season) } },
+                                     openLevels: { leaveFreeGold { store.openGoals(tab: .ladder) } },
+                                     openFriends: { leaveFreeGold { store.openFriends() } })
+            }
             .overlay { celebrationLayer }
             .animation(MBMotion.fade, value: celebration)
             .storeGround()
@@ -86,7 +91,8 @@ struct StoreApp: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.snug)
-        .background(MBStoreTone.navy.ignoresSafeArea(edges: .top))
+        .background(MBStoreTone.navy.opacity(scrolled ? 0.96 : 0).ignoresSafeArea(edges: .top))
+        .animation(MBMotion.fade, value: scrolled)
     }
 
     private var headerTitle: some View {
@@ -96,9 +102,30 @@ struct StoreApp: View {
     private var headerTools: some View {
         HStack(spacing: MB.Space.s) {
             FeedbackHeaderButton(place: "Store", model: $feedback)
-            AdGoldBubble()
+            freeGoldButton
             MBGoldPill(id: "store", showsPlus: false)
         }
+    }
+
+    private var freeGoldButton: some View {
+        Button { MBHaptics.play(.tick); showFreeGold = true } label: {
+            Text("Free gold")
+                .storeText(.name)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, MB.Space.m)
+                .frame(minHeight: 40)
+                .background(Capsule().fill(MBStoreTone.navy.opacity(0.72)))
+                .frame(minHeight: MB.Space.touch)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("store-free-gold")
+    }
+
+    private func leaveFreeGold(_ then: @escaping @MainActor () -> Void) {
+        showFreeGold = false
+        StorePurchase.afterPopup(then)
     }
 
     private var page: some View {
@@ -107,8 +134,9 @@ struct StoreApp: View {
                 VStack(spacing: 0) {
                     front
                     StoreLookShelf(tryOn: preview).id(StoreRow.looks)
-                    shelves
+                    todayShelf
                     goldShelves
+                    shelves
                     lastShelves
                 }
                 .id(StoreRow.top)
@@ -116,6 +144,7 @@ struct StoreApp: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollIndicators(.hidden)
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 4 } action: { _, now in scrolled = now }
             .onChange(of: focus.target) { _, _ in takeFocus(proxy) }
             .onChange(of: tabActive) { _, now in
                 if now { takeFocus(proxy) } else { proxy.scrollTo(StoreRow.top, anchor: .top) }
@@ -125,28 +154,28 @@ struct StoreApp: View {
     }
 
     private var front: some View {
-        VStack(spacing: MB.Space.l) {
-            StoreHero(boxes: summary.eventBoxes, next: nextEventTitle, paidAllowed: paidBoxesAllowed, selected: tier,
-                      select: { (kind: BoxKind) in tier = kind }, open: openBox, see: see,
-                      prize: { (c: GoldCosmetic) in preview(c.item) }, info: { showInfo = true })
-            if !summary.stock.isEmpty {
-                StoreReadyBoxes(stock: summary.stock, openAll: openAll, see: see)
-                    .padding(.horizontal, MB.Space.page)
-                    .padding(.bottom, MB.Space.l)
-            }
-        }
-        .id(StoreRow.events)
+        StoreHero(boxes: summary.eventBoxes, next: nextEventTitle, paidAllowed: paidBoxesAllowed, selected: tier,
+                  select: { (kind: BoxKind) in tier = kind }, open: openBox, see: see,
+                  prize: { (c: GoldCosmetic) in preview(c.item) }, info: { showInfo = true },
+                  stock: summary.stock, openAll: openAll)
+            .id(StoreRow.events)
+    }
+
+    private var todayShelf: some View {
+        StoreTodayShelf(deals: session.deals, ends: session.dealsEnd, ask: ask)
+            .padding(.horizontal, MB.Space.page)
+            .padding(.vertical, MB.Space.l)
+            .id(StoreRow.deals)
     }
 
     private var shelves: some View {
-        VStack(spacing: MB.Space.xl) {
-            StoreTodayShelf(deals: session.deals, ends: session.dealsEnd, ask: ask).id(StoreRow.deals)
+        VStack(spacing: MB.Space.l) {
             StorePicksShelf(picks: session.limited, daysLeft: session.limitedDaysLeft, ask: ask).id(StoreRow.featured)
             StoreBundleShelf(starter: summary.paidBoxesAllowed ? session.starter : nil, sets: session.itemSets, bundles: summary.bundles, ask: ask)
                 .id(StoreRow.bundles)
         }
         .padding(.horizontal, MB.Space.page)
-        .padding(.vertical, MB.Space.xl)
+        .padding(.vertical, MB.Space.l)
     }
 
     private var goldShelves: some View {
@@ -157,18 +186,18 @@ struct StoreApp: View {
     }
 
     private var lastShelves: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xl) {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
             ProPlansView().id(StoreRow.plans)
             StoreBoxesShelf(title: "Boxes", kinds: summary.boxes,
                             note: summary.paidBoxesAllowed ? "" : "Where you are, boxes are sold with X-ray: you see the item inside first and buy that item.",
                             see: see)
                 .id(StoreRow.boxes)
             StoreBoxesShelf(title: "Card packs", kinds: summary.cardPacks, see: see)
-            StoreMoneyShelf(money: summary.money, canSellForCash: session.canSellForCash, ask: ask, claimFree: claimFree, freeGold: { showFreeGold = true })
+            StoreMoneyShelf(money: summary.money, canSellForCash: session.canSellForCash, ask: ask, claimFree: claimFree)
             footer
         }
         .padding(.horizontal, MB.Space.page)
-        .padding(.vertical, MB.Space.xl)
+        .padding(.vertical, MB.Space.l)
     }
 
     @ViewBuilder private var celebrationLayer: some View {

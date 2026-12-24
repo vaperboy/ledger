@@ -508,7 +508,6 @@ final class OnlineSession {
             change.gameWeek = week
         }
         _ = await update(change)
-        if !behind, let server = service as? SupabaseOnlineService { try? await server.shareCompanyLooks(Self.companyLooks(e)) }
         await uploadGame(from: e)
         guard let id = accountID else { return }
         await Self.boards.publish(e.leaderboardSubmission(playerID: id))
@@ -517,13 +516,6 @@ final class OnlineSession {
     private static func badges(_ e: GameEngine) -> [String] {
         let names: [String] = TrophyList.unlocked(e).map { (t: Trophies.Entry) -> String in String(t.name.prefix(40)) }.filter { (n: String) -> Bool in !n.isEmpty }
         return Array(((e.inHallOfFame ? [HallOfFameBadge.name] : []) + names).prefix(64))
-    }
-
-    private static func companyLooks(_ e: GameEngine) -> [CompanyLookShare] {
-        e.state.companies.filter { $0.status == .open }.prefix(12).map { (co: Company) -> CompanyLookShare in
-            let style: (theme: String, badge: String) = e.companyStyle(companyID: co.id)
-            return CompanyLookShare(id: "own.\(co.id)", logo: e.companyLogoID(companyID: co.id), hue: style.theme, mark: style.badge, trade: co.type)
-        }
     }
 
     private static func companies(_ e: GameEngine) -> [OnlineCompany] {
@@ -611,7 +603,6 @@ final class OnlineSession {
         await AccountSyncCoordinator.shared.flush(service: service)
         if let a = try? await service.friendActivity() { friendActivity = a }
         await syncFriendPlay(store: store)
-        await PrivateOffersModel.shared.refresh(self, store: store)
     }
 
     private func syncSharedCompanies(store: GameStore) async {

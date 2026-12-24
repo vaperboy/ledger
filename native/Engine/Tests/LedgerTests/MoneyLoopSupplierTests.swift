@@ -15,9 +15,6 @@ final class MoneyLoopSupplierTests: XCTestCase {
         let co = try XCTUnwrap(base.state.company(id))
         let needs = base.state.supplierNeeds(of: co, data: base.data)
         XCTAssertFalse(needs.isEmpty)
-        base.update { s, _, _ in
-            for need in needs { s.addMarketStock(owner: s.playerOwner, good: need.good, quantity: Int(need.weekly * 20) + 1, unitCost: 0, countryCode: co.countryCode, forBusiness: id) }
-        }
         var control = base
         days(&control, 35)
         var ran = 0

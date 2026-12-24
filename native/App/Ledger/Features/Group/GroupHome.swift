@@ -5,7 +5,7 @@ import Simulation
 import Countries
 
 enum GroupPage: Hashable, Identifiable {
-    case people, work, brand, structure
+    case people, work, brand, structure, results
     case more([Int])
 
     var id: Self { self }
@@ -26,9 +26,8 @@ struct GroupHomeSummary: ScreenSummary {
     var companies: Int
     var offers: Int
     var jobs: Int
-    var change: HistoryChange?
 
-    @MainActor static func make(_ e: GameEngine, list: [GroupEntity]) -> GroupHomeSummary {
+    @MainActor static func make(_ e: GameEngine, list: [GroupEntity], team: TeamOverview? = nil) -> GroupHomeSummary {
         var waiting: [Waiting] = []
         var total: Int = 0
         for g in list {
@@ -37,13 +36,13 @@ struct GroupHomeSummary: ScreenSummary {
             if n > 0 { waiting.append(Waiting(entity: g, count: n)); total += n }
         }
         let hist: DayHistory = e.dayHistory
-        let ov: TeamOverview = e.teamOverview()
+        let ov: TeamOverview = team ?? e.teamOverview()
         let staff: Int = ov.companies.reduce(0) { (a: Int, l: TeamOverview.CompanyLine) -> Int in a + l.staff }
         let profit: Double = list.reduce(0) { (a: Double, g: GroupEntity) -> Double in a + g.profit }
         let offers: Int = GroupDealsSummary.make(e, memberIDs: list.map { (g: GroupEntity) -> Int in g.companyID }).asks.count
         return GroupHomeSummary(waiting: waiting, totalWaiting: total, trend: Array(hist.companies.suffix(30)),
                                 profit: profit, staff: staff, companies: list.count, offers: offers,
-                                jobs: ProjectBoardRows.active(e).count, change: e.companiesChange(days: 30))
+                                jobs: ProjectBoardRows.active(e).count)
     }
 }
 
@@ -57,7 +56,7 @@ struct GroupHome: View {
 
     var body: some View {
         let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(engine)
-        let sum: GroupHomeSummary? = store.summary("groupHome") { (e: GameEngine) -> GroupHomeSummary in GroupHomeSummary.make(e, list: list) }
+        let sum: GroupHomeSummary? = store.summary("groupHome") { (e: GameEngine) -> GroupHomeSummary in GroupHomeSummary.make(e, list: list, team: store.teamOverviewNow) }
         let background: String = PlayerLook.equippedBackgroundID()
         let look: PlayerLook = PlayerLook.forBackground(id: background)
         VStack(spacing: 0) {
@@ -68,38 +67,39 @@ struct GroupHome: View {
                     .padding(.horizontal, -MB.Space.page)
             }
         }
-        .mbClearsTabBar()
-        .background(LookBackdrop(backgroundID: background))
+        .mbClearsTabBar { LookBackdrop(backgroundID: background) }
+        .environment(\.mbSheetLook, look)
     }
 
     private func header(_ sum: GroupHomeSummary?) -> some View {
         let currency: Currency = engine.homeCurrency
-        let change: HistoryChange? = sum?.change
-        let changeText: String = change.map { (c: HistoryChange) -> String in
-            ChangeWords.line(currency.compact(abs(c.amount)), amount: c.amount, days: c.days)
+        let trend: [Double] = sum?.trend ?? []
+        let week: Bool = trend.count >= 8
+        let change: Double? = trend.count >= 2 ? trend[trend.count - 1] - trend[trend.count - (week ? 8 : 2)] : nil
+        let since: String = week ? "than last week" : "than yesterday"
+        let changeText: String = change.map { (v: Double) -> String in
+            abs(v) < 0.5 ? "No change" : currency.compact(abs(v)) + (v > 0 ? " more " : " less ") + since
         } ?? ""
         return HStack(alignment: .bottom, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: 0) {
-                GroupNameButton(name: engine.groupName)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(currency.amount(engine.netWorth.companies))
-                        .mbText(.dashFigure, color: .white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                    if !changeText.isEmpty { Text(changeText).mbText(.body, color: .white).fixedSize(horizontal: false, vertical: true) }
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("group-value")
+                Text("Your group").mbText(.caption, color: .white).accessibilityAddTraits(.isHeader)
+                Text(currency.amount(engine.netWorth.companies))
+                    .mbText(.dashFigure, color: .white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                if !changeText.isEmpty { Text(changeText).mbText(.caption, color: .white).fixedSize(horizontal: false, vertical: true) }
             }
             .mbPictureText()
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("group-value")
             Spacer(minLength: MB.Space.s)
             Button {
                 MBHaptics.play(.tick)
                 onAdd()
             } label: {
-                MBIconView(.plus, size: MB.Icon.l, color: PlayerLook.current(store).accentInk)
-                    .frame(width: 52, height: 52)
-                    .background(Circle().fill(PlayerLook.current(store).accent))
+                MBIconView(.plus, size: MB.Icon.l, color: PlayerLook.current(store).buttonInk)
+                    .frame(width: MB.Space.touch, height: MB.Space.touch)
+                    .background(Circle().fill(PlayerLook.current(store).button))
                     .contentShape(Circle())
             }
             .buttonStyle(MBScalePressStyle(scale: 0.94))
@@ -107,14 +107,14 @@ struct GroupHome: View {
             .accessibilityIdentifier("group-add")
         }
         .padding(.horizontal, MB.Space.page)
-        .padding(.top, MB.Space.s)
-        .padding(.bottom, MB.Space.l)
+        .padding(.top, MB.Space.xs)
+        .padding(.bottom, MB.Space.s)
     }
 
     private func panel(_ list: [GroupEntity], _ sum: GroupHomeSummary?, _ look: PlayerLook) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             if !list.isEmpty {
-                GroupTreemap(blocks: blocks(list), height: 296,
+                GroupTreemap(blocks: blocks(list, LookTone.of(PlayerLook.equippedBackgroundID()).blocks),
                              open: { (b: GroupBlock) in if let g = list.first(where: { $0.id == b.entityID }) { onPick(g, .overview) } },
                              openRest: { (ids: [Int]) in onPage(.more(ids)) })
                     .coachAnchor(.groupCard)
@@ -129,19 +129,23 @@ struct GroupHome: View {
             if let sum {
                 decisions(sum, look)
                 rows(sum, look)
-                results(sum, look)
             }
             PartnerSharesSection(part: .decisions)
         }
     }
 
-    private func blocks(_ list: [GroupEntity]) -> [GroupBlock] {
+    private func blocks(_ list: [GroupEntity], _ palette: [LookRGB]) -> [GroupBlock] {
         let currency: Currency = engine.homeCurrency
+        let byAge: [GroupEntity] = list.sorted { (a: GroupEntity, b: GroupEntity) -> Bool in a.companyID < b.companyID }
+        let wanted: [LookRGB] = byAge.indices.map { (n: Int) -> LookRGB in
+            palette.isEmpty ? TradeTint.pale(0x8A93A0) : palette[n % palette.count]
+        }
+        let tints: [LookRGB] = BlockTint.assign(wanted)
+        var tintByID: [Int: LookRGB] = [:]
+        for (n, g) in byAge.enumerated() { tintByID[g.companyID] = tints[n] }
         return list.map { (g: GroupEntity) -> GroupBlock in
-            let style: (theme: String, badge: String) = engine.companyStyle(companyID: g.companyID)
-            return GroupBlock(id: g.companyID, entityID: g.id, name: g.name, tradeID: engine.state.company(g.companyID)?.type ?? "",
-                       hue: style.theme, mark: style.badge, logoID: engine.companyLogoID(companyID: g.companyID),
-                       backdropID: engine.companyBackdrop(companyID: g.companyID),
+            GroupBlock(id: g.companyID, entityID: g.id, name: g.name, tradeID: engine.state.company(g.companyID)?.type ?? "",
+                       tint: tintByID[g.companyID] ?? TradeTint.pale(0x8A93A0),
                        value: g.value, valueText: currency.compact(g.value), profit: g.profit, profitText: currency.change(g.profit, compact: true))
         }
     }
@@ -158,15 +162,15 @@ struct GroupHome: View {
             } label: {
                 HStack(spacing: MB.Space.s) {
                     Text("\(sum.totalWaiting) \(sum.totalWaiting == 1 ? "decision waits" : "decisions wait") for the board")
-                        .mbText(.button, color: look.accentInk)
+                        .mbText(.button, color: look.buttonInk)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: MB.Space.s)
-                    MBIconView(.chevron, size: 14, color: look.accentInk)
+                    MBIconView(.chevron, size: 14, color: look.buttonInk)
                         .rotationEffect(.degrees(spread ? 90 : 0))
                 }
                 .padding(.horizontal, MB.Space.l)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(look.accent))
+                .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
+                .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(look.button))
                 .contentShape(Rectangle())
             }
             .buttonStyle(MBPressStyle())
@@ -181,34 +185,52 @@ struct GroupHome: View {
     }
 
     private func rows(_ sum: GroupHomeSummary, _ look: PlayerLook) -> some View {
-        VStack(spacing: 0) {
-            GroupLinkRow(title: "People", detail: "\(sum.staff) staff", look: look, identifier: "group-home-tab-People") { onPage(.people) }
-            if GroupProjectsTab.applies(engine) {
-                GroupLinkRow(title: "Work", detail: sum.jobs == 1 ? "1 job going" : "\(sum.jobs) jobs going", look: look,
-                             identifier: "group-home-tab-Work") { onPage(.work) }
-            }
-            GroupLinkRow(title: "Brand and franchise", detail: sum.offers == 0 ? BrandWords.label(score: engine.groupBrandValue().score) : (sum.offers == 1 ? "1 offer" : "\(sum.offers) offers"),
+        let currency: Currency = engine.homeCurrency
+        return VStack(spacing: 0) {
+            GroupLinkRow(icon: .team, title: "People", detail: "\(sum.staff) staff", look: look, identifier: "group-home-tab-People") { onPage(.people) }
+            GroupLinkRow(icon: .projects, title: "Work", detail: sum.jobs == 0 ? "No jobs going" : (sum.jobs == 1 ? "1 job going" : "\(sum.jobs) jobs going"), look: look,
+                         identifier: "group-home-tab-Work") { onPage(.work) }
+            GroupLinkRow(icon: .storefront, title: "Brand and franchise",
+                         detail: sum.offers == 0 ? BrandWords.label(score: engine.groupBrandValue().score) : (sum.offers == 1 ? "1 offer" : "\(sum.offers) offers"),
                          look: look, identifier: "group-brand") { onPage(.brand) }
             if sum.companies > 1 {
-                GroupLinkRow(title: "Who owns what", detail: "", look: look, identifier: "group-structure") { onPage(.structure) }
+                GroupLinkRow(icon: .group, title: "Who owns what", detail: "", look: look, identifier: "group-structure") { onPage(.structure) }
             }
+            GroupLinkRow(icon: .chartUp, title: "Results", detail: currency.change(sum.profit, compact: true) + " a month", look: look,
+                         identifier: "group-results") { onPage(.results) }
+        }
+    }
+}
+
+struct GroupResultsPage: View {
+    @Environment(GameStore.self) var store
+    var engine: GameEngine
+
+    var body: some View {
+        let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(engine)
+        let sum: GroupHomeSummary? = store.summary("groupHome") { (e: GameEngine) -> GroupHomeSummary in GroupHomeSummary.make(e, list: list, team: store.teamOverviewNow) }
+        LookPage(title: "Results") {
+            if let sum { figures(sum) }
         }
     }
 
-    private func results(_ sum: GroupHomeSummary, _ look: PlayerLook) -> some View {
+    private func figures(_ sum: GroupHomeSummary) -> some View {
         let currency: Currency = engine.homeCurrency
         let low: Double = sum.trend.min() ?? 0
         let high: Double = sum.trend.max() ?? 0
+        var rows: [MBFigureItem] = [
+            MBFigureItem(label: "Estimated profit this month", value: currency.change(sum.profit, compact: true), tint: MB.change(sum.profit)),
+            MBFigureItem(label: "Companies", value: "\(sum.companies)"),
+        ]
+        if sum.trend.count >= 2 {
+            rows.append(MBFigureItem(label: "Lowest in \(sum.trend.count) days", value: currency.compact(low)))
+            rows.append(MBFigureItem(label: "Highest in \(sum.trend.count) days", value: currency.compact(high)))
+        }
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            MBFigureList(rows: [
-                MBFigureItem(label: "Estimated profit this month", value: currency.change(sum.profit, compact: true), tint: MB.change(sum.profit)),
-                MBFigureItem(label: "Companies", value: "\(sum.companies)"),
-            ], more: sum.trend.count >= 2 ? [MBFigureItem(label: "Lowest in \(sum.trend.count) days", value: currency.compact(low)),
-                                            MBFigureItem(label: "Highest in \(sum.trend.count) days", value: currency.compact(high))] : [],
-                         identifier: "group-figures")
+            MBFigureList(rows: rows, identifier: "group-figures")
             if low < high {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
-                    Text("Group value, last \(sum.trend.count) days").mbText(.cardTitle, color: look.ink)
+                    Text("Group value, last \(sum.trend.count) days").mbText(.cardTitle, color: MB.ink)
                     MBSparkline(points: sum.trend, tone: (sum.trend.last ?? 0) >= (sum.trend.first ?? 0) ? .gain : .loss,
                                 spoken: "Low \(currency.compact(low)), high \(currency.compact(high))")
                         .frame(height: 44)
@@ -220,6 +242,7 @@ struct GroupHome: View {
 }
 
 struct GroupLinkRow: View {
+    var icon: MBIcon? = nil
     let title: String
     let detail: String
     let look: PlayerLook
@@ -232,12 +255,13 @@ struct GroupLinkRow: View {
             action()
         } label: {
             HStack(spacing: MB.Space.s) {
+                if let icon { MBIconView(icon, size: MB.Icon.m, color: look.ink).frame(width: 24) }
                 Text(title).mbText(.name, color: look.ink).multilineTextAlignment(.leading)
                 Spacer(minLength: MB.Space.s)
                 Text(detail).mbText(.body, color: look.soft).multilineTextAlignment(.trailing)
                 MBIconView(.chevron, size: 14, color: look.soft)
             }
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .frame(maxWidth: .infinity, minHeight: 46)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
@@ -271,160 +295,5 @@ struct GroupBrandPage: View {
                 HostingSection(engine: engine)
             }
         }
-    }
-}
-
-struct GroupPeopleSummary: ScreenSummary {
-    struct Line: Equatable, Sendable, Identifiable {
-        var id: String
-        var name: String
-        var title: String
-        var wage: String?
-        var face: String?
-    }
-
-    struct Block: Equatable, Sendable, Identifiable {
-        var entity: GroupEntity
-        var staff: Int
-        var wages: String
-        var crew: String
-        var lines: [Line]
-        var id: String { entity.id }
-    }
-
-    var staff: Int
-    var managers: Int
-    var wages: String
-    var office: [Line]
-    var blocks: [Block]
-
-    @MainActor static func make(_ e: GameEngine, list: [GroupEntity]) -> GroupPeopleSummary {
-        let ov: TeamOverview = e.teamOverview()
-        let cur: Currency = e.homeCurrency
-        func short(_ v: Double) -> String { cur.compact(v) }
-        var faces: [Int: String] = [:]
-        var byName: [String: String] = [:]
-        for (id, p) in e.state.people {
-            faces[id] = p.faceKey
-            if byName[p.name] == nil { byName[p.name] = p.faceKey }
-        }
-        func face(_ id: Int?) -> String? { id.flatMap { (i: Int) -> String? in faces[i] } }
-        func authority(_ l: TeamOverview.CompanyLine) -> String? {
-            switch l.authority {
-            case 0: return "Asks you first"
-            case 1: return "Within your limits"
-            case 2: return "Full control"
-            default: return nil
-            }
-        }
-        func memberLine(_ m: TeamOverview.Member) -> Line {
-            Line(id: "group-staff-\(m.id)", name: m.name, title: m.role, wage: m.monthlyWage > 0 ? short(m.monthlyWage) : nil, face: face(m.personID))
-        }
-        let staff: Int = ov.companies.reduce(0) { (a: Int, l: TeamOverview.CompanyLine) -> Int in a + l.staff }
-        let managers: Int = ov.companies.filter { (l: TeamOverview.CompanyLine) -> Bool in l.managerTitle != nil }.count
-        let wages: Double = ov.companies.reduce(0) { (a: Double, l: TeamOverview.CompanyLine) -> Double in a + l.monthlyWages }
-            + ov.members.reduce(0) { (a: Double, m: TeamOverview.Member) -> Double in a + m.monthlyWage }
-        let office: [Line] = ov.members.filter { (m: TeamOverview.Member) -> Bool in m.companyID == nil }
-            .map { (m: TeamOverview.Member) -> Line in memberLine(m) }
-        var issues: [Int: Int] = [:]
-        for i in ov.issues where i.beyondAuthority { if let id = i.companyID { issues[id, default: 0] += 1 } }
-        var blocks: [Block] = []
-        for g in list {
-            let ids: Set<Int> = Set([g.companyID])
-            let companies: [TeamOverview.CompanyLine] = ov.companies.filter { (l: TeamOverview.CompanyLine) -> Bool in ids.contains(l.id) }
-            guard !companies.isEmpty else { continue }
-            var lines: [Line] = []
-            for l in companies {
-                let managerID: Int? = e.state.company(l.id)?.managerID
-                let boss: String? = managerID == nil && l.managerTitle != nil ? byName[l.managedBy] : nil
-                var parts: [String] = [l.name, l.managerTitle ?? (l.staff == 0 ? "You run it alone" : "You run it")]
-                if let n = issues[l.id], n > 0 { parts.append("\(n) passed up to you") } else if l.managerTitle != nil, let a = authority(l) { parts.append(a) }
-                lines.append(Line(id: "group-who-\(l.id)", name: l.managerTitle == nil ? ProfileLocal.shared.shown(e.state.player.name) : l.managedBy,
-                                  title: parts.joined(separator: " \u{00B7} "), wage: l.staff > 0 ? "\(l.staff) staff" : nil, face: face(managerID) ?? boss))
-            }
-            let blockStaff: Int = companies.reduce(0) { (a: Int, l: TeamOverview.CompanyLine) -> Int in a + l.staff }
-            let blockWages: Double = companies.reduce(0) { (a: Double, l: TeamOverview.CompanyLine) -> Double in a + l.monthlyWages }
-            let alone: Bool = blockStaff == 0 && companies.allSatisfy { (l: TeamOverview.CompanyLine) -> Bool in l.managerTitle == nil }
-            let crew: String = alone ? "You run it alone" : "\(blockStaff) staff"
-            blocks.append(Block(entity: g, staff: blockStaff, wages: short(blockWages), crew: crew, lines: lines))
-        }
-        return GroupPeopleSummary(staff: staff, managers: managers, wages: short(wages), office: office, blocks: blocks)
-    }
-}
-
-struct GroupPeopleTab: View {
-    @Environment(GameStore.self) var store
-    var engine: GameEngine
-    @State private var spread: Set<String> = []
-
-    var body: some View {
-        let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(engine)
-        let sum: GroupPeopleSummary? = store.summary("groupPeople") { (e: GameEngine) -> GroupPeopleSummary in GroupPeopleSummary.make(e, list: list) }
-        VStack(spacing: MB.Space.gutter) {
-            if let sum {
-                VStack(alignment: .leading, spacing: MB.Space.m) {
-                    MBHeadline(label: "Staff across the group") {
-                        Text("\(sum.staff)").mbText(.displayFigure)
-                    }
-                    MBFigureList(rows: [
-                        MBFigureItem(label: "Managers", value: "\(sum.managers)"),
-                        MBFigureItem(label: "Wages a month", value: sum.wages),
-                    ], identifier: "group-people-figures")
-                }
-                if !sum.office.isEmpty {
-                    block(title: "Group office", trailing: nil, lines: sum.office, strip: nil)
-                }
-                ForEach(sum.blocks) { (b: GroupPeopleSummary.Block) in
-                    block(title: b.entity.name, trailing: "\(b.crew) \u{00B7} \(b.wages) / month", lines: b.lines, strip: b.id)
-                }
-            }
-        }
-    }
-
-    private func block(title: String, trailing: String?, lines: [GroupPeopleSummary.Line], strip: String?) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(alignment: .center, spacing: MB.Space.s) {
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(title).mbText(.cardTitle, color: MB.inkBright)
-                    if let trailing { Text(trailing).mbText(.caption, color: MB.inkSoft) }
-                }
-                Spacer(minLength: MB.Space.s)
-                if let strip, lines.count > 1 { staffStrip(strip, lines) }
-            }
-            MBRowStack {
-                ForEach(lines) { (l: GroupPeopleSummary.Line) in line(l) }
-            }
-        }
-        .padding(MB.Space.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard(lift: .flat)
-    }
-
-    private func staffStrip(_ id: String, _ lines: [GroupPeopleSummary.Line]) -> some View {
-        let open: Bool = spread.contains(id)
-        let shown: [GroupPeopleSummary.Line] = Array(lines.prefix(8))
-        let extra: Int = lines.count - shown.count
-        return Button {
-            MBHaptics.play(.tick)
-            withAnimation(MBMotion.enter) {
-                if open { spread.remove(id) } else { spread.insert(id) }
-            }
-        } label: {
-            HStack(spacing: open ? 4 : -10) {
-                ForEach(shown) { (l: GroupPeopleSummary.Line) in
-                    MBPortrait(face: l.face.map { (k: String) -> MBArtKey in .face(k) }, name: l.name, mood: nil, size: .xs, label: l.name, ring: .none)
-                }
-                if extra > 0 { Text("+\(extra)").mbText(.micro, color: MB.inkSoft).padding(.leading, open ? 0 : 14) }
-            }
-        }
-        .buttonStyle(MBPressStyle())
-        .accessibilityLabel("\(lines.count) people")
-    }
-
-    private func line(_ l: GroupPeopleSummary.Line) -> some View {
-        MBRow(title: l.name, subtitle: l.title,
-              leading: { MBPortrait(face: l.face.map { (k: String) -> MBArtKey in .face(k) }, name: l.name, mood: nil, size: .s, label: l.name, ring: .none) },
-              trailing: { if let w = l.wage { Text(w).mbText(.rowFigure, color: MB.ink) } })
-            .accessibilityIdentifier(l.id)
     }
 }

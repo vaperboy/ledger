@@ -31,22 +31,10 @@ actor SupabaseLeaderboardService: LeaderboardService {
     }
 
     func submissions(scope: LeaderboardScope) async -> [LeaderboardSubmission] {
-        if scope == .friends { return await friends() ?? [] }
         guard let rows = try? await online.leaderboardRows(scope: scope) else { return [] }
-        return rows.map(Self.submission)
-    }
-
-    func friends() async -> [LeaderboardSubmission]? {
-        guard let rows = try? await online.friendLeaderboard() else { return nil }
-        return rows.map(Self.submission)
-    }
-
-    func changes(scope: LeaderboardScope) async -> BoardChanges {
-        (try? await online.boardChanges(scope: scope.rawValue)) ?? BoardChanges()
-    }
-
-    private static func submission(_ r: LeaderboardRow) -> LeaderboardSubmission {
-        LeaderboardSubmission(playerID: r.playerID, name: r.name, week: r.week, netWorth: r.netWorth, tradingResult: r.tradingResult)
+        return rows.map { (r: LeaderboardRow) -> LeaderboardSubmission in
+            LeaderboardSubmission(playerID: r.playerID, name: r.name, week: r.week, netWorth: r.netWorth, tradingResult: r.tradingResult)
+        }
     }
 }
 

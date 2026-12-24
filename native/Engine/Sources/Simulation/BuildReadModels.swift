@@ -33,7 +33,6 @@ public struct BuildPlotRead: Equatable, Sendable, Identifiable {
     public var cityName: String
     public var district: String
     public var sizeM2: Double
-    public var ground: GroundSize
     public var paid: Double
     public var value: Double
     public var intendedKind: BuildingKind
@@ -64,12 +63,7 @@ public struct BuildProjectRead: Equatable, Sendable, Identifiable {
     public var managerFee: Double
     public var targetBuildingID: Int?
     public var plotID: Int
-    public var floors: Int
-    public var priceFixed: Bool
-    public var marketPriceChange: Double?
-    public var stages: [BuildStageRead]
 
-    public var currentStage: BuildStageRead? { stages.first { $0.status == .now } }
     public var missingMaterialsCost: Double { materials.reduce(0) { $0 + Double($1.missing) * $1.unitPrice } }
 }
 
@@ -79,8 +73,7 @@ public struct BuildStockRead: Equatable, Sendable, Identifiable {
     public var quantity: Double
     public var unit: GoodUnit
     public var value: Double
-    public var marketPrice: Double
-    public var autoSells: Bool
+    public var townPrice: Double
     public var perishable: Bool
 
     public var id: String { good.rawValue }
@@ -111,7 +104,6 @@ public struct BuildBuildingRead: Equatable, Sendable, Identifiable {
     public var cityName: String
     public var district: String
     public var sizeM2: Double
-    public var size: BuildingSize
     public var usage: BuildingUsage
     public var units: Int
     public var unitName: String
@@ -166,27 +158,8 @@ extension BuildRules {
 
     func materialReads(_ project: ConstructionProject) -> [BuildMaterialRead] {
         project.plan.materials.keys.sorted { $0.rawValue < $1.rawValue }.map { good in
-            BuildMaterialRead(good: good, name: goodName(good), needed: project.plan.materials[good] ?? 0, delivered: project.delivered[good] ?? 0, unitPrice: importPrices[good] ?? property.materialPrice(good))
+            BuildMaterialRead(good: good, name: goodName(good), needed: project.plan.materials[good] ?? 0, delivered: project.delivered[good] ?? 0, unitPrice: property.materialPrice(good))
         }
-    }
-
-    func materialPriceChange(_ project: ConstructionProject) -> Double? {
-        guard project.plan.materialCost > 0 else { return nil }
-        let today = project.plan.materials.reduce(0.0) { $0 + Double($1.value) * property.materialPrice($1.key) }
-        return today / project.plan.materialCost - 1
-    }
-
-    func stageFloors(_ project: ConstructionProject, state s: GameState) -> Int {
-        switch project.scope {
-        case .newBuilding(let floors): return floors
-        case .addFloors(let count): return count
-        case .addRooms, .raiseLuxury: return 0
-        }
-    }
-
-    func stageReads(_ project: ConstructionProject, floors: Int, week: Int) -> [BuildStageRead] {
-        BuildStages.read(permitWeeksLeft: project.permitWeeksLeft, hasPermit: project.plan.permit != nil, progress: project.progress,
-                         weeks: project.plan.weeks, floors: floors, week: week, tuning: property)
     }
 
     func projectRead(_ record: BuildProjectRecord, state s: GameState, data: GameData) -> BuildProjectRead {
@@ -205,9 +178,7 @@ extension BuildRules {
             state: project.state, wait: wait, progress: project.progress, weeksLeft: remaining + project.permitWeeksLeft, permitWeeksLeft: project.permitWeeksLeft,
             mode: project.mode, crewAssigned: crew, crewNeeded: project.plan.crewNeeded, crewIDs: record.crewIDs, materials: materialReads(project),
             delayedWeeks: project.delayedWeeks, buildCost: project.plan.buildCost, managerFee: project.projectManagerFee,
-            targetBuildingID: project.targetBuildingID, plotID: project.plot.id, floors: stageFloors(project, state: s), priceFixed: project.isContracted,
-            marketPriceChange: project.mode == .selfManaged ? materialPriceChange(project) : nil,
-            stages: stageReads(project, floors: stageFloors(project, state: s), week: s.week)
+            targetBuildingID: project.targetBuildingID, plotID: project.plot.id
         )
     }
 
@@ -226,7 +197,7 @@ extension BuildRules {
         for lot in lots { totals[lot.good, default: (0, 0)].quantity += lot.quantity; totals[lot.good, default: (0, 0)].value += lot.value }
         return totals.keys.sorted { goodName($0) < goodName($1) }.compactMap { good in
             guard let info = production.good(good), let total = totals[good], total.quantity > 0.000001 else { return nil }
-            return BuildStockRead(good: good, name: info.name, quantity: total.quantity, unit: info.unit, value: total.value, marketPrice: marketPrices[good] ?? info.basePrice, autoSells: autoSell.contains(good), perishable: info.isPerishable)
+            return BuildStockRead(good: good, name: info.name, quantity: total.quantity, unit: info.unit, value: total.value, townPrice: info.basePrice * TownWholesale.priceShare, perishable: info.isPerishable)
         }
     }
 
@@ -258,7 +229,6 @@ extension BuildRules {
         return BuildBuildingRead(
             ref: building.assetRef, kind: building.kind, floors: building.floors, luxury: building.luxury, condition: building.condition, value: value,
             cityName: cityName(country: building.plot.country, city: building.plot.city, data: data), district: building.plot.district, sizeM2: building.plot.sizeM2,
-            size: BuildingSize.make(building.plot, kind: building.kind, floors: building.floors, tuning: property),
             usage: usage(of: building, state: s), units: units, unitName: building.capacityUnit(tuning: property).rawValue,
             rentPerUnit: rent, fairRentPerUnit: spec.rentable ? TownTenants.fairRentPerUnit(building, districtIndex: index, cityRentLevel: level, tuning: property) : 0,
             occupancy: occupancy, monthlyRent: rent * Double(units) * occupancy, insured: building.insured,
@@ -277,7 +247,7 @@ extension BuildRules {
         let records = s.buildProjects.sorted { $0.id < $1.id }
         let plots = s.plotsOwned().map { plot in
             BuildPlotRead(
-                ref: plot.assetRef, cityName: cityName(country: plot.country, city: plot.city, data: data), district: plot.district, sizeM2: plot.sizeM2, ground: GroundSize.plot(plot), paid: plot.price,
+                ref: plot.assetRef, cityName: cityName(country: plot.country, city: plot.city, data: data), district: plot.district, sizeM2: plot.sizeM2, paid: plot.price,
                 value: s.holdings.record(plot.assetRef)?.detail[PlotDetail.value]?.double ?? plot.price,
                 intendedKind: s.intendedKind(ofPlot: plot.assetRef) ?? .house,
                 projectID: s.buildProject(onPlot: plot)?.id

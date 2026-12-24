@@ -98,12 +98,13 @@ struct AdminApp: View {
             HStack(spacing: MB.Space.s) {
                 Text(StoreSession.shared.isAdmin ? section.rawValue : PhoneApp.admin.title)
                     .mbText(.screenTitle)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
                 MBAppTools(place: PhoneApp.admin.title)
             }
-            .frame(minHeight: MB.Space.touch)
+            .mbHeaderRow(inset: 0)
             if StoreSession.shared.isAdmin {
                 if let maintenance = model.launch?.maintenance { serverState(maintenance) }
                 Text(section.detail).mbText(.caption).fixedSize(horizontal: false, vertical: true)

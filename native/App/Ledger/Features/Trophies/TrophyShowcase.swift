@@ -60,7 +60,7 @@ struct TrophyShowcase: View {
     @Environment(GameStore.self) var store
     @State private var summary: TrophySummary?
 
-    private let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: MB.Space.gutter, alignment: .top), count: 3)
+    private let columns: [GridItem] = [GridItem(.adaptive(minimum: 80), spacing: MB.Space.gutter, alignment: .top)]
 
     var body: some View {
         MBScroll {
@@ -73,7 +73,7 @@ struct TrophyShowcase: View {
     }
 
     @ViewBuilder private func content(_ s: TrophySummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.l) {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
             if s.won == 0 {
                 Text("Firsts and milestones are won here.").mbText(.body, color: MB.inkSoft)
             }

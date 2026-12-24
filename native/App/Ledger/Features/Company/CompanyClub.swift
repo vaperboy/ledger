@@ -29,7 +29,7 @@ struct CompanyClub: View {
     @State private var wageDraft: Double?
 
     var body: some View {
-        let summary = ClubSummary.make(engine: engine, company: company)
+        let summary: ClubSummary? = store.memo("club-\(company.id)") { (e: GameEngine) -> ClubSummary? in ClubSummary.make(engine: e, company: company) } ?? nil
         let cur = engine.currency(for: company)
         VStack(alignment: .leading, spacing: MB.Space.l) {
             if let summary {

@@ -32,6 +32,38 @@ extension BuildRules {
         return .success(())
     }
 
+    func buyStockFromTown(_ s: inout GameState, good: GoodID, quantity: Double, buildingRef: AssetRef?) -> Result<Double, BuildRefusal> {
+        guard let info = production.good(good), quantity > 0 else { return .failure(.unknownGood) }
+        var warehouse: Warehouse
+        if let buildingRef {
+            guard let building = s.storageBuilding(buildingRef) else { return .failure(.notAStorageBuilding) }
+            warehouse = s.warehouse(of: building, tuning: property)
+        } else {
+            guard info.construction else { return .failure(.notAStorageBuilding) }
+            warehouse = s.yardWarehouse()
+        }
+        let added = warehouse.adding(StockMovement(good: good, quantity: quantity, unitCost: info.basePrice), week: s.week, catalogue: production)
+        guard added.rejected < 0.000001 else { return .failure(.notEnoughRoom) }
+        let cost = quantity * info.basePrice
+        guard s.cash >= cost else { return .failure(.notEnoughCash) }
+        Payments.playerPays(&s, cost, label: "Goods from the town")
+        s.store(added.warehouse)
+        return .success(cost)
+    }
+
+    func sellLeftoversToTown(_ s: inout GameState, buildingRef: AssetRef, good: GoodID, quantity: Double?) -> Result<Double, BuildRefusal> {
+        guard let building = s.storageBuilding(buildingRef) else { return .failure(.notAStorageBuilding) }
+        guard production.good(good) != nil else { return .failure(.unknownGood) }
+        let warehouse = s.warehouse(of: building, tuning: property)
+        guard warehouse.quantity(of: good) > 0.000001 else { return .failure(.notEnoughStock) }
+        let sale = quantity.map { TownWholesale.buyLeftovers(good: good, quantity: $0, from: warehouse, catalogue: production) } ?? TownWholesale.buyAllLeftovers(good: good, from: warehouse, catalogue: production)
+        s.store(sale.warehouse)
+        Payments.playerReceives(&s, sale.revenue, label: "Leftovers sold to the town")
+        s.books.add("rev", sale.revenue)
+        s.books.add("cogs", sale.costOfGoods)
+        return .success(sale.revenue)
+    }
+
     func moveStock(_ s: inout GameState, good: GoodID, quantity: Double, from sourceRef: AssetRef, to targetRef: AssetRef) -> Result<Void, BuildRefusal> {
         guard let source = s.storageBuilding(sourceRef), let target = s.storageBuilding(targetRef), sourceRef != targetRef else { return .failure(.notAStorageBuilding) }
         guard let info = production.good(good), quantity > 0 else { return .failure(.unknownGood) }
@@ -47,8 +79,7 @@ extension BuildRules {
                 from.lots[i].quantity -= moved
                 if from.lots[i].quantity <= 0.000001 { from.lots.remove(at: i) }
             }
-            to.lots.append(StockLot(id: to.nextLotID, good: good, quantity: moved, unitCost: lot.unitCost, owner: lot.owner, receivedWeek: lot.receivedWeek,
-                                    countryCode: target.plot.country, businessID: lot.businessID))
+            to.lots.append(StockLot(id: to.nextLotID, good: good, quantity: moved, unitCost: lot.unitCost, owner: lot.owner, receivedWeek: lot.receivedWeek))
             to.nextLotID += 1
         }
         s.store(from)
@@ -81,6 +112,22 @@ public extension GameEngine {
         let rules = BuildRules(state: state, data: data)
         var result: Result<Void, BuildRefusal> = .failure(.lineNotFound)
         update { s, _, _ in result = rules.assignProductionWorker(&s, lineID: line, personID: personID, assigned: assigned) }
+        return result
+    }
+
+    @discardableResult
+    mutating func buyStockFromTown(good: GoodID, quantity: Double, building: AssetRef? = nil) -> Result<Double, BuildRefusal> {
+        let rules = BuildRules(state: state, data: data)
+        var result: Result<Double, BuildRefusal> = .failure(.notAStorageBuilding)
+        update { s, _, _ in result = rules.buyStockFromTown(&s, good: good, quantity: quantity, buildingRef: building) }
+        return result
+    }
+
+    @discardableResult
+    mutating func sellLeftoversToTown(building: AssetRef, good: GoodID, quantity: Double? = nil) -> Result<Double, BuildRefusal> {
+        let rules = BuildRules(state: state, data: data)
+        var result: Result<Double, BuildRefusal> = .failure(.notAStorageBuilding)
+        update { s, _, _ in result = rules.sellLeftoversToTown(&s, buildingRef: building, good: good, quantity: quantity) }
         return result
     }
 

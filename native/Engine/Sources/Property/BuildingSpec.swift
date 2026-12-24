@@ -24,7 +24,6 @@ public struct CapacityRule: Codable, Equatable, Sendable {
 
 public struct BuildingSpec: Codable, Equatable, Sendable {
     public var plotSizeM2: Double
-    public var footprintM2: Double
     public var floorsMin: Int
     public var floorsMax: Int
     public var fixedWeeks: Double

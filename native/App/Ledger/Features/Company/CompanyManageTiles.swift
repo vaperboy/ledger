@@ -21,10 +21,10 @@ struct ManageTile: Identifiable, Equatable, Sendable {
 struct ManageTilesSummary: ScreenSummary {
     var tiles: [ManageTile]
 
-    static func make(_ e: GameEngine, companyID: Int) -> ManageTilesSummary {
+    static func make(_ e: GameEngine, companyID: Int, page held: CompanyDashboardSummary? = nil) -> ManageTilesSummary {
         guard let co = e.state.company(companyID) else { return ManageTilesSummary(tiles: []) }
         let sections: [CompanySection] = CompanyDetailView.availableSections(co, e)
-        let page: CompanyDashboardSummary = CompanyDashboardSummary.make(e, companyID: companyID)
+        let page: CompanyDashboardSummary = held ?? CompanyDashboardSummary.make(e, companyID: companyID)
         var out: [ManageTile] = []
         if sections.contains(.staff) { out.append(team(e, co, page)) }
         if sections.contains(.operations) {
@@ -48,8 +48,7 @@ struct ManageTilesSummary: ScreenSummary {
             i.target == .tab(.team)
         }
         let people: String = count == 0 ? "No staff" : count == 1 ? "1 person" : "\(count) people"
-        let filled: String = page.places.map { (p: StaffingPlan.Places) -> String in CompanyPlaceWords.filled(p) } ?? people
-        return ManageTile(id: "company-tab-team", icon: .team, title: "Team", state: trouble?.title ?? filled, warning: trouble != nil, target: .team)
+        return ManageTile(id: "company-tab-team", icon: .team, title: "Team", state: trouble?.title ?? people, warning: trouble != nil, target: .team)
     }
 
     private static func items(_ e: GameEngine, _ co: Company, _ page: CompanyDashboardSummary) -> ManageTile {
@@ -78,7 +77,7 @@ struct ManageTilesSummary: ScreenSummary {
     }
 
     private static func customers(_ page: CompanyDashboardSummary) -> ManageTile {
-        let state: String = page.rating.map { (r: Double) -> String in Words.level(r, scale: .quality, of: 5) }
+        let state: String = page.rating.map { (r: Double) -> String in r.formatted(.number.precision(.fractionLength(1))) + " of 5" }
             ?? (page.reviews == 0 ? "No reviews yet" : page.reviews.countText("review"))
         return ManageTile(id: "manage-customers", icon: .star, title: "Customers", state: state, warning: false, target: .customers)
     }

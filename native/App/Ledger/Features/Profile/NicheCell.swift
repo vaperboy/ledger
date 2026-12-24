@@ -56,7 +56,7 @@ struct NicheCell: View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return Color.clear
             .aspectRatio(1 / 1.3, contentMode: .fit)
-            .mbWell(radius: radius)
+            .mbFixedWell(radius: radius)
             .overlay {
                 ZStack {
                     if !locked {
@@ -99,7 +99,8 @@ struct NicheCell: View {
             .mbText(.micro, color: MB.brass)
             .monospacedDigit()
             .lineLimit(1)
-            .padding(.horizontal, MB.Space.s)
+            .minimumScaleFactor(0.9)
+            .padding(.horizontal, MB.Space.xs)
             .frame(height: 18)
             .background(Capsule().fill(MBInk(MB.well)))
             .overlay(Capsule().strokeBorder(MBEdge(MB.brassEdge), lineWidth: MB.Stroke.hair))

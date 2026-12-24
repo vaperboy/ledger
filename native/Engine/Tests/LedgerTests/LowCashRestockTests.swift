@@ -40,17 +40,6 @@ final class LowCashRestockTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(delivered, 0)
     }
 
-    func testATaxBillThatIsDueIsSetAsideBeforeRestocking() throws {
-        var (e, id) = try openCafe()
-        e.update { s, data, _ in
-            let before = GoodsFlow.committedCash(s, data: data)
-            s.tax.pending += 5_000
-            XCTAssertEqual(GoodsFlow.committedCash(s, data: data), before + 5_000, accuracy: 0.5)
-            s.cash = before + 4_000
-            XCTAssertEqual(GoodsFlow.restockBudget(s, s.company(id)!, data: data), 0)
-        }
-    }
-
     func testRestockBudgetIsZeroUntilCashCoversWhatIsOwed() throws {
         var (e, id) = try openCafe()
         var budgets: [Double] = []

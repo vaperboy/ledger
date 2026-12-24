@@ -51,7 +51,6 @@ struct CompanyComplaints: View {
                         .transition(.opacity)
                 }
             }
-            .padding(MB.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
         }
@@ -73,7 +72,7 @@ struct CompanyComplaints: View {
         }
         .padding(MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbWell()
+        .mbFixedWell()
     }
 
     private func chip(_ c: Complaint, _ a: Satisfaction.Answer, _ title: String, _ identifier: String) -> some View {

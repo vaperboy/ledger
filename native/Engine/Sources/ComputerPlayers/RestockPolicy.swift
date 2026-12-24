@@ -2,8 +2,6 @@ import GameCore
 import PlayerMarket
 
 enum RestockPolicy {
-    static let importCeiling = 1.5
-
     static func run(_ context: inout PlanContext) {
         guard context.has(.goodsSeller) || context.has(.producer) else { return }
         for info in goodsToStock(context) {
@@ -66,7 +64,7 @@ enum RestockPolicy {
     @discardableResult
     static func buyBelowReference(_ good: GoodID, quantity: Int, reason: ComputerPlayerReason, in context: inout PlanContext) -> Bool {
         guard let info = context.market.goods[good] else { return false }
-        let ceiling = info.referencePrice * (reason == .restockInput ? max(importCeiling, context.temperament.restockCeiling) : context.temperament.restockCeiling)
+        let ceiling = info.referencePrice * context.temperament.restockCeiling
         let candidates = context.market.liveListings
             .filter { $0.kind == .goods && $0.good == good && $0.seller != context.owner && $0.unitPrice <= ceiling }
             .sorted { ($0.unitPrice, $0.id) < ($1.unitPrice, $1.id) }

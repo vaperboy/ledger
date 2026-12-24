@@ -59,13 +59,14 @@ struct InvestSummary: ScreenSummary {
     var value: Double
     var pnl: Double
     var pnlShare: Double?
-    var series: PriceSeries
+    var history: [Double]
     var classes: [ClassSlice]
     var positions: [MarketUI.Position]
     var fundManagerName: String?
     var fundManagerMandate: String
     var bigMeetingOffer: StakeOffer?
     var offers: [FundOfferLine]
+    var historyWeeks: [Int]
     var week: Int
     var day: Int
     var weekChange: Double
@@ -89,11 +90,30 @@ struct InvestSummary: ScreenSummary {
         let offers: [FundOfferLine] = e.privateEquityOffersOnTable.map {
             FundOfferLine(id: $0.id, name: $0.name, subtitle: "\(PrivateEquity.styles[$0.style]?.name ?? $0.style) \u{00B7} \($0.trackRecord)", minimum: $0.minimum)
         }
-        return InvestSummary(value: p.value, pnl: p.pnl, pnlShare: p.pnlShare, series: e.priceSeries(PriceBook.portfolio), classes: classes,
+        return InvestSummary(value: p.value, pnl: p.pnl, pnlShare: p.pnlShare, history: p.history, classes: classes,
                              positions: p.positions, fundManagerName: e.fundManager?.name,
                              fundManagerMandate: e.fundManager.map { "\($0.mandate.title) mandate" } ?? "", bigMeetingOffer: stake, offers: offers,
-                             week: e.state.week, day: e.state.day,
+                             historyWeeks: InvestChart.weeks(e.state), week: e.state.week, day: e.state.day,
                              weekChange: p.weekMove ?? 0, cash: MarketData.owners(e).first?.cash ?? 0)
+    }
+}
+
+enum InvestChart {
+    static func weeks(_ s: GameState) -> [Int] { (s.rest["pfH"]?.array ?? []).map { (v: JSONValue) -> Int in v["w"].int } }
+
+    static func dates(_ weeks: [Int], now: Int) -> [String] {
+        weeks.map { (w: Int) -> String in
+            if w == now { return "Now" }
+            let d = GameCalendar.date(week: w)
+            return "\(d.day) \(GameCalendar.monthNames[d.month]) \(d.year)"
+        }
+    }
+
+    static func axis(_ weeks: [Int], now: Int) -> [String] {
+        guard let first = weeks.first, let last = weeks.last, weeks.count >= 2 else { return [] }
+        let month: (Int) -> String = { (w: Int) -> String in GameCalendar.monthNames[GameCalendar.date(week: w).month] }
+        let end: String = last == now ? "Now" : month(last)
+        return weeks.count < 3 ? [month(first), end] : [month(first), month(weeks[weeks.count / 2]), end]
     }
 }
 
@@ -123,7 +143,7 @@ struct MarketInvestPage: View {
     @State private var ticket: MarketOrderKind?
     @State private var selling = false
     @State private var picked: Int?
-    @State private var range: MarketRange = .month
+    @State private var range: MarketRange = .year
 
     var body: some View {
         if let e = store.engine, let s = store.summary("market.invest", { InvestSummary.make($0) }) {
@@ -161,29 +181,44 @@ struct MarketInvestPage: View {
         }
     }
 
+    private func shown(_ s: InvestSummary) -> (values: [Double], weeks: [Int]) {
+        let count: Int = range.points ?? s.history.count
+        return (Array(s.history.suffix(count)), Array(s.historyWeeks.suffix(count)))
+    }
+
     private func headline(_ s: InvestSummary, _ cur: Currency) -> some View {
-        let bars: [PriceBar] = range.bars(s.series)
-        let at: PriceBar? = picked.flatMap { (i: Int) -> PriceBar? in bars.indices.contains(i) ? bars[i] : nil }
+        let part: (values: [Double], weeks: [Int]) = shown(s)
+        let dates: [String] = InvestChart.dates(part.weeks, now: s.week)
+        let at: Int? = picked.flatMap { (i: Int) -> Int? in part.values.indices.contains(i) && dates.indices.contains(i) ? i : nil }
         var change: String? = nil
         var detail: String? = nil
         if at == nil {
             change = InvestFigures.weekShare(change: s.weekChange, value: s.value).map { (share: Double) -> String in MarketFormat.percent(share) + " this week" }
             detail = s.pnlShare.map { (share: Double) -> String in cur.change(s.pnl, compact: false) + " (" + MarketFormat.percent(share) + ") since bought" }
         }
-        let daily: Bool = range.daily
-        return MarketValueRow(label: at.map { (b: PriceBar) -> String in PriceWords.date(b, daily: daily) } ?? "Portfolio", change: change, trend: s.weekChange, detail: detail, detailTrend: s.pnl) {
+        return MarketValueRow(label: at.map { (i: Int) -> String in dates[i] } ?? "Portfolio", change: change, trend: s.weekChange, detail: detail, detailTrend: s.pnl) {
             ZStack(alignment: .leading) {
                 MBMoney(amount: s.value, currency: cur, role: .dashFigure, countsUp: true).opacity(at == nil ? 1 : 0)
-                if let at { MBMoney(amount: at.close, currency: cur, role: .dashFigure) }
+                if let at { MBMoney(amount: part.values[at], currency: cur, role: .dashFigure) }
             }
         }
         .accessibilityIdentifier("invest-value")
     }
 
-    private func chart(_ s: InvestSummary, _ cur: Currency) -> some View {
-        PriceChart(series: s.series, currency: cur, title: "Portfolio chart", range: $range, selection: $picked)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("invest-chart")
+    @ViewBuilder private func chart(_ s: InvestSummary, _ cur: Currency) -> some View {
+        if s.history.count >= 2 {
+            let part: (values: [Double], weeks: [Int]) = shown(s)
+            let dates: [String] = InvestChart.dates(part.weeks, now: s.week)
+            VStack(spacing: MB.Space.s) {
+                MarketCandles(points: part.values, labels: InvestChart.axis(part.weeks, now: s.week),
+                              pointTexts: zip(dates, part.values).map { (p: (String, Double)) -> String in "\(p.0), \(cur.amount(p.1))" },
+                              title: "Portfolio chart", selection: $picked)
+                    .id(range)
+                    .accessibilityIdentifier("invest-chart")
+                MarketRangeBar(selection: $range)
+                    .onChange(of: range) { _, _ in picked = nil }
+            }
+        }
     }
 
     private var buyButton: some View {
@@ -312,7 +347,6 @@ struct PositionPage: View {
     var positionID: String
     @State private var next: MarketRoute?
     @State private var ticket: MarketOrderKind?
-    @State private var range: MarketRange = .month
 
     var body: some View {
         Group {
@@ -345,9 +379,9 @@ struct PositionPage: View {
             MarketValueRow(label: "Value", change: nil, trend: 0, detail: detail, detailTrend: p.pnl) {
                 MBMoney(amount: p.value, currency: cur, role: .dashFigure, countsUp: true)
             }
-            if let key = p.assetID.flatMap({ (id: String) -> String? in PriceBook.key(assetID: id) }), let e = store.engine {
-                PriceChart(series: e.priceSeries(key), currency: cur, title: "Price chart",
-                           reference: p.costKnown && (p.units ?? 0) > 0 ? p.cost / (p.units ?? 1) : nil, referenceLabel: "Paid", range: $range)
+            if p.history.count >= 2 {
+                MarketCandles(points: Array(p.history.suffix(52)),
+                              reference: p.costKnown && (p.units ?? 0) > 0 ? p.cost / (p.units ?? 1) : nil, referenceLabel: "Paid", title: "Price chart")
             }
         }
         .accessibilityElement(children: .contain)
