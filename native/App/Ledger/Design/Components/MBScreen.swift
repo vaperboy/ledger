@@ -80,7 +80,7 @@ struct MBHeaderMenuButton: View {
         }
         .accessibilityIdentifier("header-menu")
         .overlay {
-            if !seen {
+            if !seen && !CoachFocus.shared.guiding {
                 Circle()
                     .strokeBorder(MBInk(MB.brassHi), lineWidth: 1.5)
                     .opacity(dim ? 0.4 : 1)
