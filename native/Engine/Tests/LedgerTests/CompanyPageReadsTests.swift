@@ -1,5 +1,8 @@
 import XCTest
 import GameCore
+import Finance
+import Businesses
+import Countries
 @testable import Simulation
 
 final class CompanyPageReadsTests: XCTestCase {
