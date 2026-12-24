@@ -614,6 +614,7 @@ final class OnlineSession {
         if let a = try? await service.friendActivity() { friendActivity = a }
         await syncFriendPlay(store: store)
         await PrivateOffersModel.shared.refresh(self, store: store)
+        await CityServicesModel.shared.refresh(self, store: store)
     }
 
     private func syncSharedCompanies(store: GameStore) async {

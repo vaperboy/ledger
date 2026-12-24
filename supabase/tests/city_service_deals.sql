@@ -64,4 +64,13 @@ begin
   update public.city_service_deals set next_due = now() where id = d;
   perform private.city_service_deal_tick();
   if private.money_balance(ann) <> bal - 1800 then raise exception 'paid after end'; end if;
+
+  insert into public.city_service_jobs (place_id, owner_id, kind, expires_at)
+    select id, ann, 'dirtyOffice', now() + interval '3 days' from public.city_places where country_code = 'NO' and city_id = 'oslo' and floors > 0 order by id limit 1
+    returning id into d;
+  perform pg_temp.as_user(ann);
+  r := public.city_service_providers(d);
+  if jsonb_array_length(r) <> 1 or r->0->>'ownerID' <> cal::text or (r->0->>'done')::int <> 2 then raise exception 'providers %', r; end if;
+  perform pg_temp.as_user(eve);
+  perform pg_temp.fails(format('select public.city_service_providers(%L)', d), 'job_gone');
 end $$;

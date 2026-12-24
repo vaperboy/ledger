@@ -213,6 +213,27 @@ begin
    where p.country_code = p_country and p.city_id = p_city), '[]'::jsonb);
 end $$;
 
+create function public.city_service_providers(p_job uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); j public.city_service_jobs;
+begin
+  select * into j from public.city_service_jobs where id = p_job and owner_id = uid and expires_at > now();
+  if not found then raise exception 'job_gone' using errcode = 'P0001'; end if;
+  return coalesce((select jsonb_agg(row) from (
+    select jsonb_build_object('ownerID', c.owner_id, 'company', c.company_key, 'name', c.name, 'trade', k.trade, 'market', k.market,
+      'done', (select count(*)::int from public.city_service_done d where d.payer_id = uid and d.provider_id = c.owner_id and d.provider_company = c.company_key),
+      'total', (select count(*)::int from public.city_service_done d where d.provider_id = c.owner_id and d.provider_company = c.company_key
+                  and d.done_at > now() - interval '30 days')) as row
+    from public.companies_public c
+    join public.profiles f on f.id = c.owner_id
+    join public.city_service_kinds k on k.kind = j.kind and k.trade = private.city_trade_id(c.trade)
+    where c.owner_id <> uid and c.country = (select country_code from public.city_places where id = j.place_id)
+      and not f.is_bot and f.deleted_at is null and not private.is_computer(c.owner_id)
+      and not private.linked(uid, c.owner_id) and not private.is_blocked_between(uid, c.owner_id)
+    order by (select count(*) from public.city_service_done d where d.payer_id = uid and d.provider_id = c.owner_id and d.provider_company = c.company_key) desc,
+      f.last_seen_at desc nulls last, c.name, c.company_key
+    limit 30) q), '[]'::jsonb);
+end $$;
+
 create function private.city_agent_deals(uid uuid, p_company text, p_country text, p_area smallint) returns int language sql stable security definer set search_path = '' as $$
   select count(distinct coalesce(m.place_id, m.listing_id::text))::int from public.city_agent_mandates m
    where m.agent_id = uid and m.agent_company = p_company and m.status = 'sold' and m.country_code = p_country
@@ -328,11 +349,11 @@ revoke all on function private.city_service_name(uuid, text), private.city_servi
   private.city_service_deal_tick(), private.city_agent_deals(uuid, text, text, smallint), private.city_agent_spot(uuid, bigint), private.city_agent_sold()
   from public, anon, authenticated;
 revoke execute on function public.city_service_standing(uuid), public.city_service_standing_end(uuid), public.city_service_more(),
-  public.city_service_desk(text, text, text), public.city_service_streets(text, text, text), public.city_agent_list(uuid),
+  public.city_service_desk(text, text, text), public.city_service_streets(text, text, text), public.city_service_providers(uuid), public.city_agent_list(uuid),
   public.city_agent_ask(uuid, uuid, text), public.city_agent_answer(uuid, boolean), public.city_agent_end(uuid), public.city_agent_jobs()
   from public, anon;
 grant execute on function public.city_service_standing(uuid), public.city_service_standing_end(uuid), public.city_service_more(),
-  public.city_service_desk(text, text, text), public.city_service_streets(text, text, text), public.city_agent_list(uuid),
+  public.city_service_desk(text, text, text), public.city_service_streets(text, text, text), public.city_service_providers(uuid), public.city_agent_list(uuid),
   public.city_agent_ask(uuid, uuid, text), public.city_agent_answer(uuid, boolean), public.city_agent_end(uuid), public.city_agent_jobs()
   to authenticated;
 
