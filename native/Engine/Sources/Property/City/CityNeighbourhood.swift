@@ -1,0 +1,54 @@
+import Foundation
+
+public struct CityNeighbourhood: Sendable {
+    public static let walkPerStep = CityPlan.cell
+
+    public let plan: CityPlan
+    public let places: [CityPlace]
+
+    public init(countryCode: String, cityID: String, places: [CityPlace], tuning: CityTuning = .bundled) {
+        self.places = places
+        plan = CityPlan(countryCode: countryCode, cityID: cityID,
+                        places: places.map { (id: $0.id, area: $0.area, block: $0.block, lot: $0.lot, landM2: $0.landM2) }, tuning: tuning)
+    }
+
+    private static func gap(_ a: CityPlanSpot, _ b: CityPlanSpot) -> (x: Int, y: Int) {
+        let cell = CityPlan.cell
+        return (max(0, max(b.x - a.x - a.side * cell, a.x - b.x - b.side * cell)),
+                max(0, max(b.y - a.y - a.side * cell, a.y - b.y - b.side * cell)))
+    }
+
+    private func acrossRiver(_ spot: CityPlanSpot) -> Bool { spot.y >= plan.riverTop + CityPlan.river / 2 }
+
+    public func distance(_ a: String, _ b: String) -> Int? {
+        guard let first = plan.spots[a], let second = plan.spots[b] else { return nil }
+        let gap = Self.gap(first, second)
+        guard acrossRiver(first) != acrossRiver(second) else { return gap.x + gap.y }
+        let from = first.x + first.side * CityPlan.cell / 2, to = second.x + second.side * CityPlan.cell / 2
+        guard let detour = plan.bridges.map({ abs(from - $0) + abs(to - $0) }).min() else { return nil }
+        return detour + gap.y
+    }
+
+    public func walkable(_ a: String, _ b: String, tuning: CityTuning = .bundled) -> Bool {
+        a != b && distance(a, b).map { $0 <= tuning.rules.walkDistance * Self.walkPerStep } == true
+    }
+
+    public func nextTo(_ a: String, _ b: String) -> Bool {
+        a != b && distance(a, b).map { $0 <= CityPlan.gap } == true
+    }
+
+    public func looks(variants: Int = 8) -> [String: Int] {
+        var chosen: [String: Int] = [:]
+        var rows: [Int: [CityPlace]] = [:]
+        let band = CityPlace.maxSide * CityPlan.cell + CityPlan.gap
+        for place in places.sorted(by: { $0.id < $1.id }) {
+            guard let spot = plan.spots[place.id] else { continue }
+            let row = spot.y / band
+            let used = Set((row - 1...row + 1).flatMap { rows[$0] ?? [] }.filter { $0.style == place.style && nextTo($0.id, place.id) }.compactMap { chosen[$0.id] })
+            let first = CityHash.text(place.id) % variants
+            chosen[place.id] = (0..<variants).map { (first + $0) % variants }.first { !used.contains($0) } ?? first
+            rows[row, default: []].append(place)
+        }
+        return chosen
+    }
+}

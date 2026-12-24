@@ -10,6 +10,7 @@ extension BuildRules {
         guard s.buildProject(onPlot: plot) == nil else { return .failure(.plotBusy) }
         guard !s.isPlotLetOrOffered(plotRef, world: s.marketWorld) else { return .failure(.plotLet) }
         guard plot.fits(kind, tuning: property) else { return .failure(.plotTooSmall) }
+        if let why = s.zoneRefusal(kind, plot: plot, of: plotRef, floors: floors) { return .failure(.zone(why)) }
         let range = s.floorRange(kind, plot: plot, of: plotRef, tuning: property)
         guard range.contains(floors), (1...3).contains(luxury) else { return .failure(.wrongFloors) }
         let intended = s.intendedKind(ofPlot: plotRef) ?? kind
@@ -132,16 +133,29 @@ public extension GameEngine {
 }
 
 extension GameState {
-    func floorRange(_ kind: BuildingKind, plot: Plot, of ref: AssetRef, tuning: PropertyTuning) -> ClosedRange<Int> {
-        let placed = cityPlaceID(of: ref).flatMap { id -> CityArea? in
+    func plotZoneSpot(_ plot: Plot, of ref: AssetRef, kind: BuildingKind?) -> (area: CityArea, block: Int?, lot: Int?) {
+        if let id = cityPlaceID(of: ref) {
             let parts = id.split(separator: ".")
-            return parts.count == 6 ? Int(parts[3]).flatMap(CityArea.init(rawValue:)) : nil
+            if parts.count == 6, let area = Int(parts[3]).flatMap(CityArea.init(rawValue:)) { return (area, Int(parts[4]), Int(parts[5])) }
         }
+        return (Self.area(district: plot.district, kind: intendedKind(ofPlot: ref) ?? kind), nil, nil)
+    }
+
+    func zoneRefusal(_ kind: BuildingKind, plot: Plot, of ref: AssetRef, floors: Int) -> String? {
+        guard plot.zoned == true else { return nil }
+        let area = plotZoneSpot(plot, of: ref, kind: kind).area
+        return BuildRules.zoneRefusal(kind, area: area, sizeM2: plot.sizeM2, country: plot.country, city: plot.city)
+            ?? CityZones.flatsRefusal(kind, floors: floors, area: area, country: plot.country, city: plot.city)
+    }
+
+    func floorRange(_ kind: BuildingKind, plot: Plot, of ref: AssetRef, tuning: PropertyTuning) -> ClosedRange<Int> {
+        let spot = plotZoneSpot(plot, of: ref, kind: kind)
         let district: [String: CityArea] = ["Centre": .centre, "Old Town": .oldTown, "Riverside": .riverside]
-        let area = placed ?? district[plot.district] ?? .suburbs
+        let area = cityPlaceID(of: ref) != nil ? spot.area : district[plot.district] ?? .suburbs
         let city = CityTuning.bundled
         let style = buildStyle(plotID: plot.id).flatMap { city.style($0, country: plot.country) }
-        return tuning.spec(for: kind).floorRange(caps: city.floorCap(country: plot.country, area: area), style?.floorsMax)
+        let zoned = plot.zoned == true ? CityZones.maxFloors(spot.area, block: spot.block, lot: spot.lot, country: plot.country, city: plot.city) : nil
+        return tuning.spec(for: kind).floorRange(caps: city.floorCap(country: plot.country, area: area), style?.floorsMax, zoned)
     }
 
     public func buildStyle(plotID: Int) -> String? { rest[StateKey.buildStyles]?[String(plotID)].string }
@@ -168,13 +182,18 @@ public extension GameEngine {
         update { s, _, _ in
             guard let plot = s.plot(ref) else { return }
             var chosen = s.rest[StateKey.buildStyles]?.decoded(as: [String: String].self) ?? [:]
-            chosen[String(plot.id)] = style.flatMap { CityTuning.bundled.allows(style: $0, country: plot.country) ? $0 : nil }
+            let area = plot.zoned == true ? s.plotZoneSpot(plot, of: ref, kind: nil).area : .centre
+            let choices = CityLayout.styleChoices(country: plot.country, area: area)
+            chosen[String(plot.id)] = style.flatMap { choices.contains($0) ? $0 : nil }
             s.rest[StateKey.buildStyles] = chosen.isEmpty ? nil : JSONValue(encoding: chosen)
         }
     }
 
     func buildStyleChoices(plot ref: AssetRef) -> [CityTuning.Style] {
-        state.plot(ref).map { CityTuning.bundled.styles(country: $0.country) } ?? []
+        guard let plot = state.plot(ref) else { return [] }
+        let area = plot.zoned == true ? state.plotZoneSpot(plot, of: ref, kind: nil).area : .centre
+        let choices = CityLayout.styleChoices(country: plot.country, area: area)
+        return CityTuning.bundled.styles(country: plot.country).filter { choices.contains($0.id) }
     }
 
     func buildStyle(of ref: AssetRef) -> (country: String, style: String?)? {

@@ -26,6 +26,7 @@ public struct BuildKindRead: Equatable, Sendable, Identifiable {
     public var floorsMax: Int
     public var fitsPlot: Bool
     public var allowedOnPlot: Bool
+    public var zoneRefusal: String? = nil
 
     public var id: String { kind.rawValue }
 }
@@ -41,6 +42,8 @@ public struct PlotOfferRead: Equatable, Sendable, Identifiable {
     public var sizeM2: Double
     public var price: Double
     public var fitsLand = true
+    public var zoneName = ""
+    public var zoneRefusal: String? = nil
 
     public var id: String { district }
 }
@@ -140,7 +143,8 @@ public extension GameEngine {
             let spec = rules.property.spec(for: kind)
             return BuildKindRead(
                 kind: kind, plotSizeM2: spec.plotSizeM2, floorsMin: spec.floorsMin, floorsMax: state.floorRange(kind, plot: plot, of: ref, tuning: rules.property).upperBound, fitsPlot: plot.fits(kind, tuning: rules.property),
-                allowedOnPlot: spec.landPriceFactor <= rules.property.spec(for: intended).landPriceFactor
+                allowedOnPlot: spec.landPriceFactor <= rules.property.spec(for: intended).landPriceFactor,
+                zoneRefusal: state.zoneRefusal(kind, plot: plot, of: ref, floors: max(spec.floorsMin, CityZones.zone(state.plotZoneSpot(plot, of: ref, kind: kind).area).flatsFrom))
             )
         }
     }

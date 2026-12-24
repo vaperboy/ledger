@@ -40,6 +40,8 @@ public struct BuildPlotRead: Equatable, Sendable, Identifiable {
     public var value: Double
     public var intendedKind: BuildingKind
     public var projectID: Int?
+    public var zoneName = ""
+    public var allowed: [String] = []
 
     public var id: Int { ref.id }
 }
@@ -296,11 +298,14 @@ extension BuildRules {
     func overview(state s: GameState, data: GameData) -> BuildOverview {
         let records = s.buildProjects.sorted { $0.id < $1.id }
         let plots = s.plotsOwned().map { plot in
-            BuildPlotRead(
+            let area = s.plotZoneSpot(plot, of: plot.assetRef, kind: nil).area
+            return BuildPlotRead(
                 ref: plot.assetRef, cityName: cityName(country: plot.country, city: plot.city, data: data), district: plot.district, sizeM2: plot.sizeM2, ground: GroundSize.plot(plot), paid: plot.price,
                 value: s.holdings.record(plot.assetRef)?.detail[PlotDetail.value]?.double ?? plot.price,
                 intendedKind: s.intendedKind(ofPlot: plot.assetRef) ?? .house,
-                projectID: s.buildProject(onPlot: plot)?.id
+                projectID: s.buildProject(onPlot: plot)?.id,
+                zoneName: CityZones.name(area, country: plot.country, city: plot.city),
+                allowed: CityZones.allowed(area, country: plot.country, city: plot.city)
             )
         }
         let builders = s.builderCrew().map { member in

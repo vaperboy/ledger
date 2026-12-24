@@ -48,7 +48,7 @@ public struct CityPlaceNeed: Equatable, Hashable, Sendable {
     public func keeps(_ read: CityPlaceRead) -> Bool {
         guard read.status == .free, !read.place.isLandOnly || use == "yard" || use == "slope" else { return false }
         if let use { return read.place.uses.contains(use) }
-        if let trade { return read.place.suits(trade: trade) }
+        if let trade { return read.place.suits(trade: trade) && read.refusal(trade: trade) == nil }
         return true
     }
 }
@@ -117,6 +117,7 @@ public extension GameEngine {
             guard company.status == .open || company.status == .setup, company.cityID == profile.cityID, company.countryCode == profile.countryCode,
                   let trade = data.catalog[company.type], let use = PremisesExtras.wantedPlaceKind(trade) else { return false }
             return place.uses.contains(use)
+                && CityZones.refusal(trade: company.type, at: place, country: profile.countryCode, city: profile.cityID) == nil
         }
     }
 
@@ -136,7 +137,8 @@ public extension GameEngine {
         settleCity()
         let need = CityPlaceNeed(companyID: companyID, cityID: cityID, countryCode: countryCode)
         guard let found = cityPlace(placeID, need: need), cityCompanies(for: found.place, in: found.profile).contains(where: { $0.id == companyID }) else { return .unsuitable }
-        guard state.cityRecord(placeID: placeID) == nil else { return .taken }
+        guard !found.place.role.heldByState, state.cityRecord(placeID: placeID) == nil else { return .taken }
+        guard !state.holdsStarter(besides: found.place, profile: found.profile) else { return .refused }
         if buy {
             return holdingBigPurchaseDuringGrace(refused: CityDealResult.refused) { engine in
                 engine.leaseCityPlace(found.place, profile: found.profile, companyID: companyID, amount: amount, buy: true, keepOtherPlaces: keepOtherPlaces)
@@ -149,7 +151,8 @@ public extension GameEngine {
         settleCity()
         let need = CityPlaceNeed(cityID: cityID, countryCode: countryCode)
         guard let found = cityPlace(placeID, need: need), found.place.isLandOnly || found.place.kind == .house else { return .unsuitable }
-        guard state.cityRecord(placeID: placeID) == nil else { return .taken }
+        guard !found.place.role.heldByState, state.cityRecord(placeID: placeID) == nil else { return .taken }
+        guard !state.holdsStarter(besides: found.place, profile: found.profile) else { return .refused }
         guard price > 0, state.cash >= Double(price) else { return .notEnoughCash }
         return holdingBigPurchaseDuringGrace(refused: CityDealResult.refused) { engine in
             var result = CityDealResult.refused
@@ -194,6 +197,8 @@ extension GameEngine {
         guard price > 0, let found = cityPlace(placeID, need: need), found.place.isLandOnly || found.place.kind == .house else {
             return .failure(.refused("This place cannot be bought on a contract."))
         }
+        guard !found.place.role.heldByState else { return .failure(.refused("This place has just been taken.")) }
+        guard !state.holdsStarter(besides: found.place, profile: found.profile) else { return .failure(.refused(CityZones.starterRefusal)) }
         var trial = state
         trial.settleCityPlaces(data: data)
         guard trial.cityRecord(placeID: placeID) == nil else { return .failure(.refused("This place has just been taken.")) }
@@ -244,6 +249,13 @@ extension GameEngine {
 }
 
 extension GameState {
+    func holdsStarter(besides place: CityPlace, profile: CityProfile) -> Bool {
+        place.starter && cityRecords().contains { record in
+            guard let id = record.detail[BuildingDetail.cityPlace]?.string, id != place.id else { return false }
+            return CityLayout.place(id: id, city: profile)?.starter == true
+        }
+    }
+
     func cityListing(_ place: CityPlace, profile: CityProfile, companyID: Int, amount: Double, buying: Bool, data: GameData) -> (listing: CompanySetup.Listing, record: HoldingRecord)? {
         guard let company = company(companyID), let trade = data.catalog[company.type], let use = PremisesExtras.wantedPlaceKind(trade),
               place.uses.contains(use) else { return nil }
