@@ -6,6 +6,12 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 24 Dec 2026, owner, keeping the game fresh:
+  - Time: free pressing of Next day stays. Everything shared (land, bids, rankings, city jobs, offers) counts real time only, so pressing faster gives no advantage online.
+  - No fakeness, as online as possible. No made-up bot stories. Invented people are allowed only as customers, workers and citizens.
+  - Many companies: the player's role changes (operator, then owner with managers, then board); each trade gets one thing only it does; companies go through life stages.
+  - Long game: the world shifts, and it must come naturally from the real economy rules (supply, demand, government), not from scripts. Seasons with a theme are wanted too.
+  - Not decided: group strategy (chains, group style, directors, yearly goals). The owner skipped that question.
 - 24 Dec 2026, owner, service jobs and offers between companies:
   - Jobs are real requests. A player's or the government's building needs service; nothing appears from nowhere.
   - The owner gets a reminder ("your building should be serviced") and chooses: call a company they know, advertise the job on the map for a small fee (looking yourself takes time), or leave it and let the building wear. Government buildings post theirs openly.
