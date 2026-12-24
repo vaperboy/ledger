@@ -73,12 +73,12 @@ struct HomePricing {
 
     var property: PropertyTuning { rules.property }
 
-    func structure(_ c: HomeClass, country: Country) -> Double {
-        (HomeCatalog.design(countryCode: country.code, c.id).baseCost * country.costIndex).rounded()
+    func structure(_ design: HomeDesign, country: Country) -> Double {
+        (design.baseCost * country.costIndex).rounded()
     }
 
-    func plot(id: Int, _ c: HomeClass, country: Country, city: Country.City, district: District) -> Plot {
-        PlotPricing.plot(id: id, country: country.code, city: city.id, district: district, sizeM2: c.plotArea, cityPriceLevel: city.rent, tuning: property)
+    func plot(id: Int, _ design: HomeDesign, country: Country, city: Country.City, district: District) -> Plot {
+        PlotPricing.plot(id: id, country: country.code, city: city.id, district: district, sizeM2: design.plot, cityPriceLevel: city.rent, tuning: property)
     }
 
     func total(plot: Plot, structure: Double) -> Double { plot.price + structure }
@@ -103,14 +103,14 @@ public extension GameEngine {
 
     func homeAverages(classID: HomeClassID, countryCode: String, cityID: String) -> HomeAverages? {
         guard let country = data.countries[countryCode], let city = country.city(cityID) else { return nil }
-        let c = HomeCatalog.homeClass(classID)
+        let design = HomeCatalog.design(countryCode: countryCode, classID)
         let pricing = HomePricing(state: state, data: data)
         let trial = pricingState(country: countryCode, city: cityID)
         let districts = trial.districts(country: countryCode, city: cityID)
         guard !districts.isEmpty else { return nil }
-        let structure = pricing.structure(c, country: country)
+        let structure = pricing.structure(design, country: country)
         let total = districts.reduce(0.0) { sum, d in
-            sum + pricing.total(plot: pricing.plot(id: 0, c, country: country, city: city, district: d), structure: structure)
+            sum + pricing.total(plot: pricing.plot(id: 0, design, country: country, city: city, district: d), structure: structure)
         }
         let average = (total / Double(districts.count)).rounded()
         return HomeAverages(buy: average, sell: (average * (1 - HomeCatalog.sellFee)).rounded(), rent: (average * MarketCatalog.fairRentShare).rounded())
@@ -122,7 +122,8 @@ public extension GameEngine {
     }
 
     func homeBuildCost(_ classID: HomeClassID, countryCode: String) -> Double {
-        HomePricing(state: state, data: data).structure(HomeCatalog.homeClass(classID), country: data.countries[countryCode] ?? homeCountry)
+        let country = data.countries[countryCode] ?? homeCountry
+        return HomePricing(state: state, data: data).structure(HomeCatalog.design(countryCode: country.code, classID), country: country)
     }
 
     func homeOffers(countryCode: String, cityID: String) -> [HomeOffer] {
@@ -138,7 +139,7 @@ public extension GameEngine {
         let parts = id.split(separator: ".").map(String.init)
         guard parts.count == 5, parts[0] == "o\(state.week / 13)", let classID = HomeClassID(rawValue: parts[3]), let n = Int(parts[4]), (0..<2).contains(n),
               let country = data.countries[parts[1]], let city = country.city(parts[2]) else { return nil }
-        let c = HomeCatalog.homeClass(classID)
+        let design = HomeCatalog.design(countryCode: country.code, classID)
         let trial = pricingState(country: country.code, city: city.id)
         let districts = trial.districts(country: country.code, city: city.id).sorted { $0.name < $1.name }
         guard !districts.isEmpty, let averages = homeAverages(classID: classID, countryCode: country.code, cityID: city.id) else { return nil }
@@ -147,28 +148,28 @@ public extension GameEngine {
         let pricing = HomePricing(state: state, data: data)
         let street = HomeCatalog.streets[min(HomeCatalog.streets.count - 1, Int(random.next() * Double(HomeCatalog.streets.count)))]
         let number = 1 + Int(random.next() * 90)
-        let price = pricing.total(plot: pricing.plot(id: 0, c, country: country, city: city, district: district), structure: pricing.structure(c, country: country)).rounded()
-        return HomeOffer(id: id, classID: classID, title: "\(number) \(street)", countryCode: country.code, cityID: city.id, district: district.name, area: c.livingArea, plotArea: c.plotArea,
+        let price = pricing.total(plot: pricing.plot(id: 0, design, country: country, city: city, district: district), structure: pricing.structure(design, country: country)).rounded()
+        return HomeOffer(id: id, classID: classID, title: "\(number) \(street)", countryCode: country.code, cityID: city.id, district: district.name, area: design.area, plotArea: design.plot,
                          price: price, averagePrice: averages.buy, averageRent: averages.rent,
-                         weeklyCost: state.weeklyHomeCost(area: c.livingArea, value: price, costIndex: homeCountry.costIndex), driveSpaces: HomeArt.driveSpaces(countryCode: country.code, tier: c.tier), garageSpaces: c.garageSpaces)
+                         weeklyCost: state.weeklyHomeCost(area: design.area, value: price, costIndex: homeCountry.costIndex), driveSpaces: design.driveSpaces, garageSpaces: design.garageSpaces)
     }
 
     private func addHome(_ offer: HomeOffer, to s: inout GameState) -> AssetRef {
-        let c = HomeCatalog.homeClass(offer.classID)
+        let design = HomeCatalog.design(countryCode: offer.countryCode, offer.classID)
         let country = data.countries[offer.countryCode] ?? homeCountry
         let city = country.city(offer.cityID) ?? country.cities[0]
         s.ensureDistricts(country: offer.countryCode, city: offer.cityID)
         let district = s.district(country: offer.countryCode, city: offer.cityID, name: offer.district) ?? s.districts(country: offer.countryCode, city: offer.cityID)[0]
         let pricing = HomePricing(state: s, data: data)
-        var plot = pricing.plot(id: s.makeID(), c, country: country, city: city, district: district)
+        var plot = pricing.plot(id: s.makeID(), design, country: country, city: city, district: district)
         let structure = max(offer.price * 0.4, offer.price - plot.price)
         plot.price = offer.price - structure
         let index = district.valueIndex
-        let building = Building(id: s.makeID(), owner: s.playerOwner, kind: c.buildingKindMansion ? .mansion : .house, plot: plot, floors: c.floors,
+        let building = Building(id: s.makeID(), owner: s.playerOwner, kind: design.buildingKind, plot: plot, floors: design.floors,
                                 buildCost: structure / pow(index, pricing.property.valuation.districtExponent))
-        s.addLandUsed(country: offer.countryCode, m2: c.plotArea)
+        s.addLandUsed(country: offer.countryCode, m2: design.plot)
         s.writeBuilding(building, value: BuildingValuation.value(building, districtIndex: index, tuning: pricing.property).total)
-        s.setBuildingDetail(building.assetRef, HomeDetail.homeClass, .string(c.id.rawValue))
+        s.setBuildingDetail(building.assetRef, HomeDetail.homeClass, .string(offer.classID.rawValue))
         s.setBuildingDetail(building.assetRef, HomeDetail.paid, .number(offer.price))
         s.setBuildingDetail(building.assetRef, HomeDetail.title, .string(offer.title))
         var record = s.homesRecord

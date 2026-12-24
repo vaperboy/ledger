@@ -45,7 +45,7 @@ struct HomesBrowseSummary: ScreenSummary {
         let chosen: String = cities.contains { $0.id == city } ? city : (cities.first?.id ?? "")
         let cur: Currency = e.homeCurrency
         let offers: [HomeCard] = e.homeOffers(countryCode: country, cityID: chosen).map { (o: HomeOffer) -> HomeCard in
-            HomeCard(id: o.id, title: o.title, line: "\(o.district) \u{00B7} \(Int(o.area)) m\u{00B2} \u{00B7} " + HomeWords.spaces(o.driveSpaces + o.garageSpaces),
+            HomeCard(id: o.id, title: o.title, line: HomeCatalog.design(countryCode: o.countryCode, o.classID).title + " \u{00B7} \(o.district) \u{00B7} \(Int(o.area)) m\u{00B2} \u{00B7} " + HomeWords.spaces(o.driveSpaces + o.garageSpaces),
                      price: cur.compact(o.price), countryCode: o.countryCode, tier: HomeCatalog.homeClass(o.classID).tier, luxuryItemID: "")
         }
         return HomesBrowseSummary(countries: countries, country: country, cities: cities, city: chosen, offers: offers)
@@ -70,6 +70,11 @@ struct HomesYoursSummary: ScreenSummary {
 }
 
 enum HomeWords {
+    static func facts(_ d: HomeDesign) -> String {
+        ["\(Int(d.area)) m\u{00B2}", d.floors == 1 ? "1 floor" : "\(d.floors) floors", spaces(d.parking), d.hasPool ? "Pool" : ""]
+            .filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
+    }
+
     static func spaces(_ n: Int) -> String { n == 0 ? "No parking" : (n == 1 ? "1 car" : "\(n) cars") }
 
     static func state(_ h: Home) -> String {
@@ -129,6 +134,7 @@ struct HomesApp: View {
         guard online.isSignedIn, let home = store.engine?.homeCountry.code else { return }
         await online.bookSettlements(store: store)
         await HomeSales.recover(store: store, service: online.service)
+        await HomeRentals.sync(store: store, service: online.service)
         listings = await HomeSales.forSale(country: country.isEmpty ? home : country, service: online.service)
     }
 

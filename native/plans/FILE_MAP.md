@@ -24,7 +24,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
 | Invest (market) | phone app | 18 | 0 | 1 | 3 |
 | Luxury | phone app | 5 | 2 | 0 | 2 |
-| Marketplace | phone app | 29 | 33 | 28 | 3 |
+| Marketplace | phone app | 29 | 33 | 29 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
 | Homes | phone app | 0 | 0 | 0 | 0 |
 | Rankings | phone app | 14 | 0 | 4 | 0 |
@@ -162,7 +162,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Phone/`: BrandKit
 - Engine rules:
   - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketSearch, MarketState, ModelKey, MoneyMove, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice
-- Server migrations: 0003_supply_market, 0019_supply_settlements_progress, 0023_fake_players_supply_notices, 0031_supply_players, 0043_supply_open, 0064_player_company_sales, 0073_sales_desk, 0077_supply_offers, 0093_supply_open_ended, 0096_desk_personas, 0097_supply_ask_parties, 0098_player_market_tables, 0099_player_market_numbers, 0100_player_market_helpers, 0101_player_market_listings, 0102_player_market_buy, 0103_player_market_leases, 0104_player_market_base_prices, 0105_player_market_server_reference, 0106_player_market_used_numbers, 0107_player_market_used_reference, 0109_market_listing_needs_holdings, 0117_player_market_reads, 0118_player_market_write_ops, 0132_market_wallet_holdings, 0134_server_rent_clock, 0176_player_business_sales_in_marketplace, 0189_wallet_amounts_are_game_money
+- Server migrations: 0003_supply_market, 0019_supply_settlements_progress, 0023_fake_players_supply_notices, 0031_supply_players, 0043_supply_open, 0064_player_company_sales, 0073_sales_desk, 0077_supply_offers, 0093_supply_open_ended, 0096_desk_personas, 0097_supply_ask_parties, 0098_player_market_tables, 0099_player_market_numbers, 0100_player_market_helpers, 0101_player_market_listings, 0102_player_market_buy, 0103_player_market_leases, 0104_player_market_base_prices, 0105_player_market_server_reference, 0106_player_market_used_numbers, 0107_player_market_used_reference, 0109_market_listing_needs_holdings, 0117_player_market_reads, 0118_player_market_write_ops, 0132_market_wallet_holdings, 0134_server_rent_clock, 0176_player_business_sales_in_marketplace, 0189_wallet_amounts_are_game_money, 0250_homes
 - Server SQL tests: business_sales_marketplace, desk_personas, market_holdings_guard, player_market_app_ops, player_market_base_prices, player_market_buy, player_market_leases, player_market_listings, player_market_security, player_market_used, sales_desk, supply_ask_parties, supply_offers, supply_open_ended, wallet_game_money
 - Tours: FeatureToursMarket, FeatureToursTests, FeatureToursFlows
 

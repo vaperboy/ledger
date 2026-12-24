@@ -22,6 +22,17 @@ enum HomeSales {
     }
 }
 
+@MainActor
+enum HomeRentals {
+    static func sync(store: GameStore, service: any HomesOnlineService) async {
+        guard let mine = try? await service.myHomeRentals() else { return }
+        let offers: [HomeRentOffer] = store.engine?.homeRentOffers() ?? []
+        func same(_ row: HomeRentRow, _ offer: HomeRentOffer) -> Bool { row.buildingID == offer.buildingID && abs(row.unitPrice - offer.monthlyRent) < 0.01 }
+        for row in mine where !offers.contains(where: { same(row, $0) }) { try? await service.withdrawHomeRental(row.id) }
+        for offer in offers where !mine.contains(where: { same($0, offer) }) { try? await service.publishHomeRental(requestID: UUID().uuidString, offer: offer) }
+    }
+}
+
 struct HomeListSummary: ScreenSummary {
     var classID: HomeClassID
     var average: AveragePriceRead?
@@ -216,7 +227,7 @@ struct HomeListingRooms: View {
 
     var body: some View {
         LazyVStack(spacing: MB.Space.m) {
-            ForEach(HomeCatalog.homeClass(package.classID).rooms, id: \.self) { (room: HomeRoomID) in
+            ForEach(HomeCatalog.design(countryCode: package.countryCode, package.classID).rooms, id: \.self) { (room: HomeRoomID) in
                 HomeHeading(text: room.title)
                 HomeRoomPicture(room: room, furniture: package.rooms[room.rawValue]?.styles[HomeStyleSlot.furniture.rawValue] ?? HomeCatalog.styles(.furniture)[0].id)
             }
@@ -276,6 +287,13 @@ struct FriendHomesPage: View {
                              cars: visit.cars.enumerated().compactMap { (i: Int, c: HomeVisit.Car) -> HomeCar? in
                                  c.onDrive ? HomeCar(id: "\(i)", title: c.title, value: 0, style: CarStyle(rawValue: c.style) ?? .saloon, artItemID: c.artItemID, homeID: home.key, onDrive: true) : nil
                              })
+            ForEach(Array(visit.cars.filter { !$0.onDrive }.enumerated()), id: \.offset) { (_, car: HomeVisit.Car) in
+                HStack(spacing: MB.Space.s) {
+                    HomeCarPicture(style: CarStyle(rawValue: car.style) ?? .saloon, onDrive: false)
+                    MBRow(title: car.title, subtitle: "In the garage")
+                }
+                MBHairline()
+            }
             ForEach(visit.rooms.keys.sorted(), id: \.self) { (key: String) in
                 let liked: Bool = home.liked.contains(key)
                 let pieces: String = visit.things.filter { $0.room == key }.map(\.title).joined(separator: ", ")
