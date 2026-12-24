@@ -66,7 +66,7 @@ final class PageWidthTests: XCTestCase {
             .environment(PurchaseManager(entitlements: entitlements))
             .environment(AdCoordinator(entitlements: entitlements))
             .environment(OnlineSession())
-            .environment(PhoneTabSelection(.bank))
+            .environment(PhoneTabSelection(.buy))
     }
 
     private func page<V: View>(_ view: V) -> some View {
