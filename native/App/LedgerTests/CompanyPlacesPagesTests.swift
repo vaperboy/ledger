@@ -46,4 +46,15 @@ final class CompanyPlacesPagesTests: XCTestCase {
         XCTAssertLessThanOrEqual(s.facts.count, 3)
         XCTAssertTrue(s.facts.contains { (f: MBFigureItem) -> Bool in f.label == "Rent a month" })
     }
+
+    func testAShopReachesPlacesAndGrowthFromManage() throws {
+        let e = try GameEngine.showcase(wealthy: false)
+        let co = try XCTUnwrap(e.state.liveCompanies.first { (c: Company) -> Bool in
+            c.status == .open && e.tradeInfo(companyID: c.id)?.family != "rent" && !e.locationLines(companyID: c.id).isEmpty
+                && CompanyDetailView.availableSections(c, e).contains(.operations)
+        })
+        let tiles: [ManageTile] = ManageTilesSummary.make(e, companyID: co.id).tiles
+        XCTAssertTrue(tiles.contains { (t: ManageTile) -> Bool in t.id == "manage-places" })
+        XCTAssertEqual(tiles.first { (t: ManageTile) -> Bool in t.id == "manage-growth" }?.target, .growth)
+    }
 }
