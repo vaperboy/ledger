@@ -47,9 +47,9 @@ final class PageWidthTests: XCTestCase {
         assertFits(StoreGoldShelf().environment(purchases), "gold shelf")
     }
 
-    func testPassShelfFits() {
+    func testPassShelfFits() throws {
         let offer = OfferSummary(kind: .pass, title: "Season pass", fact: "30 days left in this season")
-        assertFits(StorePassShelf(offer: offer, openPass: {}).environment(purchases), "pass shelf")
+        assertFits(hosted(StorePassShelf(offer: offer, openPass: {}), try game()), "pass shelf")
     }
 
     func testReadyBoxesFitAndTheHeroStaysShort() throws {

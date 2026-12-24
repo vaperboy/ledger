@@ -399,6 +399,7 @@ class FeatureTourCase: XCTestCase {
         if let card = hs.first(where: { $0.id == "popup-card" }) {
             return (w.minY + 52, min(card.frame.maxY, w.maxY - 24) - 2)
         }
+        if hs.contains(where: { $0.id == "day-report" }) { return (w.minY + 52, w.maxY - 24) }
         let bar: CGFloat = hs.filter { ($0.id.hasPrefix("tab-") || $0.id == "next-day") && $0.type == .button && $0.frame.minY > w.midY }.map { $0.frame.minY }.min() ?? (w.maxY - 24)
         let pane: CGFloat = hs.filter { (h: Hit) -> Bool in
             [.scrollView, .collectionView, .table].contains(h.type) && h.frame.width >= w.width * 0.9 && h.frame.height >= w.height * 0.4 && h.frame.minY < w.midY
