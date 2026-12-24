@@ -39,10 +39,11 @@ private struct CoachAnchorModifier: ViewModifier {
     @AccessibilityFocusState private var focused: Bool
 
     func body(content: Content) -> some View {
-        content
+        let on: Bool = enabled && live
+        return content
             .accessibilityFocused($focused)
             .transformAnchorPreference(key: CoachAnchorKey.self, value: .bounds) { (value: inout [CoachStop: Anchor<CGRect>], a: Anchor<CGRect>) in
-                if enabled && live { value[stop] = a }
+                if on { value[stop] = a }
             }
             .onAppear { live = true }
             .onDisappear { live = false }

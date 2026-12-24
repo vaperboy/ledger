@@ -160,7 +160,7 @@ private struct CoachTourLayer: View {
                 .task(id: pending) { await settle(cue, rect: now.rect, tour: now.tour) }
                 .onChange(of: heldRect) { _, rect in if let rect { lastRect = rect } }
                 .onChange(of: now.tour?.id) { old, id in
-                    if let old, old != id { seen.insert(old) }
+                    if let old, old != id, FirstRunFlags.seen(FirstRunFlags.tourFlag(old)) { seen.insert(old) }
                     activeID = id
                     markIndex = 0
                 }
