@@ -216,10 +216,6 @@ public extension GameEngine {
         CompanyPackage.worth(state, companyID: companyID, data: data)
     }
 
-    func heldListing(companyID: Int) -> Int? {
-        BusinessHolds.all(state).first { $0.companyID == companyID }?.listingID
-    }
-
     func companyID(forListingKey key: String) -> Int? {
         BusinessHolds.companyID(anyStatusKey: key, state)
     }
@@ -229,11 +225,6 @@ public extension GameEngine {
     func serverListing(forLocal listingID: Int) -> ServerBusinessListing? { serverBusinessListing(localID: listingID) }
 
     var myServerListings: [ServerMyListing] { businessBook.mine }
-
-    func myServerListing(companyID: Int) -> ServerMyListing? {
-        let key = Self.companyKey(seed: state.seed, companyID: companyID)
-        return businessBook.mine.first { $0.key == key && $0.status == "open" }
-    }
 
     mutating func mirrorMyBusinesses(_ mine: [ServerMyListing]) {
         guard businessBook.mine != mine else { return }

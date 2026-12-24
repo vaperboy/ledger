@@ -19,15 +19,17 @@ final class ServerWalletOnceTests: XCTestCase {
         return (e, id)
     }
 
-    private func purchase(currency: String, price: Double) -> JSONValue {
-        .object(["offerID": .string("o-9"), "status": .string("accepted"), "price": .number(price), "transferTax": .number(price * 0.02), "currency": .string(currency),
-                 "share": .number(0.2), "name": .string("Cy's Cafe"), "seller": .string("Cy"), "snapshot": .null])
+    private func purchase(currency: String, price: Double) -> OnlineSettlement {
+        OnlineSettlement(id: "buy-1", amount: 0, currency: currency, kind: "company_stake_purchase", label: "Bought",
+                         meta: .object(["offerID": .string("o-9"), "price": .number(price), "transferTax": .number(price * 0.02), "share": .number(0.2), "name": .string("Cy's Cafe"),
+                                        "seller": .string("Cy")]),
+                         accountAmount: -price * 1.02)
     }
 
     func testABusinessPurchaseTheServerAlreadyTookIsNotReportedAsSpentAgain() throws {
         var e = try MoneyLoop.rich(seed: 31, country: "NO")
         let before = try XCTUnwrap(e.accountSnapshot()).cash
-        XCTAssertTrue(e.bookServerBusinessPurchase(purchase(currency: "NOK", price: 5_000)))
+        XCTAssertEqual(e.bookOnlineSettlements([purchase(currency: "NOK", price: 5_000)]).count, 1)
         XCTAssertEqual(before - (e.state.cash * 100).rounded() / 100, 5_100, accuracy: 0.01)
         XCTAssertEqual(try XCTUnwrap(e.accountSnapshot()).cash, before, accuracy: 0.01)
     }
@@ -40,7 +42,7 @@ final class ServerWalletOnceTests: XCTestCase {
         XCTAssertEqual(offer.currency, "GBP")
         let buyer = try MoneyLoop.rich(seed: 22, country: "UK")
         let row = ServerBusinessListing(id: "L1", sellerName: "Bo", name: offer.name, tradeID: offer.tradeID, countryCode: offer.countryCode, currency: offer.currency,
-                                        value: offer.value, ask: offer.ask, share: 1, daysLeft: 9, snapshot: offer.snapshot)
+                                        value: offer.ask, ask: offer.ask, share: 1, daysLeft: 9, snapshot: offer.snapshot)
         XCTAssertEqual(buyer.homePrice(of: row), offer.ask, accuracy: 0.01)
     }
 
@@ -132,7 +134,7 @@ final class ServerWalletOnceTests: XCTestCase {
             var wallet = Wallet(cents(e.state.cash))
             let start = wallet.balance
             wallet.balance -= 5_100
-            XCTAssertTrue(e.bookServerBusinessPurchase(purchase(currency: country == "UK" ? "GBP" : "NOK", price: 5_000)))
+            XCTAssertEqual(e.bookOnlineSettlements([purchase(currency: country == "UK" ? "GBP" : "NOK", price: 5_000)]).count, 1)
             try wallet.sync(&e)
             try wallet.sync(&e)
             XCTAssertEqual(wallet.balance, start - 5_100, accuracy: 0.05, country)
@@ -146,7 +148,7 @@ final class ServerWalletOnceTests: XCTestCase {
         let start = wallet.balance
         wallet.balance -= 5_100
         try wallet.sync(&e)
-        XCTAssertTrue(e.bookServerBusinessPurchase(purchase(currency: "NOK", price: 5_000)))
+        XCTAssertEqual(e.bookOnlineSettlements([purchase(currency: "NOK", price: 5_000)]).count, 1)
         try wallet.sync(&e)
         XCTAssertEqual(wallet.balance, start - 5_100, accuracy: 0.05)
         XCTAssertEqual(e.state.cash, start - 5_100, accuracy: 0.05)

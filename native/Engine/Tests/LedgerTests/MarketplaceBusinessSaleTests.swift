@@ -29,38 +29,13 @@ final class MarketplaceBusinessSaleTests: XCTestCase {
         }
     }
 
-    func testAComputerBuyerBuysAFairlyPricedBusinessFromMarketplaceAndThePlayerIsPaid() throws {
-        var (e, id) = try shop()
-        let value = worth(e, id)
-        let reference = try XCTUnwrap(e.businessMarketPrice(companyID: id))
-        let price = min(reference * 2, value * 0.5)
-        guard price >= reference * 0.5 else { throw XCTSkip("the market band does not reach half of the company's value") }
-        let listed = e.listBusinessForSale(companyID: id, price: price)
-        XCTAssertNotNil(listed.listingID, "\(listed)")
-        let cash0 = e.state.cash
-        weeks(&e, 30) { $0.state.company(id)?.status == .sold }
-        XCTAssertEqual(e.state.company(id)?.status, .sold, "a computer buyer bid on a business priced below its value")
-        XCTAssertGreaterThan(e.state.cash, cash0)
-        XCTAssertFalse(e.isListedInMarketplace(companyID: id))
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
-        XCTAssertNil(e.state.rest[StateKey.saleListings], "no old sale record is made")
-    }
-
-    func testAComputerBuyerNeverPaysMoreThanTheFairShareOfWhatTheBusinessIsWorth() {
-        XCTAssertFalse(BusinessBids.takes(price: 2_000_000, worth: 1_000_000, draw: 1), "double the value is never taken")
-        XCTAssertFalse(BusinessBids.takes(price: 1_250_000, worth: 1_000_000, draw: 1))
-        XCTAssertTrue(BusinessBids.takes(price: 800_000, worth: 1_000_000, draw: 0))
-        XCTAssertFalse(BusinessBids.takes(price: 900_000, worth: 1_000_000, draw: 0), "a cautious buyer wants a discount")
-        XCTAssertTrue(BusinessBids.takes(price: 900_000, worth: 1_000_000, draw: 1))
-        for odd in [Double.nan, .infinity, -1, 0] { XCTAssertFalse(BusinessBids.takes(price: odd, worth: 1_000_000, draw: 0.5)) }
-    }
-
-    func testABuyerNeverBidsOnTheFirstWeekOfAListing() throws {
+    func testNoLocalBuyerTakesAListedBusinessOnlyTheServerDoes() throws {
         var (e, id) = try shop()
         let reference = try XCTUnwrap(e.businessMarketPrice(companyID: id))
         XCTAssertNotNil(e.listBusinessForSale(companyID: id, price: reference * 0.5).listingID)
-        weeks(&e, 1) { _ in false }
-        XCTAssertEqual(e.state.company(id)?.status, .open, "the first days belong to real players")
+        weeks(&e, 8) { _ in false }
+        XCTAssertEqual(e.state.company(id)?.status, .open)
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
     func testAManagerWhoPutsTheBusinessUpForSaleListsItInMarketplaceNotInTheOldList() throws {

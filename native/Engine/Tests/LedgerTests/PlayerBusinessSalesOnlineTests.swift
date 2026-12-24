@@ -3,6 +3,7 @@ import GameCore
 import Countries
 import Finance
 import PlayerMarket
+import OnlineLogic
 @testable import Businesses
 @testable import Events
 @testable import Simulation
@@ -84,29 +85,22 @@ final class PlayerBusinessSalesOnlineTests: XCTestCase {
         XCTAssertTrue(e.marketListings(kind: .businessShare).filter { $0.sellerName == "Cy" }.isEmpty)
     }
 
-    func testTheBuySheetShowsTheTransferTaxAndTheTotalIncludesIt() throws {
+    func testABidStaysInsideHalfToOneAndAHalfOfTheValueAndCountsTheTax() throws {
         var (e, _) = try shop()
-        let part = ServerBusinessListing(id: "L2", sellerName: "Cy", name: "Cy's Cafe", tradeID: "cafe", countryCode: "UK", currency: "GBP", value: 30_000, ask: 5_000, share: 0.2,
+        let part = ServerBusinessListing(id: "L2", sellerName: "Cy", name: "Cy's Cafe", tradeID: "cafe", countryCode: "UK", currency: "GBP", value: 10_000, ask: 9_000, share: 0.2,
                                          daysLeft: 9, snapshot: .null, transferTaxRate: 0.04)
         e.mirrorServerBusinesses([part])
-        let row = try XCTUnwrap(e.marketListings(kind: .businessShare).first)
-        let quote = try XCTUnwrap(e.marketBuyQuote(listingID: row.id))
-        XCTAssertEqual(quote.transferTaxRate, 0.04, accuracy: 0.0001)
-        XCTAssertEqual(quote.transferTax, quote.goodsPrice * 0.04, accuracy: 0.01)
-        XCTAssertEqual(quote.total, quote.goodsPrice + quote.transferTax, accuracy: 0.01)
-        e.update { s, _, _ in s.cash = quote.goodsPrice + 1 }
-        XCTAssertNotNil(e.marketBuyQuote(listingID: row.id)?.refusal, "the price alone is covered but the tax is not")
-        e.update { s, _, _ in s.cash = quote.total + 1 }
-        XCTAssertNil(e.marketBuyQuote(listingID: row.id)?.refusal)
-    }
-
-    func testABuyerWithoutTheCashIsRefusedBeforeAnythingIsSent() throws {
-        var (e, _) = try shop()
-        let dear = ServerBusinessListing(id: "L9", sellerName: "Di", name: "Di's Diner", tradeID: "cafe", countryCode: "UK", currency: "GBP", value: 1, ask: e.state.cash * 3, share: 0.2,
-                                         daysLeft: 9, snapshot: .null)
-        e.mirrorServerBusinesses([dear])
-        let row = try XCTUnwrap(e.marketListings(kind: .businessShare).first)
-        XCTAssertNotNil(e.marketBuyQuote(listingID: row.id)?.refusal)
+        XCTAssertNotNil(e.businessBidProblem(part, price: 4_999))
+        XCTAssertNotNil(e.businessBidProblem(part, price: 15_001))
+        XCTAssertNil(e.businessBidProblem(part, price: 9_000))
+        e.update { s, _, _ in s.cash = 9_001 }
+        XCTAssertNotNil(e.businessBidProblem(part, price: 9_000), "the price alone is covered but the tax is not")
+        e.update { s, _, _ in s.cash = 9_361 }
+        XCTAssertNil(e.businessBidProblem(part, price: 9_000))
+        var raised = part
+        raised.myBid = ServerBid(id: "o", price: 9_000)
+        e.update { s, _, _ in s.cash = 1_100 }
+        XCTAssertNil(e.businessBidProblem(raised, price: 10_000), "the money already held counts")
     }
 
     func testAHeldBusinessLeavesTheGameAtOnceAndNothingRunsWhileItIsListed() throws {
@@ -225,42 +219,108 @@ final class PlayerBusinessSalesOnlineTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
-    func testABuyerGetsTheBusinessAtOnceAndTheLaterSettlementDoesNotAddItAgain() throws {
-        var (seller, id) = try shop()
-        _ = try listWhole(&seller, id)
-        let snapshot = try XCTUnwrap(seller.businessListingsToPublish().first).snapshot
-        var buyer = try MoneyLoop.rich(seed: 33, country: "UK")
-        let result: JSONValue = .object(["offerID": "o-9", "price": 40_000, "transferTax": 800, "currency": "GBP", "share": 1, "name": "Cafe", "seller": "Bo", "snapshot": snapshot])
-        let before = buyer.state.companies.filter { $0.status.isLive }.count
-        let cash0 = buyer.state.cash
-        XCTAssertTrue(buyer.bookServerBusinessPurchase(result))
-        XCTAssertEqual(buyer.state.companies.filter { $0.status.isLive }.count, before + 1)
-        func paid(_ word: String) -> Double { -buyer.state.statement.filter { $0.label.contains(word) }.reduce(0) { $0 + $1.amount } }
-        XCTAssertEqual(paid("Transfer tax"), 800, accuracy: 5)
-        XCTAssertEqual(paid("Purchase of"), 40_000, accuracy: 5)
-        XCTAssertGreaterThanOrEqual(cash0 - buyer.state.cash, 40_800 - 5)
-        XCTAssertTrue(buyer.bookServerBusinessPurchase(result))
-        let later = OnlineSettlement(id: "st-9", amount: 0, currency: "GBP", kind: "company_purchase", label: "Bought",
-                                     meta: .object(["offerID": "o-9", "price": 40_000, "transferTax": 800, "name": "Cafe", "seller": "Bo", "snapshot": snapshot]))
-        XCTAssertEqual(buyer.bookOnlineSettlements([later]).count, 1)
-        XCTAssertEqual(buyer.state.companies.filter { $0.status.isLive }.count, before + 1, "one business for one purchase")
-        XCTAssertEqual(paid("Transfer tax"), 800, accuracy: 5, "paid once")
-        XCTAssertEqual(paid("Purchase of"), 40_000, accuracy: 5, "paid once")
-        let body = try XCTUnwrap(inbox(buyer, titled: "Bought"))
-        XCTAssertTrue(body.contains("Transfer tax"), body)
-        XCTAssertTrue(Ledger.gaps(buyer.state).isEmpty, "\(Ledger.gaps(buyer.state))")
+    private func settlement(_ kind: String, _ id: String, _ meta: [String: JSONValue]) -> OnlineSettlement {
+        OnlineSettlement(id: id, amount: 0, currency: "GBP", kind: kind, label: kind, meta: .object(meta))
     }
 
-    func testABoughtShareIsRecordedOnceInTheBuyersHoldings() throws {
+    private func dressed() throws -> (GameEngine, Int) {
+        var (e, id) = try shop()
+        e.update { s, _, _ in
+            var loan = Loan(raw: [:])
+            loan.id = 9001; loan.kind = "cons"; loan.name = "Test loan"; loan.balance = 8_000; loan.originalAmount = 8_000; loan.monthlyPayment = 400; loan.termMonths = 24
+            loan.set("pb", id)
+            s.loans.append(loan)
+            s.bills.set("tax", by: id, 700)
+            s.bills.set("wages", by: id, 300)
+        }
+        return (e, id)
+    }
+
+    private func items(_ e: GameEngine, _ id: Int) -> [String] {
+        e.state.holdings.used(by: id).map { $0.ref.kind.rawValue + " " + ($0.detail["value"]?.double ?? 0).description }.sorted()
+    }
+
+    func testTheWholeCompanyMovesToTheBuyerAndMoneyAndItemsStayEqual() throws {
+        var (seller, id) = try dressed()
+        let listing = try listWhole(&seller, id)
+        let offer = try XCTUnwrap(seller.businessListingsToPublish().first)
+        XCTAssertEqual(offer.package["debts"].double, 9_000, accuracy: 0.01)
+        let had = items(seller, id)
+        XCTAssertFalse(had.isEmpty)
+        var buyer = try MoneyLoop.rich(seed: 33, country: "UK")
+        XCTAssertTrue(seller.holdListingForServer(localListingID: listing))
+        let price = 40_000.0, tax = 800.0, fee = SaleFee.onSale(of: price)
+        let sellerCash = seller.state.cash, buyerCash = buyer.state.cash, live = buyer.state.companies.filter { $0.status.isLive }.count
+
+        _ = buyer.bookOnlineSettlements([settlement("company_bid_hold", "s1", ["offerID": "o-1", "amount": .number(price + tax)])])
+        XCTAssertEqual(buyerCash - buyer.state.cash, price + tax, accuracy: 0.5)
+        XCTAssertEqual(buyer.state.companyBidMoneyHeld, price + tax, accuracy: 0.01)
+        let purchase = settlement("company_purchase", "s3", ["offerID": "o-1", "price": .number(price), "transferTax": .number(tax), "name": "Cafe", "seller": "Bo", "package": offer.package])
+        _ = buyer.bookOnlineSettlements([settlement("company_bid_release", "s2", ["offerID": "o-1", "amount": .number(price + tax)]), purchase, purchase])
+        _ = seller.bookOnlineSettlements([settlement("company_sale", "s4", ["offerID": "o-1", "listingKey": .string(offer.companyKey), "buyer": "Ann", "name": "Cafe", "share": 1,
+                                                                             "price": .number(price), "fee": .number(fee), "received": .number(price - fee), "package": true])])
+
+        XCTAssertEqual(buyer.state.companyBidMoneyHeld, 0)
+        XCTAssertEqual(buyerCash - buyer.state.cash, price + tax, accuracy: 1, "paid once")
+        XCTAssertEqual(seller.state.cash - sellerCash, price - fee, accuracy: 1, "no debt is paid twice")
+        XCTAssertEqual(buyerCash + sellerCash - buyer.state.cash - seller.state.cash, fee + tax, accuracy: 2)
+        XCTAssertEqual(buyer.state.companies.filter { $0.status.isLive }.count, live + 1)
+        let new = try XCTUnwrap(buyer.state.companies.last)
+        XCTAssertEqual(items(buyer, new.id), had)
+        XCTAssertTrue(items(seller, id).isEmpty)
+        XCTAssertEqual(buyer.state.debt(onAssetsOf: new.id), 8_000, accuracy: 0.01)
+        XCTAssertEqual(buyer.state.bills.owed("tax", by: new.id), 700, accuracy: 0.01)
+        XCTAssertEqual(buyer.state.bills.owed("wages", by: new.id), 300, accuracy: 0.01)
+        XCTAssertEqual(seller.state.debt(onAssetsOf: id), 0)
+        XCTAssertEqual(seller.state.bills.totalOwed(by: id), 0)
+        XCTAssertNil(seller.state.loans.first { $0.id == 9001 })
+        XCTAssertEqual(seller.state.company(id)?.status, .sold)
+        XCTAssertNotNil(inbox(buyer, titled: "Bought"))
+        XCTAssertTrue(Ledger.gaps(buyer.state).isEmpty, "\(Ledger.gaps(buyer.state))")
+        XCTAssertTrue(Ledger.gaps(seller.state).isEmpty, "\(Ledger.gaps(seller.state))")
+        guard case .refused(let why) = buyer.listBusinessForSale(companyID: new.id, price: price) else { return XCTFail("sold again at once") }
+        XCTAssertTrue(why.contains("14 days"), why)
+        for _ in 0..<15 { _ = buyer.nextDay() }
+        XCTAssertNil(CompanyPackage.resaleProblem(buyer.state, companyID: new.id))
+    }
+
+    func testABidReleasedGivesTheMoneyBack() throws {
         var (e, _) = try shop()
-        let bought = OnlineSettlement(id: "st-9", amount: 0, currency: "GBP", kind: "company_stake_purchase", label: "Bought a share",
-                                      meta: .object(["offerID": "o-4", "price": 5_000, "transferTax": 100, "name": "Cy's Cafe", "seller": "Cy", "share": 0.2]))
-        let direct: JSONValue = .object(["offerID": "o-4", "price": 5_000, "transferTax": 100, "currency": "GBP", "share": 0.2, "name": "Cy's Cafe", "seller": "Cy"])
         let cash0 = e.state.cash
-        XCTAssertTrue(e.bookServerBusinessPurchase(direct))
-        XCTAssertEqual(e.bookOnlineSettlements([bought, bought]).count, 2)
-        XCTAssertEqual(PlayerStakes.all(e.state).map { $0.company }, ["Cy's Cafe"])
-        XCTAssertEqual(cash0 - e.state.cash, 5_100, accuracy: 5)
+        _ = e.bookOnlineSettlements([settlement("company_bid_hold", "h", ["offerID": "o-2", "amount": 500])])
+        _ = e.bookOnlineSettlements([settlement("company_bid_release", "r", ["offerID": "o-2", "amount": 500])])
+        XCTAssertEqual(e.state.cash, cash0, accuracy: 0.5)
+        XCTAssertEqual(e.state.companyBidMoneyHeld, 0)
+    }
+
+    func testARestoredSaveCannotBringASoldCompanyBack() throws {
+        var (e, id) = try dressed()
+        let restored = e
+        let listing = try listWhole(&e, id)
+        XCTAssertTrue(e.holdListingForServer(localListingID: listing))
+        let key = GameEngine.companyKey(seed: e.state.seed, companyID: id)
+        var old = restored
+        let company = try XCTUnwrap(old.state.company(id))
+        let row = ServerMyListing(key: key, status: "sold", name: company.name, tradeID: company.type, soldFor: 40_000)
+        let cash0 = old.state.cash
+        XCTAssertEqual(old.dropSoldCompanies([row]), 1)
+        XCTAssertEqual(old.dropSoldCompanies([row]), 0)
+        XCTAssertEqual(old.state.company(id)?.status, .sold)
+        XCTAssertEqual(old.state.cash, cash0, "the money comes from the server, not twice")
+        XCTAssertTrue(items(old, id).isEmpty)
+        XCTAssertNil(old.state.loans.first { $0.id == 9001 })
+        XCTAssertTrue(old.businessListingsToPublish().isEmpty)
+    }
+
+    func testTheValueSentToTheServerHasItsPartsEvenWhileTheCompanyIsHeld() throws {
+        var (e, id) = try dressed()
+        func record(_ e: GameEngine) throws -> AccountHolding { try XCTUnwrap(e.accountHoldings().first { $0.kind == ServerValuationRules.recordKind && $0.id == id }) }
+        let before = try record(e)
+        XCTAssertEqual(before.debts ?? 0, 9_000, accuracy: 0.01)
+        XCTAssertGreaterThan(before.earnings ?? 0, 0)
+        let listing = try listWhole(&e, id)
+        XCTAssertTrue(e.holdListingForServer(localListingID: listing))
+        XCTAssertEqual(try record(e), before)
     }
 
     func testTheSellerPaysCapitalGainsOnTheProfitAndTheBuyerPaysTheTransferTax() throws {
@@ -281,13 +341,7 @@ final class PlayerBusinessSalesOnlineTests: XCTestCase {
         XCTAssertEqual(loss.capitalGainsTax, 0, "no profit, no tax")
     }
 
-    func testAComputerBuyerCountsTheTransferTaxInWhatItWillPay() {
-        XCTAssertTrue(BusinessBids.willing(price: 1_190_000, transferTaxRate: 0, worth: 1_000_000, draw: 1))
-        XCTAssertFalse(BusinessBids.willing(price: 1_190_000, transferTaxRate: 0.02, worth: 1_000_000, draw: 1), "the same price with the 2% tax is more than it will pay")
-        XCTAssertTrue(BusinessBids.willing(price: 1_160_000, transferTaxRate: 0.02, worth: 1_000_000, draw: 1))
-    }
-
-    func testAComputerBuyerTakesAHeldListingOnlyThroughTheServer() throws {
+    func testNoLocalBuyerTouchesAHeldBusiness() throws {
         var (e, id) = try shop()
         let value = CompanySale.estimatedValue(e.state, companyID: id, data: e.data)
         let reference = try XCTUnwrap(e.businessMarketPrice(companyID: id))
@@ -295,22 +349,9 @@ final class PlayerBusinessSalesOnlineTests: XCTestCase {
         guard price >= reference * 0.5 else { throw XCTSkip("the market band does not reach half of the company's value") }
         let listing = try XCTUnwrap(e.listBusinessForSale(companyID: id, price: price).listingID)
         XCTAssertTrue(e.holdListingForServer(localListingID: listing))
-        let cash0 = e.state.cash
-        for _ in 0..<(30 * 7) where e.computerTakesPending.isEmpty { _ = e.nextDay() }
-        let take = try XCTUnwrap(e.computerTakesPending.first, "a computer buyer asked for the held business")
-        XCTAssertEqual(take.listingID, listing)
-        XCTAssertEqual(e.state.company(id)?.status, .sold, "still held: nothing is sold until the server lets it go")
+        for _ in 0..<(12 * 7) { _ = e.nextDay() }
         XCTAssertTrue(e.isHeldForSale(companyID: id))
-        XCTAssertEqual(e.state.cash, cash0, accuracy: 100_000, "no money moved yet")
-        let cashBefore = e.state.cash
-        XCTAssertTrue(e.completeComputerTake(listingID: listing))
-        XCTAssertTrue(e.computerTakesPending.isEmpty)
-        XCTAssertNil(e.heldListingKey(forLocal: listing))
-        XCTAssertEqual(e.state.company(id)?.status, .sold)
-        XCTAssertNil(e.state.company(id)?.heldFrom)
-        XCTAssertGreaterThan(e.state.cash, cashBefore)
-        XCTAssertNotNil(inbox(e, titled: "Sold"))
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
+        XCTAssertEqual(e.heldListingKey(forLocal: listing), GameEngine.companyKey(seed: e.state.seed, companyID: id))
     }
 
     func testABusinessListedUnderTheOldFlowIsUnlistedAndStaysWithItsOwner() throws {

@@ -35,27 +35,6 @@ final class MarketplaceBusinessShareTests: XCTestCase {
 
     private func youPercent(_ e: GameEngine, _ id: Int) -> Double { CapTable.table(e.state.company(id)!).youPct }
 
-    func testAComputerBuyerBuysAListedShareThePlayerIsPaidAndTheBuyerJoinsTheCapTable() throws {
-        var (e, id) = try shop()
-        let band = try XCTUnwrap(e.businessShareBand(companyID: id, percent: 25))
-        let worth = e.state.businessShareWorth(companyID: id, percent: 25, data: e.data)
-        guard band.lowestPrice <= worth * 0.85 else { throw XCTSkip("the market band starts above what the share is worth") }
-        for _ in 0..<8 where youPercent(e, id) > 99 {
-            let listed = e.listBusinessShare(companyID: id, percent: 25, price: band.lowestPrice)
-            XCTAssertNotNil(listed.listingID, "\(listed)")
-            weeks(&e, 5) { !$0.isShareListedInMarketplace(companyID: id) }
-        }
-        XCTAssertFalse(e.isShareListedInMarketplace(companyID: id), "a computer buyer took a share priced below its worth")
-        XCTAssertEqual(e.state.company(id)?.status, .open, "the business itself is not sold")
-        let payment = try XCTUnwrap(e.state.statement.first { $0.label == "Marketplace sale" })
-        XCTAssertEqual(payment.amount, band.lowestPrice, accuracy: 0.01)
-        XCTAssertEqual(youPercent(e, id), 75, accuracy: 0.01)
-        let holder = try XCTUnwrap(CapTable.table(e.state.company(id)!).holders.first { $0.shares > 0 && $0.name == BusinessShareBuyer.investorName })
-        XCTAssertEqual(Double(holder.shares) / Double(CapTable.table(e.state.company(id)!).total) * 100, 25, accuracy: 0.01)
-        XCTAssertEqual(e.state.company(id)?.ownership ?? 0, 75, accuracy: 0.01)
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
-    }
-
     func testTheSellerReceivesThePriceLessTheMarketplaceFeeThroughTheLedger() throws {
         var (e, id) = try shop()
         let price = try fairSharePrice(e, id, percent: 20)
@@ -177,19 +156,6 @@ final class MarketplaceBusinessShareTests: XCTestCase {
         let band25 = try XCTUnwrap(e.businessShareBand(companyID: id, percent: 25))
         let band50 = try XCTUnwrap(e.businessShareBand(companyID: id, percent: 50))
         XCTAssertEqual(band50.referencePrice, band25.referencePrice * 2, accuracy: 0.05)
-        XCTAssertFalse(BusinessBids.takes(price: band25.highestPrice * 4, worth: whole / 4, draw: 1))
-    }
-
-    func testTheWholeBusinessSaleStillWorksAndTheBuyerIsNotOnACapTable() throws {
-        var (e, id) = try shop()
-        let value = CompanySale.estimatedValue(e.state, companyID: id, data: e.data)
-        let reference = try XCTUnwrap(e.businessMarketPrice(companyID: id))
-        let price = min(reference * 2, value * 0.5)
-        guard price >= reference * 0.5 else { throw XCTSkip("the market band does not reach half of the company's value") }
-        XCTAssertNotNil(e.listBusinessForSale(companyID: id, price: price).listingID)
-        weeks(&e, 30) { $0.state.company(id)?.status == .sold }
-        XCTAssertEqual(e.state.company(id)?.status, .sold)
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
     func testAShareListingSurvivesASaveAndLoad() throws {
