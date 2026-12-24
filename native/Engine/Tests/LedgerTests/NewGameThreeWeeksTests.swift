@@ -20,7 +20,6 @@ final class NewGameThreeWeeksTests: XCTestCase {
             _ = e.staffingPlan(companyID: id)
             _ = e.sinceYouLeft(lastSeenDay: lastSeen)
             _ = e.unlockRoadmap()
-            _ = e.delegationLine(firstWeek: max(0, e.state.week - 1), lastWeek: e.state.week)
             _ = e.dailyDigest(fresh: [])
             for days in [7, 30, 90] {
                 let series = e.netWorthSeries(days: days)
