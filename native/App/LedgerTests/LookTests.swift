@@ -1,4 +1,5 @@
 import XCTest
+import SwiftUI
 @testable import Ledger
 
 final class LookToneTests: XCTestCase {
@@ -153,5 +154,29 @@ final class GroupBlockTests: XCTestCase {
             for b in out.dropFirst(n + 1) { XCTAssertGreaterThanOrEqual(BlockTint.distance(a, b), BlockTint.apart) }
             XCTAssertGreaterThanOrEqual(LookRGB(0x1B1A22).contrast(a), 4.5)
         }
+    }
+}
+
+@MainActor final class CompactPageTests: XCTestCase {
+    private func height<V: View>(_ view: V, width: CGFloat) -> CGFloat {
+        UIHostingController(rootView: view.frame(width: width)).sizeThatFits(in: CGSize(width: width, height: 2000)).height
+    }
+
+    func testAManageTileStaysCompact() {
+        XCTAssertLessThanOrEqual(height(CompanyTileFace(icon: .team, title: "Team", state: "5 of 7 places filled", warning: false), width: 170), 92)
+    }
+
+    func testAWorldRoomRowNeverNeedsATallTile() {
+        let row = CivicRoomTile(room: .donate, line: "A gift to the treasury. It buys nothing.", action: {})
+        XCTAssertLessThanOrEqual(height(row, width: 343), 100)
+    }
+
+    func testADecisionIconStaysInsideItsCircle() {
+        let option = DecisionOptionSummary(id: 0, title: "Accept", effect: "Bonus if you reach it.", holds: false)
+        let other = DecisionOptionSummary(id: 1, title: "Not now", effect: "No cost.", holds: false)
+        let summary = DecisionCardSummary(id: 1, sender: "Ava Brown", role: "Customer", companyID: 1, question: "A special order?",
+                                          options: [other, option], waiting: 0, isStrategic: false, look: .plain)
+        let card = MBDecisionCard(summary: summary, state: .asked, currencyCode: "GBP", onAnswer: { _ in }, onOpenInbox: {}, onOpenLink: { _ in })
+        XCTAssertLessThanOrEqual(height(card, width: 343), 260)
     }
 }
