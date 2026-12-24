@@ -130,7 +130,20 @@ final class SaveVersionTests: XCTestCase {
         try Self.place(env, in: dir)
         let loaded = try store.load()
         XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
-        XCTAssertEqual(NativeSaveFormat.currentVersion, 24)
+        XCTAssertEqual(NativeSaveFormat.currentVersion, 25)
+        XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), name)
+    }
+
+    func testThePreviousVersionTwentyFourGoldenSaveLoadsThroughTheUpgradeAndKeepsItsMoney() throws {
+        let name = "save_native_v24_cafe"
+        let env = try Self.fixture(name)
+        XCTAssertEqual(env["version"]?.int, 24, name)
+        let raw = try XCTUnwrap(env["state"]?.object)
+        let (store, dir) = try Self.store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Self.place(env, in: dir)
+        let loaded = try store.load()
+        XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
         XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), name)
     }
 

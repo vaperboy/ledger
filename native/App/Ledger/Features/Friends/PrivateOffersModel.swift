@@ -71,11 +71,12 @@ enum OfferAction: String {
         var args: [String: JSONScalar] = ["offer": .string(offer.id), "action": .string(action.rawValue)]
         if let counter { args["counter"] = .number(counter) }
         if action == .accept && offer.kind == "company" {
+            await online.shareProgress(from: store.engine)
             if let why = problem(offer, store: store) { return why }
             guard let payload = sale(offer, store: store) else { return "That company cannot be sold now." }
             args["sale"] = .string(payload)
         }
-        if action == .acceptCounter { await online.shareProgress(from: store.engine) }
+        if action == .acceptCounter || action == .counter { await online.shareProgress(from: store.engine) }
         busy.insert(offer.id)
         defer { busy.remove(offer.id) }
         let spec = WriteSpec(op: "answer_private_offer", args: args, label: "Answer offer", scope: "offer:\(offer.id)", overlay: nil, expect: nil)
@@ -104,14 +105,19 @@ enum OfferAction: String {
     private func sale(_ offer: PrivateOffer, store: GameStore) -> String? {
         guard offer.kind == "company", let e = store.engine, let id = OnlineSettlements.companyID(fromKey: offer.target),
               let draft = e.directSaleDraft(companyID: id),
-              let encoded = try? JSONEncoder().encode(draft.snapshot),
-              let snapshot = try? JSONSerialization.jsonObject(with: encoded) else { return nil }
+              let snapshot = Self.object(draft.snapshot), let package = Self.object(draft.package) else { return nil }
         let body: [String: Any] = [
+            "company_id": draft.companyID, "package": package,
             "key": draft.companyKey, "name": String(draft.name.prefix(60)), "trade": String(draft.tradeID.prefix(40)),
             "country": draft.countryCode.count == 2 ? draft.countryCode.uppercased() : "", "currency": draft.currency,
-            "value": draft.value, "ownership": draft.ownership, "snapshot": snapshot,
+            "ownership": draft.ownership, "snapshot": snapshot,
         ]
         guard let data = try? JSONSerialization.data(withJSONObject: body) else { return nil }
         return String(data: data, encoding: .utf8)
+    }
+
+    private static func object(_ value: JSONValue) -> Any? {
+        guard let data = try? JSONEncoder().encode(value) else { return nil }
+        return try? JSONSerialization.jsonObject(with: data)
     }
 }
