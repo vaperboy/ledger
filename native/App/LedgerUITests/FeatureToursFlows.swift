@@ -487,8 +487,10 @@ extension FeatureToursTests {
                     prepare: { openBuyableMachine() }, hold: "mk-buy")
         holdReceipt("airstay: Rent holds to the receipt, the receipt closes and keeps the listing",
                     prepare: { openPhoneApp("AirStay") && tapPrefix("stay-listing-", wait: 5) }, hold: "stay-rent")
-        roundTrip("atlas: a covered policy's cancel sheet closes and keeps Atlas", prepare: { openPhoneApp("Insurance") }) {
-            driveUntilPopup(["prefix:atlas-cancel-"])
+        step("atlas: a covered policy opens its page and goes back to Atlas") {
+            guard openPhoneApp("Insurance"), tapPrefix("atlas-cancel-", wait: 5) else { return .skip("no covered policy") }
+            guard has("atlas-cancel", wait: 4), tapID("back-button", wait: 2) else { return .fail("the covered policy page did not open or has no back button") }
+            return has("atlas-home", wait: 4) ? .pass() : .fail("back did not return to Atlas: \(signature().text)")
         }
         step("atlas: a policy card opens its hold-to-buy page") {
             guard openPhoneApp("Insurance"), tapPrefix("atlas-policy-", wait: 5) else { return .skip("no policy card") }
@@ -703,7 +705,11 @@ extension FeatureToursTests {
             guard has("plan-plus", wait: 4) || scrollToFind(limit: 30, { $0.id == "plan-plus" }) != nil else { return .fail("no plan-plus card on the Store front page") }
             return health("store plans")
         }
-        roundTrip("luxury: item sheet closes and keeps the showroom", prepare: { openPhoneApp("Luxury") }) { tapID("luxury-hero", wait: 2) }
+        step("luxury: an item opens its page and goes back to the showroom") {
+            guard openPhoneApp("Luxury"), tapID("luxury-hero", wait: 2) else { return .skip("no showroom piece") }
+            guard has("luxury-item-sheet", wait: 4), tapID("back-button", wait: 2) else { return .fail("the item page did not open or has no back button") }
+            return has("luxury-hero", wait: 4) ? .pass() : .fail("back did not return to the showroom: \(signature().text)")
+        }
         step("market: a listing shows the market price and a Buy button") {
             guard openPhoneApp("Marketplace"), tapPrefix("mk-listing-", wait: 5) else { return .skip("no listing in the Marketplace") }
             guard has("mk-prices", wait: 4) else { return .fail("the listing shows no market price: \(signature().text)") }

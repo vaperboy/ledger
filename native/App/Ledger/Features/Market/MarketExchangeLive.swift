@@ -147,9 +147,8 @@ struct LiveListingCard: View {
 
 struct ExchangeLivePage: View {
     @Environment(GameStore.self) var store
-    @StateObject private var model = ExchangeLiveModel()
-    @State private var ticket: LiveListing? = nil
-    @State private var listCandidate: Company? = nil
+    @ObservedObject var model: ExchangeLiveModel
+    var open: (MarketRoute) -> Void
 
     var body: some View {
         if let e = store.engine {
@@ -172,12 +171,6 @@ struct ExchangeLivePage: View {
                 }
             }
             .mbLive(topics: [.exchange], screen: .marketOrExchange) { await model.refresh() }
-            .mbSheet(item: $ticket, title: { _ in "Order" }, detent: .full) { (l: LiveListing) in
-                MarketOrderTicket(kind: .live(listingID: l.id), live: model)
-            }
-            .mbSheet(item: $listCandidate, title: { (c: Company) -> String in "List " + c.name }, detent: .fit) { (c: Company) in
-                ExchangeListingSheet(company: c, live: model)
-            }
         }
     }
 
@@ -209,7 +202,7 @@ struct ExchangeLivePage: View {
     }
 
     private func listing(_ e: GameEngine, _ l: LiveListing) -> some View {
-        LiveListingCard(listing: l, currency: ExchangeLive.currency(l.currency, e), history: model.history[l.id] ?? []) { ticket = l }
+        LiveListingCard(listing: l, currency: ExchangeLive.currency(l.currency, e), history: model.history[l.id] ?? []) { open(.order(.live(listingID: l.id))) }
             .mbLivePulse(model.pulsing.contains(l.id))
     }
 
@@ -315,7 +308,7 @@ struct ExchangeLivePage: View {
                         MBRow(title: c.name) {
                             Button("List") {
                                 MBHaptics.play(.tick)
-                                listCandidate = c
+                                open(.listShares(c.id))
                             }
                             .buttonStyle(MBSecondaryButtonStyle(size: .small))
                         }

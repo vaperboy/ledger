@@ -54,7 +54,7 @@ struct BankLoansSummary: ScreenSummary {
     }
 }
 
-struct LoanSheetItem: Identifiable {
+struct LoanSheetItem: Identifiable, Hashable {
     let id: Int
 }
 
@@ -76,7 +76,12 @@ struct BankLoansTab: View {
         } sheet: {
             if let s { sheet(s) }
         }
-        .mbSheet(item: $openLoan, title: { _ in "Loan" }, detent: .full) { (item: LoanSheetItem) in LoanDetailSheet(loanID: item.id) }
+        .navigationDestination(item: $openLoan) { (item: LoanSheetItem) in
+            MBTaskPage(title: "Loan") { LoanDetailSheet(loanID: item.id) }
+                .environment(\.popupClose, { openLoan = nil })
+                .mbPhoneStyle(PhoneApp.bank.look)
+        }
+        .onChange(of: openLoan != nil) { _, open in BankDisplay.shared.offSheet = open }
         .onAppear { openWithAmount() }
         .onChange(of: store.pendingLoanApply) { _, _ in openWithAmount() }
     }
