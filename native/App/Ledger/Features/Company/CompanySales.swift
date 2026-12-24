@@ -104,13 +104,8 @@ struct CompanySales: View {
         return VStack(alignment: .leading, spacing: MB.Space.gutter) {
             salesCard(s, cur)
             productsArea(s, cur)
-            if store.featureVisibility(.marketing).lockText != nil {
-                let marketingLock: String = LevelGates.explained(.marketing)
-                shortcutRow("Marketing", detail: marketingLock, icon: .lock, trailing: "", id: "sales-marketing") { store.tell("Marketing", marketingLock) }
-            } else if store.levelOpen(.marketing) {
-                shortcutRow("Marketing", detail: s.marketing > 0 ? cur.compact(s.marketing) + " a week" : "No campaigns", icon: .bell,
-                            trailing: s.marketing > 0 ? "" : "Start one", id: "sales-marketing") { sheet = .marketing }
-            }
+            shortcutRow("Marketing", detail: s.marketing > 0 ? cur.compact(s.marketing) + " a week" : "No campaigns", icon: .bell,
+                        trailing: s.marketing > 0 ? "" : "Start one", id: "sales-marketing") { sheet = .marketing }
             if s.supportsAddons {
                 shortcutRow("Sale add-ons", detail: "", icon: .shield, trailing: "", id: "sales-addons") { store.push(.dealerAddons(company.id)) }
             }

@@ -87,13 +87,13 @@ final class PlayMissionsTests: XCTestCase {
 
     func testNeverDrawsLockedFeaturesOrTradesThePlayerDoesNotRun() throws {
         let (e, _) = try game()
-        XCTAssertFalse(e.levelOpen(.marketing))
+        XCTAssertFalse(e.levelOpen(.newCompany))
         for p in PlayMissions.Period.allCases {
             for k in 0..<120 {
                 for d in PlayMissions.draw(p, e.state, e.data, index: day0 + k, key: "who\(k % 7)") {
                     XCTAssertTrue(d.trades.allSatisfy { $0 == "cafe" }, d.id)
                     XCTAssertTrue(d.families.allSatisfy { $0 == "venue" }, d.id)
-                    XCTAssertTrue(d.features.isEmpty, "\(d.id) needs \(d.features) that are locked")
+                    XCTAssertTrue(d.features.allSatisfy { $0 == "marketing" }, "\(d.id) needs \(d.features), locked or not yet sensible")
                     XCTAssertFalse(PlayMissions.entry(d, e.state, e.data, e.homeCurrency)["ti"].string.contains("{"), d.id)
                 }
             }

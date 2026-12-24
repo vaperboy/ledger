@@ -166,7 +166,7 @@ struct CompanyDashboardSummary: ScreenSummary {
             staffTotal: scene?.staffTotal ?? 0,
             rating: review.enough ? review.rating : nil,
             reviews: review.count,
-            issues: issues(e, co, h, ops),
+            issues: issues(e, co, h, ops, team: team),
             offer: offer,
             sellers: sellers,
             sellsServices: !items.isEmpty && items.allSatisfy { (i: SalesItem) -> Bool in i.isService },
@@ -220,7 +220,7 @@ struct CompanyDashboardSummary: ScreenSummary {
         }
     }
 
-    private static func issues(_ e: GameEngine, _ co: Company, _ h: CompanyHealth, _ ops: OperationsFigures?) -> [Issue] {
+    private static func issues(_ e: GameEngine, _ co: Company, _ h: CompanyHealth, _ ops: OperationsFigures?, team: TeamOverview?) -> [Issue] {
         var out: [Issue] = []
         let lastWeek: OperationsFigures.Week? = ops?.weeks.last
         if co.status == .open, let w = lastWeek, w.capacity <= 0, w.demand > 0 {
