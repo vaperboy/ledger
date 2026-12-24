@@ -277,14 +277,20 @@ final class CoverRulesTests: XCTestCase {
     func testAccidentsHappenOverTheYearsOnceInsuranceIsOpen() throws {
         var (e, id) = try company()
         var hurt = 0
-        var locked = 0
+        var firstHalfYear = 0
         e.update { s, data, _ in
-            var early = s
-            early.rest["ldr"] = .object([:])
-            early.rest[FeatureUnlocks.allOpenKey] = nil
-            for _ in 0..<200 { early.week += 1; Accidents.weekly(&early, data: data) }
-            locked = early.messages.count - s.messages.count
             s.rest[FeatureUnlocks.allOpenKey] = true
+            for offset in 0..<200 {
+                var young = s
+                young.seed = s.seed + offset
+                if let i = young.companyIndex(id) { young.companies[i].openedWeek = young.week }
+                let before = young.messages.count
+                for _ in 0..<Accidents.openingGraceWeeks {
+                    Accidents.weekly(&young, data: data)
+                    young.week += 1
+                }
+                firstHalfYear += young.messages.count - before
+            }
             for _ in 0..<2_000 {
                 s.week += 1
                 let top = s.messages.map(\.id).max() ?? 0
@@ -293,7 +299,7 @@ final class CoverRulesTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(hurt, 0)
-        XCTAssertEqual(locked, 0)
+        XCTAssertEqual(firstHalfYear, 0)
     }
 
     func testAnEventThatClosesTheBusinessPaysLostIncomeOnlyWithThatCover() throws {

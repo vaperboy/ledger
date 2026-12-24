@@ -65,12 +65,14 @@ public enum Cover {
 
     static func family(_ co: Company, _ catalog: TradeCatalog) -> String { catalog[co.type]?.family ?? "" }
 
+    static let shopfrontServices: Set<String> = ["laundry", "barber", "physio", "travel", "insbroker", "finbroker", "pets", "carrepair", "dental", "gamestudio", "security"]
+
     public static func offered(_ kind: CoverKind, _ co: Company, _ s: GameState, data: GameData) -> Bool {
         if isOn(co, kind) { return true }
         let family = family(co, data.catalog)
         switch kind {
-        case .fire: return true
-        case .theft: return ["venue", "retail", "prod"].contains(family) || ["photo", "realdev"].contains(co.type) || (family == "svc" && s.premises(of: co).hasPlace)
+        case .fire: return family != "fin"
+        case .theft: return ["venue", "retail", "prod"].contains(family) || ["photo", "realdev"].contains(co.type) || (shopfrontServices.contains(co.type) && s.premises(of: co).hasPlace)
         case .injury: return !s.staff(of: co).isEmpty
         case .vehicles: return !s.vehicles(of: co.id).isEmpty
         case .claims: return !["logi", "club"].contains(family) && co.type != "power"

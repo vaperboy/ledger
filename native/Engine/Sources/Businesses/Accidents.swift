@@ -4,7 +4,7 @@ import Countries
 import Finance
 
 public enum Accidents {
-    static let openingGraceWeeks = 8
+    static let openingGraceWeeks = 26
     static let injuryRisk: [String: Double] = ["project": 2, "prod": 1.6, "logi": 1.5, "energy": 1.5, "venue": 1.1, "retail": 0.8, "svc": 0.6, "fin": 0.3]
     static let injuryYearlyPerWorker = 0.04
     static let crashYearlyPerVehicle = 0.08
