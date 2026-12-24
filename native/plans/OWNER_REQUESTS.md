@@ -713,3 +713,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - Not built: agencies run by other real players (needs server), city map in the place step, people passing a place, local or imported goods switches, chair and stylist steppers, star rating of an advert.
 
 - 24 Dec 2026: goods market joined into the build 75 work. Market profile change renumbered to 0197 (0191 is already live). When a supplier fails the player is asked first; imports only step in when there is no choice to offer. Not tested on a Mac yet.
+- 24 Dec 2026: Luxury has its own sharp picture for every item: 15 made-up cars grouped by maker look (Hyperion light bar, Aurelion shield grille, Vanguard blade lights, Ravenna vertical lights), 3 boats, 2 jets, 6 watches and jewels, 3 collectibles, 2 homes. Waits for build 75 and a look on the phone.
