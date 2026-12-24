@@ -163,16 +163,6 @@ struct BuildRootSummary: ScreenSummary {
         return PropertyCityView(id: homeCityID, name: homeCityName, things: [])
     }
 
-    var highlights: [PropertyThing] {
-        let all: [PropertyThing] = things
-        let urgent: [PropertyThing] = all.filter { $0.frozen }
-        let rising: [PropertyThing] = all.filter { !$0.frozen && $0.group == .goingUp }
-        let idle: [PropertyThing] = all.filter { !$0.frozen && $0.group == .needsYou }
-        var out: [PropertyThing] = Array(urgent.prefix(1)) + Array(rising.prefix(1)) + Array(idle.prefix(1))
-        for thing in all where out.count < 2 && !out.contains(thing) { out.append(thing) }
-        return Array(out.prefix(2))
-    }
-
     static func make(_ e: GameEngine) -> BuildRootSummary {
         let map: PropertyMapRead = e.propertyMap()
         var s = BuildRootSummary()
@@ -184,6 +174,10 @@ struct BuildRootSummary: ScreenSummary {
                 }
             }
             return PropertyCityView(id: city.id, name: city.name, things: things)
+        }
+        for company in e.state.companies where !s.cities.contains(where: { $0.id == company.cityID }) {
+            guard let found = e.data.countries[company.countryCode]?.city(company.cityID) else { continue }
+            s.cities.append(PropertyCityView(id: company.cityID, name: found.name, things: []))
         }
         s.totalValue = s.things.reduce(0) { (sum: Double, t: PropertyThing) -> Double in sum + t.value }
         s.monthlyRent = s.things.reduce(0) { (sum: Double, t: PropertyThing) -> Double in sum + t.monthlyRent }

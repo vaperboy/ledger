@@ -214,7 +214,7 @@ extension GameState {
             BuildingDetail.squareMetres: .number(size), BuildingDetail.city: .string(profile.cityID), BuildingDetail.country: .string(profile.countryCode),
             BuildingDetail.title: .string(place.address), BuildingDetail.tierName: .string(place.area.name()),
             BuildingDetail.tierIndex: .number(Double(tiers[place.area] ?? 1)), BuildingDetail.placeKind: .string(use), "rf": .number(amount / unit)]
-        let record = HoldingRecord(ref: ref, owner: .player("city"), detail: detail)
+        let record = HoldingRecord(ref: ref, owner: ComputerLandlords.cityOwner, detail: detail)
         return (CompanySetup.listing(record, index: 0, countries: data.countries), record)
     }
 }

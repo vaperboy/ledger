@@ -21,10 +21,16 @@ struct BuildTabView: View {
 }
 
 enum BuildRootSheet: String, Identifiable {
-    case city, crew
+    case city, crew, records
 
     var id: String { rawValue }
-    var title: String { self == .city ? "Choose a city" : "Builder crew" }
+    var title: String {
+        switch self {
+        case .city: return "Choose a city"
+        case .crew: return "Builder crew"
+        case .records: return "The city"
+        }
+    }
 }
 
 struct BuildRootScreen: View {
@@ -40,13 +46,15 @@ struct BuildRootScreen: View {
             if listed && !summary.isEmpty {
                 BuildPropertyList(summary: summary, filter: $filter, showMap: { listed = false }, crew: { sheet = .crew })
             } else {
-                BuildOverviewMap(summary: summary, cityID: cityID, showList: { listed = true }, pickCity: { sheet = .city })
+                CityBuildPage(summary: summary, cityID: cityID, showList: { listed = true }, pickCity: { sheet = .city }, showRecords: { sheet = .records })
             }
         }
         .buildPage()
         .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: .full) { (s: BuildRootSheet) in
             if s == .crew {
                 BuilderCrewSheet()
+            } else if s == .records {
+                CityRecordsSheet(key: store.cityKey(summary.city(cityID).id))
             } else {
                 BuildCityPicker(cities: cityChoices(summary), chosen: summary.city(cityID).id) { (id: String) in cityID = id }
             }
@@ -131,57 +139,37 @@ struct BuildTopControls: View {
     }
 }
 
-struct BuildOverviewMap: View {
+struct CityBuildPage: View {
     var summary: BuildRootSummary
     var cityID: String
     var showList: () -> Void
     var pickCity: () -> Void
+    var showRecords: () -> Void
     @Environment(GameStore.self) private var store
-    @Environment(\.mbPalette) private var palette
 
     var body: some View {
         let city: PropertyCityView = summary.city(cityID)
-        GeometryReader { (screen: GeometryProxy) in
-            ScrollView {
-                VStack(spacing: 0) {
-                    BuildThingsMap(city: city, open: open, group: { showList() })
-                        .overlay(alignment: .top) {
-                            BuildTopControls(cityName: city.name, showsList: !summary.isEmpty, pickCity: pickCity, showList: showList)
-                                .padding(.top, max(screen.safeAreaInsets.top, MB.Space.l) + MB.Space.xs)
-                        }
-                    panel
-                        .padding(.top, -MB.Space.stageSide)
-                }
-            }
-            .scrollIndicators(.hidden)
-            .ignoresSafeArea(edges: .top)
+        VStack(spacing: MB.Space.xs) {
+            BuildTopControls(cityName: city.name, showsList: !summary.isEmpty, pickCity: pickCity, showList: showList)
+            CityMapView(key: store.cityKey(city.id), panelHeader: AnyView(panel))
         }
     }
 
-    private func open(_ thing: PropertyThing) {
-        MBHaptics.play(.tick)
-        store.push(thing.route)
-    }
-
     private var panel: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             if summary.isEmpty {
                 empty
             } else {
                 worth
-                BuildThingRows(things: summary.highlights)
             }
             actions
         }
-        .padding(MB.Space.stageSide)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(UnevenRoundedRectangle(topLeadingRadius: MBLandShape.sheet, topTrailingRadius: MBLandShape.sheet, style: .continuous).fill(palette.look.raised).mbSheetShadow())
     }
 
     private var empty: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("You own no property yet.").mbFace(19, 800)
-            BuildNote(text: "Buy a plot of land, build on it, then live there, work there or rent it out.")
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text("You own no property yet.").mbFace(15, 800)
+            BuildNote(text: "Tap a free place on the map to rent or buy it.")
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("build-empty")
@@ -194,7 +182,7 @@ struct BuildOverviewMap: View {
                 Spacer(minLength: MB.Space.s)
                 flows(.trailing)
             }
-            VStack(alignment: .leading, spacing: MB.Space.s) {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
                 total
                 flows(.leading)
             }
@@ -203,8 +191,8 @@ struct BuildOverviewMap: View {
 
     private var total: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Your property is worth").mbFace(12, 500, MB.inkSoft)
-            Text(store.compact(summary.totalValue)).mbFace(29, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
+            Text("Your property is worth").mbFace(11, 600, MB.inkSoft)
+            Text(store.compact(summary.totalValue)).mbFace(19, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("build-worth")
@@ -221,13 +209,15 @@ struct BuildOverviewMap: View {
 
     private var actions: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: MB.Space.m) {
+            HStack(spacing: MB.Space.s) {
                 buy
                 rent
+                records
             }
             VStack(spacing: MB.Space.s) {
                 buy
                 rent
+                records
             }
         }
     }
@@ -249,71 +239,14 @@ struct BuildOverviewMap: View {
         .buttonStyle(BuildButtonStyle(kind: .outline))
         .accessibilityIdentifier("build-rent-place")
     }
-}
 
-struct BuildThingsMap: View {
-    var city: PropertyCityView
-    var open: (PropertyThing) -> Void
-    var group: () -> Void
-
-    var body: some View {
-        BuildCityMap(city: city.id)
-            .frame(maxWidth: .infinity)
-            .aspectRatio(BuildMapLayout.size, contentMode: .fit)
-            .overlay {
-                GeometryReader { (geo: GeometryProxy) in
-                    markers(scale: geo.size.width / BuildMapLayout.size.width)
-                }
-            }
-    }
-
-    private func markers(scale: CGFloat) -> some View {
-        let items: [BuildMapItem] = city.things.map { (t: PropertyThing) -> BuildMapItem in
-            BuildMapItem(id: t.id, district: t.district, family: String(describing: t.shape))
+    private var records: some View {
+        Button("City") {
+            MBHaptics.play(.tick)
+            showRecords()
         }
-        let found: [BuildMapMarker] = BuildMapLayout.markers(items, city: city.id)
-        return ZStack {
-            ForEach(BuildMapLayout.districts(city: city.id), id: \.name) { (d: BuildMapDistrict) in
-                BuildMapLabel(title: d.name)
-                    .position(x: d.labelAt.x * scale, y: d.labelAt.y * scale)
-                    .accessibilityHidden(true)
-            }
-            ForEach(found) { (marker: BuildMapMarker) in
-                markerButton(marker)
-                    .modifier(BuildRise())
-                    .position(x: marker.point.x * scale, y: marker.point.y * scale)
-            }
-        }
-    }
-
-    @ViewBuilder private func markerButton(_ marker: BuildMapMarker) -> some View {
-        if let thing = city.things.first(where: { $0.id == marker.itemIDs.first }) {
-            Button {
-                if marker.count > 1 { group() } else { open(thing) }
-            } label: {
-                VStack(spacing: 0) {
-                    IsoThing(shape: thing.shape)
-                        .overlay(alignment: .topTrailing) { if marker.count > 1 { badge(marker.count) } }
-                    if marker.count == 1, case .building(let progress, _) = thing.status {
-                        BuildMapLabel(title: "\(Figures.percent(progress, decimals: 0)) built")
-                    }
-                }
-                .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(MBPressStyle())
-            .accessibilityLabel(marker.count > 1 ? "\(marker.count) properties in \(marker.district)" : "\(thing.title), \(thing.line)")
-            .accessibilityIdentifier(thing.id)
-        }
-    }
-
-    private func badge(_ count: Int) -> some View {
-        Text("\(count)")
-            .mbFace(11, 800, MBLandTone.halo, .figure)
-            .padding(.horizontal, MB.Space.snug)
-            .padding(.vertical, MB.Space.xxs)
-            .background(Capsule().fill(MBLandTone.label))
-            .dynamicTypeSize(...DynamicTypeSize.large)
+        .buttonStyle(BuildButtonStyle(kind: .outline))
+        .accessibilityIdentifier("city-records-open")
     }
 }
 

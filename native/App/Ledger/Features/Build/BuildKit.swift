@@ -392,21 +392,6 @@ struct BuildReveal: ViewModifier {
     }
 }
 
-struct BuildRise: ViewModifier {
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @State private var shown = false
-
-    func body(content: Content) -> some View {
-        content
-            .offset(y: shown || reduceMotion ? 0 : MB.Space.l)
-            .opacity(shown || reduceMotion ? 1 : 0)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(MBMotion.enter) { shown = true }
-            }
-    }
-}
-
 struct BuildFloatingBack: View {
     @Environment(\.mbPalette) private var palette
 

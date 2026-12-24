@@ -1,0 +1,66 @@
+import XCTest
+import CoreGraphics
+import GameCore
+import Property
+import Simulation
+@testable import Ledger
+
+@MainActor
+final class CityMapSceneTests: XCTestCase {
+    private func read() throws -> CityMapRead {
+        let engine = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4242)
+        return try XCTUnwrap(engine.cityMap())
+    }
+
+    private func scene(_ read: CityMapRead, filter: CityMapFilter = .all) -> CityMapScene {
+        CityMapScene(places: read.places, filtering: filter != .all, matches: { (p: CityPlaceRead) -> Bool in filter.keeps(p) },
+                     price: { (_: CityPlaceRead) -> String in "1k" }, light: CityMapLight(), serial: 1)
+    }
+
+    func testEveryPlaceIsDrawnOnceInsideTheMap() throws {
+        let city = try read()
+        let made = scene(city)
+        XCTAssertEqual(made.items.count, city.places.count)
+        XCTAssertEqual(made.index.count, city.places.count)
+        let whole = CGRect(origin: .zero, size: made.size)
+        XCTAssertTrue(made.items.allSatisfy { whole.contains($0.box) })
+        XCTAssertEqual(made.items.map(\.box), scene(city).items.map(\.box))
+    }
+
+    func testTappingTheFrontOfAPlaceFindsIt() throws {
+        let made = scene(try read())
+        for item in made.items.enumerated().filter({ $0.offset % 37 == 0 }).map(\.element) {
+            let at = made.point(item.x + 0.5, item.y + 1 - CityMapMetrics.inset - 0.02, item.height / 2)
+            let found = try XCTUnwrap(made.hit(at, slack: 0), item.id)
+            let front = try XCTUnwrap(made.index[found])
+            XCTAssertGreaterThanOrEqual(front, try XCTUnwrap(made.index[item.id]), item.id)
+        }
+        XCTAssertNil(made.hit(CGPoint(x: 2, y: 2), slack: 22))
+    }
+
+    func testAFilterLowersEverythingThatDoesNotMatch() throws {
+        let city = try read()
+        let made = scene(city, filter: .freePlots)
+        let plots = Set(city.places.filter { CityMapFilter.freePlots.keeps($0) }.map(\.id))
+        XCTAssertFalse(plots.isEmpty)
+        for item in made.items {
+            XCTAssertEqual(item.lifted, plots.contains(item.id))
+            if !item.lifted { XCTAssertLessThanOrEqual(item.height, CityMapMetrics.flatHeight) }
+        }
+    }
+
+    func testDrawingAScreenOfTheCityIsQuick() throws {
+        let made = scene(try read())
+        let side = 1170
+        let context = try XCTUnwrap(CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
+                                              space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.scaleBy(x: 3, y: 3)
+        let clip = CGRect(x: made.size.width / 2 - 195, y: made.size.height / 2 - 195, width: 390, height: 390)
+        context.translateBy(x: -clip.minX, y: -clip.minY)
+        let start = CFAbsoluteTimeGetCurrent()
+        CityMapPainter(scene: made, zoom: 1, clip: clip).draw(context)
+        let spent = (CFAbsoluteTimeGetCurrent() - start) * 1000
+        print("city map screen draw \(made.items.count) places: \(spent) ms")
+        XCTAssertLessThan(spent, 250)
+    }
+}
