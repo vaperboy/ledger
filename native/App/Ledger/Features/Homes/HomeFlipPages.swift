@@ -1,0 +1,249 @@
+import SwiftUI
+import GameCore
+import Simulation
+
+enum HomeFlipStage: String {
+    case worn = "Worn", working = "In work", finished = "Finished"
+
+    static func of(_ flip: HomeFlip) -> HomeFlipStage {
+        if flip.status == "working" { return .working }
+        if flip.status == "finished" || (flip.status == "sold" && flip.level != nil) { return .finished }
+        return .worn
+    }
+
+    var saturation: Double { self == .worn ? 0.25 : (self == .working ? 0.6 : 1) }
+    var brightness: Double { self == .worn ? -0.08 : 0 }
+}
+
+struct HomeFlipPhoto: View {
+    let design: String
+    let stage: HomeFlipStage
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            HomePhoto(source: HomePictures.photo(design: design), ratio: 1.6, fills: true)
+                .saturation(stage.saturation)
+                .brightness(stage.brightness)
+            Text(stage.rawValue).mbText(.caption, color: MB.inkSoft)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(stage.rawValue)
+    }
+}
+
+struct HomeFlipList: View {
+    let country: String
+    let open: (String) -> Void
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online
+    @State private var board: HomeFlipBoard?
+    @State private var problem: String?
+
+    var body: some View {
+        MBScroll {
+            HomeNotice(text: problem)
+            if !online.isSignedIn {
+                MBEmptyState.nothingFound(title: "Sign in to flip homes.")
+            } else if let board {
+                let running: [HomeFlip] = board.mine.filter { $0.status != "sold" }
+                let sold: [HomeFlip] = board.mine.filter { $0.status == "sold" }
+                if !running.isEmpty { section("Your projects", running) }
+                section("Run-down homes", board.offers)
+                if !sold.isEmpty { section("Sold", sold) }
+            }
+        }
+        .task(id: country) { await refresh() }
+        .accessibilityIdentifier("homes-flip")
+    }
+
+    @ViewBuilder private func section(_ title: String, _ flips: [HomeFlip]) -> some View {
+        HomeHeading(text: title)
+        ForEach(flips) { (f: HomeFlip) in
+            Button { open(f.id) } label: {
+                MBRow(title: f.title, subtitle: line(f), chevron: true) { Text(figure(f)).mbText(.rowFigure, color: MB.ink) }
+            }
+            .buttonStyle(MBRowButtonStyle())
+            .accessibilityIdentifier("home-flip-" + f.id)
+        }
+    }
+
+    private func line(_ f: HomeFlip) -> String {
+        let stage: String = f.status == "offered" ? "Condition \(f.condition) of 100" : (f.status == "sold" ? "Sold" : HomeFlipStage.of(f).rawValue)
+        return f.district + " \u{00B7} " + stage
+    }
+
+    private func figure(_ f: HomeFlip) -> String {
+        let cur = store.engine?.homeCurrency
+        if let profit = f.profit { return cur?.compact(profit) ?? "" }
+        return cur?.compact(f.price) ?? ""
+    }
+
+    private func refresh() async {
+        guard online.isSignedIn else { return }
+        await online.bookSettlements(store: store)
+        do {
+            board = try await online.service.homeFlips(country: country)
+            problem = nil
+        } catch {
+            problem = (error as? OnlineError)?.errorDescription
+        }
+    }
+}
+
+struct HomeFlipPage: View {
+    let flipID: String
+    let country: String
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online
+    @State private var flip: HomeFlip?
+    @State private var contractors: [HomeFlipContractor] = []
+    @State private var contractor: HomeFlipContractor?
+    @State private var problem: String?
+    @State private var pending: PendingAction?
+    @State private var busy = false
+
+    var body: some View {
+        MBScroll {
+            if let f = flip {
+                content(f)
+            }
+            HomeNotice(text: problem)
+        }
+        .mbScreen(title: flip?.title ?? "Home", subtitle: flip?.district ?? "")
+        .mbConfirm($pending)
+        .task { await refresh() }
+    }
+
+    private func money(_ value: Double) -> String { store.engine?.homeCurrency.compact(value) ?? "" }
+
+    @ViewBuilder private func content(_ f: HomeFlip) -> some View {
+        let stage: HomeFlipStage = .of(f)
+        if stage == .finished {
+            HStack(spacing: MB.Space.s) {
+                HomeFlipPhoto(design: f.design, stage: .worn)
+                HomeFlipPhoto(design: f.design, stage: .finished)
+            }
+        } else {
+            HomeFlipPhoto(design: f.design, stage: stage)
+        }
+        VStack(spacing: 0) {
+            HomeFigure(label: f.status == "offered" ? "Price" : "Paid for it", value: money(f.price))
+            HomeFigure(label: "This street pays up to", value: money(f.ceiling))
+            HomeFigure(label: "Condition", value: "\(f.condition) of 100")
+            if f.spent > 0 { HomeFigure(label: "Money put in", value: money(f.spent)) }
+            if let sale = f.sale { HomeFigure(label: "Sold for, after the fee", value: money(sale)) }
+            if let profit = f.profit { HomeFigure(label: profit >= 0 ? "Profit" : "Loss", value: money(abs(profit))) }
+            if !f.faults.isEmpty { HomeFigure(label: "Faults", value: f.faults.map { $0.capitalized }.joined(separator: ", ")) }
+            if f.inspected && f.faults.isEmpty { HomeFigure(label: "Faults", value: "None") }
+            if let name = f.contractor { HomeFigure(label: "Work by", value: name) }
+        }
+        if !f.inspected && (f.status == "offered" || f.status == "owned") {
+            Button("Inspect for " + money(f.inspectFee)) { ask(f, .inspect, "Inspect for " + money(f.inspectFee), "Damp, wiring and roof are checked.", "Inspect") }
+                .buttonStyle(MBSecondaryButtonStyle())
+                .disabled(busy)
+                .accessibilityIdentifier("home-flip-inspect")
+        }
+        switch f.status {
+        case "offered":
+            Button("Buy for " + money(f.price)) { ask(f, .buy, "Buy for " + money(f.price), f.title, "Buy") }
+                .buttonStyle(MBPrimaryButtonStyle())
+                .disabled(busy)
+                .accessibilityIdentifier("home-flip-buy")
+        case "owned":
+            works(f)
+            sell(f, label: "Sell as it is for ")
+        case "working":
+            working(f)
+        case "finished":
+            sell(f, label: "Sell for ")
+        default:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder private func works(_ f: HomeFlip) -> some View {
+        if !contractors.isEmpty {
+            HomeHeading(text: "Who does the work")
+            MBHScroll {
+                MBChip(title: "Local firm", isSelected: contractor == nil) { contractor = nil }
+                ForEach(contractors) { (c: HomeFlipContractor) in
+                    MBChip(title: c.mine ? c.name + " (yours)" : c.name, isSelected: contractor == c) { contractor = c }
+                }
+            }
+        }
+        ForEach(f.plans) { (plan: HomeFlipPlan) in
+            HomeHeading(text: HomeFlipPlan.title(plan.level))
+            VStack(spacing: 0) {
+                ForEach(plan.materials) { (m: HomeFlipMaterial) in
+                    HomeFigure(label: "\(Int(m.quantity)) \(m.good)", value: money(m.cost))
+                }
+                HomeFigure(label: "Labour", value: money(plan.labour))
+                if plan.faultCost > 0 { HomeFigure(label: "Known faults", value: money(plan.faultCost)) }
+                HomeFigure(label: "Time", value: plan.weeks == 1 ? "1 week" : "\(plan.weeks) weeks")
+                HomeFigure(label: "Worth after", value: money(plan.after))
+            }
+            Button("Start " + HomeFlipPlan.title(plan.level).lowercased()) {
+                ask(f, .start(level: plan.level, contractor: contractor), HomeFlipPlan.title(plan.level), "No money comes back if you stop the work.", "Start")
+            }
+            .buttonStyle(MBSecondaryButtonStyle())
+            .disabled(busy)
+            .accessibilityIdentifier("home-flip-start-\(plan.level)")
+        }
+    }
+
+    @ViewBuilder private func working(_ f: HomeFlip) -> some View {
+        let left: Int = Int(((f.secondsLeft ?? 0) / 3600).rounded(.up))
+        if (f.secondsLeft ?? 0) > 0 {
+            HomeFigure(label: "Ready in", value: left == 1 ? "1 hour" : "\(left) hours")
+        }
+        if f.extraDue > 0 { HomeFigure(label: "Extra for faults found", value: money(f.extraDue)) }
+        if (f.secondsLeft ?? 0) <= 0 {
+            Button(f.extraDue > 0 ? "Pay \(money(f.extraDue)) and finish" : "Finish the work") { ask(f, .finish, "Finish the work", f.title, "Finish") }
+                .buttonStyle(MBPrimaryButtonStyle())
+                .disabled(busy)
+                .accessibilityIdentifier("home-flip-finish")
+        }
+        Button("Stop the work") { ask(f, .stop, "Stop the work", "What you paid for the work is lost.", "Stop", destructive: true) }
+            .buttonStyle(MBNegativeButtonStyle())
+            .disabled(busy)
+            .accessibilityIdentifier("home-flip-stop")
+    }
+
+    @ViewBuilder private func sell(_ f: HomeFlip, label: String) -> some View {
+        if let price = f.sellFor {
+            Button(label + money(price)) { ask(f, .sell, "Sell for " + money(price), "After the fee.", "Sell", destructive: true) }
+                .buttonStyle(MBNegativeButtonStyle())
+                .disabled(busy)
+                .accessibilityIdentifier("home-flip-sell")
+        }
+    }
+
+    private func ask(_ f: HomeFlip, _ step: HomeFlipStep, _ title: String, _ message: String, _ button: String, destructive: Bool = false) {
+        pending = PendingAction(title: title, message: message, button: button, destructive: destructive, alwaysAsk: true) {
+            busy = true
+            Task {
+                do {
+                    try await online.service.homeFlip(f.id, step: step)
+                    MBHaptics.play(.sealThud)
+                    problem = nil
+                    await online.bookSettlements(store: store)
+                } catch {
+                    problem = (error as? OnlineError)?.errorDescription
+                }
+                await refresh()
+                busy = false
+            }
+        }
+    }
+
+    private func refresh() async {
+        guard online.isSignedIn else { return }
+        do {
+            let board: HomeFlipBoard = try await online.service.homeFlips(country: country)
+            flip = (board.mine + board.offers).first { $0.id == flipID }
+            contractors = try await online.service.homeFlipContractors(country: flip?.countryCode ?? country)
+        } catch {
+            problem = (error as? OnlineError)?.errorDescription
+        }
+    }
+}

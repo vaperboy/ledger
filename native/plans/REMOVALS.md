@@ -57,6 +57,7 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/App/Ledger/Features/Season/SeasonTrackSection.swift`: owner, 24 Dec 2026, "Missions and Battle pass is inside goals and should be more eyecatchin two pages". Replaced by Features/Season/BattlePassPage.swift.
 - `native/App/Ledger/Resources/Content/art/moment.yearend.webp`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
 - `native/App/Ledger/Resources/Sounds/week_close.caf`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testThirtyThreeDistinctFiles`: the weekly report's sound week_close left with that report, owner 24 Dec 2026. Now testThirtyTwoDistinctFiles, same checks.
 - `native/App/LedgerTests/RecapSummaryTests.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
 - `native/Engine/Sources/Simulation/AnnualReport.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
 - `native/Engine/Sources/Simulation/ReportDigest.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The daily digest moved to Simulation/DailyDigest.swift.

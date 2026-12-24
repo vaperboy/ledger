@@ -25,6 +25,7 @@ enum HomeSales {
 @MainActor
 enum HomeRentals {
     static func sync(store: GameStore, service: any HomesOnlineService) async {
+        if let leases = try? await service.homeLeases() { store.act { (e: inout GameEngine) in e.applyHomeLeases(leases) } }
         guard let mine = try? await service.myHomeRentals() else { return }
         let offers: [HomeRentOffer] = store.engine?.homeRentOffers() ?? []
         func same(_ row: HomeRentRow, _ offer: HomeRentOffer) -> Bool { row.buildingID == offer.buildingID && abs(row.unitPrice - offer.monthlyRent) < 0.01 }
@@ -213,6 +214,64 @@ struct HomeListingPage: View {
                     let key: String? = await HomeSales.receive(row, store: store, service: online.service)
                     await online.bookSettlements(store: store)
                     if let key { bought(key) }
+                } catch {
+                    problem = (error as? OnlineError)?.errorDescription
+                }
+                working = false
+            }
+        }
+    }
+}
+
+struct HomeRentalPage: View {
+    let rental: HomeRentRow?
+    let signed: (String) -> Void
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online
+    @State private var problem: String?
+    @State private var pending: PendingAction?
+    @State private var requestID = UUID().uuidString
+    @State private var working = false
+
+    var body: some View {
+        let design: HomeDesign? = HomeCatalog.designs.first { $0.id == rental?.design }
+        MBScroll {
+            if let l = rental, let design {
+                let rent: String = store.engine?.homeCurrency.compact(l.unitPrice) ?? ""
+                HomePhoto(source: HomePictures.photo(design: design.id), ratio: 1, fills: true)
+                HomeFigure(label: "Rent a month", value: rent)
+                HomeFigure(label: "Length", value: "12 months")
+                HomeFigure(label: "Due now", value: rent + ", no deposit")
+                if let average = store.engine?.homeRentAverage(design.classID, countryCode: l.countryCode) {
+                    HomeFigure(label: "Average rent for this design", value: store.engine?.homeCurrency.compact(average) ?? "")
+                }
+                HomeFigure(label: "Landlord", value: l.sellerName ?? "")
+                HomeFigure(label: "District", value: l.home?.district ?? "")
+                HomeFigure(label: "Parking", value: "\(design.garageSpaces) garage, \(design.driveSpaces) drive")
+                HomeNotice(text: problem)
+                Button("Rent for " + rent + " a month") { confirm(l, rent: rent) }
+                    .buttonStyle(MBPrimaryButtonStyle())
+                    .disabled(working)
+                    .accessibilityIdentifier("home-rent-sign")
+            } else {
+                MBEmptyState.nothingFound(title: HomeRefusal.gone.message)
+            }
+        }
+        .mbScreen(title: rental?.home?.title ?? "Home", subtitle: design?.title ?? "")
+        .mbConfirm($pending)
+    }
+
+    private func confirm(_ l: HomeRentRow, rent: String) {
+        pending = PendingAction(title: "Sign the lease", message: rent + " a month for 12 months. The first month is paid now.", button: "Sign", alwaysAsk: true) {
+            working = true
+            Task {
+                do {
+                    try await online.service.signHomeLease(l.id, requestID: requestID)
+                    MBHaptics.play(.sealThud)
+                    await online.bookSettlements(store: store)
+                    await HomeRentals.sync(store: store, service: online.service)
+                    let key: String? = store.engine?.state.homesRecord.tenancies.first { $0.lease.tenant && $0.lease.buildingID == l.buildingID }?.key
+                    if let key { signed(key) }
                 } catch {
                     problem = (error as? OnlineError)?.errorDescription
                 }
