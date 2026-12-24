@@ -241,9 +241,6 @@ public enum Cover {
         var held = s.companies[i].value(CompanyKey.insurance).object
         held[kind.rawValue] = on ? 1 : nil
         s.companies[i].set(CompanyKey.insurance, .object(held))
-        if s.companies[i].managerID != nil {
-            var own = s.companies[i].value("insOwn"); own[kind.rawValue] = 1; s.companies[i].set("insOwn", own)
-        }
     }
 
     static func charge(_ s: inout GameState, _ i: Int, _ amount: Double) {
