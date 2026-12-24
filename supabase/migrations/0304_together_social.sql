@@ -30,6 +30,9 @@ create table private.city_rivalries (
 );
 create index city_rivalries_a on private.city_rivalries (a_owner, status);
 create index city_rivalries_b on private.city_rivalries (b_owner, status);
+create index city_rivalries_a_place on private.city_rivalries (a_place);
+create index city_rivalries_b_place on private.city_rivalries (b_place);
+create index city_party_gift on private.city_party (gift);
 alter table private.city_gifts enable row level security;
 alter table private.city_party enable row level security;
 alter table private.city_rivalries enable row level security;

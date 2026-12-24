@@ -34,6 +34,7 @@ create unique index city_ventures_active on private.city_ventures (place_id) whe
 create index city_ventures_owner on private.city_ventures (owner_id);
 create index city_ventures_builder on private.city_ventures (builder_id);
 create index city_ventures_lender on private.city_ventures (lender_id);
+create index city_ventures_kind on private.city_ventures (kind);
 alter table private.together_uses enable row level security;
 alter table private.city_ventures enable row level security;
 revoke all on private.together_uses, private.city_ventures from public, anon, authenticated;

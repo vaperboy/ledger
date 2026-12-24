@@ -26,6 +26,7 @@ create table private.city_popups (
 );
 create unique index city_popups_place on private.city_popups (place_id) where not done;
 create index city_popups_owner on private.city_popups (owner_id) where not done;
+create index city_popups_kind on private.city_popups (kind);
 alter table private.city_landmarks enable row level security;
 alter table private.use_changes enable row level security;
 alter table private.popup_kinds enable row level security;
@@ -161,6 +162,24 @@ begin
   execute replace(def, a, 'where l.place_id = p.id and l.done_at is null) desc, exists (select 1 from private.rare_places rp where rp.place_id = p.id) desc, p.base_price, p.id limit 30');
 end $$;
 
+create function private.rare_on_hold() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  update public.city_places set role = case when tg_op = 'INSERT' then 'plot' else 'public' end
+   where id = case when tg_op = 'INSERT' then new.place_id else old.place_id end
+     and exists (select 1 from private.rare_places rp where rp.place_id = city_places.id and rp.kind is not null);
+  return null;
+end $$;
+create trigger rare_on_hold after insert or delete on public.city_holds for each row execute function private.rare_on_hold();
+
+do $$
+declare def text; a text;
+begin
+  def := pg_get_functiondef('private.sealed_place(uuid, public.city_places)'::regprocedure);
+  a := 'coalesce(to_jsonb(p) ->> ''role'', '''') not in (''home'', ''public'')';
+  if position(a in def) = 0 then raise exception 'sealed_place changed'; end if;
+  execute replace(def, a, '(' || a || ' or exists (select 1 from private.rare_places rp where rp.place_id = p.id and rp.kind is not null))');
+end $$;
+
 create function public.popup_open(p_key uuid, p_place text, p_kind text, p_weeks int, p_company_key text default null, p_at_most bigint default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.require_player(); k private.popup_kinds; p public.city_places; prior jsonb; total bigint; x private.city_popups; month int := extract(month from now())::int; why text;
@@ -225,7 +244,7 @@ begin
 end $$;
 create trigger popup_on_hold after insert on public.city_holds for each row execute function private.popup_on_hold();
 
-revoke all on function private.together_specials(text, text), private.popup_on_hold() from public, anon, authenticated;
+revoke all on function private.together_specials(text, text), private.popup_on_hold(), private.rare_on_hold() from public, anon, authenticated;
 revoke execute on function public.city_specials(text, text), public.use_change(uuid, text, text, bigint),
   public.popup_open(uuid, text, text, int, text, bigint), public.popup_close(uuid), public.popup_quote(text), public.use_quote(text) from public, anon, authenticated;
 grant execute on function public.city_specials(text, text), public.use_change(uuid, text, text, bigint),

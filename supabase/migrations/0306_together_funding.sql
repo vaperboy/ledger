@@ -26,6 +26,8 @@ create table private.city_funding (
   ready_at timestamptz
 );
 create unique index city_funding_live on private.city_funding (country_code, city_id, kind) where status in ('open', 'funded');
+create index city_funding_kind on private.city_funding (kind);
+create index city_funding_place on private.city_funding (place_id);
 create table private.city_pledges (
   id bigint generated always as identity primary key,
   funding_id uuid not null references private.city_funding (id) on delete cascade,

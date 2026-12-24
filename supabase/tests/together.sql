@@ -185,6 +185,12 @@ begin
   r := public.sealed_read('NO');
   if not exists (select 1 from jsonb_array_elements(r) x where x ->> 'placeID' = g) then raise exception 'rare place not offered for sealed bids %', r; end if;
   perform public.sealed_bid(g, (select (x ->> 'minimum')::bigint from jsonb_array_elements(r) x where x ->> 'placeID' = g), gen_random_uuid());
+  perform pg_temp.fails(format('select public.city_lease(gen_random_uuid(), %L)', g), 'state_place');
+  update private.sealed_lots set closes_at = now() - interval '1 second' where place_id = g;
+  perform public.sealed_read('NO');
+  if not exists (select 1 from public.city_holds where place_id = g and owner_id = ann) or (select role from public.city_places where id = g) <> 'plot' then raise exception 'sealed winner did not get the rare place'; end if;
+  delete from public.city_holds where place_id = g;
+  if (select role from public.city_places where id = g) <> 'public' then raise exception 'a freed rare place can be taken without bids'; end if;
 
   shop := pg_temp.own(ann, pg_temp.spot(0), null, 2);
   perform pg_temp.fails(format('select public.use_change(gen_random_uuid(), %L, ''shop'', 100000000000)', shop), 'invalid_request');
