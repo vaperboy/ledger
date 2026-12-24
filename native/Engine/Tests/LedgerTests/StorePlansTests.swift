@@ -4,6 +4,7 @@ import Countries
 import Finance
 import Businesses
 import Simulation
+@testable import Events
 
 final class StorePlansTests: XCTestCase {
     private func cafe() throws -> (GameEngine, Int) {
@@ -32,7 +33,7 @@ final class StorePlansTests: XCTestCase {
         let first = try site(e, id)
         XCTAssertGreaterThan(first.customersPerDay, 0)
         XCTAssertGreaterThan(first.areaRentPerM2, 0)
-        XCTAssertEqual(e.openStore(companyID: id, site: first, pace: .standard, buyMachines: false, hireTeam: false), .ok)
+        XCTAssertEqual(e.openStore(companyID: id, site: first, choices: StorePlans.Choices(buyMachines: false, hireTeam: false)), .ok)
         let next = try XCTUnwrap(e.storeSites(companyID: id).first { $0.cityID == first.cityID && $0.id != first.id })
         XCTAssertGreaterThan(next.sharedShare, first.sharedShare)
     }
@@ -53,7 +54,7 @@ final class StorePlansTests: XCTestCase {
         let prep = try XCTUnwrap(e.storePreparation(companyID: id, site: place, pace: .quick))
         let cash = e.state.cash
         let staff = e.state.staff(ofBusiness: id).count
-        XCTAssertEqual(e.openStore(companyID: id, site: place, pace: .quick, buyMachines: true, hireTeam: true), .ok)
+        XCTAssertEqual(e.openStore(companyID: id, site: place, choices: StorePlans.Choices(pace: .quick)), .ok)
         XCTAssertLessThan(e.state.cash, cash - prep.fitOutCost - prep.deposit + 1)
         XCTAssertGreaterThan(e.state.staff(ofBusiness: id).count, staff)
         ScenarioTests.play(&e, days: 7 * (prep.fitOutWeeks + 2))
@@ -61,17 +62,23 @@ final class StorePlansTests: XCTestCase {
         XCTAssertEqual(line.status, .trading)
     }
 
-    func testForecastIsLowerInABadYearAndStartsWithWhatYouPay() throws {
+    func testSalesNeededCoversTheMonthlyCostsOfTheStore() throws {
         let (e, id) = try cafe()
         let place = try site(e, id)
-        let bad = try XCTUnwrap(e.storeForecast(companyID: id, site: place, pace: .standard, buy: false, year: .bad))
-        let normal = try XCTUnwrap(e.storeForecast(companyID: id, site: place, pace: .standard, buy: false, year: .normal))
-        let good = try XCTUnwrap(e.storeForecast(companyID: id, site: place, pace: .standard, buy: false, year: .good))
-        XCTAssertEqual(normal.monthly.count, 24)
-        XCTAssertGreaterThan(normal.upfront, 0)
-        XCTAssertLessThan(bad.cumulative[23], normal.cumulative[23])
-        XCTAssertLessThan(normal.cumulative[23], good.cumulative[23])
-        XCTAssertLessThan(normal.monthly[0], 0)
+        let prep = try XCTUnwrap(e.storePreparation(companyID: id, site: place, pace: .standard))
+        let sales = try XCTUnwrap(prep.salesADayToBreakEven(monthlyRent: place.terms.monthlyRent))
+        XCTAssertGreaterThan(sales, 0)
+        XCTAssertEqual(sales * prep.marginPerSale * 365 / 12, place.terms.monthlyRent + prep.monthlyWages + prep.monthlyOverhead, accuracy: 1)
+    }
+
+    func testAPersonMovedOverWorksInTheNewStore() throws {
+        var (e, id) = try cafe()
+        let place = try site(e, id)
+        let person = try XCTUnwrap(e.state.staff(ofBusiness: id).first { $0.role == "barista" })
+        XCTAssertEqual(e.openStore(companyID: id, site: place, choices: StorePlans.Choices(hireTeam: false, bring: person.id)), .ok)
+        ScenarioTests.play(&e, days: 7 * 17)
+        let line = try XCTUnwrap(e.locationLines(companyID: id).first { !$0.isFlagship })
+        if e.state.staff(ofBusiness: id).contains(where: { $0.id == person.id }) { XCTAssertEqual(line.status, .trading) }
     }
 
     func testYourOwnEmptyShopCanTakeTheStore() throws {
@@ -85,5 +92,70 @@ final class StorePlansTests: XCTestCase {
         let line = try XCTUnwrap(e.locationLines(companyID: id).first { !$0.isFlagship })
         guard case .fittingOut(let weeks) = line.status else { return XCTFail("\(line.status)") }
         XCTAssertEqual(weeks, own.weeks)
+    }
+
+    func testAListedPlaceTakenAsAnotherStoreKeepsTheFirst() throws {
+        var (e, id) = try cafe()
+        let home = e.state.premises(ofBusiness: id).building
+        let offer = try XCTUnwrap(e.placeDirectory().first { o in e.placeCandidates(for: o, another: true).contains { $0.companyID == id && $0.canRent } })
+        XCTAssertEqual(e.takePlace(companyID: id, offer: offer, buy: false, receiptCompanyID: id, another: true).result, .ok)
+        XCTAssertEqual(e.state.premises(ofBusiness: id).building, home)
+        XCTAssertEqual(e.locationLines(companyID: id).count, 2)
+        XCTAssertFalse(Stores.isMoving(e.state, businessID: id))
+    }
+
+    func testBuyingTheBuildingKeepsFastWorkMachinesAndTeam() throws {
+        var (e, id) = try cafe()
+        let place = try XCTUnwrap(e.storeSites(companyID: id).first { $0.terms.purchasePrice < e.state.cash / 4 })
+        let prep = try XCTUnwrap(e.storePreparation(companyID: id, site: place, pace: .quick))
+        let staff = e.state.staff(ofBusiness: id).count
+        let choices = StorePlans.Choices(pace: .quick)
+        _ = try e.signPremisesContract(companyID: id, listing: place.listing, financing: .sellerContract, cityID: place.cityID, choices: choices).get()
+        XCTAssertGreaterThan(e.state.staff(ofBusiness: id).count, staff)
+        let line = try XCTUnwrap(e.locationLines(companyID: id).first { !$0.isFlagship })
+        guard case .fittingOut(let weeks) = line.status else { return XCTFail("\(line.status)") }
+        XCTAssertEqual(weeks, prep.fitOutWeeks)
+    }
+
+    private func opened(_ e: GameEngine, _ id: Int, at site: StorePlans.Site) -> (GameEngine, AssetRef) {
+        var x = e
+        XCTAssertEqual(x.openStore(companyID: id, site: site, choices: StorePlans.Choices()), .ok)
+        for _ in 0..<20 where x.locationLines(companyID: id).contains(where: { if case .fittingOut = $0.status { return true } else { return false } }) {
+            ScenarioTests.play(&x, days: 7)
+        }
+        return (x, site.listing.building)
+    }
+
+    private func chainFactor(_ e: GameEngine, _ id: Int) throws -> Double {
+        let co = try XCTUnwrap(e.state.company(id))
+        let bd = try XCTUnwrap(e.data.catalog[co.type])
+        return try XCTUnwrap(DemandModel.compute(co, bd, World(state: e.state, data: e.data)).parts.first { $0.name == "chain" }).value
+    }
+
+    func testAStoreNobodyPassesBuildsLessOfAChainThanOneInABusyPlace() throws {
+        var (e, id) = try cafe()
+        e.update { s, _, _ in s.cash += 1e8 }
+        let sites = e.storeSites(companyID: id).sorted { ($0.customersPerDay, $0.id) < ($1.customersPerDay, $1.id) }
+        let quiet = opened(e, id, at: try XCTUnwrap(sites.first)).0
+        let busy = opened(e, id, at: try XCTUnwrap(sites.last)).0
+        XCTAssertLessThan(try chainFactor(quiet, id), try chainFactor(busy, id))
+        XCTAssertLessThan(try chainFactor(quiet, id), 1.02)
+    }
+
+    func testTheTeamHiredForAStoreWorksThere() throws {
+        let (e, id) = try cafe()
+        let before = Set(e.state.staff(ofBusiness: id).map(\.id))
+        let (after, building) = opened(e, id, at: try site(e, id))
+        let new = after.state.staff(ofBusiness: id).filter { !before.contains($0.id) }
+        XCTAssertFalse(new.isEmpty)
+        for person in new { XCTAssertEqual(person.value("st").int, building.id) }
+    }
+
+    func testASiteOfferedBySomeoneNamesNoRentDiscount() throws {
+        let (e, id) = try cafe()
+        let offer = try XCTUnwrap(StrategicDecisions.byID["g_location"])
+        let text = offer.body(try XCTUnwrap(e.state.company(id)), .object(["city": .string("bergen"), "cn": .string("Bergen")]), e.homeCurrency)
+        XCTAssertTrue(text.contains("at the normal rent"), text)
+        XCTAssertFalse(text.contains("%"), text)
     }
 }

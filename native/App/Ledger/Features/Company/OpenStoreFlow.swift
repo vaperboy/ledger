@@ -19,10 +19,10 @@ struct OpenStoreFlow: View {
     @State private var buyMachines = true
     @State private var hireTeam = true
     @State private var buyBuilding = false
-    @State private var year: StorePlans.Year = .normal
-    @State private var month: Double = 12
+    @State private var bring: Int?
 
     private var pace: Stores.FitOutPace { quick ? .quick : .standard }
+    private var choices: StorePlans.Choices { StorePlans.Choices(pace: pace, buyMachines: buyMachines, hireTeam: hireTeam, bring: bring) }
 
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID) {
@@ -195,6 +195,7 @@ struct OpenStoreFlow: View {
                 choice("Machines", $buyMachines, off: "Later", on: "Buy now",
                        detail: p.machines.map { "\($0.count) \u{00D7} \($0.name)" }.joined(separator: ", ") + " \u{00B7} " + cur.compact(p.machineCost))
             }
+            mover(e)
             if p.people > 0 {
                 choice("Team", $hireTeam, off: "Later", on: "Hire now",
                        detail: p.team.map { "\($0.count) \u{00D7} \($0.name)" }.joined(separator: ", ") + " \u{00B7} " + cur.compact(p.monthlyWages) + " a month")
@@ -204,30 +205,52 @@ struct OpenStoreFlow: View {
                 line("Paid when you sign", cur.compact(now))
                 line("Opens in", "\(p.fitOutWeeks) weeks, when all three are done")
             }
-            Button("See the money") { MBHaptics.play(.tick); step = .money }
+            Button("See the costs") { MBHaptics.play(.tick); step = .money }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("store-money")
         }
     }
 
-    @ViewBuilder private func money(_ e: GameEngine, _ co: Company) -> some View {
-        if let site = pickedSite(e), let f = e.storeForecast(companyID: companyID, site: site, pace: pace, buy: buyBuilding, year: year) {
-            let cur: Currency = e.currency(for: co)
-            let at: Int = min(max(Int(month), 1), f.cumulative.count)
-            MBSegmented(selection: $year, items: StorePlans.Year.allCases,
-                        title: { (y: StorePlans.Year) -> String in y == .bad ? "Bad year" : y == .good ? "Good year" : "Normal" }, style: .range, label: "Kind of year")
+    @ViewBuilder private func mover(_ e: GameEngine) -> some View {
+        let staff: [StaffMember] = e.state.staff(ofBusiness: companyID)
+        if !staff.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                StoreMoneyLine(values: f.cumulative, marked: at - 1).frame(height: 120)
-                MBSlider(value: $month, range: 1...Double(max(2, f.cumulative.count)), step: 1, label: "Month")
-                line("Month \(at)", cur.change(f.monthly[at - 1], compact: true), tint: MB.change(f.monthly[at - 1]))
-                line("Since signing", cur.change(f.cumulative[at - 1], compact: true), tint: MB.change(f.cumulative[at - 1]))
-                line("Money back", f.paybackMonth.map { "After \($0) months" } ?? "Not within two years", tint: f.paybackMonth == nil ? MB.loss : MB.ink)
+                Text("Move someone over").mbText(.bodyStrong, color: MB.ink)
+                ScrollView(.horizontal) {
+                    HStack(spacing: MB.Space.s) {
+                        MBChip(title: "Nobody", isSelected: bring == nil) { bring = nil }
+                        ForEach(staff) { (m: StaffMember) in
+                            MBChip(title: e.state.people[m.id]?.name ?? "Employee", isSelected: bring == m.id) { bring = m.id }
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
             }
+        }
+    }
+
+    @ViewBuilder private func money(_ e: GameEngine, _ co: Company) -> some View {
+        if let site = pickedSite(e), let p = e.storePreparation(companyID: companyID, site: site, pace: pace) {
+            let cur: Currency = e.currency(for: co)
+            let opening: Double = (buyBuilding ? site.terms.downPayment : p.deposit) + p.fitOutCost + (buyMachines ? p.machineCost : 0)
             MBSegmented(selection: $buyBuilding, items: [false, true], title: { (b: Bool) -> String in b ? "Buy" : "Lease" }, style: .range, label: "Lease or buy")
+            VStack(spacing: 0) {
+                line("Paid to open", cur.compact(opening))
+                if buyBuilding {
+                    line("Price of the building", cur.compact(site.terms.purchasePrice))
+                } else {
+                    line("Rent a month", cur.compact(site.terms.monthlyRent))
+                }
+                line("Wages a month", cur.compact(p.monthlyWages))
+                line("Other running costs a month", cur.compact(p.monthlyOverhead))
+                if !buyBuilding, let sales = p.salesADayToBreakEven(monthlyRent: site.terms.monthlyRent) {
+                    line("Sales a day to break even", "\(Int(sales.rounded(.up)))")
+                    line("People in reach a day", "\(Int(site.customersPerDay.rounded()))")
+                }
+            }
             if buyBuilding {
-                line("Price of the building", cur.compact(site.terms.purchasePrice))
                 Button("Read the contract") {
-                    let purchase: ContractPurchase = .premises(company: companyID, listing: site.listing.index, city: site.cityID)
+                    let purchase: ContractPurchase = .premises(company: companyID, listing: site.listing.index, city: site.cityID, store: choices)
                     done()
                     store.push(.contractDeal(purchase))
                 }
@@ -240,7 +263,7 @@ struct OpenStoreFlow: View {
     }
 
     private func sign(_ site: StorePlans.Site) {
-        switch store.act({ (e: inout GameEngine) in e.openStore(companyID: companyID, site: site, pace: pace, buyMachines: buyMachines, hireTeam: hireTeam) }) {
+        switch store.act({ (e: inout GameEngine) in e.openStore(companyID: companyID, site: site, choices: choices) }) {
         case .ok?:
             MBHaptics.play(.cardLand)
             store.show("Signed. It opens when it is fitted out.", tone: "good")
@@ -248,34 +271,5 @@ struct OpenStoreFlow: View {
         case .notEnoughCash?: MBHaptics.play(.refuse); store.show("You don't have enough for this store.", tone: "warn")
         default: MBHaptics.play(.refuse); store.show("A new store is not possible here.", tone: "warn")
         }
-    }
-}
-
-private struct StoreMoneyLine: View {
-    var values: [Double]
-    var marked: Int
-
-    var body: some View {
-        Canvas { (context: inout GraphicsContext, size: CGSize) in
-            guard values.count > 1 else { return }
-            let low: Double = min(0, values.min() ?? 0)
-            let high: Double = max(0, values.max() ?? 0)
-            let span: Double = max(1, high - low)
-            func point(_ i: Int) -> CGPoint {
-                CGPoint(x: size.width * CGFloat(i) / CGFloat(values.count - 1), y: size.height * CGFloat((high - values[i]) / span) * 0.92 + size.height * 0.04)
-            }
-            var zero = Path()
-            let y: CGFloat = size.height * CGFloat(high / span) * 0.92 + size.height * 0.04
-            zero.move(to: CGPoint(x: 0, y: y))
-            zero.addLine(to: CGPoint(x: size.width, y: y))
-            context.stroke(zero, with: .color(MB.inkFaint), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-            var path = Path()
-            path.move(to: point(0))
-            for i in 1..<values.count { path.addLine(to: point(i)) }
-            context.stroke(path, with: .color(MB.brass), style: StrokeStyle(lineWidth: 2, lineJoin: .round))
-            let at: CGPoint = point(min(max(marked, 0), values.count - 1))
-            context.fill(Path(ellipseIn: CGRect(x: at.x - 4, y: at.y - 4, width: 8, height: 8)), with: .color(MB.brass))
-        }
-        .accessibilityHidden(true)
     }
 }

@@ -34,8 +34,7 @@ extension StrategicDecisions {
         switch id {
         case "g_location_neg":
             if s.random.chance(0.5), let def = byID["g_location"] {
-                var d2 = d; d2["disc"] = .number(d["disc"].double + 10)
-                _ = fire(&s, def, companyIndex: k, data: data, context: fc, given: d2)
+                _ = fire(&s, def, companyIndex: k, data: data, context: fc, given: d)
             } else { s.note("The site in \(d["cn"].string) went to someone else.", tone: "n", companyID: s.companies[k].id) }
         default: Misconduct.followUp(&s, id: id, index: k, d: d, data: data, context: fc)
         }
@@ -51,9 +50,9 @@ extension StrategicDecisions {
                          let cs = (data.countries[co.countryCode]?.cities ?? []).filter { $0.id != co.cityID && $0.id != "small" }
                          guard !cs.isEmpty else { return nil }
                          let c = cs[s.random.int(0, cs.count - 1)]
-                         return .object(["city": .string(c.id), "cn": .string(c.name), "disc": .number(Double(s.random.int(10, 25)))]) },
+                         return .object(["city": .string(c.id), "cn": .string(c.name)]) },
                      title: { co, d, _ in "A good site for a second \(co.name) in \(d["cn"].string)" },
-                     body: { co, d, _ in "A landlord in \(d["cn"].string) offers a site \(Figures.percentPoints(Double(d["disc"].int), decimals: 0)) below normal rent for the first two years if you sign soon. A second location would share your brand, but it ties up money and management time." },
+                     body: { _, d, _ in "A landlord in \(d["cn"].string) has a site free, at the normal rent. A second location would share your brand, needs its own staff and equipment, and ties up money and management time." },
                      opts: [
                         Opt(label: "Sign now", detail: "You sign the lease and pay the fit-out. It needs its own staff and equipment.") { s, x in
                             let co = s.companies[x.i], cityName = x.d["cn"].string
@@ -63,7 +62,7 @@ extension StrategicDecisions {
                             } else {
                                 s.note("Could not open in \(cityName): the money or the permits are not there.", tone: "bad", companyID: co.id)
                             } },
-                        Opt(label: "Negotiate an even better rent", detail: "They may give more, or rent it to someone else.") { s, x in later(&s, 3, "g_location_neg", x.i, x.d) },
+                        Opt(label: "Ask for a few weeks", detail: "In three weeks the site is offered again, or it is gone.") { s, x in later(&s, 3, "g_location_neg", x.i, x.d) },
                         Opt(label: "Wait until you have more cash", detail: "The site goes to someone else, maybe a rival.") { _, _ in }]))
 
         L.append(Def(id: "g_franinq", cls: "opp", stages: ["grow", "est"], w: 1, def: 2,

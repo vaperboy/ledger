@@ -192,25 +192,26 @@ extension GameEngine {
         PremisesContractDraft.make(state, data: data, companyID: companyID, listing: listing, cityID: cityID, daily: daily)
     }
 
-    private func premisesTrial(companyID: Int, listing: CompanySetup.Listing, cityID: String?, contract: PaymentContract?, from base: GameState) -> (GameState, CompanySetup.PremisesResult) {
+    private func premisesTrial(companyID: Int, listing: CompanySetup.Listing, cityID: String?, contract: PaymentContract?, pace: Stores.FitOutPace, from base: GameState) -> (GameState, CompanySetup.PremisesResult) {
         var trial = base
         if let contract { trial.nextID = max(trial.nextID, contract.id) }
         if cityID != nil, let status = trial.company(companyID)?.status, status != .open, status != .setup { return (base, .bad) }
-        let result = CompanySetup.setPremises(&trial, companyID: companyID, listing: listing, buy: true, data: data, additionalLocationIn: cityID, sellerContract: contract)
+        let result = CompanySetup.setPremises(&trial, companyID: companyID, listing: listing, buy: true, data: data, additionalLocationIn: cityID, sellerContract: contract, pace: pace)
         return (trial, result)
     }
 
-    public func quotePremisesContract(companyID: Int, listing: CompanySetup.Listing, financing: ContractFinancing, cityID: String? = nil) -> Result<ContractQuote, ContractRefusal> {
+    public func quotePremisesContract(companyID: Int, listing: CompanySetup.Listing, financing: ContractFinancing, cityID: String? = nil, pace: Stores.FitOutPace = .standard) -> Result<ContractQuote, ContractRefusal> {
         premisesDraft(companyID: companyID, listing: listing, cityID: cityID, daily: nil).flatMap { d in
-            let fitOut = d.terms.fitOut > 0 ? [ContractCostLine("fitout", "Fit-out", jsRound(d.terms.fitOut))] : []
+            let works = d.terms.fitOut * pace.costFactor
+            let fitOut = works > 0 ? [ContractCostLine("fitout", "Fit-out", jsRound(works))] : []
             var rich = state
             rich.cash = max(rich.cash, 1e12)
             let locked: ContractRefusal? = cityID != nil && !canOpenLocations ? .levelLocked : nil
             if financing == .sellerContract {
-                let possible = premisesTrial(companyID: companyID, listing: listing, cityID: cityID, contract: d.contract, from: rich).1 == .ok
+                let possible = premisesTrial(companyID: companyID, listing: listing, cityID: cityID, contract: d.contract, pace: pace, from: rich).1 == .ok
                 return .success(quote(d.contract, paidNow: fitOut, extraBlock: locked ?? (possible || state.hasLateContract ? nil : .premisesUnavailable)))
             }
-            let (trial, result) = premisesTrial(companyID: companyID, listing: listing, cityID: cityID, contract: nil, from: rich)
+            let (trial, result) = premisesTrial(companyID: companyID, listing: listing, cityID: cityID, contract: nil, pace: pace, from: rich)
             let before = Set(state.loans.map(\.id))
             let loan = trial.loans.first { !before.contains($0.id) }
             let down = jsRound(d.terms.downPayment)
@@ -220,7 +221,7 @@ extension GameEngine {
             if block == nil, state.hasLateContract { block = .lateContract }
             if block == nil { block = taxBlock }
             if block == nil, state.cash < due { block = .notEnoughCash }
-            if block == nil, result != .ok || premisesTrial(companyID: companyID, listing: listing, cityID: cityID, contract: nil, from: state).1 != .ok { block = .premisesUnavailable }
+            if block == nil, result != .ok || premisesTrial(companyID: companyID, listing: listing, cityID: cityID, contract: nil, pace: pace, from: state).1 != .ok { block = .premisesUnavailable }
             return .success(ContractQuote(subject: .premises, financing: .bankMortgage, title: d.contract.title, sellerName: d.contract.sellerName, lines: d.contract.lines,
                                           cashPrice: d.contract.cashPrice, contractPrice: down + monthly * Double(MortgageTerms.months), deposit: down,
                                           termDays: MortgageTerms.months * MortgageTerms.daysPerMonth, minimumDaily: (monthly / Double(MortgageTerms.daysPerMonth)).rounded(.up),
@@ -229,16 +230,18 @@ extension GameEngine {
     }
 
     @discardableResult
-    public mutating func signPremisesContract(companyID: Int, listing: CompanySetup.Listing, financing: ContractFinancing, cityID: String? = nil, dailyPayment: Double? = nil) -> Result<Int, ContractRefusal> {
+    public mutating func signPremisesContract(companyID: Int, listing: CompanySetup.Listing, financing: ContractFinancing, cityID: String? = nil, dailyPayment: Double? = nil, choices: StorePlans.Choices? = nil) -> Result<Int, ContractRefusal> {
         if cityID != nil, !canOpenLocations { return .failure(.levelLocked) }
         if state.hasLateContract { return .failure(.lateContract) }
         switch premisesDraft(companyID: companyID, listing: listing, cityID: cityID, daily: dailyPayment) {
         case .failure(let why): return .failure(why)
         case .success(let d):
             let contract: PaymentContract? = financing == .sellerContract ? d.contract : nil
-            if let contract, let why = signBlock(contract, extra: d.terms.fitOut) { return .failure(why) }
+            let pace = choices?.pace ?? .standard
+            if let contract, let why = signBlock(contract, extra: d.terms.fitOut * pace.costFactor) { return .failure(why) }
             if contract == nil, let taxBlock { return .failure(taxBlock) }
-            let (trial, result) = premisesTrial(companyID: companyID, listing: listing, cityID: cityID, contract: contract, from: state)
+            var (trial, result) = premisesTrial(companyID: companyID, listing: listing, cityID: cityID, contract: contract, pace: pace, from: state)
+            if result == .ok, let choices, !StorePlans.apply(choices, to: &trial, companyID: companyID, building: listing.building, data: data) { result = .notEnoughCash }
             switch result {
             case .notEnoughCash: return .failure(.notEnoughCash)
             case .bad: return .failure(.premisesUnavailable)
