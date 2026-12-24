@@ -12,7 +12,10 @@ final class SupplierFailureTests: XCTestCase {
         let id = ScenarioTests.start(&e, "cafe")
         _ = e.openCompany(companyID: id)
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
-        let contract = try XCTUnwrap(SupplierBook.contracts(e.state, companyID: id).first { !$0.isOwn })
+        let real = try XCTUnwrap(SupplierBook.contracts(e.state, companyID: id).first { !$0.isOwn && $0.good.rawValue == "milk" })
+        let contract = SupplierContract(id: real.id, companyID: id, good: real.good, source: .seller("cp-late"), sellerName: "Late Dairy",
+                                        unitPrice: real.unitPrice, unitsPerWeek: real.unitsPerWeek, startWeek: real.startWeek, endWeek: real.endWeek)
+        e.update { s, _, _ in _ = SupplierBook.put(&s, contract) }
         return (e, id, contract)
     }
 
@@ -49,13 +52,11 @@ final class SupplierFailureTests: XCTestCase {
         var (e, id, c) = try cafe()
         fail(&e, id, c)
         let m = try XCTUnwrap(question(e))
-        if let k = m.options.firstIndex(where: { $0["do"].string == "once" }) {
-            let cash = e.state.cash
-            XCTAssertTrue(e.answer(messageID: m.id, option: k))
-            XCTAssertLessThan(e.state.cash, cash)
-        } else {
-            XCTAssertTrue(e.answer(messageID: m.id, option: m.options.count - 1))
-        }
+        XCTAssertEqual(m.options.count, 3)
+        let k = try XCTUnwrap(m.options.firstIndex { $0["do"].string == "once" })
+        let cash = e.state.cash
+        XCTAssertTrue(e.answer(messageID: m.id, option: k))
+        XCTAssertLessThan(e.state.cash, cash)
         XCTAssertEqual(SupplierBook.contracts(e.state, companyID: id, good: c.good).first?.sellerID, c.sellerID)
     }
 
