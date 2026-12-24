@@ -144,7 +144,7 @@ begin
       'materialSupplied', case when l.opened_at is null then private.landmark_supplied(l.id, l.done_stages) end,
       'maySupply', private.landmark_backer(l, uid) is null,
       'upkeep', private.late_num('lm.' || l.kind || '.upkeep'), 'upkeepPaid', coalesce(l.upkeep_until > now(), false), 'openedAt', l.opened_at,
-      'funders', (select coalesce(jsonb_agg(jsonb_build_object('name', private.display_name(x.funder_id), 'amount', x.amount, 'mine', x.funder_id = uid) order by x.amount desc, x.first), '[]'::jsonb)
+      'funders', (select coalesce(jsonb_agg(jsonb_build_object('name', case when x.funder_id is not null then private.display_name(x.funder_id) end, 'amount', x.amount, 'mine', coalesce(x.funder_id = uid, false), 'state', x.funder_id is null) order by x.amount desc, x.first), '[]'::jsonb)
         from (select funder_id, sum(amount)::bigint as amount, min(id) as first from private.city_pledges where funding_id = l.funding_id and refunded_at is null group by funder_id) x),
       'suppliers', coalesce((select jsonb_agg(distinct s.name) from public.landmark_supplies s where s.landmark_id = l.id and not s.imported), '[]'::jsonb))
       order by l.kind)
