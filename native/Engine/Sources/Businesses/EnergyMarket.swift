@@ -86,6 +86,11 @@ public enum EnergyMarket {
         s.rest["emkt"] = m
     }
 
+    public static func history(_ s: GameState, id: String) -> [Double] {
+        let m = s.rest["emkt"] ?? .object([:])
+        return (id == "power" ? m["h"] : m["x"][id]).array.map { $0.double }
+    }
+
     static func goods(_ e: Economy) -> [(String, Double)] { [("oil", e.oil), ("fuel", e.fuel), ("materials", e.materials), ("freight", e.freight)] }
 
     public enum Direction: String, Sendable { case up, down, flat }

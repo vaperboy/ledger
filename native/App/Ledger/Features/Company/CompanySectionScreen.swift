@@ -32,8 +32,8 @@ struct CompanySectionScreen: View {
 
     private func title(_ co: Company) -> String {
         switch section {
-        case .energy: return co.type == "power" ? "The plant" : "The fields"
-        case .salmon: return "The farm"
+        case .energy: return co.type == "power" ? "Plant" : "Fields"
+        case .salmon: return "Pens"
         case .club: return "The club"
         default: return section.rawValue
         }

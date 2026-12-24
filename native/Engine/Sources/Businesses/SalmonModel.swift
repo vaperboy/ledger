@@ -19,8 +19,7 @@ public enum SalmonModel {
 
     public static func growWeek(_ c: inout Cohort, growWeeks: Double, growthQuality: Double, illness ill: Double, feedChange: Double, month: Int, diseaseHit: Bool) -> Double {
         c.age += 1
-        let summer = [6, 7, 8, 9].contains(month) ? 1.0 : 0.5
-        let g = (5.3 - 0.1) / growWeeks * growthQuality * (1 + 0.15 * sin(c.age / 6)) * (0.8 + 0.4 * summer)
+        let g = growth(age: c.age, growWeeks: growWeeks, growthQuality: growthQuality, month: month)
         c.kg += g
         let mort = 0.0016 * ill * (1 + c.illness * 10) + (diseaseHit ? 0.04 : 0)
         let dead = c.n * min(0.5, mort)
@@ -28,6 +27,40 @@ public enum SalmonModel {
         c.dead += dead
         if c.illness != 0 { c.illness *= 0.8 }
         return g * c.n * 1.25 * 27 * (1 + feedChange)
+    }
+
+    public static let harvestKilos = 5.1
+
+    static func growth(age: Double, growWeeks: Double, growthQuality: Double, month: Int) -> Double {
+        let summer = [6, 7, 8, 9].contains(month) ? 1.0 : 0.5
+        return (5.3 - 0.1) / growWeeks * growthQuality * (1 + 0.15 * sin(age / 6)) * (0.8 + 0.4 * summer)
+    }
+
+    public static func harvestTonnes(fish: Double, kilosEach: Double) -> Double { fish * kilosEach * 0.88 / 1000 }
+
+    public static func weeksToRipe(kilos: Double, age: Double, growWeeks: Double, growthQuality: Double, week: Int) -> Int? {
+        var kg = kilos, a = age, passed = 0
+        while kg < harvestKilos {
+            if passed >= 520 { return nil }
+            a += 1
+            kg += growth(age: a, growWeeks: growWeeks, growthQuality: growthQuality, month: GameCalendar.month(week: week + passed))
+            passed += 1
+        }
+        return passed
+    }
+
+    public static func weeksToRipe(_ s: GameState, _ co: Company, data: GameData) -> [Int?] {
+        guard let bd = data.catalog[co.type] else { return [] }
+        let quality = 1 + Knobs.effect(co, bd, "q", World(state: s, data: data), sum: true) * 0.01
+        return co.value(CompanyKey.tradeModel)["coh"].array.map {
+            weeksToRipe(kilos: $0["kg"].double, age: $0["age"].double, growWeeks: bd.trait("grow") ?? 78, growthQuality: quality, week: s.week)
+        }
+    }
+
+    public static func stockingCost(_ s: GameState, _ co: Company, data: GameData) -> Double {
+        guard let bd = data.catalog[co.type] else { return 0 }
+        let count = smoltCount(tonnes: bd.trait("tonnes") ?? 3500, densityCapacityEffect: Knobs.effect(co, bd, "k", World(state: s, data: data)))
+        return smoltCost(count: count, inflationIndex: s.economy.inflationIndex)
     }
 
     public struct StepResult { public var revenue = 0.0, cogs = 0.0, harvestCost = 0.0, biomass = 0.0, tonnes = 0.0; public var harvests: [(tonnes: Double, revenue: Double)] = [] }
@@ -43,8 +76,8 @@ public enum SalmonModel {
         }
         var kept: [Cohort] = []
         for c in cohorts {
-            if c.kg >= 5.1 && harvest {
-                let t = c.n * c.kg * 0.88 / 1000
+            if c.kg >= harvestKilos && harvest {
+                let t = harvestTonnes(fish: c.n, kilosEach: c.kg)
                 r.revenue += t * 1000 * spot
                 r.tonnes += t
                 r.harvestCost += c.cost
@@ -112,14 +145,18 @@ public enum SalmonModel {
         country.costIndex * 2_300_000 * pow(size, 0.9) * 0.85 * ((bd.trait("grow") ?? 78) + 26)
     }
 
-    public struct FishCohort: Identifiable, Equatable {
+    public struct FishCohort: Identifiable, Equatable, Sendable {
         public var id: Int
         public var age: Int
         public var fish: Double
         public var kilosEach: Double
         public var readyShare: Double
+        public var illness: Double
+        public var harvestTonnes: Double
+        public var isRipe: Bool { readyShare >= 1 }
     }
     public static func cohorts(_ co: Company) -> [FishCohort] {
-        co.value(CompanyKey.tradeModel)["coh"].array.enumerated().map { FishCohort(id: $0.offset, age: $0.element["age"].int, fish: $0.element["n"].double, kilosEach: $0.element["kg"].double, readyShare: min(1, $0.element["kg"].double / 5.1)) }
+        co.value(CompanyKey.tradeModel)["coh"].array.enumerated().map { FishCohort(id: $0.offset, age: $0.element["age"].int, fish: $0.element["n"].double, kilosEach: $0.element["kg"].double, readyShare: min(1, $0.element["kg"].double / harvestKilos),
+                                                                                  illness: $0.element["illx"].double, harvestTonnes: harvestTonnes(fish: $0.element["n"].double, kilosEach: $0.element["kg"].double)) }
     }
 }
