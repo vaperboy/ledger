@@ -119,3 +119,14 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/Engine/Sources/Businesses/Resources/goods_use.json:/trades/factory`: same change. What a factory buys is now the inputs of its own production lines.
 - `test testAFactorySellsItsLeftoversToTheTownAtFortyPercent`: owner, 24 Dec 2026, "a factory or farm company earns only from goods its lines really make and sell". Now testAFactoryHasNoSalesBesideItsProductionLines.
 - `test testForecastIsLowerInABadYearAndStartsWithWhatYouPay`: coordinator review, 24 Dec 2026, the forecast was not close enough to what is played, so the page shows only sure figures. Now testSalesNeededCoversTheMonthlyCostsOfTheStore.
+- `native/App/Ledger/Features/Home/HomeArrange.swift`: owner, 24 Dec 2026, "I told you no rearrange should be on dashboard/main home". Home has a fixed order.
+- `native/App/Ledger/Features/Home/HomeLayout.swift`: owner, 24 Dec 2026, "I told you no rearrange should be on dashboard/main home". Home has a fixed order; a saved order is never read.
+- `native/App/LedgerTests/HomeArrangeTests.swift`: owner, 24 Dec 2026, "I told you no rearrange should be on dashboard/main home". Tests of the removed drag.
+- `native/App/LedgerUITests/HomeArrangeUITests.swift`: owner, 24 Dec 2026, "I told you no rearrange should be on dashboard/main home". Test of the removed Arrange button.
+- `test testAShortPullLeavesTheOrder`: owner, 24 Dec 2026, "I told you no rearrange should be on dashboard/main home". Now HomeTodayTests.testHomeHasOneFixedOrderAndNoArrange.
+- `test testAPullPastEveryPartPutsItFirstAndThePartStaysUnderTheFinger`: owner, 24 Dec 2026, "I told you no rearrange should be on dashboard/main home". Now HomeTodayTests.testHomeHasOneFixedOrderAndNoArrange.
+- `test testPullingBackRestoresTheOrder`: owner, 24 Dec 2026, "I told you no rearrange should be on dashboard/main home". Now HomeTodayTests.testHomeHasOneFixedOrderAndNoArrange.
+- `test testOrderAndHiddenPartsAreSaved`: owner, 24 Dec 2026, "I told you no rearrange should be on dashboard/main home". Now HomeTodayTests.testHomeHasOneFixedOrderAndNoArrange.
+- `test testResetRestoresTheStandardOrder`: owner, 24 Dec 2026, "I told you no rearrange should be on dashboard/main home". Now HomeTodayTests.testHomeHasOneFixedOrderAndNoArrange.
+- `test testAnOldOrBrokenSaveStillShowsEveryPart`: owner, 24 Dec 2026, "I told you no rearrange should be on dashboard/main home". Now HomeTodayTests.testHomeHasOneFixedOrderAndNoArrange.
+- `test testBusinessesMovedFirstStayFirst`: owner, 24 Dec 2026, "I told you no rearrange should be on dashboard/main home". Now HomeTodayTests.testHomeHasOneFixedOrderAndNoArrange.

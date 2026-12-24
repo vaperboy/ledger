@@ -14,10 +14,10 @@ struct StoreHero: View {
     var stock: [BoxKind] = []
     var openAll: () -> Void = {}
 
-    static let artHeight: CGFloat = 372
-    static let personWidth: CGFloat = 270
-    static let chestSize: CGFloat = 138
-    static let orbSize: CGFloat = 74
+    static let artHeight: CGFloat = 326
+    static let personWidth: CGFloat = 232
+    static let chestSize: CGFloat = 120
+    static let orbSize: CGFloat = 68
     private static let bleed: CGFloat = 140
 
     @ObservedObject private var local = ProfileLocal.shared
@@ -94,10 +94,10 @@ struct StoreHero: View {
                 .mbDrop(0.5, radius: 12, y: 10)
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .accessibilityHidden(true)
-            orb(orbs, 0, .topLeading, side: MBStoreTone.side, top: 26)
-            orb(orbs, 1, .topTrailing, side: MBStoreTone.side, top: 54)
-            orb(orbs, 2, .topLeading, side: MB.Space.l, top: 172)
-            orb(orbs, 3, .topTrailing, side: MB.Space.l, top: 180)
+            orb(orbs, 0, .topLeading, side: MBStoreTone.side, top: 20)
+            orb(orbs, 1, .topTrailing, side: MBStoreTone.side, top: 42)
+            orb(orbs, 2, .topLeading, side: MB.Space.l, top: 140)
+            orb(orbs, 3, .topTrailing, side: MB.Space.l, top: 148)
         }
         .frame(height: Self.artHeight)
         .frame(maxWidth: .infinity)
