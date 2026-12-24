@@ -55,6 +55,8 @@ final class PlayerMarketGateway {
             feed.unread = true
             return
         }
+        let economy: WorldEconomyBoard? = try? await service.worldEconomy()
+        store.act { (e: inout GameEngine) in e.useSharedEconomy(economy) }
         await sendWeek(store: store, service: service)
         var quotes: [GoodsMarketQuote] = []
         for country in countries {

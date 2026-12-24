@@ -25,6 +25,7 @@ struct ServerListingWire: Decodable, Equatable, Sendable {
 protocol PlayerMarketService: Sendable {
     func playerMarketBrowse(country: String?, kind: String?) async throws -> [ServerListingWire]
     func goodsMarket(country: String) async throws -> GoodsMarketBoard
+    func worldEconomy() async throws -> WorldEconomyBoard
     func reportGoodsWeek(_ report: GoodsWeekReport) async throws
     func marketPrices(country: String, keys: [String]) async throws -> ItemMarketBoard
 }
@@ -32,6 +33,7 @@ protocol PlayerMarketService: Sendable {
 extension PlayerMarketService {
     func playerMarketBrowse(country: String?, kind: String?) async throws -> [ServerListingWire] { throw OnlineError.offline }
     func goodsMarket(country: String) async throws -> GoodsMarketBoard { throw OnlineError.offline }
+    func worldEconomy() async throws -> WorldEconomyBoard { throw OnlineError.offline }
     func reportGoodsWeek(_ report: GoodsWeekReport) async throws { throw OnlineError.offline }
     func marketPrices(country: String, keys: [String]) async throws -> ItemMarketBoard { throw OnlineError.offline }
 }
@@ -46,6 +48,10 @@ extension SupabaseOnlineService: PlayerMarketService {
 
     func goodsMarket(country: String) async throws -> GoodsMarketBoard {
         try decode(GoodsMarketBoard.self, try await rpcData("goods_market", ["p_country": country], read: true))
+    }
+
+    func worldEconomy() async throws -> WorldEconomyBoard {
+        try decode(WorldEconomyBoard.self, try await rpcData("world_economy", [:], read: true))
     }
 
     func marketPrices(country: String, keys: [String]) async throws -> ItemMarketBoard {
