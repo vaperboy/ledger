@@ -393,6 +393,7 @@ struct GroupPeopleTab: View {
                 ForEach(lines) { (l: GroupPeopleSummary.Line) in line(l) }
             }
         }
+        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard(lift: .flat)
     }

@@ -130,6 +130,7 @@ struct GroupEntityShares: View {
                 .accessibilityIdentifier("group-vote")
             }
         }
+        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }
@@ -170,6 +171,7 @@ struct GroupEntityOverview: View {
             Text(label).mbText(.caption, color: MB.inkSoft)
             value().lineLimit(1).minimumScaleFactor(0.7)
         }
+        .padding(MB.Space.m)
         .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
         .mbCard()
         .accessibilityElement(children: .combine)
