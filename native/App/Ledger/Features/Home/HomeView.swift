@@ -21,7 +21,9 @@ struct HomeScreen: View {
 
     private var backgroundID: String { MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]).id }
     private var cardID: String { MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]).id }
-    private var cardWidth: CGFloat { max(200, min(pageWidth, 560) - MB.Space.page * 2) }
+    private var cardWidth: CGFloat { Self.cardWidth(page: pageWidth) }
+
+    static func cardWidth(page: CGFloat) -> CGFloat { max(200, min(page, 560) - MB.Space.page * 2) }
 
     var body: some View {
         let look: PlayerLook = PlayerLook.forBackground(id: backgroundID)
@@ -41,6 +43,7 @@ struct HomeScreen: View {
                 }
             }
         }
+        .frame(minWidth: 0, maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
         .onPreferenceChange(MBScrolledKey.self) { scrolled = $0 }
         .onChange(of: store.tab) { _, _ in arranging = false }

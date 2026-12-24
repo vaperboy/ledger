@@ -536,6 +536,7 @@ class FeatureTourCase: XCTestCase {
             }
             if h.frame.midY >= b.top && h.frame.midY <= b.bottom { return h }
             if !h.inPane && h.frame.minY >= win().minY + 44 && h.frame.midY < b.top { return h }
+            if h.inPane && !h.id.isEmpty && h.frame.minY >= win().minY + 44 && h.frame.midY < b.top && app.descendants(matching: h.type).matching(identifier: h.id).firstMatch.isHittable { return h }
             if h.frame.midY > b.bottom && h.frame.maxY <= win().maxY && tabBarCovered() { return h }
             let dy: CGFloat = h.frame.midY > b.bottom ? -min(300, h.frame.midY - b.bottom + 80) : min(300, b.top - h.frame.midY + 80)
             dragPage(dy, x: max(win().minX + 30, min(win().maxX - 30, h.frame.midX)))
