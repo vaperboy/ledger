@@ -121,4 +121,40 @@ final class PremisesLookTests: XCTestCase {
         XCTAssertNil(e.premisesLook(of: building))
         XCTAssertEqual(e.premisesLookRead(companyID: id)?.look, PremisesLook())
     }
+
+    func testAStyleNeedsToBeOwnedAndCostsNoGameMoney() throws {
+        var e = try game()
+        let id = try cafe(&e)
+        let cash = e.state.cash
+        XCTAssertTrue(e.usePremisesLook(companyID: id, itemID: "style.paris").isRefused)
+        XCTAssertEqual(e.usePremisesLook(companyID: id, itemID: "style.paris", styles: ["style.paris"]), .applied)
+        XCTAssertEqual(e.state.cash, cash)
+    }
+
+    func testEveryStyleIsAStoreCosmetic() {
+        let styles = PremisesLooks.items.filter(\.isSpecial).map(\.id)
+        let cosmetics = GoldCosmetics.everything.filter { $0.item.kind == .buildingStyle }.map(\.item.id)
+        XCTAssertEqual(Set(styles), Set(cosmetics))
+        XCTAssertEqual(GoldCosmetics.cosmetic("style.coppercrown").flatMap(StoreRotation.price), 120)
+    }
+
+    func testSolarPanelsLowerPowerAndOutsideTablesAddSeats() throws {
+        var e = try game()
+        let id = try cafe(&e)
+        XCTAssertEqual(e.usePremisesLook(companyID: id, itemID: "roof.solar"), .applied)
+        XCTAssertEqual(e.usePremisesLook(companyID: id, itemID: "tables.deck"), .applied)
+        pass(&e, weeks: 2)
+        XCTAssertEqual(PremisesLooks.powerFactor(e.state, businessID: id), 0.75, accuracy: 0.0001)
+        let co = try XCTUnwrap(e.state.company(id))
+        let bd = try XCTUnwrap(e.data.catalog[co.type])
+        XCTAssertEqual(PremisesLooks.spaceFactor(e.state, co, bd, squareMetres: 200), 1.06, accuracy: 0.0001)
+    }
+
+    func testTheSeasonChoosesTheDecorations() {
+        XCTAssertEqual(PremisesSeason.decorations(scene: .day, followSeason: true, month: 11), PremisesSeason.snow + PremisesSeason.holiday(month: 11))
+        XCTAssertEqual(PremisesSeason.decorations(scene: .day, followSeason: true, month: 9), ["look.season.pumpkins"])
+        XCTAssertEqual(PremisesSeason.decorations(scene: .winter, followSeason: false, month: 6), PremisesSeason.snow)
+        XCTAssertEqual(PremisesSeason.decorations(scene: .holidays, followSeason: false, month: 6), ["look.season.bunting", "look.season.stall"])
+        XCTAssertTrue(PremisesSeason.decorations(scene: .evening, followSeason: false, month: 11).isEmpty)
+    }
 }

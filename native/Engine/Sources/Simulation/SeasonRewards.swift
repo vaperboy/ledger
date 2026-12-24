@@ -9,6 +9,7 @@ public struct SeasonReward: Equatable, Sendable, Identifiable {
         case profileCard, companyCard
         case artifact, xp
         case bankCard, screenBackground
+        case buildingStyle
         public var isEquippable: Bool { self == .theme || self == .namePlate || self == .backdrop || self == .richListFlair || self == .tradePlate || self == .bankCard || self == .screenBackground }
         public var label: String {
             switch self {
@@ -31,6 +32,7 @@ public struct SeasonReward: Equatable, Sendable, Identifiable {
             case .xp: return "XP boost"
             case .bankCard: return "Bank card"
             case .screenBackground: return "Screen background"
+            case .buildingStyle: return "Building style"
             }
         }
     }
