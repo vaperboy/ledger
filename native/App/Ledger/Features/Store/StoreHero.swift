@@ -74,7 +74,11 @@ struct StoreHero: View {
                     LinearGradient(colors: [deep, MBStoreTone.navy], startPoint: .top, endPoint: .bottom)
                     if let ground {
                         BackdropPicture(reward: ground.item, tall: false, moving: false)
-                        LinearGradient(colors: [MBStoreTone.navy.opacity(0.6), deep.opacity(0.3), MBStoreTone.navy.opacity(0.55), MBStoreTone.navy],
+                        LinearGradient(stops: [.init(color: MBStoreTone.navy.opacity(0.94), location: 0),
+                                               .init(color: MBStoreTone.navy.opacity(0.9), location: 0.34),
+                                               .init(color: deep.opacity(0.3), location: 0.55),
+                                               .init(color: MBStoreTone.navy.opacity(0.55), location: 0.75),
+                                               .init(color: MBStoreTone.navy, location: 1)],
                                        startPoint: .top, endPoint: .bottom)
                     }
                     MBStoreRays(color: accent, size: 620, strength: 0.5)
