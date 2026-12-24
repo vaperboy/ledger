@@ -40,7 +40,7 @@ language sql security definer set search_path = '' as $$
 $$;
 
 create function private.city_can_pay(uid uuid, amount bigint) returns boolean language sql stable security definer set search_path = '' as $$
-  select private.wallet_can_pay(uid, amount, private.wallet_currency(uid));
+  select private.wallet_can_pay(uid, amount, 'NOK');
 $$;
 
 create function private.city_replay(uid uuid, p_key uuid, p_action text, p_args jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
