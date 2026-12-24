@@ -234,6 +234,7 @@ struct OpenStoreFlow: View {
             let cur: Currency = e.currency(for: co)
             let opening: Double = (buyBuilding ? site.terms.downPayment : p.deposit) + p.fitOutCost + (buyMachines ? p.machineCost : 0)
             MBSegmented(selection: $buyBuilding, items: [false, true], title: { (b: Bool) -> String in b ? "Buy" : "Lease" }, style: .range, label: "Lease or buy")
+            let monthlyPlace: Double? = buyBuilding ? mortgage(e, site) : site.terms.monthlyRent
             VStack(spacing: 0) {
                 line("Paid to open", cur.compact(opening))
                 if buyBuilding {
@@ -243,10 +244,16 @@ struct OpenStoreFlow: View {
                 }
                 line("Wages a month", cur.compact(p.monthlyWages))
                 line("Other running costs a month", cur.compact(p.monthlyOverhead))
-                if !buyBuilding, let sales = p.salesADayToBreakEven(monthlyRent: site.terms.monthlyRent) {
+                if let monthlyPlace, let sales = p.salesADayToBreakEven(monthlyRent: monthlyPlace) {
                     line("Sales a day to break even", "\(Int(sales.rounded(.up)))")
-                    line("People in reach a day", "\(Int(site.customersPerDay.rounded()))")
+                    line("Usual sales a day here", "\(Int(site.customersPerDay.rounded()))")
                 }
+            }
+            if let monthlyPlace, p.needsMoreSalesThanThePlaceGets(monthlyRent: monthlyPlace, salesADay: site.customersPerDay) {
+                Text("This place needs more sales a day than you can expect here. It is likely to lose money.")
+                    .mbText(.caption, color: MB.loss)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("store-warning")
             }
             if buyBuilding {
                 Button("Read the contract") {
@@ -260,6 +267,11 @@ struct OpenStoreFlow: View {
                 MBConfirmButton(title: "Sign the lease", doneTitle: "Signed", tone: .gold, identifier: "location-open") { sign(site) }
             }
         }
+    }
+
+    private func mortgage(_ e: GameEngine, _ site: StorePlans.Site) -> Double? {
+        guard case .success(let q) = e.quotePremisesContract(companyID: companyID, listing: site.listing, financing: .bankMortgage, cityID: site.cityID, pace: pace), q.termDays > 0 else { return nil }
+        return (q.contractPrice - q.deposit) / Double(q.termDays) * (365.0 / 12)
     }
 
     private func sign(_ site: StorePlans.Site) {

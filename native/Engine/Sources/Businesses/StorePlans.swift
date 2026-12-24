@@ -68,6 +68,9 @@ public enum StorePlans {
         public func salesADayToBreakEven(monthlyRent: Double) -> Double? {
             marginPerSale > 0 ? (monthlyRent + monthlyWages + monthlyOverhead) / marginPerSale / (365.0 / 12) : nil
         }
+        public func needsMoreSalesThanThePlaceGets(monthlyRent: Double, salesADay: Double) -> Bool {
+            salesADayToBreakEven(monthlyRent: monthlyRent).map { $0 > salesADay } ?? true
+        }
     }
 
     static let weeksPerMonth = 52.0 / 12
