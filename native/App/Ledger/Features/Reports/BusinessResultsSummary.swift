@@ -19,6 +19,7 @@ struct BusinessResultsSummary: ScreenSummary {
     var results: BusinessResults
     var stats: CompanyOverviewStats?
     var warnings: [Warning]
+    var days: [Double]
 
     static func make(_ e: GameEngine, companyID: Int, period: CompanyStatsPeriod) -> BusinessResultsSummary? {
         guard let company = e.state.company(companyID), let results = e.businessResults(companyID: companyID) else { return nil }
@@ -36,7 +37,7 @@ struct BusinessResultsSummary: ScreenSummary {
         }
         return BusinessResultsSummary(
             currency: currency, results: results, stats: e.companyOverviewStats(companyID: companyID, period: period.kind),
-            warnings: warnings)
+            warnings: warnings, days: e.companyDayProfits(companyID: companyID))
     }
 }
 

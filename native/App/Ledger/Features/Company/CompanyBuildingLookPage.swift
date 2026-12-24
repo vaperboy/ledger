@@ -186,8 +186,8 @@ struct CompanyBuildingLookPage: View {
             tabs()
             if special, let choice {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(choice.item.name).mbText(.cardTitle).accessibilityAddTraits(.isHeader)
-                    Text(BuildingLookText.onlyLooks).mbText(.caption, color: MB.inkSoft)
+                    Text(choice.item.name).mbText(.momentTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                    Text(BuildingLookText.onlyLooks).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -217,15 +217,15 @@ struct CompanyBuildingLookPage: View {
             picked = item?.id ?? ""
         } label: {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                preview(base, composer, shown, scene: .day, height: 92)
+                preview(base, composer, shown, scene: .day, height: 80)
                     .padding(MB.Space.xs)
-                    .frame(width: 108, height: 108)
+                    .frame(width: 96, height: 96)
                     .mbFixedWell()
                     .overlay(shape.strokeBorder(on ? MB.brass : .clear, lineWidth: MB.Stroke.icon))
                 Text(title).mbText(.name).lineLimit(2)
                 Text(line).mbText(.caption, color: MB.inkSoft).lineLimit(2)
             }
-            .frame(width: 108, alignment: .leading)
+            .frame(width: 96, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBScalePressStyle())
@@ -297,11 +297,15 @@ struct CompanyBuildingLookPage: View {
                     title: { (x: PremisesScene) -> String in BuildingLookText.sceneTitle(x) }, label: "Look at",
                     identifier: { (x: PremisesScene) -> String in "building-look-scene-" + x.rawValue })
         VStack(spacing: 0) {
-            MBRow(title: "Lights go on by themselves", subtitle: "In the evening", trailing: {
+            MBRow(title: "Lights go on by themselves", subtitle: "In the evening", leading: {
+                MBIconView(.sun, size: MB.Icon.m, color: MB.brass)
+            }, trailing: {
                 MBSwitch(isOn: Binding<Bool>(get: { lights }, set: { (v: Bool) in autoLights = v }), label: "Lights go on by themselves")
             })
             MBHairline()
-            MBRow(title: "Follow the season", subtitle: "Winter looks in winter", trailing: {
+            MBRow(title: "Follow the season", subtitle: "Winter looks in winter", leading: {
+                MBIconView(.snow, size: MB.Icon.m, color: MB.brass)
+            }, trailing: {
                 MBSwitch(isOn: Binding<Bool>(get: { season }, set: { (v: Bool) in followSeason = v }), label: "Follow the season")
             })
         }

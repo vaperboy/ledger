@@ -20,6 +20,12 @@ enum CompanyHourWords {
         return "Customers \(daysAgo) days ago"
     }
 
+    static func count(_ served: Int, _ daysAgo: Int) -> String {
+        if daysAgo == 0 { return "\(served) today" }
+        if daysAgo == 1 { return "\(served) yesterday" }
+        return "\(served), \(daysAgo) days ago"
+    }
+
     static func line(_ h: CustomerHours) -> String {
         var parts: [String] = []
         if let busiest = h.busiestHour { parts.append("Busiest at \(clock(busiest)).") }
@@ -78,9 +84,9 @@ struct CompanyHoursCard: View {
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(CompanyHourWords.title(hours.daysAgo)).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            Text("Customers by hour").mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: MB.Space.s)
-            Text("\(hours.served)").mbText(.cardFigure, color: MB.ink).monospacedDigit()
+            Text(CompanyHourWords.count(hours.served, hours.daysAgo)).mbText(.body, color: MB.inkSoft).monospacedDigit()
         }
     }
 
@@ -99,7 +105,7 @@ struct CompanyHoursCard: View {
             ZStack(alignment: .bottom) {
                 Color.clear.frame(height: Self.barHeight)
                 RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous)
-                    .fill(accent.color.opacity(busy ? 1 : 0.5))
+                    .fill(busy && (hours.turnedAway ?? 0) > 0 ? MB.loss : accent.color.opacity(busy ? 1 : 0.5))
                     .frame(height: max(2, Self.barHeight * CGFloat(Double(value) / peak)))
                 Rectangle()
                     .fill(MB.ink)

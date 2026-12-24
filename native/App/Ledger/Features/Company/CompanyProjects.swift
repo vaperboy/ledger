@@ -154,7 +154,7 @@ struct CompanyProjects: View {
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             MBArt(EmpireArt.trade(company.type), contentMode: .fit)
                 .frame(maxWidth: .infinity)
-                .frame(height: 160)
+                .frame(height: 220)
                 .accessibilityHidden(true)
             MBSegmented(selection: $tab, items: tabs, title: { (t: ProjectTab) -> String in t.rawValue }, style: .tabs,
                         label: board.isDeveloper ? "Developments" : "Jobs", identifier: { (t: ProjectTab) -> String in "project-tab-\(t)" })
