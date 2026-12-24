@@ -181,8 +181,7 @@ struct DayReportStage: View {
 
     var body: some View {
         ZStack {
-            MB.groundDeep.ignoresSafeArea()
-            MBGround(phase: .dawn)
+            Rectangle().fill(MBInk(MB.groundDeep)).ignoresSafeArea()
             ScrollView {
                 DayReportTable(summary: summary, homeCurrency: home, companyCurrency: currency(ofCompany:))
                     .padding(.horizontal, MB.Space.page)
@@ -205,7 +204,7 @@ struct DayReportStage: View {
             .padding(.horizontal, MB.Space.page)
             .padding(.vertical, MB.Space.m)
             .frame(maxWidth: .infinity)
-            .background(MB.groundDeep.ignoresSafeArea())
+            .background { Rectangle().fill(MBInk(MB.groundDeep)).ignoresSafeArea() }
     }
 
     private func finish() {
@@ -228,6 +227,7 @@ struct DayReportHost: ViewModifier {
                 ZStack {
                     if let s = current {
                         DayReportStage(summary: s, onFinish: { finish() })
+                            .mbPlayerStyle(PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()))
                             .id(s.id)
                             .opacity(leaving ? 0 : 1)
                             .transition(.opacity)

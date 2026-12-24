@@ -147,7 +147,7 @@ struct MBDecisionCard: View {
         case .glyph(let icon):
             MBIconView(icon, size: MB.Icon.l, color: MB.brass)
                 .frame(width: 44, height: 44)
-                .background(Circle().fill(MB.well))
+                .background(Circle().fill(MBInk(MB.well)))
         case .portrait:
             EmptyView()
         }
@@ -161,7 +161,7 @@ struct MBDecisionCard: View {
         HStack(spacing: MB.Space.m) {
             MBIconView(MBEventFamily.decision.glyph, size: MB.Icon.m, color: line.good ? MB.gain : MB.caution)
                 .frame(width: MBPortrait.Size.s.rawValue, height: MBPortrait.Size.s.rawValue)
-                .background(Circle().fill(MB.well))
+                .background(Circle().fill(MBInk(MB.well)))
             Text(line.text).mbText(.caption, color: MB.ink).lineLimit(2)
             Spacer(minLength: MB.Space.s)
             if let amount = line.amount {

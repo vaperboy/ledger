@@ -7,10 +7,8 @@ extension FilmTests {
     }
 
     func testF7CH02_BrandMeeting() {
-        launch(["-ui-open", "group", "-ui-slow", "1"])
+        launch(["-ui-open", "franchises", "-ui-slow", "1"])
         hold(1)
-        app.buttons["Add to group"].tap()
-        app.buttons["Take a franchise"].tap()
         app.buttons["Meet the brand"].firstMatch.tap()
         hold(2)
         app.buttons["Royalty"].tap()
