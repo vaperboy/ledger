@@ -185,7 +185,7 @@ struct MBStatusPill: View {
             if state == .mark {
                 Capsule().fill(palette.isPhone ? accent.color.opacity(MBPhoneGlass.iconWell) : palette.onPage(MB.brassWash))
             } else if overPicture {
-                Capsule().fill(Color.clear).mbGlass(Capsule())
+                Capsule().fill(MB.picturePlate)
             } else {
                 Capsule().fill(palette.well)
             }

@@ -265,7 +265,9 @@ struct RewardThumb: View {
 
     var body: some View {
         if opensPreview {
-            Button { MBHaptics.play(.tick); store.showReward(item, links: popupClose == nil, lock: lock) } label: { tile }
+            Button { MBHaptics.play(.tick); store.showReward(item, links: popupClose == nil, lock: lock) } label: {
+                tile.contentShape(Rectangle()).accessibilityElement(children: .ignore)
+            }
                 .buttonStyle(MBPressStyle())
                 .accessibilityLabel(item.title)
                 .accessibilityHint("Shows what it is")

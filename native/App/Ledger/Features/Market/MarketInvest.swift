@@ -388,8 +388,8 @@ struct PositionPage: View {
         var items: [MBFigureItem] = []
         if let u = p.units, u > 0 {
             items.append(MBFigureItem(label: "Units", value: MarketUnits.text(u)))
-            items.append(MBFigureItem(label: "Price now", value: cur.amount(p.value / u)))
-            if p.costKnown { items.append(MBFigureItem(label: "Paid per unit", value: cur.amount(p.cost / u))) }
+            items.append(MBFigureItem(label: "Price now", value: MBMoneyFormat.price(p.value / u, cur).text))
+            if p.costKnown { items.append(MBFigureItem(label: "Paid per unit", value: MBMoneyFormat.price(p.cost / u, cur).text)) }
         } else {
             items.append(MBFigureItem(label: "Kind", value: p.assetClass.word))
             if !p.symbol.isEmpty { items.append(MBFigureItem(label: "Detail", value: p.symbol)) }

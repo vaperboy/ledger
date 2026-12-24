@@ -35,7 +35,7 @@ struct HomeListSummary: ScreenSummary {
 
 @MainActor
 enum HomeShowing {
-    static var today: Int { Int(Date().timeIntervalSince1970 / 86_400) }
+    nonisolated static var today: Int { Int(Date().timeIntervalSince1970 / 86_400) }
 
     static func set(_ on: Bool, key: String, store: GameStore, service: any HomesOnlineService, today: Int = HomeShowing.today) async throws {
         guard on else {

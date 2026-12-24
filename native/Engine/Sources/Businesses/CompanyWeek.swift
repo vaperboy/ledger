@@ -123,7 +123,7 @@ public enum CompanyWeek {
         var D = dm.customers * availability
         D -= ExternalSupply.replacedDemand(s, s.companies[i], demand: D)
         let potential = dm.potential * availability
-        let cap = Stores.sellable(demand: D, dm, cp)
+        let cap = cp.capacity
         var price = ticketPrice
         if bd.hasTrait("rateIdx") { price *= s.economy.freight }
         var units: Double
