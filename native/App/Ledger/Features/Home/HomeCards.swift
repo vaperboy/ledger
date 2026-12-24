@@ -152,6 +152,7 @@ struct HomeProfitCard: View {
     let summary: HomeProfitSummary
     let look: PlayerLook
     @Binding var range: HomeProfitRange
+    @Environment(\.dynamicTypeSize) private var type
 
     static let chartHeight: CGFloat = 32
 
@@ -159,16 +160,25 @@ struct HomeProfitCard: View {
 
     private var series: HomeProfitSeries { summary.of(range) }
 
+    static func stacks(_ size: DynamicTypeSize) -> Bool { size.isAccessibilitySize }
+
+    private func row(spacing: CGFloat, alignment: VerticalAlignment = .center) -> AnyLayout {
+        Self.stacks(type) ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xs)) : AnyLayout(HStackLayout(alignment: alignment, spacing: spacing))
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            HStack(spacing: MB.Space.s) {
+        let head: AnyLayout = row(spacing: MB.Space.s)
+        let figures: AnyLayout = row(spacing: MB.Space.m)
+        return VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            head {
                 Text("Profit this " + range.rawValue).mbText(.caption, color: look.soft).lineLimit(2).accessibilityIdentifier("home-profit-title")
-                Spacer(minLength: MB.Space.s)
+                if !Self.stacks(type) { Spacer(minLength: MB.Space.s) }
                 MBPillToggle(selection: $range, items: HomeProfitRange.allCases, title: { $0.title },
                              identifier: { "profit-range-" + $0.rawValue }, label: "Profit period")
                     .fixedSize()
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
-            HStack(alignment: .center, spacing: MB.Space.m) {
+            figures {
                 Text(summary.currency.change(series.total))
                     .mbText(.cardFigure, color: look.money(series.total))
                     .lineLimit(1)
@@ -180,11 +190,12 @@ struct HomeProfitCard: View {
                         .id(range)
                 } else {
                     Text(range.emptyText).mbText(.caption, color: look.soft).lineLimit(3)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .frame(maxWidth: .infinity, alignment: Self.stacks(type) ? .leading : .trailing)
                         .accessibilityLabel("Profit by " + range.rawValue).accessibilityValue(series.spoken)
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, MB.Space.xs)
         .overlay(alignment: .top) { Rectangle().fill(look.line).frame(height: 1) }
         .overlay(alignment: .bottom) { Rectangle().fill(look.line).frame(height: 1) }

@@ -13,12 +13,13 @@ struct MBMoney: View {
     var symbolColor: Color? = nil
     var countsUp = false
     var tint: Color? = nil
+    var priced = false
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.mbPalette) private var palette
     @Environment(\.mbAccent) private var accent
 
     private func parts(_ value: Double) -> MBMoneyParts {
-        MBMoneyFormat.parts(value, currency: currency, signed: kind == .change, short: false)
+        priced ? MBMoneyFormat.price(value, currency) : MBMoneyFormat.parts(value, currency: currency, signed: kind == .change, short: false)
     }
 
     private var figureColor: Color {

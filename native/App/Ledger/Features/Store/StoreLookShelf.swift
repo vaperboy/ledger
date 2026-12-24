@@ -180,7 +180,7 @@ struct StoreLookShelf: View {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 heading("Your Home could be here", face: .section)
                 ScrollView(.horizontal) {
-                    LazyHStack(alignment: .center, spacing: MB.Space.page) {
+                    HStack(alignment: .top, spacing: MB.Space.page) {
                         ForEach(items) { (item: MBSkinItem) in preview(item, big: item.id == featured, owned: isOwned(item.id, owned)) }
                     }
                     .padding(.horizontal, MBStoreTone.side)

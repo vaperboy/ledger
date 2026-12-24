@@ -206,7 +206,7 @@ struct StoreHero: View {
 
     private var links: some View {
         VStack(spacing: MB.Space.xs) {
-            HStack(spacing: MB.Space.s) {
+            linkRow {
                 Button("See every prize") { MBHaptics.play(.tick); see(chosen) }
                     .buttonStyle(MBStoreQuietButtonStyle(wide: true, height: MB.Space.touch))
                     .accessibilityIdentifier("store-hero-prizes")
@@ -218,6 +218,10 @@ struct StoreHero: View {
                 Text("Next: " + next).storeText(.note, MBStoreTone.faint).accessibilityIdentifier("store-event-next")
             }
         }
+    }
+
+    private var linkRow: AnyLayout {
+        type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: MB.Space.s)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
     }
 
     private var quiet: some View {

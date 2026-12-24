@@ -483,6 +483,7 @@ struct AirStayApp: View {
             Text(s?.resultsLine ?? "").stayType(13, 400, MB.inkSoft).lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, MB.Space.page)
+                .padding(.top, MB.Space.m)
             if let s {
                 exploreList(s)
             } else {
