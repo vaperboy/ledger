@@ -63,7 +63,7 @@ final class MoneyLoopSpecialTests: XCTestCase {
         var e = base
         let a = MoneyLoop.book(e)
         let products = e.coverageOverview(companyID: id)?.policies.map(\.id) ?? []
-        for product in products { for _ in 0..<6 { _ = e.state.company(id); e.update { s, _, _ in _ = Advisers.togglePolicy(&s, companyID: id, product: product) } } }
+        for product in products { for _ in 0..<6 { _ = e.state.company(id); _ = e.toggleInsurancePolicy(companyID: id, product: product) } }
         let b = MoneyLoop.book(e)
         XCTAssertLessThanOrEqual(b.cash, a.cash + MoneyLoop.tolerance, "toggling policies paid cash \(MoneyLoop.money(b.cash - a.cash))")
     }

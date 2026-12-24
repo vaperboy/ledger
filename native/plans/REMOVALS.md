@@ -15,3 +15,18 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testPhoneTileCountsReadPlainly`: owner, 24 Dec 2026, "revert to app icons on phone". Now testPhoneAppsAreSmallIconsFourARow.
 - `test testClampsWhenBarIsOutsideFrame`: fade under the bar rewritten for speed, owner 24 Dec 2026. Now testOnlyTheStripUnderTheBarIsRedrawn.
 - `test testStopsAreOrderedAndInsideUnitRange`: same rewrite. Now testTheFadeStartsAboveTheBarAndEndsAtItsMiddle.
+- `native/Engine/Sources/Businesses/Resources/marketing_insurance.json:/INSP/prop`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Replaced by the Fire and damage cover.
+- `native/Engine/Sources/Businesses/Resources/marketing_insurance.json:/INSP/liab`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Replaced by the Customer claims cover.
+- `native/Engine/Sources/Businesses/Resources/marketing_insurance.json:/INSP/prof`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Replaced by the Customer claims cover.
+- `native/Engine/Sources/Businesses/Resources/marketing_insurance.json:/INSP/bi`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Replaced by the Lost income cover.
+- `native/Engine/Sources/Businesses/Resources/marketing_insurance.json:/INSP/key`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Replaced by the Staff injury cover.
+- `native/Engine/Sources/Events/StockInsurance.swift`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". The old stock policy; stock is part of Fire and damage and Theft. Its random stock losses were never switched on in the game.
+- `test testEveryPolicyHasAnInsuredAmountFromRealValues`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testEveryCoverHasAnInsuredAmountFromRealValues.
+- `test testAnOldSavePolicyHasNoStartDateAndGetsARenewalDate`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testASaveWithOldPoliciesAndOpenClaimsOpensRefundsSettlesAndForgetsThem.
+- `test testRenewalSendsOneNoteOnlyWhenThePriceMovedNoticeably`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testThePriceIsFixedUntilTheRenewalWhichSendsOneReminderAndThenReprices.
+- `test testUninsuredLossIsBookedDirectly`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testWithoutCoverThePlayerPaysAllOfIt.
+- `test testInsuredLossPaysOutMinusExcess`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testAnInsuredLossPaysTheLossLessTheOwnShareAndOnlyOnce.
+- `test testPremiumIsBookedAsInsuranceCost`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testBuyingPaysTheFirstWeekOnceAndTheWeekRunDoesNotChargeItAgain.
+- `test testRandomStockLossesOnlyRollWhenSwitchedOnAndKeepBooksBalanced`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testAccidentsHappenOverTheYearsOnceInsuranceIsOpen.
+- `test testStockInsuranceClaimLargerThanTheLossPaysOnlyTheStockLost`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testAnInsuranceClaimNeverPaysMoreThanTheDamage.
+- `test testStockInsuranceClaimForStockThatWasNeverHeldPaysNothing`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testAnInsuranceClaimNeverPaysMoreThanTheDamage.

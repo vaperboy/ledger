@@ -89,19 +89,6 @@ public enum CompanyCosts {
         return monthly * w.inflationIndex * 12 / 52
     }
 
-    public static func insurancePremium(_ co: Company, product k: String, rate: Double, _ w: World) -> Double {
-        let base: Double
-        if k == "prop" {
-            let ownedValue = w.state.locations(ofBusiness: co.id).filter { $0.owned }.reduce(0) { $0 + $1.value }
-            base = max(w.currency(co).scaledPrice(100000), CompanyFigures.equipmentBookValue(co, in: w.state) + co.inventory + ownedValue * 0.5)
-        } else {
-            let yearRev = co.activity.year["rev"] ?? 0
-            base = max(w.currency(co).scaledPrice(120000), yearRev != 0 ? yearRev : (co.lastWeek.revenue * 52))
-        }
-        let riskUp = co.value(CompanyKey.flags)["riskUp"].bool ? 0.4 : 0
-        return jsRound(base * rate / 52 * (1 + riskUp) * Advisers.premiumFactor(co))
-    }
-
     public static func equipmentWeek(_ s: inout GameState, companyIndex i: Int, utilisation util: Double, _ bd: Trade, data: GameData) {
         var co = s.companies[i]
         var books = co.activity
