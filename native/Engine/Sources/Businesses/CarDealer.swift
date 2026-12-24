@@ -32,12 +32,30 @@ public struct CarDealerOffer: Sendable, Identifiable, Equatable {
     public var leadWeeks: Int
 }
 
+public struct CarDealerSale: Sendable, Equatable {
+    public var title: String
+    public var body: String
+    public var price: Double
+    public var cost: Double
+    public var week: Int
+    public var profit: Double { price - cost }
+}
+
+public struct CarDealerMonth: Sendable, Equatable {
+    public var sold = 0
+    public var profit = 0.0
+    public var recent: [CarDealerSale] = []
+    public init() {}
+}
+
 public enum CarDealer {
     public static let tradeID = "cardealer"
     static let m2PerSpace = 60.0
     static let holding = 0.0012
     static let depreciation = 0.003
     static let looks = 3
+    static let monthWeeks = 4
+    static let recentSales = 3
 
     public static func spaces(_ s: GameState, _ co: Company, _ bd: Trade) -> Int {
         let m2 = s.premises(of: co).squareMetres
@@ -114,6 +132,30 @@ public enum CarDealer {
         return cars + orders
     }
 
+    public static func month(_ co: Company, week: Int) -> CarDealerMonth {
+        let cd = co.value(CompanyKey.carDealer)
+        var out = CarDealerMonth()
+        for w in cd["weeks"].array where week - w["wk"].int <= monthWeeks {
+            out.sold += w["n"].int
+            out.profit += w["p"].double
+        }
+        out.recent = cd["sales"].array.map { c in
+            CarDealerSale(title: c["name"].string, body: c["body"].string, price: c["price"].double, cost: c["cost"].double, week: c["wk"].int)
+        }.filter { week - $0.week <= monthWeeks }
+        return out
+    }
+
+    static func logSales(_ cd: inout JSONValue, _ sales: [CarDealerSale], week: Int) {
+        guard !sales.isEmpty else { return }
+        var weeks = cd["weeks"].array.filter { week - $0["wk"].int < monthWeeks }
+        weeks.append(.object(["wk": .number(Double(week)), "n": .number(Double(sales.count)), "p": .number(sales.reduce(0) { $0 + $1.profit })]))
+        cd["weeks"] = .array(weeks)
+        let newest: [JSONValue] = sales.reversed().prefix(recentSales).map { c in
+            .object(["name": .string(c.title), "body": .string(c.body), "price": .number(c.price), "cost": .number(c.cost), "wk": .number(Double(c.week))])
+        }
+        cd["sales"] = .array(Array((newest + cd["sales"].array).prefix(recentSales)))
+    }
+
     static func bodyOf(_ c: JSONValue) -> String { CarBrands.brand(c["b"].string)?.models.first { $0.id == c["m"].string }?.body ?? "" }
 
     public static func order(_ s: inout GameState, companyID: Int, brandID: String, modelID: String, data: GameData) -> String? {
@@ -169,6 +211,7 @@ public enum CarDealer {
         var shoppers = Int(D)
         if rnd.next() < D - Double(Int(D)) { shoppers += 1 }
         var units = 0.0, rev = 0.0, cogs = 0.0
+        var sold: [CarDealerSale] = []
         let room = Int(saturating: cap.rounded(.down)) + (rnd.next() < cap - cap.rounded(.down) ? 1 : 0)
         func ask(_ c: JSONValue) -> Double { c["ask"].isNull ? c["list"].double : c["ask"].double }
         func ratio(_ c: JSONValue) -> Double {
@@ -186,6 +229,7 @@ public enum CarDealer {
             list.remove(at: k)
             rev += price; cogs += c["cost"].double; units += 1
             CarBrandContract.recordSale(&co, brand: c["b"].string, list: c["list"].double)
+            sold.append(CarDealerSale(title: c["name"].string, body: bodyOf(c), price: price, cost: c["cost"].double, week: s.week))
             return true
         }
         for k in list.indices.reversed() where list[k]["rsv"].bool && Int(units) < room {
@@ -208,8 +252,10 @@ public enum CarDealer {
         }
         for k in list.indices where s.week - list[k]["wk"].int > 13 { list[k]["fair"] = .number(list[k]["fair"].double * (1 - depreciation)) }
         co.inventory = max(0, co.inventory - cogs)
+        dd = co.value(CompanyKey.carDealer)
         dd["cars"] = .array(list)
         dd["orders"] = .array(orders)
+        logSales(&dd, sold, week: s.week)
         co.set(CompanyKey.carDealer, dd)
         let hold = co.inventory * holding
         var books = co.activity

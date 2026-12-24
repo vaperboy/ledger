@@ -232,4 +232,38 @@ final class CarDealerTests: XCTestCase {
         for _ in 0..<total { XCTAssertEqual(e.carDealerOrder(companyID: id, brandID: o.brandID, modelID: o.modelID), .applied) }
         XCTAssertTrue(e.carDealerOrder(companyID: id, brandID: o.brandID, modelID: o.modelID).isRefused)
     }
+
+    func testSoldCarsAreCountedForTheMonthAndTheContract() throws {
+        var (e, id) = try game()
+        let o = e.carDealerOffers(companyID: id)[0]
+        XCTAssertEqual(e.carDealerMonth(companyID: id), CarDealerMonth())
+        e.update { s, _, _ in
+            var cd = s.companies[s.companyIndex(id)!].value("cd")
+            cd["con"] = .object(["b": .string(o.brandID), "start": .number(Double(s.week)), "end": .number(Double(s.week + 104)), "yr": .number(Double(s.week)),
+                                 "margin": 0.12, "bonus": 0.02, "target": 100, "sold": 0, "soldList": 0, "warn": 0, "minSpaces": 1, "minSales": 0, "minSat": 0])
+            s.companies[s.companyIndex(id)!].set("cd", cd)
+        }
+        for _ in 0..<4 { XCTAssertEqual(e.carDealerOrder(companyID: id, brandID: o.brandID, modelID: o.modelID), .applied) }
+        var n = 0
+        while e.carDealerMonth(companyID: id).sold == 0 && n < 30 {
+            for r in e.carDealerRows(companyID: id) where r.status == .inStock { _ = e.carDealerSetPrice(companyID: id, carID: r.id, price: r.cost * 0.8) }
+            weeks(&e, 1)
+            n += 1
+        }
+        let month = e.carDealerMonth(companyID: id)
+        XCTAssertGreaterThan(month.sold, 0)
+        XCTAssertFalse(month.recent.isEmpty)
+        XCTAssertLessThanOrEqual(month.recent.count, 3)
+        XCTAssertEqual(month.recent[0].profit, month.recent[0].price - month.recent[0].cost, accuracy: 0.01)
+        XCTAssertGreaterThan(e.carBrandContract(companyID: id)?.sold ?? 0, 0, "a car sold in the week counts towards the brand contract")
+        weeks(&e, 6)
+    }
+
+    func testMonthDropsOldSales() {
+        var cd = JSONValue.object([:])
+        CarDealer.logSales(&cd, [CarDealerSale(title: "A", body: "suv", price: 120, cost: 100, week: 1)], week: 1)
+        CarDealer.logSales(&cd, [CarDealerSale(title: "B", body: "suv", price: 150, cost: 100, week: 6)], week: 6)
+        XCTAssertEqual(cd["weeks"].array.count, 1)
+        XCTAssertEqual(cd["sales"].array.first?["name"].string, "B")
+    }
 }
