@@ -189,7 +189,7 @@ struct ManagerSheet: View {
                     .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
                 }
                 .accessibilityElement(children: .combine)
-                Button("Yes, go ahead") { answer(a.id, 0) }
+                Button("Approve") { answer(a.id, 0) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("manager-ask-approve-\(a.id)")
                 if let weekly = store.engine?.managerWeeklyLimit(toAllow: a.id, companyID: co.id) {

@@ -25,12 +25,13 @@ struct SupplierListScreen: View {
             let cur: Currency = e.currency(for: co)
             let row: SupplierGoodRow? = e.supplierGoods(companyID: companyID).first { (r: SupplierGoodRow) -> Bool in r.good == good }
             let offers: [SupplierOffer] = e.supplierOffers(companyID: companyID, good: good)
-            let current: SupplierContractRow? = row?.contracts.first
+            let contracts: [SupplierContractRow] = row?.contracts ?? []
+            let current: SupplierContractRow? = contracts.first
             let models: [SupplierRowModel] = SupplierListModel.sorted(SupplierListModel.rows(offers: offers, current: current, cur: cur), by: sort, offers: offers)
             MBScroll {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     header(row?.name ?? need.good, offers: offers, cur: cur)
-                    if let current { contract(current) }
+                    ForEach(contracts) { (c: SupplierContractRow) in contract(c) }
                     if let row, row.ownStock > 0, current?.isOwn != true {
                         Button("Use my own") { useOwn() }
                             .buttonStyle(MBSecondaryButtonStyle(size: .small))
@@ -81,11 +82,15 @@ struct SupplierListScreen: View {
             Text(c.isOwn ? "Your own production supplies this" : "\(c.sellerName) supplies \(c.unitsPerWeek) a week, paid when ordered")
                 .mbText(.caption, color: MB.ink)
                 .fixedSize(horizontal: false, vertical: true)
+            Text(c.coverage >= 1 ? "Covers the whole weekly need" : "Covers \(Figures.percent(c.coverage, decimals: 0)) of the weekly need")
+                .mbText(.caption, color: MB.inkSoft)
+            if c.isOwn { Text("At cost").mbText(.caption, color: MB.inkSoft) }
             if c.groupRate > 0 {
                 Text("Group discount \(Figures.percent(c.groupRate, decimals: 0))").mbText(.caption, color: MB.gain)
             }
             if let weeks = c.noticeWeeksLeft {
                 MBStatusPill(text: SupplierListModel.noticeLine(weeks: weeks), state: .tight)
+                    .accessibilityIdentifier("suppliers-notice-\(c.id)")
             } else {
                 Button("Cancel contract") { confirmCancel(c.sellerName) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .small))
