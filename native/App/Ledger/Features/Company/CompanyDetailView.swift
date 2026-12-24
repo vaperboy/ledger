@@ -37,6 +37,8 @@ enum CompanyLanding: String, Hashable, Identifiable {
 
 struct CompanyDetailView: View {
     private static let titleDepth: CGFloat = 120
+    private static let pictureAir: CGFloat = 128
+    private static let manageAir: CGFloat = 24
 
     @Environment(GameStore.self) var store
     var companyID: Int
@@ -53,6 +55,7 @@ struct CompanyDetailView: View {
     @Environment(\.mbBack) private var back
     @Environment(\.mbHidesBack) private var hidesBack
     @Environment(\.mbTrail) private var trail
+    @Environment(\.dynamicTypeSize) private var type
 
     init(companyID: Int, initial: CompanyTab? = nil, part: String? = nil) {
         self.companyID = companyID
@@ -107,9 +110,10 @@ struct CompanyDetailView: View {
         let current: CompanyTab = tabs.contains(segment) ? segment : .dashboard
         let look: CompanyFace = face(summary, co, e)
         let palette: CompanyPalette = CompanyPalette.of(hue: look.hue, tradeID: look.tradeID)
+        let air: CGFloat = headingAir(current)
         return ScrollView {
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                heading(look, summary)
+                heading(look, summary, air)
                 bar(tabs, current)
                 VStack(alignment: .leading, spacing: MB.Space.gutter) {
                     content(current, co, e, summary)
@@ -123,7 +127,7 @@ struct CompanyDetailView: View {
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y + g.contentInsets.top > 4 } action: { (_: Bool, now: Bool) in scrolled = now }
-        .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y + g.contentInsets.top > Self.titleDepth } action: { (_: Bool, now: Bool) in titleGone = now }
+        .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y + g.contentInsets.top > Self.titleDepth + air } action: { (_: Bool, now: Bool) in titleGone = now }
         .safeAreaInset(edge: .top, spacing: 0) { topBar(co, e, palette) }
         .mbClearsTabBar { CompanyHeaderGround(face: look, dimmed: summary.header.lightsOff) }
         .toolbar(.hidden, for: .navigationBar)
@@ -138,9 +142,18 @@ struct CompanyDetailView: View {
         .onAppear { applyPart(tabs); openSalesForGuide(tabs) }
     }
 
-    private func heading(_ look: CompanyFace, _ summary: CompanyPageSummary) -> some View {
+    private func headingAir(_ current: CompanyTab) -> CGFloat {
+        if type.isAccessibilitySize { return 0 }
+        switch current {
+        case .dashboard, .results: return Self.pictureAir
+        case .manage: return Self.manageAir
+        case .team, .sales: return 0
+        }
+    }
+
+    private func heading(_ look: CompanyFace, _ summary: CompanyPageSummary, _ air: CGFloat) -> some View {
         CompanyTitle(face: look, standing: summary.header.identity.standing)
-            .padding(.top, MB.Space.l)
+            .padding(.top, MB.Space.l + air)
     }
 
     private func topBar(_ co: Company, _ e: GameEngine, _ palette: CompanyPalette) -> some View {
