@@ -715,3 +715,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 24 Dec 2026, owner: "lets pause these for now: Themed seasons. Role changes, trade-specific mechanics and company life stages." "we have 3 days to finish this! find ways to make it quicker"
 - 24 Dec 2026, owner: keep adding ideas; mockup details "Only details that are quick"; one Mac is enough; the Mac may save fixes (owner signs in to GitHub there).
 - 24 Dec 2026, owner: "i want you to code it all connect it all together send it to testfligth and only then run tests"; "yes yes anything this is your project".
+- 24 Dec 2026, owner on fair time: high ceiling of game weeks per real day; no limit on shared buying; two ranking boards; friend races by average growth per game week.

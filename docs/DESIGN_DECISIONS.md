@@ -6,6 +6,11 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 24 Dec 2026, owner, fair online time (after the audit found that the server trusted the phone's week count):
+  - Fake weeks: "you cant load the game unless online so it would be hard to fake it but just in case put a high ceiling per real day". The server accepts at most a large number of game weeks per real day, far above hand tapping, and never pays the same week twice.
+  - Shared buying (land, homes, auctions, company bids): no limit. Rising hoard prices and land tax stay the only brakes.
+  - Rankings: two boards. "Richest" stays; the main board is best profit per game week, counted after 26 game weeks and 7 real days.
+  - Friend races and challenges: average growth per game week played.
 - 24 Dec 2026, owner, order of work for the 3 days: code everything, join it all, send it to TestFlight, and only then run tests and films on that build, instead of testing each stage. Owner: "this is your project", do whatever makes it faster.
   - Claude keeps three quick checks before the upload, because without them an upload is wasted: it compiles, it starts, and an old save still loads. Server changes still go live only after a backup and passing server tests.
   - This build is uploaded from the joined branch. main is updated only after the tests pass, so main stays the checked state.
