@@ -6,6 +6,11 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 24 Dec 2026, owner, four building decisions:
+  - Week figures: "Last 7 days everywhere". Home and every business card show the last 7 days; no restart day.
+  - Building together: profit is split by what each put in (land value, building work, loan, counted in money).
+  - Landmarks: "Landmarks should be multiple player projects funded by anyone from any country". Not one owner per landmark: anyone, from any country, can fund a share; the plaque names the funders.
+  - Friendly rivalry: the server counts the guests; nothing sent by the phone decides the winner.
 - 24 Dec 2026, owner: "I give you permission to generate neccessarry assets with openart whenever". Claude may generate the pictures the game needs on OpenArt without asking each time, beyond the earlier 2,500 credit limit, within the credits the account has. Every picture is looked at before it goes in; only needed assets.
 - 24 Dec 2026, owner: mockup elements left out for lack of a game rule ("One name for all?", "Given so far", distance to suppliers, 12-month forecast for a new store, local or imported per item on sale, who lives nearby) are built as real rules together with their screen element, copied exactly from the mockups unless a copy would be odd for the game.
 - 24 Dec 2026, owner: nothing half-done reaches TestFlight. Every page is checked against its mockup and against real engine data; the map ships only when complete. Mac compiles run in big checked batches; server updates add and update only, old server functions stay.

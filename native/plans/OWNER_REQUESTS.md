@@ -708,3 +708,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 24 Dec 2026, owner: "I don't wanna see half ass everything done properly and checked with the mockups and correctly connected to engines." Gate added per page: mockup, engine data, reachable.
 - 24 Dec 2026, owner: the six left-out mockup elements are to be built with real rules. Status: two helpers started.
 - 24 Dec 2026, owner: OpenArt may be used for needed assets whenever.
+- 24 Dec 2026, owner decisions: week figures are the last 7 days everywhere; joint building profit split by what each put in; landmarks are projects many players fund from any country; rivalry guests counted by the server.
