@@ -299,7 +299,7 @@ final class PlayerBusinessSalesOnlineTests: XCTestCase {
         seller.update { s, _, _ in
             s.storeContract(PaymentContract(id: 9100, subject: .premises, title: "Shop", sellerName: "Estate", lines: [ContractCostLine("price", "Price", 10_000)],
                                             startDay: s.contractDay, companyID: id))
-            SupplierBook.put(&s, SupplierContract(id: 9101, companyID: id, good: GoodID(rawValue: "coffee"), source: .seller("cp-x"), sellerName: "Beans", unitPrice: 5, unitsPerWeek: 10,
+            SupplierBook.put(&s, SupplierContract(id: 9101, companyID: id, good: GoodID(rawValue: "coffee"), source: .seller("p-x"), sellerName: "Beans", unitPrice: 5, unitsPerWeek: 10,
                                                   startWeek: s.week, endWeek: s.week + 20))
         }
         let owed = seller.state.contractDebt(ofBusiness: id)
@@ -330,8 +330,18 @@ final class PlayerBusinessSalesOnlineTests: XCTestCase {
 
     func testAPromisedTeamCannotBeLetGoForNinetyDays() throws {
         var (seller, id) = try shop()
-        let person = try XCTUnwrap(seller.state.company(id).map { seller.state.staff(of: $0) }?.first, "the cafe has a team")
-        XCTAssertEqual(seller.teamPromiseDays(personID: person.id), 0)
+        var sid = 0
+        seller.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            var m = StaffMember(raw: [:])
+            m.id = s.makeID(); m.role = "waiter"; m.monthlyWage = 2_000; m.hiredWeek = s.week - 100
+            s[staffAt: i].append(m)
+            var p = Person(raw: ["name": "Kit"])
+            p.id = m.id; p.employerID = id
+            s.people[m.id] = p
+            sid = m.id
+        }
+        XCTAssertEqual(seller.teamPromiseDays(personID: sid), 0)
         var buyer = try MoneyLoop.rich(seed: 33, country: "UK")
         let new = try sold(&seller, &buyer, id, keepTeam: true)
         let team = buyer.state.staff(of: try XCTUnwrap(buyer.state.company(new)))
