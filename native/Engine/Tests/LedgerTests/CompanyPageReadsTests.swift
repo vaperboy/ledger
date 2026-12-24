@@ -1,5 +1,8 @@
 import XCTest
 import GameCore
+import Finance
+import Businesses
+import Countries
 @testable import Simulation
 
 final class CompanyPageReadsTests: XCTestCase {
@@ -34,11 +37,16 @@ final class CompanyPageReadsTests: XCTestCase {
     }
 
     func testACompanyOpensOnTheDayTheCountdownNames() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11, story: .fresh, tradeID: "cafe", tutorial: false)
-        e.update { s, _, _ in Ledger.move(&s, 5_000_000, why: "Test") }
-        let id = try XCTUnwrap(e.state.companies.first { $0.status == .setup }?.id)
+        var (e, id) = try CompanyPageReadsTests.founded()
         _ = e.quickSetup(companyID: id)
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            var docs = s.companies[i].value(CompanyKey.documents)
+            for key in docs.object.keys { docs[key]["st"] = "ok" }
+            s.companies[i].set(CompanyKey.documents, docs)
+        }
         XCTAssertEqual(e.state.company(id)?.status, .setup)
+        XCTAssertEqual(e.openingChecklist(companyID: id).filter { !$0.isDone }.map { $0.id }, [])
         let days = try XCTUnwrap(e.daysToOpeningCheck(companyID: id))
         XCTAssertTrue((1...7).contains(days))
         for day in 1...days {
@@ -46,5 +54,13 @@ final class CompanyPageReadsTests: XCTestCase {
             if day < days { XCTAssertEqual(e.state.company(id)?.status, .setup) }
         }
         XCTAssertEqual(e.state.company(id)?.status, .open)
+    }
+
+    static func founded() throws -> (GameEngine, Int) {
+        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11, story: .loan, tutorial: false)
+        e.update { s, _, _ in Ledger.move(&s, 5_000_000, why: "Test") }
+        let city = e.state.player.cityID
+        guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: city, quickSetup: false) else { throw CocoaError(.fileReadUnknown) }
+        return (e, id)
     }
 }
