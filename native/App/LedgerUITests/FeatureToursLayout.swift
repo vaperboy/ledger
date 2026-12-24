@@ -98,7 +98,7 @@ extension FeatureToursTests {
             guard goGroup("Overview") else { return .skip("no Group") }
             let entities: [String] = ids(prefix: "group-entity-", wait: 4)
             for id in entities where openEntityTab(id, "Boardroom") {
-                guard tapWhere(wait: 3, search: true, { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Call the meeting") }) else { continue }
+                guard tapWhere(wait: 3, search: true, { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Call a meeting") }) else { continue }
                 pause(3)
                 attachSettledScreen("layout-chat")
                 let panel: Hit? = find(wait: 3) { (h: Hit) -> Bool in h.label == "Choose your response" }
