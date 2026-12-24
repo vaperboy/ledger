@@ -1109,6 +1109,11 @@ final class GameStore {
         openApp(.homes, request: .home(HomeKey.building(buildingID)))
     }
 
+    func openRentedHome(_ key: String) {
+        guard engine?.homeTenancyKeys().contains(key) == true else { return }
+        openApp(.homes, request: .home(key))
+    }
+
     func buildHome(_ classID: HomeClassID, plot: BuildingKind) {
         act { (e: inout GameEngine) in e.expectBuiltHome(classID) }
         push(.findLand(plot))

@@ -4,13 +4,14 @@ import Property
 import Countries
 import Simulation
 
-enum HomesTab: String, CaseIterable, Hashable { case browse = "Browse", yours = "Yours", garage = "Garage" }
+enum HomesTab: String, CaseIterable, Hashable { case browse = "Browse", yours = "Yours", flip = "Flip", garage = "Garage" }
 
 enum HomesRoute: Hashable, Identifiable {
     case offer(String)
     case home(String)
     case listing(String)
     case designs
+    case flip(String)
     var id: Self { self }
 }
 
@@ -77,8 +78,11 @@ enum HomeWords {
 
     static func spaces(_ n: Int) -> String { n == 0 ? "No parking" : (n == 1 ? "1 car" : "\(n) cars") }
 
+    static func plot(_ d: HomeDesign) -> String { "\(Int(d.plot)) m\u{00B2} plot" }
+
     static func state(_ h: Home) -> String {
         if h.isMain { return "You live here" }
+        if h.isRented { return "Rented" }
         switch h.letting {
         case .none: return ""
         case .offered: return "Looking for a tenant"
@@ -105,6 +109,7 @@ struct HomesApp: View {
             }, trailing: { EmptyView() })
             .navigationDestination(item: $opened) { (route: HomesRoute) in destination(route) }
             .onAppear {
+                if store.engine?.state.homesRecord.landSize != nil { store.act { (e: inout GameEngine) in e.forgetHomePlotSize() } }
                 take()
                 takeBuilt()
                 if online.isSignedIn { Task { await HomeShowing.refresh(store: store, service: online.service, leaving: false) } }
@@ -146,6 +151,7 @@ struct HomesApp: View {
             opened = nil
             store.buildHome(classID, plot: plot)
         }
+        case .flip(let id): HomeFlipPage(flipID: id, country: store.engine?.homeCountry.code ?? "")
         case .listing(let id): HomeListingPage(listing: listings.first { $0.id == id }) { (key: String) in opened = .home(key) }
         }
     }
@@ -154,6 +160,7 @@ struct HomesApp: View {
         switch tab {
         case .browse: browse
         case .yours: yours
+        case .flip: HomeFlipList(country: store.engine?.homeCountry.code ?? "") { (id: String) in opened = .flip(id) }
         case .garage: HomeGaragePage()
         }
     }

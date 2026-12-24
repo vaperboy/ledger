@@ -33,6 +33,10 @@ A city without a harbour gets an industrial park with the same rules by the rail
 - State places have fair, average rent, never the cheapest. Players can buy, let, rebuild and undercut.
 - The state never competes in trade: it owns buildings and public services, no shops.
 
+## Size
+- Each country starts in its capital. Places at opening: capital about 3,000 to 4,000, big city 1,500 to 2,000, small town 400 to 700.
+- Capital, roughly: centre 600, old town 350, riverside 450, suburbs 1,300 in several neighbourhoods, harbour and industry 400, countryside 300.
+
 ## Border and next town
 - A town grows street by street until its border, set by its size and real terrain. The map shows the final border. After that it never grows again.
 - When a town has reached its border and 85% of its places are taken, the next town in that country opens, announced seven game days ahead, one at a time.

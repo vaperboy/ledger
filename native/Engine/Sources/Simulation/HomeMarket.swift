@@ -6,7 +6,7 @@ import Finance
 import Property
 
 public enum HomeRefusal: Error, Equatable, Sendable {
-    case unknownPlace, gone, notEnoughCash, graceHold, notOwned, underContract, frozen, isLet, isMain, notPossible, noSpace, noStock, inventoryFull, noRoom
+    case unknownPlace, gone, notEnoughCash, graceHold, notOwned, underContract, frozen, isLet, isMain, notPossible, noSpace, noStock, inventoryFull, noRoom, rented
     case refused(String)
 
     public var message: String {
@@ -25,6 +25,7 @@ public enum HomeRefusal: Error, Equatable, Sendable {
         case .noStock: return "You have none in your warehouse."
         case .inventoryFull: return "Your inventory is full."
         case .noRoom: return "This home has no such room."
+        case .rented: return "You rent this home."
         case .refused(let text): return text
         }
     }
@@ -119,6 +120,10 @@ public extension GameEngine {
     func homeDesignAverage(_ classID: HomeClassID, countryCode: String) -> Double? {
         let averages = homeCities(countryCode: countryCode).compactMap { homeAverages(classID: classID, countryCode: countryCode, cityID: $0.id)?.buy }
         return averages.isEmpty ? nil : (averages.reduce(0, +) / Double(averages.count)).rounded()
+    }
+
+    func homePlotRoom(_ design: HomeDesign) -> Bool {
+        (landRead()?.leftM2 ?? 0) >= design.plot || state.plotsOwned().contains { $0.sizeM2 >= design.plot }
     }
 
     func homeBuildCost(_ classID: HomeClassID, countryCode: String) -> Double {
@@ -262,6 +267,7 @@ public extension GameEngine {
     @discardableResult
     mutating func letHome(_ key: String, monthlyRent: Double) -> Result<Void, HomeRefusal> {
         guard let home = home(key) else { return .failure(.notOwned) }
+        guard !home.isRented else { return .failure(.rented) }
         guard !home.isMain else { return .failure(.isMain) }
         guard !home.isLet else { return .failure(.isLet) }
         if let id = HomeKey.luxuryID(key) {
@@ -286,6 +292,7 @@ public extension GameEngine {
     }
 
     private func homeSaleRefusal(_ home: Home) -> HomeRefusal? {
+        if home.isRented { return .rented }
         if let ref = home.buildingRef {
             if state.isFrozen(ref) { return .frozen }
             if state.isUnderContract(ref) { return .underContract }

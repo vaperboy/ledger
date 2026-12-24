@@ -370,7 +370,7 @@ final class HomesTests: XCTestCase {
         let rent = try XCTUnwrap(e.homeAverages(classID: home.classID, countryCode: home.countryCode, cityID: home.cityID)).rent
         XCTAssertTrue(e.homeRentOffers().isEmpty)
         _ = try e.letHome(key, monthlyRent: rent).get()
-        XCTAssertEqual(e.homeRentOffers(), [HomeRentOffer(buildingID: home.buildingRef?.id ?? 0, design: home.designID, countryCode: home.countryCode, monthlyRent: rent)])
+        XCTAssertEqual(e.homeRentOffers(), [HomeRentOffer(buildingID: home.buildingRef?.id ?? 0, design: home.designID, countryCode: home.countryCode, cityID: home.cityID, district: home.district, title: home.title, monthlyRent: rent)])
     }
 
     func testDriveDataStaysInsideThePicture() {
@@ -519,10 +519,105 @@ final class HomesTests: XCTestCase {
         }
     }
 
+    private func lease(_ id: String, tenant: Bool, building: Int, design: String, country: String, active: Bool = true, rent: Double = 900) -> HomeLeaseRow {
+        HomeLeaseRow(id: id, tenant: tenant, buildingID: building, design: design, countryCode: country, city: "x", district: "Centre", title: "Pine Lane", monthlyRent: rent, termMonths: 12,
+                     periodsPaid: 1, missed: 0, arrears: 0, active: active, otherName: "Sam", evictable: false)
+    }
+
+    func testARentedHomeIsUsedButNeverSoldOrLetAndGoesBack() throws {
+        var e = try game()
+        let design = HomeCatalog.design(countryCode: e.homeCountry.code, .manor)
+        let row = lease("a", tenant: true, building: 9_000, design: design.id, country: e.homeCountry.code)
+        e.applyHomeLeases([row])
+        e.applyHomeLeases([row])
+        let home = try XCTUnwrap(e.homes().first { $0.isRented })
+        XCTAssertEqual(e.homes().count, 1)
+        XCTAssertEqual(home.designID, design.id)
+        XCTAssertEqual(home.value, 0)
+        _ = try e.moveIntoHome(home.id).get()
+        addCar(&e, "c1")
+        _ = try e.parkCar("ic1", in: home.id, onDrive: true).get()
+        XCTAssertEqual(e.parkedCars(in: home.id).count, 1)
+        XCTAssertEqual(e.letHome(home.id, monthlyRent: 1_000).why, .rented)
+        XCTAssertEqual(e.sellHome(home.id).why, .rented)
+        XCTAssertNil(e.homePackage(home.id))
+        XCTAssertTrue(e.homeRentOffers().isEmpty)
+        XCTAssertNotNil(e.homeShare(home.id))
+        e.applyHomeLeases([lease("a", tenant: true, building: 9_000, design: design.id, country: e.homeCountry.code, active: false)])
+        XCTAssertTrue(e.homes().isEmpty)
+        XCTAssertNil(e.state.homesRecord.homes[home.id])
+        XCTAssertNil(e.state.homesRecord.main)
+        XCTAssertTrue(e.parkedCars(in: home.id).isEmpty)
+        XCTAssertTrue(e.cars().contains { $0.id == "ic1" && $0.homeID == nil })
+        balanced(e, "rented")
+    }
+
+    func testAHomeLetToAPlayerIsHeldUntilTheLeaseEnds() throws {
+        var e = try game()
+        _ = try buy(&e, .studio)
+        let key = try buy(&e, .house)
+        let home = try XCTUnwrap(e.home(key))
+        let id = try XCTUnwrap(home.buildingRef?.id)
+        let rent = try XCTUnwrap(e.homeAverages(classID: home.classID, countryCode: home.countryCode, cityID: home.cityID)).rent
+        _ = try e.letHome(key, monthlyRent: rent).get()
+        e.applyHomeLeases([lease("b", tenant: false, building: id, design: home.designID, country: home.countryCode, rent: rent)])
+        XCTAssertTrue(e.homeRentOffers().isEmpty)
+        XCTAssertTrue(try XCTUnwrap(e.home(key)).isLet)
+        XCTAssertNotNil(e.homeSaleQuote(key)?.refusal)
+        XCTAssertEqual(e.moveIntoHome(key).why, .isLet)
+        let cash = e.state.cash
+        for _ in 0..<70 { _ = e.nextDay() }
+        XCTAssertEqual(e.state.leases.filter { $0.building.id == id }.count, 1)
+        XCTAssertNil(e.state.messages.first { $0.body.contains("Sam") && $0.title.contains("rent") })
+        XCTAssertLessThanOrEqual(e.state.cash, cash)
+        e.applyHomeLeases([lease("b", tenant: false, building: id, design: home.designID, country: home.countryCode, active: false, rent: rent)])
+        XCTAssertFalse(try XCTUnwrap(e.home(key)).isLet)
+        XCTAssertNil(e.homeSaleQuote(key)?.refusal)
+        balanced(e, "let to a player")
+    }
+
+    func testRentedHomesLoadFromOldAndNewSaves() throws {
+        var record = HomesRecord()
+        record.tenancies = [HomeTenancy(lease: lease("c", tenant: true, building: 3, design: "nordic.4", country: "NO"), localID: 12)]
+        record.landSize = 900
+        XCTAssertEqual(try JSONDecoder().decode(HomesRecord.self, from: JSONEncoder().encode(record)), record)
+        XCTAssertEqual(try JSONDecoder().decode(HomesRecord.self, from: Data("{}".utf8)), HomesRecord())
+    }
+
+    func testABigDesignNeedsItsOwnPlot() throws {
+        var e = try game()
+        let design = HomeCatalog.design(countryCode: e.homeCountry.code, .villa)
+        let small = try e.buyPlot(cityID: e.homeBuildCityID, district: "Outskirts", intendedKind: .house).get()
+        XCTAssertThrowsError(try e.quoteHomeBuild(plot: small, classID: .villa).get())
+        e.expectBuiltHome(.villa)
+        let offers = e.plotOffers(cityID: e.homeBuildCityID, kind: design.buildingKind)
+        XCTAssertEqual(offers.first?.sizeM2, design.plot)
+        let big = try e.buyPlot(cityID: e.homeBuildCityID, district: "Outskirts", intendedKind: design.buildingKind).get()
+        XCTAssertEqual(e.state.plot(big)?.sizeM2, design.plot)
+        _ = try e.quoteHomeBuild(plot: big, classID: .villa).get()
+        XCTAssertNil(e.state.homesRecord.landSize)
+        XCTAssertTrue(e.homePlotRoom(design))
+        balanced(e, "big plot")
+    }
+
+    func testFlipPaymentsAreBookedOnceAndTheGainIsTaxable() throws {
+        var e = try game()
+        let cash = e.state.cash
+        let pay = OnlineSettlement(id: "f1", amount: -1_000, currency: e.homeCurrency.country.currencyCode, kind: "home_flip_pay", label: "Run-down home", meta: .object(["price": .number(1_000)]))
+        let sale = OnlineSettlement(id: "f2", amount: 1_200, currency: e.homeCurrency.country.currencyCode, kind: "home_flip_sale", label: "Home sold",
+                                    meta: .object(["price": .number(1_250), "fee": .number(50), "spent": .number(1_000)]))
+        _ = e.bookOnlineSettlements([pay, sale])
+        _ = e.bookOnlineSettlements([pay, sale])
+        XCTAssertEqual(e.state.cash, cash + 200, accuracy: 0.01)
+        XCTAssertEqual(e.state.tax.gains, 200, accuracy: 0.01)
+        balanced(e, "flip")
+    }
+
     func testTheSameDesignCostsTheSameEveryTime() throws {
         var e = try game()
-        let first = try e.buyPlot(cityID: e.homeBuildCityID, district: "Outskirts", intendedKind: .house).get()
-        let second = try e.buyPlot(cityID: e.homeBuildCityID, district: "Centre", intendedKind: .house).get()
+        let size = HomeCatalog.design(countryCode: e.homeCountry.code, .terraced).plot
+        let first = try e.buyPlot(cityID: e.homeBuildCityID, district: "Outskirts", intendedKind: .house, sizeM2: size).get()
+        let second = try e.buyPlot(cityID: e.homeBuildCityID, district: "Centre", intendedKind: .house, sizeM2: size).get()
         let a = try e.quoteHomeBuild(plot: first, classID: .terraced).get()
         let b = try e.quoteHomeBuild(plot: second, classID: .terraced).get()
         XCTAssertEqual(a.cashPrice, b.cashPrice)
@@ -532,7 +627,7 @@ final class HomesTests: XCTestCase {
 
     func testABuiltHomeRemembersItsDesign() throws {
         var e = try game()
-        e.expectBuiltHome()
+        e.expectBuiltHome(.terraced)
         let plot = try e.buyPlot(cityID: e.homeBuildCityID, district: "Outskirts", intendedKind: .house).get()
         _ = try e.signHomeBuild(plot: plot, classID: .terraced).get()
         for _ in 0..<1500 where e.builtHome() == nil { _ = e.nextDay() }
@@ -547,4 +642,9 @@ final class HomesTests: XCTestCase {
 
 private extension Result {
     var why: Failure? { if case .failure(let why) = self { return why }; return nil }
+
+    func testHomeRegionsFollowTheCountry() {
+        XCTAssertEqual(["NO", "FI", "US", "CA", "ES", "AU", "SG", "FR", "UK", "JP"].map { HomeArt.region(countryCode: $0) },
+                       ["nordic", "nordic", "usa", "usa", "warm", "warm", "warm", "europe", "europe", "europe"])
+    }
 }

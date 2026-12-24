@@ -124,6 +124,8 @@ struct HomeRead: Equatable, Sendable {
     var saleText: String
     var saleBlocked: String?
     var sellMessage: String
+    var evictLeaseID: String?
+    var playerLet: Bool
 }
 
 struct HomeSummaryHome: Equatable, Sendable {
@@ -136,6 +138,7 @@ struct HomeSummaryHome: Equatable, Sendable {
     var isLet: Bool
     var isLuxury: Bool
     var value: Double
+    var isRented: Bool
 }
 
 struct HomeRoomLine: Equatable, Sendable, Identifiable {
@@ -150,13 +153,20 @@ struct HomeReadSummary: ScreenSummary {
     static func make(_ e: GameEngine, key: String) -> HomeReadSummary {
         guard let h = e.home(key), let quote = e.homeSaleQuote(key) else { return HomeReadSummary(read: nil) }
         let cur: Currency = e.homeCurrency
-        var figures: [[String]] = [["Worth today", cur.compact(h.value)], ["Paid", cur.compact(h.paid)]]
+        var figures: [[String]] = h.isRented ? [] : [["Worth today", cur.compact(h.value)], ["Paid", cur.compact(h.paid)]]
+        if let lease = h.tenancy?.lease {
+            figures.append([lease.tenant ? "Landlord" : "Tenant", lease.otherName])
+            figures.append(["Rent a month", cur.compact(lease.monthlyRent)])
+            figures.append(["Months paid", "\(lease.periodsPaid) of \(lease.termMonths)"])
+            if lease.arrears > 0 { figures.append(["Rent owed", cur.compact(lease.arrears)]) }
+        }
         var rent: Double = 0
         if !h.isLuxury, let averages = e.homeAverages(classID: h.classID, countryCode: h.countryCode, cityID: h.cityID) {
             figures.append(["Average for this size", cur.compact(averages.buy)])
             figures.append(["Average rent a month", cur.compact(averages.rent)])
             rent = averages.rent
         }
+        if h.isRented { figures = figures.filter { $0[0] != "Average for this size" } }
         figures.append(["Running costs a week", cur.compact(e.homeWeeklyCost(key))])
         figures.append(["Parking", "\(h.garageSpaces) garage, \(h.driveSpaces) drive"])
         let things: [HomeThing] = e.homeThings().filter { $0.homeID == key }
@@ -171,9 +181,10 @@ struct HomeReadSummary: ScreenSummary {
         if quote.things > 0 { message += " What stands in the rooms goes back to your collection." }
         return HomeReadSummary(read: HomeRead(
             home: HomeSummaryHome(title: h.title, line: [h.cityName, h.className, HomeWords.state(h)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "),
-                                  countryCode: h.countryCode, tier: h.tier, luxuryItemID: h.luxuryItemID, isMain: h.isMain, isLet: h.isLet, isLuxury: h.isLuxury, value: h.value),
+                                  countryCode: h.countryCode, tier: h.tier, luxuryItemID: h.luxuryItemID, isMain: h.isMain, isLet: h.isLet, isLuxury: h.isLuxury, value: h.value, isRented: h.isRented),
             cars: e.parkedCars(in: key), figures: figures, rooms: rooms, rent: rent, rentText: "Let for " + cur.compact(rent) + " a month",
-            saleText: "Sell for " + cur.compact(quote.price), saleBlocked: quote.refusal?.message, sellMessage: message))
+            saleText: "Sell for " + cur.compact(quote.price), saleBlocked: quote.refusal?.message, sellMessage: message,
+            evictLeaseID: h.tenancy?.lease.evictable == true ? h.tenancy?.lease.id : nil, playerLet: h.tenancy != nil))
     }
 }
 
@@ -244,17 +255,26 @@ struct HomePage: View {
         if h.isMain {
             Button("Move out") { run { $0.moveOutOfHome() } }.buttonStyle(MBSecondaryButtonStyle())
         }
-        if h.isLet {
+        if let leaseID = read.evictLeaseID {
+            Button("End the lease for unpaid rent") { evict(leaseID) }
+                .buttonStyle(MBNegativeButtonStyle())
+                .accessibilityIdentifier("home-evict")
+        }
+        if h.isLet && !read.playerLet {
             Button("End the letting") { run { $0.stopLettingHome(homeKey) } }.buttonStyle(MBSecondaryButtonStyle())
-        } else if !h.isMain {
+        } else if !h.isMain && !h.isLet && !h.isRented {
             Button(h.isLuxury ? "Let it on AirStay" : read.rentText) { run { $0.letHome(homeKey, monthlyRent: read.rent) } }
                 .buttonStyle(MBSecondaryButtonStyle())
                 .accessibilityIdentifier("home-let")
         }
         if online.isSignedIn {
             HomeShowControl(homeKey: homeKey)
-            if !h.isLuxury { HomeListControl(homeKey: homeKey) }
+            if !h.isLuxury && !h.isRented { HomeListControl(homeKey: homeKey) }
         }
+        if !h.isRented { saleButton(read) }
+    }
+
+    @ViewBuilder private func saleButton(_ read: HomeRead) -> some View {
         Button(read.saleText) { confirmSale(read) }
             .buttonStyle(MBNegativeButtonStyle())
             .disabled(read.saleBlocked != nil)
@@ -274,6 +294,19 @@ struct HomePage: View {
             problem = refusal.message
         case nil:
             break
+        }
+    }
+
+    private func evict(_ leaseID: String) {
+        pending = PendingAction(title: "End the lease", message: "The tenant loses the home for unpaid rent.", button: "End it", destructive: true, alwaysAsk: true) {
+            Task {
+                do {
+                    try await online.service.evictHomeTenant(leaseID)
+                    await HomeRentals.sync(store: store, service: online.service)
+                } catch {
+                    problem = (error as? OnlineError)?.errorDescription
+                }
+            }
         }
     }
 

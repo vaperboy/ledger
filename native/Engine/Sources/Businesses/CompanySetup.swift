@@ -40,11 +40,8 @@ public enum CompanySetup {
 
     static func coined(_ starts: [String], endings: [String], _ r: inout DeterministicRandom) -> String {
         let endings = endings.isEmpty ? ["ia", "ex", "ora", "on", "ix"] : endings
-        var root = starts.isEmpty ? "Nova" : r.pick(starts).filter { $0.isLetter }
-        if root.count > 6 { root = String(root.prefix(5)) }
-        var tail = r.pick(endings)
-        if let l = root.last?.lowercased(), let f = tail.first?.lowercased(), l == f { tail.removeFirst() }
-        return root + tail
+        let start = starts.isEmpty ? "Nova" : r.pick(starts)
+        return PlaceNames.joined(start, r.pick(endings))
     }
 
     public enum PremisesResult: Equatable { case ok, notEnoughCash, bad }
