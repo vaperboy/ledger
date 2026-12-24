@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 59 (tabs 5, phone apps 11, systems 43, screens 0).
 - Features with no files: 0.
-- Files read: app 807, engine 881, tours 78, migrations 155, server functions 12, SQL tests 84.
+- Files read: app 807, engine 884, tours 78, migrations 156, server functions 12, SQL tests 85.
 - Shared infrastructure files (design system, core, test kits; not a feature): 325.
-- Orphans (match no feature and no shared group): 2.
+- Orphans (match no feature and no shared group): 3.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -39,7 +39,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
 | Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 2 |
 | Decisions, events, news | system | 3 | 35 | 2 | 0 |
-| Build: plots, construction, buildings, letting empty land | system | 0 | 42 | 2 | 0 |
+| Build: plots, construction, buildings, letting empty land | system | 0 | 45 | 2 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
 | More businesses | system | 0 | 1 | 0 | 0 |
 | Chains (more locations) | system | 1 | 1 | 0 | 0 |
@@ -81,7 +81,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Features/Build/`: BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingPicture, BuildingScreen, BuildingUseSheets, BuyLandScreen, CityDealing, CityMapData, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPlacePanel, CityPlacePicker, CityRecordsSheet, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, LandPlotScreen, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, WhoBuildsScreen
 - Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims
-- Server SQL tests: city_actions, city_layout, city_race
+- Server SQL tests: city_actions, city_layout, city_race, city_zones
 - Tours: FeatureToursBuild, ScreenShotsTests, FeatureToursContracts
 
 ### Group (tab)
@@ -298,7 +298,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Build: plots, construction, buildings, letting empty land (system)
 - Engine rules:
   - `E:Property/`: BuildStages, Building, BuildingCondition, BuildingKind, BuildingSpec, BuildingUse, BuildingValuation, ConstructionCompletion, ConstructionPlan, ConstructionProject, ConstructionRules, District, GoodID+BuildingMaterials, Plot, PropertyEffect, PropertyLoanRule, PropertySize, PropertyTuning+Scaling, PropertyTuning, TownTenants
-  - `E:Property/City/`: CityHoldingRules, CityLayout, CityPlace, CityStreets, CityTuning
+  - `E:Property/City/`: CityHoldingRules, CityLayout, CityNeighbourhood, CityOpening, CityPlace, CityStreets, CityTuning, CityZones
   - `E:Property/Resources/`: buildings.json, city.json
   - `E:Simulation/`: BuildDistricts, BuildEffects, BuildPlotActions, BuildProjectActions, BuildProjectRecords, BuildProjectsWeek, BuildReadModels, BuildReadOptions, BuildRefusal, BuildRules, BuildWeek, BuildWorth, BuildingHoldings, BuildingUseActions, BuildingsWeek
 - Server migrations: 0108_player_account_tables, 0131_server_holdings_and_account
@@ -610,8 +610,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ## Orphans
 
 
-**Server migrations (1)**
-- `S:./`: 0195_goods_prices_match_the_game.sql
+**Server migrations (2)**
+- `S:./`: 0195_goods_prices_match_the_game.sql, 0205_city_zones_rules.sql
 
 **Server SQL tests (1)**
 - `supabase/tests/./`: goods_prices_match_the_game.sql
