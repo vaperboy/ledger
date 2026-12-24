@@ -63,4 +63,16 @@ final class CityMapSceneTests: XCTestCase {
         print("city map screen draw \(made.items.count) places: \(spent) ms")
         XCTAssertLessThan(spent, 250)
     }
+
+    func testPicturedBuildingsAreTallEnoughToTapAndFadeOverFreePlots() throws {
+        let city = try read()
+        let made = CityMapScene(places: city.places, filtering: false, matches: { (_: CityPlaceRead) -> Bool in true },
+                                price: { (_: CityPlaceRead) -> String in "" }, light: CityMapLight(), serial: 1,
+                                art: { (p: CityPlaceRead) -> CityMapArt? in p.place.floorM2 > 0 ? CityMapArt(name: "building.brick.12", aspect: 3.2) : nil })
+        let pictured = try XCTUnwrap(made.items.first { $0.art != nil })
+        XCTAssertEqual(pictured.height, CityMapMetrics.height(art: try XCTUnwrap(pictured.art)), accuracy: 0.001)
+        XCTAssertTrue(made.items.contains { $0.faded })
+        XCTAssertTrue(made.items.filter(\.faded).allSatisfy { !($0.free && $0.landOnly) })
+        XCTAssertEqual(made.order.filter { if case .item = $0 { return true } else { return false } }.count, made.items.count)
+    }
 }

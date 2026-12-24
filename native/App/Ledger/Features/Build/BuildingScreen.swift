@@ -90,7 +90,11 @@ struct BuildingScreen: View {
     @ViewBuilder private func content(_ building: BuildBuildingRead) -> some View {
         let wanted: Int = buildingID
         let lets: BuildingLets = store.summary("build.lets.\(wanted)") { (e: GameEngine) -> BuildingLets in BuildingLets.make(e, buildingID: wanted) } ?? BuildingLets()
-        TowerDrawing(floors: building.floors, look: .lit(taken: lets.taken, total: lets.total))
+        if let art = store.buildingPicture(ref, kind: building.kind, floors: building.floors) {
+            BuildingPicture(art: art)
+        } else {
+            TowerDrawing(floors: building.floors, look: .lit(taken: lets.taken, total: lets.total))
+        }
         overview(building, lets)
         FrozenNotice(asset: ref)
         ContractRowsCard(source: .asset(ref))

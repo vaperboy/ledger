@@ -20,7 +20,33 @@ struct CityMapItem: Equatable, Sendable {
     var landOnly: Bool
     var tone: Int
     var label: String
+    var art: CityMapArt? = nil
+    var faded = false
     var box: CGRect = .zero
+}
+
+struct CityMapArt: Equatable, Sendable {
+    var name: String
+    var aspect: Double
+}
+
+struct CityMapProp: Equatable, Sendable {
+    var name: String
+    var x: Double
+    var y: Double
+    var width: Double
+
+    var parked: Bool { ["prop.hatch", "prop.sedan", "prop.van", "prop.bus"].contains(name) }
+}
+
+struct CityMapPerson: Equatable, Sendable {
+    var x: Double
+    var y: Double
+    var coat: Int
+}
+
+enum CityMapDraw: Equatable, Sendable {
+    case item(Int), prop(Int), person(Int)
 }
 
 struct CityMapDecor: Equatable, Sendable {
@@ -84,6 +110,13 @@ enum CityMapMetrics {
     }
 
     static let flatHeight: Double = 0.07
+    static let spriteSide: Double = 1 - 2 * inset
+
+    static func spriteWidth() -> Double { spriteSide * 2 * unit }
+
+    static func height(art: CityMapArt) -> Double { max(0.1, spriteWidth() * art.aspect / unit - spriteSide) }
+
+    static func hash(_ a: Int, _ b: Int) -> Int { abs((a &* 73_856_093) ^ (b &* 19_349_663)) }
 }
 
 final class CityMapScene: Sendable {
@@ -93,6 +126,9 @@ final class CityMapScene: Sendable {
     let decor: [CityMapDecor]
     let labels: [CityMapAreaLabel]
     let sites: [CityMapSite]
+    let props: [CityMapProp]
+    let people: [CityMapPerson]
+    let order: [CityMapDraw]
     let origin: CGPoint
     let size: CGSize
     let seaFrom: Double
@@ -101,7 +137,7 @@ final class CityMapScene: Sendable {
     let serial: Int
 
     init(places: [CityPlaceRead], filtering: Bool, matches: (CityPlaceRead) -> Bool, price: (CityPlaceRead) -> String,
-         light: CityMapLight, serial: Int) {
+         light: CityMapLight, serial: Int, art: (CityPlaceRead) -> CityMapArt? = { _ in nil }) {
         var made: [CityMapItem] = places.map { (read: CityPlaceRead) -> CityMapItem in
             let place = read.place
             let lifted: Bool = !filtering || matches(read)
@@ -112,11 +148,13 @@ final class CityMapScene: Sendable {
             case .taken: shade = read.offer != nil || read.forSaleByPlayer ? .offer : .taken
             case .free: shade = landOnly ? .plot : place.kind == .house ? .house : .building
             }
-            let full: Double = CityMapMetrics.height(floors: place.floors, landOnly: landOnly, house: place.kind == .house)
+            let picture: CityMapArt? = lifted ? art(read) : nil
+            let full: Double = picture.map { CityMapMetrics.height(art: $0) }
+                ?? CityMapMetrics.height(floors: place.floors, landOnly: landOnly, house: place.kind == .house)
             return CityMapItem(id: place.id, area: place.area, x: CityMapMetrics.worldX(place.x), y: CityMapMetrics.worldY(place.y),
                                height: lifted ? full : min(full, CityMapMetrics.flatHeight), floors: max(place.floors, 1), shade: shade, lifted: lifted,
                                free: read.status == .free, landOnly: landOnly, tone: place.block &* 7 &+ place.lot &* 3 &+ place.area.rawValue,
-                               label: lifted && (read.status != .taken || read.offer != nil) ? price(read) : "")
+                               label: lifted && (read.status != .taken || read.offer != nil) ? price(read) : "", art: picture)
         }
         made.sort { (a: CityMapItem, b: CityMapItem) -> Bool in (a.x + a.y, a.x) < (b.x + b.y, b.x) }
 
@@ -175,7 +213,55 @@ final class CityMapScene: Sendable {
             names.append(CityMapAreaLabel(name: area.name(), at: CGPoint(x: at.x + shift.x, y: at.y + shift.y)))
         }
 
+        let fronts: [Int] = made.indices.filter { made[$0].height > 0.3 }
+        for plot in made where plot.free && plot.landOnly && plot.lifted {
+            let middle: CGPoint = CityMapScene.project(plot.x + 0.5, plot.y + 0.5, 0)
+            let at = CGPoint(x: middle.x + shift.x, y: middle.y + shift.y)
+            for i in fronts where made[i].x + made[i].y > plot.x + plot.y && made[i].box.insetBy(dx: 4, dy: 0).contains(at) {
+                made[i].faded = true
+            }
+        }
+
+        var furniture: [CityMapProp] = []
+        var walkers: [CityMapPerson] = []
+        let half: Double = CityMapMetrics.street / 2
+        let cars: [String] = ["prop.hatch", "prop.sedan", "prop.van", "prop.hatch", "prop.bus"]
+        let trees: [String] = ["prop.maple", "prop.birch", "prop.spruce", "prop.cherry"]
+        for cell in occupied.sorted(by: { ($0.y, $0.x) < ($1.y, $1.x) }) {
+            let mixed: Int = CityMapMetrics.hash(cell.x, cell.y)
+            let x: Double = Double(cell.x) * (2 + CityMapMetrics.street)
+            let y: Double = Double(cell.y) * (2 + CityMapMetrics.street) + (cell.y >= CityMapMetrics.riverRow ? CityMapMetrics.river : 0)
+            if mixed % 3 == 0 { furniture.append(CityMapProp(name: cars[mixed / 3 % cars.count], x: x - half + 0.12, y: y + 0.4 + Double(mixed % 11) / 10, width: 0.3)) }
+            if mixed % 5 == 1 { furniture.append(CityMapProp(name: cars[mixed / 5 % cars.count], x: x + 0.3 + Double(mixed % 13) / 10, y: y - half + 0.12, width: 0.3)) }
+            if mixed % 2 == 0 { furniture.append(CityMapProp(name: "prop.lamp", x: x - 0.02, y: y - 0.02, width: 0.07)) }
+            for walker in 0..<(mixed % 3) {
+                walkers.append(CityMapPerson(x: x + 0.15 + Double((mixed >> walker) % 17) / 10, y: y + 2.02 + Double(walker) * 0.08, coat: (mixed >> walker) % 4))
+            }
+        }
+        for green in greens {
+            let x: Double = Double(green.cellX) * (2 + CityMapMetrics.street)
+            let y: Double = Double(green.cellY) * (2 + CityMapMetrics.street) + (green.cellY >= CityMapMetrics.riverRow ? CityMapMetrics.river : 0)
+            let mixed: Int = CityMapMetrics.hash(green.cellX, green.cellY)
+            if green.kind == 3 {
+                for i in 0..<5 {
+                    furniture.append(CityMapProp(name: trees[(mixed >> i) % trees.count], x: x + 0.3 + Double(i % 3) * 0.6, y: y + 0.4 + Double(i / 3) * 0.9, width: 0.55))
+                }
+            } else if green.kind == 1 && mixed % 3 == 0 {
+                furniture.append(CityMapProp(name: "prop.fountain", x: x + 1, y: y + 1, width: 0.8))
+                furniture.append(CityMapProp(name: "prop.bench", x: x + 1.55, y: y + 1.35, width: 0.3))
+                furniture.append(CityMapProp(name: trees[mixed % trees.count], x: x + 0.45, y: y + 0.55, width: 0.55))
+                furniture.append(CityMapProp(name: trees[(mixed / 7) % trees.count], x: x + 0.5, y: y + 1.55, width: 0.55))
+            }
+        }
+        var drawn: [(depth: Double, what: CityMapDraw)] = []
+        drawn += made.indices.map { (depth: made[$0].x + made[$0].y + 1, what: CityMapDraw.item($0)) }
+        drawn += furniture.indices.map { (depth: furniture[$0].x + furniture[$0].y, what: CityMapDraw.prop($0)) }
+        drawn += walkers.indices.map { (depth: walkers[$0].x + walkers[$0].y, what: CityMapDraw.person($0)) }
+
         items = made
+        props = furniture
+        people = walkers
+        order = drawn.enumerated().sorted { ($0.element.depth, $0.offset) < ($1.element.depth, $1.offset) }.map(\.element.what)
         index = Dictionary(made.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { first, _ in first })
         cells = occupied.sorted { ($0.x + $0.y, $0.x) < ($1.x + $1.y, $1.x) }
         decor = greens.sorted { ($0.cellX + $0.cellY, $0.cellX) < ($1.cellX + $1.cellY, $1.cellX) }

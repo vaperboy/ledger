@@ -92,11 +92,12 @@ extension GameStore {
         let needText: String = need.map { "\($0.companyID ?? 0).\($0.trade ?? "").\($0.use ?? "")" } ?? "-"
         let name = "city.scene.\(key.text).\(CityShared.shared.revision).\(filter.rawValue).\(needText).\(hour)"
         let currency: Currency = held.currency
-        return memo(name) { (_: GameEngine) -> CityMapScene in
+        return memo(name) { (e: GameEngine) -> CityMapScene in
             CityMapScene(places: read.places, filtering: filter != .all || need != nil,
                          matches: { (p: CityPlaceRead) -> Bool in CityMapText.keeps(p, filter: filter, need: need) },
                          price: { (p: CityPlaceRead) -> String in CityMapText.tag(p, currency: currency) },
-                         light: CityMapLight.at(hour: hour, month: held.month), serial: CitySceneSerial.next())
+                         light: CityMapLight.at(hour: hour, month: held.month), serial: CitySceneSerial.next(),
+                         art: { (p: CityPlaceRead) -> CityMapArt? in CityMapPictures.art(p, engine: e) })
         }
     }
 }

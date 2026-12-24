@@ -134,7 +134,11 @@ struct DesignBuildingScreen: View {
                 if s.missing {
                     MBEmptyState.nothingYet(title: "This plot is no longer in your list.")
                 } else {
-                    TowerDrawing(floors: s.floors, look: .design(finish: finish))
+                    if let art = store.buildingPicture(AssetRef(kind: .plot, id: plot), kind: s.kind, floors: s.floors) {
+                        BuildingPicture(art: art)
+                    } else {
+                        TowerDrawing(floors: s.floors, look: .design(finish: finish))
+                    }
                     if let size = s.size {
                         BuildNote(text: "\(size.footprintText), \(size.heightText)")
                         BuildNote(text: size.areaText)

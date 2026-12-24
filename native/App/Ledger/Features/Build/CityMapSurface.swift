@@ -16,7 +16,7 @@ final class CityMapTiles: CATiledLayer {
         guard let scene else { return }
         let zoom: CGFloat = abs(context.ctm.a) / max(contentsScale, 1)
         let token = CityMapDrawTime.begin()
-        CityMapPainter(scene: scene, zoom: zoom, clip: context.boundingBoxOfClipPath).draw(context)
+        CityMapPainter(scene: scene, zoom: zoom, clip: context.boundingBoxOfClipPath, density: contentsScale).draw(context)
         CityMapDrawTime.end(token)
     }
 }
