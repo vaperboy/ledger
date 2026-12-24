@@ -13,6 +13,7 @@ struct GroupCrewSummary: ScreenSummary {
         var runner: String
         var runnerName: String
         var face: String?
+        var isOwner: Bool = false
     }
 
     struct Member: Equatable, Sendable, Identifiable {
@@ -59,7 +60,7 @@ struct GroupCrewSummary: ScreenSummary {
                 }
             }
             let face: String? = managerID.flatMap { (i: Int) -> String? in faces[i] } ?? (l.managerTitle != nil ? byName[l.managedBy] : nil)
-            return Crew(id: l.id, name: l.name, staff: l.staff, empty: open[l.id] ?? 0, runner: parts.joined(separator: " \u{00B7} "), runnerName: name, face: face)
+            return Crew(id: l.id, name: l.name, staff: l.staff, empty: open[l.id] ?? 0, runner: parts.joined(separator: " \u{00B7} "), runnerName: name, face: face, isOwner: l.managerTitle == nil)
         }
         let office: [Member] = ov.members.filter { (m: TeamOverview.Member) -> Bool in m.companyID == nil }
             .map { (m: TeamOverview.Member) -> Member in
@@ -128,7 +129,11 @@ private struct CrewRow: View {
                 }
             }
             HStack(spacing: MB.Space.s) {
-                MBPortrait(face: crew.face.map { (k: String) -> MBArtKey in .face(k) }, name: crew.runnerName, mood: nil, size: .xs, label: crew.runnerName, ring: .none)
+                if crew.isOwner {
+                    MBPortrait(look: ProfileLocal.shared.avatar, mood: nil, size: .xs, label: crew.runnerName, ring: .none)
+                } else {
+                    MBPortrait(face: crew.face.map { (k: String) -> MBArtKey in .face(k) }, name: crew.runnerName, mood: nil, size: .xs, label: crew.runnerName, ring: .none)
+                }
                 Text(crew.runner).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)

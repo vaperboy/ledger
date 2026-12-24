@@ -225,7 +225,7 @@ struct MarketInvestPage: View {
         if let a = s.starter {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 MarketValueRow(label: a.name, change: a.weekChange.map { MarketFormat.percent($0) + " this week" }, trend: a.weekChange ?? 0, detail: nil, detailTrend: 0) {
-                    MBMoney(amount: a.price, currency: cur, role: .dashFigure)
+                    MBMoney(amount: a.price, currency: cur, role: .dashFigure, priced: true)
                 }
                 if a.history.count >= 2 {
                     MarketCandles(points: a.history, title: a.name + " price chart")

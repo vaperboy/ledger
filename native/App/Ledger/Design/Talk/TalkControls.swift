@@ -8,7 +8,7 @@ struct TalkBoxStyle: ButtonStyle {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous)
         configuration.label
             .background(MBCardFill(shape: shape))
-            .overlay(shape.strokeBorder(selected ? MB.brass : MB.hairStrong, lineWidth: selected ? 1.5 : MB.Stroke.hair))
+            .overlay(shape.strokeBorder(MBInk(selected ? MB.brass : MB.hairStrong), lineWidth: selected ? 1.5 : MB.Stroke.hair))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(configuration.isPressed ? MBMotion.pressDown : MBMotion.release, value: configuration.isPressed)
             .contentShape(shape)
@@ -20,8 +20,8 @@ struct TalkChipStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(Capsule().fill(selected ? MB.selectedTop : MB.well).padding(.vertical, MB.Space.snug))
-            .overlay(Capsule().strokeBorder(selected ? MB.brass : MB.hairStrong, lineWidth: selected ? 1.5 : MB.Stroke.hair).padding(.vertical, MB.Space.snug))
+            .background(Capsule().fill(MBInk(selected ? MB.selectedTop : MB.well)).padding(.vertical, MB.Space.snug))
+            .overlay(Capsule().strokeBorder(MBInk(selected ? MB.brass : MB.hairStrong), lineWidth: selected ? 1.5 : MB.Stroke.hair).padding(.vertical, MB.Space.snug))
             .scaleEffect(configuration.isPressed ? 0.95 : 1)
             .animation(configuration.isPressed ? MBMotion.pressDown : MBMotion.release, value: configuration.isPressed)
             .contentShape(Capsule())
@@ -35,7 +35,7 @@ struct TalkOptionStyle: ButtonStyle {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
         configuration.label
             .background(MBCardFill(shape: shape))
-            .overlay(shape.strokeBorder(positive ? MB.brass : MB.cardHair, lineWidth: positive ? 1.5 : MB.Stroke.hair))
+            .overlay(shape.strokeBorder(MBInk(positive ? MB.brass : MB.cardHair), lineWidth: positive ? 1.5 : MB.Stroke.hair))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(configuration.isPressed ? MBMotion.pressDown : MBMotion.release, value: configuration.isPressed)
             .contentShape(shape)

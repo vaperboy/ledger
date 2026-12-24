@@ -68,6 +68,7 @@ enum MBPaperTone {
 }
 
 enum MBLandShape {
+    static let runOff: CGFloat = 900
     static let sheet: CGFloat = 22
     static let chip: CGFloat = 10
     static let printCard: CGFloat = 8

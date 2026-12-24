@@ -265,6 +265,7 @@ struct MBBadge: View {
             .background(Capsule().fill(MB.badge))
             .padding(1.5)
             .background(Capsule().fill(palette.ground))
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .keyframeAnimator(initialValue: Frame(), trigger: bumps) { view, f in
                 view.scaleEffect(f.scale).opacity(f.opacity)
             } keyframes: { _ in
