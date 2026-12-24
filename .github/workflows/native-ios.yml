@@ -12,6 +12,11 @@ on:
       units:
         description: 'proof only: LedgerTests classes to run, separated by spaces (empty runs every unit test and the accessibility audit)'
         default: ''
+      runner:
+        description: 'Mac for build and proof: github (xcode-27) or ledger-mac (rented Mac, build and test only, never signing)'
+        type: choice
+        options: [ github, ledger-mac ]
+        default: github
   push:
     branches: [ main ]
     paths: [ 'native/**' ]
@@ -160,14 +165,15 @@ jobs:
     needs: design-guard
     if: github.event_name != 'workflow_dispatch' || inputs.which == 'build'
     concurrency:
-      group: native-app-build-${{ github.ref }}
-      cancel-in-progress: true
-    runs-on: xcode-27
+      group: ${{ (github.event_name == 'workflow_dispatch' && inputs.runner == 'ledger-mac') && 'ledger-mac' || format('native-app-build-{0}', github.ref) }}
+      cancel-in-progress: ${{ !(github.event_name == 'workflow_dispatch' && inputs.runner == 'ledger-mac') }}
+    runs-on: ${{ (github.event_name == 'workflow_dispatch' && inputs.runner == 'ledger-mac') && fromJSON('["self-hosted","ledger-mac"]') || 'xcode-27' }}
     steps:
       - uses: actions/checkout@v4
       - name: "Old design kit names are gone"
         run: python3 native/tools/ci/legacy-names.py
       - name: Use the newest released Xcode 27
+        if: runner.environment == 'github-hosted'
         run: |
           # App Store uploads need the iOS 27 SDK from April 2027; screenshots and builds use the same Xcode as the upload.
           X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -n 1)
@@ -175,7 +181,19 @@ jobs:
           xcodebuild -version
           xcodebuild -version | grep -q "^Xcode 27" || { echo "Xcode 27 is not the selected Xcode on this runner"; exit 1; }
       - name: Install XcodeGen
+        if: runner.environment == 'github-hosted'
         run: brew install xcodegen
+      - name: Build folder (kept between runs on the rented Mac)
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" = "self-hosted" ]; then
+            xcodebuild -version
+            xcodebuild -version | grep -q "^Xcode 27" || { echo "Xcode 27 is not the selected Xcode on this runner"; exit 1; }
+            mkdir -p "$HOME/ledger-ci"
+            echo "DD=$HOME/ledger-ci/DerivedData" >> "$GITHUB_ENV"
+            df -h "$HOME" | tail -n 1
+          else
+            echo "DD=$RUNNER_TEMP/dd" >> "$GITHUB_ENV"
+          fi
       - name: Generate the Xcode project
         working-directory: native/App
         run: xcodegen generate
@@ -183,7 +201,7 @@ jobs:
         working-directory: native/App
         run: |
           if ! xcodebuild build -project Ledger.xcodeproj -scheme Ledger \
-            -destination 'generic/platform=iOS Simulator' \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DD" \
             CODE_SIGNING_ALLOWED=NO > build.log 2>&1; then
             grep -E "error:" build.log | sort -u | head -80
             grep -E "\.swift:[0-9]+|PLEASE|Stack dump|Segmentation|crash|Assertion|SIG" build.log | sort -u | head -40
@@ -192,6 +210,16 @@ jobs:
           fi
           grep -E "warning:" build.log | grep "/native/App/" | sort -u | head -30 || true
           tail -n 3 build.log
+      - name: Tidy the rented Mac
+        if: always() && runner.environment == 'self-hosted'
+        run: |
+          xcrun simctl shutdown all || true
+          xcrun simctl delete unavailable || true
+          find "$HOME/ledger-ci/DerivedData/Logs" -mindepth 2 -mtime +2 -delete 2>/dev/null || true
+          find "$HOME/Library/Logs/DiagnosticReports" -type f -mtime +2 -delete 2>/dev/null || true
+          rm -rf "$HOME/Library/Developer/Xcode/DerivedData"/* 2>/dev/null || true
+          du -sh "$HOME/ledger-ci" 2>/dev/null || true
+          df -h "$HOME" | tail -n 1
 
   launch-smoke:
     needs: design-guard
@@ -606,13 +634,14 @@ jobs:
     needs: design-guard
     if: github.event_name == 'workflow_dispatch' && inputs.which == 'proof'
     concurrency:
-      group: proof-${{ github.ref }}
-      cancel-in-progress: true
-    runs-on: xcode-27
+      group: ${{ (github.event_name == 'workflow_dispatch' && inputs.runner == 'ledger-mac') && 'ledger-mac' || format('proof-{0}', github.ref) }}
+      cancel-in-progress: ${{ !(github.event_name == 'workflow_dispatch' && inputs.runner == 'ledger-mac') }}
+    runs-on: ${{ (github.event_name == 'workflow_dispatch' && inputs.runner == 'ledger-mac') && fromJSON('["self-hosted","ledger-mac"]') || 'xcode-27' }}
     timeout-minutes: 140
     steps:
       - uses: actions/checkout@v4
       - name: Use the newest released Xcode 27
+        if: runner.environment == 'github-hosted'
         run: |
           # App Store uploads need the iOS 27 SDK from April 2027; screenshots and builds use the same Xcode as the upload.
           X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -n 1)
@@ -620,7 +649,19 @@ jobs:
           xcodebuild -version
           xcodebuild -version | grep -q "^Xcode 27" || { echo "Xcode 27 is not the selected Xcode on this runner"; exit 1; }
       - name: Install XcodeGen
+        if: runner.environment == 'github-hosted'
         run: brew install xcodegen
+      - name: Build folder (kept between runs on the rented Mac)
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" = "self-hosted" ]; then
+            xcodebuild -version
+            xcodebuild -version | grep -q "^Xcode 27" || { echo "Xcode 27 is not the selected Xcode on this runner"; exit 1; }
+            mkdir -p "$HOME/ledger-ci"
+            echo "DD=$HOME/ledger-ci/DerivedData" >> "$GITHUB_ENV"
+            df -h "$HOME" | tail -n 1
+          else
+            echo "DD=$RUNNER_TEMP/dd" >> "$GITHUB_ENV"
+          fi
       - name: Generate the Xcode project
         working-directory: native/App
         run: xcodegen generate
@@ -637,7 +678,7 @@ jobs:
         working-directory: native/App
         run: |
           xcodebuild build-for-testing -project Ledger.xcodeproj -scheme Ledger \
-            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
+            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$DD" \
             CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -80; exit 1; }
       - name: Unit tests
         working-directory: native/App
@@ -647,7 +688,7 @@ jobs:
           SELECT="-only-testing:LedgerTests -only-testing:LedgerUITests/AccessibilityAuditTests"
           if [ -n "$UNITS" ]; then SELECT=""; for u in $UNITS; do SELECT="$SELECT -only-testing:LedgerTests/$u"; done; fi
           xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
-            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
+            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$DD" \
             $SELECT -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/unit.xcresult" > "$RUNNER_TEMP/unit.log" 2>&1 || echo "UNIT_FAILED=1" >> "$GITHUB_ENV"
           grep -E "Executed [0-9]+ tests|error: -\[" "$RUNNER_TEMP/unit.log" | head -400
@@ -682,7 +723,7 @@ jobs:
           perl -e 'alarm shift; exec @ARGV' 180 xcrun simctl boot "$UDID" || true
           perl -e 'alarm shift; exec @ARGV' 300 xcrun simctl bootstatus "$UDID" -b || true
           perl -e 'alarm shift; exec @ARGV' 600 xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
-            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
+            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$DD" \
             -only-testing:LedgerUITests/FilmTests/testF00_Warm -parallel-testing-enabled NO \
             > "$RUNNER_TEMP/warm.log" 2>&1 || echo "warm failed or ran over 10 minutes"
       - name: Film the clips
@@ -763,7 +804,7 @@ jobs:
             run_film() {
               rm -rf "$RUNNER_TEMP/$M.xcresult"
               TEST_RUNNER_TOUR_OUT="$FILM/$M.result.txt" capped 600 xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
-                -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
+                -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$DD" \
                 -only-testing:LedgerUITests/$SUITE/$M -parallel-testing-enabled NO \
                 -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300 \
                 -resultBundlePath "$RUNNER_TEMP/$M.xcresult" >> "$FILM/$M.log" 2>&1
@@ -824,3 +865,13 @@ jobs:
       - name: Fail when a film's test failed
         if: env.FILM_FAILED == '1'
         run: exit 1
+      - name: Tidy the rented Mac
+        if: always() && runner.environment == 'self-hosted'
+        run: |
+          xcrun simctl shutdown all || true
+          xcrun simctl delete unavailable || true
+          find "$HOME/ledger-ci/DerivedData/Logs" -mindepth 2 -mtime +2 -delete 2>/dev/null || true
+          find "$HOME/Library/Logs/DiagnosticReports" -type f -mtime +2 -delete 2>/dev/null || true
+          rm -rf "$HOME/Library/Developer/Xcode/DerivedData"/* 2>/dev/null || true
+          du -sh "$HOME/ledger-ci" 2>/dev/null || true
+          df -h "$HOME" | tail -n 1
