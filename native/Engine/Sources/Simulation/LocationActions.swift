@@ -37,3 +37,25 @@ public extension GameEngine {
         return r
     }
 }
+
+public extension GameEngine {
+    func storeNeed(companyID: Int) -> StorePlans.Need? { StorePlans.need(state, companyID: companyID, data: data) }
+
+    func storeSites(companyID: Int) -> [StorePlans.Site] { StorePlans.sites(state, companyID: companyID, data: data) }
+
+    func storePreparation(companyID: Int, site: StorePlans.Site, pace: Stores.FitOutPace) -> StorePlans.Preparation? {
+        StorePlans.preparation(state, companyID: companyID, site: site, pace: pace, data: data)
+    }
+
+    func storeForecast(companyID: Int, site: StorePlans.Site, pace: Stores.FitOutPace, buy: Bool, year: StorePlans.Year) -> StorePlans.Forecast? {
+        StorePlans.forecast(state, companyID: companyID, site: site, pace: pace, buy: buy, year: year, data: data)
+    }
+
+    @discardableResult
+    mutating func openStore(companyID: Int, site: StorePlans.Site, pace: Stores.FitOutPace, buyMachines: Bool, hireTeam: Bool) -> CompanySetup.PremisesResult {
+        guard canOpenLocations else { return .bad }
+        var r = CompanySetup.PremisesResult.bad
+        update { s, d, _ in r = StorePlans.open(&s, companyID: companyID, site: site, pace: pace, buyMachines: buyMachines, hireTeam: hireTeam, data: d) }
+        return r
+    }
+}

@@ -12,6 +12,12 @@ public enum Stores {
         case noEquipment(name: String)
     }
 
+    public enum FitOutPace: String, CaseIterable, Sendable {
+        case standard, quick
+        public var costFactor: Double { self == .quick ? 1.35 : 1 }
+        var weekFactor: Double { self == .quick ? 0.6 : 1 }
+    }
+
     struct Store {
         var record: HoldingRecord
         var status: Status
@@ -55,9 +61,10 @@ public enum Stores {
         homes(s, businessID: businessID).reduce(0) { $0 + s.premises(of: $1).squareMetres }
     }
 
-    public static func fitOutWeeks(kind: String, squareMetres: Double) -> Int {
+    public static func fitOutWeeks(kind: String, squareMetres: Double, pace: FitOutPace = .standard) -> Int {
         let base = ["office": 2, "shop": 3, "warehouse": 2, "yard": 1, "industrial": 4, "kitchen": 5, "clinic": 5, "gym": 6, "hotel": 10][kind] ?? 3
-        return min(16, base + Int(saturating: (squareMetres / 200).rounded(.down)))
+        let weeks = min(16, base + Int(saturating: (squareMetres / 200).rounded(.down)))
+        return max(1, Int(saturating: (Double(weeks) * pace.weekFactor).rounded(.up)))
     }
 
     static func size(squareMetres: Double, _ bd: Trade) -> Double {
@@ -207,11 +214,34 @@ public enum Stores {
             let (cityID, pull) = place(store.record, co, w)
             let earlier = seenInCity[cityID, default: 0]
             seenInCity[cityID] = earlier + 1
-            let town = clamp(pow(people(store.record, co, w) / homeTown, townSizeExponent), 0.15, 1.15)
-            return pull * rentLevel(store.record) / base * town * known(weeksOpen: w.state.week - readyWeek(store.record))
-                * pow(store.size / max(smallestSize, co.size), reachExponent) * pow(sameCityOverlap, Double(earlier))
+            return share(pull: pull, rent: rentLevel(store.record), base: base, town: people(store.record, co, w) / homeTown, size: store.size, company: co, earlier: earlier)
+                * known(weeksOpen: w.state.week - readyWeek(store.record))
         }
         return (home, shares)
+    }
+
+    private static func share(pull: Double, rent: Double, base: Double, town: Double, size: Double, company co: Company, earlier: Int) -> Double {
+        pull * rent / base * clamp(pow(town, townSizeExponent), 0.15, 1.15) * pow(size / max(smallestSize, co.size), reachExponent) * pow(sameCityOverlap, Double(earlier))
+    }
+
+    static func prospect(_ record: HoldingRecord, _ co: Company, _ bd: Trade, _ w: World) -> (share: Double, shared: Double) {
+        let records = homes(w.state, businessID: co.id)
+        guard let first = records.first else { return (1, 0) }
+        let base = place(first, co, w).pull * rentLevel(first)
+        guard base > 0 else { return (0, 0) }
+        let (cityID, pull) = place(record, co, w)
+        let earlier = w.state.locationRecords(ofBusiness: co.id).filter { w.state.cityID(ofBuilding: $0, fallback: co.cityID) == cityID }.count
+        let size = size(squareMetres: w.state.premises(of: record).squareMetres, bd)
+        return (share(pull: pull, rent: rentLevel(record), base: base, town: people(record, co, w) / people(first, co, w), size: size, company: co, earlier: earlier),
+                1 - pow(sameCityOverlap, Double(earlier)))
+    }
+
+    static func unit(_ co: Company, _ bd: Trade, _ w: World, squareMetres m2: Double) -> Double {
+        let size = size(squareMetres: m2, bd)
+        let space = bd.premisesM2 > 0 ? min(largestSize, m2 / bd.premisesM2) : size
+        let probe = Plan(stores: [Store(record: HoldingRecord(ref: AssetRef(kind: .building, id: 0), owner: w.state.playerOwner, usedBy: co.id, detail: [:]),
+                                        status: .trading, size: size, space: space, staffed: size, equipped: size)])
+        return capacities(probe, co, bd, w).first ?? 0
     }
 
     static func capacities(_ plan: Plan, _ co: Company, _ bd: Trade, _ w: World) -> [Double] {

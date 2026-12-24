@@ -129,3 +129,24 @@ public extension GameEngine {
         return result
     }
 }
+
+public struct OwnStoreBuilding: Equatable, Sendable, Identifiable {
+    public var ref: AssetRef
+    public var kind: BuildingKind
+    public var squareMetres: Double
+    public var fitOut: Double
+    public var weeks: Int
+    public var id: Int { ref.id }
+}
+
+public extension GameEngine {
+    func ownStoreBuildings(companyID: Int) -> [OwnStoreBuilding] {
+        guard let co = state.company(companyID), let kind = data.catalog[co.type]?.premisesKind, let fits = BuildRules.storeBuildings[kind] else { return [] }
+        return propertyMap().items.compactMap { item in
+            guard item.ref.kind == .building, item.status == .empty, let building = state.building(item.ref), fits.contains(building.kind) else { return nil }
+            let m2 = building.plot.sizeM2
+            return OwnStoreBuilding(ref: item.ref, kind: building.kind, squareMetres: m2, fitOut: (data.catalog.tables.fitOut[kind] ?? 0) * m2,
+                                    weeks: Stores.fitOutWeeks(kind: kind, squareMetres: m2))
+        }
+    }
+}

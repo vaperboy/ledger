@@ -43,8 +43,8 @@ public enum BusinessLocations {
     }
 
     @discardableResult
-    public static func open(_ s: inout GameState, businessID: Int, cityID: String, listing: CompanySetup.Listing, buy: Bool = false, data: GameData) -> CompanySetup.PremisesResult {
+    public static func open(_ s: inout GameState, businessID: Int, cityID: String, listing: CompanySetup.Listing, buy: Bool = false, pace: Stores.FitOutPace = .standard, data: GameData) -> CompanySetup.PremisesResult {
         guard let co = s.company(businessID), co.status == .open || co.status == .setup else { return .bad }
-        return CompanySetup.setPremises(&s, companyID: businessID, listing: listing, buy: buy, data: data, additionalLocationIn: cityID)
+        return CompanySetup.setPremises(&s, companyID: businessID, listing: listing, buy: buy, data: data, additionalLocationIn: cityID, pace: pace)
     }
 }

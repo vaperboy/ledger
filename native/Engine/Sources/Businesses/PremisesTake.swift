@@ -7,7 +7,7 @@ extension CompanySetup {
     public static let leaseTermMonths = 12
     static let purchaseDownShare = 0.35
 
-    public static func setPremises(_ s: inout GameState, companyID: Int, listing lst: Listing?, buy: Bool = false, data: GameData, additionalLocationIn locationCityID: String? = nil, sellerContract: PaymentContract? = nil) -> PremisesResult {
+    public static func setPremises(_ s: inout GameState, companyID: Int, listing lst: Listing?, buy: Bool = false, data: GameData, additionalLocationIn locationCityID: String? = nil, sellerContract: PaymentContract? = nil, pace: Stores.FitOutPace = .standard) -> PremisesResult {
         guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type], let kind0 = bd.premisesKind,
               case let kind = (PremisesExtras.isHomeTrade(bd) && lst != nil) ? PremisesExtras.placeKind(bd) : kind0,
               data.catalog.tables.premises[kind] != nil else { return .bad }
@@ -32,6 +32,7 @@ extension CompanySetup {
         var t = t0
         if franchiseBuilding { t.rentPerM2Year *= 0.85; t.monthlyRent *= 0.85; t.deposit = 0 }
         let buy = buy || sellerContract != nil
+        t.fitOut *= pace.costFactor
         let upfront = sellerContract?.deposit ?? (buy ? t.downPayment : t.deposit)
         if buy, s.hasLateContract { return .bad }
         if s.cash + refund < upfront + t.fitOut { return .notEnoughCash }
@@ -73,7 +74,7 @@ extension CompanySetup {
         let fitsFirst = moving || (additional && old.hasPlace)
         if additional || moving { s.addLocation(record.ref, toBusiness: companyID) } else { s.useBuilding(record.ref, forBusiness: companyID) }
         if fitsFirst {
-            startFitOut(&s, building: record.ref, kind: kind, squareMetres: t.squareMetres, moving: moving)
+            startFitOut(&s, building: record.ref, kind: kind, squareMetres: t.squareMetres, moving: moving, pace: pace)
         } else {
             s.setBuildingDetail(record.ref, BuildingDetail.fitReady, nil)
             s.setBuildingDetail(record.ref, BuildingDetail.movingIn, nil)
@@ -82,9 +83,9 @@ extension CompanySetup {
         return .ok
     }
 
-    public static func startFitOut(_ s: inout GameState, building: AssetRef, kind: String, squareMetres: Double, moving: Bool = false) {
+    public static func startFitOut(_ s: inout GameState, building: AssetRef, kind: String, squareMetres: Double, moving: Bool = false, pace: Stores.FitOutPace = .standard) {
         s.setBuildingDetail(building, BuildingDetail.main, nil)
-        s.setBuildingDetail(building, BuildingDetail.fitReady, .number(Double(s.week + Stores.fitOutWeeks(kind: kind, squareMetres: squareMetres))))
+        s.setBuildingDetail(building, BuildingDetail.fitReady, .number(Double(s.week + Stores.fitOutWeeks(kind: kind, squareMetres: squareMetres, pace: pace))))
         s.setBuildingDetail(building, BuildingDetail.movingIn, moving ? .bool(true) : nil)
     }
 
