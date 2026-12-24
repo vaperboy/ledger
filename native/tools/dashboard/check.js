@@ -13,7 +13,7 @@ const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'ledger-dashboard-shot
 const read = (file) => fs.readFileSync(path.join(REPO, file), 'utf8');
 const PROJECT = read('docs/dashboard/config.js').match(/url: "([^"]+)"/)[1];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
-const SECTIONS = ['today', 'players', 'funnel', 'retention', 'economy', 'store', 'health'];
+const SECTIONS = ['today', 'players', 'funnel', 'retention', 'economy', 'store', 'features', 'health'];
 const WIDTHS = [390, 1280];
 
 function staticChecks() {
