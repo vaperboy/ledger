@@ -81,23 +81,22 @@ begin
   if pg_temp.bal(ben) <= before or exists (select 1 from private.city_centres) then raise exception 'deposit not back when the centre closed'; end if;
 
   plot := pg_temp.own(ann, pg_temp.spot(4));
-  perform pg_temp.fails(format('select public.venture_offer(%L, ''house'', 1, %L, %L, 40, 30)', plot, ben, ben), 'not_found');
-  perform pg_temp.fails(format('select public.venture_offer(%L, ''house'', 1, %L, %L, 96, 2)', plot, ben, cat), 'invalid_shares');
-  perform pg_temp.fails(format('select public.venture_offer(%L, ''factory'', 1, %L, %L, 40, 30)', plot, ben, cat), 'zone_refused');
-  r := public.venture_offer(plot, 'house', 1, ben, cat, 40, 30);
+  perform pg_temp.fails(format('select public.venture_offer(%L, ''house'', 1, %L, %L)', plot, ben, ben), 'not_found');
+  perform pg_temp.fails(format('select public.venture_offer(%L, ''factory'', 1, %L, %L)', plot, ben, cat), 'zone_refused');
+  r := public.venture_offer(plot, 'house', 1, ben, cat);
   if (select built_kind from public.city_holds where place_id = plot) is not null then raise exception 'the check built something'; end if;
   vid := (r ->> 'id')::uuid; loan := (r ->> 'loan')::bigint;
-  perform pg_temp.fails(format('select public.venture_sign(gen_random_uuid(), %L, %s, 30)', vid, loan), 'not_found');
+  perform pg_temp.fails(format('select public.venture_sign(gen_random_uuid(), %L, %s)', vid, loan), 'not_found');
   perform pg_temp.fails(format('select public.city_give_up(gen_random_uuid(), %L)', plot), 'venture_open');
   perform pg_temp.fails(format('select public.city_ask(%L, 1000000)', plot), 'venture_open');
   perform pg_temp.as_user(cat);
-  perform pg_temp.fails(format('select public.venture_sign(gen_random_uuid(), %L, %s, 30)', vid, loan - 1), 'price_changed');
+  perform pg_temp.fails(format('select public.venture_sign(gen_random_uuid(), %L, %s)', vid, loan - 1), 'price_changed');
   k := gen_random_uuid(); before := pg_temp.bal(cat);
-  perform public.venture_sign(k, vid, loan, 30);
-  perform public.venture_sign(k, vid, loan, 30);
+  perform public.venture_sign(k, vid, loan);
+  perform public.venture_sign(k, vid, loan);
   if before - pg_temp.bal(cat) <> loan then raise exception 'loan not held once'; end if;
   perform pg_temp.as_user(ben);
-  r := public.venture_sign(gen_random_uuid(), vid, loan, 30);
+  r := public.venture_sign(gen_random_uuid(), vid, loan);
   if r ->> 'status' <> 'building' then raise exception 'not started %', r; end if;
   perform pg_temp.fails(format('select public.venture_cancel(%L)', vid), 'binding');
   update private.city_ventures set ready_at = now() - interval '1 second' where id = vid;
@@ -114,6 +113,14 @@ begin
   perform public.city_buy(gen_random_uuid(), plot);
   select jsonb_build_object('net', sale_net, 'o', owner_got, 'b', builder_got, 'l', lender_got, 's', status) into r from private.city_ventures where id = vid;
   if r ->> 's' <> 'sold' or (r ->> 'o')::bigint + (r ->> 'b')::bigint + (r ->> 'l')::bigint <> (r ->> 'net')::bigint then raise exception 'split does not add up %', r; end if;
+  select jsonb_build_object('rest', sale_net - (cost + builder_fee) - least(sale_net - (cost + builder_fee), land_value),
+      'put', land_value + cost + cost + builder_fee, 'cost', cost, 'loan', cost + builder_fee, 'land', least(sale_net - (cost + builder_fee), land_value))
+    into w from private.city_ventures where id = vid;
+  if (w ->> 'rest')::bigint <= 0 then raise exception 'no profit to split %', w; end if;
+  if (r ->> 'b')::bigint <> floor((w ->> 'rest')::numeric * (w ->> 'cost')::numeric / (w ->> 'put')::numeric)
+     or (r ->> 'l')::bigint <> loan + floor((w ->> 'rest')::numeric * (w ->> 'loan')::numeric / (w ->> 'put')::numeric) then
+    raise exception 'profit not split by what each put in % %', r, w;
+  end if;
   if (r ->> 'l')::bigint < loan or pg_temp.bal(cat) - before <> (r ->> 'l')::numeric then raise exception 'lender not repaid %', r; end if;
 
   perform pg_temp.as_user(ann);
@@ -124,16 +131,57 @@ begin
   a := r -> 'landmarks' -> 0 ->> 'placeID';
   perform pg_temp.fails(format('select public.city_lease(gen_random_uuid(), %L)', a), 'state_place');
   perform pg_temp.fails(format('select public.city_buy(gen_random_uuid(), %L)', a), 'state_place');
-  perform pg_temp.fails(format('select public.landmark_restore(gen_random_uuid(), %L, 1)', a), 'price_changed');
+
+  update public.profiles set country_code = 'US' where id = ben;
+  select q into r from jsonb_array_elements(public.funding_read('NO', 'oslo')) q where q ->> 'kind' = 'mill';
+  if r ->> 'status' <> 'none' or (r ->> 'target')::bigint <= 12000000 then raise exception 'funding terms %', r; end if;
+  n := (r ->> 'target')::bigint; g := r ->> 'placeID';
+  perform pg_temp.fails(format('select public.funding_pledge(gen_random_uuid(), ''NO'', ''oslo'', ''mill'', 9999)'), 'pledge_too_small');
+  perform pg_temp.fails(format('select public.funding_pledge(gen_random_uuid(), ''NO'', ''oslo'', ''mill'', %s)', n + 1), 'over_target');
   k := gen_random_uuid(); before := pg_temp.bal(ann);
-  r := public.landmark_restore(k, a, 100000000000);
-  perform public.landmark_restore(k, a, 100000000000);
-  if before - pg_temp.bal(ann) <> (r ->> 'charged')::numeric or r ->> 'plaque' <> 'Restored by Ann Together' then raise exception 'landmark wrong %', r; end if;
-  b := public.city_specials('NO', 'oslo') -> 'landmarks' -> 1 ->> 'placeID';
-  perform pg_temp.fails(format('select public.landmark_restore(gen_random_uuid(), %L, 100000000000)', b), 'landmark_limit');
-  if not exists (select 1 from private.use_changes where place_id = a and ready_at > now()) then raise exception 'restore takes no time'; end if;
+  r := public.funding_pledge(k, 'NO', 'oslo', 'mill', 20000);
+  perform public.funding_pledge(k, 'NO', 'oslo', 'mill', 20000);
+  if before - pg_temp.bal(ann) <> 20000 or (r ->> 'raised')::bigint <> 20000 then raise exception 'pledge not held once %', r; end if;
+  vid := (r ->> 'id')::uuid;
+  perform pg_temp.as_user(ben);
+  before := pg_temp.bal(ben);
+  perform public.funding_pledge(gen_random_uuid(), 'NO', 'oslo', 'mill', 30000);
+  k := gen_random_uuid();
+  perform public.funding_withdraw(k, vid);
+  perform public.funding_withdraw(k, vid);
+  if pg_temp.bal(ben) <> before or private.funding_raised(vid) <> 20000 then raise exception 'withdraw wrong'; end if;
+  perform pg_temp.fails(format('select public.funding_withdraw(gen_random_uuid(), %L)', vid), 'not_found');
+  insert into public.leaderboard_flags (user_id, net_worth, trading_result, game_week, reason, accepted) values (ben, 0, 0, 1, 'test', false);
+  perform pg_temp.fails(format('select public.funding_pledge(gen_random_uuid(), ''NO'', ''oslo'', ''mill'', 30000)'), 'account_flagged');
+  delete from public.leaderboard_flags where user_id = ben;
+  before := pg_temp.bal(ben);
+  r := public.funding_pledge(gen_random_uuid(), 'NO', 'oslo', 'mill', n - 20000);
+  if r ->> 'status' <> 'funded' or jsonb_array_length(r -> 'funders') <> 2 or before - pg_temp.bal(ben) <> n - 20000 then raise exception 'not funded %', r; end if;
+  if not exists (select 1 from private.city_landmarks where place_id = g and restored_at is not null and ready_at > now()) then raise exception 'work not started'; end if;
+  perform pg_temp.fails(format('select public.funding_withdraw(gen_random_uuid(), %L)', vid), 'binding');
+  perform pg_temp.fails(format('select public.funding_pledge(gen_random_uuid(), ''NO'', ''oslo'', ''mill'', 30000)'), 'closed');
+  if exists (select 1 from public.city_holds where place_id = g) then raise exception 'a landmark has an owner'; end if;
+  select sum(q.footfall) into ref from public.city_places q join public.city_places m on m.id = g and q.country_code = m.country_code and q.city_id = m.city_id and q.area = m.area and q.block = m.block where q.id <> g;
+  update private.city_landmarks set ready_at = now() where place_id = g;
+  perform private.funding_expire();
+  perform private.funding_expire();
+  select sum(q.footfall) into w from public.city_places q join public.city_places m on m.id = g and q.country_code = m.country_code and q.city_id = m.city_id and q.area = m.area and q.block = m.block where q.id <> g;
+  if ref > 0 and ((w #>> '{}')::numeric <= ref or (w #>> '{}')::numeric > ref * 1.1) then raise exception 'footfall wrong % %', ref, w; end if;
+
+  before := pg_temp.bal(ben);
+  r := public.funding_pledge(gen_random_uuid(), 'NO', 'oslo', 'station', 50000);
+  update private.city_funding set expires_at = now() - interval '1 second' where id = (r ->> 'id')::uuid;
+  perform private.funding_expire();
+  if pg_temp.bal(ben) <> before or (select status from private.city_funding where id = (r ->> 'id')::uuid) <> 'expired' then raise exception 'expiry not refunded'; end if;
+  perform pg_temp.as_user(ann);
+  r := public.funding_pledge(gen_random_uuid(), 'NO', 'oslo', 'station', 50000);
+  before := pg_temp.bal(ann);
+  n := private.funding_refund((r ->> 'id')::uuid, 'cancelled');
+  if n <> 50000 or pg_temp.bal(ann) - before <> 50000 then raise exception 'cancel not refunded % %', n, pg_temp.bal(ann) - before; end if;
+
   r := public.city_specials('NO', 'oslo');
   select q ->> 'placeID' into g from jsonb_array_elements(r -> 'rare') q where q ->> 'kind' = 'corner';
+  perform pg_temp.own(ann, pg_temp.spot(5));
   r := public.sealed_read('NO');
   if not exists (select 1 from jsonb_array_elements(r) x where x ->> 'placeID' = g) then raise exception 'rare place not offered for sealed bids %', r; end if;
   perform public.sealed_bid(g, (select (x ->> 'minimum')::bigint from jsonb_array_elements(r) x where x ->> 'placeID' = g), gen_random_uuid());
@@ -187,16 +235,16 @@ begin
   perform pg_temp.fails(format('select public.rivalry_answer(%L, true)', vid), 'not_found');
   perform pg_temp.as_user(ann);
   perform public.rivalry_answer(vid, true);
-  perform public.rivalry_report(vid, 120);
-  perform pg_temp.as_user(cat);
-  perform public.rivalry_report(vid, 90);
-  r := public.rivalry_report(vid, 100000000000);
-  if (r ->> 'myGuests')::bigint >= 100000000000 then raise exception 'guests not capped %', r; end if;
-  perform public.rivalry_report(vid, 90);
-  update private.city_rivalries set ends_at = now() - interval '1 second' where id = vid;
-  perform pg_temp.as_user(ann);
+  update private.city_rivalries set ends_at = now() + private.game_days(4) - interval '1 second' where id = vid;
   r := public.rivalry_mine() -> 0;
-  if r ->> 'status' <> 'done' or not (r ->> 'won')::boolean or r ->> 'stickerUntil' is null then raise exception 'winner wrong %', r; end if;
+  if (select counted from private.city_rivalries where id = vid) <> 3 or (r ->> 'myGuests')::bigint <= 0 or (r ->> 'theirGuests')::bigint <= 0 then raise exception 'server did not count %', r; end if;
+  update private.city_rivalries set ends_at = now() - interval '1 second' where id = vid;
+  r := public.rivalry_mine() -> 0;
+  if r ->> 'status' <> 'done' or (r ->> 'won')::boolean is distinct from ((r ->> 'myGuests')::bigint > (r ->> 'theirGuests')::bigint) then raise exception 'winner wrong %', r; end if;
+  if (r ->> 'myGuests')::bigint <> (select sum(private.rivalry_guests(x.id, x.b_place, x.b_owner, x.trade, d)) from private.city_rivalries x, generate_series(1, 7) d where x.id = vid) then
+    raise exception 'count differs %', r;
+  end if;
+  if to_regprocedure('public.rivalry_report(uuid, bigint)') is not null then raise exception 'phone count still accepted'; end if;
 
   r := public.city_changes('NO', 'oslo');
   if jsonb_array_length(r -> 'changes') = 0 then raise exception 'no changes %', r; end if;
@@ -215,16 +263,16 @@ begin
   if not (r ->> 'bargain')::boolean or not (public.bargain_sell(k, 'danplant', 'goods', 'NO', g, null, 10, round(ref * 0.6, 2)) ->> 'duplicate')::boolean then raise exception 'bargain wrong %', r; end if;
 
   perform pg_temp.fails(format('select private.dispatch(''party_gift'', %L::jsonb, ''x'')', jsonb_build_object('place', a, 'gift', 'cake')), 'not_found');
-  if not array['centre_rent', 'venture_sign', 'venture_sell_city', 'landmark_restore', 'use_change', 'popup_open', 'party_gift'] <@ private.money_ops() then raise exception 'money ops'; end if;
+  if not array['centre_rent', 'venture_sign', 'venture_sell_city', 'funding_pledge', 'funding_withdraw', 'use_change', 'popup_open', 'party_gift'] <@ private.money_ops() then raise exception 'money ops'; end if;
   perform public.export_my_data();
 
   dan := pg_temp.mk('Eve Together');
   plot := pg_temp.own(dan, pg_temp.spot(4));
   perform pg_temp.as_user(dan);
-  r := public.venture_offer(plot, 'house', 1, ben, cat, 40, 30);
+  r := public.venture_offer(plot, 'house', 1, ben, cat);
   perform pg_temp.as_user(cat);
   before := pg_temp.bal(cat);
-  perform public.venture_sign(gen_random_uuid(), (r ->> 'id')::uuid, (r ->> 'loan')::bigint, 30);
+  perform public.venture_sign(gen_random_uuid(), (r ->> 'id')::uuid, (r ->> 'loan')::bigint);
   delete from auth.users where id = dan;
   if pg_temp.bal(cat) <> before then raise exception 'loan lost when the owner deleted the account'; end if;
 end $$;

@@ -18,21 +18,38 @@ final class CityTogetherTests: XCTestCase {
     }
 
     func testTheSplitRepaysTheLoanThenTheLandThenTheProfit() {
-        XCTAssertEqual(CityVentureSplit.of(net: 2000, loan: 1000, landValue: 500, builderShare: 30, lenderShare: 30),
-                       CityVentureSplit(owner: 700, builder: 150, lender: 1150))
-        XCTAssertEqual(CityVentureSplit.of(net: 800, loan: 1000, landValue: 500, builderShare: 30, lenderShare: 30),
+        XCTAssertEqual(CityVentureSplit.of(net: 4000, loan: 1000, landValue: 1000, work: 1000),
+                       CityVentureSplit(owner: 1668, builder: 666, lender: 1666))
+        XCTAssertEqual(CityVentureSplit.of(net: 800, loan: 1000, landValue: 500, work: 900),
                        CityVentureSplit(owner: 0, builder: 0, lender: 800))
-        XCTAssertEqual(CityVentureSplit.of(net: 1200, loan: 1000, landValue: 500, builderShare: 30, lenderShare: 30),
+        XCTAssertEqual(CityVentureSplit.of(net: 1200, loan: 1000, landValue: 500, work: 900),
                        CityVentureSplit(owner: 200, builder: 0, lender: 1000))
-        for net in [0, 1, 999, 1501, 1_000_003] {
-            XCTAssertEqual(CityVentureSplit.of(net: net, loan: 1000, landValue: 500, builderShare: 33, lenderShare: 33).total, net)
+        for net in [0, 1, 999, 1501, 1_000_003, 900_000_000_000] {
+            XCTAssertEqual(CityVentureSplit.of(net: net, loan: 112_000_000_000, landValue: 50_000_000_000, work: 100_000_000_000).total, net)
         }
     }
 
     func testSharesNeedEveryoneInTheDeal() {
-        XCTAssertTrue(CityVenture.validShares(land: 40, builder: 30))
-        XCTAssertFalse(CityVenture.validShares(land: 90, builder: 8))
-        XCTAssertFalse(CityVenture.validShares(land: 4, builder: 50))
+        let split = CityVentureSplit.of(net: 10_000, loan: 1120, landValue: 500, work: 1000)
+        XCTAssertGreaterThan(split.builder, 0)
+        XCTAssertGreaterThan(split.lender, 1120)
+        XCTAssertGreaterThan(split.owner, 500)
+        XCTAssertEqual(CityVentureSplit.of(net: 10_000, loan: 1120, landValue: 500, work: 0).builder, 0)
+    }
+
+    func testAFundingProjectTakesPledgesUntilItsTarget() {
+        var funding = CityFunding(fundingID: "f", kind: "mill", label: "Old mill", placeID: "p", target: 100_000, minPledge: 10_000, raised: 95_000,
+                                  status: .open, expiresAt: 1, readyAt: nil,
+                                  funders: [CityFunder(name: "A", amount: 71_250, mine: false), CityFunder(name: "B", amount: 23_750, mine: true)])
+        XCTAssertEqual(funding.smallestPledge, 5000)
+        XCTAssertTrue(funding.accepts(5000))
+        XCTAssertFalse(funding.accepts(5001))
+        XCTAssertFalse(funding.accepts(4999))
+        XCTAssertEqual(funding.shareMille(of: funding.myPledge), 250)
+        XCTAssertTrue(funding.canWithdraw)
+        funding.status = .funded
+        XCTAssertFalse(funding.accepts(5000))
+        XCTAssertFalse(funding.canWithdraw)
     }
 
     func testTheShortListShowsTheNearestNewestFirstAndOnePerPlace() {

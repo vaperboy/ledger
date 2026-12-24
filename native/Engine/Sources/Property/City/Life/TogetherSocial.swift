@@ -1,6 +1,6 @@
 public struct CityChange: Codable, Equatable, Sendable, Identifiable {
     public enum Kind: String, Codable, Sendable {
-        case opened, closed, taken, sold, forSale, freed, building, popup, centre, restoring
+        case opened, closed, taken, sold, forSale, freed, building, popup, centre, restoring, restored
     }
 
     public var placeID: String
@@ -25,7 +25,8 @@ public struct CityChange: Codable, Equatable, Sendable, Identifiable {
         case .building: return "Work at \(address)"
         case .popup: return "A pop-up at \(address)"
         case .centre: return "A shopping centre at \(address)"
-        case .restoring: return "\(owner ?? "Someone") restores \(address)"
+        case .restoring: return "Restoring work at \(address)"
+        case .restored: return "\(address) is restored"
         }
     }
 

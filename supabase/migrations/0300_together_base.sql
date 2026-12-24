@@ -1,8 +1,8 @@
 insert into public.city_rules (key, value) values
   ('changesDays', 7), ('changesKeepDays', 30), ('changesLimit', 12),
   ('centreMinM2', 1200), ('centreUnitM2', 80), ('centreMinUnits', 3), ('centreMaxUnits', 12), ('centreAnchorPercent', 40),
-  ('ventureFeePercent', 12), ('ventureMinShare', 5), ('ventureSellDays', 14), ('ventureOfferDays', 7),
-  ('restoreDays', 56), ('restoreTheatre', 25000000), ('restoreStation', 60000000), ('restoreMill', 12000000),
+  ('ventureFeePercent', 12), ('ventureSellDays', 14), ('ventureOfferDays', 7),
+  ('restoreFootfallPercent', 10),
   ('usePermit', 40000), ('useWorkPercent', 35), ('useChangeDays', 21),
   ('popupMaxWeeks', 4), ('popupsPerPlayer', 2), ('popupM2', 30),
   ('partyDays', 3), ('stickerDays', 28)

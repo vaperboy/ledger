@@ -9,7 +9,7 @@ begin
     perform private.venture_cancel_one(r.id);
   end loop;
   update private.city_popups set done = true where not done and ends_at <= now();
-  for r in select id from private.city_rivalries where status = 'running' and ends_at <= now() loop
+  for r in select id from private.city_rivalries where status = 'running' loop
     perform private.rivalry_close(r.id);
   end loop;
   delete from private.together_events where at < now() - make_interval(days => private.city_num('changesKeepDays')::int);
@@ -20,9 +20,9 @@ insert into private.gate_rules (rpc, per_minute, per_day, needs_apple, needs_att
   ('city_changes', 30, 2000, false, false), ('city_specials', 30, 2000, false, false),
   ('centre_read', 120, 5000, false, false), ('centre_open', 10, 100, true, true), ('centre_rent', 10, 100, true, true), ('centre_leave', 20, 300, true, true), ('centre_close', 10, 100, true, true),
   ('venture_offer', 10, 100, true, true), ('venture_sign', 10, 100, true, true), ('venture_cancel', 20, 300, true, true), ('venture_sell_city', 10, 100, true, true), ('venture_mine', 30, 2000, false, false),
-  ('landmark_restore', 10, 50, true, true), ('use_change', 10, 100, true, true), ('popup_open', 10, 100, true, true), ('popup_close', 20, 300, true, true), ('centre_quote', 60, 2000, false, false), ('popup_quote', 60, 2000, false, false), ('use_quote', 60, 2000, false, false),
+  ('use_change', 10, 100, true, true), ('popup_open', 10, 100, true, true), ('popup_close', 20, 300, true, true), ('centre_quote', 60, 2000, false, false), ('popup_quote', 60, 2000, false, false), ('use_quote', 60, 2000, false, false),
   ('party_list', 30, 2000, false, false), ('party_visit', 30, 600, false, false), ('party_gift', 20, 200, true, true),
-  ('rivalry_ask', 10, 100, true, true), ('rivalry_answer', 20, 200, true, true), ('rivalry_report', 30, 1000, false, false), ('rivalry_mine', 30, 2000, false, false),
+  ('rivalry_ask', 10, 100, true, true), ('rivalry_answer', 20, 200, true, true), ('rivalry_mine', 30, 2000, false, false),
   ('bargain_sell', 20, 300, true, true)
 on conflict (rpc) do nothing;
 
@@ -32,9 +32,8 @@ declare ops text := pg_get_functiondef('private.money_ops()'::regprocedure); mar
         dmarker text := $a$    else raise exception 'unknown_action' using errcode = 'P0001';
 $a$;
         dadded text := $a$    when 'centre_rent' then r := public.centre_rent(md5(p_request)::uuid, a ->> 'place', (a ->> 'unit')::int, a ->> 'company', (a ->> 'atMost')::bigint);
-    when 'venture_sign' then r := public.venture_sign(md5(p_request)::uuid, (a ->> 'venture')::uuid, (a ->> 'loan')::bigint, (a ->> 'lenderShare')::int);
+    when 'venture_sign' then r := public.venture_sign(md5(p_request)::uuid, (a ->> 'venture')::uuid, (a ->> 'loan')::bigint);
     when 'venture_sell_city' then r := public.venture_sell_city(md5(p_request)::uuid, (a ->> 'venture')::uuid);
-    when 'landmark_restore' then r := public.landmark_restore(md5(p_request)::uuid, a ->> 'place', (a ->> 'atMost')::bigint);
     when 'use_change' then r := public.use_change(md5(p_request)::uuid, a ->> 'place', a ->> 'kind', (a ->> 'atMost')::bigint);
     when 'popup_open' then r := public.popup_open(md5(p_request)::uuid, a ->> 'place', a ->> 'kind', (a ->> 'weeks')::int, a ->> 'company', (a ->> 'atMost')::bigint);
     when 'party_gift' then r := public.party_gift(md5(p_request)::uuid, a ->> 'place', a ->> 'gift');
@@ -42,7 +41,7 @@ $a$;
 begin
   if position(marker in ops) = 0 then raise exception 'money_ops has changed'; end if;
   if position(dmarker in def) = 0 then raise exception 'dispatch has changed'; end if;
-  execute replace(ops, marker, $a$'centre_rent', 'venture_sign', 'venture_sell_city', 'landmark_restore', 'use_change', 'popup_open', 'party_gift', 'wallet_deposit', $a$);
+  execute replace(ops, marker, $a$'centre_rent', 'venture_sign', 'venture_sell_city', 'use_change', 'popup_open', 'party_gift', 'wallet_deposit', $a$);
   execute replace(def, dmarker, dadded || dmarker);
 end $$;
 

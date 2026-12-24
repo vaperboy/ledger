@@ -3,13 +3,11 @@ create table private.city_landmarks (
   country_code text not null,
   city_id text not null,
   kind text not null check (kind in ('theatre', 'station', 'mill')),
-  restorer uuid references public.profiles (id) on delete set null,
-  plaque text,
   restored_at timestamptz,
   ready_at timestamptz,
+  opened_at timestamptz,
   unique (country_code, city_id, kind)
 );
-create unique index city_landmarks_restorer on private.city_landmarks (restorer, country_code, city_id);
 alter table private.rare_places add column kind text;
 create table private.use_changes (place_id text primary key references public.city_places (id) on delete cascade, ready_at timestamptz not null);
 create table private.popup_kinds (kind text primary key, category text not null, weekly_percent int not null check (weekly_percent > 0), from_month int not null, to_month int not null);
@@ -64,10 +62,6 @@ begin
   end loop;
 end $$;
 
-create function private.landmark_cost(p_kind text) returns bigint language sql stable security definer set search_path = '' as $$
-  select private.city_num(case p_kind when 'theatre' then 'restoreTheatre' when 'station' then 'restoreStation' else 'restoreMill' end)::bigint;
-$$;
-
 create function public.city_specials(p_country text, p_city text) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.require_player();
 begin
@@ -75,10 +69,8 @@ begin
   perform private.together_specials(p_country, p_city);
   return jsonb_build_object(
     'landmarks', (select coalesce(jsonb_agg(jsonb_build_object('placeID', l.place_id, 'kind', l.kind, 'address', p.address, 'floorM2', p.floor_m2,
-        'price', p.base_price, 'restoreCost', case when l.restored_at is null then private.landmark_cost(l.kind) else 0 end,
-        'restored', l.restored_at is not null, 'plaque', l.plaque, 'readyAt', extract(epoch from l.ready_at),
-        'taken', h.place_id is not null, 'mine', coalesce(h.owner_id = uid, false), 'askPrice', h.ask_price) order by l.kind), '[]'::jsonb)
-      from private.city_landmarks l join public.city_places p on p.id = l.place_id left join public.city_holds h on h.place_id = l.place_id
+        'restored', l.restored_at is not null, 'readyAt', extract(epoch from l.ready_at)) order by l.kind), '[]'::jsonb)
+      from private.city_landmarks l join public.city_places p on p.id = l.place_id
      where l.country_code = p_country and l.city_id = p_city),
     'rare', (select coalesce(jsonb_agg(jsonb_build_object('placeID', r.place_id, 'kind', r.kind, 'address', p.address, 'taken', h.place_id is not null) order by r.kind), '[]'::jsonb)
       from private.rare_places r join public.city_places p on p.id = r.place_id left join public.city_holds h on h.place_id = r.place_id
@@ -112,42 +104,6 @@ begin
       'days', private.city_num('useChangeDays')::int,
       'refusal', coalesce(private.city_refusal(p.country_code, p.city_id, p.area, b.category, p.land_m2, private.city_side(p.land_m2)), private.city_noise(p, b.category))) order by u.kind)
     from private.together_uses u join public.city_building_categories b on b.kind = u.kind where u.kind <> now_kind);
-end $$;
-
-create function public.landmark_restore(p_key uuid, p_place text, p_at_most bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player(); l private.city_landmarks; p public.city_places; done jsonb; work bigint; total bigint; name text; new_uses text[];
-  args jsonb := jsonb_build_object('place', p_place, 'atMost', p_at_most);
-begin
-  perform private.require_free(uid, 'trade');
-  perform private.city_user_lock(uid);
-  done := private.city_replay(uid, p_key, 'landmark_restore', args);
-  if done is not null then return done; end if;
-  if private.pm_num('grace.block_big') >= 1 and private.in_grace(uid) then raise exception 'in_grace' using errcode = 'P0001'; end if;
-  p := private.city_lock_place(p_place);
-  select * into l from private.city_landmarks where place_id = p.id for update;
-  if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
-  if exists (select 1 from public.city_holds where place_id = p.id) then raise exception 'place_taken' using errcode = 'P0001'; end if;
-  work := case when l.restored_at is null then private.landmark_cost(l.kind) else 0 end;
-  total := p.base_price + work;
-  if p_at_most is null or total > p_at_most then raise exception 'price_changed' using errcode = 'P0001', detail = total::text; end if;
-  if work > 0 and exists (select 1 from private.city_landmarks where restorer = uid and country_code = l.country_code and city_id = l.city_id) then
-    raise exception 'landmark_limit' using errcode = 'P0001';
-  end if;
-  if not private.city_can_pay(uid, total) then raise exception 'insufficient_funds' using errcode = 'P0001'; end if;
-  insert into public.city_holds (place_id, owner_id, tenure, source, paid, billed_until, empty_since)
-    values (p.id, uid, 'own', 'city', total, now() + private.city_period(), now());
-  perform private.city_note(uid, -total, 'landmark_restore', 'Landmark bought', p.civic || ', ' || p.address || '.', p.id, jsonb_build_object('tone', 'good'));
-  perform private.treasury_post(l.country_code, total, 'landmark_restore', p.id);
-  if l.restored_at is null then
-    name := left(private.display_name(uid), 40);
-    new_uses := case l.kind when 'theatre' then array['shop', 'kitchen'] when 'station' then array['shop', 'kitchen', 'office'] else array['kitchen', 'industrial', 'warehouse'] end;
-    update public.city_places set uses = new_uses, kind = 'shopBuilding' where id = p.id;
-    update private.city_landmarks set restorer = uid, plaque = 'Restored by ' || name, restored_at = now(), ready_at = now() + private.game_days(private.city_num('restoreDays')::int)
-      where place_id = p.id returning * into l;
-    insert into private.use_changes (place_id, ready_at) values (p.id, l.ready_at) on conflict (place_id) do update set ready_at = excluded.ready_at;
-    perform private.together_event(p.id, 'restoring', uid);
-  end if;
-  return private.city_remember(uid, p_key, 'landmark_restore', args, jsonb_build_object('placeID', p.id, 'charged', total, 'plaque', l.plaque, 'readyAt', extract(epoch from l.ready_at)));
 end $$;
 
 create function public.use_change(p_key uuid, p_place text, p_kind text, p_at_most bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -269,8 +225,8 @@ begin
 end $$;
 create trigger popup_on_hold after insert on public.city_holds for each row execute function private.popup_on_hold();
 
-revoke all on function private.together_specials(text, text), private.landmark_cost(text), private.popup_on_hold() from public, anon, authenticated;
-revoke execute on function public.city_specials(text, text), public.landmark_restore(uuid, text, bigint), public.use_change(uuid, text, text, bigint),
+revoke all on function private.together_specials(text, text), private.popup_on_hold() from public, anon, authenticated;
+revoke execute on function public.city_specials(text, text), public.use_change(uuid, text, text, bigint),
   public.popup_open(uuid, text, text, int, text, bigint), public.popup_close(uuid), public.popup_quote(text), public.use_quote(text) from public, anon, authenticated;
-grant execute on function public.city_specials(text, text), public.landmark_restore(uuid, text, bigint), public.use_change(uuid, text, text, bigint),
+grant execute on function public.city_specials(text, text), public.use_change(uuid, text, text, bigint),
   public.popup_open(uuid, text, text, int, text, bigint), public.popup_close(uuid), public.popup_quote(text), public.use_quote(text) to authenticated;

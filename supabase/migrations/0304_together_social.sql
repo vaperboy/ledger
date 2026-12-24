@@ -25,6 +25,7 @@ create table private.city_rivalries (
   winner uuid,
   asked_at timestamptz not null default now(),
   ends_at timestamptz,
+  counted int not null default 0,
   check (a_owner <> b_owner)
 );
 create index city_rivalries_a on private.city_rivalries (a_owner, status);
@@ -106,9 +107,30 @@ create function private.rival_trade(p_place text, p_owner uuid) returns text lan
    where h.place_id = p_place and h.owner_id = p_owner;
 $$;
 
+create function private.rivalry_guests(p_rivalry uuid, p_place text, p_owner uuid, p_trade text, p_day int) returns bigint language sql stable security definer set search_path = '' as $$
+  select coalesce((select p.footfall::bigint * 3 * case f.price_level when -1 then 115 when 1 then 85 else 100 end
+        * (85 + private.city_hash(p_rivalry::text || p_place || p_day) % 31) / 1000000
+      from public.city_holds h join public.city_places p on p.id = h.place_id
+      join public.companies_public f on f.owner_id = h.owner_id and f.company_key = h.company_key
+     where h.place_id = p_place and h.owner_id = p_owner and private.city_trade_id(f.trade) = p_trade), 0);
+$$;
+
+create function private.rivalry_count(p_id uuid) returns void language plpgsql security definer set search_path = '' as $$
+declare r private.city_rivalries; d int; upto int;
+begin
+  select * into r from private.city_rivalries where id = p_id for update;
+  if not found or r.status <> 'running' then return; end if;
+  upto := least(7, floor(extract(epoch from now() - (r.ends_at - private.game_days(7))) / extract(epoch from private.game_days(1))))::int;
+  for d in r.counted + 1 .. upto loop
+    update private.city_rivalries set counted = d, a_guests = a_guests + private.rivalry_guests(r.id, r.a_place, r.a_owner, r.trade, d),
+      b_guests = b_guests + private.rivalry_guests(r.id, r.b_place, r.b_owner, r.trade, d) where id = r.id;
+  end loop;
+end $$;
+
 create function private.rivalry_close(p_id uuid) returns void language plpgsql security definer set search_path = '' as $$
 declare r private.city_rivalries; won uuid; who uuid;
 begin
+  perform private.rivalry_count(p_id);
   select * into r from private.city_rivalries where id = p_id for update;
   if not found or r.status <> 'running' or r.ends_at > now() then return; end if;
   won := case when r.a_guests > r.b_guests then r.a_owner when r.b_guests > r.a_guests then r.b_owner end;
@@ -167,26 +189,10 @@ begin
   return private.rivalry_json(uid, r);
 end $$;
 
-create function public.rivalry_report(p_id uuid, p_guests bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player(); r private.city_rivalries; place text; cap bigint;
-begin
-  select * into r from private.city_rivalries where id = p_id and uid in (a_owner, b_owner) for update;
-  if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
-  if p_guests is null or p_guests < 0 then raise exception 'invalid_request' using errcode = 'P0001'; end if;
-  if r.status = 'running' and r.ends_at > now() then
-    place := case when uid = r.a_owner then r.a_place else r.b_place end;
-    if private.rival_trade(place, uid) is distinct from r.trade then raise exception 'not_same_trade' using errcode = 'P0001'; end if;
-    select greatest(50, footfall) * 7 into cap from public.city_places where id = place;
-    update private.city_rivalries set a_guests = case when uid = a_owner then least(p_guests, cap) else a_guests end,
-      b_guests = case when uid = b_owner then least(p_guests, cap) else b_guests end where id = r.id returning * into r;
-  end if;
-  return private.rivalry_json(uid, r);
-end $$;
-
 create function public.rivalry_mine() returns jsonb language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.require_player(); x record;
 begin
-  for x in select id from private.city_rivalries where uid in (a_owner, b_owner) and status = 'running' and ends_at <= now() loop
+  for x in select id from private.city_rivalries where uid in (a_owner, b_owner) and status = 'running' loop
     perform private.rivalry_close(x.id);
   end loop;
   return coalesce((select jsonb_agg(private.rivalry_json(uid, r) order by r.asked_at desc) from
@@ -222,8 +228,8 @@ begin
   execute replace(def, a, a || ' ''bargain'', l.bargain,');
 end $$;
 
-revoke all on function private.opening(uuid, text), private.rival_trade(text, uuid), private.rivalry_close(uuid), private.rivalry_json(uuid, private.city_rivalries) from public, anon, authenticated;
+revoke all on function private.opening(uuid, text), private.rival_trade(text, uuid), private.rivalry_guests(uuid, text, uuid, text, int), private.rivalry_count(uuid), private.rivalry_close(uuid), private.rivalry_json(uuid, private.city_rivalries) from public, anon, authenticated;
 revoke execute on function public.party_list(text, text), public.party_visit(text), public.party_gift(uuid, text, text), public.rivalry_ask(text, text), public.rivalry_answer(uuid, boolean),
-  public.rivalry_report(uuid, bigint), public.rivalry_mine(), public.bargain_sell(uuid, text, text, text, text, jsonb, int, numeric, numeric) from public, anon, authenticated;
+  public.rivalry_mine(), public.bargain_sell(uuid, text, text, text, text, jsonb, int, numeric, numeric) from public, anon, authenticated;
 grant execute on function public.party_list(text, text), public.party_visit(text), public.party_gift(uuid, text, text), public.rivalry_ask(text, text), public.rivalry_answer(uuid, boolean),
-  public.rivalry_report(uuid, bigint), public.rivalry_mine(), public.bargain_sell(uuid, text, text, text, text, jsonb, int, numeric, numeric) to authenticated;
+  public.rivalry_mine(), public.bargain_sell(uuid, text, text, text, text, jsonb, int, numeric, numeric) to authenticated;

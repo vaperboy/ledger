@@ -17,9 +17,6 @@ create table private.city_ventures (
   cost bigint not null check (cost > 0),
   builder_fee bigint not null check (builder_fee >= 0),
   land_value bigint not null check (land_value > 0),
-  land_share int not null check (land_share > 0),
-  builder_share int not null check (builder_share > 0),
-  lender_share int not null check (lender_share > 0),
   builder_signed boolean not null default false,
   lender_signed boolean not null default false,
   held bigint not null default 0 check (held >= 0),
@@ -31,7 +28,6 @@ create table private.city_ventures (
   created_at timestamptz not null default now(),
   ready_at timestamptz,
   built_at timestamptz,
-  check (land_share + builder_share + lender_share = 100),
   check (owner_id <> builder_id and owner_id <> lender_id and builder_id <> lender_id)
 );
 create unique index city_ventures_active on private.city_ventures (place_id) where status in ('open', 'building', 'built');
@@ -62,7 +58,6 @@ $$;
 create function private.venture_json(uid uuid, v private.city_ventures) returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('id', v.id, 'placeID', v.place_id, 'address', p.address, 'kind', v.kind, 'floors', v.floors, 'status', v.status,
       'cost', v.cost, 'builderFee', v.builder_fee, 'loan', v.cost + v.builder_fee, 'landValue', v.land_value,
-      'landShare', v.land_share, 'builderShare', v.builder_share, 'lenderShare', v.lender_share,
       'owner', private.display_name(v.owner_id), 'builder', private.display_name(v.builder_id), 'lender', private.display_name(v.lender_id),
       'role', case uid when v.owner_id then 'owner' when v.builder_id then 'builder' else 'lender' end,
       'builderSigned', v.builder_signed, 'lenderSigned', v.lender_signed,
@@ -108,7 +103,7 @@ begin
 end $$;
 
 create function private.together_sale_pay(p_seller uuid, p public.city_places, p_net bigint, p_fee bigint) returns void language plpgsql security definer set search_path = '' as $$
-declare v private.city_ventures; to_lender bigint; to_land bigint; rest bigint; to_builder bigint; to_cut bigint; to_owner bigint;
+declare v private.city_ventures; to_lender bigint; to_land bigint; rest bigint; to_builder bigint; to_cut bigint; to_owner bigint; put numeric;
 begin
   select * into v from private.city_ventures where place_id = p.id and status = 'built' for update;
   if not found then
@@ -118,8 +113,9 @@ begin
   to_lender := least(p_net, v.cost + v.builder_fee);
   to_land := least(p_net - to_lender, v.land_value);
   rest := p_net - to_lender - to_land;
-  to_builder := rest * v.builder_share / 100;
-  to_cut := rest * v.lender_share / 100;
+  put := v.land_value::numeric + v.cost + (v.cost + v.builder_fee);
+  to_builder := floor(rest * v.cost::numeric / put);
+  to_cut := floor(rest * (v.cost + v.builder_fee)::numeric / put);
   to_owner := to_land + rest - to_builder - to_cut;
   to_lender := to_lender + to_cut;
   update private.city_ventures set status = 'sold', sale_net = p_net, owner_got = to_owner, builder_got = to_builder, lender_got = to_lender where id = v.id;
@@ -132,10 +128,9 @@ begin
   end if;
 end $$;
 
-create function public.venture_offer(p_place text, p_kind text, p_floors int, p_builder uuid, p_lender uuid, p_land_share int, p_builder_share int) returns jsonb
+create function public.venture_offer(p_place text, p_kind text, p_floors int, p_builder uuid, p_lender uuid) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.require_player(); h public.city_holds; p public.city_places; u private.together_uses; v private.city_ventures; cost bigint; fee bigint;
-  low int := private.city_num('ventureMinShare')::int;
 begin
   perform private.require_free(uid, 'trade');
   perform private.city_user_lock(uid);
@@ -143,7 +138,7 @@ begin
   if not found then raise exception 'not_held' using errcode = 'P0001'; end if;
   select * into v from private.city_ventures where place_id = p_place and status in ('open', 'building', 'built');
   if found then
-    if v.status = 'open' and (v.kind, v.floors, v.builder_id, v.lender_id, v.land_share, v.builder_share) = (p_kind, p_floors, p_builder, p_lender, p_land_share, p_builder_share) then
+    if v.status = 'open' and (v.kind, v.floors, v.builder_id, v.lender_id) = (p_kind, p_floors, p_builder, p_lender) then
       return private.venture_json(uid, v);
     end if;
     raise exception 'venture_open' using errcode = 'P0001';
@@ -154,9 +149,6 @@ begin
   end if;
   select * into u from private.together_uses where kind = p_kind;
   if not found or p_floors is null or p_floors < 1 then raise exception 'invalid_request' using errcode = 'P0001'; end if;
-  if p_land_share is null or p_builder_share is null or p_land_share < low or p_builder_share < low or 100 - p_land_share - p_builder_share < low then
-    raise exception 'invalid_shares' using errcode = 'P0001';
-  end if;
   if p_builder is null or p_lender is null or p_builder = p_lender or not private.together_alive(p_builder) or not private.together_alive(p_lender)
      or private.is_computer(p_builder) or private.is_computer(p_lender) then raise exception 'not_found' using errcode = 'P0001'; end if;
   perform private.sale_people(uid, p_builder);
@@ -170,17 +162,17 @@ begin
   end;
   cost := private.together_price(p, p.land_m2 * 6 / 10 * p_floors, u.rate_use);
   fee := cost * private.city_num('ventureFeePercent')::int / 100;
-  insert into private.city_ventures (place_id, owner_id, builder_id, lender_id, kind, floors, cost, builder_fee, land_value, land_share, builder_share, lender_share)
-    values (p_place, uid, p_builder, p_lender, p_kind, p_floors, cost, fee, p.base_price, p_land_share, p_builder_share, 100 - p_land_share - p_builder_share)
+  insert into private.city_ventures (place_id, owner_id, builder_id, lender_id, kind, floors, cost, builder_fee, land_value)
+    values (p_place, uid, p_builder, p_lender, p_kind, p_floors, cost, fee, p.base_price)
     returning * into v;
   perform private.venture_tell(v, p_builder, 'Build it together', private.display_name(uid) || ' asks you to build at ' || p.address || '.');
   perform private.venture_tell(v, p_lender, 'Build it together', private.display_name(uid) || ' asks you to lend for ' || p.address || '.');
   return private.venture_json(uid, v);
 end $$;
 
-create function public.venture_sign(p_key uuid, p_venture uuid, p_loan bigint, p_lender_share int) returns jsonb language plpgsql security definer set search_path = '' as $$
+create function public.venture_sign(p_key uuid, p_venture uuid, p_loan bigint) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.require_player(); v private.city_ventures; done jsonb; total bigint; started jsonb; p public.city_places;
-  args jsonb := jsonb_build_object('venture', p_venture, 'loan', p_loan, 'lenderShare', p_lender_share);
+  args jsonb := jsonb_build_object('venture', p_venture, 'loan', p_loan);
 begin
   perform private.require_free(uid, 'trade');
   perform private.city_user_lock(uid);
@@ -190,7 +182,7 @@ begin
   if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
   if v.status <> 'open' or v.created_at < now() - make_interval(days => private.city_num('ventureOfferDays')::int) then raise exception 'closed' using errcode = 'P0001'; end if;
   total := v.cost + v.builder_fee;
-  if p_loan is distinct from total or p_lender_share is distinct from v.lender_share then raise exception 'price_changed' using errcode = 'P0001', detail = total::text; end if;
+  if p_loan is distinct from total then raise exception 'price_changed' using errcode = 'P0001', detail = total::text; end if;
   perform private.sale_people(v.owner_id, uid);
   if uid = v.lender_id then
     if v.lender_signed then raise exception 'already_signed' using errcode = 'P0001'; end if;
@@ -327,5 +319,5 @@ end $$;
 
 revoke all on function private.city_build_as(uuid, text, text, integer), private.venture_on(text), private.venture_json(uuid, private.city_ventures), private.venture_tell(private.city_ventures, uuid, text, text),
   private.venture_cancel_one(uuid), private.venture_finish(uuid), private.together_sale_pay(uuid, public.city_places, bigint, bigint), private.venture_on_hold_gone() from public, anon, authenticated;
-revoke execute on function public.venture_offer(text, text, int, uuid, uuid, int, int), public.venture_sign(uuid, uuid, bigint, int), public.venture_cancel(uuid), public.venture_sell_city(uuid, uuid), public.venture_mine() from public, anon, authenticated;
-grant execute on function public.venture_offer(text, text, int, uuid, uuid, int, int), public.venture_sign(uuid, uuid, bigint, int), public.venture_cancel(uuid), public.venture_sell_city(uuid, uuid), public.venture_mine() to authenticated;
+revoke execute on function public.venture_offer(text, text, int, uuid, uuid), public.venture_sign(uuid, uuid, bigint), public.venture_cancel(uuid), public.venture_sell_city(uuid, uuid), public.venture_mine() from public, anon, authenticated;
+grant execute on function public.venture_offer(text, text, int, uuid, uuid), public.venture_sign(uuid, uuid, bigint), public.venture_cancel(uuid), public.venture_sell_city(uuid, uuid), public.venture_mine() to authenticated;

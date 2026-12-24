@@ -5,13 +5,19 @@ public struct CityVentureSplit: Equatable, Sendable {
 
     public var total: Int { owner + builder + lender }
 
-    public static func of(net: Int, loan: Int, landValue: Int, builderShare: Int, lenderShare: Int) -> CityVentureSplit {
+    public static func of(net: Int, loan: Int, landValue: Int, work: Int) -> CityVentureSplit {
         let repaid = min(max(0, net), loan)
         let land = min(max(0, net) - repaid, landValue)
         let profit = max(0, net) - repaid - land
-        let builder = profit * builderShare / 100
-        let cut = profit * lenderShare / 100
+        let put = landValue + work + loan
+        let builder = part(profit, work, of: put)
+        let cut = part(profit, loan, of: put)
         return CityVentureSplit(owner: land + profit - builder - cut, builder: builder, lender: repaid + cut)
+    }
+
+    private static func part(_ amount: Int, _ weight: Int, of total: Int) -> Int {
+        guard amount > 0, weight > 0, total >= weight else { return 0 }
+        return total.dividingFullWidth(amount.multipliedFullWidth(by: weight)).quotient
     }
 }
 
@@ -34,9 +40,6 @@ public struct CityVenture: Codable, Equatable, Sendable, Identifiable {
     public var builderFee: Int
     public var loan: Int
     public var landValue: Int
-    public var landShare: Int
-    public var builderShare: Int
-    public var lenderShare: Int
     public var owner: String?
     public var builder: String?
     public var lender: String?
@@ -50,12 +53,6 @@ public struct CityVenture: Codable, Equatable, Sendable, Identifiable {
     public var builderGot: Int?
     public var lenderGot: Int?
 
-    public static let minimumShare = 5
-
-    public static func validShares(land: Int, builder: Int) -> Bool {
-        land >= minimumShare && builder >= minimumShare && 100 - land - builder >= minimumShare
-    }
-
     public var needsMySignature: Bool {
         guard status == .open else { return false }
         switch role {
@@ -66,7 +63,7 @@ public struct CityVenture: Codable, Equatable, Sendable, Identifiable {
     }
 
     public func split(net: Int) -> CityVentureSplit {
-        CityVentureSplit.of(net: net, loan: loan, landValue: landValue, builderShare: builderShare, lenderShare: lenderShare)
+        CityVentureSplit.of(net: net, loan: loan, landValue: landValue, work: cost)
     }
 
     public func canSellToCity(now: Double) -> Bool {

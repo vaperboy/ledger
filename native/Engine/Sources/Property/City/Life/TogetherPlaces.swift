@@ -15,17 +15,10 @@ public struct CityLandmark: Codable, Equatable, Sendable, Identifiable {
     public var kind: CityLandmarkKind
     public var address: String
     public var floorM2: Int
-    public var price: Int
-    public var restoreCost: Int
     public var restored: Bool
-    public var plaque: String?
     public var readyAt: Double?
-    public var taken: Bool
-    public var mine: Bool
-    public var askPrice: Int?
 
     public var id: String { placeID }
-    public var total: Int { price + restoreCost }
 }
 
 public struct CityRarePlace: Codable, Equatable, Sendable, Identifiable {
