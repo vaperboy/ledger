@@ -1,3 +1,6 @@
+insert into public.player_market_rules (key, value, minimum, maximum) values ('goods.min_players', 3, 1, 1000)
+on conflict (key) do nothing;
+
 create function private.market_subject(g text) returns text language sql immutable set search_path = '' as $$
   select case when position(':' in g) > 0 then g else 'good:' || g end;
 $$;
@@ -99,7 +102,9 @@ begin
            sum(least(s.baseline * scale * share, p.bought + p.traded)) as bought,
            sum(least(s.baseline * scale * share, p.imported)) as imported
       from players p join private.goods_prices s on s.country_code = p.country_code and s.good = p.good
+      join public.profiles who on who.id = p.user_id
      group by 1, 2
+    having count(distinct coalesce(who.link_key, who.id::text)) >= private.pm_num('goods.min_players')
   ), elapsed as (
     select s.country_code, s.good, c.daily_limit, c.class, b.price * inflation as base, s.price,
            s.baseline * scale as computers,

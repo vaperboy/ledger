@@ -38,6 +38,8 @@ begin
   perform private.goods_market_update();
 end $$;
 
+update public.player_market_rules set value = 1 where key = 'goods.min_players';
+
 create function pg_temp.near(a numeric, b numeric) returns boolean language sql as $$ select abs(a - b) <= 0.0001 * greatest(1, abs(b)) $$;
 
 do $$
