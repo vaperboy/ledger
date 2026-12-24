@@ -176,7 +176,7 @@ public enum GoodsMarket {
     }
 
     private static func tally(_ s: inout GameState, _ good: GoodID, _ countryCode: String, _ field: String, _ units: Double) {
-        guard units > 0, !countryCode.isEmpty, priceClass(of: good) != nil || good.rawValue.hasPrefix(ItemMarket.luxuryPrefix) else { return }
+        guard units > 0, !countryCode.isEmpty, priceClass(of: good) != nil || good.rawValue.hasPrefix(ItemMarket.luxuryPrefix) || good.rawValue.hasPrefix(ItemMarket.modelPrefix) else { return }
         var record = s.rest[tallyKey]?.object ?? [:]
         if let open = record["w"]?.int, open != s.week {
             s.rest[closedTallyKey] = merged(s.rest[closedTallyKey], .object(record))
@@ -245,6 +245,10 @@ public enum GoodsMarket {
         let imports = entry[Field.imported].double
         let bought = max(imports, entry[Field.demand].double + entry[Field.today].double)
         return bought > 0 ? imports / bought : 0
+    }
+
+    public static func isQuoted(_ s: GameState, _ good: GoodID, countryCode: String) -> Bool {
+        s.rest[key]?[id(good, countryCode)][Field.serverPrice].number != nil
     }
 
     public static func importPrice(record: JSONValue, _ good: GoodID, countryCode: String, listPrice: Double) -> Double {

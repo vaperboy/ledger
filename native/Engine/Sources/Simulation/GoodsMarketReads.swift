@@ -308,7 +308,7 @@ public extension GameEngine {
             inputs: recipe.inputs.compactMap { rules.production.good($0.good)?.name },
             steps: [step(.plot, plot, false, plotOwned),
                     step(.building, plan.buildCost + (plan.permit?.fee ?? 0), false, owned != nil),
-                    step(.machine, rules.production.machineSpec(recipe.machine)?.purchasePrice ?? 0, false, machines > 0),
+                    step(.machine, rules.production.machineSpec(recipe.machine).map { rules.machinePrice($0, in: state.homeCountryCode, state: state) } ?? 0, false, machines > 0),
                     step(.workers, wages, true, staffed >= recipe.workers)])
     }
 

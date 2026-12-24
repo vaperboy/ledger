@@ -169,13 +169,14 @@ extension BuildRules {
 
     func materialReads(_ project: ConstructionProject) -> [BuildMaterialRead] {
         project.plan.materials.keys.sorted { $0.rawValue < $1.rawValue }.map { good in
-            BuildMaterialRead(good: good, name: goodName(good), needed: project.plan.materials[good] ?? 0, delivered: project.delivered[good] ?? 0, unitPrice: importPrices[good] ?? property.materialPrice(good))
+            BuildMaterialRead(good: good, name: goodName(good), needed: project.plan.materials[good] ?? 0, delivered: project.delivered[good] ?? 0, unitPrice: importPrice(good, in: project.plot.country))
         }
     }
 
     func materialPriceChange(_ project: ConstructionProject) -> Double? {
         guard project.plan.materialCost > 0 else { return nil }
-        let today = project.plan.materials.reduce(0.0) { $0 + Double($1.value) * property.materialPrice($1.key) }
+        let local = property(in: project.plot.country)
+        let today = project.plan.materials.reduce(0.0) { $0 + Double($1.value) * local.materialPrice($1.key) }
         return today / project.plan.materialCost - 1
     }
 
@@ -241,7 +242,7 @@ extension BuildRules {
             let outputName = recipe.outputs.first.map { goodName($0.good) } ?? record.recipeID
             return BuildLineRead(
                 id: record.id, recipeID: record.recipeID, outputName: outputName, inputNames: recipe.inputs.map { goodName($0.good) }, machine: recipe.machine,
-                machinePrice: production.machineSpec(recipe.machine)?.purchasePrice ?? 0, machinesWorking: machines.filter { $0.kind == recipe.machine && $0.isWorking }.count,
+                machinePrice: production.machineSpec(recipe.machine).map { machinePrice($0, in: building.plot.country, state: s) } ?? 0, machinesWorking: machines.filter { $0.kind == recipe.machine && $0.isWorking }.count,
                 machinesTotal: machines.count, workersAssigned: s.businessUsing(building.assetRef).map { s.workers(inLine: record.id, business: $0, wagePerHourBasis: production.workerHoursPerWeek).count } ?? 0,
                 workersNeeded: recipe.workers, lastBatches: record.lastBatches, limit: record.lastLimit
             )

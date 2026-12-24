@@ -111,8 +111,15 @@ def luxury_items():
     return [(f"lux:{item['id']}", item["price"]) for category in catalogue["categories"] for item in category["items"]]
 
 
+def machine_items():
+    catalogue = load("Production/Resources/production.json")
+    return [(f"model:mach.{machine['kind']}", machine["purchasePrice"]) for machine in catalogue["machines"]]
+
+
 def render_items():
     rows = ",\n".join(f"  ('{key}', {number(price)})" for key, price in luxury_items())
+    machines = ",\n".join(f"  ('{key}', {number(price)})" for key, price in machine_items())
+    countries = ",\n".join(f"  ('{c['code']}', {number(cost_index(c))})" for c in load("Countries/Resources/countries.json"))
     return f"""insert into private.market_classes (class, low, high, sensitivity, daily_limit) values
   ('durable', 0.7, 1.5, 0.4, 0.015),
   ('collectible', 0.5, 3, 0.5, 0.03)
@@ -123,6 +130,15 @@ select c.code, v.subject, v.price from (values
 {rows}
 ) as v (subject, price)
 cross join public.player_market_countries c
+on conflict (country_code, subject) do update set price = excluded.price;
+
+insert into public.player_market_base_prices (country_code, subject, price)
+select c.code, m.subject, round(m.price * c.cost_index, 2) from (values
+{machines}
+) as m (subject, price)
+cross join (values
+{countries}
+) as c (code, cost_index)
 on conflict (country_code, subject) do update set price = excluded.price;
 
 insert into private.market_goods (good, class)

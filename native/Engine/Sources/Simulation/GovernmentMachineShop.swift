@@ -26,6 +26,12 @@ extension GameState {
             listedAssets.formUnion(listing.allAssets)
             if listing.kind == .equipmentOrVehicle, listing.seller == MarketFiller.owner, listing.isLive(on: today), let good = listing.good { offered.insert(listing.countryCode + "|" + good.rawValue) }
         }
+        for index in world.market.listings.indices {
+            let listing = world.market.listings[index]
+            guard listing.kind == .equipmentOrVehicle, listing.seller == MarketFiller.owner, listing.ageYears == 0, let key = listing.good?.rawValue,
+                  let base = catalog.modelBase(key, countryCode: listing.countryCode) else { continue }
+            world.market.listings[index].unitPrice = ItemMarket.newPrice(self, model: key, countryCode: listing.countryCode, catalogue: UsedPrice.fromBase(base, ageYears: 0), otherwise: listing.unitPrice)
+        }
         var shelf: [String: [AssetRef]] = [:]
         for record in holdings.held(by: MarketFiller.owner, kind: .equipment) + holdings.held(by: MarketFiller.owner, kind: .vehicle) where !listedAssets.contains(record.ref) {
             guard let key = record.detail[MarketHoldingDetail.model]?.string, record.detail["src"]?.string != "used" else { continue }
@@ -37,10 +43,11 @@ extension GameState {
                 let keys = spec.vehicleModels.map { $0.map { ModelKey.vehicle(modelID: $0) } } ?? [ModelKey.equipment(trade: trade.id, equipmentID: spec.id)]
                 for key in keys where !offered.contains(company.countryCode + "|" + key) {
                     guard let base = catalog.modelBase(key, countryCode: company.countryCode) else { continue }
-                    let unit = CentRounding.cents(world.market.referencePrice(countryCode: company.countryCode, subject: .model(key), basePrice: base, ageYears: 0))
+                    let unit = ItemMarket.newPrice(self, model: key, countryCode: company.countryCode, catalogue: UsedPrice.fromBase(base, ageYears: 0),
+                                                   otherwise: world.market.referencePrice(countryCode: company.countryCode, subject: .model(key), basePrice: base, ageYears: 0))
                     let reused = shelf[key]?.popLast()
                     let ref = reused ?? addMakerMachine(spec: spec, key: key, unitPrice: unit, company: company, data: catalog.data)
-                    let request = ListingRequest(seller: MarketFiller.owner, kind: .equipmentOrVehicle, countryCode: company.countryCode, assets: [ref], unitPrice: unit)
+                    let request = ListingRequest(seller: MarketFiller.owner, kind: .equipmentOrVehicle, countryCode: company.countryCode, assets: [ref], unitPrice: unit, bandChecked: false)
                     switch marketList(request, world: &world, catalog: catalog) {
                     case .success: offered.insert(company.countryCode + "|" + key)
                     case .failure: if reused == nil { try? holdings.remove(ref) }
@@ -100,7 +107,7 @@ extension GameState {
               let source = listing.assets.first, let record = holdings.record(source) else { return nil }
         let ref = addHolding(source.kind, owner: MarketFiller.owner, detail: record.detail)
         setBuildingDetail(ref, source.kind == .vehicle ? "id" : MachineDetail.unit, .number(Double(ref.id)))
-        let request = ListingRequest(seller: MarketFiller.owner, kind: .equipmentOrVehicle, countryCode: listing.countryCode, assets: [ref], unitPrice: listing.unitPrice)
+        let request = ListingRequest(seller: MarketFiller.owner, kind: .equipmentOrVehicle, countryCode: listing.countryCode, assets: [ref], unitPrice: listing.unitPrice, bandChecked: false)
         switch marketList(request, world: &world, catalog: catalog) {
         case .success(let id): return id
         case .failure:

@@ -1,6 +1,7 @@
 import Foundation
 import GameCore
 import Finance
+import Businesses
 import Property
 import Production
 
@@ -19,11 +20,18 @@ extension BuildRules {
     func buyProductionMachine(_ s: inout GameState, lineID: Int, kind: ProductionMachineKind, count: Int) -> Result<[AssetRef], BuildRefusal> {
         guard let line = s.productionLine(lineID) else { return .failure(.lineNotFound) }
         guard let spec = production.machineSpec(kind) else { return .failure(.unknownMachine) }
-        let total = spec.purchasePrice * Double(max(count, 0))
+        let country = s.building(line.buildingRef)?.plot.country ?? s.homeCountryCode
+        let price = machinePrice(spec, in: country, state: s)
+        let total = price * Double(max(count, 0))
         guard count > 0, s.cash >= total else { return .failure(.notEnoughCash) }
         Payments.playerPays(&s, total, label: "Production machine")
-        let refs = (0..<count).map { _ in s.addMachine(kind: kind, lineID: lineID, buildingID: line.building, value: spec.purchasePrice) }
+        let refs = (0..<count).map { _ in s.addMachine(kind: kind, lineID: lineID, buildingID: line.building, value: price) }
+        GoodsMarket.bought(&s, GoodID(rawValue: ItemMarket.modelKey(kind.marketModel)), country, units: Double(count))
         return .success(refs)
+    }
+
+    func machinePrice(_ spec: ProductionMachineSpec, in country: String, state s: GameState) -> Double {
+        ItemMarket.newPrice(s, model: spec.kind.marketModel, countryCode: country, catalogue: spec.purchasePrice)
     }
 
     func assignProductionWorker(_ s: inout GameState, lineID: Int, personID: Int, assigned: Bool) -> Result<Void, BuildRefusal> {
@@ -91,4 +99,12 @@ public extension GameEngine {
         update { s, _, _ in result = rules.moveStock(&s, good: good, quantity: quantity, from: from, to: to) }
         return result
     }
+}
+
+extension ProductionMachineKind {
+    var marketModel: String { "mach.\(rawValue)" }
+}
+
+extension ProductionCatalogue {
+    static let machineModels: [String] = ((try? ProductionCatalogue.bundled())?.machines ?? []).map(\.kind.marketModel)
 }

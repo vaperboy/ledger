@@ -80,3 +80,8 @@ begin
   if q is null or not (q ->> 'estimated')::boolean or (q ->> 'price')::numeric <= 0 then raise exception 'a collectible with no sales: %', q; end if;
   if exists (select 1 from jsonb_array_elements(public.goods_market('NO') -> 'goods') x where x ->> 'good' like '%:%') then raise exception 'items leaked into the goods list'; end if;
 end $$;
+
+do $$
+begin
+  if not exists (select 1 from private.goods_prices where country_code = 'NO' and good like 'model:mach.%' and price > 0) then raise exception 'production machines have no shared price'; end if;
+end $$;

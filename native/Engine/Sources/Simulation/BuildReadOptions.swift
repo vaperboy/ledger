@@ -124,7 +124,7 @@ extension BuildRules {
     func recipeRead(_ recipe: ProductionRecipe, _ state: GameState, countryCode: String, countries: CountryBook) -> RecipeRead {
         RecipeRead(
             id: recipe.id, chain: recipe.chain, step: recipe.step, outputName: recipe.outputs.first.map { goodName($0.good) } ?? recipe.id,
-            inputNames: recipe.inputs.map { goodName($0.good) }, machine: recipe.machine, machinePrice: production.machineSpec(recipe.machine)?.purchasePrice ?? 0,
+            inputNames: recipe.inputs.map { goodName($0.good) }, machine: recipe.machine, machinePrice: production.machineSpec(recipe.machine).map { machinePrice($0, in: countryCode, state: state) } ?? 0,
             workers: recipe.workers, isExtraction: recipe.isExtraction,
             quote: productionQuote(recipe, state, countryCode: countryCode, countries: countries)
         )
@@ -150,7 +150,7 @@ public extension GameEngine {
         guard let plot = state.plot(ref) else { return nil }
         let spec = rules.property.spec(for: kind)
         let clamped = min(max(floors, spec.floorsMin), spec.floorsMax)
-        let project = ConstructionProject(id: 0, owner: state.playerOwner, plot: plot, kind: kind, scope: .newBuilding(floors: clamped), luxury: luxury, mode: mode, tuning: rules.property)
+        let project = ConstructionProject(id: 0, owner: state.playerOwner, plot: plot, kind: kind, scope: .newBuilding(floors: clamped), luxury: luxury, mode: mode, tuning: rules.property(in: plot.country))
         return rules.quote(project)
     }
 
@@ -158,7 +158,7 @@ public extension GameEngine {
         let rules = BuildRules(state: state, data: data)
         guard let building = state.building(ref) else { return nil }
         let target = luxury ?? building.luxury
-        return ConstructionCompletion.upgradeProject(id: 0, for: building, scope: scope, luxury: target, mode: mode, tuning: rules.property).map { rules.quote($0) }
+        return ConstructionCompletion.upgradeProject(id: 0, for: building, scope: scope, luxury: target, mode: mode, tuning: rules.property(in: building.plot.country)).map { rules.quote($0) }
     }
 
     func buildCities() -> [BuildCityRead] {

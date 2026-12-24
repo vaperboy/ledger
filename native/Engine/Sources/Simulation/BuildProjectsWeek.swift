@@ -35,8 +35,8 @@ extension BuildRules {
             project = ConstructionRules.assignCrew(current.crewIDs.count, to: project)
             if project.state == .waitingForMaterials || project.state == .building { project = deliverHeldMaterials(project, &s) }
         }
-        let (next, effects) = ConstructionRules.weeklyStep(project, tuning: property)
-        BuildEffects.apply(effects, to: &s, name: BuildProjectNames.name(next))
+        let (next, effects) = ConstructionRules.weeklyStep(project, tuning: property(in: project.plot.country))
+        BuildEffects.apply(effects, to: &s, name: BuildProjectNames.name(next), country: next.plot.country)
         guard next.state == .done else {
             current.project = next
             s.save(current)

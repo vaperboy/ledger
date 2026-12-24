@@ -2,6 +2,7 @@ import Foundation
 import GameCore
 import Businesses
 import PlayerMarket
+import Production
 
 public struct ImportQuote: Equatable, Sendable {
     public var good: GoodID
@@ -10,6 +11,11 @@ public struct ImportQuote: Equatable, Sendable {
     public var unitPrice: Double
     public var total: Double
     public var days: Int
+}
+
+public struct AveragePriceRead: Equatable, Sendable {
+    public var price: Double
+    public var estimated: Bool
 }
 
 extension GameEngine {
@@ -55,6 +61,44 @@ extension GameEngine {
 
     public func marketQuote(_ key: String, countryCode: String? = nil) -> ItemMarketQuote? {
         ItemMarket.quote(state, key, countryCode: countryCode ?? state.homeCountryCode)
+    }
+
+    public var itemPriceKeys: [String] {
+        let luxury = Luxury.categories.flatMap(\.items).map { ItemMarket.luxuryKey($0.id) }
+        let trades = Set(state.companies.map(\.type)).sorted().compactMap { data.catalog[$0] }
+        let equipment = trades.flatMap { trade in trade.allEquipment.filter { $0.vehicleModels == nil && $0.id != "fit" }.map { ModelKey.equipment(trade: trade.id, equipmentID: $0.id) } }
+        let vehicles = data.catalog.tables.vehicles.keys.sorted().map { ModelKey.vehicle(modelID: $0) }
+        let machines = ProductionCatalogue.machineModels
+        return luxury + (vehicles + machines + equipment).map(ItemMarket.modelKey) + ArtifactCatalog.defs.map { ItemMarket.artifactKey($0.id) }
+    }
+
+    public func averagePrice(good: GoodID, countryCode: String? = nil) -> AveragePriceRead? {
+        let code = countryCode ?? state.homeCountryCode
+        return goodsRow(good, countryCode: code).map { AveragePriceRead(price: $0.price, estimated: !GoodsMarket.isQuoted(state, good, countryCode: code)) }
+    }
+
+    public func averagePrice(model: String, countryCode: String? = nil) -> AveragePriceRead? {
+        let code = countryCode ?? state.homeCountryCode
+        guard let catalogue = MarketCatalog(state: state, data: data).modelBase(model, countryCode: code) else { return nil }
+        return average(ItemMarket.modelKey(model), countryCode: code, catalogue: UsedPrice.fromBase(catalogue, ageYears: 0))
+    }
+
+    public func averagePrice(asset ref: AssetRef) -> AveragePriceRead? {
+        guard let model = state.holdings.record(ref)?.detail[MarketHoldingDetail.model]?.string else { return nil }
+        return averagePrice(model: model)
+    }
+
+    public func averagePrice(luxury itemID: String) -> AveragePriceRead? {
+        Luxury.item(itemID).flatMap { average(ItemMarket.luxuryKey(itemID), countryCode: state.homeCountryCode, catalogue: $0.price) }
+    }
+
+    public func averagePrice(artifact defID: String) -> AveragePriceRead? {
+        marketQuote(ItemMarket.artifactKey(defID)).map { AveragePriceRead(price: $0.buy, estimated: $0.estimated) }
+    }
+
+    private func average(_ key: String, countryCode: String, catalogue: Double) -> AveragePriceRead {
+        guard let quote = marketQuote(key, countryCode: countryCode) else { return AveragePriceRead(price: CentRounding.cents(catalogue), estimated: true) }
+        return AveragePriceRead(price: CentRounding.cents(catalogue * quote.buy / quote.base), estimated: quote.estimated)
     }
 
     public mutating func applyItemPrices(_ board: ItemMarketBoard) {

@@ -70,10 +70,14 @@ final class PlayerMarketGateway {
     }
 
     private func readItemPrices(store: GameStore, service: PlayerMarketService) async {
-        guard let home = store.engine?.state.homeCountryCode else { return }
-        let keys: [String] = Luxury.categories.flatMap { $0.items }.map { ItemMarket.luxuryKey($0.id) }
-        guard let board = try? await service.marketPrices(country: home, keys: keys) else { return }
-        store.act { (e: inout GameEngine) in e.applyItemPrices(board) }
+        guard let engine = store.engine else { return }
+        let home: String = engine.state.homeCountryCode
+        let keys: [String] = engine.itemPriceKeys
+        for start in stride(from: 0, to: keys.count, by: 200) {
+            let part: [String] = Array(keys[start ..< min(start + 200, keys.count)])
+            guard let board = try? await service.marketPrices(country: home, keys: part) else { return }
+            store.act { (e: inout GameEngine) in e.applyItemPrices(board) }
+        }
     }
 
     private func sendWeek(store: GameStore, service: PlayerMarketService) async {

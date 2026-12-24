@@ -1,5 +1,7 @@
 import Foundation
 import GameCore
+import Finance
+import PlayerMarket
 import Production
 
 public struct ItemMarketQuote: Codable, Equatable, Sendable {
@@ -28,9 +30,21 @@ public struct ItemMarketBoard: Decodable, Sendable {
 public enum ItemMarket {
     static let key = "mkp"
     static let luxuryPrefix = "lux:"
+    static let modelPrefix = "model:"
     static let factorRange = 0.5 ... 3.0
+    static let newPriceFloor = 0.7
 
     public static func luxuryKey(_ itemID: String) -> String { luxuryPrefix + itemID }
+
+    public static func artifactKey(_ defID: String) -> String { "art:" + defID }
+
+    public static func modelKey(_ model: String) -> String { modelPrefix + model }
+
+    public static func newPrice(_ s: GameState, model: String, countryCode: String, catalogue: Double, otherwise: Double? = nil) -> Double {
+        let shared = quote(s, modelKey(model), countryCode: countryCode).map { catalogue * $0.price / $0.base }
+        let wanted = shared ?? otherwise ?? catalogue
+        return CentRounding.cents(min(catalogue * GoodsMarket.rules.importMarkupHigh, max(catalogue * newPriceFloor, wanted)))
+    }
 
     public static func apply(_ s: inout GameState, board: ItemMarketBoard) {
         var store = s.rest[key]?.object ?? [:]

@@ -73,7 +73,7 @@ public enum CompanySetup {
     }
 
     public static func equipmentPrice(_ e: EquipmentSpec, company co: Company, _ w: World) -> Double {
-        if let model = e.vehicleModels?.first, let v = w.catalog.tables.vehicles[model] { return EquipmentMarket.newVehiclePrice(v, company: co, w) }
+        if let model = e.vehicleModels?.first, let v = w.catalog.tables.vehicles[model] { return EquipmentMarket.newVehiclePrice(model, v, company: co, w) }
         return EquipmentMarket.newMachinePrice(e, company: co, w)
     }
 

@@ -644,6 +644,7 @@ struct AuctionPopup: View {
                     if let b = a.buyNow { Text("Buy now " + (a.canBuyNow(at: now) ? session.money(b) : "gone")).mbText(.caption, color: MB.inkSoft) }
                 }
             }
+            AveragePriceLine(read: store.engine?.averagePrice(artifact: a.item.defID), money: { (v: Double) -> String in session.money(Int(v.rounded())) })
             AuctionLadder(rungs: rungs(a, now: now), meID: GoldVault.meID, currency: currency, startText: session.money(a.startPrice)).equatable()
             if live { bidControls(a, now: now) }
         }
