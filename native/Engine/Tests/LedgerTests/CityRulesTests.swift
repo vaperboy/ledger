@@ -180,6 +180,81 @@ final class CityRulesTests: XCTestCase {
         XCTAssertGreaterThan(lithuania.bent, 20)
     }
 
+    private func samples(_ edge: CityStreetEdge) -> [(x: Double, y: Double)] {
+        let from = (x: Double(edge.from.x), y: Double(edge.from.y)), to = (x: Double(edge.to.x), y: Double(edge.to.y))
+        let control = (x: 2 * Double(edge.bend.x) - (from.x + to.x) / 2, y: 2 * Double(edge.bend.y) - (from.y + to.y) / 2)
+        let length = abs(to.x - from.x) + abs(to.y - from.y)
+        let steps = max(2, Int(length / 200))
+        return (0...steps).map { step in
+            let t = Double(step) / Double(steps), u = 1 - t
+            return (u * u * from.x + 2 * u * t * control.x + t * t * to.x, u * u * from.y + 2 * u * t * control.y + t * t * to.y)
+        }
+    }
+
+    private func streets(_ made: CityPlan) -> [Int: [(x: Double, y: Double)]] {
+        var found: [Int: [(x: Double, y: Double)]] = [:]
+        for point in made.edges.flatMap(samples) { found[Int(point.y) / 4000, default: []].append(point) }
+        return found
+    }
+
+    func testEveryPlotReachesAStreetAndNoStreetRunsThroughAPlot() throws {
+        for code in ["NO", "LT", "US", "UK", "FR", "KR"] {
+            let (made, places) = try plan(code)
+            let near = streets(made)
+            for place in places {
+                let spot = try XCTUnwrap(made.spots[place.id])
+                let left = Double(spot.x), top = Double(spot.y), size = Double(spot.side * 1000)
+                var closest = Double.greatestFiniteMagnitude
+                var through = false
+                for band in (spot.y / 4000 - 1)...((spot.y + spot.side * 1000) / 4000 + 1) {
+                    for point in near[band] ?? [] {
+                        let dx = max(left - point.x, 0, point.x - left - size), dy = max(top - point.y, 0, point.y - top - size)
+                        closest = min(closest, (dx * dx + dy * dy).squareRoot())
+                        if point.x > left + 150 && point.x < left + size - 150 && point.y > top + 150 && point.y < top + size - 150 { through = true }
+                    }
+                }
+                XCTAssertLessThan(closest, 1200, "\(code) \(place.id) \(spot)")
+                XCTAssertFalse(through, "\(code) \(place.id) \(spot)")
+            }
+        }
+    }
+
+    func testEveryCountryPlanKeepsPlotsApart() throws {
+        for code in tuning.streets.keys.sorted() {
+            let (made, places) = try plan(code)
+            XCTAssertEqual(made.spots.count, places.count, code)
+            let spots = places.compactMap { made.spots[$0.id] }.sorted { $0.y < $1.y }
+            for (index, spot) in spots.enumerated() {
+                XCTAssertGreaterThanOrEqual(min(spot.x, spot.y), 0, code)
+                XCTAssertLessThanOrEqual(spot.x + spot.side * 1000, made.bounds.width, code)
+                XCTAssertLessThanOrEqual(spot.y + spot.side * 1000, made.bounds.depth, code)
+                for other in spots[(index + 1)...] {
+                    if other.y >= spot.y + spot.side * 1000 { break }
+                    XCTAssertTrue(spot.x + spot.side * 1000 <= other.x || other.x + other.side * 1000 <= spot.x, "\(code) \(spot) \(other)")
+                }
+            }
+        }
+    }
+
+    func testAmericanCentreStreetsFormASquareGridAndNorwegianOnesDoNot() throws {
+        func straightShare(_ code: String) throws -> Int {
+            let made = try plan(code).0
+            let centre = try XCTUnwrap(made.districts[.centre])
+            let inside = made.edges.filter { $0.from.x > centre.x && $0.from.x < centre.x + centre.width && $0.from.y > centre.y && $0.from.y < centre.y + centre.depth }
+            XCTAssertGreaterThan(inside.count, 4, code)
+            let square = inside.filter { ($0.from.x == $0.to.x && $0.bend.x == $0.from.x) || ($0.from.y == $0.to.y && $0.bend.y == $0.from.y) }
+            return square.count * 100 / inside.count
+        }
+        XCTAssertEqual(try straightShare("US"), 100)
+        XCTAssertLessThan(try straightShare("NO"), 10)
+        XCTAssertLessThan(try straightShare("LT"), 10)
+    }
+
+    func testTheRiversideOfLithuaniaRunsInRings() throws {
+        let made = try plan("LT").0
+        XCTAssertTrue(made.edges.contains { $0.pattern == .radial })
+    }
+
     func testAPlotTooSmallForABuildingRefusesIt() throws {
         var (e, plot) = try engineWithPlot()
         let size = try XCTUnwrap(e.state.plot(plot)).sizeM2
