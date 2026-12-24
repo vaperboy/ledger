@@ -9,6 +9,7 @@ extension PhoneApp {
         case .rankings: return "Rankings shows the leaderboards and the Hall of Fame. Some companies in the city are run by the game. The Reviews tab shows what customers say about your companies."
         case .atlas: return "Atlas sells insurance for your companies. A cover costs a little each week. When something goes wrong a claim is checked and paid within two weeks."
         case .airStay: return "AirStay lists offices, shops and storage to rent. Pick the place a company works from and see the rent before you commit."
+        case .homes: return "Homes are yours to live in, furnish and let. Park your cars, fill a wine cellar, hang your art and invite friends to look."
         case .profile: return "Your name, look, level and trophies. The Records tab shows your best weeks, your companies and where the money went."
         case .admin: return "Prices, limits, grants, computer players and the world government. Every change is logged with your name."
         case .luxury: return "Luxury is where wealth is spent: cars, watches, art, yachts, jets and homes. Nothing here helps a company, but it shows how far you have come."

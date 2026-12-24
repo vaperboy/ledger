@@ -1,5 +1,13 @@
 {
  "features": {
+  "Homes, garage, rooms, wine": {
+   "migrations": [
+    "0250_homes.sql"
+   ],
+   "sqltests": [
+    "homes.sql"
+   ]
+  },
   "Account, delete account, export": {
    "app": [
     "Core/Online/Account*",

@@ -20,6 +20,14 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - 58 and 59: never built (GitHub handed out no Mac machine); nothing uploaded.
 - 60 = 4a697089 (uploaded 14 Dec 15:43 UTC, run 49319778847; code tested as d1bfe9544 in run 49286096269: compile, 18 unit tests): glass buttons, chat answers capped at a third, ventures exploit closed, Suppliers (no Order once, no Pick the cheapest, no power supplier), manager places staff across locations, 12 more money holes and 2 crashes closed, jumpy-transition fixes (root kept on pop, rows within 0.14 s), "Open market" seller name, Rankings real players only. `main` = this commit. NOT in 60: the player-or-computer answers, government names, land limit, staff-per-location removal.
 
+## Homes app (branch v-homes, not in a build)
+- Phone > Homes: regular homes studio to villa per city, buy or pay day by day, sell, move in, let on AirStay, weekly tax and power.
+- Garage and drive for Marketplace, Luxury and own-factory cars; furnished rooms; wine cellar; collections; homes sold player to player, friend visits, likes, guest book (migration 0250, not applied to the live server).
+- 24 Dec 2026, pictures: the homes, cars, rooms and wine pictures are in; owner found the square plots too square, so all homes were redrawn with natural edges. 24 designs (4 regions, 6 each), cars on the drive from the picture spots, the player's art in the frames and bottles on the cellar shelves.
+- 24 Dec 2026, owner: each home design has its own listing photo and one fixed building cost; a built or bought home keeps its design; one listing record shown in Homes and in AirStay, server checks design, owner and cost. Built in v-homes, not in a build, app not compiled.
+- Selling to players: price set by the owner inside 85 to 120 percent with the design's average beside it. Friends can visit is a switch that stays. Build a home opens the Map land flow and the finished home opens in Homes.
+- Not done: other players do not see the design photo on a rental listing (only on homes for sale). Map still has to call `openHome(buildingID:)`.
+
 ## Selling a company, deal and friend screens (branch v-deals, not in a build)
 - Companies are sold player to player by bids, decided by the server (migration 0240, not applied to the live server). Instant buy is gone. New sale, bid, deal and friend screens. Home visits have one route (`PlayerProfileView.visitRoute`) and no button yet.
 - 24 Dec 2026: a private offer for a company or a share now goes through the same company-sale rules (value by the server, half to one and a half of it, package check, held money, limits). The old way round them is removed (0192 and 0240 edited, not applied). Seller sends the company with their accept; in no build, app not compiled.

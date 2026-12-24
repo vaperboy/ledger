@@ -68,5 +68,9 @@ extension BuildRules {
         s.finishContractWork(projectID: projectID, replacing: project.scope.isNewBuilding ? plotRef : nil, with: project.scope.isNewBuilding ? built.assetRef : nil)
         let index = s.districtIndex(country: built.plot.country, city: built.plot.city, name: built.plot.district)
         s.writeBuilding(built, value: BuildingValuation.value(built, districtIndex: index, tuning: property).total)
+        if project.scope.isNewBuilding, let homeClass = project.homeClass {
+            s.setBuildingDetail(built.assetRef, HomeDetail.homeClass, .string(homeClass))
+            s.setBuildingDetail(built.assetRef, HomeDetail.paid, .number((built.plot.price + built.buildCost).rounded()))
+        }
     }
 }

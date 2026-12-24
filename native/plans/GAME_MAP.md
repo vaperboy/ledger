@@ -41,7 +41,7 @@ After an app update, What's new opens once over Home (up to 5 pages, before othe
 
 Start menu (`A:Features/Start/StartView.swift`, `StartMenu.swift`): shows when the app is opened fresh, on the loading city. Away card (only when something happened; sources in `ServerAwaySource`, ordering in `E:OnlineLogic/AwayMapping.swift`; waiting first, then money, three lines and "N more"), player card, Continue, What's new, Settings, New game. Without a save: Start and Settings. It never shows on return from the background; a link or notification opens its page directly. Pop-ups, events and tours wait until Continue.
 
-### Phone apps (`PhoneApp` in `A:Features/Phone/PhoneApps.swift`, 12 cases, 11 on the grid: the `goals` case is the route to the Goals screens, which open from Home and have no tile)
+### Phone apps (`PhoneApp` in `A:Features/Phone/PhoneApps.swift`, 13 cases, 12 on the grid: the `goals` case is the route to the Goals screens, which open from Home and have no tile)
 Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 
 | App | Section | One line |
@@ -52,6 +52,7 @@ Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 | Luxury | Invest | Showroom and vault: cars, art, yachts, homes. Level 22. |
 | Marketplace | Shops | Player to player. Sections: Browse, Auctions, Deals, Sell, My listings. Browse is one search bar plus category chips (Machines, Vehicles, Places, Businesses, Luxury) over every listing, your own tagged Your listing; the government shop is one In stock card with a quantity picker. Level 1 (Auctions level 3). |
 | AirStay | Shops | Rent out rooms and homes to guests. Level 1. |
+| Homes | Shops | Regular homes studio to villa (buy, pay day by day, sell, move in, let on AirStay), garage and drive, rooms, wine cellar, collections, homes from players, friend visits. Luxury homes show here too (same record). Open from the start. |
 | Rankings | Competition | Tabs: Board (net worth, trading result), Reviews (your companies as rows with a verdict, and what customers say about the one you pick). Level 9. |
 | Inbox | Daily | Tabs: Inbox (overview of what waits, filters All, Needs you, Handled, kind chips) and News (World, Players, Government, Weather). |
 | Profile | You | Tabs Profile and Records. Cards: face, name and level; account figures, level and plan; trophy shelf; Collection (owned Luxury items, also shown to other players through the profile look code); Friends and Player groups; Wardrobe, who can see my profile, Settings. |
@@ -105,6 +106,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Market research | Business > Market | `E:Businesses/MarketResearch` | - | 11 |
 | Weekly plan | Inbox: the weekly focus decision (no popup) | `E:Businesses/WeeklyFocus` | - | 14 |
 | Luxury | Phone > Luxury | `E:Businesses/Luxury*` | - | 22 |
+| Homes, garage, rooms, wine | Phone > Homes | `E:Simulation/Homes.swift`, `E:Simulation/HomeArt*`, `E:Simulation/HomeCatalog*`, `E:Simulation/HomeGarage*`, `E:Simulation/HomeMarket*`, `E:Simulation/HomeOnline*`, `E:Simulation/HomeRooms*`, `E:Simulation/HomeWeek*`, `A:Features/Homes` | `0250` | 1 |
 | Football club | Business > Club; `CompanyClub` | `E:Businesses/FootballModel` | - | 16 (big trade) |
 | Expand abroad | Business > Growth; `ExpandAbroadView` | `E:Businesses/Abroad`, `Expansion` | country_offices | 21 |
 | Goals, missions, level ladder, streak | Home > Goals button | `E:Simulation/Resources/Content/season/mission_pool.json`, `Progression` | mission_drops, mission_gold, level_card_grants | 1 |

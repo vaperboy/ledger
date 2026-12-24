@@ -1,0 +1,123 @@
+import Foundation
+import Simulation
+
+struct HomeListingRow: Codable, Equatable, Identifiable, Sendable {
+    var id: String
+    var buildingID: Int
+    var countryCode: String
+    var city: String
+    var title: String
+    var price: Double
+    var value: Double
+    var status: String
+    var seller: String?
+    var mine: Bool
+    var package: HomePackage
+}
+
+struct HomeTerms: Codable, Equatable, Sendable {
+    var value: Double
+    var low: Double
+    var high: Double
+}
+
+struct HomeGuestNote: Codable, Equatable, Identifiable, Sendable {
+    var id: String
+    var authorID: String
+    var author: String?
+    var body: String
+    var mine: Bool
+}
+
+struct FriendHome: Codable, Equatable, Identifiable, Sendable {
+    var key: String
+    var visit: HomeVisit
+    var likes: [String: Int]
+    var liked: [String]
+    var notes: [HomeGuestNote]
+    var id: String { key }
+}
+
+protocol HomesOnlineService: Sendable {
+    func browseHomes(country: String) async throws -> [HomeListingRow]
+    func myHomeListings() async throws -> [HomeListingRow]
+    func homeTerms(buildingID: Int, design: String, country: String) async throws -> HomeTerms
+    func listHome(requestID: String, package: HomePackage, price: Double) async throws
+    func withdrawHome(_ listingID: String) async throws
+    func buyPlayerHome(_ listingID: String, requestID: String) async throws -> HomeListingRow
+    func confirmPlayerHome(_ listingID: String, buildingID: Int) async throws
+    func shareHome(key: String, visit: HomeVisit?) async throws
+    func friendHomes(ownerID: String) async throws -> [FriendHome]
+    func likeHomeRoom(ownerID: String, key: String, room: String) async throws
+    func writeHomeNote(requestID: String, ownerID: String, key: String, body: String) async throws
+    func removeHomeNote(_ noteID: String) async throws
+    func reportHomeNote(_ noteID: String) async throws
+}
+
+extension SupabaseOnlineService {
+    func browseHomes(country: String) async throws -> [HomeListingRow] {
+        try decode([HomeListingRow].self, try await rpcData("home_browse", ["p_country": country], read: true))
+    }
+
+    func myHomeListings() async throws -> [HomeListingRow] {
+        try decode([HomeListingRow].self, try await rpcData("home_mine", read: true))
+    }
+
+    func homeTerms(buildingID: Int, design: String, country: String) async throws -> HomeTerms {
+        try decode(HomeTerms.self, try await rpcData("home_terms", ["p_building": buildingID, "p_design": design, "p_country": country], read: true))
+    }
+
+    func listHome(requestID: String, package: HomePackage, price: Double) async throws {
+        let json: Any = try JSONSerialization.jsonObject(with: JSONEncoder().encode(package))
+        _ = try await rpcData("home_list", ["p_request_id": requestID, "p_building": package.buildingID, "p_design": package.design,
+                                            "p_country": package.countryCode, "p_city": package.cityID, "p_title": package.title,
+                                            "p_price": price, "p_package": json])
+    }
+
+    func withdrawHome(_ listingID: String) async throws { _ = try await rpcData("home_withdraw", ["p_listing": listingID]) }
+
+    func buyPlayerHome(_ listingID: String, requestID: String) async throws -> HomeListingRow {
+        try decode(HomeListingRow.self, try await rpcData("home_buy", ["p_listing": listingID, "p_request_id": requestID]))
+    }
+
+    func confirmPlayerHome(_ listingID: String, buildingID: Int) async throws {
+        _ = try await rpcData("home_confirm", ["p_listing": listingID, "p_building": buildingID])
+    }
+
+    func shareHome(key: String, visit: HomeVisit?) async throws {
+        let json: Any = try visit.map { (v: HomeVisit) -> Any in try JSONSerialization.jsonObject(with: JSONEncoder().encode(v)) } ?? NSNull()
+        _ = try await rpcData("home_share", ["p_key": key, "p_visit": json])
+    }
+
+    func friendHomes(ownerID: String) async throws -> [FriendHome] {
+        try decode([FriendHome].self, try await rpcData("home_visit", ["p_owner": ownerID], read: true))
+    }
+
+    func likeHomeRoom(ownerID: String, key: String, room: String) async throws {
+        _ = try await rpcData("home_like", ["p_owner": ownerID, "p_key": key, "p_room": room])
+    }
+
+    func writeHomeNote(requestID: String, ownerID: String, key: String, body: String) async throws {
+        _ = try await rpcData("home_note", ["p_request_id": requestID, "p_owner": ownerID, "p_key": key, "p_body": body])
+    }
+
+    func removeHomeNote(_ noteID: String) async throws { _ = try await rpcData("home_note_remove", ["p_note": noteID]) }
+
+    func reportHomeNote(_ noteID: String) async throws { _ = try await rpcData("home_note_report", ["p_note": noteID]) }
+}
+
+extension MockOnlineService {
+    func browseHomes(country: String) async throws -> [HomeListingRow] { [] }
+    func myHomeListings() async throws -> [HomeListingRow] { [] }
+    func homeTerms(buildingID: Int, design: String, country: String) async throws -> HomeTerms { throw OnlineError.offline }
+    func listHome(requestID: String, package: HomePackage, price: Double) async throws { throw OnlineError.offline }
+    func withdrawHome(_ listingID: String) async throws { throw OnlineError.notFound }
+    func buyPlayerHome(_ listingID: String, requestID: String) async throws -> HomeListingRow { throw OnlineError.notFound }
+    func confirmPlayerHome(_ listingID: String, buildingID: Int) async throws {}
+    func shareHome(key: String, visit: HomeVisit?) async throws {}
+    func friendHomes(ownerID: String) async throws -> [FriendHome] { [] }
+    func likeHomeRoom(ownerID: String, key: String, room: String) async throws {}
+    func writeHomeNote(requestID: String, ownerID: String, key: String, body: String) async throws { throw OnlineError.offline }
+    func removeHomeNote(_ noteID: String) async throws {}
+    func reportHomeNote(_ noteID: String) async throws {}
+}
