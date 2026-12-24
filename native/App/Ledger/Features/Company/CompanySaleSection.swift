@@ -121,8 +121,8 @@ struct CompanySalePage: View {
                     .accessibilityIdentifier("sell-open-marketplace")
             } else {
                 MBRowStack {
-                    MBRow(title: "Your team", subtitle: "A buyer can promise to keep them 90 days", leading: { MBIconView(.team, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
-                    MBRow(title: "Money is held safely", subtitle: "A bid is held until you answer", leading: { MBIconView(.lock, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
+                    MBRow(title: "Your team is safe", subtitle: "They keep their jobs for 90 days", leading: { MBIconView(.team, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
+                    MBRow(title: "Money is held safely", subtitle: "Held from the buyer's bid until you sign or refuse", leading: { MBIconView(.lock, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
                 }
                 TradeListingEditor(target: .business(co.id), listed: {}, heading: false)
                 Button("Go public") { MBHaptics.play(.tick); publicOpen = true }
@@ -180,7 +180,7 @@ struct CompanyBidsView: View {
                 MBRowStack {
                     ForEach(listing.bids) { (row: ServerBid) in
                         Button { chosen = row.id } label: {
-                            MBRow(title: row.name, subtitle: "Level \(row.level), \(Figures.counted(row.daysLeft, "day", "days")) left" + (row.keepsTeam ? ", team stays" : ""),
+                            MBRow(title: row.name, subtitle: "Level \(row.level), \(Figures.counted(row.daysLeft, "day", "days")) left",
                                   leading: { MBIconWell(icon: row.id == bid?.id ? .signature : .people) }) {
                                 Text(store.amount(row.price)).mbText(.rowFigure).monospacedDigit()
                             }
@@ -252,7 +252,6 @@ struct CompanyBidBar: View {
     var listingID: String
     @Environment(GameStore.self) private var store
     @State private var price: Double = 0
-    @State private var keepsTeam = false
     @State private var refusal: String?
     @State private var sending = false
     @State private var signing = false
@@ -273,7 +272,7 @@ struct CompanyBidBar: View {
         let blocked: String? = rounds == 0 ? "No price rounds left." : e.businessBidProblem(offer, price: amount)
         return VStack(spacing: MB.Space.s) {
             if let mine = offer.myBid, mine.counter > 0 {
-                Text("Seller asks \(store.amount(mine.counter))" + (mine.counterKeepsTeam ? " and the team stays 90 days" : "")).mbText(.cardTitle).multilineTextAlignment(.center)
+                Text("Seller asks \(store.amount(mine.counter))" + "").mbText(.cardTitle).multilineTextAlignment(.center)
                 Button("Accept \(store.amount(mine.counter))") { MBHaptics.play(.tick); signing = true }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .disabled(sending || e.businessBidProblem(offer, price: mine.counter) != nil)
@@ -285,13 +284,14 @@ struct CompanyBidBar: View {
                 MBRoundButton(icon: .plus, label: "Raise bid", size: 44) { price = min(high, amount + step) }
             }
             if offer.isWhole {
-                MBRow(title: "Team stays 90 days") { MBSwitch(isOn: $keepsTeam, label: "Team stays 90 days").accessibilityIdentifier("mk-keep-team") }
+                MBRow(title: "Team stays 90 days", subtitle: "You cannot lay them off before then") { MBStatusPill(text: "Included", state: .ok) }
+                    .accessibilityIdentifier("mk-keep-team")
             }
             Text("Held until answered: \(store.amount(amount + tax)) with transfer tax.").mbText(.caption, color: MB.inkSoft)
             if let rounds, rounds > 0 { Text("\(Figures.counted(rounds, "price round", "price rounds")) left").mbText(.caption, color: MB.inkSoft) }
             if let why = refusal ?? blocked { Text(why).mbText(.caption, color: MB.caution).multilineTextAlignment(.center).accessibilityIdentifier("mk-refusal") }
             MBConfirmButton(title: offer.myBid == nil ? "Bid \(store.amount(amount))" : "Change bid to \(store.amount(amount))", doneTitle: "Bid placed", identifier: "mk-bid",
-                            awaits: true, action: { await bid(amount, keepsTeam: keepsTeam) })
+                            awaits: true, action: { await bid(amount) })
                 .disabled(blocked != nil || sending)
             if let mine = offer.myBid {
                 Button("Withdraw my bid of \(store.amount(mine.price))") { withdraw(mine.id) }
@@ -301,7 +301,6 @@ struct CompanyBidBar: View {
                     .accessibilityIdentifier("mk-bid-withdraw")
             }
         }
-        .onAppear { keepsTeam = offer.myBid?.keepsTeam ?? false }
         .modifier(MBPopupModifier(key: "mk-counter-sign", priority: .confirm, active: signing,
                                   draw: .drawer(title: "", detent: .fit, bleed: false, paper: false),
                                   onClose: { signing = false }, onDismiss: nil, card: { signCard(offer) }))
@@ -310,16 +309,16 @@ struct CompanyBidBar: View {
     @ViewBuilder private func signCard(_ offer: ServerBusinessListing) -> some View {
         if let mine = offer.myBid, mine.counter > 0 {
             SignPopup(title: "Buy \(offer.name)", to: offer.sellerName,
-                      note: mine.counterKeepsTeam ? "You keep the whole team for 90 days. The sale is final." : "The sale is final once you sign.",
+                      note: offer.isWhole ? "The team comes with it and cannot be laid off for 90 days. The sale is final." : "The sale is final once you sign.",
                       fee: store.amount(mine.counter * offer.transferTaxRate), wait: "at once", button: "Sign and buy", closesFirst: false,
-                      onSend: { signing = false; Task { @MainActor in _ = await bid(mine.counter, keepsTeam: mine.counterKeepsTeam) } },
+                      onSend: { signing = false; Task { @MainActor in _ = await bid(mine.counter) } },
                       onClose: { signing = false })
         }
     }
 
-    @MainActor private func bid(_ amount: Double, keepsTeam: Bool) async -> Bool {
+    @MainActor private func bid(_ amount: Double) async -> Bool {
         sending = true
-        let why: String? = await PlayerMarketGateway.shared.bidOnBusiness(store: store, listingID: listingID, price: amount, keepsTeam: keepsTeam)
+        let why: String? = await PlayerMarketGateway.shared.bidOnBusiness(store: store, listingID: listingID, price: amount, keepsTeam: true)
         sending = false
         refusal = why
         MBHaptics.play(why == nil ? .sealThud : .refuse)
