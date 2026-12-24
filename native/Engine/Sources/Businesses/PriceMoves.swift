@@ -9,6 +9,8 @@ public enum PriceMoves {
         "physio": 10, "pets": 25, "foodtruck": 30, "cafe": 30, "restaurant": 25, "nightclub": 20, "gym": 40, "hotel": 40, "fun": 30, "kiosk": 25,
         "boutique": 40, "webshop": 40, "grocery": 25, "hardware": 30, "cardealer": 10, "event": 10, "bakery": 30, "brewery": 20, "furniture": 30,
         "factory": 10, "taxi": 15, "courier": 20, "airline": 40, "parking": 20,
+        "pharmacy": 10, "optician": 20, "vet": 15, "nursery": 5, "carehome": 5, "florist": 30, "butcher": 25, "bookshop": 15, "jeweller": 25, "bikeshop": 25,
+        "phonerepair": 25, "pub": 25, "icecream": 30, "cinema": 20, "theatre": 20, "recycling": 15, "moving": 20, "solar": 15, "printer": 20,
     ]
 
     public static func maxDiscount(_ type: String) -> Int { discountMax[type] ?? 0 }

@@ -763,3 +763,9 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 24 Dec 2026, joined on join75 (not compiled, in no build): group company page, boardroom, vote and the quarterly review as a page instead of a chat (mockups 55, 56, 58, 59); property portfolio, showroom, used cars and sale extras pages (mockups 31 to 34 of the Company set). Property "Let" must not ship before AirStay lists rental-company places.
 - 24 Dec 2026, branch `nextall` (app not compiled, in no build): farm and factory company pages have a goods Sales tab (price, average, sold, stock, auto-sell, lowest price, Marketplace link); a line stopped for lack of staff is rehired by a manager, else one warning with a Hire button.
 - 24 Dec, v-economy, not merged and not in a build: selling farm and factory goods abroad (migrations 0280-0281 not applied), country page link in News > World, real-time words, recession takes 5.6 to 15% of demand by trade. Payback target of 12 to 24 months is met only by the UK farm; Norway's farm loses its farmhands after set-up.
+
+## 24 Dec: nineteen new trades (branch v-trades, engine tested on Linux, app not compiled, in no build, server not applied)
+- Health and care: pharmacy, optician, vet, nursery, care home. Street shops: florist, butcher and fishmonger, bookshop, jeweller, bicycle shop, phone repair. Evenings and culture: pub, ice cream parlour, cinema, theatre. Business services: recycling, moving company, solar installer, printer.
+- Each has its own goods, staff, equipment, premises, seasons, licences, courses, events, cover and pictures. Nursery and care home cannot cover a missing care role.
+- Server: migrations 0260 (equipment prices in the player market) and 0261 (place in the city).
+

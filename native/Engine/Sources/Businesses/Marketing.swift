@@ -122,9 +122,9 @@ public enum Marketing {
         if bd.normalDemand == 0 || ["fin", "energy", "club", "rent"].contains(bd.family) { return 0 }
         let prem = w.state.premises(of: co)
         let foot = prem.kind.map { Competition.isFootTraffic($0) } ?? false
-        let destinations: [String: Double] = ["skires": 38, "indoorski": 30, "fun": 24, "airline": 30, "hotel": 24, "shipping": 24, "vineyard": 22]
+        let destinations: [String: Double] = ["skires": 38, "indoorski": 30, "fun": 24, "airline": 30, "hotel": 24, "shipping": 24, "vineyard": 22, "cinema": 28, "theatre": 26]
         let online: Set<String> = ["webshop", "webdev", "mktg", "tutor"]
-        let neighbourhood: [String: Double] = ["grocery": 48, "kiosk": 44, "bakery": 40, "pharmacy": 44, "hardware": 38, "cafe": 32]
+        let neighbourhood: [String: Double] = ["grocery": 48, "kiosk": 44, "bakery": 40, "pharmacy": 44, "hardware": 38, "cafe": 32, "butcher": 36, "florist": 30, "icecream": 34, "pub": 30, "optician": 24, "bookshop": 26]
         var base = destinations[bd.id] ?? (foot ? (neighbourhood[bd.id] ?? 20) : online.contains(bd.id) ? 9 : (bd.family == "project" || bd.family == "prod") ? 10 : bd.family == "logi" ? 11 : 12)
         if foot, let loc = prem.location, loc != 0 { base *= clamp(loc, 0.8, 1.25) }
         let pop = w.city(co)?.population ?? 150
@@ -162,7 +162,7 @@ public enum Marketing {
     }
 
     static func nationalFit(_ co: Company, _ w: World) -> Double {
-        let national: Set<String> = ["webshop", "shipping", "airline", "bank", "insco", "fund", "factory", "brewery", "furniture", "power", "mktg", "courier", "trucking", "casino", "hotel"]
+        let national: Set<String> = ["webshop", "shipping", "airline", "bank", "insco", "fund", "factory", "brewery", "furniture", "power", "mktg", "courier", "trucking", "casino", "hotel", "recycling"]
         if national.contains(co.type) { return 1 }
         let n = Competition.reachingOutlets(co, w)
         return clamp(0.12 + 0.88 * min(1, log2(n) / 4), 0.12, 1)

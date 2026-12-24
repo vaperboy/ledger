@@ -177,7 +177,7 @@ public enum CapacityModel {
     static func applySteps(_ r: inout CapacityResult, _ co: Company, _ bd: Trade, _ w: World) {
         let noWork = Pricing.noWorkFamilies.contains(bd.family)
         if bd.family == "project" && !bd.hasTrait("dev") { r.capacity *= (w.balance.priceLevelByTrade[bd.id] ?? 1).squareRoot() }
-        if bd.standardStaff.count >= 2 && !noWork {
+        if bd.standardStaff.count >= 2 && !noWork && !bd.hasTrait("ratio") {
             let minOld = r.parts.map { $0.capacity }.min() ?? 0
             let mult: Double? = minOld > 0 ? r.capacity / minOld : 1
             var changed = false
@@ -232,7 +232,7 @@ public enum CapacityModel {
         if r.capacity != 0 && c != 1 { r.capacity *= c }
     }
 
-    static let mobileTrades: Set<String> = ["plumber", "electrician", "construction", "cleaning", "handy", "carclean", "event"]
+    static let mobileTrades: Set<String> = ["plumber", "electrician", "construction", "cleaning", "handy", "carclean", "event", "moving", "solar"]
 
     static func headcount(_ co: Company, _ w: World) -> Double { Double(w.state.staff(of: co).count) + (co.managerID == nil && co.ownerHours > 0 ? 1 : 0) }
 
@@ -240,10 +240,11 @@ public enum CapacityModel {
         "cons": (1, 0.7), "law": (1, 0.7), "acctfirm": (1, 0.75), "mktg": (1, 0.7), "webdev": (0.45, 0.75), "tutor": (1, 0.8), "cleaning": (1, 0.9),
         "carclean": (1, 0.8), "carrepair": (2.5, 0.8), "handy": (2.4, 0.75), "photo": (5, 0.7), "barber": (0.5, 0.8), "drivsk": (1, 0.85),
         "physio": (0.75, 0.8), "pets": (0.5, 0.85), "estate": (50, 0.6), "dental": (0.75, 0.8), "gamestudio": (1, 0.75), "security": (1, 0.9),
+        "optician": (0.75, 0.8), "vet": (0.75, 0.8),
     ]
 
     static func smallTeamCoversSupportJobs(_ r: inout CapacityResult, _ co: Company, _ bd: Trade, _ w: World) {
-        if co.managerID != nil || !r.capacity.isFinite { return }
+        if co.managerID != nil || !r.capacity.isFinite || bd.hasTrait("ratio") { return }
         let sp = r.parts.indices.filter { r.parts[$0].kind == .staff }
         if sp.count < 2 { return }
         let ownFTE = sp.reduce(0) { $0 + r.parts[$1].ownerFTE }

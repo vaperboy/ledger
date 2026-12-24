@@ -12,7 +12,7 @@ enum StartLoanSizing {
         probe.cash += Double(Int32.max)
         let city = country.city(s.player.cityID) ?? country.cities[0]
         let minimums: [Double] = data.catalog.all.compactMap { t in
-            guard SpecialFamilies.isStartable(t), CompanySetup.banReason(t.id, country: country) == nil, TradeUnlocks.refusal(t, s) == nil else { return nil }
+            guard SpecialFamilies.isStartable(t), !t.hasTrait("added"), CompanySetup.banReason(t.id, country: country) == nil, TradeUnlocks.refusal(t, s) == nil else { return nil }
             return CompanySetup.estimate(tradeID: t.id, cityID: city.id, size: t.minSize, countryCode: country.code, state: probe, data: data)?.minimumToOpen
         }.sorted()
         guard minimums.count >= tradesTheLoanMustCarry else { return base }

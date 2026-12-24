@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 66 (tabs 5, phone apps 12, systems 46, screens 3).
 - Features with no files: 3.
-- Files read: app 826, engine 930, tours 77, migrations 172, server functions 12, SQL tests 97.
+- Files read: app 826, engine 930, tours 77, migrations 174, server functions 12, SQL tests 98.
 - Shared infrastructure files (design system, core, test kits; not a feature): 326.
 - Orphans (match no feature and no shared group): 0.
 
@@ -33,7 +33,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 18 | 0 | 4 | 1 |
 | Found a business, trades (72) | system | 17 | 268 | 9 | 9 |
-| Run a business (sales, prices, products, customers, marketing) | system | 81 | 263 | 2 | 8 |
+| Run a business (sales, prices, products, customers, marketing) | system | 81 | 263 | 4 | 8 |
 | Set prices and marketing | system | 0 | 3 | 0 | 0 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 5 | 6 | 7 | 1 |
 | Hiring, staff, wages | system | 4 | 11 | 0 | 3 |
@@ -88,7 +88,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingScreen, BuildingUseSheets, BuyLandScreen, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, LandPlotScreen, MakingKit, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, WhoBuildsScreen
 - Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims
-- Server SQL tests: city_actions, city_layout, city_race
+- Server SQL tests: city_actions, city_layout, city_race, city_trades_new
 - Tours: FeatureToursBuild, ScreenShotsTests, FeatureToursContracts
 
 ### Group (tab)
@@ -258,7 +258,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/progression/`: level_rewards.json
   - `E:Simulation/Resources/Content/store/`: rules.json
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
-- Server migrations: 0290_agencies, 0291_agency_orders
+- Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
 - Server SQL tests: agency_orders
 - Tours: FeatureToursCompany, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, FeatureToursTests, FeatureToursNavHome, FilmTests7CF, CompanyBatchTourTests
 

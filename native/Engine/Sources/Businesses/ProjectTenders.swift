@@ -14,6 +14,7 @@ public enum ProjectTenders {
         "plumber": [Offer(title: "Plumbing service for municipal housing", buyer: "muni", local: true), Offer(title: "Bathrooms in a nursing home", buyer: "muni", local: true)],
         "engcons": [Offer(title: "Design of a sports hall", buyer: "muni", local: true), Offer(title: "A bridge study", buyer: "road", local: false)],
         "event": [Offer(title: "The county’s annual conference", buyer: "county", local: false)],
+        "solar": [Offer(title: "Solar panels on the school roofs", buyer: "muni", local: true), Offer(title: "Rooftop array for a county depot", buyer: "county", local: false)],
     ]
 
     public static let catalog: [String: [Offer]] = jobCatalog.merging(VolumeTenders.offers) { $0 + $1 }
