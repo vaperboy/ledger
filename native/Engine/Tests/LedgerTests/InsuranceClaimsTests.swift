@@ -35,7 +35,10 @@ final class InsuranceClaimsTests: XCTestCase {
     }
 
     private func settleStock(_ e: inout GameEngine, _ id: Int, _ amount: Double) {
-        e.update { s, data, _ in StockInsurance.settle(&s, companyID: id, amount: amount, data: data) }
+        e.update { s, data, _ in
+            Payments.book(&s, companyID: id, category: "loss", amount: amount)
+            _ = Cover.claim(&s, companyID: id, .fire, damage: amount, data: data)
+        }
     }
 
     private func pass(_ e: inout GameEngine, days: Int) {

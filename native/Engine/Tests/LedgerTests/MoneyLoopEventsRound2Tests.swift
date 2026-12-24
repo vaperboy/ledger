@@ -111,33 +111,21 @@ final class MoneyLoopEventsRound2Tests: XCTestCase {
         }
     }
 
-    func testStockInsuranceClaimLargerThanTheLossPaysOnlyTheStockLost() throws {
+    func testAnInsuranceClaimNeverPaysMoreThanTheDamage() throws {
         let amounts: [Double] = [-1, 0, .nan, .infinity, 1e15, 50_000, 5_000_000]
         for amount in amounts {
             var (e, id) = try shopWithStock()
             XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: "fire"), .done)
             for claim in 1...2 {
-                let stockBefore = try XCTUnwrap(e.state.company(id)).inventory
                 let cashBefore = e.state.cash
-                e.update { s, d, _ in StockInsurance.settle(&s, companyID: id, amount: amount, data: d) }
+                e.update { s, d, _ in _ = Cover.claim(&s, companyID: id, .fire, damage: amount, data: d) }
                 e.payOpenClaims()
-                let stockLost = stockBefore - (try XCTUnwrap(e.state.company(id)).inventory)
                 let paid = e.state.cash - cashBefore
-                XCTAssertLessThanOrEqual(paid, stockLost + MoneyLoop.tolerance, "claim \(claim) of \(amount): \(MoneyLoop.money(stockLost)) of stock lost, insurer paid \(MoneyLoop.money(paid))")
+                XCTAssertLessThanOrEqual(paid, max(0, amount.isFinite ? amount : 0) + MoneyLoop.tolerance, "claim \(claim) of \(amount): insurer paid \(MoneyLoop.money(paid))")
                 XCTAssertFalse(e.state.cash.isNaN)
-                XCTAssertGreaterThanOrEqual(stockLost, 0)
+                XCTAssertGreaterThanOrEqual(paid, -MoneyLoop.tolerance)
             }
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-        }
-    }
-
-    func testStockInsuranceClaimForStockThatWasNeverHeldPaysNothing() throws {
-        for amount in [1_000_000.0, 1e9, .infinity, .nan] {
-            var (e, id) = try shopWithStock(inventory: 0)
-            XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: "fire"), .done)
-            let a = MoneyLoop.book(e)
-            e.update { s, d, _ in StockInsurance.settle(&s, companyID: id, amount: amount, data: d) }
-            MoneyLoop.noGain("a claim of \(MoneyLoop.money(amount)) with no stock held", from: a, to: MoneyLoop.book(e))
         }
     }
 

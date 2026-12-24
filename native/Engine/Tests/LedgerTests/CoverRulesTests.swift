@@ -7,6 +7,15 @@ import Events
 @testable import Businesses
 @testable import Simulation
 
+extension GameEngine {
+    @discardableResult
+    mutating func toggleInsurancePolicy(companyID: Int, product: String) -> CoverResult {
+        guard let kind = CoverKind(rawValue: product), let co = state.company(companyID) else { return .unknown }
+        guard Cover.isOn(co, kind) else { return setCover(companyID: companyID, kind: kind, level: .full) }
+        return cancelCover(companyID: companyID, kind: kind) == .removed ? .done : .unknown
+    }
+}
+
 final class CoverRulesTests: XCTestCase {
     private func company(_ trade: String = "cafe", country: String = "US", seed: Int = 11, workers: Int = 3) throws -> (GameEngine, Int) {
         var e = try GameEngine.newTestGame(countryCode: country, playerName: "Cover", seed: seed)
