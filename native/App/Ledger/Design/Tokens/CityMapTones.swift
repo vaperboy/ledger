@@ -1,7 +1,7 @@
 import CoreGraphics
 
 enum CityMapTones {
-    static let ground: UInt32 = 0xD5E4C3
+    static let ground: UInt32 = 0xB2CE97
     static let road: UInt32 = 0x6E737A
     static let pavement: UInt32 = 0xD9D4C7
     static let lineWhite: UInt32 = 0xF4F4F0
@@ -9,13 +9,13 @@ enum CityMapTones {
     static let cycle: UInt32 = 0xB65A4A
     static let stop: UInt32 = 0xE5382B
     static let go: UInt32 = 0x3FCF6A
-    static let grass: [UInt32] = [0xCBDDB6, 0xDCE9CB]
-    static let tuft: UInt32 = 0x8FAE74
+    static let grass: [UInt32] = [0xA9C78E, 0xBBD5A1]
+    static let tuft: UInt32 = 0x739A5A
     static let flowers: [UInt32] = [0xF7F3E8, 0xF2D25A, 0xE79AB0]
     static let path: UInt32 = 0xE4D8B8
     static let block: UInt32 = 0xE6E0D2
-    static let suburbBlock: UInt32 = 0xCFE0BC
-    static let water: UInt32 = 0x8EC3DB
+    static let suburbBlock: UInt32 = 0xB6D29C
+    static let water: UInt32 = 0x5C9DBE
     static let bridge: UInt32 = 0xE9E1D0
     static let fields: [UInt32] = [0xE7D58E, 0xB9D491, 0xCBB98A, 0xA5C98A]
     static let plot: UInt32 = 0xD9C28A

@@ -21,20 +21,49 @@ struct CityMapPainter {
         context.fill(clip)
         drawGrass(context)
         drawDecor(context)
+        drawWater(context)
+        for one in scene.nature where one.box.intersects(clip) { _ = picture(one.art, in: one.box, alpha: 1, context) }
         drawRoads(bridges: false, context)
         drawJunctions(context)
-        drawBlocks(context)
-        drawWater(context)
         drawRoads(bridges: true, context)
         drawSites(context)
         for what in scene.order {
             switch what {
             case .item(let i): if scene.items[i].box.intersects(reach) { drawItem(scene.items[i], context) }
-            case .prop(let i): drawProp(scene.props[i], context)
+            case .prop(let i): if scene.props[i].box.intersects(clip) { drawProp(scene.props[i], context) }
             case .person(let i): if detailed { drawPerson(scene.people[i], context) }
             }
         }
+        drawMarks(context)
         drawWords(context)
+    }
+
+    private func drawMarks(_ context: CGContext) {
+        let radius: CGFloat = min(max(3.2 / max(zoom, 0.05), 2.2), 16)
+        let wide: CGRect = clip.insetBy(dx: -radius * 4, dy: -radius * 4)
+        for item in scene.items where item.lifted && item.box.intersects(wide) {
+            let hex: UInt32
+            if item.shade == .mine { hex = CityMapTones.mine }
+            else if item.shade == .offer { hex = CityMapTones.offer }
+            else if item.free { hex = item.landOnly ? CityMapTones.plotLine : CityMapTones.freeBuilding }
+            else { continue }
+            let x: Double = item.x + CityMapMetrics.inset, y: Double = item.y + CityMapMetrics.inset, side: Double = item.side - 2 * CityMapMetrics.inset
+            let foot: CGPoint = scene.point(x + side, y + side)
+            let head = CGPoint(x: foot.x, y: foot.y - radius * 1.8)
+            context.setFillColor(CityMapTones.colour(hex))
+            context.beginPath()
+            context.addLines(between: [foot, CGPoint(x: head.x - radius * 0.6, y: head.y + radius * 0.6), CGPoint(x: head.x + radius * 0.6, y: head.y + radius * 0.6)])
+            context.closePath()
+            context.fillPath()
+            let disc = CGRect(x: head.x - radius, y: head.y - radius, width: radius * 2, height: radius * 2)
+            context.fillEllipse(in: disc)
+            context.setStrokeColor(CityMapTones.colour(CityMapTones.paper))
+            context.setLineWidth(radius * 0.32)
+            context.strokeEllipse(in: disc)
+            context.setFillColor(CityMapTones.colour(CityMapTones.paper))
+            if item.shade == .mine { context.fill(disc.insetBy(dx: radius * 0.6, dy: radius * 0.6)) }
+            else { context.fillEllipse(in: disc.insetBy(dx: radius * 0.6, dy: radius * 0.6)) }
+        }
     }
 
     private func quad(_ x: Double, _ y: Double, _ width: Double, _ depth: Double, _ z: Double = 0) -> [CGPoint] {
@@ -102,7 +131,7 @@ struct CityMapPainter {
                 context.addQuadCurve(to: scene.point(at.x + at.width, at.y + at.depth * 0.75), control: scene.point(at.x + at.width * 0.65, at.y))
                 context.strokePath()
             } else {
-                fill(field, colour(CityMapTones.fields[green.kind % CityMapTones.fields.count], alpha: green.kind == 3 ? 0.25 : 0.8), context)
+                fill(field, colour(CityMapTones.fields[green.kind % 2 == 0 ? 1 : 3], alpha: 0.4), context)
             }
         }
     }
@@ -184,19 +213,16 @@ struct CityMapPainter {
         }
     }
 
-    private func drawBlocks(_ context: CGContext) {
-        for block in scene.blocks {
-            let pavement: [CGPoint] = quad(block.x - 0.06, block.y - 0.06, block.width + 0.12, block.depth + 0.12)
-            if bounds(pavement).intersects(reach) { fill(pavement, colour(CityMapTones.block), context) }
-        }
-    }
-
     private func drawWater(_ context: CGContext) {
         let far: Double = 140
         var shore: [CGPoint] = scene.northBank.map { scene.point(min(Double($0.x), scene.seaFrom), Double($0.y)) }
         shore += scene.southBank.reversed().map { scene.point(min(Double($0.x), scene.seaFrom), Double($0.y)) }
+        stroke(shore, colour(CityMapTones.path), width: 7, context)
         fill(shore, colour(CityMapTones.water), context)
-        fill(quad(scene.seaFrom, -far, far, 2 * far), colour(CityMapTones.water), context)
+        if scene.coast {
+            fill(quad(scene.seaFrom - 0.4, -far, 0.4, 2 * far), colour(CityMapTones.path), context)
+            fill(quad(scene.seaFrom, -far, far, 2 * far), colour(CityMapTones.water), context)
+        }
     }
 
     private func drawSites(_ context: CGContext) {
@@ -211,9 +237,9 @@ struct CityMapPainter {
         }
     }
 
-    private func picture(_ name: String, floors: Int = 0, in box: CGRect, alpha: CGFloat, _ context: CGContext) -> Bool {
+    private func picture(_ art: ArtShape, in box: CGRect, alpha: CGFloat, _ context: CGContext) -> Bool {
         let pixels = Int((max(box.width, box.height) * max(zoom, 0.1) * density).rounded(.up))
-        guard let image = SpriteShelf.shared.image(name, floors: floors, pixels: pixels) else { return false }
+        guard let image = SpriteShelf.shared.image(art, pixels: pixels) else { return false }
         context.saveGState()
         context.setAlpha(alpha)
         context.interpolationQuality = .medium
@@ -224,20 +250,12 @@ struct CityMapPainter {
         return true
     }
 
-    private func frame(_ art: ArtShape, anchoredAt at: CGPoint) -> CGRect {
-        let scale: Double = CityMapMetrics.scale(art: art)
-        return CGRect(x: Double(at.x) - art.anchorX * scale, y: Double(at.y) - art.anchorY * scale, width: art.width * scale, height: art.height * scale)
-    }
-
     private func drawProp(_ prop: CityMapProp, _ context: CGContext) {
+        if !detailed && prop.box.width < 12 { return }
         let at: CGPoint = scene.point(prop.x, prop.y)
-        let index = BuildingArtIndex.bundled
-        guard reach.contains(at), let sprite = index.sprite(prop.name) else { return }
-        let box: CGRect = frame(index.shape(sprite, floors: 0), anchoredAt: at)
-        if !detailed && box.width < 12 { return }
         context.setFillColor(colour(CityMapTones.ink, alpha: 0.16))
-        context.fillEllipse(in: CGRect(x: at.x - box.width * 0.35, y: at.y - box.width * 0.2, width: box.width * 0.85, height: box.width * 0.3))
-        _ = picture(prop.name, in: box, alpha: 1, context)
+        context.fillEllipse(in: CGRect(x: at.x - prop.box.width * 0.3, y: at.y - prop.box.width * 0.18, width: prop.box.width * 0.7, height: prop.box.width * 0.26))
+        _ = picture(prop.art, in: prop.box, alpha: 1, context)
     }
 
     private func drawPerson(_ person: CityMapPerson, _ context: CGContext) {
@@ -285,25 +303,22 @@ struct CityMapPainter {
         if scene.light.winter { fill(roof, CityMapTones.colour(CityMapTones.paper, evening: scene.light.evening), context) }
         else if item.shade == .house && item.lifted { fill(roof, colour(CityMapTones.roofs[abs(item.tone) % CityMapTones.roofs.count]), context) }
         else { fill(roof, colour(base, 1.06), context) }
-        if item.shade == .offer && item.lifted { dot(at: scene.point(x + side / 2, y + side / 2, height + 0.3), CityMapTones.offer, context) }
         if item.shade == .mine { flag(at: scene.point(x + side / 2, y + side / 2, height), context) }
-        if scene.filtering && item.lifted && item.free && !item.landOnly { sign(at: scene.point(x + side / 2, y + side / 2, height), context) }
     }
 
     private func standing(_ item: CityMapItem, art: ArtShape, x: Double, y: Double, side: Double, _ context: CGContext) -> Bool {
         let ground: [CGPoint] = quad(x, y, side, side)
-        fill(ground, colour(side > 4 && art.name.contains("farm") ? CityMapTones.fields[0] : CityMapTones.paving), context)
-        shadow(x: x, y: y, side: side, height: item.height, context)
-        let spare: Double = max(side - Double(max(art.cells, 1)), 0) / 2
-        let anchor: CGPoint = scene.point(x + side - spare, y + side - spare)
-        guard picture(art.name, floors: art.floors, in: frame(art, anchoredAt: anchor), alpha: item.faded ? 0.45 : 1, context) else { return false }
-        if item.shade == .mine {
-            stroke(ground, colour(CityMapTones.mine), width: 1.8, context)
-            flag(at: scene.point(x + side / 2, y + side / 2, item.height), context)
+        fill(ground, colour(art.name.contains("|farm") ? CityMapTones.fields[0] : CityMapTones.paving), context)
+        if item.shade == .mine || item.shade == .offer || item.free {
+            let hex: UInt32 = item.shade == .mine ? CityMapTones.mine : item.shade == .offer ? CityMapTones.offer : CityMapTones.freeBuilding
+            stroke(ground, CityMapTones.colour(hex), width: max(1.2, 1.4 / max(zoom, 0.05)), context)
         }
-        if item.shade == .offer { dot(at: scene.point(x + side / 2, y + side / 2, item.height + 0.2), CityMapTones.offer, context) }
+        shadow(x: x, y: y, side: side, height: item.height, context)
+        let spare: Double = max(side - art.width * art.scale / (2 * CityMapMetrics.unit), 0) / 2
+        let anchor: CGPoint = scene.point(x + side - spare, y + side - spare)
+        guard picture(art, in: CityMapScene.frame(art, anchoredAt: anchor), alpha: item.faded ? 0.45 : 1, context) else { return false }
+        if item.shade == .mine { flag(at: scene.point(x + side / 2, y + side / 2, item.height), context) }
         if let sign = item.sign, detailed, !item.faded { word(String(sign.prefix(18)), at: scene.point(x + side * 0.75, y + side, 0.28), size: 7, context) }
-        if item.free && (scene.filtering || close) { post(at: scene.point(x + side * 0.3, y + side + 0.02), context) }
         return true
     }
 
@@ -313,14 +328,15 @@ struct CityMapPainter {
             sign(at: at, context)
             return
         }
-        if !picture("prop.sale", in: frame(index.shape(sprite, floors: 0), anchoredAt: at), alpha: 1, context) { sign(at: at, context) }
+        let art: ArtShape = index.shape(sprite)
+        if !picture(art, in: CityMapScene.frame(art, anchoredAt: at), alpha: 1, context) { sign(at: at, context) }
     }
 
     private func plot(_ item: CityMapItem, x: Double, y: Double, side: Double, _ context: CGContext) {
         let ground: [CGPoint] = quad(x, y, side, side)
         fill(ground, colour(item.lifted ? CityMapTones.plot : CityMapTones.flat), context)
         stroke(quad(x + 0.05, y + 0.05, side - 0.1, side - 0.1), colour(item.lifted ? CityMapTones.plotLine : CityMapTones.flatLine), width: item.lifted ? 2 : 1.4, context)
-        if item.lifted && item.free { post(at: scene.point(x + side / 2, y + side * 0.6), context) }
+        if item.lifted && item.free && close { post(at: scene.point(x + side / 2, y + side * 0.6), context) }
     }
 
     private func windows(_ item: CityMapItem, x: Double, y: Double, side: Double, _ context: CGContext) {
@@ -357,15 +373,6 @@ struct CityMapPainter {
         context.setFillColor(CityMapTones.colour(CityMapTones.ink))
         context.fill(CGRect(x: at.x - 1, y: at.y - 18, width: 2, height: 18))
         fill([CGPoint(x: at.x + 1, y: at.y - 18), CGPoint(x: at.x + 13, y: at.y - 14), CGPoint(x: at.x + 1, y: at.y - 10)], CityMapTones.colour(CityMapTones.mine), context)
-    }
-
-    private func dot(at: CGPoint, _ hex: UInt32, _ context: CGContext) {
-        let box = CGRect(x: at.x - 5, y: at.y - 5, width: 10, height: 10)
-        context.setFillColor(CityMapTones.colour(hex))
-        context.fillEllipse(in: box)
-        context.setStrokeColor(CityMapTones.colour(CityMapTones.paper))
-        context.setLineWidth(2)
-        context.strokeEllipse(in: box)
     }
 
     private func drawWords(_ context: CGContext) {

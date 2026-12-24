@@ -9,13 +9,13 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 59 (tabs 5, phone apps 11, systems 43, screens 0).
 - Features with no files: 0.
-- Files read: app 807, engine 881, tours 78, migrations 155, server functions 12, SQL tests 84.
-- Shared infrastructure files (design system, core, test kits; not a feature): 325.
+- Files read: app 811, engine 881, tours 78, migrations 155, server functions 12, SQL tests 84.
+- Shared infrastructure files (design system, core, test kits; not a feature): 327.
 - Orphans (match no feature and no shared group): 2.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Build | tab | 33 | 0 | 6 | 3 |
+| Build | tab | 35 | 0 | 6 | 3 |
 | Group | tab | 16 | 0 | 0 | 2 |
 | Home | tab | 47 | 0 | 1 | 27 |
 | Phone | tab | 6 | 0 | 0 | 0 |
@@ -79,7 +79,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Build (tab)
 - Screens and app logic:
-  - `A:Features/Build/`: BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingPicture, BuildingScreen, BuildingUseSheets, BuyLandScreen, CityDealing, CityMapData, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPlacePanel, CityPlacePicker, CityRecordsSheet, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, LandPlotScreen, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, WhoBuildsScreen
+  - `A:Features/Build/`: BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingPicture, BuildingScreen, BuildingUseSheets, BuyLandScreen, CityDealing, CityLand, CityMapData, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPictures, CityPlacePanel, CityPlacePicker, CityRecordsSheet, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, LandPlotScreen, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, WhoBuildsScreen
 - Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims
 - Server SQL tests: city_actions, city_layout, city_race
 - Tours: FeatureToursBuild, ScreenShotsTests, FeatureToursContracts
@@ -571,7 +571,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Design system
 - App:
   - `A:Design/`: AvatarComposer, BusinessEmblem, EmblemCatalog, EmblemView, FrameMeter, ReduceMotionSource, RewardThumb, Words
-  - `A:Design/Art/`: ArtLibrary, ArtLoader, ArtTone, BuildingArt, CosmeticArt, FaceSheet, ItemArt, MBArt, MBThumbnail, PlateInsets, ProductPicture, TradeArt
+  - `A:Design/Art/`: ArtLibrary, ArtLoader, ArtTone, BuildingArt, BuildingComposer, CosmeticArt, FaceSheet, ItemArt, MBArt, MBThumbnail, PlateInsets, ProductPicture, TileSet, TradeArt
   - `A:Design/Charts/`: MBBarSlots, MBGlowChart, MBGlowLine, MBProgressBar, MBRingGauge, MBShareBar, MBSparkline
   - `A:Design/Chat/`: MBChatBubble, MBChatComposer, MBChatFiguresCard, MBChatMessage, MBChatOfferCard, MBChatThread, MBChatTyping, MBChatVoteCard, MBTalk, MBTalkArchive, MBTalkRouter, MBTalkSamples
   - `A:Design/Components/`: BusinessHealthStyle, CompanyCardFace, CompanyChrome, CompanyLook, LogoTile, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFounderCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBNetworkMap, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBStoreKit, MBTabBar, MBTabHost, MBTabTravel, MBTicker, MBTradeHero, PictureFill, PlayerCardFace, ProfileFront, WrapRow

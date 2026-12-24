@@ -1,49 +1,25 @@
 import Foundation
+#if canImport(CoreGraphics)
 import CoreGraphics
-import ImageIO
+#endif
 
 struct ArtSprite: Decodable, Equatable, Sendable {
     var name: String
     var w: Double
     var h: Double
     var anchor: [Double]
-    var storey: Double?
-    var cut: Double?
-    var floors: Int?
-    var min: Int?
-    var max: Int?
-    var cells: Int?
 
     var anchorX: Double { anchor.first ?? w / 2 }
     var anchorY: Double { anchor.last ?? h }
-
-    func covers(_ count: Int) -> Bool { (min ?? count)...Swift.max(max ?? count, min ?? count) ~= count }
-
-    func added(_ count: Int) -> Int {
-        guard let floors, storey != nil, cut != nil else { return 0 }
-        let held: Int = Swift.min(Swift.max(count, min ?? count), Swift.max(max ?? count, min ?? count))
-        return Swift.max(held - floors, -1)
-    }
 }
 
-struct ArtShape: Equatable, Sendable {
-    var name: String
-    var floors: Int
-    var width: Double
-    var height: Double
-    var anchorX: Double
-    var anchorY: Double
-    var cells: Int = 1
-}
-
-struct ArtCatalogue: Decodable, Sendable {
-    var trades: [String: String]
+struct SpriteCatalogue: Decodable, Sendable {
     var sprites: [ArtSprite]
 
-    static let bundled: ArtCatalogue = {
+    static let bundled: SpriteCatalogue = {
         guard let root = Bundle.main.resourcePath,
               let data = try? Data(contentsOf: URL(fileURLWithPath: root + "/Content/sprites.json")),
-              let found = try? JSONDecoder().decode(ArtCatalogue.self, from: data) else { return ArtCatalogue(trades: [:], sprites: []) }
+              let found = try? JSONDecoder().decode(SpriteCatalogue.self, from: data) else { return SpriteCatalogue(sprites: []) }
         return found
     }()
 }
@@ -51,89 +27,25 @@ struct ArtCatalogue: Decodable, Sendable {
 struct BuildingArtIndex: Sendable {
     static let footprint: Double = 256
     static let stages = 4
+    static let pointsPerPixel: Double = 0.86 * 44 / footprint
 
-    let trades: [String: String]
     private let named: [String: ArtSprite]
-    private let looks: [String: [ArtSprite]]
 
     static let bundled = BuildingArtIndex(.bundled)
 
-    init(_ catalogue: ArtCatalogue) {
-        trades = catalogue.trades
+    init(_ catalogue: SpriteCatalogue) {
         named = Dictionary(catalogue.sprites.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
-        var found: [String: [ArtSprite]] = [:]
-        for sprite in catalogue.sprites where sprite.floors != nil {
-            let parts = sprite.name.split(separator: ".")
-            guard parts.count == 4 else { continue }
-            found["\(parts[1]).\(parts[2])", default: []].append(sprite)
-        }
-        looks = found.mapValues { $0.sorted { $0.name < $1.name } }
     }
 
     func sprite(_ name: String) -> ArtSprite? { named[name] }
-
-    func company(trade: String?) -> ArtSprite? { trade.flatMap { trades[$0] }.flatMap { named[$0] } }
-
-    func house(country: String, style: String, floors: Int, seed: Int) -> ArtSprite? {
-        guard let all = looks["\(country).\(style)"], !all.isEmpty else { return nil }
-        let covering: [ArtSprite] = all.filter { $0.covers(floors) }
-        let pool: [ArtSprite] = covering.isEmpty ? all : covering
-        let distance: (ArtSprite) -> Int = { abs(floors - ($0.floors ?? floors)) }
-        let best: Int = pool.map(distance).min() ?? 0
-        let near: [ArtSprite] = pool.filter { distance($0) <= best + 1 }
-        return near[abs(seed) % near.count]
-    }
 
     func site(progress: Double) -> ArtSprite? {
         named["building.site.\(Swift.min(Swift.max(Int(progress * Double(Self.stages)) + 1, 1), Self.stages))"]
     }
 
-    func shape(_ sprite: ArtSprite, floors: Int) -> ArtShape {
-        let extra: Double = Double(Swift.max(sprite.added(floors), 0)) * (sprite.storey ?? 0)
-        return ArtShape(name: sprite.name, floors: floors, width: sprite.w, height: sprite.h + extra, anchorX: sprite.anchorX, anchorY: sprite.anchorY + extra, cells: sprite.cells ?? 1)
-    }
-}
-
-enum ArtStacker {
-    static func stacked(_ image: CGImage, sprite: ArtSprite, floors: Int) -> CGImage? {
-        let count: Int = sprite.added(floors)
-        guard count != 0, let cut = sprite.cut, let storey = sprite.storey, sprite.w > 0 else { return image }
-        let scale: Double = Double(image.width) / sprite.w
-        let width: Double = Double(image.width), height: Double = Double(image.height)
-        let step: Double = storey * scale, middle: Double = sprite.anchorX * scale, line: Double = cut * scale
-        let tall: Double = height + Double(Swift.max(count, 0)) * step
-        guard let context = CGContext(data: nil, width: image.width, height: Int(tall.rounded(.up)), bitsPerComponent: 8, bytesPerRow: 0,
-                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-        context.translateBy(x: 0, y: CGFloat(context.height))
-        context.scaleBy(x: 1, y: -1)
-        let lift: Double = Double(Swift.max(count, 0)) * step
-        func chevron(_ offset: Double) -> [CGPoint] {
-            [CGPoint(x: 0, y: line + offset - middle * 0.5), CGPoint(x: middle, y: line + offset),
-             CGPoint(x: width, y: line + offset - (width - middle) * 0.5)]
-        }
-        func lay(_ outline: [CGPoint], shift: Double) {
-            context.saveGState()
-            context.translateBy(x: 0, y: CGFloat(shift))
-            context.beginPath()
-            context.addLines(between: outline)
-            context.closePath()
-            context.clip()
-            context.translateBy(x: 0, y: CGFloat(height))
-            context.scaleBy(x: 1, y: -1)
-            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-            context.restoreGState()
-        }
-        let below: [CGPoint] = chevron(0) + [CGPoint(x: width, y: height), CGPoint(x: 0, y: height)]
-        if count < 0 {
-            lay(below, shift: 0)
-            lay(chevron(-step + 1) + [CGPoint(x: width, y: -height), CGPoint(x: 0, y: -height)], shift: step)
-        } else {
-            lay(below, shift: lift)
-            let band: [CGPoint] = chevron(1) + chevron(-step - 1).reversed()
-            for j in 0..<count { lay(band, shift: lift - Double(j) * step) }
-            lay(chevron(1) + [CGPoint(x: width, y: -height), CGPoint(x: 0, y: -height)], shift: 0)
-        }
-        return context.makeImage()
+    func shape(_ sprite: ArtSprite, side: Int = 1) -> ArtShape {
+        ArtShape(name: sprite.name, floors: 0, width: sprite.w, height: sprite.h, anchorX: sprite.anchorX, anchorY: sprite.anchorY,
+                 scale: Self.pointsPerPixel * Double(Swift.max(side, 1)))
     }
 }
 
@@ -146,26 +58,118 @@ final class SpriteShelf: @unchecked Sendable {
         init(_ image: CGImage) { self.image = image }
     }
 
-    private let pictures: NSCache<NSString, Held> = {
+    private static func cache(megabytes: Int) -> NSCache<NSString, Held> {
         let cache = NSCache<NSString, Held>()
-        cache.totalCostLimit = 96 * 1024 * 1024
+        cache.totalCostLimit = megabytes * 1024 * 1024
         return cache
-    }()
+    }
 
-    func image(_ name: String, floors: Int, pixels: Int) -> CGImage? {
-        var bucket = 64
+    private let pictures = SpriteShelf.cache(megabytes: 96)
+    private let tiles = SpriteShelf.cache(megabytes: 32)
+
+    private static func bucket(_ pixels: Int) -> Int {
+        var bucket = 32
         while bucket < pixels && bucket < 2048 { bucket *= 2 }
-        let key = "\(name)|\(floors)|\(bucket)" as NSString
+        return bucket
+    }
+
+    private func keep(_ image: CGImage, in cache: NSCache<NSString, Held>, key: NSString) -> CGImage {
+        cache.setObject(Held(image), forKey: key, cost: image.bytesPerRow * image.height)
+        return image
+    }
+
+    func image(_ name: String, pixels: Int) -> CGImage? {
+        let bucket = Self.bucket(pixels)
+        let key = "\(name)|\(bucket)" as NSString
         if let held = pictures.object(forKey: key) { return held.image }
         guard let url = ArtIndex.url(name), let decoded = ArtLoader.decode(url, maxPixel: bucket) else { return nil }
-        let made: CGImage
-        if let sprite = BuildingArtIndex.bundled.sprite(name), let tall = ArtStacker.stacked(decoded, sprite: sprite, floors: floors) {
-            made = tall
-        } else {
-            made = decoded
+        return keep(decoded, in: pictures, key: key)
+    }
+
+    func tile(_ file: String) -> CGImage? {
+        let key = file as NSString
+        if let held = tiles.object(forKey: key) { return held.image }
+        let url = URL(fileURLWithPath: TileSet.folder + "/" + file)
+        guard let decoded = ArtLoader.decode(url, maxPixel: 1024) else { return nil }
+        return keep(decoded, in: tiles, key: key)
+    }
+
+    func image(_ art: ArtShape, pixels: Int) -> CGImage? {
+        if art.parts.isEmpty { return image(art.name, pixels: pixels) }
+        let longest: Double = max(art.width, art.height, 1)
+        let bucket = Self.bucket(pixels)
+        let key = "\(art.name)|\(bucket)" as NSString
+        if let held = pictures.object(forKey: key) { return held.image }
+        return bake(art, share: min(1, Double(bucket) / longest)).map { keep($0, in: pictures, key: key) }
+    }
+
+    private static func canvas(width: Double, height: Double) -> CGContext? {
+        CGContext(data: nil, width: max(1, Int(width.rounded(.up))), height: max(1, Int(height.rounded(.up))), bitsPerComponent: 8, bytesPerRow: 0,
+                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+    }
+
+    private func bake(_ art: ArtShape, share: Double) -> CGImage? {
+        guard let context = Self.canvas(width: art.width * share, height: art.height * share) else { return nil }
+        context.translateBy(x: 0, y: CGFloat(context.height))
+        context.scaleBy(x: CGFloat(share), y: -CGFloat(share))
+        context.interpolationQuality = .high
+        for part in art.parts {
+            if let sheen = part.sheen {
+                shine(sheen, context)
+                continue
+            }
+            guard var image = tile(part.file) else { continue }
+            if let mask = part.mask, let tint = part.tint, let painted = tinted(image, mask: mask, tint: tint) { image = painted }
+            context.saveGState()
+            context.translateBy(x: CGFloat(part.flipped ? part.x + part.width : part.x), y: CGFloat(part.y + part.height))
+            context.scaleBy(x: part.flipped ? -1 : 1, y: -1)
+            context.draw(image, in: CGRect(x: 0, y: 0, width: part.width, height: part.height))
+            context.restoreGState()
         }
-        pictures.setObject(Held(made), forKey: key, cost: made.bytesPerRow * made.height)
-        return made
+        return context.makeImage()
+    }
+
+    private func tinted(_ image: CGImage, mask: String, tint: UInt32) -> CGImage? {
+        let box = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        guard let cover = tile(mask), let layer = Self.canvas(width: Double(image.width), height: Double(image.height)),
+              let out = Self.canvas(width: Double(image.width), height: Double(image.height)) else { return nil }
+        layer.draw(cover, in: box)
+        layer.setBlendMode(.sourceIn)
+        layer.setFillColor(CGColor(srgbRed: CGFloat((tint >> 16) & 0xFF) / 255, green: CGFloat((tint >> 8) & 0xFF) / 255,
+                                   blue: CGFloat(tint & 0xFF) / 255, alpha: 1))
+        layer.fill(box)
+        guard let paint = layer.makeImage() else { return nil }
+        out.draw(image, in: box)
+        out.setBlendMode(.multiply)
+        out.draw(paint, in: box)
+        return out.makeImage()
+    }
+
+    private func shine(_ sheen: ArtSheen, _ context: CGContext) {
+        let steps = 12
+        var colours: [CGColor] = []
+        var places: [CGFloat] = []
+        let height: Double = sheen.to - sheen.from
+        guard height > 0, sheen.total > 0 else { return }
+        for step in 0...steps {
+            let v: Double = sheen.from + height * Double(step) / Double(steps)
+            let share: Double = min(max(v / sheen.total, 0), 1)
+            let off: Double = (share - sheen.centre) / sheen.spread
+            let light: Double = sheen.top * pow(share, sheen.power) + sheen.band * exp(-off * off)
+            let strength: Double = light * (sheen.left ? 1 : 0.75)
+            if share < 0.08 {
+                colours.append(CGColor(srgbRed: 0, green: 0, blue: 0, alpha: CGFloat(sheen.shade * (1 - share / 0.08))))
+            } else {
+                colours.append(CGColor(srgbRed: 0.9, green: 0.95, blue: 1, alpha: CGFloat(strength)))
+            }
+            places.append(CGFloat(step) / CGFloat(steps))
+        }
+        guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colours as CFArray, locations: places) else { return }
+        context.saveGState()
+        context.concatenate(CGAffineTransform(a: sheen.left ? -1 : 1, b: -0.5, c: 0, d: -1, tx: CGFloat(sheen.x), ty: CGFloat(sheen.y)))
+        context.clip(to: CGRect(x: 0, y: sheen.from, width: sheen.width, height: height))
+        context.drawLinearGradient(gradient, start: CGPoint(x: 0, y: sheen.from), end: CGPoint(x: 0, y: sheen.to), options: [])
+        context.restoreGState()
     }
 }
 #endif

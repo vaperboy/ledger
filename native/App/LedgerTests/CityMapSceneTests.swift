@@ -69,9 +69,9 @@ final class CityMapSceneTests: XCTestCase {
         let city = try read()
         let made = CityMapScene(places: city.places, filtering: false, matches: { (_: CityPlaceRead) -> Bool in true },
                                 price: { (_: CityPlaceRead) -> String in "" }, light: CityMapLight(), serial: 1,
-                                art: { (p: CityPlaceRead) -> ArtShape? in p.place.floorM2 > 0 ? ArtShape(name: "building.trade.cafe", floors: 1, width: 256, height: 800, anchorX: 128, anchorY: 800) : nil })
+                                art: { (p: CityPlaceRead, _: ArtSlot) -> ArtShape? in p.place.floorM2 > 0 ? ArtShape(name: "building.site.1", floors: 1, width: 128, height: 800, anchorX: 64, anchorY: 800) : nil })
         let pictured = try XCTUnwrap(made.items.first { $0.art != nil })
-        XCTAssertEqual(pictured.height, CityMapMetrics.height(art: try XCTUnwrap(pictured.art)), accuracy: 0.001)
+        XCTAssertEqual(pictured.height, CityMapMetrics.height(art: try XCTUnwrap(pictured.art), side: pictured.side), accuracy: 0.001)
         XCTAssertTrue(made.items.contains { $0.faded })
         XCTAssertTrue(made.items.filter(\.faded).allSatisfy { !($0.free && $0.landOnly) })
         XCTAssertEqual(made.order.filter { if case .item = $0 { return true } else { return false } }.count, made.items.count)
@@ -83,7 +83,7 @@ final class CityMapSceneTests: XCTestCase {
             let city = try XCTUnwrap(engine.cityMap())
             let made = CityMapScene(places: city.places, filtering: false, matches: { (_: CityPlaceRead) -> Bool in true },
                                     price: { (_: CityPlaceRead) -> String in "" }, light: CityMapLight(), serial: 1,
-                                    art: { (p: CityPlaceRead) -> ArtShape? in CityMapPictures.art(p, engine: engine) })
+                                    art: { (p: CityPlaceRead, slot: ArtSlot) -> ArtShape? in CityMapPictures.art(p, slot: slot, engine: engine) })
             let size = CGSize(width: 900, height: 900)
             let clip = CGRect(x: made.size.width / 2 - 450, y: made.size.height / 2 - 450, width: size.width, height: size.height)
             let format = UIGraphicsImageRendererFormat()
