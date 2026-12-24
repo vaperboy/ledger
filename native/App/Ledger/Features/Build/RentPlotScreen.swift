@@ -81,7 +81,7 @@ struct RentPlotScreen: View {
                 .overlay(alignment: .topLeading) { BuildFloatingBack() }
             Text("Rent out this plot").mbFace(26, 800, MB.ink, .title).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
             VStack(spacing: MB.Space.s) {
-                ForEach(uses, id: \.use) { (u: PlotUseRead) in useRow(u, selected: u.use == chosen?.use) }
+                ForEach(uses, id: \.use) { (u: PlotUseRead) in useRow(u, selected: u.use == chosen?.use, open: open) }
             }
             if let chosen {
                 HStack(spacing: MB.Space.m) {
@@ -99,7 +99,7 @@ struct RentPlotScreen: View {
                     }
                 }
                 BuildNote(text: "You can't build while the land is let. Ending takes 4 weeks.")
-                Button("Offer it") { apply(chosen.use, price) }
+                Button("Offer it in AirStay") { apply(chosen.use, price) }
                     .buttonStyle(BuildButtonStyle())
                     .accessibilityIdentifier("plot-let-apply")
             } else {
@@ -118,7 +118,16 @@ struct RentPlotScreen: View {
         }
     }
 
-    private func useRow(_ u: PlotUseRead, selected: Bool) -> some View {
+    static func unsuited(_ u: PlotUseRead) -> Bool { u.blocked == BuildRefusal.wrongPlotUse.message }
+
+    static func subtitle(_ u: PlotUseRead, open: [PlotUseRead]) -> String {
+        if unsuited(u) { return u.use.needsFarmLand ? "Needs farm land" : "Not on farm land" }
+        if let why = u.blocked { return why }
+        if open.count < 2 { return "The one use for this land" }
+        return u.fairRent >= (open.map(\.fairRent).max() ?? 0) ? "Pays the most" : "Pays less"
+    }
+
+    private func useRow(_ u: PlotUseRead, selected: Bool, open: [PlotUseRead]) -> some View {
         let shape = RoundedRectangle(cornerRadius: palette.look.radii.control, style: .continuous)
         return Button {
             MBHaptics.play(.select)
@@ -131,11 +140,15 @@ struct RentPlotScreen: View {
                     .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(selected ? palette.look.accent : palette.well))
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(u.use.buildTitle).mbFace(17, 700)
-                    if let why = u.blocked { Text(why).mbFace(13, 500, MB.caution).fixedSize(horizontal: false, vertical: true) }
+                    Text(Self.subtitle(u, open: open)).mbFace(13, 500, u.blocked == nil || Self.unsuited(u) ? MB.inkSoft : MB.caution)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: MB.Space.s)
                 if u.blocked == nil {
-                    Text("\(store.buildMoney(u.fairRent)) a month").mbFace(15, 700, MB.gain, .figure).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(store.buildMoney(u.fairRent)).mbFace(15, 700, MB.gain, .figure).lineLimit(1).minimumScaleFactor(0.6)
+                        .accessibilityLabel("\(store.buildMoney(u.fairRent)) a month")
+                } else if Self.unsuited(u) {
+                    Text("Not here").mbFace(14, 500, MB.inkSoft).lineLimit(1)
                 }
             }
             .padding(MB.Space.m)

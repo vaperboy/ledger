@@ -75,26 +75,25 @@ struct DesignNumbers: View {
     }
 }
 
+struct FinishLevel: Hashable {
+    var value: Int
+}
+
 struct DesignFinishPicker: View {
     @Binding var luxury: Int
     var levels: [Int] = [1, 2, 3]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Finish").mbFace(15, 600, MB.inkSoft)
-            HStack(spacing: MB.Space.s) {
-                ForEach(levels, id: \.self) { (level: Int) in
-                    BuildChip(title: BuildText.finish(level), selected: level == luxury, identifier: "build-luxury-\(level)") { luxury = level }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        MBSegmented(selection: Binding<FinishLevel>(get: { FinishLevel(value: luxury) }, set: { (level: FinishLevel) in luxury = level.value }),
+                    items: levels.map { (level: Int) -> FinishLevel in FinishLevel(value: level) },
+                    title: { (level: FinishLevel) -> String in BuildText.finish(level.value) }, style: .range, label: "Finish",
+                    identifier: { (level: FinishLevel) -> String in "build-luxury-\(level.value)" })
     }
 }
 
 struct DesignCountRow: View {
     var title: String
-    var caption: String
+    var caption: String = ""
     @Binding var value: Double
     var range: ClosedRange<Double>
 
@@ -102,7 +101,7 @@ struct DesignCountRow: View {
         HStack(spacing: MB.Space.s) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).mbFace(17, 600)
-                Text(caption).mbFace(13, 500, MB.inkSoft)
+                if !caption.isEmpty { Text(caption).mbFace(13, 500, MB.inkSoft) }
             }
             Spacer(minLength: MB.Space.s)
             MBStepper(value: $value, range: range, label: title)
@@ -134,7 +133,7 @@ struct DesignBuildingScreen: View {
                     TowerDrawing(floors: s.floors, look: .design(finish: finish))
                     kinds(s)
                     if s.floorsHigh > s.floorsLow {
-                        DesignCountRow(title: "Floors", caption: "\(s.floorsLow) to \(s.floorsHigh) allowed",
+                        DesignCountRow(title: "Floors",
                                        value: Binding(get: { Double(s.floors) }, set: { (v: Double) in floors = v }),
                                        range: Double(s.floorsLow)...Double(s.floorsHigh))
                     }

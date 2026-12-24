@@ -64,7 +64,7 @@ struct RentBuildingScreen: View {
             let current: Double = rent ?? (building.rentPerUnit > 0 ? building.rentPerUnit : fair)
             let forecast: RentForecastRead? = engine.rentForecast(building: ref, rentPerUnit: current)
             let occupancy: Double = forecast?.occupancy ?? 0
-            BuildNote(text: "People in town rent one \(building.unitSingular) each. They fill up over a few weeks.")
+            BuildNote(text: "People in town rent one \(building.unitSingular) each. \(building.unitLabel.prefix(1).uppercased() + building.unitLabel.dropFirst()) fill up over a few weeks.")
             units(building, occupancy: occupancy)
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
