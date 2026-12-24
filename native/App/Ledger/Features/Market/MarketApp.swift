@@ -11,6 +11,7 @@ struct MarketApp: View {
     @Environment(MBEventCenter.self) private var events
     @DayKept("invest.tab") private var tab: MarketUI.Tab = .invest
     @State private var route: MarketRoute?
+    @State private var live = ExchangeLiveModel()
     @State private var ticker = MarketTickerSummary(items: [])
     @State private var headlines: [MBEvent] = []
     @State private var divert: MBDivertToken?
@@ -24,7 +25,9 @@ struct MarketApp: View {
                     MarketTickerBand(summary: ticker, onTap: tickerTap).equatable()
                 }
             }, trailing: { EmptyView() })
-            .navigationDestination(item: $route) { (r: MarketRoute) in MarketDestination(route: r) }
+            .navigationDestination(item: $route) { (r: MarketRoute) in
+                MarketDestination(route: r, live: live, replace: { (next: MarketRoute) in route = next })
+            }
             .task(id: store.revision) {
                 guard let e = store.engine else { return }
                 ticker = MarketTickerSummary.make(e, exchangeOpen: store.levelOpen(.exchange)).adding(headlines)
@@ -64,7 +67,7 @@ struct MarketApp: View {
         case .invest: MarketInvestPage(open: open)
         case .exchange: gated { MarketExchangePage(open: open) }
         case .prices: gated { ExchangePriceBoard() }
-        case .players: gated { ExchangeLivePage() }
+        case .players: gated { ExchangeLivePage(model: live, open: open) }
         }
     }
 
@@ -109,6 +112,10 @@ enum MarketRoute: Hashable, Identifiable {
     case prices
     case venture(Int)
     case pitch(Int)
+    case order(MarketOrderKind)
+    case sellPick
+    case listShares(Int)
+    case pitchNew
 
     var id: String {
         switch self {
@@ -121,12 +128,19 @@ enum MarketRoute: Hashable, Identifiable {
         case .prices: return "prices"
         case .venture(let id): return "venture.\(id)"
         case .pitch(let id): return "pitch.\(id)"
+        case .order(let kind): return "order." + kind.id
+        case .sellPick: return "sellPick"
+        case .listShares(let id): return "list.\(id)"
+        case .pitchNew: return "pitchNew"
         }
     }
 }
 
 struct MarketDestination: View {
+    @Environment(GameStore.self) var store
     var route: MarketRoute
+    var live: ExchangeLiveModel? = nil
+    var replace: (MarketRoute) -> Void = { (_: MarketRoute) in }
 
     var body: some View {
         Group {
@@ -139,6 +153,22 @@ struct MarketDestination: View {
             case .stock(let id): MarketStockPage(instrumentID: id)
             case .venture(let id): VenturePageView(ventureID: id)
             case .pitch(let id): PitchPageView(pitchID: id)
+            case .order(let kind):
+                if case .live = kind, let live {
+                    MarketLiveTask(live: live) {
+                        MarketTaskPage(title: kind.title) { MarketOrderTicket(kind: kind, live: live) }
+                    }
+                } else {
+                    MarketTaskPage(title: kind.title) { MarketOrderTicket(kind: kind) }
+                }
+            case .sellPick:
+                MarketTaskPage(title: "What to sell") { MarketSellPick() }
+            case .listShares(let id):
+                if let company = store.engine?.state.company(id), let live {
+                    MarketTaskPage(title: "List " + company.name) { ExchangeListingSheet(company: company, live: live) }
+                }
+            case .pitchNew:
+                MBTaskPage(title: "Pitch a venture") { PitchBuilderSheet(open: replace, done: {}) }
             case .dataAnalyst:
                 MBScroll { DataAnalystCard() }
                     .mbScreen(title: "Data analyst", accent: PhoneApp.market.mbAccent)
@@ -146,6 +176,33 @@ struct MarketDestination: View {
         }
         .id(route)
         .mbPhoneStyle(PhoneApp.market.look)
+    }
+}
+
+private struct MarketTaskPage<Content: View>: View {
+    @Environment(\.dismiss) private var dismiss
+    var title: String
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        MBTaskPage(title: title) { content }
+            .environment(\.popupClose, { dismiss() })
+    }
+}
+
+private struct MarketLiveTask<Content: View>: View {
+    @ObservedObject var live: ExchangeLiveModel
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        content()
+            .task {
+                while !Task.isCancelled {
+                    await live.refresh()
+                    try? await Task.sleep(nanoseconds: 15_000_000_000)
+                }
+            }
+            .mbLive(topics: [.exchange], screen: .marketOrExchange) { await live.refresh() }
     }
 }
 

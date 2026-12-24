@@ -356,6 +356,7 @@ struct MBTaskPage<Content: View>: View {
     @ViewBuilder var content: Content
     @State private var named = ""
     @State private var footerHeight: CGFloat = 0
+    @Environment(\.mbPalette) private var palette
 
     var body: some View {
         MBScroll(lazy: false) {
@@ -363,9 +364,19 @@ struct MBTaskPage<Content: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.bottom, footerHeight + MB.Space.xl)
         }
+        .scrollDismissesKeyboard(.interactively)
         .onPreferenceChange(MBSheetTitleKey.self) { named = $0 }
         .overlayPreferenceValue(MBSheetFooterKey.self, alignment: .bottom) { (f: AnyView?) in
-            if let f { f.onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { footerHeight = $0 } }
+            if let f {
+                VStack(spacing: 0) {
+                    MBHairline()
+                    f
+                }
+                .background(palette.ground)
+                .onGeometryChange(for: CGFloat.self, of: { (g: GeometryProxy) -> CGFloat in g.size.height }) { (h: CGFloat) in footerHeight = h }
+            } else {
+                Color.clear.frame(height: 0).onAppear { footerHeight = 0 }
+            }
         }
         .mbScreen(title: named.isEmpty ? title : named, subtitle: subtitle)
     }
