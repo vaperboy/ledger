@@ -141,9 +141,11 @@ struct InboxHeader: View {
             }
             InboxChipStrip(label: "Inbox filter") {
                 filterChip(.needsYou)
+                filterChip(.people)
+                filterChip(.money)
+                InboxChip(title: PhoneTab.news.title, identifier: "phone-tab-" + PhoneTab.news.title) { selection.tab = .news }
                 filterChip(.all)
                 filterChip(.handled)
-                InboxChip(title: PhoneTab.news.title, identifier: "phone-tab-" + PhoneTab.news.title) { selection.tab = .news }
             }
         }
         .padding(.bottom, MB.Space.s)

@@ -63,18 +63,18 @@ struct StoreApp: View {
             .onChange(of: tabActive, initial: true) { _, now in if now { Analytics.shared.track(.storeView, ["screen": .text("store")]) } }
             .task(id: summaryKey) { refresh() }
             .mbConfirm($pending)
-            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) {
+            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .card) {
                 ShortOfGoldCard(needed: shortNeed, onPacks: {
                     shortOfGold = false
                     StorePurchase.afterPopup { focus.target = "store-gold" }
                 })
             }
-            .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .full, bleed: true) {
+            .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .page, bleed: true) {
                 LootBoxInfoSheet(kind: infoKind, others: infoOthers)
             }
             .boxStage($stageRequest)
             .cosmeticTryOn($tryOn, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, onBox: { (kind: BoxKind) in store.push(.box(kind)) })
-            .mbSheet(isPresented: $showFreeGold, title: "Free gold", detent: .fit) {
+            .mbSheet(isPresented: $showFreeGold, title: "Free gold", detent: .page) {
                 StoreFreeGoldSection(openPass: { leaveFreeGold { store.openGoals(tab: .pass) } },
                                      openLevels: { leaveFreeGold { store.openGoals(tab: .missions) } },
                                      openFriends: { leaveFreeGold { store.openFriends() } })
@@ -214,7 +214,7 @@ struct StoreApp: View {
     private var matchingShelf: some View {
         let matching: [ItemBundle] = session.itemSets.filter { $0.isMatching }
         return StoreBundleShelf(title: "Matching sets", starter: nil, sets: matching, bundles: [], ask: ask)
-            .storeScene(top: MBStoreTone.backdropTop, ray: MBStoreTone.backdropRay, empty: matching.isEmpty)
+            .storeScene(top: MBStoreTone.matchTop, ray: MBStoreTone.matchRay, empty: matching.isEmpty)
     }
 
     @ViewBuilder private var collectionShelves: some View {
@@ -223,7 +223,7 @@ struct StoreApp: View {
         }
         if has {
             StoreCollectionShelves(owned: season.pass.owned, ask: ask)
-                .storeScene(top: MBStoreTone.boxTop, ray: MBStoreTone.boxRay)
+                .storeScene(top: MBStoreTone.collectionTop, ray: MBStoreTone.collectionRay)
         }
     }
 

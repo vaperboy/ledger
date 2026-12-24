@@ -431,7 +431,7 @@ struct AirStayApp: View {
                 .environment(\.popupClose, { letting = nil })
                 .mbPhoneStyle(PhoneApp.airStay.look)
             }
-            .mbSheet(item: $acting, detent: .card, onDismiss: { runAfterSheet() }) { (a: StayPick) in actionsSheet(a.id) }
+            .mbSheet(item: $acting, detent: .page, onDismiss: { runAfterSheet() }) { (a: StayPick) in actionsSheet(a.id) }
             .onAppear { take() }
             .task { await store.loadPlayerTowns() }
             .onChange(of: store.appRequest) { _, _ in take() }
