@@ -453,10 +453,16 @@ struct WorkerProfileBody: View {
         }
     }
 
+    static func standard(_ value: Double, beside other: Double) -> String {
+        let word: String = Words.level(value * 100, scale: .quality)
+        guard word == Words.level(other * 100, scale: .quality) else { return word }
+        return "\(word), \(Int((value * 100).rounded())) of 100"
+    }
+
     private func expectation(_ s: WorkerProfileSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            MBRow(title: "Expected") { Text(Words.level(s.expected * 100, scale: .quality)).mbText(.rowFigure) }
-            MBRow(title: "Delivers") { Text(Words.level(s.delivers * 100, scale: .quality)).mbText(.rowFigure, color: s.meets ? MB.gain : MB.caution) }
+            MBRow(title: "Expected") { Text(Self.standard(s.expected, beside: s.delivers)).mbText(.rowFigure) }
+            MBRow(title: "Delivers") { Text(Self.standard(s.delivers, beside: s.expected)).mbText(.rowFigure, color: s.meets ? MB.gain : MB.caution) }
             MBStatusPill(text: s.meets ? "Meets it" : "Falls short", state: s.meets ? .ok : .tight)
             if !s.performanceNote.isEmpty {
                 Text(s.performanceNote).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
