@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 786, engine 861, tours 78, migrations 146, server functions 12, SQL tests 76.
+- Files read: app 787, engine 863, tours 78, migrations 146, server functions 12, SQL tests 76.
 - Shared infrastructure files (design system, core, test kits; not a feature): 320.
 - Orphans (match no feature and no shared group): 0.
 
@@ -21,7 +21,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Phone | tab | 6 | 0 | 0 | 0 |
 | Store | tab | 43 | 0 | 5 | 7 |
 | Bank | phone app | 2 | 0 | 1 | 3 |
-| Insurance (atlas) | phone app | 6 | 4 | 0 | 2 |
+| Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
 | Invest (market) | phone app | 17 | 0 | 1 | 3 |
 | Luxury | phone app | 5 | 2 | 0 | 2 |
 | Marketplace | phone app | 28 | 34 | 28 | 3 |
@@ -38,7 +38,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Managers | system | 2 | 20 | 0 | 0 |
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
 | Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 2 |
-| Decisions, events, news | system | 3 | 35 | 2 | 0 |
+| Decisions, events, news | system | 3 | 34 | 2 | 0 |
 | Map: plots, construction, buildings, letting empty land | system | 0 | 33 | 2 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 19 | 0 | 0 |
 | More businesses | system | 0 | 1 | 0 | 0 |
@@ -65,7 +65,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Friends, player groups | system | 22 | 12 | 9 | 3 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
 | Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 | system | 1 | 0 | 1 | 0 |
-| Cloud backups, the one saved game | system | 1 | 7 | 5 | 0 |
+| Cloud backups, the one saved game | system | 1 | 8 | 5 | 0 |
 | Account, delete account, export | system | 5 | 1 | 11 | 0 |
 | Sign in with Apple at first launch, device check | system | 1 | 0 | 5 | 1 |
 | Full-screen states: No connection, Update required, Back soon | system | 2 | 0 | 1 | 0 |
@@ -127,9 +127,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Insurance (atlas) (phone app)
 - Screens and app logic:
-  - `A:Features/Insurance/`: AtlasApp, AtlasClaims, AtlasCyberCard, AtlasParts, AtlasProtection, AtlasSummary
+  - `A:Features/Insurance/`: AtlasApp, AtlasClaims, AtlasCoverSheet, AtlasCyberCard, AtlasParts, AtlasProtection, AtlasSummary
 - Engine rules:
-  - `E:Businesses/`: Claims, Cyber
+  - `E:Businesses/`: Accidents, Claims, Cover, Cyber
   - `E:Property/`: PropertyInsurance
   - `E:Simulation/`: CoverRenewal
 - Tours: FeatureToursUx, FilmTests+Atlas
@@ -289,7 +289,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/`: GameStore+Events, GameStore+Popups, ItemMarks
 - Engine rules:
-  - `E:Events/`: Aftermath, AftermathTriggers, Awards, BigMeeting, CodeEvents, CompanySale, CompanySaleSettlement, CompanyShareSale, CountryEvents, DataDecisions, DecisionConfirm, DecisionOrder, EffectPreview, EventCatalogue, EventEffects, EventEngine, EventLibrary, EventPack, EventQueueRunner, EventTrigger, Funding, LateGameOptions, Misconduct, PrivateEquity, PublicCompany, Shareholders, SpecialEvents, StakeStories, StockInsurance, StrategicDecisions, StrategicDecisionsCorporate
+  - `E:Events/`: Aftermath, AftermathTriggers, Awards, BigMeeting, CodeEvents, CompanySale, CompanySaleSettlement, CompanyShareSale, CountryEvents, DataDecisions, DecisionConfirm, DecisionOrder, EffectPreview, EventCatalogue, EventEffects, EventEngine, EventLibrary, EventPack, EventQueueRunner, EventTrigger, Funding, LateGameOptions, Misconduct, PrivateEquity, PublicCompany, Shareholders, SpecialEvents, StakeStories, StrategicDecisions, StrategicDecisionsCorporate
   - `E:Events/Resources/`: country_events.json, decisions.json, events.json, events_pack.json
 - Server migrations: 0009_news_feed, 0067_live_feed
 - Server SQL tests: live_feed
@@ -491,7 +491,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/`: SaveWriter
 - Engine rules:
-  - `E:SaveSystem/`: GoalOutfits, LZString, LegacyIds, SaveFormats, SaveGrowth, SaveMigrations, SaveStore
+  - `E:SaveSystem/`: GoalOutfits, LZString, LegacyIds, OldPolicies, SaveFormats, SaveGrowth, SaveMigrations, SaveStore
 - Server migrations: 0001_accounts_profiles, 0068_device_lease, 0069_write_once, 0083_audit_fixes, 0136_security_hardening
 - Server SQL tests: write_once
 

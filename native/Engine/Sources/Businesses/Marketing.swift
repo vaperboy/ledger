@@ -83,6 +83,16 @@ public struct MarketingTables: Sendable {
         viralByTrade = j["VH_TYPE"].object.mapValues { $0.array.map { $0.string } }
     }
 
+    public var coverRates: [CoverKind: Double] {
+        Dictionary(uniqueKeysWithValues: CoverKind.allCases.map { ($0, coverRate($0)) })
+    }
+
+    public func coverRate(_ kind: CoverKind) -> Double { insuranceProducts[kind.rawValue].flatMap { $0.count > 2 ? $0[2].double : nil } ?? 0 }
+
+    public func coverName(_ kind: CoverKind) -> String { insuranceProducts[kind.rawValue]?.first?.string ?? kind.rawValue }
+
+    public func coverBlurb(_ kind: CoverKind) -> String { insuranceProducts[kind.rawValue].flatMap { $0.count > 1 ? $0[1].string : nil } ?? "" }
+
     public static func bundled() throws -> MarketingTables {
         guard let url = Bundle.module.url(forResource: "marketing_insurance", withExtension: "json", subdirectory: "Resources") else { throw CocoaError(.fileNoSuchFile) }
         return MarketingTables(json: try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: url)))

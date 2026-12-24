@@ -17,7 +17,7 @@ struct AtlasProtection: View {
             let cur = e.currency(for: co)
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 if showsName { Text(co.name).mbText(.overline, color: MB.inkSoft) }
-                providers(o, .insurer, "Insurer", cur, empty: "No insurer yet. Policies cannot be switched on without one.")
+                providers(o, .insurer, "Insurer", cur, empty: "No insurer yet. Atlas signs one when you buy a cover.")
                 providers(o, .law, "Law firm", cur, empty: "No law firm on retainer. Legal matters are handled at full cost.")
                 AtlasCyberCard(engine: e, company: co)
             }

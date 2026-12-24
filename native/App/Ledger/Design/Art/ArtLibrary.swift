@@ -171,8 +171,9 @@ enum ArtLibrary {
     ]
 
     private static let insuranceFamilies: [String: [String]] = [
-        "prop": ["business_property_card"], "stock": ["business_property_card"], "bi": ["business_property_card"], "property": ["business_property_card"], "business": ["business_property_card"],
-        "liab": ["liability_card"], "prof": ["liability_card"], "cyber": ["cyber_card"], "key": ["workers_card"], "life": ["workers_card"], "workers": ["workers_card"],
+        "fire": ["business_property_card"], "theft": ["business_property_card"], "closed": ["business_property_card"], "property": ["business_property_card"], "business": ["business_property_card"],
+        "claims": ["liability_card"], "cyber": ["cyber_card"], "injury": ["workers_card"], "life": ["workers_card"], "workers": ["workers_card"],
+        "vehicles": ["fleet_card"],
         "motor": ["car_insurance_card"], "home": ["home_building_hero"], "travel": ["travel_card"], "fleet": ["fleet_card"],
     ]
 

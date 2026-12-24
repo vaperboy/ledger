@@ -19,7 +19,7 @@ public struct BankPaymentDetails: Equatable, Sendable {
 }
 
 public struct InsuranceOutcome: Equatable, Sendable {
-    public var result: Advisers.Result
+    public var result: CoverResult
     public var number: String
     public var startText: String
     public var yearlyCost: Double
@@ -52,13 +52,15 @@ public extension GameEngine {
     func receipts(companyID: Int) -> [Receipts.Row] { state.company(companyID).map { Receipts.rows($0) } ?? [] }
 
     @discardableResult
-    mutating func buyInsurance(companyID: Int, product: String, receiptCompanyID: Int) -> InsuranceOutcome {
+    mutating func buyInsurance(companyID: Int, product: String, level: CoverLevel = .full, receiptCompanyID: Int) -> InsuranceOutcome {
         var out = InsuranceOutcome(result: .unknown, number: "", startText: "", yearlyCost: 0)
-        guard let cover = coverageOverview(companyID: companyID), let row = cover.policies.first(where: { $0.id == product }), !row.isOn else { return out }
-        let yearly = row.weeklyPremium * 52
+        guard let cover = coverageOverview(companyID: companyID), let row = cover.policies.first(where: { $0.id == product }), !row.isOn,
+              let kind = CoverKind(rawValue: product) else { return out }
+        let rate = marketing.coverRate(kind)
+        let yearly = (row.options.first { $0.level == level }?.weeklyPremium ?? row.weeklyPremium) * 52
         out.yearlyCost = yearly
-        update { s, _, _ in
-            out.result = Advisers.togglePolicy(&s, companyID: companyID, product: product)
+        update { s, d, _ in
+            out.result = Cover.buy(&s, companyID: companyID, kind, level: level, rate: rate, data: d)
             guard out.result == .done, let ci = s.companyIndex(companyID) else { return }
             let co = s.companies[ci]
             out.number = Advisers.policyRecord(co, product: product)?.number ?? ""
