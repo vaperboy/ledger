@@ -20,6 +20,8 @@ enum SupplierArt {
         "medsupplies": "dental_products", "paper": "newspapers_and_magazines", "fuel": "premium_fuel_grade", "car": "cardealer.everyday_range",
         "van": "vans_and_light_commercials", "truck": "trucking.standard_run", "legal": "legal_templates_pack", "accounting": "annual_accounts_and_tax",
         "marketing": "event_marketing", "tempstaff": "temp_staffing", "guards": "guarding_contract",
+        "potatoes": "fresh_produce", "fruit": "fresh_fruit_and_vegetables", "rice": "pantry_drinks_and_dry_goods", "citrus": "fresh_fruit_and_vegetables", "coffee": "pantry_drinks_and_dry_goods", "vegetables": "fresh_produce", "greens": "fresh_produce", "dates": "pantry_drinks_and_dry_goods",
+        "tea": "pantry_drinks_and_dry_goods", "avocados": "fresh_fruit_and_vegetables", "sugarcane": "wheat_and_barley_tonne", "wool": "summer_dresses_and_linen", "soybeans": "wheat_and_barley_tonne", "maize": "wheat_and_barley_tonne", "machineParts": "building_supplies", "boat": "bulk_cargo",
     ]
 
     static func keys(_ good: GoodID) -> [String] { [cells[good.rawValue] ?? good.rawValue, good.rawValue] }
