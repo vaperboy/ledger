@@ -301,7 +301,7 @@ public enum Cover {
 
     @discardableResult
     public static func claim(_ s: inout GameState, companyID: Int, _ kind: CoverKind, damage: Double, title: String? = nil, book: String? = "loss", data: GameData) -> Double {
-        guard damage > 0, let i = s.companyIndex(companyID), isOn(s.companies[i], kind) else { return 0 }
+        guard damage > 0, damage.isFinite, let i = s.companyIndex(companyID), isOn(s.companies[i], kind) else { return 0 }
         let co = s.companies[i]
         let w = World(state: s, data: data)
         let amount = insuredAmount(co, kind, w)
@@ -309,7 +309,7 @@ public enum Cover {
         if kind == .fire || kind == .theft { full = max(full, rounded(damage)) }
         let due = payout(loss: damage, amount: amount, full: full, own: ownShare(amount, w.currency(co)))
         guard due > 0 else { return 0 }
-        var h = HashedRandom("\(s.seed):cover:\(s.week):\(s.day):\(companyID):\(kind.rawValue):\(Int(damage))")
+        var h = HashedRandom("\(s.seed):cover:\(s.week):\(s.day):\(companyID):\(kind.rawValue):\(damage)")
         var paid = due
         if h.next() < 1 - Advisers.payoutReliability(co) {
             paid = jsRound(due * (0.3 + 0.4 * h.next()))
