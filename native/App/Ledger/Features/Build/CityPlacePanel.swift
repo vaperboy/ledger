@@ -192,6 +192,7 @@ struct CityPlaceScreen: View {
     }
 
     @ViewBuilder private func own(_ place: CityPlaceRead) -> some View {
+        HomeEntry.mapCard(cityPlaceID: place.id)
         if let ref = store.engine?.state.cityRecord(placeID: place.id)?.ref {
             if let company = store.engine?.state.holdings.record(ref)?.usedBy {
                 Button("Go inside") { store.openCompany(company) }
