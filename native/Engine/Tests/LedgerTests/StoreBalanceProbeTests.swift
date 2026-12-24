@@ -18,8 +18,19 @@ final class StoreBalanceProbeTests: XCTestCase {
         var e = try ScenarioTests.engine()
         let id = ScenarioTests.start(&e, trade)
         e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(LevelGates.level(.chain))) }
-        ScenarioTests.play(&e, days: 7 * 12)
+        if let bd = e.data.catalog[trade] {
+            for spec in bd.standardStaff { for _ in e.state.staff(ofBusiness: id).filter({ $0.role == spec.role }).count..<Int(max(1, spec.count.rounded())) { ScenarioTests.hire(&e, id, role: spec.role) } }
+        }
+        if trade == "gym" { _ = e.setAllPrices(companyID: id, multiplier: 1.5) }
+        weeks(&e, 12)
         return (e, id)
+    }
+
+    private func weeks(_ e: inout GameEngine, _ n: Int) {
+        for _ in 0..<n {
+            e.update { s, _, _ in for i in s.companies.indices { s.companies[i].awareness = 60; s.companies[i].reputation = 70; if s.companies[i].openedWeek != nil { s.companies[i].openedWeek = s.week - 200 }; OwnerAttention.stamp(&s, companyID: s.companies[i].id) } }
+            ScenarioTests.play(&e, days: 7)
+        }
     }
 
     private func staffAndEquip(_ e: inout GameEngine, _ id: Int, squareMetres: Double) {
@@ -47,7 +58,7 @@ final class StoreBalanceProbeTests: XCTestCase {
         var cash: [Double] = []
         var revenue = 0.0
         for _ in 0..<78 {
-            ScenarioTests.play(&e, days: 7)
+            weeks(&e, 1)
             cash.append(e.state.cash)
             revenue += e.state.company(id)?.lastWeek.revenue ?? 0
         }
@@ -60,7 +71,7 @@ final class StoreBalanceProbeTests: XCTestCase {
             let all = sites(e, id)
             guard let bad = all.first, let good = all.last, let bd = e.data.catalog[trade] else { print("STORE \(trade) no sites"); continue }
             let base = path(e, id, site: nil, team: false)
-            print("STORE \(trade) alone weeklyRevenue=\(Int(base.revenue)) m2Standard=\(Int(bd.premisesM2))")
+            print("STORE \(trade) alone weeklyCash=\(Int((base.cash[51] - e.state.cash) / 52)) staff=\(e.state.staff(ofBusiness: id).count) demand=\(Int(e.state.company(id)?.lastWeek.demand ?? 0)) capacity=\(Int(e.state.company(id)?.lastWeek.capacity ?? 0)) weeklyRevenue=\(Int(base.revenue)) m2Standard=\(Int(bd.premisesM2))")
             for (name, site) in [("good", good), ("bad", bad)] {
                 for team in [false, true] {
                     let run = path(e, id, site: site, team: team)

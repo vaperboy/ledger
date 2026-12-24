@@ -32,6 +32,10 @@ public enum Stores {
     static let largestSize = 3.0
     static let smallestSize = 0.3
     static let uncoveredSupportRole = 0.6
+    static let unknownAtOpening = 0.2
+    static let weeksToBeKnown = 52.0
+    static let crowdWorthFollowing = 1.15
+    static let townSizeExponent = 0.4
 
     static func homes(_ s: GameState, businessID: Int) -> [HoldingRecord] {
         s.locationRecords(ofBusiness: businessID).filter { $0.detail[BuildingDetail.fitReady] == nil }
@@ -173,6 +177,15 @@ public enum Stores {
         return (cityID, cityDemand * footTraffic)
     }
 
+    static func known(weeksOpen: Int) -> Double {
+        unknownAtOpening + (1 - unknownAtOpening) * clamp(Double(weeksOpen) / weeksToBeKnown, 0, 1)
+    }
+
+    private static func people(_ record: HoldingRecord, _ co: Company, _ w: World) -> Double {
+        let country = w.state.countryCode(ofBuilding: record, fallback: co.countryCode)
+        return max(1, w.countries.city(w.state.cityID(ofBuilding: record, fallback: co.cityID), preferring: country)?.city.population ?? 1)
+    }
+
     private static func rentLevel(_ record: HoldingRecord) -> Double { (record.detail["rf"]?.double ?? 1).squareRoot() }
 
     static func demandFactors(_ co: Company, _ bd: Trade, _ w: World) -> (home: Double, stores: [Double]) {
@@ -188,12 +201,15 @@ public enum Stores {
         let stores = plan(co, bd, w).stores
         guard !stores.isEmpty, let first = records.first else { return (home, []) }
         let base = place(first, co, w).pull * rentLevel(first)
+        let homeTown = people(first, co, w)
         let shares: [Double] = stores.map { store in
             guard store.status == .trading, base > 0 else { return 0 }
             let (cityID, pull) = place(store.record, co, w)
             let earlier = seenInCity[cityID, default: 0]
             seenInCity[cityID] = earlier + 1
-            return pull * rentLevel(store.record) / base * pow(store.size / max(smallestSize, co.size), reachExponent) * pow(sameCityOverlap, Double(earlier))
+            let town = clamp(pow(people(store.record, co, w) / homeTown, townSizeExponent), 0.15, 1.15)
+            return pull * rentLevel(store.record) / base * town * known(weeksOpen: w.state.week - readyWeek(store.record))
+                * pow(store.size / max(smallestSize, co.size), reachExponent) * pow(sameCityOverlap, Double(earlier))
         }
         return (home, shares)
     }
@@ -214,12 +230,12 @@ public enum Stores {
     static func sellable(demand: Double, _ dm: DemandResult, _ cp: CapacityResult) -> Double {
         guard !cp.storeCapacities.isEmpty, cp.storeCapacities.count == dm.storeShares.count else { return cp.capacity }
         let home = cp.capacity - cp.storeCapacities.reduce(0, +)
-        var demands = dm.storeShares.map { $0 * demand }
-        var limits = cp.storeCapacities
-        demands.append(demand - demands.reduce(0, +))
-        limits.append(home)
-        if zip(demands, limits).allSatisfy({ $0 <= $1 }) { return cp.capacity }
-        return zip(demands, limits).reduce(0) { $0 + min($1.0, $1.1) }
+        let homeShare = max(0, 1 - dm.storeShares.reduce(0, +))
+        let atHome = homeShare * demand
+        let proven = min(atHome, home * crowdWorthFollowing)
+        let demands = dm.storeShares.map { homeShare > 0 ? $0 / homeShare * proven : 0 }
+        if atHome <= home && zip(demands, cp.storeCapacities).allSatisfy({ $0 <= $1 }) { return cp.capacity }
+        return zip(demands, cp.storeCapacities).reduce(min(atHome, home)) { $0 + min($1.0, $1.1) }
     }
 
     static func overhead(_ co: Company, _ bd: Trade, _ w: World) -> Double {
