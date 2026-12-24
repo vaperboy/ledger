@@ -57,7 +57,7 @@ struct JointVenturePartnersCard: View {
                     ForEach(sent) { (inv: JointVenture.Invite) in
                         MBRow(title: inv.name,
                               subtitle: "Offered \(Figures.percentPoints(inv.pct, decimals: 0)) for \(cur.amount(inv.price)) · until \(GameCalendar.dateString(week: inv.expires))",
-                              leading: { Circle().strokeBorder(MB.hairStrong, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: 36, height: 36) },
+                              leading: { Circle().strokeBorder(MBPageInk(MB.hairStrong), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: 36, height: 36) },
                               trailing: { MBStatusPill(text: "Invited", state: .live) })
                     }
                     if let st { meetingsRow(st, waiting: waiting) }

@@ -12,8 +12,9 @@ enum OwnerStake {
 
     static func bar(_ parts: [OwnerPart], accent: Color, highlight: String? = nil) -> MBShareBar {
         MBShareBar(parts: parts.enumerated().map { (n: Int, p: OwnerPart) -> MBShareBar.Part in
+            let base: Color = colour(n, accent: accent)
             let lit: Bool = highlight == nil || highlight == p.id
-            return MBShareBar.Part(id: p.id, name: p.name, percent: p.percent, color: colour(n, accent: accent).opacity(lit ? 1 : 0.3))
+            return MBShareBar.Part(id: p.id, name: p.name, percent: p.percent, color: lit ? base : base.opacity(0.3))
         }, height: 8)
     }
 
@@ -42,7 +43,7 @@ struct OwnerRow: View {
 
     var body: some View {
         HStack(spacing: MB.Space.s) {
-            Circle().fill(colour).frame(width: 8, height: 8)
+            Circle().fill(MBPageInk(colour)).frame(width: 8, height: 8)
             VStack(alignment: .leading, spacing: 0) {
                 Text(name).mbText(.name, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
                 if !detail.isEmpty { Text(detail).mbText(.caption, color: MB.inkSoft).lineLimit(2) }

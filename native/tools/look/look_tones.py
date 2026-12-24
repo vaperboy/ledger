@@ -209,10 +209,12 @@ def palette(choice, low, high):
     loss = readable(unhex("FF9C8F" if dark else "B3261E"), backs, dark)
     on_button = readable(lch(0.22, 0.04, hue_of(accent)) if dark else (255, 255, 255), [accent], not dark)
     third = readable(lch(oklab(accent)[0], 0.11, hue_of(accent) + 2.5), backs, dark)
+    blocks = [lch(light, 0.075, hue_of(colour)) for light, colour in ((0.91, accent), (0.84, second), (0.91, third), (0.84, panel))]
     return {
         "panel": hexed(panel), "alpha": alpha, "tile": hexed(tile), "line": hexed(line), "accent": hexed(accent), "second": hexed(second),
         "ink": hexed(ink), "soft": hexed(soft), "gain": hexed(gain), "loss": hexed(loss), "button": hexed(accent), "buttonInk": hexed(on_button),
         "chart": [hexed(accent), hexed(second), hexed(third), hexed(soft)],
+        "blocks": [hexed(block) for block in blocks],
     }
 
 

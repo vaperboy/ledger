@@ -42,7 +42,7 @@ private struct GrowthLadder: View {
         HStack(alignment: .top, spacing: 0) {
             ForEach(0..<names.count, id: \.self) { (i: Int) in
                 if i > 0 {
-                    Rectangle().fill(i <= summary.current ? MB.brassHi : MB.hairStrong).frame(height: 2).padding(.top, MB.Space.m)
+                    Rectangle().fill(MBPageInk(i <= summary.current ? MB.brassHi : MB.hairStrong)).frame(height: 2).padding(.top, MB.Space.m)
                 }
                 VStack(spacing: MB.Space.xs) {
                     node(i).frame(width: 22, height: 22)
@@ -66,15 +66,15 @@ private struct GrowthLadder: View {
         let locked: Bool = !reached && !summary.open[i]
         ZStack {
             if reached {
-                Circle().fill(MB.brassHi).frame(width: 14, height: 14)
-                if i == summary.current { Circle().strokeBorder(MB.brassHi, lineWidth: 1.5).frame(width: 22, height: 22) }
+                Circle().fill(MBPageInk(MB.brassHi)).frame(width: 14, height: 14)
+                if i == summary.current { Circle().strokeBorder(MBPageInk(MB.brassHi), lineWidth: 1.5).frame(width: 22, height: 22) }
             } else if locked {
-                Circle().fill(MB.inkFaint.opacity(0.3)).frame(width: 14, height: 14)
+                Circle().fill(MBPageInk(MB.inkFaint).opacity(0.3)).frame(width: 14, height: 14)
                 MBIconView(.lock, size: 12, color: MB.inkFaint)
             } else {
-                Circle().strokeBorder(MB.brass, lineWidth: 1.5).frame(width: 14, height: 14)
+                Circle().strokeBorder(MBPageInk(MB.brass), lineWidth: 1.5).frame(width: 14, height: 14)
                 if isNext {
-                    Circle().strokeBorder(MB.brassHi, lineWidth: 1).frame(width: 14, height: 14)
+                    Circle().strokeBorder(MBPageInk(MB.brassHi), lineWidth: 1).frame(width: 14, height: 14)
                         .scaleEffect(pulse ? 1.6 : 1)
                         .opacity(pulse ? 0 : 0.8)
                 }

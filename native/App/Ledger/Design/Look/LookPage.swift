@@ -24,6 +24,7 @@ struct LookPage<Content: View>: View {
         }
         .mbClearsTabBar()
         .background(LookBackdrop(backgroundID: background))
+        .environment(\.mbSheetLook, look)
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .swipeBackEnabled()

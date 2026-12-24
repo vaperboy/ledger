@@ -57,11 +57,21 @@ struct MBPalette: Equatable, Sendable {
         return surfaceInk(color)
     }
 
+    func onPage(_ color: Color) -> Color {
+        guard let player else { return color }
+        return Self.ink(color, on: player)
+    }
+
     private static func ink(_ color: Color, on player: PlayerLook) -> Color {
         if color == MB.ink || color == MB.inkBright { return player.ink }
         if color == MB.inkSoft || color == MB.inkFaint { return player.soft }
         if color == MB.brass || color == MB.brassHi || color == MB.litBrass || color == MB.brassPale { return player.accent }
         if color == MB.info { return player.second }
+        if color == MB.series4 { return player.chart[2] }
+        if color == MB.series5 { return player.chart[3] }
+        if color == MB.brassSpark || color == MB.brassLo { return player.accent }
+        if color == MB.brassDimTop { return player.accent.opacity(0.45) }
+        if color == MB.onGoldTop { return player.solid }
         if color == MB.brassInk { return player.buttonInk }
         if color == MB.gain { return player.gain }
         if color == MB.loss { return player.loss }
@@ -102,6 +112,42 @@ struct MBInk: ShapeStyle {
 
     func resolve(in environment: EnvironmentValues) -> Color {
         environment.mbPalette.ink(color, environment.mbAccent)
+    }
+}
+
+struct MBPageInk: ShapeStyle {
+    let color: Color
+
+    init(_ color: Color) { self.color = color }
+
+    func resolve(in environment: EnvironmentValues) -> Color {
+        environment.mbPalette.onPage(color)
+    }
+}
+
+private struct MBSheetLookKey: EnvironmentKey { static let defaultValue: PlayerLook? = nil }
+
+extension EnvironmentValues {
+    var mbSheetLook: PlayerLook? {
+        get { self[MBSheetLookKey.self] }
+        set { self[MBSheetLookKey.self] = newValue }
+    }
+}
+
+private struct MBPlayerStyle: ViewModifier {
+    let look: PlayerLook?
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if let look {
+            content
+                .environment(\.mbPalette, MBPalette.dressed(look))
+                .environment(\.mbPaper, false)
+                .environment(\.colorScheme, look.scheme)
+                .foregroundStyle(look.ink)
+                .tint(look.accent)
+        } else {
+            content
+        }
     }
 }
 
@@ -150,6 +196,8 @@ private struct MBOverPicture: ViewModifier {
 
 extension View {
     func mbPhoneStyle(_ look: MBAppLook?) -> some View { modifier(MBPhoneStyle(look: look)) }
+
+    func mbPlayerStyle(_ look: PlayerLook?) -> some View { modifier(MBPlayerStyle(look: look)) }
 
     func mbOverPicture(_ active: Bool = true) -> some View { modifier(MBOverPicture(active: active)) }
 }

@@ -52,7 +52,7 @@ struct GoalLeadWell: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: palette.isPhone ? MBPhoneGlass.iconWellRadius : MB.Radius.thumb, style: .continuous)
-                .fill(palette.isPhone ? accent.color.opacity(MBPhoneGlass.iconWell) : MB.well)
+                .fill(palette.isPhone ? accent.color.opacity(MBPhoneGlass.iconWell) : palette.onPage(MB.well))
             MBIconView(icon, size: 18, color: color)
         }
         .accessibilityHidden(true)
