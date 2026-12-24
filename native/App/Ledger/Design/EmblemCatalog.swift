@@ -73,6 +73,11 @@ enum EmblemCatalog {
 
     private static let tradeFile: JSONValue = AppContent.load("trade_icons", "trade_icons")
 
+    static func familyColors(_ id: String) -> (UInt32, UInt32) {
+        guard let f = families[id] else { return (0x4A4F63, 0x23263A) }
+        return (f.top, f.bottom)
+    }
+
     static let families: [String: Family] = {
         var out: [String: Family] = [:]
         for (k, v) in tradeFile["families"].object {

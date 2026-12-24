@@ -42,6 +42,8 @@ final class DeviceCheckTour: LoopTourCase {
         _ = press("new-company-start")
         pause(1.6)
         shot("step6-setup")
+        _ = press("new-company-review")
+        pause(1.0)
         let field: XCUIElement = element("new-company-name")
         if field.waitForExistence(timeout: 4) {
             field.tap()
@@ -56,7 +58,7 @@ final class DeviceCheckTour: LoopTourCase {
         } else {
             XCTFail("set-up step controls missing")
         }
-        _ = press("new-company-review")
+        app.walkToFoundingSign()
         pause(1.6)
         shot("step7-sign")
         if !element("new-company-pay").waitForExistence(timeout: 4) { XCTFail("sign step did not appear") }
@@ -117,7 +119,7 @@ final class DeviceCheckTour: LoopTourCase {
         let business: XCUIElement = app.staticTexts["Business customers"].firstMatch
         if business.waitForExistence(timeout: 4) { business.tap() }
         shot("04-company")
-        _ = press("new-company-review")
+        app.walkToFoundingSign()
         pause(0.8)
         shot("05-sign")
         _ = press("new-company-pay", wait: 8)

@@ -685,3 +685,20 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 24 Dec 2026: 23 visual and large-text faults from the Mac pictures fixed in the code (status bar on light pages, bar fade, land panels, Store header and grids, box page, logos on dark, Bank chat, broken words, empty states, badge size); waiting for new Mac pictures.
 - 24 Dec 2026, v-deals joined into build 75: selling a company is player to player with server rules (value band, 10% cap, daily limits, contracts move with it, three price rounds, team stays 90 days). 70 server test files passed before the last merge; app not compiled yet. No chat in company deals. Migration 0240 only together with the build that has it.
 - 24 Dec 2026, insurance joined for build 74: seven simple covers with amount, price, own share, renewal and claims; old policies are paid back and settled in old saves. 54 of 55 engine test classes passed, the last one after its fix; not compiled or seen on a Mac yet. The help menu in its header had been dropped and is back.
+- 23 Dec 2026, on branch realland (engine tests run on Linux, app not compiled, not merged, in no build): plot and building sizes in metres, six building stages with dates, market material price change (contracts: fixed price), what each building is for with rent, costs and payback, premises without a district shown in Build, let plots listed under You let out, and a building balance change (lower upkeep, town rents follow the city less steeply, dearer mansion materials) so a well chosen building pays back in about 11 to 19 game years in each country's dearest city.
+- 23 Dec 2026, found and fixed while merging private offers (branch `nextparts`, in no build, no server file applied): an offer between players in different currencies held, paid and showed wrong amounts (company offer of 4 000 from the UK: 4 080 held, 55 261 taken), and a buyer with little left could pay and get no company. Fines, accountant fees and the leaderboard of other countries used the unconverted amount. Server order: 0189 and 0190 together, then 0191 to 0194. Still open: the app converts with the drifted rate and the server with the base rate for foreign-currency amounts.
+
+- 23 Dec 2026, built on branch `realcompany` (not merged, not compiled on Mac, not in a build): customers by hour on a business's Today page (walk-in trades), team places "5 of 7" with open roles, a nameable group, each company's own colour, logo and banner on Home and Group, true daily and weekly price candles with 1W, 1M, 3M, 1Y, one true net worth change on Home with a matching period on Group, and waiting decisions on Home. Engine tests: 273 run for the touched classes; the one failure (sample save) was refreshed and rerun.
+
+## 23 Dec: names other players can see (branch startsafe, not in a build, server not applied)
+- One name filter in the app and on the server (migrations 0230, 0231). Refusal: "Choose another name." Older refused names stay in the save, others see a neutral name, the owner gets a free rename.
+
+## 23 Dec: start choices for a first company (branch startsafe, not in a build, server not applied)
+- A first company shows four trades the city is short of, changing daily, with "See all trades". From the second company the full list opens. One city per country is measured: the largest. Computer competitors open more where the city is short (migration 0232).
+
+## 24 Dec: founding, franchise, prices and marketing (branch v-setup, engine tested on Linux, app not compiled, in no build)
+- Start a company: trade page, place, sign and colour, size, money and signature. Franchise: brand blocks, brand page with brand against own name over three years and what the brand decides.
+- Set prices: twenty people react while dragging, cost parts per unit, whole menu cheap, fair or premium.
+- Marketing: agencies answer a goal and budget; the channel switches are gone; channels already running keep running and can be stopped.
+- Not built: agencies run by other real players (needs server), city map in the place step, people passing a place, local or imported goods switches, chair and stylist steppers, star rating of an advert.
+

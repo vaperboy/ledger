@@ -869,7 +869,7 @@ final class FilmTests: XCTestCase {
         XCTAssertTrue(trade.waitForExistence(timeout: 20))
         trade.tap()
         tapWhenShown("new-company-start")
-        tapWhenShown("new-company-review")
+        app.walkToFoundingSign()
         let pay = app.buttons["new-company-pay"]
         XCTAssertTrue(pay.waitForExistence(timeout: 10))
         pay.tap()
@@ -882,7 +882,7 @@ final class FilmTests: XCTestCase {
         XCTAssertTrue(trade.waitForExistence(timeout: 10))
         trade.tap()
         tapWhenShown("new-company-start")
-        tapWhenShown("new-company-review")
+        app.walkToFoundingSign()
         let pay = app.buttons["new-company-pay"]
         XCTAssertTrue(pay.waitForExistence(timeout: 10))
         pay.tap()

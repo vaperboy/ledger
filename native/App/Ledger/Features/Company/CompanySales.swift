@@ -129,6 +129,7 @@ struct CompanySales: View {
                 ItemPriceSheet(companyID: company.id, itemID: id, onClose: { sheet = nil })
             }
         }
+        .environment(\.mbSheetForced, PlayerLook.current(store))
         .navigationDestination(isPresented: $showHire) { HireWorkersView(companyID: company.id, startRole: "advisor") }
     }
 
