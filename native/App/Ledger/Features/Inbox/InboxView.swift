@@ -130,8 +130,8 @@ struct InboxView: View {
             }
             .onChange(of: kind) { _, _ in limit = Self.page }
             .onChange(of: store.depth(.phone)) { _, _ in detailID = nil }
-            .mbSheet(isPresented: sheetShown, title: sheetTitle, detent: detailDetent) { sheetContent }
-            .mbSheet(isPresented: $showOptions, title: "Inbox", detent: .fit) { optionsSheet(summary) }
+            .mbSheet(isPresented: sheetShown, title: sheetTitle, detent: .page) { sheetContent }
+            .mbSheet(isPresented: $showOptions, title: "Inbox", detent: .page) { optionsSheet(summary) }
             .mbConfirm($pending)
             .mbSheet(isPresented: $showOffers, title: "Private offers", detent: .page) { PrivateOffersList().environment(store).environment(online) }
             .task { await PrivateOffersModel.shared.refresh(online, store: store) }
@@ -196,11 +196,6 @@ struct InboxView: View {
     private func toggleSearch() {
         searching.toggle()
         if !searching { query = "" }
-    }
-
-    private var detailDetent: MBSheetDetent {
-        guard let id = detailID, let r = row(id) else { return groupKey == nil ? .fit : .page }
-        return r.hasDocument ? .page : .fit
     }
 
     @ViewBuilder private var sheetContent: some View {

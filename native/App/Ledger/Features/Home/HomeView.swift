@@ -46,7 +46,7 @@ struct HomeScreen: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
         .onPreferenceChange(MBScrolledKey.self) { scrolled = $0 }
         .mbClearsTabBar { LookBackdrop(backgroundID: backgroundID) }
-        .mbSheet(isPresented: $showAll, title: "All businesses", detent: .full, bleed: true) {
+        .mbSheet(isPresented: $showAll, title: "All businesses", detent: .page, bleed: true) {
             AllCompaniesList(companies: summary.companies, canStart: summary.canStartCompany, open: { (id: Int) in
                 showAll = false
                 store.push(.company(id))

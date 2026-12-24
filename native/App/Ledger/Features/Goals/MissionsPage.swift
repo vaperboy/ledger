@@ -24,7 +24,7 @@ struct MissionsPage: View {
             steps
             LevelStrip(current: summary.level.level, open: { showLevels = true })
         }
-        .mbSheet(isPresented: $showLevels, title: "Level map", detent: .full) {
+        .mbSheet(isPresented: $showLevels, title: "Level map", detent: .page) {
             if let e = store.engine { LevelLadderView(engine: e) }
         }
     }

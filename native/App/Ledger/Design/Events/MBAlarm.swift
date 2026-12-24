@@ -17,7 +17,7 @@ struct MBAlarmStage: View {
                 ground(e)
                     .transition(.opacity)
                 MBAlarmCard(event: e)
-                    .mbPlayerStyle(PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()))
+                    .mbPopupDressed()
                     .padding(.horizontal, MB.Space.l)
                     .transition(.mbCard)
             }
@@ -278,7 +278,7 @@ struct MBAlarmCard: View {
                 .disabled(true)
                 .accessibilityIdentifier("alarm-choice-\(index)")
             Text(refusal)
-                .mbText(.caption, color: MB.alarmInk.opacity(0.8))
+                .mbText(.caption, color: MB.inkSoft)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("alarm-refusal-\(index)")

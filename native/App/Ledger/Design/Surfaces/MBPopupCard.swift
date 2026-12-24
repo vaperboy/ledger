@@ -8,7 +8,7 @@ private struct MBPopupCardModifier: ViewModifier {
             .padding(.vertical, MB.Space.l)
             .clipShape(shape)
             .background {
-                shape.fill(palette.isPhone ? palette.look.raised : (palette.player?.solid ?? MB.cardBottom)).mbLift(.card)
+                shape.fill(palette.popupFill).mbLift(.card)
             }
             .overlay(shape.strokeBorder(MBInk(MB.cardHair), lineWidth: MB.Stroke.hair))
             .padding(.horizontal, MB.Space.page)
