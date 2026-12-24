@@ -49,7 +49,7 @@ begin
   if (select class from private.market_goods where good = 'logs') <> 'raw' or (select class from private.market_goods where good = 'timber') <> 'processed'
      or (select class from private.market_goods where good = 'bread') <> 'finished' then raise exception 'classes wrong'; end if;
   if exists (select 1 from private.goods_prices where price is null or price <> base) then raise exception 'prices start at base'; end if;
-  if (pg_temp.row('cement')).base <> 280 or (pg_temp.row('cement', 'PL')).base <> 217 then raise exception 'base follows the cost index'; end if;
+  if (pg_temp.row('cement')).base <> 5600 or (pg_temp.row('cement', 'PL')).base <> 4340 then raise exception 'base follows the cost index'; end if;
   if exists (select 1 from private.goods_prices s join private.computer_player_demand d on d.country_code = s.country_code and d.good = s.good where s.baseline <> d.weekly_demand) then
     raise exception 'computer volume differs from the computer players';
   end if;
@@ -98,12 +98,12 @@ end $$;
 do $$
 declare sand numeric;
 begin
-  update private.goods_prices set price = 0.3 * 1, demand = 0, supply = 0, baseline = 0 where country_code = 'NO' and good = 'grain';
+  update private.goods_prices set price = 6, demand = 0, supply = 0, baseline = 0 where country_code = 'NO' and good = 'grain';
   perform pg_temp.run(1.0 / 24);
-  if (pg_temp.row('grain')).price <> 0.3 then raise exception 'nothing known keeps the base'; end if;
+  if (pg_temp.row('grain')).price <> 6 then raise exception 'nothing known keeps the base'; end if;
   update private.goods_prices set demand = 10, supply = 0 where country_code = 'NO' and good = 'grain';
   perform pg_temp.run(1.0 / 24);
-  if (pg_temp.row('grain')).price <= 0.3 then raise exception 'a cheap good must still move in an hour'; end if;
+  if (pg_temp.row('grain')).price <= 6 then raise exception 'a cheap good must still move in an hour'; end if;
 end $$;
 
 do $$
@@ -201,12 +201,12 @@ begin
   delete from private.goods_price_days;
   update private.goods_prices set price = base, import_share = 0 where country_code = 'NO';
   insert into private.goods_price_days (country_code, good, day, price) values
-    ('NO', 'steel', (now() at time zone 'utc')::date - 35, 1), ('NO', 'steel', (now() at time zone 'utc')::date - 7, 2000), ('NO', 'steel', (now() at time zone 'utc')::date - 1, 2100);
+    ('NO', 'steel', (now() at time zone 'utc')::date - 35, 1), ('NO', 'steel', (now() at time zone 'utc')::date - 7, 40000), ('NO', 'steel', (now() at time zone 'utc')::date - 1, 42000);
   perform pg_temp.as_user(ann);
   r := public.goods_market('NO');
   if r ->> 'currency' <> 'NOK' or jsonb_array_length(r -> 'goods') <> 41 or r -> 'classes' -> 'raw' ->> 'dailyLimit' <> '0.04' then raise exception 'market answer %', r; end if;
   select x into g from jsonb_array_elements(r -> 'goods') x where x ->> 'good' = 'steel';
-  if (g ->> 'price')::numeric <> 2300 or (g ->> 'importPrice')::numeric <> 2875 or (g ->> 'change7d')::numeric <> 0.15 then raise exception 'steel %', g; end if;
+  if (g ->> 'price')::numeric <> 46000 or (g ->> 'importPrice')::numeric <> 57500 or (g ->> 'change7d')::numeric <> 0.15 then raise exception 'steel %', g; end if;
   if private.goods_import_price(100, 0) <> 125 or private.goods_import_price(100, 0.5) <> 137.5 or private.goods_import_price(100, 1) <> 150 then raise exception 'import price'; end if;
   if pg_column_size(r) > 16000 or length(r::text) > 12000 then raise exception 'market answer too large: %', length(r::text); end if;
   r := public.goods_market_history('NO', 'steel');
@@ -214,7 +214,7 @@ begin
   perform pg_temp.fails('select public.goods_market(''XX'')', 'invalid_country');
   perform pg_temp.fails('select public.goods_market_history(''NO'', ''power'')', 'not_found');
   update public.player_market_rules set value = 1.1 where key = 'goods.inflation';
-  if public.player_market_reference_price('NO', 'good:steel') <> 2530 then raise exception 'inflation scales the price'; end if;
+  if public.player_market_reference_price('NO', 'good:steel') <> 50600 then raise exception 'inflation scales the price'; end if;
 end $$;
 
 do $$
