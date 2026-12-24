@@ -51,9 +51,9 @@ struct GroupView: View {
             case .people:
                 GroupPeoplePage()
             case .results:
-                GroupResultsPage(engine: e)
+                GroupResultsPage(engine: e, onFix: { (id: Int) in page = nil; store.openCompany(id) })
             case .work:
-                LookPage(title: "Work") { GroupProjectsTab(engine: e) }
+                LookPage(title: "Work", detail: e.groupName) { GroupProjectsTab(engine: e) }
             case .brand:
                 GroupBrandPage(engine: e)
             case .structure:
