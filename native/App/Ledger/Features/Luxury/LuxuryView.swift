@@ -13,7 +13,7 @@ struct LuxuryView: View {
     @State private var inspected: LuxuryPieceID? = nil
     @State private var bought = false
     @State private var passedCover = false
-    @State private var headerHeight: CGFloat = MB.Space.touch * 2
+    @State private var headerHeight: CGFloat = MB.Space.touch
 
     var body: some View {
         GeometryReader { (geo: GeometryProxy) in
@@ -97,29 +97,23 @@ struct LuxuryHeader<Switch: View>: View {
     @Environment(\.mbPalette) private var palette
 
     var body: some View {
-        VStack(spacing: 0) {
-            ZStack {
-                Text(title)
-                    .font(MBFont.custom(size: 24, weight: 500, figure: false, relativeTo: .title2, type: type, family: .bodoni))
-                    .tracking(MB.Space.snug)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.4)
-                    .foregroundStyle(palette.look.ink)
-                    .padding(.horizontal, MB.Space.touch * 2)
-                    .accessibilityLabel(title == "MAISON" ? "Luxury" : "My vault")
-                    .accessibilityAddTraits(.isHeader)
-                HStack(spacing: MB.Space.s) {
-                    MBAppBack()
-                    Spacer(minLength: 0)
-                    switcher()
-                }
-            }
-            HStack(spacing: 0) {
-                Spacer(minLength: 0)
-                MBAppTools(place: "Luxury")
-            }
+        HStack(spacing: MB.Space.xs) {
+            MBAppBack()
+            Text(title)
+                .font(MBFont.custom(size: 20, weight: 500, figure: false, relativeTo: .title2, type: type, family: .bodoni))
+                .tracking(MB.Space.xxs)
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
+                .foregroundStyle(palette.look.ink)
+                .frame(maxWidth: .infinity)
+                .accessibilityLabel(title == "MAISON" ? "Luxury" : "My vault")
+                .accessibilityAddTraits(.isHeader)
+            switcher()
+            MBAppTools(place: "Luxury")
         }
-        .padding(.horizontal, MB.Space.l)
+        .frame(height: MB.Space.touch)
+        .padding(.horizontal, MB.Space.m)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .frame(maxWidth: .infinity)
         .background {
             palette.look.ground
