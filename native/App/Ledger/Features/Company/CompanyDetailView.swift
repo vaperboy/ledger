@@ -13,6 +13,7 @@ enum CompanySection: String, CaseIterable, Hashable {
     case energy = "Plant", salmon = "Fish", club = "Club"
     case growth = "Growth"
     case suppliers = "Suppliers"
+    case software = "Software"
 }
 
 extension CompanySection {
@@ -261,7 +262,7 @@ struct CompanyDetailView: View {
         if JointVenturePartnersCard.applies(co, e) {
             if store.levelOpen(.jointVentures) { JointVenturePartnersCard(engine: e, company: co) } else { LevelLockCard(feature: .jointVentures) }
         }
-        if CompanySoftwareSection.applies(co, e) { CompanySoftwareSection(engine: e, company: co).id(co.id) }
+        if CompanySoftwareSection.applies(co, e) { CompanySoftwareRow(engine: e, company: co).id(co.id) }
     }
 
     private func partSwitch(_ current: CompanyTab, _ tabs: [CompanyTab]) -> some View {
@@ -462,7 +463,7 @@ struct CompanyDetailView: View {
         }
         if co.status == .setup { return own + [.setup, .overview, .results] }
         if co.type == "club" { return [.overview] + own + [.results] }
-        let extra: Set<CompanySection> = [.projects, .properties, .energy, .salmon, .club, .growth, .salesMarket, .suppliers]
+        let extra: Set<CompanySection> = [.projects, .properties, .energy, .salmon, .club, .growth, .salesMarket, .suppliers, .software]
         var list = CompanySection.allCases.filter { $0 != .setup && !extra.contains($0) }
         if !own.isEmpty { list.insert(contentsOf: own, at: 1) }
         return list

@@ -4,6 +4,7 @@ import GameCore
 import Property
 import Production
 import Simulation
+import Businesses
 
 private enum FactorySheet: String, Identifiable {
     case list, line
@@ -16,31 +17,23 @@ struct FactoryScreen: View {
     let lineID: Int
     @Environment(GameStore.self) private var store
     @State private var sheet: FactorySheet?
+    @State private var chosen: Int?
 
     var body: some View {
-        let factory: FactoryLineRead? = store.engine?.factoryLine(lineID)
-        let building: BuildBuildingRead? = factory.flatMap { store.engine?.buildBuilding($0.buildingID) }
-        VStack(spacing: 0) {
-            BuildHeader(title: building.map { "\($0.kind.title) in \($0.district)" } ?? "Factory")
-            MBScroll {
-                if let factory {
-                    statusCard(factory)
-                    stockCard(factory)
-                    salesCard(factory)
-                    machineCard(factory.line)
-                    workersCard(factory.line)
-                    Button("Production plan") { store.push(.productionPlan(factory.line.recipeID)) }
-                        .buttonStyle(BuildButtonStyle(kind: .outline))
-                        .accessibilityIdentifier("factory-plan")
-                    Button("Add a second line") { sheet = .line }
-                        .buttonStyle(BuildButtonStyle(kind: .outline))
-                        .accessibilityIdentifier("factory-add-line")
-                } else {
-                    MBEmptyState.nothingYet(title: "This line is gone.")
-                }
+        let shownID: Int = chosen ?? lineID
+        let factory: FactoryLineRead? = store.engine?.factoryLine(shownID) ?? store.engine?.factoryLine(lineID)
+        let building: BuildBuildingRead? = factory.flatMap { store.engine?.buildBuilding($0.buildingID) ?? site(of: $0.buildingID) }
+        let company: Company? = owner(building)
+        let farm: Bool = building?.kind == .farm
+        MBScroll {
+            if let factory {
+                page(factory, building: building, company: company, farm: farm)
+            } else {
+                MBEmptyState.nothingYet(title: "This line is gone.")
             }
         }
-        .buildPage(print: true)
+        .mbScreen(title: farm ? "Fields" : "Production", subtitle: company?.name ?? building?.district ?? "")
+        .modifier(MakingColours(companyID: company?.id))
         .mbSheet(item: $sheet, title: { (s: FactorySheet) -> String in s.title }, detent: .full) { (s: FactorySheet) in
             if let factory {
                 switch s {
@@ -51,98 +44,214 @@ struct FactoryScreen: View {
         }
     }
 
-    private func statusCard(_ factory: FactoryLineRead) -> some View {
-        BuildSection(title: factory.line.outputName) {
-            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                Text(factory.line.limit.title).mbFace(15, 600, factory.line.limit.isStuck ? MB.caution : MB.gain).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: MB.Space.s)
-                VStack(alignment: .trailing, spacing: 0) {
-                    Text("\(factory.weeklyOutput.buildQuantity) a week").mbFace(22, 800, MB.ink, .figure)
-                    Text(factory.unit.title).mbFace(13, 500, MB.inkSoft)
-                }
+    private func site(of buildingID: Int) -> BuildBuildingRead? {
+        guard let e = store.engine else { return nil }
+        for co in e.state.liveCompanies where FarmFactory.handles(co.type) {
+            if let found = e.productionSites(companyID: co.id).first(where: { (b: BuildBuildingRead) -> Bool in b.ref.id == buildingID }) { return found }
+        }
+        return nil
+    }
+
+    private func owner(_ building: BuildBuildingRead?) -> Company? {
+        guard case .business(let id, _)? = building?.usage else { return nil }
+        return store.engine?.state.company(id)
+    }
+
+    private func siblings(_ factory: FactoryLineRead, building: BuildBuildingRead?, company: Company?) -> [BuildLineRead] {
+        if let company, FarmFactory.handles(company.type) {
+            let all: [BuildLineRead] = (store.engine?.productionSites(companyID: company.id) ?? []).flatMap { (b: BuildBuildingRead) -> [BuildLineRead] in b.lines }
+            if !all.isEmpty { return all }
+        }
+        return building?.lines ?? [factory.line]
+    }
+
+    @ViewBuilder private func page(_ factory: FactoryLineRead, building: BuildBuildingRead?, company: Company?, farm: Bool) -> some View {
+        let lines: [BuildLineRead] = siblings(factory, building: building, company: company)
+        let flow: ProductionFlow? = store.engine?.productionFlow(line: factory.line.id)
+        let outlook: LineOutlook? = store.engine?.lineOutlook(line: factory.line.id)
+        MBPictureBand(art: art(company: company, building: building, farm: farm), kind: "", height: 220)
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text(headline(factory, flow: flow, outlook: outlook))
+                .mbText(.screenTitle, color: MB.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            if farm {
+                ForEach(lines) { (line: BuildLineRead) in field(line, shown: factory.line.id) }
+            } else {
+                ForEach(bars(factory, flow: flow)) { (bar: MakingBar) in meter(bar) }
             }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("factory-status")
+        if !farm { makes(factory, lines: lines) }
+        facts(factory, outlook: outlook)
+        selling(factory)
+        machines(factory)
+        workers(factory.line)
+        actions(factory)
+    }
+
+    private func art(company: Company?, building: BuildBuildingRead?, farm: Bool) -> MBArtKey {
+        TradeArt.hero(tradeID: farm ? FarmFactory.farmTradeID : FarmFactory.factoryTradeID, premisesKind: "industrial",
+                      squareMetres: building?.sizeM2 ?? 600, companyID: company?.id ?? 0)
+    }
+
+    private func facts(of factory: FactoryLineRead, flow: ProductionFlow?) -> MakingFacts {
+        let input: FactoryInputRead? = factory.inputs.first
+        let storage: ProductionStep? = flow?.steps.first { $0.kind == .storage }
+        let demand: Bool = factory.line.limit == .demand
+        return MakingFacts(demand: demand, slowest: demand ? nil : flow?.slowest, working: factory.line.machinesWorking,
+                           workers: factory.line.workersAssigned, inputStock: input?.stock ?? 0, freeSpace: storage?.have ?? 1,
+                           output: factory.line.outputName, input: input?.name ?? "Inputs", machine: factory.line.machine.title)
+    }
+
+    private func headline(_ factory: FactoryLineRead, flow: ProductionFlow?, outlook: LineOutlook?) -> String {
+        if let outlook, outlook.seasonYield <= 0 { return MakingWords.resting(factory.line.outputName, outlook.season) }
+        return MakingWords.headline(facts(of: factory, flow: flow), limit: factory.line.limit)
+    }
+
+    private func bars(_ factory: FactoryLineRead, flow: ProductionFlow?) -> [MakingBar] {
+        guard let flow else { return [] }
+        let now: MakingFacts = facts(of: factory, flow: flow)
+        let input: FactoryInputRead? = factory.inputs.first
+        return flow.steps.map { (step: ProductionStep) -> MakingBar in
+            MakingWords.bar(kind: step.kind, batches: step.batches, have: step.have, need: step.need, flowBatches: flow.batches,
+                            slowest: step.kind == now.slowest, input: now.input, inputUnit: input?.unit.title ?? "", inputWeeks: flow.inputWeeks,
+                            machine: now.machine, output: "\(flow.outputPerWeek.buildQuantity) \(flow.outputUnit.title) a week")
+        }
+    }
+
+    private func meter(_ bar: MakingBar) -> some View {
+        let tint: Color = bar.tone == .full ? MB.loss : (bar.tone == .fine ? MB.gain : MB.brass)
+        return MBMeterRow(title: bar.title, value: bar.value, fraction: bar.fraction, tint: tint)
             .accessibilityElement(children: .combine)
-            MBHairline()
-            MBFigureGrid(items: figures(factory))
+            .accessibilityValue(bar.tone == .full ? "Slowest step" : "")
+    }
+
+    private func field(_ line: BuildLineRead, shown: Int) -> some View {
+        let flow: ProductionFlow? = store.engine?.productionFlow(line: line.id)
+        let outlook: LineOutlook? = store.engine?.lineOutlook(line: line.id)
+        let best: Double = outlook?.bestYield ?? 1
+        let now: Double = outlook?.seasonYield ?? 1
+        let isShown: Bool = line.id == shown
+        return Button {
+            MBHaptics.play(.select)
+            chosen = line.id
+        } label: {
+            MBMeterRow(title: line.outputName,
+                       value: MakingWords.fieldValue(seasonYield: now, perWeek: flow?.outputPerWeek ?? 0, unit: flow?.outputUnit.title ?? "", limit: line.limit),
+                       detail: outlook.map { (o: LineOutlook) -> String in MakingWords.fieldNote(season: o.season, yield: o.seasonYield, best: o.bestSeason, bestYield: o.bestYield) } ?? "",
+                       fraction: best > 0 ? now / best : 0, tint: line.limit.isStuck ? MB.caution : MB.brass)
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityAddTraits(isShown ? .isSelected : [])
+        .accessibilityIdentifier("farm-field-\(line.id)")
+    }
+
+    @ViewBuilder private func makes(_ factory: FactoryLineRead, lines: [BuildLineRead]) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("Makes").mbText(.name, color: MB.ink)
+            Spacer(minLength: MB.Space.s)
+            Text(factory.line.outputName).mbText(.caption, color: MB.inkSoft)
+        }
+        .accessibilityElement(children: .combine)
+        if lines.count > 1 {
+            MBSegmented(selection: Binding<Int>(get: { factory.line.id }, set: { (id: Int) in chosen = id }), items: lines.map(\.id),
+                        title: { (id: Int) -> String in lines.first { $0.id == id }?.outputName ?? "" }, label: "Line shown")
+        }
+    }
+
+    private func facts(_ factory: FactoryLineRead, outlook: LineOutlook?) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            MBFigureGrid(items: [
+                MBFigureItem(label: "\(factory.unit.title) a week", value: factory.weeklyOutput.buildQuantity),
+                MBFigureItem(label: "Costs each", value: outlook?.costEach.map { (c: Double) -> String in store.unitPrice(c) } ?? "None"),
+                MBFigureItem(label: "Market price", value: store.unitPrice(factory.price)),
+            ])
             BuildLine(label: "Last week", value: "\(factory.line.lastBatches) batches", ruled: false)
             ForEach(factory.inputs) { (input: FactoryInputRead) in
+                BuildLine(label: "\(input.name) in stock", value: "\(input.stock.buildQuantity) \(input.unit.title)", ruled: false)
                 if let weeks = input.weeksLeft {
                     BuildNote(text: "\(input.name) lasts \(Int(saturating: weeks.rounded(.down))) weeks.", color: weeks < 1 ? MB.caution : MB.inkSoft)
                 }
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("factory-status")
+        .mbCard()
     }
 
-    private func figures(_ factory: FactoryLineRead) -> [MBFigureItem] {
-        var items: [MBFigureItem] = factory.inputs.map { (input: FactoryInputRead) -> MBFigureItem in
-            MBFigureItem(label: "\(input.name) in stock", value: "\(input.stock.buildQuantity) \(input.unit.title)")
-        }
-        items.append(MBFigureItem(label: "Workers", value: "\(factory.line.workersAssigned) of \(factory.line.workersNeeded)"))
-        if let condition = factory.machineCondition {
-            items.append(MBFigureItem(label: "Condition", value: Figures.percent(condition, decimals: 0)))
-        }
-        return items
-    }
-
-    private func stockCard(_ factory: FactoryLineRead) -> some View {
-        BuildSection(title: "Stock") {
-            Text("\(factory.stock.buildQuantity) \(factory.unit.title) of \(factory.line.outputName.lowercased()) in stock").mbFace(17, 700)
-            BuildLine(label: "Worth today", value: store.compact(factory.stockValue))
-            HStack(spacing: MB.Space.m) {
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text("Sell automatically").mbFace(15, 700)
-                    BuildNote(text: factory.autoSells ? "At the market price, \(store.unitPrice(factory.price)) today. Selling a lot lowers it." : "Off. It stays in stock until you sell it.")
-                }
-                MBSwitch(isOn: Binding(get: { factory.autoSells }, set: { (on: Bool) in setAutoSell(factory.good, on) }), label: "Sell automatically")
-                    .accessibilityIdentifier("factory-auto-sell")
-            }
-            Button("List at my price") { sheet = .list }
-                .buttonStyle(BuildButtonStyle(kind: .outline))
-                .disabled(factory.sellable < 1)
-                .accessibilityIdentifier("factory-list")
-        }
-    }
-
-    private func salesCard(_ factory: FactoryLineRead) -> some View {
-        BuildSection(title: "Sold this week") {
+    private func selling(_ factory: FactoryLineRead) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            MBRow(title: "Sell automatically",
+                  subtitle: factory.autoSells ? "At the market price, \(store.unitPrice(factory.price)) today. Selling a lot lowers it." : "Off. It stays in stock until you sell it.",
+                  leading: { MBIconView(.truck, size: MB.Icon.m, color: MB.brass) },
+                  trailing: {
+                      MBSwitch(isOn: Binding(get: { factory.autoSells }, set: { (on: Bool) in setAutoSell(factory.good, on) }), label: "Sell automatically")
+                          .accessibilityIdentifier("factory-auto-sell")
+                  })
+            MBHairline()
+            MBRow(title: "\(factory.stock.buildQuantity) \(factory.unit.title) of \(factory.line.outputName.lowercased()) in stock",
+                  subtitle: "Worth today",
+                  leading: { MBIconView(.factory, size: MB.Icon.m, color: MB.brass) },
+                  trailing: { Text(store.compact(factory.stockValue)).mbText(.rowFigure, color: MB.ink) })
+            MBHairline()
             if factory.soldAutomatically.units <= 0 && factory.soldByHand.units <= 0 {
                 BuildNote(text: "Nothing sold yet this week.")
             }
             if factory.soldByHand.units > 0 { BuildLine(label: "You sold", value: "\(factory.soldByHand.units.buildQuantity) for \(store.compact(factory.soldByHand.revenue))") }
             if factory.soldAutomatically.units > 0 { BuildLine(label: "Market, automatic", value: "\(factory.soldAutomatically.units.buildQuantity) for \(store.compact(factory.soldAutomatically.revenue))") }
-            BuildLine(label: "Profit on sales", value: store.compact(factory.weekProfit), tint: factory.weekProfit >= 0 ? MB.gain : MB.caution, ruled: false)
+            BuildLine(label: "Profit on sales this week", value: store.compact(factory.weekProfit), tint: factory.weekProfit >= 0 ? MB.gain : MB.caution, ruled: false)
         }
     }
 
-    private func machineCard(_ line: BuildLineRead) -> some View {
+    private func machines(_ factory: FactoryLineRead) -> some View {
+        let line: BuildLineRead = factory.line
         let cash: Double = store.engine?.state.cash ?? 0
-        return BuildSection(title: "Machines") {
-            BuildLine(label: line.machine.title, value: "\(line.machinesWorking) working of \(line.machinesTotal)", ruled: false)
+        let condition: String = factory.machineCondition.map { (c: Double) -> String in ", condition \(Figures.percent(c, decimals: 0))" } ?? ""
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            MBRow(title: line.machine.title, subtitle: "\(line.machinesWorking) working of \(line.machinesTotal)\(condition)",
+                  leading: { MBIconView(.wrench, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
             MBConfirmButton(title: "Buy a \(line.machine.title.lowercased()) \u{00B7} \(store.compact(line.machinePrice))", doneTitle: "Bought") { buyMachine(line) }
                 .disabled(cash < line.machinePrice)
             if cash < line.machinePrice { BuildNote(text: BuildRefusal.notEnoughCash.message, color: MB.caution).accessibilityIdentifier("build-why-not") }
         }
     }
 
-    private func workersCard(_ line: BuildLineRead) -> some View {
+    private func workers(_ line: BuildLineRead) -> some View {
         let workers: [ProductionWorkerRead] = store.engine?.productionWorkers(line: line.id) ?? []
-        return BuildSection(title: "Workers \u{00B7} \(line.workersAssigned) of \(line.workersNeeded)") {
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Workers \u{00B7} \(line.workersAssigned) of \(line.workersNeeded)").mbText(.name, color: MB.ink)
             if workers.isEmpty { BuildNote(text: "The business has no staff. Hire workers on the business page, then assign them here.") }
             ForEach(workers) { (w: ProductionWorkerRead) in
-                let here: Bool = w.lineID == lineID
+                let here: Bool = w.lineID == line.id
                 HStack {
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(w.name).mbFace(15, 700)
-                        Text(here ? "On this line" : (w.lineID == nil ? "Free" : "On another line")).mbFace(13, 500, MB.inkSoft)
+                        Text(w.name).mbText(.bodyStrong, color: MB.ink)
+                        Text(here ? "On this line" : (w.lineID == nil ? "Free" : "On another line")).mbText(.caption, color: MB.inkSoft)
                     }
                     Spacer()
-                    MBSwitch(isOn: Binding(get: { here }, set: { (on: Bool) in assign(w.id, on) }), label: "Assign \(w.name)")
+                    MBSwitch(isOn: Binding(get: { here }, set: { (on: Bool) in assign(w.id, line: line.id, on) }), label: "Assign \(w.name)")
                 }
                 .frame(minHeight: MB.Space.touch)
                 .accessibilityIdentifier("line-worker-\(w.id)")
             }
+        }
+    }
+
+    private func actions(_ factory: FactoryLineRead) -> some View {
+        VStack(spacing: MB.Space.s) {
+            HStack(spacing: MB.Space.s) {
+                Button("Production plan") { store.push(.productionPlan(factory.line.recipeID)) }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                    .accessibilityIdentifier("factory-plan")
+                Button("List at my price") { sheet = .list }
+                    .buttonStyle(BuildButtonStyle())
+                    .disabled(factory.sellable < 1)
+                    .accessibilityIdentifier("factory-list")
+            }
+            Button("Add a second line") { sheet = .line }
+                .buttonStyle(BuildButtonStyle(kind: .outline))
+                .accessibilityIdentifier("factory-add-line")
         }
     }
 
@@ -157,16 +266,27 @@ struct FactoryScreen: View {
 
     private func buyMachine(_ line: BuildLineRead) {
         let kind: ProductionMachineKind = line.machine
-        let id: Int = lineID
+        let id: Int = line.id
         store.buildAction("Machine bought.", { (e: inout GameEngine) -> Result<[AssetRef], BuildRefusal> in
             e.buyProductionMachine(line: id, kind: kind)
         })
     }
 
-    private func assign(_ personID: Int, _ on: Bool) {
-        let id: Int = lineID
+    private func assign(_ personID: Int, line id: Int, _ on: Bool) {
         store.buildAction(on ? "Worker assigned." : "Worker released.", { (e: inout GameEngine) -> Result<Void, BuildRefusal> in
             e.assignProductionWorker(line: id, personID: personID, assigned: on)
         })
+    }
+}
+
+private struct MakingColours: ViewModifier {
+    let companyID: Int?
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if let companyID {
+            content.modifier(CompanyColours(companyID: companyID))
+        } else {
+            content
+        }
     }
 }
