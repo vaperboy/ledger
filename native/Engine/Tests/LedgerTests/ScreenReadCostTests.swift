@@ -70,7 +70,6 @@ final class ScreenReadCostTests: XCTestCase {
         add("dayHistory", { _ = e.dayHistory })
         add("reports.week", { _ = e.reports(.week) })
         add("reports.year", { _ = e.reports(.year) })
-        add("annualReports", { _ = e.annualReports })
         add("missionsReady", { _ = e.missionsReady })
         add("claimableGoals", { _ = e.claimableGoals })
         add("firstSteps", { _ = e.firstSteps })

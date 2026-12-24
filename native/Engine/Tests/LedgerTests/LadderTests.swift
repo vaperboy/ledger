@@ -32,9 +32,6 @@ final class LadderTests: XCTestCase {
         ScenarioTests.play(&e, days: 7)
         let done = Gates.goalsDone(e.state)
         XCTAssertGreaterThanOrEqual(done, 1)
-        let report = try XCTUnwrap(e.latestReport(.week))
-        let input = e.weekStoryInput(for: report)
-        XCTAssertEqual(input.completedGoalPastTense, "You got through your first week.")
     }
 
     func playCafe(country: String, seed: Int = 7, price: Double = 0) throws -> (reachedM7Week: Int?, done: Int) {

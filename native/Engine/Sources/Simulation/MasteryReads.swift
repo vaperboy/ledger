@@ -19,12 +19,6 @@ public extension GameEngine {
         return (all.count, team, all.count - team)
     }
 
-    func delegationLine(firstWeek: Int, lastWeek: Int, period: String = "this week") -> String {
-        let c = delegationCounts(firstWeek: firstWeek, lastWeek: lastWeek)
-        guard c.total > 0 else { return "" }
-        return "Decisions \(period): \(c.total). Handled by your team: \(c.team). Escalated to you: \(c.you)."
-    }
-
     var seedLine: String { "Seed \(state.seed). Start a new game with this number to play the same world." }
 
     var gameDayNumber: Int { state.week * 7 + state.day }
