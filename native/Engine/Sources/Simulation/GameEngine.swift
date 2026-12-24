@@ -297,6 +297,9 @@ public struct GameEngine: Sendable {
     }
 
     mutating func runCompanyModels(day: Int) {
+        let due = state.companies.indices.filter { state.companies[$0].status.isLive && GameCalendar.slot(ofCompany: state.companies[$0].id) == day }
+        let seen = self
+        state.refreshCityFootfall(companies: due, data: data, engine: seen)
         for i in state.companies.indices {
             guard state.companies[i].status.isLive, GameCalendar.slot(ofCompany: state.companies[i].id) == day else { continue }
             let booked: [String: Double] = state.companies[i].activity.total

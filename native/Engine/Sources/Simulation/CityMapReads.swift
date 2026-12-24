@@ -141,9 +141,9 @@ public struct CityMapRead: Equatable, Sendable {
         CityNeighbourhood(countryCode: countryCode, cityID: cityID, places: places.map(\.place))
     }
 
-    public func customerInputs(for placeID: String, transportStops: [CityTransportStop] = [], priceLevels: [String: Double] = [:]) -> CityCustomerInputs? {
+    public func customerInputs(for placeID: String, transportStops: [CityTransportStop] = [], priceLevels: [String: Double] = [:], in known: CityNeighbourhood? = nil) -> CityCustomerInputs? {
         guard let here = place(placeID)?.place else { return nil }
-        let map = neighbourhood()
+        let map = known ?? neighbourhood()
         let reach = CityTuning.bundled.rules.walkDistance * CityNeighbourhood.walkPerStep
         let near = places.filter { map.walkable(placeID, $0.id) }
         let spot = map.plan.spots[placeID]
