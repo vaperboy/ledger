@@ -272,7 +272,7 @@ struct LuxuryPieceTitle: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text(category).mbText(.overline, color: MB.brass)
             Text(name)
-                .font(MBFont.custom(size: 32, weight: 400, figure: false, relativeTo: .body, type: type, family: .bodoni))
+                .font(MBFont.custom(size: 32, weight: 400, figure: false, relativeTo: .largeTitle, type: type, family: .bodoni))
                 .foregroundStyle(palette.look.ink)
                 .lineLimit(LuxuryTitle.lines(name))
                 .minimumScaleFactor(0.5)

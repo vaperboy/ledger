@@ -119,7 +119,7 @@ struct HomeShortcuts: View {
                     .frame(width: MB.Space.touch, height: MB.Space.touch)
                     .background(Circle().fill(look.tile))
                     .overlay(alignment: .topTrailing) {
-                        if !locked && badge > 0 { MBBadge(count: badge).mbCornerPin(4) }
+                        if !locked && badge > 0 { MBBadge(count: badge).mbCornerPin(4).accessibilityHidden(true) }
                     }
                 if !type.isAccessibilitySize {
                     Text(title).mbText(.caption, color: look.ink).lineLimit(1).minimumScaleFactor(0.7)
