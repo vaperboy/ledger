@@ -1,5 +1,6 @@
 import XCTest
 import GameCore
+import Finance
 @testable import Businesses
 @testable import Simulation
 
@@ -59,9 +60,9 @@ final class CompanyPageRulesTests: XCTestCase {
         }
         var open = e
         var shut = e
-        XCTAssertEqual(shut.closeCompany(companyID: id, weeks: 2, giveUpRent: false), .done)
+        XCTAssertEqual(shut.closeCompany(companyID: id, weeks: 2, giveUpRent: false), .ok)
         for _ in 0..<14 { _ = open.nextDay(); _ = shut.nextDay() }
-        XCTAssertGreaterThan(shut.state.company(id)?.activity.profit ?? 0, open.state.company(id)?.activity.profit ?? 0)
+        XCTAssertGreaterThan(PeriodTotals.profit(shut.state.company(id)?.activity.total ?? [:]), PeriodTotals.profit(open.state.company(id)?.activity.total ?? [:]))
         XCTAssertGreaterThanOrEqual(shut.state.cash, open.state.cash)
     }
 
