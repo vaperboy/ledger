@@ -49,7 +49,7 @@ begin
   perform pg_temp.fails(format('select public.city_lease(%L, %L)', gen_random_uuid(), s1), 'starter_only');
   perform pg_temp.as_user(kid);
   perform public.city_lease(gen_random_uuid(), s1);
-  perform pg_temp.fails(format('select public.city_lease(%L, %L)', gen_random_uuid(), s2), 'starter_limit');
+  perform pg_temp.fails(format('select public.city_lease(%L, %L)', gen_random_uuid(), s2), 'starter_used');
   perform pg_temp.fails(format('update public.city_holds set owner_id = %L where place_id = %L', ann, s1), 'starter_locked');
 
   perform pg_temp.as_user(ann);

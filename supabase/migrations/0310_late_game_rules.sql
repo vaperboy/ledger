@@ -1,6 +1,6 @@
 create table private.late_rules (key text primary key, value bigint not null);
 insert into private.late_rules (key, value) values
-  ('new.days', 60), ('new.level', 10), ('new.resaleDays', 90), ('new.places', 1),
+  ('new.days', 60), ('new.level', 10), ('new.resaleDays', 90),
   ('lm.stageDays', 7), ('lm.windowDays', 14), ('lm.largeCompanies', 10),
   ('lm.materialPercent', 50), ('lm.largePercent', 60), ('lm.newPercent', 10), ('lm.onePercent', 50),
   ('lm.stadium.price', 12500000000), ('lm.stadium.stages', 6), ('lm.stadium.upkeep', 8000000),
@@ -75,10 +75,7 @@ begin
   if not moved or new.source = 'saved' or private.late_fake(new.owner_id) then return new; end if;
   perform pg_advisory_xact_lock(hashtextextended('late-starter:' || new.owner_id::text, 0));
   if not private.is_new_player(new.owner_id) then raise exception 'starter_only' using errcode = 'P0001'; end if;
-  if (select count(*) from public.city_holds h join public.city_places p on p.id = h.place_id
-       where h.owner_id = new.owner_id and p.starter and h.source <> 'saved' and h.place_id <> new.place_id) >= private.late_num('new.places') then
-    raise exception 'starter_limit' using errcode = 'P0001';
-  end if;
+  perform private.city_starter_ok(new.owner_id, (select p from public.city_places p where p.id = new.place_id));
   return new;
 end $$;
 

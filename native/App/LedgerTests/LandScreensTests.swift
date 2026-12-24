@@ -21,6 +21,29 @@ final class LandScreensTests: XCTestCase {
         XCTAssertEqual(BuildMapLayout.districts(city: "oslo").map(\.name), ["Centre", "Old Town", "Riverside", "Outskirts"])
     }
 
+    func testEveryMarkerStandsInsideItsOwnDistrict() {
+        for city in ["london", "oslo", "new-york", "tokyo"] {
+            let districts = BuildMapLayout.districts(city: city)
+            let items: [BuildMapItem] = BuildMapLayout.districtNames.flatMap { name in
+                (0..<3).map { BuildMapItem(id: "\(name)-\($0)", district: name, family: "flats") }
+            }
+            let markers = BuildMapLayout.markers(items, city: city)
+            XCTAssertEqual(markers.count, 12)
+            for marker in markers {
+                let district = districts.first { $0.name == marker.district }
+                XCTAssertTrue(BuildMapLayout.contains(district?.points ?? [], marker.point), "\(city) \(marker.id)")
+            }
+        }
+    }
+
+    func testACrowdedDistrictIsGroupedWithACount() {
+        let items: [BuildMapItem] = (0..<9).map { BuildMapItem(id: "\($0)", district: "Centre", family: $0 < 5 ? "flats" : ($0 < 7 ? "shop" : ($0 < 8 ? "house" : "office"))) }
+        let markers = BuildMapLayout.markers(items, city: "london")
+        XCTAssertEqual(markers.count, BuildMapLayout.perDistrict)
+        XCTAssertEqual(markers.map(\.count), [5, 2, 2])
+        XCTAssertEqual(markers.flatMap(\.itemIDs).count, items.count)
+    }
+
     func testDayBoxesFollowTheTerm() {
         let short = ContractDayBoxes(termDays: 130, daysLeft: 88)
         XCTAssertEqual(short.count, 130)
