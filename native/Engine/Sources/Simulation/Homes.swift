@@ -34,12 +34,25 @@ public struct HomeSetup: Codable, Equatable, Sendable {
     }
 }
 
+public struct HomeShown: Codable, Equatable, Sendable {
+    public var signature: String
+    public var day: Int
+
+    public init(signature: String, day: Int) {
+        self.signature = signature
+        self.day = day
+    }
+}
+
 public struct HomesRecord: Codable, Equatable, Sendable {
     public var main: String?
     public var homes: [String: HomeSetup] = [:]
     public var taken: [String] = []
     public var plaques: [String] = []
     public var online: [String] = []
+    public var shown: [String: HomeShown] = [:]
+    public var expect: [Int]?
+    public var wanted: String?
 
     public init() {}
 
@@ -50,6 +63,9 @@ public struct HomesRecord: Codable, Equatable, Sendable {
         taken = try c.decodeIfPresent([String].self, forKey: .taken) ?? []
         plaques = try c.decodeIfPresent([String].self, forKey: .plaques) ?? []
         online = try c.decodeIfPresent([String].self, forKey: .online) ?? []
+        shown = try c.decodeIfPresent([String: HomeShown].self, forKey: .shown) ?? [:]
+        expect = try c.decodeIfPresent([Int].self, forKey: .expect)
+        wanted = try c.decodeIfPresent(String.self, forKey: .wanted)
     }
 }
 
@@ -87,6 +103,7 @@ public struct Home: Identifiable, Equatable, Sendable {
     public var area: Double
     public var value: Double
     public var paid: Double
+    public var designID: String
     public var isLuxury: Bool
     public var luxuryItemID: String
     public var isMain: Bool
@@ -144,6 +161,8 @@ public extension GameEngine {
 
     func home(buildingID: Int) -> Home? { home(HomeKey.building(buildingID)) }
 
+    func home(listed assets: [AssetRef]) -> Home? { assets.first { $0.kind == .building }.flatMap { home(buildingID: $0.id) } }
+
     private func cityName(_ country: String, _ city: String) -> String {
         data.countries[country]?.city(city)?.name ?? city.capitalized
     }
@@ -162,16 +181,15 @@ public extension GameEngine {
         }
         return Home(id: key, classID: c.id, className: mansion ? "Mansion" : c.title, tier: c.tier, title: title, countryCode: b.plot.country, cityID: b.plot.city,
                     cityName: cityName(b.plot.country, b.plot.city), district: b.plot.district, area: mansion ? 500 : c.livingArea, value: state.buildingValue(b.assetRef), paid: paid,
-                    isLuxury: false, luxuryItemID: "", isMain: record.main == key, driveSpaces: mansion ? 4 : c.driveSpaces, garageSpaces: mansion ? 6 : c.garageSpaces,
+                    designID: HomeCatalog.design(countryCode: b.plot.country, c.id).id, isLuxury: false, luxuryItemID: "", isMain: record.main == key, driveSpaces: HomeArt.driveSpaces(countryCode: b.plot.country, tier: c.tier), garageSpaces: mansion ? 6 : c.garageSpaces,
                     rooms: mansion ? HomeRoomID.allCases : c.rooms, letting: letting)
     }
 
     private func home(luxury piece: Luxury.Piece, record: HomesRecord) -> Home {
         let key = HomeKey.luxury(piece.id)
-        let spaces = HomeCatalog.luxuryDrive[piece.item.id] ?? (3, 6)
         return Home(id: key, classID: .villa, className: "Luxury home", tier: 5, title: piece.item.name, countryCode: state.homeCountryCode, cityID: "", cityName: piece.item.detail,
-                    district: "", area: 600, value: piece.value, paid: piece.paid, isLuxury: true, luxuryItemID: piece.item.id, isMain: record.main == key,
-                    driveSpaces: spaces.0, garageSpaces: spaces.1, rooms: HomeRoomID.allCases,
+                    district: "", area: 600, value: piece.value, paid: piece.paid, designID: "", isLuxury: true, luxuryItemID: piece.item.id, isMain: record.main == key,
+                    driveSpaces: HomeArt.driveSpaces(countryCode: state.homeCountryCode, tier: 5), garageSpaces: HomeCatalog.luxuryGarage[piece.item.id] ?? 6, rooms: HomeRoomID.allCases,
                     letting: piece.use == "rent" ? .luxuryRented(weekly: piece.weeklyIncome) : .none)
     }
 }

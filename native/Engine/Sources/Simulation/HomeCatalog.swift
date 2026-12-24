@@ -1,8 +1,9 @@
 import Foundation
+import Property
 import GameCore
 
 public enum HomeClassID: String, Codable, CaseIterable, Sendable {
-    case studio, flat, terraced, house, villa
+    case studio, flat, terraced, house, manor, villa
 }
 
 public enum HomeRoomID: String, Codable, CaseIterable, Sendable {
@@ -37,9 +38,26 @@ public struct HomeClass: Equatable, Sendable {
     public var floorEquivalents: Double
     public var floors: Int
     public var buildingKindMansion: Bool
-    public var driveSpaces: Int
     public var garageSpaces: Int
     public var rooms: [HomeRoomID]
+}
+
+public struct HomeDesign: Equatable, Sendable, Identifiable {
+    public var region: String
+    public var number: Int
+    public var classID: HomeClassID
+    public var baseCost: Double
+    public var area: Double
+    public var minPlot: Double
+    public var garageSpaces: Int
+    public var rooms: [HomeRoomID]
+
+    public var id: String { "\(region).\(number)" }
+    public var picture: String { "home." + id }
+    public var photo: String { picture + ".photo" }
+    public var driveSpaces: Int { HomeArt.data.homes[picture]?.spots.count ?? 1 }
+    public var parking: Int { driveSpaces + garageSpaces }
+    public var buildingKind: BuildingKind { minPlot >= HomeCatalog.mansionPlot ? .mansion : .house }
 }
 
 public enum HomeStyleSlot: String, Codable, CaseIterable, Sendable {
@@ -112,22 +130,43 @@ public struct HomeCollectionRead: Equatable, Sendable, Identifiable {
 }
 
 public enum HomeCatalog {
+    public static let mansionPlot = 1_200.0
+
+    static let designCosts: [String: [Double]] = [
+        "nordic": [480_000, 900_000, 1_700_000, 2_900_000, 7_600_000, 4_300_000],
+        "europe": [520_000, 950_000, 1_800_000, 3_100_000, 8_200_000, 4_100_000],
+        "usa": [460_000, 880_000, 1_650_000, 2_800_000, 7_000_000, 4_200_000],
+        "warm": [420_000, 820_000, 1_550_000, 2_700_000, 6_600_000, 3_900_000],
+    ]
+
+    public static var designs: [HomeDesign] { HomeArt.regions.flatMap { region in classes.map { design(region: region, $0.id) } } }
+
+    public static func design(region: String, _ id: HomeClassID) -> HomeDesign {
+        let c = homeClass(id)
+        let costs = designCosts[region] ?? designCosts["europe"] ?? []
+        return HomeDesign(region: region, number: c.tier, classID: c.id, baseCost: costs.indices.contains(c.tier - 1) ? costs[c.tier - 1] : 0, area: c.livingArea,
+                          minPlot: c.tier >= 5 ? mansionPlot : 250, garageSpaces: c.garageSpaces, rooms: c.rooms)
+    }
+
+    public static func design(countryCode: String, _ id: HomeClassID) -> HomeDesign { design(region: HomeArt.region(countryCode: countryCode), id) }
     public static let classes: [HomeClass] = [
-        HomeClass(id: .studio, title: "Studio", tier: 1, livingArea: 34, plotArea: 60, floorEquivalents: 0.35, floors: 1, buildingKindMansion: false, driveSpaces: 1, garageSpaces: 0,
+        HomeClass(id: .studio, title: "Studio", tier: 1, livingArea: 34, plotArea: 60, floorEquivalents: 0.35, floors: 1, buildingKindMansion: false, garageSpaces: 0,
                   rooms: [.living, .kitchen]),
-        HomeClass(id: .flat, title: "Flat", tier: 2, livingArea: 68, plotArea: 90, floorEquivalents: 0.65, floors: 1, buildingKindMansion: false, driveSpaces: 1, garageSpaces: 0,
+        HomeClass(id: .flat, title: "Flat", tier: 2, livingArea: 68, plotArea: 90, floorEquivalents: 0.65, floors: 1, buildingKindMansion: false, garageSpaces: 0,
                   rooms: [.living, .kitchen, .bedroom]),
-        HomeClass(id: .terraced, title: "Terraced house", tier: 3, livingArea: 110, plotArea: 180, floorEquivalents: 1.2, floors: 2, buildingKindMansion: false, driveSpaces: 1, garageSpaces: 1,
+        HomeClass(id: .terraced, title: "Terraced house", tier: 3, livingArea: 110, plotArea: 180, floorEquivalents: 1.2, floors: 2, buildingKindMansion: false, garageSpaces: 1,
                   rooms: [.living, .kitchen, .bedroom, .office, .terrace, .cellar, .garden]),
-        HomeClass(id: .house, title: "Family house", tier: 4, livingArea: 180, plotArea: 450, floorEquivalents: 2, floors: 2, buildingKindMansion: false, driveSpaces: 2, garageSpaces: 2,
+        HomeClass(id: .house, title: "Family house", tier: 4, livingArea: 180, plotArea: 450, floorEquivalents: 2, floors: 2, buildingKindMansion: false, garageSpaces: 2,
                   rooms: [.living, .kitchen, .bedroom, .office, .terrace, .gallery, .cellar, .garden, .pool]),
-        HomeClass(id: .villa, title: "Villa", tier: 5, livingArea: 320, plotArea: 900, floorEquivalents: 2, floors: 2, buildingKindMansion: true, driveSpaces: 3, garageSpaces: 4,
+        HomeClass(id: .manor, title: "Large house", tier: 6, livingArea: 250, plotArea: 700, floorEquivalents: 2, floors: 2, buildingKindMansion: false, garageSpaces: 3,
+                  rooms: [.living, .kitchen, .bedroom, .office, .terrace, .gallery, .cellar, .garden, .pool]),
+        HomeClass(id: .villa, title: "Villa", tier: 5, livingArea: 320, plotArea: 900, floorEquivalents: 2, floors: 2, buildingKindMansion: true, garageSpaces: 4,
                   rooms: HomeRoomID.allCases),
     ]
 
     public static func homeClass(_ id: HomeClassID) -> HomeClass { classes.first { $0.id == id } ?? classes[0] }
 
-    public static let luxuryDrive: [String: (drive: Int, garage: Int)] = ["h3": (3, 5), "h4": (3, 6), "h1": (4, 10), "h2": (4, 12)]
+    public static let luxuryGarage: [String: Int] = ["h3": 5, "h4": 6, "h1": 10, "h2": 12]
 
     public static let styles: [HomeStyle] = [
         HomeStyle(id: "oak", slot: .floor, title: "Oak", basePrice: 0),
@@ -181,7 +220,6 @@ public enum HomeCatalog {
 
     public static let buyingYield = 0.04
     public static let sellFee = 0.04
-    public static let developerMargin = 1.15
     public static let yearlyPropertyTax = 0.003
     public static let weeklyPowerPerSquareMetre = 6.0
 }

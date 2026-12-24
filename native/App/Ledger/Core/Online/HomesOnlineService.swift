@@ -15,6 +15,12 @@ struct HomeListingRow: Codable, Equatable, Identifiable, Sendable {
     var package: HomePackage
 }
 
+struct HomeTerms: Codable, Equatable, Sendable {
+    var value: Double
+    var low: Double
+    var high: Double
+}
+
 struct HomeGuestNote: Codable, Equatable, Identifiable, Sendable {
     var id: String
     var authorID: String
@@ -35,6 +41,7 @@ struct FriendHome: Codable, Equatable, Identifiable, Sendable {
 protocol HomesOnlineService: Sendable {
     func browseHomes(country: String) async throws -> [HomeListingRow]
     func myHomeListings() async throws -> [HomeListingRow]
+    func homeTerms(buildingID: Int, design: String, country: String) async throws -> HomeTerms
     func listHome(requestID: String, package: HomePackage, price: Double) async throws
     func withdrawHome(_ listingID: String) async throws
     func buyPlayerHome(_ listingID: String, requestID: String) async throws -> HomeListingRow
@@ -56,9 +63,13 @@ extension SupabaseOnlineService {
         try decode([HomeListingRow].self, try await rpcData("home_mine", read: true))
     }
 
+    func homeTerms(buildingID: Int, design: String, country: String) async throws -> HomeTerms {
+        try decode(HomeTerms.self, try await rpcData("home_terms", ["p_building": buildingID, "p_design": design, "p_country": country], read: true))
+    }
+
     func listHome(requestID: String, package: HomePackage, price: Double) async throws {
         let json: Any = try JSONSerialization.jsonObject(with: JSONEncoder().encode(package))
-        _ = try await rpcData("home_list", ["p_request_id": requestID, "p_building": package.buildingID, "p_class": package.classID.rawValue,
+        _ = try await rpcData("home_list", ["p_request_id": requestID, "p_building": package.buildingID, "p_design": package.design,
                                             "p_country": package.countryCode, "p_city": package.cityID, "p_title": package.title,
                                             "p_price": price, "p_package": json])
     }
@@ -98,6 +109,7 @@ extension SupabaseOnlineService {
 extension MockOnlineService {
     func browseHomes(country: String) async throws -> [HomeListingRow] { [] }
     func myHomeListings() async throws -> [HomeListingRow] { [] }
+    func homeTerms(buildingID: Int, design: String, country: String) async throws -> HomeTerms { throw OnlineError.offline }
     func listHome(requestID: String, package: HomePackage, price: Double) async throws { throw OnlineError.offline }
     func withdrawHome(_ listingID: String) async throws { throw OnlineError.notFound }
     func buyPlayerHome(_ listingID: String, requestID: String) async throws -> HomeListingRow { throw OnlineError.notFound }

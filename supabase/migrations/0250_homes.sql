@@ -1,6 +1,7 @@
 insert into public.player_market_rules (key, value, minimum, maximum) values
   ('home.band_low', 0.85, 0.5, 1),
   ('home.band_high', 1.2, 1, 3),
+  ('home.cost_floor', 0.75, 0.5, 1),
   ('home.fee', 0.04, 0, 0.2),
   ('home.days', 28, 1, 90),
   ('home.pair_days', 30, 0, 365),
@@ -9,18 +10,17 @@ insert into public.player_market_rules (key, value, minimum, maximum) values
   ('home.notes_day', 20, 1, 1000)
 on conflict (key) do nothing;
 
-create table public.home_classes (
-  class text primary key,
-  low numeric(18, 2) not null check (low > 0),
-  high numeric(18, 2) not null check (high > low)
+create table public.home_designs (
+  design text primary key,
+  class text not null,
+  base_cost numeric(18, 2) not null check (base_cost > 0)
 );
-insert into public.home_classes (class, low, high) values
-  ('studio', 200000, 12000000),
-  ('flat', 400000, 20000000),
-  ('terraced', 800000, 35000000),
-  ('house', 1200000, 70000000),
-  ('villa', 3000000, 200000000)
-on conflict (class) do nothing;
+insert into public.home_designs (design, class, base_cost) values
+  ('nordic.1', 'studio', 480000), ('nordic.2', 'flat', 900000), ('nordic.3', 'terraced', 1700000), ('nordic.4', 'house', 2900000), ('nordic.5', 'villa', 7600000), ('nordic.6', 'manor', 4300000),
+  ('europe.1', 'studio', 520000), ('europe.2', 'flat', 950000), ('europe.3', 'terraced', 1800000), ('europe.4', 'house', 3100000), ('europe.5', 'villa', 8200000), ('europe.6', 'manor', 4100000),
+  ('usa.1', 'studio', 460000), ('usa.2', 'flat', 880000), ('usa.3', 'terraced', 1650000), ('usa.4', 'house', 2800000), ('usa.5', 'villa', 7000000), ('usa.6', 'manor', 4200000),
+  ('warm.1', 'studio', 420000), ('warm.2', 'flat', 820000), ('warm.3', 'terraced', 1550000), ('warm.4', 'house', 2700000), ('warm.5', 'villa', 6600000), ('warm.6', 'manor', 3900000)
+on conflict (design) do nothing;
 
 create table public.home_listings (
   id uuid primary key default gen_random_uuid(),
@@ -30,7 +30,8 @@ create table public.home_listings (
   buy_request_id uuid,
   building_id bigint not null check (building_id between 0 and 999999999999),
   bought_building_id bigint check (bought_building_id between 0 and 999999999999),
-  class text not null references public.home_classes (class),
+  design text not null references public.home_designs (design),
+  class text not null,
   country_code text not null check (country_code ~ '^[A-Z]{2}$'),
   city text not null check (char_length(city) between 1 and 64),
   title text not null check (char_length(title) between 1 and 60),
@@ -48,7 +49,7 @@ create unique index home_listings_request on public.home_listings (seller_id, re
 create unique index home_listings_open on public.home_listings (seller_id, building_id) where status = 'open';
 create index home_listings_browse on public.home_listings (country_code, created_at desc) where status = 'open';
 create index home_listings_buyer on public.home_listings (buyer_id) where buyer_id is not null;
-create index home_listings_class on public.home_listings (class);
+create index home_listings_design on public.home_listings (design);
 
 create table public.home_shows (
   owner_id uuid not null references public.profiles (id) on delete cascade,
@@ -84,26 +85,34 @@ create index home_notes_home on public.home_notes (owner_id, home_key, created_a
 
 create index home_likes_visitor on public.home_likes (visitor_id);
 
-alter table public.home_classes enable row level security;
+alter table public.home_designs enable row level security;
 alter table public.home_listings enable row level security;
 alter table public.home_shows enable row level security;
 alter table public.home_likes enable row level security;
 alter table public.home_notes enable row level security;
-revoke all on public.home_classes, public.home_listings, public.home_shows, public.home_likes, public.home_notes from anon, authenticated;
+revoke all on public.home_designs, public.home_listings, public.home_shows, public.home_likes, public.home_notes from anon, authenticated;
 
 create function private.home_json(l public.home_listings) returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('id', l.id, 'buildingID', l.building_id, 'class', l.class, 'countryCode', l.country_code, 'city', l.city, 'title', l.title,
+  select jsonb_build_object('id', l.id, 'buildingID', l.building_id, 'class', l.class, 'design', l.design, 'countryCode', l.country_code, 'city', l.city, 'title', l.title,
     'price', l.price, 'value', l.value, 'status', l.status, 'seller', private.display_name(l.seller_id), 'mine', l.seller_id = auth.uid(), 'package', l.package);
 $$;
 
-create function private.home_value(uid uuid, p_building bigint, p_class text) returns numeric language plpgsql stable security definer set search_path = '' as $$
-declare v numeric; b public.home_classes;
+create function private.home_region(p_country text) returns text language sql immutable set search_path = '' as $$
+  select case when p_country in ('NO', 'SE', 'DK', 'FI', 'IS') then 'nordic' when p_country in ('US', 'CA') then 'usa'
+    when p_country in ('ES', 'PT', 'IT', 'GR', 'AE', 'BR', 'MX', 'IN', 'TH', 'ID', 'AU', 'ZA', 'EG', 'SG') then 'warm' else 'europe' end;
+$$;
+
+create function private.home_value(uid uuid, p_building bigint, p_design text, p_country text) returns numeric language plpgsql stable security definer set search_path = '' as $$
+declare v numeric; d public.home_designs; ci numeric;
 begin
   select value into v from public.player_holdings where owner_id = uid and kind = 'building' and item_id = p_building;
   if not found then raise exception 'not_held' using errcode = 'P0001'; end if;
-  select * into b from public.home_classes where class = p_class;
+  select * into d from public.home_designs where design = p_design;
+  if not found or split_part(d.design, '.', 1) <> private.home_region(p_country) then raise exception 'invalid_home' using errcode = 'P0001'; end if;
+  select cost_index into ci from private.computer_player_countries where country_code = p_country;
   if not found then raise exception 'invalid_home' using errcode = 'P0001'; end if;
-  return least(b.high, greatest(b.low, v));
+  if v < d.base_cost * ci * private.pm_num('home.cost_floor') then raise exception 'wrong_design' using errcode = 'P0001'; end if;
+  return v;
 end $$;
 
 create function private.home_listed_elsewhere(uid uuid, p_building bigint) returns boolean language sql stable security definer set search_path = '' as $$
@@ -111,7 +120,7 @@ create function private.home_listed_elsewhere(uid uuid, p_building bigint) retur
       or exists (select 1 from public.player_market_leases r where r.landlord_id = uid and r.status = 'active' and r.building_key = 'building:' || p_building);
 $$;
 
-create function public.home_list(p_request_id uuid, p_building bigint, p_class text, p_country text, p_city text, p_title text, p_price numeric, p_package jsonb)
+create function public.home_list(p_request_id uuid, p_building bigint, p_design text, p_country text, p_city text, p_title text, p_price numeric, p_package jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.require_player(); l public.home_listings; v numeric;
 begin
@@ -127,7 +136,7 @@ begin
   if found then return private.home_json(l) || jsonb_build_object('duplicate', true); end if;
   update public.home_listings set status = 'expired' where seller_id = uid and status = 'open' and expires_at < now();
   if exists (select 1 from public.home_listings where seller_id = uid and building_id = p_building and status = 'sold') then raise exception 'not_held' using errcode = 'P0001'; end if;
-  v := private.home_value(uid, p_building, p_class);
+  v := private.home_value(uid, p_building, p_design, p_country);
   if private.home_listed_elsewhere(uid, p_building) then raise exception 'listed_elsewhere' using errcode = 'P0001'; end if;
   if p_price < v * private.pm_num('home.band_low') - 0.005 or p_price > v * private.pm_num('home.band_high') + 0.005 then
     raise exception 'outside_band' using errcode = 'P0001', detail = round(v, 2)::text;
@@ -135,11 +144,18 @@ begin
   if exists (select 1 from public.home_listings where seller_id = uid and building_id = p_building and status = 'open') then
     raise exception 'already_listed' using errcode = 'P0001';
   end if;
-  insert into public.home_listings (seller_id, request_id, building_id, class, country_code, city, title, currency, value, price, package, expires_at)
-    values (uid, p_request_id, p_building, p_class, p_country, p_city, btrim(p_title), private.wallet_currency(uid), round(v, 2), round(p_price, 2), p_package,
+  insert into public.home_listings (seller_id, request_id, building_id, design, class, country_code, city, title, currency, value, price, package, expires_at)
+    values (uid, p_request_id, p_building, p_design, (select class from public.home_designs where design = p_design), p_country, p_city, btrim(p_title), private.wallet_currency(uid), round(v, 2), round(p_price, 2), p_package,
             now() + make_interval(days => private.pm_num('home.days')::int))
     returning * into l;
   return private.home_json(l) || jsonb_build_object('duplicate', false);
+end $$;
+
+create function public.home_terms(p_building bigint, p_design text, p_country text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); v numeric;
+begin
+  v := private.home_value(uid, p_building, p_design, p_country);
+  return jsonb_build_object('value', round(v, 2), 'low', round(v * private.pm_num('home.band_low'), 2), 'high', round(v * private.pm_num('home.band_high'), 2));
 end $$;
 
 create function public.home_withdraw(p_listing uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -187,7 +203,7 @@ begin
   if (select count(*) from public.home_listings o where o.seller_id = l.seller_id and o.status = 'sold' and o.sold_at > now() - interval '7 days') >= private.pm_num('home.sales_week') then
     raise exception 'sales_limit' using errcode = 'P0001';
   end if;
-  v := private.home_value(l.seller_id, l.building_id, l.class);
+  v := private.home_value(l.seller_id, l.building_id, l.design, l.country_code);
   if l.price < v * private.pm_num('home.band_low') - 0.005 or l.price > v * private.pm_num('home.band_high') + 0.005 then
     raise exception 'outside_band' using errcode = 'P0001', detail = round(v, 2)::text;
   end if;
@@ -303,7 +319,7 @@ end $$;
 do $$
 declare f text;
 begin
-  foreach f in array array['home_list(uuid, bigint, text, text, text, text, numeric, jsonb)', 'home_withdraw(uuid)', 'home_browse(text)', 'home_mine()', 'home_buy(uuid, uuid)',
+  foreach f in array array['home_list(uuid, bigint, text, text, text, text, numeric, jsonb)', 'home_terms(bigint, text, text)', 'home_withdraw(uuid)', 'home_browse(text)', 'home_mine()', 'home_buy(uuid, uuid)',
       'home_confirm(uuid, bigint)', 'home_share(text, jsonb)', 'home_visit(uuid)', 'home_like(uuid, text, text)', 'home_note(uuid, uuid, text, text)',
       'home_note_remove(uuid)', 'home_note_report(uuid)'] loop
     execute format('revoke all on function public.%s from public, anon', f);
@@ -311,5 +327,5 @@ begin
   end loop;
 end $$;
 
-revoke all on function private.home_json(public.home_listings), private.home_value(uuid, bigint, text), private.home_listed_elsewhere(uuid, bigint),
+revoke all on function private.home_json(public.home_listings), private.home_value(uuid, bigint, text, text), private.home_region(text), private.home_listed_elsewhere(uuid, bigint),
   private.home_may_visit(uuid, uuid) from public, anon, authenticated;

@@ -20,7 +20,7 @@ begin
 end $$;
 
 create function pg_temp.sell(k uuid, b bigint, price numeric, title text default 'Home') returns jsonb language sql as $$
-  select public.home_list(k, b, 'house', 'NO', 'oslo', title, price, '{"buildingID":1}'::jsonb);
+  select public.home_list(k, b, 'nordic.4', 'NO', 'oslo', title, price, '{"buildingID":1}'::jsonb);
 $$;
 
 do $$
@@ -28,12 +28,21 @@ declare
   ann uuid := pg_temp.mk('Ann Home'); ben uuid := pg_temp.mk('Ben Home'); cat uuid := pg_temp.mk('Cat Home');
   k uuid := gen_random_uuid(); b uuid := gen_random_uuid(); r jsonb; lid uuid; n uuid; before numeric; after numeric;
 begin
-  insert into public.player_holdings (owner_id, kind, item_id, quantity, value) values (ann, 'building', 11, 1, 6000000), (ann, 'building', 12, 1, 6000000);
+  insert into public.player_holdings (owner_id, kind, item_id, quantity, value) values (ann, 'building', 11, 1, 6000000), (ann, 'building', 12, 1, 6000000), (ann, 'building', 13, 1, 1000000);
 
   perform pg_temp.as_user(null);
   perform pg_temp.fails('select public.home_browse()', 'not_signed_in');
 
   perform pg_temp.as_user(ann);
+  r := public.home_terms(11, 'nordic.4', 'NO');
+  if (r ->> 'value')::numeric <> 6000000 or (r ->> 'low')::numeric <> 5100000 or (r ->> 'high')::numeric <> 7200000 then raise exception 'terms %', r; end if;
+  perform pg_temp.fails('select public.home_terms(99, ''nordic.4'', ''NO'')', 'not_held');
+  perform pg_temp.fails('select public.home_terms(13, ''nordic.4'', ''NO'')', 'wrong_design');
+  perform pg_temp.fails('select public.home_terms(11, ''europe.4'', ''NO'')', 'invalid_home');
+  perform pg_temp.fails('select public.home_terms(11, ''nordic.9'', ''NO'')', 'invalid_home');
+  perform pg_temp.fails(format('select public.home_list(%L, 13, ''nordic.5'', ''NO'', ''oslo'', ''Home'', 1000000, ''{}''::jsonb)', gen_random_uuid()), 'wrong_design');
+  perform pg_temp.fails(format('select pg_temp.sell(%L, 11, 5099999)', gen_random_uuid()), 'outside_band');
+  perform pg_temp.fails(format('select pg_temp.sell(%L, 11, 7200001)', gen_random_uuid()), 'outside_band');
   perform pg_temp.fails(format('select pg_temp.sell(%L, 99, 6000000)', gen_random_uuid()), 'not_held');
   perform pg_temp.fails(format('select pg_temp.sell(%L, 11, 1000000)', gen_random_uuid()), 'outside_band');
   perform pg_temp.fails(format('select pg_temp.sell(%L, 11, 60000000)', gen_random_uuid()), 'outside_band');
@@ -46,7 +55,7 @@ begin
   if jsonb_array_length(public.home_browse('NO')) <> 0 then raise exception 'own home shown'; end if;
 
   perform pg_temp.as_user(ben);
-  if jsonb_array_length(public.home_browse('NO')) <> 1 then raise exception 'home not shown'; end if;
+  if jsonb_array_length(public.home_browse('NO')) <> 1 or public.home_browse('NO') -> 0 ->> 'design' <> 'nordic.4' then raise exception 'home not shown'; end if;
   perform pg_temp.fails(format('select public.home_buy(%L, %L)', lid, b), 'insufficient_funds');
   perform pg_temp.fund(ben, 10000000);
   before := private.money_balance(ben);
@@ -56,6 +65,7 @@ begin
   if not (r ->> 'duplicate')::boolean then raise exception 'buy not repeatable'; end if;
   after := private.money_balance(ben);
   if before - after <> 6000000 then raise exception 'paid %', before - after; end if;
+  if jsonb_array_length(public.home_browse('NO')) <> 0 then raise exception 'sold home still shown'; end if;
   if exists (select 1 from public.player_holdings where owner_id = ann and item_id = 11) then raise exception 'seller still holds'; end if;
   perform public.home_confirm(lid, 501);
   perform public.home_confirm(lid, 501);

@@ -138,7 +138,7 @@ final class HomesTests: XCTestCase {
     func testACarStandsInOnePlaceAndSpacesAreCounted() throws {
         var e = try game()
         let villa = try buy(&e, .villa)
-        let flat = try buy(&e, .flat)
+        let flat = try buy(&e, .studio)
         addCar(&e, "a")
         addCar(&e, "b")
         XCTAssertNil(e.parkCar("ia", in: flat, onDrive: true).why)
@@ -175,9 +175,7 @@ final class HomesTests: XCTestCase {
         var e = try game()
         let house = try buy(&e, .house)
         e.update { s, _, _ in
-            let id = s.makeID()
-            try? s.holdings.add(HoldingRecord(ref: AssetRef(kind: .stockLot, id: id), owner: s.playerOwner,
-                                              detail: [StockDetail.good: "car", StockDetail.quantity: 2, StockDetail.unitCost: 90_000, StockDetail.week: 0, StockDetail.warehouse: 0, StockDetail.value: 180_000]))
+            s.addMarketStock(owner: s.playerOwner, good: GoodID(rawValue: "car"), quantity: 2, unitCost: 90_000, countryCode: s.homeCountryCode)
         }
         XCTAssertEqual(e.ownProducedVehicles().map(\.quantity), [2])
         let car = try e.takeOwnProducedVehicle("car").get()
@@ -302,15 +300,196 @@ final class HomesTests: XCTestCase {
         balanced(seller, "player sale")
     }
 
+    private var artFolder: URL {
+        var url = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { url.deleteLastPathComponent() }
+        return url.appendingPathComponent("App/Ledger/Resources/Content/art")
+    }
+
+    private func unit(_ values: [Double]) -> Bool { values.allSatisfy { $0 >= 0 && $0 <= 1 } }
+
+    func testEveryPictureKeyExists() {
+        var keys: [String] = []
+        for region in HomeArt.regions { for c in HomeCatalog.classes { keys.append("home.\(region).\(c.tier)") } }
+        XCTAssertEqual(Set(keys), Set(HomeArt.data.homes.keys))
+        for style in CarStyle.allCases { for angle in CarAngle.allCases { keys.append(HomeArt.carKey(style, angle: angle)) } }
+        for room in HomeRoomID.allCases { for furniture in HomeCatalog.styles(.furniture) { keys.append(HomeArt.roomKey(room, furniture: furniture.id)) } }
+        for wine in HomeCatalog.wines { keys.append("wine." + wine.id) }
+        for key in keys {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: artFolder.appendingPathComponent(key + ".webp").path), key)
+            if !key.hasPrefix("wine.") { XCTAssertNotNil(HomeArt.aspect(key), key) }
+        }
+    }
+
     func testDriveDataStaysInsideThePicture() {
-        for tier in 1...5 {
-            let spots = HomeArt.spots(tier: tier)
-            XCTAssertGreaterThanOrEqual(spots.count, HomeCatalog.classes.first { $0.tier == tier }?.driveSpaces ?? 0)
-            for s in spots {
-                XCTAssertTrue(s.x - s.width / 2 >= -0.05 && s.x + s.width / 2 <= 1.05 && s.y > 0.5 && s.y <= 1)
-                XCTAssertGreaterThan(s.shadowOpacity, 0)
+        for region in HomeArt.regions {
+            for design in HomeCatalog.designs.filter({ $0.region == region }) {
+                let art = HomeArt.data.homes[design.picture]
+                XCTAssertEqual(art?.spots.count, design.driveSpaces, design.picture)
+                for spot in art?.spots ?? [] {
+                    XCTAssertTrue(spot.count == 2 && spot.allSatisfy { $0 > 0 && $0 < 1 }, design.picture)
+                }
             }
         }
+    }
+
+    func testEverySpotAndFrameIsInsideThePicture() {
+        for (key, plot) in HomeArt.data.homes { XCTAssertTrue(plot.spots.allSatisfy(unit), key) }
+        for (key, car) in HomeArt.data.cars { XCTAssertTrue(unit(car.anchor), key) }
+        for (key, frames) in HomeArt.data.frames {
+            XCTAssertTrue(frames.allSatisfy { $0.count == 4 && $0.allSatisfy(unit) }, key)
+        }
+        for (key, shelf) in HomeArt.data.shelves { XCTAssertTrue(shelf.spots.allSatisfy(unit) && unit([shelf.bottleHeight]), key) }
+        for furniture in HomeCatalog.styles(.furniture) {
+            for (room, count) in [(HomeRoomID.living, 1), (.bedroom, 1), (.office, 1), (.gallery, 4)] {
+                XCTAssertEqual(HomeArt.frames(HomeArt.roomKey(room, furniture: furniture.id)).count, count, room.rawValue)
+            }
+            XCTAssertEqual(HomeArt.shelf(HomeArt.roomKey(.cellar, furniture: furniture.id))?.spots.count, 5)
+        }
+    }
+
+    func testTheDriveHoldsAsManyCarsAsItsPictureHasSpots() throws {
+        for region in HomeArt.regions {
+            for c in HomeCatalog.classes {
+                let spots = try XCTUnwrap(HomeArt.data.homes["home.\(region).\(c.tier)"]).spots.count
+                XCTAssertTrue((1...4).contains(spots), "\(region) \(c.tier)")
+            }
+        }
+        var e = try game()
+        for classID in HomeClassID.allCases {
+            let key = try buy(&e, classID)
+            let home = try XCTUnwrap(e.home(key))
+            let picture = HomeArt.homeKey(countryCode: home.countryCode, tier: home.tier)
+            XCTAssertEqual(home.driveSpaces, HomeArt.data.homes[picture]?.spots.count, classID.rawValue)
+            XCTAssertEqual(HomeArt.place(Array(repeating: .saloon, count: home.driveSpaces), on: picture).count, home.driveSpaces, classID.rawValue)
+        }
+    }
+
+    func testCarsStandOnTheirSpotsAtOneScale() throws {
+        let key = "home.europe.5"
+        let plot = try XCTUnwrap(HomeArt.data.homes[key])
+        let boxes = HomeArt.place([.saloon, .hatchback, .suv], on: key, angle: .sw)
+        XCTAssertEqual(boxes.count, 3)
+        XCTAssertEqual(boxes.map(\.spotY), boxes.map(\.spotY).sorted())
+        for box in boxes {
+            let style: CarStyle = [CarStyle.saloon, .hatchback, .suv][box.index]
+            let car = try XCTUnwrap(HomeArt.data.cars[HomeArt.carKey(style, angle: .sw)])
+            XCTAssertEqual(box.width, car.metresWide / plot.metresWide, accuracy: 1e-9)
+            XCTAssertEqual(box.x + car.anchor[0] * box.width, plot.spots[box.index][0], accuracy: 1e-9)
+            XCTAssertEqual(box.y + car.anchor[1] * box.height, plot.spots[box.index][1], accuracy: 1e-9)
+        }
+    }
+
+    func testAPictureIsMappedOntoTheFourCornersOfAFrame() throws {
+        let corners = [(10.0, 20.0), (110.0, 60.0), (108.0, 190.0), (12.0, 140.0)]
+        let map = try XCTUnwrap(QuadMap(width: 80, height: 60, corners: corners.map { [$0.0, $0.1] }))
+        for (from, to) in zip([(0.0, 0.0), (80.0, 0.0), (80.0, 60.0), (0.0, 60.0)], corners) {
+            let got = map.apply(from.0, from.1)
+            XCTAssertEqual(got.x, to.0, accuracy: 1e-6)
+            XCTAssertEqual(got.y, to.1, accuracy: 1e-6)
+        }
+    }
+
+    func testFramesAndShelvesShowOnlyWhatIsOwned() throws {
+        var e = try game()
+        let key = try buy(&e, .villa)
+        XCTAssertTrue(e.homeFrameArt(key, room: .gallery).isEmpty)
+        XCTAssertTrue(e.homeShelfWines(key).isEmpty)
+        let wine = try XCTUnwrap(HomeCatalog.wines.first)
+        _ = try e.buyWine(wine.id).get()
+        XCTAssertEqual(e.homeShelfWines(key), [wine.id])
+    }
+
+    func testSharingIsRememberedAndOnlySentAgainAfterAChange() throws {
+        var e = try game()
+        let key = try buy(&e, .house)
+        XCTAssertFalse(e.isHomeShown(key))
+        let share = try XCTUnwrap(e.homeShare(key))
+        e.noteHomeShown(key, signature: share.signature, today: 5)
+        XCTAssertTrue(e.isHomeShown(key))
+        XCTAssertTrue(e.homeSharesDue(today: 9, leaving: true).isEmpty)
+        addCar(&e, "new")
+        XCTAssertNil(e.parkCar("inew", in: key, onDrive: true).why)
+        XCTAssertTrue(e.homeSharesDue(today: 5, leaving: false).isEmpty)
+        XCTAssertEqual(e.homeSharesDue(today: 6, leaving: false).map(\.key), [key])
+        XCTAssertEqual(e.homeSharesDue(today: 5, leaving: true).map(\.key), [key])
+        let back = try XCTUnwrap(JSONValue(encoding: e.state.homesRecord).decoded(as: HomesRecord.self))
+        XCTAssertEqual(back.shown, e.state.homesRecord.shown)
+        e.noteHomeHidden(key)
+        XCTAssertFalse(e.isHomeShown(key))
+    }
+
+    func testASoldHomeIsNoLongerShown() throws {
+        var e = try game()
+        let key = try buy(&e, .flat)
+        e.noteHomeShown(key, signature: "x", today: 1)
+        _ = try e.sellHome(key).get()
+        XCTAssertFalse(e.isHomeShown(key))
+    }
+
+    func testAHomeBuiltAfterAskingIsFoundOnce() throws {
+        var e = try game()
+        _ = try buy(&e, .flat)
+        e.expectBuiltHome()
+        _ = try buy(&e, .house)
+        XCTAssertNil(e.builtHome())
+        let plot = try e.buyPlot(cityID: e.homeBuildCityID, district: "Outskirts", intendedKind: .house).get()
+        _ = try e.startBuild(plot: plot, kind: .house, floors: 1, mode: .projectManager).get()
+        for _ in 0..<1500 where e.builtHome() == nil { _ = e.nextDay() }
+        let key = try XCTUnwrap(e.builtHome())
+        XCTAssertNotNil(e.home(key))
+        e.clearBuiltHome()
+        XCTAssertNil(e.builtHome())
+    }
+
+    func testThePriceRangeKeepsTheAskingPriceInside() throws {
+        let range = try XCTUnwrap(HomePriceRange(low: 100.4, high: 199.6))
+        XCTAssertEqual(range.low, 101)
+        XCTAssertEqual(range.high, 199)
+        XCTAssertEqual(range.clamp(1), 101)
+        XCTAssertEqual(range.clamp(500), 199)
+        XCTAssertNil(HomePriceRange(low: 0, high: 0))
+    }
+
+    func testEveryDesignHasACostAPictureAndAPhoto() {
+        XCTAssertEqual(HomeCatalog.designs.count, 24)
+        XCTAssertEqual(Set(HomeCatalog.designs.map(\.id)).count, 24)
+        for design in HomeCatalog.designs {
+            XCTAssertGreaterThan(design.baseCost, 0, design.id)
+            XCTAssertNotNil(HomeArt.data.homes[design.picture], design.id)
+            for key in [design.picture, design.photo] {
+                XCTAssertTrue(FileManager.default.fileExists(atPath: artFolder.appendingPathComponent(key + ".webp").path), key)
+            }
+        }
+        for region in HomeArt.regions {
+            let costs = [HomeClassID.studio, .flat, .terraced, .house, .manor, .villa].map { HomeCatalog.design(region: region, $0).baseCost }
+            XCTAssertEqual(costs, costs.sorted(), region)
+        }
+    }
+
+    func testTheSameDesignCostsTheSameEveryTime() throws {
+        var e = try game()
+        let first = try e.buyPlot(cityID: e.homeBuildCityID, district: "Outskirts", intendedKind: .house).get()
+        let second = try e.buyPlot(cityID: e.homeBuildCityID, district: "Centre", intendedKind: .house).get()
+        let a = try e.quoteHomeBuild(plot: first, classID: .terraced).get()
+        let b = try e.quoteHomeBuild(plot: second, classID: .terraced).get()
+        XCTAssertEqual(a.cashPrice, b.cashPrice)
+        XCTAssertEqual(a.cashPrice, e.homeBuildCost(.terraced, countryCode: e.homeCountry.code))
+        XCTAssertThrowsError(try e.quoteHomeBuild(plot: first, classID: .villa).get())
+    }
+
+    func testABuiltHomeRemembersItsDesign() throws {
+        var e = try game()
+        e.expectBuiltHome()
+        let plot = try e.buyPlot(cityID: e.homeBuildCityID, district: "Outskirts", intendedKind: .house).get()
+        _ = try e.signHomeBuild(plot: plot, classID: .terraced).get()
+        for _ in 0..<1500 where e.builtHome() == nil { _ = e.nextDay() }
+        let key = try XCTUnwrap(e.builtHome())
+        let home = try XCTUnwrap(e.home(key))
+        XCTAssertEqual(home.classID, .terraced)
+        XCTAssertEqual(home.designID, HomeArt.region(countryCode: e.homeCountry.code) + ".3")
+        XCTAssertEqual(e.homePackage(key)?.classID, .terraced)
+        balanced(e, "built")
     }
 }
 

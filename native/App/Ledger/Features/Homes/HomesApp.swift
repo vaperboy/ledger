@@ -1,5 +1,6 @@
 import SwiftUI
 import GameCore
+import Property
 import Countries
 import Simulation
 
@@ -9,6 +10,7 @@ enum HomesRoute: Hashable, Identifiable {
     case offer(String)
     case home(String)
     case listing(String)
+    case designs
     var id: Self { self }
 }
 
@@ -97,9 +99,17 @@ struct HomesApp: View {
                     .padding(.horizontal, MB.Space.page)
             }, trailing: { EmptyView() })
             .navigationDestination(item: $opened) { (route: HomesRoute) in destination(route) }
-            .onAppear { take() }
+            .onAppear {
+                take()
+                takeBuilt()
+                if online.isSignedIn { Task { await HomeShowing.refresh(store: store, service: online.service, leaving: false) } }
+            }
             .onChange(of: store.appRequest) { _, _ in take() }
             .task(id: "\(store.engine?.state.week ?? 0).\(country)") { await refresh() }
+            .onChange(of: store.engine?.builtHome()) { _, _ in takeBuilt() }
+            .onDisappear {
+                if opened == nil, online.isSignedIn { Task { await HomeShowing.refresh(store: store, service: online.service, leaving: true) } }
+            }
     }
 
     private func take() {
@@ -108,17 +118,28 @@ struct HomesApp: View {
         opened = .home(key)
     }
 
+    private func takeBuilt() {
+        guard let key = store.engine?.builtHome() else { return }
+        store.act { (e: inout GameEngine) in e.clearBuiltHome() }
+        tab = .yours
+        opened = .home(key)
+    }
+
     private func refresh() async {
         guard online.isSignedIn, let home = store.engine?.homeCountry.code else { return }
         await online.bookSettlements(store: store)
         await HomeSales.recover(store: store, service: online.service)
-        listings = (try? await online.service.browseHomes(country: country.isEmpty ? home : country)) ?? []
+        listings = await HomeSales.forSale(country: country.isEmpty ? home : country, service: online.service)
     }
 
     @ViewBuilder private func destination(_ route: HomesRoute) -> some View {
         switch route {
         case .offer(let id): HomeOfferPage(offerID: id) { (key: String) in opened = .home(key) }
         case .home(let key): HomePage(homeKey: key) { opened = nil }
+        case .designs: HomeDesignsPage { (classID: HomeClassID, plot: BuildingKind) in
+            opened = nil
+            store.buildHome(classID, plot: plot)
+        }
         case .listing(let id): HomeListingPage(listing: listings.first { $0.id == id }) { (key: String) in opened = .home(key) }
         }
     }
@@ -149,6 +170,9 @@ struct HomesApp: View {
                         MBChip(title: c.name, isSelected: c.id == s.city) { city = c.id }
                     }
                 }
+                Button("Build a home") { opened = .designs }
+                    .buttonStyle(MBSecondaryButtonStyle())
+                    .accessibilityIdentifier("homes-build")
                 ForEach(s.offers) { (card: HomeCard) in
                     HomeCardRow(card: card) { opened = .offer(card.id) }
                 }
@@ -201,7 +225,7 @@ struct HomeCardRow: View {
     var body: some View {
         Button(action: open) {
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                HomePhoto(source: HomePictures.home(countryCode: card.countryCode, tier: card.tier, luxuryItemID: card.luxuryItemID), ratio: 2)
+                HomePhoto(source: HomePictures.photo(countryCode: card.countryCode, tier: card.tier, luxuryItemID: card.luxuryItemID), ratio: 1.6, fills: true)
                 HStack(alignment: .firstTextBaseline) {
                     Text(card.title).mbText(.name, color: MB.ink)
                     Spacer(minLength: MB.Space.s)

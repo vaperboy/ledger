@@ -7,6 +7,7 @@ import Property
 public struct HomePackage: Codable, Equatable, Sendable {
     public var buildingID: Int
     public var classID: HomeClassID
+    public var design: String
     public var mansion: Bool
     public var title: String
     public var countryCode: String
@@ -49,7 +50,111 @@ public struct HomeVisit: Codable, Equatable, Sendable {
     public var plaques: [String]
 }
 
+public extension HomeVisit {
+    var signature: String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        var hash: UInt64 = 0xcbf29ce484222325
+        for byte in (try? encoder.encode(self)) ?? Data() {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x100000001b3
+        }
+        return String(hash, radix: 16)
+    }
+}
+
+public struct HomePriceRange: Equatable, Sendable {
+    public var low: Double
+    public var high: Double
+
+    public init?(low: Double, high: Double) {
+        let from = low.rounded(.up)
+        let to = high.rounded(.down)
+        guard from > 0, to >= from else { return nil }
+        self.low = from
+        self.high = to
+    }
+
+    public var step: Double { max(1, ((high - low) / 100).rounded()) }
+
+    public func allows(_ price: Double) -> Bool { price >= low && price <= high }
+
+    public func clamp(_ price: Double) -> Double { min(high, max(low, price.rounded())) }
+}
+
+public struct HomeShare: Equatable, Sendable {
+    public var key: String
+    public var visit: HomeVisit
+    public var signature: String
+}
+
+public enum HomeShowRules {
+    public static func due(shown: HomeShown, signature: String, today: Int, leaving: Bool) -> Bool {
+        shown.signature != signature && (leaving || shown.day != today)
+    }
+}
+
 public extension GameEngine {
+    func isHomeShown(_ key: String) -> Bool { state.homesRecord.shown[key] != nil }
+
+    func homeShare(_ key: String) -> HomeShare? {
+        homeVisit(key).map { HomeShare(key: key, visit: $0, signature: $0.signature) }
+    }
+
+    func homeSharesDue(today: Int, leaving: Bool) -> [HomeShare] {
+        state.homesRecord.shown.sorted { $0.key < $1.key }.compactMap { key, shown in
+            guard let share = homeShare(key), HomeShowRules.due(shown: shown, signature: share.signature, today: today, leaving: leaving) else { return nil }
+            return share
+        }
+    }
+
+    mutating func noteHomeShown(_ key: String, signature: String, today: Int) {
+        update { s, _, _ in
+            var record = s.homesRecord
+            record.shown[key] = HomeShown(signature: signature, day: today)
+            s.homesRecord = record
+        }
+    }
+
+    mutating func noteHomeHidden(_ key: String) {
+        update { s, _, _ in
+            var record = s.homesRecord
+            record.shown[key] = nil
+            s.homesRecord = record
+        }
+    }
+
+    func wantedHomeDesign(plotID: Int) -> HomeDesign? {
+        guard let id = state.homesRecord.wanted.flatMap(HomeClassID.init(rawValue:)), let land = state.plot(AssetRef(kind: .plot, id: plotID)) else { return nil }
+        let design = HomeCatalog.design(countryCode: land.country, id)
+        return land.sizeM2 >= design.minPlot ? design : nil
+    }
+
+    mutating func expectBuiltHome(_ classID: HomeClassID? = nil) {
+        update { s, _, _ in
+            var record = s.homesRecord
+            record.wanted = classID?.rawValue
+            record.expect = s.homeBuildings().map(\.id).sorted()
+            s.homesRecord = record
+        }
+    }
+
+    func builtHome() -> String? {
+        guard let before = state.homesRecord.expect else { return nil }
+        let known = Set(before)
+        let new = state.homeBuildings().filter { !known.contains($0.id) && state.holdings.record($0.assetRef)?.detail[HomeDetail.title] == nil }
+        return new.map(\.id).max().map(HomeKey.building)
+    }
+
+    mutating func clearBuiltHome() {
+        update { s, _, _ in
+            var record = s.homesRecord
+            record.expect = nil
+            record.wanted = nil
+            s.homesRecord = record
+        }
+    }
+
     func homePackage(_ key: String) -> HomePackage? {
         guard let home = home(key), let ref = home.buildingRef, let b = state.building(ref), homeSaleQuote(key)?.refusal == nil else { return nil }
         var rooms = state.homesRecord.homes[key]?.rooms ?? [:]
@@ -57,7 +162,7 @@ public extension GameEngine {
             room.items = []
             rooms[name] = room
         }
-        return HomePackage(buildingID: b.id, classID: home.classID, mansion: b.kind == .mansion, title: home.title, countryCode: b.plot.country, cityID: b.plot.city, district: b.plot.district,
+        return HomePackage(buildingID: b.id, classID: home.classID, design: home.designID, mansion: b.kind == .mansion, title: home.title, countryCode: b.plot.country, cityID: b.plot.city, district: b.plot.district,
                            plotArea: b.plot.sizeM2, landPrice: b.plot.price, floors: b.floors, finish: b.luxury, buildCost: b.buildCost, condition: b.condition, value: home.value, rooms: rooms)
     }
 
@@ -109,6 +214,7 @@ public extension GameEngine {
         s.addLandUsed(country: building.plot.country, m2: -building.plot.sizeM2)
         var record = s.homesRecord
         record.homes[key] = nil
+        record.shown[key] = nil
         if record.main == key { record.main = nil }
         record.online = Array((record.online + [saleID]).suffix(200))
         s.homesRecord = record

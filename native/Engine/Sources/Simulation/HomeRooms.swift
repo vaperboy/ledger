@@ -236,3 +236,19 @@ public extension GameEngine {
         }
     }
 }
+
+public extension GameEngine {
+    func homeFrameArt(_ key: String, room: HomeRoomID) -> [String] {
+        let count = [HomeRoomID.living, .bedroom, .office].contains(room) ? 1 : room == .gallery ? 4 : 0
+        return displayed(.art, home: key, room: room, limit: count)
+    }
+
+    func homeShelfWines(_ key: String) -> [String] { displayed(.wine, home: key, room: .cellar, limit: 5) }
+
+    private func displayed(_ kind: HomeItemKind, home key: String, room: HomeRoomID, limit: Int) -> [String] {
+        guard limit > 0 else { return [] }
+        let owned = homeThings().filter { $0.kind == kind }
+        let here = owned.filter { $0.homeID == key && $0.room == room }
+        return (here + owned.filter { $0.homeID == nil }).prefix(limit).map(\.artItemID)
+    }
+}

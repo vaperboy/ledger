@@ -4,6 +4,8 @@ import Simulation
 
 @MainActor
 enum HomeSales {
+    static func forSale(country: String, service: any HomesOnlineService) async -> [HomeListingRow] { (try? await service.browseHomes(country: country)) ?? [] }
+
     static func recover(store: GameStore, service: any OnlineService) async {
         let rows: [HomeListingRow] = (try? await service.myHomeListings()) ?? []
         for row in rows where !row.mine && row.status == "sold" {
@@ -20,21 +22,100 @@ enum HomeSales {
     }
 }
 
+struct HomeListSummary: ScreenSummary {
+    var classID: HomeClassID
+    var average: AveragePriceRead?
+
+    static func make(_ e: GameEngine, key: String) -> HomeListSummary {
+        guard let h = e.home(key) else { return HomeListSummary(classID: .house, average: nil) }
+        let average: AveragePriceRead? = e.homeDesignAverage(h.classID, countryCode: h.countryCode).map { AveragePriceRead(price: $0, estimated: false) }
+        return HomeListSummary(classID: h.classID, average: average)
+    }
+}
+
+@MainActor
+enum HomeShowing {
+    static var today: Int { Int(Date().timeIntervalSince1970 / 86_400) }
+
+    static func set(_ on: Bool, key: String, store: GameStore, service: any HomesOnlineService, today: Int = HomeShowing.today) async throws {
+        guard on else {
+            try await service.shareHome(key: key, visit: nil)
+            store.act { (e: inout GameEngine) in e.noteHomeHidden(key) }
+            return
+        }
+        guard let share = store.engine?.homeShare(key) else { return }
+        try await service.shareHome(key: share.key, visit: share.visit)
+        store.act { (e: inout GameEngine) in e.noteHomeShown(share.key, signature: share.signature, today: today) }
+    }
+
+    static func refresh(store: GameStore, service: any HomesOnlineService, leaving: Bool, today: Int = HomeShowing.today) async {
+        for share in store.engine?.homeSharesDue(today: today, leaving: leaving) ?? [] {
+            guard (try? await service.shareHome(key: share.key, visit: share.visit)) != nil else { continue }
+            store.act { (e: inout GameEngine) in e.noteHomeShown(share.key, signature: share.signature, today: today) }
+        }
+    }
+}
+
+struct HomeShowControl: View {
+    let homeKey: String
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online
+    @State private var message: String?
+    @State private var working = false
+
+    var body: some View {
+        let shown: Bool = store.engine?.isHomeShown(homeKey) ?? false
+        VStack(spacing: MB.Space.xs) {
+            MBRow(title: "Friends can visit", subtitle: shown ? "Shown" : "Hidden", trailing: {
+                MBSwitch(isOn: Binding(get: { shown }, set: { (on: Bool) in set(on) }), label: "Friends can visit")
+                    .disabled(working)
+                    .accessibilityIdentifier("home-shown")
+            })
+            MBHairline()
+            HomeNotice(text: message)
+        }
+    }
+
+    private func set(_ on: Bool) {
+        working = true
+        Task {
+            do {
+                try await HomeShowing.set(on, key: homeKey, store: store, service: online.service)
+                message = nil
+            } catch {
+                message = (error as? OnlineError)?.errorDescription
+            }
+            working = false
+        }
+    }
+}
+
 struct HomeListControl: View {
     let homeKey: String
-    let value: Double
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
     @State private var listing: HomeListingRow?
+    @State private var terms: HomeTerms?
+    @State private var price: Double = 0
     @State private var message: String?
     @State private var pending: PendingAction?
 
     var body: some View {
-        VStack(spacing: MB.Space.xs) {
-            if listing != nil {
+        let key: String = homeKey
+        let s = store.summary("homes.list.\(key)") { HomeListSummary.make($0, key: key) }
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HomeHeading(text: "Sell to a player")
+            if let l = listing {
+                HomeFigure(label: "Asking", value: money(l.price))
                 Button("Take it off the market") { withdraw() }.buttonStyle(MBQuietButtonStyle())
-            } else {
-                Button("Offer to players") { confirm() }.buttonStyle(MBQuietButtonStyle())
+            } else if let terms, let range = HomePriceRange(low: terms.low, high: terms.high) {
+                HomeFigure(label: "Asking", value: money(range.clamp(price)))
+                AveragePriceLine(read: s?.average, money: { (v: Double) -> String in money(v) })
+                Text("You can ask \(money(range.low)) to \(money(range.high)).").mbText(.caption, color: MB.inkSoft)
+                MBSlider(value: Binding(get: { range.clamp(price) }, set: { (v: Double) in price = range.clamp(v) }), range: range.low...max(range.high, range.low + 1),
+                         step: range.step, marks: [], label: "Asking price")
+                    .accessibilityIdentifier("home-price")
+                Button("Offer to players") { confirm(range.clamp(price)) }.buttonStyle(MBSecondaryButtonStyle())
             }
             HomeNotice(text: message)
         }
@@ -42,18 +123,22 @@ struct HomeListControl: View {
         .task { await load() }
     }
 
+    private func money(_ v: Double) -> String { store.engine?.homeCurrency.compact(v) ?? "" }
+
     private func load() async {
         let id: Int = HomeKey.buildingID(homeKey) ?? 0
         listing = (try? await online.service.myHomeListings())?.first { $0.mine && $0.status == "open" && $0.buildingID == id }
+        guard listing == nil, let home = store.engine?.home(homeKey) else { return }
+        terms = try? await online.service.homeTerms(buildingID: id, design: home.designID, country: home.countryCode)
+        if price == 0 { price = terms?.value ?? 0 }
     }
 
-    private func confirm() {
-        let text: String = store.engine?.homeCurrency.compact(value) ?? ""
-        pending = PendingAction(title: "Offer to players", message: "Listed at its value, " + text, button: "List", alwaysAsk: true) {
+    private func confirm(_ asked: Double) {
+        pending = PendingAction(title: "Offer to players", message: "Asking " + money(asked), button: "List", alwaysAsk: true) {
             guard let package = store.engine?.homePackage(homeKey) else { return }
             Task {
                 do {
-                    try await online.service.listHome(requestID: UUID().uuidString, package: package, price: package.value)
+                    try await online.service.listHome(requestID: UUID().uuidString, package: package, price: asked)
                     message = nil
                     await load()
                 } catch {
@@ -67,6 +152,7 @@ struct HomeListControl: View {
         guard let id = listing?.id else { return }
         Task {
             try? await online.service.withdrawHome(id)
+            listing = nil
             await load()
         }
     }
@@ -86,7 +172,7 @@ struct HomeListingPage: View {
         let price: String = listing.flatMap { l in store.engine?.homeCurrency.compact(l.price) } ?? ""
         MBScroll {
             if let l = listing {
-                HomePhoto(source: HomePictures.home(countryCode: l.countryCode, tier: HomeCatalog.homeClass(l.package.classID).tier))
+                HomePhoto(source: HomePictures.photo(design: l.package.design), ratio: 1, fills: true)
                 HomeFigure(label: "Price", value: price)
                 HomeFigure(label: "Seller", value: l.seller ?? "")
                 HomeFigure(label: "District", value: l.package.district)
@@ -94,6 +180,7 @@ struct HomeListingPage: View {
                 Button("Buy for " + price) { confirm(l, price: price) }
                     .buttonStyle(MBPrimaryButtonStyle())
                     .disabled(working)
+                HomeListingRooms(package: l.package)
             } else {
                 MBEmptyState.nothingFound(title: HomeRefusal.gone.message)
             }
@@ -119,6 +206,19 @@ struct HomeListingPage: View {
                     problem = (error as? OnlineError)?.errorDescription
                 }
                 working = false
+            }
+        }
+    }
+}
+
+struct HomeListingRooms: View {
+    let package: HomePackage
+
+    var body: some View {
+        LazyVStack(spacing: MB.Space.m) {
+            ForEach(HomeCatalog.homeClass(package.classID).rooms, id: \.self) { (room: HomeRoomID) in
+                HomeHeading(text: room.title)
+                HomeRoomPicture(room: room, furniture: package.rooms[room.rawValue]?.styles[HomeStyleSlot.furniture.rawValue] ?? HomeCatalog.styles(.furniture)[0].id)
             }
         }
     }
@@ -172,7 +272,7 @@ struct FriendHomesPage: View {
         let visit: HomeVisit = home.visit
         return VStack(spacing: MB.Space.s) {
             HomeHeading(text: visit.title + " \u{00B7} " + visit.cityName)
-            HomeDrivePicture(countryCode: visit.countryCode, tier: visit.tier, luxuryItemID: "",
+            HomePlotPicture(countryCode: visit.countryCode, tier: visit.tier,
                              cars: visit.cars.enumerated().compactMap { (i: Int, c: HomeVisit.Car) -> HomeCar? in
                                  c.onDrive ? HomeCar(id: "\(i)", title: c.title, value: 0, style: CarStyle(rawValue: c.style) ?? .saloon, artItemID: c.artItemID, homeID: home.key, onDrive: true) : nil
                              })

@@ -73,7 +73,7 @@ struct HomeOfferPage: View {
         let s = store.summary("homes.offer.\(id)") { HomeOfferSummary.make($0, id: id) }
         MBScroll {
             if let o = s?.offer {
-                HomePhoto(source: HomePictures.home(countryCode: o.countryCode, tier: o.tier))
+                HomePhoto(source: HomePictures.photo(countryCode: o.countryCode, tier: o.tier), ratio: 4.0 / 3.0, fills: true)
                 VStack(spacing: 0) {
                     ForEach(o.figures, id: \.self) { (f: [String]) in HomeFigure(label: f[0], value: f[1]) }
                 }
@@ -184,7 +184,6 @@ struct HomePage: View {
     @State private var problem: String?
     @State private var pending: PendingAction?
     @State private var room: HomeRoomID?
-    @State private var shared = false
 
     var body: some View {
         let key: String = homeKey
@@ -199,11 +198,17 @@ struct HomePage: View {
         .mbScreen(title: s?.read?.home.title ?? "Home", subtitle: s?.read?.home.line ?? "")
         .mbConfirm($pending)
         .navigationDestination(item: $room) { (r: HomeRoomID) in HomeRoomPage(homeKey: homeKey, room: r) }
+        .onDisappear {
+            if room == nil, online.isSignedIn { Task { await HomeShowing.refresh(store: store, service: online.service, leaving: true) } }
+        }
     }
 
     @ViewBuilder private func content(_ read: HomeRead) -> some View {
         let h: HomeSummaryHome = read.home
-        HomeDrivePicture(countryCode: h.countryCode, tier: h.tier, luxuryItemID: h.luxuryItemID, cars: read.cars.filter(\.onDrive))
+        if !h.luxuryItemID.isEmpty {
+            HomePhoto(source: HomePictures.home(countryCode: h.countryCode, tier: h.tier, luxuryItemID: h.luxuryItemID))
+        }
+        HomePlotPicture(countryCode: h.countryCode, tier: h.tier, cars: read.cars.filter(\.onDrive))
         if !read.cars.isEmpty {
             VStack(spacing: 0) {
                 ForEach(read.cars) { (car: HomeCar) in
@@ -243,11 +248,8 @@ struct HomePage: View {
                 .accessibilityIdentifier("home-let")
         }
         if online.isSignedIn {
-            Button(shared ? "Friends can see it" : "Show to friends") { share() }
-                .buttonStyle(MBQuietButtonStyle())
-            if !h.isLuxury {
-                HomeListControl(homeKey: homeKey, value: h.value)
-            }
+            HomeShowControl(homeKey: homeKey)
+            if !h.isLuxury { HomeListControl(homeKey: homeKey) }
         }
         Button(read.saleText) { confirmSale(read) }
             .buttonStyle(MBNegativeButtonStyle())
@@ -267,18 +269,6 @@ struct HomePage: View {
             problem = refusal.message
         case nil:
             break
-        }
-    }
-
-    private func share() {
-        guard let visit = store.engine?.homeVisit(homeKey) else { return }
-        Task {
-            do {
-                try await online.service.shareHome(key: homeKey, visit: visit)
-                shared = true
-            } catch {
-                problem = (error as? OnlineError)?.errorDescription
-            }
         }
     }
 
@@ -303,6 +293,8 @@ struct HomeRoomSummary: ScreenSummary {
     var wines: [HomeWineLine]
     var prices: [String: String]
     var values: [String: String]
+    var frameArt: [String]
+    var shelfWines: [String]
 
     static func make(_ e: GameEngine, key: String, room: HomeRoomID) -> HomeRoomSummary {
         let cur: Currency = e.homeCurrency
@@ -314,7 +306,8 @@ struct HomeRoomSummary: ScreenSummary {
         var values: [String: String] = [:]
         for t in (read?.things ?? []) + (read?.spare ?? []) { values[t.id] = cur.compact(t.value) }
         let wines: [HomeWineLine] = read?.capacity[.wine] == nil ? [] : e.wineOffers().map { HomeWineLine(id: $0.id, name: $0.wine.name, price: cur.compact($0.price)) }
-        return HomeRoomSummary(read: read, wines: wines, prices: prices, values: values)
+        return HomeRoomSummary(read: read, wines: wines, prices: prices, values: values, frameArt: e.homeFrameArt(key, room: room),
+                               shelfWines: room == .cellar ? e.homeShelfWines(key) : [])
     }
 }
 
@@ -337,7 +330,7 @@ struct HomeRoomPage: View {
         let s = store.summary("homes.room.\(key).\(id.rawValue)") { HomeRoomSummary.make($0, key: key, room: id) }
         MBScroll {
             if let s, let read = s.read {
-                HomePhoto(source: HomePictures.room(room, furniture: read.chosen[.furniture] ?? ""))
+                HomeRoomPicture(room: room, furniture: read.chosen[.furniture] ?? "", art: s.frameArt, wines: s.shelfWines)
                 HomeNotice(text: problem)
                 ForEach(HomeCatalog.slots(for: room), id: \.self) { (slot: HomeStyleSlot) in
                     HomeHeading(text: slot.title)

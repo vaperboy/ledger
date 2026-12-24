@@ -1,6 +1,7 @@
 import SwiftUI
 import Observation
 import GameCore
+import Property
 import Countries
 import Finance
 import Businesses
@@ -1077,6 +1078,11 @@ final class GameStore {
     func openHome(buildingID: Int) {
         guard engine?.home(buildingID: buildingID) != nil else { return }
         openApp(.homes, request: .home(HomeKey.building(buildingID)))
+    }
+
+    func buildHome(_ classID: HomeClassID, plot: BuildingKind) {
+        act { (e: inout GameEngine) in e.expectBuiltHome(classID) }
+        push(.findLand(plot))
     }
 
     func takeHomeRequest() -> String? {

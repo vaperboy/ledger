@@ -23,7 +23,10 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 ## Homes app (branch v-homes, not in a build)
 - Phone > Homes: regular homes studio to villa per city, buy or pay day by day, sell, move in, let on AirStay, weekly tax and power.
 - Garage and drive for Marketplace, Luxury and own-factory cars; furnished rooms; wine cellar; collections; homes sold player to player, friend visits, likes, guest book (migration 0250, not applied to the live server).
-- Missing: the pictures in docs/HOMES_ART.md. No car is drawn on a drive until the drive and car pictures exist. Plots: building a home on a plot uses the existing Build tab; the map still has to call `openHome(buildingID:)`.
+- 24 Dec 2026, pictures: the homes, cars, rooms and wine pictures are in; owner found the square plots too square, so all homes were redrawn with natural edges. 24 designs (4 regions, 6 each), cars on the drive from the picture spots, the player's art in the frames and bottles on the cellar shelves.
+- 24 Dec 2026, owner: each home design has its own listing photo and one fixed building cost; a built or bought home keeps its design; one listing record shown in Homes and in AirStay, server checks design, owner and cost. Built in v-homes, not in a build, app not compiled.
+- Selling to players: price set by the owner inside 85 to 120 percent with the design's average beside it. Friends can visit is a switch that stays. Build a home opens the Map land flow and the finished home opens in Homes.
+- Not done: other players do not see the design photo on a rental listing (only on homes for sale). Map still has to call `openHome(buildingID:)`.
 
 ## Selling a company, deal and friend screens (branch v-deals, not in a build)
 - Companies are sold player to player by bids, decided by the server (migration 0240, not applied to the live server). Instant buy is gone. New sale, bid, deal and friend screens. Home visits have one route (`PlayerProfileView.visitRoute`) and no button yet.
