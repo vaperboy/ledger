@@ -374,6 +374,7 @@ struct HireTalkHost: View {
                 Color.clear
             }
         }
+        .coachAnchor(.hireTalk)
         .onAppear(perform: build)
         .task(id: input) { await refresh() }
         .mbSheet(isPresented: $showPromises, title: "Promises", detent: .fit) {

@@ -10,19 +10,6 @@ enum FirstRunFlags {
     static func mark(_ key: String) { UserDefaults.standard.set(true, forKey: key) }
 }
 
-enum CoachStop: Hashable {
-    case nextDay, homeCompany
-    case startBusiness, tradeList, foundContinue, foundReview, foundPay
-    case supplierList
-    case firstItemRow, itemPrice
-    case manageEquipment, manageSuppliers, teamHire
-    case tabBar, customTab, tabItem(String)
-    case groupCard
-    case companyTabs
-    case appHeader
-    case back
-}
-
 struct CoachAnchorKey: PreferenceKey {
     static let defaultValue: [CoachStop: Anchor<CGRect>] = [:]
     static func reduce(value: inout [CoachStop: Anchor<CGRect>], nextValue: () -> [CoachStop: Anchor<CGRect>]) {
@@ -30,23 +17,45 @@ struct CoachAnchorKey: PreferenceKey {
     }
 }
 
-extension View {
-    func coachAnchor(_ stop: CoachStop, enabled: Bool = true) -> some View {
-        transformAnchorPreference(key: CoachAnchorKey.self, value: .bounds) { (value: inout [CoachStop: Anchor<CGRect>], a: Anchor<CGRect>) in
-            if enabled { value[stop] = a }
-        }
+@MainActor
+@Observable
+final class CoachFocus {
+    static let shared = CoachFocus()
+
+    private(set) var stop: CoachStop?
+    private(set) var ticket: Int = 0
+    var guiding: Bool = false
+
+    func move(to next: CoachStop) {
+        stop = next
+        ticket &+= 1
     }
 }
 
-struct CoachMark: Equatable {
-    var stop: CoachStop
-    var text: String
-    var fallback: CoachStop? = nil
+private struct CoachAnchorModifier: ViewModifier {
+    let stop: CoachStop
+    let enabled: Bool
+    @State private var live = false
+    @AccessibilityFocusState private var focused: Bool
 
-    func anchor(in anchors: [CoachStop: Anchor<CGRect>]) -> Anchor<CGRect>? {
-        if let a = anchors[stop] { return a }
-        if let f = fallback { return anchors[f] }
-        return nil
+    func body(content: Content) -> some View {
+        let on: Bool = enabled && live
+        return content
+            .accessibilityFocused($focused)
+            .transformAnchorPreference(key: CoachAnchorKey.self, value: .bounds) { (value: inout [CoachStop: Anchor<CGRect>], a: Anchor<CGRect>) in
+                if on { value[stop] = a }
+            }
+            .onAppear { live = true }
+            .onDisappear { live = false }
+            .onChange(of: CoachFocus.shared.ticket) { _, _ in
+                if enabled && live && CoachFocus.shared.stop == stop { focused = true }
+            }
+    }
+}
+
+extension View {
+    func coachAnchor(_ stop: CoachStop, enabled: Bool = true) -> some View {
+        modifier(CoachAnchorModifier(stop: stop, enabled: enabled))
     }
 }
 
@@ -80,76 +89,6 @@ enum CoachPacing {
 }
 
 enum CoachTours {
-    static func tutorial(_ step: TutorialStep) -> [CoachMark] {
-        let home: CoachStop = .tabItem(AppTab.company.rawValue)
-        switch step {
-        case .chooseTrade:
-            return [
-                CoachMark(stop: .foundContinue, text: "Tap Continue to set up this company."),
-                CoachMark(stop: .tradeList, text: "Pick a trade. Payback is how long it takes to earn the start-up cost back."),
-                CoachMark(stop: .startBusiness, text: "Tap Start a business to pick your first trade."),
-                CoachMark(stop: home, text: "Go Home to start your first business."),
-                CoachMark(stop: .back, text: "Go back Home to start your first business."),
-            ]
-        case .setUpCompany:
-            return [
-                CoachMark(stop: .foundReview, text: "Choose a name, how you sell and your place, then tap Review."),
-                CoachMark(stop: .foundContinue, text: "Tap Continue to set up this company."),
-                CoachMark(stop: .tradeList, text: "Pick a trade to set up."),
-                CoachMark(stop: .startBusiness, text: "Tap Start a business to pick your first trade."),
-                CoachMark(stop: home, text: "Go Home to start your first business."),
-            ]
-        case .signCompany:
-            return [
-                CoachMark(stop: .foundPay, text: "Check the total, then tap Found to open your company."),
-                CoachMark(stop: .foundReview, text: "Tap Review to check the total."),
-                CoachMark(stop: .foundContinue, text: "Tap Continue to set up this company."),
-                CoachMark(stop: .startBusiness, text: "Tap Start a business to pick your first trade."),
-                CoachMark(stop: home, text: "Go Home to start your first business."),
-            ]
-        case .setPrice:
-            return [
-                CoachMark(stop: .itemPrice, text: "Set your price, then save."),
-                CoachMark(stop: .firstItemRow, text: "Tap your product to price it."),
-                CoachMark(stop: .companyTabs, text: "Tap Manage, then your prices, to find your product."),
-                CoachMark(stop: .homeCompany, text: "Open your company to set a price."),
-                CoachMark(stop: home, text: "Go Home, then open your company."),
-                CoachMark(stop: .back, text: "Go back, then open your company."),
-            ]
-        case .hire:
-            return [
-                CoachMark(stop: .teamHire, text: "Tap Hire to see who wants to work for you."),
-                CoachMark(stop: .companyTabs, text: "Tap Manage, then Team to hire staff."),
-                CoachMark(stop: .homeCompany, text: "Open your company to hire staff."),
-                CoachMark(stop: home, text: "Go Home, then open your company."),
-                CoachMark(stop: .back, text: "Go back, then open your company."),
-            ]
-        case .equipment:
-            return [
-                CoachMark(stop: .manageEquipment, text: "Tap Equipment to check your machines."),
-                CoachMark(stop: .companyTabs, text: "Tap Manage to find your equipment."),
-                CoachMark(stop: .homeCompany, text: "Open your company to check its equipment."),
-                CoachMark(stop: home, text: "Go Home, then open your company."),
-                CoachMark(stop: .back, text: "Go back, then open your company."),
-            ]
-        case .suppliers:
-            return [
-                CoachMark(stop: .supplierList, text: "Suppliers sell you stock online. Each need has one supplier on a rolling contract, and buying together earns a group discount. Tap a need to compare suppliers."),
-                CoachMark(stop: .manageSuppliers, text: "Tap Suppliers to see who sells you stock online."),
-                CoachMark(stop: .companyTabs, text: "Tap Manage to find your suppliers."),
-                CoachMark(stop: .homeCompany, text: "Open your company to see its suppliers."),
-                CoachMark(stop: home, text: "Go Home, then open your company."),
-                CoachMark(stop: .back, text: "Go back, then open your company."),
-            ]
-        case .nextDay:
-            return [
-                CoachMark(stop: .nextDay, text: "Play the day: tap Next day."),
-                CoachMark(stop: home, text: "Go Home to play the day."),
-                CoachMark(stop: .back, text: "Go back Home to play the day."),
-            ]
-        }
-    }
-
     private static let destinations: [(feature: LevelFeature, trigger: CoachTrigger, stop: CoachStop, fallback: CoachStop?)] = [
         (.phone, .tab(.phone), .tabItem(AppTab.phone.rawValue), nil),
         (.store, .tab(.custom), .customTab, .tabBar),
@@ -173,13 +112,6 @@ enum CoachTours {
 }
 
 extension GameStore {
-    func showsCompanyPage(_ id: Int) -> Bool {
-        switch path(for: tab).last {
-        case .company(let c)?, .companyAt(let c, _)?, .companyPart(let c, _, _)?: return c == id
-        default: return false
-        }
-    }
-
     func showsApp(_ app: PhoneApp) -> Bool {
         if case .appTab(let t)? = path(for: tab).last, t.app == app { return true }
         return path(for: tab).last == .app(app)

@@ -24,7 +24,7 @@ struct CompanyTeam: View {
                 }
                 if CompanyManagement.showsRoster(company) { ManagerHomeRow(companyID: id).mbCard(lift: .flat) }
                 if summary.headcount > 0 || summary.manager != nil {
-                    TeamWall(summary: summary)
+                    TeamWall(summary: summary).coachAnchor(.teamWall)
                 }
                 Button { showPerks = true } label: {
                     MBRow(title: "Perks", subtitle: "Cars and benefits for every worker", chevron: true, leading: {
