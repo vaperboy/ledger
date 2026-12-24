@@ -244,13 +244,51 @@ public enum ProjectTenders {
 
     static func ordinal(_ n: Int) -> String { "\(n)" + (n == 1 ? "st" : n == 2 ? "nd" : n == 3 ? "rd" : "th") }
 
+    static func jobWeeks(_ base: Double?, roll: Double) -> Double { max(2, jsRound((base ?? 6) * (1.2 + roll * 0.6))) }
+
+    public static func workWeeks(_ co: Company, data: GameData) -> ClosedRange<Int>? {
+        guard let bd = data.catalog[co.type] else { return nil }
+        return Int(jobWeeks(bd.traits["wks"], roll: 0))...Int(jobWeeks(bd.traits["wks"], roll: 1))
+    }
+
+    static func rivalCounts(_ n: Int) -> [Int] { n <= 0 ? [0] : n <= 2 ? [1, 2] : n <= 4 ? [3, 4] : [5] }
+
+    public static func winChance(_ s: GameState, companyID: Int, tenderID: Int, priceFactor: Double, higherQuality: Bool, trials: Int = 600) -> Double? {
+        let st = load(s)
+        guard let t = st.list.first(where: { $0.id == tenderID }), t.outcome == nil, let co = s.company(companyID), trials > 0 else { return nil }
+        let myQuality = qualityScore(co, higher: higherQuality, history: st.history)
+        let own: [(pf: Double, qv: Double)] = t.bids.compactMap { b in
+            guard b.companyID != companyID, let other = s.company(b.companyID), other.status == .open else { return nil }
+            return (b.priceFactor, qualityScore(other, higher: b.higherQuality, history: st.history))
+        }
+        let counts = rivalCounts(t.rivals)
+        var total = 0.0
+        for count in counts {
+            var random = HashedRandom("\(s.seed):tndodds:\(t.id):\(count)")
+            var wins = 0
+            for _ in 0..<trials {
+                var others = own
+                for _ in 0..<count {
+                    let pf = clamp(0.95 + (random.next() - 0.5) * 0.18, 0.78, 1.15)
+                    let qv = clamp(0.55 + (random.next() - 0.5) * 0.4, 0.15, 0.95)
+                    others.append((pf, qv))
+                }
+                let low = others.reduce(priceFactor) { min($0, $1.pf) }
+                let mine = t.priceWeight * (low / priceFactor) + (1 - t.priceWeight) * myQuality
+                if others.allSatisfy({ t.priceWeight * (low / $0.pf) + (1 - t.priceWeight) * $0.qv < mine }) { wins += 1 }
+            }
+            total += Double(wins) / Double(trials)
+        }
+        return total / Double(counts.count)
+    }
+
     static func startJob(_ s: inout GameState, _ t: Tender, _ co: Company, priceFactor pf: Double, higherQuality: Bool = false, data: GameData) {
         if t.isVolume { VolumeTenders.startContract(&s, t, co, priceFactor: pf, higherQuality: higherQuality); return }
         guard let i = s.companyIndex(co.id), let bd = data.catalog[co.type] else { return }
         let tw = bd.traits
         var fm = s.companies[i].value(CompanyKey.tradeModel)
         var jobs = fm["jobs"].array
-        let wks = max(2, jsRound((tw["wks"] ?? 6) * (1.2 + s.random.next() * 0.6)))
+        let wks = jobWeeks(tw["wks"], roll: s.random.next())
         let cf = max(0.05, (((tw["mat"] ?? 0.5) + (tw["sub"] ?? 0)) * (1 + s.random.gauss() * (tw["over"] ?? 0.1))) / pf)
         let job: [String: JSONValue] = ["id": .number(Double(s.makeID())), "v": .number(jsRound(t.worth * pf)), "wks": .number(wks), "p": 0, "cf": .number(cf),
                                        "delay": 0, "w0": .number(Double(s.week)), "due": .number(Double(s.week) + wks), "client": .string(t.buyer), "pub": .number(t.isPublicBuyer ? 1 : 0)]
