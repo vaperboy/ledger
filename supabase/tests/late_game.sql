@@ -74,12 +74,12 @@ begin
   perform pg_temp.as_user(ann);
   r := public.funding_read('NO', 'oslo');
   if (select (f ->> 'target')::bigint from jsonb_array_elements(r) f where f ->> 'kind' = 'stadium') <> 12500000000 then raise exception 'stadium not offered %', r; end if;
-  perform public.funding_pledge(klm, 'NO', 'oslo', 'stadium', 10000000000);
+  perform public.funding_pledge(klm, 'NO', 'oslo', 'stadium', 5000000000);
   if jsonb_array_length(public.landmarks_read('NO', 'oslo')) <> 0 then raise exception 'built before the target'; end if;
   perform pg_temp.as_user(dan);
-  perform public.funding_pledge(gen_random_uuid(), 'NO', 'oslo', 'stadium', 2500000000);
+  perform public.funding_pledge(gen_random_uuid(), 'NO', 'oslo', 'stadium', 1250000000);
   r := public.landmarks_read('NO', 'oslo') -> 0; lm := (r ->> 'id')::uuid;
-  if r ->> 'status' <> 'building' or r -> 'funders' -> 0 ->> 'name' <> 'Ann Late' or jsonb_array_length(r -> 'funders') <> 2 or (r ->> 'maySupply')::boolean then raise exception 'funded wrong %', r; end if;
+  if r ->> 'status' <> 'building' or r -> 'funders' -> 0 ->> 'state' <> 'true' or r -> 'funders' -> 1 ->> 'name' <> 'Ann Late' or jsonb_array_length(r -> 'funders') <> 3 or (r ->> 'maySupply')::boolean then raise exception 'funded wrong %', r; end if;
   need := private.landmark_material('stadium', 0);
   perform pg_temp.fails(format('select public.landmark_supply(%L, %L, ''own.1'', 1000)', gen_random_uuid(), lm), 'own_landmark');
   perform pg_temp.as_user(alt);
