@@ -235,8 +235,8 @@ public enum EventEngine {
         }
         guard let kind = CoverKind.forEvent(e.id, category: e.category), let name = coverWords[kind],
               e.options.contains(where: { (o: GameEvent.Option) -> Bool in risks(o.effects, kind) }) else { return "" }
-        if Cover.isOn(co, kind) { return "Your \(name) cover pays a loss, less your own share." }
-        return "You have no \(name) cover, so a loss comes out of your account. It cannot be added until this is settled."
+        if Cover.isOn(co, kind) { return "Your \(name) insurance pays a loss, less your own share." }
+        return "You have no \(name) insurance, so a loss comes out of your account and it cannot be added until this is settled."
     }
 
     static func decisionBody(_ co: Company, _ e: GameEvent, currency: Currency) -> String {

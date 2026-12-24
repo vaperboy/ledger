@@ -69,11 +69,12 @@ public enum Cover {
         if isOn(co, kind) { return true }
         let family = family(co, data.catalog)
         switch kind {
-        case .fire, .theft: return true
+        case .fire: return true
+        case .theft: return ["venue", "retail", "prod"].contains(family) || ["photo", "realdev"].contains(co.type) || (family == "svc" && s.premises(of: co).hasPlace)
         case .injury: return !s.staff(of: co).isEmpty
         case .vehicles: return !s.vehicles(of: co.id).isEmpty
-        case .claims: return !["rent", "energy", "club"].contains(family)
-        case .closed: return ["venue", "retail", "prod"].contains(family) && !Cyber.online.subtracting(["hotel", "fun", "indoorski", "skires"]).contains(co.type)
+        case .claims: return !["logi", "club"].contains(family) && co.type != "power"
+        case .closed: return ["venue", "retail", "prod"].contains(family) && !["foodtruck", "indoorski"].contains(co.type)
         case .cyber: return Cyber.online.contains(co.type) || Cyber.exposure(co, data.catalog[co.type]) >= 1.2
         }
     }
@@ -87,20 +88,20 @@ public enum Cover {
     public static func fullValue(_ co: Company, _ kind: CoverKind, _ w: World) -> Double {
         let currency = w.currency(co)
         let size = max(0.5, co.size)
-        func floorAt(_ base: Double) -> Double { currency.scaledPrice(base) * size }
+        func floorAt(_ base: Double) -> Double { base * size }
         let equipment = CompanyFigures.equipmentBookValue(co, in: w.state)
         let yearRevenue = max(co.activity.year["rev"] ?? 0, co.lastWeek.revenue * 52)
         let value: Double
         switch kind {
         case .fire:
             let owned = w.state.locations(ofBusiness: co.id).filter { $0.owned }.reduce(0) { $0 + $1.value }
-            value = max(floorAt(50_000), equipment + co.inventory + owned)
-        case .theft: value = max(floorAt(20_000), co.inventory + equipment * 0.25)
-        case .injury: value = max(floorAt(50_000), w.state.staff(of: co).reduce(0) { $0 + $1.monthlyWage * 12 } * 0.5)
-        case .vehicles: value = max(floorAt(20_000), w.state.vehicles(of: co.id).reduce(0) { $0 + $1["cost"].double })
-        case .claims: value = max(floorAt(100_000), yearRevenue * 0.5)
-        case .closed: value = max(floorAt(20_000), yearRevenue * 0.25)
-        case .cyber: value = max(floorAt(50_000), yearRevenue * 0.25)
+            value = max(floorAt(currency.scaledPrice(50_000)), equipment + co.inventory + owned, min(yearRevenue * 0.5, currency.scaledPrice(500_000)))
+        case .theft: value = max(floorAt(currency.scaledPrice(20_000)), co.inventory + equipment * 0.25)
+        case .injury: value = max(floorAt(currency.scaledPrice(50_000)), w.state.staff(of: co).reduce(0) { $0 + $1.monthlyWage * 12 } * 0.5)
+        case .vehicles: value = max(floorAt(currency.scaledPrice(20_000)), w.state.vehicles(of: co.id).reduce(0) { $0 + $1["cost"].double })
+        case .claims: value = max(floorAt(currency.scaledPrice(100_000)), yearRevenue * 0.05)
+        case .closed: value = max(floorAt(currency.scaledPrice(20_000)), yearRevenue * 0.08)
+        case .cyber: value = max(floorAt(currency.scaledPrice(50_000)), min(yearRevenue * 0.1, currency.scaledPrice(5_000_000)))
         }
         return rounded(value)
     }
@@ -169,10 +170,10 @@ public enum Cover {
     }
 
     static let tradeRisk: [CoverKind: [String: Double]] = [
-        .fire: ["venue": 1.25, "prod": 1.3, "project": 1.1, "energy": 1.4, "svc": 0.7, "fin": 0.6],
+        .fire: ["venue": 1.6, "retail": 1.8, "prod": 1.7, "project": 0.7, "logi": 0.8, "energy": 1.8, "svc": 0.9, "fin": 0.8],
         .theft: ["retail": 1.6, "venue": 1.2, "svc": 0.6, "fin": 0.5, "rent": 0.5],
         .injury: ["project": 2, "prod": 1.6, "logi": 1.5, "energy": 1.5, "venue": 1.1, "retail": 0.8, "svc": 0.6, "fin": 0.4],
-        .claims: ["project": 1.5, "venue": 1.2, "prod": 1.1, "svc": 1, "retail": 0.9, "logi": 1],
+        .claims: ["project": 0.4, "venue": 1.2, "prod": 1.1, "svc": 0.6, "retail": 0.25, "logi": 1],
     ]
 
     public static func risk(_ kind: CoverKind, family: String) -> Double { tradeRisk[kind]?[family] ?? 1 }

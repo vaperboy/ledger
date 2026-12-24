@@ -54,10 +54,12 @@ final class CoverRulesTests: XCTestCase {
         XCTAssertEqual(cafeKinds, ["fire", "theft", "injury", "claims", "closed"])
         let (web, w) = try company("webshop")
         XCTAssertTrue(rows(web, w).map(\.id).contains("cyber"))
-        XCTAssertFalse(rows(web, w).map(\.id).contains("closed"))
+        XCTAssertTrue(rows(web, w).map(\.id).contains("closed"))
         let (courier, v) = try company("courier")
         XCTAssertFalse(try XCTUnwrap(courier.state.company(v)).id == 0)
         XCTAssertEqual(rows(courier, v).map(\.id).contains("vehicles"), !courier.state.vehicles(of: v).isEmpty)
+        XCTAssertFalse(rows(courier, v).map(\.id).contains("theft"))
+        XCTAssertFalse(rows(courier, v).map(\.id).contains("claims"))
         var none = cafe
         XCTAssertEqual(none.setCover(companyID: c, kind: .vehicles, level: .full), .unknown)
         XCTAssertEqual(none.setCover(companyID: c, kind: .cyber, level: .full), .unknown)

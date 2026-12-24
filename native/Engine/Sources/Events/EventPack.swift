@@ -177,8 +177,8 @@ public enum EventPack {
         guard let kind = CoverKind.forEvent(e.id, category: e.event.category), let name = EventEngine.coverWords[kind] else { return "" }
         let risky = hasLoss(e.event.automaticEffects) || e.event.options.contains { hasLoss($0.effects) }
         if !risky { return "" }
-        if Cover.isOn(co, kind) { return "Your \(name) cover pays a loss, less your own share." }
-        return "You have no \(name) cover, so a loss comes out of your account."
+        if Cover.isOn(co, kind) { return "Your \(name) insurance pays a loss, less your own share." }
+        return "You have no \(name) insurance, so a loss comes out of your account."
     }
 
     static func detail(_ text: String, _ fx: JSONValue, currency: Currency) -> String {
