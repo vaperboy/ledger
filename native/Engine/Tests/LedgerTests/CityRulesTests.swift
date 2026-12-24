@@ -154,7 +154,7 @@ final class CityRulesTests: XCTestCase {
             var taken: [Int: [CityPlanSpot]] = [:]
             for place in places {
                 let spot = try XCTUnwrap(made.spots[place.id])
-                XCTAssertEqual(spot.side, place.side)
+                XCTAssertEqual(spot.side, CityPlan.footprint(place.side))
                 let near = (spot.y / 12_000 - 1...spot.y / 12_000 + 1).flatMap { taken[$0] ?? [] }
                 for other in near {
                     let apart = spot.x + spot.side * 1000 <= other.x || other.x + other.side * 1000 <= spot.x

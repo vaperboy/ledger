@@ -34,7 +34,7 @@ public struct CityNeighbourhood: Sendable {
     }
 
     public func nextTo(_ a: String, _ b: String) -> Bool {
-        a != b && distance(a, b).map { $0 <= CityPlan.gap } == true
+        a != b && distance(a, b).map { $0 <= CityPlan.gap + 200 } == true
     }
 
     public func looks(variants: Int = 8) -> [String: Int] {

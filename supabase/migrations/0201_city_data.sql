@@ -47,9 +47,9 @@ insert into public.city_rates (use, price, rent) values
 on conflict (use) do nothing;
 
 insert into public.city_area_kinds (area, name, district, price_percent, footfall, floors_min, floors_max, step, hours, land_mille) values
-  (0, 'Centre', 'Centre', 150, 12000, 5, 11, 1, array[1, 1, 1, 1, 1, 2, 4, 7, 9, 8, 8, 9, 10, 9, 8, 8, 9, 10, 9, 8, 7, 6, 4, 2], 1000),
+  (0, 'Centre', 'Centre', 150, 12000, 3, 11, 1, array[1, 1, 1, 1, 1, 2, 4, 7, 9, 8, 8, 9, 10, 9, 8, 8, 9, 10, 9, 8, 7, 6, 4, 2], 1000),
   (1, 'Old Town', 'Old Town', 120, 8000, 3, 5, 1, array[1, 1, 0, 0, 0, 1, 2, 4, 5, 6, 7, 8, 9, 8, 7, 7, 8, 8, 9, 10, 9, 7, 5, 3], 1000),
-  (2, 'Riverside', 'Riverside', 100, 6000, 3, 7, 1, array[1, 0, 0, 0, 0, 1, 3, 5, 6, 6, 7, 8, 8, 8, 7, 7, 8, 9, 10, 10, 8, 6, 4, 2], 1000),
+  (2, 'Riverside', 'Riverside', 100, 6000, 2, 5, 1, array[1, 0, 0, 0, 0, 1, 3, 5, 6, 6, 7, 8, 8, 8, 7, 7, 8, 9, 10, 10, 8, 6, 4, 2], 1000),
   (3, 'Harbour', 'Outskirts', 70, 2200, 1, 2, 1, array[1, 1, 1, 1, 3, 7, 10, 9, 8, 8, 7, 6, 7, 7, 8, 9, 7, 4, 2, 1, 1, 1, 1, 1], 500),
   (4, 'Suburbs', 'Outskirts', 70, 3000, 1, 2, 1, array[0, 0, 0, 0, 0, 1, 4, 9, 7, 4, 3, 3, 4, 4, 5, 8, 10, 10, 9, 7, 5, 3, 1, 0], 1000),
   (5, 'Countryside', 'Outskirts', 40, 500, 1, 1, 1, array[0, 0, 0, 0, 1, 3, 5, 6, 6, 6, 6, 7, 7, 6, 6, 6, 5, 4, 3, 2, 1, 0, 0, 0], 50)

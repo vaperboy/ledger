@@ -46,11 +46,11 @@ CITY_TIER_LIMITS = [30, 150, 400, 1000, 3000]
 CITY_TIER_CYCLES = [2, 3, 4, 5, 6, 7]
 
 AREAS = [
-    {"name": "Centre", "district": "Centre", "pricePercent": 150, "footfall": 12000, "floorsMin": 5, "floorsMax": 11,
+    {"name": "Centre", "district": "Centre", "pricePercent": 150, "footfall": 12000, "floorsMin": 3, "floorsMax": 11,
      "hours": [1, 1, 1, 1, 1, 2, 4, 7, 9, 8, 8, 9, 10, 9, 8, 8, 9, 10, 9, 8, 7, 6, 4, 2]},
     {"name": "Old Town", "district": "Old Town", "pricePercent": 120, "footfall": 8000, "floorsMin": 3, "floorsMax": 5,
      "hours": [1, 1, 0, 0, 0, 1, 2, 4, 5, 6, 7, 8, 9, 8, 7, 7, 8, 8, 9, 10, 9, 7, 5, 3]},
-    {"name": "Riverside", "district": "Riverside", "pricePercent": 100, "footfall": 6000, "floorsMin": 3, "floorsMax": 7,
+    {"name": "Riverside", "district": "Riverside", "pricePercent": 100, "footfall": 6000, "floorsMin": 2, "floorsMax": 5,
      "hours": [1, 0, 0, 0, 0, 1, 3, 5, 6, 6, 7, 8, 8, 8, 7, 7, 8, 9, 10, 10, 8, 6, 4, 2]},
     {"name": "Harbour", "district": "Outskirts", "pricePercent": 70, "footfall": 2200, "floorsMin": 1, "floorsMax": 2,
      "hours": [1, 1, 1, 1, 3, 7, 10, 9, 8, 8, 7, 6, 7, 7, 8, 9, 7, 4, 2, 1, 1, 1, 1, 1]},
@@ -198,6 +198,14 @@ MIX = {
         P:office:300:School R:hotel:1200 L:yard:1300 L:yard:6000
     """,
 }
+
+GEOGRAPHY = {
+    "NO": ("sea", 70, 40), "SE": ("sea", 20, 65), "FI": ("sea", 10, 70), "DK": ("sea", 5, 12), "PL": ("river", 10, 30), "LT": ("river", 15, 33),
+    "DE": ("river", 30, 32), "UK": ("river", 30, 13), "IE": ("sea", 25, 11), "FR": ("river", 30, 31), "ES": ("sea", 45, 37), "IT": ("sea", 55, 32),
+    "CH": ("lake", 80, 31), "NL": ("river", 0, 11), "US": ("river", 30, 34), "CA": ("river", 25, 38), "MX": ("river", 55, 33), "BR": ("river", 30, 59),
+    "AU": ("sea", 20, 17), "JP": ("sea", 70, 68), "KR": ("river", 65, 63), "AE": ("sea", 10, 1), "SG": ("sea", 5, 16),
+}
+
 
 STYLES_BY_COUNTRY = {
     "NO": ["wooden:Wooden town house", "brick:Brick town block", "nordic:Nordic modern"],
@@ -413,7 +421,8 @@ def build():
             "styles": styles(),
             "roads": roads(),
             "zones": ZONES, "categories": LABELS, "buildingCategories": BUILDING_CATEGORY, "noisy": NOISY, "extraRules": EXTRA_RULES,
-            "inland": {code: ids.split() for code, ids in INLAND.items()}}
+            "inland": {code: ids.split() for code, ids in INLAND.items()},
+            "geography": {code: {"shore": shore, "hills": hills, "forest": forest} for code, (shore, hills, forest) in GEOGRAPHY.items()}}
 
 
 def q(text):

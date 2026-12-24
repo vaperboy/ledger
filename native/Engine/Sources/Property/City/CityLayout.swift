@@ -106,6 +106,11 @@ public enum CityLayout {
         return place(city, seed: seed(city, tuning: tuning), area, block: block, lot: lot, tuning: tuning)
     }
 
+    static func storeys(_ area: CityArea, rules: CityTuning.Area, draw: Int) -> Int {
+        guard area == .centre else { return rules.floorsMin + draw % (rules.floorsMax - rules.floorsMin + 1) }
+        return draw % 8 == 0 ? 6 + draw / 8 % (rules.floorsMax - 5) : rules.floorsMin + draw / 8 % (6 - rules.floorsMin)
+    }
+
     static func place(_ city: CityProfile, seed: Int, _ area: CityArea, block: Int, lot: Int, tuning: CityTuning) -> CityPlace {
         let rules = tuning.area(area)
         let number = block * tuning.rules.lotsPerBlock + lot
@@ -121,7 +126,7 @@ public enum CityLayout {
             let single = entry.kind == .warehouse || entry.kind == .farm
             let zoneCap = CityZones.maxFloors(area, block: nil, lot: nil, country: city.countryCode, city: city.cityID, tuning: tuning) ?? Int.max
             floors = single ? 1 : min(tuning.floorCap(country: city.countryCode, area: area) ?? rules.floorsMax, zoneCap,
-                                    tuning.style(style, country: city.countryCode)?.floorsMax ?? Int.max, rules.floorsMin + draw(2) % (rules.floorsMax - rules.floorsMin + 1))
+                                    tuning.style(style, country: city.countryCode)?.floorsMax ?? Int.max, storeys(area, rules: rules, draw: draw(2)))
             floorM2 = size
             landM2 = entry.kind == .farm ? size * 6 : max(80, size * 13 / (10 * floors))
         }

@@ -93,6 +93,18 @@ public struct CityTuning: Codable, Equatable, Sendable {
         public var maxFloors: Int
     }
 
+    public struct Geography: Codable, Equatable, Sendable {
+        public var shore: String
+        public var hills: Int
+        public var forest: Int
+
+        public init(shore: String, hills: Int, forest: Int) {
+            self.shore = shore
+            self.hills = hills
+            self.forest = forest
+        }
+    }
+
     public struct Road: Codable, Equatable, Sendable {
         public struct Patterns: Codable, Equatable, Sendable {
             public var centre: CityStreetPattern
@@ -157,6 +169,7 @@ public struct CityTuning: Codable, Equatable, Sendable {
     public var noisy: [String]
     public var extraRules: [ExtraRule]
     public var inland: [String: [String]]
+    public var geography: [String: Geography]
 
     public func style(_ id: String, country: String) -> Style? { styles(country: country).first { $0.id == id } }
 

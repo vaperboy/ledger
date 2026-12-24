@@ -611,7 +611,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 
 **Server migrations (2)**
-- `S:./`: 0195_goods_prices_match_the_game.sql, 0205_city_zones_rules.sql
+- `S:./`: 0195_goods_prices_match_the_game.sql, 0207_city_zones_rules.sql
 
 **Server SQL tests (1)**
 - `supabase/tests/./`: goods_prices_match_the_game.sql

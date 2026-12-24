@@ -134,7 +134,7 @@ begin
       size := greatest(10, e.m2::bigint * percents[1 + (private.city_stir(base, 1) % cardinality(percents))::int] / 100);
       fm := 0; fl := 0; lm := size;
       if not e.land then
-        fl := case when e.kind in ('warehouse', 'farm') then 1 else least(cap, zone_floors, coalesce((select floors_max from public.city_styles s where s.country_code = cc and s.style_id = looks[1 + (private.city_stir(base, 5) % cardinality(looks))::int]), 1000), a.floors_min + (private.city_stir(base, 2) % (a.floors_max - a.floors_min + 1))::int) end;
+        fl := case when e.kind in ('warehouse', 'farm') then 1 else least(cap, zone_floors, coalesce((select floors_max from public.city_styles s where s.country_code = cc and s.style_id = looks[1 + (private.city_stir(base, 5) % cardinality(looks))::int]), 1000), case when p_area <> 0 then a.floors_min + (private.city_stir(base, 2) % (a.floors_max - a.floors_min + 1))::int when private.city_stir(base, 2) % 8 = 0 then 6 + (private.city_stir(base, 2) / 8 % (a.floors_max - 5))::int else a.floors_min + (private.city_stir(base, 2) / 8 % (6 - a.floors_min))::int end) end;
         fm := size;
         lm := case when e.kind = 'farm' then size * 6 else greatest(80, size * 13 / (10 * fl)) end;
       end if;

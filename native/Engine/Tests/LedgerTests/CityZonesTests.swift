@@ -166,6 +166,49 @@ final class CityZonesTests: XCTestCase {
         XCTAssertFalse(apart.isEmpty)
     }
 
+    private func overlap(_ a: CityPlanRect, _ b: CityPlanRect) -> Bool {
+        a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.depth && b.y < a.y + a.depth
+    }
+
+    func testTownsAreBuiltClosedAlongTheirStreets() throws {
+        for (code, id, most) in [("NO", "oslo", 11_500), ("NO", "small", 5_200), ("US", "nyc", 16_500)] {
+            let town = try city(code, id)
+            let places = CityLayout.places(town)
+            let plan = CityNeighbourhood(countryCode: code, cityID: id, places: places).plan
+            XCTAssertLessThan(plan.bounds.width / CityPlan.cell * (plan.bounds.depth / CityPlan.cell), most, id)
+            let rects = plan.spots.mapValues { CityPlanRect(x: $0.x, y: $0.y, width: $0.side * CityPlan.cell, depth: $0.side * CityPlan.cell) }
+            XCTAssertEqual(rects.count, places.count)
+            var close = 0
+            for place in places {
+                let rect = try XCTUnwrap(rects[place.id])
+                for ground in plan.grounds { XCTAssertFalse(overlap(rect, ground.rect), "\(id) \(place.id) \(ground)") }
+                let near = plan.edges.contains { edge in
+                    let box = CityPlanRect(x: min(edge.from.x, edge.to.x), y: min(edge.from.y, edge.to.y), width: max(abs(edge.to.x - edge.from.x), 1), depth: max(abs(edge.to.y - edge.from.y), 1))
+                    return overlap(CityPlanRect(x: rect.x - 2000, y: rect.y - 2000, width: rect.width + 4000, depth: rect.depth + 4000), box)
+                }
+                if near { close += 1 }
+            }
+            XCTAssertGreaterThan(close * 100, places.count * 97, id)
+            let list = Array(rects)
+            for (i, a) in list.enumerated() {
+                for b in list.dropFirst(i + 1) { XCTAssertFalse(overlap(a.value, b.value), "\(id) \(a.key) \(b.key)") }
+            }
+            XCTAssertTrue(plan.grounds.contains { $0.kind == .water } && plan.grounds.contains { $0.kind == .square })
+        }
+    }
+
+    func testTheLandFollowsTheCountryAndTallBuildingsStandInTheCentre() throws {
+        let norway = CityNeighbourhood(countryCode: "NO", cityID: "oslo", places: CityLayout.places(try city("NO", "oslo"))).plan
+        let netherlands = tuning.geography["NL"]
+        XCTAssertEqual(netherlands?.hills, 0)
+        XCTAssertTrue(norway.grounds.contains { $0.kind == .hill } && norway.grounds.contains { $0.kind == .forest })
+        for country in try CountryBook.bundled().countries { XCTAssertNotNil(tuning.geography[country.code], country.code) }
+        let places = CityLayout.places(try city("US", "nyc"))
+        XCTAssertGreaterThan(places.filter { $0.floorM2 > 0 && $0.floors <= 5 }.count * 100, places.filter { $0.floorM2 > 0 }.count * 90)
+        XCTAssertTrue(places.contains { $0.floors > 5 })
+        XCTAssertTrue(places.filter { $0.floors > 5 }.allSatisfy { $0.area == .centre || $0.area == .riverside })
+    }
+
     func testNoTwoNeighboursLookTheSame() throws {
         for country in try CountryBook.bundled().countries {
             let town = CityProfile(countryCode: country.code, city: try XCTUnwrap(country.startCity))
