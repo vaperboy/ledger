@@ -26,11 +26,18 @@ A city without a harbour gets an industrial park with the same rules by the rail
 
 ## What the state builds before the first player arrives
 - Each city opens finished and working: homes for the residents, shops and offices for rent, factories, warehouses and farms for rent, one school, clinic, town hall, fire station, bus stops, parks.
-- At opening about 55% of the places are used by residents and companies run by the game, 30% are empty and ready to rent, 15% are free plots.
+- At opening about 45% of the places are used by residents and companies run by the game, 25% are empty and ready to rent, 30% are free plots, spread over all zones and easy to see.
+- The first companies in every town are run by the game's own players, in a sensible mix of trades. As real players arrive the game opens fewer, and never pushes a real player out.
 - Per trade: at least two empty places that fit each trade a new founder can start with, and at least one for every other trade in the right zone.
 - New stock: when under 12% of a zone is free, the state builds a new street or opens a new block there, announced four weeks ahead. It never builds more when over 30% stands empty.
 - State places have fair, average rent, never the cheapest. Players can buy, let, rebuild and undercut.
 - The state never competes in trade: it owns buildings and public services, no shops.
+
+## Border and next town
+- A town grows street by street until its border, set by its size and real terrain. The map shows the final border. After that it never grows again.
+- When a town has reached its border and 85% of its places are taken, the next town in that country opens, announced seven game days ahead, one at a time.
+- Companies run by the game can never fill a town and open the next one by themselves.
+- A full town stays open: places come free through the 30 day rule, sales between players and building higher.
 
 ## Variety
 - Variety from the start, not only from players: 8 or more house looks per country, storey tiles, roofs, colours, wings, gardens and shopfronts. No two neighbours alike, checked by a test on every city.
