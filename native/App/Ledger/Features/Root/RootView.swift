@@ -28,11 +28,11 @@ struct RootView: View {
         .environment(\.mbPopupHost, popups)
         .environment(\.outcomeStore, store)
         .environment(store.events)
-        .mbSheet(isPresented: Binding(get: { store.errorText != nil }, set: { if !$0 { store.errorText = nil } }), title: store.errorIsSave ? "Not saved" : "Could not open", detent: .fit) {
+        .mbSheet(isPresented: Binding(get: { store.errorText != nil }, set: { if !$0 { store.errorText = nil } }), title: store.errorIsSave ? "Not saved" : "Could not open", detent: .card) {
             MBErrorSheet(title: store.errorIsSave ? "Not saved" : "Could not open", text: store.errorText ?? "", canRetry: store.errorIsSave,
                          onRetry: { store.errorText = nil; store.saveNow() }, onClose: { store.errorText = nil })
         }
-        .mbSheet(isPresented: Binding(get: { store.reminderPromptOpen }, set: { store.reminderPromptOpen = $0 }), title: "Reminders", detent: .fit) {
+        .mbSheet(isPresented: Binding(get: { store.reminderPromptOpen }, set: { store.reminderPromptOpen = $0 }), title: "Reminders", detent: .card) {
             ReminderPromptSheet(close: { store.reminderPromptOpen = false })
         }
         .onChange(of: popups.hasVisible, initial: true) { _, open in

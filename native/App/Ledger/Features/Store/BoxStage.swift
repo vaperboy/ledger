@@ -29,8 +29,10 @@ extension View {
                 t.disablesAnimations = true
                 withTransaction(t) { request.wrappedValue = nil }
             })
+            .purchasePages(inCover: true)
             .presentationBackground(MBStoreTone.revealGround)
         }
+        .modifier(PurchaseCoverCount(up: request.wrappedValue != nil))
     }
 }
 
