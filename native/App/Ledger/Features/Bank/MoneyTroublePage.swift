@@ -30,6 +30,9 @@ struct MoneyTroublePage: View {
                     head(t, s)
                     ways(t, s.currency)
                     bankSells(t, s.currency)
+                    Button("Your loans") { MBHaptics.play(.tick); store.openBank(tab: .loans) }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                        .accessibilityIdentifier("trouble-bank")
                 } else {
                     MBEmptyState.nothingYet(title: "You are not short of money.", action: nil)
                 }
