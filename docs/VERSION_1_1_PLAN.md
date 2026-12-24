@@ -177,3 +177,14 @@ The owner picked every option.
 
 **When**
 - Owner: everything before release. The first App Store version waits for all of this.
+
+## Asked 24 Dec: customers by place, and everything live
+
+Owner: "And customer amounts are also relative to place and ect. And all of this is online and visible for everyone live right?" Yes to both; the map is not finished before all of this works:
+
+- Sales use `CityMapRead.customerInputs`: residents and workers in walking distance, neighbours, stops, price against places nearby, hour and weather. Today only the city's demand and the quality of the location count, and the new inputs are read but not used by `Demand.swift`.
+- It replaces the location factor in `Demand.swift`. The two are never multiplied together.
+- The server owns who holds a place, prices, rents, buildings, signs and colours. The app never decides these.
+- A change by one player shows for everybody else in that city without reopening the map. `private.push_city` exists in the plan but nothing calls it yet.
+- Never shown to others: cash, staff pay, exact customers and profit. Others see the trade, size, value, sign, look and how busy it is.
+- Test with two accounts: one buys, builds and paints, the other sees it within a few seconds. Both try to take one place at once: only one gets it, and only that one pays.
