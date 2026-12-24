@@ -89,7 +89,7 @@ private struct EventGalleryDecisionHost: View {
     var body: some View {
         MB.cardBottom
             .ignoresSafeArea()
-            .mbSheet(isPresented: $open, title: summary.sender, detent: .fit) {
+            .mbSheet(isPresented: $open, title: summary.sender, detent: .page) {
                 MBDecisionCard(summary: summary, state: .asked, currencyCode: currencyCode, onAnswer: { _ in }, onOpenInbox: {}, onOpenLink: { _ in })
             }
     }

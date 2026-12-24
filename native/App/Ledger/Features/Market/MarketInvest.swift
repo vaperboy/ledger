@@ -145,8 +145,8 @@ struct MarketInvestPage: View {
                 fundManager(s)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { trade(s) }
-            .mbSheet(item: $ticket, detent: .full) { (k: MarketOrderKind) in MarketOrderTicket(kind: k).environment(store) }
-            .mbSheet(isPresented: $selling, title: "What to sell", detent: .fit) { sellList(s, cur) }
+            .mbSheet(item: $ticket, detent: .page) { (k: MarketOrderKind) in MarketOrderTicket(kind: k).environment(store) }
+            .mbSheet(isPresented: $selling, title: "What to sell", detent: .page) { sellList(s, cur) }
             .task { await PartnerSharesModel.shared.refresh(online) }
         }
     }
@@ -361,7 +361,7 @@ struct PositionPage: View {
                 }
                 .mbScreen(title: p.name, subtitle: p.assetClass.word, accent: PhoneApp.market.mbAccent)
                 .navigationDestination(item: $next) { (r: MarketRoute) in MarketDestination(route: r) }
-                .mbSheet(item: $ticket, detent: .full) { (k: MarketOrderKind) in MarketOrderTicket(kind: k).environment(store) }
+                .mbSheet(item: $ticket, detent: .page) { (k: MarketOrderKind) in MarketOrderTicket(kind: k).environment(store) }
             } else {
                 MBEmptyState.nothingFound(title: "Nothing held here any more.")
                     .mbScreen(title: "Position", accent: PhoneApp.market.mbAccent)

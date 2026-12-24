@@ -172,10 +172,10 @@ struct ExchangeLivePage: View {
                 }
             }
             .mbLive(topics: [.exchange], screen: .marketOrExchange) { await model.refresh() }
-            .mbSheet(item: $ticket, title: { _ in "Order" }, detent: .full) { (l: LiveListing) in
+            .mbSheet(item: $ticket, title: { _ in "Order" }, detent: .page) { (l: LiveListing) in
                 MarketOrderTicket(kind: .live(listingID: l.id), live: model)
             }
-            .mbSheet(item: $listCandidate, title: { (c: Company) -> String in "List " + c.name }, detent: .fit) { (c: Company) in
+            .mbSheet(item: $listCandidate, title: { (c: Company) -> String in "List " + c.name }, detent: .page) { (c: Company) in
                 ExchangeListingSheet(company: c, live: model)
             }
         }

@@ -44,7 +44,7 @@ struct MarketOverviewPage: View {
                 signals("Threats", s.threats)
                 analyst(s.analyst)
             }
-            .mbSheet(item: $ticket, detent: .full) { (k: MarketOrderKind) in MarketOrderTicket(kind: k).environment(store) }
+            .mbSheet(item: $ticket, detent: .page) { (k: MarketOrderKind) in MarketOrderTicket(kind: k).environment(store) }
         }
     }
 

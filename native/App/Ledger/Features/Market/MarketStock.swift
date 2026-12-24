@@ -46,7 +46,7 @@ struct MarketStockPage: View {
                         .padding(.vertical, MB.Space.s)
                 }
                 .mbScreen(title: row.name, subtitle: "Exchange", accent: PhoneApp.market.mbAccent)
-                .mbSheet(item: $ticket, title: { (k: MarketOrderKind) -> String in k.title }, detent: .full) { (k: MarketOrderKind) in
+                .mbSheet(item: $ticket, title: { (k: MarketOrderKind) -> String in k.title }, detent: .page) { (k: MarketOrderKind) in
                     MarketOrderTicket(kind: k)
                 }
             } else {
