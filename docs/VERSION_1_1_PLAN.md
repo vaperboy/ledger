@@ -188,3 +188,18 @@ Owner: "And customer amounts are also relative to place and ect. And all of this
 - A change by one player shows for everybody else in that city without reopening the map. `private.push_city` exists in the plan but nothing calls it yet.
 - Never shown to others: cash, staff pay, exact customers and profit. Others see the trade, size, value, sign, look and how busy it is.
 - Test with two accounts: one buys, builds and paints, the other sees it within a few seconds. Both try to take one place at once: only one gets it, and only that one pays.
+
+## Decided 24 Dec: how plots, houses and buildings are sold
+
+Owner: "Buying plots, houses and buildings should be sold reallisticly through auctioning or private sales."
+
+- **Asking price with offers** is the normal way for homes and buildings. Buyers offer, the seller accepts, refuses or answers with another price. An accepted offer binds both.
+- **Bidding round** when two or more want the same home: open bids with a deadline. A late bid extends it a little. The seller may refuse all bids under the hidden lowest price.
+- **Auction** for repossessed and bankrupt places, and wherever the country normally uses it. Sold as seen, 10% down at once, the rest within some days or the down payment is lost.
+- **Sealed bids** for land the state sells and for rare places. One bid each, highest wins, others get their money back.
+- **Private sale** straight to a named player or a friend, inside the price limits between players.
+- Each country uses its own usual way as the first choice, for example open bidding in Norway and street auctions in Australia.
+- Ready-built ordinary places from the state, and the first place of a new player, keep a fixed price, so nobody has to win a bid to start.
+- The server holds the bid money, decides the winner and moves money and ownership in one step. No bidding on your own place, no bids from linked accounts, one winner, everybody else refunded.
+- Deadlines are in real hours, never seconds, with a push message when outbid. A player can set a highest bid that is raised automatically.
+- Built on the auctions and private offers the game already has. No second auction system.
