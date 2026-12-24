@@ -772,4 +772,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 
 ## 24 Dec: the map is finished only when all of it is there
 - Owner: "I don't wanna see half ass everything done properly and checked with the mockups and correctly connected to engines." No early cut. Not in a build yet: the city map (layers, price tags, place pages, records page, town rules on building) is on branch ui-mapdraw and has not been compiled on a Mac.
-
+- 25 Dec 2026, late game (branch b-lategame, not compiled, in no build): Map > Landmarks with supplying real goods, upkeep and the funders' wall; landmarks drawn on the city map; airport and stadium bring more customers; phone alerts for sponsorship, stands, opened landmarks and museum visits. Events, museum, sponsoring, Most helpful and group running cost pages wait for approved mockups.

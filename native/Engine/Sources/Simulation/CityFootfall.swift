@@ -118,7 +118,7 @@ extension GameState {
             guard let held = towns[key], let inputs = held.read.customerInputs(for: placeID, priceLevels: held.prices, in: held.map) else { continue }
             let company = self.companies[index]
             let found = CityFootfall.factor(inputs, trade: company.type, price: Pricing.priceIndex(company, world), people: held.town.people, passing: held.town.passing)
-            self.companies[index].set(CompanyKey.cityFootfall, .number((found * 1000).rounded() / 1000))
+            self.companies[index].set(CompanyKey.cityFootfall, .number((found * cityLandmarkLift(key) * 1000).rounded() / 1000))
         }
     }
 

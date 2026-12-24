@@ -128,6 +128,8 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Ads (rewarded, one a week) | Home, Store gold | `A:Core/Ads` | ad_claims | 1 (off for Plus, Pro) |
 | World: elections, president | Admin app only | `A:Features/World` | elections, election_* | admin |
 
+Late game (stages in `docs/LATE_GAME_PLAN.md`): landmarks have one home, Map > Landmarks (`A:Features/Build/LandmarkPages.swift`, `LandmarkShelf.swift`, engine `E:Simulation/CityLandmarks.swift`), funded only through city funding. Sponsorship, hosted events, museum and Most helpful have their server calls and read models in `A:Core/Online/LateGameService.swift` and `LateGameActions.swift` (engine `E:Simulation/Museum.swift`); their pages wait for approved mockups. Phone alerts: `S:migrations/0360_late_game_pushes.sql`.
+
 ## 4. Money rules
 
 - One account per player. Businesses hold no cash, no debts, no profit of their own. A business page may show sales and a read-only profit estimate, never a balance.
