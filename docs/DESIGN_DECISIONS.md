@@ -6,6 +6,9 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 24 Dec 2026, owner: "I give you permission to generate neccessarry assets with openart whenever". Claude may generate the pictures the game needs on OpenArt without asking each time, beyond the earlier 2,500 credit limit, within the credits the account has. Every picture is looked at before it goes in; only needed assets.
+- 24 Dec 2026, owner: mockup elements left out for lack of a game rule ("One name for all?", "Given so far", distance to suppliers, 12-month forecast for a new store, local or imported per item on sale, who lives nearby) are built as real rules together with their screen element, copied exactly from the mockups unless a copy would be odd for the game.
+- 24 Dec 2026, owner: nothing half-done reaches TestFlight. Every page is checked against its mockup and against real engine data; the map ships only when complete. Mac compiles run in big checked batches; server updates add and update only, old server functions stay.
 - 24 Dec 2026, owner approved the house and garage screens (docs/mockups/home-from-map.jpg): "Yes amazing but make sure all car models are actually parked correctly and things look proffesional and don't scale bigger cars down to fit. Tell the game this car doesn't fit in the garage". Every car keeps its true size; a car that is too long, wide or high is refused with the reason and a way on.
 - 24 Dec 2026, owner: no separate Homes app. One place for each thing:
   - Marketplace and its auctions: buying and selling homes, apartments, buildings and plots, run-down homes to renovate included.
