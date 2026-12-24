@@ -101,6 +101,18 @@ public enum PublicExchange {
         return true
     }
 
+    public static func historyDays(_ i: ExchangeInstrument) -> [Int] {
+        var day = i.closeDay >= 0 ? i.closeDay : i.listedDay
+        var out = [Int](repeating: i.listedDay, count: i.history.count)
+        for k in stride(from: out.count - 1, through: 0, by: -1) {
+            out[k] = max(day, i.listedDay)
+            day -= 1
+            while day > 0 && day % 7 > 4 { day -= 1 }
+        }
+        if i.history.count < 104 && !out.isEmpty { out[0] = i.listedDay }
+        return out
+    }
+
     public static func isRegistered(_ s: GameState, companyID: Int) -> Bool { ExchangeBook(s).instruments[id(of: companyID)] != nil }
     public static func isListed(_ s: GameState, companyID: Int) -> Bool { ExchangeBook(s).instruments[id(of: companyID)].map { !$0.halted } ?? false }
 

@@ -9,6 +9,7 @@ enum OwnerPage: Hashable {
     case pay(Int)
     case sell(Int)
     case exchange(Int)
+    case history(Int)
 }
 
 struct GroupEntityOwners: View {
@@ -35,6 +36,7 @@ struct GroupEntityOwners: View {
         case .pay(let id): DividendPage(companyID: id).environment(store)
         case .sell(let id): SellPartPage(companyID: id).environment(store)
         case .exchange(let id): PublicCompanyPage(companyID: id).environment(store)
+        case .history(let id): ShareHistoryPage(companyID: id)
         }
     }
 }
