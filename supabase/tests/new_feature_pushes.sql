@@ -81,7 +81,7 @@ begin
     values (ann, gen_random_uuid(), 11, 'nordic.4', 'house', 'NO', 'oslo', 'Blue house', 'NOK', 6000000, 6000000, '{}', now() + interval '7 days') returning id into lid;
   perform pg_temp.as_user(ben);
   update public.home_listings set status = 'sold', buyer_id = ben, sold_at = now() where id = lid;
-  if pg_temp.got(ann) <> array['Sold: Blue house | Open Homes to see the sale. | homes'] or pg_temp.got(ben) <> '{}' then raise exception 'home sale: %', pg_temp.got(ann); end if;
+  if pg_temp.got(ann) <> array['Sold: Blue house | Open My home to see the sale. | homes'] or pg_temp.got(ben) <> '{}' then raise exception 'home sale: %', pg_temp.got(ann); end if;
   perform pg_temp.clear();
 
   insert into public.friendships (requester_id, addressee_id, status) values (ben, ann, 'accepted');
@@ -90,7 +90,7 @@ begin
   perform public.home_visit(ann);
   perform public.home_like(ann, 'b11', 'kitchen');
   perform public.home_note(gen_random_uuid(), ann, 'b11', 'a private message');
-  if pg_temp.got(ann) <> array['A friend visited your home | Open Homes to see your guest book. | homes'] or pg_temp.got(ben) <> '{}' then
+  if pg_temp.got(ann) <> array['A friend visited your home | Open My home to see your guest book. | homes'] or pg_temp.got(ben) <> '{}' then
     raise exception 'visit not told once without text: %', pg_temp.got(ann);
   end if;
   perform pg_temp.clear();

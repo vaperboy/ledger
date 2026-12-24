@@ -29,6 +29,25 @@
   "dental": "scrubs", "physio": "scrubs", "pets": "scrubs",
   "law": "suit", "acctfirm": "suit", "insbroker": "suit", "finbroker": "suit", "estate": "suit", "insco": "suit", "bank": "suit", "fund": "suit", "staffing": "suit", "engcons": "suit", "travel": "suit", "cardealer": "suit", "event": "suit", "wholesale": "suit",
   "cleaning": "cleaner", "laundry": "cleaner", "security": "security", "taxi": "driver", "carrental": "driver", "airline": "pilot",
-  "farm": "farm", "salmon": "farm", "vineyard": "farm", "barber": "salon"
+  "farm": "farm", "salmon": "farm", "vineyard": "farm", "barber": "salon",
+  "pharmacy": "scrubs",
+  "optician": "suit",
+  "vet": "scrubs",
+  "nursery": "sport",
+  "carehome": "scrubs",
+  "florist": "shop",
+  "butcher": "shop",
+  "bookshop": "shop",
+  "jeweller": "suit",
+  "bikeshop": "workshop",
+  "phonerepair": "workshop",
+  "pub": "barista",
+  "icecream": "barista",
+  "cinema": "sport",
+  "theatre": "hotel",
+  "recycling": "hivis",
+  "moving": "overalls",
+  "solar": "hivis",
+  "printer": "workshop"
  }
 }

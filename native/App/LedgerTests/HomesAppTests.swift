@@ -31,6 +31,17 @@ private final class HomeShareFake: HomesOnlineService, @unchecked Sendable {
 
     func signHomeLease(_ listingID: String, requestID: String) async throws { signed.append(listingID) }
     func homeLeases() async throws -> [HomeLeaseRow] { leases }
+    func sale(_ kind: String, _ listingID: String) async throws -> HomeSaleState { throw OnlineError.notFound }
+    func sale(_ kind: String, _ listingID: String, step: HomeSaleStep) async throws {}
+    func placesForSale(country: String?, kind: String) async throws -> [PlaceSaleRow] { [] }
+    func myPlaceSales() async throws -> [PlaceSaleRow] { [] }
+    func buyPlace(_ listingID: String, requestID: String) async throws {}
+    func withdrawPlace(_ listingID: String) async throws {}
+    func listPlace(requestID: String, kind: String, itemID: Int, country: String, price: Double, package: JSONValue) async throws -> String { "" }
+    func repossess(requestID: String, itemID: Int, country: String, home: HomePackage?, place: JSONValue?) async throws {}
+    func stateLand(country: String) async throws -> [StateLandRow] { [] }
+    func sealedBid(_ placeID: String, amount: Double, requestID: String) async throws {}
+    func endHomeLease(_ leaseID: String) async throws {}
     func evictHomeTenant(_ leaseID: String) async throws {}
 
     var flips = HomeFlipBoard(offers: [], mine: [])
@@ -114,6 +125,39 @@ final class HomesAppTests: XCTestCase {
         guard case .failure(let why) = result else { return XCTFail("The main home was let") }
         XCTAssertEqual(why, .isMain)
         XCTAssertEqual(try XCTUnwrap(store.engine).home(key)?.letting, HomeLetting.none)
+    }
+
+    func testAnOldHomesPushOpensTheHouseScreen() async throws {
+        let store = await makeStore()
+        XCTAssertEqual(PushRoute.from(category: "property", message: nil, page: "homes"), .homes)
+        XCTAssertEqual(PushRoute.from(category: "property", message: nil), .homes)
+        store.follow(.homes)
+        XCTAssertEqual(store.path(for: store.tab).last, .house(""))
+    }
+
+    func testAnOldHomesScreenOrSavedOrderDoesNotBreak() throws {
+        XCTAssertEqual(try JSONDecoder().decode(NavRoute.self, from: Data("\"app.homes\"".utf8)), .house(""))
+        XCTAssertEqual(try JSONDecoder().decode(NavRoute.self, from: Data("\"house.b12\"".utf8)), .house("b12"))
+        XCTAssertEqual(try JSONDecoder().decode(NavRoute.self, from: JSONEncoder().encode(NavRoute.house(""))), .house(""))
+        XCTAssertNil(PhoneApp(rawValue: "homes"))
+        XCTAssertFalse(PhoneApp.launcher.map(\.rawValue).contains("homes"))
+    }
+
+    func testYourHomeOpensTheHouseAndSeveralOpenTheList() async throws {
+        let store = await makeStore()
+        XCTAssertEqual(store.houseRoute(), .house(""))
+        let first = try buy(store, .house)
+        XCTAssertEqual(store.houseRoute(), .house(first))
+        store.openHome(buildingID: try XCTUnwrap(HomeKey.buildingID(first)))
+        XCTAssertEqual(store.path(for: store.tab).last, .house(first))
+        _ = try buy(store, .flat)
+        XCTAssertEqual(store.houseRoute(), .house(""))
+        XCTAssertEqual(store.houseRoute(first), .house(first))
+    }
+
+    func testBrowsingHomesBelongsToTheMarketplace() {
+        XCTAssertEqual(PhoneTab.requested(by: .marketHomes), .buy)
+        XCTAssertTrue(MarketCategory.allCases.contains(.homes))
     }
 
     func testThePriceStaysInsideTheAllowedRange() throws {

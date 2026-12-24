@@ -57,7 +57,7 @@ final class BuildRealDataTests: XCTestCase {
     func testAProjectReadsStagesAndMaterialPrices() throws {
         var e = try BuildTestSupport.engine()
         let city = BuildTestSupport.cityID(e)
-        let own = try e.buyPlot(cityID: city, district: "Centre", intendedKind: .house).get()
+        let own = try e.buyPlot(cityID: city, district: "Riverside", intendedKind: .house).get()
         let hired = try e.buyPlot(cityID: city, district: "Old Town", intendedKind: .house).get()
         let selfRun = try e.startBuild(plot: own, kind: .house, floors: 2, mode: .selfManaged).get()
         let contract = try e.signConstructionContract(plot: hired, kind: .house, floors: 1).get()
@@ -119,7 +119,7 @@ final class BuildRealDataTests: XCTestCase {
     func testWorthMatchesWhatTheFinishedBuildingEarns() throws {
         var e = try BuildTestSupport.engine()
         let city = BuildTestSupport.cityID(e)
-        let ref = try e.buyPlot(cityID: city, district: "Centre", intendedKind: .house).get()
+        let ref = try e.buyPlot(cityID: city, district: "Riverside", intendedKind: .house).get()
         let worth = try XCTUnwrap(e.buildWorth(plot: ref, kind: .house, floors: 1))
         let quote = try e.quoteConstructionContract(plot: ref, kind: .house, floors: 1).get()
         XCTAssertEqual(worth.buildPrice, quote.cashPrice, accuracy: 2)
@@ -170,7 +170,7 @@ final class BuildRealDataTests: XCTestCase {
 
     func testALetPlotShowsNextToTheOtherLettings() throws {
         var e = try BuildTestSupport.engine()
-        let plot = try e.buyPlot(cityID: BuildTestSupport.cityID(e), district: "Centre", intendedKind: .house).get()
+        let plot = try e.buyPlot(cityID: BuildTestSupport.cityID(e), district: "Centre", intendedKind: .shop).get()
         let fair = try XCTUnwrap(e.plotUses(plot).first { $0.use == .parking }).fairRent
         try e.letPlot(plot, use: .parking, monthlyRent: fair * 0.8).get()
         XCTAssertEqual(e.myPlaceListings().map(\.title), ["Plot in Centre"])

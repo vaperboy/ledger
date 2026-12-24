@@ -230,6 +230,27 @@ public enum Franchising {
         return TalkAnswer(ok: true, text: a.personality == "eager" ? "Yes. When can we start?" : a.personality == "careful" ? "That works for me. I would like it in writing, and then we can begin." : "Fine. That is a deal.", hint: nil)
     }
 
+    public enum TalkReading: String, Equatable, Sendable { case unlikely, either, likely }
+
+    static let readingSpread: [Double] = [0.40, 0.22, 0.12, 0.08]
+
+    public static func talkReading(margin: Double, rounds: Int, bias: Double) -> TalkReading {
+        let spread = readingSpread[max(0, min(readingSpread.count - 1, rounds))]
+        let guess = margin + clamp(bias, -1, 1) * spread
+        if guess >= spread / 2 { return .likely }
+        if guess <= -spread / 2 { return .unlikely }
+        return .either
+    }
+
+    public static func talkMargin(_ s: GameState, company co: Company, applicant a: Applicant, terms t: TalkTerms, data: GameData, context fc: FinanceContext) -> Double {
+        guard let bd = data.catalog[co.type] else { return -1 }
+        let sm = talkSums(s, company: co, applicant: a, terms: t, data: data)
+        if a.personality == "tough" && t.royalty > co.value(CompanyKey.franchisor)["roy"].double && t.feeFactor > 0 { return -1 }
+        if sm.theirs <= 0 { return -1 }
+        let lim = payback(bd, a, setup: sm.setup, scaledSix: fc.currency(co.countryCode, s).scaledPrice(6e6))
+        return clamp(min((a.capital - sm.need) / max(1, sm.need), (lim - sm.own / sm.theirs) / lim), -1, 1)
+    }
+
     public struct OfferResult: Equatable, Sendable {
         public var answer: TalkAnswer
         public var signed: Bool

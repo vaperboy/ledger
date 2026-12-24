@@ -76,4 +76,98 @@ final class EnergyPageReadTests: XCTestCase {
         XCTAssertGreaterThan(e.salmonStockingCost(companyID: id), 0)
         XCTAssertGreaterThan(e.companyProfitTax(companyID: id), 0)
     }
+
+    private func setCohort(_ e: inout GameEngine, _ id: Int, kg: Double, lice: Double, out: Int? = nil) {
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            var fm = s.companies[i].value(CompanyKey.tradeModel)
+            var pen: [String: JSONValue] = ["n": 500000, "kg": .number(kg), "age": 60, "dead": 0, "illx": .number(lice), "cost": 1000000]
+            if let out { pen["out"] = .number(Double(out)) }
+            fm["coh"] = .array([.object(pen)])
+            s.companies[i].set(CompanyKey.tradeModel, fm)
+        }
+    }
+
+    func testLiceRiseWithSummerAndDensityAndSlowGrowth() {
+        let lice = SpecialRules.values.lice
+        XCTAssertGreaterThan(lice.target(month: 7, density: 1), lice.target(month: 1, density: 1))
+        XCTAssertGreaterThan(lice.target(month: 7, density: 1.2), lice.target(month: 7, density: 0.8))
+        var clean = SalmonModel.Cohort(n: 1000, kg: 1, age: 20, dead: 0, illness: 0)
+        var lousy = SalmonModel.Cohort(n: 1000, kg: 1, age: 20, dead: 0, illness: 0.2)
+        _ = SalmonModel.growWeek(&clean, growWeeks: 78, growthQuality: 1, illness: 1, feedChange: 0, month: 7, diseaseHit: false, lice: lice, density: 1)
+        _ = SalmonModel.growWeek(&lousy, growWeeks: 78, growthQuality: 1, illness: 1, feedChange: 0, month: 7, diseaseHit: false, lice: lice, density: 1)
+        XCTAssertLessThan(lousy.kg, clean.kg)
+        XCTAssertLessThan(lousy.n, clean.n)
+        XCTAssertGreaterThan(clean.illness, 0)
+    }
+
+    func testTreatingAPenCostsMoneyRestsItAndLowersLice() throws {
+        var (e, id) = try engine(trade: "salmon", weeks: 0)
+        setCohort(&e, id, kg: 2, lice: 0.2)
+        let cash = e.state.cash
+        let cost = e.liceTreatmentCost(companyID: id, pen: 0)
+        XCTAssertEqual(e.treatPen(companyID: id, pen: 0), .done(cost))
+        XCTAssertEqual(e.state.cash, cash - cost, accuracy: 1)
+        let pen = e.salmonCohorts(companyID: id)[0]
+        XCTAssertLessThan(pen.illness, 0.05)
+        XCTAssertEqual(pen.weeksOut, SpecialRules.values.lice.treatmentWeeks)
+        XCTAssertEqual(e.treatPen(companyID: id, pen: 0), .resting)
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+    }
+
+    func testARipePenCanBeSoldAtOnce() throws {
+        var (e, id) = try engine(trade: "salmon", weeks: 0)
+        setCohort(&e, id, kg: 2, lice: 0)
+        XCTAssertEqual(e.sellPen(companyID: id, pen: 0), .notRipe)
+        setCohort(&e, id, kg: 5.2, lice: 0)
+        let cash = e.state.cash
+        let expected = (500000 * 5.2 * 0.88 / 1000 * 1000 * e.salmonPricePerKilo()).rounded()
+        XCTAssertEqual(e.sellPen(companyID: id, pen: 0), .done(expected))
+        XCTAssertEqual(e.state.cash, cash + expected, accuracy: 1)
+        XCTAssertTrue(e.salmonCohorts(companyID: id).isEmpty)
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+    }
+
+    func testAnOldPenWithoutTheNewFieldsStillLoads() throws {
+        var (e, id) = try engine(trade: "salmon", weeks: 0)
+        setCohort(&e, id, kg: 2, lice: 0)
+        XCTAssertEqual(e.salmonCohorts(companyID: id)[0].weeksOut, 0)
+    }
+
+    func testAStakeIsAShareOfAField() throws {
+        var (e, id) = try engine(trade: "oilgas", weeks: 0)
+        XCTAssertEqual(e.buyOilStake(companyID: id, thousandBarrels: 2000), .ok)
+        let field = try XCTUnwrap(e.oilFields(companyID: id).last)
+        XCTAssertTrue(SpecialRules.values.stakeShares.contains(try XCTUnwrap(field.share)))
+        XCTAssertGreaterThan(field.barrelsNextYear, 0)
+        XCTAssertGreaterThan(e.oilFieldMoneyNextYear(companyID: id, barrels: field.barrelsNextYear), 0)
+    }
+
+    func testOilProfitPaysThePetroleumTax() throws {
+        var (e, id) = try engine(trade: "oilgas", weeks: 0)
+        XCTAssertEqual(e.oilTaxRate(companyID: id), 0.78, accuracy: 0.0001)
+        e.update { s, data, _ in
+            guard let i = s.companyIndex(id) else { return }
+            Payments.book(&s, companyID: id, category: "rev", amount: 100_000_000)
+            let before = TaxBills.record(s).accrued
+            let extra = PetroleumTax.extraRate(s, s.companies[i], data: data)
+            let profit = PeriodTotals.profit(s.companies[i].activity.month)
+            MonthEnd.closeMonth(&s, companyIndex: i, data: data)
+            XCTAssertEqual(TaxBills.record(s).accrued - before, (profit * extra).rounded(), accuracy: 2_000_000)
+            XCTAssertGreaterThan(TaxBills.record(s).accrued, before)
+        }
+    }
+
+    func testAFixedPriceRunsForAYearThenEnds() throws {
+        var (e, id) = try engine(trade: "power", weeks: 0)
+        e.setKnob(companyID: id, knob: "hedge", option: 2)
+        for _ in 0..<7 { e.nextDay() }
+        let left = try XCTUnwrap(e.powerFixedWeeksLeft(companyID: id))
+        XCTAssertLessThanOrEqual(left, 52)
+        XCTAssertGreaterThan(left, 45)
+        if case .done = e.changeKnob(companyID: id, knob: "hedge", option: 0) { XCTFail("a fixed price cannot be left early") }
+        for _ in 0..<(53 * 7) { e.nextDay() }
+        XCTAssertNil(e.powerFixedWeeksLeft(companyID: id))
+        XCTAssertEqual(e.state.company(id)?.value(CompanyKey.knobs)["hedge"].int, 0)
+    }
 }

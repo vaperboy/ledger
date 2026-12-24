@@ -180,6 +180,18 @@
   {"id": "gold.flair.vault", "kind": "richListFlair", "title": "Vault seal", "detail": "A steel seal that stamps down.", "rarity": "legendary", "source": "box", "colors": ["D6D6D8", "3A3E46"], "art": "flair.vault", "motion": "stamp", "animated": true, "animStyle": "cool", "anim": "flair.gold.flair.vault.anim"},
   {"id": "gold.flair.hallofame", "kind": "richListFlair", "title": "Hall of fame star", "detail": "A star that bursts when you open the list.", "rarity": "legendary", "source": "box", "colors": ["FFE08A", "7A4A10"], "art": "flair.hallofame", "motion": "burst", "animated": true, "animStyle": "cool", "anim": "flair.gold.flair.hallofame.anim"},
   {"id": "gold.flair.plus", "kind": "richListFlair", "title": "Plus star", "detail": "A small star beside your name for Ledger Plus members.", "rarity": "rare", "source": "plan", "colors": ["8F7AC4", "2F2550"], "art": "flair.plus", "motion": "still"},
+ {"id": "gold.flair.club.202612", "kind": "richListFlair", "title": "Winter star", "detail": "A supporter club piece for Ledger Plus members. Never sold.", "rarity": "epic", "source": "plan", "colors": ["DDE8FF", "3A5A8A"], "art": "flair.club.202612", "motion": "still"},
+ {"id": "gold.flair.club.202701", "kind": "richListFlair", "title": "First light", "detail": "A supporter club piece for Ledger Plus members. Never sold.", "rarity": "epic", "source": "plan", "colors": ["F5D7A8", "8A4A2A"], "art": "flair.club.202701", "motion": "still"},
+ {"id": "gold.flair.club.202702", "kind": "richListFlair", "title": "Late frost", "detail": "A supporter club piece for Ledger Plus members. Never sold.", "rarity": "epic", "source": "plan", "colors": ["CFE6E2", "2E5A5A"], "art": "flair.club.202702", "motion": "still"},
+ {"id": "gold.flair.club.202703", "kind": "richListFlair", "title": "Green shoot", "detail": "A supporter club piece for Ledger Plus members. Never sold.", "rarity": "epic", "source": "plan", "colors": ["BFE0A0", "2F5A2A"], "art": "flair.club.202703", "motion": "still"},
+ {"id": "gold.flair.club.202704", "kind": "richListFlair", "title": "Blossom", "detail": "A supporter club piece for Ledger Plus members. Never sold.", "rarity": "epic", "source": "plan", "colors": ["F0B8C8", "7A3A55"], "art": "flair.club.202704", "motion": "still"},
+ {"id": "gold.flair.club.202705", "kind": "richListFlair", "title": "Long day", "detail": "A supporter club piece for Ledger Plus members. Never sold.", "rarity": "epic", "source": "plan", "colors": ["F5E08A", "8A6A10"], "art": "flair.club.202705", "motion": "still"},
+ {"id": "gold.flair.club.202706", "kind": "richListFlair", "title": "Midsummer", "detail": "A supporter club piece for Ledger Plus members. Never sold.", "rarity": "epic", "source": "plan", "colors": ["FFC078", "8A3A10"], "art": "flair.club.202706", "motion": "still"},
+ {"id": "gold.flair.club.202707", "kind": "richListFlair", "title": "High tide", "detail": "A supporter club piece for Ledger Plus members. Never sold.", "rarity": "epic", "source": "plan", "colors": ["9FD6E8", "14506A"], "art": "flair.club.202707", "motion": "still"},
+ {"id": "gold.flair.club.202708", "kind": "richListFlair", "title": "Harvest", "detail": "A supporter club piece for Ledger Plus members. Never sold.", "rarity": "epic", "source": "plan", "colors": ["E0B060", "5A3A10"], "art": "flair.club.202708", "motion": "still"},
+ {"id": "gold.flair.club.202709", "kind": "richListFlair", "title": "Ember leaf", "detail": "A supporter club piece for Ledger Plus members. Never sold.", "rarity": "epic", "source": "plan", "colors": ["E8804A", "4A1A10"], "art": "flair.club.202709", "motion": "still"},
+ {"id": "gold.flair.club.202710", "kind": "richListFlair", "title": "Lantern", "detail": "A supporter club piece for Ledger Plus members. Never sold.", "rarity": "epic", "source": "plan", "colors": ["F0D890", "4A2A5A"], "art": "flair.club.202710", "motion": "still"},
+ {"id": "gold.flair.club.202711", "kind": "richListFlair", "title": "First snow", "detail": "A supporter club piece for Ledger Plus members. Never sold.", "rarity": "epic", "source": "plan", "colors": ["F2F4F8", "5A6A80"], "art": "flair.club.202711", "motion": "still"},
   {"id": "gold.flair.founder", "kind": "richListFlair", "title": "Founder laurel", "detail": "A gold laurel beside your name, only for Founder's Edition.", "rarity": "legendary", "source": "plan", "colors": ["F0CF73", "6B4E12"], "art": "flair.founder", "motion": "slow shine", "founderEdition": true, "animated": true, "animStyle": "cool", "anim": "flair.gold.flair.founder.anim"},
   {"id": "gold.flair.tester", "kind": "richListFlair", "title": "Tester badge", "detail": "A badge beside your name for helping build Ledger. Given by the Ledger team.", "rarity": "epic", "source": "gift", "colors": ["7FD6B0", "1E4A3A"], "art": "flair.tester", "motion": "still"},
   {"id": "gold.coll.archive", "kind": "richListFlair", "title": "Archive seal", "detail": "Reward for completing the Town Archive collection.", "rarity": "epic", "source": "collection", "colors": ["E4DFD3", "4A4842"], "art": "flair.archiveseal", "theme": "archive", "motion": "still"},
@@ -317,5 +329,24 @@
   {"id": "backdrop.dawn", "kind": "backdrop", "use": "profile", "title": "Dawn backdrop", "detail": "A soft rose to amber backdrop.", "rarity": "common", "source": "season", "colors": ["5A3F34", "3B2A33"], "art": "backdrop.dawn"},
   {"id": "backdrop.sand", "kind": "backdrop", "use": "profile", "title": "Sand backdrop", "detail": "A warm sand backdrop.", "rarity": "common", "source": "season", "colors": ["54452F", "3A3126"], "art": "backdrop.sand"},
   {"id": "backdrop.harbour", "kind": "backdrop", "use": "profile", "title": "Harbour backdrop", "detail": "A deep teal backdrop.", "rarity": "common", "source": "season", "colors": ["2C4A4A", "1C3032"], "art": "backdrop.harbour"}
+ ],
+ "sets": [
+  {"id": "set.night", "title": "Night set", "items": ["screen.citynight", "gold.backdrop.skyline", "gold.backdrop.harbourdusk", "card.burgundy", "gold.flair.comet"]},
+  {"id": "set.forest", "title": "Forest set", "items": ["screen.glassgallery", "gold.backdrop.greenhouse", "gold.backdrop.pine", "card.forest", "gold.flair.laurel"]},
+  {"id": "set.copper", "title": "Copper set", "items": ["screen.clayarches", "gold.backdrop.brickloft", "gold.backdrop.sandstone", "card.copper", "gold.flair.ember"]}
+ ],
+ "club": [
+  {"month": "2026-12", "id": "gold.flair.club.202612"},
+  {"month": "2027-01", "id": "gold.flair.club.202701"},
+  {"month": "2027-02", "id": "gold.flair.club.202702"},
+  {"month": "2027-03", "id": "gold.flair.club.202703"},
+  {"month": "2027-04", "id": "gold.flair.club.202704"},
+  {"month": "2027-05", "id": "gold.flair.club.202705"},
+  {"month": "2027-06", "id": "gold.flair.club.202706"},
+  {"month": "2027-07", "id": "gold.flair.club.202707"},
+  {"month": "2027-08", "id": "gold.flair.club.202708"},
+  {"month": "2027-09", "id": "gold.flair.club.202709"},
+  {"month": "2027-10", "id": "gold.flair.club.202710"},
+  {"month": "2027-11", "id": "gold.flair.club.202711"}
  ]
 }

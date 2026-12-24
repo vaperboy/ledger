@@ -149,7 +149,7 @@ struct GroupEntityPage: View {
                 BusinessLocationsSection(companyID: entity.companyID)
                 GroupEntityManagement(engine: e, entity: entity)
             }
-        case .board: GroupBoardroom(engine: e, entity: entity)
+        case .board: GroupBoardroom(engine: e, entity: entity).padding(.top, MB.Space.s)
         case .owners:
             VStack(alignment: .leading, spacing: MB.Space.gutter) {
                 GroupEntityOwners(engine: e, entity: entity)

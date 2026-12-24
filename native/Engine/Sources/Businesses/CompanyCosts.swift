@@ -3,6 +3,7 @@ import GameCore
 import Countries
 import Employees
 import Finance
+import LateGame
 
 public enum CompanyCosts {
 
@@ -64,6 +65,25 @@ public enum CompanyCosts {
     }
 
     static let overheadRentWeight = 0.3
+
+    static let groupCostCategories = ["wages", "rent", "mkt", "ins", "oth", "acc"]
+
+    public static func groupCostBase(_ co: Company) -> Double {
+        let week = co.activity.week
+        return max(0, groupCostCategories.reduce(0) { $0 + (week[$1] ?? 0) } - co.num(groupCostKey))
+    }
+
+    public static let groupCostKey = "grpW"
+
+    static func groupOverhead(_ s: inout GameState, companyIndex i: Int) {
+        s.companies[i].raw.removeValue(forKey: groupCostKey)
+        let rate = s.groupCostRate
+        guard rate > 0 else { return }
+        let amount = jsRound(groupCostBase(s.companies[i]) * rate)
+        guard amount > 0 else { return }
+        Payments.companyPays(&s, companyID: s.companies[i].id, amount: amount, category: "oth")
+        s.companies[i].set(groupCostKey, amount)
+    }
 
     static func overheadIndex(_ c: Country.City?) -> Double {
         guard let c, c.price > 0, c.rent > 0 else { return 1 }

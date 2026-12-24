@@ -258,7 +258,7 @@ private struct PropertyPage: View {
                     if let rent = f.rent {
                         MBMoney(amount: rent, currency: currency, role: .rowFigure)
                     } else {
-                        Button("Let") { MBHaptics.play(.tick); store.openApp(.airStay, request: .airStayLetting(0)) }
+                        Button("Let") { MBHaptics.play(.tick); store.openApp(.airStay, request: .airStayLetting(AirStayLettingsPage.placeFocus(p.id))) }
                             .buttonStyle(MBPrimaryButtonStyle(size: .small))
                             .fixedSize()
                             .accessibilityIdentifier("property-let")

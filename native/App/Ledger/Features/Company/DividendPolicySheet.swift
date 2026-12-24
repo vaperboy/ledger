@@ -66,7 +66,7 @@ struct DividendPage: View {
         let preview = e.dividendPreview(companyID: companyID, policy: p)
         let voted: Bool = e.jvBoardCompany(companyID: companyID) != nil
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text(DividendWords.headline(p)).mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            Text(DividendWords.headline(p)).mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             Text(DividendWords.rest(p)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Text("Paid out").mbText(.name, color: MB.ink)
@@ -98,17 +98,10 @@ struct DividendPage: View {
 
     private func split(toOwners: Double, stays: Double, _ cur: Currency) -> some View {
         let total: Double = max(toOwners + stays, 1)
-        return VStack(alignment: .leading, spacing: MB.Space.xs) {
-            MBShareBar(parts: [
-                MBShareBar.Part(id: "owners", name: "To owners", percent: toOwners / total * 100, color: MB.brassHi),
-                MBShareBar.Part(id: "stays", name: "Stays", percent: stays / total * 100, color: MB.info),
-            ], height: 16)
-            HStack {
-                Text("\(cur.compact(toOwners)) to owners").mbText(.rowFigure, color: MB.ink)
-                Spacer(minLength: MB.Space.s)
-                Text("\(cur.compact(stays)) stays").mbText(.rowFigure, color: MB.inkSoft)
-            }
-        }
+        return OwnershipBar(segments: [
+            OwnershipBar.Segment(id: "owners", label: "To owners", percent: toOwners / total * 100, isYou: true, text: "\(cur.compact(toOwners)) to owners"),
+            OwnershipBar.Segment(id: "stays", label: "Stays", percent: stays / total * 100, isYou: false, color: MB.info, text: "\(cur.compact(stays)) stays"),
+        ], labelled: true)
     }
 
     private func payouts(_ e: GameEngine, _ co: Company, paid: Double, cur: Currency) -> some View {

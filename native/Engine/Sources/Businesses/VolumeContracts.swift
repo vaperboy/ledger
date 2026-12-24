@@ -138,6 +138,7 @@ public enum VolumeContracts {
     }
 
     public static func answer(_ s: inout GameState, message m: Message, option: Int) {
+        if m.value("data")[BusinessRequests.marker].bool { BusinessRequests.answer(&s, message: m, option: option); return }
         if option == 0, let i = s.companyIndex(m.companyID), s.companies[i].status == .open {
             _ = sign(&s, companyID: m.companyID, terms: terms(from: m.value("data")))
         }

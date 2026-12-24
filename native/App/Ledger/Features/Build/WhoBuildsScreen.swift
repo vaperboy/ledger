@@ -72,6 +72,7 @@ struct WhoBuildsSummary: ScreenSummary {
 struct WhoBuildsScreen: View {
     let purchase: ContractPurchase
     @Environment(GameStore.self) private var store
+    @State private var asking = false
 
     private var floorsText: String {
         if case .construction(_, _, let floors, _) = purchase { return BuildText.floors(floors) }
@@ -158,7 +159,20 @@ struct WhoBuildsScreen: View {
     }
 
     private func start() {
+        guard !asking else { return }
         let target: ContractPurchase = purchase
+        asking = true
+        Task { @MainActor in
+            defer { asking = false }
+            if case .construction(let plot, let kind, let floors, _) = target, let why = await store.cityPermit(plot: plot, kind: kind, floors: floors) {
+                store.show(why, tone: "warn")
+                return
+            }
+            build(target)
+        }
+    }
+
+    private func build(_ target: ContractPurchase) {
         store.buildAction("The work has started.", { (e: inout GameEngine) -> Result<Int, BuildRefusal> in
             switch target {
             case .construction(let plot, let kind, let floors, let luxury):

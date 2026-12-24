@@ -13,18 +13,23 @@ struct CompanyCostsCard: View {
 
     var body: some View {
         let lines: [ExpenseLine] = stats?.expenses ?? []
+        let sales: Double = stats?.revenue ?? 0
+        let top: Double = max(sales, lines.map { (l: ExpenseLine) -> Double in l.amount }.max() ?? 0, 1)
         VStack(alignment: .leading, spacing: MB.Space.m) {
             MBSegmented(selection: $period, items: CompanyStatsPeriod.allCases, title: { (p: CompanyStatsPeriod) -> String in p.rawValue }, style: .range, label: "Costs period")
-            MBMoney(amount: stats?.operatingExpenses ?? 0, currency: currency, role: .bigFigure, kind: .cost, countsUp: true)
+            CostBar(title: "Sales", value: sales, fraction: sales / top, currency: currency)
             if lines.isEmpty {
                 Text("No costs booked in this period yet").mbText(.caption, color: MB.inkSoft)
             } else {
-                let top = Array(lines.prefix(Self.collapsed))
-                mbFold(showAll, outgoing: list(top, 0), incoming: list(lines, 0))
+                let first = Array(lines.prefix(Self.collapsed))
+                mbFold(showAll, outgoing: list(first, top), incoming: list(lines, top))
                 if lines.count > Self.collapsed {
                     Button(showAll ? "Show fewer" : "All \(lines.count) costs") { showAll.toggle() }
                         .buttonStyle(MBQuietButtonStyle())
                 }
+                MBRow(title: "All costs", trailing: {
+                    MBMoney(amount: stats?.operatingExpenses ?? 0, currency: currency, role: .rowFigure, kind: .cost, countsUp: true)
+                })
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -32,30 +37,32 @@ struct CompanyCostsCard: View {
         .accessibilityIdentifier("business-costs")
     }
 
-    private func list(_ lines: [ExpenseLine], _ offset: Int) -> some View {
+    private func list(_ lines: [ExpenseLine], _ top: Double) -> some View {
         VStack(spacing: 0) {
             ForEach(Array(lines.enumerated()), id: \.element.id) { (n: Int, l: ExpenseLine) in
-                CostLine(line: l, currency: currency)
-                    .mbStagger(n + offset)
+                CostBar(title: l.label, value: l.amount, fraction: l.amount / top, currency: currency)
+                    .mbStagger(n)
             }
         }
     }
 }
 
-private struct CostLine: View {
-    var line: ExpenseLine
+private struct CostBar: View {
+    var title: String
+    var value: Double
+    var fraction: Double
     var currency: Currency
     @State private var settled = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            MBRow(title: line.label, trailing: {
-                MBRollingFigure(value: -line.amount, currency: currency, role: .rowFigure, kind: .change, feedback: false)
+            MBRow(title: title, trailing: {
+                MBRollingFigure(value: value, currency: currency, role: .rowFigure, kind: .amount, feedback: false)
             })
             GeometryReader { (geo: GeometryProxy) in
                 Capsule().fill(MB.brass.opacity(0.7))
-                    .frame(width: geo.size.width * (settled ? min(1, max(0, line.share)) : 0))
-                    .mbGaugeSettle(settled ? line.share : 0)
+                    .frame(width: geo.size.width * (settled ? min(1, max(0, fraction)) : 0))
+                    .mbGaugeSettle(settled ? fraction : 0)
             }
             .frame(height: 6)
             .mbFixedWell(radius: 3)

@@ -20,6 +20,7 @@ public enum MonthEnd {
                 s.companies[i].set("mgrBonusLast", jsRound(x))
             } else { s.companies[i].set("mgrBonusLast", 0) }
         }
+        PetroleumTax.closeMonth(&s, companyIndex: i, data: data)
         var co = s.companies[i]
         let month = co.activity.month
         let profit = (month["rev"] ?? 0) - PeriodTotals.expenses(month)
@@ -49,13 +50,15 @@ public enum MonthEnd {
         PersonalFinance.withholdNow(&s, context: context)
         ProfitTax.withholdMonthly(&s, context: context)
         TaxSettlement.withholdWealthTax(&s, data: data, context: context)
-        var rates = ExchangeRates(drift: s.exchangeRates.values)
-        rates.monthlyDrift(book: data.countries, homeCode: s.homeCountryCode, random: &s.random)
-        let euro = data.countries.countries.filter { $0.currencyCode == "EUR" }.map { $0.code }
-        let homeIsEuro = euro.contains(s.homeCountryCode)
-        let v: Double = homeIsEuro ? 1 : (euro.compactMap { rates.drift[$0] }.first(where: { $0 != 0 }) ?? 1)
-        for k in euro { rates.drift[k] = v }
-        s.exchangeRates = GameState.ExchangeDrift(rates.drift)
+        if !SharedEconomy.isShared(s) {
+            var rates = ExchangeRates(drift: s.exchangeRates.values)
+            rates.monthlyDrift(book: data.countries, homeCode: s.homeCountryCode, random: &s.random)
+            let euro = data.countries.countries.filter { $0.currencyCode == "EUR" }.map { $0.code }
+            let homeIsEuro = euro.contains(s.homeCountryCode)
+            let v: Double = homeIsEuro ? 1 : (euro.compactMap { rates.drift[$0] }.first(where: { $0 != 0 }) ?? 1)
+            for k in euro { rates.drift[k] = v }
+            s.exchangeRates = GameState.ExchangeDrift(rates.drift)
+        }
         Abroad.regulationMonth(&s, data: data)
     }
 

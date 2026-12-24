@@ -45,7 +45,7 @@ enum ForcedSaleCandidates {
     static func notRunning(_ co: Company) -> Bool { co.status == .closed || co.status == .setup }
 
     private static func idleHoldings(_ s: GameState) -> [ForcedSaleCandidate] {
-        s.holdings.idle(of: s.playerOwner).filter { !s.isUnderContract($0.ref) }.compactMap { record in
+        s.holdings.idle(of: s.playerOwner).filter { r in !s.isUnderContract(r.ref) && !(r.ref.kind == .building && s.homesRecord.repossessions.contains { $0.buildingID == r.ref.id }) }.compactMap { record in
             switch record.ref.kind {
             case .stockLot:
                 guard s.isFreeStock(record.detail[MarketStockDetail.business]?.int) else { return nil }

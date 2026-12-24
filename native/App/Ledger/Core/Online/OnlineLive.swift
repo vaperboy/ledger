@@ -445,6 +445,7 @@ final class OnlineLive {
 
     private static func topic(wire: String) -> LiveTopic {
         if wire.hasPrefix("u:") { return .user(String(wire.dropFirst(2))) }
+        if wire.hasPrefix("city:") { return .city(String(wire.dropFirst(5))) }
         if wire.hasPrefix("exchange:") { return .exchangeBook(String(wire.dropFirst(9))) }
         switch wire {
         case "auctions": return .auctions

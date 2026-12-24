@@ -34,6 +34,15 @@ final class CompanyEnergyPageTests: XCTestCase {
         XCTAssertEqual(s.readyValue, 0)
     }
 
+    func testTheWorstPenAndTheSellablePenAreNamed() {
+        var s = pens([(1000, 1.6), (1000, 5.2)], weeks: [40, 0])
+        s.pens[0].illness = 0.2
+        XCTAssertEqual(s.lousiest?.id, 0)
+        XCTAssertEqual(s.sellable?.id, 1)
+        s.pens[0].weeksOut = 2
+        XCTAssertNil(s.lousiest)
+    }
+
     private func founded(_ trade: String) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 777)
         e.update { s, _, _ in Payments.playerReceives(&s, 5_000_000_000, label: "Test funds") }

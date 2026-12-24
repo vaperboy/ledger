@@ -8,7 +8,9 @@ struct RentPlacesScreen: View {
     @Environment(\.mbPalette) private var palette
 
     var body: some View {
-        let summary: AirStayExploreSummary? = store.summary("stay.explore.all.0.") { AirStayExploreSummary.make($0, category: nil, query: "", focus: 0) }
+        let summary: AirStayExploreSummary? = store.summary("stay.explore.all.0..\(CityShared.shared.revision)") {
+            AirStayExploreSummary.make($0, category: nil, query: "", focus: 0, towns: CityShared.shared.states)
+        }
         let places: [StayCard] = (summary?.offers ?? []).filter { !$0.isSale }
         VStack(spacing: 0) {
             BuildHeader(title: "Rent a place", trailing: places.count == 1 ? "1 place" : "\(places.count) places")
@@ -23,6 +25,7 @@ struct RentPlacesScreen: View {
             }
         }
         .buildPage()
+        .task { await store.loadPlayerTowns() }
     }
 
     private func row(_ card: StayCard) -> some View {
