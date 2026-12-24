@@ -8,9 +8,9 @@ public struct ProductionCapacity: Sendable, Equatable {
     public var byInputs: Int
     public var byStorage: Int
 
-    public static func assess(line: ProductionLine, recipe: ProductionRecipe, warehouse: Warehouse, catalogue: ProductionCatalogue, season: ProductionSeason, wanted: Int = .max) -> ProductionCapacity {
+    public static func assess(line: ProductionLine, recipe: ProductionRecipe, warehouse: Warehouse, catalogue: ProductionCatalogue, season: ProductionSeason, wanted: Int = .max, machineHoursFactor: Double = 1) -> ProductionCapacity {
         let machineCount = line.workingMachines(of: recipe.machine).count
-        let machineHours = Double(machineCount) * catalogue.machineHoursPerWeek
+        let machineHours = Double(machineCount) * catalogue.machineHoursPerWeek * machineHoursFactor
         let byMachines = Int((machineHours / recipe.hoursPerBatch).rounded(.down))
         let workerHours = Double(line.workers.count) * catalogue.workerHoursPerWeek
         let byWorkers = line.workers.count < recipe.workers ? 0 : recipe.workers > 0 ? Int((workerHours / (Double(recipe.workers) * recipe.hoursPerBatch)).rounded(.down)) : Int.max

@@ -249,6 +249,7 @@ public enum JointVenture {
         let inv = Invite(id: s.makeID(), playerID: playerID, name: name, linkKey: linkKey, role: role == "cfo" ? "cfo" : "partner", mock: mock, pct: pct, price: price,
                          sent: s.week, expires: s.week + JVRules.inviteWeeks, status: "sent")
         st.invites.append(inv)
+        ShareLog.add(&s, i, .invited, name: name, percent: pct, amount: price)
         return inv
     }
 
@@ -581,7 +582,7 @@ public enum JointVenture {
             return "You no longer have the cash for it."
         }
         Payments.playerPays(&s, o.price, label: "Bought \(o.name)'s shares in \(co.name)", companyID: companyID)
-        CapTable.buyFromHolder(&s, i, holder: o.name)
+        CapTable.buyFromHolder(&s, i, holder: o.name, paid: o.price)
         st.members.remove(at: mk)
         for a in st.meetings.indices where !st.meetings[a].closed {
             for b in st.meetings[a].items.indices { st.meetings[a].items[b].votes[o.memberID] = nil }

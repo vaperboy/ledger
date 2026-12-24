@@ -303,7 +303,7 @@ final class StoreSession {
                 state = try await store.buyOffer(.limited(id: p.id, price: p.price), owned: ownedItems, paidBoxesAllowed: paidBoxesAllowed)
                 SeasonModel.shared.grantOwned(p.id)
             case .itemSet(let b):
-                state = try await store.buyOffer(.itemSet(kind: b.kind), owned: ownedItems, paidBoxesAllowed: paidBoxesAllowed)
+                state = try await store.buyOffer(.itemSet(id: b.id), owned: ownedItems, paidBoxesAllowed: paidBoxesAllowed)
                 for c in b.items { SeasonModel.shared.grantOwned(c.id) }
             case .starter:
                 state = try await store.buyOffer(.starter, owned: ownedItems, paidBoxesAllowed: paidBoxesAllowed)
@@ -742,10 +742,13 @@ final class StoreSession {
     var itemSets: [ItemBundle] {
         guard remote != nil else { return GoldDeals.itemBundles(day: SeasonCatalog.today(), owned: ownedItems) }
         return (server?.itemSets ?? []).compactMap { (s: ServerStoreInfo.ItemSet) -> ItemBundle? in
-            guard let kind = SeasonReward.Kind(rawValue: s.id) else { return nil }
+            let matching: MatchingSet? = MatchingSets.set(s.id)
+            let kind: SeasonReward.Kind? = matching == nil ? SeasonReward.Kind(rawValue: s.id) : .theme
+            guard let kind else { return nil }
             let items: [GoldCosmetic] = s.items.filter { !ownedItems.contains($0) }.compactMap { GoldCosmetics.cosmetic($0) }
             guard items.count >= 2 else { return nil }
-            return ItemBundle(kind: kind, items: items, singlesPrice: s.singles, price: s.price, percent: s.percent)
+            return ItemBundle(kind: kind, items: items, singlesPrice: s.singles, price: s.price, percent: s.percent,
+                              setID: matching?.id ?? "", name: matching?.title ?? "", full: matching?.items.count ?? GoldDeals.bundleSize)
         }
     }
 

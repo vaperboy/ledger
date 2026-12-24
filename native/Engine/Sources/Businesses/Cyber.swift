@@ -13,7 +13,9 @@ public enum Cyber {
     static let odds = [1, 0.5, 0.25, 0.1]
     static let exposureByTrade: [String: Double] = ["webshop": 1.6, "webdev": 1.4, "mktg": 1.3, "law": 1.4, "acctfirm": 1.5, "staffing": 1.2, "estate": 1.2, "hotel": 1.3,
                                                     "airline": 1.5, "wh3pl": 1.3, "courier": 1.1, "cardealer": 1.1, "foodtruck": 0.4, "carclean": 0.5, "handy": 0.5,
-                                                    "barber": 0.6, "farm": 0.5, "salmon": 0.7, "kiosk": 0.6]
+                                                    "barber": 0.6, "farm": 0.5, "salmon": 0.7, "kiosk": 0.6,
+        "pharmacy": 1.3, "vet": 0.8, "optician": 0.9, "carehome": 1.2, "nursery": 0.9, "cinema": 1.2, "theatre": 1.1, "printer": 0.9, "recycling": 0.7,
+        "moving": 0.6, "solar": 0.7, "florist": 0.7, "butcher": 0.5, "bikeshop": 0.6, "bookshop": 0.7, "jeweller": 1.0, "phonerepair": 0.9, "pub": 0.6, "icecream": 0.4]
     static let exposureByFamily: [String: Double] = ["fin": 1.6, "energy": 1.3, "svc": 1, "retail": 1, "venue": 0.8, "project": 0.8, "prod": 0.9, "logi": 1.1, "rent": 0.6]
     static let online: Set<String> = ["webshop", "hotel", "airline", "wh3pl", "webdev", "mktg", "courier", "fun", "indoorski", "skires"]
 

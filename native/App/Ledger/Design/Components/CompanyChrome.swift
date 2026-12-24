@@ -236,7 +236,7 @@ struct CompanyTileFace: View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous)
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             HStack(alignment: .top) {
-                MBIconView(icon, size: MB.Icon.m, color: MB.ink)
+                MBIconView(icon, size: MB.Icon.m, color: accent.color)
                 Spacer(minLength: MB.Space.xs)
                 if warning { Circle().fill(palette.look.loss).frame(width: 10, height: 10) }
             }
@@ -246,7 +246,7 @@ struct CompanyTileFace: View {
             }
         }
         .padding(MB.Space.m)
-        .frame(maxWidth: .infinity, minHeight: 76, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 88, maxHeight: .infinity, alignment: .topLeading)
         .background(shape.fill(palette.surface))
         .overlay(shape.strokeBorder(warning ? palette.look.loss : Color.clear, lineWidth: 2))
         .contentShape(shape)

@@ -119,6 +119,50 @@
     ],
     "casino": [
       "recept"
+    ],
+    "pharmacy": [
+      "cashier"
+    ],
+    "florist": [
+      "florist"
+    ],
+    "butcher": [
+      "butcher"
+    ],
+    "bookshop": [
+      "cashier"
+    ],
+    "jeweller": [
+      "cashier",
+      "goldsmith"
+    ],
+    "bikeshop": [
+      "cashier"
+    ],
+    "optician": [
+      "optician",
+      "cashier"
+    ],
+    "phonerepair": [
+      "tech"
+    ],
+    "printer": [
+      "designer"
+    ],
+    "solar": [
+      "elec"
+    ],
+    "moving": [
+      "mover"
+    ],
+    "pub": [
+      "bartender"
+    ],
+    "cinema": [
+      "cashier"
+    ],
+    "theatre": [
+      "cashier"
     ]
   }
 }

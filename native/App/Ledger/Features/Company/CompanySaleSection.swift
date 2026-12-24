@@ -95,7 +95,7 @@ struct CompanySalePage: View {
         return VStack(alignment: .leading, spacing: MB.Space.l) {
             CompanyPageHero(engine: e, company: co)
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text("Worth about \(cur.amount(s.value))").mbText(.momentTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                Text("Worth about \(cur.amount(s.value))").mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                 Text("Only real buyers. Prices stay between \(low) and \(high) of the value.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 if s.ownership < 99.99 {
                     Text("Your \(Figures.percentPoints(s.ownership, decimals: 0)) is worth about \(cur.amount(s.yourPartWorth)).").mbText(.caption, color: MB.inkSoft)
@@ -116,11 +116,11 @@ struct CompanySalePage: View {
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("sell-open-marketplace")
             } else {
+                TradeListingEditor(target: .business(co.id), listed: {}, heading: false)
                 MBRowStack {
                     MBRow(title: "Your team is safe", subtitle: "They keep their jobs for 90 days", leading: { MBIconView(.team, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
                     MBRow(title: "Money is held safely", subtitle: "Held from the buyer's bid until you sign or refuse", leading: { MBIconView(.lock, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
                 }
-                TradeListingEditor(target: .business(co.id), listed: {}, heading: false)
                 NavigationLink {
                     GoPublicPage(companyID: co.id).environment(store)
                 } label: {

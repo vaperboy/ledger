@@ -58,7 +58,7 @@ enum StoreError: Error, Equatable, LocalizedError, Sendable {
 enum StoreOffer: Sendable {
     case deal(id: String, price: Int)
     case limited(id: String, price: Int)
-    case itemSet(kind: SeasonReward.Kind)
+    case itemSet(id: String)
     case starter
 }
 

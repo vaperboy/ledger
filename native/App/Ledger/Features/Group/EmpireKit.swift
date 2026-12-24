@@ -27,16 +27,18 @@ struct OwnershipBar: View, Equatable {
         var percent: Double
         var isYou: Bool
         var color: Color? = nil
+        var text: String? = nil
     }
 
     var segments: [Segment]
     var highlight: String? = nil
+    var labelled: Bool = false
 
     @Environment(\.mbMotion) private var motion
     @Environment(\.mbPalette) private var palette
 
     static func == (a: OwnershipBar, b: OwnershipBar) -> Bool {
-        a.segments == b.segments && a.highlight == b.highlight
+        a.segments == b.segments && a.highlight == b.highlight && a.labelled == b.labelled
     }
 
     private var colours: [String: Color] {
@@ -61,9 +63,47 @@ struct OwnershipBar: View, Equatable {
     }
 
     var body: some View {
+        Group {
+            if labelled { blocks } else { legendBar }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Ownership")
+        .accessibilityValue(spoken)
+    }
+
+    private var blocks: some View {
+        let tones: [Color] = [palette.onPage(MB.info), palette.onPage(MB.inkSoft), palette.onPage(MB.series4), palette.onPage(MB.series5)]
+        let others: [String] = segments.filter { (s: Segment) -> Bool in !s.isYou && s.color == nil }.map { (s: Segment) -> String in s.id }
+        let shown: [Segment] = segments.filter { (s: Segment) -> Bool in s.percent > 0 }
+        return GeometryReader { (geo: GeometryProxy) in
+            let usable: CGFloat = max(0, geo.size.width - CGFloat(max(0, shown.count - 1)) * MB.Space.xxs)
+            let total: Double = max(shown.reduce(0) { $0 + $1.percent }, 0.0001)
+            HStack(spacing: MB.Space.xxs) {
+                ForEach(shown) { (s: Segment) in
+                    let part: CGFloat = usable * CGFloat(s.percent / total)
+                    let own: Color? = s.color.map { (c: Color) -> Color in palette.onPage(c) }
+                    let tone: Color = own ?? (s.isYou ? palette.onPage(MB.brassHi) : tones[(others.firstIndex(of: s.id) ?? 0) % tones.count])
+                    Rectangle()
+                        .fill(tone)
+                        .overlay {
+                            if part >= 44 {
+                                Text(s.text ?? s.label).mbText(.rowFigure, color: palette.ground).lineLimit(1).minimumScaleFactor(0.5)
+                                    .padding(.horizontal, MB.Space.xxs)
+                            }
+                        }
+                        .frame(width: part)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous))
+        }
+        .frame(height: MB.Space.touch)
+        .animation(MBMotion.resolved(.gauge, motion), value: segments)
+    }
+
+    private var legendBar: some View {
         let colours: [String: Color] = colours
         let hollow: Set<String> = Set(segments.enumerated().filter { !$0.offset.isMultiple(of: 2) }.map { $0.element.id })
-        VStack(alignment: .leading, spacing: MB.Space.s) {
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
             GeometryReader { geo in
                 let gaps = CGFloat(max(0, segments.count - 1)) * 2
                 let usable = max(0, geo.size.width - gaps)
@@ -96,9 +136,6 @@ struct OwnershipBar: View, Equatable {
                 }
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Ownership")
-        .accessibilityValue(spoken)
     }
 }
 

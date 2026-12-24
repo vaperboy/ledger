@@ -54,6 +54,7 @@ public struct NewItemPreview: Equatable, Sendable {
     public var prices: [Double] = []
     public var weeklyUnits: [Double] = []
     public var uses: [String] = []
+    public var suppliers: [String] = []
 }
 
 public struct BusinessRequest: Equatable, Sendable, Identifiable {
@@ -65,6 +66,32 @@ public struct BusinessRequest: Equatable, Sendable, Identifiable {
     public var weeks: Int?
     public var monthly: Double?
     public var declineLabel: String?
+    public var signLabel: String = "Sign"
+    public var declineOption: Int? = nil
+    public var talkOption: Int? = nil
+}
+
+public struct LostCause: Equatable, Sendable, Identifiable {
+    public enum Kind: String, CaseIterable, Sendable {
+        case queue, staff, soldOut, price, reviews, hours
+        public var title: String {
+            switch self {
+            case .queue: return "Queue too long"
+            case .staff: return "Not enough staff"
+            case .soldOut: return "Sold out"
+            case .price: return "Price too high"
+            case .reviews: return "Poor reputation"
+            case .hours: return "Closed when they came"
+            }
+        }
+    }
+    public var kind: Kind
+    public var count: Int
+    public var id: String { kind.rawValue }
+    public init(kind: Kind, count: Int) {
+        self.kind = kind
+        self.count = count
+    }
 }
 
 public extension GameEngine {
@@ -80,6 +107,37 @@ public extension GameEngine {
         return LostCustomers(soldOutToday: Int(saturating: (facts?.stockLost ?? 0).rounded()), queueToday: Int(saturating: (facts?.leaving ?? 0).rounded()),
                              soldOutLastWeek: Int(saturating: lost.rounded()), soldOutDays: Int(saturating: last["so"].double),
                              queueLastWeek: Int(saturating: queue.rounded()))
+    }
+
+    func lostCauses(companyID: Int) -> [LostCause] {
+        guard let co = state.company(companyID), co.status == .open, co.hasLastWeek, let bd = data.catalog[co.type] else { return [] }
+        let w = World(state: state, data: data)
+        let lost = lostCustomers(companyID: companyID)
+        var out: [LostCause] = []
+        if lost.queueLastWeek > 0 {
+            let staff = CapacityModel.compute(co, bd, w).bottleneck?.kind == .staff
+            out.append(LostCause(kind: staff ? .staff : .queue, count: lost.queueLastWeek))
+        }
+        if lost.soldOutLastWeek > 0 { out.append(LostCause(kind: .soldOut, count: lost.soldOutLastWeek)) }
+        let demand = co.lastWeek.demand
+        guard demand > 0 else { return out }
+        let parts = DemandModel.compute(co, bd, w)
+        let hours = bd.knobs.filter { $0.id == "hrs" || $0.id == "shift" }.flatMap { Knobs.activeOptions(co, $0) }.compactMap { $0.effects["d"] }.reduce(1, *)
+        let raw: [(kind: LostCause.Kind, factor: Double)] = [(kind: LostCause.Kind.price, factor: parts.part("price") ?? 1),
+                                                          (kind: LostCause.Kind.reviews, factor: parts.part("reputation") ?? 1),
+                                                          (kind: LostCause.Kind.hours, factor: hours)]
+        let factors: [(kind: LostCause.Kind, factor: Double)] = raw.map { (r: (kind: LostCause.Kind, factor: Double)) -> (kind: LostCause.Kind, factor: Double) in
+            (kind: r.kind, factor: max(0.2, min(1, r.factor)))
+        }
+        var product: Double = 1
+        for f in factors { product *= f.factor }
+        guard product < 0.9999 else { return out }
+        let missing = demand * (1 / product - 1)
+        for (kind, factor) in factors where factor < 1 {
+            let count = Int(saturating: (missing * log(factor) / log(product)).rounded())
+            if count > 0 { out.append(LostCause(kind: kind, count: count)) }
+        }
+        return out
     }
 
     func newItemPreview(companyID: Int, name: String, isService: Bool, retailID: String?, points: Int = 12) -> NewItemPreview? {
@@ -101,7 +159,16 @@ public extension GameEngine {
         let units = prices.map { trial.itemForecast(companyID: companyID, itemID: item.id, price: $0, discountPercent: 0).units }
         let uses = ProductNeeds.need(trade: bd.id, itemName: name).equipment.compactMap { id in bd.allEquipment.first { $0.id == id }?.name }
         return NewItemPreview(refusal: nil, marketPrice: item.marketPrice, price: item.price, unitCost: page.unitCost, materialCost: page.record?.cost ?? 0,
-                              prices: prices, weeklyUnits: units, uses: uses)
+                              prices: prices, weeklyUnits: units, uses: uses, suppliers: trial.supplierNames(companyID: companyID))
+    }
+
+    func supplierNames(companyID: Int) -> [String] {
+        var names: [String] = []
+        for row in supplierGoods(companyID: companyID) {
+            let name = row.contracts.first.map { $0.isOwn ? "Your own production" : $0.sellerName }
+            if let name, !names.contains(name) { names.append(name) }
+        }
+        return names
     }
 
     func businessRequests(companyID: Int) -> [BusinessRequest] {
@@ -109,17 +176,34 @@ public extension GameEngine {
         let ticket = Pricing.ticket(co, bd, World(state: state, data: data))
         return openDecisions.compactMap { m -> BusinessRequest? in
             guard m.companyID == companyID else { return nil }
-            let decline = m.options.indices.contains(1) ? localized(m.options[1]["l"].string, companyID: companyID) : nil
+            let labels = m.options.map { localized($0["l"].string, companyID: companyID) }
+            let talk = labels.count == 3 ? 1 : nil
+            let decline = labels.count > 1 ? labels.count - 1 : nil
             let d = m.value("data")
+            var request = BusinessRequest(id: m.id, customer: d["who"].string, name: m.title, weeklyUnits: nil, discountPercent: 0,
+                                          weeks: nil, monthly: nil, declineLabel: decline.map { labels[$0] })
+            request.signLabel = m.actionID == PrivateDeals.action ? (labels.first ?? "Sign") : "Sign"
+            request.declineOption = decline
+            request.talkOption = talk
             if m.actionID == VolumeContracts.action {
                 let units = d["u"].double, discount = d["d"].double
-                return BusinessRequest(id: m.id, customer: d["who"].string, name: d["name"].string, weeklyUnits: units, discountPercent: discount * 100,
-                                       weeks: d["wk"].int, monthly: ticket * (1 - discount) * units * 52 / 12, declineLabel: decline)
+                request.name = d["name"].string
+                if d["once"].bool {
+                    request.name += " \u{00B7} \(Int(saturating: units)) once"
+                } else {
+                    request.weeklyUnits = units
+                    request.discountPercent = discount * 100
+                    request.weeks = d["wk"].int
+                    request.monthly = ticket * (1 - discount) * units * 52 / 12
+                }
+                return request
             }
+            if m.actionID == PrivateDeals.action { return request }
             if m.actionID == "acct" {
                 let a = d["a"]
-                return BusinessRequest(id: m.id, customer: a["name"].string, name: m.title, weeklyUnits: nil, discountPercent: a["disc"].double,
-                                       weeks: nil, monthly: nil, declineLabel: decline)
+                request.customer = a["name"].string
+                request.discountPercent = a["disc"].double
+                return request
             }
             return nil
         }
@@ -168,7 +252,8 @@ public extension GameEngine {
         } ?? []
         let line = ProductionLine(id: record.id, building: record.buildingRef, machines: state.machines(inLine: record.id), workers: workers, recipeID: record.recipeID)
         let season = ProductionSeason(week: state.week)
-        let capacity = ProductionCapacity.assess(line: line, recipe: recipe, warehouse: warehouse, catalogue: rules.production, season: season)
+        let capacity = ProductionCapacity.assess(line: line, recipe: recipe, warehouse: warehouse, catalogue: rules.production, season: season,
+                                                 machineHoursFactor: NightShift.isOn(state, lineID: lineID) ? NightShift.machineHoursFactor : 1)
         let machines = line.workingMachines(of: recipe.machine).count
         func bounded(_ v: Int) -> Int? { v == Int.max ? nil : v }
         var steps: [ProductionStep] = []
@@ -187,7 +272,8 @@ public extension GameEngine {
         case .noRecipe, .demand: slowest = nil
         }
         let info = rules.production.good(output.good)
-        let perBatch = output.quantity * recipe.yieldFactor(in: season)
+        let field: Double = recipe.isExtraction ? FieldRules.soil(state, lineID: lineID).quality * FieldRules.weather(state, countryCode: state.storageCountry(record.buildingRef) ?? state.homeCountryCode, data: data).factor : 1
+        let perBatch = output.quantity * recipe.yieldFactor(in: season) * field
         let inputWeeks: Double? = capacity.batches > 0 && !recipe.inputs.isEmpty && capacity.byInputs != Int.max ? Double(capacity.byInputs) / Double(capacity.batches) : nil
         return ProductionFlow(steps: steps, slowest: slowest, batches: capacity.batches, outputName: info?.name ?? output.good.rawValue,
                               outputPerWeek: perBatch * Double(capacity.batches), outputStock: warehouse.quantity(of: output.good), outputUnit: info?.unit ?? .piece,

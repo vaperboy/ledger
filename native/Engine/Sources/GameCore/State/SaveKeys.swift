@@ -83,6 +83,7 @@ public enum CompanyKey {
     public static let dayLog = "dl"
     public static let dealerAddons = "dap"
     public static let dividendPolicy = "dp27"
+    public static let shareLog = "shlog"
     public static let documents = "docs"
     public static let flags = "flags"
     public static let franchisee = "franchise"
