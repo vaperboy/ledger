@@ -2,37 +2,50 @@
 
 Checked against the App Review Guidelines on developer.apple.com, 24 December 2026.
 
-## 1. Before pressing Submit
-
-| # | Task | Who |
-|---|---|---|
-| 1 | Publish `docs/privacy.html`, `terms.html`, `support.html` to ledger.vitoma.no. The live pages are older (17 November and 10 November): they describe an anonymous account and Google sign-in. | Owner |
-| 2 | Publish `docs/invite.html`. https://ledger.vitoma.no/invite.html returns 404 and the friend invite link points to it. | Owner |
-| 3 | Choose an app name that does not use "Ledger" alone (see 2). | Owner |
-| 4 | Sign the Paid Apps agreement, tax and banking. | Owner |
-| 5 | Create every in-app purchase in section 8, with a review screenshot each, and attach all of them to the first version. Set up the subscription group and the Plus free week on the yearly plan only. | Owner |
-| 6 | App Privacy answers (section 6), including Product Interaction and Purchase History. | Owner |
-| 7 | Age rating (section 5) with the override to 18+. Do not tick Kids. | Owner |
-| 8 | EU Digital Services Act trader status, with the contact shown. | Owner |
-| 9 | Publish the AdMob consent (GDPR) message in AdMob, and add `app-ads.txt` to the site. | Owner |
-| 10 | Keep the Google sign-in provider switched off in Supabase. | Owner |
-| 11 | Server running, with App Store server notifications and purchase checking set to work in Apple's sandbox. | Owner |
-
-## 2. Name, subtitle, promotional text
+## Name options (30 characters at most)
 
 "Ledger" is a well known trademark (the Ledger crypto wallet). Using it alone risks rejection or a complaint. Check availability in App Store Connect.
 
-Name options (30 characters at most):
-
-1. Ledger: Company Tycoon (keeps the current name, carries the trademark risk)
-2. Own It All: Business Sim
-3. Founder's Book: Business Sim
+1. Own It All: Business Sim (recommended: no trademark, says what it is)
+2. Founder's Book: Business Sim
+3. Ledger: Company Tycoon (keeps the current name, carries the trademark risk)
 
 If the name changes, the name inside the app, the icon label (`INFOPLIST_KEY_CFBundleDisplayName`) and the site must change with it.
 
 Subtitle (30): `Build a company, run a city`
 
 Promotional text (170): `Start with one small business. Hire, set prices, borrow, build and trade with other players. Every company keeps real books, so you see exactly why money moves.`
+
+## Owner to-do list, in order
+
+Website
+1. Publish `docs/privacy.html`, `terms.html`, `support.html` to ledger.vitoma.no. The live pages are older (17 November and 10 November): they describe an anonymous account and Google sign-in.
+2. Publish `docs/invite.html`. https://ledger.vitoma.no/invite.html returns 404 and the friend invite link points to it.
+3. Add the AdMob `app-ads.txt` file to the site.
+
+Server
+4. Apply the new migrations to the live server, including `0360_text_filter.sql` and `0361_moderation.sql`. Without them there is no server text filter and no Reports page.
+5. Check that your Apple account is listed as an administrator (Phone > Admin shows Reports).
+6. Set App Store server notifications and purchase checking to work in Apple's sandbox.
+7. Keep the Google sign-in provider switched off in Supabase.
+8. Publish `docs/dashboard` again so it shows the number of open reports.
+
+App Store Connect
+9. Choose the app name (above) and check it is free.
+10. Sign the Paid Apps agreement; fill in tax and banking.
+11. Create every in-app purchase in section 8, each with a review screenshot, and attach all of them to the first version. Set up the subscription group; the Plus free week is on the yearly plan only.
+12. App Privacy answers (section 6), including Product Interaction, Purchase History and tracking (Device ID, Advertising Data).
+13. Age rating (section 5) with the override to 18+. Do not tick Kids.
+14. Export compliance (section 4).
+15. EU Digital Services Act trader status, with the contact shown.
+16. Screenshots (section 9), description and keywords (section 3), review notes (section 7).
+17. Record a short screen video of the late features (Group, franchising, Luxury) from your own account and attach it to the review notes.
+
+AdMob
+18. Publish the consent (GDPR) message.
+
+Every day after launch
+19. Open Phone > Admin > Reports and answer each report within 24 hours. The terms promise this.
 
 ## 3. Description
 
@@ -133,17 +146,23 @@ Before submitting, make an Xcode privacy report from the archive and compare it 
 
 ```
 SIGN IN
-The game is online only (shared market, auctions, rankings, purchases held on the account), so it uses Sign in with Apple and no other login. There is no demo password: please sign in with any Apple Account. A new player starts immediately.
+The game is online only (shared market, auctions, rankings, purchases held on the account), so it uses Sign in with Apple and no other login. No demo account is needed: sign in with any Apple Account and a new player account is created at once.
+
+HOW TO REACH THE STORE AND PURCHASES (a few minutes)
+1. Sign in with Apple, choose a face, name and country, and confirm you are 18 or over.
+2. Follow the short guide to start your first company.
+3. On Home, press "Next day" until the first weekly report appears (7 game days).
+4. That completes the first goal and reaches level 2. The Store tab opens: gold packs, boxes, Ledger Plus, Season Pass and Restore purchases.
 
 WHERE THINGS ARE
-- Store tab (opens at level 2, reached in the first minutes of the tutorial): gold packs, boxes, plans, Restore purchases.
+- Store tab (opens at level 2, see above): gold packs, boxes, plans, Restore purchases.
 - Season Pass: Home > Goals > Battle Pass, and Store.
 - Delete account: Phone > Settings > Privacy and data > Delete account. Sign in with Apple tokens are revoked.
 - Usage counting switch and privacy and terms links: Settings > Privacy and data.
 - Report or block a player: the player's profile; inside a chat (button at the top); guest book notes in Homes.
 - Report an ad: Settings > Help and support > Report an ad, or the information button on the ad.
 - Contact: Settings > Help and support > Support.
-Some features open at higher levels (Group at 7, franchising at 18, Luxury at 22).
+Some features open at higher levels after longer play (Group at 7, franchising at 18, Luxury at 22); a video of them is attached.
 
 LOOT BOXES
 Gold (bought with in-app purchase) opens boxes with random contents. Exact odds are on each box before buying: under the box in the Store and in "Odds and rules". The Season Pass purchases include one Cabinet box; its odds are printed under the buy button. Nothing can be exchanged for real money. Money and items in the game stay in the game. Paid boxes are not sold where the law does not allow them.
@@ -155,7 +174,7 @@ ADS
 Rewarded ads are optional. Free players see at most one full-screen ad a week. Subscribers see none. The tracking prompt is optional and the game is the same either way.
 
 MODERATION
-Names and messages are filtered, players can report and block, and reports are answered within 24 hours. Contact: matas1114@gmail.com.
+Every text a player can show to others is filtered on the server. Players can report and block. Reports reach a moderation page where text can be hidden and players warned or paused, within 24 hours. Contact: matas1114@gmail.com.
 
 An owner-only administration page exists in the app and is available only to the developer's account.
 ```
@@ -200,11 +219,11 @@ Check captions 3 and the description numbers again if the trade or country lists
 
 Risks:
 - Sign-in is required before playing. Guideline 5.1.1(v) asks that features not tied to an account work without one. The review note explains why; a rejection would need a guest mode.
-- The name "Ledger" (see 2).
-- A reviewer must be able to reach the Store quickly. Check on a fresh account how long level 2 takes.
+- The name "Ledger" (see Name options).
+- The time to level 2 comes from the rules (first goal gives 60 XP, level 2 needs 50). It has not been timed on a device.
+- The privacy manifest says `NSPrivacyTracking` false and lists no tracking domains. Google's SDK declares Device ID tracking in its own manifest and publishes no tracking domains, and a listed domain is blocked for players who refuse tracking. Apple's text also reads "your app or third-party SDK uses data for tracking", so Apple could ask for the other choice; then set it to true and list the ad domain.
 - Australia rates loot boxes 16+ and Brazil restricts them for minors: the 18+ rating and terms cover the age, but check Brazil before selling there.
 
-Server work:
-- Filter every text on the server: company listing, exchange and venture names, group application notes, group commitment text and election texts are not checked there today.
-- A longer word list than the present nine, for names and chat.
-- A way to see and act on reports within 24 hours (admin page or an email when a report arrives).
+Moderation limits:
+- The word list catches common words in English and several European languages, not every insult or spelling.
+- Hiding a company name changes the server copy. If the player's phone sends the same words again and they are not on the word list, they come back; pause the player's listings then.
