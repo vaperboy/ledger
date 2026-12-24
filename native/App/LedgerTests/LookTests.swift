@@ -180,3 +180,41 @@ final class GroupBlockTests: XCTestCase {
         XCTAssertLessThanOrEqual(height(card, width: 343), 260)
     }
 }
+
+@MainActor final class PhoneWidthTests: XCTestCase {
+    private let widths: [CGFloat] = [320, 375, 390, 402, 440]
+
+    private func size<V: View>(_ view: V, width: CGFloat) -> CGSize {
+        UIHostingController(rootView: view.environment(GameStore())).sizeThatFits(in: CGSize(width: width, height: 2000))
+    }
+
+    private func assertFits<V: View>(_ view: V, height: CGFloat, file: StaticString = #filePath, line: UInt = #line) {
+        for width in widths {
+            let got: CGSize = size(view, width: width)
+            XCTAssertLessThanOrEqual(got.width, width + 0.5, "width at \(width)", file: file, line: line)
+            XCTAssertLessThanOrEqual(got.height, height, "height at \(width)", file: file, line: line)
+        }
+    }
+
+    func testTheProCardShowsTheMemberAndFits() {
+        let perks: [String] = ["No adverts", "1,000 gold, once", "An exclusive profile icon"]
+        let card = ProMemberCard(name: "Maximilian Featherstonehaugh", price: "US$ 24.99", perks: perks)
+        assertFits(card, height: 300)
+        XCTAssertGreaterThan(size(card, width: 375).height, 150)
+    }
+
+    func testTheHireSwitchFits() {
+        assertFits(CompanySwitchRow(items: HireWorkersView.ApplicantSort.allCases, selected: HireWorkersView.ApplicantSort.best,
+                                    title: { (x: HireWorkersView.ApplicantSort) -> String in x.rawValue }, pick: { _ in }), height: 72)
+    }
+
+    func testTheBuildTopControlsFitWithALongCityName() {
+        assertFits(BuildTopControls(cityName: "Newcastle upon Tyne", showsList: true, pickCity: {}, showList: {}), height: 64)
+    }
+
+    func testTheCompanyHeaderFitsWithALongName() {
+        let face = CompanyFace(name: "Albionstone Partners and Daughters", detail: "Restaurant in Newcastle upon Tyne", tradeID: "cafe",
+                               logoID: "", hue: "", mark: "A", backdropID: "", rating: "")
+        assertFits(CompanyTitle(face: face), height: 130)
+    }
+}

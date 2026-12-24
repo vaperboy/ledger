@@ -231,8 +231,7 @@ struct RecordScreen: View {
                     ForEach(s.watchlist) { (w: RecordWatch) in
                         MBRow(title: w.name, subtitle: nil, leading: {
                             MBIconView(.person, size: MB.Icon.m, color: MB.inkSoft)
-                                .frame(width: 36, height: 36)
-                                .background(Circle().fill(MB.well))
+                                .mbSlotWell(radius: MBRowMetrics.slot / 2)
                         }, trailing: { EmptyView() })
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
                             Text(w.offence).mbText(.caption, color: MB.loss)

@@ -209,16 +209,6 @@ struct HireWorkersView: View {
         methodBlock()
     }
 
-    private func switchRow<T: Hashable>(_ items: [T], selected: T, title: @escaping (T) -> String, pick: @escaping (T) -> Void) -> some View {
-        HStack(spacing: MB.Space.xs) {
-            ForEach(items, id: \.self) { (item: T) in
-                CompanyPartButton(title: title(item), isOn: item == selected) { pick(item) }
-            }
-        }
-        .padding(MB.Space.xs)
-        .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
-    }
-
     private func statusCard(_ s: HireScreenSummary, _ count: Int, _ role: String?) -> some View {
         let why: String? = role.flatMap { r in s.roles.first(where: { (o: HireScreenSummary.Role) -> Bool in o.id == r })?.block } ?? s.blockAny
         return VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -230,8 +220,7 @@ struct HireWorkersView: View {
             ForEach(s.runs) { (run: HireScreenSummary.Run) in
                 HStack(spacing: MB.Space.m) {
                     MBIconView(run.isAgency ? .personPlus : .inbox, size: MB.Icon.m, color: MB.brass)
-                        .frame(width: 36, height: 36)
-                        .background(Circle().fill(MB.well))
+                        .mbSlotWell(radius: MBRowMetrics.slot / 2)
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(run.isAgency ? "Agency: \(run.roleName)" : "Ad for \(run.roleName)").mbText(.name)
                         Text(run.isAgency ? "Better suggestions are still coming" : "\(run.daysLeft.countText("day")) left \u{00B7} replies arrive here and in your inbox")
@@ -273,7 +262,7 @@ struct HireWorkersView: View {
 
     private func applicants(_ shown: [ApplicantCardSummary], _ cur: Currency) -> some View {
         VStack(spacing: MB.Space.gutter) {
-            switchRow(ApplicantSort.allCases, selected: sort, title: { (x: ApplicantSort) -> String in x.rawValue }) { (x: ApplicantSort) in sort = x }
+            CompanySwitchRow(items: ApplicantSort.allCases, selected: sort, title: { (x: ApplicantSort) -> String in x.rawValue }) { (x: ApplicantSort) in sort = x }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Sort")
                 .accessibilityIdentifier("hire-sort")
@@ -316,7 +305,7 @@ struct HireWorkersView: View {
             : "Three suggestions now, better ones later. Costs far more than an ad, plus \(share) of the salary for \(Agency.months) months."
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("How to look").mbText(.caption, color: MB.inkSoft)
-            switchRow(Method.allCases, selected: method, title: { (m: Method) -> String in m.rawValue }) { (m: Method) in method = m }
+            CompanySwitchRow(items: Method.allCases, selected: method, title: { (m: Method) -> String in m.rawValue }) { (m: Method) in method = m }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("How to look")
             Text(words).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -380,6 +369,23 @@ struct HireWorkersView: View {
             case nil: break
             }
         }
+    }
+}
+
+struct CompanySwitchRow<T: Hashable>: View {
+    var items: [T]
+    var selected: T
+    var title: (T) -> String
+    var pick: (T) -> Void
+
+    var body: some View {
+        HStack(spacing: MB.Space.xs) {
+            ForEach(items, id: \.self) { (item: T) in
+                CompanyPartButton(title: title(item), isOn: item == selected) { pick(item) }
+            }
+        }
+        .padding(MB.Space.xs)
+        .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
     }
 }
 

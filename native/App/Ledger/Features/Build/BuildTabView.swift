@@ -89,40 +89,18 @@ struct BuildCityPicker: View {
     }
 }
 
-struct BuildOverviewMap: View {
-    var summary: BuildRootSummary
-    var cityID: String
-    var showList: () -> Void
+struct BuildTopControls: View {
+    var cityName: String
+    var showsList: Bool
     var pickCity: () -> Void
-    @Environment(GameStore.self) private var store
+    var showList: () -> Void
     @Environment(\.mbPalette) private var palette
 
     var body: some View {
-        let city: PropertyCityView = summary.city(cityID)
-        GeometryReader { (screen: GeometryProxy) in
-            ScrollView {
-                VStack(spacing: 0) {
-                    BuildThingsMap(city: city, open: open, group: { showList() })
-                        .overlay(alignment: .top) { controls(city, top: screen.safeAreaInsets.top) }
-                    panel
-                        .padding(.top, -MB.Space.stageSide)
-                }
-            }
-            .scrollIndicators(.hidden)
-            .ignoresSafeArea(edges: .top)
-        }
-    }
-
-    private func open(_ thing: PropertyThing) {
-        MBHaptics.play(.tick)
-        store.push(thing.route)
-    }
-
-    private func controls(_ city: PropertyCityView, top: CGFloat) -> some View {
         HStack(spacing: MB.Space.s) {
             Button(action: pickCity) {
                 HStack(spacing: MB.Space.snug) {
-                    Text(city.name).mbFace(17, 800).lineLimit(1)
+                    Text(cityName).mbFace(17, 800).lineLimit(1).minimumScaleFactor(0.7)
                     MBIconView(.chevronUpChevronDown, size: MB.Icon.s, color: MB.ink)
                 }
                 .padding(.horizontal, MB.Space.page)
@@ -135,7 +113,7 @@ struct BuildOverviewMap: View {
             Spacer(minLength: MB.Space.s)
             HStack(spacing: 0) {
                 MBAppTools(place: "Build")
-                if !summary.isEmpty {
+                if showsList {
                     Button(action: showList) {
                         MBIconView(.list, size: MB.Icon.l, color: MB.ink)
                             .frame(width: MB.Space.touch, height: MB.Space.touch)
@@ -150,7 +128,39 @@ struct BuildOverviewMap: View {
             .mbMapShadow()
         }
         .padding(.horizontal, MB.Space.page)
-        .padding(.top, max(top, MB.Space.l) + MB.Space.xs)
+    }
+}
+
+struct BuildOverviewMap: View {
+    var summary: BuildRootSummary
+    var cityID: String
+    var showList: () -> Void
+    var pickCity: () -> Void
+    @Environment(GameStore.self) private var store
+    @Environment(\.mbPalette) private var palette
+
+    var body: some View {
+        let city: PropertyCityView = summary.city(cityID)
+        GeometryReader { (screen: GeometryProxy) in
+            ScrollView {
+                VStack(spacing: 0) {
+                    BuildThingsMap(city: city, open: open, group: { showList() })
+                        .overlay(alignment: .top) {
+                            BuildTopControls(cityName: city.name, showsList: !summary.isEmpty, pickCity: pickCity, showList: showList)
+                                .padding(.top, max(screen.safeAreaInsets.top, MB.Space.l) + MB.Space.xs)
+                        }
+                    panel
+                        .padding(.top, -MB.Space.stageSide)
+                }
+            }
+            .scrollIndicators(.hidden)
+            .ignoresSafeArea(edges: .top)
+        }
+    }
+
+    private func open(_ thing: PropertyThing) {
+        MBHaptics.play(.tick)
+        store.push(thing.route)
     }
 
     private var panel: some View {
