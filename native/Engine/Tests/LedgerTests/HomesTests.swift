@@ -547,4 +547,9 @@ final class HomesTests: XCTestCase {
 
 private extension Result {
     var why: Failure? { if case .failure(let why) = self { return why }; return nil }
+
+    func testHomeRegionsFollowTheCountry() {
+        XCTAssertEqual(["NO", "FI", "US", "CA", "ES", "AU", "SG", "FR", "UK", "JP"].map { HomeArt.region(countryCode: $0) },
+                       ["nordic", "nordic", "usa", "usa", "warm", "warm", "warm", "europe", "europe", "europe"])
+    }
 }
