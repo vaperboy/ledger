@@ -28,6 +28,10 @@ public enum OwnerMeetings {
         public var label: String
         public var preview: String
         public var group: String = ""
+
+        public init(id: String, label: String, preview: String, group: String = "") {
+            self.id = id; self.label = label; self.preview = preview; self.group = group
+        }
     }
     public struct Scene: Equatable, Sendable {
         public var companyID: Int
