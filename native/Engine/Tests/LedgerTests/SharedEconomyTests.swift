@@ -114,3 +114,14 @@ final class FirstNewsSeasonTests: XCTestCase {
         XCTAssertFalse(words.contains { $0.contains("New year") })
     }
 }
+
+final class SharedEconomyTimeWordsTests: XCTestCase {
+    func testEveryTimeLineSaysRealDays() {
+        XCTAssertEqual(SharedEconomy.realTime(12), "about 12 days, real time")
+        XCTAssertEqual(SharedEconomy.realTime(0), "about 1 day, real time")
+        let country = CountryEconomy(json: .object(["country": "UK", "phase": "slowdown", "nextPhase": "recession", "stepsLeft": 12,
+                                                    "events": .array([.object(["kind": "drought", "goods": .array([]), "supply": 0.7, "startsIn": 3, "stepsLeft": 9])])]))
+        XCTAssertEqual(country?.warning, "A recession is likely in about 12 days, real time. Keep some cash ready.")
+        XCTAssertEqual(country?.events.first?.timing, "Starts in about 3 days, real time")
+    }
+}

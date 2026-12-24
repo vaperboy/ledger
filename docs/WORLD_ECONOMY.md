@@ -26,7 +26,11 @@
 - The first online refresh switches the save to the shared values (`SharedEconomy`); the dice for phase, spending, inflation, interest and exchange rates stop. With no server answer it keeps the last value, or starts steady.
 - World page: country rows show the mood and one reason; the country page shows the economy, reasons, events and the biggest price moves.
 
+## Trade between countries
+- Built for selling abroad (migration 0281, `TradeRoutes`, `ExportSales`); rules in MARKET_RULES.md.
+- Words about time are real time: one server step is one real day.
+
 ## Not built
-- Trade between countries (freight, customs duty, exchange rate decide an import's cost and time).
+- Imports priced from the shared freight and duty table (they keep the import markup).
 - City rivals replaced by fake players.
 - "What it means for you" in money, the Trade and News tabs of the mockup.

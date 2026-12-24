@@ -101,6 +101,10 @@ public struct WorldEconomyBoard: Decodable, Equatable, Sendable {
 public enum SharedEconomy {
     public static let key = "weco"
 
+    public static func realTime(_ steps: Int) -> String {
+        steps <= 1 ? "about 1 day, real time" : "about \(steps) days, real time"
+    }
+
     public static func isShared(_ s: GameState) -> Bool { s.rest[key] != nil }
 
     public static func country(_ s: GameState, _ code: String) -> CountryEconomy? {
@@ -154,7 +158,7 @@ public enum SharedEconomy {
         if home.phase != before.phase {
             s.news("The economy shifts to a \"\(home.phase.rawValue)\" phase.", tone: home.phase == .recession ? "bad" : home.phase == .boom ? "good" : "n")
         } else if home.nextPhase == .recession && before.nextPhase != .recession {
-            s.news("A recession is expected in about \(home.stepsLeft) weeks. Keep some cash ready.", tone: "bad")
+            s.news("A recession is expected in \(SharedEconomy.realTime(home.stepsLeft)). Keep some cash ready.", tone: "bad")
         }
         if abs(home.policyRate - before.policyRate) > 0.0001, let country = countries[s.homeCountryCode] {
             let bank = country.pack["authorities"]["cb"].string
@@ -203,8 +207,8 @@ extension CountryEconomy {
     }
 
     public var warning: String? {
-        if nextPhase == .recession && phase != .recession { return "A recession is likely in about \(stepsLeft) weeks. Keep some cash ready." }
-        if phase == .recession, let nextPhase, nextPhase != .recession { return "Recovery is expected in about \(stepsLeft) weeks." }
+        if nextPhase == .recession && phase != .recession { return "A recession is likely in \(SharedEconomy.realTime(stepsLeft)). Keep some cash ready." }
+        if phase == .recession, let nextPhase, nextPhase != .recession { return "Recovery is expected in \(SharedEconomy.realTime(stepsLeft))." }
         return nil
     }
 
@@ -252,7 +256,7 @@ extension CountryEconomy.Event {
         }
     }
 
-    public var timing: String { startsIn > 0 ? "Starts in about \(startsIn) weeks" : "About \(max(1, stepsLeft)) weeks left" }
+    public var timing: String { startsIn > 0 ? "Starts in \(SharedEconomy.realTime(startsIn))" : "Ends in \(SharedEconomy.realTime(stepsLeft))" }
 
     public var effect: String {
         switch kind {

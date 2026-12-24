@@ -152,7 +152,7 @@ insert into reset_kept select t from unnest(array['private.analytics_salt', 'pri
 insert into reset_kept select t from unnest(array['private.market_classes', 'private.market_goods']) t where to_regclass(t) is not null;
 create temp table reset_special(t text primary key) on commit drop;
 insert into reset_special values ('public.profiles'), ('public.association_clubs'), ('public.bots'), ('public.bot_trades'), ('private.computer_players'), ('private.computer_player_assets');
-insert into reset_special select t from unnest(array['private.goods_prices', 'private.goods_price_days', 'private.economy', 'private.economy_days', 'private.economy_events']) t where to_regclass(t) is not null;
+insert into reset_special select t from unnest(array['private.goods_prices', 'private.goods_price_days', 'private.economy', 'private.economy_days', 'private.economy_events', 'private.trade_countries', 'private.trade_goods', 'private.trade_exports']) t where to_regclass(t) is not null;
 create temp table reset_wiped(t text primary key) on commit drop;
 insert into reset_wiped values
   ('public.land_plots'), ('public.land_registrations'),
@@ -293,6 +293,7 @@ do $$
 begin
   if to_regclass('private.economy') is not null then
     delete from private.economy_days;
+    delete from private.trade_exports;
     delete from private.economy_events;
     update private.economy set step = 0, phase = 'steady', phase_left = 14 + floor(random() * 43)::int, next_phase = null, demand = 1, inflation = 0.025,
       policy_rate = base_rate, previous_rate = base_rate, rate_step = 0, fx = 1, unemployment = 0.05, wage_index = 1, sales_usual = null, wages_usual = null,

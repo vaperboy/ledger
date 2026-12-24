@@ -725,3 +725,9 @@ struct WorldAroundView: View {
         }
     }
 }
+
+extension View {
+    func countryPageEntry(isPresented: Binding<Bool>, countryCode: String) -> some View {
+        navigationDestination(isPresented: isPresented) { MarketDestination(route: .country(countryCode)) }
+    }
+}

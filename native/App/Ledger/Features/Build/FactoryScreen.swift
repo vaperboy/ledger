@@ -98,6 +98,7 @@ struct FactoryScreen: View {
                 MBSwitch(isOn: Binding(get: { factory.autoSells }, set: { (on: Bool) in setAutoSell(factory.good, on) }), label: "Sell automatically")
                     .accessibilityIdentifier("factory-auto-sell")
             }
+            SellWhereChoice(good: factory.good, country: nil)
             Button("List at my price") { sheet = .list }
                 .buttonStyle(BuildButtonStyle(kind: .outline))
                 .disabled(factory.sellable < 1)
