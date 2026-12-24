@@ -23,6 +23,57 @@ struct CityMapPatch: Equatable, Sendable {
     }
 }
 
+struct CityMapOutline: Equatable, Sendable {
+    let points: [CGPoint]
+    private let rows: [Int: [Int]]
+
+    init(_ points: [CGPoint]) {
+        self.points = points
+        var rows: [Int: [Int]] = [:]
+        for i in points.indices {
+            let a: CGPoint = points[i], b: CGPoint = points[(i + 1) % points.count]
+            let low: Int = Int((Double(min(a.y, b.y)) / 2).rounded(.down)), high: Int = Int((Double(max(a.y, b.y)) / 2).rounded(.down))
+            for row in low...high { rows[row, default: []].append(i) }
+        }
+        self.rows = rows
+    }
+
+    func contains(_ x: Double, _ y: Double) -> Bool {
+        var inside = false
+        for i in rows[Int((y / 2).rounded(.down))] ?? [] {
+            let a: CGPoint = points[i], b: CGPoint = points[(i + 1) % points.count]
+            let ay: Double = Double(a.y), by: Double = Double(b.y)
+            if (ay > y) == (by > y) { continue }
+            if Double(a.x) + (y - ay) / (by - ay) * Double(b.x - a.x) > x { inside.toggle() }
+        }
+        return inside
+    }
+}
+
+struct CityMapWaterBody: Equatable, Sendable {
+    var outline: CityMapOutline
+    var rings: [CityMapOutline] = []
+    var rocky: Bool = false
+}
+
+struct CityMapWater: Equatable, Sendable {
+    var bodies: [CityMapWaterBody] = []
+    var islands: [CityMapOutline] = []
+
+    func contains(_ x: Double, _ y: Double) -> Bool {
+        bodies.contains { $0.outline.contains(x, y) } && !islands.contains { $0.contains(x, y) }
+    }
+}
+
+enum CityMapGroundKind: String, Sendable, CaseIterable {
+    case hill, forest, square, park
+}
+
+struct CityMapGround: Equatable, Sendable {
+    var kind: CityMapGroundKind
+    var outline: CityMapOutline
+}
+
 struct CityTerrain: Sendable {
     static let farZoom: Double = 0.16
 
@@ -36,6 +87,7 @@ struct CityTerrain: Sendable {
     let fjord: Bool
     var origin: CGPoint = .zero
     var clear: [CityMapRect] = []
+    private(set) var flow = CityMapWater()
     private let seed: Int
     private let small: [String: ArtShape]
     private let large: [String: ArtShape]
@@ -120,8 +172,36 @@ struct CityTerrain: Sendable {
     }
 
     func water(_ x: Double, _ y: Double, margin: Double = 0) -> Bool {
-        x > shore(y) - margin || (x < sea + 8 && abs(y - riverCentre(x)) < riverHalf(x) + margin)
+        if flow.contains(x, y) { return true }
+        if margin <= 0 { return false }
+        return flow.contains(x - margin, y) || flow.contains(x + margin, y) || flow.contains(x, y - margin) || flow.contains(x, y + margin)
     }
+
+    func natural(length: Double) -> CityMapWater {
+        var made = CityMapWater()
+        let end: Double = land.coast ? sea + 7 : length
+        var north: [CGPoint] = [], south: [CGPoint] = [], core: [CGPoint] = [], back: [CGPoint] = []
+        for x in stride(from: -length, through: end, by: 1.0) {
+            let centre: Double = riverCentre(x), half: Double = riverHalf(x)
+            let rough: Double = (noise(x, 3, 1.7, 12) - 0.5) * 0.24
+            north.append(CGPoint(x: x, y: centre - half + rough))
+            south.append(CGPoint(x: x, y: centre + half - rough))
+            core.append(CGPoint(x: x, y: centre - half * 0.66))
+            back.append(CGPoint(x: x, y: centre + half * 0.66))
+        }
+        made.bodies.append(CityMapWaterBody(outline: CityMapOutline(north + south.reversed()), rings: [CityMapOutline(core + back.reversed())], rocky: fjord))
+        guard land.coast else { return made }
+        let far: [CGPoint] = [CGPoint(x: sea + length, y: length), CGPoint(x: sea + length, y: -length)]
+        func edge(_ out: Double) -> CityMapOutline {
+            CityMapOutline(stride(from: -length, through: length, by: 1.0).map { (y: Double) -> CGPoint in
+                CGPoint(x: shore(y) + (out > 0 ? out * (0.3 + 1.5 * noise(out, y, 13, 14)) : 0), y: y)
+            } + far)
+        }
+        made.bodies.append(CityMapWaterBody(outline: edge(0), rings: [edge(2.2), edge(9)]))
+        return made
+    }
+
+    mutating func flood(_ water: CityMapWater) { flow = water }
 
     func distance(_ x: Double, _ y: Double) -> Double {
         let dx: Double = max(0, max(-x, x - width)), dy: Double = max(0, max(-y, y - depth))
@@ -143,39 +223,27 @@ struct CityTerrain: Sendable {
         return (i0...max(i0, i1), j0...max(j0, j1), wide)
     }
 
-    func waterways(length: Double) -> [CityMapPatch] {
+    func waterways() -> [CityMapPatch] {
         var found: [CityMapPatch] = []
-        var north: [CGPoint] = [], south: [CGPoint] = [], sandN: [CGPoint] = [], sandS: [CGPoint] = []
-        let end: Double = land.coast ? sea + 7 : length
-        for x in stride(from: -length, through: end, by: 1.0) {
-            let centre: Double = riverCentre(x), half: Double = riverHalf(x)
-            let rough: Double = (noise(x, 3, 1.7, 12) - 0.5) * 0.24
-            north.append(project(x, centre - half + rough))
-            south.append(project(x, centre + half - rough))
-            sandN.append(project(x, centre - half - 0.28 - rough))
-            sandS.append(project(x, centre + half + 0.28 + rough))
+        func shape(_ outline: CityMapOutline) -> [CGPoint] { outline.points.map { project(Double($0.x), Double($0.y)) } }
+        let shoreline: Double = CityMapMetrics.unit * 0.6
+        for body in flow.bodies {
+            let edge: [CGPoint] = shape(body.outline)
+            found.append(CityMapPatch(edge + edge.prefix(1), body.rocky ? CityLandTones.rock : CityLandTones.beach, width: shoreline))
         }
-        found.append(CityMapPatch(sandN + sandS.reversed(), fjord ? CityLandTones.rock : CityLandTones.beach))
-        found.append(CityMapPatch(north + south.reversed(), CityLandTones.shallows))
-        var core: [CGPoint] = [], back: [CGPoint] = []
-        for x in stride(from: -length, through: end, by: 1.0) {
-            let centre: Double = riverCentre(x), half: Double = riverHalf(x) * 0.66
-            core.append(project(x, centre - half))
-            back.append(project(x, centre + half))
-        }
-        found.append(CityMapPatch(core + back.reversed(), CityLandTones.water))
-        if land.coast {
-            func edge(_ out: Double) -> [CGPoint] {
-                stride(from: -length, through: length, by: 1.0).map { (y: Double) -> CGPoint in
-                    project(shore(y) + (out > 1 ? out * (0.3 + 1.5 * noise(out, y, 13, 14)) : out), y)
-                }
+        for body in flow.bodies { found.append(CityMapPatch(shape(body.outline), CityLandTones.shallows)) }
+        for body in flow.bodies {
+            for (step, ring) in body.rings.enumerated() {
+                let inner: [CGPoint] = shape(ring)
+                found.append(CityMapPatch(inner, step == 0 ? CityLandTones.water : CityLandTones.deep))
+                if step == 0 && body.rings.count > 1 { found.append(CityMapPatch(inner + inner.prefix(1), CityLandTones.ripple, alpha: 0.6, width: 1.6)) }
             }
-            let far: [CGPoint] = [project(sea + length, length), project(sea + length, -length)]
-            found.append(CityMapPatch(edge(-0.9) + far, CityLandTones.beach))
-            found.append(CityMapPatch(edge(0) + far, CityLandTones.shallows))
-            found.append(CityMapPatch(edge(2.2) + far, CityLandTones.water))
-            found.append(CityMapPatch(edge(9) + far, CityLandTones.deep))
-            found.append(CityMapPatch(edge(0.5), CityLandTones.ripple, alpha: 0.75, width: 1.6))
+        }
+        for island in flow.islands {
+            let edge: [CGPoint] = shape(island)
+            found.append(CityMapPatch(edge + edge.prefix(1), CityLandTones.shallows, width: shoreline * 2))
+            found.append(CityMapPatch(edge + edge.prefix(1), CityLandTones.beach, width: shoreline))
+            found.append(CityMapPatch(edge, CityLandTones.lawn))
         }
         return found
     }

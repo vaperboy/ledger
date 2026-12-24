@@ -65,6 +65,15 @@ struct CityMapPainter {
         [scene.point(x, y, z), scene.point(x + width, y, z), scene.point(x + width, y + depth, z), scene.point(x, y + depth, z)]
     }
 
+    private func yard(_ item: CityMapItem, _ x: Double, _ y: Double, _ width: Double, _ depth: Double) -> [CGPoint] {
+        if item.turn == 0 { return quad(x, y, width, depth) }
+        let cx: Double = item.x + item.side / 2, cy: Double = item.y + item.side / 2
+        let angle: Double = item.turn * .pi / 180, along: Double = cos(angle), across: Double = sin(angle)
+        return [(x, y), (x + width, y), (x + width, y + depth), (x, y + depth)].map { (at: (Double, Double)) -> CGPoint in
+            scene.point(cx + (at.0 - cx) * along - (at.1 - cy) * across, cy + (at.0 - cx) * across + (at.1 - cy) * along)
+        }
+    }
+
     private func fill(_ points: [CGPoint], _ colour: CGColor, _ context: CGContext) {
         context.beginPath()
         context.addLines(between: points)
@@ -305,7 +314,7 @@ struct CityMapPainter {
     }
 
     private func standing(_ item: CityMapItem, art: ArtShape, x: Double, y: Double, side: Double, _ context: CGContext) -> Bool {
-        let ground: [CGPoint] = quad(x, y, side, side)
+        let ground: [CGPoint] = yard(item, x, y, side, side)
         let farm: Bool = art.name.contains("|farm")
         let spare: Double = max(side - art.width * art.scale / (2 * CityMapMetrics.unit), 0) / 2
         let used: Double = min(side, side - 2 * spare + 0.3)
@@ -313,8 +322,8 @@ struct CityMapPainter {
         if farm { fill(ground, colour(CityLandTones.gravel, alpha: 0.55), context) }
         else if side - used > 0.5 {
             fill(ground, colour(CityLandTones.lawn), context)
-            fill(quad(x + edge, y + edge, used, used), colour(CityMapTones.paving), context)
-            fill(quad(x + edge + used * 0.4, y + edge + used, used * 0.2, side - edge - used), colour(CityMapTones.paving), context)
+            fill(yard(item, x + edge, y + edge, used, used), colour(CityMapTones.paving), context)
+            fill(yard(item, x + edge + used * 0.4, y + edge + used, used * 0.2, side - edge - used), colour(CityMapTones.paving), context)
         } else { fill(ground, colour(CityMapTones.paving), context) }
         if item.shade == .mine || item.shade == .offer || item.free && scene.filtering && item.lifted {
             let hex: UInt32 = item.shade == .mine ? CityMapTones.mine : item.shade == .offer ? CityMapTones.offer : CityMapTones.freeBuilding
@@ -355,7 +364,7 @@ struct CityMapPainter {
     }
 
     private func plot(_ item: CityMapItem, x: Double, y: Double, side: Double, _ context: CGContext) {
-        let ground: [CGPoint] = quad(x + 0.04, y + 0.04, side - 0.08, side - 0.08)
+        let ground: [CGPoint] = yard(item, x + 0.04, y + 0.04, side - 0.08, side - 0.08)
         if !item.lifted {
             stroke(ground, colour(CityMapTones.flatLine), width: 1.2, context)
             return
@@ -364,7 +373,7 @@ struct CityMapPainter {
         let stripes: Int = max(2, Int(side / 0.5))
         for row in stride(from: 0, to: stripes, by: 2) {
             let each: Double = (side - 0.08) / Double(stripes)
-            fill(quad(x + 0.04, y + 0.04 + each * Double(row), side - 0.08, each), colour(CityMapTones.mownStripe), context)
+            fill(yard(item, x + 0.04, y + 0.04 + each * Double(row), side - 0.08, each), colour(CityMapTones.mownStripe), context)
         }
         let hex: UInt32 = item.shade == .offer ? CityMapTones.offer : CityMapTones.plotLine
         if scene.filtering && item.free { glow(ground, hex, context) }

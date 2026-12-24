@@ -27,6 +27,7 @@ struct CityMapItem: Equatable, Sendable {
     var sign: String? = nil
     var faded = false
     var box: CGRect = .zero
+    var turn: Double = 0
 }
 
 struct CityMapProp: Equatable, Sendable {
@@ -208,6 +209,12 @@ final class CityMapScene: Sendable {
         let shift = CGPoint(x: (wideness - across) / 2 + CityMapMetrics.margin + whole.depth * CityMapMetrics.unit, y: (tallness - down) / 2)
         ground3.origin = shift
         ground3.clear = sites3.map { CityMapRect(x: $0.x, y: $0.y, width: $0.width, depth: $0.depth) }
+        ground3.flood(ground3.natural(length: max(wideness, tallness) / CityMapMetrics.unit))
+        let grounds: [CityMapGround] = plan.parks.map { (park: CityPlanRect) -> CityMapGround in
+            let rect: CityMapRect = metres(park)
+            return CityMapGround(kind: .park, outline: CityMapOutline([CGPoint(x: rect.x, y: rect.y), CGPoint(x: rect.x + rect.width, y: rect.y),
+                                                                      CGPoint(x: rect.x + rect.width, y: rect.y + rect.depth), CGPoint(x: rect.x, y: rect.y + rect.depth)]))
+        }
 
         for i in made.indices {
             let item = made[i]
@@ -320,22 +327,26 @@ final class CityMapScene: Sendable {
                 add(composer.sprite(composer.set.cars[file], name: file, flipped: true), one.x, one.y)
             }
         }
-        for park in plan.parks {
-            let rect: CityMapRect = metres(park)
-            let mixed: Int = CityMapMetrics.hash(park.x, park.y)
-            greens.append(CityMapPatch([ground3.project(rect.x, rect.y), ground3.project(rect.x + rect.width, rect.y),
-                                        ground3.project(rect.x + rect.width, rect.y + rect.depth), ground3.project(rect.x, rect.y + rect.depth)], CityLandTones.lawn, alpha: 0.55))
-            let across: Int = min(max(Int(rect.width / 0.8), 1), 14), down: Int = min(max(Int(rect.depth / 1.0), 1), 14)
-            for i in 0..<across where !trees.isEmpty {
-                for j in 0..<down {
-                    let spread: Int = CityMapMetrics.hash(park.x &+ i &* 7, park.y &+ j &* 13)
-                    if down > 2 && spread % 2 != 0 { continue }
-                    let px: Double = rect.x + rect.width * (Double(i) + 0.3 + Double(spread % 5) / 10) / Double(across)
-                    let py: Double = rect.y + rect.depth * (Double(j) + 0.3 + Double(spread / 5 % 5) / 10) / Double(down)
-                    add(trees[spread / 25 % trees.count], px, py)
+        let peaks: [ArtShape] = land.foothills.compactMap { cut($0) }
+        for area in grounds {
+            let xs: [Double] = area.outline.points.map { Double($0.x) }, ys: [Double] = area.outline.points.map { Double($0.y) }
+            guard let left = xs.min(), let right = xs.max(), let top = ys.min(), let bottom = ys.max() else { continue }
+            let tone: UInt32 = area.kind == .square ? CityLandTones.paving : area.kind == .park ? CityLandTones.lawn : CityLandTones.forestFloor
+            greens.append(CityMapPatch(area.outline.points.map { ground3.project(Double($0.x), Double($0.y)) }, tone, alpha: area.kind == .square ? 1 : 0.55))
+            let step: Double = area.kind == .hill ? 1.6 : area.kind == .square ? 1.4 : 0.9
+            for i in 0..<min(max(Int((right - left) / step), 1), 40) {
+                for j in 0..<min(max(Int((bottom - top) / step), 1), 40) {
+                    let spread: Int = CityMapMetrics.hash(Int(left * 10) &+ i &* 7, Int(top * 10) &+ j &* 13)
+                    let px: Double = left + step * (Double(i) + 0.3 + Double(spread % 5) / 10)
+                    let py: Double = top + step * (Double(j) + 0.3 + Double(spread / 5 % 5) / 10)
+                    if !area.outline.contains(px, py) { continue }
+                    switch area.kind {
+                    case .hill: if !peaks.isEmpty { add(peaks[spread / 25 % peaks.count], px, py) }
+                    case .square: if spread % 3 == 0 { add(bench, px, py) }
+                    case .forest, .park: if !trees.isEmpty && (area.kind == .forest || spread % 2 == 0) { add(trees[spread / 25 % trees.count], px, py) }
+                    }
                 }
             }
-            if mixed % 4 == 1 { add(bench, rect.x + rect.width - 0.5, rect.y + rect.depth - 0.2) }
         }
         for i in furniture.indices {
             let at: CGPoint = CityMapScene.project(furniture[i].x, furniture[i].y, 0)
@@ -356,8 +367,7 @@ final class CityMapScene: Sendable {
         look = CityMapLook(yellowCentre: plan.road.centreLine == "yellow", yellowEdge: plan.road.edgeLine == "yellow", cycleTracks: plan.road.cycleTracks)
         ground = greens
         terrain = ground3
-        let length: Double = max(wideness, tallness) / CityMapMetrics.unit
-        waterways = ground3.waterways(length: length)
+        waterways = ground3.waterways()
         let middle: CityPlanRect = plan.districts[.centre] ?? plan.districts[.oldTown] ?? plan.bounds
         heart = ground3.project(Double(middle.x + middle.width / 2) / 1000, Double(middle.y + middle.depth / 2) / 1000)
         labels = names
