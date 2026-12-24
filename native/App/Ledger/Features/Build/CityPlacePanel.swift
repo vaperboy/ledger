@@ -184,7 +184,7 @@ struct CityPlaceScreen: View {
         } else if let ask = place.holder?.askPrice {
             Button("Buy for \(held.currency.amount(Double(ask)))") { deal(.buy, place: place, price: ask, currency: held.currency) }
                 .buttonStyle(BuildButtonStyle())
-                .disabled(sending || !held.shared)
+                .disabled(sending || !(held.shared || online?.isGuest == true))
                 .accessibilityIdentifier("city-buy-player")
         } else {
             BuildNote(text: "This place is in use. It is not for sale or rent.")
@@ -235,7 +235,7 @@ struct CityPlaceScreen: View {
             e.cityProfile(cityID: cityID, countryCode: countryCode).map { e.cityCompanies(for: place.place, in: $0) }
         } ?? []
         if place.place.floorM2 == 0 || place.place.kind == .house {
-            Button("Buy for \(held.currency.amount(Double(place.price)))") { store.push(.contractDeal(.cityPlace(choice(place, price: place.price), shared: held.shared))) }
+            Button("Buy for \(held.currency.amount(Double(place.price)))") { openPurchase(place, shared: held.shared) }
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("city-buy")
         }
@@ -270,6 +270,11 @@ struct CityPlaceScreen: View {
     private func choice(_ place: CityPlaceRead, price: Int) -> CityPlaceChoice {
         CityPlaceChoice(placeID: place.id, countryCode: countryCode, cityID: cityID, address: place.place.address,
                         monthlyRent: place.monthlyRent, price: price)
+    }
+
+    private func openPurchase(_ place: CityPlaceRead, shared: Bool) {
+        guard !AccountGate.shared.stops(.cityPlace) else { return }
+        store.push(.contractDeal(.cityPlace(choice(place, price: place.price), shared: shared)))
     }
 
     private func deal(_ order: CityDealOrder, place: CityPlaceRead, price: Int, currency: Currency) {

@@ -106,7 +106,9 @@ final class OnlineSession {
     private(set) var state: State = .guest
     var offline: Bool { OnlineLink.shared.quality == .offline }
     private(set) var isLinking = false
-    private(set) var pausedByPlayer = false { didSet { OnlineLink.shared.quiet = pausedByPlayer } }
+    private(set) var pausedByPlayer = false { didSet { quietLink() } }
+    private(set) var identityChecked = false
+    private(set) var accountKnown = false
     private(set) var profile: PlayerProfile?
     private(set) var status: AccountStatus?
     private(set) var access: OnlineAccess?
@@ -152,32 +154,48 @@ final class OnlineSession {
     var needsApple: Bool { isSignedIn && !appleLinked }
     func termsWereAccepted() { termsVersion += 1 }
     var termsSettled: Bool { termsVersion >= 0 && Terms.accepted }
-    var noConnection: Bool { appleRequiredHere && termsSettled && OnlineLink.shared.offlineConfirmed }
-    var mustSignInWithApple: Bool { appleRequiredHere && !(isSignedIn && appleLinked) }
-    var canLink: Bool { !isLinking && (isSignedIn ? !isLinked : !service.createsAccountsItself) }
+    var isGuest: Bool { appleRequiredHere && identityChecked && !isSignedIn && (!accountKnown || pausedByPlayer) }
+    var noConnection: Bool { appleRequiredHere && !isGuest && termsSettled && OnlineLink.shared.offlineConfirmed }
+    var mustSignInWithApple: Bool { appleRequiredHere && identityChecked && !isGuest && !(isSignedIn && appleLinked) }
+    var canLink: Bool { !isLinking && !isLinked && (isSignedIn || !service.createsAccountsItself || (isGuest && !pausedByPlayer)) }
     var awaitingAdultConfirmation: Bool { isSignedIn && status?.adultConfirmed == false }
     var linkRewardGold: Int { status?.linkRewardGold ?? 0 }
 
     func start() async {
         if ProcessInfo.processInfo.arguments.contains("-ui-signed-in"), let mock = service as? MockOnlineService { _ = try? await mock.signIn(with: .apple) }
         OnlineLink.shared.probeAllowed = service.createsAccountsItself
+        AccountGate.shared.isGuest = { [weak self] () -> Bool in self?.isGuest ?? false }
         guard service.createsAccountsItself else {
             await connect()
+            accountKnown = isSignedIn
+            identityChecked = true
             if TestHooks.shared.linkOffline { OnlineLink.pinOffline() }
             return
         }
+        await findAccount()
         scheduleReconnect(after: 0)
     }
+
+    private func findAccount() async {
+        accountKnown = await service.holdsAccount()
+        identityChecked = true
+        quietLink()
+    }
+
+    private func quietLink() { OnlineLink.shared.quiet = pausedByPlayer || isGuest }
 
     private func connect() async {
         guard !isSignedIn, !pausedByPlayer, Terms.accepted || !service.createsAccountsItself else { return }
         do {
-            let account = try await service.startSession(createIfMissing: true)
+            let account = try await service.startSession(createIfMissing: false)
             OnlineLink.shared.observe(.reply(seconds: 0))
             adopt(account)
             await finishSignIn()
         } catch OnlineError.offline {
             OnlineLink.shared.observe(.failure(connect: true))
+        } catch OnlineError.notSignedIn {
+            accountKnown = false
+            quietLink()
         } catch {}
     }
 
@@ -192,14 +210,14 @@ final class OnlineSession {
     }
 
     private func scheduleReconnect(after delay: UInt64 = 3) {
-        guard reconnectTask == nil, service.createsAccountsItself, !isSignedIn else { return }
+        guard reconnectTask == nil, service.createsAccountsItself, accountKnown, !isSignedIn else { return }
         reconnectTask = Task { [weak self] in
             var wait: UInt64 = delay
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: wait * 1_000_000_000)
-                guard let self, !self.isSignedIn, !self.pausedByPlayer else { break }
+                guard let self, self.accountKnown, !self.isSignedIn, !self.pausedByPlayer else { break }
                 await self.connect()
-                if self.isSignedIn { break }
+                if self.isSignedIn || !self.accountKnown { break }
                 wait = self.offline ? min(max(wait, 3) * 2, 120) : 3
             }
             self?.reconnectTask = nil
@@ -209,12 +227,18 @@ final class OnlineSession {
     private func adopt(_ account: OnlineAccount) {
         accountID = account.playerID
         state = .signedIn(account.provider)
+        accountKnown = true
+        identityChecked = true
+        pausedByPlayer = false
         isAdmin = Self.rememberedAdmins().contains(account.playerID)
     }
 
     func resume() {
         pausedByPlayer = false
-        scheduleReconnect(after: 0)
+        Task {
+            if !accountKnown { await findAccount() }
+            scheduleReconnect(after: 0)
+        }
     }
 
     func refreshStatus() async {
@@ -253,13 +277,17 @@ final class OnlineSession {
     }
 
     @discardableResult
-    func connect(_ request: SignInRequest, engine: GameEngine? = nil) async -> Bool {
+    func connect(_ request: SignInRequest, engine: GameEngine? = nil, store: GameStore? = nil) async -> Bool {
         problem = nil
         notice = nil
         isLinking = true
         defer { isLinking = false }
         do {
-            let account = try await service.link(request)
+            guard await service.holdsSession() else { return try await enter(request, engine: engine ?? store?.engine, store: store) }
+            let account: OnlineAccount
+            do { account = try await service.link(request) } catch OnlineError.notSignedIn {
+                return try await enter(request, engine: engine ?? store?.engine, store: store)
+            }
             adopt(account)
             await finishSignIn()
             await uploadGame(from: engine, force: true)
@@ -273,6 +301,32 @@ final class OnlineSession {
             problem = (error as? LocalizedError)?.errorDescription ?? "Could not sign in. Try again."
             return false
         }
+    }
+
+    private func enter(_ request: SignInRequest, engine: GameEngine?, store: GameStore?) async throws -> Bool {
+        let offer: AccountSwitchOffer = try await service.prepareSwitch(request)
+        let playsHere: Bool = engine != nil || store?.hasSavedGame == true
+        if offer.savedGame != nil, playsHere {
+            accountChoice = .chooseGame(offer)
+            return false
+        }
+        if offer.savedGame != nil, let store {
+            await finishSwitch(offer, loadGame: true, store: store)
+            return isSignedIn
+        }
+        adopt(try await service.completeSwitch())
+        await finishSignIn()
+        if offer.name == nil { await bringName() }
+        await PushAlerts.sync(service: service, signedIn: true)
+        await StoreSession.shared.load()
+        if offer.savedGame == nil { await uploadGame(from: engine, force: true) }
+        return true
+    }
+
+    private func bringName() async {
+        let name: String = ProfileLocal.shared.name
+        guard !name.isEmpty, ProfileRules.problem(with: name) == nil else { return }
+        ProfileLocal.shared.nameTaken = await claimUsername(name) == .taken
     }
 
     func offerSwitch(_ request: SignInRequest) async {
@@ -299,21 +353,61 @@ final class OnlineSession {
             return
         }
         clearAccount()
+        let loaded: Bool = loadGame && offer.savedGame != nil ? await loadAccountGame(into: store) : false
+        let trouble: String? = problem
         adopt(account)
         await finishSignIn()
-        await PushAlerts.sync(service: service, signedIn: true)
-        await StoreSession.shared.load()
+        if let trouble { problem = trouble }
         if loadGame, offer.savedGame != nil {
-            guard let text = try? await service.accountGame(), let json = AccountGameCodec.unpack(text) else {
-                problem = "Signed in, but the account's game could not be loaded."
-                return
-            }
-            notice = await store.restoreBackup(text: json) ?? "Signed in. The account's game is on this device now."
-            lastSaveRev = try? await service.saveRevision(slot: 0)
+            if loaded { lastSaveRev = try? await service.saveRevision(slot: 0) }
+        } else if offer.savedGame != nil {
+            await replaceAccountGame(store: store)
         } else {
+            if offer.name == nil { await bringName() }
             await uploadGame(from: store.engine, force: true)
             notice = "Signed in to your account."
         }
+        await PushAlerts.sync(service: service, signedIn: true)
+        await StoreSession.shared.load()
+    }
+
+    private func loadAccountGame(into store: GameStore) async -> Bool {
+        guard let text = try? await service.accountGame(), let json = AccountGameCodec.unpack(text) else {
+            problem = "Signed in, but the account's game could not be loaded."
+            return false
+        }
+        guard store.keepThisGameAside() else {
+            problem = "Signed in, but this phone's game could not be copied first, so nothing was replaced."
+            return false
+        }
+        if let refusal = await store.restoreBackup(text: json) {
+            notice = refusal
+            return false
+        }
+        notice = "Signed in. The account's game is on this device now."
+        return true
+    }
+
+    private func replaceAccountGame(store: GameStore) async {
+        if store.engine == nil {
+            guard store.hasSavedGame else { return }
+            await store.loadCurrent()
+        }
+        guard store.engine != nil else {
+            problem = "Signed in, but this phone's game could not be opened, so the account's game was not replaced."
+            return
+        }
+        guard let text = try? await service.accountGame(), store.keepAside(accountGame: AccountGameCodec.unpack(text) ?? text) else {
+            problem = "Signed in, but the account's game could not be copied first, so it was not replaced."
+            return
+        }
+        _ = try? await service.claimDevice(DeviceIdentity.current, takeover: true)
+        await resetCloudSave(from: store.engine)
+        guard lastSaveRev != nil else {
+            problem = "Signed in, but the server has not taken this phone's game yet. Both games are safe on this phone."
+            return
+        }
+        notice = "Signed in. This phone's game is on the account now, and the older one is kept on this phone."
     }
 
     func cancelAccountChoice() {
@@ -332,7 +426,8 @@ final class OnlineSession {
         guard isLinked, status?.adultConfirmed == true, let e = engine else { return }
         if !force, let last = lastGameUpload, Date().timeIntervalSince(last) < 180 { return }
         guard let data = try? JSONEncoder().encode(e.state) else { return }
-        let info = AccountGameInfo(updatedAt: Date(), week: e.state.week, title: e.state.companies.first?.name ?? e.state.player.name)
+        let info = AccountGameInfo(updatedAt: Date(), week: e.state.week, title: e.state.companies.first?.name ?? e.state.player.name, day: e.state.day,
+                                   netWorth: e.state.netWorthHistory.last, countryCode: e.state.homeCountryCode, company: e.state.liveCompanies.first?.name, player: e.state.player.name)
         guard let text = AccountGameCodec.pack(stateJSON: data, info: info) else { return }
         guard !leasePaused else { return }
         do {
@@ -440,7 +535,8 @@ final class OnlineSession {
         do {
             try await service.deleteAccount()
             Analytics.shared.clear()
-            pausedByPlayer = service.createsAccountsItself
+            accountKnown = false
+            pausedByPlayer = false
             clearAccount()
         } catch {
             problem = (error as? LocalizedError)?.errorDescription ?? "Could not delete the account. Try again."

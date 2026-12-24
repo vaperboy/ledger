@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 65 (tabs 5, phone apps 11, systems 46, screens 3).
 - Features with no files: 2.
-- Files read: app 851, engine 964, tours 77, migrations 196, server functions 12, SQL tests 109.
+- Files read: app 853, engine 965, tours 77, migrations 196, server functions 12, SQL tests 110.
 - Shared infrastructure files (design system, core, test kits; not a feature): 333.
-- Orphans (match no feature and no shared group): 0.
+- Orphans (match no feature and no shared group): 1.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -65,13 +65,13 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | What's new | system | 4 | 0 | 0 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 19 | 1 | 8 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 3 | 2 |
-| Friends, player groups | system | 22 | 12 | 9 | 3 |
+| Friends, player groups | system | 22 | 12 | 9 | 2 |
 | Selling a company | system | 2 | 1 | 4 | 2 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
 | Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 | system | 1 | 1 | 2 | 0 |
 | Cloud backups, the one saved game | system | 1 | 10 | 5 | 0 |
-| Account, delete account, export | system | 5 | 1 | 11 | 0 |
-| Sign in with Apple at first launch, device check | system | 1 | 0 | 5 | 1 |
+| Account, delete account, export | system | 6 | 1 | 11 | 0 |
+| Guest play, sign in with Apple, device check | system | 2 | 1 | 9 | 1 |
 | Full-screen states: No connection, Update required, Back soon | system | 2 | 0 | 1 | 0 |
 | Crash and hang reports (MetricKit), Admin > Launch | system | 1 | 0 | 1 | 0 |
 | Game analytics (our own server) and timing reports | system | 3 | 0 | 2 | 0 |
@@ -235,7 +235,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/`: StartChoices, TradeSupply
 - Server migrations: 0001_accounts_profiles, 0068_device_lease, 0083_audit_fixes, 0108_player_account_tables, 0131_server_holdings_and_account, 0136_security_hardening, 0137_online_only_money, 0190_server_money_is_game_money, 0232_start_city_supply
 - Server SQL tests: start_city_supply
-- Tours: DeviceCheckTour, ScreenShotsTests, FilmTests, LoopTourKit, TutorialTour, FeatureToursFlows, AppleGateTour, FilmTests+StartMenu, LicenceFilmTests
+- Tours: DeviceCheckTour, ScreenShotsTests, FilmTests, LoopTourKit, TutorialTour, FeatureToursFlows, FilmTests+StartMenu, AppleGateTour, LicenceFilmTests
 
 ### Run a business (sales, prices, products, customers, marketing) (system)
 - Screens and app logic:
@@ -514,7 +514,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Server migrations: 0001_accounts_profiles, 0008_trade_associations, 0016_presence_links_activity, 0024_friend_race, 0052_player_groups, 0057_player_groups_fix, 0061_player_directory, 0181_friends_play
 - Server functions: invite/index.ts
 - Server SQL tests: chat_presence, friends_play
-- Tours: AppleGateTour, FeatureToursWorld, FilmTests+Online
+- Tours: FeatureToursWorld, FilmTests+Online
 
 ### Selling a company (system)
 - Screens and app logic:
@@ -549,19 +549,21 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Account, delete account, export (system)
 - Screens and app logic:
-  - `A:Core/Online/`: AccountService, AccountSyncCoordinator, AccountSyncService, SupabaseAuth, UsernameChecker
+  - `A:Core/Online/`: AccountGate, AccountService, AccountSyncCoordinator, AccountSyncService, SupabaseAuth, UsernameChecker
 - Engine rules:
   - `E:OnlineLogic/`: AccountSnapshot
 - Server migrations: 0022_anonymous_players, 0026_unique_usernames, 0033_account_delete, 0053_apple_tokens, 0075_username_owner, 0095_username_own_accounts, 0108_player_account_tables, 0131_server_holdings_and_account, 0137_online_only_money, 0190_server_money_is_game_money
 - Server functions: apple-revoke/index.ts
 - Server SQL tests: account_delete, player_account_sync, username_own
 
-### Sign in with Apple at first launch, device check (system)
+### Guest play, sign in with Apple, device check (system)
 - Screens and app logic:
-  - `A:Features/Account/`: AppleStartGate
-- Server migrations: 0119_secure_accounts
+  - `A:Features/Account/`: AccountPage, AppleStartGate
+- Engine rules:
+  - `E:OnlineLogic/`: AccountNeeds
+- Server migrations: 0001_accounts_profiles, 0068_device_lease, 0083_audit_fixes, 0119_secure_accounts, 0136_security_hardening
 - Server functions: _shared/app_attest.ts, _shared/app_attest_test.ts, _shared/apple_jws_test.ts, attest/index.ts
-- Tours: AppleGateTour
+- Tours: TutorialTour
 
 ### Full-screen states: No connection, Update required, Back soon (system)
 - Screens and app logic:
@@ -663,7 +665,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-- None.
+
+**Server SQL tests (1)**
+- `supabase/tests/./`: guest_upgrade.sql
 
 ## Duplicates and dead code
 

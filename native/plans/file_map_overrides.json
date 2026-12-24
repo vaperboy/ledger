@@ -566,7 +566,7 @@
     "FeatureToursFeedback.swift"
    ]
   },
-  "Sign in with Apple at first launch, device check": {
+  "Guest play, sign in with Apple, device check": {
    "functions": [
     "attest/*",
     "_shared/app_attest*",

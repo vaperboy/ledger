@@ -85,6 +85,7 @@ struct RootView: View {
         .modifier(PurchaseHost())
         .overlay(alignment: .top) { LinkRewardBanner() }
         .modifier(AccountChoiceHost())
+        .accountPage()
         .modifier(NextDayCoverHost())
         .modifier(DayReportHost())
         .overlay { if !LaunchState.shared.menuOpen { PopupLayer() } }

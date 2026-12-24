@@ -45,7 +45,7 @@ struct StartView: View {
     private var skipsNetwork: Bool { TestHooks.shared.urlsAllowed || NSClassFromString("XCTestCase") != nil }
 
     private var onlineReady: Bool {
-        skipsNetwork || timedOut || !Terms.accepted || !online.service.createsAccountsItself || online.isSignedIn || online.noConnection || LaunchGuard.shared.blocker != nil
+        skipsNetwork || timedOut || !Terms.accepted || !online.service.createsAccountsItself || online.isSignedIn || online.isGuest || online.noConnection || LaunchGuard.shared.blocker != nil
     }
 
     private var target: Double {

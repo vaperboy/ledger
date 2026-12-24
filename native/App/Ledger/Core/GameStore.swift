@@ -517,6 +517,20 @@ final class GameStore {
         }
     }
 
+    func keepThisGameAside() -> Bool {
+        guard let saves else { return false }
+        saveNow()
+        do {
+            _ = try saves.keepCurrentAside(tag: "phone")
+            return true
+        } catch { return false }
+    }
+
+    func keepAside(accountGame text: String) -> Bool {
+        guard let saves else { return false }
+        return (try? saves.keepAside(text: text, tag: "account")) != nil
+    }
+
     func quitToMenu() async {
         abandonDayTurn()
         save()

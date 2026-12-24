@@ -171,6 +171,13 @@ enum TestHookRunner {
             guard let g = found else { return false }
             store.selectTab(.group)
             store.push(.entity(g.id, GroupSection.from(key: section ?? "overview")))
+        case "cityOffer":
+            guard let state = store.engine?.state else { return false }
+            let town = CityKey(countryCode: state.homeCountryCode, cityID: state.player.cityID)
+            guard let place = store.cityMapSummary(town)?.read?.places.first(where: { (p: CityPlaceRead) -> Bool in
+                p.status == .free && (p.place.floorM2 == 0 || p.place.kind == .house)
+            }) else { return false }
+            store.push(.cityPlace(countryCode: town.countryCode, cityID: town.cityID, placeID: place.id))
         case "franchises":
             store.push(.franchises)
         case "franchising":

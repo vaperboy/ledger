@@ -177,3 +177,7 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/App/Ledger/Resources/Content/art/prop.busshelter.*`: owner, 24 Dec 2026, approved the building tiles that compose every height and style. Replaced by Content/tiles street.busstop.
 - `native/App/Ledger/Resources/Content/sprites.json:/trades`: owner, 24 Dec 2026, approved the building tiles that compose every height and style. Replaced by Content/tiles/tiles.json:/trades.
 - `test testTheNearestHeightIsUsed`: owner, 24 Dec 2026, approved the building tiles that compose every height and style. Every height is now drawn as asked. Now testEveryFloorCountIsDrawnAsAsked.
+- `test testFirstLaunchStopsAtSignIn`: owner, 25 Dec 2026, "Add a guest mode now". Now testFirstLaunchStartsAsAGuest.
+- `test testFirstLaunchSignsInAnonymouslyAndCreatesTheProfileWithoutARewardClaim`: owner, 25 Dec 2026, "Add a guest mode now". Now testFirstLaunchIsAGuestAndAsksTheServerForNothing.
+- `test testAnUnreachableServerLeavesTheGuestStateAndNoCrash`: owner, 25 Dec 2026, "Add a guest mode now". Now testAnUnreachableServerKeepsAnAccountHolderWaitingAndNoCrash.
+- `feature Sign in with Apple at first launch, device check`: owner, 25 Dec 2026, "Add a guest mode now". Nothing is lost: the row is now "Guest play, sign in with Apple, device check".

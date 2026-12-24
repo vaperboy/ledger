@@ -84,9 +84,17 @@ extension GameStore {
     }
 
     func cityDeal(_ order: CityDealOrder, at choice: CityPlaceChoice, online: OnlineSession?) async -> CityDealOutcome {
+        guard !cityNeedsAccount(order) else { return .refused("The city needs your account first.") }
         let key = CityKey(countryCode: choice.countryCode, cityID: choice.cityID)
         if await cityTown(key) != nil { return await cityDealOnline(order, at: choice, online: online) }
         return cityDealOffline(order, at: choice)
+    }
+
+    private func cityNeedsAccount(_ order: CityDealOrder) -> Bool {
+        let settled: Bool = order.company.flatMap { (id: Int) -> AssetRef? in engine?.state.premises(ofBusiness: id).building } != nil
+        var renting = false
+        if case .rent = order { renting = true }
+        return AccountGate.shared.stops(AccountNeeds.cityAction(hasPremises: settled, renting: renting))
     }
 
     private func cityDealOffline(_ order: CityDealOrder, at choice: CityPlaceChoice) -> CityDealOutcome {

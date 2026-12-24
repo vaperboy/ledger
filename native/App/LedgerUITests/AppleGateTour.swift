@@ -17,13 +17,10 @@ final class AppleGateTour: XCTestCase {
         return app.descendants(matching: .any)[id].waitForExistence(timeout: 12)
     }
 
-    func testFirstLaunchStopsAtSignIn() {
+    func testFirstLaunchStartsAsAGuest() {
         launch(signedIn: false)
-        XCTAssertTrue(through(to: "apple-start-gate"), "no sign-in screen at first launch")
-        XCTAssertTrue(app.buttons["sign-in-apple"].waitForExistence(timeout: 8) || app.descendants(matching: .any)["apple-start-connecting"].exists, "the gate shows no way to sign in")
-        XCTAssertFalse(app.buttons["avatar-continue"].exists, "the game setup opened without signing in")
-        XCTAssertFalse(app.buttons["start-continue"].exists, "a saved game opened without signing in")
-        XCTAssertFalse(app.buttons["sign-in-google"].exists)
+        XCTAssertTrue(through(to: "avatar-continue"), "a new player was stopped before the game setup")
+        XCTAssertFalse(app.descendants(matching: .any)["apple-start-gate"].exists, "a new player was asked to sign in first")
         add(XCTAttachment(screenshot: app.screenshot()))
     }
 

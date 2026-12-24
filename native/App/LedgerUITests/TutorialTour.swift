@@ -44,7 +44,7 @@ final class TutorialTour: LoopTourCase {
 
     private var heard: [String] = []
 
-    override var launchFlags: [String] { Self.freshFlags + Self.keep + ["-ui-fresh-saves"] }
+    override var launchFlags: [String] { Self.freshFlags + Self.keep + ["-ui-fresh-saves"] + (name.contains("AGuest") ? ["-ui-require-apple"] : []) }
 
     private func says() -> String {
         let b: XCUIElement = element("coach-bubble")
@@ -137,6 +137,25 @@ final class TutorialTour: LoopTourCase {
     func testTheWholeTutorialByDoingWhatItSays() {
         chooseFounderProfile()
         follow()
+    }
+
+    func testAGuestPlaysTheTutorialAndTheCityAsksForAnAccount() {
+        chooseFounderProfile()
+        record(!element("apple-start-gate").exists, "a guest is not stopped before the first game", "no sign-in screen")
+        follow()
+        record(!element("account-page").exists, "the tutorial and the first company never ask for an account", heard.joined(separator: " | "))
+        app.open(URL(string: "ledger://test/open?route=cityOffer")!)
+        let buy: XCUIElement = app.buttons["city-buy"]
+        guard buy.waitForExistence(timeout: LoopBudget.screen) else { return record(false, "a free place on the map has a price", "no buy button") }
+        var tries: Int = 0
+        while !buy.isHittable && tries < 6 { app.swipeUp(velocity: .slow); tries += 1 }
+        buy.tap()
+        record(element("account-page").waitForExistence(timeout: 10), "buying on the map asks for an account on a full page", "account-page")
+        record(app.buttons["sign-in-apple"].waitForExistence(timeout: 10), "the page has Sign in with Apple", "sign-in-apple")
+        shot("guest-account-page")
+        app.buttons["account-page-close"].tap()
+        let back: Bool = waitFor("the page closes", within: 8, report: false) { !element("account-page").exists } != nil
+        record(back && buy.exists, "Back returns to the place and nothing is bought", "city-buy still there")
     }
 
     func testTheWholeTutorialWithWrongTurns() {

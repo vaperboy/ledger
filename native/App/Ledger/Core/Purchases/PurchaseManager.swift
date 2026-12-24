@@ -155,6 +155,7 @@ final class PurchaseManager {
 
     private func canStart(_ item: PurchaseItem) -> Bool {
         guard !isBusy else { return false }
+        if AccountGate.shared.stops(.buyWithMoney) { return false }
         guard let product = products[PurchaseCatalog.productID(item)] else {
             notice = PurchaseNotice(kind: .failure, title: "Not available", lines: [catalogError ?? "This is not available right now. Try again later."])
             return false
@@ -174,7 +175,7 @@ final class PurchaseManager {
     }
 
     func buy(_ item: PurchaseItem) async {
-        guard !isBusy else { return }
+        guard !isBusy, !AccountGate.shared.stops(.buyWithMoney) else { return }
         guard let product = products[PurchaseCatalog.productID(item)] else {
             notice = PurchaseNotice(kind: .failure, title: "Not available", lines: ["This is not available right now. Try again later."])
             return

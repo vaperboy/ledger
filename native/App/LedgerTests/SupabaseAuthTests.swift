@@ -331,8 +331,6 @@ final class AutomaticAccountTests: XCTestCase {
     private func routes(_ made: Flag) -> FakeTransport.Handler {
         { request in
             switch request.url?.path {
-            case "/auth/v1/signup":
-                return (AuthFixtures.token(access: "a1", refresh: "r1", user: "anon-1"), 200)
             case "/auth/v1/user/identities/authorize":
                 return (AuthFixtures.json(#"{"url":"https://accounts.example.com/auth"}"#), 200)
             case "/auth/v1/token":
@@ -367,26 +365,37 @@ final class AutomaticAccountTests: XCTestCase {
         while !condition() && Date() < end { try? await Task.sleep(nanoseconds: 100_000_000) }
     }
 
-    func testFirstLaunchSignsInAnonymouslyAndCreatesTheProfileWithoutARewardClaim() async {
+    private func expired() -> MemorySessionStore { MemorySessionStore(AuthFixtures.session(access: "a1", expiresIn: -60, provider: .apple)) }
+    private func linked() -> MemorySessionStore { MemorySessionStore(AuthFixtures.session(access: "a1", provider: .apple)) }
+
+    func testFirstLaunchIsAGuestAndAsksTheServerForNothing() async {
         let transport = FakeTransport(routes(Flag()))
         let online = makeOnline(transport)
         await online.start()
-        await waitUntil { online.profile != nil }
-        XCTAssertTrue(online.isSignedIn)
-        XCTAssertFalse(online.isLinked)
+        try? await Task.sleep(nanoseconds: 500_000_000)
+        XCTAssertTrue(online.isGuest)
+        XCTAssertFalse(online.isSignedIn)
         XCTAssertTrue(online.canLink)
-        XCTAssertFalse(online.offline)
+        XCTAssertFalse(online.mustSignInWithApple)
+        XCTAssertFalse(online.noConnection)
+        XCTAssertEqual(transport.paths, [])
+    }
+
+    func testAnOldPhoneOnlyAccountIsAGuestThatKeepsItsAccountWhenItSignsIn() async {
+        let transport = FakeTransport(routes(Flag()))
+        let online = makeOnline(transport, store: MemorySessionStore(AuthFixtures.session()))
+        await online.start()
+        XCTAssertTrue(online.isGuest)
+        let ok = await online.connect(.apple(idToken: "apple-jwt", nonce: "raw"))
+        XCTAssertTrue(ok)
+        XCTAssertFalse(online.isGuest)
         XCTAssertEqual(online.accountID, "anon-1")
-        XCTAssertEqual(online.profile?.displayName, "Player AB12")
-        XCTAssertFalse(transport.paths.contains("/rest/v1/rpc/claim_link_reward"))
-        XCTAssertEqual(transport.paths.first, "/auth/v1/signup")
     }
 
     func testLinkingGoogleKeepsTheAccountAndPaysTheRewardOnce() async {
         let transport = FakeTransport(routes(Flag()))
-        let online = makeOnline(transport, authenticator: FakeAuthenticator(result: .success(URL(string: "ledger://auth-callback?code=abc")!)))
+        let online = makeOnline(transport, store: MemorySessionStore(AuthFixtures.session()), authenticator: FakeAuthenticator(result: .success(URL(string: "ledger://auth-callback?code=abc")!)))
         await online.start()
-        await waitUntil { online.profile != nil }
         let ok = await online.connect(.google)
         XCTAssertTrue(ok)
         XCTAssertEqual(online.provider, .google)
@@ -399,20 +408,20 @@ final class AutomaticAccountTests: XCTestCase {
     func testCancellingTheLinkShowsNoProblem() async {
         let online = makeOnline(FakeTransport(routes(Flag())))
         await online.start()
-        await waitUntil { online.profile != nil }
         let ok = await online.connect(.google)
         XCTAssertFalse(ok)
         XCTAssertNil(online.problem)
-        XCTAssertTrue(online.isSignedIn)
+        XCTAssertTrue(online.isGuest)
         XCTAssertTrue(online.canLink)
     }
 
-    func testAnUnreachableServerLeavesTheGuestStateAndNoCrash() async {
-        let online = makeOnline(FakeTransport { _ in throw URLError(.notConnectedToInternet) })
+    func testAnUnreachableServerKeepsAnAccountHolderWaitingAndNoCrash() async {
+        let online = makeOnline(FakeTransport { _ in throw URLError(.notConnectedToInternet) }, store: expired())
         await online.start()
         await waitUntil { online.offline }
         XCTAssertTrue(online.offline)
         XCTAssertFalse(online.isSignedIn)
+        XCTAssertFalse(online.isGuest)
         XCTAssertFalse(online.canLink)
     }
 
@@ -423,7 +432,7 @@ final class AutomaticAccountTests: XCTestCase {
         let online = makeOnline(FakeTransport { request in
             if down.value { throw URLError(.notConnectedToInternet) }
             return try live(request)
-        })
+        }, store: expired())
         await online.start()
         await waitUntil { online.offline }
         XCTAssertTrue(online.offline)
@@ -434,18 +443,19 @@ final class AutomaticAccountTests: XCTestCase {
     }
 
     func testSigningOutKeepsTheServerAccountAndStopsReconnecting() async {
-        let store = MemorySessionStore()
+        let store = linked()
         let online = makeOnline(FakeTransport(routes(Flag())), store: store)
         await online.start()
         await waitUntil { online.profile != nil }
         await online.signOut()
         XCTAssertFalse(online.isSignedIn)
         XCTAssertTrue(online.pausedByPlayer)
+        XCTAssertTrue(online.isGuest)
         XCTAssertNotNil(store.load())
         online.resume()
         await waitUntil { online.isSignedIn }
         XCTAssertTrue(online.isSignedIn)
-        XCTAssertEqual(online.accountID, "anon-1")
+        XCTAssertEqual(online.accountID, "u1")
     }
 
     func testTheStandInServiceStaysAGuestUntilALinkAndOffersBothProviders() async {

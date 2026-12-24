@@ -33,7 +33,7 @@ struct SignInButtons: View {
                 if online.signInOptions.contains(.google) && !appleOnly {
                     Button {
                         MBHaptics.play(.tick)
-                        Task { await online.connect(.google, engine: store.engine) }
+                        Task { await online.connect(.google, engine: store.engine, store: store) }
                     } label: { Text("Continue with Google").frame(maxWidth: .infinity) }
                         .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                         .environment(\.mbButtonLoading, online.isLinking)
@@ -65,7 +65,7 @@ struct SignInButtons: View {
             }
             let raw: String = nonce
             AppleAuthCode.hold(credential.authorizationCode.flatMap { (d: Data) -> String? in String(data: d, encoding: .utf8) })
-            Task { await online.connect(.apple(idToken: token, nonce: raw), engine: store.engine) }
+            Task { await online.connect(.apple(idToken: token, nonce: raw), engine: store.engine, store: store) }
         case .failure(let error):
             if (error as? ASAuthorizationError)?.code == .canceled { return }
             online.problem = "Sign in with Apple did not finish. Try again."
@@ -104,11 +104,13 @@ struct AccountChoiceHost: ViewModifier {
     @Environment(OnlineSession.self) private var online
 
     private var choice: Binding<AccountChoice?> {
-        Binding(get: { online.accountChoice }, set: { (value: AccountChoice?) -> Void in online.accountChoice = value })
+        Binding(get: { AccountGate.shared.asked == nil ? online.accountChoice : nil }, set: { (value: AccountChoice?) -> Void in online.accountChoice = value })
     }
 
     private var hasLocalGame: Bool { store.engine != nil || store.hasSavedGame }
-    private let leftBehind = "The online profile made on this device is left behind."
+    private var leftBehind: String {
+        online.isSignedIn ? "The online profile made on this device is left behind." : "The game you do not choose is kept as a file on this phone."
+    }
 
     func body(content: Content) -> some View {
         content.mbSheet(item: choice, title: { (_: AccountChoice) -> String in title }, detent: detent) { (choice: AccountChoice) in

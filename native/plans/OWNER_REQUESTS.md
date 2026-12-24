@@ -782,3 +782,8 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 ## 24 Dec: the map is finished only when all of it is there
 - Owner: "I don't wanna see half ass everything done properly and checked with the mockups and correctly connected to engines." No early cut. Not in a build yet: the city map (layers, price tags, place pages, records page, town rules on building) is on branch ui-mapdraw and has not been compiled on a Mac.
 
+## 25 Dec: guest mode (branch w-b-guest, not compiled, in no build)
+- Owner: "Add a guest mode now". A new player plays the tutorial and the first company without signing in; the first shared thing (map purchase, other players' market, auctions, rankings, friends, chat, exchange, funding, gold, purchases) opens the account page.
+- A guest's game comes along at sign-in through the normal save and the normal money sync, so it is held to the same limits as every player. When the account already has a game, the player picks one and the other stays on the phone as a file.
+- Gold: a guest holds none. Goal gold earned as a guest waits and is paid by the server after sign-in.
+- Waits for the owner: the look of the account page, the page to pick a game and the start menu (sheet "guest-start"). Until then the account page uses the old sign-in screen.

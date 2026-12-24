@@ -17,6 +17,11 @@ struct AccountGameInfo: Codable, Equatable, Sendable {
     var updatedAt: Date
     var week: Int?
     var title: String?
+    var day: Int?
+    var netWorth: Double?
+    var countryCode: String?
+    var company: String?
+    var player: String?
 }
 
 struct AccountSwitchOffer: Equatable, Sendable {
@@ -31,6 +36,8 @@ struct DeletionPreview: Decodable, Equatable, Sendable {
 }
 
 protocol AccountService: Sendable {
+    func holdsAccount() async -> Bool
+    func holdsSession() async -> Bool
     func signIn(with provider: SignInProvider) async throws -> OnlineAccount
     func link(_ request: SignInRequest) async throws -> OnlineAccount
     func signInOptions() async -> [SignInProvider]
@@ -43,6 +50,8 @@ protocol AccountService: Sendable {
 }
 
 extension AccountService {
+    func holdsAccount() async -> Bool { true }
+    func holdsSession() async -> Bool { true }
     func link(_ request: SignInRequest) async throws -> OnlineAccount { try await signIn(with: request.provider) }
     func signInOptions() async -> [SignInProvider] { SignInProvider.allCases }
     func prepareSwitch(_ request: SignInRequest) async throws -> AccountSwitchOffer { throw OnlineError.rejected("Switching accounts needs the server.") }
@@ -74,6 +83,29 @@ enum AccountGameCodec {
         let lines: [Substring] = text.split(separator: "\n", maxSplits: 2, omittingEmptySubsequences: false)
         guard lines.count == 3, lines[0] == header else { return nil }
         return try? decoder().decode(AccountGameInfo.self, from: Data(lines[1].utf8))
+    }
+
+    static func described(_ text: String) -> AccountGameInfo {
+        var info: AccountGameInfo = Self.info(of: text) ?? AccountGameInfo(updatedAt: Date())
+        guard info.netWorth == nil || info.day == nil, let json = unpack(text), let state = try? decoder().decode(StateHead.self, from: Data(json.utf8)) else { return info }
+        info.week = info.week ?? state.week
+        info.day = info.day ?? state.day
+        info.netWorth = info.netWorth ?? state.hist?.nw?.last
+        info.countryCode = info.countryCode ?? state.country
+        info.company = info.company ?? state.cos?.first?.name
+        info.player = info.player ?? state.player?.name
+        return info
+    }
+
+    private struct StateHead: Decodable {
+        struct Named: Decodable { var name: String? }
+        struct History: Decodable { var nw: [Double]? }
+        var week: Int?
+        var day: Int?
+        var country: String?
+        var player: Named?
+        var cos: [Named]?
+        var hist: History?
     }
 
     static func unpack(_ text: String) -> String? {
