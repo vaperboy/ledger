@@ -120,3 +120,38 @@ Values chosen while building, open for the owner to change:
 - Customer room is the floor area divided by three.
 
 Still to do: map screens, letting floors, dividing and joining, transport and customer rules, roads and parks in Admin, staff travel and job market, deliveries, opening parties, rivalry, style pictures.
+
+## Decided 24 Dec: flipping houses and companies on the map
+
+The owner picked every option.
+
+**Flipping houses** (Homes and Map, on the existing `BuildingCondition`)
+- Run-down homes are cheap. An inspection costs a little and shows hidden faults (damp, wiring, roof); without it they turn up during the work.
+- Three levels: paint, new kitchen and bath, full rebuild. Each has its own cost, time and added value. What a street can pay sets the ceiling.
+- Materials come from the goods market. Builders, electricians and plumbers are other players' companies or your own.
+- The home looks worn on the map and in its listing, changes during the work, and the sale shows before, after and profit.
+
+**Services**
+- Jobs show as small marks on buildings, also other players' buildings.
+- Security, cleaning, laundry and couriers win streets one by one; more customers on a street makes each visit cheaper. The area shows in your colour.
+- Estate agents sell and let for others, take a fee and become known where they sell most.
+- Vans with company logos drive to jobs. Owner, word for word: "Vans should show for everyone's companies and all the fake humans living in the areas apartments and houses." So vans of all companies, and residents of flats and houses, are seen on the streets.
+
+**Big companies**
+- Hotels, clubs, cinemas and stadiums fill nearby streets on event nights; homes beside a nightclub lose a little value.
+- Soil, forest, stone, oil and fishing water lie in certain places; surveying finds more.
+- Factories need power and make noise and smoke; solar, parks and filters help.
+- Banks value buildings on the map; insurers charge by river and break-in risk, and owners can lower it.
+
+**Together**
+- Shopping centre with rented shops and an anchor. Joint building where land, builder and lender split the profit and the server holds the money. Restoring old landmarks. Pop-up places on free corners.
+
+**Order**
+1. Flipping, with Homes.
+2. After the city map is joined: crowds, raw goods by place, power and noise, risk (they change customers and prices).
+3. Jobs on buildings, service areas, estate agents.
+4. Shopping centre, joint building, landmarks, pop-ups.
+5. Vans and residents: drawn only, few at a time, tested against the frame rate.
+
+**Limits**
+- The server decides owners, prices and every payment. Renovation adds value only up to the street's ceiling, so buying and selling between friends can't create money.
