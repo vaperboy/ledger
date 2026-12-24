@@ -185,7 +185,19 @@ final class GroupBlockTests: XCTestCase {
     private let widths: [CGFloat] = [320, 375, 390, 402, 440]
 
     private func size<V: View>(_ view: V, width: CGFloat) -> CGSize {
-        UIHostingController(rootView: view.environment(GameStore())).sizeThatFits(in: CGSize(width: width, height: 2000))
+        UIHostingController(rootView: hosted(view)).sizeThatFits(in: CGSize(width: width, height: 2000))
+    }
+
+    private func hosted<V: View>(_ view: V) -> some View {
+        let store = GameStore()
+        let entitlements = Entitlements()
+        return view
+            .environment(store)
+            .environment(store.events)
+            .environment(entitlements)
+            .environment(PurchaseManager(entitlements: entitlements))
+            .environment(AdCoordinator(entitlements: entitlements))
+            .environment(OnlineSession())
     }
 
     private func assertFits<V: View>(_ view: V, height: CGFloat, file: StaticString = #filePath, line: UInt = #line) {
