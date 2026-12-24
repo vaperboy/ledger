@@ -64,7 +64,7 @@ struct PlotScreen: View {
             }
         }
         .buildPage()
-        .mbSheet(isPresented: $selling, title: "Sell the plot", detent: .full) {
+        .mbSheet(isPresented: $selling, title: "Sell the plot", detent: .page) {
             TradeListingEditor(target: .property(ref), listed: {}).environment(store)
         }
     }

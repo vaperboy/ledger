@@ -103,7 +103,7 @@ struct CarDealerSection: View {
             showroom(s)
             supplierBlock(s)
         }
-        .mbSheet(item: $carSheet, title: { _ in "Car" }, detent: .fit) { (c: CarSheetID) in
+        .mbSheet(item: $carSheet, title: { _ in "Car" }, detent: .page) { (c: CarSheetID) in
             if let entry = s.entries.first(where: { $0.id == c.id && $0.row.status == .inStock }) {
                 CarPriceSheet(companyID: company.id, car: entry.row, currency: s.currency, step: s.priceStep).environment(store)
             } else {
@@ -114,7 +114,10 @@ struct CarDealerSection: View {
             MBTaskPage(title: "Order cars", subtitle: company.name) { CarOrderPage(companyID: company.id) }
                 .modifier(CompanyColours(companyID: company.id))
         }
-        .mbSheet(isPresented: $brandScreen, title: "Brand contract", detent: .full, bleed: true) { CarBrandScreen(companyID: company.id).environment(store) }
+        .navigationDestination(isPresented: $brandScreen) {
+            CarBrandScreen(companyID: company.id).environment(store)
+                .modifier(CompanyColours(companyID: company.id))
+        }
     }
 
     private func showroom(_ s: CarDealerSummary) -> some View {

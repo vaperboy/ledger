@@ -134,12 +134,19 @@ struct CompanyDetailView: View {
         .navigationBarBackButtonHidden(true)
         .swipeBackEnabled()
         .environment(\.mbTrail, trail + [summary.title])
-        .mbSheet(isPresented: $switcherOpen, title: "Your companies", detent: .fit) {
+        .mbSheet(isPresented: $switcherOpen, title: "Your companies", detent: .page) {
             if let peers { switcherSheet(peers, e) }
         }
         .companyGrowthPage(isPresented: $growthOpen, companyID: companyID)
         .mbPhoneStyle(palette.appLook)
         .onAppear { applyPart(tabs); openSalesForGuide(tabs) }
+    }
+
+    private var staffShortage: String? {
+        guard let e = store.engine, let co = e.state.company(companyID), co.status != .setup,
+              CompanyManagement.showsRoster(co), Self.availableSections(co, e).contains(.staff), e.state.staff(of: co).isEmpty
+        else { return nil }
+        return "No staff yet"
     }
 
     private func headingAir(_ current: CompanyTab) -> CGFloat {
@@ -152,7 +159,7 @@ struct CompanyDetailView: View {
     }
 
     private func heading(_ look: CompanyFace, _ summary: CompanyPageSummary, _ air: CGFloat) -> some View {
-        CompanyTitle(face: look, standing: summary.header.identity.standing)
+        CompanyTitle(face: look, standing: summary.header.identity.standing, shortage: staffShortage)
             .padding(.top, MB.Space.l + air)
     }
 
@@ -283,7 +290,7 @@ struct CompanyDetailView: View {
     private func partSwitch(_ current: CompanyTab, _ tabs: [CompanyTab]) -> some View {
         HStack(spacing: MB.Space.xs) {
             Button { MBHaptics.play(.select); show(.manage) } label: {
-                MBIconView(.back, size: MB.Icon.m, color: MB.ink)
+                MBIconView(.grid, size: MB.Icon.m, color: MB.ink)
                     .frame(width: MB.Space.touch, height: MB.Space.touch)
                     .contentShape(Rectangle())
             }

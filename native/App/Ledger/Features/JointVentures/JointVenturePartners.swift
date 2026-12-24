@@ -73,7 +73,7 @@ struct JointVenturePartnersCard: View {
         .navigationDestination(isPresented: $inviteOpen) {
             JVInvitePage(companyID: company.id).environment(store).environment(online)
         }
-        .mbSheet(isPresented: $rulesOpen, title: "How partners work", detent: .fit) {
+        .mbSheet(isPresented: $rulesOpen, title: "How partners work", detent: .card) {
             Text("A proposal passes only with yes votes from more than half of all shares; an owner who does not vote abstains. The dividend policy, group rules, payouts and a sale all go to the board. A new partner cannot sell or leave for \(JVRules.lockUpWeeks) weeks; after that you can offer to buy their shares, and they accept or decline.")
                 .mbText(.body, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
@@ -85,7 +85,7 @@ struct JointVenturePartnersCard: View {
             JointVentureCoordinator.shared.attach(online.service)
             await JointVentureCoordinator.shared.sync(store)
         }
-        .mbSheet(item: $buyTarget, title: { _ in "Offer for their shares" }) { (t: BuyTarget) in JVBuybackSheet(companyID: company.id, memberID: t.id).environment(store) }
+        .mbSheet(item: $buyTarget, title: { _ in "Offer for their shares" }, detent: .page) { (t: BuyTarget) in JVBuybackSheet(companyID: company.id, memberID: t.id).environment(store) }
     }
 
     private func stakeRow(_ s: JointVenture.Stake, offer: JointVenture.Buyback?, cur: Currency) -> some View {

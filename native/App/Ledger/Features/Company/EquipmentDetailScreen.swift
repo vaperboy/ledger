@@ -261,7 +261,7 @@ struct EquipmentDetailScreen: View {
                 detailBody(f)
             }
         }
-        .mbSheet(isPresented: $repairOpen, title: "Repair") { repairSheet(f) }
+        .mbSheet(isPresented: $repairOpen, title: "Repair", detent: .page) { repairSheet(f) }
     }
 
     @ViewBuilder private func detailBody(_ f: EquipmentDetailSummary) -> some View {

@@ -123,7 +123,7 @@ struct CompanyLicences: View {
                 stamped = nil
             }
         }
-        .mbSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } }), title: formName, detent: .fit) {
+        .mbSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } }), title: formName, detent: .page) {
             if let id = signing {
                 DocumentSignSheet(companyID: company.id, documentID: id, onClose: { signing = nil }, onApproved: { stamped = id })
             }

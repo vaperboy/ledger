@@ -21,7 +21,7 @@ The round middle button is Home on inner screens and Next day only on Home.
 
 | Tab | Opens at level | Contains |
 |---|---|---|
-| Map | 1 | A drawn city map of what you own in each district, or the same as a list (`A:Features/Build`). Buy land, Rent a place (the AirStay rent offers, signed in AirStay), builder crew. Own pages for the plot (build, let out, sell), design, who builds, building site, finished building (rent, use, extend, sell). Land, blueprint and contract looks. Sizes in metres, building stages with dates, and rent, costs and payback for each building type. Tapping your house, or My home, opens the house screen (rooms and decorating, garage and driveway, gallery, wine cellar, collections, renovations, building a home, let, sell, visitors and guest book); a short list when there are several. |
+| Map | 1 | A drawn city map of what you own in each district, or the same as a list (`A:Features/Build`). Buy land, Rent a place (the AirStay rent offers, signed in AirStay), builder crew. Own pages for the plot (build, let out, sell), design, who builds, building site, finished building (rent, use, extend, sell). Land, blueprint and contract looks. Sizes in metres, building stages with dates, and rent, costs and payback for each building type. Tapping your house, or My home, opens the house screen (rooms and decorating, garage and driveway, gallery, wine cellar, collections, renovations, building a home, let, sell, visitors and guest book); a short list when there are several. City people: tap a passer-by or Who lives here on a place for their day; a company's Customers page shows Regulars; a worker in Team shows where they live; a home rented to the town lets you choose the tenant. |
 | Group | 7 | Your businesses as one group: Overview, Work, People tabs; Boardroom and Owners per entity; plus button "Add to group": New company, Buy a company (a franchise is chosen while starting a company) (`A:Features/Group/Group*`). |
 | Home | 1 | See below. |
 | Phone | 1 | The app launcher (`A:Features/Phone/PhoneHome.swift`) and every phone app. |
@@ -129,6 +129,8 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Game analytics (our own server) and timing reports | Admin > Usage and the web dashboard (weekly feature use); `A:Core/Diagnostics/Analytics.swift`, `A:Core/GameStore+Analytics.swift`, `A:Core/PerfSignposts.swift`, `A:Features/Admin/AdminUsageSection.swift`, `docs/dashboard` | server only | analytics_* and usage_* (private), 0177 and 0271 | 1 |
 | Ads (rewarded, one a week) | Home, Store gold | `A:Core/Ads` | ad_claims | 1 (off for Plus, Pro) |
 | World: elections, president | Admin app only | `A:Features/World` | elections, election_* | admin |
+
+Late game (stages in `docs/LATE_GAME_PLAN.md`): landmarks have one home, Map > Landmarks (`A:Features/Build/LandmarkPages.swift`, `LandmarkShelf.swift`, engine `E:Simulation/CityLandmarks.swift`), funded only through city funding. Sponsorship, hosted events, museum and Most helpful have their server calls and read models in `A:Core/Online/LateGameService.swift` and `LateGameActions.swift` (engine `E:Simulation/Museum.swift`); their pages wait for approved mockups. Phone alerts: `S:migrations/0360_late_game_pushes.sql`.
 
 ## 4. Money rules
 

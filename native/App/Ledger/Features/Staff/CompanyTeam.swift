@@ -156,7 +156,7 @@ private struct TeamEmpty: View {
         let s: TeamNeedSummary? = store.summary("teamNeed.\(id)") { (e: GameEngine) -> TeamNeedSummary in TeamNeedSummary.make(e, companyID: id) }
         VStack(alignment: .leading, spacing: MB.Space.xl) {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text("Nobody works here yet").mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                Text("No staff yet").mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Text(s.map { (n: TeamNeedSummary) -> String in n.lost > 0 ? "\(n.lost.countText("customer")) gave up waiting on the last day." : "Hire people to cover the work." } ?? "Hire people to cover the work.")
                     .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
