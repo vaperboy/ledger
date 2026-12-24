@@ -334,6 +334,14 @@ final class CosmeticCatalogTests: XCTestCase {
         for id in tables["VEH"].object.keys { XCTAssertFalse(VehicleCatalog.artKeys(id).isEmpty, "\(id) has no picture") }
     }
 
+    func testEveryLuxuryItemHasItsOwnSharpPicture() throws {
+        let art: URL = Self.native.appendingPathComponent("App/Ledger/Resources/Content/art")
+        let files: [String] = try FileManager.default.contentsOfDirectory(atPath: art.path)
+        for item in Luxury.categories.flatMap({ $0.items }) {
+            XCTAssertEqual(files.filter { $0.hasPrefix("luxury.\(item.id).") }.count, 1, item.id)
+        }
+    }
+
     func testEveryLuxuryCarYachtAndJetHasItsOwnPicture() throws {
         var used: [String: String] = [:]
         for cat in Luxury.categories where Luxury.pictureCategories.contains(cat.id) {
