@@ -25,6 +25,7 @@ struct OwnershipSummary: ScreenSummary {
     var listed: Bool
     var policy: String
     var canInvite: Bool
+    var lastEvent: String
 
     var paysOwners: Bool { !listed && youPercent < 100 && !holders.isEmpty }
 
@@ -42,7 +43,8 @@ struct OwnershipSummary: ScreenSummary {
             value: e.state.company(companyID).map { Valuation.companyValue($0, state: e.state, trades: e.data.catalog) } ?? 0,
             listed: e.isListed(companyID: companyID),
             policy: e.dividendPolicy(companyID: companyID),
-            canInvite: e.jvCanStart(companyID: companyID)
+            canInvite: e.jvCanStart(companyID: companyID),
+            lastEvent: e.shareEvents(companyID: companyID).first.map { (v: ShareEvent) -> String in ShareWords.title(v) } ?? "Nothing yet"
         )
     }
 }
@@ -89,7 +91,6 @@ struct OwnerInviteRow: View {
     var title: String
     var detail: String
     @State private var inviteOpen = false
-    @State private var friendsOpen = false
 
     var body: some View {
         if let online, store.levelOpen(.jointVentures) {
@@ -98,10 +99,7 @@ struct OwnerInviteRow: View {
             }
             .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier("owners-invite")
-            .mbSheet(isPresented: $inviteOpen, title: "Invite a friend", detent: .full) {
-                JVInviteSheet(companyID: companyID, onFindFriends: { friendsOpen = true }).environment(store).environment(online)
-            }
-            .navigationDestination(isPresented: $friendsOpen) { FriendsScreen().environment(store).environment(online) }
+            .navigationDestination(isPresented: $inviteOpen) { JVInvitePage(companyID: companyID).environment(store).environment(online) }
         }
     }
 }
@@ -179,6 +177,7 @@ struct CompanyOwnershipSection: View {
             if s.canInvite {
                 OwnerInviteRow(companyID: id, title: "Invite a friend", detail: "To own a part")
             }
+            link(.history(id), icon: .list, title: "What happened to the shares", detail: s.lastEvent, identifier: "owners-history")
         }
     }
 
@@ -208,6 +207,66 @@ struct CompanyOwnershipSection: View {
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 .accessibilityLabel("Buy back \(h.name) for \(cur.compact(p))")
             }
+        }
+    }
+}
+
+enum ShareWords {
+    static func title(_ v: ShareEvent) -> String {
+        let part: String = Figures.percentPoints(v.percent, decimals: 1)
+        switch v.kind {
+        case .invited: return "You offered \(v.name) \(part)"
+        case .newShares: return "\(v.name) got \(part) in new shares"
+        case .youSold:
+            if v.name == PublicCompany.investors { return "You went public with \(part)" }
+            return v.amount > 0 ? "You sold \(part) to \(v.name)" : "You gave \(v.name) \(part)"
+        case .holderSold: return "\(v.from) sold \(part) to \(v.name)"
+        case .boughtBack: return "You bought \(part) back from \(v.name)"
+        case .companySold: return "The company was sold to \(v.name)"
+        }
+    }
+
+    static func date(week: Int, day: Int) -> String {
+        let d: GameCalendar.Date = GameCalendar.date(week: week, dayOffset: day)
+        return "\(d.day) \(GameCalendar.monthNames[d.month]) \(d.year)"
+    }
+}
+
+struct ShareHistoryPage: View {
+    @Environment(GameStore.self) var store
+    var companyID: Int
+
+    var body: some View {
+        let co: Company? = store.engine?.state.company(companyID)
+        let events: [ShareEvent] = store.engine?.shareEvents(companyID: companyID) ?? []
+        LookPage(title: "Share history", detail: co?.name ?? "") {
+            if events.isEmpty {
+                Text("Nothing has happened to the shares yet.").mbText(.body, color: MB.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("empty-share-history")
+            } else {
+                MBRowStack {
+                    ForEach(events) { (v: ShareEvent) in row(v, co: co) }
+                }
+            }
+        }
+    }
+
+    private func row(_ v: ShareEvent, co: Company?) -> some View {
+        let money: String = v.amount > 0 ? co.map { (c: Company) -> String in store.compact(v.amount, in: c) } ?? "" : ""
+        return MBRow(title: ShareWords.title(v), subtitle: ShareWords.date(week: v.week, day: v.day), leading: { MBIconView(icon(v.kind), size: MB.Icon.m, color: MB.brass) }, trailing: {
+            Text(money).mbText(.rowFigure, color: MB.ink).monospacedDigit()
+        })
+    }
+
+    private func icon(_ k: ShareEvent.Kind) -> MBIcon {
+        switch k {
+        case .invited: return .personPlus
+        case .newShares: return .plus
+        case .youSold: return .coinIn
+        case .holderSold: return .exchange
+        case .boughtBack: return .coinOut
+        case .companySold: return .handshake
         }
     }
 }

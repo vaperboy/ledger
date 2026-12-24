@@ -8,6 +8,7 @@ import Simulation
 struct PublicPageSummary: ScreenSummary {
     var row: ExchangeRow?
     var history: [Double]
+    var days: [Int]
     var dividendPerShare: Double
     var policy: String
     var holders: [OwnershipSummary.HolderLine]
@@ -20,6 +21,7 @@ struct PublicPageSummary: ScreenSummary {
         let id: String = PublicExchange.id(of: companyID)
         return PublicPageSummary(row: e.exchangeMarket.first { (r: ExchangeRow) -> Bool in r.id == id },
                                  history: e.exchangePriceHistory(companyID: companyID),
+                                 days: e.exchangePriceDays(companyID: companyID),
                                  dividendPerShare: e.exchangeDividendPerShare(companyID: companyID),
                                  policy: e.dividendPolicy(companyID: companyID),
                                  holders: OwnershipSummary.make(e, companyID: companyID).holders)
@@ -44,8 +46,10 @@ struct PublicCompanyPage: View {
         }
         .mbConfirm($pending)
         .navigationDestination(isPresented: $policyOpen) { DividendPage(companyID: companyID).environment(store) }
-        .mbSheet(item: $ticket, title: { (k: MarketOrderKind) -> String in k.title }, detent: .full) { (k: MarketOrderKind) in
-            MarketOrderTicket(kind: k).environment(store)
+        .navigationDestination(item: $ticket) { (k: MarketOrderKind) in
+            MBTaskPage(title: k.title, subtitle: co?.name ?? "") {
+                MarketOrderTicket(kind: k).environment(store)
+            }
         }
     }
 
@@ -57,7 +61,7 @@ struct PublicCompanyPage: View {
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             CompanyRow(identity: CompanyIdentity.mine(e, co), detail: "\(e.tradeName(co)) in \(e.cityName(co))") { EmptyView() }
             if let row = s.row {
-                price(row, history: s.history, cur)
+                price(row, history: s.history, days: s.days, cur)
             }
             OwnershipBar(segments: [
                 OwnershipBar.Segment(id: "you", label: "You", percent: co.ownership, isYou: true),
@@ -87,16 +91,22 @@ struct PublicCompanyPage: View {
         }
     }
 
-    private func price(_ row: ExchangeRow, history: [Double], _ cur: Currency) -> some View {
+    private func price(_ row: ExchangeRow, history: [Double], days: [Int], _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text("a share, \(change(row.change))").mbText(.body, color: MB.change(row.change))
             Text(cur.amount(row.close)).mbText(.dashFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.5)
             if history.count >= 2 {
                 MBGlowLine(points: history, label: "Share price", spoken: "From \(cur.amount(history.first ?? 0)) to \(cur.amount(history.last ?? 0))", height: 150)
-                HStack {
-                    Text("\(history.count - 1) trading days ago").mbText(.caption, color: MB.inkSoft)
-                    Spacer(minLength: MB.Space.s)
-                    Text("Now").mbText(.caption, color: MB.inkSoft)
+                if let first = days.first, let last = days.last {
+                    HStack {
+                        Text(axis(first)).mbText(.caption, color: MB.inkSoft)
+                        Spacer(minLength: MB.Space.s)
+                        if days.count > 4 {
+                            Text(axis(days[days.count / 2])).mbText(.caption, color: MB.inkSoft)
+                            Spacer(minLength: MB.Space.s)
+                        }
+                        Text(axis(last)).mbText(.caption, color: MB.inkSoft)
+                    }
                 }
             }
         }
@@ -124,6 +134,11 @@ struct PublicCompanyPage: View {
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .accessibilityIdentifier("public-sell-more")
         }
+    }
+
+    private func axis(_ day: Int) -> String {
+        let d: GameCalendar.Date = GameCalendar.date(week: day / 7, dayOffset: day % 7)
+        return "\(d.day) \(GameCalendar.monthNames[d.month])"
     }
 
     private func change(_ c: Double) -> String {

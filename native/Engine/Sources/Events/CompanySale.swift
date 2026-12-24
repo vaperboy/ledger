@@ -30,6 +30,7 @@ public enum CompanySale {
         s.releaseEquipmentAndVehicles(of: co.id)
         s.removeOwnedBuildings(of: co.id)
         s.endLeasedBuildings(of: co.id)
+        ShareLog.add(&s, i, .companySold, name: buyer, percent: co.ownership, amount: proceeds)
         s.companies[i].status = .sold
         s.stats.companiesSold += 1
         for k in s.messages.indices where s.messages[k].companyID == co.id && s.messages[k].status == "open" { s.messages[k].set("status", "done") }

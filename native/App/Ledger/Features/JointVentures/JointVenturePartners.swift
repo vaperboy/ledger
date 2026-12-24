@@ -16,7 +16,6 @@ struct JointVenturePartnersCard: View {
     var company: Company
     @State private var inviteOpen = false
     @State private var meetingsOpen = false
-    @State private var friendsOpen = false
     @State private var rulesOpen = false
     @State private var buyTarget: BuyTarget?
     @State private var syncedRevision = -1
@@ -71,8 +70,8 @@ struct JointVenturePartnersCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
-        .mbSheet(isPresented: $inviteOpen, title: "Invite a friend", detent: .full) {
-            JVInviteSheet(companyID: company.id, onFindFriends: { friendsOpen = true }).environment(store).environment(online)
+        .navigationDestination(isPresented: $inviteOpen) {
+            JVInvitePage(companyID: company.id).environment(store).environment(online)
         }
         .mbSheet(isPresented: $rulesOpen, title: "How partners work", detent: .fit) {
             Text("A proposal passes only with yes votes from more than half of all shares; an owner who does not vote abstains. The dividend policy, group rules, payouts and a sale all go to the board. A new partner cannot sell or leave for \(JVRules.lockUpWeeks) weeks; after that you can offer to buy their shares, and they accept or decline.")
@@ -80,7 +79,6 @@ struct JointVenturePartnersCard: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .navigationDestination(isPresented: $meetingsOpen) { JointVentureMeetingsView(companyID: company.id) }
-        .navigationDestination(isPresented: $friendsOpen) { FriendsScreen().environment(store).environment(online) }
         .task(id: store.revision) {
             guard syncedRevision != store.revision else { return }
             syncedRevision = store.revision
@@ -150,6 +148,20 @@ struct JointVenturePartnersCard: View {
     }
 }
 
+struct JVInvitePage: View {
+    @Environment(GameStore.self) var store
+    @Environment(OnlineSession.self) private var online
+    var companyID: Int
+    @State private var friendsOpen = false
+
+    var body: some View {
+        MBTaskPage(title: "Invite a friend", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
+            JVInviteSheet(companyID: companyID, onFindFriends: { friendsOpen = true }).environment(store).environment(online)
+        }
+        .navigationDestination(isPresented: $friendsOpen) { FriendsScreen().environment(store).environment(online) }
+    }
+}
+
 struct JVInviteSheet: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
@@ -171,26 +183,21 @@ struct JVInviteSheet: View {
     @State private var editingPrice = false
 
     var body: some View {
-        ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                if let e = store.engine, let co = e.state.company(companyID) {
-                    let cur: Currency = e.currency(for: co)
-                    let fair: Double = e.jvFairPrice(companyID: companyID, pct: pct)
-                    let price: Double = privatePrice(e, fair: fair)
-                    form(e, cur, fair: fair, price: price)
-                } else {
-                    MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
-                        .frame(maxWidth: .infinity, minHeight: 360)
-                        .padding(.top, MB.Space.xxl)
-                        .accessibilityIdentifier("empty-companyGone")
-                }
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            if let e = store.engine, let co = e.state.company(companyID) {
+                let cur: Currency = e.currency(for: co)
+                let fair: Double = e.jvFairPrice(companyID: companyID, pct: pct)
+                let price: Double = privatePrice(e, fair: fair)
+                form(e, cur, fair: fair, price: price)
+            } else {
+                MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
+                    .frame(maxWidth: .infinity, minHeight: 360)
+                    .padding(.top, MB.Space.xxl)
+                    .accessibilityIdentifier("empty-companyGone")
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, MB.Space.l)
         }
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize)
-        .scrollDismissesKeyboard(.interactively)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, MB.Space.l)
         .mbSheetFooter { footer }
         .onChange(of: pct) { _, v in
             if !editingPct { pctText = Self.pctString(v) }
@@ -256,7 +263,7 @@ struct JVInviteSheet: View {
         if !loaded {
             MBSkeletonCard(kind: .fit)
         } else if friends.isEmpty {
-            MBEmptyState(drawing: .emptyPartners, title: "Add a friend first.", actionTitle: "Find friends", action: { dismiss(); onFindFriends() })
+            MBEmptyState(drawing: .emptyPartners, title: "Add a friend first.", actionTitle: "Find friends", action: { onFindFriends() })
                 .accessibilityIdentifier("empty-partners")
         } else {
             JVSection(title: "Who") { friendPicker }
