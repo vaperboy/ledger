@@ -92,23 +92,30 @@ struct InboxChipStrip<Content: View>: View {
 
 struct InboxTitleBar<Actions: View>: View {
     let title: String
+    var titleBelow: Bool = false
     @ViewBuilder var actions: () -> Actions
 
     var body: some View {
-        HStack(spacing: MB.Space.xs) {
-            MBAppBack(color: MB.brass)
-            Text(title)
-                .mbText(.screenTitle)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .layoutPriority(1)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: MB.Space.xs)
-            actions()
-            MBAppTools(place: title)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: MB.Space.xs) {
+                MBAppBack(color: MB.brass)
+                if !titleBelow { heading.layoutPriority(1) }
+                Spacer(minLength: MB.Space.xs)
+                actions()
+                MBAppTools(place: title)
+            }
+            .mbHeaderRow(inset: MB.Space.l)
+            if titleBelow { heading.padding(.horizontal, MB.Space.stageSide) }
         }
-        .mbHeaderRow(inset: MB.Space.l)
+    }
+
+    private var heading: some View {
+        Text(title)
+            .mbText(.screenTitle)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -125,7 +132,7 @@ struct InboxHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            InboxTitleBar(title: PhoneApp.inbox.title) {
+            InboxTitleBar(title: PhoneApp.inbox.title, titleBelow: true) {
                 InboxTextButton(title: searching ? "Done" : "Search", icon: searching ? .close : .search, action: onSearch)
                     .accessibilityIdentifier("inbox-search-toggle")
                 InboxTextButton(title: "Read all", icon: .check, action: onReadAll)
