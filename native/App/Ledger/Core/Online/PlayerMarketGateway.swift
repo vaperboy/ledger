@@ -205,6 +205,26 @@ final class PlayerMarketGateway {
         }
     }
 
+    func listPlace(store: GameStore, ref: AssetRef, price: Double) async -> MarketActionResult {
+        guard var trial = store.engine else { return .refused("The game is not loaded.") }
+        let trialResult: MarketActionResult = ref.kind == .plot ? trial.listPlotForSale(plot: ref, price: price) : trial.listBuildingForSale(building: ref, price: price)
+        if trialResult.isRefused { return trialResult }
+        let list = { (e: inout GameEngine) -> MarketActionResult in ref.kind == .plot ? e.listPlotForSale(plot: ref, price: price) : e.listBuildingForSale(building: ref, price: price) }
+        guard isOnline, let session, let engine = store.engine, var package = engine.placePackage(ref)?.object else { return store.act(list) ?? .refused("The game is not loaded.") }
+        let country: String = engine.placeCountryCode(ref)
+        package["title"] = .string((ref.kind == .plot ? "Plot in " : "Building in ") + engine.placeCountryName(ref))
+        await session.syncValue(from: engine)
+        let serverID: String
+        do {
+            serverID = try await session.service.listPlace(requestID: UUID().uuidString, kind: ref.kind.rawValue, itemID: ref.id, country: country, price: price, package: .object(package))
+        } catch {
+            return .refused((error as? OnlineError)?.errorDescription ?? "The server has not answered yet. Check My listings in a minute.")
+        }
+        let local: MarketActionResult = store.act(list) ?? .refused("The game is not loaded.")
+        if let localID = local.listingID { store.act { (e: inout GameEngine) in e.attachServerPlace(localID: localID, serverID: serverID) } }
+        return local
+    }
+
     func buy(store: GameStore, listingID: Int, quantity: Int?) async -> MarketActionResult {
         guard let engine = store.engine else { return .refused("The game is not loaded.") }
         let serverID: String

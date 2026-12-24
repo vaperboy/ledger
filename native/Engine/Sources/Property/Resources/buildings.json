@@ -43,6 +43,10 @@
   "projectManager": {
     "feeShare": 0.18
   },
+  "height": {
+    "freeFloors": 4,
+    "sharePerFloor": 0.03
+  },
   "permits": {
     "defaultCountryMultiplier": 1.0,
     "countryMultiplier": {
@@ -127,7 +131,7 @@
       "crewSize": 4,
       "permit": {
         "kind": "building",
-        "baseWeeks": 8,
+        "baseWeeks": 1,
         "fee": 40000
       },
       "upkeepPerFloorWeekly": 600,
@@ -159,7 +163,7 @@
       "crewSize": 10,
       "permit": {
         "kind": "building",
-        "baseWeeks": 14,
+        "baseWeeks": 2,
         "fee": 160000
       },
       "upkeepPerFloorWeekly": 1300,
@@ -191,7 +195,7 @@
       "crewSize": 8,
       "permit": {
         "kind": "building",
-        "baseWeeks": 12,
+        "baseWeeks": 2,
         "fee": 120000
       },
       "upkeepPerFloorWeekly": 7000,
@@ -223,7 +227,7 @@
       "crewSize": 14,
       "permit": {
         "kind": "building",
-        "baseWeeks": 26,
+        "baseWeeks": 3,
         "fee": 300000
       },
       "upkeepPerFloorWeekly": 1700,
@@ -255,7 +259,7 @@
       "crewSize": 18,
       "permit": {
         "kind": "licence",
-        "baseWeeks": 52,
+        "baseWeeks": 6,
         "fee": 5000000
       },
       "upkeepPerFloorWeekly": 4400,
@@ -287,7 +291,7 @@
       "crewSize": 6,
       "permit": {
         "kind": "building",
-        "baseWeeks": 8,
+        "baseWeeks": 1,
         "fee": 60000
       },
       "upkeepPerFloorWeekly": 800,
@@ -319,7 +323,7 @@
       "crewSize": 12,
       "permit": {
         "kind": "building",
-        "baseWeeks": 26,
+        "baseWeeks": 3,
         "fee": 200000
       },
       "upkeepPerFloorWeekly": 3000,
@@ -351,7 +355,7 @@
       "crewSize": 8,
       "permit": {
         "kind": "building",
-        "baseWeeks": 14,
+        "baseWeeks": 2,
         "fee": 120000
       },
       "upkeepPerFloorWeekly": 1800,
@@ -383,7 +387,7 @@
       "crewSize": 5,
       "permit": {
         "kind": "building",
-        "baseWeeks": 8,
+        "baseWeeks": 1,
         "fee": 50000
       },
       "upkeepPerFloorWeekly": 700,
@@ -415,7 +419,7 @@
       "crewSize": 5,
       "permit": {
         "kind": "building",
-        "baseWeeks": 10,
+        "baseWeeks": 1,
         "fee": 60000
       },
       "upkeepPerFloorWeekly": 600,
@@ -447,7 +451,7 @@
       "crewSize": 10,
       "permit": {
         "kind": "building",
-        "baseWeeks": 20,
+        "baseWeeks": 3,
         "fee": 240000
       },
       "upkeepPerFloorWeekly": 1300,
@@ -479,7 +483,7 @@
       "crewSize": 6,
       "permit": {
         "kind": "building",
-        "baseWeeks": 12,
+        "baseWeeks": 2,
         "fee": 80000
       },
       "upkeepPerFloorWeekly": 1800,
@@ -511,7 +515,7 @@
       "crewSize": 12,
       "permit": {
         "kind": "building",
-        "baseWeeks": 20,
+        "baseWeeks": 3,
         "fee": 400000
       },
       "upkeepPerFloorWeekly": 2400,

@@ -13,6 +13,13 @@ public enum CityPlaceKind: String, Codable, CaseIterable, Sendable {
     case emptyPlot, shopBuilding, office, warehouse, farm, forest, house
 }
 
+public enum CityRole: String, Codable, CaseIterable, Sendable {
+    case home, `public`, firm, ready, plot
+
+    public var heldByState: Bool { self == .home || self == .public }
+    public var used: Bool { heldByState || self == .firm }
+}
+
 public struct CityProfile: Equatable, Hashable, Sendable {
     public var countryCode: String
     public var cityID: String
@@ -57,6 +64,19 @@ public struct CityPlace: Codable, Equatable, Sendable, Identifiable {
     public var baseRent: Int
     public var starter: Bool
     public var style: String
+    public var role: CityRole
+    public var civic: String?
+
+    public static let cellM2 = 144
+    public static let maxSide = 10
+
+    public static func side(landM2: Int) -> Int {
+        var side = 1
+        while side < maxSide && side * side * cellM2 * 120 < landM2 * 100 { side += 1 }
+        return side
+    }
+
+    public var side: Int { CityPlace.side(landM2: landM2) }
 
     public var usableM2: Int { floorM2 > 0 ? floorM2 : landM2 }
 
@@ -65,7 +85,7 @@ public struct CityPlace: Codable, Equatable, Sendable, Identifiable {
     public func landValue(in city: CityProfile, tuning: CityTuning = .bundled) -> Int {
         if isLandOnly { return basePrice }
         let rate = tuning.rates["land"]?.price ?? 0
-        return min(basePrice, landM2 * rate * tuning.area(area).pricePercent * max(city.rentMille, 300) / 100_000)
+        return min(basePrice, landM2 * rate * tuning.area(area).pricePercent * max(city.rentMille, 300) * tuning.area(area).landMille / 100_000_000)
     }
 
     public func buildingValue(in city: CityProfile, tuning: CityTuning = .bundled) -> Int { basePrice - landValue(in: city, tuning: tuning) }
@@ -82,9 +102,6 @@ public struct CityPlace: Codable, Equatable, Sendable, Identifiable {
 
     public func workers(tuning: CityTuning = .bundled) -> Int { kind == .house ? 0 : floorM2 / tuning.rules.workerM2 }
 
-    public func isWalkable(to other: CityPlace, tuning: CityTuning = .bundled) -> Bool {
-        other.id != id && abs(other.x - x) + abs(other.y - y) <= tuning.rules.walkDistance
-    }
     public var isLandOnly: Bool { floorM2 == 0 }
 
     public func passing(hour: Int, tuning: CityTuning = .bundled) -> Int {

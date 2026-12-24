@@ -68,7 +68,7 @@ struct HomeFlipContractor: Codable, Equatable, Sendable, Identifiable {
 
 enum HomeFlipStep: Equatable, Sendable {
     case inspect, buy, stop, finish, sell
-    case start(level: Int, contractor: HomeFlipContractor?)
+    case start(level: Int, contractor: HomeFlipContractor?, warehouse: Bool)
 }
 
 protocol HomeFlipOnlineService: Sendable {
@@ -89,8 +89,9 @@ extension SupabaseOnlineService {
         case .stop: _ = try await rpcData("home_flip_stop", ["p_flip": id])
         case .finish: _ = try await rpcData("home_flip_finish", ["p_flip": id])
         case .sell: _ = try await rpcData("home_flip_sell", ["p_flip": id])
-        case .start(let level, let contractor):
+        case .start(let level, let contractor, let warehouse):
             var params: [String: Any] = ["p_flip": id, "p_level": level]
+            if warehouse { params["p_warehouse"] = true }
             if let contractor {
                 params["p_contractor"] = contractor.ownerID
                 params["p_company"] = contractor.key

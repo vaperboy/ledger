@@ -15,6 +15,11 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testPhoneTileCountsReadPlainly`: owner, 24 Dec 2026, "revert to app icons on phone". Now testPhoneAppsAreSmallIconsFourARow.
 - `test testClampsWhenBarIsOutsideFrame`: fade under the bar rewritten for speed, owner 24 Dec 2026. Now testOnlyTheStripUnderTheBarIsRedrawn.
 - `test testStopsAreOrderedAndInsideUnitRange`: same rewrite. Now testTheFadeStartsAboveTheBarAndEndsAtItsMiddle.
+- `native/Engine/Sources/Businesses/LocationDemand.swift`: owner, 24 Dec 2026, opening a new store follows the same principle as buying or renting a place. Replaced by Stores.swift.
+- `test testOneBusinessHoldsThreeLocationsAndCapacitySumsPerBuilding`: same request, a store now sells only when fitted out, staffed and equipped. Now testOneBusinessHoldsThreeLocationsAndEachStoreKeepsItsOwnSpace.
+- `native/App/Ledger/Resources/Content/art/building.brick.*`: the four test cut-outs, replaced by the full sprite set (building.<country>.<style>.<look>); owner approved picture buildings, 24 Dec 2026, sent through the coordinator.
+
+
 - `native/Engine/Sources/Property/Resources/buildings.json:/floorHeightM`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.
 - `native/Engine/Sources/Property/Resources/buildings.json:/kinds/apartments/footprintM2`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.
 - `native/Engine/Sources/Property/Resources/buildings.json:/kinds/casino/footprintM2`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.
@@ -46,8 +51,6 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testRandomStockLossesOnlyRollWhenSwitchedOnAndKeepBooksBalanced`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testAccidentsHappenOverTheYearsOnceInsuranceIsOpen.
 - `test testStockInsuranceClaimLargerThanTheLossPaysOnlyTheStockLost`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testAnInsuranceClaimNeverPaysMoreThanTheDamage.
 - `test testStockInsuranceClaimForStockThatWasNeverHeldPaysNothing`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testAnInsuranceClaimNeverPaysMoreThanTheDamage.
-- `native/Engine/Sources/Businesses/LocationDemand.swift`: owner, 24 Dec 2026, opening a new store follows the same principle as buying or renting a place. Replaced by Stores.swift.
-- `test testOneBusinessHoldsThreeLocationsAndCapacitySumsPerBuilding`: same request, a store now sells only when fitted out, staffed and equipped. Now testOneBusinessHoldsThreeLocationsAndEachStoreKeepsItsOwnSpace.
 - `native/App/Ledger/Design/Events/MBRecap.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
 - `native/App/Ledger/Features/Goals/GoalsLadder.swift`: owner, 24 Dec 2026, "Missions and Battle pass is inside goals and should be more eyecatchin two pages". Replaced by Features/Goals/MissionsPage.swift.
 - `native/App/Ledger/Features/Goals/GoalsOverviewCard.swift`: owner, 24 Dec 2026, "Missions and Battle pass is inside goals and should be more eyecatchin two pages". Level and counts are on Features/Goals/MissionsPage.swift.
@@ -119,6 +122,15 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/Engine/Sources/Businesses/Resources/goods_use.json:/trades/factory`: same change. What a factory buys is now the inputs of its own production lines.
 - `test testAFactorySellsItsLeftoversToTheTownAtFortyPercent`: owner, 24 Dec 2026, "a factory or farm company earns only from goods its lines really make and sell". Now testAFactoryHasNoSalesBesideItsProductionLines.
 - `test testForecastIsLowerInABadYearAndStartsWithWhatYouPay`: coordinator review, 24 Dec 2026, the forecast was not close enough to what is played, so the page shows only sure figures. Now testSalesNeededCoversTheMonthlyCostsOfTheStore.
+- `feature Homes`: owner, 24 Dec 2026, Homes app split: Marketplace buys and sells, AirStay rents, the Map opens the house. The phone app is gone.
+- `feature Homes, garage, rooms, wine`: owner, 24 Dec 2026, Homes app split: Marketplace buys and sells, AirStay rents, the Map opens the house. Now the row House, garage, rooms, wine, collections, renovations: Map > your house or My home.
+- `native/App/Ledger/Features/Homes/HomesApp.swift`: owner, 24 Dec 2026, Homes app split: Marketplace buys and sells, AirStay rents, the Map opens the house. Now HouseScreen.swift: HomeEntry.screen, HouseListPage, MarketHomesSection.
+- `app Homes: launcher icon, help text, look and accent`: owner, 24 Dec 2026, Homes app split: Marketplace buys and sells, AirStay rents, the Map opens the house. The Map button My home and your house on the map.
+- `app Homes: Browse tab`: owner, 24 Dec 2026, Homes app split: Marketplace buys and sells, AirStay rents, the Map opens the house. Marketplace > Homes > Ready built and From players.
+- `app Homes: Yours tab`: owner, 24 Dec 2026, Homes app split: Marketplace buys and sells, AirStay rents, the Map opens the house. The list behind My home.
+- `app Homes: Flip tab`: owner, 24 Dec 2026, Homes app split: Marketplace buys and sells, AirStay rents, the Map opens the house. Marketplace > Homes > Run-down; your renovations are in the list behind My home.
+- `app Homes: Garage tab`: owner, 24 Dec 2026, Homes app split: Marketplace buys and sells, AirStay rents, the Map opens the house. The house screen > Garage and driveway.
+- `AirStay: home sale cards`: owner, 24 Dec 2026, Homes app split: Marketplace buys and sells, AirStay rents, the Map opens the house. Marketplace > Homes > From players. AirStay keeps the home rentals.
 - `native/App/Ledger/Features/Home/HomeArrange.swift`: owner, 24 Dec 2026, "I told you no rearrange should be on dashboard/main home". Home has a fixed order.
 - `native/App/Ledger/Features/Home/HomeLayout.swift`: owner, 24 Dec 2026, "I told you no rearrange should be on dashboard/main home". Home has a fixed order; a saved order is never read.
 - `native/App/LedgerTests/HomeArrangeTests.swift`: owner, 24 Dec 2026, "I told you no rearrange should be on dashboard/main home". Tests of the removed drag.
@@ -130,3 +142,5 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testResetRestoresTheStandardOrder`: owner, 24 Dec 2026, "I told you no rearrange should be on dashboard/main home". Now HomeTodayTests.testHomeHasOneFixedOrderAndNoArrange.
 - `test testAnOldOrBrokenSaveStillShowsEveryPart`: owner, 24 Dec 2026, "I told you no rearrange should be on dashboard/main home". Now HomeTodayTests.testHomeHasOneFixedOrderAndNoArrange.
 - `test testBusinessesMovedFirstStayFirst`: owner, 24 Dec 2026, "I told you no rearrange should be on dashboard/main home". Now HomeTodayTests.testHomeHasOneFixedOrderAndNoArrange.
+- `native/Engine/Sources/LateGame/Resources/late_game.json:/landmarks/freezeAfterDays`: owner, 24 Dec 2026, "Landmarks should be multiple player projects funded by anyone from any country". Funded in full before building, so no missed stage payments; never released.
+- `native/Engine/Sources/LateGame/Resources/late_game.json:/landmarks/takeoverDays`: same decision; a funded landmark has no single owner to take over from.

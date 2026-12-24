@@ -1,0 +1,162 @@
+import SwiftUI
+import UIKit
+import os
+
+final class CityMapTiles: CATiledLayer {
+    private let held = OSAllocatedUnfairLock<CityMapScene?>(initialState: nil)
+
+    override class func fadeDuration() -> CFTimeInterval { 0.12 }
+
+    var scene: CityMapScene? {
+        get { held.withLock { $0 } }
+        set { held.withLock { $0 = newValue } }
+    }
+
+    override func draw(in context: CGContext) {
+        guard let scene else { return }
+        let zoom: CGFloat = abs(context.ctm.a) / max(contentsScale, 1)
+        let token = CityMapDrawTime.begin()
+        CityMapPainter(scene: scene, zoom: zoom, clip: context.boundingBoxOfClipPath, density: contentsScale).draw(context)
+        CityMapDrawTime.end(token)
+    }
+}
+
+enum CityMapDrawTime {
+    private static let signposter = OSSignposter(subsystem: "ledger", category: "city-map")
+
+    static func begin() -> OSSignpostIntervalState { signposter.beginInterval("tile") }
+
+    static func end(_ state: OSSignpostIntervalState) { signposter.endInterval("tile", state) }
+}
+
+struct CityMapAim: Equatable {
+    var placeID: String?
+    var serial: Int = 0
+}
+
+struct CityMapSurface: UIViewRepresentable {
+    var scene: CityMapScene
+    var selection: String?
+    var aim: CityMapAim
+    var pick: (String?) -> Void
+
+    func makeCoordinator() -> CityMapCoordinator { CityMapCoordinator() }
+
+    func makeUIView(context: Context) -> CityMapScrollView {
+        let view = CityMapScrollView()
+        view.delegate = context.coordinator
+        context.coordinator.view = view
+        view.canvas.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(CityMapCoordinator.tapped(_:))))
+        return view
+    }
+
+    func updateUIView(_ view: CityMapScrollView, context: Context) {
+        context.coordinator.pick = pick
+        view.show(scene, selection: selection, aim: aim)
+    }
+}
+
+@MainActor final class CityMapCoordinator: NSObject, UIScrollViewDelegate {
+    weak var view: CityMapScrollView?
+    var pick: (String?) -> Void = { _ in }
+
+    func viewForZooming(in scrollView: UIScrollView) -> UIView? { view?.canvas }
+
+    func scrollViewDidZoom(_ scrollView: UIScrollView) { view?.settleMarker() }
+
+    @objc func tapped(_ gesture: UITapGestureRecognizer) {
+        guard let view, let scene = view.scene else { return }
+        let at: CGPoint = gesture.location(in: view.canvas)
+        pick(scene.hit(at, slack: 22 / max(view.zoomScale, 0.1)))
+    }
+}
+
+final class CityMapScrollView: UIScrollView {
+    let canvas = UIView()
+    private let tiles = CityMapTiles()
+    private let marker = CAShapeLayer()
+    private(set) var scene: CityMapScene?
+    private var selection: String?
+    private var aimed = -1
+    private var pendingAim: CityMapAim?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        showsVerticalScrollIndicator = false
+        showsHorizontalScrollIndicator = false
+        contentInsetAdjustmentBehavior = .never
+        scrollsToTop = false
+        maximumZoomScale = 4
+        minimumZoomScale = 0.2
+        tiles.levelsOfDetail = 6
+        tiles.levelsOfDetailBias = 2
+        tiles.contentsScale = UIScreen.main.scale
+        tiles.tileSize = CGSize(width: 384 * UIScreen.main.scale, height: 384 * UIScreen.main.scale)
+        marker.fillColor = nil
+        marker.strokeColor = CityMapTones.colour(CityMapTones.ink)
+        marker.lineJoin = .round
+        canvas.layer.addSublayer(tiles)
+        canvas.layer.addSublayer(marker)
+        addSubview(canvas)
+        canvas.accessibilityIdentifier = "city-map-canvas"
+        isAccessibilityElement = false
+        accessibilityIdentifier = "city-map"
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    func show(_ next: CityMapScene, selection chosen: String?, aim: CityMapAim) {
+        if scene?.serial != next.serial {
+            let resized: Bool = scene?.size != next.size
+            scene = next
+            tiles.scene = next
+            if resized {
+                let zoom: CGFloat = zoomScale
+                zoomScale = 1
+                canvas.frame = CGRect(origin: .zero, size: next.size)
+                tiles.frame = canvas.bounds
+                contentSize = next.size
+                zoomScale = zoom
+                if aimed < 0 { pendingAim = aim }
+            }
+            tiles.setNeedsDisplay()
+        }
+        selection = chosen
+        if aim.serial != aimed { pendingAim = aim }
+        settleMarker()
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let scene, bounds.width > 0, bounds.height > 0 else { return }
+        minimumZoomScale = max(0.12, min(bounds.width / scene.size.width, bounds.height / scene.size.height))
+        guard let aim = pendingAim else { return }
+        pendingAim = nil
+        let first: Bool = aimed < 0
+        aimed = aim.serial
+        if first { zoomScale = min(max(bounds.width / 330, minimumZoomScale), 1.5) }
+        let target: CGPoint = aim.placeID.flatMap { scene.centre($0) } ?? scene.point(1, 1)
+        if let id = aim.placeID, scene.centre(id) != nil, zoomScale < 1.6 { zoomScale = 1.8 }
+        let offset = CGPoint(x: target.x * zoomScale - bounds.width / 2, y: target.y * zoomScale - bounds.height * 0.42)
+        let limit = CGPoint(x: max(0, contentSize.width - bounds.width), y: max(0, contentSize.height - bounds.height))
+        setContentOffset(CGPoint(x: min(max(offset.x, 0), limit.x), y: min(max(offset.y, 0), limit.y)), animated: false)
+    }
+
+    func settleMarker() {
+        guard let scene, let selection else {
+            marker.path = nil
+            return
+        }
+        let points: [CGPoint] = scene.outline(selection)
+        guard !points.isEmpty else {
+            marker.path = nil
+            return
+        }
+        let path = CGMutablePath()
+        path.addLines(between: points)
+        path.closeSubpath()
+        marker.lineWidth = 3 / max(zoomScale, 0.2)
+        marker.path = path
+    }
+}

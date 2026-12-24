@@ -1,0 +1,178 @@
+import Foundation
+import Observation
+import GameCore
+import Countries
+import Property
+import Simulation
+
+struct CityKey: Hashable, Sendable {
+    var countryCode: String
+    var cityID: String
+
+    var text: String { countryCode + "." + cityID }
+}
+
+@MainActor @Observable final class CityShared {
+    static let shared = CityShared()
+
+    struct Town: Equatable {
+        var browse: CityBrowseRead
+        var records: CityRecordsRead?
+    }
+
+    private(set) var towns: [CityKey: Town] = [:]
+    private(set) var revision = 0
+    private var registered = false
+    var service: any CityService = OnlineBackend.shared
+
+    func town(_ key: CityKey) -> Town? { towns[key] }
+
+    func load(_ key: CityKey) async {
+        do {
+            let browse = try await service.cityBrowse(country: key.countryCode, city: key.cityID)
+            let records = try? await service.cityRecords(country: key.countryCode, city: key.cityID)
+            let next = Town(browse: browse, records: records)
+            if towns[key] != next {
+                towns[key] = next
+                revision &+= 1
+            }
+        } catch {
+            if towns.removeValue(forKey: key) != nil { revision &+= 1 }
+        }
+    }
+
+    func register(_ store: GameStore) async {
+        guard !registered, let companies = store.engine?.cityRegistrationCompanies(), !companies.isEmpty else { return }
+        guard let answer = try? await service.cityRegister(companies: companies) else { return }
+        registered = true
+        let placements = answer.placements ?? []
+        if !placements.isEmpty { store.act { (e: inout GameEngine) in e.applyCityPlacements(placements) } }
+    }
+}
+
+struct CityMapSummary: ScreenSummary {
+    var read: CityMapRead?
+    var currency: Currency
+    var month: Int = 1
+    var shared = false
+
+    static func make(_ e: GameEngine, key: CityKey, town: CityShared.Town?) -> CityMapSummary {
+        let read: CityMapRead? = e.cityMap(cityID: key.cityID, countryCode: key.countryCode, holders: town?.browse.cityHolders ?? [],
+                                           openBlocks: town?.browse.openBlocks ?? [:], taxPercent: town?.browse.taxPercent ?? [:])
+        return CityMapSummary(read: read, currency: e.homeCurrency, month: GameCalendar.month(week: e.state.week), shared: town != nil)
+    }
+}
+
+@MainActor enum CitySceneSerial {
+    private static var last = 0
+
+    static func next() -> Int {
+        last += 1
+        return last
+    }
+}
+
+extension GameStore {
+    func cityKey(_ cityID: String) -> CityKey {
+        guard let state = engine?.state else { return CityKey(countryCode: "", cityID: cityID) }
+        let city: String = cityID.isEmpty ? state.player.cityID : cityID
+        let code: String = state.companies.first { $0.cityID == city }?.countryCode ?? state.homeCountryCode
+        return CityKey(countryCode: code, cityID: city)
+    }
+
+    func cityMapSummary(_ key: CityKey) -> CityMapSummary? {
+        let town: CityShared.Town? = CityShared.shared.town(key)
+        return summary("city.map.\(key.text).\(CityShared.shared.revision)") { (e: GameEngine) -> CityMapSummary in
+            CityMapSummary.make(e, key: key, town: town)
+        }
+    }
+
+    func cityScene(_ key: CityKey, summary held: CityMapSummary, filter: CityMapFilter, need: CityPlaceNeed?, hour: Int) -> CityMapScene? {
+        guard let read = held.read else { return nil }
+        let needText: String = need.map { "\($0.companyID ?? 0).\($0.trade ?? "").\($0.use ?? "")" } ?? "-"
+        let name = "city.scene.\(key.text).\(CityShared.shared.revision).\(filter.rawValue).\(needText).\(hour)"
+        let currency: Currency = held.currency
+        return memo(name) { (e: GameEngine) -> CityMapScene in
+            CityMapScene(places: read.places, filtering: filter != .all || need != nil,
+                         matches: { (p: CityPlaceRead) -> Bool in CityMapText.keeps(p, filter: filter, need: need) },
+                         price: { (p: CityPlaceRead) -> String in CityMapText.tag(p, currency: currency) },
+                         light: CityMapLight.at(hour: hour, month: held.month), serial: CitySceneSerial.next(),
+                         art: { (p: CityPlaceRead) -> ArtShape? in CityMapPictures.art(p, engine: e) },
+                         sign: { (p: CityPlaceRead) -> String? in CityMapPictures.sign(p, engine: e) })
+        }
+    }
+}
+
+enum CityMapText {
+    static func keeps(_ read: CityPlaceRead, filter: CityMapFilter, need: CityPlaceNeed?) -> Bool {
+        filter.keeps(read) && (need?.keeps(read) ?? true)
+    }
+
+    static func title(_ filter: CityMapFilter) -> String {
+        switch filter {
+        case .all: return "All"
+        case .freePlots: return "Free plots"
+        case .freeBuildings: return "Free buildings"
+        case .mine: return "Mine"
+        case .forRent: return "For rent"
+        case .forSale: return "For sale"
+        }
+    }
+
+    static func empty(_ filter: CityMapFilter) -> String {
+        switch filter {
+        case .all: return "There are no places here."
+        case .freePlots: return "No plot is free here right now."
+        case .freeBuildings: return "No building is free here right now."
+        case .mine: return "You hold nothing in this city yet."
+        case .forRent: return "Nothing is for rent here right now."
+        case .forSale: return "No one is selling here right now. Free places can be bought from the city."
+        }
+    }
+
+    static func kind(_ kind: CityPlaceKind) -> String {
+        switch kind {
+        case .emptyPlot: return "Empty plot"
+        case .shopBuilding: return "Shop building"
+        case .office: return "Office"
+        case .warehouse: return "Warehouse"
+        case .farm: return "Farm"
+        case .forest: return "Forest"
+        case .house: return "House"
+        }
+    }
+
+    static func size(_ read: CityPlaceRead) -> String {
+        read.place.floorM2 > 0 ? "\(read.place.floorM2) m\u{00B2} floor space" : "\(read.place.landM2) m\u{00B2} of land"
+    }
+
+    static func tag(_ read: CityPlaceRead, currency: Currency) -> String {
+        if let offer = read.offer { return currency.compact(Double(offer.price)) }
+        if read.status != .free { return "" }
+        if read.place.floorM2 == 0 || read.place.kind == .house { return currency.compact(Double(read.price)) }
+        return currency.compact(Double(read.monthlyRent)) + "/mo"
+    }
+
+    static func state(_ read: CityPlaceRead) -> String {
+        switch read.status {
+        case .mine: return read.holder?.tenure == .lease ? "Yours, rented" : "Yours"
+        case .free: return read.place.floorM2 > 0 ? "Free, the city lets it" : "Free plot"
+        case .taken:
+            if let offer = read.offer { return (offer.isSale ? "For sale by " : "For rent from ") + offer.landlord }
+            let owner: String = read.holder?.name ?? "A player"
+            return [owner, read.holder?.company].compactMap { $0 }.joined(separator: ", ")
+        }
+    }
+
+    static func figure(_ read: CityPlaceRead, currency: Currency) -> String {
+        if let offer = read.offer { return currency.compact(Double(offer.price)) + (offer.isSale ? "" : " a month") }
+        if let ask = read.holder?.askPrice, read.status == .taken { return currency.compact(Double(ask)) }
+        switch read.status {
+        case .mine: return "Yours"
+        case .taken: return "Taken"
+        case .free:
+            if read.place.floorM2 == 0 || read.place.kind == .house { return currency.compact(Double(read.price)) }
+            return currency.compact(Double(read.monthlyRent)) + " a month"
+        }
+    }
+}

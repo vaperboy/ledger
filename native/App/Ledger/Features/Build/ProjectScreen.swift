@@ -44,11 +44,11 @@ struct ProjectScreen: View {
         VStack(spacing: MB.Space.l) {
             BuildNote(text: "This build is finished. Find the building on your map.")
             if let key = store.engine?.builtHome(), let id = HomeKey.buildingID(key) {
-                Button("Open it in Homes") { store.openHome(buildingID: id) }
+                Button("Open my home") { store.openHome(buildingID: id) }
                     .buttonStyle(BuildButtonStyle())
                     .accessibilityIdentifier("project-open-home")
             }
-            Button("Back to Map") { store.selectTab(.build, resetRoot: true) }
+            Button("Back to the Map") { store.selectTab(.build, resetRoot: true) }
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("project-done-back")
         }
@@ -57,7 +57,13 @@ struct ProjectScreen: View {
     @ViewBuilder private func content(_ project: BuildProjectRead, _ overview: BuildOverview?) -> some View {
         let wanted: Int = projectID
         let extra: SiteExtra = store.summary("build.site.\(wanted)") { (e: GameEngine) -> SiteExtra in SiteExtra.make(e, projectID: wanted) } ?? SiteExtra()
-        TowerDrawing(floors: SiteSteps.drawnFloors(project, standing: extra.floors), look: SiteSteps.look(project, standing: extra.floors))
+        Group {
+            if !project.isUpgrade, let sprite = BuildingArtIndex.bundled.site(progress: project.progress) {
+                BuildingPicture(art: BuildingArtIndex.bundled.shape(sprite, floors: 0))
+            } else {
+                TowerDrawing(floors: SiteSteps.drawnFloors(project, standing: extra.floors), look: SiteSteps.look(project, standing: extra.floors))
+            }
+        }
             .overlay(alignment: .bottomTrailing) { percent(project) }
         headline(project)
         SiteSteps(stages: project.stages)

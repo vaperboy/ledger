@@ -10,7 +10,7 @@ extension NavRoute {
             return .company
         case .entity, .reviewTalk, .franchises:
             return .group
-        case .plot, .buildProject, .building, .findLand, .landPlot, .rentPlot, .designBuilding, .extendBuilding, .whoBuilds, .rentBuilding, .rentPlaces, .productionPlan, .factory:
+        case .plot, .buildProject, .building, .findLand, .landPlot, .rentPlot, .designBuilding, .extendBuilding, .whoBuilds, .rentBuilding, .rentPlaces, .productionPlan, .factory, .house:
             return .build
         case .market, .gallery, .galleryStates, .galleryEmpire, .customise, .trophies,
              .loanTalk, .bankTransaction, .contract, .app, .appTab, .moneyTrouble:
@@ -92,7 +92,7 @@ extension NavRoute {
 
     var look: MBAppLook? {
         switch self {
-        case .findLand, .landPlot, .plot, .rentPlot, .rentPlaces: return .land
+        case .findLand, .landPlot, .plot, .rentPlot, .rentPlaces, .house: return .land
         case .designBuilding, .extendBuilding, .whoBuilds, .buildProject, .building, .rentBuilding, .productionPlan, .factory: return .blueprint
         case .contract, .contractDeal: return .contractPaper
         default: return phoneApp?.look

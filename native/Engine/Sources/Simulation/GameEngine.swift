@@ -26,6 +26,7 @@ public struct GameEngine: Sendable {
         Markets.refreshNames(&state, country: data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode))
         MarketBook.backfillCostBases(&state)
         CashWatch.adopt(&state, data: data)
+        state.shortenRunningPermits()
         NumberStyle.home = NumberStyle(home: data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode))
         self.state = state
         self.data = data
@@ -248,6 +249,7 @@ public struct GameEngine: Sendable {
         recordDay()
         if !completed { sweepLadder() }
         sweepLevel()
+        sweepLateGame()
         syncMissions()
         checkMilestones(weekClosed: completed)
         routeFreshDecisions(state.messages.filter { !before.contains($0.id) })
@@ -297,6 +299,9 @@ public struct GameEngine: Sendable {
     }
 
     mutating func runCompanyModels(day: Int) {
+        let due = state.companies.indices.filter { state.companies[$0].status.isLive && GameCalendar.slot(ofCompany: state.companies[$0].id) == day }
+        let seen = self
+        state.refreshCityFootfall(companies: due, data: data, engine: seen)
         for i in state.companies.indices {
             guard state.companies[i].status.isLive, GameCalendar.slot(ofCompany: state.companies[i].id) == day else { continue }
             let booked: [String: Double] = state.companies[i].activity.total

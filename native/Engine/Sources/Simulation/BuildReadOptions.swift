@@ -27,6 +27,7 @@ public struct BuildKindRead: Equatable, Sendable, Identifiable {
     public var floorsMax: Int
     public var fitsPlot: Bool
     public var allowedOnPlot: Bool
+    public var zoneRefusal: String? = nil
 
     public var id: String { kind.rawValue }
 }
@@ -42,6 +43,8 @@ public struct PlotOfferRead: Equatable, Sendable, Identifiable {
     public var sizeM2: Double
     public var price: Double
     public var fitsLand = true
+    public var zoneName = ""
+    public var zoneRefusal: String? = nil
 
     public var id: String { district }
 }
@@ -140,8 +143,9 @@ public extension GameEngine {
         return BuildingKind.allCases.map { kind in
             let spec = rules.property.spec(for: kind)
             return BuildKindRead(
-                kind: kind, plotSizeM2: spec.plotSizeM2, floorsMin: spec.floorsMin, floorsMax: spec.floorsMax, fitsPlot: plot.fits(kind, tuning: rules.property),
-                allowedOnPlot: spec.landPriceFactor <= rules.property.spec(for: intended).landPriceFactor
+                kind: kind, plotSizeM2: spec.plotSizeM2, floorsMin: spec.floorsMin, floorsMax: state.floorRange(kind, plot: plot, of: ref, tuning: rules.property).upperBound, fitsPlot: plot.fits(kind, tuning: rules.property),
+                allowedOnPlot: spec.landPriceFactor <= rules.property.spec(for: intended).landPriceFactor,
+                zoneRefusal: state.zoneRefusal(kind, plot: plot, of: ref, floors: max(spec.floorsMin, CityZones.zone(state.plotZoneSpot(plot, of: ref, kind: kind).area).flatsFrom))
             )
         }
     }
@@ -149,8 +153,8 @@ public extension GameEngine {
     func buildQuote(plot ref: AssetRef, kind: BuildingKind, floors: Int, luxury: Int, mode: ConstructionMode) -> BuildQuote? {
         let rules = BuildRules(state: state, data: data)
         guard let plot = state.plot(ref) else { return nil }
-        let spec = rules.property.spec(for: kind)
-        let clamped = min(max(floors, spec.floorsMin), spec.floorsMax)
+        let range = state.floorRange(kind, plot: plot, of: ref, tuning: rules.property)
+        let clamped = min(max(floors, range.lowerBound), range.upperBound)
         let project = ConstructionProject(id: 0, owner: state.playerOwner, plot: plot, kind: kind, scope: .newBuilding(floors: clamped), luxury: luxury, mode: mode, tuning: rules.property(in: plot.country))
         return rules.quote(project)
     }

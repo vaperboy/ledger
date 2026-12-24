@@ -5,23 +5,50 @@ import Businesses
 
 struct ForcedSaleOutcome: Equatable, Sendable {
     var soldNames: [String] = []
+    var auctionNames: [String] = []
     var raised: Double = 0
 }
 
 enum ForcedSale {
     static let priceShare = 0.75
 
+    static let auctionWeeks = 8
+
     static func run(_ s: inout GameState) -> ForcedSaleOutcome {
         var outcome = ForcedSaleOutcome()
+        for stale in s.homesRecord.repossessions where s.week - stale.week >= auctionWeeks {
+            sellWaiting(&s, buildingID: stale.buildingID)
+        }
         for candidate in ForcedSaleCandidates.all(s) {
-            if s.cash >= 0 { break }
+            if s.cash + s.repossessionsAwaited >= 0 { break }
+            if s.homesRecord.auctionsOpen == true, case .idleHolding(let ref) = candidate.item, ref.kind == .building {
+                var record = s.homesRecord
+                record.repossessions.append(HomeRepossession(buildingID: ref.id, week: s.week, sent: false))
+                s.homesRecord = record
+                outcome.auctionNames.append(candidate.name)
+                continue
+            }
             outcome.raised += sell(candidate, &s)
             outcome.soldNames.append(candidate.name)
         }
         return outcome
     }
 
-    static func nothingLeftToSell(_ s: GameState) -> Bool { ForcedSaleCandidates.all(s).isEmpty }
+    static func nothingLeftToSell(_ s: GameState) -> Bool { s.homesRecord.repossessions.isEmpty && ForcedSaleCandidates.all(s).isEmpty }
+
+    static func sellWaiting(_ s: inout GameState, buildingID: Int) {
+        guard s.homesRecord.repossessions.contains(where: { $0.buildingID == buildingID }) else { return }
+        s.endRepossession(buildingID)
+        let ref = AssetRef(kind: .building, id: buildingID)
+        guard let record = s.holdings.record(ref), record.owner == s.playerOwner else { return }
+        _ = sell(ForcedSaleCandidate(tier: .emptyBuilding, item: .idleHolding(ref), name: "an empty building", value: record.securityValue), &s)
+    }
+
+    static func settleSecured(_ s: inout GameState, ref: AssetRef, from price: Double) {
+        let secured = s.loans.filter { $0.security == ref }.map(\.id)
+        _ = payOffSecuredLoans(&s, loanIDs: secured, from: price)
+        for i in s.loans.indices where s.loans[i].security == ref { s.loans[i].security = nil }
+    }
 
     private static func sell(_ candidate: ForcedSaleCandidate, _ s: inout GameState) -> Double {
         let price = jsRound(candidate.value * priceShare)

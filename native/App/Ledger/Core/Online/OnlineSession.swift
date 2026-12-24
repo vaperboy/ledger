@@ -641,6 +641,7 @@ final class OnlineSession {
 
     func bookSettlements(store: GameStore) async {
         guard !leasePaused, !store.isAdvancing, store.engine != nil else { return }
+        await Repossessions.sync(store: store, service: service)
         let rows: [OnlineSettlementRow]
         do { rows = try await service.reserveSettlements(device: DeviceIdentity.current) } catch OnlineError.rejected(let why) {
             if Self.refused(why, key: "other_device") { pauseForLease() }
