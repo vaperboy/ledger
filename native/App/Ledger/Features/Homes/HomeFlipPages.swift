@@ -32,7 +32,10 @@ struct HomeFlipPhoto: View {
 }
 
 struct HomeFlipList: View {
+    enum Part: Sendable { case offers, mine }
+
     let country: String
+    var part: Part = .offers
     let open: (String) -> Void
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
@@ -40,16 +43,19 @@ struct HomeFlipList: View {
     @State private var problem: String?
 
     var body: some View {
-        MBScroll {
+        VStack(spacing: MB.Space.m) {
             HomeNotice(text: problem)
             if !online.isSignedIn {
-                MBEmptyState.nothingFound(title: "Sign in to flip homes.")
+                if part == .offers { MBEmptyState.nothingFound(title: "Sign in to see run-down homes.") }
             } else if let board {
                 let running: [HomeFlip] = board.mine.filter { $0.status != "sold" }
                 let sold: [HomeFlip] = board.mine.filter { $0.status == "sold" }
-                if !running.isEmpty { section("Your projects", running) }
-                section("Run-down homes", board.offers)
-                if !sold.isEmpty { section("Sold", sold) }
+                switch part {
+                case .offers: section("Run-down homes", board.offers)
+                case .mine:
+                    if !running.isEmpty { section("Your renovations", running) }
+                    if !sold.isEmpty { section("Sold", sold) }
+                }
             }
         }
         .task(id: country) { await refresh() }

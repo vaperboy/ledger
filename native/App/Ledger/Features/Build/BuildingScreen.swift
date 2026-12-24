@@ -62,6 +62,11 @@ struct BuildingScreen: View {
             BuildHeader(title: building.map { "\($0.kind.title) in \($0.district)" } ?? place.map { "\($0.item.kind.title) in \($0.district)" } ?? "Building")
             MBScroll {
                 if let building {
+                    if store.engine?.home(buildingID: buildingID) != nil {
+                        Button("Open my home") { store.openHome(buildingID: buildingID) }
+                            .buttonStyle(BuildButtonStyle())
+                            .accessibilityIdentifier("building-open-home")
+                    }
                     content(building)
                 } else if let place {
                     PremisesPlacePage(item: place.item, district: place.district)

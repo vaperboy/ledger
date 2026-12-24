@@ -51,7 +51,11 @@ struct BuildRootScreen: View {
             }
         }
         .buildPage()
-        .onAppear { takeFocus(summary) }
+        .onAppear {
+            takeFocus(summary)
+            takeBuilt()
+        }
+        .onChange(of: store.engine?.builtHome()) { _, _ in takeBuilt() }
         .onChange(of: store.mapFocus) { _, _ in takeFocus(summary) }
         .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: .full) { (s: BuildRootSheet) in
             if s == .rentals {
@@ -62,6 +66,12 @@ struct BuildRootScreen: View {
                 BuildCityPicker(cities: cityChoices(summary), chosen: summary.city(cityID).id) { (id: String) in cityID = id }
             }
         }
+    }
+
+    private func takeBuilt() {
+        guard let key = store.engine?.builtHome() else { return }
+        store.act { (e: inout GameEngine) in e.clearBuiltHome() }
+        store.openHouse(key)
     }
 
     private func takeFocus(_ summary: BuildRootSummary) {
@@ -189,7 +199,11 @@ struct BuildOverviewMap: View {
 
     private func open(_ thing: PropertyThing) {
         MBHaptics.play(.tick)
-        store.push(thing.route)
+        if case .building(let id) = thing.route, store.engine?.home(buildingID: id) != nil {
+            store.openHome(buildingID: id)
+        } else {
+            store.push(thing.route)
+        }
     }
 
     private var panel: some View {
@@ -209,6 +223,12 @@ struct BuildOverviewMap: View {
                 BuildThingRows(things: summary.highlights)
             }
             actions
+            Button("My home") {
+                MBHaptics.play(.tick)
+                store.openHouse()
+            }
+            .buttonStyle(BuildButtonStyle(kind: .outline))
+            .accessibilityIdentifier("build-my-home")
         }
         .padding(MB.Space.stageSide)
         .frame(maxWidth: .infinity, alignment: .leading)

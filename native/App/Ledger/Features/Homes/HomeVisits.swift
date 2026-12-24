@@ -160,6 +160,7 @@ struct HomeListControl: View {
                     try await online.service.listHome(requestID: UUID().uuidString, package: package, price: asked)
                     message = nil
                     await load()
+                    store.openApp(.marketplace, tab: .buy, request: .marketMode(.mine))
                 } catch {
                     message = (error as? OnlineError)?.errorDescription
                 }
@@ -178,9 +179,13 @@ struct HomeListControl: View {
 }
 
 struct HomeListingPage: View {
-    let listing: HomeListingRow?
+    let listingID: String
+    let country: String
     let bought: (String) -> Void
     @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online
+    @State private var listing: HomeListingRow?
+    @State private var loaded = false
 
     var body: some View {
         MBScroll {
@@ -189,13 +194,34 @@ struct HomeListingPage: View {
                 HomeFigure(label: "Price", value: store.engine?.homeCurrency.compact(l.price) ?? "")
                 HomeFigure(label: "Seller", value: l.seller ?? "")
                 HomeFigure(label: "District", value: l.package.district)
-                HomeSaleSection(listingID: l.id, bought: bought)
+                HomeSaleSection(listingID: l.id, bought: bought, changed: { await load() })
+                if l.mine && l.status == "open" {
+                    Button("Take it off the market") { withdraw(l.id) }.buttonStyle(MBQuietButtonStyle())
+                }
                 HomeListingRooms(package: l.package)
-            } else {
+            } else if loaded {
                 MBEmptyState.nothingFound(title: HomeRefusal.gone.message)
             }
         }
         .mbScreen(title: listing?.title ?? "Home")
+        .task { await load() }
+    }
+
+    private func load() async {
+        let mine: [HomeListingRow] = (try? await online.service.myHomeListings()) ?? []
+        if let found = mine.first(where: { $0.id == listingID }) {
+            listing = found
+        } else {
+            listing = await HomeSales.forSale(country: country, service: online.service).first { $0.id == listingID }
+        }
+        loaded = true
+    }
+
+    private func withdraw(_ id: String) {
+        Task {
+            try? await online.service.withdrawHome(id)
+            await load()
+        }
     }
 }
 
@@ -273,6 +299,8 @@ struct HomeListingRooms: View {
 struct FriendHomesPage: View {
     let ownerID: String
     let name: String
+    var only = ""
+    var mine = false
     @Environment(OnlineSession.self) private var online
     @State private var homes: [FriendHome] = []
     @State private var loaded = false
@@ -284,10 +312,10 @@ struct FriendHomesPage: View {
             if loaded && homes.isEmpty {
                 MBEmptyState.nothingYet(title: "No homes to visit")
             }
-            ForEach(homes) { (home: FriendHome) in section(home) }
+            ForEach(homes.filter { only.isEmpty || $0.key == only }) { (home: FriendHome) in section(home) }
             HomeNotice(text: problem)
         }
-        .mbScreen(title: name + " at home")
+        .mbScreen(title: mine ? "Visitors" : name + " at home")
         .task { await load() }
     }
 
@@ -334,12 +362,16 @@ struct FriendHomesPage: View {
                 let pieces: String = visit.things.filter { $0.room == key }.map(\.title).joined(separator: ", ")
                 HStack(spacing: MB.Space.s) {
                     MBRow(title: HomeRoomID(rawValue: key)?.title ?? key, subtitle: pieces.isEmpty ? nil : pieces)
-                    Button(liked ? "Liked \(home.likes[key] ?? 1)" : "Like") {
-                        attempt { try await online.service.likeHomeRoom(ownerID: ownerID, key: home.key, room: key) }
+                    if mine {
+                        Text("\(home.likes[key] ?? 0) likes").mbText(.caption, color: MB.inkSoft)
+                    } else {
+                        Button(liked ? "Liked \(home.likes[key] ?? 1)" : "Like") {
+                            attempt { try await online.service.likeHomeRoom(ownerID: ownerID, key: home.key, room: key) }
+                        }
+                        .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                        .disabled(liked)
+                        .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
                     }
-                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                    .disabled(liked)
-                    .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
                 }
                 MBHairline()
             }
@@ -356,6 +388,11 @@ struct FriendHomesPage: View {
                 }
                 MBHairline()
             }
+            if !mine { guestField(home) }
+        }
+    }
+
+    @ViewBuilder private func guestField(_ home: FriendHome) -> some View {
             MBField(text: $note, placeholder: "Write in the guest book", limit: 120)
             Button("Sign the book") {
                 let body: String = note
@@ -364,6 +401,5 @@ struct FriendHomesPage: View {
             }
             .buttonStyle(MBSecondaryButtonStyle())
             .disabled(note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }
     }
 }

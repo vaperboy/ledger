@@ -43,6 +43,7 @@ struct MarketMyListings: View {
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject var model: PlayerMarketModel
+    var openHome: (String) -> Void = { _ in }
 
     var body: some View {
         let summary = store.summary("mk.mine.all") { MarketMyListingsSummary.make($0) }
@@ -57,6 +58,7 @@ struct MarketMyListings: View {
                 deliveryCard(deliveries)
             }
             listingsCard(items)
+            MarketHomeListings(open: openHome)
             Button("List something") { sellSomething() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("trade-new-listing")

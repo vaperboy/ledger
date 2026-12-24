@@ -1,0 +1,382 @@
+import SwiftUI
+import GameCore
+import Property
+import Countries
+import Simulation
+
+enum HomesRoute: Hashable, Identifiable {
+    case offer(String)
+    case home(String)
+    case listing(String)
+    case designs
+    case flip(String)
+    var id: Self { self }
+}
+
+struct HouseVisit: Hashable {
+    var ownerID: String
+    var name: String
+}
+
+enum HomeEntry {
+    @MainActor static func screen(_ key: String, visit: HouseVisit? = nil) -> HouseScreen { HouseScreen(homeKey: key, visit: visit) }
+}
+
+struct HouseScreen: View {
+    let homeKey: String
+    var visit: HouseVisit? = nil
+    @Environment(\.dismiss) private var dismiss
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online
+
+    var body: some View {
+        Group {
+            if let visit {
+                FriendHomesPage(ownerID: visit.ownerID, name: visit.name, only: homeKey)
+            } else if homeKey.isEmpty {
+                HouseListPage()
+            } else {
+                HomePage(homeKey: homeKey) { dismiss() }
+            }
+        }
+        .onAppear {
+            guard visit == nil, online.isSignedIn else { return }
+            Task { await HomeShowing.refresh(store: store, service: online.service, leaving: false) }
+        }
+        .task {
+            if visit == nil { await HomeUpkeep.run(store: store, online: online) }
+        }
+    }
+}
+
+@MainActor
+enum HomeUpkeep {
+    static func run(store: GameStore, online: OnlineSession) async {
+        if store.engine?.state.homesRecord.landSize != nil { store.act { (e: inout GameEngine) in e.forgetHomePlotSize() } }
+        guard online.isSignedIn else { return }
+        await online.bookSettlements(store: store)
+        await HomeSales.recover(store: store, service: online.service)
+        await HomeRentals.sync(store: store, service: online.service)
+    }
+}
+
+struct HomeCityChoice: Equatable, Identifiable, Sendable {
+    var id: String
+    var name: String
+}
+
+struct HomeCard: Equatable, Identifiable, Sendable {
+    var id: String
+    var title: String
+    var line: String
+    var price: String
+    var countryCode: String
+    var tier: Int
+    var luxuryItemID: String
+}
+
+struct HomesBrowseSummary: ScreenSummary {
+    var countries: [HomeCityChoice]
+    var country: String
+    var cities: [HomeCityChoice]
+    var city: String
+    var offers: [HomeCard]
+
+    static func make(_ e: GameEngine, country wanted: String, city: String) -> HomesBrowseSummary {
+        let home: String = e.homeCountry.code
+        let countries: [HomeCityChoice] = e.data.countries.countries.map { HomeCityChoice(id: $0.code, name: $0.name) }
+            .sorted { ($0.id == home ? 0 : 1, $0.name) < ($1.id == home ? 0 : 1, $1.name) }
+        let country: String = countries.contains { $0.id == wanted } ? wanted : home
+        let cities: [HomeCityChoice] = e.homeCities(countryCode: country).map { HomeCityChoice(id: $0.id, name: $0.name) }
+        let chosen: String = cities.contains { $0.id == city } ? city : (cities.first?.id ?? "")
+        let cur: Currency = e.homeCurrency
+        let offers: [HomeCard] = e.homeOffers(countryCode: country, cityID: chosen).map { (o: HomeOffer) -> HomeCard in
+            HomeCard(id: o.id, title: o.title, line: HomeCatalog.design(countryCode: o.countryCode, o.classID).title + " \u{00B7} \(o.district) \u{00B7} \(Int(o.area)) m\u{00B2} \u{00B7} " + HomeWords.spaces(o.driveSpaces + o.garageSpaces),
+                     price: cur.compact(o.price), countryCode: o.countryCode, tier: HomeCatalog.homeClass(o.classID).tier, luxuryItemID: "")
+        }
+        return HomesBrowseSummary(countries: countries, country: country, cities: cities, city: chosen, offers: offers)
+    }
+}
+
+struct HomesYoursSummary: ScreenSummary {
+    var homes: [HomeCard]
+    var plaques: [HomeCollectionRead]
+    var weekly: String
+
+    static func make(_ e: GameEngine) -> HomesYoursSummary {
+        let cur: Currency = e.homeCurrency
+        let owned: [Home] = e.homes()
+        let cards: [HomeCard] = owned.map { (h: Home) -> HomeCard in
+            HomeCard(id: h.id, title: h.title, line: [h.cityName, h.className, HomeWords.state(h)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "),
+                     price: cur.compact(h.value), countryCode: h.countryCode, tier: h.tier, luxuryItemID: h.luxuryItemID)
+        }
+        let cost: Double = owned.reduce(0) { $0 + e.homeWeeklyCost($1.id) }
+        return HomesYoursSummary(homes: cards, plaques: e.homeCollections(), weekly: cur.compact(cost))
+    }
+}
+
+enum HomeWords {
+    static func facts(_ d: HomeDesign) -> String {
+        ["\(Int(d.area)) m\u{00B2}", d.floors == 1 ? "1 floor" : "\(d.floors) floors", spaces(d.parking), d.hasPool ? "Pool" : ""]
+            .filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
+    }
+
+    static func spaces(_ n: Int) -> String { n == 0 ? "No parking" : (n == 1 ? "1 car" : "\(n) cars") }
+
+    static func plot(_ d: HomeDesign) -> String { "\(Int(d.plot)) m\u{00B2} plot" }
+
+    static func state(_ h: Home) -> String {
+        if h.isMain { return "You live here" }
+        if h.isRented { return "Rented" }
+        switch h.letting {
+        case .none: return ""
+        case .offered: return "Looking for a tenant"
+        case .let_, .luxuryRented: return "Let"
+        }
+    }
+}
+
+struct HouseListPage: View {
+    @Environment(GameStore.self) private var store
+    @State private var opened: HomesRoute?
+    @State private var browsing = false
+
+    var body: some View {
+        list
+            .mbScreen(title: "My home")
+            .navigationDestination(item: $opened) { (route: HomesRoute) in HomesRouteView(route: route) { opened = nil } }
+            .navigationDestination(isPresented: $browsing) { HomesForSalePage() }
+    }
+
+    private func browse() {
+        if store.appOpen(.marketplace) { store.openMarketHomes() } else { browsing = true }
+    }
+
+    @ViewBuilder private var list: some View {
+        if let s = store.summary("homes.yours", HomesYoursSummary.make) {
+            MBScroll {
+                if s.homes.isEmpty {
+                    MBEmptyState.nothingYet(title: "No homes yet", actionTitle: "Browse homes") { browse() }
+                } else {
+                    Text("Running costs \(s.weekly) a week").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
+                    ForEach(s.homes) { (card: HomeCard) in
+                        HomeCardRow(card: card) { opened = .home(card.id) }
+                    }
+                    Button("Browse homes") { browse() }
+                        .buttonStyle(MBQuietButtonStyle())
+                        .accessibilityIdentifier("homes-browse-market")
+                }
+                Button("Build a home") { opened = .designs }
+                    .buttonStyle(MBSecondaryButtonStyle())
+                    .accessibilityIdentifier("homes-build")
+                HomeFlipList(country: store.engine?.homeCountry.code ?? "", part: .mine) { (id: String) in opened = .flip(id) }
+                HomeCollections(plaques: s.plaques)
+            }
+            .accessibilityIdentifier("homes-yours")
+        }
+    }
+}
+
+struct HomesForSalePage: View {
+    @Environment(GameStore.self) private var store
+    @State private var opened: HomesRoute?
+    @State private var country = ""
+    @State private var choosing = false
+
+    var body: some View {
+        let code: String = country.isEmpty ? (store.engine?.homeCountry.code ?? "") : country
+        MBScroll {
+            if choosing {
+                ForEach(store.engine?.marketCountryChoices ?? [], id: \.code) { (c: (code: String, name: String)) in
+                    MBChoiceRow(title: c.name, selected: c.code == code) {
+                        country = c.code
+                        choosing = false
+                    }
+                }
+            } else {
+                MarketHomesSection(country: code, chooseCountry: { choosing = true }, open: { (route: HomesRoute) in opened = route })
+            }
+        }
+        .mbScreen(title: "Homes for sale")
+        .navigationDestination(item: $opened) { (route: HomesRoute) in HomesRouteView(route: route, country: code) { opened = nil } }
+    }
+}
+
+struct HomeCollections: View {
+    let plaques: [HomeCollectionRead]
+
+    var body: some View {
+        Text("Collections").mbText(.overline, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
+        VStack(spacing: 0) {
+            ForEach(plaques) { (p: HomeCollectionRead) in
+                MBRow(title: p.id.title) {
+                    Text(p.earned ? "Plaque" : "\(p.have) of \(p.target)").mbText(.rowFigure, color: p.earned ? MB.gain : MB.inkSoft)
+                }
+                MBHairline()
+            }
+        }
+    }
+}
+
+struct HomesRouteView: View {
+    let route: HomesRoute
+    var country = ""
+    let done: () -> Void
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        switch route {
+        case .offer(let id): HomeOfferPage(offerID: id) { (key: String) in open(key) }
+        case .home(let key): HouseScreen(homeKey: key)
+        case .listing(let id): HomeListingPage(listingID: id, country: country.isEmpty ? (store.engine?.homeCountry.code ?? "") : country) { (key: String) in open(key) }
+        case .designs: HomeDesignsPage { (classID: HomeClassID, plot: BuildingKind) in
+            done()
+            store.buildHome(classID, plot: plot)
+        }
+        case .flip(let id): HomeFlipPage(flipID: id, country: store.engine?.homeCountry.code ?? "")
+        }
+    }
+
+    private func open(_ key: String) {
+        done()
+        store.openHouse(key)
+    }
+}
+
+enum MarketHomesFilter: String, CaseIterable, Hashable { case ready = "Ready built", players = "From players", plots = "Plots", rundown = "Run-down" }
+
+struct MarketHomesSection: View {
+    let country: String
+    var query = ""
+    let chooseCountry: () -> Void
+    let open: (HomesRoute) -> Void
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online
+    @State private var filter: MarketHomesFilter = .ready
+    @State private var city = ""
+    @State private var listings: [HomeListingRow] = []
+
+    var body: some View {
+        VStack(spacing: MB.Space.m) {
+            MBHScroll {
+                ForEach(MarketHomesFilter.allCases, id: \.self) { (f: MarketHomesFilter) in
+                    MBChip(title: f.rawValue, isSelected: filter == f) { filter = f }
+                        .accessibilityIdentifier("mk-homes-" + f.rawValue)
+                }
+            }
+            switch filter {
+            case .ready: ready
+            case .players: players
+            case .plots: plots
+            case .rundown: HomeFlipList(country: store.engine?.homeCountry.code ?? "", part: .offers) { (id: String) in open(.flip(id)) }
+            }
+        }
+        .accessibilityIdentifier("homes-browse")
+        .task(id: country) {
+            await HomeUpkeep.run(store: store, online: online)
+            if online.isSignedIn { listings = await HomeSales.forSale(country: country, service: online.service) }
+        }
+    }
+
+    private func matches(_ text: String) -> Bool {
+        let q: String = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return q.isEmpty || text.lowercased().contains(q)
+    }
+
+    @ViewBuilder private var ready: some View {
+        let wanted: String = city
+        let land: String = country
+        if let s = store.summary("homes.browse.\(land).\(wanted)", { HomesBrowseSummary.make($0, country: land, city: wanted) }) {
+            MBHScroll {
+                MBChip(title: store.engine?.marketCountryName(s.country) ?? s.country, icon: .globe) { chooseCountry() }
+                ForEach(s.cities) { (c: HomeCityChoice) in
+                    MBChip(title: c.name, isSelected: c.id == s.city) { city = c.id }
+                }
+            }
+            ForEach(s.offers.filter { matches($0.title + " " + $0.line) }) { (card: HomeCard) in
+                HomeCardRow(card: card) { open(.offer(card.id)) }
+            }
+        }
+    }
+
+    @ViewBuilder private var players: some View {
+        let found: [HomeListingRow] = listings.filter { matches($0.title + " " + $0.city) }
+        if found.isEmpty {
+            MBEmptyState.nothingFound(title: online.isSignedIn ? "No homes from players here yet." : "Sign in to see homes from players.")
+        }
+        ForEach(found) { (l: HomeListingRow) in
+            HomeListingLine(listing: l) { open(.listing(l.id)) }
+        }
+    }
+
+    @ViewBuilder private var plots: some View {
+        Button("Build a home") { open(.designs) }
+            .buttonStyle(MBPrimaryButtonStyle())
+            .accessibilityIdentifier("homes-build")
+        Button("Buy land") { store.push(.findLand(nil)) }
+            .buttonStyle(MBSecondaryButtonStyle())
+            .accessibilityIdentifier("mk-homes-land")
+    }
+}
+
+struct HomeListingLine: View {
+    let listing: HomeListingRow
+    let open: () -> Void
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        Button(action: open) {
+            MBRow(title: listing.title, subtitle: listing.seller ?? "", chevron: true) {
+                Text(store.engine?.homeCurrency.compact(listing.price) ?? "").mbText(.rowFigure, color: MB.ink)
+            }
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("home-listing-" + listing.id)
+    }
+}
+
+struct MarketHomeListings: View {
+    let open: (String) -> Void
+    @Environment(OnlineSession.self) private var online
+    @State private var rows: [HomeListingRow] = []
+
+    var body: some View {
+        VStack(spacing: MB.Space.s) {
+            section("Your homes for sale", rows.filter { $0.mine && $0.status != "sold" })
+            section("Homes you want", rows.filter { !$0.mine && $0.status != "sold" })
+        }
+        .task { if online.isSignedIn { rows = (try? await online.service.myHomeListings()) ?? [] } }
+    }
+
+    @ViewBuilder private func section(_ title: String, _ found: [HomeListingRow]) -> some View {
+        if !found.isEmpty {
+            HomeHeading(text: title)
+            ForEach(found) { (l: HomeListingRow) in
+                HomeListingLine(listing: l) { open(l.id) }
+            }
+        }
+    }
+}
+
+struct HomeCardRow: View {
+    let card: HomeCard
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                HomePhoto(source: HomePictures.photo(countryCode: card.countryCode, tier: card.tier, luxuryItemID: card.luxuryItemID), ratio: 1.6, fills: true)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(card.title).mbText(.name, color: MB.ink)
+                    Spacer(minLength: MB.Space.s)
+                    Text(card.price).mbText(.rowFigure, color: MB.ink)
+                }
+                Text(card.line).mbText(.caption, color: MB.inkSoft)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+}

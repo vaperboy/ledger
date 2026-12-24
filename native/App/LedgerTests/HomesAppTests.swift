@@ -119,6 +119,39 @@ final class HomesAppTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(store.engine).home(key)?.letting, HomeLetting.none)
     }
 
+    func testAnOldHomesPushOpensTheHouseScreen() async throws {
+        let store = await makeStore()
+        XCTAssertEqual(PushRoute.from(category: "property", message: nil, page: "homes"), .homes)
+        XCTAssertEqual(PushRoute.from(category: "property", message: nil), .homes)
+        store.follow(.homes)
+        XCTAssertEqual(store.path(for: store.tab).last, .house(""))
+    }
+
+    func testAnOldHomesScreenOrSavedOrderDoesNotBreak() throws {
+        XCTAssertEqual(try JSONDecoder().decode(NavRoute.self, from: Data("\"app.homes\"".utf8)), .house(""))
+        XCTAssertEqual(try JSONDecoder().decode(NavRoute.self, from: Data("\"house.b12\"".utf8)), .house("b12"))
+        XCTAssertEqual(try JSONDecoder().decode(NavRoute.self, from: JSONEncoder().encode(NavRoute.house(""))), .house(""))
+        XCTAssertNil(PhoneApp(rawValue: "homes"))
+        XCTAssertFalse(PhoneApp.launcher.map(\.rawValue).contains("homes"))
+    }
+
+    func testYourHomeOpensTheHouseAndSeveralOpenTheList() async throws {
+        let store = await makeStore()
+        XCTAssertEqual(store.houseRoute(), .house(""))
+        let first = try buy(store, .house)
+        XCTAssertEqual(store.houseRoute(), .house(first))
+        store.openHome(buildingID: try XCTUnwrap(HomeKey.buildingID(first)))
+        XCTAssertEqual(store.path(for: store.tab).last, .house(first))
+        _ = try buy(store, .flat)
+        XCTAssertEqual(store.houseRoute(), .house(""))
+        XCTAssertEqual(store.houseRoute(first), .house(first))
+    }
+
+    func testBrowsingHomesBelongsToTheMarketplace() {
+        XCTAssertEqual(PhoneTab.requested(by: .marketHomes), .buy)
+        XCTAssertTrue(MarketCategory.allCases.contains(.homes))
+    }
+
     func testThePriceStaysInsideTheAllowedRange() throws {
         let range = try XCTUnwrap(HomePriceRange(low: 85_000, high: 120_000))
         XCTAssertEqual(range.clamp(10), 85_000)

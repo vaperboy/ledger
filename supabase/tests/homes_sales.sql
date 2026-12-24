@@ -107,7 +107,7 @@ begin
   if not (r ->> 'duplicate')::boolean then raise exception 'bid twice'; end if;
   perform pg_temp.balance(dan, 13400000, 'maximum held once');
   perform pg_temp.balance(cat, 20000000, 'outbid gets everything back');
-  if not exists (select 1 from public.push_outbox where user_id = cat and category = 'bid' and title = 'You were outbid' and page = 'homes') then raise exception 'no push'; end if;
+  if not exists (select 1 from public.push_outbox where user_id = cat and category = 'bid' and title = 'You were outbid' and page = 'marketplace') then raise exception 'no push'; end if;
   perform pg_temp.as_user(cat);
   r := public.sale_bid('home', l2, 6500000, gen_random_uuid());
   if not (r ->> 'outbid')::boolean or (r ->> 'leading')::boolean or (r ->> 'myMax') is not null or (r ->> 'bid')::numeric <> 6600000 then raise exception 'automatic bid %', r; end if;

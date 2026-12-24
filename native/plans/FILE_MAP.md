@@ -7,8 +7,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 63 (tabs 5, phone apps 12, systems 46, screens 0).
-- Features with no files: 1.
+- Features mapped: 62 (tabs 5, phone apps 11, systems 46, screens 0).
+- Features with no files: 0.
 - Files read: app 814, engine 909, tours 78, migrations 166, server functions 12, SQL tests 94.
 - Shared infrastructure files (design system, core, test kits; not a feature): 325.
 - Orphans (match no feature and no shared group): 0.
@@ -26,7 +26,6 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Luxury | phone app | 5 | 2 | 0 | 2 |
 | Marketplace | phone app | 29 | 33 | 30 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
-| Homes | phone app | 0 | 0 | 0 | 0 |
 | Rankings | phone app | 14 | 0 | 4 | 0 |
 | Inbox | phone app | 16 | 0 | 1 | 3 |
 | Profile | phone app | 19 | 0 | 0 | 1 |
@@ -57,7 +56,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Private offers | system | 2 | 1 | 2 | 0 |
 | Market research | system | 0 | 1 | 0 | 0 |
 | Weekly plan | system | 0 | 1 | 0 | 0 |
-| Homes, garage, rooms, wine | system | 10 | 9 | 4 | 0 |
+| House, garage, rooms, wine, collections, renovations | system | 10 | 9 | 4 | 0 |
 | Football club | system | 1 | 1 | 0 | 0 |
 | Expand abroad | system | 1 | 2 | 2 | 1 |
 | Goals, missions, level ladder, streak | system | 14 | 1 | 4 | 0 |
@@ -174,9 +173,6 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Server migrations: 0027_marketplace
 - Server SQL tests: player_market_listings
 - Tours: ScreenShotsStage8a, FilmTests+AirStay
-
-### Homes (phone app)
-- No files.
 
 ### Rankings (phone app)
 - Screens and app logic:
@@ -426,10 +422,10 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Businesses/`: WeeklyFocus
 
-### Homes, garage, rooms, wine (system)
+### House, garage, rooms, wine, collections, renovations (system)
 - Screens and app logic:
   - `A:Core/Online/`: HomeFlipOnlineService, HomeSaleOnlineService
-  - `A:Features/Homes/`: HomeDesigns, HomeFlipPages, HomeGaragePage, HomePages, HomePictures, HomeSalePage, HomeVisits, HomesApp
+  - `A:Features/Homes/`: HomeDesigns, HomeFlipPages, HomeGaragePage, HomePages, HomePictures, HomeSalePage, HomeVisits, HouseScreen
 - Engine rules:
   - `E:Simulation/`: HomeArt, HomeCatalog, HomeGarage, HomeMarket, HomeOnline, HomeRooms, HomeTenancy, HomeWeek, Homes
 - Server migrations: 0250_homes, 0253_home_flips, 0254_home_loose_ends, 0255_property_sales
@@ -591,7 +587,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Features with no files
 
-- Homes
+- None.
 
 ## Shared infrastructure (not a feature)
 

@@ -33,6 +33,7 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - Not done: Map still has to call `openHome(buildingID:)`.
 - 24 Dec 2026, owner: plots, houses and buildings are sold realistically (auction or private sale). Built in v-homes for homes only (app not compiled, 0254 and 0255 not applied): offers the seller accepts, refuses or answers; a bidding round when two want the home (Norway and the Nordics) or an auction (Australia, New Zealand) with automatic highest bid, late-bid extension, held money and full refunds; 10% down and 48 h to pay after an auction; private sale to one friend. SQL tests with up to seven accounts and two sessions at once. Not done: plots and buildings on the Map, repossession auctions, sealed bids for state land.
 - 24 Dec 2026: flip materials can come from the player's own warehouse, and a tenant can end a home lease with one month's notice (0254).
+- 24 Dec 2026, owner: the Homes app goes away. Built in v-homes (app not compiled): Marketplace > Homes buys and sells, AirStay rents and lets, the Map opens the house (My home button or tap the house), friends' homes from their profile; old Homes links open the house screen.
 
 ## Selling a company, deal and friend screens (branch v-deals, not in a build)
 - Companies are sold player to player by bids, decided by the server (migration 0240, not applied to the live server). Instant buy is gone. New sale, bid, deal and friend screens. Home visits have one route (`PlayerProfileView.visitRoute`) and no button yet.

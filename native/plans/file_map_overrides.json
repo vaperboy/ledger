@@ -1,6 +1,6 @@
 {
  "features": {
-  "Homes, garage, rooms, wine": {
+  "House, garage, rooms, wine, collections, renovations": {
    "migrations": [
     "0250_homes.sql",
     "0253_home_flips.sql",

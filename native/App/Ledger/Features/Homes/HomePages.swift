@@ -192,6 +192,11 @@ struct HomeReadSummary: ScreenSummary {
     }
 }
 
+enum HousePart: String, Hashable, Identifiable {
+    case garage, all, visitors
+    var id: String { rawValue }
+}
+
 struct HomePage: View {
     let homeKey: String
     let gone: () -> Void
@@ -200,6 +205,7 @@ struct HomePage: View {
     @State private var problem: String?
     @State private var pending: PendingAction?
     @State private var room: HomeRoomID?
+    @State private var part: HousePart?
 
     var body: some View {
         let key: String = homeKey
@@ -214,8 +220,9 @@ struct HomePage: View {
         .mbScreen(title: s?.read?.home.title ?? "Home", subtitle: s?.read?.home.line ?? "")
         .mbConfirm($pending)
         .navigationDestination(item: $room) { (r: HomeRoomID) in HomeRoomPage(homeKey: homeKey, room: r) }
+        .navigationDestination(item: $part) { (p: HousePart) in destination(p) }
         .onDisappear {
-            if room == nil, online.isSignedIn { Task { await HomeShowing.refresh(store: store, service: online.service, leaving: true) } }
+            if room == nil, part == nil, online.isSignedIn { Task { await HomeShowing.refresh(store: store, service: online.service, leaving: true) } }
         }
     }
 
@@ -238,6 +245,17 @@ struct HomePage: View {
         }
         VStack(spacing: 0) {
             ForEach(read.figures, id: \.self) { (f: [String]) in HomeFigure(label: f[0], value: f[1]) }
+        }
+        VStack(spacing: 0) {
+            link("Garage and driveway", id: "home-garage", to: .garage)
+            link("All homes, renovations and new builds", id: "home-all", to: .all)
+            if online.isSignedIn && store.engine?.isHomeShown(homeKey) == true { link("Visitors and guest book", id: "home-visitors", to: .visitors) }
+            if let building = HomeKey.buildingID(homeKey), !h.isRented {
+                Button { store.push(.building(building)) } label: { MBRow(title: "Building, repairs and extensions", chevron: true) }
+                    .buttonStyle(MBRowButtonStyle())
+                    .accessibilityIdentifier("home-building")
+                MBHairline()
+            }
         }
         HomeHeading(text: "Rooms")
         VStack(spacing: 0) {
@@ -282,6 +300,22 @@ struct HomePage: View {
             if !h.isLuxury && !h.isRented { HomeListControl(homeKey: homeKey) }
         }
         if !h.isRented { saleButton(read) }
+        if let s = store.summary("homes.yours", HomesYoursSummary.make) { HomeCollections(plaques: s.plaques) }
+    }
+
+    @ViewBuilder private func link(_ title: String, id: String, to target: HousePart) -> some View {
+        Button { part = target } label: { MBRow(title: title, chevron: true) }
+            .buttonStyle(MBRowButtonStyle())
+            .accessibilityIdentifier(id)
+        MBHairline()
+    }
+
+    @ViewBuilder private func destination(_ target: HousePart) -> some View {
+        switch target {
+        case .garage: HomeGaragePage().mbScreen(title: "Garage and driveway")
+        case .all: HouseListPage()
+        case .visitors: FriendHomesPage(ownerID: online.profile?.id ?? "", name: "", only: homeKey, mine: true)
+        }
     }
 
     @ViewBuilder private func saleButton(_ read: HomeRead) -> some View {

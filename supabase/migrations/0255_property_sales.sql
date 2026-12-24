@@ -111,7 +111,8 @@ begin
   if p_user is null or private.is_computer(p_user) or not exists (select 1 from public.profiles where id = p_user and deleted_at is null) then return; end if;
   perform private.pm_note(p_user, 0, private.wallet_currency(p_user), 'offer_note', 'sale:' || p_offer::text || ':' || p_event, p_body,
     jsonb_build_object('title', p_title, 'tone', p_tone, 'offerID', p_offer));
-  perform private.push_to(p_user, 'bid', p_title, private.push_safe(p_body, 'Open Homes to see it.'), 'sale:' || p_offer::text || ':' || p_event, 'homes');
+  perform private.push_to(p_user, 'bid', p_title, private.push_safe(p_body, 'Open Marketplace to see it.'), 'sale:' || p_offer::text || ':' || p_event,
+    case when exists (select 1 from public.private_offers where id = p_offer and seller_id = p_user) then 'mylistings' else 'marketplace' end);
 end $$;
 
 create function private.sale_hold(p_offer uuid, p_amount numeric) returns void language plpgsql security definer set search_path = '' as $$
