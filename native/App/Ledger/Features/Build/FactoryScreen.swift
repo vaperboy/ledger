@@ -189,6 +189,7 @@ struct FactoryScreen: View {
                       MBSwitch(isOn: Binding(get: { factory.autoSells }, set: { (on: Bool) in setAutoSell(factory.good, on) }), label: "Sell automatically")
                           .accessibilityIdentifier("factory-auto-sell")
                   })
+            SellWhereChoice(good: factory.good, country: nil)
             MBHairline()
             MBRow(title: "\(factory.stock.buildQuantity) \(factory.unit.title) of \(factory.line.outputName.lowercased()) in stock",
                   subtitle: "Worth today",

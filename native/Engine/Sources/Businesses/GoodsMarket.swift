@@ -20,6 +20,7 @@ public struct GoodsMarketRules: Codable, Equatable, Sendable {
     public var importMarkupHigh: Double
     public var expressMarkup: Double
     public var deliveryDays: Int
+    public var trade: TradeRules
 
     public static let bundled: GoodsMarketRules = {
         guard let url = Bundle.module.url(forResource: "goods_market", withExtension: "json", subdirectory: "Resources"),
@@ -289,6 +290,7 @@ public enum GoodsMarket {
 
     public static func newSalesWeek(_ s: inout GameState) {
         s.rest[salesKey] = nil
+        TradeRoutes.newWeek(&s)
         guard var store = s.rest[key]?.object else { return }
         for name in store.keys {
             var entry = store[name]?.object ?? [:]
