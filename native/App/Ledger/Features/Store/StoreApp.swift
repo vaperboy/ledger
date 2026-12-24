@@ -63,18 +63,18 @@ struct StoreApp: View {
             .onChange(of: tabActive, initial: true) { _, now in if now { Analytics.shared.track(.storeView, ["screen": .text("store")]) } }
             .task(id: summaryKey) { refresh() }
             .mbConfirm($pending)
-            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) {
+            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .card) {
                 ShortOfGoldCard(needed: shortNeed, onPacks: {
                     shortOfGold = false
                     StorePurchase.afterPopup { focus.target = "store-gold" }
                 })
             }
-            .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .full, bleed: true) {
+            .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .page, bleed: true) {
                 LootBoxInfoSheet(kind: infoKind, others: infoOthers)
             }
             .boxStage($stageRequest)
             .cosmeticTryOn($tryOn, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, onBox: { (kind: BoxKind) in store.push(.box(kind)) })
-            .mbSheet(isPresented: $showFreeGold, title: "Free gold", detent: .fit) {
+            .mbSheet(isPresented: $showFreeGold, title: "Free gold", detent: .page) {
                 StoreFreeGoldSection(openPass: { leaveFreeGold { store.openGoals(tab: .pass) } },
                                      openLevels: { leaveFreeGold { store.openGoals(tab: .missions) } },
                                      openFriends: { leaveFreeGold { store.openFriends() } })

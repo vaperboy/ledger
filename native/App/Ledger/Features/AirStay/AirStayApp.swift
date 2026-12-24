@@ -429,7 +429,7 @@ struct AirStayApp: View {
                 .environment(\.popupClose, { letting = nil })
                 .mbPhoneStyle(PhoneApp.airStay.look)
             }
-            .mbSheet(item: $acting, detent: .card, onDismiss: { runAfterSheet() }) { (a: StayPick) in actionsSheet(a.id) }
+            .mbSheet(item: $acting, detent: .page, onDismiss: { runAfterSheet() }) { (a: StayPick) in actionsSheet(a.id) }
             .onAppear { take() }
             .onChange(of: store.appRequest) { _, _ in take() }
             .onChange(of: MBReceiptCenter.shared.current) { old, new in

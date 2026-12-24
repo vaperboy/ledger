@@ -16,7 +16,7 @@ struct MBInfoButton: View {
         .buttonStyle(MBPressStyle())
         .accessibilityLabel(label.isEmpty ? "About " + title : label)
         .accessibilityIdentifier(identifier)
-        .mbSheet(isPresented: $open, title: title, detent: .fit) {
+        .mbSheet(isPresented: $open, title: title, detent: .card) {
             Text(text).mbText(.body, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
