@@ -17,6 +17,7 @@ struct TradeEditorSpec: Equatable {
     var sharePercent: Int = 100
     var shareCeiling: Int = 0
     var businessID: Int = 0
+    var paidTo: String? = nil
 }
 
 struct TradeListingEditor: View {
@@ -77,7 +78,7 @@ struct TradeListingEditor: View {
             }
         case .place(let ref):
             return s.places.first { $0.ref == ref }.map { place in
-                TradeEditorSpec(title: place.title, detail: place.usage, band: place.rentBand, maxQuantity: 1, unitName: "", isRent: true, isBusiness: false, block: place.block, loanNote: nil)
+                TradeEditorSpec(title: place.title, detail: place.usage, band: place.rentBand, maxQuantity: 1, unitName: "", isRent: true, isBusiness: false, block: place.block, loanNote: nil, paidTo: place.paidTo)
             }
         case .business(let id):
             return s.businesses.first { $0.companyID == id }.map { (business: MarketSellableBusiness) -> TradeEditorSpec in
@@ -146,7 +147,7 @@ struct TradeListingEditor: View {
                 }
             }
             if spec.shareCeiling > 1 { sharePicker(spec) }
-            if spec.isRent { termPicker }
+            if spec.isRent { termPicker(spec) }
             if let moves = businessMoves(spec) { TradeMovesList(moves: moves, forBuyer: false) }
             if let note = spec.loanNote { Text(note).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
             figures(spec: spec, each: each, count: count, total: total, fee: fee)
@@ -173,7 +174,7 @@ struct TradeListingEditor: View {
         }
     }
 
-    private var termPicker: some View {
+    private func termPicker(_ spec: TradeEditorSpec) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Lease term").mbText(.overline, color: MB.inkFaint)
             HStack(spacing: MB.Space.s) {
@@ -181,7 +182,7 @@ struct TradeListingEditor: View {
                     MBChip(title: "\(months) months", isSelected: months == term) { term = months }
                 }
             }
-            Text("Paid monthly, fixed term, one month of notice. The tenant pays the first month when they sign.").mbText(.caption, color: MB.inkSoft)
+            Text(spec.paidTo.map { "Paid to \($0) each week for the fixed term." } ?? "Paid monthly, fixed term, one month of notice. The tenant pays the first month when they sign.").mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -195,7 +196,7 @@ struct TradeListingEditor: View {
             } else {
                 TradeFigure(label: "Sales fee \(Figures.percent(store.engine?.marketFeeRate ?? 0, decimals: 0))", value: "\u{2212}" + store.unitPrice(fee))
             }
-            TradeFigure(label: spec.isRent ? "You get each month" : "You get", value: store.unitPrice(total - fee), tint: MB.gain)
+            TradeFigure(label: spec.paidTo != nil ? "The company gets each month" : (spec.isRent ? "You get each month" : "You get"), value: store.unitPrice(total - fee), tint: MB.gain)
             Text("The listing stays up for \(store.engine?.marketListingDays ?? 28) days. " + (spec.isRent ? "Change or withdraw it \(store.appOpen(.airStay) ? "in AirStay" : "from Build")." : "Renew it or withdraw it from My listings.")).mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }

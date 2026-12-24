@@ -15,6 +15,10 @@ struct AirStayLettingsSummary: ScreenSummary {
 
 struct AirStayLettingsPage: View {
     var focus = 0
+    var placeOpened: () -> Void = {}
+
+    static func placeFocus(_ buildingID: Int) -> Int { -buildingID }
+
     @Environment(GameStore.self) private var store
     @State private var letting: LettingPick?
     @State private var refusals: [Int: String] = [:]
@@ -39,9 +43,17 @@ struct AirStayLettingsPage: View {
             }
         }
         .accessibilityIdentifier("stay-lettings")
+        .task(id: focus) { openPlace() }
         .mbSheet(item: $letting, title: { (_: LettingPick) -> String in "Let out a place" }, detent: .full) { (pick: LettingPick) in
             TradeListingEditor(target: .place(pick.ref), listed: {})
         }
+    }
+
+    private func openPlace() {
+        guard focus < 0 else { return }
+        let ref = AssetRef(kind: .building, id: -focus)
+        if store.engine?.rentOffer(ref) == nil { letting = LettingPick(id: -focus, ref: ref) }
+        placeOpened()
     }
 
     private func income(_ s: AirStayLettingsSummary) -> some View {

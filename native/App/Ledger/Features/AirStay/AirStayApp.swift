@@ -484,7 +484,7 @@ struct AirStayApp: View {
             switch t {
             case .explore: explorePage
             case .rented: headed("Rented") { rentedPage }
-            case .lettings: headed("Let out") { AirStayLettingsPage(focus: focusLetting) }
+            case .lettings: headed("Let out") { AirStayLettingsPage(focus: focusLetting, placeOpened: { focusLetting = 0 }) }
             }
         }
         .contentMargins(.bottom, MB.Space.stageFoot + MB.Space.xxl, for: .scrollContent)

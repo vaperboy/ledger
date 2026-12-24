@@ -94,6 +94,7 @@ struct UsedCarYardSummary {
             if atGarage { repairsNow += c.repairQuote }
             if let q, q.repairsKnown { expected += q.profit }
             if let q, !atGarage { waits.append(q.expectedWeeks) }
+            if let q, !c.reserved { text += " \u{00B7} " + CarDealerSummary.lookingText(q.looking) }
             return Car(id: c.id, title: c.title, photo: VehiclePhotos.car(family: c.family), askingText: cur.compact(c.askingPrice),
                        boughtText: "bought " + cur.compact(c.purchasePrice), subtitle: reading.isEmpty ? text : text + " \u{00B7} " + reading, atGarage: atGarage)
         }
