@@ -38,8 +38,7 @@ begin
 end $$;
 create trigger companies_public_city_live after update on public.companies_public for each row execute function private.city_live_company();
 
-drop policy live_feed_read on public.live_feed;
-create policy live_feed_read on public.live_feed for select to authenticated using (
+alter policy live_feed_read on public.live_feed using (
   topic in ('auctions', 'market', 'exchange', 'startups', 'news', 'world')
   or topic like 'exchange:%'
   or topic like 'city:%'
@@ -49,8 +48,8 @@ create or replace function public.live_since(p_after bigint default null, p_topi
 language plpgsql stable security definer set search_path = '' as $$
 declare uid uuid := private.require_player(); want text[]; rows jsonb; last bigint; oldest bigint;
 begin
-  select coalesce(array_agg(t), '{}') into want from unnest(coalesce(p_topics, array['auctions', 'market', 'exchange', 'startups', 'news', 'world'])) t
-   where t in ('auctions', 'market', 'exchange', 'startups', 'news', 'world') or t like 'exchange:%' or t like 'city:%';
+  select coalesce(array_agg(t), '{}') into want from unnest(coalesce(p_topics, array['auctions', 'market', 'exchange', 'news', 'world'])) t
+   where t in ('auctions', 'market', 'exchange', 'news', 'world') or t like 'exchange:%' or t like 'city:%';
   want := want || array['u:' || uid::text];
   if p_after is null then
     return jsonb_build_object('cursor', coalesce((select max(id) from public.live_feed), 0), 'events', '[]'::jsonb, 'reset', false, 'now', extract(epoch from now()));

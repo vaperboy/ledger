@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 59 (tabs 5, phone apps 11, systems 43, screens 0).
 - Features with no files: 0.
-- Files read: app 807, engine 888, tours 78, migrations 157, server functions 12, SQL tests 88.
+- Files read: app 807, engine 888, tours 78, migrations 157, server functions 12, SQL tests 89.
 - Shared infrastructure files (design system, core, test kits; not a feature): 325.
-- Orphans (match no feature and no shared group): 3.
+- Orphans (match no feature and no shared group): 5.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -38,7 +38,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Managers | system | 2 | 20 | 0 | 0 |
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
 | Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 2 |
-| Decisions, events, news | system | 3 | 35 | 3 | 0 |
+| Decisions, events, news | system | 3 | 35 | 2 | 0 |
 | Build: plots, construction, buildings, letting empty land | system | 0 | 48 | 2 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
 | More businesses | system | 0 | 1 | 0 | 0 |
@@ -292,7 +292,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Events/`: Aftermath, AftermathTriggers, Awards, BigMeeting, CodeEvents, CompanySale, CompanySaleSettlement, CompanyShareSale, CountryEvents, DataDecisions, DecisionConfirm, DecisionOrder, EffectPreview, EventCatalogue, EventEffects, EventEngine, EventLibrary, EventPack, EventQueueRunner, EventTrigger, Funding, LateGameOptions, Misconduct, PrivateEquity, PublicCompany, Shareholders, SpecialEvents, StakeStories, StockInsurance, StrategicDecisions, StrategicDecisionsCorporate
   - `E:Events/Resources/`: country_events.json, decisions.json, events.json, events_pack.json
-- Server migrations: 0009_news_feed, 0067_live_feed, 0208_city_live
+- Server migrations: 0009_news_feed, 0067_live_feed
 - Server SQL tests: live_feed
 
 ### Build: plots, construction, buildings, letting empty land (system)
@@ -610,11 +610,11 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ## Orphans
 
 
-**Server migrations (2)**
-- `S:./`: 0195_goods_prices_match_the_game.sql, 0207_city_zones_rules.sql
+**Server migrations (3)**
+- `S:./`: 0195_goods_prices_match_the_game.sql, 0207_city_zones_rules.sql, 0208_city_live.sql
 
-**Server SQL tests (1)**
-- `supabase/tests/./`: goods_prices_match_the_game.sql
+**Server SQL tests (2)**
+- `supabase/tests/./`: goods_prices_match_the_game.sql, shared_land.sql
 
 ## Duplicates and dead code
 
