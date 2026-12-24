@@ -271,6 +271,11 @@ struct MBPopupLayer: View {
         }
     }
 
+    @MainActor static func look(of e: MBPopupEntry) -> PlayerLook? {
+        if e.phone != nil { return nil }
+        return e.player ?? PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID())
+    }
+
     @ViewBuilder private func entryView(_ e: MBPopupEntry) -> some View {
         Group {
             switch e.draw {
@@ -281,7 +286,7 @@ struct MBPopupLayer: View {
             }
         }
         .environment(\.mbArea, e.area)
-        .mbPlayerStyle(e.player)
+        .mbPlayerStyle(Self.look(of: e))
         .mbPhoneStyle(e.phone)
     }
 }
@@ -373,8 +378,7 @@ struct MBPopupModifier<Card: View>: ViewModifier {
         let phone: MBAppLook? = palette.isPhone ? palette.look : nil
         let carried: MBPopupCarried = MBPopupCarried(openHire: openHire, phone: phone)
         let drawn: MBPopupDraw = draw
-        let tints: Bool = phone == nil && (priority == .panel || priority == .confirm)
-        let player: PlayerLook? = tints ? (palette.player ?? sheetLook) : nil
+        let player: PlayerLook? = phone == nil ? (palette.player ?? sheetLook) : nil
         box.make = { AnyView(make().modifier(carried)) }
         box.close = onClose
         if registered != nil { box.queueRefresh() }

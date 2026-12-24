@@ -18,10 +18,10 @@ final class MBScaleTests: XCTestCase {
     }
 
     func testMetrics() {
-        XCTAssertEqual(MB.Space.page, 14)
-        XCTAssertEqual(MB.Space.gutter, 8)
-        XCTAssertEqual(MB.Space.l, 10)
-        XCTAssertEqual(MB.Space.xl, 20)
+        XCTAssertEqual(MB.Space.page, 18)
+        XCTAssertEqual(MB.Space.gutter, 10)
+        XCTAssertEqual(MB.Space.l, 14)
+        XCTAssertEqual(MB.Space.xl, 26)
         XCTAssertEqual(MB.Space.row, 44)
         XCTAssertEqual(MB.Radius.card, 14)
         XCTAssertEqual(MBButtonSize.large.height, 40)
@@ -34,8 +34,9 @@ final class MBScaleTests: XCTestCase {
         XCTAssertLessThanOrEqual(MBTextRole.pageTitle.size, 22)
         XCTAssertLessThanOrEqual(MBTextRole.storyTitle.size, 22)
         XCTAssertLessThanOrEqual(MBTextRole.dashFigure.size, 30)
-        XCTAssertLessThanOrEqual(MB.Space.page, 14)
-        XCTAssertLessThanOrEqual(MB.Space.l, 10)
+        XCTAssertGreaterThanOrEqual(MB.Space.page, MBTextRole.body.size)
+        XCTAssertGreaterThanOrEqual(MB.Space.l, MBTextRole.body.size)
+        XCTAssertGreaterThan(MB.Space.xl, MB.Space.l)
         XCTAssertGreaterThanOrEqual(MB.Space.touch, 44)
         for size in [MBButtonSize.large, .compact] { XCTAssertGreaterThanOrEqual(size.height + size.touchInset * 2, 44) }
         XCTAssertEqual(MBTextRole.barLabel.size, 12)

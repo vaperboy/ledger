@@ -190,7 +190,7 @@ struct GroupHome: View {
             GroupLinkRow(icon: .team, title: "People", detail: "\(sum.staff) staff", look: look, identifier: "group-home-tab-People") { onPage(.people) }
             GroupLinkRow(icon: .projects, title: "Work", detail: sum.jobs == 0 ? "No jobs going" : (sum.jobs == 1 ? "1 job going" : "\(sum.jobs) jobs going"), look: look,
                          identifier: "group-home-tab-Work") { onPage(.work) }
-            GroupLinkRow(icon: .storefront, title: "Brand and franchise",
+            GroupLinkRow(icon: .storefront, title: "Brand",
                          detail: sum.offers == 0 ? BrandWords.label(score: engine.groupBrandValue().score) : (sum.offers == 1 ? "1 offer" : "\(sum.offers) offers"),
                          look: look, identifier: "group-brand") { onPage(.brand) }
             if sum.companies > 1 {
@@ -277,7 +277,7 @@ struct GroupBrandPage: View {
     var body: some View {
         let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(engine)
         let franchisors: [GroupEntity] = list.filter { (g: GroupEntity) -> Bool in engine.isFranchisor(companyID: g.companyID) }
-        LookPage(title: "Brand and franchise") {
+        LookPage(title: "Brand") {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 GroupBrandLine(engine: engine)
                 ForEach(franchisors) { (g: GroupEntity) in
@@ -286,9 +286,6 @@ struct GroupBrandPage: View {
                         FranchisingEntry(companyID: g.companyID)
                     }
                 }
-                Button("Franchise brands") { MBHaptics.play(.tick); store.push(.franchises) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("group-franchises")
                 ForEach(list) { (g: GroupEntity) in
                     GroupEntityOffers(engine: engine, entity: g)
                 }
