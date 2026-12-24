@@ -217,10 +217,10 @@ struct HomeCompanyTile: View, Equatable {
         a.summary == b.summary && a.first == b.first && a.flash == b.flash
     }
 
-    private var flashColor: Color? {
+    private func flashColor(_ colours: CompanyLook) -> Color? {
         switch flash {
-        case .gain?: return look.gain
-        case .loss?: return look.loss
+        case .gain?: return colours.gain
+        case .loss?: return colours.loss
         case nil: return nil
         }
     }
@@ -239,7 +239,7 @@ struct HomeCompanyTile: View, Equatable {
             }
             .background(colours.bottom)
             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
-            .mbEdgeFlash(flashColor, radius: MB.Radius.stage)
+            .mbEdgeFlash(flashColor(colours), radius: MB.Radius.stage)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
@@ -370,14 +370,14 @@ struct HomeWaitingCard: View {
             }
         } label: {
             HStack(spacing: MB.Space.s) {
-                Text(title).mbText(.button, color: look.accentInk).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Text(title).mbText(.button, color: look.buttonInk).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: MB.Space.s)
-                MBIconView(.chevron, size: 14, color: look.accentInk)
+                MBIconView(.chevron, size: 14, color: look.buttonInk)
             }
             .padding(.horizontal, MB.Space.l)
             .padding(.vertical, MB.Space.s)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(look.accent))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(look.button))
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
