@@ -164,7 +164,7 @@ struct MarketMineListing: View {
         let state = standing(row, each)
         let count: Int = max(1, item.groupIDs.count)
         return MBScroll {
-            MarketHero(source: item.photo, fallbackIcon: MarketCard.icon(item.category))
+            MarketHero(source: item.photo, fallbackIcon: MarketCard.icon(item.category), place: item.place)
                 .overlay(alignment: .topLeading) { MBPhotoTag(text: "Your listing").padding(MB.Space.m) }
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {

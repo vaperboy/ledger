@@ -24,7 +24,7 @@ struct GroupTreemap: View {
     @State private var width: CGFloat = 0
     @ScaledMetric(relativeTo: .subheadline) private var nameSize: CGFloat = 15
 
-    static func height(count: Int) -> CGFloat { count < 2 ? 140 : (count == 2 ? 176 : 248) }
+    static func height(count: Int) -> CGFloat { count < 2 ? 140 : (count == 2 ? 148 : 212) }
 
     static func minSide(count: Int) -> CGFloat { count <= 2 ? 128 : 96 }
 
@@ -147,7 +147,7 @@ struct GroupTreemap: View {
     }
 
     private func profit(_ b: GroupBlock) -> some View {
-        Text(b.profitText)
+        Text(b.profitText + " this month")
             .mbText(.smallFigure, color: b.profit < -0.5 ? TradeTint.loss : TradeTint.gain)
             .lineLimit(1)
             .minimumScaleFactor(0.7)

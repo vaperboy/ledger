@@ -87,6 +87,8 @@ struct CitySceneJob: Sendable {
     var month: Int
     var currency: Currency
     var layer: CityLayer? = nil
+    var quiet = false
+    var flips: [String: HomeFlip] = [:]
     var marks: [CityLandmarkMark] = []
 
     func build(serial: Int) -> CityMapScene {
@@ -95,12 +97,18 @@ struct CitySceneJob: Sendable {
         let chosen: CityMapFilter = filter
         let wanted: CityPlaceNeed? = need
         let shown: CityLayer? = layer
+        let renovated: [String: HomeFlip] = flips
+        let wear: [String: Double] = renovated.mapValues { PlaceLooks.wear(HomeFlipStage.of($0)) }
         var scene = CityMapScene(places: stamp.read.places, filtering: chosen != .all || wanted != nil || shown == .free,
                             matches: { (p: CityPlaceRead) -> Bool in CityMapText.keeps(p, filter: chosen, need: wanted) && (shown != .free || p.status == .free) },
-                            price: { (p: CityPlaceRead) -> String in CityMapText.tag(p, currency: money) },
+                            price: { (p: CityPlaceRead) -> String in
+                                renovated[p.id].map { (flip: HomeFlip) -> String in "Your house, " + HomeFlipStage.of(flip).rawValue.lowercased() }
+                                    ?? CityMapText.tag(p, currency: money)
+                            },
                             light: CityMapLight.at(hour: hour, month: month), serial: serial,
-                            art: { (p: CityPlaceRead, slot: ArtSlot) -> ArtShape? in CityMapPictures.art(p, slot: slot, engine: e) },
-                            sign: { (p: CityPlaceRead) -> String? in CityMapPictures.sign(p, engine: e) }, layer: shown)
+                            art: { (p: CityPlaceRead, slot: ArtSlot) -> ArtShape? in CityMapPictures.art(p, slot: slot, engine: e, flips: wear) },
+                            sign: { (p: CityPlaceRead) -> String? in CityMapPictures.sign(p, engine: e) }, layer: shown,
+                            life: CityMapLife.make(e, places: stamp.read.places, hour: hour, quiet: quiet))
         let built: [CityLandmarkMark] = marks
         scene.sites = scene.sites.map { (site: CityMapSite) -> CityMapSite in CityLandmarkDressing.dressed(site, built, composer: .bundled) }
         return scene
@@ -140,9 +148,12 @@ extension GameStore {
     func citySceneJob(_ key: CityKey, summary held: CityMapSummary, filter: CityMapFilter, need: CityPlaceNeed?, hour: Int, layer: CityLayer? = nil) -> CitySceneJob? {
         guard let engine, let read = held.read else { return nil }
         let needText: String = need.map { "\($0.companyID ?? 0).\($0.trade ?? "").\($0.use ?? "")" } ?? "-"
-        let name = "city.scene.\(key.text).\(CityShared.shared.revision).\(filter.rawValue).\(needText).\(hour).\(layer?.rawValue ?? "-").\(LandmarkShelf.shared.stamp(key))"
+        let quiet: Bool = CityMapLife.underLoad
+        let flips: [String: HomeFlip] = CityFlips.shared.placed(key: key, homeCity: engine.state.player.cityID, places: read.places)
+        let name = "city.scene.\(key.text).\(CityShared.shared.revision).\(filter.rawValue).\(needText).\(hour).\(layer?.rawValue ?? "-").\(quiet).\(CityFlips.shared.revision).\(LandmarkShelf.shared.stamp(key))"
         let stamp = CitySceneStamp(name: name, week: engine.state.week, read: read)
-        return CitySceneJob(stamp: stamp, engine: engine, filter: filter, need: need, hour: hour, month: held.month, currency: held.currency, layer: layer, marks: LandmarkShelf.shared.marks(key))
+        return CitySceneJob(stamp: stamp, engine: engine, filter: filter, need: need, hour: hour, month: held.month, currency: held.currency, layer: layer,
+                            quiet: quiet, flips: flips, marks: LandmarkShelf.shared.marks(key))
     }
 }
 
