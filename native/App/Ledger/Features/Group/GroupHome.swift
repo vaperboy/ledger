@@ -69,6 +69,7 @@ struct GroupHome: View {
         }
         .mbClearsTabBar()
         .background(LookBackdrop(backgroundID: background))
+        .environment(\.mbSheetLook, look)
     }
 
     private func header(_ sum: GroupHomeSummary?) -> some View {
@@ -114,7 +115,7 @@ struct GroupHome: View {
     private func panel(_ list: [GroupEntity], _ sum: GroupHomeSummary?, _ look: PlayerLook) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             if !list.isEmpty {
-                GroupTreemap(blocks: blocks(list),
+                GroupTreemap(blocks: blocks(list, LookTone.of(PlayerLook.equippedBackgroundID()).blocks),
                              open: { (b: GroupBlock) in if let g = list.first(where: { $0.id == b.entityID }) { onPick(g, .overview) } },
                              openRest: { (ids: [Int]) in onPage(.more(ids)) })
                     .coachAnchor(.groupCard)
@@ -134,11 +135,11 @@ struct GroupHome: View {
         }
     }
 
-    private func blocks(_ list: [GroupEntity]) -> [GroupBlock] {
+    private func blocks(_ list: [GroupEntity], _ palette: [LookRGB]) -> [GroupBlock] {
         let currency: Currency = engine.homeCurrency
         let byAge: [GroupEntity] = list.sorted { (a: GroupEntity, b: GroupEntity) -> Bool in a.companyID < b.companyID }
-        let wanted: [LookRGB] = byAge.map { (g: GroupEntity) -> LookRGB in
-            TradeTint.tone(engine.state.company(g.companyID)?.type ?? "", hue: engine.companyStyle(companyID: g.companyID).theme)
+        let wanted: [LookRGB] = byAge.indices.map { (n: Int) -> LookRGB in
+            palette.isEmpty ? TradeTint.pale(0x8A93A0) : palette[n % palette.count]
         }
         let tints: [LookRGB] = BlockTint.assign(wanted)
         var tintByID: [Int: LookRGB] = [:]

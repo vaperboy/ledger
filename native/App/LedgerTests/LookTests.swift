@@ -28,6 +28,15 @@ final class LookToneTests: XCTestCase {
             }
             XCTAssertEqual(t.chart.count, 4, id)
             XCTAssertGreaterThanOrEqual(t.buttonInk.contrast(t.button), 4.5, id)
+            XCTAssertEqual(t.blocks.count, 4, id)
+            for block in t.blocks {
+                for word in [LookRGB(0x1B1A22), LookRGB(0x0E6A3C), LookRGB(0xA3201A)] {
+                    XCTAssertGreaterThanOrEqual(word.contrast(block), 4.5, id)
+                }
+            }
+            for colour in [t.ink, t.soft, t.gain, t.loss, t.accent] {
+                XCTAssertGreaterThanOrEqual(colour.contrast(t.panelBase), 4.5, id)
+            }
         }
     }
 
@@ -58,6 +67,10 @@ final class LookToneTests: XCTestCase {
         XCTAssertEqual(palette.ink(MB.brass, .brass), look.accent)
         XCTAssertEqual(palette.ink(MB.gain, .brass), look.gain)
         XCTAssertEqual(palette.surface, look.tile)
+        XCTAssertEqual(palette.onPage(MB.brass), look.accent)
+        XCTAssertEqual(palette.onPage(MB.series4), look.chart[2])
+        XCTAssertEqual(MBPalette.game.onPage(MB.brass), MB.brass)
+        XCTAssertEqual(MBPalette.phone.onPage(MB.brass), MB.brass)
         XCTAssertEqual(MBPalette.game.ink(MB.ink, .brass), MB.ink)
     }
 

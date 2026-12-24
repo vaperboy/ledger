@@ -54,6 +54,7 @@ struct HomeScreen: View {
             })
             .environment(store)
         }
+        .environment(\.mbSheetLook, look)
         .task(id: store.revision) { refresh() }
         .onChange(of: store.isDayTurning) { _, turning in if !turning { refresh() } }
         .onChange(of: store.dayTurn.gate) { _, _ in post() }

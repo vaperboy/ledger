@@ -119,6 +119,37 @@ GONE = [
     "Assets.xcassets/Art",
 ]
 
+PAGE_PATHS = [
+    "Features/Home/", "Features/Group/", "Features/Company/EntityExpansion.swift", "Features/Company/ProjectTimelineViews.swift",
+    "Features/Staff/TeamThinRow.swift", "Features/Staff/TeamRosterParts.swift", "Features/Staff/OpenPostRow.swift",
+]
+PAGE_SKIP = ["Features/Group/OwnerSquares.swift"]
+PAGE_COLOUR = re.compile(r"\bMB\.(ink|inkSoft|inkFaint|inkBright|brass\w*|litBrass|gain|loss|hair\w*|well|info|series\d|card(Fill|Top|Bottom|Hair)|"
+                         r"selected\w*|buttonTint\w*|onGoldTop|pillTop|chromeTop|ground\w*)\b")
+PALETTE_CALLS = re.compile(r"\b(mbText|MBInk|MBPageInk|MBIconView|palette\.ink|palette\.onPage|MBProgressBar|GoalLeadWell|MBFigureItem|OwnershipBar\.Segment|RailDraw|mbCard)\(")
+PALETTE_VALUES = re.compile(r"\b(\w*[Tt]int)(\s*:\s*Color)?\s*[:=]\s*[^,()]*(,|$|(?=\)))|static func moodTint.*|case .*return MB\.\w+$|default: return MB\.\w+$")
+
+def without_palette_calls(code):
+    while True:
+        found = PALETTE_CALLS.search(code)
+        if not found:
+            return code
+        depth, at = 1, found.end()
+        while at < len(code) and depth:
+            depth += {"(": 1, ")": -1}.get(code[at], 0)
+            at += 1
+        code = code[:found.start()] + code[at:]
+
+def fixed_page_colour(rel, code):
+    if rel in PAGE_SKIP or not any(rel == p or (p.endswith("/") and rel.startswith(p)) for p in PAGE_PATHS):
+        return False
+    rest = without_palette_calls(code)
+    if rel == "Features/Staff/TeamThinRow.swift":
+        rest = PALETTE_VALUES.sub("", rest)
+    else:
+        rest = re.sub(r"\b\w*[Tt]int(\s*:\s*Color)?\s*[:=][^,]*", "", rest)
+    return bool(PAGE_COLOUR.search(rest))
+
 def load_allow(path):
     entries = set()
     if path.exists():
@@ -142,6 +173,8 @@ def scan(root, only):
             if not code.strip():
                 continue
             text = " ".join(line.split())
+            if fixed_page_colour(rel, code):
+                hits.append(("page-colour", rel, n, text))
             for rid, rx, allowed in compiled:
                 if rx.search(code) and not any(rel == a or (a.endswith("/") and rel.startswith(a)) for a in allowed):
                     hits.append((rid, rel, n, text))

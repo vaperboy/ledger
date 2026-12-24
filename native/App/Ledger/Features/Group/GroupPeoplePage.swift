@@ -154,9 +154,9 @@ struct PeopleDots: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 12, maximum: 12), spacing: MB.Space.xs)], alignment: .leading, spacing: MB.Space.xs) {
                 ForEach(0..<(shownStaff + shownEmpty), id: \.self) { (n: Int) in
                     if n < shownStaff {
-                        Circle().fill(MB.ink.opacity(0.8)).frame(width: 12, height: 12)
+                        Circle().fill(MBPageInk(MB.ink).opacity(0.8)).frame(width: 12, height: 12)
                     } else {
-                        Circle().strokeBorder(MB.brass, lineWidth: 2).frame(width: 12, height: 12)
+                        Circle().strokeBorder(MBPageInk(MB.brass), lineWidth: 2).frame(width: 12, height: 12)
                     }
                 }
             }
