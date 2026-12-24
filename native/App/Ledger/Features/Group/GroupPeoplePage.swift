@@ -115,12 +115,14 @@ struct GroupPeoplePage: View {
 private struct CrewRow: View {
     let crew: GroupCrewSummary.Crew
     @Environment(GameStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(spacing: MB.Space.s) {
-                Text(crew.name).mbText(.name, color: MB.ink).lineLimit(2)
-                Spacer(minLength: MB.Space.s)
+        let head: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xs)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            head {
+                Text(crew.name).mbText(.name, color: MB.ink).lineLimit(type.isAccessibilitySize ? 4 : 2)
+                if !type.isAccessibilitySize { Spacer(minLength: MB.Space.s) }
                 Text(crew.empty > 0 ? "\(crew.staff) of \(crew.staff + crew.empty)" : "\(crew.staff)").mbText(.rowFigure, color: MB.ink)
                 if crew.empty > 0 {
                     Button("Hire") { MBHaptics.play(.tick); store.openHire(companyID: crew.id) }
@@ -128,6 +130,7 @@ private struct CrewRow: View {
                         .accessibilityIdentifier("group-crew-hire-\(crew.id)")
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: MB.Space.s) {
                 if crew.isOwner {
                     MBPortrait(look: ProfileLocal.shared.avatar, mood: nil, size: .xs, label: crew.runnerName, ring: .none)
