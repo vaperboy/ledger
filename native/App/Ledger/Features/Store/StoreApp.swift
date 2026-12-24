@@ -168,9 +168,11 @@ struct StoreApp: View {
                 LazyVStack(spacing: 0) {
                     front.id(StoreRow.top)
                     StoreLookShelf(part: .cards, tryOn: preview).id(StoreRow.looks)
+                    matchingShelf
                     todayShelf
                     outfitShelves.id(StoreRow.outfits)
                     backdropShelves.id(StoreRow.backdrops)
+                    collectionShelves
                     boxShelves.id(StoreRow.boxes)
                     StoreGoldShelf().id(StoreRow.gold)
                     moneyShelf.id(StoreRow.money)
@@ -209,12 +211,28 @@ struct StoreApp: View {
             .id(StoreRow.deals)
     }
 
+    private var matchingShelf: some View {
+        let matching: [ItemBundle] = session.itemSets.filter { $0.isMatching }
+        return StoreBundleShelf(title: "Matching sets", starter: nil, sets: matching, bundles: [], ask: ask)
+            .storeScene(top: MBStoreTone.backdropTop, ray: MBStoreTone.backdropRay, empty: matching.isEmpty)
+    }
+
+    @ViewBuilder private var collectionShelves: some View {
+        let has: Bool = StoreCollection.allCases.contains { (c: StoreCollection) -> Bool in
+            !StoreCollection.items(kind: c.kind, pool: GoldCosmetics.everything, owned: season.pass.owned).isEmpty
+        }
+        if has {
+            StoreCollectionShelves(owned: season.pass.owned, ask: ask)
+                .storeScene(top: MBStoreTone.boxTop, ray: MBStoreTone.boxRay)
+        }
+    }
+
     private var outfitShelves: some View {
         VStack(spacing: MB.Space.l) {
-            StoreBundleShelf(title: "Complete sets", starter: nil, sets: session.itemSets.filter { $0.kind != .backdrop }, bundles: [], ask: ask)
+            StoreBundleShelf(title: "Complete sets", starter: nil, sets: session.itemSets.filter { !$0.isMatching && $0.kind != .backdrop }, bundles: [], ask: ask)
             StorePicksShelf(picks: session.limited, daysLeft: session.limitedDaysLeft, ask: ask).id(StoreRow.featured)
         }
-        .storeScene(top: MBStoreTone.outfitTop, ray: MBStoreTone.outfitRay, empty: session.limited.isEmpty && !session.itemSets.contains { $0.kind != .backdrop })
+        .storeScene(top: MBStoreTone.outfitTop, ray: MBStoreTone.outfitRay, empty: session.limited.isEmpty && !session.itemSets.contains { !$0.isMatching && $0.kind != .backdrop })
     }
 
     private var backdropShelves: some View {
