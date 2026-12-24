@@ -762,9 +762,9 @@ jobs:
             WATCH=$!
             run_film() {
               rm -rf "$RUNNER_TEMP/$M.xcresult"
-              capped 600 xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
+              TEST_RUNNER_TOUR_OUT="$FILM/$M.result.txt" capped 600 xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
                 -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
-                -only-testing:LedgerUITests/FilmTests/$M -parallel-testing-enabled NO \
+                -only-testing:LedgerUITests/$SUITE/$M -parallel-testing-enabled NO \
                 -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300 \
                 -resultBundlePath "$RUNNER_TEMP/$M.xcresult" >> "$FILM/$M.log" 2>&1
             }
@@ -776,6 +776,11 @@ jobs:
             tail -n 30 "$FILM/$M.log" > "$FILM/$M.tail.txt"; rm "$FILM/$M.log"
           }
           for CLIP in $CLIPS; do
+            SUITE=FilmTests
+            case "$CLIP" in
+              */*) SUITE="${CLIP%%/*}"; CLIP="${CLIP##*/}" ;;
+              testT[0-9]*|testL[0-9]*) SUITE=FeatureToursTests ;;
+            esac
             film "$CLIP"
             [ -n "$TEST_FAILED" ] && continue
             plays "$FILM/$CLIP.mp4" && continue
