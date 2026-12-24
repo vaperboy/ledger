@@ -575,14 +575,18 @@
     "0175_suppliers_from_start_feature_levels_and_health_words.sql",
     "0178_goods_market.sql",
     "0195_goods_prices_match_the_game.sql",
-    "0198_farm_factory_goods.sql"
+    "0198_farm_factory_goods.sql",
+    "0280_world_economy.sql",
+    "0281_trade_between_countries.sql"
    ],
    "sqltests": [
     "goods_market.sql",
     "supplier_feature_level.sql",
     "goods_prices_match_the_game.sql",
     "market_trades_move_prices.sql",
-    "farm_factory_goods.sql"
+    "farm_factory_goods.sql",
+    "trade_between_countries.sql",
+    "world_economy.sql"
    ]
   },
   "Trophies, collections, artifacts": {

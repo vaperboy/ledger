@@ -54,7 +54,7 @@ Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 | AirStay | Shops | Rent out rooms and homes to guests. Level 1. |
 | Homes | Shops | Regular homes studio to villa (buy, pay day by day, sell, move in, let on AirStay), garage and drive, rooms, wine cellar, collections, homes from players, friend visits, renting from other players through AirStay, flipping run-down homes. Luxury homes show here too (same record). Open from the start. |
 | Rankings | Competition | Tabs: Board (net worth, trading result), Reviews (your companies as rows with a verdict, and what customers say about the one you pick). Level 9. |
-| Inbox | Daily | Tabs: Inbox (overview of what waits, filters All, Needs you, Handled, kind chips) and News (World, Players, Government, Weather). |
+| Inbox | Daily | Tabs: Inbox (overview of what waits, filters All, Needs you, Handled, kind chips) and News (World, Players, Government, Weather). News > World links to your country's economy (the country page; entry `countryPageEntry`, the map header chip will call the same). |
 | Profile | You | Tabs Profile and Records. Cards: face, name and level; account figures, level and plan; trophy shelf; Collection (owned Luxury items, also shown to other players through the profile look code); Friends and Player groups; Wardrobe, who can see my profile, Settings. |
 | Settings | You | Spending confirmations, reminders and alerts, sound and motion, tutorial replay, What's new (every update and its features), account and sign out, terms and privacy, acknowledgements. |
 | Admin | You | Hidden unless the account is an admin. Tabs: Overview, Prices, Limits, Grant, Events, Test tools, Rules, Queue, Bots, World, Log. |
@@ -71,6 +71,8 @@ Tabs inside apps are `PhoneTab`: Buy (Marketplace Browse, Deals, Sell, My listin
 - Trophies: Profile (`NavRoute.trophies`).
 - Hiring: inside a business (Team), `hire` and `hireTalk` routes.
 - World (elections, donate, president): Admin app only [plan: stays admin-only].
+- Country economy page: News > World link and Market; the Map header country chip is its planned home.
+- Trade between countries: each farm or factory good has the choice Home market or Best price, also abroad (Factory screen and the sell sheet).
 
 ## 3. Every feature, its ONE home, engine, server, level
 

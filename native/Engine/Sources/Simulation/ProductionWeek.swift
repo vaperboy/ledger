@@ -72,7 +72,8 @@ extension BuildRules {
         let season = ProductionSeason(week: s.week)
         return recipe.outputs.map { output in
             let demand = GoodsMarket.flows(s, output.good, countryCode: countryCode, countries: data.countries).demand
-            let room = max(0, demand * FarmFactory.stockWeeks - s.stockHeld(of: output.good))
+            let abroad = GoodsMarket.autoSellGoods(s).contains(output.good) ? s.exportRoom(output.good, from: countryCode, data: data) : 0
+            let room = max(0, (demand + abroad) * FarmFactory.stockWeeks - s.stockHeld(of: output.good))
             let perBatch = output.quantity * recipe.yieldFactor(in: season)
             return perBatch > 0 ? Int((room / perBatch).rounded(.up)) : 0
         }.max() ?? 0
