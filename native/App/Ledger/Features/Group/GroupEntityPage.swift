@@ -153,15 +153,23 @@ struct GroupEntityActions: View {
     @Binding var grow: Bool
 
     var body: some View {
-        HStack(spacing: MB.Space.s) {
-            Button("Grow") { MBHaptics.play(.tick); grow = true }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .accessibilityIdentifier("group-grow")
-            Button("Open company") { MBHaptics.play(.tick); store.openCompany(entity.companyID) }
-                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                .accessibilityIdentifier("group-open-company")
-            Spacer(minLength: 0)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: MB.Space.s) {
+                buttons
+                Spacer(minLength: 0)
+            }
+            VStack(alignment: .leading, spacing: MB.Space.s) { buttons }
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    @ViewBuilder private var buttons: some View {
+        Button("Grow") { MBHaptics.play(.tick); grow = true }
+            .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+            .accessibilityIdentifier("group-grow")
+        Button("Open company") { MBHaptics.play(.tick); store.openCompany(entity.companyID) }
+            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+            .accessibilityIdentifier("group-open-company")
     }
 }
 

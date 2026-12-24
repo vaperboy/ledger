@@ -42,11 +42,35 @@ extension ManagerModel {
         }
         rivalOffer(&s, companyIndex: ci, data: data)
         staffWork(&s, ci, bd, n, q, data: data, revenue: rev)
+        serviceWork(&s, ci, bd, data: data)
         PremisesProposals.managerWeek(&s, ci, n, data: data)
         ManagerStore.week(&s, ci, manager: n, quality: q, bd, utilisation: util, data: data)
         ManagerVoice.digestWeek(&s, companyIndex: ci, manager: n, bd: bd, utilisation: util)
         guard s.week % 3 == 0, s.companies[ci].value(CompanyKey.flags)["mgrCool"].double <= 0 else { return }
         if let dp = decideProposal(s, ci, bd, data: data, quality: q, utilisation: util, demand: D, capacity: cap) { propose(&s, ci, dp, n, q, data: data) }
+    }
+
+    static let servicesKey = "mgrSvc"
+
+    public static func ordersServices(_ co: Company) -> Bool { co.value(servicesKey).bool }
+
+    public static func setOrdersServices(_ s: inout GameState, companyID: Int, on: Bool) {
+        guard let ci = s.companyIndex(companyID) else { return }
+        s.companies[ci].set(servicesKey, .bool(on))
+    }
+
+    static func serviceWork(_ s: inout GameState, _ ci: Int, _ bd: Trade, data: GameData) {
+        guard ordersServices(s.companies[ci]) else { return }
+        let id = s.companies[ci].id
+        let cur = World(state: s, data: data).currency(s.companies[ci])
+        for o in EquipmentMarket.owned(s, companyID: id, data: data) where o.serviceCost > 0 && o.subscription == nil && o.licence == nil {
+            guard o.units.contains(where: { $0.daysInRepair == 0 && $0.seenCondition < EquipmentMarket.careCondition }) else { continue }
+            let co = s.companies[ci]
+            if authority(of: co) != .fullTrust && o.serviceCost > budgetLeft(of: co, s, data: data) + 1e-9 { continue }
+            guard s.cash - o.serviceCost - max(0, TaxBills.owed(s) - TaxBills.billDue(s)) >= GoodsFlow.committedCash(s, data: data, weeks: guardWeeks),
+                  EquipmentMarket.serviceAll(&s, companyID: id, equipmentID: o.equipmentID, data: data) == .ok else { continue }
+            recordAction(&s, companyIndex: ci, kind: "service", title: "Had the \(o.name.lowercased()) serviced for \(cur.amount(o.serviceCost))", amount: o.serviceCost, reason: "it was worn")
+        }
     }
 
     static func weekCost(_ s: GameState, _ co: Company, data: GameData) -> Double {

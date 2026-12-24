@@ -74,8 +74,7 @@ struct BoardDecisions: View {
             if !d.advisor.isEmpty { Text(d.advisor).mbText(.caption, color: MB.inkFaint) }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 detailLine("If it passes", d.effect)
-                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    Text("Cost now").mbText(.caption, color: MB.inkFaint).frame(width: 92, alignment: .leading)
+                BoardLine(label: "Cost now") {
                     if d.cost > 0 {
                         MBMoney(amount: d.cost * rate, currency: cur, role: .smallFigure, kind: .cost)
                     } else {
@@ -92,8 +91,7 @@ struct BoardDecisions: View {
 
     @ViewBuilder private func detailLine(_ label: String, _ value: String) -> some View {
         if !value.isEmpty {
-            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                Text(label).mbText(.caption, color: MB.inkFaint).frame(width: 92, alignment: .leading)
+            BoardLine(label: label) {
                 Text(value).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -127,5 +125,20 @@ struct BoardDecisions: View {
         MBHaptics.play(.stamp)
         MBSound.play(.stamp)
         store.show("Done: " + j.job.text, tone: "good")
+    }
+}
+
+struct BoardLine<Value: View>: View {
+    let label: String
+    @ViewBuilder let value: () -> Value
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: MB.Space.s))
+        layout {
+            Text(label).mbText(.caption, color: MB.inkFaint).frame(width: type.isAccessibilitySize ? nil : 92, alignment: .leading)
+            value()
+        }
     }
 }

@@ -32,7 +32,7 @@ struct SettingsHelp: View {
         .mbSheet(item: $feedback, title: { _ in "Send feedback" }, detent: .page) { (m: FeedbackModel) in
             FeedbackSheet(model: m, onSent: { store.tell("", "Feedback sent. Thank you.", tone: "good") })
         }
-        .mbSheet(isPresented: $showAcknowledgements, title: "Acknowledgements", detent: .full) {
+        .mbSheet(isPresented: $showAcknowledgements, title: "Acknowledgements", detent: .page) {
             ScrollView { Text(acknowledgements).mbText(.body, color: MB.ink).padding(MB.Space.l) }
         }
         .task(id: online.isSignedIn) {

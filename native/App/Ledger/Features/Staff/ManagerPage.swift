@@ -447,7 +447,7 @@ struct ManagerPage: View {
 
     private func tone(_ kind: String) -> Color {
         switch kind {
-        case "hire", "equipment": return MB.gain
+        case "hire", "equipment", "service": return MB.gain
         case "letgo": return MB.loss
         default: return MB.brass
         }
@@ -465,7 +465,11 @@ struct ManagerPage: View {
                             HStack(alignment: .firstTextBaseline) {
                                 Text(a.title).mbText(.name).fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: MB.Space.s)
-                                if a.amount > 0 { Text(cur.amount(a.amount)).mbText(.rowFigure) }
+                                if a.amount > 0 { Text("\u{2212}" + cur.amount(a.amount)).mbText(.rowFigure) }
+                            }
+                            if a.weekly != 0 {
+                                Text(a.weekly > 0 ? "Saves \(cur.amount(a.weekly)) a week" : "Costs \(cur.amount(-a.weekly)) more a week")
+                                    .mbText(.caption, color: a.weekly > 0 ? MB.gain : MB.inkSoft)
                             }
                             if !a.reason.isEmpty { Text(a.reason.prefix(1).uppercased() + a.reason.dropFirst()).mbText(.caption).fixedSize(horizontal: false, vertical: true) }
                         }

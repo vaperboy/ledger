@@ -47,13 +47,14 @@ public struct ManagerAction: Equatable, Identifiable, Sendable {
     public var amount: Double
     public var reason: String
     public var digested: Bool
+    public var weekly: Double = 0
     public var spendsBudget: Bool { ManagerModel.budgetKinds.contains(kind) }
 }
 
 extension ManagerModel {
     public static let priceLimit = 0.10
     public static let guardWeeks = 4.0
-    static let budgetKinds: Set<String> = ["hire", "equipment"]
+    static let budgetKinds: Set<String> = ["hire", "equipment", "service"]
     static let keptActions = 40
     static let askQuietWeeks = 4
     public static let actionsKey = "mgrActs"
@@ -89,7 +90,7 @@ extension ManagerModel {
 
     public static func actions(_ co: Company) -> [ManagerAction] {
         co.value(actionsKey).array.enumerated().map { i, j in
-            ManagerAction(id: i, week: j["w"].int, kind: j["k"].string, title: j["t"].string, amount: j["a"].double, reason: j["r"].string, digested: j["d"].bool)
+            ManagerAction(id: i, week: j["w"].int, kind: j["k"].string, title: j["t"].string, amount: j["a"].double, reason: j["r"].string, digested: j["d"].bool, weekly: j["s"].double)
         }
     }
 
@@ -143,9 +144,11 @@ extension ManagerModel {
         return "\(turned) \(turned == 1 ? "customer was" : "customers were") turned away last week"
     }
 
-    static func recordAction(_ s: inout GameState, companyIndex ci: Int, kind: String, title: String, amount: Double = 0, reason: String) {
+    static func recordAction(_ s: inout GameState, companyIndex ci: Int, kind: String, title: String, amount: Double = 0, weekly: Double = 0, reason: String) {
         var log = s.companies[ci].value(actionsKey).array
-        log.append(.object(["w": .number(Double(s.week)), "k": .string(kind), "t": .string(title), "a": .number(amount), "r": .string(reason)]))
+        var entry: [String: JSONValue] = ["w": .number(Double(s.week)), "k": .string(kind), "t": .string(title), "a": .number(amount), "r": .string(reason)]
+        if weekly != 0 { entry["s"] = .number(weekly) }
+        log.append(.object(entry))
         s.companies[ci].set(actionsKey, .array(Array(log.suffix(keptActions))))
     }
 

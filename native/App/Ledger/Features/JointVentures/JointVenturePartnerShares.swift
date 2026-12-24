@@ -179,7 +179,7 @@ enum PartnerShareText {
     }
 }
 
-enum PartnerSheet: Identifiable, Equatable {
+enum PartnerSheet: Identifiable, Hashable {
     case offer(String), holding(String), meeting(String), buyback(String)
     var id: String {
         switch self {
@@ -197,12 +197,28 @@ struct PartnerSharesSection: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var model = PartnerSharesModel.shared
-    @State private var sheet: PartnerSheet?
+    @State private var page: PartnerSheet?
     var part: Part
+    var open: ((PartnerSheet) -> Void)? = nil
 
     private var title: String { part == .holdings ? "Shares in other players' companies" : "Votes and answers for shared companies" }
 
     var body: some View {
+        if open == nil {
+            VStack(spacing: 0) { section }
+                .navigationDestination(item: $page) { (s: PartnerSheet) in
+                    PartnerDetailPage(sheet: s).environment(store).environment(online)
+                }
+        } else {
+            section
+        }
+    }
+
+    private func show(_ s: PartnerSheet) {
+        if let open { open(s) } else { page = s }
+    }
+
+    @ViewBuilder private var section: some View {
         let list: [Row] = rows
         if !list.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.m) {
@@ -229,9 +245,6 @@ struct PartnerSharesSection: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
-            .mbSheet(item: $sheet, title: { _ in "" }) { (s: PartnerSheet) in
-                content(s).environment(store).environment(online)
-            }
         } else if model.loadFailed && part == .holdings {
             MBEmptyState.error(title: "Could not be loaded.", retry: { Task { await model.refresh(online) } })
         }
@@ -257,14 +270,14 @@ struct PartnerSharesSection: View {
                 out.append(Row(id: "o" + o.id, icon: .inbox, title: "\(PartnerShareText.percent(o.pct)) of \(o.companyName)",
                                subtitle: "\(o.chairName ?? "A player") invites you \u{00B7} answer by \(JVClock.text(o.expiresAt))",
                                value: PartnerShareText.money(o.price, o.currency), pill: "Offer", pillState: .live,
-                               identifier: "partner-offer", action: { sheet = .offer(o.id) }))
+                               identifier: "partner-offer", action: { show(.offer(o.id)) }))
             }
             for v in model.held {
                 let pct: Double = v.partner(me)?.percent ?? 0
                 out.append(Row(id: "v" + v.id, icon: .team, title: v.name,
                                subtitle: "Run by \(v.chairName ?? "a player") \u{00B7} you hold \(PartnerShareText.percent(pct))",
                                value: PartnerShareText.money(v.value * pct / 100, v.currency),
-                               identifier: "partner-holding", action: { sheet = .holding(v.id) }))
+                               identifier: "partner-holding", action: { show(.holding(v.id)) }))
             }
             return out
         }
@@ -273,7 +286,7 @@ struct PartnerSharesSection: View {
             let title: String = selling ? "\(b.buyerName ?? "The owner") offers to buy your shares in \(b.companyName)" : "\(b.sellerName ?? "A partner") asks you to buy their shares in \(b.companyName)"
             out.append(Row(id: "b" + b.id, icon: .arrowUpRight, title: title, subtitle: "Answer by \(JVClock.text(b.expiresAt))",
                            value: PartnerShareText.money(b.price, b.currency), pill: "Answer", pillState: .tight,
-                           identifier: "partner-buyback", action: { sheet = .buyback(b.id) }))
+                           identifier: "partner-buyback", action: { show(.buyback(b.id)) }))
         }
         for m in model.meetings {
             let name: String = model.venture(m.ventureID)?.name ?? "the company"
@@ -281,17 +294,32 @@ struct PartnerSharesSection: View {
             out.append(Row(id: "m" + m.id, icon: .calendar, title: m.planned ? "Board meeting of \(name)" : "Emergency vote at \(name)",
                            subtitle: "\(m.items.count == 1 ? "1 item" : "\(m.items.count) items") \u{00B7} \(PartnerShareText.countdown(to: m.deadline))",
                            pill: open ? "Vote" : "Voted", pillState: open ? .tight : .closed,
-                           identifier: "partner-meeting", action: { sheet = .meeting(m.id) }))
+                           identifier: "partner-meeting", action: { show(.meeting(m.id)) }))
         }
         return out
     }
+}
 
-    @ViewBuilder private func content(_ s: PartnerSheet) -> some View {
-        switch s {
-        case .offer(let id): PartnerOfferSheet(offerID: id)
-        case .holding(let id): PartnerHoldingSheet(ventureID: id)
-        case .meeting(let id): PartnerMeetingSheet(meetingID: id)
-        case .buyback(let id): PartnerBuybackSheet(offerID: id)
+struct PartnerDetailPage: View {
+    var sheet: PartnerSheet
+
+    private var title: String {
+        switch sheet {
+        case .offer: return "Invitation"
+        case .holding: return "Your shares"
+        case .meeting: return "Board meeting"
+        case .buyback: return "Offer"
+        }
+    }
+
+    var body: some View {
+        MBTaskPage(title: title) {
+            switch sheet {
+            case .offer(let id): PartnerOfferSheet(offerID: id)
+            case .holding(let id): PartnerHoldingSheet(ventureID: id)
+            case .meeting(let id): PartnerMeetingSheet(meetingID: id)
+            case .buyback(let id): PartnerBuybackSheet(offerID: id)
+            }
         }
     }
 }

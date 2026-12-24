@@ -26,7 +26,7 @@ struct StockPageSummary: ScreenSummary {
 struct MarketStockPage: View {
     @Environment(GameStore.self) var store
     var instrumentID: String
-    @State private var ticket: MarketOrderKind?
+    @State private var next: MarketRoute?
     @State private var range: MarketRange = .month
 
     var body: some View {
@@ -39,16 +39,14 @@ struct MarketStockPage: View {
                     orders(s, row, cur)
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    Button("Buy or sell") { ticket = .exchange(instrumentID: instrumentID) }
+                    Button("Buy or sell") { next = .order(.exchange(instrumentID: instrumentID)) }
                         .buttonStyle(MBPrimaryButtonStyle(size: .large))
                         .accessibilityIdentifier("ticket-open")
                         .padding(.horizontal, MB.Space.page)
                         .padding(.vertical, MB.Space.s)
                 }
                 .mbScreen(title: row.name, subtitle: "Exchange", accent: PhoneApp.market.mbAccent)
-                .mbSheet(item: $ticket, title: { (k: MarketOrderKind) -> String in k.title }, detent: .full) { (k: MarketOrderKind) in
-                    MarketOrderTicket(kind: k)
-                }
+                .navigationDestination(item: $next) { (r: MarketRoute) in MarketDestination(route: r) }
             } else {
                 MBEmptyState.nothingFound(title: "This share is no longer on the exchange.")
                     .mbScreen(title: "Share", subtitle: "Exchange", accent: PhoneApp.market.mbAccent)

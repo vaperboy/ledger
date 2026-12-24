@@ -25,16 +25,19 @@ struct GroupView: View {
             .navigationDestination(item: $page) { (p: GroupPage) in destination(p) }
             .mbTabLive()
             .companyRouteDestinations()
-            .mbSheet(isPresented: $showAddMenu, title: "Grow the group", detent: .fit, onDismiss: {
-                if let d = pendingAdd {
-                    if let route = d.route { store.push(route, here: true) } else { store.openApp(.marketplace) }
-                    pendingAdd = nil
-                }
-            }) {
-                GroupAddMenu(onPick: { (d: GroupAddDestination) in
+            .navigationDestination(isPresented: $showAddMenu) {
+                GroupGrowPage(onPick: { (d: GroupAddDestination) in
                     pendingAdd = d
                     showAddMenu = false
                 })
+            }
+            .onChange(of: showAddMenu) { _, shown in
+                guard !shown, let d = pendingAdd else { return }
+                pendingAdd = nil
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(450))
+                    if let route = d.route { store.push(route, here: true) } else { store.openApp(.marketplace) }
+                }
             }
             .environment(\.mbSheetLook, PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()))
             .onChange(of: store.rootToken(.group)) { _, _ in
@@ -51,9 +54,9 @@ struct GroupView: View {
             case .people:
                 GroupPeoplePage()
             case .results:
-                GroupResultsPage(engine: e)
+                GroupResultsPage(engine: e, onFix: { (id: Int) in page = nil; store.openCompany(id) })
             case .work:
-                LookPage(title: "Work") { GroupProjectsTab(engine: e) }
+                LookPage(title: "Work", detail: e.groupName) { GroupProjectsTab(engine: e) }
             case .brand:
                 GroupBrandPage(engine: e)
             case .structure:
@@ -61,6 +64,10 @@ struct GroupView: View {
                     GroupStructureTab(engine: e, onAdd: { showAddMenu = true },
                                       onPick: { (g: GroupEntity, s: GroupSection) in page = nil; store.push(.entity(g.id, s)) })
                 }
+            case .partners:
+                PartnersPage()
+            case .giving:
+                GivingView()
             case .more(let ids):
                 GroupRestPage(engine: e, ids: ids, onPick: { (g: GroupEntity) in page = nil; store.push(.entity(g.id, .overview)) })
             }

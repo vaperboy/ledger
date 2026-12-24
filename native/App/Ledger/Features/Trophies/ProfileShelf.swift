@@ -114,8 +114,8 @@ struct ProfileShelfSection: View {
         .task { await session.load() }
         .task(id: cabinet.items.count) { summary = ShelfSummary.make(session.state.cabinet, claimed: season.pass.owned) }
         .onDisappear { ShelfSeen.markSeen(summary?.pieces.map { $0.id } ?? []) }
-        .mbSheet(item: $detail, title: { _ in "" }, detent: .fit) { (item: ArtifactItem) in ArtifactDetailCard(item: item, onDone: { detail = nil }) }
-        .mbSheet(isPresented: $showCollections, title: "Collections", detent: .full) {
+        .mbSheet(item: $detail, title: { _ in "" }, detent: .page) { (item: ArtifactItem) in ArtifactDetailCard(item: item, onDone: { detail = nil }) }
+        .mbSheet(isPresented: $showCollections, title: "Collections", detent: .page) {
             ScrollView {
                 LazyVStack(spacing: MB.Space.gutter) {
                     ForEach(summary?.collections ?? []) { (c: ShelfSummary.CollectionSummary) in CollectionCard(summary: c) }

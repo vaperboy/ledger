@@ -129,7 +129,7 @@ struct GroupTreemap: View {
                 MBArt(EmpireArt.trade(b.tradeID), contentMode: .fit)
             } else {
                 GeometryReader { (space: GeometryProxy) in
-                    LogoTile(logoID: b.logoID, tradeID: b.tradeID, hue: b.hue, mark: b.mark, size: min(56, min(space.size.width, space.size.height)))
+                    LogoTile(logoID: b.logoID, tradeID: b.tradeID, hue: b.hue, mark: b.mark, size: min(104, min(space.size.width, space.size.height)))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }

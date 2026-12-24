@@ -5,7 +5,7 @@ import Countries
 struct InvestOffersSection: View {
     @Environment(GameStore.self) var store
     var summary: InvestSummary
-    @Binding var ticket: MarketOrderKind?
+    var open: (MarketRoute) -> Void
 
     var body: some View {
         let cur: Currency? = store.engine?.homeCurrency
@@ -28,7 +28,7 @@ struct InvestOffersSection: View {
                             MBRow(title: o.name, subtitle: o.subtitle, leading: { MBIconWell(icon: .group) }, trailing: {
                                 HStack(spacing: MB.Space.m) {
                                     MBMoney(amount: o.minimum, currency: cur, role: .rowFigure, kind: .amount)
-                                    Button("Commit") { ticket = .fundCommit(offerID: o.id) }
+                                    Button("Commit") { open(.order(.fundCommit(offerID: o.id))) }
                                         .buttonStyle(MBSecondaryButtonStyle(size: .small))
                                         .accessibilityIdentifier("invest-fund-offer-\(o.id)")
                                 }

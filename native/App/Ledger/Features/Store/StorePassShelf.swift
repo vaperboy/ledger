@@ -11,6 +11,7 @@ struct StorePassShelf: View {
     var offer: OfferSummary
     var openPass: () -> Void
     @Environment(PurchaseManager.self) private var purchases
+    @Environment(\.dynamicTypeSize) private var type
     @ObservedObject private var season = SeasonModel.shared
 
     var body: some View {
@@ -126,7 +127,7 @@ struct StorePassShelf: View {
     @ViewBuilder private var nextRewards: some View {
         let next: [StoreStep] = upcoming
         if !next.isEmpty {
-            HStack(alignment: .top, spacing: MB.Space.s) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s, alignment: .top), count: type.isAccessibilitySize ? 2 : next.count), spacing: MB.Space.s) {
                 ForEach(next) { (step: StoreStep) in stepTile(step, first: step.tier == next.first?.tier) }
             }
             .accessibilityElement(children: .combine)

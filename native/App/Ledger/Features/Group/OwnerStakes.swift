@@ -40,20 +40,37 @@ struct OwnerRow: View {
     var detail: String = ""
     var percent: Double
     var value: String
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         HStack(spacing: MB.Space.s) {
             Circle().fill(MBPageInk(colour)).frame(width: 8, height: 8)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(name).mbText(.name, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
-                if !detail.isEmpty { Text(detail).mbText(.caption, color: MB.inkSoft).lineLimit(2) }
+            if type.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 0) {
+                    who
+                    HStack(spacing: MB.Space.s) { figures }
+                }
+                Spacer(minLength: 0)
+            } else {
+                who
+                Spacer(minLength: MB.Space.s)
+                figures
             }
-            Spacer(minLength: MB.Space.s)
-            Text(Figures.percentPoints(percent, decimals: 0)).mbText(.rowFigure, color: MB.ink).fixedSize()
-            Text(value).mbText(.rowFigure, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
         }
         .frame(minHeight: MB.Space.xxl)
         .accessibilityElement(children: .combine)
+    }
+
+    private var who: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(name).mbText(.name, color: MB.ink).lineLimit(type.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.7)
+            if !detail.isEmpty { Text(detail).mbText(.caption, color: MB.inkSoft).lineLimit(2) }
+        }
+    }
+
+    @ViewBuilder private var figures: some View {
+        Text(Figures.percentPoints(percent, decimals: 0)).mbText(.rowFigure, color: MB.ink).fixedSize()
+        Text(value).mbText(.rowFigure, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
     }
 }
 

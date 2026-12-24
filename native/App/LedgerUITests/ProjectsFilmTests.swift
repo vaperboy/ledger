@@ -36,7 +36,7 @@ final class ProjectsFilmTests: XCTestCase {
         hold(3)
         url("open?route=group")
         hold(1.5)
-        app.buttons["Active"].firstMatch.tap()
+        app.buttons["Now"].firstMatch.tap()
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'project-active-'")).firstMatch.tap()
         hold(0)
     }

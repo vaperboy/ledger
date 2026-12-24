@@ -127,6 +127,21 @@ final class PageWidthTests: XCTestCase {
         assertFits(hosted(page(HomeCompaniesSection(rows: summary.companies, total: 20, canStart: true, look: look, flashes: [:], showAll: {})), store), "home businesses")
     }
 
+    func testHomeGroupAndStoreRowsFitAtTheLargestText() throws {
+        let store = try game()
+        let summary: HomeSummary = HomeSummary.make(try XCTUnwrap(store.engine), cards: [], seasonReady: 0)
+        let look: PlayerLook = PlayerLook.forBackground(id: MBSkinCatalog.background(nil).id)
+        let parts: [OwnerPart] = [OwnerPart(id: "you", name: "You", percent: 60), OwnerPart(id: "other", name: long, percent: 40)]
+        let link = GroupLinkRow(icon: .group, title: "Who owns what", detail: "+\u{00A3}9,876,543 a month", look: look, identifier: "row", action: {})
+        let offer = OfferSummary(kind: .pass, title: "Season pass", fact: "30 days left in this season")
+        assertFits(page(link).dynamicTypeSize(.accessibility5), "group link")
+        assertFits(page(OwnerStakes(parts: parts, total: 9_876_543_210, money: { (v: Double) -> String in "\u{00A3}\(Int(v))" }, accent: .yellow)).dynamicTypeSize(.accessibility5), "owner stakes")
+        assertFits(page(BoardLine(label: "If it passes") { Text(self.long) }).dynamicTypeSize(.accessibility5), "board line")
+        assertFits(hosted(page(HomeCompaniesSection(rows: summary.companies, total: 20, canStart: true, look: look, flashes: [:], showAll: {})), store).dynamicTypeSize(.accessibility5), "home businesses")
+        assertFits(StoreReadyBoxes(stock: BoxKind.allCases, openAll: {}, see: { _ in }).dynamicTypeSize(.accessibility5), "ready boxes")
+        assertFits(hosted(StorePassShelf(offer: offer, openPass: {}), store).dynamicTypeSize(.accessibility5), "pass shelf")
+    }
+
     func testPhoneFits() throws {
         let store = try game()
         var summary: PhoneHomeSummary = PhoneHomeSummary.make(try XCTUnwrap(store.engine))

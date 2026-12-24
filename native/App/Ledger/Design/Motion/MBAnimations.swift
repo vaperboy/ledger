@@ -92,6 +92,14 @@ extension AnyTransition {
         )
     }
 
+    static var mbPage: AnyTransition {
+        if MBMotionContext.shared.reduceMotion { return .opacity.animation(MBMotion.fade) }
+        return .asymmetric(
+            insertion: .move(edge: .trailing).animation(MBMotion.enter),
+            removal: .move(edge: .trailing).animation(MBMotion.exit)
+        )
+    }
+
     static var mbToast: AnyTransition {
         if MBMotionContext.shared.reduceMotion { return .opacity.animation(MBMotion.fade) }
         return .asymmetric(

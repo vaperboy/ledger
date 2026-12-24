@@ -5,6 +5,7 @@ struct MBToast: View {
     let event: MBEvent
     @Environment(GameStore.self) private var store
     @Environment(MBEventCenter.self) private var center
+    @Environment(\.mbPalette) private var palette
 
     private var dotColor: Color {
         switch event.tone {
@@ -45,8 +46,8 @@ struct MBToast: View {
         .padding(.vertical, MB.Space.s)
         .frame(minHeight: isMoneyForm ? 56 : 44)
         .frame(maxWidth: 400)
-        .mbGlass(Capsule(), tint: MB.glassFillStrong)
-        .overlay(Capsule().strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair))
+        .background(Capsule().fill(palette.popupFill))
+        .overlay(Capsule().strokeBorder(palette.edge, lineWidth: MB.Stroke.hair))
         .mbLift(.chrome)
         .contentShape(Capsule())
         .onTapGesture { open() }
@@ -123,5 +124,6 @@ struct MBToastHost: View {
         .padding(.bottom, MBTabBarMetrics.height + MB.Space.s)
         .frame(maxWidth: .infinity)
         .animation(MBMotion.enter, value: center.toasts.map(\.id))
+        .mbPopupDressed()
     }
 }

@@ -143,7 +143,7 @@ struct StoreHero: View {
     private func details(_ set: EventSet, count: Int) -> some View {
         VStack(spacing: MB.Space.s) {
             VStack(spacing: 0) {
-                Text(set.title).storeText(.hero).lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
+                Text(set.title).storeText(.hero).lineLimit(type.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.6).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
                 Text(subtitle(count)).storeText(.note, MBStoreTone.soft).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -251,13 +251,15 @@ struct StoreReadyBoxes: View {
     var see: (BoxKind) -> Void
     private let session = StoreSession.shared
     private static let chip: CGFloat = 44
+    @Environment(\.dynamicTypeSize) private var type
 
     private var total: Int { stock.reduce(0) { (sum: Int, kind: BoxKind) -> Int in sum + session.state.count(kind) } }
 
     private var line: String { total == 1 ? "1 box ready to open" : "\(total) boxes ready to open" }
 
     var body: some View {
-        HStack(spacing: MB.Space.s) {
+        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xs)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
+        return layout {
             ScrollView(.horizontal) {
                 HStack(spacing: 0) {
                     ForEach(stock, id: \.self) { (kind: BoxKind) in chip(kind) }

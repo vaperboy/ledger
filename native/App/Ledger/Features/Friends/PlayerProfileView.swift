@@ -59,21 +59,21 @@ struct PlayerProfileView: View {
             await prepareReward()
         }
         .mbConfirm($pending)
-        .mbSheet(isPresented: $showAbout, title: "Adding a friend", detent: .fit) {
+        .mbSheet(isPresented: $showAbout, title: "Adding a friend", detent: .card) {
             Text("If you add \(profile?.displayName ?? fallback?.displayName ?? "this player"), they get a request. Friends see the companies you run (as your privacy setting allows) and can be invited into a joint venture. You can remove them any time.")
                 .mbText(.body, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
         }
-        .mbSheet(isPresented: $challenging, title: "Challenge for a week", detent: .fit) {
+        .mbSheet(isPresented: $challenging, title: "Challenge for a week", detent: .page) {
             ChallengePickSheet { (goal: ChallengeGoal) in challenge(goal) }
         }
-        .mbSheet(isPresented: $gifting, title: "Send a gift", detent: .fit) {
+        .mbSheet(isPresented: $gifting, title: "Send a gift", detent: .page) {
             if let friend = shownProfile { GiftPickSheet(friend: friend) { gifting = false } }
         }
-        .mbSheet(isPresented: $inviting, title: "Invite a friend", detent: .fit) { FriendInviteSheet(service: online.service) }
-        .mbSheet(item: $reporting, title: { _ in "Report player" }, detent: .fit) { (t: ReportTarget) in
+        .mbSheet(isPresented: $inviting, title: "Invite a friend", detent: .page) { FriendInviteSheet(service: online.service) }
+        .mbSheet(item: $reporting, title: { _ in "Report player" }, detent: .page) { (t: ReportTarget) in
             ReportSheet(target: t, onSend: send)
         }
-        .mbSheet(item: $offering, title: { _ in "Make an offer" }, detent: .full) { (r: OfferRequest) in
+        .mbSheet(item: $offering, title: { _ in "Make an offer" }, detent: .page) { (r: OfferRequest) in
             if let targets { MakeOfferSheet(seller: playerID, targets: targets, preselected: r.preselected, onSent: { offering = nil }).environment(store).environment(online) }
         }
         .navigationDestination(isPresented: $showCompanies) {

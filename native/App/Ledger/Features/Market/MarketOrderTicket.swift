@@ -866,8 +866,6 @@ struct ExchangeListingSheet: View {
             MBConfirmButton(title: "List", doneTitle: "Listed", tone: .gold, identifier: "exchange-list-confirm") { list() }.direct()
                 .disabled(busy)
         }
-        .padding(.horizontal, MB.Space.page)
-        .padding(.bottom, MB.Space.l)
     }
 
     private func list() {

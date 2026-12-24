@@ -19,7 +19,7 @@ struct SettingsView: View {
             if embedded { sheetPages } else { screen }
         }
         .navigationDestination(isPresented: $showAdmin) { AdminAccessView() }
-        .mbSheet(isPresented: $showWhatsNew, title: "What's new", detent: .full) { WhatsNewHistory() }
+        .mbSheet(isPresented: $showWhatsNew, title: "What's new", detent: .page) { WhatsNewHistory() }
         .onAppear { askStep = ConfirmThreshold.step }
     }
 

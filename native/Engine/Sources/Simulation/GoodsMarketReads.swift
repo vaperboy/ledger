@@ -185,6 +185,14 @@ public extension GameEngine {
                             level: ratio > 1 + GoodsMarket.balancedBand ? .scarce : ratio < 1 - GoodsMarket.balancedBand ? .plenty : .balanced)
     }
 
+    func goodWeeklyChange(_ good: GoodID, companyID: Int) -> Double? {
+        guard let co = state.company(companyID), GoodsMarket.priceClass(of: good) != nil,
+              let list = MarketCatalog(state: state, data: data).listPrice(good, countryCode: co.countryCode) else { return nil }
+        let series = GoodsMarket.priceHistory(state, good, countryCode: co.countryCode, listPrice: list)
+        guard series.count > 1, series[series.count - 2] > 0 else { return nil }
+        return series[series.count - 1] / series[series.count - 2] - 1
+    }
+
     func goodsPage(_ good: GoodID, countryCode: String? = nil) -> GoodsPageRead? {
         let code = countryCode ?? state.homeCountryCode
         let catalog = MarketCatalog(state: state, data: data)
