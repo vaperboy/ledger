@@ -51,12 +51,10 @@ final class UnlocksTests: XCTestCase {
         XCTAssertTrue(e.competitorsOpen)
     }
 
-    func testBoardNeedsTheManagerLevelAndASeat() throws {
+    func testBoardNeedsOnlyASeat() throws {
         var e = try ScenarioTests.engine(ladder: true)
         let id = ScenarioTests.start(&e, "cafe")
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.appointManager(personID: 999_999, ofBusiness: s.companies[i].id, monthlyWage: 0) } }
-        XCTAssertFalse(try XCTUnwrap(e.unlockItem("board", companyID: id)).unlocked, "level 1 keeps the board shut")
-        Self.level(&e, FeatureUnlocks.unlockLevel(.management))
         XCTAssertTrue(try XCTUnwrap(e.unlockItem("board", companyID: id)).unlocked)
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.clearManager(ofBusiness: s.companies[i].id) } }
         XCTAssertFalse(try XCTUnwrap(e.unlockItem("board", companyID: id)).unlocked, "no one to take a seat")
@@ -83,7 +81,7 @@ final class UnlocksTests: XCTestCase {
         e.update { s, _, _ in s.rest["unlkG"] = .object(["research": .object(["w": .number(3), "shown": .number(1), "c": .number(Double(id))])]) }
         XCTAssertTrue(try XCTUnwrap(e.unlockItem("research", companyID: id)).unlocked)
         XCTAssertTrue(FeatureUnlocks.isUnlocked(.research, e.state))
-        XCTAssertFalse(FeatureUnlocks.isUnlocked(.marketplace, e.state))
+        XCTAssertFalse(FeatureUnlocks.isUnlocked(.weeklyPlan, e.state))
     }
 
     func testOlderPerCompanyRecordsMergeIntoThePlayersTable() throws {

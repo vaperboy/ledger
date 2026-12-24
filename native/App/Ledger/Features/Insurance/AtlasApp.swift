@@ -34,6 +34,7 @@ struct AtlasApp: View {
 
     var body: some View {
         content
+            .coachAnchor(.insuranceHome)
             .mbScreen(title: "Atlas", accent: app.mbAccent, showsBack: true, trailing: { headerTools })
             .environment(\.mbPhoneHome, nil)
             .environment(\.mbHeaderHelp, nil)

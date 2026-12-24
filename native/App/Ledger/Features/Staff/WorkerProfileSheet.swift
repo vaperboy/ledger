@@ -396,7 +396,7 @@ struct WorkerProfileBody: View {
     }
 
     private func content(_ s: WorkerProfileSummary, _ cur: Currency) -> some View {
-        VStack(spacing: MB.Space.l) {
+        VStack(spacing: MB.Space.m) {
             face(s)
             payCard(s, cur)
             if let topic = s.requestTopic { requestCard(s, topic) }

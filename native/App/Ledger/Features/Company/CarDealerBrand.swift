@@ -31,7 +31,8 @@ struct CarBrandScreen: View {
 
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID) {
-            let summary: CarBrandSummary = CarBrandSummary.make(e, co)
+            let summary: CarBrandSummary = store.memo("carbrand-\(companyID)") { (engine: GameEngine) -> CarBrandSummary in CarBrandSummary.make(engine, co) }
+                ?? CarBrandSummary.make(e, co)
             MBPopupStack(root: { brandRoot(summary) }, destination: { (brandID: String) in
                 if let t = summary.terms.first(where: { $0.brand.id == brandID }) {
                     CarBrandTermsView(companyID: companyID, terms: t, currency: summary.currency, onSigned: { signed() })

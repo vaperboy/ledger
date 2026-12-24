@@ -30,7 +30,7 @@ end $$;
 create temp table ao_cast (k text primary key, id uuid);
 insert into ao_cast values ('s', pg_temp.mk_player('Sella Nord', 'NO', 10)), ('b1', pg_temp.mk_player('Bram Wells', 'UK', 12)),
                            ('b2', pg_temp.mk_player('Bea Stone', 'US', 9)), ('alt', pg_temp.mk_player('Sella Two', 'NO', 9)),
-                           ('new', pg_temp.mk_player('Newcomer', 'NO', 3));
+                           ('new', pg_temp.mk_player('Newcomer', 'NO', 2));
 create function pg_temp.id(k text) returns uuid language sql as $$ select id from ao_cast where k = $1 $$;
 \ir fixtures/market.sql
 \ir fixtures/fund.sql

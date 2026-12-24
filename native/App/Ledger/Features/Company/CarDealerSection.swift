@@ -63,7 +63,8 @@ struct CarDealerSection: View {
     @State private var brandScreen = false
 
     var body: some View {
-        let s: CarDealerSummary = CarDealerSummary.make(engine, company)
+        let s: CarDealerSummary = store.memo("cardealer-\(company.id)") { (e: GameEngine) -> CarDealerSummary in CarDealerSummary.make(e, company) }
+            ?? CarDealerSummary.make(engine, company)
         VStack(alignment: .leading, spacing: MB.Space.xl) {
             showroom(s)
             supplierBlock(s)

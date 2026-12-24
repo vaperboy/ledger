@@ -203,7 +203,7 @@ extension FeatureToursTests {
             return health("rankings reviews bottom")
         }
         step("rankings board: bottom of the page") {
-            guard tapID("phone-tab-Board", wait: 5) else { return .fail("no Board tab") }
+            guard tapID("board-view-nearby", wait: 5) else { return .fail("no Board tab") }
             pause(1.5)
             _ = bringIn({ (h: Hit) -> Bool in h.id == "rankings-records" }, wait: 2, search: true)
             pause(1)

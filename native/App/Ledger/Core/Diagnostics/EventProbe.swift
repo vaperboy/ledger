@@ -12,7 +12,7 @@ struct EventProbe: View {
         return ["stage=\(c.stage?.id ?? "none")", "moments=\(c.waitingMoments.count)", "alarms=\(c.waitingAlarms.count)",
                 "tasks=\(c.openTasks.sorted().joined(separator: "+"))", "holding=\(c.isHolding)", "covered=\(c.coveredByStage)", "start=\(c.startCovers)",
                 "popups=\(popups.gathered().count)", "claims=\(popups.claims)", "popupOpen=\(store.popupOpen)", "gate=\(MBInputGate.shared.locked)",
-                "sheets=\(MBSheetWatch.shared.open)"].joined(separator: " ")
+                "sheets=\(MBSheetWatch.shared.open)", "films=\(NextDayFilmPlayer.playing)"].joined(separator: " ")
     }
 
     var body: some View {

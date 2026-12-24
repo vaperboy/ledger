@@ -36,7 +36,6 @@ struct HomeOfferCard: View {
                 MBRoundButton(icon: .close, label: "Hide today's deal", size: 32) { hiddenOn = today }
                     .accessibilityIdentifier("home-offer-hide")
             }
-            .padding(MB.Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
             .accessibilityElement(children: .contain)

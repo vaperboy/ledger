@@ -8,8 +8,8 @@ enum MBButtonSize {
 
     var height: CGFloat {
         switch self {
-        case .large: return 44
-        case .compact: return 32
+        case .large: return 40
+        case .compact: return 30
         }
     }
 
@@ -22,8 +22,8 @@ enum MBButtonSize {
 
     var sidePadding: CGFloat {
         switch self {
-        case .large: return 24
-        case .compact: return 16
+        case .large: return 18
+        case .compact: return 12
         }
     }
 
@@ -205,7 +205,28 @@ private struct OutlineBody: View {
     @Environment(\.mbAccent) private var accent
 
     var body: some View {
-        if palette.isPhone { phone } else if paper && kind == .main && isEnabled { solid } else { outline }
+        if palette.isPhone { phone } else if let player = palette.player { dressed(player) } else if paper && kind == .main && isEnabled { solid } else { outline }
+    }
+
+    private func dressed(_ player: PlayerLook) -> some View {
+        let pressed = configuration.isPressed
+        let filled = kind == .main && isEnabled
+        let color: Color = !isEnabled ? player.soft : (filled ? player.buttonInk : palette.onPage(textColor ?? kind.text))
+        return ZStack {
+            configuration.label
+                .mbText(size.role, color: color)
+                .lineLimit(wraps ? nil : 1)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: wraps)
+                .opacity(loading ? 0 : 1)
+            if loading { MBLoadingDots(color: color) }
+        }
+        .padding(.horizontal, size.sidePadding)
+        .padding(.vertical, wraps ? MB.Space.s : 0)
+        .frame(maxWidth: size == .large ? .infinity : nil, minHeight: size.height)
+        .background(Capsule().fill(filled ? player.button : player.tile).opacity(pressed ? MBPhoneGlass.pressed : 1))
+        .overlay { if !filled { Capsule().strokeBorder(player.line, lineWidth: MB.Stroke.hair).allowsHitTesting(false) } }
+        .accessibilityValue(loading ? "Working" : "")
     }
 
     private var phone: some View {
@@ -316,8 +337,8 @@ struct MBGoldButtonStyle: ButtonStyle {
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, MB.Space.xl)
-            .padding(.vertical, MB.Space.l)
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .padding(.vertical, MB.Space.s)
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
             .modifier(MBGoldFill())
             .modifier(MBButtonFeel(pressed: configuration.isPressed, feedback: .primary, scales: true, touchInset: 0))
     }
@@ -435,9 +456,11 @@ struct MBRoundButton: View {
             ZStack {
                 shape.fill(lit ? accent.color.opacity(MBPhoneGlass.selected) : palette.surface)
                 shape.strokeBorder(lit ? accent.color : palette.edge, lineWidth: MB.Stroke.hair)
-                MBIconView(icon, size: MB.Icon.l, color: lit ? accent.color : palette.look.ink)
+                MBIconView(icon, size: MB.Icon.m, color: lit ? accent.color : palette.look.ink)
             }
+            .frame(width: MBPhoneGlass.iconWellSize, height: MBPhoneGlass.iconWellSize)
             .frame(width: MB.Space.touch, height: MB.Space.touch)
+            .contentShape(Rectangle())
         }
         .buttonStyle(MBTouchPressStyle(scale: 0.94))
         .accessibilityLabel(label)
@@ -447,8 +470,11 @@ struct MBRoundButton: View {
         Button(action: action) {
             ZStack {
                 if lit {
-                    Circle().fill(MB.buttonTint)
+                    Circle().fill(MBPageInk(MB.buttonTint))
                     Circle().strokeBorder(MBInk(MB.brass), lineWidth: 1.5)
+                } else if let player = palette.player {
+                    Circle().fill(player.tile)
+                    Circle().strokeBorder(player.line, lineWidth: MB.Stroke.hair)
                 } else {
                     MBButtonGlassSurface(shape: Circle(), tint: MBGlassTint.color(for: wallpaper?.id))
                 }

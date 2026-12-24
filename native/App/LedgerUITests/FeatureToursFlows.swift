@@ -66,6 +66,24 @@ extension FeatureToursTests {
         }
     }
 
+    func testT20d_TheDayFilmEndsWithTheDay() {
+        for day in 1...4 {
+            step("home: day \(day): Continue leaves Home free and no film running") {
+                guard goTab("Home") else { return .fail("no Home tab") }
+                guard tapID("next-day", wait: 4) else { return .fail("Next day cannot be tapped: \(signature().text)") }
+                guard has("day-report", wait: 10) else { return .fail("no day report") }
+                guard tapID("report-continue", wait: 3) else { return .fail("no Continue") }
+                pause(1.6)
+                snap("after-day-\(day)")
+                let state: String = probe()
+                guard state.contains("films=0") else { return .fail("the day film still runs: \(state)") }
+                guard !has("next-day-cover", wait: 0) else { return .fail("the day cover is still up") }
+                let d = drainPopups(firstWait: 1)
+                return d.problems.isEmpty ? .pass() : .fail(d.problems.prefix(3).joined(separator: "; "))
+            }
+        }
+    }
+
     func testT20_DayAndReports() {
         for day in 1...3 {
             step("home: Next day #\(day): report popups close and Home stays") {
@@ -420,7 +438,8 @@ extension FeatureToursTests {
     }
 
     private func openBuyableMachine() -> Bool {
-        guard openPhoneApp("Marketplace"), tapID("mk-chip-Machines", wait: 5) else { return false }
+        guard openPhoneApp("Marketplace"), tapID("mk-filter", wait: 5), tapID("mk-chip-Machines", wait: 3) else { return false }
+        closePopup()
         var tried: [String] = []
         for _ in 0..<6 {
             let untried: (Hit) -> Bool = { $0.id.hasPrefix("mk-listing-e") && $0.type == .button && !tried.contains($0.id) }
@@ -449,17 +468,19 @@ extension FeatureToursTests {
 
     private func openBankAccount(_ acc: String) -> Bool {
         guard openPhoneApp("Bank") else { return false }
-        return has("bank-tab-Account", wait: 4)
+        if has("bank-tab-Account", wait: 1) { _ = tapID("bank-tab-Account") }
+        return has("bank-balance", wait: 4)
     }
 
     private func bankTab(_ t: String) -> Bool {
-        tapWhere(wait: 3) { $0.type == .button && ($0.label == t || $0.label.hasPrefix(t + ",") || $0.label.hasPrefix(t + " ")) && $0.frame.minY < self.win().minY + 260 }
+        if t == "Account" { return has("bank-balance", wait: 2) || tapID("bank-tab-Account", wait: 3) }
+        return tapID("bank-tab-" + t, wait: 3, search: true)
     }
 
     func testT23_Bank() {
         step("bank: opens straight on the account, no landing page") {
             guard openPhoneApp("Bank") else { return lastOpenWhy == "hidden" ? .skip("Bank locked by the unlock ladder") : .fail("no Bank tile: \(lastOpenWhy)") }
-            if !has("bank-tab-Account", wait: 4) { return .fail("the Bank did not open on the account: " + tabState()) }
+            if !has("bank-balance", wait: 4) { return .fail("the Bank did not open on the account: " + tabState()) }
             if !ids(prefix: "bank-pick-").isEmpty { return .fail("a landing page is still in front of the account") }
             let h: R = health("bank account")
             swipeBackFromEdge()

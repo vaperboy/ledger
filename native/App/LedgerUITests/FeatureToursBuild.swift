@@ -3,13 +3,13 @@ import XCTest
 extension FeatureToursTests {
 
     private func openBuildTab() -> Bool {
-        guard goTab("Build") else { return false }
+        guard goTab("Map") else { return false }
         return find(wait: 6, { (h: Hit) -> Bool in h.id == "build-buy-plot" }) != nil
     }
 
     func testT25_Build() {
         step("build: the tab lists the property and offers Buy a plot") {
-            guard openBuildTab() else { return .fail("the Build tab did not open on its list: " + tabState()) }
+            guard openBuildTab() else { return .fail("the Map tab did not open on its list: " + tabState()) }
             guard find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("build-building-") }) != nil else { return .fail("no finished building in the list: " + signature().text) }
             return health("build tab")
         }
@@ -60,8 +60,8 @@ extension FeatureToursTests {
 
     func testT26_BuildEmpty() {
         step("build: a new player is told what a plot is and can buy one") {
-            guard goTab("Build") else { return .fail("no Build tab") }
-            guard find(wait: 6, { (h: Hit) -> Bool in h.id == "build-empty" }) != nil else { return .fail("no empty state on the Build tab: " + signature().text) }
+            guard goTab("Map") else { return .fail("no Map tab") }
+            guard find(wait: 6, { (h: Hit) -> Bool in h.id == "build-empty" }) != nil else { return .fail("no empty state on the Map tab: " + signature().text) }
             guard tapID("build-buy-plot", wait: 3), find(wait: 6, { (h: Hit) -> Bool in h.id == "plot-continue" }) != nil else { return .fail("Buy land did not open") }
             return health("buy land", clip: false)
         }

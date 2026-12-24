@@ -73,7 +73,7 @@ struct MBChatBubble: View {
         Text(message.sender?.initial ?? "")
             .mbText(.caption, color: MB.brass).fontWeight(.bold)
             .frame(width: badgeSize, height: badgeSize)
-            .background(Circle().fill(MB.portraitWell))
+            .background(Circle().fill(MB.well))
             .overlay(Circle().strokeBorder(MB.brass.opacity(0.4), lineWidth: 1.5))
     }
 

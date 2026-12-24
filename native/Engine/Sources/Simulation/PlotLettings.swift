@@ -90,12 +90,24 @@ public extension GameEngine {
         guard state.plotSuits(plot, use: use) else { return .failure(.wrongPlotUse) }
         let fair = state.plotFairRent(plot, use: use)
         guard monthlyRent.isFinite, fair > 0, PriceBand.contains(monthlyRent, reference: fair) else { return .failure(.rentOutsideBand) }
+        guard GuestRentRule(fairRent: fair).accepts(monthlyRent) else { return .failure(.rentNobodyPays) }
         var trial = self
         trial.update { s, _, _ in s.setBuildingDetail(plot, PlotLetting.useKey, .string(use.rawValue)) }
         if case .refused = trial.listPlotForRent(plot: plot, monthlyRent: monthlyRent) {
             return .failure(state.securedBalance(on: plot) > 0 ? .plotSecuresLoan : .notAllowedHere)
         }
         self = trial
+        return .success(())
+    }
+
+    @discardableResult
+    mutating func changePlotRent(_ plot: AssetRef, monthlyRent: Double) -> Result<Void, BuildRefusal> {
+        guard state.plot(plot) != nil else { return .failure(.plotNotOwned) }
+        guard let offer = state.plotOfferListing(plot, world: state.marketWorld) else { return .failure(.plotNotLet) }
+        if case .refused = repriceMarketListing(offer.id, unitPrice: monthlyRent) {
+            let accepted = state.plotUse(of: plot).flatMap { guestRent(plot: plot, use: $0) }?.accepts(monthlyRent) ?? true
+            return .failure(accepted ? .rentOutsideBand : .rentNobodyPays)
+        }
         return .success(())
     }
 

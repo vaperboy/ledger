@@ -124,9 +124,10 @@ struct SettingsTitle: View {
 
     var body: some View {
         Text(title)
-            .font(MBFont.custom(size: 34, weight: 700, figure: false, relativeTo: .largeTitle, type: type, family: palette.fonts.title))
+            .font(MBFont.custom(size: 22, weight: 700, figure: false, relativeTo: .title2, type: type, family: palette.fonts.title))
             .foregroundStyle(palette.look.ink)
-            .fixedSize(horizontal: false, vertical: true)
+            .lineLimit(type.isAccessibilitySize ? 2 : 1)
+            .minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
     }

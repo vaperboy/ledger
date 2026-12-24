@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Observation
 
@@ -46,6 +47,30 @@ struct HomeLayout: Equatable, Codable, Sendable {
             hidden.append(part)
         }
         self = normalised
+    }
+}
+
+struct HomeDrag: Equatable, Sendable {
+    let part: HomePart
+    private(set) var translation: CGFloat = 0
+    private(set) var passed: CGFloat = 0
+
+    var offset: CGFloat { translation - passed }
+
+    mutating func move(to translation: CGFloat, in layout: inout HomeLayout, heights: [HomePart: CGFloat], spacing: CGFloat) {
+        self.translation = translation
+        for _ in 0..<layout.order.count {
+            guard let i = layout.order.firstIndex(of: part) else { return }
+            if i + 1 < layout.order.count, let below = heights[layout.order[i + 1]], offset > (below + spacing) / 2 {
+                layout.move(part, by: 1)
+                passed += below + spacing
+            } else if i > 0, let above = heights[layout.order[i - 1]], offset < -(above + spacing) / 2 {
+                layout.move(part, by: -1)
+                passed -= above + spacing
+            } else {
+                return
+            }
+        }
     }
 }
 

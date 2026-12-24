@@ -77,9 +77,49 @@ final class PlotLettingTests: XCTestCase {
     func testAnOverpricedOfferStaysOpen() throws {
         var e = try game()
         let plot = try buy(&e)
-        _ = try let_(&e, plot, share: 1.9)
+        let dear = try read(e, plot, .parking).fairRent * 1.9
+        _ = try let_(&e, plot)
+        e.update { s, _, _ in
+            var world = s.marketWorld
+            for i in world.market.listings.indices where world.market.listings[i].kind == .plotForRent { world.market.listings[i].unitPrice = dear }
+            s.marketWorld = world
+        }
         for _ in 0..<(30 * 7) { e.nextDay() }
         XCTAssertTrue(e.state.leases.isEmpty)
+    }
+
+    func testARentNoGuestCanPayIsNotOffered() throws {
+        var e = try game()
+        let plot = try buy(&e)
+        let fair = try read(e, plot, .parking).fairRent
+        XCTAssertEqual(e.letPlot(plot, use: .parking, monthlyRent: fair * 1.3).failure, .rentNobodyPays)
+        XCTAssertNil(e.plotLetting(plot))
+        let rule = try XCTUnwrap(e.guestRent(plot: plot, use: .parking))
+        try e.letPlot(plot, use: .parking, monthlyRent: rule.highestRent).get()
+    }
+
+    func testTheRuleSaysWhatARentWillDo() {
+        let rule = GuestRentRule(fairRent: 1000)
+        XCTAssertEqual(rule.outlook(900), .soon)
+        XCTAssertEqual(rule.outlook(1000), .fewWeeks)
+        XCTAssertEqual(rule.outlook(1150), .slow)
+        XCTAssertEqual(rule.outlook(1200), .never)
+        XCTAssertEqual(rule.weeklyChance(900), 0.6, accuracy: 0.001)
+        XCTAssertTrue(rule.takes(rule.highestRent, draw: GuestRentRule.highestDraw))
+        XCTAssertFalse(rule.takes(rule.highestRent + 0.01, draw: GuestRentRule.highestDraw))
+    }
+
+    func testAnOfferedRentCanBeChangedAndAnOldDearOfferLowered() throws {
+        var e = try game()
+        let plot = try buy(&e)
+        let fair = try read(e, plot, .parking).fairRent
+        _ = try let_(&e, plot)
+        XCTAssertEqual(e.changePlotRent(plot, monthlyRent: fair * 1.5).failure, .rentNobodyPays)
+        try e.changePlotRent(plot, monthlyRent: fair).get()
+        XCTAssertEqual(try XCTUnwrap(e.plotLetting(plot)).monthlyRent, fair, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(e.rentOffer(plot)).monthlyRent, fair, accuracy: 0.01)
+        try e.endPlotLetting(plot).get()
+        XCTAssertNil(e.rentOffer(plot))
     }
 
     func testAnOfferedOrLetPlotCannotBeBuiltOnSoldOrLetAgain() throws {

@@ -196,8 +196,7 @@ struct MBTradeHero: View, Equatable {
                 .fixedSize()
             }
         }
-        .padding(.horizontal, MB.Space.m)
-        .frame(height: 64)
+        .frame(height: MB.Space.touch)
         .mbCard(lift: .flat)
         .animation(MBMotion.fade, value: summary.statusText)
         .accessibilityElement(children: .ignore)

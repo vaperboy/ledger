@@ -22,7 +22,7 @@ struct BigMeetingOfferBlock: View {
                         .frame(width: 48, height: 48)
                     MBIconView(.group, size: MB.Icon.l, color: MB.inkSoft)
                         .frame(width: 44, height: 44)
-                        .mbWell(radius: 22)
+                        .mbFixedWell(radius: 22)
                 }
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(o.seller).mbText(.name, color: MB.ink)

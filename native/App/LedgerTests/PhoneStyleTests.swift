@@ -50,9 +50,13 @@ final class PhoneStyleTests: XCTestCase {
         XCTAssertNil(MBGlowChart.pick(x: 200, plot: .zero, count: 5))
     }
 
-    func testPhoneTileCountsReadPlainly() {
-        XCTAssertEqual(PhoneHomeSummary.counted(0, "policy", "policies", none: "No cover"), "No cover")
-        XCTAssertEqual(PhoneHomeSummary.counted(1, "policy", "policies", none: "No cover"), "1 policy")
-        XCTAssertEqual(PhoneHomeSummary.counted(3, "policy", "policies", none: "No cover"), "3 policies")
+    func testPhoneAppsAreSmallIconsFourARow() {
+        XCTAssertEqual(PhoneHomeFit.columns, 4)
+        XCTAssertLessThanOrEqual(PhoneHomeFit.icon, 64)
+    }
+
+    func testEveryPhoneAppHasItsOwnIconColour() {
+        let fills: Set<Color> = Set(PhoneApp.launcher.map { (a: PhoneApp) -> Color in MBAppIcon.fill(a) })
+        XCTAssertEqual(fills.count, PhoneApp.launcher.count)
     }
 }

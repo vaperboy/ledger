@@ -32,7 +32,6 @@ struct PublicCompanyCard: View {
                 MBRow(title: "Dividend", chevron: true) {
                     Text(Shareholders.policyNames[chosen] ?? chosen).mbText(.rowFigure, color: MB.ink)
                 }
-                .padding(.horizontal, MB.Space.m)
                 .mbCard()
             }
             .buttonStyle(MBPressStyle())

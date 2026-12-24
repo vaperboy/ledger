@@ -58,7 +58,7 @@ private struct CostLine: View {
                     .mbGaugeSettle(settled ? line.share : 0)
             }
             .frame(height: 6)
-            .mbWell(radius: 3)
+            .mbFixedWell(radius: 3)
             .padding(.bottom, MB.Space.s)
         }
         .onAppear { settled = true }

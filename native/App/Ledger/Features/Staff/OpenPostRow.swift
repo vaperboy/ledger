@@ -11,6 +11,7 @@ struct OpenPostSummary: ScreenSummary {
 
 struct OpenPostRow: View {
     @Environment(GameStore.self) var store
+    @Environment(\.mbPalette) private var palette
     var engine: GameEngine
     var vacancy: TeamOverview.Vacancy
     var first: Bool
@@ -33,7 +34,7 @@ struct OpenPostRow: View {
         .padding(MB.Space.l)
         .background(alignment: .topLeading) {
             if vacancy.needed {
-                RadialGradient(colors: [MB.loss.opacity(0.085), .clear], center: .topLeading, startRadius: 0, endRadius: 130)
+                RadialGradient(colors: [palette.onPage(MB.loss).opacity(0.085), .clear], center: .topLeading, startRadius: 0, endRadius: 130)
                     .frame(width: 220, height: 130)
                     .allowsHitTesting(false)
             }

@@ -42,14 +42,14 @@ final class FeatureToursTests: FeatureTourCase {
         step("inner screen: the round button is Home and returns to the Home root") {
             guard openCompany("Caf") else { return .skip("no Cafe on Home") }
             if has("next-day", wait: 1) { backToTabs(); return .fail("the round button still says Next day on a company screen") }
-            for tab in ["Phone", "Store", "Group", "Build"] where !has("tab-" + tab, wait: 1) { backToTabs(); return .fail("the main bar lost \(tab) on a company screen") }
+            for tab in ["Phone", "Store", "Group", "Map"] where !has("tab-" + tab, wait: 1) { backToTabs(); return .fail("the main bar lost \(tab) on a company screen") }
             guard tapID("tab-Home", wait: 3) else { backToTabs(); return .fail("no Home button on a company screen") }
             guard has("next-day", wait: 4) else { return .fail("tapping Home did not reach the Home root: \(signature().text)") }
             return has("tab-Home") ? .fail("the round button shows Home on the Home root") : .pass()
         }
         step("phone app: the main bar stays inside Bank and Back returns") {
             guard openPhoneApp("Bank") else { return .skip("no Bank") }
-            for tab in ["Home", "Phone", "Store", "Group", "Build"] where !has("tab-" + tab, wait: 1) { return .fail("the main bar lost \(tab) inside Bank") }
+            for tab in ["Home", "Phone", "Store", "Group", "Map"] where !has("tab-" + tab, wait: 1) { return .fail("the main bar lost \(tab) inside Bank") }
             guard tapBack() else { return .fail("no Back in Bank") }
             return has("phone-app-Bank", wait: 4) ? .pass() : .fail("Back did not return to the phone")
         }
@@ -347,7 +347,7 @@ final class FeatureToursTests: FeatureTourCase {
             let after: TourSig = signature()
             if after.same(inner) { return .fail("the swipe did nothing on \(inner.text)") }
             if gridUp() { return .fail("the swipe left the whole app: \(inner.text) -> grid") }
-            return has("bank-tab-Loans", wait: 2) ? .pass("\(inner.text) -> account") : .fail("not back on the account: \(after.text)")
+            return has("bank-balance", wait: 2) ? .pass("\(inner.text) -> account") : .fail("not back on the account: \(after.text)")
         }
         step("swipe back: hiring screen returns to the Team section") {
             guard openCompany("Caf"), tapID("company-tab-team"), tapID("team-hire-workers", wait: 4) else { return .skip("hiring screen not reachable") }
@@ -361,11 +361,12 @@ final class FeatureToursTests: FeatureTourCase {
             guard tapBack() else { return .fail("no Back on Records") }
             return homeVisible(4) ? .pass() : .fail("Back from Records did not return to Home (\(signature().text))")
         }
-        step("the phone Home button goes to the app grid from a page inside an app") {
+        step("the Phone tab goes to the app grid from a page inside an app, with no second home button") {
             guard openPhoneApp("Bank") else { return .skip("no Bank tile") }
-            guard has("bank-tab-Account", wait: 4), tapID("bank-tab-Loans"), tapID("bank-apply-loan", wait: 4) else { return .skip("no page inside the Bank") }
-            guard tapID("phone-home-button", wait: 3) else { return .fail("no Home button on a page inside the Bank") }
-            return gridUp(3) ? .pass() : .fail("the Home button did not show the app grid (\(signature().text))")
+            guard has("bank-balance", wait: 4), tapID("bank-tab-Loans"), tapID("bank-apply-loan", wait: 4) else { return .skip("no page inside the Bank") }
+            if has("phone-home-button", wait: 1) { return .fail("a home button crowds the header while the bottom bar is showing") }
+            guard tapID("tab-Phone", wait: 3) else { return .fail("no Phone tab on a page inside the Bank") }
+            return gridUp(3) ? .pass() : .fail("the Phone tab did not show the app grid (\(signature().text))")
         }
     }
 

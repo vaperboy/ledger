@@ -55,7 +55,7 @@ struct MarketSectionTitle: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
             Text(title)
-                .marketSerif(22)
+                .marketSerif(19)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: MB.Space.s)
@@ -101,39 +101,25 @@ private struct MarketHeader<Trailing: View>: View {
     }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: MB.Space.s) {
-                MBAppBack()
-                titleBlock.fixedSize(horizontal: true, vertical: false)
-                Spacer(minLength: MB.Space.s)
-                trailing
-                MBAppTools(place: title)
-            }
-            VStack(alignment: .trailing, spacing: MB.Space.xs) {
-                HStack(spacing: MB.Space.s) {
-                    MBAppBack()
-                    titleBlock
-                    Spacer(minLength: MB.Space.s)
-                }
-                HStack(spacing: MB.Space.m) {
-                    trailing
-                    MBAppTools(place: title)
-                }
-            }
+        HStack(spacing: MB.Space.s) {
+            MBAppBack()
+            titleBlock.frame(maxWidth: .infinity, alignment: .leading)
+            trailing
+            MBAppTools(place: title)
         }
-        .frame(minHeight: MB.Space.touch)
-        .padding(.horizontal, MB.Space.page)
-        .padding(.vertical, MB.Space.xs)
+        .mbHeaderRow()
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     private var titleBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title)
                 .marketType(17, 700)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
             if !subtitle.isEmpty {
-                Text(subtitle).marketType(12, 400, MB.inkSoft)
+                Text(subtitle).marketType(12, 400, MB.inkSoft).lineLimit(1)
             }
         }
     }
@@ -222,7 +208,7 @@ struct MarketTabs: View {
         } label: {
             HStack(spacing: MB.Space.xs) {
                 Text(item.rawValue)
-                    .marketType(14, 600, on ? MB.ink : MB.inkSoft)
+                    .marketType(13, 600, on ? MB.ink : MB.inkSoft)
                     .lineLimit(1)
                     .fixedSize()
                 if count > 0 { MBBadge(count: count) }
@@ -278,7 +264,6 @@ struct MarketSearchBar: View {
     @Binding var query: String
     let placeholder: String
     let filterOn: Bool
-    let sort: () -> Void
     let filter: () -> Void
     @Environment(\.mbPalette) private var palette
     @Environment(\.dynamicTypeSize) private var type
@@ -337,7 +322,6 @@ struct MarketSearchBar: View {
     }
 
     @ViewBuilder private var tools: some View {
-        tool(.sort, "Sort", id: "mk-sort", action: sort)
         tool(.filter, "Filter", id: "mk-filter", action: filter)
             .overlay(alignment: .topTrailing) { if filterOn { MBNewDot().padding(MB.Space.s) } }
     }

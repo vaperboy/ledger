@@ -36,6 +36,7 @@ struct GroupView: View {
                     showAddMenu = false
                 })
             }
+            .environment(\.mbSheetLook, PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()))
             .onChange(of: store.rootToken(.group)) { _, _ in
                 showAddMenu = false
                 pendingAdd = nil
@@ -48,7 +49,9 @@ struct GroupView: View {
         if let e = store.engine {
             switch p {
             case .people:
-                GroupPeoplePage(engine: e)
+                GroupPeoplePage()
+            case .results:
+                GroupResultsPage(engine: e)
             case .work:
                 LookPage(title: "Work") { GroupProjectsTab(engine: e) }
             case .brand:

@@ -146,7 +146,7 @@ struct MBConfirmCard: View {
         if let picture = action.picture {
             RewardPicture(item: picture, size: 72)
                 .frame(width: 88, height: 88)
-                .mbWell()
+                .mbFixedWell()
         } else if let raw = action.icon, raw.hasPrefix("art:") {
             MBArt(.file(String(raw.dropFirst(4))))
                 .frame(width: 64, height: 64)
@@ -154,11 +154,11 @@ struct MBConfirmCard: View {
         } else if let raw = action.icon, let named = MBIcon(rawValue: raw) {
             MBIconView(named, size: 28, color: MB.brass)
                 .frame(width: 64, height: 64)
-                .mbWell(radius: 32)
+                .mbFixedWell(radius: 32)
         } else {
             MBIconView(icon, size: 28, color: iconColor)
                 .frame(width: 64, height: 64)
-                .mbWell(radius: 32)
+                .mbFixedWell(radius: 32)
         }
     }
 

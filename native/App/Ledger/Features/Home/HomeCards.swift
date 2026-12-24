@@ -33,7 +33,7 @@ struct HomeTopBar: View {
         }
         .foregroundStyle(LookTone.white.color)
         .padding(.horizontal, MB.Space.page)
-        .padding(.vertical, MB.Space.xs)
+        .padding(.vertical, MB.Space.xxs)
         .mbFeedbackHost($feedback)
     }
 
@@ -42,7 +42,7 @@ struct HomeTopBar: View {
             MBHaptics.play(.tick)
             store.openProfile()
         } label: {
-            HStack(spacing: MB.Space.m) {
+            HStack(spacing: MB.Space.s) {
                 MBLevelAvatar(look: ProfileLocal.shared.avatar, level: header.level, progress: header.levelProgress)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(header.name).mbText(.name, color: .white).lineLimit(type.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.6)
@@ -93,47 +93,6 @@ struct HomeTopBar: View {
     }
 }
 
-struct HomeNetWorth: View {
-    let summary: MBGlossCardSummary
-    @Environment(GameStore.self) private var store
-    @Environment(\.dynamicTypeSize) private var type
-
-    private var changeLine: String {
-        guard let change = summary.change else { return "" }
-        if abs(change) < 0.5 { return "No change in 30 days" }
-        return summary.currency.amount(abs(change)) + (change > 0 ? " more than 30 days ago" : " less than 30 days ago")
-    }
-
-    var body: some View {
-        Button {
-            MBHaptics.play(.tick)
-            store.openApp(.profile, request: .stats)
-        } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(summary.label).mbText(.body, color: .white)
-                Text(summary.currency.amount(summary.amount))
-                    .font(MBFont.custom(size: 46, weight: 300, figure: true, relativeTo: .largeTitle, type: type))
-                    .contentTransition(.numericText())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.4)
-                if !changeLine.isEmpty {
-                    Text(changeLine).mbText(.body, color: .white).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .foregroundStyle(LookTone.white.color)
-            .mbPictureText()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(MBPressStyle())
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { store.events.heroFrame = $0 }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(summary.spoken)
-        .accessibilityHint("Opens your records")
-        .accessibilityIdentifier("home-networth")
-    }
-}
-
 struct HomeShortcuts: View {
     let goals: GoalsTileSummary
     let look: PlayerLook
@@ -155,9 +114,9 @@ struct HomeShortcuts: View {
             MBHaptics.play(.tick)
             action()
         } label: {
-            VStack(spacing: MB.Space.snug) {
-                MBIconView(locked ? .lock : icon, size: MB.Icon.l, color: look.ink.opacity(locked ? 0.6 : 1))
-                    .frame(width: 48, height: 48)
+            VStack(spacing: MB.Space.xxs) {
+                MBIconView(locked ? .lock : icon, size: MB.Icon.l, color: locked ? look.soft : look.second)
+                    .frame(width: MB.Space.touch, height: MB.Space.touch)
                     .background(Circle().fill(look.tile))
                     .overlay(alignment: .topTrailing) {
                         if !locked && badge > 0 { MBBadge(count: badge).mbCornerPin(4) }
@@ -176,6 +135,7 @@ struct HomeShortcuts: View {
             MBIconView(icon, size: 22, color: look.ink)
             Text(title)
         }
+        .coachAnchor(id == "home-bank" ? .homeBank : .homeGoals, enabled: id == "home-bank" || id == "home-goals")
         .accessibilityIdentifier(id)
     }
 
@@ -193,14 +153,14 @@ struct HomeProfitCard: View {
     let look: PlayerLook
     @Binding var range: HomeProfitRange
 
-    static let chartHeight: CGFloat = 40
+    static let chartHeight: CGFloat = 32
 
     static func chartHeight(points: Int) -> CGFloat { points >= 2 ? chartHeight : 0 }
 
     private var series: HomeProfitSeries { summary.of(range) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
             HStack(spacing: MB.Space.s) {
                 Text("Profit this " + range.rawValue).mbText(.caption, color: look.soft).lineLimit(2).accessibilityIdentifier("home-profit-title")
                 Spacer(minLength: MB.Space.s)
@@ -225,7 +185,7 @@ struct HomeProfitCard: View {
                 }
             }
         }
-        .padding(.vertical, MB.Space.s)
+        .padding(.vertical, MB.Space.xs)
         .overlay(alignment: .top) { Rectangle().fill(look.line).frame(height: 1) }
         .overlay(alignment: .bottom) { Rectangle().fill(look.line).frame(height: 1) }
         .accessibilityElement(children: .contain)
@@ -249,8 +209,8 @@ struct HomeCompanyTile: View, Equatable {
 
     private var flashColor: Color? {
         switch flash {
-        case .gain?: return MB.gain
-        case .loss?: return MB.loss
+        case .gain?: return look.gain
+        case .loss?: return look.loss
         case nil: return nil
         }
     }

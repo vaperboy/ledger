@@ -13,6 +13,7 @@ final class TestHooks {
     let eventDelay: Double
     let calm: Bool
     let coachOff: Bool
+    let keepSaves: Bool
     let coachUnpaced: Bool
     let noPrompts: Bool
     let automated: Bool
@@ -66,6 +67,7 @@ final class TestHooks {
         eventDelay = value("-ui-event-delay").flatMap { Double($0) } ?? 2.0
         calm = a.contains("-ui-calm")
         coachOff = a.contains("-showcase") && a.contains("-ui-coach-off")
+        keepSaves = a.contains("-showcase") && a.contains("-ui-keep-saves")
         coachUnpaced = a.contains("-showcase") && a.contains("-ui-coach-unpaced")
         noPrompts = a.contains("-showcase") && a.contains("-ui-no-prompts")
         automated = a.contains { $0.hasPrefix("-showcase") || $0.hasPrefix("-ui-") || $0.hasPrefix("-seedSave") || $0 == "-gallery" || $0 == "-popupGallery" } || NSClassFromString("XCTestCase") != nil

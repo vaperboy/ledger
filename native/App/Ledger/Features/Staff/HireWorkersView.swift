@@ -93,6 +93,9 @@ struct HireWorkersView: View {
     @State private var pending: PendingAction?
     @State private var talk: WorkerRef?
     @State private var typedFee: Double?
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.mbBack) private var back
+    @Environment(\.mbHidesBack) private var hidesBack
 
     init(companyID: Int, startRole: String? = nil, onHired: ((Int) -> Void)? = nil) {
         self.companyID = companyID
@@ -109,8 +112,9 @@ struct HireWorkersView: View {
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID),
            let s = store.summary("hire.\(companyID)", { (g: GameEngine) -> HireScreenSummary in HireScreenSummary.make(g, companyID: companyID) }), s.available {
-            screen(s, e.currency(for: co))
-                .onAppear { store.tutorialSaw(.hiring) }
+            let palette: CompanyPalette = CompanyPalette.of(hue: e.companyStyle(companyID: companyID).theme, tradeID: co.type)
+            screen(s, e.currency(for: co), face(co, e), palette.appLook)
+                .mbPhoneStyle(palette.appLook)
         } else {
             MBEmptyState.nothingFound(title: "This company is not available.").mbScreen(title: "Hire")
         }
@@ -134,24 +138,35 @@ struct HireWorkersView: View {
         }
     }
 
-    private func screen(_ s: HireScreenSummary, _ cur: Currency) -> some View {
+    private func face(_ co: Company, _ e: GameEngine) -> CompanyFace {
+        let style = e.companyStyle(companyID: co.id)
+        let detail: String = [e.tradeName(co), e.cityName(co)].filter { (t: String) -> Bool in !t.isEmpty }.joined(separator: " in ")
+        return CompanyFace(name: co.name, detail: detail, tradeID: co.type, logoID: e.companyLogoID(companyID: co.id), hue: style.theme,
+                           mark: style.badge, backdropID: e.companyBackdrop(companyID: co.id), rating: "")
+    }
+
+    private func screen(_ s: HireScreenSummary, _ cur: Currency, _ look: CompanyFace, _ style: MBAppLook) -> some View {
         let pick = chosen(s)
         let filtered: [ApplicantCardSummary] = typing ? s.applicants : s.applicants.filter { (a: ApplicantCardSummary) -> Bool in pick.map { $0.id == a.role } ?? true }
         let shown: [ApplicantCardSummary] = ordered(filtered)
-        return MBScroll {
-            statusCard(s, shown.count, pick?.id)
-            if shown.isEmpty && !s.runs.isEmpty {
-                MBEmptyState(drawing: .emptyApplicants, title: "Your search is out. Replies arrive over the next days.")
-                    .mbCard()
-                    .accessibilityIdentifier("empty-applicants")
+        return ScrollView {
+            VStack(alignment: .leading, spacing: MB.Space.gutter) {
+                CompanyTitle(face: look)
+                content(s, cur, shown, pick?.id)
             }
-            if !shown.isEmpty { applicants(shown, cur) }
-            roleBlock(s)
-            methodBlock()
-            Color.clear.frame(height: MB.Space.stageFoot)
+            .padding(.horizontal, MB.Space.page)
+            .padding(.bottom, MB.Space.xl)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(s, cur, pick) }
-        .mbScreen(title: "Hire", subtitle: s.companyName)
+        .scrollIndicators(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .top, spacing: 0) { topBar(style) }
+        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(s, cur, pick, style.ground).coachAnchor(.hireActions, enabled: s.applicants.isEmpty) }
+        .mbClearsTabBar { CompanyHeaderGround(face: look, dimmed: false) }
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationBarBackButtonHidden(true)
+        .swipeBackEnabled()
         .mbConfirm($pending)
         .navigationDestination(item: $talk) { (w: WorkerRef) in
             HireTalkHost(companyID: companyID, personID: w.id, onHired: onHired)
@@ -165,19 +180,45 @@ struct HireWorkersView: View {
         }
     }
 
+    private func topBar(_ style: MBAppLook) -> some View {
+        HStack(spacing: MB.Space.s) {
+            if !hidesBack {
+                PictureButton(icon: .back, label: "Back") { if let back { back() } else { dismiss() } }
+                    .accessibilityIdentifier("back-button")
+                    .coachAnchor(.back)
+            }
+            Text("Hire").mbText(.name, color: MB.ink).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: MB.Space.s)
+        }
+        .padding(.horizontal, MB.Space.page)
+        .padding(.vertical, MB.Space.xs)
+        .background { style.ground.ignoresSafeArea(edges: .top) }
+    }
+
+    @ViewBuilder private func content(_ s: HireScreenSummary, _ cur: Currency, _ shown: [ApplicantCardSummary], _ role: String?) -> some View {
+        statusCard(s, shown.count, role)
+        if shown.isEmpty && !s.runs.isEmpty {
+            MBEmptyState(drawing: .emptyApplicants, title: "Your search is out. Replies arrive over the next days.")
+                .mbCard()
+                .accessibilityIdentifier("empty-applicants")
+        }
+        if !shown.isEmpty { applicants(shown, cur) }
+        roleBlock(s)
+        methodBlock()
+    }
+
     private func statusCard(_ s: HireScreenSummary, _ count: Int, _ role: String?) -> some View {
         let why: String? = role.flatMap { r in s.roles.first(where: { (o: HireScreenSummary.Role) -> Bool in o.id == r })?.block } ?? s.blockAny
-        return VStack(alignment: .leading, spacing: MB.Space.m) {
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Applicants").mbText(.cardTitle)
                 Spacer()
-                Text("\(count)").mbText(.bigFigure).contentTransition(.numericText(value: Double(count)))
+                Text("\(count)").mbText(.cardFigure).contentTransition(.numericText(value: Double(count)))
             }
             ForEach(s.runs) { (run: HireScreenSummary.Run) in
                 HStack(spacing: MB.Space.m) {
                     MBIconView(run.isAgency ? .personPlus : .inbox, size: MB.Icon.m, color: MB.brass)
-                        .frame(width: 36, height: 36)
-                        .mbWell(radius: 18)
+                        .mbSlotWell(radius: MBRowMetrics.slot / 2)
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(run.isAgency ? "Agency: \(run.roleName)" : "Ad for \(run.roleName)").mbText(.name)
                         Text(run.isAgency ? "Better suggestions are still coming" : "\(run.daysLeft.countText("day")) left \u{00B7} replies arrive here and in your inbox")
@@ -199,7 +240,6 @@ struct HireWorkersView: View {
                 Text(free == 1 ? "1 free place" : "\(free) free places").mbText(.caption, color: MB.inkSoft)
             }
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
         .animation(MBMotion.enter, value: s.runs)
@@ -220,7 +260,9 @@ struct HireWorkersView: View {
 
     private func applicants(_ shown: [ApplicantCardSummary], _ cur: Currency) -> some View {
         VStack(spacing: MB.Space.gutter) {
-            MBSegmented(selection: $sort, items: ApplicantSort.allCases, title: { (x: ApplicantSort) -> String in x.rawValue }, style: .tabs, label: "Sort")
+            CompanySwitchRow(items: ApplicantSort.allCases, selected: sort, title: { (x: ApplicantSort) -> String in x.rawValue }) { (x: ApplicantSort) in sort = x }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Sort")
                 .accessibilityIdentifier("hire-sort")
             LazyVStack(spacing: MB.Space.gutter) {
                 ForEach(Array(shown.enumerated()), id: \.element.id) { (n: Int, a: ApplicantCardSummary) in
@@ -229,6 +271,7 @@ struct HireWorkersView: View {
                                   onTrial: { pending = ApplicantTrial.ask(store, a, companyID: companyID, cur) },
                                   onTalk: { talk = WorkerRef(id: a.id) })
                         .mbStagger(min(n, 12))
+                        .coachAnchor(.hireApplicant, enabled: n == 0)
                 }
             }
         }
@@ -251,6 +294,7 @@ struct HireWorkersView: View {
                 .accessibilityLabel("Another role, in words")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
     private func methodBlock() -> some View {
@@ -260,13 +304,16 @@ struct HireWorkersView: View {
             : "Three suggestions now, better ones later. Costs far more than an ad, plus \(share) of the salary for \(Agency.months) months."
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("How to look").mbText(.caption, color: MB.inkSoft)
-            MBSegmented(selection: $method, items: Method.allCases, title: { (m: Method) -> String in m.rawValue }, style: .tabs, label: "How to look")
+            CompanySwitchRow(items: Method.allCases, selected: method, title: { (m: Method) -> String in m.rawValue }) { (m: Method) in method = m }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("How to look")
             Text(words).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
-    private func actionBar(_ s: HireScreenSummary, _ cur: Currency, _ pick: (id: String, name: String)?) -> some View {
+    private func actionBar(_ s: HireScreenSummary, _ cur: Currency, _ pick: (id: String, name: String)?, _ ground: Color) -> some View {
         let role: String = pick?.id ?? ""
         let fee: Double = typing
             ? (typedFee ?? 0)
@@ -274,20 +321,20 @@ struct HireWorkersView: View {
         var why: String? = nil
         if pick == nil { why = "Pick a role first." } else if method == .ad && !s.formOK { why = "This company cannot advertise now." }
         let title: String = (method == .ad ? "Post the ad" : "Engage the agency") + (role.isEmpty ? "" : " \u{00B7} " + cur.compact(fee))
-        return VStack(spacing: MB.Space.s) {
+        return VStack(spacing: MB.Space.xs) {
             if let why { Text(why).mbText(.caption, color: MB.inkSoft) }
             Button(title) {
                 guard let pick, why == nil else { return }
                 if method == .ad { askAd(pick, fee, cur, s.formWho) } else { askAgency(pick, fee, cur) }
             }
-            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .buttonStyle(MBPrimaryButtonStyle(size: .regular))
             .disabled(why != nil)
             .accessibilityIdentifier(method == .ad ? "hire-post-ad" : "hire-engage-agency")
         }
-        .padding(.horizontal, MB.Space.page).padding(.vertical, MB.Space.m)
+        .padding(.horizontal, MB.Space.page).padding(.vertical, MB.Space.s)
         .frame(maxWidth: .infinity)
         .background(alignment: .bottom) {
-            MB.ground.ignoresSafeArea(edges: .bottom)
+            ground.ignoresSafeArea(edges: .bottom)
         }
         .overlay(alignment: .top) { MBHairline() }
     }
@@ -321,6 +368,23 @@ struct HireWorkersView: View {
             case nil: break
             }
         }
+    }
+}
+
+struct CompanySwitchRow<T: Hashable>: View {
+    var items: [T]
+    var selected: T
+    var title: (T) -> String
+    var pick: (T) -> Void
+
+    var body: some View {
+        HStack(spacing: MB.Space.xs) {
+            ForEach(items, id: \.self) { (item: T) in
+                CompanyPartButton(title: title(item), isOn: item == selected) { pick(item) }
+            }
+        }
+        .padding(MB.Space.xs)
+        .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
     }
 }
 

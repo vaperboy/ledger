@@ -5,29 +5,41 @@ import SwiftUI
 @MainActor
 final class MBScaleTests: XCTestCase {
     func testSizes() {
-        XCTAssertEqual(MBTextRole.displayFigure.size, 28)
-        XCTAssertEqual(MBTextRole.heroFigure.size, 22)
-        XCTAssertEqual(MBTextRole.cardFigure.size, 16)
-        XCTAssertEqual(MBTextRole.screenTitle.size, 16)
-        XCTAssertEqual(MBTextRole.cardTitle.size, 15)
-        XCTAssertEqual(MBTextRole.body.size, 14)
-        XCTAssertEqual(MBTextRole.caption.size, 12)
-        XCTAssertEqual(MBTextRole.micro.size, 12)
-        for role in MBTextRole.allCases { XCTAssertGreaterThanOrEqual(role.size, 12, "\(role)") }
+        XCTAssertEqual(MBTextRole.displayFigure.size, 24)
+        XCTAssertEqual(MBTextRole.heroFigure.size, 20)
+        XCTAssertEqual(MBTextRole.cardFigure.size, 15)
+        XCTAssertEqual(MBTextRole.screenTitle.size, 15)
+        XCTAssertEqual(MBTextRole.cardTitle.size, 14)
+        XCTAssertEqual(MBTextRole.body.size, 13)
+        XCTAssertEqual(MBTextRole.caption.size, 11)
+        XCTAssertEqual(MBTextRole.micro.size, 11)
+        for role in MBTextRole.allCases { XCTAssertGreaterThanOrEqual(role.size, 11, "\(role)") }
         for role in MBTextRole.allCases { XCTAssertGreaterThanOrEqual(role.lineHeight, role.size, "\(role)") }
     }
 
     func testMetrics() {
-        XCTAssertEqual(MB.Space.page, 16)
+        XCTAssertEqual(MB.Space.page, 18)
         XCTAssertEqual(MB.Space.gutter, 10)
-        XCTAssertEqual(MB.Space.l, 12)
-        XCTAssertEqual(MB.Space.xl, 24)
+        XCTAssertEqual(MB.Space.l, 14)
+        XCTAssertEqual(MB.Space.xl, 26)
         XCTAssertEqual(MB.Space.row, 44)
         XCTAssertEqual(MB.Radius.card, 14)
-        XCTAssertEqual(MBButtonSize.large.height, 44)
-        XCTAssertEqual(MBButtonSize.regular.height, 32)
-        XCTAssertEqual(MBRowMetrics.slot, 34)
+        XCTAssertEqual(MBButtonSize.large.height, 40)
+        XCTAssertEqual(MBButtonSize.regular.height, 30)
+        XCTAssertEqual(MBRowMetrics.slot, 30)
         XCTAssertEqual(MB.Icon.m, 16)
+    }
+
+    func testScreensAreCompact() {
+        XCTAssertLessThanOrEqual(MBTextRole.pageTitle.size, 22)
+        XCTAssertLessThanOrEqual(MBTextRole.storyTitle.size, 22)
+        XCTAssertLessThanOrEqual(MBTextRole.dashFigure.size, 30)
+        XCTAssertGreaterThanOrEqual(MB.Space.page, MBTextRole.body.size)
+        XCTAssertGreaterThanOrEqual(MB.Space.l, MBTextRole.body.size)
+        XCTAssertGreaterThan(MB.Space.xl, MB.Space.l)
+        XCTAssertGreaterThanOrEqual(MB.Space.touch, 44)
+        for size in [MBButtonSize.large, .compact] { XCTAssertGreaterThanOrEqual(size.height + size.touchInset * 2, 44) }
+        XCTAssertEqual(MBTextRole.barLabel.size, 12)
     }
 
     func testBankCardAspect() throws {

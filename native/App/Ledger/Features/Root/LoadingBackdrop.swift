@@ -1,6 +1,7 @@
 import SwiftUI
 import AVFoundation
 import UIKit
+import Businesses
 
 final class LoadingLoopView: UIView {
     override static var layerClass: AnyClass { AVPlayerLayer.self }
@@ -118,21 +119,23 @@ struct LoadingProgressLine: View {
 enum LoadingTips {
     static let all: [String] = [
         "Tap Next day on Home to play the day. Week by week, your companies grow.",
-        "Marketing opens at level 2. Run a small ad to bring in more customers.",
-        "The Store opens at level 3. Open boxes there and spend gold on plans and looks.",
-        "Managers unlock at level 4. Hire one on a company's Manage page to run it day to day.",
-        "Level 5 opens the Phone: your inbox, news and every app in one place.",
+        "Run a small ad on a company's Marketing page to bring in more customers.",
+        "Hire a manager on a company's Manage page to run it day to day.",
+        "The Phone holds your inbox, news and every app in one place.",
         "Every company buys from suppliers. Compare them to pay less or get goods sooner.",
-        "Insurance opens at level 6. Cover your companies against fire, theft and lawsuits.",
-        "Auctions open at level 7. List one of your artifacts or bid on another player's piece.",
-        "Rivals open at level 8. Open one to see how they price and answer their moves.",
-        "Group opens at level 10. It shows all your companies as one group.",
-        "Rankings open at level 11. Climb the board to bring in customers.",
-        "Market research opens at level 12. Study a market before you spend on it.",
-        "The Marketplace opens at level 13. Buy used items from private sellers and haggle.",
-        "The weekly plan opens at level 14. Pick one thing each company focuses on this week.",
-        "Big trades open at level 16: hotels, store chains and factories."
+        "Insurance covers your companies against fire, theft and lawsuits.",
+        "The Marketplace has used items from other players. Find a bargain and haggle.",
+        "\(opening(.store, "The Store opens")). Open boxes there and spend gold on plans and looks.",
+        "\(opening(.auctions, "Auctions open")). List one of your artifacts or bid on another player's piece.",
+        "\(opening(.rivals, "Rivals open")). Open one to see how they price and answer their moves.",
+        "\(opening(.group, "Group opens")). It shows all your companies as one group.",
+        "\(opening(.rankings, "Rankings open")). Climb the board to bring in customers.",
+        "\(opening(.research, "Market research opens")). Study a market before you spend on it.",
+        "\(opening(.weeklyPlan, "The weekly plan opens")). Pick one thing each company focuses on this week.",
+        "\(opening(.bigTrades, "Big trades open")): hotels, store chains and factories."
     ]
+
+    private static func opening(_ f: LevelFeature, _ start: String) -> String { "\(start) at level \(FeatureUnlocks.unlockLevel(f))" }
 
     static func pick(launch: Int) -> String { all[((launch % all.count) + all.count) % all.count] }
 

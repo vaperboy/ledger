@@ -46,7 +46,7 @@ struct TalkTray: View {
             if open, model.allowsFreeText, let text = composerText { composer(text) }
             if open, model.hasTerms { actionBar }
         }
-        .padding(MB.Space.l)
+        .padding(MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(MB.well)
         .overlay(alignment: .top) { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
@@ -154,11 +154,11 @@ struct TalkTray: View {
             HStack(spacing: MB.Space.gutter) {
                 if canWalkAway {
                     Button("Walk away", action: onWalkAway)
-                        .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                         .accessibilityIdentifier("talk-walk-away")
                 }
                 Button(model.sendTitle) { send() }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                     .opacity(model.sendBlockedReason == nil ? 1 : 0.5)
                     .accessibilityIdentifier("talk-send")
             }

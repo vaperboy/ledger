@@ -60,17 +60,6 @@ struct AuctionMark: Equatable {
     var leading: Bool
 }
 
-struct AuctionsCashPill: View {
-    @Environment(GameStore.self) var store
-    private let session = StoreSession.shared
-
-    var body: some View {
-        if let currency = store.engine?.homeCurrency {
-            MBCashPill(label: "Cash", amount: Double(session.spendableCash) * currency.rate, currencyCode: currency.country.currencyCode)
-        }
-    }
-}
-
 struct AuctionsApp: View {
     enum Part: String, Hashable { case live, mine }
     @Environment(GameStore.self) var store
@@ -80,10 +69,13 @@ struct AuctionsApp: View {
     @State private var rarity: BoxRarity?
     @State private var listing: ArtifactItem?
     @State private var opened: OpenAuction?
-    @State private var rules = false
     @State private var summary = AuctionsSummary()
     @State private var marks: [String: AuctionMark]?
     @State private var scrolling = false
+
+    static var rulesText: String {
+        "Cash only, from and to your account. A sale carries a \(Figures.percentPoints(Double(AuctionRules.feePercent), decimals: 0)) fee from the seller. A bid in the last two minutes adds \(Int(AuctionRules.bidExtension)) seconds."
+    }
 
     private var currency: Currency? { store.engine?.homeCurrency }
     private var rate: Double { currency?.rate ?? 1 }
@@ -106,11 +98,6 @@ struct AuctionsApp: View {
             }
         }
         .mbSheet(item: $opened, detent: .full) { (o: OpenAuction) in AuctionPopup(auctionID: o.id, onDone: { opened = nil }) }
-        .mbSheet(isPresented: $rules, title: "Auction rules", detent: .fit) {
-            Text("Cash only, from and to your account. A sale carries a \(Figures.percentPoints(Double(AuctionRules.feePercent), decimals: 0)) fee from the seller. A bid in the last two minutes adds \(Int(AuctionRules.bidExtension)) seconds.")
-                .mbText(.body, color: MB.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
-        }
         .task {
             await session.load()
             if let id = store.takeAuctionListing(), let item = session.state.cabinet.items.first(where: { (i: ArtifactItem) -> Bool in i.id == id }) { listing = item }
@@ -126,26 +113,27 @@ struct AuctionsApp: View {
         }
     }
 
+    private var cashLine: some View {
+        HStack(spacing: MB.Space.s) {
+            if let currency {
+                MBCashPill(label: "Cash", amount: Double(session.spendableCash) * currency.rate, currencyCode: currency.country.currencyCode)
+            }
+            if session.heldCash > 0 {
+                Text("\(session.money(session.heldCash)) held in bids").mbText(.caption, color: MB.inkSoft).lineLimit(2)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
     private var content: some View {
-        VStack(spacing: MB.Space.l) {
-            VStack(spacing: MB.Space.l) {
-                HStack(spacing: MB.Space.m) {
-                    MBSegmented(selection: $tab, items: [Part.live, Part.mine], title: { (t: Part) -> String in t == .live ? "Live" : "Mine" }, style: .tabs, label: "Auctions")
-                        .mbReceiptTarget("auctions-tab-mine")
-                    MBRoundButton(icon: .info, label: "Auction rules") { rules = true }
-                }
-                if session.heldCash > 0 {
-                    HStack {
-                        Text("\(session.money(session.heldCash)) held in bids").mbText(.caption, color: MB.inkSoft)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(MB.Space.m)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .mbCard(lift: .flat)
-                }
+        VStack(spacing: MB.Space.s) {
+            VStack(spacing: MB.Space.s) {
+                MBSegmented(selection: $tab, items: [Part.live, Part.mine], title: { (t: Part) -> String in t == .live ? "Live" : "Mine" }, style: .tabs, label: "Auctions")
+                    .mbReceiptTarget("auctions-tab-mine")
+                cashLine
             }
             .padding(.horizontal, MB.Space.page)
-            .padding(.top, MB.Space.s)
+            .padding(.top, MB.Space.xs)
             MBPager(items: [Part.live, Part.mine], selection: $tab, swipes: false) { (t: Part) in
                 ScrollView {
                     VStack(spacing: MB.Space.l) {
@@ -283,9 +271,9 @@ struct AuctionArt: View {
     var size: CGFloat
 
     var body: some View {
-        if let card = CardCatalog.def(forItem: item.id) { CardThumb(def: card, width: size * 1.3) }
-        else if let def = ArtifactCatalog.def(item.defID) { ItemArt(artifact: def, size: size) }
-        else { RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).fill(MBInk(MB.well)).frame(width: size, height: size) }
+        AuctionCover(item: item)
+            .frame(width: size * 1.3, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous))
     }
 }
 
@@ -295,18 +283,10 @@ struct AuctionHero: View {
     var height: CGFloat
 
     var body: some View {
-        ZStack {
-            MB.well
-            if let card = CardCatalog.def(forItem: item.id) {
-                CardThumb(def: card, width: height * 0.9 / 0.62)
-            } else {
-                AuctionArt(item: item, size: height * 0.88)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: height)
-        .clipShape(RoundedRectangle(cornerRadius: palette.look.radii.photo, style: .continuous))
-        .accessibilityHidden(true)
+        AuctionCover(item: item)
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .clipShape(RoundedRectangle(cornerRadius: palette.look.radii.photo, style: .continuous))
     }
 }
 
@@ -336,20 +316,7 @@ struct AuctionLiveCard: View {
     private var picture: some View {
         Color.clear
             .aspectRatio(167.0 / 122.0, contentMode: .fit)
-            .overlay {
-                GeometryReader { (geo: GeometryProxy) in
-                    ZStack {
-                        Rectangle().fill(palette.well)
-                        if let def = CardCatalog.def(forItem: card.item.id) {
-                            CardThumb(def: def, width: geo.size.width * 0.8)
-                        } else {
-                            AuctionArt(item: card.item, size: geo.size.height * 0.8)
-                        }
-                    }
-                    .frame(width: geo.size.width, height: geo.size.height)
-                }
-                .accessibilityHidden(true)
-            }
+            .overlay { AuctionCover(item: card.item) }
             .clipShape(RoundedRectangle(cornerRadius: palette.look.radii.photo, style: .continuous))
             .overlay(alignment: .topLeading) {
                 MBStatusPill(text: "Live", state: .live, overPicture: true).padding(MB.Space.s)
@@ -410,8 +377,7 @@ struct LiveAuctionsList: View {
             }
             if list.isEmpty {
                 MBEmptyState(drawing: .emptyAuctions, title: "No auctions are running right now. Check back soon.", action: nil)
-                    .frame(maxWidth: .infinity, minHeight: 360)
-                    .padding(.top, MB.Space.xxl)
+                    .frame(maxWidth: .infinity, minHeight: 240)
                     .accessibilityIdentifier("empty-auctions")
             } else {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.page, alignment: .top), count: type.isAccessibilitySize ? 1 : 2),
@@ -462,7 +428,7 @@ struct MyAuctionsList: View {
                         .mbText(.body, color: MB.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
-                    PieceGrid(items: items, idPrefix: "auction-sell-") { (item: ArtifactItem) in listing = item }
+                    AuctionSellGrid(items: items) { (item: ArtifactItem) in listing = item }
                 }
             }
             Text("Pick a piece from what you own. Pieces bound to your account cannot be sold.").mbText(.caption, color: MB.inkSoft)
@@ -497,13 +463,44 @@ struct MyAuctionsList: View {
     }
 }
 
+struct AuctionSellGrid: View {
+    var items: [ArtifactItem]
+    var onPick: (ArtifactItem) -> Void
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s, alignment: .top), count: type.isAccessibilitySize ? 2 : 3), spacing: MB.Space.m) {
+            ForEach(items) { (item: ArtifactItem) in tile(item) }
+        }
+    }
+
+    private func tile(_ item: ArtifactItem) -> some View {
+        Button { MBHaptics.play(.tick); onPick(item) } label: {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Color.clear
+                    .aspectRatio(1, contentMode: .fit)
+                    .overlay { AuctionCover(item: item) }
+                    .clipShape(RoundedRectangle(cornerRadius: palette.look.radii.photo, style: .continuous))
+                Text(AuctionLook.title(item)).mbText(.caption).lineLimit(2).multilineTextAlignment(.leading)
+                Text(ArtifactCatalog.label(item)).mbText(.micro, color: MB.inkSoft).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("auction-sell-" + item.id)
+    }
+}
+
 struct AuctionMineRow: View {
     var card: AuctionCardInfo
     var currency: Currency?
 
     var body: some View {
         MBRow(title: card.title, subtitle: card.reserveText, leading: {
-            AuctionArt(item: card.item, size: 30)
+            AuctionArt(item: card.item, size: 40)
         }, trailing: {
             VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                 if let currency { MBMoney(amount: card.price, currency: currency, role: .rowFigure, kind: .amount) }
@@ -545,7 +542,6 @@ struct AuctionLadder: View, Equatable {
             }
             ForEach(rungs) { (r: AuctionRung) in rung(r) }
         }
-        .padding(MB.Space.s)
         .frame(maxWidth: .infinity)
         .mbCard(lift: .flat)
         .animation(motion.reduceMotion ? MBMotion.fade : MBMotion.enter, value: rungs)
@@ -618,7 +614,7 @@ struct AuctionPopup: View {
         let now: Double = OnlineLink.shared.serverNow.timeIntervalSince1970
         let live: Bool = a.isLive(at: now)
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            AuctionHero(item: a.item, height: 240)
+            AuctionHero(item: a.item, height: 200)
                 .overlay(alignment: .topLeading) {
                     if buying { MBStatusPill(text: "Buying", state: .live, overPicture: true).padding(MB.Space.s).transition(.opacity) }
                 }
@@ -806,7 +802,7 @@ struct ListingCard: View {
     var body: some View {
         let preview = AuctionRules.listingPreview(startPrice: startPrice, reserve: useReserve ? reserve : nil, buyNow: useBuyNow ? buyNow : nil, duration: duration, value: marketValue)
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            ArtifactRow(item: item)
+            MBRow(title: AuctionLook.title(item), subtitle: ArtifactCatalog.label(item), leading: { AuctionArt(item: item, size: 48) })
             Text("Market value \(session.money(marketValue)). The most you can ask is \(session.money(maxAsk)).").mbText(.caption, color: MB.inkSoft)
             field("Start price", $startPrice, id: "list-start")
             switchRow("Set a reserve", $useReserve)

@@ -58,7 +58,6 @@ struct PitchPageView: View {
                 .padding(.vertical, MB.Space.xs)
             Text(footnote(p, c)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
         .accessibilityElement(children: .contain)
@@ -118,7 +117,6 @@ struct PitchPageView: View {
                 if p.mineBacked > 0 { MBRow(title: "You backed") { Text(c.compact(p.mineBacked)).mbText(.rowFigure, color: MB.ink) } }
             }
         }
-        .padding(MB.Space.m)
         .mbCard(lift: .flat)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pitch-about")
@@ -139,7 +137,6 @@ struct PitchPageView: View {
                 }
             }
         }
-        .padding(MB.Space.m)
         .mbCard(lift: .flat)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pitch-backers")

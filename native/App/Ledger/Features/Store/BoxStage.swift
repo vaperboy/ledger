@@ -432,7 +432,7 @@ struct BoxStage: View {
 
     var body: some View {
         GeometryReader { (g: GeometryProxy) in
-            let side: CGFloat = min(g.size.width - MB.Space.page * 2, 300)
+            let side: CGFloat = min(g.size.width - MB.Space.page * 2, 300, g.size.height * 0.38)
             ZStack {
                 MBStoreTone.revealGround.ignoresSafeArea()
                 if !calm { MBGoldDust(layer: .far).ignoresSafeArea().allowsHitTesting(false) }
@@ -509,25 +509,16 @@ struct BoxStage: View {
 
     private func stage(width: CGFloat, side: CGFloat) -> some View {
         let tone: Color = model.phase == .waiting ? MB.brass : MBRarity(model.best).vivid
-        let square: CGFloat = min(width, side * 1.3)
-        let playback: BoxFilmPlayback? = filmPlayback
         let worn: SeasonReward? = revealed
         return ZStack {
             if model.phase == .shown {
-                MBStoreRays(color: tone, size: side * 3, strength: 0.35)
-                    .frame(width: width, height: side * 1.3)
+                burst(tone, width: width, side: side)
             }
+            scene(tone, width: width, side: side, entry: model.multi || worn != nil ? nil : model.entries.first)
+                .offset(y: worn == nil ? 0 : side * 0.3)
             if let worn {
-                StorePrizeArt(reward: worn, width: min(width - MB.Space.xxl, 300), height: side * 1.3)
+                wearing(worn, width: width, side: side)
                     .transition(.opacity)
-            } else {
-                TimelineView(.animation(paused: !model.moving)) { (tl: TimelineViewDefaultContext) in
-                    BoxScene(kind: model.kind, frame: model.frame(at: tl.date), cinema: model.cinema, tone: tone,
-                             entry: model.multi ? nil : model.entries.first, side: side, calm: calm,
-                             arrived: { model.filmArrived() }, still: model.filmStill, fit: model.filmProfile, square: square, playback: playback, rounds: model.rounds)
-                }
-                .frame(width: width, height: side * 1.3)
-                .allowsHitTesting(false)
             }
             if model.multi, model.fanOn {
                 BoxFan(entries: model.entries, flipped: model.flipped, bestLifted: model.bestLifted, pick: $model.pick)
@@ -543,9 +534,66 @@ struct BoxStage: View {
         .accessibilityAction(named: "Skip") { model.skip() }
     }
 
+    private func burst(_ tone: Color, width: CGFloat, side: CGFloat) -> some View {
+        ZStack {
+            MBStoreRays(color: tone, size: side * 3, strength: 0.6)
+            RadialGradient(colors: [tone.opacity(0.5), .clear], center: .center, startRadius: 0, endRadius: side * 0.95)
+        }
+        .frame(width: width, height: side * 1.3)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func scene(_ tone: Color, width: CGFloat, side: CGFloat, entry: HaulEntry?) -> some View {
+        let square: CGFloat = min(width, side * 1.3)
+        let playback: BoxFilmPlayback? = filmPlayback
+        return TimelineView(.animation(paused: !model.moving)) { (tl: TimelineViewDefaultContext) in
+            BoxScene(kind: model.kind, frame: model.frame(at: tl.date), cinema: model.cinema, tone: tone,
+                     entry: entry, side: side, calm: calm,
+                     arrived: { model.filmArrived() }, still: model.filmStill, fit: model.filmProfile, square: square, playback: playback, rounds: model.rounds)
+        }
+        .frame(width: width, height: side * 1.3)
+        .allowsHitTesting(false)
+    }
+
+    private func wearing(_ worn: SeasonReward, width: CGFloat, side: CGFloat) -> some View {
+        let figure: CGFloat = min(side, width - MB.Space.xxl) * 0.9
+        return VStack(spacing: MB.Space.xs) {
+            Text(MBRarity(model.best).title).storeText(.title, MBRarity(model.best).color)
+                .accessibilityAddTraits(.isHeader)
+            prize(worn, figure: figure)
+            Spacer(minLength: 0)
+        }
+        .frame(width: width, height: side * 1.3)
+        .allowsHitTesting(false)
+    }
+
+    @ViewBuilder private func prize(_ reward: SeasonReward, figure: CGFloat) -> some View {
+        if reward.isWearable {
+            StorePrizeArt(reward: reward, width: figure, height: figure * AvatarArt.aspect)
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0.66), .init(color: .clear, location: 0.94)],
+                                     startPoint: .top, endPoint: .bottom))
+        } else if reward.kind == .bankCard {
+            let figures: (balance: String, digits: String) = StoreLooks.homeFigures(store.engine)
+            BankCardFace(cardID: reward.id, balance: figures.balance, digits: figures.digits, width: min(figure, 240))
+                .padding(.vertical, MB.Space.xl)
+        } else if reward.kind == .screenBackground {
+            StoreHomeFrame(backgroundID: reward.id, width: figure * 0.55, height: figure * 0.94, ring: MBStoreTone.gold)
+        } else {
+            StorePrizeArt(reward: reward, width: figure * 0.8, height: figure * 0.8)
+        }
+    }
+
     private var revealed: SeasonReward? {
         guard model.phase == .shown, model.single else { return nil }
         return model.entries.first?.cosmetic?.item
+    }
+
+    private func wonLine(_ r: BoxResult) -> String {
+        if case .cosmetic(let id) = r.content, let set = EventBoxes.currentSet(), set.items.contains(id) {
+            return "Yours. It can only be won in " + set.title
+        }
+        return [Unlockable(r).kindLine, extra(r)].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     private var haulTitle: some View {
@@ -591,9 +639,9 @@ struct BoxStage: View {
     private func single(_ r: BoxResult, _ entry: HaulEntry) -> some View {
         let rarity: MBRarity = MBRarity(r.rarity)
         return VStack(spacing: MB.Space.xs) {
-            Text(rarity.title).storeText(.section, rarity.color)
+            if revealed == nil { Text(rarity.title).storeText(.section, rarity.color) }
             Text(entry.title).storeText(.title).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
-            Text([Unlockable(r).kindLine, extra(r)].filter { !$0.isEmpty }.joined(separator: ", "))
+            Text(wonLine(r))
                 .storeText(.body, MBStoreTone.soft)
                 .multilineTextAlignment(.center)
             figure(r)

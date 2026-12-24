@@ -75,7 +75,6 @@ struct OnlineGroup<Content: View>: View {
             if !title.isEmpty { Text(title).mbText(.cardTitle).padding(.horizontal, MB.Space.xs) }
             VStack(alignment: .leading, spacing: 0) { content() }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(MB.Space.l)
                 .mbCard(lift: .flat)
             if !footer.isEmpty {
                 Text(footer).mbText(.caption).padding(.horizontal, MB.Space.xs).fixedSize(horizontal: false, vertical: true)
@@ -146,7 +145,6 @@ struct InviteAcceptCard: View {
                         .buttonStyle(MBQuietButtonStyle())
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(MB.Space.l)
                 .mbCard()
                 .task(id: invite + (online.isSignedIn ? "+" : "-")) { await lookUp(invite) }
             }

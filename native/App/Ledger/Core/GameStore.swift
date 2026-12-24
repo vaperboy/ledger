@@ -13,9 +13,9 @@ import UIKit
 enum AppTab: String, Hashable, CaseIterable, Identifiable {
     case custom, group, company, build, phone
     var id: String { rawValue }
-    var title: String { switch self { case .company: return "Home"; case .build: return "Build"; case .custom: return "Store"; case .group: return "Group"; case .phone: return "Phone" } }
+    var title: String { switch self { case .company: return "Home"; case .build: return "Map"; case .custom: return "Store"; case .group: return "Group"; case .phone: return "Phone" } }
     var mbIcon: MBIcon {
-        switch self { case .custom: return .store; case .group: return .group; case .company: return .home; case .build: return .building; case .phone: return .phone }
+        switch self { case .custom: return .store; case .group: return .group; case .company: return .home; case .build: return .worldMap; case .phone: return .phone }
     }
     var feature: LevelFeature? {
         switch self {
@@ -178,7 +178,7 @@ final class GameStore {
     }
     private struct LastPush { var route: NavRoute; var at: Date }
     @ObservationIgnored private var lastPush: LastPush?
-    private(set) var stacks: [AppTab: [NavRoute]] = [:]
+    @ObservationIgnored private let stackBoxes: [AppTab: TabStack] = TabStack.everyTab()
     private(set) var rootTokens: [AppTab: Int] = [:]
     private(set) var topTaps: [AppTab: Int] = [:]
     var dayMemory: [String: String] = [:]
@@ -246,7 +246,9 @@ final class GameStore {
     }
 
     init() {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Ledger/Saves", isDirectory: true)
+        let folder: String = TestHooks.shared.keepSaves ? "Ledger/TourSaves" : "Ledger/Saves"
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(folder, isDirectory: true)
+        if TestHooks.shared.keepSaves, ProcessInfo.processInfo.arguments.contains("-ui-fresh-saves") { try? FileManager.default.removeItem(at: base) }
         let store: SaveStore? = try? SaveStore(directory: base)
         saves = store
         writer = store.map { SaveWriter(store: $0) }
@@ -403,7 +405,7 @@ final class GameStore {
     }
 
     func save(backup: Bool = false) {
-        guard !isShowcase, let saves, let engine, let writer else { return }
+        guard !isShowcase || TestHooks.shared.keepSaves, let saves, let engine, let writer else { return }
         writer.schedule(engine.state, summary: saves.summary(of: engine.state, trades: engine.data.catalog), backup: backup)
         talks.save(to: saves.directory)
     }
@@ -789,8 +791,8 @@ final class GameStore {
         if case .openMessage(let id) = action { MBHaptics.play(.tick); openMessage(id) } else { go(action) }
     }
 
-    func path(for tab: AppTab) -> [NavRoute] { stacks[tab] ?? [] }
-    func isOnTop(_ route: NavRoute) -> Bool { stacks.values.contains { (s: [NavRoute]) -> Bool in s.last == route } }
+    func path(for tab: AppTab) -> [NavRoute] { stackBoxes[tab]?.routes ?? [] }
+    func isOnTop(_ route: NavRoute) -> Bool { stackBoxes.values.contains { (box: TabStack) -> Bool in box.routes.last == route } }
     var phonePath: [NavRoute] { path(for: .phone) }
     var customPath: [NavRoute] { path(for: .custom) }
     func depth(_ tab: AppTab) -> Int { path(for: tab).count }
@@ -886,9 +888,10 @@ final class GameStore {
     func setCustomPath(_ new: [NavRoute]) { setPath(new, for: .custom) }
 
     private func setStack(_ tab: AppTab, _ next: [NavRoute]) {
-        guard (stacks[tab] ?? []) != next else { return }
+        guard path(for: tab) != next else { return }
         MBInputGate.shared.lock()
-        stacks[tab] = next
+        NavMeter.begin(next.count > path(for: tab).count ? "push" : "pop")
+        stackBoxes[tab]?.routes = next
     }
 
     private func clearStack(_ tab: AppTab) { setStack(tab, []) }
@@ -896,7 +899,7 @@ final class GameStore {
     func selectTab(_ t: AppTab, resetRoot: Bool = false) {
         if t != .group, let reason = tabLockReason(t) { MBHaptics.play(.refuse); tellTabLocked(t, reason: reason); return }
         if t == tab {
-            if (stacks[t] ?? []).isEmpty { topTaps[t] = topTap(t) + 1 }
+            if path(for: t).isEmpty { topTaps[t] = topTap(t) + 1 }
             popToRoot(t)
         } else {
             if resetRoot { popToRoot(t) }
@@ -912,7 +915,7 @@ final class GameStore {
     }
 
     func popToRoot(_ t: AppTab) {
-        let deep: Bool = !(stacks[t] ?? []).isEmpty
+        let deep: Bool = !path(for: t).isEmpty
         if t == tab {
             clearStack(t)
             if deep && t == .group { rootTokens[t] = rootToken(t) + 1 }
@@ -1103,7 +1106,7 @@ final class GameStore {
         quiet.disablesAnimations = true
         withTransaction(quiet) {
             for t in AppTab.allCases {
-                if !path(for: t).isEmpty { stacks[t] = [] }
+                if !path(for: t).isEmpty { stackBoxes[t]?.routes = [] }
                 if t != .company { rootTokens[t] = rootToken(t) + 1 }
                 topTaps[t] = topTap(t) + 1
             }
@@ -1118,7 +1121,8 @@ final class GameStore {
         dayMemory = [:]
         appPages = [:]
         tab = .company
-        stacks = [:]; rootTokens = [:]; appRequest = nil
+        for box in stackBoxes.values where !box.routes.isEmpty { box.routes = [] }
+        rootTokens = [:]; appRequest = nil
         reportSheet = nil; dailySheet = nil; dayReport = nil; workerPopup = nil; seedUpdateMarks(); dayChip = nil; decisionQueue = []; events.resetAll()
     }
 

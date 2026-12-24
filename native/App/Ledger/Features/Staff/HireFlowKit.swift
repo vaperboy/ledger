@@ -149,8 +149,6 @@ struct CandidateHireRow<Extra: View>: View {
             }
             extra()
         }
-        .padding(.vertical, MB.Space.s)
-        .padding(.horizontal, MB.Space.m)
         .mbCard(lift: .flat)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(spoken)

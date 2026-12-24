@@ -30,7 +30,7 @@ struct CompanyProperties: View {
     @State private var retained: PropertyRow? = nil
 
     var body: some View {
-        if let s = PropertiesSummary.make(engine, company: company) {
+        if let s = store.memo("properties-\(company.id)", { (e: GameEngine) -> PropertiesSummary? in PropertiesSummary.make(e, company: company) }) ?? nil {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 portfolioCard(s)
                 owned(s)
@@ -59,7 +59,6 @@ struct CompanyProperties: View {
                 Text("Mortgages " + s.currency.compact(pf.mortgages)).mbText(.caption, color: pf.mortgages > 0 ? MB.loss : MB.inkSoft)
             }
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }
