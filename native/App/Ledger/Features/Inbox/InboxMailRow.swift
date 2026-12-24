@@ -15,8 +15,9 @@ extension Message {
             if let f = engine.state.people[d[k].int]?.faceKey { return f }
         }
         let name: String = from.split(separator: ",").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? ""
-        guard !name.isEmpty, let co = engine.state.company(companyID), let mid = co.managerID, let m = engine.state.people[mid], m.name == name else { return nil }
-        return m.faceKey
+        guard !name.isEmpty else { return nil }
+        if let co = engine.state.company(companyID), let mid = co.managerID, let m = engine.state.people[mid], m.name == name { return m.faceKey }
+        return engine.state.people.filter { $0.value.name == name }.min { $0.key < $1.key }?.value.faceKey
     }
 
     func senderCrest(_ engine: GameEngine?) -> MBArtKey? {
@@ -235,11 +236,11 @@ struct MessageDetail: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.l) {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(spacing: MB.Space.m) {
                 InboxSenderDisc(row: row)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(row.sender).mbText(.name, color: MB.ink)
+                    Text(row.sender).mbText(.name, color: MB.ink).lineLimit(2)
                     Text([row.date, row.age].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")).mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer(minLength: 0)
@@ -253,7 +254,7 @@ struct MessageDetail: View {
                 if !row.handledBy.isEmpty { Text("Handled by " + row.handledBy).mbText(.caption, color: MB.brass) }
             }
             if let link {
-                Button(link.title) { link.run() }.buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                Button { link.run() } label: { Text(link.title).frame(maxWidth: .infinity) }.buttonStyle(MBSecondaryButtonStyle(size: .regular))
             }
             if row.isUnread && !row.isOpen {
                 Button("Mark read") { store.markRead(row.id) }.buttonStyle(MBQuietButtonStyle())
