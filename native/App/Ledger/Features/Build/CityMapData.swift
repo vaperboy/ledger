@@ -72,6 +72,50 @@ struct CityMapSummary: ScreenSummary {
     }
 }
 
+struct CitySceneStamp: Equatable, Sendable {
+    var name: String
+    var week: Int
+    var read: CityMapRead
+}
+
+struct CitySceneJob: Sendable {
+    var stamp: CitySceneStamp
+    var engine: GameEngine
+    var filter: CityMapFilter
+    var need: CityPlaceNeed?
+    var hour: Int
+    var month: Int
+    var currency: Currency
+
+    func build(serial: Int) -> CityMapScene {
+        let e: GameEngine = engine
+        let money: Currency = currency
+        let chosen: CityMapFilter = filter
+        let wanted: CityPlaceNeed? = need
+        return CityMapScene(places: stamp.read.places, filtering: chosen != .all || wanted != nil,
+                            matches: { (p: CityPlaceRead) -> Bool in CityMapText.keeps(p, filter: chosen, need: wanted) },
+                            price: { (p: CityPlaceRead) -> String in CityMapText.tag(p, currency: money) },
+                            light: CityMapLight.at(hour: hour, month: month), serial: serial,
+                            art: { (p: CityPlaceRead, slot: ArtSlot) -> ArtShape? in CityMapPictures.art(p, slot: slot, engine: e) },
+                            sign: { (p: CityPlaceRead) -> String? in CityMapPictures.sign(p, engine: e) })
+    }
+}
+
+@MainActor enum CitySceneKeep {
+    private static var held: [String: (stamp: CitySceneStamp, scene: CityMapScene)] = [:]
+
+    static func scene(_ key: CityKey) -> CityMapScene? { held[key.text]?.scene }
+
+    static func refresh(_ key: CityKey, job: CitySceneJob) async -> CityMapScene? {
+        if let last = held[key.text], last.stamp == job.stamp { return last.scene }
+        let serial: Int = CitySceneSerial.next()
+        let made: CityMapScene = await Task.detached(priority: .userInitiated) { job.build(serial: serial) }.value
+        if Task.isCancelled { return nil }
+        held = [key.text: (stamp: job.stamp, scene: made)]
+        return made
+    }
+}
+
 extension GameStore {
     func cityKey(_ cityID: String) -> CityKey {
         guard let state = engine?.state else { return CityKey(countryCode: "", cityID: cityID) }
@@ -87,19 +131,12 @@ extension GameStore {
         }
     }
 
-    func cityScene(_ key: CityKey, summary held: CityMapSummary, filter: CityMapFilter, need: CityPlaceNeed?, hour: Int) -> CityMapScene? {
-        guard let read = held.read else { return nil }
+    func citySceneJob(_ key: CityKey, summary held: CityMapSummary, filter: CityMapFilter, need: CityPlaceNeed?, hour: Int) -> CitySceneJob? {
+        guard let engine, let read = held.read else { return nil }
         let needText: String = need.map { "\($0.companyID ?? 0).\($0.trade ?? "").\($0.use ?? "")" } ?? "-"
         let name = "city.scene.\(key.text).\(CityShared.shared.revision).\(filter.rawValue).\(needText).\(hour)"
-        let currency: Currency = held.currency
-        return memo(name) { (e: GameEngine) -> CityMapScene in
-            CityMapScene(places: read.places, filtering: filter != .all || need != nil,
-                         matches: { (p: CityPlaceRead) -> Bool in CityMapText.keeps(p, filter: filter, need: need) },
-                         price: { (p: CityPlaceRead) -> String in CityMapText.tag(p, currency: currency) },
-                         light: CityMapLight.at(hour: hour, month: held.month), serial: CitySceneSerial.next(),
-                         art: { (p: CityPlaceRead, slot: ArtSlot) -> ArtShape? in CityMapPictures.art(p, slot: slot, engine: e) },
-                         sign: { (p: CityPlaceRead) -> String? in CityMapPictures.sign(p, engine: e) })
-        }
+        let stamp = CitySceneStamp(name: name, week: engine.state.week, read: read)
+        return CitySceneJob(stamp: stamp, engine: engine, filter: filter, need: need, hour: hour, month: held.month, currency: held.currency)
     }
 }
 

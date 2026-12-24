@@ -24,12 +24,14 @@ struct CityMapView: View {
     @State private var listed = false
     @State private var selection: String?
     @State private var aim = CityMapAim()
+    @State private var drawn: CityMapScene?
 
     var body: some View {
         let hour: Int = Calendar.current.component(.hour, from: Date())
         let held: CityMapSummary? = store.cityMapSummary(key)
+        let job: CitySceneJob? = held.flatMap { store.citySceneJob(key, summary: $0, filter: filter, need: need, hour: hour) }
         ZStack(alignment: .top) {
-            if let held, let scene = store.cityScene(key, summary: held, filter: filter, need: need, hour: hour) {
+            if let held, let scene = drawn ?? CitySceneKeep.scene(key) {
                 if listed {
                     CityPlaceList(summary: held, filter: filter, need: need, top: topInset + MB.Space.touch) { (id: String) in show(id) }
                 } else {
@@ -45,6 +47,11 @@ struct CityMapView: View {
             }
         }
         .mbPlayerStyle(PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()))
+        .task(id: job?.stamp) {
+            guard let job, let made = await CitySceneKeep.refresh(key, job: job) else { return }
+            drawn = made
+        }
+        .onChange(of: key) { drawn = nil }
         .task(id: key) {
             aim = CityMapAim(placeID: firstOwn(), serial: aim.serial + 1)
             store.act { (e: inout GameEngine) in e.settleCity() }

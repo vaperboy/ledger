@@ -170,11 +170,12 @@ struct BuildingComposer: Sendable {
     }
 
     func footprint(floorM2: Int, floors: Int, side: Int, seed: Int) -> (left: Int, right: Int) {
-        let most: Int = side <= 1 ? 2 : side == 2 ? 4 : 5
+        let most: Int = side <= 1 ? 3 : side == 2 ? 5 : 6
+        let least: Int = floors <= 2 ? 2 : 3
         let area: Double = floorM2 > 0 ? Double(floorM2) / Double(max(floors, 1)) : Double(side * side) * 40
         let bays: Double = max(area / (Self.bayMetres * Self.bayMetres), 1)
-        var left = min(max(Int(bays.squareRoot().rounded()), 2), most)
-        var right = min(max(Int((bays / Double(left)).rounded(.up)), 2), most)
+        var left = min(max(Int(bays.squareRoot().rounded()), least), most)
+        var right = min(max(Int((bays / Double(left)).rounded(.up)), least), most)
         if Self.mix(seed, 4) % 2 == 0 { swap(&left, &right) }
         if side <= 1 && floors <= 2 && Self.mix(seed, 5) % 4 == 0 { right = 1 }
         return (left, right)

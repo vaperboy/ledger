@@ -8,6 +8,8 @@ struct CityLand: Equatable, Sendable {
     var trees: [String]
     var coast: Bool
 
+    var foothills: [String] { peaks.contains { $0.hasPrefix("mountain.fjord") || $0 == "mountain.alp" || $0 == "mountain.glacierridge" } ? ["hill.rockypine", "rock.granite", "hill.rockypine"] : peaks }
+
     static func of(_ country: String) -> CityLand {
         let north: [String] = ["forest.spruce", "forest.spruce", "forest.birch"]
         let leaf: [String] = ["forest.edge", "forest.birch"]
@@ -20,7 +22,7 @@ struct CityLand: Equatable, Sendable {
                                          trees: ["prop.birch", "prop.spruce", "tree.linden"], coast: true)
         case "DK", "NL": return CityLand(peaks: ["hill.hedges"], peakScale: 0.35, woods: leaf, woodShare: 25, trees: ["tree.linden"], coast: true)
         case "LT": return CityLand(peaks: ["hill.hedges"], peakScale: 0.4, woods: ["forest.spruce", "forest.birch", "forest.edge"], woodShare: 65,
-                                   trees: ["prop.birch", "tree.linden", "tree.maple"], coast: false)
+                                   trees: ["prop.birch", "tree.linden", "tree.linden"], coast: false)
         case "PL", "DE": return CityLand(peaks: ["hill.hedges", "hill.rockypine"], peakScale: 0.45, woods: leaf + ["forest.spruce"], woodShare: 55,
                                          trees: ["tree.linden", "prop.birch"], coast: false)
         case "UK", "IE": return CityLand(peaks: ["hill.sheep", "hill.hedges"], peakScale: 0.5, woods: leaf, woodShare: 35, trees: ["tree.linden", "tree.plane"], coast: true)
@@ -29,7 +31,7 @@ struct CityLand: Equatable, Sendable {
                                    trees: ["tree.olive", "tree.umbrellapine", "tree.datepalm"], coast: true)
         case "IT": return CityLand(peaks: ["hill.mediterranean", "mountain.alp"], peakScale: 0.5, woods: leaf, woodShare: 35,
                                    trees: ["tree.umbrellapine", "tree.olive"], coast: true)
-        case "US": return CityLand(peaks: ["hill.rockypine"], peakScale: 0.3, woods: ["forest.edge"], woodShare: 25, trees: ["tree.maple", "tree.linden"], coast: true)
+        case "US": return CityLand(peaks: ["hill.rockypine"], peakScale: 0.3, woods: ["forest.edge"], woodShare: 25, trees: ["tree.linden", "tree.linden", "tree.maple"], coast: true)
         case "CA": return CityLand(peaks: ["mountain.glacierridge", "hill.rockypine"], peakScale: 0.55, woods: north, woodShare: 75,
                                    trees: ["tree.maple", "prop.spruce"], coast: true)
         case "AU": return CityLand(peaks: ["mountain.outbackdome", "beach.dune"], peakScale: 0.45, woods: ["forest.edge"], woodShare: 15,
