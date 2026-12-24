@@ -1,6 +1,7 @@
 import Foundation
 import GameCore
 import Businesses
+import Finance
 import Countries
 import Property
 

@@ -15,7 +15,7 @@ enum SharedBuildRoute: Hashable, Sendable {
 
 struct SharedBuildCity: Equatable, Sendable {
     var centres: [CityCentreRow] = []
-    var specials = CitySpecials(landmarks: [], rare: [], popups: [])
+    var specials: CitySpecials?
     var ventures: [CityVenture] = []
     var tenancies: [CityTenancy] = []
 }
@@ -40,7 +40,7 @@ enum SharedPlaceOption: Equatable, Sendable {
 
     static func make(_ place: CityPlaceRead, city: SharedBuildCity) -> [SharedPlaceOption] {
         var out: [SharedPlaceOption] = []
-        if let landmark = city.specials.landmarks.first(where: { $0.placeID == place.id }) { out.append(.landmark(landmark)) }
+        if let landmark = city.specials?.landmarks.first(where: { $0.placeID == place.id }) { out.append(.landmark(landmark)) }
         let venture = city.ventures.first { $0.placeID == place.id && $0.status != .cancelled && $0.status != .sold }
         if let venture { out.append(.seeVenture(venture)) }
         if let centre = city.centres.first(where: { $0.placeID == place.id }) {
@@ -51,7 +51,7 @@ enum SharedPlaceOption: Equatable, Sendable {
             }
             if centreAreas.contains(place.place.area) && (place.place.floorM2 == 0 || place.place.floorM2 >= centreFloor) { out.append(.openCentre) }
         }
-        if let popup = city.specials.popups.first(where: { $0.placeID == place.id }) {
+        if let popup = city.specials?.popups.first(where: { $0.placeID == place.id }) {
             out.append(.seePopup(popup))
         } else if place.status == .free && !place.place.role.heldByState {
             out.append(.openPopup)
