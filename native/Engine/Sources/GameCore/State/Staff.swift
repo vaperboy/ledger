@@ -20,6 +20,10 @@ public struct StaffMember: JSONRecord, Identifiable {
     public var commissionMode: String? { value("pay").isNull ? nil : value("pay")["m"].string }
     public var commissionRate: Double { value("pay")["rate"].double }
     public var happyUntilWeek: Int { get { int("happy") } set { set("happy", newValue) } }
+    public var homeAsk: Double { get { num("homeAsk") / 100 } set { raw["homeAsk"] = newValue > 0 ? .number((newValue * 100).rounded()) : nil } }
+    public var homeAskIsRent: Bool { get { flag("homeRent") } set { raw["homeRent"] = newValue ? .bool(true) : nil } }
+    public var looksForCloserJob: Bool { get { flag("homeLooks") } set { raw["homeLooks"] = newValue ? .bool(true) : nil } }
+    public var staffFlat: String? { get { value("flat").isNull ? nil : value("flat").string } set { raw["flat"] = newValue.map { .string($0) } } }
 }
 
 public struct Person: JSONRecord, Identifiable {

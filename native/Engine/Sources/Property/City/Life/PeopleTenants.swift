@@ -6,6 +6,7 @@ public struct CityTenantOffer: Equatable, Sendable, Identifiable {
     public var name: String
     public var monthlyRent: Double
     public var stayMonths: Int
+    public var conditionLostPerYear = 0.0
 }
 
 public struct CityTenantMonth: Equatable, Sendable {
@@ -32,9 +33,13 @@ public enum CityTenants {
         return found
     }
 
+    public static func complains(_ kind: PeopleTuning.TenantKind, key: String, monthsStayed: Int) -> Bool {
+        PeopleDraw.unit("complaint|\(key)|\(monthsStayed)") < kind.complaintsPerYear / 12
+    }
+
     public static func month(_ offer: CityTenantOffer, monthsStayed: Int) -> CityTenantMonth {
         CityTenantMonth(rent: offer.monthlyRent, wearPerWeek: offer.kind.wearPerWeek,
-                        complaint: PeopleDraw.unit("complaint|\(offer.id)|\(monthsStayed)") < offer.kind.complaintsPerYear / 12,
+                        complaint: complains(offer.kind, key: offer.id, monthsStayed: monthsStayed),
                         leaving: monthsStayed >= offer.stayMonths)
     }
 }
