@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 61 (tabs 5, phone apps 11, systems 45, screens 0).
 - Features with no files: 0.
-- Files read: app 802, engine 897, tours 78, migrations 160, server functions 12, SQL tests 87.
+- Files read: app 802, engine 897, tours 78, migrations 162, server functions 12, SQL tests 88.
 - Shared infrastructure files (design system, core, test kits; not a feature): 324.
-- Orphans (match no feature and no shared group): 5.
+- Orphans (match no feature and no shared group): 7.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -83,7 +83,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingScreen, BuildingUseSheets, BuyLandScreen, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, LandPlotScreen, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, WhoBuildsScreen
 - Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims
-- Server SQL tests: city_actions, city_layout, city_race
+- Server SQL tests: city_actions, city_layout, city_race, city_trades_new
 - Tours: FeatureToursBuild, ScreenShotsTests, FeatureToursContracts
 
 ### Group (tab)
@@ -630,8 +630,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ## Orphans
 
 
-**Server migrations (2)**
-- `S:./`: 0195_goods_prices_match_the_game.sql, 0205_market_item_prices.sql
+**Server migrations (4)**
+- `S:./`: 0195_goods_prices_match_the_game.sql, 0205_market_item_prices.sql, 0260_new_trade_equipment_prices.sql, 0261_city_trades_new.sql
 
 **Server SQL tests (3)**
 - `supabase/tests/./`: goods_prices_match_the_game.sql, market_item_prices.sql, market_trades_move_prices.sql

@@ -152,3 +152,24 @@ final class CafeCapacityTests: XCTestCase {
         XCTAssertTrue(r.bottleneck?.label.hasSuffix("(broken, in repair)") ?? false)
     }
 }
+
+final class RatioTradeCapacityTests: XCTestCase {
+    func testNobodyCoversAMissingCareRole() throws {
+        for (trade, role) in [("nursery", "preschool"), ("carehome", "careassist")] {
+            var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 2026)
+            var id = 0
+            e.update { s, data, context in
+                Ledger.move(&s, 500_000_000, why: "Test funds")
+                guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: context) else { return }
+                id = i
+                Payments.injectCash(&s, companyID: i, amount: 50_000_000)
+                _ = CompanySetup.quickSetup(&s, companyID: i, data: data)
+            }
+            e.update { s, _, _ in for m in s.staff(ofBusiness: id) where m.role == role { s.endContract(ofPerson: m.id) } }
+            let co = try XCTUnwrap(e.state.company(id))
+            let bd = try XCTUnwrap(e.data.catalog[trade])
+            let r = CapacityModel.compute(co, bd, World(state: e.state, data: e.data))
+            XCTAssertEqual(r.capacity, 0, accuracy: 0.001, trade)
+        }
+    }
+}

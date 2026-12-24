@@ -177,7 +177,7 @@ public enum CapacityModel {
     static func applySteps(_ r: inout CapacityResult, _ co: Company, _ bd: Trade, _ w: World) {
         let noWork = Pricing.noWorkFamilies.contains(bd.family)
         if bd.family == "project" && !bd.hasTrait("dev") { r.capacity *= (w.balance.priceLevelByTrade[bd.id] ?? 1).squareRoot() }
-        if bd.standardStaff.count >= 2 && !noWork {
+        if bd.standardStaff.count >= 2 && !noWork && !bd.hasTrait("ratio") {
             let minOld = r.parts.map { $0.capacity }.min() ?? 0
             let mult: Double? = minOld > 0 ? r.capacity / minOld : 1
             var changed = false

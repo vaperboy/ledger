@@ -714,3 +714,9 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 
 - 24 Dec 2026: goods market joined into the build 75 work. Market profile change renumbered to 0197 (0191 is already live). When a supplier fails the player is asked first; imports only step in when there is no choice to offer. Not tested on a Mac yet.
 - 24 Dec 2026: Luxury has its own sharp picture for every item: 15 made-up cars grouped by maker look (Hyperion light bar, Aurelion shield grille, Vanguard blade lights, Ravenna vertical lights), 3 boats, 2 jets, 6 watches and jewels, 3 collectibles, 2 homes. Waits for build 75 and a look on the phone.
+
+## 24 Dec: nineteen new trades (branch v-trades, engine tested on Linux, app not compiled, in no build, server not applied)
+- Health and care: pharmacy, optician, vet, nursery, care home. Street shops: florist, butcher and fishmonger, bookshop, jeweller, bicycle shop, phone repair. Evenings and culture: pub, ice cream parlour, cinema, theatre. Business services: recycling, moving company, solar installer, printer.
+- Each has its own goods, staff, equipment, premises, seasons, licences, courses, events, cover and pictures. Nursery and care home cannot cover a missing care role.
+- Server: migrations 0260 (equipment prices in the player market) and 0261 (place in the city).
+
