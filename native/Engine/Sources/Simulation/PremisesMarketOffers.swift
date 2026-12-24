@@ -99,7 +99,7 @@ extension GameState {
     func premisesCandidates(offer: PlaceMarket.Offer, data: GameData, another: Bool = false) -> [PlaceMarket.Candidate] {
         if offer.fromCity {
             return PlaceMarket.eligible(self, data: data).compactMap { co in
-                guard let bd = data.catalog[co.type], PlaceMarket.placeKind(co, bd) == offer.placeKind, co.cityID == offer.cityID, co.countryCode == offer.countryCode,
+                guard let bd = data.catalog[co.type], PlaceMarket.placeKind(co, bd) == offer.placeKind, another ? premises(of: co).hasPlace : co.cityID == offer.cityID, co.countryCode == offer.countryCode,
                       let t = cityTerms(co, offer: offer, data: data) else { return nil }
                 return PlaceMarket.Candidate(companyID: co.id, name: co.name, cash: cash, monthlyRent: t.rent, upfrontRent: t.upfront, upfrontBuy: 0,
                                              canRent: cash + t.refund >= t.upfront, canBuy: false, hasPlace: premises(of: co).hasPlace)
@@ -209,17 +209,18 @@ public extension GameEngine {
     }
 
     @discardableResult
-    mutating func takePlace(companyID: Int, offer: PlaceMarket.Offer, buy: Bool, receiptCompanyID: Int) -> PlaceMarket.RentOutcome {
+    mutating func takePlace(companyID: Int, offer: PlaceMarket.Offer, buy: Bool, receiptCompanyID: Int, another: Bool = false) -> PlaceMarket.RentOutcome {
+        if another && !canOpenLocations { return PlaceMarket.RentOutcome(result: .bad, reference: "") }
         guard offer.fromCity else {
             var outcome = PlaceMarket.RentOutcome(result: .bad, reference: "")
-            update { s, d, _ in outcome = s.takePremises(companyID: companyID, offer: offer, buy: buy, receiptCompanyID: receiptCompanyID, data: d) }
+            update { s, d, _ in outcome = s.takePremises(companyID: companyID, offer: offer, buy: buy, receiptCompanyID: receiptCompanyID, data: d, another: another) }
             return outcome
         }
         let bad = PlaceMarket.RentOutcome(result: .bad, reference: "")
-        guard !buy, state.companyIndex(receiptCompanyID) != nil, placeCandidates(for: offer).contains(where: { $0.companyID == companyID }) else { return bad }
+        guard !buy, state.companyIndex(receiptCompanyID) != nil, placeCandidates(for: offer, another: another).contains(where: { $0.companyID == companyID }) else { return bad }
         let before = state.cash
         switch takeCityPlace(placeID: offer.cityPlaceID, companyID: companyID, cityID: offer.cityID, countryCode: offer.countryCode,
-                             amount: Int(offer.price), buy: false, keepOtherPlaces: false) {
+                             amount: Int(offer.price), buy: false, keepOtherPlaces: another) {
         case .done(let building):
             return PlaceMarket.RentOutcome(result: .ok, reference: recordPlaceLease(companyID: companyID, offer: offer, building: building,
                                                                                     receiptCompanyID: receiptCompanyID, amount: max(0, before - state.cash)))
