@@ -38,15 +38,6 @@ struct ApplicantCard: View {
         return "\(n) \(n == 1 ? "year" : "years")"
     }
 
-    private var rateWord: String {
-        guard a.market > 0 else { return "going rate" }
-        let ratio: Double = a.ask / a.market
-        if ratio < 0.95 { return "below the rate" }
-        if ratio <= 1.05 { return "about the rate" }
-        if ratio <= 1.2 { return "a bit above" }
-        return "well above"
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .center, spacing: MB.Space.m) {
@@ -58,7 +49,7 @@ struct ApplicantCard: View {
                         if !a.trialLines.isEmpty { MBStatusPill(text: "Trial seen", state: .ok) }
                     }
                     Text("\(a.age) \u{00B7} \(a.roleName) \u{00B7} \(experienceWords)").mbText(.caption, color: MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    Text(currency.compact(a.ask) + " a month \u{00B7} " + rateWord).mbText(.caption, color: MB.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    Text(currency.compact(a.ask) + " a month \u{00B7} " + (a.market > 0 ? "city " + currency.compact(a.market) : "no city figure")).mbText(.caption, color: MB.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
                 }
                 .contentShape(Rectangle())
@@ -73,8 +64,8 @@ struct ApplicantCard: View {
             }
             if open { details.transition(.opacity.combined(with: .move(edge: .top))) }
         }
+        .padding(.vertical, MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard(lift: .flat)
         .animation(MBMotion.enter, value: open)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("hire-applicant-\(a.id)")
