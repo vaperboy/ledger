@@ -6,7 +6,7 @@ public enum CityLifeStage: String, Codable, CaseIterable, Sendable {
 }
 
 public enum CityPersonReason: String, Codable, CaseIterable, Sendable {
-    case closed, queue, price, quality, closest, cheapest, best, shortQueue, onlyOne, commute, rent
+    case closed, queue, price, quality, cheapest, busyStreet, nearShops, transport, closest, onlyOne, handy, commute, rent
 }
 
 public struct PeopleTuning: Codable, Equatable, Sendable {
@@ -29,21 +29,16 @@ public struct PeopleTuning: Codable, Equatable, Sendable {
     public struct Stage: Codable, Equatable, Sendable {
         public var ages: [Int]
         public var home: String
-        public var priceWeight: Double
-        public var qualityWeight: Double
         public var job: String
     }
 
     public struct Shopping: Codable, Equatable, Sendable {
         public var errands: Int
-        public var distanceScale: Double
-        public var queueWeight: Double
+        public var standoutLead: Double
     }
 
     public struct Regulars: Codable, Equatable, Sendable {
         public var share: Double
-        public var distanceScale: Double
-        public var most: Int
         public var shown: Int
         public var queueTolerance: [Double]
         public var priceTolerance: [Double]
@@ -51,7 +46,6 @@ public struct PeopleTuning: Codable, Equatable, Sendable {
         public var happyQueueShare: Double
         public var happyPriceMargin: Double
         public var happyQualityMargin: Double
-        public var friendChance: Double
     }
 
     public struct Staff: Codable, Equatable, Sendable {

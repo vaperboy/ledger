@@ -3,24 +3,42 @@ import Foundation
 public struct PeopleShop: Equatable, Sendable, Identifiable {
     public var placeID: String
     public var name: String
-    public var category: String
+    public var trade: String
     public var distance: Int
+    public var pull: Double
+    public var draws: [CityPersonReason: Double]
     public var priceLevel: Double
     public var quality: Double
     public var waitShare: Double
+    public var word: Double
     public var open: Bool
+    public var companyID: Int?
 
     public var id: String { placeID }
 
-    public init(placeID: String, name: String, category: String, distance: Int, priceLevel: Double = 1, quality: Double = 60, waitShare: Double = 0, open: Bool = true) {
+    public init(placeID: String, name: String, trade: String, distance: Int = 0, pull: Double = 1, draws: [CityPersonReason: Double] = [:], priceLevel: Double = 1,
+                quality: Double = 60, waitShare: Double = 0, word: Double = 0, open: Bool = true) {
         self.placeID = placeID
         self.name = name
-        self.category = category
+        self.trade = trade
         self.distance = distance
+        self.pull = pull
+        self.draws = draws
         self.priceLevel = priceLevel
         self.quality = quality
         self.waitShare = waitShare
+        self.word = word
         self.open = open
+    }
+}
+
+public struct PeopleCatchment: Equatable, Sendable {
+    public var home: PeopleHome
+    public var shops: [PeopleShop]
+
+    public init(home: PeopleHome, shops: [PeopleShop]) {
+        self.home = home
+        self.shops = shops
     }
 }
 
@@ -52,6 +70,8 @@ public struct PeopleDay: Equatable, Sendable {
     public var job: String
     public var workplaceID: String?
     public var shopping: [PeopleShopChoice]
+    public var homeAddress = ""
+    public var workAddress: String?
 }
 
 public struct PeopleRegular: Equatable, Sendable, Identifiable {
@@ -81,27 +101,32 @@ public struct PeopleRegularsRead: Equatable, Sendable {
 }
 
 public enum CityShopping {
-    static func factors(_ shop: PeopleShop, stage: CityLifeStage, tuning: PeopleTuning) -> [(CityPersonReason, Double)] {
-        let taste = tuning.stage(stage)
-        return [
-            (.closest, 1 / (1 + Double(shop.distance) / tuning.shopping.distanceScale)),
-            (.cheapest, pow(1 / max(shop.priceLevel, 0.1), taste.priceWeight)),
-            (.best, pow((max(shop.quality, 0) + 20) / 80, taste.qualityWeight)),
-            (.shortQueue, max(0.05, 1 - tuning.shopping.queueWeight * shop.waitShare)),
-        ]
+    public static func chance(of placeID: String, among shops: [PeopleShop]) -> Double {
+        let total = shops.reduce(0) { $0 + $1.pull }
+        return total > 0 ? (shops.first { $0.placeID == placeID }?.pull ?? 0) / total : 0
     }
 
-    static func choose(_ person: CityPerson, among shops: [PeopleShop], tuning: PeopleTuning) -> PeopleShopChoice? {
-        let weighed = shops.map { (shop: $0, factors: factors($0, stage: person.stage, tuning: tuning)) }
-        guard let found = PeopleDraw.pick("shop|\(person.id)", weighed, id: { $0.shop.placeID }, weight: { $0.factors.reduce(1) { $0 * $1.1 } }) else { return nil }
-        guard shops.count > 1 else { return PeopleShopChoice(shop: found.shop, reason: .onlyOne) }
-        var best: (reason: CityPersonReason, lead: Double) = (.closest, -Double.infinity)
-        for (slot, factor) in found.factors.enumerated() {
-            let average = weighed.reduce(0.0) { $0 + log($1.factors[slot].1) } / Double(weighed.count)
-            let lead = log(factor.1) - average
-            if lead > best.lead { best = (factor.0, lead) }
+    static func errands(_ person: CityPerson, shops: [PeopleShop], tuning: PeopleTuning) -> [String] {
+        Array(Set(shops.map(\.trade)).sorted {
+            (PeopleDraw.unit("errand|\(person.id)|\($0)"), $0) < (PeopleDraw.unit("errand|\(person.id)|\($1)"), $1)
+        }.prefix(tuning.shopping.errands))
+    }
+
+    static func pick(_ person: CityPerson, trade: String, among shops: [PeopleShop]) -> PeopleShop? {
+        PeopleDraw.pick("shop|\(person.id)|\(trade)", shops.sorted { $0.placeID < $1.placeID }, id: { $0.placeID }, weight: { $0.pull })
+    }
+
+    static func reason(_ chosen: PeopleShop, among shops: [PeopleShop], tuning: PeopleTuning) -> CityPersonReason {
+        guard shops.count > 1 else { return .onlyOne }
+        var best: (reason: CityPersonReason, lead: Double)?
+        for reason in [CityPersonReason.cheapest, .busyStreet, .nearShops, .transport] {
+            if reason == .cheapest && shops.contains(where: { $0.priceLevel < chosen.priceLevel }) { continue }
+            let average = shops.reduce(0) { $0 + ($1.draws[reason] ?? 1) } / Double(shops.count)
+            let lead = (chosen.draws[reason] ?? 1) / max(average, 0.000001)
+            if lead > tuning.shopping.standoutLead && lead > (best?.lead ?? 0) { best = (reason, lead) }
         }
-        return PeopleShopChoice(shop: found.shop, reason: best.reason)
+        if let best { return best.reason }
+        return shops.allSatisfy({ $0.distance >= chosen.distance }) ? .closest : .handy
     }
 
     public static func day(_ person: CityPerson, workplaces: [PeopleWorkplace], shops: [PeopleShop], tuning: PeopleTuning = .bundled) -> PeopleDay {
@@ -117,10 +142,10 @@ public enum CityShopping {
                 job = tuning.awayJob
             }
         }
-        let open = Dictionary(grouping: shops.filter(\.open), by: \.category)
-        let wanted = open.keys.sorted { PeopleDraw.unit("errand|\(person.id)|\($0)") < PeopleDraw.unit("errand|\(person.id)|\($1)") }
-            .prefix(tuning.shopping.errands)
-        let shopping = wanted.compactMap { choose(person, among: open[$0]!.sorted { $0.placeID < $1.placeID }, tuning: tuning) }
+        let shopping: [PeopleShopChoice] = errands(person, shops: shops, tuning: tuning).compactMap { trade in
+            let options = shops.filter { $0.trade == trade && stopping(person, shop: $0, tuning: tuning).reason == nil }
+            return pick(person, trade: trade, among: options).map { PeopleShopChoice(shop: $0, reason: reason($0, among: options, tuning: tuning)) }
+        }
         return PeopleDay(person: person, job: job, workplaceID: workplaceID, shopping: shopping)
     }
 
@@ -142,23 +167,24 @@ public enum CityShopping {
         return (nil, happy)
     }
 
-    public static func regulars(of shop: PeopleShop, homes: [PeopleHome], names: PeopleNames, tuning: PeopleTuning = .bundled) -> PeopleRegularsRead {
+    public static func regulars(of placeID: String, catchments: [PeopleCatchment], names: PeopleNames, tuning: PeopleTuning = .bundled) -> PeopleRegularsRead {
         let rules = tuning.regulars
         var read = PeopleRegularsRead(count: 0, happy: 0, friends: 0, lost: [:], shown: [], shownLost: [])
-        var seen = 0
-        for home in homes.sorted(by: { ($0.distance, $0.placeID) < ($1.distance, $1.placeID) }) {
-            let chance = rules.share / (1 + Double(home.distance) / rules.distanceScale)
-            let shares = CityResidents.shares(home.surroundings, tuning: tuning)
-            for index in 0..<max(0, home.residents) where seen < rules.most {
-                guard PeopleDraw.unit("regular|\(shop.placeID)|\(home.placeID)#\(index)") < chance else { continue }
-                seen += 1
-                let person = CityResidents.person(home: home, index: index, names: names, shares: shares, tuning: tuning)
-                let found = stopping(person, shop: shop, tuning: tuning)
+        for catchment in catchments.sorted(by: { ($0.home.distance, $0.home.placeID) < ($1.home.distance, $1.home.placeID) }) {
+            guard let target = catchment.shops.first(where: { $0.placeID == placeID }) else { continue }
+            for person in CityResidents.residents(of: catchment.home, names: names, tuning: tuning) {
+                guard PeopleDraw.unit("regular|\(target.trade)|\(person.id)") < rules.share,
+                      errands(person, shops: catchment.shops, tuning: tuning).contains(target.trade) else { continue }
+                let options = catchment.shops.filter {
+                    $0.trade == target.trade && ($0.placeID == placeID || stopping(person, shop: $0, tuning: tuning).reason == nil)
+                }
+                guard pick(person, trade: target.trade, among: options)?.placeID == placeID else { continue }
+                let found = stopping(person, shop: target, tuning: tuning)
                 if let reason = found.reason {
                     read.lost[reason, default: 0] += 1
                     if read.shownLost.count < rules.shown { read.shownLost.append(PeopleLostRegular(person: person, reason: reason)) }
                 } else {
-                    let friend = found.happy && PeopleDraw.unit("friend|\(shop.placeID)|\(person.id)") < rules.friendChance
+                    let friend = found.happy && PeopleDraw.unit("friend|\(placeID)|\(person.id)") < target.word
                     read.count += 1
                     if found.happy { read.happy += 1 }
                     if friend { read.friends += 1 }
