@@ -23,11 +23,22 @@ public enum FootballModel {
     public struct Gate: Equatable, Sendable {
         public var fill: Double
         public var money: Double
+        public var price: Double
     }
 
-    static func gate(strength: Double, reputation: Double, tickets: Double, revenue: Double, matchWeeks: Int) -> Gate {
+    static let ticketDollars: [String: Double] = [
+        "NO": 28, "SE": 22, "PL": 18, "LT": 8, "DE": 35, "UK": 55, "FR": 32, "ES": 55, "NL": 35, "US": 45, "CA": 30, "AU": 22,
+        "JP": 25, "KR": 12, "BR": 15, "CH": 40, "MX": 14, "AE": 10, "IT": 40, "DK": 28, "FI": 20, "IE": 22, "SG": 12,
+    ]
+
+    public static func ticketPrice(countryCode: String, tickets: Double) -> Double {
+        (ticketDollars[countryCode] ?? 25) * usd * (1 + tickets * 0.15)
+    }
+
+    static func gate(countryCode: String, strength: Double, reputation: Double, tickets: Double, revenue: Double, matchWeeks: Int) -> Gate {
         let fill = clamp(0.5 + strength / 250 + (reputation - 50) / 250 - tickets * 0.07, 0.3, 1)
-        return Gate(fill: fill, money: revenue * 0.20 / (Double(matchWeeks) / 2) * (fill / 0.75) * (1 + tickets * 0.15))
+        let price = ticketPrice(countryCode: countryCode, tickets: tickets)
+        return Gate(fill: fill, money: revenue * 0.20 / (Double(matchWeeks) / 2) * (fill / 0.75) * (price / ticketPrice(countryCode: countryCode, tickets: 0)), price: price)
     }
 
     public static func weeklyWages(share: Double, revenue: Double) -> Double { share * revenue / 52 }
@@ -36,7 +47,7 @@ public enum FootballModel {
         guard let co = s.company(companyID), let lg = readLeague(s, co.countryCode) else { return nil }
         let fm = co.value(CompanyKey.tradeModel)
         guard let club = findClub(s, id: fm["club"].string) else { return nil }
-        return gate(strength: fm["s"].isNull ? 50 : fm["s"].double, reputation: co.reputation,
+        return gate(countryCode: co.countryCode, strength: fm["s"].isNull ? 50 : fm["s"].double, reputation: co.reputation,
                     tickets: Double(min(1, max(-1, level))) + VenueItems.clubTixShift(co),
                     revenue: clubRevenue(clubValue: club["val"].double, div: fm["div"].int), matchWeeks: lg.matchWeeks)
     }
@@ -217,10 +228,9 @@ public enum FootballModel {
                 k += 2
                 func div(_ r: Row) -> Int { own.first { s.companies[$0].value(CompanyKey.tradeModel)["club"].string == r.id }.map { s.companies[$0].value(CompanyKey.tradeModel)["div"].int } ?? 1 }
                 let sa = lg.t[ia].s - (div(lg.t[ia]) == 2 ? 10 : 0), sb = lg.t[ib].s - (div(lg.t[ib]) == 2 ? 10 : 0)
-                let e = (sa - sb) / 22 + 0.22
-                let pw = sig(e), pd = 0.26 * (1 - abs(pw - 0.5))
+                let chance = odds(first: sa, second: sb)
                 let x = s.random.range(0, 1)
-                let ra: String = x < pd ? "D" : (x < pd + (1 - pd) * pw ? "W" : "L")
+                let ra: String = x < chance.draw ? "D" : (x < chance.draw + chance.first ? "W" : "L")
                 let rb = ra == "W" ? "L" : ra == "L" ? "W" : "D"
                 lg.t[ia].gp += 1; lg.t[ib].gp += 1
                 lg.t[ia].pts += ra == "W" ? 3 : ra == "D" ? 1 : 0
@@ -239,6 +249,11 @@ public enum FootballModel {
 
     static let firstMatchWeek = 6
 
+    static func odds(first: Double, second: Double) -> (first: Double, draw: Double, second: Double) {
+        let pw = sig((first - second) / 22 + 0.22), pd = 0.26 * (1 - abs(pw - 0.5))
+        return ((1 - pd) * pw, pd, (1 - pd) * (1 - pw))
+    }
+
     static func pairingOrder(_ lg: League, seed: Int, country: String, matchWeek: Int) -> [Int] {
         var r = DeterministicRandom(state: toInt32(Double(hash("fix\(country)\(seed).\(lg.season).\(matchWeek)")) * 2654435761.0))
         return r.shuffled(Array(lg.t.indices))
@@ -251,6 +266,7 @@ public enum FootballModel {
         public var home: Bool
         public var weeksAway: Int
         public var opponentPosition: Int
+        public var winChance: Double
     }
 
     public struct Played: Equatable, Sendable {
@@ -272,8 +288,14 @@ public enum FootballModel {
         let isFirst = lg.t[first].id == id
         let other = isFirst ? second : first
         let home = firstIsHome(lg.t[first], lg.t[second]) == isFirst
+        let own = ownedClubs(s, country: co.countryCode)
+        func rating(_ k: Int) -> Double {
+            guard let i = own.first(where: { s.companies[$0].value(CompanyKey.tradeModel)["club"].string == lg.t[k].id }) else { return lg.t[k].s }
+            return strength(s, i) - (s.companies[i].value(CompanyKey.tradeModel)["div"].int == 2 ? 10 : 0)
+        }
+        let chance = odds(first: rating(first), second: rating(second))
         return Fixture(opponent: findClub(s, id: lg.t[other].id)?["name"].string ?? "", home: home,
-                       weeksAway: max(0, week - now), opponentPosition: lg.rank(of: lg.t[other].id))
+                       weeksAway: max(0, week - now), opponentPosition: lg.rank(of: lg.t[other].id), winChance: isFirst ? chance.first : chance.second)
     }
 
     public static func lastPlayed(_ s: GameState, companyID: Int) -> Played? {
@@ -289,7 +311,7 @@ public enum FootballModel {
         let club = findClub(s, id: fm["club"].string)
         var v = clubBase(rank0: club?["rank0"].double ?? 0, n: n) + (fm["wage"].double - 0.62) * 70 + ((fm["coach"].isNull ? 35 : fm["coach"]["skill"].double) - 60) * 0.35
         v -= fm["asst"].isNull ? 3 : 0
-        v += fm["form"].double + fm["sq"].double
+        v += fm["form"].double + squadExtra(s, s.companies[i], fm)
         if fm["div"].int == 2 { v = max(v, 40) }
         return clamp(v, 8, 98)
     }
@@ -334,7 +356,9 @@ public enum FootballModel {
             fm["val"] = .number(newVal)
             fm["R"] = .number(clubRevenue(clubValue: newVal, div: fm["div"].int))
             fm["s0"] = .null
-            fm["sq"] = .number(fm["sq"].double * 0.65)
+            var squad = players(s, s.companies[i], fm, country: country)
+            ageSquad(&squad, base: clubStrengthBase(s, s.companies[i]), seed: s.seed, club: cid, week: s.week, country: country)
+            storeSquad(squad, &fm)
             fm["xw"] = .number(fm["xw"].double * 0.65)
             s.companies[i].set(CompanyKey.tradeModel, fm)
             s.note(msg, tone: rank <= 3 ? "good" : "n", companyID: id)
@@ -624,6 +648,7 @@ public enum FootballModel {
         let div = fm["div"].int
         let R = clubRevenue(clubValue: club["val"].double, div: div)
         fm["R"] = .number(R)
+        if fm["pl"].isNull { storeSquad(players(s, co, fm, country: country), &fm) }
         let res = lg.res[fm["club"].string]
         let strengthNow = fm["s"].isNull ? 50 : fm["s"].double
         var rev = 0.0
@@ -640,7 +665,7 @@ public enum FootballModel {
         var md = 0.0
         let tix = fm["tix"].double + VenueItems.clubTixShift(co)
         if let r = res, r.home {
-            let home = gate(strength: strengthNow, reputation: co.reputation, tickets: tix, revenue: R, matchWeeks: lg.matchWeeks)
+            let home = gate(countryCode: co.countryCode, strength: strengthNow, reputation: co.reputation, tickets: tix, revenue: R, matchWeeks: lg.matchWeeks)
             md = home.money
             rev += md
             fm["fill"] = .number(home.fill)
@@ -688,14 +713,17 @@ public enum FootballModel {
             if s.random.chance(win == "summer" ? 0.15 : 0.08) && !open {
                 let f = s.random.range(0.04, 0.15) * (0.6 + strengthNow / 100)
                 let fee = round100k(R * f), pts = f * 22, xw2 = f * 0.12
-                let who = Hiring.personName(country, &s.random)
+                let squad = players(s, co, fm, country: country).sorted { $0.skill != $1.skill ? $0.skill > $1.skill : $0.id < $1.id }
+                let pool: [Player] = pts > 4 ? Array(squad.prefix(5)) : Array(squad.dropFirst(5))
+                let target = s.random.pick(pool.isEmpty ? squad : pool)
+                let who = target.name
                 let to = s.random.pick(brandWords) + " " + s.random.pick(bidderSuffixes)
                 let cur = Currency(country: country, rates: ExchangeRates(drift: s.exchangeRates.values))
                 s.postEvent(kind: "ask", from: co.name, title: "\(to) bid \(cur.amount(fee)) for \(who)",
                              body: "\(who) is one of your \(pts > 4 ? "best players" : "regular starters"). Selling brings cash now but weakens the team until you replace him.",
                              companyID: co.id, tone: "n", status: "open",
                              options: [.option("Sell for \(cur.amount(fee))", "Cash now, weaker squad."), .option("Keep him", "No change.")],
-                             action: "club24", data: .object(["who": .string(who), "to": .string(to), "fee": .number(fee), "pts": .number(pts), "xw": .number(xw2)]), expiresWeek: s.week + 2)
+                             action: "club24", data: .object(["who": .string(who), "pid": .number(Double(target.id)), "to": .string(to), "fee": .number(fee), "pts": .number(pts), "xw": .number(xw2)]), expiresWeek: s.week + 2)
             }
         }
         return CompanyWeek.WeekContext(units: res != nil ? 1 : 0, rev: rev, cogs: cogs, D: 1, cap: 1, util: fillNow != 0 ? fillNow : 0.7, price: 1, paidDuringWeek: 0)
@@ -720,15 +748,18 @@ public enum FootballModel {
 
     public enum SignResult: Equatable { case ok, closed, cash }
 
-    public static func sign(_ s: inout GameState, companyID: Int, tier: Int) -> SignResult {
+    public static func sign(_ s: inout GameState, companyID: Int, tier: Int, data: GameData) -> SignResult {
         guard let i = s.companyIndex(companyID), tier >= 0, tier < tiers.count, let lg = readLeague(s, s.companies[i].countryCode) else { return .closed }
         if transferWindow(s, lg) == nil { return .closed }
         let fee = signingFee(s, companyID: companyID, tier: tier)
         if s.cash < fee { return .cash }
         Payments.companyPays(&s, companyID: companyID, amount: fee, category: nil, label: "Transfer fee: \(tiers[tier].name.lowercased())")
         var fm = s.companies[i].value(CompanyKey.tradeModel)
+        guard let country = data.countries[s.companies[i].countryCode] else { return .closed }
+        var squad = players(s, s.companies[i], fm, country: country)
+        squad.append(newSigning(squad, tier: tier, club: fm["club"].string, seed: s.seed, week: s.week, country: country))
+        storeSquad(squad, &fm)
         let T = tiers[tier]
-        fm["sq"] = .number(fm["sq"].double + T.strength)
         fm["xw"] = .number(fm["xw"].double + T.wages)
         fm["book"] = .number(fm["book"].double + fee)
         var am = fm["amort"].array
@@ -746,7 +777,8 @@ public enum FootballModel {
         if let k = s.messages.firstIndex(where: { $0.id == m.id }) { var dd = d; dd["done"] = 1; s.messages[k].set("data", dd) }
         guard idx == 0 else { return }
         var fm = s.companies[i].value(CompanyKey.tradeModel)
-        let share = fm["sq"].double > 0 ? clamp(d["pts"].double / fm["sq"].double, 0, 1) : 0
+        let extra = squadExtra(s, s.companies[i], fm)
+        let share = extra > 0 ? clamp(d["pts"].double / extra, 0, 1) : 0
         var am = fm["amort"].array
         var writeOff = 0.0
         for k in am.indices { writeOff += share * am[k]["a"].double * am[k]["left"].double; am[k]["a"] = .number(am[k]["a"].double * (1 - share)) }
@@ -758,7 +790,17 @@ public enum FootballModel {
         if result > 0 { Payments.book(&s, companyID: m.companyID, category: "rev", amount: result) }
         else if result < 0 { Payments.book(&s, companyID: m.companyID, category: "loss", amount: -result) }
         fm = s.companies[i].value(CompanyKey.tradeModel)
-        fm["sq"] = .number(fm["sq"].double - d["pts"].double)
+        if fm["pl"].isNull {
+            fm["sq"] = .number(fm["sq"].double - d["pts"].double)
+        } else {
+            var squad = fm["pl"].array.map { Player($0) }
+            let sold = squad.firstIndex { $0.id == d["pid"].int } ?? squad.indices.min { squad[$0].skill < squad[$1].skill }
+            if let sold {
+                let player = squad.remove(at: sold)
+                spread(player.points - d["pts"].double, over: &squad)
+                storeSquad(squad, &fm)
+            }
+        }
         fm["xw"] = .number(max(-0.05, fm["xw"].double - d["xw"].double))
         fm["tout"] = .number(fm["tout"].double + d["fee"].double)
         s.companies[i].set(CompanyKey.tradeModel, fm)

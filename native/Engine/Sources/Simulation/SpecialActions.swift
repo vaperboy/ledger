@@ -87,6 +87,10 @@ public extension GameEngine {
     func clubNextFixture(companyID: Int) -> FootballModel.Fixture? { FootballModel.nextFixture(state, companyID: companyID) }
     func clubLastMatch(companyID: Int) -> FootballModel.Played? { FootballModel.lastPlayed(state, companyID: companyID) }
     func clubGate(companyID: Int, level: Int) -> FootballModel.Gate? { FootballModel.gateForecast(state, companyID: companyID, level: level) }
+    func clubSquad(companyID: Int) -> [FootballModel.Player] { FootballModel.squad(state, companyID: companyID, data: data) }
+    func clubCoachFace(companyID: Int, coach: FootballModel.Coach) -> String? {
+        state.company(companyID).flatMap { FootballModel.coachFace(coach, countryCode: $0.countryCode) }
+    }
     mutating func setClubWageShare(companyID: Int, share: Double) { update { s, _, _ in FootballModel.setWageShare(&s, companyID: companyID, share: share) } }
     mutating func setClubTicketLevel(companyID: Int, level: Int) { update { s, _, _ in FootballModel.setTicketLevel(&s, companyID: companyID, level: level) } }
     @discardableResult mutating func signSponsor(companyID: Int, slot: String, offerID: Int) -> FootballModel.SponsorResult {
@@ -120,7 +124,7 @@ public extension GameEngine {
     func signingFee(companyID: Int, tier: Int) -> Double { FootballModel.signingFee(state, companyID: companyID, tier: tier) }
     @discardableResult mutating func signPlayer(companyID: Int, tier: Int) -> FootballModel.SignResult {
         var r = FootballModel.SignResult.closed
-        update { s, _, _ in r = FootballModel.sign(&s, companyID: companyID, tier: tier) }
+        update { s, d, _ in r = FootballModel.sign(&s, companyID: companyID, tier: tier, data: d) }
         return r
     }
 
