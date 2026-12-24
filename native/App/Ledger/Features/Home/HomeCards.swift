@@ -115,7 +115,7 @@ struct HomeShortcuts: View {
             action()
         } label: {
             VStack(spacing: MB.Space.xxs) {
-                MBIconView(locked ? .lock : icon, size: MB.Icon.l, color: look.ink.opacity(locked ? 0.6 : 1))
+                MBIconView(locked ? .lock : icon, size: MB.Icon.l, color: locked ? look.soft : look.second)
                     .frame(width: MB.Space.touch, height: MB.Space.touch)
                     .background(Circle().fill(look.tile))
                     .overlay(alignment: .topTrailing) {

@@ -180,6 +180,9 @@ struct LookChoiceRow: View {
                     .overlay(alignment: .bottomTrailing) {
                         if locked { MBIconView(.lock, size: 14, color: MB.ink).padding(MB.Space.xs) }
                     }
+                    .overlay(alignment: .bottomLeading) {
+                        if let background = backgroundID(item) { LookDots(backgroundID: background).padding(MB.Space.xs) }
+                    }
                     .overlay(shape.strokeBorder(picked ? MB.brassHi : Color.clear, lineWidth: 3))
                 Text(item.title).mbText(.caption, color: MB.ink).lineLimit(2).multilineTextAlignment(.center)
                 Text(state(item)).mbText(.micro, color: item.worn ? MB.gain : MB.inkSoft).lineLimit(1).minimumScaleFactor(0.9)
@@ -192,6 +195,11 @@ struct LookChoiceRow: View {
         .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton)
         .accessibilityLabel(item.title + (item.worn ? ", in use" : (locked ? ", locked. " + item.how : "")))
         .accessibilityIdentifier("wardrobe-item-" + item.id)
+    }
+
+    private func backgroundID(_ item: WardrobeItem) -> String? {
+        guard case .skin(let s) = item.art, s.kind == .screenBackground else { return nil }
+        return s.id
     }
 
     @ViewBuilder private func art(_ item: WardrobeItem) -> some View {

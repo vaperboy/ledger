@@ -447,8 +447,7 @@ private struct TryOnPage: View {
             .allowsHitTesting(false)
         fittingCard(homeCard, balance: figures.balance, digits: figures.digits)
             .allowsHitTesting(false)
-        ghostCard(height: 132)
-        ghostCard(height: 96)
+        LookMiniPanel(backgroundID: homeBackground, height: 228)
     }
 
     @ViewBuilder private var profile: some View {

@@ -101,7 +101,7 @@ struct GroupEntityShares: View {
         let owners: [OwnerPart] = parts
         let mine: Double = owners.first?.percent ?? 100
         let currency: Currency = engine.homeCurrency
-        let accent: Color = LookTone.of(PlayerLook.equippedBackgroundID()).isDark ? PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()).accent : MB.brass
+        let accent: Color = PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()).accent
         VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(alignment: .bottom, spacing: MB.Space.m) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {

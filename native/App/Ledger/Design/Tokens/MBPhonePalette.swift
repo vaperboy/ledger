@@ -27,21 +27,25 @@ enum MBPhoneGlass {
 struct MBPalette: Equatable, Sendable {
     let isPhone: Bool
     let look: MBAppLook
+    var player: PlayerLook? = nil
+
+    static func dressed(_ player: PlayerLook) -> MBPalette { MBPalette(isPhone: false, look: .phoneHome, player: player) }
 
     static let game = MBPalette(isPhone: false, look: .phoneHome)
     static let phone = MBPalette.inside(.phoneHome)
 
     static func inside(_ look: MBAppLook) -> MBPalette { MBPalette(isPhone: true, look: look) }
 
-    var ground: Color { isPhone ? look.ground : MB.ground }
-    var well: Color { isPhone ? look.well : MB.well }
-    var hair: Color { isPhone ? look.hair : MB.hair }
-    var edge: Color { isPhone ? look.edge : MB.hair }
-    var track: Color { isPhone ? look.track : MB.hair }
-    var surface: Color { look.surface }
+    var ground: Color { player?.solid ?? (isPhone ? look.ground : MB.ground) }
+    var well: Color { player?.tile ?? (isPhone ? look.well : MB.well) }
+    var hair: Color { player?.line ?? (isPhone ? look.hair : MB.hair) }
+    var edge: Color { player?.line ?? (isPhone ? look.edge : MB.hair) }
+    var track: Color { player?.line ?? (isPhone ? look.track : MB.hair) }
+    var surface: Color { player?.tile ?? look.surface }
     var fonts: MBLookFonts { isPhone ? look.fonts : MBLookFonts(.game) }
 
     func ink(_ color: Color, _ accent: MBAccent) -> Color {
+        if let player { return Self.ink(color, on: player) }
         guard isPhone else { return color }
         if color == MB.ink || color == MB.inkBright { return look.ink }
         if color == MB.inkSoft || color == MB.inkFaint { return look.inkSoft }
@@ -51,6 +55,22 @@ struct MBPalette: Equatable, Sendable {
         if color == MB.loss { return look.loss }
         if color == MB.caution { return look.warn }
         return surfaceInk(color)
+    }
+
+    private static func ink(_ color: Color, on player: PlayerLook) -> Color {
+        if color == MB.ink || color == MB.inkBright { return player.ink }
+        if color == MB.inkSoft || color == MB.inkFaint { return player.soft }
+        if color == MB.brass || color == MB.brassHi || color == MB.litBrass || color == MB.brassPale { return player.accent }
+        if color == MB.info { return player.second }
+        if color == MB.brassInk { return player.buttonInk }
+        if color == MB.gain { return player.gain }
+        if color == MB.loss { return player.loss }
+        if color == MB.buttonTint || color == MB.buttonTintSoft || color == MB.brassWash || color == MB.selectedTop { return player.accent.opacity(0.14) }
+        if color == MB.brassWashEdge || color == MB.selectedEdge { return player.accent.opacity(0.5) }
+        if color == MB.hair || color == MB.hairFaint || color == MB.hairStrong || color == MB.cardHair { return player.line }
+        if color == MB.well || color == MB.chromeTop || color == MB.pillTop || color == MB.cardTop || color == MB.cardBottom || color == MB.cardFill { return player.tile }
+        if color == MB.ground || color == MB.groundDeep { return player.solid }
+        return color
     }
 
     private func surfaceInk(_ color: Color) -> Color {

@@ -199,6 +199,7 @@ struct StoreLookShelf: View {
                 StoreHomeFrame(backgroundID: item.id, width: width, height: big ? 192 : 168, ring: big ? MBStoreTone.gold : MB.swatch(0x33415A))
                 VStack(spacing: 0) {
                     Text(item.title).storeText(.body).multilineTextAlignment(.center)
+                    LookDots(backgroundID: item.id).padding(.vertical, MB.Space.xxs)
                     Text(note).storeText(.body, MBStoreTone.gold).multilineTextAlignment(.center)
                 }
             }
@@ -233,9 +234,7 @@ struct StoreHomeFrame: View {
             if let r = SeasonRewards.item(backgroundID) { StorePrizeArt(reward: r, width: width, height: height) }
             BankCardFace(cardID: card, balance: "", digits: "", width: width * 0.8)
                 .padding(.top, height * 0.22)
-            UnevenRoundedRectangle(topLeadingRadius: MB.Radius.control, topTrailingRadius: MB.Radius.control, style: .continuous)
-                .fill(MBStoreTone.navy.opacity(0.72))
-                .frame(height: height * 0.4)
+            LookMiniPanel(backgroundID: backgroundID, height: height * 0.46)
                 .frame(maxHeight: .infinity, alignment: .bottom)
         }
         .frame(width: width, height: height)

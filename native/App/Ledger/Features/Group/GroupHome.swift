@@ -97,9 +97,9 @@ struct GroupHome: View {
                 MBHaptics.play(.tick)
                 onAdd()
             } label: {
-                MBIconView(.plus, size: MB.Icon.l, color: PlayerLook.current(store).accentInk)
+                MBIconView(.plus, size: MB.Icon.l, color: PlayerLook.current(store).buttonInk)
                     .frame(width: MB.Space.touch, height: MB.Space.touch)
-                    .background(Circle().fill(PlayerLook.current(store).accent))
+                    .background(Circle().fill(PlayerLook.current(store).button))
                     .contentShape(Circle())
             }
             .buttonStyle(MBScalePressStyle(scale: 0.94))
@@ -162,15 +162,15 @@ struct GroupHome: View {
             } label: {
                 HStack(spacing: MB.Space.s) {
                     Text("\(sum.totalWaiting) \(sum.totalWaiting == 1 ? "decision waits" : "decisions wait") for the board")
-                        .mbText(.button, color: look.accentInk)
+                        .mbText(.button, color: look.buttonInk)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: MB.Space.s)
-                    MBIconView(.chevron, size: 14, color: look.accentInk)
+                    MBIconView(.chevron, size: 14, color: look.buttonInk)
                         .rotationEffect(.degrees(spread ? 90 : 0))
                 }
                 .padding(.horizontal, MB.Space.l)
                 .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
-                .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(look.accent))
+                .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(look.button))
                 .contentShape(Rectangle())
             }
             .buttonStyle(MBPressStyle())
