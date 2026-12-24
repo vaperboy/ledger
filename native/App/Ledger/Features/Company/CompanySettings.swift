@@ -300,7 +300,7 @@ struct CompanyClosingPage: View {
         let back: String = GameCalendar.dateString(week: e.state.week + weeks)
         return VStack(alignment: .leading, spacing: MB.Space.l) {
             CompanyPageHero(engine: e, company: co, dimmed: true)
-            Text("Closed for \(weeks.weeksText)").mbText(.momentTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+            Text("Closed for \(weeks.weeksText)").mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
             MBSegmented(selection: $closeWeeks, items: Self.choices, title: { (w: Int) -> String in w == 26 ? "26 weeks" : "\(w)" }, style: .tabs, label: "Weeks closed")
             MBRowStack {
                 if let quote {
@@ -322,11 +322,13 @@ struct CompanyClosingPage: View {
             Text("It opens again by itself around \(back).").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         .mbSheetFooter {
-            Button("Close for \(weeks) weeks") { confirmClose(co, notice, cur) }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .accessibilityIdentifier("settings-close-go")
-            Button("Keep it open") { dismiss() }
-                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+            HStack(spacing: MB.Space.m) {
+                Button("Keep it open") { dismiss() }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                Button("Close for \(weeks) weeks") { confirmClose(co, notice, cur) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("settings-close-go")
+            }
         }
     }
 
