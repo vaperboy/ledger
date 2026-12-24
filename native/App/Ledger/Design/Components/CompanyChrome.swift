@@ -117,12 +117,14 @@ struct CompanyPartButton: View {
                 .mbText(.button, color: isOn ? accent.ink : MB.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
                 .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(isOn ? accent.color : Color.clear))
                 .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
         .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityShowsLargeContentViewer { Text(title) }
     }
 }
 

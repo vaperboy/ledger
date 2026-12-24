@@ -39,7 +39,7 @@ struct MarketShopBlock: View {
     var body: some View {
         HStack(spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Shopping for " + summary.companyName).marketType(12, 400, MB.inkSoft).lineLimit(1)
+                Text("Shopping for " + summary.companyName).marketType(12, 400, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 Text(summary.needs.count == 1 ? "1 thing to buy" : "\(summary.needs.count) things to buy")
                     .marketSerif(22)
                     .lineLimit(1)

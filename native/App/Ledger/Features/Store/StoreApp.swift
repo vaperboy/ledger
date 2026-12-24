@@ -87,16 +87,40 @@ struct StoreApp: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: MB.Space.s) { headerTitle; Spacer(minLength: MB.Space.s); headerTools }
             VStack(alignment: .leading, spacing: MB.Space.xs) { headerTitle; headerTools }
+            VStack(alignment: .leading, spacing: MB.Space.xs) { headerTitle; stackedTools }
         }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.snug)
-        .background(MBStoreTone.navy.opacity(scrolled ? 0.96 : 0).ignoresSafeArea(edges: .top))
+        .background(MBStoreTone.navy.opacity(scrolled ? 1 : 0).ignoresSafeArea(edges: .top))
+        .overlay(alignment: .bottom) { headerEdge }
         .animation(MBMotion.fade, value: scrolled)
     }
 
+    private static let headerFade: CGFloat = 20
+
+    private var headerEdge: some View {
+        LinearGradient(colors: [MBStoreTone.navy, MBStoreTone.navy.opacity(0)], startPoint: .top, endPoint: .bottom)
+            .frame(height: Self.headerFade)
+            .offset(y: Self.headerFade)
+            .opacity(scrolled ? 1 : 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    private var stackedTools: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            HStack(spacing: MB.Space.s) {
+                FeedbackHeaderButton(place: "Store", model: $feedback)
+                MBGoldPill(id: "store", showsPlus: false)
+            }
+            freeGoldButton
+        }
+    }
+
     private var headerTitle: some View {
-        Text("Store").storeText(.section).lineLimit(1).accessibilityAddTraits(.isHeader)
+        Text("Store").storeText(.section).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader)
     }
 
     private var headerTools: some View {
@@ -141,7 +165,7 @@ struct StoreApp: View {
                 }
                 .id(StoreRow.top)
                 .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity)
+                .containerRelativeFrame(.horizontal)
             }
             .scrollIndicators(.hidden)
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 4 } action: { _, now in scrolled = now }

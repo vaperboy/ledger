@@ -109,8 +109,7 @@ struct AirStaySearchPill: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Where should you open?")
                     .stayType(15, 700)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 field
             }
