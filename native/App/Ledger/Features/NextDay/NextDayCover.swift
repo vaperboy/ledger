@@ -5,6 +5,7 @@ struct NextDayCover: View {
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var progress: Double = 0
     @State private var flipped = false
+    @State private var arrived = false
 
     private var showsFilm: Bool { !reduceMotion && NextDayFilmFiles.url(for: cover.season) != nil }
 
@@ -19,6 +20,8 @@ struct NextDayCover: View {
             }
             date
         }
+        .opacity(arrived ? 1 : 0)
+        .onAppear { withAnimation(MBMotion.reveal) { arrived = true } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Moving to " + cover.toDate)
         .accessibilityAddTraits(.isModal)
@@ -49,14 +52,11 @@ struct NextDayCoverHost: ViewModifier {
     func body(content: Content) -> some View {
         content
             .overlay {
-                ZStack {
-                    if let cover = store.dayCover {
-                        NextDayCover(cover: cover)
-                            .id(cover.started)
-                            .transition(.opacity)
-                    }
+                if let cover = store.dayCover {
+                    NextDayCover(cover: cover)
+                        .id(cover.started)
+                        .transition(.identity)
                 }
-                .animation(MBMotion.reveal, value: store.dayCover)
             }
     }
 }

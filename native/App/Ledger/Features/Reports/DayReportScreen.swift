@@ -245,6 +245,7 @@ struct DayReportStage: View {
 
     @Environment(GameStore.self) private var store
     @State private var finished = false
+    @State private var arrived = false
 
     private var home: Currency { store.engine?.homeCurrency ?? MBSample.currency }
 
@@ -264,7 +265,9 @@ struct DayReportStage: View {
             }
             .scrollIndicators(.hidden)
             .safeAreaInset(edge: .bottom, spacing: 0) { foot }
+            .opacity(arrived ? 1 : 0)
         }
+        .onAppear { withAnimation(MBMotion.reveal) { arrived = true } }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityIdentifier("day-report")
@@ -311,7 +314,8 @@ struct DayReportHost: ViewModifier {
                             .mbPlayerStyle(PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()))
                             .id(s.id)
                             .opacity(leaving ? 0 : 1)
-                            .transition(.opacity)
+                            .animation(MBMotion.reveal, value: leaving)
+                            .transition(.identity)
                             .task(id: s.id) {
                                 leaving = false
                                 MBHaptics.play(.figureLand)
@@ -325,8 +329,6 @@ struct DayReportHost: ViewModifier {
                         }
                     }
                 }
-                .animation(MBMotion.reveal, value: current?.id)
-                .animation(MBMotion.reveal, value: leaving)
             }
     }
 

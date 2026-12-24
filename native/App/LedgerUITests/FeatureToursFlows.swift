@@ -75,6 +75,25 @@ extension FeatureToursTests {
         return Int(words[1])
     }
 
+    func pixels() -> [UInt8] {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return [] }
+        let wide: Int = 40
+        let tall: Int = 80
+        var data: [UInt8] = [UInt8](repeating: 0, count: wide * tall * 4)
+        data.withUnsafeMutableBytes { (raw: UnsafeMutableRawBufferPointer) in
+            let context = CGContext(data: raw.baseAddress, width: wide, height: tall, bitsPerComponent: 8, bytesPerRow: wide * 4,
+                                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            context?.draw(image, in: CGRect(x: 0, y: 0, width: wide, height: tall))
+        }
+        return data
+    }
+
+    func alike(_ a: [UInt8], _ b: [UInt8]) -> Double {
+        guard !a.isEmpty, a.count == b.count else { return 1 }
+        let same: Int = zip(a, b).filter { (x: UInt8, y: UInt8) -> Bool in abs(Int(x) - Int(y)) < 8 }.count
+        return Double(same) / Double(a.count)
+    }
+
     func testT20d_TheDayFilmEndsWithTheDay() {
         for day in 1...10 {
             step("home: day \(day): one tap is one day, a double tap on Continue starts nothing") {
@@ -86,8 +105,12 @@ extension FeatureToursTests {
                 guard has("day-report", wait: 5) else { return .fail("no day report") }
                 let button: XCUIElement = app.buttons["report-continue"].firstMatch
                 guard button.waitForExistence(timeout: 3) else { return .fail("no Continue") }
+                pause(1)
+                let report: [UInt8] = pixels()
                 button.doubleTap()
                 pause(1.6)
+                let left: Double = alike(report, pixels())
+                guard left < 0.8 else { return .fail("the day report is still drawn after Continue (\(left) alike)") }
                 snap("after-day-\(day)")
                 let state: String = probe()
                 guard state.contains("films=0") else { return .fail("the day film still runs: \(state)") }
