@@ -5,9 +5,17 @@ import Employees
 import Finance
 
 public enum StorePlans {
-    public enum Year: String, CaseIterable, Sendable {
-        case bad, normal, good
-        var demandFactor: Double { self == .bad ? 0.75 : self == .good ? 1.25 : 1 }
+    public struct Choices: Hashable, Sendable {
+        public var pace: Stores.FitOutPace
+        public var buyMachines: Bool
+        public var hireTeam: Bool
+        public var bring: Int?
+        public init(pace: Stores.FitOutPace = .standard, buyMachines: Bool = true, hireTeam: Bool = true, bring: Int? = nil) {
+            self.pace = pace
+            self.buyMachines = buyMachines
+            self.hireTeam = hireTeam
+            self.bring = bring
+        }
     }
 
     public struct Need: Equatable, Sendable {
@@ -55,17 +63,14 @@ public enum StorePlans {
         public var machineCost: Double { machines.reduce(0) { $0 + $1.cost } }
         public var people: Int { team.reduce(0) { $0 + $1.count } }
         public var monthlyWages: Double { team.reduce(0) { $0 + $1.monthlyWage * Double($1.count) } }
-    }
-
-    public struct Forecast: Equatable, Sendable {
-        public var upfront: Double
-        public var monthly: [Double]
-        public var cumulative: [Double]
-        public var paybackMonth: Int? { cumulative.firstIndex { $0 >= 0 }.map { $0 + 1 } }
+        public var monthlyOverhead: Double
+        public var marginPerSale: Double
+        public func salesADayToBreakEven(monthlyRent: Double) -> Double? {
+            marginPerSale > 0 ? (monthlyRent + monthlyWages + monthlyOverhead) / marginPerSale / (365.0 / 12) : nil
+        }
     }
 
     static let weeksPerMonth = 52.0 / 12
-    static let forecastMonths = 24
 
     private static func context(_ s: GameState, _ companyID: Int, _ data: GameData) -> (co: Company, bd: Trade, w: World)? {
         guard let co = s.company(companyID), let bd = data.catalog[co.type] else { return nil }
@@ -128,68 +133,66 @@ public enum StorePlans {
         guard let (co, bd, w) = context(s, companyID, data) else { return nil }
         let size = Stores.size(squareMetres: site.listing.squareMetres, bd)
         let kind = PremisesExtras.isHomeTrade(bd) ? PremisesExtras.placeKind(bd) : (bd.premisesKind ?? "")
-        let machines: [Machine] = Stores.countedEquipment(bd).compactMap { e in
+        let overhead = bd.fixedWeekly * pow(size, 0.6) * CompanyCosts.overheadIndex(w.countries.city(site.cityID, preferring: co.countryCode)?.city) * w.inflationIndex
+        let price = Pricing.ticket(co, bd, w)
+        let margin = price * max(0, 1 - CompanyWeek.costRate(co, bd, w, state: s) / Pricing.markup(co, bd, w))
+        return Preparation(fitOutWeeks: Stores.fitOutWeeks(kind: kind, squareMetres: site.listing.squareMetres, pace: pace),
+                           fitOutCost: site.terms.fitOut * pace.costFactor, deposit: site.terms.deposit, machines: machines(co, bd, w, size: size),
+                           team: team(s, co, bd, w, size: size, data: data), monthlyOverhead: overhead * weeksPerMonth, marginPerSale: margin)
+    }
+
+    private static func machines(_ co: Company, _ bd: Trade, _ w: World, size: Double) -> [Machine] {
+        Stores.countedEquipment(bd).compactMap { e in
             let n = Stores.equipmentNeed(e, size: size)
             return n > 0 ? Machine(id: e.id, name: e.name, count: n, cost: CompanySetup.equipmentPrice(e, company: co, w) * Double(n)) : nil
         }
+    }
+
+    private static func team(_ s: GameState, _ co: Company, _ bd: Trade, _ w: World, size: Double, data: GameData) -> [Role] {
+        if bd.hasTrait("noStaff") { return [] }
         let factor = w.country(co).employerCostFactor
-        let team: [Role] = bd.hasTrait("noStaff") ? [] : Stores.staffNeed(bd, size: size).filter { $0.count > 0 }.map { need in
+        return Stores.staffNeed(bd, size: size).filter { $0.count > 0 }.map { need in
             Role(role: need.role, name: data.catalog.tables.roles[need.role]?.name ?? need.role, count: need.count,
                  monthlyWage: Wages.market(role: need.role, company: co, state: s, data: data) * factor)
         }
-        return Preparation(fitOutWeeks: Stores.fitOutWeeks(kind: kind, squareMetres: site.listing.squareMetres, pace: pace),
-                           fitOutCost: site.terms.fitOut * pace.costFactor, deposit: site.terms.deposit, machines: machines, team: team)
     }
 
-    public static func forecast(_ s: GameState, companyID: Int, site: Site, pace: Stores.FitOutPace, buy: Bool, year: Year, data: GameData) -> Forecast? {
-        guard let (co, bd, _) = context(s, companyID, data), let prep = preparation(s, companyID: companyID, site: site, pace: pace, data: data),
-              let record = record(s, co, bd, cityID: site.cityID, listing: site.listing, data: data) else { return nil }
-        let upfront = (buy ? site.terms.downPayment : prep.deposit) + prep.fitOutCost + prep.machineCost
-        let last = co.lastWeek
-        let served = min(last.demand, last.capacity)
-        let realised = served > 0 ? clamp(last.units / served, 0.3, 1) : 1
-        let rentWeekly = (buy ? 0 : site.terms.monthlyRent) / weeksPerMonth
-        let repayWeekly = buy ? (site.terms.purchasePrice - site.terms.downPayment) / 180 / weeksPerMonth : 0
-        let wagesWeekly = prep.monthlyWages / weeksPerMonth
-        var trial = s
-        trial.economy.demand *= year.demandFactor
-        let w = World(state: trial, data: data)
-        let outlook = Stores.prospect(record, co, bd, w)
-        let full = ownVolume(co, bd, w).proven * outlook.share
-        let room = Stores.unit(co, bd, w, squareMetres: site.listing.squareMetres)
-        let price = Pricing.ticket(co, bd, w)
-        let margin = price * max(0, 1 - CompanyWeek.costRate(co, bd, w, state: trial) / Pricing.markup(co, bd, w))
-        let cityOverhead = bd.fixedWeekly * pow(Stores.size(squareMetres: site.listing.squareMetres, bd), 0.6)
-            * CompanyCosts.overheadIndex(w.countries.city(site.cityID, preferring: co.countryCode)?.city) * w.inflationIndex
-        var monthly: [Double] = []
-        var cumulative: [Double] = []
-        var total = -upfront
-        for month in 0..<forecastMonths {
-            let weeks = Int((Double(month) + 0.5) * weeksPerMonth)
-            var money = -rentWeekly - repayWeekly
-            if weeks >= prep.fitOutWeeks {
-                let units = min(full * Stores.known(weeksOpen: weeks - prep.fitOutWeeks), room) * realised
-                money += units * margin - wagesWeekly - cityOverhead
+    public static func apply(_ choices: Choices, to s: inout GameState, companyID: Int, building: AssetRef, data: GameData) -> Bool {
+        guard let (co, bd, w) = context(s, companyID, data) else { return false }
+        let size = Stores.size(squareMetres: s.holdings.record(building).map { s.premises(of: $0).squareMetres } ?? 0, bd)
+        var broughtRole: String?
+        if let id = choices.bring, let i = s.companyIndex(companyID) {
+            var roster = s.staff(of: co)
+            if let k = roster.firstIndex(where: { $0.id == id }) {
+                roster[k].set(Stores.storeKey, .number(Double(building.id)))
+                broughtRole = roster[k].role
+                s[staffAt: i] = roster
             }
-            money *= weeksPerMonth
-            total += money
-            monthly.append(money)
-            cumulative.append(total)
         }
-        return Forecast(upfront: upfront, monthly: monthly, cumulative: cumulative)
+        if choices.buyMachines {
+            for machine in machines(co, bd, w, size: size) where !CompanySetup.buyEquipment(&s, companyID: companyID, equipmentID: machine.id, quantity: Double(machine.count), data: data) {
+                return false
+            }
+        }
+        if choices.hireTeam {
+            var needs = team(s, co, bd, w, size: size, data: data).map { (role: $0.role, count: $0.count) }
+            if let role = broughtRole, let k = needs.firstIndex(where: { $0.role == role }) { needs[k].count -= 1 }
+            let before = Set(s.staff(of: co).map(\.id))
+            _ = CompanySetup.hireTeam(&s, companyID: companyID, needs: needs, data: data)
+            if let i = s.companyIndex(companyID) {
+                var roster = s.staff(of: s.companies[i])
+                for k in roster.indices where !before.contains(roster[k].id) { roster[k].set(Stores.storeKey, .number(Double(building.id))) }
+                s[staffAt: i] = roster
+            }
+        }
+        return true
     }
 
-    public static func open(_ s: inout GameState, companyID: Int, site: Site, pace: Stores.FitOutPace, buyMachines: Bool, hireTeam: Bool, data: GameData) -> CompanySetup.PremisesResult {
-        guard let prep = preparation(s, companyID: companyID, site: site, pace: pace, data: data) else { return .bad }
+    public static func open(_ s: inout GameState, companyID: Int, site: Site, choices: Choices, data: GameData) -> CompanySetup.PremisesResult {
         var trial = s
-        let result = BusinessLocations.open(&trial, businessID: companyID, cityID: site.cityID, listing: site.listing, pace: pace, data: data)
+        let result = BusinessLocations.open(&trial, businessID: companyID, cityID: site.cityID, listing: site.listing, pace: choices.pace, data: data)
         guard result == .ok else { return result }
-        if buyMachines {
-            for machine in prep.machines where !CompanySetup.buyEquipment(&trial, companyID: companyID, equipmentID: machine.id, quantity: Double(machine.count), data: data) {
-                return .notEnoughCash
-            }
-        }
-        if hireTeam { _ = CompanySetup.hireTeam(&trial, companyID: companyID, needs: prep.team.map { (role: $0.role, count: $0.count) }, data: data) }
+        guard apply(choices, to: &trial, companyID: companyID, building: site.listing.building, data: data) else { return .notEnoughCash }
         s = trial
         return .ok
     }

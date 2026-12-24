@@ -90,38 +90,41 @@ extension GameState {
         return (terms.deposit + terms.fitOut, terms.monthlyRent, old.hasPlace && !old.owned ? old.deposit : 0)
     }
 
-    func premisesCandidates(offer: PlaceMarket.Offer, data: GameData) -> [PlaceMarket.Candidate] {
+    func premisesCandidates(offer: PlaceMarket.Offer, data: GameData, another: Bool = false) -> [PlaceMarket.Candidate] {
         if offer.fromLandlord {
             return PlaceMarket.eligible(self, data: data).compactMap { co in
-                guard let bd = data.catalog[co.type], PlaceMarket.placeKind(co, bd) == offer.placeKind, co.cityID == offer.cityID,
+                guard let bd = data.catalog[co.type], PlaceMarket.placeKind(co, bd) == offer.placeKind, another ? premises(of: co).hasPlace && co.countryCode == (offer.countryCode.isEmpty ? co.countryCode : offer.countryCode) : co.cityID == offer.cityID,
                       let t = landlordTerms(co, offer: offer, data: data) else { return nil }
                 return PlaceMarket.Candidate(companyID: co.id, name: co.name, cash: cash, monthlyRent: t.rent, upfrontRent: t.upfront, upfrontBuy: 0,
-                                             canRent: cash + t.refund >= t.upfront, canBuy: false, hasPlace: premises(of: co).hasPlace)
+                                             canRent: cash + (another ? 0 : t.refund) >= t.upfront, canBuy: false, hasPlace: premises(of: co).hasPlace)
             }
         }
         return PlaceMarket.eligible(self, data: data).compactMap { co in
-            guard let bd = data.catalog[co.type], PlaceMarket.placeKind(co, bd) == offer.placeKind, co.cityID == offer.cityID else { return nil }
+            guard let bd = data.catalog[co.type], PlaceMarket.placeKind(co, bd) == offer.placeKind, another || co.cityID == offer.cityID else { return nil }
             let prem = premises(of: co)
+            if another && !prem.hasPlace { return nil }
+            let works = another ? (data.catalog.tables.fitOut[offer.placeKind] ?? 0) * offer.listing.squareMetres : 0
+            let due = offer.price + works
             return PlaceMarket.Candidate(companyID: co.id, name: co.name, cash: cash, monthlyRent: offer.isSale ? 0 : offer.price,
-                                         upfrontRent: offer.isSale ? 0 : offer.price, upfrontBuy: offer.isSale ? offer.price : 0,
-                                         canRent: !offer.isSale && cash >= offer.price, canBuy: offer.isSale && cash >= offer.price, hasPlace: prem.hasPlace)
+                                         upfrontRent: offer.isSale ? 0 : due, upfrontBuy: offer.isSale ? due : 0,
+                                         canRent: !offer.isSale && cash >= due, canBuy: offer.isSale && cash >= due, hasPlace: prem.hasPlace)
         }
     }
 
-    private mutating func rentFromLandlord(companyID: Int, offer: PlaceMarket.Offer, receiptCompanyID: Int, data: GameData) -> PlaceMarket.RentOutcome {
+    private mutating func rentFromLandlord(companyID: Int, offer: PlaceMarket.Offer, receiptCompanyID: Int, data: GameData, another: Bool) -> PlaceMarket.RentOutcome {
         let bad = PlaceMarket.RentOutcome(result: .bad, reference: "")
         guard let company = company(companyID), companyIndex(receiptCompanyID) != nil,
-              premisesCandidates(offer: offer, data: data).contains(where: { $0.companyID == companyID }),
+              premisesCandidates(offer: offer, data: data, another: another).contains(where: { $0.companyID == companyID }),
               let record = landlordRecord(offer, data: data), let t = landlordTerms(company, offer: offer, data: data) else { return bad }
         let backup = self
         if !holdings.contains(record.ref) { try? holdings.add(record) }
-        let result = CompanySetup.setPremises(&self, companyID: companyID, listing: offer.listing, data: data)
+        let result = CompanySetup.setPremises(&self, companyID: companyID, listing: offer.listing, data: data, additionalLocationIn: another ? offer.cityID : nil)
         guard result == .ok else {
             self = backup
             return PlaceMarket.RentOutcome(result: result, reference: "")
         }
         return PlaceMarket.RentOutcome(result: .ok, reference: recordLease(companyID: companyID, offer: offer, buy: false,
-                                                                          receiptCompanyID: receiptCompanyID, amount: max(0, backup.cash + t.refund - cash)))
+                                                                          receiptCompanyID: receiptCompanyID, amount: max(0, backup.cash + (another ? 0 : t.refund) - cash)))
     }
 
     private func landlordRecord(_ offer: PlaceMarket.Offer, data: GameData) -> HoldingRecord? {
@@ -144,15 +147,15 @@ extension GameState {
         return reference
     }
 
-    mutating func takePremises(companyID: Int, offer: PlaceMarket.Offer, buy: Bool, receiptCompanyID: Int, data: GameData) -> PlaceMarket.RentOutcome {
+    mutating func takePremises(companyID: Int, offer: PlaceMarket.Offer, buy: Bool, receiptCompanyID: Int, data: GameData, another: Bool = false) -> PlaceMarket.RentOutcome {
         if offer.fromLandlord {
-            return buy ? PlaceMarket.RentOutcome(result: .bad, reference: "") : rentFromLandlord(companyID: companyID, offer: offer, receiptCompanyID: receiptCompanyID, data: data)
+            return buy ? PlaceMarket.RentOutcome(result: .bad, reference: "") : rentFromLandlord(companyID: companyID, offer: offer, receiptCompanyID: receiptCompanyID, data: data, another: another)
         }
         let bad = PlaceMarket.RentOutcome(result: .bad, reference: "")
         guard companyIndex(companyID) != nil, companyIndex(receiptCompanyID) != nil, buy == offer.isSale,
-              premisesCandidates(offer: offer, data: data).contains(where: { $0.companyID == companyID }),
+              premisesCandidates(offer: offer, data: data, another: another).contains(where: { $0.companyID == companyID }),
               let live = marketWorld.market.listing(offer.listingID), live.unitPrice == offer.price else { return bad }
-        if cash < offer.price { return PlaceMarket.RentOutcome(result: .notEnoughCash, reference: "") }
+        if cash < offer.price + (another ? (data.catalog.tables.fitOut[offer.placeKind] ?? 0) * offer.listing.squareMetres : 0) { return PlaceMarket.RentOutcome(result: .notEnoughCash, reference: "") }
         let backup = self
         var world = marketWorld
         let catalog = MarketCatalog(state: self, data: data)
@@ -162,11 +165,22 @@ extension GameState {
         }
         marketWorld = world
         let building = offer.listing.building
-        CompanySetup.returnDeposit(&self, companyID: companyID)
-        releasePremises(ofBusiness: companyID)
-        guard useBuilding(building, forBusiness: companyID) else {
-            self = backup
-            return bad
+        if another {
+            guard holdings.contains(building), let co = company(companyID), let bd = data.catalog[co.type], let kind = PlaceMarket.placeKind(co, bd) else {
+                self = backup
+                return bad
+            }
+            let works = (data.catalog.tables.fitOut[kind] ?? 0) * offer.listing.squareMetres
+            addLocation(building, toBusiness: companyID)
+            CompanySetup.startFitOut(&self, building: building, kind: kind, squareMetres: offer.listing.squareMetres)
+            CompanySetup.payFitOut(&self, companyID: companyID, amount: works, added: true)
+        } else {
+            CompanySetup.returnDeposit(&self, companyID: companyID)
+            releasePremises(ofBusiness: companyID)
+            guard useBuilding(building, forBusiness: companyID) else {
+                self = backup
+                return bad
+            }
         }
         let reference = recordLease(companyID: companyID, offer: offer, buy: buy, receiptCompanyID: receiptCompanyID, amount: offer.price)
         return PlaceMarket.RentOutcome(result: .ok, reference: reference)

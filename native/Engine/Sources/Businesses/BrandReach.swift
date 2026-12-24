@@ -25,7 +25,7 @@ public enum BrandReach {
         let k = cs.count
         let label = n >= 60 && k >= 3 ? "Worldwide" : n >= 25 && k >= 2 ? "International" : n >= 10 ? "National" : n >= 3 ? "Regional" : "Local"
         let next = ["Local": 3, "Regional": 10, "National": 25, "International": 60, "Worldwide": 0][label] ?? 0
-        let l2 = log2(Double(n))
+        let l2 = log2(Competition.reachingOutlets(co, w))
         return Reach(outlets: n, countries: k, label: label, awarenessCap: clamp(36 + 17 * l2, 36, 100), nextAt: next, demandFactor: 1 + 0.03 * l2, rebate: n > 1 ? min(0.035, 0.008 * l2) : 0)
     }
 
@@ -46,7 +46,7 @@ public enum BrandReach {
                 let discount = min(rev * 0.06, lw.cogs * 0.12).rounded()
                 rebate(&s, co.id, discount)
                 if discount > 0 { Payments.companyReceives(&s, companyID: pl.id, amount: discount, category: "rev", label: "Wholesale to \(co.name)") }
-                let cap = clamp(36 + 17 * log2(Double(max(1, Competition.chainOutlets(co, World(state: s, data: data))))), 36, 100)
+                let cap = clamp(36 + 17 * log2(Competition.reachingOutlets(co, World(state: s, data: data))), 36, 100)
                 s.companies[i].awareness = max(s.companies[i].awareness, min(cap, pl.awareness * 0.5))
             }
             let r = reach(s, s.companies[i], data: data)

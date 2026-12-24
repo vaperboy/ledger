@@ -50,4 +50,5 @@ public enum BuildingDetail {
     public static let receiptCompany = "rc"
     public static let fitReady = "fitw"
     public static let movingIn = "mvin"
+    public static let homeTeam = "hmtm"
 }

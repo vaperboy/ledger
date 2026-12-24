@@ -6,81 +6,104 @@ import Businesses
 import Simulation
 
 final class StoreBalanceProbeTests: XCTestCase {
-    private struct Site { var city: String; var listing: CompanySetup.Listing; var pull: Double }
-
-    private func sites(_ e: GameEngine, _ id: Int) -> [Site] {
-        e.homeCountry.cities.flatMap { city in
-            e.locationListings(companyID: id, cityID: city.id).map { Site(city: city.id, listing: $0, pull: city.demand * $0.location) }
-        }.sorted { ($0.pull, $0.listing.index) < ($1.pull, $1.listing.index) }
-    }
-
-    private func settled(_ trade: String) throws -> (GameEngine, Int) {
-        var e = try ScenarioTests.engine()
+    private func settled(_ trade: String, seed: Int) throws -> (GameEngine, Int, Double) {
+        var e = try ScenarioTests.engine(seed: seed)
         let id = ScenarioTests.start(&e, trade)
         e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(LevelGates.level(.chain))) }
-        if let bd = e.data.catalog[trade] {
-            for spec in bd.standardStaff { for _ in e.state.staff(ofBusiness: id).filter({ $0.role == spec.role }).count..<Int(max(1, spec.count.rounded())) { ScenarioTests.hire(&e, id, role: spec.role) } }
+        let bd = try XCTUnwrap(e.data.catalog[trade])
+        let size = e.state.company(id)?.size ?? 1
+        for spec in bd.standardStaff {
+            let have = e.state.staff(ofBusiness: id).filter { $0.role == spec.role }.count
+            for _ in have..<max(have, Int(max(1, (spec.count * size).rounded()))) { ScenarioTests.hire(&e, id, role: spec.role) }
         }
-        if trade == "gym" { _ = e.setAllPrices(companyID: id, multiplier: 1.5) }
-        weeks(&e, 12)
-        return (e, id)
+        var economy = 1.0
+        weeks(&e, 4, economy: economy, staff: [:])
+        for _ in 0..<3 {
+            var low = -1.0, high = 3.0
+            for _ in 0..<24 {
+                economy = (low + high) / 2
+                if load(e, id, economy: economy) > 0.8 { high = economy } else { low = economy }
+            }
+            weeks(&e, 4, economy: economy, staff: [:])
+        }
+        return (e, id, economy)
     }
 
-    private func weeks(_ e: inout GameEngine, _ n: Int) {
+    private func load(_ e: GameEngine, _ id: Int, economy: Double) -> Double {
+        var trial = e
+        trial.update { s, _, _ in s.economy.demand = economy; OwnerAttention.stamp(&s, companyID: id) }
+        guard let co = trial.state.company(id), let bd = trial.data.catalog[co.type] else { return 0 }
+        let w = World(state: trial.state, data: trial.data)
+        let capacity = CapacityModel.compute(co, bd, w).capacity
+        return capacity > 0 ? DemandModel.compute(co, bd, w).customers / capacity : 9
+    }
+
+    private func roles(_ e: GameEngine, _ id: Int) -> [String: Int] {
+        e.state.staff(ofBusiness: id).reduce(into: [:]) { $0[$1.role, default: 0] += 1 }
+    }
+
+    private func weeks(_ e: inout GameEngine, _ n: Int, economy: Double, staff: [String: Int], company: Int = 0) {
         for _ in 0..<n {
-            e.update { s, _, _ in for i in s.companies.indices { s.companies[i].awareness = 60; s.companies[i].reputation = 70; if s.companies[i].openedWeek != nil { s.companies[i].openedWeek = s.week - 200 }; OwnerAttention.stamp(&s, companyID: s.companies[i].id) } }
+            let have = staff.isEmpty ? [:] : roles(e, company)
+            for (role, want) in staff.sorted(by: { $0.key < $1.key }) where have[role, default: 0] < want {
+                for _ in have[role, default: 0]..<want { ScenarioTests.hire(&e, company, role: role) }
+            }
+            e.update { s, _, _ in
+                s.economy.demand = economy
+                for i in s.companies.indices {
+                    s.companies[i].awareness = 60
+                    s.companies[i].reputation = 70
+                    if s.companies[i].openedWeek != nil { s.companies[i].openedWeek = s.week - 200 }
+                    OwnerAttention.stamp(&s, companyID: s.companies[i].id)
+                }
+            }
             ScenarioTests.play(&e, days: 7)
         }
     }
 
-    private func staffAndEquip(_ e: inout GameEngine, _ id: Int, squareMetres: Double) {
-        guard let co = e.state.company(id), let bd = e.data.catalog[co.type] else { return }
-        let size = min(3, max(0.3, squareMetres / bd.premisesM2))
-        for (i, spec) in bd.standardStaff.enumerated() {
-            let n = Int(((spec.count + (i == 0 ? bd.ownerFTE : 0)) * size).rounded())
-            for _ in 0..<max(i == 0 ? 1 : 0, n) { ScenarioTests.hire(&e, id, role: spec.role) }
+    private static let span = 156
+
+    private func path(_ start: GameEngine, _ id: Int, economy: Double, site: StorePlans.Site?) -> [Double]? {
+        var e = start
+        if let site, e.openStore(companyID: id, site: site, choices: StorePlans.Choices()) != .ok { return nil }
+        let team = roles(e, id)
+        var cash: [Double] = []
+        for _ in 0..<Self.span {
+            weeks(&e, 1, economy: economy, staff: team, company: id)
+            cash.append(e.state.cash)
         }
-        for item in bd.equipment where item.vehicleModels == nil && (item.isRequired || item.limitsCapacity) {
-            let n = item.standardCount > 0 ? Int(max(1, (item.standardCount * size).rounded())) : 1
-            _ = e.buyEquipmentItem(companyID: id, equipmentID: item.id, quantity: n)
-        }
+        return cash
     }
 
-    private func path(_ start: GameEngine, _ id: Int, site: Site?, team: Bool) -> (cash: [Double], revenue: Double, outlay: Double) {
-        var e = start
-        let before = e.state.cash
-        var outlay = 0.0
-        if let site {
-            guard e.openLocation(companyID: id, cityID: site.city, listing: site.listing) == .ok else { return ([], 0, 0) }
-            if team { staffAndEquip(&e, id, squareMetres: site.listing.squareMetres) }
-            outlay = before - e.state.cash
-        }
-        var cash: [Double] = []
-        var revenue = 0.0
-        for _ in 0..<78 {
-            weeks(&e, 1)
-            cash.append(e.state.cash)
-            revenue += e.state.company(id)?.lastWeek.revenue ?? 0
-        }
-        return (cash, revenue / 78, outlay)
+    private func median(_ xs: [Double]) -> Double {
+        let s = xs.sorted()
+        return s.isEmpty ? .nan : (s[(s.count - 1) / 2] + s[s.count / 2]) / 2
     }
 
     func testSecondStorePaysBack() throws {
-        for trade in ["cafe", "boutique", "gym"] {
-            let (e, id) = try settled(trade)
-            let all = sites(e, id)
-            guard let bad = all.first, let good = all.last, let bd = e.data.catalog[trade] else { print("STORE \(trade) no sites"); continue }
-            let base = path(e, id, site: nil, team: false)
-            print("STORE \(trade) alone weeklyCash=\(Int((base.cash[51] - e.state.cash) / 52)) staff=\(e.state.staff(ofBusiness: id).count) demand=\(Int(e.state.company(id)?.lastWeek.demand ?? 0)) capacity=\(Int(e.state.company(id)?.lastWeek.capacity ?? 0)) weeklyRevenue=\(Int(base.revenue)) m2Standard=\(Int(bd.premisesM2))")
-            for (name, site) in [("good", good), ("bad", bad)] {
-                for team in [false, true] {
-                    let run = path(e, id, site: site, team: team)
-                    guard run.cash.count == base.cash.count else { print("STORE \(trade) \(name) team=\(team) refused"); continue }
-                    let diff = zip(run.cash, base.cash).map { $0 - $1 }
-                    let payback = diff.firstIndex { $0 >= 0 }.map { String($0 + 1) } ?? "never"
-                    print("STORE \(trade) \(name) team=\(team) city=\(site.city) m2=\(Int(site.listing.squareMetres)) foot=\(site.listing.location) rent=\(site.listing.rentFactor) outlay=\(Int(run.outlay)) month3=\(Int(diff[12])) month12=\(Int(diff[51])) month18=\(Int(diff[77])) lastWeekGain=\(Int(diff[77] - diff[76])) paybackWeek=\(payback) weeklyRevenue=\(Int(run.revenue))")
-                }
+        let env = ProcessInfo.processInfo.environment
+        guard let trade = env["STORE_TRADE"] else { throw XCTSkip("set STORE_TRADE") }
+        let seeds = Int(env["STORE_SEEDS"] ?? "") ?? 12
+        var months: [String: [Double]] = [:], gain12: [String: [Double]] = [:], gain36: [String: [Double]] = [:]
+        for seed in 1...seeds {
+            let (e, id, economy) = try settled(trade, seed: seed)
+            let sites = e.storeSites(companyID: id).sorted { ($0.customersPerDay, $0.id) < ($1.customersPerDay, $1.id) }
+            guard let base = path(e, id, economy: economy, site: nil), !sites.isEmpty else { continue }
+            let co = try XCTUnwrap(e.state.company(id))
+            let week = co.lastWeek
+            print("BASE \(trade) seed=\(seed) load=\(load(e, id, economy: economy)) units=\(Int(week.units)) cap=\(Int(week.capacity)) revenue=\(Int(week.revenue)) cogs=\(Int(week.cogs)) wages=\(Int(co.lastWages)) premises=\(e.state.premises(of: co).squareMetres) size=\(co.size) staff=\(roles(e, id)) weeklyCash=\(Int((base[51] - e.state.cash) / 52))")
+            for (name, site) in [("good", sites[sites.count - 1]), ("average", sites[sites.count / 2]), ("bad", sites[0])] {
+                guard let run = path(e, id, economy: economy, site: site), let prep = e.storePreparation(companyID: id, site: site, pace: .standard) else { print("REFUSED \(trade) \(name)"); continue }
+                let diff = zip(run, base).map { $0 - $1 }
+                let back = diff.firstIndex { $0 >= 0 }.map { Double($0 + 1) / (52.0 / 12) } ?? 99
+                months[name, default: []].append(back)
+                gain12[name, default: []].append(diff[51])
+                gain36[name, default: []].append(diff[Self.span - 1])
+                print("RUN \(trade) seed=\(seed) \(name) reach=\(Int(site.customersPerDay)) m2=\(Int(site.listing.squareMetres)) upfront=\(Int(prep.deposit + prep.fitOutCost + prep.machineCost)) rent=\(Int(site.terms.monthlyRent)) wages=\(Int(prep.monthlyWages)) back=\(back) m12=\(Int(diff[51])) m36=\(Int(diff[Self.span - 1]))")
             }
+        }
+        for name in ["good", "average", "bad"] {
+            print("MEDIAN \(trade) \(name) n=\(months[name]?.count ?? 0) back=\(median(months[name] ?? [])) m12=\(median(gain12[name] ?? [])) m36=\(median(gain36[name] ?? []))")
         }
     }
 }

@@ -49,7 +49,7 @@ public enum CapacityModel {
         let spread = ProductNeeds.spreadFactor(co, bd)
         res.capacity *= spread
         res.storeCapacities = Stores.capacities(away, co, bd, w).map { $0 * spread }
-        res.capacity += res.storeCapacities.reduce(0, +)
+        if !res.storeCapacities.isEmpty { res.capacity += Stores.servable(res.storeCapacities, home: res.capacity, DemandModel.compute(co, bd, w)) }
         return res
     }
 
