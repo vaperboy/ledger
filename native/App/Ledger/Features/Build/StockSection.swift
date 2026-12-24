@@ -16,13 +16,14 @@ struct StockSection: View {
                 Text("Nothing in stock.").mbText(.body, color: MB.inkSoft)
             }
             ForEach(building.stock) { (item: BuildStockRead) in
+                MBHairline()
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(item.name).mbText(.name)
                         Spacer()
                         Text("\(item.quantity.buildQuantity) \(item.unit.title)").mbText(.rowFigure, color: MB.inkBright)
                     }
-                    Text("Worth \(store.compact(item.value)). The town pays \(store.compact(item.townPrice)) each for leftovers.\(item.perishable && !building.isCold ? " Spoils without cold storage." : "")")
+                    Text("Worth \(store.compact(item.value)) \u{00B7} town pays \(store.compact(item.townPrice)) each\(item.perishable && !building.isCold ? " \u{00B7} spoils when warm" : "")")
                         .mbText(.caption, color: item.perishable && !building.isCold ? MB.caution : MB.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: MB.Space.s) {
@@ -34,7 +35,6 @@ struct StockSection: View {
                             .accessibilityIdentifier("stock-move-\(item.id)")
                     }
                 }
-                .padding(.vertical, MB.Space.xs)
             }
             if building.isCold {
                 Text("Cold storage installed. Food keeps.").mbText(.caption, color: MB.gain)

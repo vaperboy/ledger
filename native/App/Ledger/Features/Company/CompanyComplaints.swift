@@ -13,7 +13,7 @@ struct CompanyComplaints: View {
         var id: Int
         var who: String
         var text: String
-        var raw: JSONValue
+        var refund: Double
     }
 
     private struct Folded {
@@ -30,7 +30,7 @@ struct CompanyComplaints: View {
     }
 
     private var complaintItems: [Complaint] {
-        engine.openComplaints(companyID: company.id).map { Complaint(id: $0["id"].int, who: $0["who"].string, text: $0["t"].string, raw: $0) }
+        engine.complaintItems(companyID: company.id).map { Complaint(id: $0.id, who: $0.who, text: $0.text, refund: $0.refundCost) }
     }
 
     @ViewBuilder private var complaints: some View {
@@ -65,7 +65,7 @@ struct CompanyComplaints: View {
             }
             Text(c.text).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: MB.Space.s) {
-                chip(c, .refund, "Refund", "complaint-refund")
+                chip(c, .refund, "Refund " + engine.currency(for: company).compact(c.refund), "complaint-refund")
                 chip(c, .sorry, "Apologise", "complaint-apologise")
                 chip(c, .ignore, "Ignore", "complaint-ignore")
             }
@@ -108,7 +108,7 @@ struct CompanyComplaints: View {
     }
 
     private func answer(_ c: Complaint, _ a: Satisfaction.Answer) -> Folded {
-        let r = store.act { $0.answerComplaint(companyID: company.id, complaintID: c.raw["id"].int, answer: a) }
+        let r = store.act { $0.answerComplaint(companyID: company.id, complaintID: c.id, answer: a) }
         switch (a, r ?? nil) {
         case (.refund, _):
             let size: MBMoneySize = .s

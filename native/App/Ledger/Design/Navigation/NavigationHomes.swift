@@ -13,7 +13,7 @@ extension NavRoute {
         case .plot, .buildProject, .building, .findLand, .landPlot, .rentPlot, .designBuilding, .extendBuilding, .whoBuilds, .rentBuilding, .rentPlaces:
             return .build
         case .market, .gallery, .galleryStates, .galleryEmpire, .customise, .trophies,
-             .loanTalk, .bankTransaction, .contract, .app, .appTab:
+             .loanTalk, .bankTransaction, .contract, .app, .appTab, .moneyTrouble:
             return .phone
         case .box:
             return .custom
@@ -33,7 +33,7 @@ extension NavRoute {
         switch self {
         case .app(let app): return PhoneApp.everyday.contains(app)
         case .appTab(let tab): return PhoneApp.everyday.contains(tab.app)
-        case .customise, .trophies, .loanTalk, .bankTransaction, .contractDeal, .contract: return true
+        case .customise, .trophies, .loanTalk, .bankTransaction, .contractDeal, .contract, .moneyTrouble: return true
         default: return false
         }
     }
@@ -43,7 +43,7 @@ extension NavRoute {
         case .customise, .trophies: return [.app(.profile)]
         case .gallery: return [.app(.settings)]
         case .galleryStates, .galleryEmpire: return [.app(.settings), .gallery]
-        case .loanTalk, .bankTransaction, .contract: return [.app(.bank)]
+        case .loanTalk, .bankTransaction, .contract, .moneyTrouble: return [.app(.bank)]
         default: return []
         }
     }
@@ -65,7 +65,7 @@ extension NavRoute {
         switch canonical {
         case .app(let app): return app.area
         case .appTab(let tab): return tab.app.area
-        case .loanTalk: return .finance
+        case .loanTalk, .moneyTrouble: return .finance
         default: return canonical.homeTab.area
         }
     }
@@ -84,7 +84,7 @@ extension NavRoute {
         case .app(let app): return app
         case .appTab(let tab): return tab.app
         case .market: return .market
-        case .loanTalk, .bankTransaction, .contract: return .bank
+        case .loanTalk, .bankTransaction, .contract, .moneyTrouble: return .bank
         case .customise, .trophies: return .profile
         default: return nil
         }

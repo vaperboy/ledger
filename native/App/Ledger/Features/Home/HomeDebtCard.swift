@@ -15,9 +15,9 @@ struct HomeDebtCard: View {
             Text(summary.warning)
                 .mbText(.body, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
-            Button("Open the bank") {
+            Button("See ways out") {
                 MBHaptics.play(.tick)
-                store.openBank(tab: .loans)
+                store.push(.moneyTrouble, here: true)
             }
             .buttonStyle(MBPrimaryButtonStyle(size: .regular))
             .accessibilityIdentifier("home-debt-bank")

@@ -35,6 +35,7 @@ struct RootView: View {
         .onAppear { TestHookRunner.online = online }
         .task(id: firstScreenShown) { if firstScreenShown { await ads.askTrackingIfNeeded() } }
         .modifier(StartStateSync())
+        .modifier(MoneyTroubleLanding())
         .background(MB.ground.ignoresSafeArea())
         .scrollDisabled(store.popupOpen)
         .allowsHitTesting(!store.popupOpen)
