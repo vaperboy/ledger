@@ -48,7 +48,6 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testStockInsuranceClaimForStockThatWasNeverHeldPaysNothing`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testAnInsuranceClaimNeverPaysMoreThanTheDamage.
 - `native/Engine/Sources/Businesses/LocationDemand.swift`: owner, 24 Dec 2026, opening a new store follows the same principle as buying or renting a place. Replaced by Stores.swift.
 - `test testOneBusinessHoldsThreeLocationsAndCapacitySumsPerBuilding`: same request, a store now sells only when fitted out, staffed and equipped. Now testOneBusinessHoldsThreeLocationsAndEachStoreKeepsItsOwnSpace.
-<<<<<<< HEAD
 - `native/App/Ledger/Design/Events/MBRecap.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
 - `native/App/Ledger/Features/Goals/GoalsLadder.swift`: owner, 24 Dec 2026, "Missions and Battle pass is inside goals and should be more eyecatchin two pages". Replaced by Features/Goals/MissionsPage.swift.
 - `native/App/Ledger/Features/Goals/GoalsOverviewCard.swift`: owner, 24 Dec 2026, "Missions and Battle pass is inside goals and should be more eyecatchin two pages". Level and counts are on Features/Goals/MissionsPage.swift.
@@ -115,6 +114,4 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testTownPurchaseWithTinyOrNegativeQuantityIsNotFreeStock`: owner 22 Dec 2026, one goods market: auto-sell at the market price replaces the town buyer.
 - `test testTradesMoveTheBandForLaterListings`: owner 22 Dec 2026, one price per good and country. Player trades still move the price of goods, through the hourly market job on the server, which also sets the band; the engine no longer takes a median of the last trades itself. Now testTradesDoNotMoveTheGoodsBand and market_trades_move_prices.sql.
 - `test testWeeklyRunWithdrawsLiveGoodsListingsAndTheStockIsFreeAgain`: owner 22 Dec 2026, one goods market: auto-sell at the market price replaces the town buyer.
-=======
 - `test testForecastIsLowerInABadYearAndStartsWithWhatYouPay`: coordinator review, 24 Dec 2026, the forecast was not close enough to what is played, so the page shows only sure figures. Now testSalesNeededCoversTheMonthlyCostsOfTheStore.
->>>>>>> claude/ecstatic-brahmagupta-454xy4
