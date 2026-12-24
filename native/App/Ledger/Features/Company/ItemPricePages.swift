@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Countries
+import Businesses
 import Simulation
 
 struct PriceCrowdRow: View {
@@ -33,11 +34,14 @@ struct PriceCrowdRow: View {
 struct PricePartsPage: View {
     @Environment(GameStore.self) var store
     var companyID: Int
+    var itemID: String
     var name: String
     var price: Double
     var unitCost: Double
     var cur: Currency
     var onBack: () -> Void
+    var onSource: () -> Void
+    @State private var picked: Bool?
 
     private struct Line: Identifiable {
         var id: String
@@ -46,15 +50,54 @@ struct PricePartsPage: View {
     }
 
     var body: some View {
-        let parts: PriceParts? = store.engine?.priceParts(companyID: companyID, price: price, unitCost: unitCost)
+        let source: ItemSource? = store.engine?.itemSource(companyID: companyID, itemID: itemID)
+        let local: Bool = picked ?? source?.isLocal ?? false
+        let parts: PriceParts? = store.engine?.priceParts(companyID: companyID, price: price, unitCost: source?.unitCost(local: local) ?? unitCost)
         VStack(alignment: .leading, spacing: MB.Space.l) {
             if let parts { bar(parts) }
+            if let source { sourcing(source, local, parts) }
             Button("Back to the price") { MBHaptics.play(.tick); onBack() }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 .accessibilityIdentifier("item-price-parts-back")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbSheetTitle("What is in \(itemAmount(price, cur))")
+    }
+
+    private func sourcing(_ s: ItemSource, _ local: Bool, _ parts: PriceParts?) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(ItemSourceWords.goods(s.goodsNames)).mbText(.name)
+                Text(ItemSourceWords.delivery(s, local: local)).mbText(.caption, color: MB.inkSoft)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
+            MBSegmented(selection: Binding<Bool>(get: { local }, set: { (b: Bool) in picked = b }), items: [true, false],
+                        title: { (b: Bool) -> String in
+                            b ? "Local \(itemAmount(s.localGoodsCost, cur))" : "\(s.usualIsImport ? "Imported" : "Supplier") \(itemAmount(s.usualGoodsCost, cur))"
+                        }, style: .range, label: "Where it comes from", identifier: { (b: Bool) -> String in b ? "item-source-local" : "item-source-usual" })
+            if let parts {
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.m) {
+                    Text("You keep of every sale").mbText(.body)
+                    Spacer(minLength: MB.Space.s)
+                    Text((parts.keep < 0 ? "\u{2212}" : "") + itemAmount(abs(parts.keep), cur)).mbText(.cardFigure, color: parts.keep < 0 ? MB.loss : MB.gain)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
+            }
+            Text(ItemSourceWords.effect(s, local: local)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            Button("Order it this way") { order(s, local) }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("item-source-order")
+        }
+    }
+
+    private func order(_ s: ItemSource, _ local: Bool) {
+        guard local != s.isLocal else { MBHaptics.play(.tick); onBack(); return }
+        let result: SettingResult? = store.act { (e: inout GameEngine) in e.setItemLocal(companyID: companyID, itemID: itemID, local: local) }
+        guard store.settle(result, local ? "\(name) is now made with local goods." : "\(name) is back with your usual supply.", tone: "good") else { return }
+        picked = nil
+        onSource()
     }
 
     @ViewBuilder private func bar(_ p: PriceParts) -> some View {

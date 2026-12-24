@@ -33,6 +33,7 @@ public enum SalesItems {
         public var priceMultiplier: Double
         public var discountPercent: Double
         public var discountWeeks: Int
+        public var isLocal = false
         public var revenueWeight: Double { unitShare * ratio }
         public var effectiveMultiplier: Double { priceMultiplier * (1 - discountPercent / 100) }
     }
@@ -180,12 +181,14 @@ public enum SalesItems {
 
     static func decode(_ j: JSONValue) -> Item {
         Item(id: j["id"].string, name: j["n"].string, isService: j["svc"].bool, unitShare: j["q"].double, ratio: j["r"].double,
-             priceMultiplier: j["pm"].isNull ? 1 : j["pm"].double, discountPercent: j["dp"].double, discountWeeks: j["dw"].int)
+             priceMultiplier: j["pm"].isNull ? 1 : j["pm"].double, discountPercent: j["dp"].double, discountWeeks: j["dw"].int, isLocal: j["loc"].bool)
     }
 
     static func encode(_ it: Item) -> JSONValue {
-        .object(["id": .string(it.id), "n": .string(it.name), "svc": .bool(it.isService), "q": .number(it.unitShare), "r": .number(it.ratio),
-                 "pm": .number(it.priceMultiplier), "dp": .number(it.discountPercent), "dw": .number(Double(it.discountWeeks))])
+        var out: [String: JSONValue] = ["id": .string(it.id), "n": .string(it.name), "svc": .bool(it.isService), "q": .number(it.unitShare), "r": .number(it.ratio),
+                                        "pm": .number(it.priceMultiplier), "dp": .number(it.discountPercent), "dw": .number(Double(it.discountWeeks))]
+        if it.isLocal { out["loc"] = .bool(true) }
+        return .object(out)
     }
 
     static func stored(_ co: Company, _ bd: Trade) -> [Item] {
@@ -210,6 +213,7 @@ public enum SalesItems {
             kept.priceMultiplier = was.priceMultiplier
             kept.discountPercent = was.discountPercent
             kept.discountWeeks = was.discountWeeks
+            kept.isLocal = was.isLocal
             return kept
         }
     }

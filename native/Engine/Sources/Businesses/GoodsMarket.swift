@@ -11,6 +11,13 @@ public struct GoodsMarketRules: Codable, Equatable, Sendable {
         public var dailyLimit: Double
     }
 
+    public struct Local: Codable, Equatable, Sendable {
+        public var markup: Double
+        public var quality: Double
+        public var deliveryDays: Int
+        public var never: [String]
+    }
+
     public var classes: [String: PriceClass]
     public var kinds: [String: String]
     public var approach: Double
@@ -20,6 +27,7 @@ public struct GoodsMarketRules: Codable, Equatable, Sendable {
     public var importMarkupHigh: Double
     public var expressMarkup: Double
     public var deliveryDays: Int
+    public var local: Local
 
     public static let bundled: GoodsMarketRules = {
         guard let url = Bundle.module.url(forResource: "goods_market", withExtension: "json", subdirectory: "Resources"),
@@ -266,6 +274,10 @@ public enum GoodsMarket {
 
     public static func importPrice(_ s: GameState, _ good: GoodID, countryCode: String, listPrice: Double) -> Double {
         importPrice(record: s.rest[key] ?? .null, good, countryCode: countryCode, listPrice: listPrice)
+    }
+
+    public static func localPrice(_ s: GameState, _ good: GoodID, countryCode: String, listPrice: Double) -> Double {
+        price(s, good, countryCode: countryCode, listPrice: listPrice) * rules.local.markup
     }
 
     public static let autoSellKey = "asl"
