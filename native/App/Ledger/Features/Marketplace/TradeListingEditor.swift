@@ -72,7 +72,7 @@ struct TradeListingEditor: View {
                 let percent: Int = min(max(Int(sharePercentValue ?? Double(ceiling)), 1), ceiling)
                 guard percent < 100 else {
                     return TradeEditorSpec(title: business.name, detail: "\(Figures.counted(business.buildingCount, "building", "buildings")), \(Figures.counted(business.machineCount, "machine", "machines")), \(business.staffCount) staff", band: business.band, maxQuantity: 1, unitName: "", isRent: false, isBusiness: true,
-                                           block: business.block, loanNote: business.loanCount > 0 ? "Loans of \(store.unitPrice(business.loanBalance)) stay with you." : nil,
+                                           block: business.block, loanNote: business.loanCount > 0 ? "Loans of \(store.unitPrice(business.loanBalance)) go to the buyer." : nil,
                                            sharePercent: 100, shareCeiling: business.largestShare >= 1 ? ceiling : 0, businessID: id)
                 }
                 let band: MarketReferenceBand = store.engine?.businessShareBand(companyID: id, percent: percent) ?? business.band
@@ -83,14 +83,21 @@ struct TradeListingEditor: View {
         }
     }
 
-    private func bounds(_ band: MarketReferenceBand) -> ClosedRange<Double> {
-        let low: Double = (band.lowestPrice * 100).rounded(.up) / 100
-        let high: Double = max(low, (band.highestPrice * 100).rounded(.down) / 100)
+    private func bounds(_ spec: TradeEditorSpec) -> ClosedRange<Double> {
+        var lowest: Double = spec.band.lowestPrice
+        var highest: Double = spec.band.highestPrice
+        if case .business(let id) = target, let worth = store.engine?.companyWorth(companyID: id), worth.value > 0 {
+            let value: Double = worth.value * Double(spec.sharePercent) / 100
+            lowest = max(lowest, value * ServerBusinessListing.lowestShare)
+            highest = min(highest, value * ServerBusinessListing.highestShare)
+        }
+        let low: Double = (lowest * 100).rounded(.up) / 100
+        let high: Double = max(low, (highest * 100).rounded(.down) / 100)
         return low...high
     }
 
     private func form(_ spec: TradeEditorSpec) -> some View {
-        let range: ClosedRange<Double> = bounds(spec.band)
+        let range: ClosedRange<Double> = bounds(spec)
         let each: Double = min(max(price ?? spec.band.referencePrice, range.lowerBound), range.upperBound)
         let count: Int = spec.maxQuantity > 1 ? min(Int(quantity ?? Double(spec.maxQuantity)), spec.maxQuantity) : 1
         let total: Double = (each * Double(count) * 100).rounded() / 100
