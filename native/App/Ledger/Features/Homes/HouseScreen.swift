@@ -23,6 +23,20 @@ struct HouseVisit: Hashable {
 enum HomeEntry {
     @MainActor static func screen(_ key: String, visit: HouseVisit? = nil) -> HouseScreen { HouseScreen(homeKey: key, visit: visit) }
     @MainActor static func peek(_ key: String, garage: @escaping () -> Void, inside: @escaping () -> Void) -> HomePeek { HomePeek(homeKey: key, garage: garage, inside: inside) }
+    @MainActor static func mapCard(cityPlaceID: String) -> HomeMapCard { HomeMapCard(cityPlaceID: cityPlaceID) }
+}
+
+struct HomeMapCard: View {
+    let cityPlaceID: String
+    @Environment(GameStore.self) private var store
+    @State private var garageShown = false
+
+    var body: some View {
+        if let key = store.engine?.homeKey(cityPlaceID: cityPlaceID) {
+            HomeEntry.peek(key, garage: { garageShown = true }, inside: { store.openHouse(key) })
+                .navigationDestination(isPresented: $garageShown) { HomeGarageScenePage(homeKey: key) }
+        }
+    }
 }
 
 struct HouseScreen: View {

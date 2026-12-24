@@ -18,8 +18,8 @@ struct CompanyRenameHost: ViewModifier {
     func body(content: Content) -> some View {
         content
             .mbConfirm($pending)
-            .mbSheet(isPresented: $isPresented, title: "Company name", detent: .fit) { card }
-            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) { shortCard }
+            .mbSheet(isPresented: $isPresented, title: "Company name", detent: .page) { card }
+            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .card) { shortCard }
                 .onChange(of: isPresented) { _, now in if now { name = "" } }
     }
 

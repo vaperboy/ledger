@@ -70,7 +70,7 @@ struct CompanyProductionCard: View {
                 ProductionSection(building: site, open: { (_: BuildingSheet) in starting = ProductionSiteSheet(id: site.id) })
             }
         }
-        .mbSheet(item: $starting, title: { (_: ProductionSiteSheet) -> String in "Start a production line" }, detent: .full) { (s: ProductionSiteSheet) in
+        .mbSheet(item: $starting, title: { (_: ProductionSiteSheet) -> String in "Start a production line" }, detent: .page) { (s: ProductionSiteSheet) in
             RecipeSheet(buildingID: s.id)
         }
     }

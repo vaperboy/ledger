@@ -162,13 +162,15 @@
     "0313_landmarks.sql",
     "0314_hosted_events.sql",
     "0315_late_game_calls.sql",
-    "0316_museum_visits.sql"
+    "0316_museum_visits.sql",
+    "0360_late_game_pushes.sql"
    ],
    "sqltests": [
     "city_*.sql",
     "late_game.sql",
     "shared_land.sql",
-    "together.sql"
+    "together.sql",
+    "late_game_pushes.sql"
    ],
    "engine": [
     "LateGame"
@@ -519,7 +521,8 @@
     "Features/Company/CompanyPublic.swift",
     "Features/Company/BreakRiskLine.swift",
     "Features/Company/ItemSourceWords.swift",
-    "Features/Company/StoreForecastPanel.swift"
+    "Features/Company/StoreForecastPanel.swift",
+    "Features/Company/CustomersRegulars.swift"
    ],
    "tours": [
     "CompanyBatchTourTests.swift",

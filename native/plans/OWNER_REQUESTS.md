@@ -781,9 +781,15 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 
 ## 24 Dec: the map is finished only when all of it is there
 - Owner: "I don't wanna see half ass everything done properly and checked with the mockups and correctly connected to engines." No early cut. Not in a build yet: the city map (layers, price tags, place pages, records page, town rules on building) is on branch ui-mapdraw and has not been compiled on a Mac.
+- 25 Dec 2026: city people screens written on b-people (not compiled, not seen on a Mac, mockup sheet "people" not yet approved): tap a passer-by or "Who lives here" on a map place for a person card, Regulars on a company's Customers page, home and pay consequence and staff flats on a worker in Team, tenant choice on Rent out a home.
+- 25 Dec 2026, late game (branch b-lategame, not compiled, in no build): Map > Landmarks with supplying real goods, upkeep and the funders' wall; landmarks drawn on the city map; airport and stadium bring more customers; phone alerts for sponsorship, stands, opened landmarks and museum visits. Events, museum, sponsoring, Most helpful and group running cost pages wait for approved mockups.
 
 ## 25 Dec: guest mode (branch w-b-guest, not compiled, in no build)
 - Owner: "Add a guest mode now". A new player plays the tutorial and the first company without signing in; the first shared thing (map purchase, other players' market, auctions, rankings, friends, chat, exchange, funding, gold, purchases) opens the account page.
 - A guest's game comes along at sign-in through the normal save and the normal money sync, so it is held to the same limits as every player. When the account already has a game, the player picks one and the other stays on the phone as a file.
 - Gold: a guest holds none. Goal gold earned as a guest waits and is paid by the server after sign-in.
 - Waits for the owner: the look of the account page, the page to pick a game and the start menu (sheet "guest-start"). Until then the account page uses the old sign-in screen.
+||||||| acda57244
+
+## 24 Dec: map and listings show the same places
+- Coded on branch b-maphooks (not compiled on a Mac, in no build): chosen building look drawn on the map and shown on the Places page, Group company page and AirStay/Marketplace listings; renovation houses worn on the map; home listings use the picture of their design; unused place published for rent opens its AirStay listing; free city buildings open in AirStay under the map's ids; facts on other players' places; own vans and residents on the streets. Missing: other players do not see your look (the server holds no look), landmarks and event footfall.

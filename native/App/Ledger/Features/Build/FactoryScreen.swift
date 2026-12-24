@@ -34,7 +34,7 @@ struct FactoryScreen: View {
         }
         .mbScreen(title: farm ? "Fields" : "Production", subtitle: company?.name ?? building?.district ?? "")
         .modifier(MakingColours(companyID: company?.id))
-        .mbSheet(item: $sheet, title: { (s: FactorySheet) -> String in s.title }, detent: .full) { (s: FactorySheet) in
+        .mbSheet(item: $sheet, title: { (s: FactorySheet) -> String in s.title }, detent: .page) { (s: FactorySheet) in
             if let factory {
                 switch s {
                 case .list: TradeListingEditor(target: .good(factory.good.rawValue + "." + factory.countryCode), listed: {}).environment(store)

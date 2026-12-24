@@ -596,7 +596,9 @@ final class GameStore {
         drainJournal(.day, netWorthBefore: r.nwBefore ?? 0)
         postUnlocks()
         if UIApplication.shared.applicationState == .background { saveForBackground() } else if r.outcome.completedWeek { save(backup: r.engine.state.week % 4 == 0) } else { save() }
-        postCelebrations(r.celebrations)
+        let split = DayReportSummary.split(r.celebrations)
+        postCelebrations(split.featured)
+        split.listed.forEach { settleCelebration($0) }
         postWeatherWarnings()
         refreshCashStage(posting: true)
         Task { @MainActor in
