@@ -6,6 +6,15 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 24 Dec 2026, owner: buildings are not photo-realistic but stylised-realistic like Cities: Skylines 2. The style and height a player picks, and the company type, decide the building picture, in the build screen, on the building page and on the map. Pictures are made as large sprite posters per style with all heights in one picture. Replaces the photo look for buildings; rooms, cars and products stay realistic.
+- 24 Dec 2026, owner, permissions for working alone:
+  - Live server: Claude may apply migrations and deploy functions with the Supabase migrate job, only after a database backup and passing server tests, and only to add or update features. Never a world reset, never deleting accounts.
+  - Release: merge, upload to TestFlight, and submit to Apple when a build passes every check. After approval it waits for the owner to release it.
+  - OpenArt: up to 2,500 credits in the realistic look, every picture looked at before it goes in. Balance before: 4,724.
+  - Fake players: one honest line in help and terms, "Some companies in the city are run by the game." Otherwise unchanged.
+  - The 13 screens go ahead. Missions and Battle Pass are two bold pages in Goals. Weekly and yearly reports are removed. Company sales are between players with server rules.
+  - Mini games stay out of this version.
+- 24 Dec 2026, owner: "All mockups look fantastic". Approved to build: hiring, another store, buying, Homes app (docs/mockups/hiring-stores-buying-homes.html) and suppliers, equipment, manager (docs/mockups/suppliers-equipment-manager.html). Built with the calm spacing of the second set.
 - 24 Dec 2026, owner after build 73: the real pages may stay where they are better than the mockups; no blind copying. Home: net worth goes inside the bank card and the card gets slimmer. Insurance: same as the mockup, covers may be reworked with their effect on the game. Phone: app icons back. Marketplace: Auctions must not push the submenu down, and every listed item gets a real picture. Profile: smaller, submenu never over the bottom bar. Everything much smaller overall. No screen wider than the phone.
 - 23 Dec 2026, owner: the city map, homes, showrooms, local and import prices, weather, traffic, reputation, accidents and the late game are version 1.1. The rest of the work for the current release is finished first. All choices are in docs/VERSION_1_1_PLAN.md.
 - 23 Dec 2026, owner, late game round 1 and the city map:
