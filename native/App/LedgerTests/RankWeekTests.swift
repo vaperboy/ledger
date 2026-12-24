@@ -14,3 +14,19 @@ final class RankWeekTests: XCTestCase {
         XCTAssertEqual(RankWeek.words(nil, count: 1), "of 1 player")
     }
 }
+
+final class RankFriendsTests: XCTestCase {
+    private func row(_ id: String) -> LeaderboardSubmission {
+        LeaderboardSubmission(playerID: id, name: id, week: 1, netWorth: 1, tradingResult: 0)
+    }
+
+    func testTheServerFriendListIsUsedWhenThereIsOne() {
+        XCTAssertEqual(RankWeek.friendRows(all: [row("a")], ids: ["a"], server: [row("a"), row("far")]).map(\.playerID), ["a", "far"])
+        XCTAssertEqual(RankWeek.friendRows(all: [row("a"), row("x")], ids: ["a"], server: nil).map(\.playerID), ["a"])
+    }
+
+    func testTheServerChangeWinsOverTheStoredOne() {
+        XCTAssertEqual(RankWeek.playerMoved(server: 2, stored: 5), 2)
+        XCTAssertEqual(RankWeek.playerMoved(server: nil, stored: 5), 5)
+    }
+}

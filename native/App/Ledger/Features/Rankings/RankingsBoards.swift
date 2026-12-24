@@ -19,7 +19,9 @@ struct RankingsBoards: View {
 
     @DayKept("rankings.kind") private var kind: LeaderboardKind = .netWorth
     @DayKept("rankings.view") private var view: RankView = .nearby
-    @State private var friendIDs: Set<String> = []
+    @State private var friends: [PlayerProfile] = []
+    @State private var friendRows: [LeaderboardSubmission]?
+    @State private var changes = BoardChanges()
     @State private var moved: Int?
     @State private var others: [LeaderboardSubmission] = []
     @State private var loaded = false
@@ -34,7 +36,7 @@ struct RankingsBoards: View {
     private static let service: any LeaderboardService = LeaderboardBackend.make()
     private static let publishedKey = "rankings.publishedWeek"
 
-    private var scope: LeaderboardScope { view == .friends ? .global : selection.boardScope }
+    private var scope: LeaderboardScope { view == .friends ? .friends : selection.boardScope }
 
     var body: some View {
         if let e = store.engine {
@@ -71,7 +73,7 @@ struct RankingsBoards: View {
 
     private var places: some View {
         HStack(spacing: MB.Space.l) {
-            ForEach(LeaderboardScope.allCases, id: \.self) { (s: LeaderboardScope) in
+            ForEach([LeaderboardScope.global, .city, .country], id: \.self) { (s: LeaderboardScope) in
                 let on: Bool = selection.boardScope == s
                 Button {
                     guard !on else { return }
@@ -80,8 +82,8 @@ struct RankingsBoards: View {
                     selection.boardScope = s
                 } label: {
                     Text(s.title)
-                        .mbText(on ? .bodyStrong : .body, color: on ? MB.ink : MB.inkSoft)
                         .underline(on)
+                        .mbText(on ? .bodyStrong : .body, color: on ? MB.ink : MB.inkSoft)
                         .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
                         .contentShape(Rectangle())
                 }
@@ -130,8 +132,9 @@ struct RankingsBoards: View {
                     MBEmptyState.error(title: "You are offline, so other players could not be loaded.", retry: { Task { await load(e) } })
                 }
                 if loaded, let b = board {
-                    if b.count <= 1 { alone }
+                    if b.count <= 1 && (view != .friends || friends.isEmpty) { alone }
                     board(b)
+                    unlisted
                 } else if !loaded {
                     MBSkeletonCard(kind: .half)
                         .padding(.horizontal, MB.Space.stageSide)
@@ -139,6 +142,26 @@ struct RankingsBoards: View {
                 }
             }
             .padding(.horizontal, -MB.Space.page)
+        }
+    }
+
+    @ViewBuilder private var unlisted: some View {
+        let rest: [PlayerProfile] = view == .friends ? RankWeek.unlisted(friends: friends, rows: RankWeek.friendRows(all: others, ids: Set(friends.map(\.id)), server: friendRows)) : []
+        if !rest.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                RankHeading(title: "Not ranked yet")
+                ForEach(rest) { (p: PlayerProfile) in
+                    Button { opened = RankOpened(id: p.id, name: p.displayName) } label: {
+                        Text(p.displayName)
+                            .mbText(.bodyStrong)
+                            .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+                            .padding(.horizontal, MB.Space.stageSide)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(MBPressStyle())
+                    .accessibilityIdentifier("board-unranked-\(p.id)")
+                }
+            }
         }
     }
 
@@ -177,6 +200,7 @@ struct RankingsBoards: View {
         case .global: return "In the whole world"
         case .city: return "In your city"
         case .country: return "In your country"
+        case .friends: return "Among your friends"
         }
     }
 
@@ -197,24 +221,27 @@ struct RankingsBoards: View {
         return RankRowLine(id: x.id, rank: x.rank, name: x.name, value: x.value,
                            valueText: kind == .netWorth ? cur.compact(x.value) : MarketFormat.money(x.value, cur),
                            isYou: x.isYou, avatar: avatar,
-                           showsFigure: ProfileVisibility.showsBoardFigure(privacy))
+                           showsFigure: ProfileVisibility.showsBoardFigure(privacy),
+                           moved: (kind == .netWorth ? changes.netWorth : changes.tradingResult)[x.id])
     }
 
     private func summarise(_ e: GameEngine, _ me: LeaderboardSubmission) -> RankBoardSummary {
         let cur: Currency = e.homeCurrency
-        let shownOthers: [LeaderboardSubmission] = self.view == .friends ? others.filter { friendIDs.contains($0.playerID) } : others
-        let view: LeaderboardView = Leaderboards.view(kind, me: me, others: shownOthers, topCount: self.view == .nearby ? Int.max : 10)
+        let shownView: RankView = view
+        let shownOthers: [LeaderboardSubmission] = shownView == .friends
+            ? RankWeek.friendRows(all: others, ids: Set(friends.map(\.id)), server: friendRows) : others
+        let standing: LeaderboardView = Leaderboards.view(kind, me: me, others: shownOthers, topCount: shownView == .nearby ? Int.max : 10)
         let k: LeaderboardKind = kind
         let lines: (LeaderboardEntry) -> RankRowLine = { (x: LeaderboardEntry) -> RankRowLine in
             line(x, cur: cur, kind: k, profiles: profiles)
         }
-        let you: RankRowLine? = view.you.map(lines)
-        let top: [RankRowLine] = (self.view == .nearby ? RankWeek.nearby(view.top) : view.top).map(lines)
-        let around: [RankRowLine] = view.around.map(lines)
+        let you: RankRowLine? = standing.you.map(lines)
+        let top: [RankRowLine] = (shownView == .nearby ? RankWeek.nearby(standing.top) : standing.top).map(lines)
+        let around: [RankRowLine] = standing.around.map(lines)
         let next: RankNext? = RankNext.make(you: you, rows: top + around) { (gap: Double) -> String in
             k == .netWorth ? cur.compact(gap) : MarketFormat.money(gap, cur)
         }
-        return RankBoardSummary(heroRank: view.you?.rank, count: view.count, top: top, around: around, you: you, next: next)
+        return RankBoardSummary(heroRank: standing.you?.rank, count: standing.count, top: top, around: around, you: you, next: next)
     }
 
     private func climb(_ b: RankBoardSummary, week: Int) -> RankReplay? {
@@ -241,7 +268,8 @@ struct RankingsBoards: View {
         let me: LeaderboardSubmission = e.shownLeaderboardRow(playerID: online.profile?.id ?? "me")
         let b: RankBoardSummary = summarise(e, me)
         board = b
-        moved = view == .friends ? nil : b.you.flatMap { (you: RankRowLine) -> Int? in RankWeek.moved(kind, scope: scope, week: e.state.week, rank: you.rank) }
+        let stored: Int? = view == .friends ? nil : b.you.flatMap { (you: RankRowLine) -> Int? in RankWeek.moved(kind, scope: scope, week: e.state.week, rank: you.rank) }
+        moved = RankWeek.playerMoved(server: b.you?.moved, stored: stored)
         if view != .world, scope == .global, view != .friends, let you = b.you {
             UserDefaults.standard.set(you.rank, forKey: BoardRankMemory.rankKey(kind))
         }
@@ -285,12 +313,20 @@ struct RankingsBoards: View {
         }
         let wanted: LeaderboardScope = scope
         let shownView: RankView = view
+        var mine: [PlayerProfile] = []
+        var rows: [LeaderboardSubmission]?
         if shownView == .friends {
-            friendIDs = Set((try? await online.service.friends())?.friends.map(\.id) ?? [])
+            mine = (try? await online.service.friends())?.friends ?? []
+            rows = await Self.service.friends()
         }
-        let real: [LeaderboardSubmission] = await Self.service.submissions(scope: wanted).filter { (s: LeaderboardSubmission) -> Bool in s.playerID != me.playerID }
+        let moves: BoardChanges = await Self.service.changes(scope: wanted)
+        let listed: LeaderboardScope = wanted == .friends ? .global : wanted
+        let real: [LeaderboardSubmission] = await Self.service.submissions(scope: listed).filter { (s: LeaderboardSubmission) -> Bool in s.playerID != me.playerID }
         guard wanted == scope, shownView == view else { return }
         others = real
+        friends = mine
+        friendRows = rows
+        changes = moves
         realCount = real.count
         profiles = Dictionary(OnlineDirectoryCache.players.map { (p: PlayerProfile) -> (String, PlayerProfile) in (p.id, p) }, uniquingKeysWith: { a, _ in a })
         loaded = true

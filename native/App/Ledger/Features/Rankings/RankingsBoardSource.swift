@@ -4,13 +4,14 @@ import Simulation
 import GameCore
 
 enum LeaderboardScope: String, CaseIterable, Sendable {
-    case global, city, country
+    case global, city, country, friends
 
     var title: String {
         switch self {
         case .global: return "World"
         case .city: return "City"
         case .country: return "Country"
+        case .friends: return "Friends"
         }
     }
 }
@@ -18,6 +19,13 @@ enum LeaderboardScope: String, CaseIterable, Sendable {
 protocol LeaderboardService: Sendable {
     func publish(_ mine: LeaderboardSubmission) async
     func submissions(scope: LeaderboardScope) async -> [LeaderboardSubmission]
+    func friends() async -> [LeaderboardSubmission]?
+    func changes(scope: LeaderboardScope) async -> BoardChanges
+}
+
+extension LeaderboardService {
+    func friends() async -> [LeaderboardSubmission]? { nil }
+    func changes(scope: LeaderboardScope) async -> BoardChanges { BoardChanges() }
 }
 
 struct OfflineLeaderboardService: LeaderboardService {
@@ -60,6 +68,17 @@ enum RankWeek {
         if moved == 0 { return "Same place as last week" }
         let places: String = abs(moved) == 1 ? "1 place" : "\(abs(moved)) places"
         return (moved > 0 ? "Up " : "Down ") + places + " this week"
+    }
+
+    static func playerMoved(server: Int?, stored: Int?) -> Int? { server ?? stored }
+
+    static func friendRows(all: [LeaderboardSubmission], ids: Set<String>, server: [LeaderboardSubmission]?) -> [LeaderboardSubmission] {
+        server ?? all.filter { (s: LeaderboardSubmission) -> Bool in ids.contains(s.playerID) }
+    }
+
+    static func unlisted(friends: [PlayerProfile], rows: [LeaderboardSubmission]) -> [PlayerProfile] {
+        let listed: Set<String> = Set(rows.map(\.playerID))
+        return friends.filter { (p: PlayerProfile) -> Bool in !listed.contains(p.id) }
     }
 
     static func nearby(_ lines: [LeaderboardEntry], reach: Int = 3) -> [LeaderboardEntry] {

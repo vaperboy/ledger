@@ -16,6 +16,7 @@ struct RankRowLine: Equatable, Identifiable {
     var isYou: Bool
     var avatar: RankAvatar
     var showsFigure: Bool
+    var moved: Int? = nil
 }
 
 struct RankBoardSummary: Equatable {
