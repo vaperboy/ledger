@@ -31,6 +31,9 @@ private final class HomeShareFake: HomesOnlineService, @unchecked Sendable {
 
     func signHomeLease(_ listingID: String, requestID: String) async throws { signed.append(listingID) }
     func homeLeases() async throws -> [HomeLeaseRow] { leases }
+    func homeSale(_ listingID: String) async throws -> HomeSaleState { throw OnlineError.notFound }
+    func homeSale(_ listingID: String, step: HomeSaleStep) async throws {}
+    func endHomeLease(_ leaseID: String) async throws {}
     func evictHomeTenant(_ leaseID: String) async throws {}
 
     var flips = HomeFlipBoard(offers: [], mine: [])

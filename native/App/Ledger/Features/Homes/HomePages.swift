@@ -125,6 +125,8 @@ struct HomeRead: Equatable, Sendable {
     var saleBlocked: String?
     var sellMessage: String
     var evictLeaseID: String?
+    var endLeaseID: String?
+    var noticeGiven: Bool
     var playerLet: Bool
 }
 
@@ -184,7 +186,9 @@ struct HomeReadSummary: ScreenSummary {
                                   countryCode: h.countryCode, tier: h.tier, luxuryItemID: h.luxuryItemID, isMain: h.isMain, isLet: h.isLet, isLuxury: h.isLuxury, value: h.value, isRented: h.isRented),
             cars: e.parkedCars(in: key), figures: figures, rooms: rooms, rent: rent, rentText: "Let for " + cur.compact(rent) + " a month",
             saleText: "Sell for " + cur.compact(quote.price), saleBlocked: quote.refusal?.message, sellMessage: message,
-            evictLeaseID: h.tenancy?.lease.evictable == true ? h.tenancy?.lease.id : nil, playerLet: h.tenancy != nil))
+            evictLeaseID: h.tenancy?.lease.evictable == true ? h.tenancy?.lease.id : nil,
+            endLeaseID: h.isRented && h.tenancy?.lease.active == true && h.tenancy?.lease.noticeGiven != true ? h.tenancy?.lease.id : nil,
+            noticeGiven: h.isRented && h.tenancy?.lease.noticeGiven == true, playerLet: h.tenancy != nil))
     }
 }
 
@@ -260,6 +264,12 @@ struct HomePage: View {
                 .buttonStyle(MBNegativeButtonStyle())
                 .accessibilityIdentifier("home-evict")
         }
+        if let leaseID = read.endLeaseID {
+            Button("End the lease") { endLease(leaseID) }
+                .buttonStyle(MBNegativeButtonStyle())
+                .accessibilityIdentifier("home-end-lease")
+        }
+        if read.noticeGiven { Text("Notice given. The lease ends after next month.").mbText(.caption, color: MB.inkSoft) }
         if h.isLet && !read.playerLet {
             Button("End the letting") { run { $0.stopLettingHome(homeKey) } }.buttonStyle(MBSecondaryButtonStyle())
         } else if !h.isMain && !h.isLet && !h.isRented {
@@ -302,6 +312,19 @@ struct HomePage: View {
             Task {
                 do {
                     try await online.service.evictHomeTenant(leaseID)
+                    await HomeRentals.sync(store: store, service: online.service)
+                } catch {
+                    problem = (error as? OnlineError)?.errorDescription
+                }
+            }
+        }
+    }
+
+    private func endLease(_ leaseID: String) {
+        pending = PendingAction(title: "End the lease", message: "One month of notice. You pay that month and then move out.", button: "End it", destructive: true, alwaysAsk: true) {
+            Task {
+                do {
+                    try await online.service.endHomeLease(leaseID)
                     await HomeRentals.sync(store: store, service: online.service)
                 } catch {
                     problem = (error as? OnlineError)?.errorDescription

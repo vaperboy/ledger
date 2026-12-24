@@ -274,6 +274,17 @@ enum HomeSettlements {
         case "home_flip_labour":
             guard price > 0 else { return true }
             Payments.playerReceives(&s, price, label: item.label.isEmpty ? "Renovation work" : item.label)
+        case "property_hold", "property_release":
+            let held: Double = max(0, item.meta["amount"].double)
+            guard held > 0 else { return true }
+            if item.kind == "property_hold" {
+                Payments.playerPays(&s, held, label: item.label.isEmpty ? "Money held for a home" : item.label)
+            } else {
+                Payments.playerReceives(&s, held, label: item.label.isEmpty ? "Held money back" : item.label)
+            }
+        case "home_flip_goods":
+            takeWarehouseGoods(&s, item)
+            return true
         case "home_flip_sale":
             let got: Double = max(0, price - item.meta["fee"].double)
             guard got > 0 else { return true }
@@ -285,5 +296,18 @@ enum HomeSettlements {
         }
         OnlineSettlements.noteWalletMovement(&s, item, data: data)
         return true
+    }
+
+    private static func takeWarehouseGoods(_ s: inout GameState, _ item: OnlineSettlement) {
+        let owner = s.playerOwner
+        let first: String = item.meta["countryCode"].string.isEmpty ? s.homeCountryCode : item.meta["countryCode"].string
+        let elsewhere = Set(s.holdings.held(by: owner, kind: .stockLot).map { $0.detail[MarketStockDetail.country]?.string ?? s.homeCountryCode })
+        for row in item.meta["goods"].array {
+            var left = row["quantity"].double
+            let good = GoodID(rawValue: row["good"].string)
+            for code in [first] + elsewhere.subtracting([first]).sorted() where left > 0 {
+                left -= s.takeMarketGoods(owner: owner, good: good, quantity: left, countryCode: code).quantity
+            }
+        }
     }
 }

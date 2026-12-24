@@ -3,12 +3,16 @@
   "Homes, garage, rooms, wine": {
    "migrations": [
     "0250_homes.sql",
-    "0253_home_flips.sql"
+    "0253_home_flips.sql",
+    "0254_home_loose_ends.sql",
+    "0255_property_sales.sql"
    ],
    "sqltests": [
     "homes.sql",
     "homes_rent.sql",
-    "homes_flip.sql"
+    "homes_flip.sql",
+    "homes_sales.sql",
+    "homes_sales_race.sql"
    ]
   },
   "Account, delete account, export": {

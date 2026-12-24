@@ -106,7 +106,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Market research | Business > Market | `E:Businesses/MarketResearch` | - | 11 |
 | Weekly plan | Inbox: the weekly focus decision (no popup) | `E:Businesses/WeeklyFocus` | - | 14 |
 | Luxury | Phone > Luxury | `E:Businesses/Luxury*` | - | 22 |
-| Homes, garage, rooms, wine | Phone > Homes | `E:Simulation/Homes.swift`, `E:Simulation/HomeArt*`, `E:Simulation/HomeCatalog*`, `E:Simulation/HomeGarage*`, `E:Simulation/HomeMarket*`, `E:Simulation/HomeOnline*`, `E:Simulation/HomeRooms*`, `E:Simulation/HomeTenancy*`, `E:Simulation/HomeWeek*`, `A:Core/Online/HomeFlip*`, `A:Features/Homes` | `0250`, `0253`, home_* | 1 |
+| Homes, garage, rooms, wine | Phone > Homes | `E:Simulation/Homes.swift`, `E:Simulation/HomeArt*`, `E:Simulation/HomeCatalog*`, `E:Simulation/HomeGarage*`, `E:Simulation/HomeMarket*`, `E:Simulation/HomeOnline*`, `E:Simulation/HomeRooms*`, `E:Simulation/HomeTenancy*`, `E:Simulation/HomeWeek*`, `A:Core/Online/HomeFlip*`, `A:Core/Online/HomeSale*`, `A:Features/Homes` | `0250`, `0253`, `0254`, `0255`, home_* | 1 |
 | Football club | Business > Club; `CompanyClub` | `E:Businesses/FootballModel` | - | 16 (big trade) |
 | Expand abroad | Business > Growth; `ExpandAbroadView` | `E:Businesses/Abroad`, `Expansion` | country_offices | 21 |
 | Goals, missions, level ladder, streak | Home > Goals button | `E:Simulation/Resources/Content/season/mission_pool.json`, `Progression` | mission_drops, mission_gold, level_card_grants | 1 |

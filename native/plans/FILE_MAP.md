@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 63 (tabs 5, phone apps 12, systems 46, screens 0).
 - Features with no files: 1.
-- Files read: app 812, engine 909, tours 78, migrations 164, server functions 12, SQL tests 92.
+- Files read: app 814, engine 909, tours 78, migrations 166, server functions 12, SQL tests 94.
 - Shared infrastructure files (design system, core, test kits; not a feature): 325.
 - Orphans (match no feature and no shared group): 0.
 
@@ -54,10 +54,10 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Stock exchange, funds, prices | system | 1 | 4 | 5 | 0 |
 | Bank, loans, tax | system | 10 | 19 | 3 | 3 |
 | Rankings, reviews | system | 0 | 2 | 2 | 0 |
-| Private offers | system | 2 | 1 | 1 | 0 |
+| Private offers | system | 2 | 1 | 2 | 0 |
 | Market research | system | 0 | 1 | 0 | 0 |
 | Weekly plan | system | 0 | 1 | 0 | 0 |
-| Homes, garage, rooms, wine | system | 8 | 9 | 2 | 0 |
+| Homes, garage, rooms, wine | system | 10 | 9 | 4 | 0 |
 | Football club | system | 1 | 1 | 0 | 0 |
 | Expand abroad | system | 1 | 2 | 2 | 1 |
 | Goals, missions, level ladder, streak | system | 14 | 1 | 4 | 0 |
@@ -415,7 +415,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Friends/`: PrivateOffersModel, PrivateOffersView
 - Engine rules:
   - `E:Simulation/`: PlayerCompanyDeals
-- Server migrations: 0192_private_offers
+- Server migrations: 0192_private_offers, 0255_property_sales
 - Server SQL tests: private_offers
 
 ### Market research (system)
@@ -428,12 +428,12 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Homes, garage, rooms, wine (system)
 - Screens and app logic:
-  - `A:Core/Online/`: HomeFlipOnlineService
-  - `A:Features/Homes/`: HomeDesigns, HomeFlipPages, HomeGaragePage, HomePages, HomePictures, HomeVisits, HomesApp
+  - `A:Core/Online/`: HomeFlipOnlineService, HomeSaleOnlineService
+  - `A:Features/Homes/`: HomeDesigns, HomeFlipPages, HomeGaragePage, HomePages, HomePictures, HomeSalePage, HomeVisits, HomesApp
 - Engine rules:
   - `E:Simulation/`: HomeArt, HomeCatalog, HomeGarage, HomeMarket, HomeOnline, HomeRooms, HomeTenancy, HomeWeek, Homes
-- Server migrations: 0250_homes, 0253_home_flips
-- Server SQL tests: homes, homes_flip, homes_rent
+- Server migrations: 0250_homes, 0253_home_flips, 0254_home_loose_ends, 0255_property_sales
+- Server SQL tests: homes, homes_flip, homes_rent, homes_sales, homes_sales_race
 
 ### Football club (system)
 - Screens and app logic:

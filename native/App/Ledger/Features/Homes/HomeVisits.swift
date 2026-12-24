@@ -4,7 +4,12 @@ import Simulation
 
 @MainActor
 enum HomeSales {
-    static func forSale(country: String, service: any HomesOnlineService) async -> [HomeListingRow] { (try? await service.browseHomes(country: country)) ?? [] }
+    static func forSale(country: String, service: any HomesOnlineService) async -> [HomeListingRow] {
+        let open: [HomeListingRow] = (try? await service.browseHomes(country: country)) ?? []
+        let mine: [HomeListingRow] = (try? await service.myHomeListings()) ?? []
+        let bidding = mine.filter { row in !row.mine && row.status != "sold" && !open.contains { $0.id == row.id } }
+        return bidding + open
+    }
 
     static func recover(store: GameStore, service: any OnlineService) async {
         let rows: [HomeListingRow] = (try? await service.myHomeListings()) ?? []
@@ -118,8 +123,10 @@ struct HomeListControl: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HomeHeading(text: "Sell to a player")
             if let l = listing {
-                HomeFigure(label: "Asking", value: money(l.price))
-                Button("Take it off the market") { withdraw() }.buttonStyle(MBQuietButtonStyle())
+                HomeSaleSection(listingID: l.id, changed: { await load() })
+                if l.status == "open" {
+                    Button("Take it off the market") { withdraw() }.buttonStyle(MBQuietButtonStyle())
+                }
             } else if let terms, let range = HomePriceRange(low: terms.low, high: terms.high) {
                 HomeFigure(label: "Asking", value: money(range.clamp(price)))
                 AveragePriceLine(read: s?.average, money: { (v: Double) -> String in money(v) })
@@ -139,7 +146,7 @@ struct HomeListControl: View {
 
     private func load() async {
         let id: Int = HomeKey.buildingID(homeKey) ?? 0
-        listing = (try? await online.service.myHomeListings())?.first { $0.mine && $0.status == "open" && $0.buildingID == id }
+        listing = (try? await online.service.myHomeListings())?.first { $0.mine && ($0.status == "open" || $0.status == "agreed") && $0.buildingID == id }
         guard listing == nil, let home = store.engine?.home(homeKey) else { return }
         terms = try? await online.service.homeTerms(buildingID: id, design: home.designID, country: home.countryCode)
         if price == 0 { price = terms?.value ?? 0 }
@@ -174,52 +181,21 @@ struct HomeListingPage: View {
     let listing: HomeListingRow?
     let bought: (String) -> Void
     @Environment(GameStore.self) private var store
-    @Environment(OnlineSession.self) private var online
-    @State private var problem: String?
-    @State private var pending: PendingAction?
-    @State private var requestID = UUID().uuidString
-    @State private var working = false
 
     var body: some View {
-        let price: String = listing.flatMap { l in store.engine?.homeCurrency.compact(l.price) } ?? ""
         MBScroll {
             if let l = listing {
                 HomePhoto(source: HomePictures.photo(design: l.package.design), ratio: 1, fills: true)
-                HomeFigure(label: "Price", value: price)
+                HomeFigure(label: "Price", value: store.engine?.homeCurrency.compact(l.price) ?? "")
                 HomeFigure(label: "Seller", value: l.seller ?? "")
                 HomeFigure(label: "District", value: l.package.district)
-                HomeNotice(text: problem)
-                Button("Buy for " + price) { confirm(l, price: price) }
-                    .buttonStyle(MBPrimaryButtonStyle())
-                    .disabled(working)
+                HomeSaleSection(listingID: l.id, bought: bought)
                 HomeListingRooms(package: l.package)
             } else {
                 MBEmptyState.nothingFound(title: HomeRefusal.gone.message)
             }
         }
         .mbScreen(title: listing?.title ?? "Home")
-        .mbConfirm($pending)
-    }
-
-    private func confirm(_ l: HomeListingRow, price: String) {
-        pending = PendingAction(title: "Buy for " + price, message: l.title, button: "Buy", alwaysAsk: true) {
-            guard (store.engine?.state.cash ?? 0) >= l.price else {
-                problem = HomeRefusal.notEnoughCash.message
-                return
-            }
-            working = true
-            Task {
-                do {
-                    let row: HomeListingRow = try await online.service.buyPlayerHome(l.id, requestID: requestID)
-                    let key: String? = await HomeSales.receive(row, store: store, service: online.service)
-                    await online.bookSettlements(store: store)
-                    if let key { bought(key) }
-                } catch {
-                    problem = (error as? OnlineError)?.errorDescription
-                }
-                working = false
-            }
-        }
     }
 }
 

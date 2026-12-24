@@ -613,6 +613,40 @@ final class HomesTests: XCTestCase {
         balanced(e, "flip")
     }
 
+    func testHeldBidMoneyComesBackInFull() throws {
+        var e = try game()
+        let cash = e.state.cash
+        let currency = e.homeCurrency.country.currencyCode
+        let hold = OnlineSettlement(id: "h1", amount: -900, currency: currency, kind: "property_hold", label: "Money held", meta: .object(["amount": .number(900)]))
+        _ = e.bookOnlineSettlements([hold])
+        XCTAssertEqual(e.state.cash, cash - 900, accuracy: 0.01)
+        let release = OnlineSettlement(id: "h2", amount: 900, currency: currency, kind: "property_release", label: "Held money back", meta: .object(["amount": .number(900)]))
+        _ = e.bookOnlineSettlements([hold, release])
+        _ = e.bookOnlineSettlements([release])
+        XCTAssertEqual(e.state.cash, cash, accuracy: 0.01)
+        XCTAssertEqual(e.state.tax.gains, 0, accuracy: 0.01)
+        balanced(e, "held bid")
+    }
+
+    func testWarehouseMaterialsUsedOnAFlipLeaveThePhoneToo() throws {
+        var e = try game()
+        let home = e.state.homeCountryCode
+        let owner = e.state.playerOwner
+        let timber = GoodID(rawValue: "timber")
+        e.update { s, _, _ in
+            s.addMarketStock(owner: owner, good: timber, quantity: 2, unitCost: 100, countryCode: home)
+            s.addMarketStock(owner: owner, good: timber, quantity: 5, unitCost: 100, countryCode: "US")
+        }
+        let cash = e.state.cash
+        let used = OnlineSettlement(id: "g1", amount: 0, currency: e.homeCurrency.country.currencyCode, kind: "home_flip_goods", label: "Materials",
+                                    meta: .object(["countryCode": .string(home), "goods": .array([.object(["good": .string("timber"), "quantity": .number(4)])])]))
+        _ = e.bookOnlineSettlements([used])
+        _ = e.bookOnlineSettlements([used])
+        XCTAssertEqual(e.state.marketStock(of: owner, good: timber, countryCode: home), 0)
+        XCTAssertEqual(e.state.marketStock(of: owner, good: timber, countryCode: "US"), 3)
+        XCTAssertEqual(e.state.cash, cash, accuracy: 0.01)
+    }
+
     func testTheSameDesignCostsTheSameEveryTime() throws {
         var e = try game()
         let size = HomeCatalog.design(countryCode: e.homeCountry.code, .terraced).plot

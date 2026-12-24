@@ -19,7 +19,7 @@ create temp table reset_before on commit drop as select
   (select count(*) from public.username_reservations r join public.profiles p on p.id = r.owner_id where not p.is_bot and p.id not in (select user_id from private.computer_players)) as names;
 
 create temp table reset_kept(t text primary key) on commit drop;
-insert into reset_kept select t from unnest(array['public.home_designs', 'private.home_flip_materials']) t where to_regclass(t) is not null;
+insert into reset_kept select t from unnest(array['public.home_designs', 'private.home_flip_materials', 'private.sale_customs']) t where to_regclass(t) is not null;
 insert into reset_kept values
   ('private.ledger_updates'),
   ('private.ad_views'),
