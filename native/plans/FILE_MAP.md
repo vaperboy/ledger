@@ -9,15 +9,15 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 58 (tabs 5, phone apps 11, systems 42, screens 0).
 - Features with no files: 0.
-- Files read: app 775, engine 859, tours 77, migrations 145, server functions 12, SQL tests 76.
+- Files read: app 777, engine 859, tours 78, migrations 145, server functions 12, SQL tests 76.
 - Shared infrastructure files (design system, core, test kits; not a feature): 316.
-- Orphans (match no feature and no shared group): 0.
+- Orphans (match no feature and no shared group): 1.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
 | Build | tab | 19 | 0 | 1 | 3 |
 | Group | tab | 15 | 0 | 0 | 2 |
-| Home | tab | 46 | 0 | 1 | 26 |
+| Home | tab | 47 | 0 | 1 | 27 |
 | Phone | tab | 6 | 0 | 0 | 0 |
 | Store | tab | 42 | 0 | 5 | 7 |
 | Bank | phone app | 2 | 0 | 1 | 3 |
@@ -92,14 +92,14 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/`: DayCompute, DayMemory, FirstRunTutorial, GameStore+DayTurn, UnlockPrompt, UpdateBadges
   - `A:Features/Decisions/`: DecisionAnswerKit, DecisionCards, DecisionPanel, DecisionPopup
-  - `A:Features/Home/`: CoachTourHost, HomeCards, HomeDebtCard, HomeDebtSummary, HomeFirstSteps, HomeLayout, HomeOfferCard, HomeSummary, HomeTurn, HomeView, NextDayBar, TabHomeState, TutorialTours, WelcomeBack
+  - `A:Features/Home/`: CoachTourHost, HomeArrange, HomeCards, HomeDebtCard, HomeDebtSummary, HomeFirstSteps, HomeLayout, HomeOfferCard, HomeSummary, HomeTurn, HomeView, NextDayBar, TabHomeState, TutorialTours, WelcomeBack
   - `A:Features/NextDay/`: DayCover, NextDayCover, NextDayFilm
   - `A:Features/Reports/`: AnnualReportBook, BusinessResultsSummary, BusinessResultsView, DayReportScreen, RecapScreen, RecapSummary, TaxViews
   - `A:Features/Root/`: CompanyRouteDestinations, CustomTabView, GameOverView, GamePopups, LaunchLine, LoadingBackdrop, PhoneStatusBar, RootView
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels
 - Server SQL tests: feature_levels
-- Tours: FeatureToursFlows, LoopTourKit, FeatureToursNavHome, ScreenShotsTests, FeatureToursCompany, FeatureToursKit, FeatureToursTests, FilmTests, PopupShotsTests, ScreenShotsApps (+16 more)
+- Tours: FeatureToursFlows, LoopTourKit, FeatureToursNavHome, ScreenShotsTests, HomeArrangeUITests, FeatureToursCompany, FeatureToursKit, FeatureToursTests, FilmTests, PopupShotsTests (+17 more)
 
 ### Phone (tab)
 - Screens and app logic:
@@ -598,7 +598,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-- None.
+
+**App (1)**
+- `A:Core/`: TabStack
 
 ## Duplicates and dead code
 

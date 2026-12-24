@@ -36,7 +36,7 @@ struct WorthCard: View {
             .background { backdrop }
             .clipShape(shape)
             .overlay(shape.strokeBorder(Color.white.opacity(0.3), lineWidth: 1).allowsHitTesting(false))
-            .shadow(color: .black.opacity(0.35), radius: 10, x: 0, y: 6)
+            .background { shape.fill(LookTone.scrimColour.color).shadow(color: .black.opacity(0.35), radius: 10, x: 0, y: 6) }
             .accessibilityElement(children: .contain)
     }
 
@@ -106,7 +106,7 @@ struct WorthCard: View {
     @ViewBuilder private var picture: some View {
         if let art = MBSkinCatalog.skin(cardID).art {
             Color.clear
-                .overlay { MBArt(art).blur(radius: 10) }
+                .overlay { MBArt(art).blur(radius: 10).drawingGroup() }
                 .overlay(alignment: .trailing) { MBArt(art, contentMode: .fit) }
                 .clipped()
         } else {

@@ -171,12 +171,12 @@ final class TabTravel {
         if !mounted.contains(tab) { mounted.insert(tab) }
     }
 
-    var neighbourToWarm: AppTab? {
+    var nextToWarm: AppTab? {
         guard let here = index(of: settled) else { return nil }
-        return [here - 1, here + 1]
-            .filter { (i: Int) -> Bool in stops.indices.contains(i) }
+        return stops.indices
+            .filter { (i: Int) -> Bool in !mounted.contains(stops[i]) }
+            .min { (a: Int, b: Int) -> Bool in abs(a - here) < abs(b - here) }
             .map { (i: Int) -> AppTab in stops[i] }
-            .first { (tab: AppTab) -> Bool in !mounted.contains(tab) }
     }
 
     func rest(at tab: AppTab) {

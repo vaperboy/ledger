@@ -329,7 +329,7 @@ struct BankCardFace: View {
     @ViewBuilder private var picture: some View {
         if let art = MBSkinCatalog.skin(cardID).art {
             ZStack {
-                MBArt(art).frame(width: width, height: height).blur(radius: 8).clipped()
+                MBArt(art).frame(width: width, height: height).blur(radius: 8).drawingGroup().clipped()
                 MBArt(art, contentMode: .fit).frame(width: width, height: height)
             }
             .frame(width: width, height: height)
