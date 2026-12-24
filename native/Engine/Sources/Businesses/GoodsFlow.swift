@@ -88,7 +88,7 @@ public enum GoodsFlow {
     }
 
     static func shortfallPrice(_ s: GameState, _ co: Company, good: GoodID, unit: Double) -> Double {
-        if GoodsMarket.priceClass(of: good) != nil { return GoodsMarket.importPrice(s, good, countryCode: co.countryCode, listPrice: unit) }
+        if GoodsMarket.priceClass(of: good) != nil { return GoodsMarket.importPrice(s, good, countryCode: co.countryCode, listPrice: unit) * DeliveryRules.importFactor(s, countryCode: co.countryCode) }
         return unit * (good == OverheadShape.powerGood ? 1 : serviceMarkup)
     }
 

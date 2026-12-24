@@ -21,6 +21,7 @@ public enum QualityModel {
         if co.ownerHours > 46 && co.managerID == nil { q -= (co.ownerHours - 46) * 0.7 }
         q -= max(0, util - 0.97) * 40 + max(0, util - CompanyWeek.congestionStart) * 5 * (CompanyWeek.congestionFamilyShare[bd.family] ?? 0)
         q += ManagerTargets.qualityCare(w.state, co, week: w.week)
+        q += LocalGoods.qualityChange(w.state, co)
         return clamp(q, 5, 99)
     }
 }

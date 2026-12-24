@@ -10,6 +10,7 @@ public struct TradeRules: Codable, Equatable, Sendable {
     public var days: [String: Int]
     public var roomShare: Double
     public var worthSelling: Double
+    public var warehouseSaving: Double
 }
 
 public struct ExportQuote: Equatable, Sendable {
