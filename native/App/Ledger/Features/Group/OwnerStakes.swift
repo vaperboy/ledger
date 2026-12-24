@@ -93,3 +93,85 @@ struct OwnerStakes: View {
         }
     }
 }
+
+struct OwnerRing: View {
+    var parts: [OwnerPart]
+    var accent: Color
+    var highlight: String? = nil
+    var centre: String
+    var caption: String
+
+    static func arcs(_ parts: [OwnerPart]) -> [ClosedRange<Double>] {
+        let total: Double = max(parts.reduce(0) { $0 + max($1.percent, 0) }, 0.0001)
+        var from: Double = 0
+        return parts.map { (p: OwnerPart) -> ClosedRange<Double> in
+            let to: Double = from + max(p.percent, 0) / total
+            defer { from = to }
+            return from...to
+        }
+    }
+
+    var body: some View {
+        let arcs: [ClosedRange<Double>] = Self.arcs(parts)
+        let gap: Double = parts.count > 1 ? 0.004 : 0
+        ZStack {
+            ForEach(Array(parts.enumerated()), id: \.element.id) { (n: Int, p: OwnerPart) in
+                let base: Color = OwnerStake.colour(n, accent: accent)
+                let lit: Bool = highlight == nil || highlight == p.id
+                Circle()
+                    .inset(by: 11)
+                    .trim(from: arcs[n].lowerBound, to: max(arcs[n].lowerBound, arcs[n].upperBound - gap))
+                    .stroke(MBPageInk(lit ? base : base.opacity(0.3)), style: StrokeStyle(lineWidth: 22))
+                    .rotationEffect(.degrees(-90))
+            }
+            VStack(spacing: 0) {
+                Text(centre).mbText(.cardTitle, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
+                Text(caption).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.6)
+            }
+            .padding(MB.Space.xl)
+        }
+        .frame(width: 140, height: 140)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(parts.map { (p: OwnerPart) -> String in "\(p.name) \(Figures.percentPoints(p.percent, decimals: 0))" }.joined(separator: ", "))
+    }
+}
+
+struct OwnerFace: View {
+    var name: String
+    var isYou: Bool
+    @ObservedObject private var local = ProfileLocal.shared
+
+    static func isPerson(_ name: String) -> Bool { name != "Other shareholders" && EmpireBuyerGlyph.icon(forBuyer: name) == .person }
+
+    var body: some View {
+        if isYou {
+            MBPortrait(look: local.avatar, mood: nil, size: .m, label: name, ring: .none)
+        } else if Self.isPerson(name) {
+            MBPortrait(look: AvatarLook.generated(for: name), mood: nil, size: .m, label: name, ring: .none)
+        } else {
+            MBPortrait(face: nil, name: name, mood: nil, size: .m, label: name, ring: .none)
+        }
+    }
+}
+
+struct OwnerPersonRow: View {
+    var name: String
+    var isYou: Bool
+    var colour: Color
+    var line: String
+    var detail: String = ""
+
+    var body: some View {
+        HStack(spacing: MB.Space.m) {
+            OwnerFace(name: name, isYou: isYou)
+                .overlay(Circle().strokeBorder(MBPageInk(colour), lineWidth: 2))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(name).mbText(.name, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
+                Text(line).mbText(.caption, color: MB.inkSoft).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                if !detail.isEmpty { Text(detail).mbText(.caption, color: MB.inkFaint).lineLimit(2) }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}

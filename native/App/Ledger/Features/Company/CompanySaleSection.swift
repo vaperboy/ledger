@@ -27,24 +27,20 @@ struct CompanySaleSection: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
-    @State private var publicOpen = false
 
     private var summary: SaleSummary? {
         let id: Int = company.id
         return (store.summary("sale.\(id)") { (e: GameEngine) -> SaleSummary? in SaleSummary.make(e, companyID: id) }) ?? nil
     }
 
-    @ViewBuilder private var sellButtons: some View {
+    private var sellButton: some View {
         NavigationLink {
             CompanySalePage(companyID: company.id).environment(store)
         } label: {
             Text("Sell company")
         }
-            .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-            .accessibilityIdentifier("sell-open")
-        Button("Go public") { MBHaptics.play(.tick); publicOpen = true }
-            .buttonStyle(MBQuietButtonStyle())
-            .accessibilityIdentifier("sell-open-public")
+        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+        .accessibilityIdentifier("sell-open")
     }
 
     var body: some View {
@@ -55,22 +51,18 @@ struct CompanySaleSection: View {
                              deltaCaption: "\(Figures.percentPoints(s.ownership, decimals: 0)) of \(s.name)")
                 if let worth = s.worth { CompanyWorthRow(worth: worth, currency: cur) }
                 if s.isListedPublic {
-                    PublicCompanyCard(engine: engine, company: company)
+                    Text("Listed on the stock exchange.").mbText(.caption, color: MB.inkSoft)
                 } else if s.isListedInMarketplace {
                     Text("For sale in Marketplace. Bids arrive there.").mbText(.caption, color: MB.inkSoft)
                     Button("Open Marketplace") { MBHaptics.play(.tick); store.openApp(.marketplace) }
                         .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                         .accessibilityIdentifier("sell-open-marketplace")
                 } else {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: MB.Space.s) { sellButtons }
-                        VStack(alignment: .leading, spacing: MB.Space.s) { sellButtons }
-                    }
+                    sellButton
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
-            .mbSheet(isPresented: $publicOpen, detent: .fit) { CompanySellSheet(companyID: company.id).environment(store) }
         }
     }
 }
@@ -79,7 +71,6 @@ struct CompanySalePage: View {
     @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var dismiss
     var companyID: Int
-    @State private var publicOpen = false
 
     private var summary: SaleSummary? {
         let id: Int = companyID
@@ -95,7 +86,6 @@ struct CompanySalePage: View {
             }
         }
         .modifier(CompanyColours(companyID: companyID))
-        .mbSheet(isPresented: $publicOpen, detent: .fit) { CompanySellSheet(companyID: companyID).environment(store) }
     }
 
     private func content(_ e: GameEngine, _ co: Company, _ s: SaleSummary) -> some View {
@@ -113,7 +103,13 @@ struct CompanySalePage: View {
             }
             if let worth = s.worth { CompanyWorthRow(worth: worth, currency: cur) }
             if s.isListedPublic {
-                PublicCompanyCard(engine: e, company: co)
+                NavigationLink {
+                    PublicCompanyPage(companyID: co.id).environment(store)
+                } label: {
+                    Text("On the stock exchange")
+                }
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("sell-page-exchange")
             } else if s.isListedInMarketplace {
                 Text("For sale in Marketplace. Bids arrive there.").mbText(.body, color: MB.inkSoft)
                 Button("Open Marketplace") { MBHaptics.play(.tick); store.openApp(.marketplace) }
@@ -125,9 +121,13 @@ struct CompanySalePage: View {
                     MBRow(title: "Money is held safely", subtitle: "A bid is held until you answer", leading: { MBIconView(.lock, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
                 }
                 TradeListingEditor(target: .business(co.id), listed: {}, heading: false)
-                Button("Go public") { MBHaptics.play(.tick); publicOpen = true }
-                    .buttonStyle(MBQuietButtonStyle())
-                    .accessibilityIdentifier("sell-page-public")
+                NavigationLink {
+                    GoPublicPage(companyID: co.id).environment(store)
+                } label: {
+                    Text("Go public")
+                }
+                .buttonStyle(MBQuietButtonStyle())
+                .accessibilityIdentifier("sell-page-public")
             }
         }
     }
