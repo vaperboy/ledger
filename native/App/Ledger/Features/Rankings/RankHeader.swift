@@ -6,6 +6,7 @@ struct RankHeader: View {
     @Environment(PhoneTabSelection.self) private var selection
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Namespace private var underline
+    @DayKept("rankings.view") private var view: RankView = .nearby
 
     private var reviewsOpen: Bool {
         if selection.tab == .reviews { return true }
@@ -14,37 +15,28 @@ struct RankHeader: View {
     }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
+        VStack(spacing: 0) {
             HStack(spacing: MB.Space.s) {
                 MBAppBack()
                 Spacer(minLength: 0)
-                tabs
                 MBAppTools(place: "Rankings")
             }
-            VStack(spacing: 0) {
-                HStack(spacing: MB.Space.s) {
-                    MBAppBack()
-                    Spacer(minLength: 0)
-                    MBAppTools(place: "Rankings")
-                }
-                ScrollView(.horizontal) { tabs }
-                    .scrollIndicators(.hidden)
-            }
+            .frame(height: MB.Space.touch)
+            tabs
         }
         .padding(.horizontal, MB.Space.stageSide)
-        .padding(.top, MB.Space.snug)
-        .padding(.bottom, MB.Space.xs)
+        .padding(.bottom, MB.Space.xxs)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Rankings sections")
     }
 
     private var tabs: some View {
-        HStack(spacing: MB.Space.page) {
-            if selection.tab == .reviews {
-                tab("Board", isOn: false, identifier: "phone-tab-Board") { selection.tab = .board }
-            } else {
-                ForEach(LeaderboardScope.allCases, id: \.self) { (s: LeaderboardScope) in
-                    tab(s.title, isOn: selection.boardScope == s, identifier: "board-scope-\(s.rawValue)") { selection.boardScope = s }
+        HStack(spacing: MB.Space.s) {
+            ForEach(RankView.allCases, id: \.self) { (v: RankView) in
+                tab(v.rawValue, isOn: selection.tab != .reviews && view == v, identifier: "board-view-\(v.rawValue.lowercased())") {
+                    view = v
+                    selection.tab = .board
                 }
             }
             if reviewsOpen {
@@ -62,8 +54,9 @@ struct RankHeader: View {
         } label: {
             Text(title)
                 .mbText(.momentTitle)
-                .fixedSize()
-                .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
                 .overlay(alignment: .bottom) {
                     if isOn {
                         Rectangle().fill(MBInk(MB.ink))

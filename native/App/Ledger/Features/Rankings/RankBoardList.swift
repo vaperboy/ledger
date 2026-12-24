@@ -2,6 +2,7 @@ import SwiftUI
 import Simulation
 
 struct RankBoardList: View {
+    var title = "Top players"
     let lines: [RankRowLine]
     let around: [RankRowLine]
     let tradingResult: Bool
@@ -10,7 +11,7 @@ struct RankBoardList: View {
     var body: some View {
         VStack(spacing: 0) {
             if !around.isEmpty { block(title: "Around you", rows: around, start: 0) }
-            if !lines.isEmpty { block(title: "Top players", rows: lines, start: around.count) }
+            if !lines.isEmpty { block(title: title == "Nearby" ? "Around you" : title, rows: lines, start: around.count) }
         }
         .transition(.opacity)
     }
