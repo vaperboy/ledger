@@ -2,16 +2,18 @@ import SwiftUI
 import Simulation
 
 struct AdGoldBubble: View {
+    var listed = false
     @Environment(\.mbPopupHost) private var host
     @StateObject private var spare = MBPopupHost()
 
     var body: some View {
-        AdGoldBubbleBody(host: host ?? spare)
+        AdGoldBubbleBody(host: host ?? spare, listed: listed)
     }
 }
 
 private struct AdGoldBubbleBody: View {
     @ObservedObject var host: MBPopupHost
+    var listed: Bool
     @Environment(GameStore.self) private var store
     @Environment(AdCoordinator.self) private var ads
     @Environment(OnlineSession.self) private var online
@@ -22,8 +24,10 @@ private struct AdGoldBubbleBody: View {
     @State private var waitUntil: Date?
 
     private var hidden: Bool {
-        !ads.available || ads.isShowing || session.adminPowers || store.popupOpen || !host.gathered().isEmpty || (session.isServerBacked && !online.isLinked)
+        !ads.available || ads.isShowing || session.adminPowers || covered || (session.isServerBacked && !online.isLinked)
     }
+
+    private var covered: Bool { !listed && (store.popupOpen || !host.gathered().isEmpty) }
 
     var body: some View {
         Group {

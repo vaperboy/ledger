@@ -32,11 +32,11 @@ struct StoreLookShelf: View {
 
     var body: some View {
         let owned: Set<String> = LookKit.ownedLooks(level: AvatarModel.shared.bestLevel)
-        VStack(alignment: .leading, spacing: MB.Space.xl) {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
             cards(StoreLooks.bankCards, owned: owned)
             grounds(StoreLooks.backgrounds, owned: owned)
         }
-        .padding(.vertical, MB.Space.xl)
+        .padding(.vertical, MB.Space.l)
         .background {
             LinearGradient(colors: [MBStoreTone.navy, MBStoreTone.lookTop, MBStoreTone.navy], startPoint: .top, endPoint: .bottom)
         }
@@ -47,7 +47,7 @@ struct StoreLookShelf: View {
     }
 
     private func heading(_ text: String) -> some View {
-        Text(text).storeText(.title)
+        Text(text).storeText(.section)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, MBStoreTone.side)
             .accessibilityAddTraits(.isHeader)
@@ -67,11 +67,11 @@ struct StoreLookShelf: View {
 
     private func fan(_ items: [MBSkinItem], at: Int) -> some View {
         ZStack {
-            MBStoreRays(color: MBStoreTone.lookRay, size: 500, strength: 0.35)
-            if items.count > 2 { side(items, (at + items.count - 1) % items.count, angle: -14, x: -92) }
-            if items.count > 1 { side(items, (at + 1) % items.count, angle: 14, x: 92) }
+            MBStoreRays(color: MBStoreTone.lookRay, size: 420, strength: 0.35)
+            if items.count > 2 { side(items, (at + items.count - 1) % items.count, angle: -14, x: -78) }
+            if items.count > 1 { side(items, (at + 1) % items.count, angle: 14, x: 78) }
             Button { open(items[at].id) } label: {
-                BankCardFace(cardID: items[at].id, balance: "", digits: "", width: 236)
+                BankCardFace(cardID: items[at].id, balance: "", digits: "", width: 200)
                     .mbDrop(0.45, radius: 16, y: 10)
             }
             .buttonStyle(MBPressStyle())
@@ -80,7 +80,7 @@ struct StoreLookShelf: View {
             .accessibilityIdentifier("skin-" + items[at].id)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 220)
+        .frame(height: 172)
         .clipped()
         .gesture(DragGesture(minimumDistance: 24).onEnded { (value: DragGesture.Value) in
             guard abs(value.translation.width) > abs(value.translation.height) else { return }
@@ -92,7 +92,7 @@ struct StoreLookShelf: View {
 
     private func side(_ items: [MBSkinItem], _ i: Int, angle: Double, x: CGFloat) -> some View {
         Button { MBHaptics.play(.select); withAnimation(MBMotion.enter) { index = i } } label: {
-            BankCardFace(cardID: items[i].id, balance: "", digits: "", width: 176)
+            BankCardFace(cardID: items[i].id, balance: "", digits: "", width: 150)
         }
         .buttonStyle(MBPressStyle())
         .rotationEffect(.degrees(angle))
@@ -129,7 +129,7 @@ struct StoreLookShelf: View {
                 .buttonStyle(MBStoreQuietButtonStyle())
         } else if let price = StoreLooks.price(item.id) {
             Button { open(item.id) } label: { StoreCoinLabel(lead: "Get it for", amount: price) }
-                .buttonStyle(MBStoreGoldButtonStyle(height: 50))
+                .buttonStyle(MBStoreGoldButtonStyle(height: MB.Space.touch))
                 .accessibilityIdentifier("store-card-buy")
         } else {
             Text(StoreLooks.how(item.id)).storeText(.body, MBStoreTone.gold)

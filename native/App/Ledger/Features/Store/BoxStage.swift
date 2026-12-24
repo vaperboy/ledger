@@ -519,6 +519,11 @@ struct BoxStage: View {
             }
             if let worn {
                 StorePrizeArt(reward: worn, width: min(width - MB.Space.xxl, 300), height: side * 1.3)
+                    .overlay(alignment: .bottom) {
+                        BoxPicture(kind: model.kind, size: side * 0.55)
+                            .mbDrop(0.5, radius: 12, y: 10)
+                            .accessibilityHidden(true)
+                    }
                     .transition(.opacity)
             } else {
                 TimelineView(.animation(paused: !model.moving)) { (tl: TimelineViewDefaultContext) in

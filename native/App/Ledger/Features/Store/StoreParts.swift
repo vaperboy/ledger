@@ -62,15 +62,17 @@ struct BoxOddsTable: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             let rarities: [(rarity: BoxRarity, percent: Double)] = BoxOdds.rarityPercent(kind)
-            MBRowStack(inset: 0) {
+            VStack(spacing: MB.Space.xs) {
                 ForEach(0..<rarities.count, id: \.self) { (i: Int) in
                     let tone: MBRarity = MBRarity(rarities[i].rarity)
-                    MBRow(title: rarities[i].rarity.title) {
+                    HStack(spacing: MB.Space.s) {
                         Circle().fill(tone.vivid).frame(width: 10, height: 10)
                             .mbGlow(tone.vivid.opacity(tone.glowOpacity), radius: tone.glowRadius)
-                    } trailing: {
-                        Text(Figures.percentPoints(rarities[i].percent, decimals: 2)).mbText(.rowFigure).monospacedDigit()
+                        Text(rarities[i].rarity.title).mbText(.name)
+                        Spacer(minLength: MB.Space.s)
+                        Text(Figures.percentPoints(rarities[i].percent, decimals: 2)).mbText(.rowFigure).monospacedDigit().fixedSize()
                     }
+                    .accessibilityElement(children: .combine)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -81,9 +83,9 @@ struct BoxOddsTable: View {
                     Text("Every prize").mbText(.cardTitle)
                     ForEach(0..<lines.count, id: \.self) { (i: Int) in
                         HStack {
-                            Text(lines[i].title).mbText(.caption)
-                            Spacer()
-                            Text(Figures.percentPoints(lines[i].percent, decimals: 2)).mbText(.caption).monospacedDigit()
+                            Text(lines[i].title).mbText(.caption).fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: MB.Space.s)
+                            Text(Figures.percentPoints(lines[i].percent, decimals: 2)).mbText(.caption).monospacedDigit().fixedSize()
                         }
                         .accessibilityElement(children: .combine)
                     }

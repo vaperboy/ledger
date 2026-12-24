@@ -15,7 +15,7 @@ struct StorePassShelf: View {
 
     var body: some View {
         if offer.kind != .none {
-            VStack(alignment: .leading, spacing: MB.Space.l) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
                 StoreShelfTitle(title: offer.title)
                 Text(offer.fact).storeText(.body, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true)
                 if offer.kind == .passOpen { progress }
@@ -25,7 +25,7 @@ struct StorePassShelf: View {
                     .buttonStyle(MBStoreQuietButtonStyle(wide: true, fill: MBStoreTone.navy.opacity(0.5)))
                     .accessibilityIdentifier("store-open-pass")
             }
-            .padding(MBStoreTone.side)
+            .padding(MB.Space.page)
             .background(LinearGradient(colors: [MBStoreTone.passStart, MBStoreTone.passEnd], startPoint: .topLeading, endPoint: .bottomTrailing))
         }
     }
@@ -58,8 +58,8 @@ struct StorePassShelf: View {
             HStack(alignment: .top, spacing: MB.Space.s) {
                 ForEach(next) { (step: StoreStep) in
                     VStack(spacing: MB.Space.snug) {
-                        RewardThumb(item: .reward(step.reward, step.reward.rarity), size: 60, opensPreview: false)
-                            .frame(maxWidth: .infinity, minHeight: 66)
+                        RewardThumb(item: .reward(step.reward, step.reward.rarity), size: 48, opensPreview: false)
+                            .frame(maxWidth: .infinity, minHeight: 54)
                             .storeTile(fill: MBStoreTone.ink.opacity(0.12), radius: MBStoreTone.tileRadius)
                         Text("Step \(step.tier)").storeText(.note)
                     }
@@ -113,7 +113,7 @@ struct StoreBoxesShelf: View {
     private func tile(_ kind: BoxKind) -> some View {
         Button { MBHaptics.play(.tick); see(kind) } label: {
             VStack(spacing: MB.Space.xs) {
-                BoxPicture(kind: kind, size: 70)
+                BoxPicture(kind: kind, size: 56)
                 Text(kind.title).storeText(.note).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
                 HStack(spacing: MB.Space.xs) {
                     MBCoin(size: 16)

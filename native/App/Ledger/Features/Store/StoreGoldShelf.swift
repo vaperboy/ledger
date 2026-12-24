@@ -74,26 +74,27 @@ struct StoreGoldShelf: View {
                 if let line = comparison(pack) { Text(line).storeText(.body) }
                 if let line = bonus(pack, first: first) { Text(line).storeText(.note, MBStoreTone.gold) }
                 Button(priceText(pack)) { buy(pack) }
-                    .buttonStyle(MBStoreGoldButtonStyle(height: 48))
+                    .buttonStyle(MBStoreGoldButtonStyle(height: MB.Space.touch))
                     .disabled(blocked(pack))
                     .accessibilityLabel("Buy " + gold(pack, first: first) + " for " + priceText(pack))
                     .accessibilityIdentifier("pack-" + pack.id)
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-            GoldPackPicture(pack: pack, size: 120)
+            GoldPackPicture(pack: pack, size: 92)
         }
     }
 
     private func small(_ pack: GoldPack, first: Bool) -> some View {
         Button { buy(pack) } label: {
             VStack(spacing: MB.Space.xs) {
-                GoldPackPicture(pack: pack, size: 62)
+                GoldPackPicture(pack: pack, size: 44)
                 Text(gold(pack, first: first)).storeText(.name)
                 if let line = comparison(pack) { Text(line).storeText(.note, MBStoreTone.soft) }
                 if let line = bonus(pack, first: first) { Text(line).storeText(.note, MBStoreTone.gold) }
                 Spacer(minLength: 0)
                 Text(priceText(pack)).storeText(.name, MBStoreTone.goldInk)
+                    .lineLimit(1).minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity, minHeight: 36)
                     .background(Capsule().fill(MBStoreTone.ink))
             }
@@ -114,7 +115,6 @@ struct StoreMoneyShelf: View {
     var canSellForCash: Bool
     var ask: (GoldGood) -> Void
     var claimFree: () -> Void
-    var freeGold: () -> Void
     @Environment(\.dynamicTypeSize) private var type
     @Environment(GameStore.self) private var store
 
@@ -125,9 +125,6 @@ struct StoreMoneyShelf: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MBStoreTone.gap, alignment: .top), count: type.isAccessibilitySize ? 1 : 2), spacing: MBStoreTone.gap) {
                 ForEach(money) { (m: MoneySummary) in tile(m) }
             }
-            Button("Free gold") { MBHaptics.play(.tick); freeGold() }
-                .buttonStyle(MBStoreQuietButtonStyle(wide: true))
-                .accessibilityIdentifier("store-free-gold")
             Text(StoreText.goldRule).storeText(.note, MBStoreTone.faint).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -135,7 +132,7 @@ struct StoreMoneyShelf: View {
     private func tile(_ m: MoneySummary) -> some View {
         Button { tap(m) } label: {
             VStack(spacing: MB.Space.xs) {
-                StoreItemPicture(name: "moneypack." + m.pack.id, symbol: m.isFree ? "play.rectangle.fill" : "banknote.fill", size: 72)
+                StoreItemPicture(name: "moneypack." + m.pack.id, symbol: m.isFree ? "play.rectangle.fill" : "banknote.fill", size: 52)
                 Text(m.name).storeText(.name)
                 if !m.fact.isEmpty { Text(m.fact).storeText(.note, MBStoreTone.soft) }
                 if let tag = m.tag { Text(tag).storeText(.note, MBStoreTone.gold) }
@@ -153,7 +150,7 @@ struct StoreMoneyShelf: View {
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(MB.Space.l)
+            .padding(MB.Space.s)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .storeTile()
         }
@@ -172,37 +169,5 @@ struct StoreMoneyShelf: View {
         } else {
             ask(.moneyPack(m.pack))
         }
-    }
-}
-
-struct StoreFreeGoldSection: View {
-    private let session = StoreSession.shared
-
-    var body: some View {
-        let t: ServerStoreInfo.AdTerms? = session.adTerms
-        let base: Int = t?.baseGold ?? 1
-        let plus: Int = t?.supporterGold ?? 2
-        let wait: Int = (t?.baseCooldown ?? 300) / 60
-        let shortWait: Int = (t?.supporterCooldown ?? 180) / 60
-        let perDay: Int = t?.perDay ?? 10
-        let ads: Int = t?.supporterAds ?? 50
-        let watched: Int = min(t?.watched ?? 0, ads)
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("Tap the round ad button on Home or here: one ad pays \(StoreText.gold(base)), up to \(perDay) ads a day, with \(wait) minutes between ads.")
-                .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            Text("Buy anything with real money, or watch \(ads) ads, and you become a Supporter for good: a Supporter badge on your player card, \(StoreText.gold(plus)) per ad instead of \(base), and \(shortWait) minutes between ads instead of \(wait). That is all: no edge in the game.")
-                .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: MB.Space.m) {
-                SupporterMark()
-                if session.isSupporter {
-                    Text("You are a Supporter").mbText(.name)
-                } else if t != nil {
-                    MBRingGauge(value: Double(watched) / Double(max(1, ads)), label: "Ads watched", tone: .brass, size: .s44)
-                    Text("Ads watched \(watched) of \(ads)").mbText(.name).monospacedDigit()
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityIdentifier("store-supporter-rules")
     }
 }

@@ -155,14 +155,14 @@ struct CosmeticTryOn: View {
     private var panel: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(r.title).storeText(.title).lineLimit(2).minimumScaleFactor(0.8)
-                Text(request.rarity.title).storeText(.body, request.rarity.color)
+                Text(r.title).storeText(.section).lineLimit(2).minimumScaleFactor(0.8)
+                Text(request.rarity.title).storeText(.note, request.rarity.color)
             }
             Text(r.effectLine).storeText(.note, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true)
-            action.frame(minHeight: 54)
+            action.frame(minHeight: MB.Space.touch)
             if !related.isEmpty { relatedRow }
         }
-        .padding(MBStoreTone.side)
+        .padding(MB.Space.page)
         .background {
             RoundedRectangle(cornerRadius: MBStoreTone.sheetRadius, style: .continuous)
                 .fill(MBStoreTone.navy.opacity(0.94))
@@ -186,7 +186,7 @@ struct CosmeticTryOn: View {
 
     private func relatedTile(_ reward: SeasonReward, rarity: MBRarity, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            StorePrizeArt(reward: reward, width: 72, height: 80)
+            StorePrizeArt(reward: reward, width: 56, height: 64)
                 .storeTile(edge: selected ? MBStoreTone.gold : rarity.vivid.opacity(0.4), glow: selected, radius: MBStoreTone.tileRadius)
         }
         .buttonStyle(MBPressStyle())
@@ -379,7 +379,7 @@ private struct TryOnPage: View {
             .background(LookBackdrop(backgroundID: homeBackground))
             .padding(.horizontal, -MB.Space.page)
             .allowsHitTesting(false)
-        BankCardFace(cardID: homeCard, balance: balancePreview, digits: digitsPreview, width: 320)
+        fittingCard(homeCard, balance: balancePreview, digits: digitsPreview)
             .allowsHitTesting(false)
         ghostCard(height: 132)
         ghostCard(height: 96)
@@ -458,11 +458,14 @@ private struct TryOnPage: View {
 
     @ViewBuilder private var item: some View {
         if reward.isWearable {
-            HalfBodyAvatar(look: look, width: 300)
-                .frame(maxWidth: .infinity)
+            ViewThatFits(in: .horizontal) {
+                HalfBodyAvatar(look: look, width: 300)
+                HalfBodyAvatar(look: look, width: 270)
+            }
+            .frame(maxWidth: .infinity)
                 .accessibilityLabel("Your character wearing " + reward.title)
         } else if reward.kind == .bankCard {
-            BankCardFace(cardID: reward.id, balance: "", digits: "", width: 320)
+            fittingCard(reward.id, balance: "", digits: "")
                 .padding(.top, MB.Space.xxl)
                 .accessibilityLabel(reward.title + " bank card")
         } else {
@@ -471,6 +474,14 @@ private struct TryOnPage: View {
                 .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
                 .mbRarityFrame(MBRarity(reward.rarity ?? .common))
                 .padding(.top, MB.Space.xl)
+        }
+    }
+
+    private func fittingCard(_ id: String, balance: String, digits: String) -> some View {
+        ViewThatFits(in: .horizontal) {
+            BankCardFace(cardID: id, balance: balance, digits: digits, width: 320)
+            BankCardFace(cardID: id, balance: balance, digits: digits, width: 288)
+            BankCardFace(cardID: id, balance: balance, digits: digits, width: 256)
         }
     }
 
