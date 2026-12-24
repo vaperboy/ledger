@@ -81,7 +81,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildingScreen, BuildingUseSheets, BuyLandScreen, DesignBuildingScreen, ExtendBuildingScreen, LandPlotScreen, PlotScreen, PlotTrial, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, WhoBuildsScreen
 - Server migrations: 0179_shared_land
 - Server SQL tests: shared_land
-- Tours: ScreenShotsTests, FeatureToursBuild, FeatureToursContracts
+- Tours: FeatureToursBuild, ScreenShotsTests, FeatureToursContracts
 
 ### Group (tab)
 - Screens and app logic:
