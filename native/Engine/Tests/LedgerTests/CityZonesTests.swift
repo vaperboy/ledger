@@ -92,8 +92,9 @@ final class CityZonesTests: XCTestCase {
         XCTAssertEqual(e.buyPlot(cityID: city, district: "Centre", intendedKind: .factory).failure.map(\.message)?.hasPrefix("Factories: not allowed in"), true)
         let ref = try e.buyPlot(cityID: city, district: "Outskirts", intendedKind: .factory).get()
         XCTAssertEqual(e.state.plot(ref)?.zoned, true)
-        let home = try e.buyPlot(cityID: city, district: "Centre", intendedKind: .house).get()
-        XCTAssertEqual(e.startBuild(plot: home, kind: .house, floors: 1, mode: .selfManaged).failure?.message.hasPrefix("Homes start on floor 2"), true)
+        XCTAssertEqual(e.buyPlot(cityID: city, district: "Centre", intendedKind: .house).failure.map(\.message)?.hasPrefix("Houses: not allowed in"), true)
+        let home = try e.buyPlot(cityID: city, district: "Centre", intendedKind: .apartments).get()
+        XCTAssertEqual(e.startBuild(plot: home, kind: .apartments, floors: 1, mode: .selfManaged).failure?.message.hasPrefix("Homes start on floor 2"), true)
         var old = try XCTUnwrap(e.state.plot(ref))
         old.district = "Old Town"
         XCTAssertNotNil(e.state.zoneRefusal(.factory, plot: old, of: AssetRef(kind: .plot, id: -5), floors: 1))

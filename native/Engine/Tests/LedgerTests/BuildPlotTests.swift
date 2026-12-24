@@ -14,10 +14,10 @@ final class BuildPlotTests: XCTestCase {
         var e = try BuildTestSupport.engine()
         let city = BuildTestSupport.cityID(e)
         let before = e.state.cash
-        let ref = try e.buyPlot(cityID: city, district: "Centre", intendedKind: .house).get()
+        let ref = try e.buyPlot(cityID: city, district: "Centre", intendedKind: .shop).get()
         let plot = try XCTUnwrap(e.state.plot(ref))
         XCTAssertEqual(plot.district, "Centre")
-        XCTAssertEqual(plot.sizeM2, BuildTestSupport.rules(e).property.spec(for: .house).plotSizeM2)
+        XCTAssertEqual(plot.sizeM2, BuildTestSupport.rules(e).property.spec(for: .shop).plotSizeM2)
         XCTAssertEqual(before - e.state.cash, plot.price, accuracy: 1)
         XCTAssertGreaterThan(plot.price, 0)
         XCTAssertEqual(e.state.plotsOwned().map(\.id), [plot.id])
@@ -28,8 +28,8 @@ final class BuildPlotTests: XCTestCase {
     func testPlotPriceFollowsTheDistrictAndTheLandOfTheBuildingKind() throws {
         var e = try BuildTestSupport.engine()
         let city = BuildTestSupport.cityID(e)
-        let centre = try buy(&e, city, "Centre", .house)
-        let outskirts = try buy(&e, city, "Outskirts", .house)
+        let centre = try buy(&e, city, "Centre", .shop)
+        let outskirts = try buy(&e, city, "Outskirts", .shop)
         XCTAssertGreaterThan(centre.price, outskirts.price)
         let factory = try buy(&e, city, "Outskirts", .factory)
         let rules = BuildTestSupport.rules(e)
@@ -48,11 +48,11 @@ final class BuildPlotTests: XCTestCase {
     func testBuyingIsRefusedForUnknownCityDistrictOrTooLittleCash() throws {
         var e = try BuildTestSupport.engine()
         let city = BuildTestSupport.cityID(e)
-        XCTAssertEqual(e.buyPlot(cityID: "nowhere", district: "Centre", intendedKind: .house).failure, .unknownCity)
+        XCTAssertEqual(e.buyPlot(cityID: "nowhere", district: "Centre", intendedKind: .shop).failure, .unknownCity)
         XCTAssertEqual(e.buyPlot(cityID: city, district: "Moon", intendedKind: .house).failure, .unknownDistrict)
         e.update { s, _, _ in Ledger.set(&s, to: 10) }
         let cash = e.state.cash
-        XCTAssertEqual(e.buyPlot(cityID: city, district: "Centre", intendedKind: .house).failure, .notEnoughCash)
+        XCTAssertEqual(e.buyPlot(cityID: city, district: "Centre", intendedKind: .shop).failure, .notEnoughCash)
         XCTAssertEqual(e.state.cash, cash)
         XCTAssertTrue(e.state.plotsOwned().isEmpty)
     }
@@ -67,7 +67,7 @@ final class BuildPlotTests: XCTestCase {
     func testDistrictValueMovesWeeklyTowardTheHousingMarketAndPlotsFollow() throws {
         var e = try BuildTestSupport.engine()
         let city = BuildTestSupport.cityID(e)
-        let ref = try e.buyPlot(cityID: city, district: "Centre", intendedKind: .house).get()
+        let ref = try e.buyPlot(cityID: city, district: "Centre", intendedKind: .shop).get()
         let valueBefore = e.state.buildingValue(ref)
         let indexBefore = e.state.districtIndex(country: e.state.homeCountryCode, city: city, name: "Centre")
         e.update { s, _, _ in s.economy.housing = 1.4 }

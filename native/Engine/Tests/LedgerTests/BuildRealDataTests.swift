@@ -170,7 +170,7 @@ final class BuildRealDataTests: XCTestCase {
 
     func testALetPlotShowsNextToTheOtherLettings() throws {
         var e = try BuildTestSupport.engine()
-        let plot = try e.buyPlot(cityID: BuildTestSupport.cityID(e), district: "Centre", intendedKind: .house).get()
+        let plot = try e.buyPlot(cityID: BuildTestSupport.cityID(e), district: "Centre", intendedKind: .shop).get()
         let fair = try XCTUnwrap(e.plotUses(plot).first { $0.use == .parking }).fairRent
         try e.letPlot(plot, use: .parking, monthlyRent: fair * 0.8).get()
         XCTAssertEqual(e.myPlaceListings().map(\.title), ["Plot in Centre"])
