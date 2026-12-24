@@ -3,6 +3,8 @@ import GameCore
 import Simulation
 
 struct BattlePassPage: View {
+    let celebrated: (ClaimMomentContent) -> Void
+
     private enum Tab: String, CaseIterable, Hashable {
         case track = "Track", collection = "Collection"
     }
@@ -16,7 +18,6 @@ struct BattlePassPage: View {
     @State private var summary: SeasonSummary?
     @State private var focus: Int?
     @State private var claiming = false
-    @State private var moment: ClaimMomentContent?
     @State private var showOdds = false
 
     private var premium: Bool { model.premiumClaimable(plus: ent.isPlus, founder: ent.isFounder) }
@@ -45,14 +46,6 @@ struct BattlePassPage: View {
                 .id(tab)
                 .animation(MBMotion.fade, value: tab)
                 if premiumWaiting { premiumNote } else if !premium, s.daysLeft > 0 { premiumBlock }
-            }
-        }
-        .overlay {
-            if let m = moment {
-                ClaimMoment(content: m, tint: tint, done: { withAnimation(MBMotion.exit) { moment = nil } })
-                    .id(m.id)
-                    .containerRelativeFrame([.horizontal, .vertical])
-                    .transition(.opacity)
             }
         }
         .mbSheet(isPresented: $showOdds, title: "Box odds", detent: .full) { LootBoxInfoSheet(kind: .free) }
@@ -330,7 +323,7 @@ struct BattlePassPage: View {
     private func celebrate(_ r: SeasonReward, more: Int) {
         MBHaptics.play(.rewardRise)
         MBSound.play(.reward)
-        withAnimation(MBMotion.enter) { moment = ClaimMomentContent(item: Unlockable(r), title: r.title, more: more) }
+        celebrated(ClaimMomentContent(item: Unlockable(r), title: r.title, more: more))
     }
 
     private func rebuildNow() {

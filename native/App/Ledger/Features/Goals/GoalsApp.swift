@@ -36,6 +36,7 @@ struct GoalsContent: View {
     @State private var focus: String?
     @State private var flash: String?
     @State private var folded: [String: FoldedClaim] = [:]
+    @State private var moment: ClaimMomentContent?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -57,6 +58,13 @@ struct GoalsContent: View {
                 }
             } else {
                 Spacer()
+            }
+        }
+        .overlay {
+            if let m = moment {
+                ClaimMoment(content: m, tint: SeasonColor.of(season.pass.seasonNumber), done: { withAnimation(MBMotion.exit) { moment = nil } })
+                    .id(m.id)
+                    .transition(.opacity)
             }
         }
         .task(id: store.revision &+ season.pass.xp &+ season.pass.owedXP) {
@@ -84,7 +92,7 @@ struct GoalsContent: View {
         case .missions:
             MissionsPage(summary: s, flash: flash, folded: folded, settle: settle, openPass: { tab = .pass })
         case .pass:
-            BattlePassPage()
+            BattlePassPage(celebrated: { (m: ClaimMomentContent) in withAnimation(MBMotion.enter) { moment = m } })
         }
     }
 
