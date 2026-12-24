@@ -348,8 +348,10 @@ private struct WhoBuysCard: View {
         .accessibilityIdentifier("customers-who")
     }
 
+    private var people: Double { min(1, max(0, mix.consumerShare)) }
+
     private var segments: [CustomersSummary.WhoBuysSegment] {
-        CustomersSummary.whoBuysSegments(consumerShare: min(1, max(0, mix.consumerShare)))
+        CustomersSummary.whoBuysSegments(consumerShare: people)
     }
 
     private var spoken: String {
