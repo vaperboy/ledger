@@ -69,7 +69,9 @@
       "alarm": { "breakInPercent": 30, "floodPercent": 0, "costPermille": 4 },
       "locks": { "breakInPercent": 20, "floodPercent": 0, "costPermille": 2 },
       "cameras": { "breakInPercent": 25, "floodPercent": 0, "costPermille": 5 },
-      "floodBarrier": { "breakInPercent": 0, "floodPercent": 60, "costPermille": 15 }
+      "floodBarrier": { "breakInPercent": 0, "floodPercent": 60, "costPermille": 15 },
+      "filters": { "breakInPercent": 0, "floodPercent": 0, "costPermille": 10 },
+      "solarRoof": { "breakInPercent": 0, "floodPercent": 0, "costPermille": 20 }
     }
   },
   "rise": {
@@ -111,6 +113,16 @@
     "quietBelow": 15,
     "loudAbove": 40
   },
+  "traffic": {
+    "bridgeReach": 3000,
+    "bridgePercent": 3,
+    "railReach": 3000,
+    "railPercent": 4,
+    "roadworksPermille": 40,
+    "roadworksWeeks": 3,
+    "roadworksPercent": 8
+  },
+  "reputation": { "start": 50, "good": 65, "jobPoints": 2, "jobMost": 25, "rentAllowedPercent": 110, "rentPoints": 15, "staffPull": 0.5, "permitWeeksSaved": 1 },
   "why": {
     "lines": 3,
     "offices": 3,

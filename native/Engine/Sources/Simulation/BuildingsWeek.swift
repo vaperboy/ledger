@@ -14,11 +14,11 @@ extension BuildRules {
             let name = "the \(b.kind.rawValue) in \(b.plot.district)"
             let full = BuildingCondition.fullUpkeepWeekly(kind: b.kind, floors: b.floors, luxury: b.luxury, tuning: property)
             let (maintained, upkeep) = BuildingCondition.weekly(b, upkeepSpend: s.cash >= full ? full : 0, tuning: property)
-            let value = BuildingValuation.value(maintained, districtIndex: index, tuning: property).total
-            let (damaged, risk) = PropertyInsurance.weekly(maintained, week: s.week, seed: s.seed, value: value, tuning: property)
+            let value = BuildingValuation.value(maintained, districtIndex: index, tuning: property).total * s.areaValueShare(b.assetRef)
+            let (damaged, risk) = PropertyInsurance.weekly(maintained, week: s.week, seed: s.seed, stormSeverity: s.areaStormSeverity(b.assetRef), value: value, tuning: property)
             BuildEffects.apply(upkeep + risk, to: &s, name: name, building: maintained, value: value)
             let tenanted = TownTenants.weekly(damaged, districtIndex: index, cityRentLevel: level, tuning: property)
-            s.writeBuilding(tenanted, value: BuildingValuation.value(tenanted, districtIndex: index, tuning: property).total)
+            s.writeBuilding(tenanted, value: BuildingValuation.value(tenanted, districtIndex: index, tuning: property).total * s.areaValueShare(b.assetRef))
         }
     }
 
@@ -26,7 +26,7 @@ extension BuildRules {
         for building in s.buildingsOwned() {
             let name = "the \(building.kind.rawValue) in \(building.plot.district)"
             let value = s.buildingValue(building.assetRef)
-            BuildEffects.apply(PropertyInsurance.monthly(building, value: value, tuning: property) + TownTenants.monthlyRent(building, tuning: property), to: &s, name: name)
+            BuildEffects.apply(PropertyInsurance.monthly(building, value: value, area: s.areaPremiumShare(building.assetRef), tuning: property) + TownTenants.monthlyRent(building, tuning: property), to: &s, name: name)
         }
     }
 
@@ -39,7 +39,7 @@ extension BuildRules {
 
     func refreshBuildingValues(_ s: inout GameState) {
         for building in s.buildingsOwned() {
-            s.setBuildingDetail(building.assetRef, BuiltDetail.value, .number(BuildingValuation.value(building, districtIndex: districtIndex(of: building, state: s), tuning: property).total))
+            s.setBuildingDetail(building.assetRef, BuiltDetail.value, .number(BuildingValuation.value(building, districtIndex: districtIndex(of: building, state: s), tuning: property).total * s.areaValueShare(building.assetRef)))
         }
     }
 

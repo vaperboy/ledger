@@ -9,7 +9,7 @@ public struct ProductionRunResult: Sendable, Equatable {
 }
 
 public enum ProductionRun {
-    public static func week(line: ProductionLine, warehouse: Warehouse, week: Int, catalogue: ProductionCatalogue, wanted: Int = .max) -> ProductionRunResult {
+    public static func week(line: ProductionLine, warehouse: Warehouse, week: Int, catalogue: ProductionCatalogue, wanted: Int = .max, yields: [GoodID: Double] = [:]) -> ProductionRunResult {
         guard let recipeID = line.recipeID, let recipe = catalogue.recipe(recipeID) else {
             return idle(line, warehouse, .noRecipe, [.noRecipeChosen])
         }
@@ -18,7 +18,7 @@ public enum ProductionRun {
         guard capacity.batches > 0 else {
             return idle(line, warehouse, capacity.limit, idleNotices(line, recipe, warehouse, capacity, catalogue))
         }
-        return execute(line: line, recipe: recipe, warehouse: warehouse, week: week, catalogue: catalogue, season: season, capacity: capacity)
+        return execute(line: line, recipe: recipe, warehouse: warehouse, week: week, catalogue: catalogue, season: season, capacity: capacity, yields: yields)
     }
 
     private static func idle(_ line: ProductionLine, _ warehouse: Warehouse, _ limit: ProductionLimit, _ notices: [ProductionNotice]) -> ProductionRunResult {
@@ -34,7 +34,7 @@ public enum ProductionRun {
         }
     }
 
-    private static func execute(line: ProductionLine, recipe: ProductionRecipe, warehouse: Warehouse, week: Int, catalogue: ProductionCatalogue, season: ProductionSeason, capacity: ProductionCapacity) -> ProductionRunResult {
+    private static func execute(line: ProductionLine, recipe: ProductionRecipe, warehouse: Warehouse, week: Int, catalogue: ProductionCatalogue, season: ProductionSeason, capacity: ProductionCapacity, yields: [GoodID: Double]) -> ProductionRunResult {
         var effects = ProductionEffects()
         var stock = warehouse
         let batches = capacity.batches
@@ -51,7 +51,7 @@ public enum ProductionRun {
         let efficiency = 0.8 + 0.2 * condition
         let factor = recipe.yieldFactor(in: season) * efficiency
         let totalCost = effects.inputCost + effects.totalWages + effects.wearCost
-        let outputs = recipe.outputs.map { (output: $0, quantity: $0.quantity * Double(batches) * factor) }
+        let outputs = recipe.outputs.map { (output: $0, quantity: $0.quantity * Double(batches) * factor * (yields[$0.good] ?? 1)) }
         let outputWeight = outputs.reduce(0) { $0 + $1.quantity * (catalogue.good($1.output.good)?.basePrice ?? 1) }
         for entry in outputs where entry.quantity > 0 {
             let weight = entry.quantity * (catalogue.good(entry.output.good)?.basePrice ?? 1)

@@ -153,6 +153,15 @@ public enum Cover {
         }
     }
 
+    static func areaFactor(_ co: Company, _ kind: CoverKind) -> Double {
+        let held = co.value(CompanyKey.areaCover)
+        switch kind {
+        case .theft: return held["t"].isNull ? 1 : held["t"].double
+        case .fire, .closed: return held["f"].isNull ? 1 : held["f"].double
+        case .injury, .vehicles, .claims, .cyber: return 1
+        }
+    }
+
     public static func alarmsFitted(_ co: Company) -> Bool { co.value(CompanyKey.flags)["secure"].bool }
 
     public static func safetyFactor(_ co: Company, _ kind: CoverKind, _ s: GameState) -> Double {
@@ -183,7 +192,7 @@ public enum Cover {
     public static func weeklyPrice(_ co: Company, _ kind: CoverKind, amount: Double, rate: Double, _ w: World) -> Double {
         let size = kind == .vehicles ? 1.0 : risk(kind, family: family(co, w.catalog))
         let raised = co.value(CompanyKey.flags)["riskUp"].bool ? 1.4 : 1
-        let yearly = amount * rate * size * cityFactor(co, kind, w.countries) * safetyFactor(co, kind, w.state) * Advisers.premiumFactor(co) * raised
+        let yearly = amount * rate * size * cityFactor(co, kind, w.countries) * safetyFactor(co, kind, w.state) * Advisers.premiumFactor(co) * raised * areaFactor(co, kind)
         return max(1, jsRound(yearly / 52))
     }
 

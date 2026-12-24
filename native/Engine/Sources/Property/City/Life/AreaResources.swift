@@ -8,6 +8,12 @@ public struct AreaDeposit: Equatable, Sendable {
     public var resource: AreaResource
     public var richness: Int
     public var found: Bool
+
+    public init(resource: AreaResource, richness: Int, found: Bool) {
+        self.resource = resource
+        self.richness = richness
+        self.found = found
+    }
 }
 
 public enum AreaResources {

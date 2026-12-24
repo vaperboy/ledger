@@ -125,6 +125,29 @@ public struct AreaTuning: Codable, Equatable, Sendable {
         public var dearPercent: Int
     }
 
+    public struct Traffic: Codable, Equatable, Sendable {
+        public var bridgeReach: Int
+        public var bridgePercent: Int
+        public var railReach: Int
+        public var railPercent: Int
+        public var roadworksPermille: Int
+        public var roadworksWeeks: Int
+        public var roadworksPercent: Int
+    }
+
+    public struct Reputation: Codable, Equatable, Sendable {
+        public var start: Int
+        public var good: Int
+        public var jobPoints: Int
+        public var jobMost: Int
+        public var rentAllowedPercent: Int
+        public var rentPoints: Int
+        public var staffPull: Double
+        public var permitWeeksSaved: Int
+    }
+
+    public var traffic: Traffic
+    public var reputation: Reputation
     public var nextDoor: Int
     public var walk: Int
     public var crowd: Crowd

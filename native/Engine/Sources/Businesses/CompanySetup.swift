@@ -66,7 +66,7 @@ public enum CompanySetup {
         let rent = m2 > 0 ? w.currency(co).tidy(rent0 * m2 / 12) * 12 / m2 : w.currency(co).tidy(rent0)
         let fit = (catalog.tables.fitOut[kind] ?? 0) * m2
         let price = jsRound(P.pricePerM2 * listing.rentFactor * pow(city.rent, 0.9) * m2 * w.economy.housing)
-        return PremisesTerms(rentPerM2Year: rent, monthlyRent: rent * m2 / 12, deposit: rent * m2 / 12 * 3, fitOut: fit, purchasePrice: price, downPayment: price * 0.35, squareMetres: m2)
+        return PremisesTerms(rentPerM2Year: rent, monthlyRent: rent * m2 / 12, deposit: rent * m2 / 12 * 3, fitOut: fit, purchasePrice: price, downPayment: price - min(price * 0.75, price * 0.65 * listing.loanShare), squareMetres: m2)
     }
 
     public static func equipmentPrice(_ e: EquipmentSpec, company co: Company, _ w: World) -> Double {

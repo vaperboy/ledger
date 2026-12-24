@@ -32,7 +32,7 @@ extension BuildRules {
             let wanted = runsForCompany ? wantedBatches(s, recipeID: record.recipeID, countryCode: country, data: data) : Int.max
             supplyInputs(&s, line: line, countryCode: country, business: business, buys: runsForCompany, wanted: wanted)
             let before = s.warehouse(at: record.buildingRef, tuning: property) ?? warehouse
-            var run = ProductionRun.week(line: line, warehouse: before, week: s.week, catalogue: production, wanted: wanted)
+            var run = ProductionRun.week(line: line, warehouse: before, week: s.week, catalogue: production, wanted: wanted, yields: s.areaYields(record.buildingRef, recipe: record.recipeID.flatMap { production.recipe($0) }))
             if runsForCompany {
                 let old = Set(before.lots.map(\.id))
                 for k in run.warehouse.lots.indices where !old.contains(run.warehouse.lots[k].id) { run.warehouse.lots[k].makerID = business }

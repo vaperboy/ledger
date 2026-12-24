@@ -82,7 +82,7 @@ extension GameState {
             let company = self.companies[i]
             let premises = self.premises(of: company)
             var placeID: String?
-            if Competition.isFootTraffic(premises.kind ?? ""), let record = premisesRecord(ofBusiness: company.id) { placeID = cityPlaceID(of: record.ref) }
+            if Competition.isFootTraffic(premises.kind ?? "") || AreaTuning.bundled.crowd.earnShare[company.type] != nil, let record = premisesRecord(ofBusiness: company.id) { placeID = cityPlaceID(of: record.ref) }
             if let placeID {
                 wanted.append((i, placeID))
             } else if !company.value(CompanyKey.cityFootfall).isNull {
@@ -117,10 +117,14 @@ extension GameState {
             }
             guard let held = towns[key], let inputs = held.read.customerInputs(for: placeID, priceLevels: held.prices, in: held.map) else { continue }
             let company = self.companies[index]
-            let found = CityFootfall.factor(inputs, trade: company.type, price: Pricing.priceIndex(company, world), people: held.town.people, passing: held.town.passing)
-            self.companies[index].set(CompanyKey.cityFootfall, .number((found * 1000).rounded() / 1000))
+            let found = !Competition.isFootTraffic(premisesKind(company)) ? 1 : CityFootfall.factor(inputs, trade: company.type, price: Pricing.priceIndex(company, world), people: held.town.people, passing: held.town.passing)
+            let area = CityAreaView(read: held.read, map: held.map, built: areaBuilt(), rise: areaRiseLevels(parts[0] + "." + parts[1]), week: week).footfallPercent(placeID, trade: company.type)
+            let total = min(CityFootfall.highest, max(CityFootfall.lowest, found * Double(area) / 100))
+            self.companies[index].set(CompanyKey.cityFootfall, .number((total * 1000).rounded() / 1000))
         }
     }
+
+    func premisesKind(_ company: Company) -> String { premises(of: company).kind ?? "" }
 
     public func cityNeighbours(_ key: String) -> [String: String] {
         var found: [String: String] = [:]

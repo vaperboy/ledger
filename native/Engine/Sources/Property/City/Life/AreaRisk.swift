@@ -1,5 +1,5 @@
 public enum AreaMeasure: String, Codable, CaseIterable, Sendable {
-    case alarm, locks, cameras, floodBarrier
+    case alarm, locks, cameras, floodBarrier, filters, solarRoof
 }
 
 public struct AreaRiskReading: Equatable, Sendable {

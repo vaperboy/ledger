@@ -7,8 +7,10 @@ public struct AreaWhyInput: Equatable, Sendable {
     public var risk: AreaRiskReading
     public var riseLevel: Int
     public var streetName: String?
+    public var traffic: AreaTrafficReading
+    public var plaque: Bool
 
-    public init(neighbours: [AreaNeighbour], trade: String? = nil, footfallPercent: Int = 100, pricePercent: Int = 100, air: AreaAir = AreaAir(), risk: AreaRiskReading = AreaRiskReading(), riseLevel: Int = 0, streetName: String? = nil) {
+    public init(neighbours: [AreaNeighbour], trade: String? = nil, footfallPercent: Int = 100, pricePercent: Int = 100, air: AreaAir = AreaAir(), risk: AreaRiskReading = AreaRiskReading(), riseLevel: Int = 0, streetName: String? = nil, traffic: AreaTrafficReading = AreaTrafficReading(), plaque: Bool = false) {
         self.neighbours = neighbours
         self.trade = trade
         self.footfallPercent = footfallPercent
@@ -17,6 +19,8 @@ public struct AreaWhyInput: Equatable, Sendable {
         self.risk = risk
         self.riseLevel = riseLevel
         self.streetName = streetName
+        self.traffic = traffic
+        self.plaque = plaque
     }
 }
 
@@ -63,6 +67,10 @@ public enum AreaWhy {
         if input.risk.breakIn >= tuning.risk.high { add("Break-ins are common", false, input.risk.breakIn / 2 + 15) }
         if AreaRise.isUpAndComing(level: input.riseLevel, tuning: tuning) { add("Up and coming", true, input.riseLevel / 2 + 20) }
         if let name = input.streetName { add("Part of \(name)", true, 42) }
+        if input.traffic.roadworks { add("Roadworks on this street", false, 48) }
+        if input.traffic.rail { add("Station close by", true, 26) }
+        if input.traffic.bridge { add("By a bridge", true, 18) }
+        if input.plaque { add("Street of the month", true, 75) }
         if input.footfallPercent >= rules.busyPercent { add("Busy street", true, min(80, input.footfallPercent - 85)) }
         if input.footfallPercent <= rules.quietPercent { add("Few people pass by", false, min(80, 115 - input.footfallPercent)) }
         if input.pricePercent <= rules.cheapPercent { add("Cheap for this city", true, min(70, 120 - input.pricePercent)) }
