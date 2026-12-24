@@ -1,7 +1,11 @@
 import SwiftUI
 import UIKit
 
-enum MBSheetDetent { case fit, half, full }
+enum MBSheetDetent {
+    case fit, half, full, card, page
+
+    var drags: Bool { self != .card && self != .page }
+}
 
 enum MBSheetDrag {
     static func dismisses(translation: CGFloat, predictedEnd: CGFloat) -> Bool {
@@ -60,28 +64,31 @@ struct MBSheet<Content: View>: View {
 
     private static var headerHeight: CGFloat { 64 }
 
-    private var bottomInset: CGFloat { keyboardUp ? 0 : MBSheetEdge.bottomInset }
+    private var bottomInset: CGFloat { keyboardUp || !detent.drags ? 0 : MBSheetEdge.bottomInset }
 
     private var shownTitle: String { title.isEmpty ? contentTitle : title }
     static var heightShare: CGFloat { 0.85 }
 
     private var topShape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(topLeadingRadius: MB.Radius.stage, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: MB.Radius.stage, style: .continuous)
+        let top: CGFloat = detent == .page ? 0 : MB.Radius.stage
+        let low: CGFloat = detent == .card ? MB.Radius.stage : 0
+        return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: low, bottomTrailingRadius: low, topTrailingRadius: top, style: .continuous)
     }
 
     var body: some View {
         GeometryReader { (geo: GeometryProxy) in
-            ZStack(alignment: .bottom) {
+            ZStack(alignment: detent == .card ? .center : .bottom) {
                 Color.clear
                     .ignoresSafeArea()
                     .contentShape(Rectangle())
                     .onTapGesture { scrimTap() }
                     .accessibilityHidden(true)
                 sheet(screen: geo.size)
+                    .padding(.horizontal, detent == .card ? MB.Space.page : 0)
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
-        .ignoresSafeArea(.container, edges: .bottom)
+        .ignoresSafeArea(.container, edges: detent.drags ? Edge.Set.bottom : [])
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { (_: Notification) in keyboardUp = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { (_: Notification) in keyboardUp = false }
         .onPreferenceChange(MBSheetTitleKey.self) { contentTitle = $0 }
@@ -107,9 +114,10 @@ struct MBSheet<Content: View>: View {
         let cap: CGFloat = screen.height * Self.heightShare
         let fixed: CGFloat? = {
             switch detent {
-            case .fit: return nil
+            case .fit, .card: return nil
             case .half: return min(cap, screen.height * 0.55)
             case .full: return cap
+            case .page: return screen.height
             }
         }()
         let bodyMax: CGFloat = max(120, (fixed ?? cap) - max(Self.headerHeight, headerTall) - footerHeight)
@@ -123,7 +131,7 @@ struct MBSheet<Content: View>: View {
         .environment(\.popupClose, onClose)
         .overlayPreferenceValue(MBSheetFooterKey.self, alignment: .bottom) { (f: AnyView?) in footerLayer(f) }
         .background { surface }
-        .clipShape(topShape)
+        .clipShape(detent == .page ? AnyShape(Rectangle().inset(by: -200)) : AnyShape(topShape))
         .modifier(MBSheetInk(paper: paper))
         .opacity(fixed != nil || measured ? 1 : 0)
         .offset(y: drag)
@@ -131,21 +139,23 @@ struct MBSheet<Content: View>: View {
         .accessibilityIdentifier("popup-card")
     }
 
+    private var under: Edge.Set { detent == .page ? .all : .bottom }
+
     @ViewBuilder private var surface: some View {
         if paper {
-            topShape.fill(MB.paper).ignoresSafeArea(edges: .bottom)
+            topShape.fill(MB.paper).ignoresSafeArea(edges: under)
         } else if palette.isPhone {
             topShape.fill(palette.look.raised)
                 .overlay { topShape.strokeBorder(palette.edge, lineWidth: MB.Stroke.hair) }
-                .ignoresSafeArea(edges: .bottom)
+                .ignoresSafeArea(edges: under)
         } else if let player = palette.player {
             topShape.fill(player.solid)
                 .overlay { topShape.strokeBorder(player.line, lineWidth: MB.Stroke.hair) }
-                .ignoresSafeArea(edges: .bottom)
+                .ignoresSafeArea(edges: under)
         } else {
             topShape.fill(LinearGradient(colors: [MB.cardTop, MB.cardBottom], startPoint: .top, endPoint: .bottom))
                 .overlay { topShape.strokeBorder(MB.cardEdge, lineWidth: MB.Stroke.hair) }
-                .ignoresSafeArea(edges: .bottom)
+                .ignoresSafeArea(edges: under)
         }
     }
 
@@ -170,13 +180,14 @@ struct MBSheet<Content: View>: View {
             }
             .frame(maxWidth: .infinity, minHeight: Self.headerHeight, alignment: .top)
             .contentShape(Rectangle())
-            .gesture(dismissDrag, including: locked ? GestureMask.none : GestureMask.all)
-            Capsule().fill(palette.isPhone ? palette.edge : palette.onPage(MB.hairStrong)).frame(width: 36, height: 5).padding(.top, 8).allowsHitTesting(false)
+            .gesture(dismissDrag, including: locked || !detent.drags ? GestureMask.none : GestureMask.all)
+            Capsule().fill(palette.isPhone ? palette.edge : palette.onPage(MB.hairStrong)).frame(width: 36, height: 5).padding(.top, 8).allowsHitTesting(false).opacity(detent.drags ? 1 : 0)
             HStack {
-                Spacer(minLength: 0)
-                MBRoundButton(icon: .close, label: "Close") { onClose() }
+                if detent != .page { Spacer(minLength: 0) }
+                MBRoundButton(icon: detent == .page ? .back : .close, label: detent == .page ? "Back" : "Close") { onClose() }
                     .coachAnchor(.sheetClose)
                     .accessibilityIdentifier("popup-close")
+                if detent == .page { Spacer(minLength: 0) }
             }
             .padding(.horizontal, MB.Space.page)
             .padding(.top, 12)
@@ -215,7 +226,7 @@ struct MBSheet<Content: View>: View {
         .onScrollGeometryChange(for: Bool.self, of: { (g: ScrollGeometry) -> Bool in g.contentOffset.y <= g.contentInsets.top + 0.5 }) { (_: Bool, top: Bool) in atTop = top }
         .frame(height: fixed ? nil : (natural > 0 ? min(natural, bodyMax) : bodyMax))
         .frame(maxHeight: fixed ? .infinity : nil)
-        .simultaneousGesture(dismissDrag, including: atTop && !locked ? GestureMask.all : GestureMask.subviews)
+        .simultaneousGesture(dismissDrag, including: atTop && !locked && detent.drags ? GestureMask.all : GestureMask.subviews)
     }
 
     @ViewBuilder private func footerLayer(_ f: AnyView?) -> some View {
@@ -336,5 +347,26 @@ extension View {
 
     func mbSheetLocked(_ locked: Bool = true) -> some View {
         preference(key: MBSheetLockKey.self, value: locked)
+    }
+}
+
+struct MBTaskPage<Content: View>: View {
+    var title: String
+    var subtitle: String = ""
+    @ViewBuilder var content: Content
+    @State private var named = ""
+    @State private var footerHeight: CGFloat = 0
+
+    var body: some View {
+        MBScroll(lazy: false) {
+            content
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, footerHeight + MB.Space.xl)
+        }
+        .onPreferenceChange(MBSheetTitleKey.self) { named = $0 }
+        .overlayPreferenceValue(MBSheetFooterKey.self, alignment: .bottom) { (f: AnyView?) in
+            if let f { f.onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { footerHeight = $0 } }
+        }
+        .mbScreen(title: named.isEmpty ? title : named, subtitle: subtitle)
     }
 }

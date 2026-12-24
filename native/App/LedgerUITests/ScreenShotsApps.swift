@@ -69,7 +69,14 @@ extension ScreenShotsTests {
             appOpen = goTab("Store")
             return ok(appOpen, "no Store tab")
         }
-        scrolled("store", on: appOpen, why: "the Store did not open", pages: 8)
+        for aisle in ["cards", "outfits", "backdrops", "boxes", "gold", "season", "plans"] {
+            screen("store-shelf-" + aisle) {
+                guard storeTop() else { return "no Store tab" }
+                return ok(tapID("store-aisle-" + aisle, wait: 3), "no shelf button for " + aisle)
+            }
+        }
+        act { _ = storeTop() }
+        scrolled("store", on: appOpen, why: "the Store did not open", pages: 16)
         popup("store-odds") {
             guard storeTop() else { return "no Store tab" }
             return ok(tapMid("box-info"), "no odds button")
@@ -80,6 +87,7 @@ extension ScreenShotsTests {
         }
         popup("store-plan-options") {
             guard storeTop() else { return "no Store tab" }
+            _ = tapID("store-aisle-plans", wait: 3)
             return ok(tapMid("plan-plus"), "no Plus plan tile")
         }
     }

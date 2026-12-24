@@ -30,7 +30,7 @@ enum OpeningSize: String, CaseIterable {
     }
 }
 
-private struct ShopFront: View {
+struct ShopFront: View {
     var name: String
     var colour: String
     var sign: String

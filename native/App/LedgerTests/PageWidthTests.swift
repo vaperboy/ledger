@@ -40,7 +40,8 @@ final class PageWidthTests: XCTestCase {
     }
 
     func testLookShelfFits() {
-        assertFits(StoreLookShelf(tryOn: { _ in }), "look shelf")
+        assertFits(StoreLookShelf(part: .cards, tryOn: { _ in }), "card shelf")
+        assertFits(StoreLookShelf(part: .backdrops, tryOn: { _ in }), "backdrop shelf")
     }
 
     func testGoldShelfFits() {

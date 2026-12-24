@@ -115,6 +115,7 @@ final class GameStore {
     @ObservationIgnored var gameGeneration: Int = 0
     @ObservationIgnored var pendingHome: HomeSummary?
     @ObservationIgnored var turnTask: Task<Void, Never>?
+    @ObservationIgnored var dayTaps = DayTapGuard()
     @ObservationIgnored var premiumOpen: Bool = false
     func openGoals(tab: GoalsTab? = nil, focus: String? = nil) {
         let request: AppRequest? = tab.map { (t: GoalsTab) -> AppRequest in AppRequest.goals(tab: t, focus: focus) }
@@ -182,7 +183,8 @@ final class GameStore {
     var gameOverPreview = false
     var tab: AppTab = AppTab.launch
     private(set) var previousTab: AppTab?
-    @ObservationIgnored var quietTabSwitch = false
+    @ObservationIgnored var holdsLeftPages = false
+    @ObservationIgnored private var leftPages: Set<AppTab> = []
     func returnToPreviousTab() {
         guard let p = previousTab, p != tab else { return }
         selectTab(p, resetRoot: false)
@@ -530,7 +532,7 @@ final class GameStore {
     }
 
     func nextDay() {
-        guard !isAdvancing, !isDayTurning, engine != nil else { return }
+        guard !isAdvancing, !isDayTurning, !nextDayShut, engine != nil else { return }
         if let hold = dayHold {
             pointAt(hold)
             return
@@ -917,10 +919,16 @@ final class GameStore {
             quiet.disablesAnimations = true
             withTransaction(quiet) {
                 clearStack(t)
-                rootTokens[t] = rootToken(t) + 1
+                if deep || t == .group { rootTokens[t] = rootToken(t) + 1 }
             }
         }
         if appRequest != nil { appRequest = nil }
+    }
+
+    func clearLeftPages() {
+        let left: Set<AppTab> = leftPages
+        leftPages = []
+        for t in left where t != tab && !path(for: t).isEmpty { popToRoot(t) }
     }
 
     private func keepAppPage(_ stack: [NavRoute]) {
@@ -934,16 +942,11 @@ final class GameStore {
         keepAppPage(path(for: .phone))
         if tab != .phone { keepAppPage(path(for: tab)) }
         if tab != .phone {
-            var quiet = Transaction()
-            quiet.disablesAnimations = true
-            withTransaction(quiet) {
-                clearStack(tab)
-                rootTokens[tab] = rootToken(tab) + 1
-                clearStack(.phone)
-                rootTokens[.phone] = rootToken(.phone) + 1
-                quietTabSwitch = true
-                switchTab(.phone)
-            }
+            let left: AppTab = tab
+            popToRoot(.phone)
+            switchTab(.phone)
+            leftPages.insert(left)
+            if !holdsLeftPages { clearLeftPages() }
         } else {
             popToRoot(.phone)
         }
@@ -975,21 +978,23 @@ final class GameStore {
 
     func openStore() {
         if tab != .custom, let reason = tabLockReason(.custom) { MBHaptics.play(.refuse); tellTabLocked(.custom, reason: reason); return }
-        if !path(for: .custom).isEmpty {
-            clearStack(.custom)
-            rootTokens[.custom] = rootToken(.custom) + 1
-        }
-        if tab != .custom { switchTab(.custom) }
+        showRoot(of: .custom)
     }
 
     func showOnMap(offerID: String) {
         if tab != .build, let reason = tabLockReason(.build) { MBHaptics.play(.refuse); tellTabLocked(.build, reason: reason); return }
         mapFocus = offerID
-        if !path(for: .build).isEmpty {
-            clearStack(.build)
-            rootTokens[.build] = rootToken(.build) + 1
+        showRoot(of: .build)
+    }
+
+    private func showRoot(of t: AppTab) {
+        if tab != t {
+            if !path(for: t).isEmpty { popToRoot(t) }
+            switchTab(t)
+        } else if !path(for: t).isEmpty {
+            clearStack(t)
+            rootTokens[t] = rootToken(t) + 1
         }
-        if tab != .build { switchTab(.build) }
     }
 
     func openStoreGold() {
@@ -1182,6 +1187,7 @@ final class GameStore {
         tab = .company
         for box in stackBoxes.values where !box.routes.isEmpty { box.routes = [] }
         rootTokens = [:]; appRequest = nil
+        dayTaps = DayTapGuard()
         dailySheet = nil; dayReport = nil; workerPopup = nil; seedUpdateMarks(); dayChip = nil; decisionQueue = []; events.resetAll()
     }
 

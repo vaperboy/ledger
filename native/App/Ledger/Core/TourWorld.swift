@@ -39,6 +39,8 @@ enum TourWorld {
 
     static let cafeManagerSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-cafe-manager")
 
+    static let companySeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-company")
+
     static let bots: [Bot] = [
         Bot(id: "bot-1", name: "Mara Ito", worth: 91_000_000, trading: 1_450_000),
         Bot(id: "bot-2", name: "Tomas Reyes", worth: 74_500_000, trading: -380_000),
@@ -77,7 +79,20 @@ enum TourWorld {
         if graceSeeded { seedGrace(store) }
         if poorSeeded { seedPoor(store) }
         if cafeManagerSeeded { seedCafeManager(store) }
+        if companySeeded { seedDeals(store) }
         if decisionPopupSeeded { await queueSeededDecision(store) }
+    }
+
+    @MainActor private static func seedDeals(_ store: GameStore) {
+        guard let e = store.engine, let cafe = e.state.companies.filter({ $0.type == "cafe" && $0.status.isLive }).min(by: { $0.id < $1.id }) else { return }
+        if let good = e.supplierGoods(companyID: cafe.id).first(where: { !$0.isCovered }),
+           let offer = e.supplierOffers(companyID: cafe.id, good: good.good).first(where: { !$0.isFull }) {
+            _ = store.act { $0.supplierChoose(companyID: cafe.id, good: good.good, sellerID: offer.sellerID) }
+        }
+        guard e.agencyCampaign(companyID: cafe.id) == nil, let budget = e.agencyBudgets(companyID: cafe.id).first else { return }
+        let brief = Agencies.Brief(goal: .newCustomers, crowd: .everyone, budget: budget)
+        guard let offer = e.agencyOffers(companyID: cafe.id, brief: brief).first else { return }
+        _ = store.act { $0.launchCampaign(companyID: cafe.id, brief: brief, offer: offer) }
     }
 
     @MainActor private static func seedCafeManager(_ store: GameStore) {

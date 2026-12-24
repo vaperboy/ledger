@@ -21,9 +21,16 @@ enum DayCoverTiming {
     static let minimum: Double = 2.0
     static let reduced: Double = 0.6
     static let flipAt: Double = 0.5
-    static let leave: Double = 0.5
+    static let afterDay: Double = 0.8
 
-    static func flip(reduceMotion: Bool) -> Double { (reduceMotion ? reduced : minimum) * flipAt }
+    static func flip(reduceMotion: Bool) -> Double { whole(reduceMotion: reduceMotion) * flipAt }
+
+    static func whole(reduceMotion: Bool) -> Double { reduceMotion ? reduced : minimum }
+
+    static func remaining(shownFor: Double, reduceMotion: Bool) -> Double {
+        let whole: Double = whole(reduceMotion: reduceMotion)
+        return min(whole, max(reduceMotion ? 0 : afterDay, whole - shownFor))
+    }
 }
 
 struct DayCover: Equatable, Sendable {

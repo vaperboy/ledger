@@ -26,10 +26,8 @@ struct StoreGoldShelf: View {
         }
         .padding(.horizontal, MBStoreTone.side)
         .padding(.vertical, MB.Space.page)
-        .background { band.padding(.bottom, Self.overlap) }
+        .background { band }
     }
-
-    private static let overlap: CGFloat = 34
 
     private var band: some View {
         ZStack(alignment: .topTrailing) {
@@ -89,14 +87,15 @@ struct StoreGoldShelf: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-            GoldPackPicture(pack: pack, size: 112)
+            GoldPackPicture(pack: pack, size: 132)
+                .mbDrop(0.45, radius: 14, y: 8)
         }
     }
 
     private func small(_ pack: GoldPack, first: Bool) -> some View {
         Button { buy(pack) } label: {
             VStack(spacing: MB.Space.xs) {
-                GoldPackPicture(pack: pack, size: 56)
+                GoldPackPicture(pack: pack, size: 84)
                 Text(gold(pack, first: first)).storeText(.name).lineLimit(1).minimumScaleFactor(0.8)
                 if let line = bonus(pack, first: first) { Text(line).storeText(.note, MBStoreTone.gold) }
                 Spacer(minLength: 0)
@@ -146,7 +145,8 @@ struct StoreMoneyShelf: View {
     private func tile(_ m: MoneySummary) -> some View {
         Button { tap(m) } label: {
             VStack(spacing: MB.Space.xs) {
-                StoreItemPicture(name: "moneypack." + m.pack.id, symbol: m.isFree ? "play.rectangle.fill" : "banknote.fill", size: 52)
+                StoreItemPicture(name: "moneypack." + m.pack.id, symbol: m.isFree ? "play.rectangle.fill" : "banknote.fill", size: 88)
+                    .mbDrop(0.4, radius: 10, y: 6)
                 Text(m.name).storeText(.name)
                 if !m.fact.isEmpty { Text(m.fact).storeText(.note, MBStoreTone.soft) }
                 if let tag = m.tag { Text(tag).storeText(.note, MBStoreTone.gold) }
@@ -166,7 +166,7 @@ struct StoreMoneyShelf: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(MB.Space.s)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .storeTile()
+            .storeTile(fill: MBStoreTone.moneyRay.opacity(0.14), edge: MBStoreTone.moneyRay.opacity(0.35))
         }
         .buttonStyle(MBPressStyle())
         .disabled(!m.open && m.back == nil)

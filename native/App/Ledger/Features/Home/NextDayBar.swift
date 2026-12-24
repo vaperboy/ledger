@@ -65,7 +65,7 @@ struct NextDayBar: View, Equatable {
     }
 
     private func tap() {
-        if summary.gameOver { return }
+        if summary.gameOver || store.nextDayShut { return }
         if let hold = store.dayHold {
             store.pointAt(hold)
             return

@@ -150,6 +150,7 @@ final class DayReportTests: XCTestCase {
             let r = e.dayReportKept(from: before, fresh: out.newMessages)
             played.append(r.profit)
             XCTAssertEqual(r.recentProfits.count, min(played.count, GameEngine.recentDays))
+            XCTAssertEqual(e.recentDayProfits, r.recentProfits)
             for (kept, real) in zip(r.recentProfits, played.suffix(GameEngine.recentDays)) { XCTAssertEqual(kept, real, accuracy: 0.001) }
         }
     }

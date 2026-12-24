@@ -39,7 +39,7 @@ struct CosmeticScene: View {
                 spotlight
                 VStack(spacing: size.height * 0.06) {
                     FlairMark(reward: reward, size: min(size.width, size.height) * 0.5)
-                    nameChip(size)
+                    if size.width >= 96 { nameChip(size) }
                 }
             }
         case .outfit, .hair, .face, .skin:
@@ -109,7 +109,7 @@ struct CosmeticScene: View {
     private func nameChip(_ size: CGSize) -> some View {
         HStack(spacing: MB.Space.xs) {
             FlairMark(reward: reward, size: 16, glows: false)
-            Text(local.shown("You")).mbText(.micro, color: MB.ink).lineLimit(1)
+            Text(local.shown("You")).mbText(.micro, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
         }
         .padding(.horizontal, MB.Space.s)
         .frame(height: 24)

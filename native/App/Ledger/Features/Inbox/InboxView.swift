@@ -133,7 +133,7 @@ struct InboxView: View {
             .mbSheet(isPresented: sheetShown, title: sheetTitle, detent: detailDetent) { sheetContent }
             .mbSheet(isPresented: $showOptions, title: "Inbox", detent: .fit) { optionsSheet(summary) }
             .mbConfirm($pending)
-            .mbSheet(isPresented: $showOffers, title: "Private offers", detent: .full) { PrivateOffersList().environment(store).environment(online) }
+            .mbSheet(isPresented: $showOffers, title: "Private offers", detent: .page) { PrivateOffersList().environment(store).environment(online) }
             .task { await PrivateOffersModel.shared.refresh(online, store: store) }
             .peoplePage(title: PhoneApp.inbox.title) { header }
     }
@@ -199,8 +199,8 @@ struct InboxView: View {
     }
 
     private var detailDetent: MBSheetDetent {
-        guard let id = detailID, let r = row(id) else { return groupKey == nil ? .fit : .full }
-        return r.hasDocument ? .full : .fit
+        guard let id = detailID, let r = row(id) else { return groupKey == nil ? .fit : .page }
+        return r.hasDocument ? .page : .fit
     }
 
     @ViewBuilder private var sheetContent: some View {

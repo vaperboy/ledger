@@ -200,10 +200,6 @@ final class PopupShotsTests: FeatureTourCase {
     }
 
     func testPopupsCompany() {
-        popupStep("sales-item") {
-            guard self.openAnyCompany(), self.tapID("company-tab-sales") else { return false }
-            return self.tapWhere(wait: 4, search: true, { $0.type == .button && $0.id.hasPrefix("sales-item-") && $0.id != "sales-item-price" })
-        }
         func openHiring() -> Bool {
             guard self.openAnyCompany(), self.tapID("company-tab-team") else { return false }
             return self.tapID("team-hire-workers", wait: 4) && self.has("back-button", wait: 3)

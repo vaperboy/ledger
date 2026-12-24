@@ -24,61 +24,93 @@ struct ApplicantCardSummary: Equatable, Sendable, Identifiable {
     var order: Int
 }
 
-struct ApplicantCard: View {
+struct ApplicantPerson: View {
+    var people: [ApplicantCardSummary]
     var a: ApplicantCardSummary
     var currency: Currency
     var open: Bool
+    var onPick: (Int) -> Void
     var onToggle: () -> Void
     var onTrial: () -> Void
     var onTalk: () -> Void
 
     private var experienceWords: String {
-        guard let y = a.experienceYears else { return "no experience given" }
+        guard let y = a.experienceYears else { return "Not given" }
         let n = Int(saturating: y.rounded())
         return "\(n) \(n == 1 ? "year" : "years")"
     }
 
+    private var firstName: String { a.name.split(separator: " ").first.map(String.init) ?? a.name }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(alignment: .center, spacing: MB.Space.m) {
-                HStack(alignment: .center, spacing: MB.Space.m) {
-                MBPortrait(face: a.face.map { MBArtKey.face($0) }, name: a.name, mood: nil, size: .s, label: a.name, ring: .none)
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    HStack(spacing: MB.Space.s) {
-                        Text(a.name).mbText(.name).lineLimit(1)
-                        if !a.trialLines.isEmpty { MBStatusPill(text: "Trial seen", state: .ok) }
-                    }
-                    Text("\(a.age) \u{00B7} \(a.roleName) \u{00B7} \(experienceWords)").mbText(.caption, color: MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    Text(currency.compact(a.ask) + " a month \u{00B7} " + (a.market > 0 ? "city " + currency.compact(a.market) : "no city figure")).mbText(.caption, color: MB.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            MBPortrait(face: a.face.map { MBArtKey.face($0) }, name: a.name, mood: nil, size: .hero, label: a.name, ring: .none)
+                .frame(maxWidth: .infinity)
+            if people.count > 1 { strip }
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text(a.name).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                Text("\(a.roleName), \(a.age)").mbText(.caption, color: MB.inkSoft)
+                if !a.resume.isEmpty {
+                    Text("\u{201C}\(a.resume)\u{201D}").mbText(.body).fixedSize(horizontal: false, vertical: true)
                 }
-                }
-                .contentShape(Rectangle())
-                .onTapGesture { onToggle() }
-                .accessibilityAddTraits(.isButton)
-                .accessibilityLabel(open ? "Hide the CV of \(a.name)" : "Show the CV and the trial week of \(a.name)")
-                Spacer(minLength: MB.Space.xs)
-                Button("Hire") { onTalk() }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .small, onGold: false))
-                    .fixedSize()
-                    .accessibilityIdentifier("hire-talk-terms")
+                if !a.trialLines.isEmpty { MBStatusPill(text: "Trial seen", state: .ok) }
             }
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: MB.Space.xl) { figures }
+                VStack(alignment: .leading, spacing: MB.Space.m) { figures }
+            }
+            Button("Talk to \(firstName)") { onTalk() }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("hire-talk-terms")
+            Button(open ? "Hide the CV" : "CV and trial week") { onToggle() }
+                .buttonStyle(MBQuietButtonStyle())
+                .accessibilityIdentifier("hire-cv-\(a.id)")
             if open { details.transition(.opacity.combined(with: .move(edge: .top))) }
         }
-        .padding(.vertical, MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(MBMotion.enter, value: open)
+        .animation(MBMotion.fade, value: a.id)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("hire-applicant-\(a.id)")
+    }
+
+    private var strip: some View {
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: MB.Space.s) {
+                ForEach(people) { (p: ApplicantCardSummary) in
+                    Button { MBHaptics.play(.select); onPick(p.id) } label: {
+                        MBPortrait(face: p.face.map { MBArtKey.face($0) }, name: p.name, mood: nil, size: .m, label: p.name, ring: .none)
+                            .overlay { Circle().strokeBorder(p.id == a.id ? MB.ink : Color.clear, lineWidth: 2) }
+                            .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(p.id == a.id ? .isSelected : [])
+                    .accessibilityIdentifier("hire-applicant-\(p.id)")
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+        .frame(height: MBPortrait.Size.m.rawValue + MB.Space.s)
+    }
+
+    @ViewBuilder private var figures: some View {
+        figure(currency.compact(a.ask), a.market > 0 ? "a month, city \(currency.compact(a.market))" : "a month")
+        figure(experienceWords, "experience")
+        figure(a.referencesChecked ? "Checked" : "Unchecked", "references")
+    }
+
+    private func figure(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(value).mbText(.rowFigure)
+            Text(label).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private var details: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             MBRow(title: "CV") { Text(a.cvImpression).mbText(.caption, color: MB.inkSoft) }
             MBRow(title: "Seems") { Text(a.seems).mbText(.caption, color: MB.inkSoft) }
-            if !a.resume.isEmpty {
-                Text("\u{201C}\(a.resume)\u{201D}").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            }
-            Text(a.referencesChecked ? "References checked." : "References not checked.").mbText(.caption)
             ForEach(a.trialLines, id: \.self) { (line: String) in
                 HStack(alignment: .top, spacing: MB.Space.s) {
                     MBIconView(.check, size: MB.Icon.s, color: MB.gain)

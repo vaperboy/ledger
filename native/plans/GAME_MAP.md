@@ -25,7 +25,7 @@ The round middle button is Home on inner screens and Next day only on Home.
 | Group | 7 | Your businesses as one group: Overview, Work, People tabs; Boardroom and Owners per entity; plus button "Add to group": New company, Buy a company (a franchise is chosen while starting a company) (`A:Features/Group/Group*`). |
 | Home | 1 | See below. |
 | Phone | 1 | The app launcher (`A:Features/Phone/PhoneHome.swift`) and every phone app. |
-| Store | 2 | Parts: Featured, Boxes, Gold, Cosmetics, Plans (`StorePart`, `A:Features/Store/StoreApp.swift`). |
+| Store | 2 | Parts: Featured, Boxes, Gold, Cosmetics, Plans (`StorePart`, `A:Features/Store/StoreApp.swift`). Under the header a shelf row jumps to Cards, Outfits, Backdrops, Boxes, Gold, Season, Plans (`StoreAisle`). |
 
 Locked tabs show a lock screen with "Unlocks at level N". There is no Companies tab any more: Map (raw value `build`) replaced it; businesses live on Home.
 
@@ -33,7 +33,7 @@ Locked tabs show a lock screen with "Unlocks at level N". There is no Companies 
 - Top bar: avatar (opens Profile), gold pill (when Store is open), bell (opens Inbox, with unread badge).
 - Balance card: net worth; tap opens Profile > Records.
 - Four round buttons: Bank, Invest, Goals (badge when a reward is ready), More (opens the Phone tab). Goals is not a phone app: two pages (Missions: level, today, this week, streak, first steps, level ladder; Battle Pass: season track, next reward, claim, buying the pass) open from this button, the first-steps card and the "season" link.
-- Debt card (only when in debt), profit card (week, month, year), list of your businesses with "Start a business", all businesses sheet.
+- Debt card (only when in debt), business cards (picture, last day's result, customers, one reason, staff faces) with "Start a business" and the all businesses sheet, Today (last day of trading, deliveries on the way, weather, news), profit chart (week, month, year), next goal, season, store offer. The order is fixed; Home cannot be rearranged.
 - Next day (round button and bar), decisions popup, day report (headline, profit, last seven days, reasons, one next step). There are no weekly, monthly or yearly report popups; the period figures live in Bank statements and Stats.
 - Opening a business gives its pages: Overview, Work, Team, Results, Manage, Sales, Marketing, Customers, Market, Setup, Growth and trade pages Plant, Fish, Club (`CompanySection`).
 

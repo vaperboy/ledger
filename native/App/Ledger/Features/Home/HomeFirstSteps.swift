@@ -68,8 +68,9 @@ struct HomeFirstStepsCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             header
+            MBProgressBar(fraction: summary.fraction, tint: MB.brass, height: 8)
             if collapsed {
-                if let next = summary.foldedText { Text(next).mbText(.caption, color: MB.inkSoft).lineLimit(2) }
+                if let next = summary.nextLine { peek(next) }
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(summary.lines.enumerated()), id: \.element.id) { (i: Int, line: FirstSteps.Line) in
@@ -84,6 +85,25 @@ struct HomeFirstStepsCard: View {
         .mbGlassPanel()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home-first-steps")
+    }
+
+    private func peek(_ line: FirstSteps.Line) -> some View {
+        HStack(spacing: MB.Space.m) {
+            GoalLeadWell(icon: line.ready ? .check : .flag, color: line.ready ? MB.gain : MB.brass)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(summary.foldedText ?? line.title).mbText(.name).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: MB.Space.m) {
+                    RewardChip(item: .xp(line.xp), text: "+\(line.xp) XP", size: 22, opensPreview: false)
+                    if line.gold > 0 { RewardChip(item: .gold(line.gold), text: "+\(line.gold)", size: 22, opensPreview: false) }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: MB.Space.touch)
+        .contentShape(Rectangle())
+        .onTapGesture { if line.ready { opened = true } else { store.openFirstStep(line.step) } }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("home-first-steps-next")
     }
 
     private var titleRow: some View {

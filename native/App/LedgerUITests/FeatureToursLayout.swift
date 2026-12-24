@@ -130,14 +130,14 @@ extension FeatureToursTests {
 
     func testL08_ManagerPayTalk() {
         step("layout: the Manager pay talk has full-width notices and nothing over the answers") {
-            guard openCompany("Caf"), tapID("company-tab-team"), tapID("manager-row", wait: 4), popupUp(3) else { return .skip("no Manager sheet") }
-            guard tapID("manager-pay-talk", wait: 4, search: true) else { attachSettledScreen("layout-manager-sheet"); closePopup(); return .fail("a manager was seeded but the sheet offers no pay talk") }
+            guard openCompany("Caf"), tapID("company-tab-team"), tapID("manager-row", wait: 4), has("manager-header", wait: 3) else { return .skip("no Manager page") }
+            guard tapID("manager-pay-talk", wait: 4, search: true) else { attachSettledScreen("layout-manager-sheet"); _ = tapBack(); return .fail("a manager was seeded but the sheet offers no pay talk") }
             pause(4)
             attachSettledScreen("layout-pay-talk")
             let lines: [Hit] = hits().filter { (h: Hit) -> Bool in h.id == "chat-system-line" }
             let narrow: [Hit] = lines.filter { (h: Hit) -> Bool in h.frame.width < win().width * 0.6 && h.label.count > 40 }
             let panel: Hit? = find { (h: Hit) -> Bool in h.label == "Choose your response" }
-            closePopup()
+            _ = tapBack()
             if !narrow.isEmpty { return .fail("a notice is only \(Int(narrow[0].frame.width)) pt wide") }
             return panel != nil ? .pass("\(lines.count) notices, answers shown") : .fail("no answer panel")
         }

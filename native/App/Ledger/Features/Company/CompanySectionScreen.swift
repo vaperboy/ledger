@@ -12,7 +12,9 @@ struct CompanySectionScreen: View {
     var section: CompanySection
 
     var body: some View {
-        if let e = store.engine, let co = e.state.company(companyID) {
+        if section == .marketing {
+            MarketingPage(companyID: companyID)
+        } else if let e = store.engine, let co = e.state.company(companyID) {
             MBScroll {
                 content(co, e)
             }

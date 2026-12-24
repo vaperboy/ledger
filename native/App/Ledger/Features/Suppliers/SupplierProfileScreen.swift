@@ -173,6 +173,11 @@ struct SupplierProfileScreen: View {
                         .accessibilityIdentifier("supplier-cancel")
                 }
             } else {
+                if o.weeklyOrder > 0 && !o.isFull {
+                    Text("About \(MBMoneyFormat.price(o.priceAfterGroup * Double(o.weeklyOrder), cur).text) a week")
+                        .mbText(.caption, color: MB.inkSoft)
+                        .accessibilityIdentifier("supplier-weekly-cost")
+                }
                 MBConfirmButton(title: SupplierListModel.signLabel(isCurrent: false, isFull: o.isFull), doneTitle: "Signed", identifier: "supplier-sign") { sign(o) }
                     .direct()
                     .disabled(o.isFull)
