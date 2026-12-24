@@ -481,6 +481,10 @@ public enum FranchiseBrands {
         return w.currency(co).scaledPrice(g)
     }
 
+    public static func standardTerms(_ b: Brand, fee: Double) -> Terms {
+        Terms(fee: fee, royalty: b.royalty, marketing: b.marketingFund, cover: b.support, rent: 0, vehicles: 0, building: 0, brandID: b.id)
+    }
+
     public static func applyToCompany(_ s: inout GameState, companyIndex i: Int, brand b: Brand, terms t: Terms, data: GameData) {
         let id = s.companies[i].id
         s.companies[i].set(CompanyKey.franchisee, .object([

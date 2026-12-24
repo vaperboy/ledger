@@ -24,7 +24,7 @@ enum ContractPurchase: Hashable, Sendable {
     case plot(city: String, district: String, kind: BuildingKind)
     case construction(plot: Int, kind: BuildingKind, floors: Int, luxury: Int)
     case upgrade(building: Int, work: UpgradeWork, luxury: Int?)
-    case premises(company: Int, listing: Int, city: String?)
+    case premises(company: Int, listing: Int, city: String?, store: StorePlans.Choices? = nil)
     case franchise(brand: String, city: String, name: String, listing: Int?, buy: Bool)
     case expansion(company: Int, country: String)
     case founding(FoundingOrder)
@@ -177,7 +177,7 @@ struct ContractDealSummary: ScreenSummary {
         case .plot(let city, let district, let kind): return plot(e, city: city, district: district, kind: kind, pay: pay)
         case .construction(let plot, let kind, let floors, let luxury): return construction(e, plot: plot, kind: kind, floors: floors, luxury: luxury)
         case .upgrade(let building, let work, let luxury): return upgrade(e, building: building, work: work, luxury: luxury)
-        case .premises(let company, let listing, let city): return premises(e, company: company, listing: listing, city: city, pay: pay)
+        case .premises(let company, let listing, let city, let store): return premises(e, company: company, listing: listing, city: city, store: store, pay: pay)
         case .franchise(let brand, let city, _, let listing, let buy): return franchise(e, brand: brand, city: city, listing: buy ? listing : nil, pay: pay)
         case .expansion(let company, let country): return expansion(e, company: company, country: country)
         case .founding(let order): return founding(e, order: order, pay: pay)
@@ -383,13 +383,13 @@ struct ContractDealSummary: ScreenSummary {
 
     private static var moveIn: ContractClause { ContractClause(lead: "The place is yours", text: "to use from the day you sign.") }
 
-    private static func premises(_ e: GameEngine, company: Int, listing index: Int, city: String?, pay: ContractPayChoice) -> ContractDealSummary {
+    private static func premises(_ e: GameEngine, company: Int, listing index: Int, city: String?, store: StorePlans.Choices?, pay: ContractPayChoice) -> ContractDealSummary {
         let title: String = "Buy the premises"
         guard let place = listing(e, company: company, listing: index, city: city), let co = e.state.company(company) else {
             return failed(title, ContractRefusal.premisesUnavailable.message)
         }
         return choice(e, title: title, place: place, cityID: city ?? co.cityID, pay: pay) { (financing: ContractFinancing) -> Result<ContractQuote, ContractRefusal> in
-            e.quotePremisesContract(companyID: company, listing: place, financing: financing, cityID: city)
+            e.quotePremisesContract(companyID: company, listing: place, financing: financing, cityID: city, pace: store?.pace ?? .standard)
         }
     }
 
@@ -516,9 +516,9 @@ extension ContractPurchase {
             return e.signConstructionContract(plot: AssetRef(kind: .plot, id: plot), kind: kind, floors: floors, luxury: luxury).map { ContractSignOutcome(contractID: $0) }
         case .upgrade(let building, let work, let luxury):
             return e.signUpgradeContract(building: AssetRef(kind: .building, id: building), scope: work.scope, luxury: luxury).map { ContractSignOutcome(contractID: $0) }
-        case .premises(let company, let index, let city):
+        case .premises(let company, let index, let city, let store):
             guard let place = ContractDealSummary.listing(e, company: company, listing: index, city: city) else { return .failure(.premisesUnavailable) }
-            return e.signPremisesContract(companyID: company, listing: place, financing: pay == .mortgage ? .bankMortgage : .sellerContract, cityID: city)
+            return e.signPremisesContract(companyID: company, listing: place, financing: pay == .mortgage ? .bankMortgage : .sellerContract, cityID: city, choices: store)
                 .map { ContractSignOutcome(contractID: $0, companyID: company) }
         case .franchise(let brand, let city, let name, let listing, let buy):
             let pick: NewCompanyPlan.Pick? = listing.map { NewCompanyPlan.Pick(listingIndex: $0, buy: buy, financing: buy ? pay.financing : nil) }

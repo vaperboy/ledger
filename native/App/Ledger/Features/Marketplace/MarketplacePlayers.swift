@@ -583,8 +583,8 @@ struct MarketDealsView: View {
     @Environment(OnlineSession.self) private var online
     @ObservedObject var model: PlayerMarketModel
     @Environment(\.mbMotion) private var motion
-    @State private var discussing: MarketDeal? = nil
-    @State private var special: Double = 0
+    @State private var opened: MarketDeal? = nil
+    @State private var signingID: String? = nil
 
     var body: some View {
         MBScroll {
@@ -612,19 +612,8 @@ struct MarketDealsView: View {
             MBSound.play(.toast)
         }
         .accessibilityIdentifier("mk-deals")
-        .mbSheet(item: $discussing, title: { _ in "Lower the price" }, detent: .fit) { (d: MarketDeal) in
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                Text("Set a price just for \(d.otherName). They can take it or leave it.").mbText(.body).fixedSize(horizontal: false, vertical: true)
-                MarketPriceField(symbol: MBReceiptMoney.currency(d.currency, store)?.country.currencySymbol ?? "", value: $special)
-                Button("Send price") {
-                    discussing = nil
-                    let p: Double = special
-                    run("Price sent to \(d.otherName).") { await model.respond(d, reply: .discuss, price: p, store: store, online: online) }
-                }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .marketBlocked(special <= 0 || special >= d.listingPrice ? "Enter a price below the asking price." : nil, store: store)
-            }
-            .padding(MB.Space.page)
+        .mbSheet(item: $opened, title: { (d: MarketDeal) in "Deal with " + d.otherName }, detent: .full) { (d: MarketDeal) in
+            DealScreen(dealID: d.id, model: model, toSign: signingID == d.id, onClose: { opened = nil })
         }
     }
 
@@ -676,6 +665,9 @@ struct MarketDealsView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard(lift: .flat)
+        .contentShape(Rectangle())
+        .onTapGesture { signingID = nil; opened = d }
+        .accessibilityAction(named: "Open deal") { signingID = nil; opened = d }
         .mbPending(model.sending.contains(d.id))
         .mbLivePulse(!d.isBuyer && d.status == "pending")
         .transition(motion.reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
@@ -685,7 +677,8 @@ struct MarketDealsView: View {
     @ViewBuilder private func actions(_ d: MarketDeal) -> some View {
         if !d.isBuyer && d.status == "pending" {
             Button("Accept") {
-                run("Sold to \(d.otherName) for \(store.marketShort(d.price, code: d.currency)).", tone: "good") { await model.respond(d, reply: .accept, price: nil, store: store, online: online) }
+                signingID = d.id
+                opened = d
             }
             .buttonStyle(MBPrimaryButtonStyle(size: .regular))
             .disabled(model.busy)
@@ -694,10 +687,7 @@ struct MarketDealsView: View {
                     .buttonStyle(MBSecondaryButtonStyle(size: .small))
                     .frame(maxWidth: .infinity)
                     .disabled(model.busy)
-                Button("Discuss") {
-                    special = (d.listingPrice * 0.95).rounded()
-                    discussing = d
-                }
+                Button("Discuss") { signingID = nil; opened = d }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 .frame(maxWidth: .infinity)
                 .disabled(model.busy)
@@ -951,6 +941,7 @@ struct InventoryItemPage: View {
     private func listSheet(_ e: GameEngine, _ i: InventoryItem) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("Buyers see the item and how it looks. You can take the listing down any time.").mbText(.body).fixedSize(horizontal: false, vertical: true)
+            AveragePriceLine(read: e.averagePrice(luxury: i.ref), money: { (v: Double) -> String in e.homeCurrency.compact(v) })
             MarketPriceField(symbol: e.homeCurrency.country.currencySymbol, value: $price)
             Button("List it") {
                 listing = false

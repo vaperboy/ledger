@@ -21,7 +21,7 @@ struct BuildTabView: View {
 }
 
 enum BuildRootSheet: String, Identifiable {
-    case city, crew, records
+    case city, crew, records, rentals
 
     var id: String { rawValue }
     var title: String {
@@ -29,6 +29,7 @@ enum BuildRootSheet: String, Identifiable {
         case .city: return "Choose a city"
         case .crew: return "Builder crew"
         case .records: return "The city"
+        case .rentals: return "Rented out by the city"
         }
     }
 }
@@ -38,6 +39,7 @@ struct BuildRootScreen: View {
     @State private var sheet: BuildRootSheet?
     @State private var listed = false
     @State private var cityID = ""
+    @State private var focus: String?
     @State private var filter: PropertyFilter = .all
 
     var body: some View {
@@ -46,12 +48,20 @@ struct BuildRootScreen: View {
             if listed && !summary.isEmpty {
                 BuildPropertyList(summary: summary, filter: $filter, showMap: { listed = false }, crew: { sheet = .crew })
             } else {
-                CityBuildPage(summary: summary, cityID: cityID, showList: { listed = true }, pickCity: { sheet = .city }, showRecords: { sheet = .records })
+                CityBuildPage(summary: summary, cityID: cityID, focus: focus, showList: { listed = true }, pickCity: { sheet = .city }, showRecords: { sheet = .records }, showRentals: { sheet = .rentals })
             }
         }
         .buildPage()
+        .onAppear {
+            takeFocus(summary)
+            takeBuilt()
+        }
+        .onChange(of: store.engine?.builtHome()) { _, _ in takeBuilt() }
+        .onChange(of: store.mapFocus) { _, _ in takeFocus(summary) }
         .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: .full) { (s: BuildRootSheet) in
-            if s == .crew {
+            if s == .rentals {
+                CityPlaceRows(places: summary.places.filter { $0.rentedByCity && $0.cityID == summary.city(cityID).id }, focus: focus)
+            } else if s == .crew {
                 BuilderCrewSheet()
             } else if s == .records {
                 CityRecordsSheet(key: store.cityKey(summary.city(cityID).id))
@@ -61,12 +71,29 @@ struct BuildRootScreen: View {
         }
     }
 
+    private func takeBuilt() {
+        guard let key = store.engine?.builtHome() else { return }
+        store.act { (e: inout GameEngine) in e.clearBuiltHome() }
+        store.openHouse(key)
+    }
+
+    private func takeFocus(_ summary: BuildRootSummary) {
+        guard let id = store.mapFocus, let place = summary.places.first(where: { $0.id == id }) else { return }
+        store.mapFocus = nil
+        focus = id
+        cityID = place.cityID
+        listed = false
+    }
+
     private func cityChoices(_ summary: BuildRootSummary) -> [BuildCityChoice] {
         var choices: [BuildCityChoice] = summary.cities.map { (c: PropertyCityView) -> BuildCityChoice in
             BuildCityChoice(id: c.id, name: c.name, detail: c.things.count == 1 ? "1 property" : "\(c.things.count) properties")
         }
         if !choices.contains(where: { $0.id == summary.homeCityID }) {
             choices.append(BuildCityChoice(id: summary.homeCityID, name: summary.homeCityName, detail: "Your home city"))
+        }
+        for place in summary.places where !choices.contains(where: { $0.id == place.cityID }) {
+            choices.append(BuildCityChoice(id: place.cityID, name: place.cityName, detail: "Places for rent"))
         }
         return choices
     }
@@ -142,27 +169,52 @@ struct BuildTopControls: View {
 struct CityBuildPage: View {
     var summary: BuildRootSummary
     var cityID: String
+    var focus: String?
     var showList: () -> Void
     var pickCity: () -> Void
     var showRecords: () -> Void
+    var showRentals: () -> Void
     @Environment(GameStore.self) private var store
 
     var body: some View {
         let city: PropertyCityView = summary.city(cityID)
         VStack(spacing: MB.Space.xs) {
             BuildTopControls(cityName: city.name, showsList: !summary.isEmpty, pickCity: pickCity, showList: showList)
-            CityMapView(key: store.cityKey(city.id), panelHeader: AnyView(panel))
+            CityMapView(key: store.cityKey(city.id), panelHeader: AnyView(panel), focus: cityFocus)
         }
+    }
+
+    private var cityFocus: String? {
+        guard let focus, focus.hasPrefix("city:") else { return nil }
+        return String(focus.dropFirst(5))
+    }
+
+    private func marked(_ city: String) -> [OfferedPlace] {
+        summary.places.filter { $0.cityID == city && ($0.rentedByCity || $0.id == focus) }
     }
 
     private var panel: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
+            let shown: [OfferedPlace] = marked(summary.city(cityID).id)
+            let focused: [OfferedPlace] = shown.filter { $0.id == focus }
+            if !focused.isEmpty { CityPlaceRows(places: focused, focus: focus) }
+            if shown.contains(where: { $0.rentedByCity }) {
+                Button("Rented out by the city (\(shown.filter { $0.rentedByCity }.count))") { showRentals() }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                    .accessibilityIdentifier("build-city-rentals")
+            }
             if summary.isEmpty {
                 empty
             } else {
                 worth
             }
             actions
+            Button("My home") {
+                MBHaptics.play(.tick)
+                store.openHouse()
+            }
+            .buttonStyle(BuildButtonStyle(kind: .outline))
+            .accessibilityIdentifier("build-my-home")
         }
     }
 

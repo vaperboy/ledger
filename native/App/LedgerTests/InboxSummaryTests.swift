@@ -39,7 +39,9 @@ final class InboxSummaryTests: XCTestCase {
         note.from = "Ava Brown, \(company.name)"
         note.companyID = company.id
         note.status = "done"
+        note.kind = "info"
         note.raw["opts"] = .array([])
+        note.isAlert = true
         let messages: [Message] = [note]
         e.update { s, _, _ in s.messages = messages }
         let row = try XCTUnwrap(summary(e).sections.flatMap { $0.rows }.first { $0.id == 904 })
@@ -117,8 +119,12 @@ final class InboxSummaryTests: XCTestCase {
         var e = try GameEngine.showcase(wealthy: false)
         var note = question(id: 905)
         note.status = "done"
+        note.kind = "info"
         note.raw["opts"] = .array([])
-        let messages: [Message] = [note]
+        var alert = note
+        note.id = 906
+        alert.isAlert = true
+        let messages: [Message] = [alert, note]
         e.update { s, _, _ in s.messages = messages }
         let overview = InboxOverview.make(e)
         XCTAssertEqual(overview.unread, 1)

@@ -35,7 +35,7 @@ struct MBTabLiveModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .allowsHitTesting(active)
-            .accessibilityHidden(!active)
+            .accessibilityHidden(true, isEnabled: !active)
     }
 }
 
@@ -271,10 +271,10 @@ struct MBTabHost<Content: View>: View {
             .onPreferenceChange(TabPaletteKey.self) { (palette: TabPalette?) in
                 MainActor.assumeIsolated { travel.setOverride(palette, for: tab) }
             }
+            .mbTabLive()
             .environment(\.mbTabActive, active)
             .environment(\.mbTabTopTap, store.topTap(tab))
             .environment(\.mbAmbient, active ? MBAmbient.shared : MBAmbient.parked)
-            .mbTabLive()
             .transformPreference(CoachAnchorKey.self) { (value: inout [CoachStop: Anchor<CGRect>]) in
                 if !active { value = [:] }
             }

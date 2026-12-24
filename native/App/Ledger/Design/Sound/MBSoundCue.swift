@@ -3,7 +3,7 @@ import Foundation
 enum MBSoundCue: Hashable {
     case tap, tapMain, select, refuse, toast
     case coinIn(MBMoneySize), coinOut(MBMoneySize)
-    case till, cashLow, dayTurn, weekClose, closingBell, signature, stamp
+    case till, cashLow, dayTurn, closingBell, signature, stamp
     case momentRise, figureLand, reward, outcomeGood, outcomeBad, personJoin
     case personLeave, dealLost, crack, gavel, thunder, alarm, powerDown
     case boxBuild, boxBurst
@@ -20,7 +20,6 @@ enum MBSoundCue: Hashable {
         case .till: "till"
         case .cashLow: "cash_low"
         case .dayTurn: "day_turn"
-        case .weekClose: "week_close"
         case .closingBell: "closing_bell"
         case .signature: "signature"
         case .stamp: "stamp"
@@ -58,7 +57,6 @@ enum MBSoundCue: Hashable {
         case .till: -12
         case .cashLow: -14
         case .dayTurn: -14
-        case .weekClose: -12
         case .closingBell: -12
         case .signature: -18
         case .stamp: -10
@@ -102,7 +100,6 @@ enum MBSoundCue: Hashable {
         case .till: "A receipt; a big payment card"
         case .cashLow: "The cash figure turns amber or red"
         case .dayTurn: "Next day"
-        case .weekClose: "The week recap opens"
         case .closingBell: "The market's day close"
         case .signature: "A signature draws (founder card, contract)"
         case .stamp: "A seal lands; a hold completes; a goal is stamped"
@@ -128,7 +125,7 @@ enum MBSoundCue: Hashable {
         [
             .tap, .tapMain, .select, .refuse, .toast,
             .coinIn(.s), .coinIn(.m), .coinIn(.l), .coinOut(.s), .coinOut(.m), .coinOut(.l),
-            .till, .cashLow, .dayTurn, .weekClose, .closingBell, .signature, .stamp,
+            .till, .cashLow, .dayTurn, .closingBell, .signature, .stamp,
             .momentRise, .figureLand, .reward, .outcomeGood, .outcomeBad, .personJoin,
             .personLeave, .dealLost, .crack, .gavel, .thunder, .alarm, .powerDown,
             .boxBuild, .boxBurst,

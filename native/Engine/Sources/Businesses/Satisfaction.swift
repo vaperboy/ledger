@@ -154,7 +154,7 @@ public enum Satisfaction {
 
     static func reachCap(_ s: inout GameState, _ i: Int, data: GameData) {
         let w = World(state: s, data: data)
-        let n = Double(Competition.chainOutlets(s.companies[i], w))
+        let n = Competition.reachingOutlets(s.companies[i], w)
         let cap = clamp(36 + 17 * log2(n), 36, 100)
         s.companies[i].awareness = min(s.companies[i].awareness, cap)
     }

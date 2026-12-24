@@ -273,7 +273,12 @@ struct CompanyLookPreview: View {
         }
         .padding(MB.Space.s)
         .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
-        .background(TradeTint.of(company.type, hue: look.hue))
+        .background {
+            colours.bottom
+                .overlay { CompanyBackdrop(backdropID: look.banner, tradeID: company.type) }
+                .overlay { colours.bottom.opacity(0.86) }
+                .clipped()
+        }
         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Preview of the block in Group")

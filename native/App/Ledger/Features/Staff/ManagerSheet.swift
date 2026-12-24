@@ -20,7 +20,6 @@ struct ManagerSheetSummary: ScreenSummary {
     var wrongType: Bool
     var advisory: Bool
     var fee: Double
-    var levelOpen: Bool
 }
 
 struct ManagerSheet: View {
@@ -29,18 +28,18 @@ struct ManagerSheet: View {
     var companyID: Int
     @Binding var candidates: [Int]
     @State private var page: Page = .main
-    @State private var tab: ManagerTab = .expectations
 
     @State private var talkRequest: HireRequest?
 
-    enum Page: Equatable { case main, pay, staffing, candidate(Int), hireTalk(Int) }
-
-    enum ManagerTab: String, CaseIterable, Hashable { case expectations = "Expectations", delivery = "Delivery" }
+    enum Page: Equatable { case main, talk, did, free, pay, staffing, candidate(Int), hireTalk(Int) }
 
     var body: some View {
         Group {
             switch page {
             case .main: mainPage
+            case .talk: deskPage { desk, co, cur in talk(desk, co, cur) }
+            case .did: deskPage { desk, _, cur in did(desk, cur) }
+            case .free: deskPage { desk, co, cur in free(desk, co, cur) }
             case .pay: payPage
             case .staffing: subpage { StaffingPlanView(companyID: companyID) }
             case .candidate(let id): candidatePage(id)
@@ -56,15 +55,15 @@ struct ManagerSheet: View {
     }
 
     private var summary: ManagerSheetSummary? {
-        store.summary("manager.\(companyID)") { (e: GameEngine) -> ManagerSheetSummary in Self.build(e, companyID, store.levelOpen(.management)) }
+        store.summary("manager.\(companyID)") { (e: GameEngine) -> ManagerSheetSummary in Self.build(e, companyID) }
     }
 
     private static func firstName(_ name: String) -> String { name.split(separator: " ").first.map(String.init) ?? "The manager" }
 
-    private static func build(_ e: GameEngine, _ id: Int, _ levelOpen: Bool) -> ManagerSheetSummary {
+    private static func build(_ e: GameEngine, _ id: Int) -> ManagerSheetSummary {
         guard let co = e.state.company(id) else {
             return ManagerSheetSummary(exists: false, companyName: "", managerID: nil, managerName: "", firstName: "", face: nil, role: "", wage: 0, notice: nil,
-                                       desk: nil, wrongType: false, advisory: false, fee: 0, levelOpen: levelOpen)
+                                       desk: nil, wrongType: false, advisory: false, fee: 0)
         }
         let cur: Currency = e.currency(for: co)
         let bd = e.tradeInfo(companyID: id)
@@ -76,14 +75,14 @@ struct ManagerSheet: View {
                                    notice: notice.isNull ? nil : notice["w"].int, desk: e.managerDesk(companyID: id),
                                    wrongType: m.map { (p: Person) -> Bool in bd.map { p.str("mtype") != $0.managerType } ?? false } ?? false,
                                    advisory: !(e.boardKey(companyID: id).map { (k: String) -> Bool in e.boardIsActive(key: k) } ?? false),
-                                   fee: ManagerModel.searchFee(currency: cur), levelOpen: levelOpen)
+                                   fee: ManagerModel.searchFee(currency: cur))
     }
 
     @ViewBuilder private var mainPage: some View {
         if let s = summary, s.exists, let e = store.engine, let co = e.state.company(companyID) {
             let cur: Currency = e.currency(for: co)
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                if s.managerID != nil, let desk = s.desk { manage(s, desk, e, co, cur) } else if s.levelOpen { hire(s, e, co, cur) } else { locked(e) }
+                if s.managerID != nil, let desk = s.desk { manage(s, desk, e, co, cur) } else { hire(s, e, co, cur) }
             }
         } else {
             MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
@@ -91,11 +90,6 @@ struct ManagerSheet: View {
                 .padding(.top, MB.Space.xxl)
                 .accessibilityIdentifier("empty-companyGone")
         }
-    }
-
-    private func locked(_ e: GameEngine) -> some View {
-        MBLockedCard(title: LevelGates.title(.management), requirement: LevelGates.explained(.management),
-                     progress: LevelGates.progress(.management, e.state).fraction)
     }
 
 
@@ -130,15 +124,127 @@ struct ManagerSheet: View {
                 SuccessorSection(engine: e, company: co)
             }
         }
-        MBSegmented(selection: $tab, items: ManagerTab.allCases, title: { $0.rawValue }, style: .tabs, label: "Manager pages", identifier: { "manager-tab-" + $0.rawValue.lowercased() })
-        Group {
-            switch tab {
-            case .expectations: expectations(s, desk, co, cur)
-            case .delivery: delivery(s, desk, cur)
+        Text(Self.headline(onTrack: desk.onTrack, questions: desk.asks.count)).mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("manager-headline")
+        if !desk.managerLine.isEmpty {
+            Text("\u{201C}\(desk.managerLine)\u{201D}").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("manager-line")
+        }
+        if !desk.asks.isEmpty {
+            Button("Answer \(s.firstName)") { page = .talk }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("manager-answer")
+        }
+        MBRowStack(inset: 0) {
+            row("What \(s.firstName) did", desk.actions.isEmpty ? "Nothing yet" : desk.actions.count.countText("thing"), id: "manager-did") { page = .did }
+            row("How free \(s.firstName) is", desk.authority.title, id: "manager-free") { page = .free }
+        }
+        VStack(spacing: MB.Space.s) {
+            Button("Pay and bonus") { page = .pay }
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                .accessibilityIdentifier("manager-pay-talk")
+            replaceControl(s, co, cur)
+        }
+    }
+
+    static func headline(onTrack: Bool, questions: Int) -> String {
+        let week: String = onTrack ? "Good week." : "Behind target."
+        let ask: String = questions == 0 ? "Nothing to ask you." : questions == 1 ? "One question for you." : "\(questions) questions for you."
+        return week + " " + ask
+    }
+
+    private func row(_ title: String, _ detail: String, id: String, _ open: @escaping () -> Void) -> some View {
+        Button {
+            MBHaptics.play(.tick)
+            open()
+        } label: {
+            MBRow(title: title, chevron: true) { Text(detail).mbText(.caption, color: MB.inkSoft) }
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier(id)
+    }
+
+    @ViewBuilder private func deskPage<Content: View>(@ViewBuilder _ content: @escaping (ManagerDesk, Company, Currency) -> Content) -> some View {
+        if let s = summary, let desk = s.desk, let e = store.engine, let co = e.state.company(companyID) {
+            subpage {
+                VStack(alignment: .leading, spacing: MB.Space.l) { content(desk, co, e.currency(for: co)) }
+            }
+        } else {
+            Color.clear.frame(width: 0, height: 0).onAppear { page = .main }
+        }
+    }
+
+    @ViewBuilder private func talk(_ desk: ManagerDesk, _ co: Company, _ cur: Currency) -> some View {
+        if let a = desk.asks.first {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                HStack(alignment: .top, spacing: MB.Space.m) {
+                    SeatPortrait(personID: summary?.managerID, face: summary?.face, mood: desk.mood, size: .m)
+                    VStack(alignment: .leading, spacing: MB.Space.xs) {
+                        Text(a.title).mbText(.name)
+                        Text(a.reason).mbText(.body, color: MB.inkSoft)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(MB.Space.l)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
+                }
+                .accessibilityElement(children: .combine)
+                Button("Approve") { answer(a.id, 0) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("manager-ask-approve-\(a.id)")
+                if let weekly = store.engine?.managerWeeklyLimit(toAllow: a.id, companyID: co.id) {
+                    Button("Yes, and decide up to \(cur.compact(weekly)) a week yourself") { allow(a.id, co.id, weekly, cur) }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                        .accessibilityIdentifier("manager-ask-allow-\(a.id)")
+                }
+                Button("Not now") { answer(a.id, 1) }
+                    .buttonStyle(MBQuietButtonStyle())
+                    .accessibilityIdentifier("manager-ask-decline-\(a.id)")
+                if desk.asks.count > 1 { Text("\(desk.asks.count - 1) more after this").mbText(.caption, color: MB.inkSoft) }
+            }
+            .id(a.id)
+            .transition(.move(edge: .trailing).combined(with: .opacity))
+        } else {
+            Text("That is all for now.").mbText(.body, color: MB.inkSoft)
+        }
+    }
+
+    private func answer(_ messageID: Int, _ option: Int) {
+        withAnimation(MBMotion.enter) { _ = store.answer(messageID: messageID, option: option) }
+    }
+
+    private func allow(_ messageID: Int, _ cid: Int, _ weekly: Double, _ cur: Currency) {
+        withAnimation(MBMotion.enter) {
+            if store.act({ $0.letManagerDecide(companyID: cid, messageID: messageID) }) == true {
+                store.show("Up to \(cur.compact(weekly)) a week is decided without asking you.", tone: "good")
             }
         }
-        .transition(.opacity)
-        .animation(MBMotion.fade, value: tab)
+    }
+
+    @ViewBuilder private func did(_ desk: ManagerDesk, _ cur: Currency) -> some View {
+        HStack(alignment: .center) {
+            Text("This week vs your targets").mbText(.overline, color: MB.inkFaint)
+            Spacer(minLength: MB.Space.s)
+            MBStatusPill(text: desk.onTrack ? "On track" : "Off track", state: desk.onTrack ? .ok : .tight)
+                .accessibilityIdentifier("manager-on-track")
+        }
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            ForEach(desk.targets) { (t: ManagerDesk.Target) in
+                progressRow(title: t.title, value: figure(t, cur), goal: goalText(t, cur), fraction: fraction(t), good: t.onTrack)
+            }
+            progressRow(title: "Budget used", value: cur.amount(desk.spent), goal: "of " + cur.amount(desk.weeklyBudget), fraction: desk.weeklyBudget > 0 ? desk.spent / desk.weeklyBudget : (desk.spent > 0 ? 1 : 0), good: desk.budgetOnTrack)
+        }
+        section("What they did") { actions(desk, cur) }
+    }
+
+    private func free(_ desk: ManagerDesk, _ co: Company, _ cur: Currency) -> some View {
+        let cid: Int = co.id
+        return VStack(alignment: .leading, spacing: MB.Space.l) {
+            section("Authority") { authorityBlock(desk, cid) }
+            section("Weekly budget") { budgetBlock(desk, cid, cur) }
+            section("Direction") { directionBlock(desk, cid) }
+            section("Targets") { targetsBlock(desk, cid, cur) }
+        }
     }
 
     private func header(_ s: ManagerSheetSummary, _ desk: ManagerDesk, _ cur: Currency) -> some View {
@@ -166,22 +272,6 @@ struct ManagerSheet: View {
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func expectations(_ s: ManagerSheetSummary, _ desk: ManagerDesk, _ co: Company, _ cur: Currency) -> some View {
-        let cid: Int = co.id
-        return VStack(alignment: .leading, spacing: MB.Space.l) {
-            section("Direction") { directionBlock(desk, cid) }
-            section("Authority") { authorityBlock(desk, cid) }
-            section("Weekly budget") { budgetBlock(desk, cid, cur) }
-            section("Targets") { targetsBlock(desk, cid, cur) }
-            VStack(spacing: MB.Space.s) {
-                Button("Pay and bonus") { page = .pay }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                    .accessibilityIdentifier("manager-pay-talk")
-                replaceControl(s, co, cur)
-            }
-        }
     }
 
     private static func shortTitle(_ d: ManagerModel.Direction?) -> String {
@@ -222,7 +312,6 @@ struct ManagerSheet: View {
                     .accessibilityIdentifier("manager-power-" + p.id)
                 }
             }
-            .mbCard(lift: .flat)
         }
     }
 
@@ -246,7 +335,6 @@ struct ManagerSheet: View {
                 .accessibilityIdentifier("manager-budget-used")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard(lift: .flat)
     }
 
     private func ratingText(_ v: Double) -> String { String(format: "%.1f", v) }
@@ -279,31 +367,6 @@ struct ManagerSheet: View {
                 }
                 .accessibilityIdentifier("manager-target-rating")
             }
-        }
-        .mbCard(lift: .flat)
-    }
-
-    private func delivery(_ s: ManagerSheetSummary, _ desk: ManagerDesk, _ cur: Currency) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.l) {
-            HStack(alignment: .center) {
-                Text("This week vs your targets").mbText(.overline, color: MB.inkFaint)
-                Spacer(minLength: MB.Space.s)
-                MBStatusPill(text: desk.onTrack ? "On track" : "Off track", state: desk.onTrack ? .ok : .tight)
-                    .accessibilityIdentifier("manager-on-track")
-            }
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                ForEach(desk.targets) { (t: ManagerDesk.Target) in
-                    progressRow(title: t.title, value: figure(t, cur), goal: goalText(t, cur), fraction: fraction(t), good: t.onTrack)
-                }
-                progressRow(title: "Budget used", value: cur.amount(desk.spent), goal: "of " + cur.amount(desk.weeklyBudget), fraction: desk.weeklyBudget > 0 ? desk.spent / desk.weeklyBudget : (desk.spent > 0 ? 1 : 0), good: desk.budgetOnTrack)
-            }
-            .mbCard(lift: .flat)
-            if !desk.managerLine.isEmpty {
-                Text("\u{201C}\(desk.managerLine)\u{201D}").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("manager-line")
-            }
-            section("What they did") { actions(desk, cur) }
-            if !desk.asks.isEmpty { section("Asks you") { asks(desk, cur) } }
         }
     }
 
@@ -375,32 +438,14 @@ struct ManagerSheet: View {
         }
     }
 
-    private func asks(_ desk: ManagerDesk, _ cur: Currency) -> some View {
-        VStack(spacing: MB.Space.s) {
-            ForEach(desk.asks) { (a: ManagerModel.Ask) in
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    Text(a.title).mbText(.name)
-                    Text(a.reason).mbText(.caption).fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: MB.Space.s) {
-                        Button("Approve") { store.answer(messageID: a.id, option: 0) }
-                            .buttonStyle(MBPrimaryButtonStyle(size: .small))
-                            .accessibilityIdentifier("manager-ask-approve-\(a.id)")
-                        Button("Not now") { store.answer(messageID: a.id, option: 1) }
-                            .buttonStyle(MBQuietButtonStyle())
-                            .accessibilityIdentifier("manager-ask-decline-\(a.id)")
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .mbCard(lift: .flat)
-            }
-        }
-    }
-
     @ViewBuilder private func replaceControl(_ s: ManagerSheetSummary, _ co: Company, _ cur: Currency) -> some View {
         let cid: Int = co.id
         let name: String = s.managerName
         let cname: String = s.companyName
-        if s.advisory {
+        let promised: Int = s.managerID.flatMap { id in store.engine?.teamPromiseDays(personID: id) } ?? 0
+        if promised > 0 {
+            Text("You promised the team stays. \(Figures.counted(promised, "day", "days")) left.").mbText(.caption, color: MB.caution)
+        } else if s.advisory {
             MBConfirmButton(title: "Dismiss \(s.firstName)", doneTitle: "Dismissed", tone: .danger, identifier: "manager-replace") {
                 let sev: Double = store.act { $0.dismissManager(companyID: cid) } ?? 0
                 if let gone = s.managerID { TeamWallMemory.shared.expectLeave(companyID: cid, ids: [gone]) }

@@ -1,8 +1,22 @@
 import XCTest
+import Countries
 import PlayerMarket
 @testable import Ledger
 
 final class MarketCardTextTests: XCTestCase {
+    private var styleBefore: NumberStyle = .english
+
+    override func setUp() {
+        super.setUp()
+        styleBefore = NumberStyle.home
+        NumberStyle.home = .english
+    }
+
+    override func tearDown() {
+        NumberStyle.home = styleBefore
+        super.tearDown()
+    }
+
     private func item(amount: Double = 100, usual: Double = 0, mine: Bool = false, chip: String = "In stock", online: Bool? = nil, kind: ListingKind? = .equipmentOrVehicle) -> MarketItem {
         MarketItem(id: "e1", source: .engine(1), category: .machines, kind: "equipment", title: "Oven", seller: "Mira H.", amount: amount, stock: 1,
                    inStock: false, chip: chip, mine: mine, online: online, daysListed: 0, daysLeft: 10, photo: nil, groupIDs: [1], listingKind: kind, usual: usual)

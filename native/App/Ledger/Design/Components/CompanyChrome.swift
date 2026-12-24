@@ -85,9 +85,13 @@ struct CompanyPartsBar: View {
     var parts: [(id: String, title: String)]
     var selected: String
     var pick: (String) -> Void
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        HStack(spacing: MB.Space.xs) {
+        let layout: AnyLayout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: MB.Space.xs))
+            : AnyLayout(HStackLayout(spacing: MB.Space.xs))
+        layout {
             ForEach(parts, id: \.id) { (part: (id: String, title: String)) in button(part) }
         }
         .padding(MB.Space.xs)
@@ -123,6 +127,7 @@ struct CompanyPartButton: View {
         }
         .buttonStyle(MBPressStyle())
         .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityShowsLargeContentViewer { Text(title) }
     }
 }
 

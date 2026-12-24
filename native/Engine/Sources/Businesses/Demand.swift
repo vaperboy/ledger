@@ -8,6 +8,7 @@ public struct DemandResult: Equatable {
     public var parts: [(name: String, value: Double)]
     public var potential = 0.0
     var realUnits = 0.0
+    var storeShares: [Double] = []
 
     public func part(_ name: String) -> Double? { parts.first { $0.name == name }?.value }
     public static func == (a: DemandResult, b: DemandResult) -> Bool { a.customers == b.customers && a.parts.map { $0.name } == b.parts.map { $0.name } }
@@ -36,7 +37,8 @@ public enum DemandModel {
         if !footfall.isNull && Competition.isFootTraffic(prem.kind ?? "") { apply("place on the map", footfall.double) }
         else if let loc = prem.location, loc != 0, Competition.isFootTraffic(prem.kind ?? "") { D *= loc }
         parts.append(("price", pe))
-        let spread = LocationDemand.factor(co, w)
+        let places = Stores.demandFactors(co, bd, w)
+        let spread = places.home + places.stores.reduce(0, +)
         if spread != 1 { apply("locations", spread) }
         apply("choices", Knobs.effect(co, bd, "d", w))
         let channel = SalesChannel.demandFactor(co, week: w.week, seed: w.state.seed)
@@ -61,6 +63,7 @@ public enum DemandModel {
         if co.value(CompanyKey.franchisee)["fran"].bool { D *= 1 + co.value(CompanyKey.franchisee)["brand"].double * 0.002 }
 
         var r = DemandResult(customers: max(0, D), parts: parts)
+        r.storeShares = places.stores.map { $0 / spread }
         applySteps(&r, co, bd, w)
         return r
     }
@@ -181,7 +184,8 @@ public enum DemandModel {
         if fr.isEmpty { return 0.5 * co.size + 0.5 * clamp(co.size, 0.2, 2.5) }
         let ownF = (bd.standardStaff.first.map { face.contains($0.role) } ?? false) ? bd.ownerFTE : 0
         let heads = fr.reduce(0) { $0 + $1.count } + ownF
-        let have = Double(w.state.staff(of: co).filter { face.contains($0.role) }.count)
+        let away = Stores.plan(co, bd, w).staffIDs
+        let have = Double(w.state.staff(of: co).filter { face.contains($0.role) && !away.contains($0.id) }.count)
             + (co.managerID != nil ? 0.5 : min(1, co.ownerHours / 40) * ownF)
         return 0.5 * co.size + 0.5 * clamp(have / max(1, heads), 0.2, 2.5)
     }

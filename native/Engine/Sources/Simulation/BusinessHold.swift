@@ -143,45 +143,4 @@ public extension GameEngine {
         guard let listing = trial.state.marketWorld.market.listings.first(where: { $0.id == listingID }) else { return nil }
         return max(1, min(30, listing.expiresOnDay - trial.state.marketToday))
     }
-
-    var computerTakesPending: [(listingID: Int, key: String)] {
-        (state.rest[StateKey.computerTakes] ?? .null).array.compactMap { entry -> (listingID: Int, key: String)? in
-            guard let record = BusinessHolds.record(state, listingID: entry.int) else { return nil }
-            return (record.listingID, record.key)
-        }
-    }
-
-    mutating func dropComputerTake(listingID: Int) {
-        update { s, _, _ in ComputerTakes.drop(&s, listingID: listingID) }
-    }
-
-    @discardableResult
-    mutating func completeComputerTake(listingID: Int) -> Bool {
-        var done = false
-        update { s, d, _ in
-            ComputerTakes.drop(&s, listingID: listingID)
-            guard let record = BusinessHolds.record(s, listingID: listingID) else { return }
-            s.restoreHold(record)
-            BusinessHolds.drop(&s, listingID: listingID)
-            var world = s.marketWorld
-            guard let listing = world.market.listings.first(where: { $0.id == listingID }) else { return }
-            done = BusinessBids.sell(&s, listing: listing, world: &world, catalog: MarketCatalog(state: s, data: d))
-            s.marketWorld = world
-        }
-        return done
-    }
-}
-
-enum ComputerTakes {
-    static func queue(_ s: inout GameState, listingID: Int) {
-        var list: [JSONValue] = (s.rest[StateKey.computerTakes] ?? .null).array
-        guard !list.contains(where: { $0.int == listingID }) else { return }
-        list.append(.number(Double(listingID)))
-        s.rest[StateKey.computerTakes] = .array(list)
-    }
-
-    static func drop(_ s: inout GameState, listingID: Int) {
-        let list: [JSONValue] = (s.rest[StateKey.computerTakes] ?? .null).array.filter { $0.int != listingID }
-        s.rest[StateKey.computerTakes] = list.isEmpty ? nil : .array(list)
-    }
 }

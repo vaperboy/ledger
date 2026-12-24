@@ -21,6 +21,7 @@ public struct CapacityResult: Equatable {
     public var bottleneck: CapacityPart?
     public var ownerFTE: Double
     public var outage: EquipmentOutage.Result? = nil
+    var storeCapacities: [Double] = []
 }
 
 public enum CapacityModel {
@@ -41,10 +42,14 @@ public enum CapacityModel {
         var c = co
         let f = ownerFactor(w.state)
         if !(f == 1 || co.managerID != nil || co.ownerHours == 0) { c.ownerHours = co.ownerHours * f }
-        var res = core(c, bd, w, originalOwnerHours: co.ownerHours)
+        let away = Stores.plan(co, bd, w)
+        var res = core(c, bd, w, originalOwnerHours: co.ownerHours, away: away)
         applySteps(&res, co, bd, w)
         applyOutage(&res, co, bd, w)
-        res.capacity *= ProductNeeds.spreadFactor(co, bd)
+        let spread = ProductNeeds.spreadFactor(co, bd)
+        res.capacity *= spread
+        res.storeCapacities = Stores.capacities(away, co, bd, w).map { $0 * spread }
+        if !res.storeCapacities.isEmpty { res.capacity += Stores.servable(res.storeCapacities, home: res.capacity, DemandModel.compute(co, bd, w)) }
         return res
     }
 
@@ -89,11 +94,11 @@ public enum CapacityModel {
         return min(1, base + surge)
     }
 
-    static func core(_ co: Company, _ bd: Trade, _ w: World, originalOwnerHours: Double) -> CapacityResult {
+    static func core(_ co: Company, _ bd: Trade, _ w: World, originalOwnerHours: Double, away: Stores.Plan) -> CapacityResult {
         var parts: [CapacityPart] = []
         let capD = bd.normalCapacity
         let tables = w.catalog.tables
-        let staff = w.state.staff(of: co)
+        let staff = w.state.staff(of: co).filter { !away.staffIDs.contains($0.id) }
         let ownerF = co.managerID != nil ? managerHandsOn(co, bd, w) : co.ownerHours / 40
         let over = max(0, (co.ownerHours - 40) / 40)
         let people = w.state.people
@@ -127,19 +132,19 @@ public enum CapacityModel {
             left -= step
         }
         for e in bd.equipment {
-            let installed = equipmentCount(w.state, co, e)
+            let installed = max(0, equipmentCount(w.state, co, e) - Double(away.equipment[e.id] ?? 0))
             if e.isRequired && installed < 1 {
                 parts.append(CapacityPart(key: "eq:\(e.id)", label: e.name + " (required)", kind: .gate, have: installed, need: 1, capacity: 0, capacityPerUnit: 0))
             } else if e.limitsCapacity && e.standardCount > 0 {
                 let need = max(1, jsRound(e.standardCount * co.size))
-                let n = EquipmentOutage.unitsCounted(installed: installed, available: equipmentAvailable(w.state, co, e), need: need)
+                let n = EquipmentOutage.unitsCounted(installed: installed, available: equipmentAvailable(w.state, co, e) - Double(away.equipment[e.id] ?? 0), need: need)
                 let cp = capD / e.standardCount
                 parts.append(CapacityPart(key: "eq:\(e.id)", label: e.name, kind: .equip, have: n,
                                           need: need, capacity: n * cp * (0.7 + 0.3 * equipmentCondition(w.state, co, e)), capacityPerUnit: cp))
             }
         }
         if let kind = bd.premisesKind, bd.premisesM2 > 0, tables.premises[kind] != nil, w.state.premises(of: co).hasPlace {
-            let m2 = w.state.totalSquareMetres(ofBusiness: co.id)
+            let m2 = Stores.homeSquareMetres(w.state, businessID: co.id)
             parts.append(CapacityPart(key: "prem", label: "Space (\(Int(m2)) m2)", kind: .space, have: m2,
                                       need: jsRound(bd.premisesM2 * co.size), capacity: capD * m2 / bd.premisesM2 + (staff.isEmpty ? 0 : parts.first { $0.kind == .staff }?.capacityPerUnit ?? 0), capacityPerUnit: 0))
         }

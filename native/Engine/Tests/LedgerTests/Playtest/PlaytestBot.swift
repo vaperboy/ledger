@@ -8,6 +8,7 @@ import Businesses
 import Simulation
 import Events
 import SaveSystem
+import PlayerMarket
 
 enum Policy: String, CaseIterable { case competent, reckless, passive }
 enum Scenario: String, CaseIterable { case single, multi, chain, football, rework }
@@ -57,6 +58,7 @@ final class PlayBot {
     var openedEver = false
     var weekOwnerNew = 0
     var saleRoute = "", saleStartWeek = 0, soldWeek = 0, meetings = 0
+    var serverSale: (key: String, price: Double, week: Int)?
 
     init(_ job: Job) throws {
         self.job = job
@@ -515,19 +517,35 @@ final class PlayBot {
     }
 
     func saleWeek() {
-        guard job.scenario == .rework, saleStartWeek > 0, soldWeek == 0, e.isListedInMarketplace(companyID: mainID) || e.state.company(mainID)?.status == .sold else {
+        guard job.scenario == .rework, saleStartWeek > 0, soldWeek == 0, serverSale != nil || e.isListedInMarketplace(companyID: mainID) else {
             if job.scenario == .rework, soldWeek > 0, e.state.week == soldWeek + 4 { checkAfterSale() }
             return
         }
         let w = e.state.week
+        guard let bid = serverSale else {
+            let value = e.companyWorth(companyID: mainID)?.value ?? 0
+            if let offer = e.businessListingsToPublish().first(where: { $0.companyID == mainID }), e.holdListingForServer(localListingID: offer.localListingID) {
+                serverSale = (offer.companyKey, min(offer.ask, value), w)
+                structural()
+            } else if w - saleStartWeek > 2 {
+                find(3, "sale-not-published:\(saleRoute)", "A listed business never reaches the server for bids", "businessListingsToPublish", ""); soldWeek = -1
+            }
+            return
+        }
+        guard w >= bid.week + 2 else { return }
         let nw0 = e.netWorth.total
-        guard e.state.company(mainID)?.status == .sold else {
-            if w - saleStartWeek > 70 { find(3, "sale-no-bid:\(saleRoute)", "No computer bid in 70 weeks on a business listed below its value", "BusinessBids.run", ""); soldWeek = -1 }
+        let fee = SaleFee.onSale(of: bid.price)
+        _ = e.bookOnlineSettlements([OnlineSettlement(id: "bot-sale", amount: bid.price - fee, currency: e.homeCurrency.country.currencyCode, kind: "company_sale", label: "Sold", companyKey: nil,
+                                                      meta: .object(["offerID": "bot-offer", "listingKey": .string(bid.key), "buyer": "Ann", "name": "Company", "share": 1,
+                                                                     "price": .number(bid.price), "fee": .number(fee), "received": .number(bid.price - fee), "package": true]))])
+        serverSale = nil
+        guard e.state.company(mainID)?.status == .sold, !e.isHeldForSale(companyID: mainID) else {
+            find(1, "sale-server-not-booked:\(saleRoute)", "An accepted server bid left the business with the seller", "PlayerCompanyDeals.sold", ""); soldWeek = -1
             return
         }
         structural(); bought()
         soldWeek = w
-        if e.isListedInMarketplace(companyID: mainID) { find(1, "listing-stays", "Listing stays after a completed sale", "BusinessBids.run", "") }
+        if e.isListedInMarketplace(companyID: mainID) { find(1, "listing-stays", "Listing stays after a completed sale", "PlayerCompanyDeals.sold", "") }
         let nw1 = e.netWorth.total
         if abs(nw1 - nw0) > max(cur.scaledPrice(500_000), 0.6 * abs(nw0)) { find(3, "sale-nw:\(saleRoute)", "Net worth moved \(Int(nw0)) -> \(Int(nw1)) by a sale", "Valuation vs Marketplace price", "") }
     }

@@ -20,7 +20,6 @@ enum MBRewardEvents {
         case (.businessAwards, .message(let m)): return awards(m, ctx)
         case (.top50, .message(let m)): return top50(m, ctx)
         case (.firstYear, .message(let m)): return firstYear(m, ctx)
-        case (.annualReport, .message(let m)): return annual(m, ctx)
         case (.prizeClaimed, .notice(_, let text, _, _)): return prize(text, ctx)
         case (.luxuryAcquired, .luxury(let name, let price, let itemID)): return luxury(name, price, itemID, ctx)
         default: return nil
@@ -248,15 +247,6 @@ enum MBRewardEvents {
         return e
     }
 
-    private static func annual(_ m: Message, _ ctx: MBEventContext) -> MBEvent {
-        var e = MBEventKit.base(.annualReport, id: "msg-\(m.id)", ctx)
-        e.title = m.title
-        e.text = ctx.engine.displayText(m.body, companyID: m.companyID)
-        e.lead = .glyph(.trophy)
-        e.action = .message(m.id)
-        return e
-    }
-
     private static func prize(_ text: String, _ ctx: MBEventContext) -> MBEvent {
         var e = MBEventKit.base(.prizeClaimed, id: "note-" + MBEventKit.stableID(text) + "-\(ctx.engine.state.week)", ctx)
         e.text = text
@@ -409,17 +399,13 @@ enum MBRewardEvents {
             $0.moment = m
         },
         sample(.weeklyRecord, title: "Best week yet", text: "£12,400 profit.") { _ in },
-        sample(.annualReport, title: "Your year in review", text: "Net worth rose by £210,000.") {
-            $0.lead = .glyph(.trophy)
-            $0.action = .message(1)
-        },
         sample(.prizeClaimed, title: "", text: "Prize claimed: £500 added to your cash.") {
             $0.amount = 500
             $0.currencyCode = "GBP"
         },
-        sample(.luxuryAcquired, title: "Grand piano", text: "£48,000") {
-            var m = momentContent("Acquired", "Grand piano", copy: "", feel: .sealThud, sound: .stamp)
-            m.centerArt = .file("luxury.piano")
+        sample(.luxuryAcquired, title: "Painting", text: "£48,000") {
+            var m = momentContent("Acquired", "Painting", copy: "", feel: .sealThud, sound: .stamp)
+            m.centerArt = .file("luxury.a1")
             m.figureLabel = "Price"
             m.figure = .money(48_000, currencyCode: "GBP")
             m.wellLeft = "Now in your vault"

@@ -47,9 +47,9 @@ final class PageWidthTests: XCTestCase {
         assertFits(StoreGoldShelf().environment(purchases), "gold shelf")
     }
 
-    func testPassShelfFits() {
+    func testPassShelfFits() throws {
         let offer = OfferSummary(kind: .pass, title: "Season pass", fact: "30 days left in this season")
-        assertFits(StorePassShelf(offer: offer, openPass: {}).environment(purchases), "pass shelf")
+        assertFits(hosted(StorePassShelf(offer: offer, openPass: {}), try game()), "pass shelf")
     }
 
     func testReadyBoxesFitAndTheHeroStaysShort() throws {
@@ -82,8 +82,8 @@ final class PageWidthTests: XCTestCase {
         XCTAssertEqual(LookEditorMetrics.previewScale(natural: 120, height: 232), 1)
     }
 
-    private func game() -> GameStore {
-        var engine: GameEngine = GameEngine.newGame(countryCode: "UK", playerName: long, seed: 7, story: .fresh, tradeID: "cafe")
+    private func game() throws -> GameStore {
+        var engine: GameEngine = try GameEngine.newGame(countryCode: "UK", playerName: long, seed: 7, story: .fresh, tradeID: "cafe")
         _ = engine.startCompany(tradeID: "cafe", cityID: "london", name: long)
         let store = GameStore()
         store.engine = engine
@@ -107,7 +107,7 @@ final class PageWidthTests: XCTestCase {
     }
 
     func testHomeFits() throws {
-        let store = game()
+        let store = try game()
         let engine: GameEngine = try XCTUnwrap(store.engine)
         let summary: HomeSummary = HomeSummary.make(engine, cards: [], seasonReady: 0)
         let look: PlayerLook = PlayerLook.forBackground(id: MBSkinCatalog.background(nil).id)
@@ -116,14 +116,18 @@ final class PageWidthTests: XCTestCase {
         card.cash = 9_876_543_210
         card.change = 9_876_543_210
         assertFits(hosted(HomeTopBar(header: summary.header, unread: 99, showsGold: true), store), "home header")
-        assertFits(hosted(page(WorthCard(cardID: MBSkinCatalog.skin(nil).id, summary: card, width: 292, openRecords: {}, openBank: {})), store), "net worth card")
+        for width in widths {
+            let worth = WorthCard(cardID: MBSkinCatalog.skin(nil).id, summary: card, width: HomeScreen.cardWidth(page: width), openRecords: {}, openBank: {})
+            let size = UIHostingController(rootView: hosted(page(worth), store)).sizeThatFits(in: CGSize(width: width, height: 10_000))
+            XCTAssertLessThanOrEqual(size.width, width + 0.5, "net worth card at \(width)")
+        }
         assertFits(hosted(page(HomeShortcuts(goals: summary.goalsTile, look: look)), store), "home shortcuts")
         assertFits(hosted(page(HomeProfitCard(summary: summary.profit, look: look, range: .constant(.month))), store), "home profit")
         assertFits(hosted(page(HomeCompaniesSection(rows: summary.companies, total: 20, canStart: true, look: look, flashes: [:], showAll: {})), store), "home businesses")
     }
 
     func testPhoneFits() throws {
-        let store = game()
+        let store = try game()
         var summary: PhoneHomeSummary = PhoneHomeSummary.make(try XCTUnwrap(store.engine))
         summary.balance = 9_876_543_210
         summary.bill = PhoneBillLine(title: "Payroll \u{00B7} " + long, amount: 9_876_543, whenText: "tomorrow", isDue: true)
@@ -131,8 +135,8 @@ final class PageWidthTests: XCTestCase {
         assertFits(hosted(page(PhoneWidgetRows(s: summary, open: { _ in })), store), "phone lines")
     }
 
-    func testHeadersFit() {
-        let store = game()
+    func testHeadersFit() throws {
+        let store = try game()
         assertFits(hosted(MBHeader(title: long, subtitle: long, trailing: { MBHeaderTools(place: "Bank", feedback: .constant(nil)) }), store), "shared header")
         assertFits(hosted(PeopleHeader(title: long, subtitle: long), store), "people header")
         assertFits(hosted(AirStayHeader(title: long, subtitle: long), store), "airstay header")
@@ -285,7 +289,7 @@ final class WholePageWidthTests: XCTestCase {
     }
 
     func testBuildPage() async throws {
-        try await assertPageFits("Build") { _ in TabContent(tab: .build) }
+        try await assertPageFits("Map") { _ in TabContent(tab: .build) }
     }
 
     func testStorePage() async throws {

@@ -119,7 +119,13 @@ struct CityPlacePanel: View {
                     .buttonStyle(BuildButtonStyle())
                     .accessibilityIdentifier("city-open-company")
             }
-            Button("Open the property") { store.push(ref.kind == .plot ? .plot(ref.id) : .building(ref.id)) }
+            Button("Open the property") {
+                if ref.kind == .building, store.engine?.home(buildingID: ref.id) != nil {
+                    store.openHome(buildingID: ref.id)
+                } else {
+                    store.push(ref.kind == .plot ? .plot(ref.id) : .building(ref.id))
+                }
+            }
                 .buttonStyle(BuildButtonStyle(kind: .outline))
                 .accessibilityIdentifier("city-open-property")
             if canLet(ref) {

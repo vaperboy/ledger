@@ -10,7 +10,7 @@ final class NavigationCostTests: XCTestCase {
     }
 
     func testAPushInOneTabLeavesAnotherTabsPageAlone() {
-        let store: GameStore = GameStore(showcase: true)
+        let store: GameStore = GameStore()
         let flag = Flag()
         withObservationTracking {
             _ = store.path(for: .group)

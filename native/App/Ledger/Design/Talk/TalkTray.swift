@@ -48,8 +48,8 @@ struct TalkTray: View {
         }
         .padding(MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(MB.well)
-        .overlay(alignment: .top) { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+        .background(MBInk(MB.well))
+        .overlay(alignment: .top) { Rectangle().fill(MBInk(MB.hair)).frame(height: MB.Stroke.hair) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("talk-tray")
         .mbConfirm($pending)
@@ -75,11 +75,12 @@ struct TalkTray: View {
             ForEach(listed) { (o: MBChatOption) in card(o) }
         }
         return VStack(alignment: .leading, spacing: MB.Space.gutter) {
-            ViewThatFits(in: .vertical) {
-                column
-                ScrollView { column }.scrollBounceBehavior(.basedOnSize)
+            TalkFit(cap: optionsHeight) {
+                ViewThatFits(in: .vertical) {
+                    column
+                    ScrollView { column }.scrollBounceBehavior(.basedOnSize)
+                }
             }
-            .frame(maxHeight: optionsHeight)
             if let pinned { card(pinned) }
         }
     }
@@ -174,5 +175,24 @@ struct TalkTray: View {
         MBHaptics.play(.press)
         MBSound.play(.tap)
         onSend()
+    }
+}
+
+struct TalkFit: Layout {
+    var cap: CGFloat?
+
+    static func height(ideal: CGFloat, cap: CGFloat?) -> CGFloat {
+        cap.map { (most: CGFloat) -> CGFloat in min(ideal, most) } ?? ideal
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        let ideal: CGSize = content.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        let tall: CGFloat = Self.height(ideal: ideal.height, cap: cap)
+        return content.sizeThatFits(ProposedViewSize(width: proposal.width, height: tall))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
     }
 }

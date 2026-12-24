@@ -74,8 +74,8 @@ struct StoreApp: View {
             .boxStage($stageRequest)
             .cosmeticTryOn($tryOn, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, onBox: { (kind: BoxKind) in store.push(.box(kind)) })
             .mbSheet(isPresented: $showFreeGold, title: "Free gold", detent: .fit) {
-                StoreFreeGoldSection(openPass: { leaveFreeGold { store.openGoals(tab: .season) } },
-                                     openLevels: { leaveFreeGold { store.openGoals(tab: .ladder) } },
+                StoreFreeGoldSection(openPass: { leaveFreeGold { store.openGoals(tab: .pass) } },
+                                     openLevels: { leaveFreeGold { store.openGoals(tab: .missions) } },
                                      openFriends: { leaveFreeGold { store.openFriends() } })
             }
             .overlay { celebrationLayer }
@@ -87,16 +87,39 @@ struct StoreApp: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: MB.Space.s) { headerTitle; Spacer(minLength: MB.Space.s); headerTools }
             VStack(alignment: .leading, spacing: MB.Space.xs) { headerTitle; headerTools }
+            VStack(alignment: .leading, spacing: MB.Space.xs) { headerTitle; stackedTools }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.snug)
-        .background(MBStoreTone.navy.opacity(scrolled ? 0.96 : 0).ignoresSafeArea(edges: .top))
+        .background(MBStoreTone.navy.opacity(scrolled ? 1 : 0).ignoresSafeArea(edges: .top))
+        .overlay(alignment: .bottom) { headerEdge }
         .animation(MBMotion.fade, value: scrolled)
     }
 
+    private static let headerFade: CGFloat = 20
+
+    private var headerEdge: some View {
+        LinearGradient(colors: [MBStoreTone.navy, MBStoreTone.navy.opacity(0)], startPoint: .top, endPoint: .bottom)
+            .frame(height: Self.headerFade)
+            .offset(y: Self.headerFade)
+            .opacity(scrolled ? 1 : 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    private var stackedTools: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            HStack(spacing: MB.Space.s) {
+                FeedbackHeaderButton(place: "Store", model: $feedback)
+                MBGoldPill(id: "store", showsPlus: false)
+            }
+            freeGoldButton
+        }
+    }
+
     private var headerTitle: some View {
-        Text("Store").storeText(.section).lineLimit(1).accessibilityAddTraits(.isHeader)
+        Text("Store").storeText(.section).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader)
     }
 
     private var headerTools: some View {
@@ -141,7 +164,7 @@ struct StoreApp: View {
                 }
                 .id(StoreRow.top)
                 .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity)
+                .containerRelativeFrame(.horizontal)
             }
             .scrollIndicators(.hidden)
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 4 } action: { _, now in scrolled = now }
@@ -181,7 +204,7 @@ struct StoreApp: View {
     private var goldShelves: some View {
         VStack(spacing: 0) {
             StoreGoldShelf().id(StoreRow.gold)
-            StorePassShelf(offer: summary.offer, openPass: { store.openGoals(tab: .season) }).id(StoreRow.pass)
+            StorePassShelf(offer: summary.offer, openPass: { store.openGoals(tab: .pass) }).id(StoreRow.pass)
         }
     }
 

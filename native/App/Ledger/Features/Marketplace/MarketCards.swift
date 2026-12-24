@@ -23,6 +23,7 @@ enum MarketPhoto {
 
     static func source(listing: MarketListing) -> ArtSource? {
         if listing.kind == .goods {
+            if let own: String = GoodPictures.cell(listing.family) { return ArtLibrary.productSource([own]) }
             return ArtLibrary.productSource(goodProducts[listing.family] ?? ProductArt.keys(tradeID: "", name: listing.title, brand: ""))
         }
         let key: String = ArtAsset.exists(ArtAsset.equipment(listing.family, trade: listing.tradeID)) ? "" : (ArtLibrary.itemKey(group: "", familyKey: listing.family, seed: listing.id) ?? "")
@@ -117,6 +118,7 @@ struct MarketCard: View {
         case .places: return .building
         case .businesses: return .storefront
         case .luxury: return .diamond
+        case .homes: return .building
         }
     }
 }

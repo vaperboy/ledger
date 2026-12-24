@@ -36,6 +36,8 @@ public struct SupplierOffer: Equatable, Sendable, Identifiable {
     public var quality: Double = 1
     public var clients: Int = 0
     public var clientLimit: Int? = nil
+    public var reliability: Double? = nil
+    public var history: [SupplierWeekRecord] = []
 }
 
 public enum SupplierPack {
@@ -84,6 +86,8 @@ public struct SupplierGoodRow: Equatable, Sendable, Identifiable {
     public var inTransit: Int
     public var ownStock: Int
     public var contracts: [SupplierContractRow]
+    public var isService: Bool = false
+    public var daysOfStock: Int { weeklyUnits > 0 ? Int((Double(onHand + inTransit) * 7 / Double(weeklyUnits)).rounded(.down)) : 0 }
     public var isCovered: Bool { !contracts.isEmpty }
 }
 
@@ -111,7 +115,8 @@ public extension GameEngine {
                             weeklyUnits: Int(need.weekly.rounded(.up)),
                             onHand: Int(state.marketStockQuantity(of: state.playerOwner, good: need.good, countryCode: co.countryCode, forBusiness: companyID).rounded(.down)),
                             inTransit: incoming[need.good] ?? 0, ownStock: Int(state.stockHeld(of: need.good).rounded(.down)),
-                            contracts: SupplierBook.contracts(state, companyID: companyID, good: need.good).map { contractRow($0) })
+                            contracts: SupplierBook.contracts(state, companyID: companyID, good: need.good).map { contractRow($0) },
+                            isService: catalog.production.good(need.good)?.kind == .service)
         }
     }
 
@@ -128,6 +133,11 @@ public extension GameEngine {
         return (market + external).sorted { Self.listRank($0) < Self.listRank($1) }
     }
 
+    static func averageSupplierPrice(_ offers: [SupplierOffer]) -> Double? {
+        let prices = offers.filter { $0.listedPrice > 0 }.map(\.priceAfterGroup)
+        return prices.isEmpty ? nil : SupplierRules.cents(prices.reduce(0, +) / Double(prices.count))
+    }
+
     internal static func listRank(_ o: SupplierOffer) -> (Int, Int, Double, String) {
         let group: Int
         switch o.source {
@@ -141,29 +151,33 @@ public extension GameEngine {
     @discardableResult
     mutating func supplierChoose(companyID: Int, good: GoodID, sellerID: String) -> SupplierChoice {
         var result = SupplierChoice.refused("That supplier is not selling this right now.")
-        update { s, d, _ in
-            guard let co = s.company(companyID), co.status.isLive, GoodsFlow.uses(co, good: good) else { result = .refused("This business does not use that good."); return }
-            let catalog = MarketCatalog(state: s, data: d)
-            var world = s.marketWorld
-            s.ensureComputerPlayers(world: &world, catalog: catalog)
-            s.marketWorld = world
-            let need = s.supplierNeeds(of: co, data: d).first { $0.good == good }?.weekly ?? 1
-            let offer: SupplierOffer
-            var price = 0.0
-            if s.supplierIsExternal(sellerID) {
-                guard let ext = s.supplierExternalOffer(sellerID: sellerID, good: good, buyer: co, data: d) else { return }
-                offer = s.supplierExternalOffer(ext.seller, ext.offer, company: co, need: need, catalog: catalog)
-                price = ext.offer.unitPrice
-            } else {
-                guard let listing = s.supplierListing(sellerID: sellerID, good: good, countryCode: co.countryCode, world: world) else { return }
-                offer = s.supplierOffer(listing: listing, company: co, need: need, catalog: catalog)
-                price = listing.unitPrice
-            }
-            guard !offer.isFull else { result = .refused("\(offer.sellerName) is full and takes no more orders for this good."); return }
-            let order = offer.source == .ownCompany ? offer.weeklyOrder : min(offer.weeklyOrder, offer.freeCapacity)
-            if let row = Self.sign(&s, company: co, good: good, source: .seller(sellerID), sellerName: offer.sellerName, price: price, order: order, coverage: offer.coverage) { result = .signed(row) }
-        }
+        update { s, d, _ in result = Self.choose(&s, data: d, companyID: companyID, good: good, sellerID: sellerID) }
         return result
+    }
+
+    internal static func choose(_ s: inout GameState, data d: GameData, companyID: Int, good: GoodID, sellerID: String) -> SupplierChoice {
+        let gone = SupplierChoice.refused("That supplier is not selling this right now.")
+        guard let co = s.company(companyID), co.status.isLive, GoodsFlow.uses(co, good: good) else { return .refused("This business does not use that good.") }
+        let catalog = MarketCatalog(state: s, data: d)
+        var world = s.marketWorld
+        s.ensureComputerPlayers(world: &world, catalog: catalog)
+        s.marketWorld = world
+        let need = s.supplierNeeds(of: co, data: d).first { $0.good == good }?.weekly ?? 1
+        let offer: SupplierOffer
+        var price = 0.0
+        if s.supplierIsExternal(sellerID) {
+            guard let ext = s.supplierExternalOffer(sellerID: sellerID, good: good, buyer: co, data: d) else { return gone }
+            offer = s.supplierExternalOffer(ext.seller, ext.offer, company: co, need: need, catalog: catalog)
+            price = ext.offer.unitPrice
+        } else {
+            guard let listing = s.supplierListing(sellerID: sellerID, good: good, countryCode: co.countryCode, world: world) else { return gone }
+            offer = s.supplierOffer(listing: listing, company: co, need: need, catalog: catalog)
+            price = listing.unitPrice
+        }
+        guard !offer.isFull else { return .refused("\(offer.sellerName) is full and takes no more orders for this good.") }
+        let order = offer.source == .ownCompany ? offer.weeklyOrder : min(offer.weeklyOrder, offer.freeCapacity)
+        guard let row = sign(&s, company: co, good: good, source: .seller(sellerID), sellerName: offer.sellerName, price: price, order: order, coverage: offer.coverage) else { return gone }
+        return .signed(row)
     }
 
     @discardableResult
@@ -217,24 +231,32 @@ public extension GameEngine {
     @discardableResult
     mutating func supplierOrderOnce(companyID: Int, good: GoodID, sellerID: String, quantity: Int) -> SupplierResult {
         var result = SupplierResult.refused("That supplier is not selling this right now.")
-        update { s, d, _ in
-            guard let co = s.company(companyID), co.status.isLive, quantity > 0 else { return }
-            let catalog = MarketCatalog(state: s, data: d)
-            var world = s.marketWorld
-            s.ensureComputerPlayers(world: &world, catalog: catalog)
-            guard let listing = s.supplierListing(sellerID: sellerID, good: good, countryCode: co.countryCode, world: world) else { return }
-            let price = s.supplierPrice(listed: listing.unitPrice, companyID: companyID, good: good)
-            let units = min(quantity, listing.quantity, Int(s.cash / max(0.01, price)))
-            guard units > 0 else { result = .refused("Not enough in the account for that order."); s.marketWorld = world; return }
-            switch s.supplierBuy(listing: listing, quantity: units, unitPrice: price, companyID: companyID, buyerCountryCode: co.countryCode, world: &world, catalog: catalog) {
-            case .success(let got):
-                if let i = s.companyIndex(companyID) { s.companies[i].inventory += got.paid }
-                result = .done
-            case .failure(let why):
-                if case .refused(let text) = why { result = .refused(text) }
-            }
+        update { s, d, _ in result = Self.orderOnce(&s, data: d, companyID: companyID, good: good, sellerID: sellerID, quantity: quantity) }
+        return result
+    }
+
+    internal static func orderOnce(_ s: inout GameState, data d: GameData, companyID: Int, good: GoodID, sellerID: String, quantity: Int) -> SupplierResult {
+        let gone = SupplierResult.refused("That supplier is not selling this right now.")
+        guard let co = s.company(companyID), co.status.isLive, quantity > 0 else { return gone }
+        let catalog = MarketCatalog(state: s, data: d)
+        var world = s.marketWorld
+        s.ensureComputerPlayers(world: &world, catalog: catalog)
+        guard let listing = s.supplierListing(sellerID: sellerID, good: good, countryCode: co.countryCode, world: world) else { return gone }
+        let price = s.supplierPrice(listed: listing.unitPrice, companyID: companyID, good: good)
+        let units = min(quantity, listing.quantity, Int(s.cash / max(0.01, price)))
+        guard units > 0 else {
             s.marketWorld = world
+            return .refused("Not enough in the account for that order.")
         }
+        var result = gone
+        switch s.supplierBuy(listing: listing, quantity: units, unitPrice: price, companyID: companyID, buyerCountryCode: co.countryCode, world: &world, catalog: catalog) {
+        case .success(let got):
+            if let i = s.companyIndex(companyID) { s.companies[i].inventory += got.paid }
+            result = .done
+        case .failure(let why):
+            if case .refused(let text) = why { result = .refused(text) }
+        }
+        s.marketWorld = world
         return result
     }
 
@@ -315,7 +337,8 @@ extension GameState {
                              packUnits: catalog.production.good(good).map { SupplierPack.units($0.unit) } ?? 1,
                              packName: catalog.production.good(good).map { SupplierPack.name($0.unit) } ?? "1",
                              source: sellerKind(listing.seller) == .government ? .government : .otherPlayer, isService: catalog.production.good(good)?.kind == .service,
-                             clients: SupplierBook.customers(self, sellerID: id, good: good))
+                             clients: SupplierBook.customers(self, sellerID: id, good: good),
+                             reliability: SupplierBook.standing(self, sellerID: id).reliability, history: SupplierBook.standing(self, sellerID: id).history)
     }
 
     func supplierExternalOffer(_ seller: Company, _ offer: ExternalSupply.Offer, company co: Company, need: Double, catalog: MarketCatalog) -> SupplierOffer {
@@ -334,7 +357,8 @@ extension GameState {
                              packUnits: catalog.production.good(offer.good).map { SupplierPack.units($0.unit) } ?? 1,
                              packName: catalog.production.good(offer.good).map { SupplierPack.name($0.unit) } ?? "1",
                              source: .ownCompany, companyID: seller.id, isService: catalog.production.good(offer.good)?.kind == .service,
-                             quality: supplierBaseQuality(seller) * share, clients: others, clientLimit: limit)
+                             quality: supplierBaseQuality(seller) * share, clients: others, clientLimit: limit,
+                             reliability: SupplierBook.standing(self, sellerID: id).reliability, history: SupplierBook.standing(self, sellerID: id).history)
     }
 
     func supplierBaseQuality(_ seller: Company) -> Double { min(1, max(0, Reviews.rating(seller) / 5)) }

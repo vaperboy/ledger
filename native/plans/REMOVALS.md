@@ -18,3 +18,116 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/Engine/Sources/Businesses/LocationDemand.swift`: owner, 24 Dec 2026, opening a new store follows the same principle as buying or renting a place. Replaced by Stores.swift.
 - `test testOneBusinessHoldsThreeLocationsAndCapacitySumsPerBuilding`: same request, a store now sells only when fitted out, staffed and equipped. Now testOneBusinessHoldsThreeLocationsAndEachStoreKeepsItsOwnSpace.
 - `native/App/Ledger/Resources/Content/art/building.brick.*`: the four test cut-outs, replaced by the full sprite set (building.<country>.<style>.<look>); owner approved picture buildings, 24 Dec 2026, sent through the coordinator.
+
+
+- `native/Engine/Sources/Property/Resources/buildings.json:/floorHeightM`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.
+- `native/Engine/Sources/Property/Resources/buildings.json:/kinds/apartments/footprintM2`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.
+- `native/Engine/Sources/Property/Resources/buildings.json:/kinds/casino/footprintM2`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.
+- `native/Engine/Sources/Property/Resources/buildings.json:/kinds/dataCentre/footprintM2`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.
+- `native/Engine/Sources/Property/Resources/buildings.json:/kinds/factory/footprintM2`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.
+- `native/Engine/Sources/Property/Resources/buildings.json:/kinds/farm/footprintM2`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.
+- `native/Engine/Sources/Property/Resources/buildings.json:/kinds/hotel/footprintM2`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.
+- `native/Engine/Sources/Property/Resources/buildings.json:/kinds/house/footprintM2`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.
+- `native/Engine/Sources/Property/Resources/buildings.json:/kinds/mansion/footprintM2`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.
+- `native/Engine/Sources/Property/Resources/buildings.json:/kinds/office/footprintM2`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.
+- `native/Engine/Sources/Property/Resources/buildings.json:/kinds/parking/footprintM2`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.
+- `native/Engine/Sources/Property/Resources/buildings.json:/kinds/restaurant/footprintM2`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.
+- `native/Engine/Sources/Property/Resources/buildings.json:/kinds/shop/footprintM2`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.
+- `native/Engine/Sources/Property/Resources/buildings.json:/kinds/warehouse/footprintM2`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.
+- `native/Engine/Sources/Property/Resources/buildings.json:/stages`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.
+- `native/Engine/Sources/Property/Resources/buildings.json:/townRentLevel`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.
+- `native/Engine/Sources/Businesses/Resources/marketing_insurance.json:/INSP/prop`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Replaced by the Fire and damage cover.
+- `native/Engine/Sources/Businesses/Resources/marketing_insurance.json:/INSP/liab`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Replaced by the Customer claims cover.
+- `native/Engine/Sources/Businesses/Resources/marketing_insurance.json:/INSP/prof`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Replaced by the Customer claims cover.
+- `native/Engine/Sources/Businesses/Resources/marketing_insurance.json:/INSP/bi`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Replaced by the Lost income cover.
+- `native/Engine/Sources/Businesses/Resources/marketing_insurance.json:/INSP/key`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Replaced by the Staff injury cover.
+- `native/Engine/Sources/Events/StockInsurance.swift`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". The old stock policy; stock is part of Fire and damage and Theft. Its random stock losses were never switched on in the game.
+- `test testEveryPolicyHasAnInsuredAmountFromRealValues`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testEveryCoverHasAnInsuredAmountFromRealValues.
+- `test testAnOldSavePolicyHasNoStartDateAndGetsARenewalDate`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testASaveWithOldPoliciesAndOpenClaimsOpensRefundsSettlesAndForgetsThem.
+- `test testRenewalSendsOneNoteOnlyWhenThePriceMovedNoticeably`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testThePriceIsFixedUntilTheRenewalWhichSendsOneReminderAndThenReprices.
+- `test testUninsuredLossIsBookedDirectly`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testWithoutCoverThePlayerPaysAllOfIt.
+- `test testInsuredLossPaysOutMinusExcess`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testAnInsuredLossPaysTheLossLessTheOwnShareAndOnlyOnce.
+- `test testPremiumIsBookedAsInsuranceCost`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testBuyingPaysTheFirstWeekOnceAndTheWeekRunDoesNotChargeItAgain.
+- `test testRandomStockLossesOnlyRollWhenSwitchedOnAndKeepBooksBalanced`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testAccidentsHappenOverTheYearsOnceInsuranceIsOpen.
+- `test testStockInsuranceClaimLargerThanTheLossPaysOnlyTheStockLost`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testAnInsuranceClaimNeverPaysMoreThanTheDamage.
+- `test testStockInsuranceClaimForStockThatWasNeverHeldPaysNothing`: owner, 24 Dec 2026, "old insurance policies can be removed and only use the simple ones". Now testAnInsuranceClaimNeverPaysMoreThanTheDamage.
+- `native/App/Ledger/Design/Events/MBRecap.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `native/App/Ledger/Features/Goals/GoalsLadder.swift`: owner, 24 Dec 2026, "Missions and Battle pass is inside goals and should be more eyecatchin two pages". Replaced by Features/Goals/MissionsPage.swift.
+- `native/App/Ledger/Features/Goals/GoalsOverviewCard.swift`: owner, 24 Dec 2026, "Missions and Battle pass is inside goals and should be more eyecatchin two pages". Level and counts are on Features/Goals/MissionsPage.swift.
+- `native/App/Ledger/Features/Reports/AnnualReportBook.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `native/App/Ledger/Features/Reports/RecapScreen.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `native/App/Ledger/Features/Reports/RecapSummary.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `native/App/Ledger/Features/Season/SeasonTrackSection.swift`: owner, 24 Dec 2026, "Missions and Battle pass is inside goals and should be more eyecatchin two pages". Replaced by Features/Season/BattlePassPage.swift.
+- `native/App/Ledger/Resources/Content/art/moment.yearend.webp`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `native/App/Ledger/Resources/Sounds/week_close.caf`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testThirtyThreeDistinctFiles`: the weekly report's sound week_close left with that report, owner 24 Dec 2026. Now testThirtyTwoDistinctFiles, same checks.
+- `native/App/LedgerTests/RecapSummaryTests.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `native/Engine/Sources/Simulation/AnnualReport.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `native/Engine/Sources/Simulation/ReportDigest.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The daily digest moved to Simulation/DailyDigest.swift.
+- `native/Engine/Sources/Simulation/ReportSummary.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `native/Engine/Sources/Simulation/WeekStory.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `native/Engine/Tests/LedgerTests/StoryPriorityTests.swift`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testBiggestMoverAndBestCompanyAreFromTheBooks`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testCapAtOneHundredTenCharacters`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testCompanyThatDroveItIsNamedWhenItFits`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testDelegationLine`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The line was only in the period report. The counts are tested by testDelegationCounts.
+- `test testDigestHoldsOnlyRealFigures`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testDigestReportsALossAsARisk`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testFirstYearEndWritesAReportFromTheBooks`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testLetterFollowsWhatHappenedAndStatesNoOtherNumber`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testMonthAddsChapters`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testOnlyOneSheetIsOfferedAndDismissingClearsTheShorterOnes`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testPriorityOrder`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testPromptsAreOfferedOnceAndDismissed`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testRule1CashBelowZero`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testRule2BadEventOverTenPercent`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testRule2IgnoredWhenCheap`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testRule3FlipToLossNamesTheRun`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testRule3FlipToProfit`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testRule4CompletedGoal`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testRule5BestAndWorst`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testRule6TopSellerChange`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testRule7Briefing`: owner, 24 Dec 2026, "weekly and yearly report can be removed". The story headline was only in the weekly report.
+- `test testSecondYearReportComparesAndCountsTheGrades`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testSummaryIsWrittenFromTheNumbers`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testWeekHasFourToSixCards`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testYearHasAnnual`: owner, 24 Dec 2026, "weekly and yearly report can be removed".
+- `test testABuyerNeverBidsOnTheFirstWeekOfAListing`: owner, 24 Dec 2026, selling a company is player to player and the server decides it; computer players bid on the server. Now SQL business_sales_marketplace: computer players wait like everyone (company.bot_hours).
+- `test testAComputerBuyerBuysAFairlyPricedBusinessFromMarketplaceAndThePlayerIsPaid`: owner, 24 Dec 2026, selling a company is player to player and the server decides it; computer players bid on the server. Now SQL business_sales_marketplace computer bid and accept, and testNoLocalBuyerTakesAListedBusinessOnlyTheServerDoes.
+- `test testAComputerBuyerBuysAListedShareThePlayerIsPaidAndTheBuyerJoinsTheCapTable`: owner, 24 Dec 2026, selling a company is player to player and the server decides it; computer players bid on the server. Now testAShareSaleMovesTheHeldShareToTheBuyerAndPaysTheSeller.
+- `test testAComputerBuyerCountsTheTransferTaxInWhatItWillPay`: owner, 24 Dec 2026, selling a company is player to player and the server decides it; computer players bid on the server. Now SQL business_sales_marketplace: the computer pays price and tax once.
+- `test testAComputerBuyerNeverPaysMoreThanTheFairShareOfWhatTheBusinessIsWorth`: owner, 24 Dec 2026, selling a company is player to player and the server decides it; computer players bid on the server. Now SQL business_sales_marketplace: computer bid inside the value band.
+- `test testAComputerBuyerTakesAHeldListingOnlyThroughTheServer`: owner, 24 Dec 2026, selling a company is player to player and the server decides it; computer players bid on the server. Now testNoLocalBuyerTouchesAHeldBusiness.
+- `test testTheWholeBusinessSaleStillWorksAndTheBuyerIsNotOnACapTable`: owner, 24 Dec 2026, selling a company is player to player and the server decides it; computer players bid on the server. Now testTheWholeCompanyMovesToTheBuyerAndMoneyAndItemsStayEqual.
+- `native/App/Ledger/Features/Company/MarketingSheet.swift`: owner, 23 Dec 2026, approved the marketing mockup: a company hires an agency instead of setting channel switches. Replaced by Features/Marketing/MarketingSheet.swift and Features/Marketing/CampaignViews.swift; channels already running keep their effect and can be stopped there.
+- `native/Engine/Sources/Production/TownWholesale.swift`: owner 22 Dec 2026, one goods market: auto-sell at the market price replaces the town buyer. Now GoodsSales.swift.
+- `native/Engine/Sources/PlayerMarket/MissingOfferFiller.swift`: owner 22 Dec 2026, one goods market: government imports and the computer players replace the filler. Now import buying in GoodsMarketReads.swift.
+- `native/Engine/Sources/Property/Resources/buildings.json:/materialPrices`: owner 22 Dec 2026, one price per good and country. Build materials use the goods price from production.json and the market.
+- `supabase/tests/shared_land.sql`: owner 23 Dec 2026, one addressable city: migrations 0200-0204 replace the land claims. Now the city SQL tests.
+- `test testConstructionMaterialPricesMatchBuildModule`: owner 22 Dec 2026, one price per good and country. There is no second price table left to compare.
+- `test testEveryChartPointHasADateAndTheCurrentWeekIsNow`: owner 23 Dec 2026 approved the candle chart with the Invest mockup (commit 32d1d8603). The dated axis is PriceWords.axis in PriceChart.swift, now tested by testTheDatedAxisRunsFromTheFirstToTheLatestBarWithoutRepeats.
+- `test testExpiredOfferCountsAsMissing`: owner 22 Dec 2026, one goods market: government imports and the computer players replace the filler.
+- `test testFillerCreatesFairPriceListingsAndSkipsUnknownBase`: owner 22 Dec 2026, one goods market: government imports and the computer players replace the filler.
+- `test testFillerIsIdempotent`: owner 22 Dec 2026, one goods market: government imports and the computer players replace the filler.
+- `test testFillerListsOnlyGoodsWithoutLiveOffer`: owner 22 Dec 2026, one goods market: government imports and the computer players replace the filler.
+- `test testFillerPriceFollowsMarketMedian`: owner 22 Dec 2026, one goods market: government imports and the computer players replace the filler.
+- `test testOpenMarketMarkupMatchesTheFiller`: owner 22 Dec 2026, one goods market: government imports and the computer players replace the filler.
+- `test testSoldLeftoversLeaveTheBooksAtCostAndComeBackAtTheTownPrice`: owner 22 Dec 2026, one goods market: auto-sell at the market price replaces the town buyer.
+- `test testTheTownBuysLeftoversAtFortyPercentOfTheBasePrice`: owner 22 Dec 2026, one goods market: auto-sell at the market price replaces the town buyer.
+- `test testTownBuysLeftoversAtFortyPercent`: owner 22 Dec 2026, one goods market: auto-sell at the market price replaces the town buyer.
+- `test testTownPurchaseWithTinyOrNegativeQuantityIsNotFreeStock`: owner 22 Dec 2026, one goods market: auto-sell at the market price replaces the town buyer.
+- `test testTradesMoveTheBandForLaterListings`: owner 22 Dec 2026, one price per good and country. Player trades still move the price of goods, through the hourly market job on the server, which also sets the band; the engine no longer takes a median of the last trades itself. Now testTradesDoNotMoveTheGoodsBand and market_trades_move_prices.sql.
+- `test testWeeklyRunWithdrawsLiveGoodsListingsAndTheStockIsFreeAgain`: owner 22 Dec 2026, one goods market: auto-sell at the market price replaces the town buyer.
+- `native/Engine/Sources/Businesses/Resources/goods_use.json:/trades/farm`: owner, 24 Dec 2026, one production system for farm and factory companies. What a farm buys is now the inputs of its own production lines.
+- `native/Engine/Sources/Businesses/Resources/goods_use.json:/trades/factory`: same change. What a factory buys is now the inputs of its own production lines.
+- `test testAFactorySellsItsLeftoversToTheTownAtFortyPercent`: owner, 24 Dec 2026, "a factory or farm company earns only from goods its lines really make and sell". Now testAFactoryHasNoSalesBesideItsProductionLines.
+- `test testForecastIsLowerInABadYearAndStartsWithWhatYouPay`: coordinator review, 24 Dec 2026, the forecast was not close enough to what is played, so the page shows only sure figures. Now testSalesNeededCoversTheMonthlyCostsOfTheStore.
+- `feature Homes`: owner, 24 Dec 2026, Homes app split: Marketplace buys and sells, AirStay rents, the Map opens the house. The phone app is gone.
+- `feature Homes, garage, rooms, wine`: owner, 24 Dec 2026, Homes app split: Marketplace buys and sells, AirStay rents, the Map opens the house. Now the row House, garage, rooms, wine, collections, renovations: Map > your house or My home.
+- `native/App/Ledger/Features/Homes/HomesApp.swift`: owner, 24 Dec 2026, Homes app split: Marketplace buys and sells, AirStay rents, the Map opens the house. Now HouseScreen.swift: HomeEntry.screen, HouseListPage, MarketHomesSection.
+- `app Homes: launcher icon, help text, look and accent`: owner, 24 Dec 2026, Homes app split: Marketplace buys and sells, AirStay rents, the Map opens the house. The Map button My home and your house on the map.
+- `app Homes: Browse tab`: owner, 24 Dec 2026, Homes app split: Marketplace buys and sells, AirStay rents, the Map opens the house. Marketplace > Homes > Ready built and From players.
+- `app Homes: Yours tab`: owner, 24 Dec 2026, Homes app split: Marketplace buys and sells, AirStay rents, the Map opens the house. The list behind My home.
+- `app Homes: Flip tab`: owner, 24 Dec 2026, Homes app split: Marketplace buys and sells, AirStay rents, the Map opens the house. Marketplace > Homes > Run-down; your renovations are in the list behind My home.
+- `app Homes: Garage tab`: owner, 24 Dec 2026, Homes app split: Marketplace buys and sells, AirStay rents, the Map opens the house. The house screen > Garage and driveway.
+- `AirStay: home sale cards`: owner, 24 Dec 2026, Homes app split: Marketplace buys and sells, AirStay rents, the Map opens the house. Marketplace > Homes > From players. AirStay keeps the home rentals.

@@ -7,7 +7,7 @@ extension CompanySetup {
     public static let leaseTermMonths = 12
     static let purchaseDownShare = 0.35
 
-    public static func setPremises(_ s: inout GameState, companyID: Int, listing lst: Listing?, buy: Bool = false, data: GameData, additionalLocationIn locationCityID: String? = nil, sellerContract: PaymentContract? = nil) -> PremisesResult {
+    public static func setPremises(_ s: inout GameState, companyID: Int, listing lst: Listing?, buy: Bool = false, data: GameData, additionalLocationIn locationCityID: String? = nil, sellerContract: PaymentContract? = nil, pace: Stores.FitOutPace = .standard) -> PremisesResult {
         guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type], let kind0 = bd.premisesKind,
               case let kind = (PremisesExtras.isHomeTrade(bd) && lst != nil) ? PremisesExtras.placeKind(bd) : kind0,
               data.catalog.tables.premises[kind] != nil else { return .bad }
@@ -24,17 +24,20 @@ extension CompanySetup {
         guard let lst, let t0 = premisesTerms(probe, lst, data: data, world: w),
               let record = s.holdings.record(lst.building) ?? offeredBuildings(for: probe, bd, w).first(where: { $0.ref == lst.building }), record.usedBy == nil, record.owner != s.playerOwner, s.lease(on: record.ref) == nil else { return .bad }
         let old = s.premises(ofBusiness: companyID)
-        let refund = !additional && old.hasPlace && !old.owned ? old.deposit : 0
+        let moving = !additional && old.hasPlace && s.companies[i].status == .open
+        if moving && Stores.isMoving(s, businessID: companyID) { return .bad }
+        let refund = !additional && !moving && old.hasPlace && !old.owned ? old.deposit : 0
         let co = s.companies[i]
         let franchiseBuilding = !buy && sellerContract == nil && co.value(CompanyKey.franchisee)["bld"].bool
         var t = t0
         if franchiseBuilding { t.rentPerM2Year *= 0.85; t.monthlyRent *= 0.85; t.deposit = 0 }
         let buy = buy || sellerContract != nil
+        t.fitOut *= pace.costFactor
         let upfront = sellerContract?.deposit ?? (buy ? t.downPayment : t.deposit)
         if buy, s.hasLateContract { return .bad }
         if s.cash + refund < upfront + t.fitOut { return .notEnoughCash }
         if buy, sellerContract == nil, !LoanChecks.approves(s, amount: t.purchasePrice - t.downPayment, security: t.purchasePrice - t.downPayment, data: data) { return .bad }
-        if !additional {
+        if !additional && !moving {
             returnDeposit(&s, companyID: companyID)
             s.releasePremises(ofBusiness: companyID)
         }
@@ -68,15 +71,35 @@ extension CompanySetup {
             docs["lease_agreement"] = .object(["st": "ok", "done": .number(Double(s.week)), "ok": .number(Double(s.week))])
             s.companies[i].set(CompanyKey.documents, docs)
         }
-        if additional { s.addLocation(record.ref, toBusiness: companyID) } else { s.useBuilding(record.ref, forBusiness: companyID) }
-        if t.fitOut > 0 {
-            Payments.companyPays(&s, companyID: companyID, amount: t.fitOut, category: nil, label: "Fit-out of premises")
-            var eq = s.equipmentRecords(of: companyID)
-            let earlier = additional ? eq["fit"] : .null
-            eq["fit"] = .object(["n": .number(earlier["n"].double + 1), "cond": 1, "bv": .number(earlier["bv"].double + t.fitOut), "cost": .number(earlier["cost"].double + t.fitOut), "used": 0, "age": 0, "life": 10])
-            s.setEquipmentRecords(eq, for: companyID)
+        let fitsFirst = moving || (additional && old.hasPlace)
+        if additional || moving { s.addLocation(record.ref, toBusiness: companyID) } else { s.useBuilding(record.ref, forBusiness: companyID) }
+        if fitsFirst {
+            startFitOut(&s, building: record.ref, kind: kind, squareMetres: t.squareMetres, moving: moving, pace: pace)
+        } else {
+            s.setBuildingDetail(record.ref, BuildingDetail.fitReady, nil)
+            s.setBuildingDetail(record.ref, BuildingDetail.movingIn, nil)
         }
+        payFitOut(&s, companyID: companyID, amount: t.fitOut, added: fitsFirst)
         return .ok
+    }
+
+    public static func startFitOut(_ s: inout GameState, building: AssetRef, kind: String, squareMetres: Double, moving: Bool = false, pace: Stores.FitOutPace = .standard) {
+        s.setBuildingDetail(building, BuildingDetail.main, nil)
+        s.setBuildingDetail(building, BuildingDetail.fitReady, .number(Double(s.week + Stores.fitOutWeeks(kind: kind, squareMetres: squareMetres, pace: pace))))
+        s.setBuildingDetail(building, BuildingDetail.movingIn, moving ? .bool(true) : nil)
+        if !moving, let id = s.holdings.record(building)?.usedBy, let co = s.company(id) {
+            let team = s.staff(of: co).reduce(into: [String: Double]()) { $0[$1.role, default: 0] += 1 }
+            s.setBuildingDetail(building, BuildingDetail.homeTeam, .object(team.mapValues { .number($0) }))
+        }
+    }
+
+    public static func payFitOut(_ s: inout GameState, companyID: Int, amount: Double, added: Bool) {
+        guard amount > 0 else { return }
+        Payments.companyPays(&s, companyID: companyID, amount: amount, category: nil, label: "Fit-out of premises")
+        var eq = s.equipmentRecords(of: companyID)
+        let earlier = added ? eq["fit"] : .null
+        eq["fit"] = .object(["n": .number(earlier["n"].double + 1), "cond": 1, "bv": .number(earlier["bv"].double + amount), "cost": .number(earlier["cost"].double + amount), "used": 0, "age": 0, "life": 10])
+        s.setEquipmentRecords(eq, for: companyID)
     }
 
     public static func returnDeposit(_ s: inout GameState, companyID: Int) {

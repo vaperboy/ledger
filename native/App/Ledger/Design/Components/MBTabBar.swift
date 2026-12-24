@@ -134,7 +134,7 @@ struct MBTabBar: View {
     }
 
     private func fade(_ shades: TabShades) -> some View {
-        let ground: Color = shades.ground.color
+        let ground: Color = shades.floor.color
         return LinearGradient(stops: [.init(color: ground.opacity(0), location: 0), .init(color: ground.opacity(0.85), location: 0.62), .init(color: ground, location: 1)],
                               startPoint: .top, endPoint: .bottom)
             .ignoresSafeArea(edges: .bottom)
@@ -217,9 +217,11 @@ struct MBTabBar: View {
                     label(AppTab.company.title, tint: tint, bold: lit)
                         .opacity(min(max(1 - raised * 2, 0), 1))
                         .offset(y: MBTabBarMetrics.labelDrop + lift)
+                        .accessibilityHidden(raised > 0.25)
                     label(home.short, tint: shades.ink.color, bold: true)
                         .opacity(min(max(raised * 3 - 2, 0), 1))
                         .offset(y: 19 + lift)
+                        .accessibilityHidden(raised < 0.75)
                 }
             }
             .frame(width: max(MBTabBarMetrics.slot(width: width), 64), height: 72)

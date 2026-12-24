@@ -26,12 +26,14 @@ protocol PlayerMarketService: Sendable {
     func playerMarketBrowse(country: String?, kind: String?) async throws -> [ServerListingWire]
     func goodsMarket(country: String) async throws -> GoodsMarketBoard
     func reportGoodsWeek(_ report: GoodsWeekReport) async throws
+    func marketPrices(country: String, keys: [String]) async throws -> ItemMarketBoard
 }
 
 extension PlayerMarketService {
     func playerMarketBrowse(country: String?, kind: String?) async throws -> [ServerListingWire] { throw OnlineError.offline }
     func goodsMarket(country: String) async throws -> GoodsMarketBoard { throw OnlineError.offline }
     func reportGoodsWeek(_ report: GoodsWeekReport) async throws { throw OnlineError.offline }
+    func marketPrices(country: String, keys: [String]) async throws -> ItemMarketBoard { throw OnlineError.offline }
 }
 
 extension SupabaseOnlineService: PlayerMarketService {
@@ -44,6 +46,10 @@ extension SupabaseOnlineService: PlayerMarketService {
 
     func goodsMarket(country: String) async throws -> GoodsMarketBoard {
         try decode(GoodsMarketBoard.self, try await rpcData("goods_market", ["p_country": country], read: true))
+    }
+
+    func marketPrices(country: String, keys: [String]) async throws -> ItemMarketBoard {
+        try decode(ItemMarketBoard.self, try await rpcData("market_prices", ["p_country": country, "p_keys": keys], read: true))
     }
 
     func reportGoodsWeek(_ report: GoodsWeekReport) async throws {

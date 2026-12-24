@@ -86,6 +86,7 @@ public struct StartSimulationJob: @unchecked Sendable {
     var invest: Double
     var pick: NewCompanyPlan.Pick?
     var choices: SetupChoices
+    var countryCode: String? = nil
 
     public func run() -> StartRuns {
         var out: [StartRuns.Run] = []
@@ -97,11 +98,11 @@ public struct StartSimulationJob: @unchecked Sendable {
             var e = GameEngine(state: bare, data: data, events: events, marketing: marketing)
             var id = 0
             let seed: Int = state.seed &+ salt &+ 7919 &* (k + 1)
-            let trade = tradeID, city = cityID, sz = size, cash = invest, place = pick, chosen = choices
+            let trade = tradeID, city = cityID, sz = size, cash = invest, place = pick, chosen = choices, country = countryCode
             e.update { s, d, ctx in
                 s.random = DeterministicRandom(seed: seed)
                 Ledger.move(&s, 20_000_000_000, why: "Trial run")
-                guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: city, size: sz, data: d, context: ctx) else { return }
+                guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: city, size: sz, countryCode: country, data: d, context: ctx) else { return }
                 id = i
                 s.cash = cash
                 _ = CompanyAssembly.assemble(&s, data: d, companyID: i, pick: place, choices: chosen, mode: .firstRun)

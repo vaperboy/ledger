@@ -120,3 +120,86 @@ Values chosen while building, open for the owner to change:
 - Customer room is the floor area divided by three.
 
 Still to do: map screens, letting floors, dividing and joining, transport and customer rules, roads and parks in Admin, staff travel and job market, deliveries, opening parties, rivalry, style pictures.
+
+## Decided 24 Dec: flipping houses and companies on the map
+
+The owner picked every option.
+
+**Flipping houses** (Homes and Map, on the existing `BuildingCondition`)
+- Run-down homes are cheap. An inspection costs a little and shows hidden faults (damp, wiring, roof); without it they turn up during the work.
+- Three levels: paint, new kitchen and bath, full rebuild. Each has its own cost, time and added value. What a street can pay sets the ceiling.
+- Materials come from the goods market. Builders, electricians and plumbers are other players' companies or your own.
+- The home looks worn on the map and in its listing, changes during the work, and the sale shows before, after and profit.
+
+**Services**
+- Jobs show as small marks on buildings, also other players' buildings.
+- Security, cleaning, laundry and couriers win streets one by one; more customers on a street makes each visit cheaper. The area shows in your colour.
+- Estate agents sell and let for others, take a fee and become known where they sell most.
+- Vans with company logos drive to jobs. Owner, word for word: "Vans should show for everyone's companies and all the fake humans living in the areas apartments and houses." So vans of all companies, and residents of flats and houses, are seen on the streets.
+
+**Big companies**
+- Hotels, clubs, cinemas and stadiums fill nearby streets on event nights; homes beside a nightclub lose a little value.
+- Soil, forest, stone, oil and fishing water lie in certain places; surveying finds more.
+- Factories need power and make noise and smoke; solar, parks and filters help.
+- Banks value buildings on the map; insurers charge by river and break-in risk, and owners can lower it.
+
+**Together**
+- Shopping centre with rented shops and an anchor. Joint building where land, builder and lender split the profit and the server holds the money. Restoring old landmarks. Pop-up places on free corners.
+
+**Order**
+1. Flipping, with Homes.
+2. After the city map is joined: crowds, raw goods by place, power and noise, risk (they change customers and prices).
+3. Jobs on buildings, service areas, estate agents.
+4. Shopping centre, joint building, landmarks, pop-ups.
+5. Vans and residents: drawn only, few at a time, tested against the frame rate.
+
+**Limits**
+- The server decides owners, prices and every payment. Renovation adds value only up to the street's ceiling, so buying and selling between friends can't create money.
+
+## Decided 24 Dec: people, property and easy to use
+
+**People**
+- Residents live in the flats and houses. Tap one for one small card: name, age, job, home, where they shop. The card is worked out from the same customer rules that decide sales, never a separate story.
+- Regulars tell friends when happy; you see when one stops coming and why.
+- Your staff have a home on the map. Distance and rent change what pay they ask for.
+- Families, students and older people look for different homes, which shows what to build where.
+
+**Property**
+- When a company closes, its premises, machines and stock are sold cheaply for a few days.
+- Areas slowly rise or fall by what is opened, built and renovated there. Not every area takes off.
+- Changing what a building is (factory to flats, church to restaurant) needs a permit and money.
+- Tenants differ in rent, wear and complaints.
+
+**Easy to use**
+- One coloured layer at a time: customers, price, noise, free places. Green good, red bad, with a sign as well as colour.
+- Every place has three short lines saying why, and one main button.
+- Offered but not picked by the owner: the map marking the three best places, and features opening slowly by level. Do not build these.
+
+**When**
+- Owner: everything before release. The first App Store version waits for all of this.
+
+## Asked 24 Dec: customers by place, and everything live
+
+Owner: "And customer amounts are also relative to place and ect. And all of this is online and visible for everyone live right?" Yes to both; the map is not finished before all of this works:
+
+- Sales use `CityMapRead.customerInputs`: residents and workers in walking distance, neighbours, stops, price against places nearby, hour and weather. Today only the city's demand and the quality of the location count, and the new inputs are read but not used by `Demand.swift`.
+- It replaces the location factor in `Demand.swift`. The two are never multiplied together.
+- The server owns who holds a place, prices, rents, buildings, signs and colours. The app never decides these.
+- A change by one player shows for everybody else in that city without reopening the map. `private.push_city` exists in the plan but nothing calls it yet.
+- Never shown to others: cash, staff pay, exact customers and profit. Others see the trade, size, value, sign, look and how busy it is.
+- Test with two accounts: one buys, builds and paints, the other sees it within a few seconds. Both try to take one place at once: only one gets it, and only that one pays.
+
+## Decided 24 Dec: how plots, houses and buildings are sold
+
+Owner: "Buying plots, houses and buildings should be sold reallisticly through auctioning or private sales."
+
+- **Asking price with offers** is the normal way for homes and buildings. Buyers offer, the seller accepts, refuses or answers with another price. An accepted offer binds both.
+- **Bidding round** when two or more want the same home: open bids with a deadline. A late bid extends it a little. The seller may refuse all bids under the hidden lowest price.
+- **Auction** for repossessed and bankrupt places, and wherever the country normally uses it. Sold as seen, 10% down at once, the rest within some days or the down payment is lost.
+- **Sealed bids** for land the state sells and for rare places. One bid each, highest wins, others get their money back.
+- **Private sale** straight to a named player or a friend, inside the price limits between players.
+- Each country uses its own usual way as the first choice, for example open bidding in Norway and street auctions in Australia.
+- Ready-built ordinary places from the state, and the first place of a new player, keep a fixed price, so nobody has to win a bid to start.
+- The server holds the bid money, decides the winner and moves money and ownership in one step. No bidding on your own place, no bids from linked accounts, one winner, everybody else refunded.
+- Deadlines are in real hours, never seconds, with a push message when outbid. A player can set a highest bid that is raised automatically.
+- Built on the auctions and private offers the game already has. No second auction system.

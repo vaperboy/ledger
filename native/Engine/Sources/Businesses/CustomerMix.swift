@@ -28,16 +28,10 @@ public enum CustomerMix {
         if bd.family == "project" { return 1 }
         switch kind(bd) {
         case .consumers: return 1
-        case .businesses: return sellsLeftoversToTheTown(bd) ? 1 : 0
+        case .businesses: return 0
         case .mixed: return max(minimumConsumerShare, 1 - bd.businessShare)
         }
     }
-
-    public static let townPriceShare = 0.4
-
-    public static func sellsLeftoversToTheTown(_ bd: Trade) -> Bool { bd.family == "prod" && kind(bd) == .businesses }
-
-    public static func townPriceFactor(_ bd: Trade) -> Double { sellsLeftoversToTheTown(bd) ? townPriceShare : 1 }
 
     public static func sellsToBusinesses(_ bd: Trade) -> Bool { kind(bd) != .consumers }
 

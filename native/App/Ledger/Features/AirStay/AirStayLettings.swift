@@ -14,6 +14,7 @@ struct AirStayLettingsSummary: ScreenSummary {
 }
 
 struct AirStayLettingsPage: View {
+    var focus = 0
     @Environment(GameStore.self) private var store
     @State private var letting: LettingPick?
     @State private var refusals: [Int: String] = [:]
@@ -27,9 +28,12 @@ struct AirStayLettingsPage: View {
                 if summary.places.isEmpty && summary.listings.isEmpty && summary.leases.isEmpty {
                     MBEmptyState.nothingYet(title: "You own no building to let out yet.")
                 } else {
+                    let picked: [MarketListingRow] = summary.listings.filter { $0.id == focus }
+                    if !picked.isEmpty { listings(picked, title: "Your listing") }
                     income(summary)
                     if !summary.places.isEmpty { places(summary.places) }
-                    if !summary.listings.isEmpty { listings(summary.listings) }
+                    let others: [MarketListingRow] = summary.listings.filter { $0.id != focus }
+                    if !others.isEmpty { listings(others, title: "Waiting for a tenant") }
                     if !summary.leases.isEmpty { leases(summary.leases) }
                 }
             }
@@ -48,7 +52,7 @@ struct AirStayLettingsPage: View {
             MBHeadline(label: "Rent you receive") {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     Text(store.unitPrice(monthly)).mbText(.dashFigure)
-                    Text("a month").mbText(.caption, color: MB.inkSoft)
+                    Text("a month").mbText(.caption, color: MB.ink)
                 }
             }
             Text(counts).mbText(.caption, color: MB.inkSoft)
@@ -74,11 +78,14 @@ struct AirStayLettingsPage: View {
         }
     }
 
-    private func listings(_ rows: [MarketListingRow]) -> some View {
-        MBCardSection("Waiting for a tenant") {
+    private func listings(_ rows: [MarketListingRow], title: String) -> some View {
+        MBCardSection(title) {
             MBRowStack(inset: 0) {
                 ForEach(rows) { (row: MarketListingRow) in
                     VStack(alignment: .leading, spacing: MB.Space.s) {
+                        if let home = store.engine?.home(listed: row.assets) {
+                            HomePhoto(source: HomePictures.photo(design: home.designID), ratio: 1.6, fills: true)
+                        }
                         TradeFigure(label: row.title, value: store.unitPrice(row.unitPrice) + " a month")
                         Text(TradeWords.daysLeft(row.daysLeft)).mbText(.caption, color: row.daysLeft <= 5 ? MB.caution : MB.inkSoft)
                         if let rule = store.engine?.guestRent(listingID: row.id) { outlook(row, rule) }

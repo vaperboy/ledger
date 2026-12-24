@@ -21,7 +21,7 @@ public enum FranchiseStandards {
         return t
     }()
 
-    static func knobStandards(brand b: FranchiseBrands.Brand, trade: Trade) -> [String: Int] {
+    public static func knobStandards(brand b: FranchiseBrands.Brand, trade: Trade) -> [String: Int] {
         var out: [String: Int] = [:]
         for rule in table.knobs[trade.id] ?? [] where b.tier >= rule.fromTier {
             guard let k = trade.knobs.first(where: { $0.id == rule.knob && !$0.isMulti }) else { continue }
@@ -33,7 +33,7 @@ public enum FranchiseStandards {
         return out
     }
 
-    static func localMarketing(brand b: FranchiseBrands.Brand) -> JSONValue? {
+    public static func localMarketing(brand b: FranchiseBrands.Brand) -> JSONValue? {
         let share = table.requiredShare[b.tier] ?? 0
         let channels = table.channels[b.tier]
         guard channels != nil || share > 0 else { return nil }

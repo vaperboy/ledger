@@ -170,6 +170,7 @@ public struct GameEngine: Sendable {
             if m.actionID == PromiseReminders.action { PromiseReminders.answer(&s, message: m, option: idx, data: d); return true }
             if m.actionID == Appointments.kind { Appointments.answer(&s, message: m, option: idx); return true }
             if m.actionID == "staffx" { StaffTalks.answer(&s, message: m, option: idx, data: d); return true }
+            if m.actionID == SupplierFailure.action { return SupplierFailure.answer(&s, message: m, option: idx, data: d) }
             if m.actionID == FixedTerm.action { FixedTerm.answer(&s, message: m, option: idx); return true }
             if m.actionID == PersonalFinance.dueAction { return TaxSettlement.answer(&s, message: m, option: idx, data: d, context: c) }
             if ["prop", "mgrraise", "mgrpoach"].contains(m.actionID) { ManagerModel.answer(&s, message: m, option: idx, data: d); return true }
@@ -330,6 +331,7 @@ public struct GameEngine: Sendable {
             Luxury.weekly(&state)
             MarketEvents.weekly(&state, data: data)
             PlayerInventory.weekly(&state)
+            runHomesWeek()
             if state.computerPlayerScope != .none { PlayerMarketWeek.run(&state, data: data) }
             BusinessBids.weekly(&state, data: data)
             PlaceGuests.weekly(&state, data: data)

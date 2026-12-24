@@ -74,6 +74,7 @@ struct StoreItemTile: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: MB.Space.xs) { MBCoin(size: 16); now; before }
             VStack(alignment: .leading, spacing: 0) { HStack(spacing: MB.Space.xs) { MBCoin(size: 16); now }; before }
+            VStack(alignment: .leading, spacing: 0) { MBCoin(size: 16); now; before }
         }
     }
 
@@ -87,6 +88,13 @@ struct StoreItemTile: View {
         let base: String = reward.title + ", " + rarity.title + ", " + StoreText.gold(price)
         guard let was else { return base }
         return base + ", usually " + StoreText.gold(was)
+    }
+}
+
+enum StoreGrid {
+    static func columns(count: Int, most: Int) -> Int {
+        guard count > 1 else { return 1 }
+        return count % most == 1 ? 2 : min(count, most)
     }
 }
 
@@ -118,7 +126,7 @@ struct StoreTodayShelf: View {
         if !deals.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 StoreShelfTitle(title: "Today only", ends: ends)
-                StoreTileGrid(columns: 3) {
+                StoreTileGrid(columns: StoreGrid.columns(count: deals.count, most: 3)) {
                     ForEach(Array(deals.enumerated()), id: \.element.id) { (entry: EnumeratedSequence<[StoreDeal]>.Element) in
                         tile(entry.element, at: entry.offset)
                     }
@@ -145,7 +153,7 @@ struct StorePicksShelf: View {
         if !picks.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 StoreShelfTitle(title: "Season picks", note: daysLeft == 1 ? "1 day left" : "\(daysLeft) days left")
-                StoreTileGrid(columns: 3) {
+                StoreTileGrid(columns: StoreGrid.columns(count: picks.count, most: 3)) {
                     ForEach(picks) { (p: SeasonPick) in
                         StoreItemTile(reward: p.item.item, rarity: MBRarity(p.item.rarity), price: p.price) { ask(.limited(p)) }
                             .accessibilityIdentifier("store-season-" + p.id)

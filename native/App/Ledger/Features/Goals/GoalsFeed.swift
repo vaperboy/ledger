@@ -26,10 +26,9 @@ enum GoalsFeed {
     static func rowID(_ goalID: String) -> String { "ladder-" + goalID }
 
     static func claimTarget(missions: [PlayMissions.Entry], claims: [GoalClaims.Claimable]) -> (tab: GoalsTab, focus: String)? {
-        let order: [(PlayMissions.Period, GoalsTab)] = [(.day, .daily), (.week, .weekly)]
-        for (p, t) in order {
-            if let m = missions.first(where: { (x: PlayMissions.Entry) -> Bool in x.period == p && x.ready }) { return (t, m.id) }
+        for p in [PlayMissions.Period.day, .week] {
+            if let m = missions.first(where: { (x: PlayMissions.Entry) -> Bool in x.period == p && x.ready }) { return (.missions, m.id) }
         }
-        return claims.first.map { (c: GoalClaims.Claimable) -> (tab: GoalsTab, focus: String) in (GoalsTab.ladder, rowID(c.goalID)) }
+        return claims.first.map { (c: GoalClaims.Claimable) -> (tab: GoalsTab, focus: String) in (GoalsTab.missions, rowID(c.goalID)) }
     }
 }

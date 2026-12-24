@@ -15,6 +15,13 @@ struct MissionCardSummary: Equatable, Identifiable {
     var xp: Int
     var gold: Int
     var entry: PlayMissions.Entry
+
+    static func words(progress: Double, target: Double, money: Bool, amount: (Double) -> String) -> String {
+        let shown: Double = progress.rounded(.down)
+        let goal: Double = target.rounded(.up)
+        if !money { return "\(Int(shown).formatted()) of \(Int(goal).formatted())" }
+        return goal <= 1 ? "Not done yet" : amount(shown) + " of " + amount(goal)
+    }
 }
 
 struct GoalLineSummary: Equatable, Identifiable {
@@ -101,7 +108,7 @@ struct GoalsSummary: ScreenSummary {
         func ready(_ p: PlayMissions.Period) -> Int { e.missionsReady.filter { (m: PlayMissions.Entry) -> Bool in m.period == p }.count }
         let level: PlayerLevel.Info = e.playerLevel
         let open: Int = sp.claimableCount(isPlus: premium)
-        let badges: [GoalsTab: Int] = [.daily: ready(.day), .weekly: ready(.week), .season: open, .ladder: claims.count]
+        let badges: [GoalsTab: Int] = [.missions: ready(.day) + ready(.week) + claims.count, .pass: open]
         let rank = RankSummary(title: e.playerRank.title,
                                nextLine: PlayerRanks.next(afterLevel: level.level).map { (r: PlayerRanks.Rank) -> String in "Next rank: \(r.title) at level \(r.level)" } ?? "You hold the top rank.")
         func days(_ n: Int) -> String { n == 1 ? "1 day" : "\(n) days" }

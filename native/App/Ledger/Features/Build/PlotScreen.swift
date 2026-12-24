@@ -89,6 +89,8 @@ struct PlotScreen: View {
             Button("Open the build") { store.push(.buildProject(projectID)) }
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("plot-open-project")
+        } else if let row = store.publishedListing(ref) {
+            PublishedPlaceCard(row: row)
         } else {
             ways(plot, letting: letting, buildDetail: s.buildDetail)
         }

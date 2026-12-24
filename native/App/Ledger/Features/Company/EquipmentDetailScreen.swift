@@ -55,6 +55,8 @@ struct EquipmentDetailSummary {
     var perk: Bool = false
     var garageID: Int? = nil
     var saleProblem: String? = nil
+    var risk: Double? = nil
+    var servicedRisk: Double? = nil
 
     static func make(_ e: GameEngine, _ co: Company, _ target: EquipmentTarget) -> EquipmentDetailSummary? {
         let cid: Int = co.id
@@ -85,7 +87,9 @@ struct EquipmentDetailSummary {
                                           condition: u.seenCondition, status: down > 0 ? "In repair" : u.seenCondition < 0.48 ? "Needs service" : "Good",
                                           state: down > 0 ? .bad : u.seenCondition < 0.48 ? .tight : .ok, lines: lines, inRepairDays: down,
                                           canService: o.subscription == nil && o.licence == nil && o.count > 0, serviceCost: o.serviceCost, count: Int(o.count),
-                                          saleProblem: down == 0 ? e.unitSaleProblem(companyID: cid, equipmentID: eq, unitID: uid) : "In repair")
+                                          saleProblem: down == 0 ? e.unitSaleProblem(companyID: cid, equipmentID: eq, unitID: uid) : "In repair",
+                                          risk: down > 0 ? nil : EquipmentMarket.breakChance(u.weeklyBreakChance),
+                                          servicedRisk: down > 0 || o.subscription != nil || o.licence != nil || u.seenCondition >= 1 ? nil : EquipmentMarket.breakChance(u.servicedBreakChance))
         case .vehicle(_, let vid):
             guard let v = o.vehicles.first(where: { (x: EquipmentMarket.VehicleRow) -> Bool in x.id == vid }) else { return nil }
             let perk: Bool = o.equipmentID == CompanyCarPerk.equipmentID
@@ -102,7 +106,8 @@ struct EquipmentDetailSummary {
                                           status: v.daysInRepair > 0 ? "In repair" : v.seenCondition < 0.48 ? "Needs service" : "Good",
                                           state: v.daysInRepair > 0 ? .bad : v.seenCondition < 0.48 ? .tight : .ok, lines: lines, inRepairDays: v.daysInRepair,
                                           leased: v.mode == "lease", perk: perk, garageID: e.carRepairGarages(for: cid).first,
-                                          saleProblem: v.daysInRepair == 0 && v.mode != "lease" ? e.vehicleSaleProblem(companyID: cid, vehicleID: vid) : "Unavailable")
+                                          saleProblem: v.daysInRepair == 0 && v.mode != "lease" ? e.vehicleSaleProblem(companyID: cid, vehicleID: vid) : "Unavailable",
+                                          risk: v.daysInRepair > 0 ? nil : EquipmentMarket.breakChance(v.weeklyBreakChance))
         case .plan:
             var status: String = "Leased"
             var state: MBStatusPill.State = .closed
@@ -179,13 +184,13 @@ struct EquipmentDetailScreen: View {
     private func content(_ f: EquipmentDetailSummary) -> some View {
         MBScroll {
             hero(f)
+            if let r = f.risk { risk(r, after: f.servicedRisk) }
             MBRowStack {
                 ForEach(f.lines) { (l: EquipmentDetailSummary.Line) in
                     MBRow(title: l.label, trailing: { Text(l.value).mbText(.body, color: MB.ink).multilineTextAlignment(.trailing) })
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard()
             actions(f)
         }
         .mbSheet(isPresented: $repairOpen, title: "Repair") { repairSheet(f) }
@@ -209,8 +214,21 @@ struct EquipmentDetailScreen: View {
             }
         }
         .frame(maxWidth: .infinity, minHeight: 238, alignment: .topLeading)
-        .mbCard()
+        .mbCard(lift: .flat)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
+    }
+
+    private func risk(_ now: Double, after: Double?) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("If you wait, the chance of a breakdown in \(EquipmentMarket.riskWeeks) weeks is \(Figures.percent(now, decimals: 0))")
+                .mbText(.body, color: now >= 0.05 ? MB.caution : MB.ink)
+            if let after { Text("After a service it is \(Figures.percent(after, decimals: 0))").mbText(.caption, color: MB.inkSoft) }
+            MBProgressBar(fraction: now, tint: now >= 0.05 ? MB.caution : MB.gain)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("equipment-risk")
     }
 
     private func repairSheet(_ f: EquipmentDetailSummary) -> some View {
@@ -270,7 +288,10 @@ struct EquipmentDetailScreen: View {
             quiet.append(Act(id: "equipment-out-of-use", title: "Take out of use") { takeOutOfUse(f) })
             if f.count > 1 { quiet.append(Act(id: "equipment-sell-all", title: "Sell all \(f.count)") { askSellAll(eq, f) }) }
             var secondary: [Act] = []
-            if canService && worn { secondary.append(replace) } else if canService { secondary.append(serviceAct) }
+            if canService && worn {
+                secondary.append(replace)
+                secondary.append(Act(id: "equipment-wait", title: "Wait") { dismiss() })
+            } else if canService { secondary.append(serviceAct) }
             if f.saleProblem == nil { secondary.append(market) }
             return (primary: canService && worn ? serviceAct : replace, secondary: secondary, quiet: quiet)
         case .vehicle(_, let vid):

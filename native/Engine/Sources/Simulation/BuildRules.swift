@@ -10,7 +10,8 @@ struct BuildRules {
     let property: PropertyTuning
     let production: ProductionCatalogue
     let scale: Double
-    let importPrices: [GoodID: Double]
+    private let state: GameState
+    private let countries: CountryBook
     let marketPrices: [GoodID: Double]
     let autoSell: Set<GoodID>
 
@@ -24,21 +25,36 @@ struct BuildRules {
         let home = data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode)
         scale = home.costIndex
         production = Self.bundledProduction.scaled(by: scale)
+        self.state = state
+        countries = data.countries
         var tuning = PropertyTuning.bundled.scaled(by: scale)
         for good in production.constructionGoods {
             let list = good.basePrice * state.economy.inflationIndex
             tuning.materialPrices[good.id.rawValue] = GoodsMarket.price(state, good.id, countryCode: state.homeCountryCode, listPrice: list)
         }
         property = tuning
-        var imports: [GoodID: Double] = [:]
-        for good in production.constructionGoods {
-            imports[good.id] = CentRounding.cents(GoodsMarket.importPrice(state, good.id, countryCode: state.homeCountryCode, listPrice: good.basePrice * state.economy.inflationIndex))
-        }
-        importPrices = imports
         marketPrices = Dictionary(uniqueKeysWithValues: production.goods.map {
             ($0.id, GoodsMarket.price(state, $0.id, countryCode: state.homeCountryCode, listPrice: $0.basePrice * state.economy.inflationIndex))
         })
         autoSell = GoodsMarket.autoSellGoods(state)
+    }
+
+    private func materialListPrice(_ good: GoodID, in country: String) -> Double {
+        let index = countries.resolve(country, orHome: state.homeCountryCode).costIndex
+        return (Self.bundledProduction.good(good)?.basePrice ?? 0) * index * state.economy.inflationIndex
+    }
+
+    func property(in country: String) -> PropertyTuning {
+        guard country != state.homeCountryCode else { return property }
+        var tuning = property
+        for good in production.constructionGoods {
+            tuning.materialPrices[good.id.rawValue] = GoodsMarket.price(state, good.id, countryCode: country, listPrice: materialListPrice(good.id, in: country))
+        }
+        return tuning
+    }
+
+    func importPrice(_ good: GoodID, in country: String) -> Double {
+        CentRounding.cents(GoodsMarket.importPrice(state, good, countryCode: country, listPrice: materialListPrice(good, in: country)))
     }
 
     func cityRent(country: String, city: String, data: GameData) -> Double {

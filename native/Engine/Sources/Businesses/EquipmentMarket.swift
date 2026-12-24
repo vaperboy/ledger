@@ -17,11 +17,13 @@ public enum EquipmentMarket {
     public enum Result: Equatable, Sendable { case ok, notEnoughCash, notPossible }
 
     public static func newMachinePrice(_ e: EquipmentSpec, company co: Company, _ w: World) -> Double {
-        CentRounding.cents(UsedPrice.fromBase(e.cost * w.inflationIndex * w.country(co).costIndex, ageYears: 0))
+        ItemMarket.newPrice(w.state, model: ModelKey.equipment(trade: co.type, equipmentID: e.id), countryCode: co.countryCode,
+                            catalogue: UsedPrice.fromBase(e.cost * w.inflationIndex * w.country(co).costIndex, ageYears: 0))
     }
 
-    public static func newVehiclePrice(_ v: TradeTables.VehicleModel, company co: Company, _ w: World) -> Double {
-        CentRounding.cents(UsedPrice.fromBase(v.price * w.inflationIndex * w.country(co).costIndex, ageYears: 0))
+    public static func newVehiclePrice(_ model: String, _ v: TradeTables.VehicleModel, company co: Company, _ w: World) -> Double {
+        ItemMarket.newPrice(w.state, model: ModelKey.vehicle(modelID: model), countryCode: co.countryCode,
+                            catalogue: UsedPrice.fromBase(v.price * w.inflationIndex * w.country(co).costIndex, ageYears: 0))
     }
 
     static func wear(_ c: Double) -> String {
@@ -107,7 +109,7 @@ public enum EquipmentMarket {
         let std = CompanySetup.standardEquipment(bd, size: co.size)
         return bd.allEquipment.filter { $0.id != "fit" }.map { e in
             let k = kind(e, tradeID: bd.id, tables: tables)
-            let price = e.vehicleModels?.first.flatMap { tables.vehicles[$0] }.map { newVehiclePrice($0, company: co, w) } ?? newMachinePrice(e, company: co, w)
+            let price = e.vehicleModels?.first.flatMap { id in tables.vehicles[id].map { newVehiclePrice(id, $0, company: co, w) } } ?? newMachinePrice(e, company: co, w)
             let have = e.vehicleModels != nil ? Double(s.vehicles(of: co.id).filter { $0["eq"].string == e.id }.count) : s.equipmentRecords(of: co.id)[e.id]["n"].double
             let years = EquipmentUnits.warrantyYears(kind: k, vehicleModel: e.vehicleModels?.first, class: 1, price: price, tables: tables, currency: w.currency(co))
             let wanted = PersonalEquipment.rule(bd, e, tables: tables) != nil ? PersonalEquipment.needed(s, co, bd, e, tables: tables) : (std[e.id] ?? (e.isRequired ? 1 : 0))

@@ -71,10 +71,11 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
     var taxNote: String
     var placeRefusal: String? = nil
     var placeBlocks = false
+    var crowding: TradeCrowding? = nil
 
     static func == (a: FoundCompanySummary, b: FoundCompanySummary) -> Bool {
         a.cash == b.cash && a.cities == b.cities && a.cityName == b.cityName && a.trades == b.trades && a.suggested == b.suggested
-            && a.sectors == b.sectors && a.plan == b.plan && a.monthly == b.monthly && a.costs == b.costs && a.brands == b.brands && a.taxNote == b.taxNote && a.placeRefusal == b.placeRefusal && a.placeBlocks == b.placeBlocks
+            && a.sectors == b.sectors && a.plan == b.plan && a.monthly == b.monthly && a.costs == b.costs && a.brands == b.brands && a.taxNote == b.taxNote && a.placeRefusal == b.placeRefusal && a.placeBlocks == b.placeBlocks && a.crowding == b.crowding
     }
 
     static func make(_ e: GameEngine, draft: NewCompanyDraft, estimates: [String: StartEstimate]) -> FoundCompanySummary {
@@ -115,6 +116,9 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
             trades: trades, suggested: suggested, sectors: sectors, plan: plan, monthly: plan?.firstRun?.monthly ?? draft.monthly(e), costs: costs,
             brands: e.franchiseBrands().filter { $0.tradeID == draft.tradeID }.count,
             taxNote: "All your profit is taxed once, at your home country's rate." + capital)
+        if !draft.tradeID.isEmpty {
+            made.crowding = e.tradeCrowding(tradeID: draft.tradeID, day: StartChoices.day(Date()))
+        }
         made.placeRefusal = placeRefusal?.message
         made.placeBlocks = draft.pick?.buy == true || (placeRefusal != nil && placeRefusal != .notEnoughCash)
         return made

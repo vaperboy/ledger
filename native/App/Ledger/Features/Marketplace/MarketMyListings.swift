@@ -43,6 +43,7 @@ struct MarketMyListings: View {
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject var model: PlayerMarketModel
+    var openHome: (HomesRoute) -> Void = { _ in }
 
     var body: some View {
         let summary = store.summary("mk.mine.all") { MarketMyListingsSummary.make($0) }
@@ -57,6 +58,7 @@ struct MarketMyListings: View {
                 deliveryCard(deliveries)
             }
             listingsCard(items)
+            MarketHomeListings(open: openHome)
             Button("List something") { sellSomething() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("trade-new-listing")
@@ -169,7 +171,9 @@ struct MarketMineListing: View {
                     Text(row.title).marketSerif(28).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                     Text("Listed \(item.daysListed == 0 ? "today" : "\(Figures.counted(item.daysListed, "day", "days")) ago") \u{00B7} " + TradeWords.daysLeft(row.daysLeft)).mbText(.caption, color: MB.inkSoft)
                 }
-                if canReprice {
+                if let key = store.engine?.heldListingKey(forLocal: listingID) {
+                    CompanyBidsView(key: key)
+                } else if canReprice {
                     HStack(spacing: MB.Space.m) {
                         MBRoundButton(icon: .minus, label: "Lower price", size: 48) { price = min(max(each - step, range.lowerBound), range.upperBound) }
                             .accessibilityIdentifier("mk-price-down")
@@ -189,7 +193,7 @@ struct MarketMineListing: View {
                 if let refusal { Text(refusal).mbText(.caption, color: MB.caution).accessibilityIdentifier("mk-refusal") }
                 MBConfirmButton(title: "Renew for \(store.engine?.marketListingDays ?? 28) days", doneTitle: "Renewed", identifier: "mk-renew", awaits: true, action: { await renew() })
                 MBConfirmButton(title: "Withdraw listing", doneTitle: "Withdrawn", tone: .danger, identifier: "mk-withdraw", awaits: true, action: { await withdraw() })
-                VStack(spacing: MB.Space.xs) {
+                if store.engine?.heldListingKey(forLocal: listingID) == nil { VStack(spacing: MB.Space.xs) {
                     MBRow(title: "Listed") { Text(count > 1 ? "\(count), each " + store.unitPrice(row.unitPrice) : "1") .mbText(.rowFigure) }
                     if row.kind == .equipmentOrVehicle { MBRow(title: "Condition") { Text(TradeWords.age(row.ageYears)).mbText(.rowFigure) } }
                     MBRow(title: "Market price") { Text(store.unitPrice(row.referencePrice)).mbText(.rowFigure) }
@@ -199,7 +203,7 @@ struct MarketMineListing: View {
                 }
                 .padding(.vertical, -MB.Space.xs)
                 .mbCard()
-                .accessibilityIdentifier("mk-prices")
+                .accessibilityIdentifier("mk-prices") }
             }
         }
         .accessibilityIdentifier("mk-mine")

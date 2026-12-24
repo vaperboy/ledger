@@ -20,6 +20,9 @@ struct PlayerProfileView: View {
     @State private var reportSent = false
     @State private var showAbout = false
     @State private var challenging = false
+    @State private var gifting = false
+    @State private var inviting = false
+    static var visitRoute: ((PlayerProfile) -> AnyView)?
     @State private var tester: TesterRewardModel?
     @State private var extras: ProfileExtras?
     @State private var targets: OfferTargets?
@@ -63,6 +66,10 @@ struct PlayerProfileView: View {
         .mbSheet(isPresented: $challenging, title: "Challenge for a week", detent: .fit) {
             ChallengePickSheet { (goal: ChallengeGoal) in challenge(goal) }
         }
+        .mbSheet(isPresented: $gifting, title: "Send a gift", detent: .fit) {
+            if let friend = shownProfile { GiftPickSheet(friend: friend) { gifting = false } }
+        }
+        .mbSheet(isPresented: $inviting, title: "Invite a friend", detent: .fit) { FriendInviteSheet(service: online.service) }
         .mbSheet(item: $reporting, title: { _ in "Report player" }, detent: .fit) { (t: ReportTarget) in
             ReportSheet(target: t, onSend: send)
         }
@@ -275,16 +282,44 @@ struct PlayerProfileView: View {
     }
 
     @ViewBuilder private func friendPlay(_ p: PlayerProfile) -> some View {
-        if let open = ChallengeRules.open(with: p.id, in: FriendPlayModel.shared.challenges) {
-            Text(open.kind.title + " \u{00B7} " + ChallengeText.line(open)).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center)
-        } else {
-            Button("Challenge") { challenging = true }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .accessibilityIdentifier("profile-challenge")
+        let open: FriendChallenge? = ChallengeRules.open(with: p.id, in: FriendPlayModel.shared.challenges)
+        HStack(spacing: MB.Space.s) {
+            if let visit = Self.visitRoute {
+                NavigationLink { visit(p) } label: { Text("Visit").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                    .accessibilityIdentifier("profile-visit")
+            }
+            NavigationLink { CompareCitiesView(friend: p) } label: { Text("Compare").frame(maxWidth: .infinity) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                .accessibilityIdentifier("profile-compare")
+            Button { Task { await StoreSession.shared.load() }; gifting = true } label: { Text("Gift").frame(maxWidth: .infinity) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                .accessibilityIdentifier("profile-gift")
+            if open == nil {
+                Button { challenging = true } label: { Text("Race").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                    .accessibilityIdentifier("profile-challenge")
+            }
         }
-        NavigationLink { CompareCitiesView(friend: p) } label: { Text("Compare") }
-            .buttonStyle(MBSecondaryButtonStyle())
-            .accessibilityIdentifier("profile-compare")
+        .frame(minHeight: 44)
+        if let open {
+            Text(open.kind.title + " \u{00B7} " + ChallengeText.line(open)).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center)
+        }
+        if let note = raceNote(p) { Text(note).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center) }
+        NavigationLink { HomeEntry.screen("", visit: HouseVisit(ownerID: p.id, name: p.displayName)) } label: { Text("See their homes") }
+            .buttonStyle(MBQuietButtonStyle())
+            .accessibilityIdentifier("profile-homes")
+        Button("Invite friends") { inviting = true }
+            .buttonStyle(MBQuietButtonStyle())
+            .accessibilityIdentifier("profile-invite")
+    }
+
+    private func raceNote(_ p: PlayerProfile) -> String? {
+        let race: [RaceEntry] = FriendPlayModel.shared.race
+        guard let mine = race.first(where: { (r: RaceEntry) -> Bool in r.isYou }), let theirs = race.first(where: { (r: RaceEntry) -> Bool in r.id == p.id }) else { return nil }
+        let gap: Double = mine.growth - theirs.growth
+        if abs(gap) < 0.0005 { return "This week you and \(p.displayName) are level." }
+        return "This week you grew \(Figures.percent(abs(gap), decimals: 1)) \(gap > 0 ? "more" : "less") than \(p.displayName)."
     }
 
     private func challenge(_ goal: ChallengeGoal) {
@@ -337,6 +372,50 @@ struct PlayerProfileView: View {
             }
             await load()
             busy = false
+        }
+    }
+}
+
+struct GiftPickSheet: View {
+    var friend: PlayerProfile
+    var done: () -> Void
+    @Environment(OnlineSession.self) private var online
+    @Environment(GameStore.self) private var store
+    @State private var sending = false
+
+    var body: some View {
+        let items: [ArtifactItem] = StoreSession.shared.state.cabinet.items
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            if items.isEmpty {
+                Text("Your trophy shelf is empty. Open a box in the Store to find something to give.").mbText(.body, color: MB.inkSoft)
+                Button("Open the Store") { done(); store.selectTab(.custom) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+            } else {
+                MBRowStack(inset: 0) {
+                    ForEach(items) { (item: ArtifactItem) in
+                        Button { send(item) } label: {
+                            MBRow(title: ArtifactCatalog.def(item.defID)?.name ?? "Piece", subtitle: ArtifactCatalog.label(item), leading: {
+                                if let def = ArtifactCatalog.def(item.defID) { ItemArt(artifact: def, size: 44) }
+                            }, trailing: { EmptyView() })
+                        }
+                        .buttonStyle(MBRowButtonStyle())
+                        .disabled(sending)
+                    }
+                }
+            }
+        }
+    }
+
+    private func send(_ item: ArtifactItem) {
+        guard !sending else { return }
+        sending = true
+        Task { @MainActor in
+            let sent: Bool = await GiftSender.send(item, to: friend, online: online)
+            sending = false
+            guard sent else { return }
+            MBHaptics.play(.sealThud)
+            store.show("Gift sent to \(friend.displayName).", tone: "good")
+            done()
         }
     }
 }

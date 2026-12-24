@@ -7,7 +7,7 @@ public struct WageOwed: Codable, Sendable, Equatable {
 }
 
 public enum ProductionLimit: String, Codable, Sendable {
-    case noRecipe, noMachines, noWorkers, noInputs, noStorage, machines, workers, inputs, storage
+    case noRecipe, noMachines, noWorkers, noInputs, noStorage, machines, workers, inputs, storage, demand
 }
 
 public enum ProductionNotice: Codable, Sendable, Equatable {

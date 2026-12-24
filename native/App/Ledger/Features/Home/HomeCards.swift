@@ -119,7 +119,7 @@ struct HomeShortcuts: View {
                     .frame(width: MB.Space.touch, height: MB.Space.touch)
                     .background(Circle().fill(look.tile))
                     .overlay(alignment: .topTrailing) {
-                        if !locked && badge > 0 { MBBadge(count: badge).mbCornerPin(4) }
+                        if !locked && badge > 0 { MBBadge(count: badge).mbCornerPin(4).accessibilityHidden(true) }
                     }
                 if !type.isAccessibilitySize {
                     Text(title).mbText(.caption, color: look.ink).lineLimit(1).minimumScaleFactor(0.7)
@@ -141,7 +141,7 @@ struct HomeShortcuts: View {
 
     private func openGoals() {
         if goals.seasonOnly {
-            store.openGoals(tab: .season)
+            store.openGoals(tab: .pass)
         } else {
             store.openClaimableGoals()
         }
@@ -152,6 +152,7 @@ struct HomeProfitCard: View {
     let summary: HomeProfitSummary
     let look: PlayerLook
     @Binding var range: HomeProfitRange
+    @Environment(\.dynamicTypeSize) private var type
 
     static let chartHeight: CGFloat = 32
 
@@ -159,16 +160,25 @@ struct HomeProfitCard: View {
 
     private var series: HomeProfitSeries { summary.of(range) }
 
+    static func stacks(_ size: DynamicTypeSize) -> Bool { size.isAccessibilitySize }
+
+    private func row(spacing: CGFloat, alignment: VerticalAlignment = .center) -> AnyLayout {
+        Self.stacks(type) ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xs)) : AnyLayout(HStackLayout(alignment: alignment, spacing: spacing))
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            HStack(spacing: MB.Space.s) {
+        let head: AnyLayout = row(spacing: MB.Space.s)
+        let figures: AnyLayout = row(spacing: MB.Space.m)
+        return VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            head {
                 Text("Profit this " + range.rawValue).mbText(.caption, color: look.soft).lineLimit(2).accessibilityIdentifier("home-profit-title")
-                Spacer(minLength: MB.Space.s)
+                if !Self.stacks(type) { Spacer(minLength: MB.Space.s) }
                 MBPillToggle(selection: $range, items: HomeProfitRange.allCases, title: { $0.title },
                              identifier: { "profit-range-" + $0.rawValue }, label: "Profit period")
                     .fixedSize()
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
-            HStack(alignment: .center, spacing: MB.Space.m) {
+            figures {
                 Text(summary.currency.change(series.total))
                     .mbText(.cardFigure, color: look.money(series.total))
                     .lineLimit(1)
@@ -180,11 +190,12 @@ struct HomeProfitCard: View {
                         .id(range)
                 } else {
                     Text(range.emptyText).mbText(.caption, color: look.soft).lineLimit(3)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .frame(maxWidth: .infinity, alignment: Self.stacks(type) ? .leading : .trailing)
                         .accessibilityLabel("Profit by " + range.rawValue).accessibilityValue(series.spoken)
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, MB.Space.xs)
         .overlay(alignment: .top) { Rectangle().fill(look.line).frame(height: 1) }
         .overlay(alignment: .bottom) { Rectangle().fill(look.line).frame(height: 1) }
@@ -206,10 +217,10 @@ struct HomeCompanyTile: View, Equatable {
         a.summary == b.summary && a.first == b.first && a.flash == b.flash
     }
 
-    private var flashColor: Color? {
+    private func flashColor(_ colours: CompanyLook) -> Color? {
         switch flash {
-        case .gain?: return look.gain
-        case .loss?: return look.loss
+        case .gain?: return colours.gain
+        case .loss?: return colours.loss
         case nil: return nil
         }
     }
@@ -228,7 +239,7 @@ struct HomeCompanyTile: View, Equatable {
             }
             .background(colours.bottom)
             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
-            .mbEdgeFlash(flashColor, radius: MB.Radius.stage)
+            .mbEdgeFlash(flashColor(colours), radius: MB.Radius.stage)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
@@ -256,7 +267,7 @@ struct HomeCompanyTile: View, Equatable {
     private func words(_ colours: CompanyLook) -> some View {
         let money: Color = abs(summary.weekProfit) < 0.5 ? colours.soft : (summary.weekProfit > 0 ? colours.gain : colours.loss)
         return VStack(alignment: .leading, spacing: 0) {
-            Text(summary.name).mbText(.name, color: colours.ink).lineLimit(type.isAccessibilitySize ? 3 : 1)
+            Text(summary.name).mbText(.name, color: colours.ink).lineLimit(type.isAccessibilitySize ? 3 : 2, reservesSpace: true).fixedSize(horizontal: false, vertical: true)
             Text(summary.currency.change(summary.weekProfit, compact: true)).mbText(.rowFigure, color: money).lineLimit(1).minimumScaleFactor(0.6)
             Text(summary.isOpen ? "this week" : summary.statusText).mbText(.micro, color: colours.soft).lineLimit(1).minimumScaleFactor(0.7)
         }
@@ -359,14 +370,14 @@ struct HomeWaitingCard: View {
             }
         } label: {
             HStack(spacing: MB.Space.s) {
-                Text(title).mbText(.button, color: look.accentInk).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Text(title).mbText(.button, color: look.buttonInk).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: MB.Space.s)
-                MBIconView(.chevron, size: 14, color: look.accentInk)
+                MBIconView(.chevron, size: 14, color: look.buttonInk)
             }
             .padding(.horizontal, MB.Space.l)
             .padding(.vertical, MB.Space.s)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(look.accent))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(look.button))
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())

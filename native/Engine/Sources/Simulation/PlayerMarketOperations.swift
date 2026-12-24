@@ -17,6 +17,10 @@ extension GameState {
         nextID = max(nextID, market.nextLeaseID - 1)
     }
 
+    private func isNewFromMaker(_ listing: Listing) -> Bool {
+        listing.kind == .equipmentOrVehicle && listing.seller == MarketFiller.owner && listing.ageYears == 0
+    }
+
     private func validateListing(_ request: ListingRequest, world: MarketWorld, today: Int, countsListedGoods: Bool) -> MarketError? {
         let seller = request.seller
         let isFiller = seller == MarketFiller.owner
@@ -126,7 +130,7 @@ extension GameState {
         let request = BuyRequest(listingID: listingID, buyer: buyer, quantity: quantity, buyerFunds: marketCash(of: buyer, world: world), today: marketToday,
                                  buyerCountryCode: buyerCountryCode, regions: catalog.regions,
                                  logistics: buyerLogistics(buyer, countryCode: buyerCountryCode, catalog: catalog), tariff: catalog.tariff, basePrice: base,
-                                 bandChecked: !serverGoodsMirror.localIDs.values.contains(listingID))
+                                 bandChecked: !serverGoodsMirror.localIDs.values.contains(listingID) && !isNewFromMaker(listing))
         let market = marketState(world)
         switch BuyAction.buy(state: market, request: request) {
         case .failure(let error):

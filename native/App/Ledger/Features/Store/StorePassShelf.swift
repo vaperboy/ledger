@@ -110,13 +110,17 @@ struct StorePassShelf: View {
             .buttonStyle(MBStoreQuietButtonStyle(wide: true, height: MB.Space.touch, fill: MBStoreTone.ink, ink: MBStoreTone.passStart))
             .disabled(purchases.isBusy || purchases.price(.seasonLevels) == nil)
             .accessibilityIdentifier("plan-season-levels")
-            terms(GoldStore.seasonLevels)
+            if Self.termsLine(GoldStore.seasonLevels) != Self.termsLine(GoldStore.seasonBundle) { terms(GoldStore.seasonLevels) }
         }
     }
 
-    private func terms(_ bundle: SeasonBundle) -> some View {
+    static func termsLine(_ bundle: SeasonBundle) -> String {
         let gold: String = bundle.gold > 0 ? " and " + StoreText.gold(bundle.gold) : ""
-        return Text("Premium rewards, " + StorePurchase.boxText(bundle) + gold + ". One season, nothing renews.")
+        return "Premium rewards, " + StorePurchase.boxText(bundle) + gold + ". One season, nothing renews."
+    }
+
+    private func terms(_ bundle: SeasonBundle) -> some View {
+        Text(Self.termsLine(bundle))
             .storeText(.note, MBStoreTone.soft)
             .fixedSize(horizontal: false, vertical: true)
     }

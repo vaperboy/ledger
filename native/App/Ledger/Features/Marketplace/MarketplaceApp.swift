@@ -9,12 +9,14 @@ enum MarketplaceRoute: Hashable {
     case item(String)
     case inventory(String)
     case material(String)
+    case home(HomesRoute)
 
     var title: String {
         switch self {
         case .item: return "Listing"
         case .inventory: return "Your item"
         case .material: return "Material"
+        case .home: return "Home"
         }
     }
 }
@@ -117,6 +119,8 @@ struct MarketplaceApp: View {
             .task { await players.watch(online) }
             .task { await keepBusinessesFresh() }
             .task { landOnEquipment() }
+            .task { landOnHomes() }
+            .onChange(of: store.appRequest) { _, _ in landOnHomes() }
             .onAppear { recomputePlayers() }
             .onChange(of: players.listings) { _, _ in recomputePlayers() }
             .onChange(of: MBReceiptCenter.shared.current) { old, new in
@@ -152,6 +156,13 @@ struct MarketplaceApp: View {
     private func landOnEquipment() {
         guard let request = store.takeMarketEquipmentRequest() else { return }
         shopFor(companyID: request.companyID, equipmentID: request.equipmentID)
+    }
+
+    private func landOnHomes() {
+        guard store.takeMarketHomesRequest() else { return }
+        selection.marketMode = .browse
+        query = ""
+        category = .homes
     }
 
     private func shopFor(companyID: Int, equipmentID: String) {
@@ -230,6 +241,15 @@ struct MarketplaceApp: View {
     }
 
     @ViewBuilder private func destination(_ r: MarketplaceRoute) -> some View {
+        if case .home(let route) = r {
+            HomesRouteView(route: route, country: browsedCountry) { opened = nil }
+                .mbPhoneStyle(PhoneApp.marketplace.look)
+        } else {
+            page(r)
+        }
+    }
+
+    @ViewBuilder private func page(_ r: MarketplaceRoute) -> some View {
         Group {
             switch r {
             case .item(let id):
@@ -247,6 +267,8 @@ struct MarketplaceApp: View {
                 InventoryItemPage(model: players, itemID: id)
             case .material(let good):
                 MaterialPage(good: GoodID(rawValue: good), countryCode: browsedCountry)
+            case .home:
+                EmptyView()
             }
         }
         .marketScreen(title: r.title, subtitle: "Marketplace")
@@ -270,7 +292,7 @@ struct MarketplaceApp: View {
         case .sell:
             MarketSellView(model: players, onSell: { (target: TradeSheet) in sheet = target }, onOpenItem: { (id: String) in open(.inventory(id)) })
         case .mine:
-            MarketMyListings(open: { (item: MarketItem) in open(item) }, sellSomething: { sheet = .picker }, model: players)
+            MarketMyListings(open: { (item: MarketItem) in open(item) }, sellSomething: { sheet = .picker }, model: players, openHome: { (route: HomesRoute) in open(.home(route)) })
         }
     }
 
@@ -334,7 +356,7 @@ struct MarketplaceApp: View {
     @ViewBuilder private var browsePage: some View {
         let code: String = browsedCountry
         if let summary = store.summary("mk.browse.\(code)", { MarketEngineSummary.make($0, countryCode: code) }) {
-            browseScroll(countryName: summary.countryName, shelves: browseShelves(summary.items + playerItems))
+            browseScroll(shelves: browseShelves(summary.items + playerItems))
         } else {
             skeleton
         }
@@ -352,17 +374,23 @@ struct MarketplaceApp: View {
         return MarketShelves(total: all.count, shown: shown.count, deals: deals, rest: rest)
     }
 
-    private func browseScroll(countryName: String, shelves: MarketShelves) -> some View {
+    private func browseScroll(shelves: MarketShelves) -> some View {
         MBScroll {
             shopBlock
-            MarketSearchBar(query: $query, placeholder: searchPrompt(shelves.total), filterOn: filterOn, sort: { sorting = true }, filter: { filtering = true })
-            categoryChips
+            MarketSearchBar(query: $query, placeholder: searchPrompt(shelves.total), filterOn: filterOn, filter: { filtering = true })
             activeFilters
-            dealShelf(shelves)
-            if category == .materials {
+            if category == nil && !narrowed {
+                Button { category = .homes } label: { MBRow(title: "Homes", subtitle: "Ready built, from players, plots and run-down", chevron: true) }
+                    .buttonStyle(MBRowButtonStyle())
+                    .accessibilityIdentifier("mk-homes")
+            }
+            if category != .homes { dealShelf(shelves) }
+            if category == .homes {
+                MarketHomesSection(country: browsedCountry, query: query, chooseCountry: { sheet = .country }, open: { (route: HomesRoute) in open(.home(route)) })
+            } else if category == .materials {
                 materialsList
             } else {
-                listingShelf(countryName: countryName, shelves: shelves)
+                listingShelf(shelves)
             }
         }
         .refreshable { await refreshAll() }
@@ -385,13 +413,7 @@ struct MarketplaceApp: View {
         }
     }
 
-    @ViewBuilder private func listingShelf(countryName: String, shelves: MarketShelves) -> some View {
-        HStack(spacing: MB.Space.s) {
-            Text(countLine(shelves.shown)).marketType(13, 400, MB.inkSoft)
-            Spacer(minLength: MB.Space.s)
-            MBChip(title: countryName, icon: .globe) { sheet = .country }
-                .accessibilityIdentifier("mk-country-chip")
-        }
+    @ViewBuilder private func listingShelf(_ shelves: MarketShelves) -> some View {
         if shelves.shown == 0 {
             emptyState(totalCount: shelves.total)
         } else if !shelves.rest.isEmpty {

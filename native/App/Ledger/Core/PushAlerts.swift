@@ -3,11 +3,11 @@ import UIKit
 import UserNotifications
 
 enum PushCategory: String, CaseIterable, Identifiable, Sendable {
-    case events, daily, board, sale, bid, auction, shares, supplier, delivery, contracts, franchise, gift, friends, messages, rank, race
+    case events, daily, board, sale, bid, auction, shares, supplier, delivery, contracts, franchise, gift, friends, messages, rank, race, money, property, rewards, city
 
     var id: String { rawValue }
 
-    var isPlannedOnPhone: Bool { self == .events || self == .daily || self == .board }
+    var isPlannedOnPhone: Bool { self == .events || self == .daily || self == .board || self == .money || self == .property || self == .rewards }
 
     var title: String {
         switch self {
@@ -27,6 +27,10 @@ enum PushCategory: String, CaseIterable, Identifiable, Sendable {
         case .messages: return "Messages"
         case .rank: return "Rankings"
         case .race: return "Weekly race result"
+        case .money: return "Tax, debt and insurance"
+        case .property: return "Homes and building"
+        case .rewards: return "Rewards"
+        case .city: return "City auctions and towns"
         }
     }
 
@@ -48,6 +52,10 @@ enum PushCategory: String, CaseIterable, Identifiable, Sendable {
         case .messages: return MBGlyph.inbox
         case .rank: return MBGlyph.rankPodium
         case .race: return MBGlyph.rivalsFlag
+        case .money: return MBGlyph.bank
+        case .property: return MBGlyph.homes
+        case .rewards: return MBGlyph.goals
+        case .city: return MBGlyph.building
         }
     }
 
@@ -69,6 +77,10 @@ enum PushCategory: String, CaseIterable, Identifiable, Sendable {
         case .messages: return "When a friend writes to you"
         case .rank: return "When a rival overtakes you"
         case .race: return "When the friend race week closes"
+        case .money: return "Tax due, money trouble, claims paid and cover renewals"
+        case .property: return "Permits, finished buildings, home sales and visits"
+        case .rewards: return "When a mission or Battle Pass reward is ready"
+        case .city: return "When you are outbid, win a place or a town opens"
         }
     }
 }
@@ -126,6 +138,9 @@ enum PushAlerts {
     private static let hourKey: String = "push.reminderHour"
     private static let sentKey: String = "push.sentCount"
     private static let sentDayKey: String = "push.sentDay"
+    private static let newsPendingKey: String = "push.newsPending"
+    private static let newsDoneKey: String = "push.newsDone"
+    static let newsRemembered: Int = 200
     private static var pendingRoute: PushRoute?
 
     static var reminderHour: Int {
@@ -149,8 +164,41 @@ enum PushAlerts {
         if let sent = try? await service.reportPushPlan(plan) { noteSent(sent) }
     }
 
-    static func tapped(category: String?, message: Int?) {
-        pendingRoute = PushRoute.from(category: category, message: message)
+    static func newsDelivered(now: Date = Date(), defaults: UserDefaults = .standard) -> Set<String> {
+        var done: [String] = defaults.stringArray(forKey: newsDoneKey) ?? []
+        var waiting: [[String: Any]] = []
+        var counts: [String: Int] = [:]
+        for entry in defaults.array(forKey: newsPendingKey) as? [[String: Any]] ?? [] {
+            guard let at = entry["at"] as? Double, let keys = entry["keys"] as? [String], let category = entry["category"] as? String else { continue }
+            if at > now.timeIntervalSince1970 {
+                waiting.append(entry)
+            } else {
+                done += keys.filter { !done.contains($0) }
+                counts[category, default: 0] += 1
+            }
+        }
+        done = Array(done.suffix(newsRemembered))
+        defaults.set(done, forKey: newsDoneKey)
+        defaults.set(waiting, forKey: newsPendingKey)
+        for (category, count) in counts { Analytics.shared.track(.pushLocal, ["category": .text(category), "count": .int(count)]) }
+        return Set(done)
+    }
+
+    static func newsScheduled(_ alerts: [LocalAlert], defaults: UserDefaults = .standard) {
+        let entries: [[String: Any]] = alerts.filter { !$0.keys.isEmpty }.map { (a: LocalAlert) -> [String: Any] in
+            ["at": a.date.timeIntervalSince1970, "keys": a.keys, "category": a.category.rawValue]
+        }
+        defaults.set(entries, forKey: newsPendingKey)
+    }
+
+    static func newsCancelled(now: Date = Date(), defaults: UserDefaults = .standard) {
+        _ = newsDelivered(now: now, defaults: defaults)
+        defaults.removeObject(forKey: newsPendingKey)
+    }
+
+    static func tapped(category: String?, message: Int?, page: String? = nil) {
+        Analytics.shared.track(.pushOpen, ["category": .text(category ?? "other")])
+        pendingRoute = PushRoute.from(category: category, message: message, page: page)
         NotificationCenter.default.post(name: routeArrived, object: nil)
     }
 
@@ -212,7 +260,8 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate, UNUserNotification
         let info: [AnyHashable: Any] = response.notification.request.content.userInfo
         let category: String? = info["category"] as? String
         let message: Int? = info["message"] as? Int
-        Task { @MainActor in PushAlerts.tapped(category: category, message: message) }
+        let page: String? = info["page"] as? String
+        Task { @MainActor in PushAlerts.tapped(category: category, message: message, page: page) }
         completionHandler()
     }
 

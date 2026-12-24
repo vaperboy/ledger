@@ -19,6 +19,7 @@ struct CityMapView: View {
     var choose: ((CityPlaceChoice) -> Void)? = nil
     var panelHeader: AnyView? = nil
     var topInset: CGFloat = 0
+    var focus: String? = nil
     @Environment(GameStore.self) private var store
     @State private var filter: CityMapFilter = .all
     @State private var listed = false
@@ -47,10 +48,14 @@ struct CityMapView: View {
         .mbPlayerStyle(PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()))
         .mbLive(topics: [.city(key.text)], screen: .other) { await CityShared.shared.load(key) }
         .task(id: key) {
-            aim = CityMapAim(placeID: firstOwn(), serial: aim.serial + 1)
+            selection = focus ?? selection
+            aim = CityMapAim(placeID: focus ?? firstOwn(), serial: aim.serial + 1)
             store.act { (e: inout GameEngine) in e.settleCity() }
             await CityShared.shared.load(key)
             if CityShared.shared.town(key) != nil { await CityShared.shared.register(store) }
+        }
+        .onChange(of: focus) { _, new in
+            if let new { show(new) }
         }
     }
 
