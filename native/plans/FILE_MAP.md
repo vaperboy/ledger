@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 62 (tabs 5, phone apps 11, systems 46, screens 0).
 - Features with no files: 0.
-- Files read: app 832, engine 938, tours 77, migrations 185, server functions 12, SQL tests 104.
+- Files read: app 832, engine 938, tours 77, migrations 187, server functions 12, SQL tests 104.
 - Shared infrastructure files (design system, core, test kits; not a feature): 329.
-- Orphans (match no feature and no shared group): 26.
+- Orphans (match no feature and no shared group): 28.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -648,8 +648,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - `E:LateGame/`: EventRules, GroupCostRule, LandmarkRules, LateState, LateTuning, NewPlayerRule, SponsorRules
 - `E:LateGame/Resources/`: late_game.json
 
-**Server migrations (15)**
-- `S:./`: 0207_city_zones_rules.sql, 0208_city_live.sql, 0300_together_base.sql, 0301_together_centres.sql, 0302_together_joint_building.sql, 0303_together_places.sql, 0305_together_gates.sql, 0306_together_funding.sql, 0310_late_game_rules.sql, 0311_helpful.sql, 0312_sponsorship.sql, 0313_landmarks.sql, 0314_hosted_events.sql, 0315_late_game_calls.sql, 0316_museum_visits.sql
+**Server migrations (17)**
+- `S:./`: 0207_city_zones_rules.sql, 0208_city_live.sql, 0300_together_base.sql, 0301_together_centres.sql, 0302_together_joint_building.sql, 0303_together_places.sql, 0305_together_gates.sql, 0306_together_funding.sql, 0307_together_owner_rounds.sql, 0308_together_backers.sql, 0310_late_game_rules.sql, 0311_helpful.sql, 0312_sponsorship.sql, 0313_landmarks.sql, 0314_hosted_events.sql, 0315_late_game_calls.sql, 0316_museum_visits.sql
 
 **Server SQL tests (3)**
 - `supabase/tests/./`: late_game.sql, shared_land.sql, together.sql
