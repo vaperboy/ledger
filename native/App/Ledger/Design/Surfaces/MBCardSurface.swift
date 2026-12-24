@@ -30,7 +30,7 @@ private struct MBCardModifier: ViewModifier {
     @ViewBuilder private func border(_ shape: RoundedRectangle) -> some View {
         if palette.isPhone {
             shape.strokeBorder(palette.look.bordered ? palette.look.edge : Color.clear, lineWidth: MB.Stroke.hair)
-        } else if paper {
+        } else if paper || palette.player != nil {
             shape.strokeBorder(MBInk(MB.cardHair), lineWidth: MB.Stroke.hair)
         } else {
             shape.strokeBorder(MBCardGlass.rim, lineWidth: MB.Stroke.hair)
@@ -61,8 +61,8 @@ private struct MBWellModifier: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
             .padding(insets)
-            .background(shape.fill(palette.isPhone ? palette.well : (paper ? MB.well : Color.white.opacity(MBCardGlass.insetWellFill))))
-            .overlay(shape.strokeBorder(palette.isPhone ? palette.hair : MB.hairFaint, lineWidth: 1))
+            .background(shape.fill(palette.isPhone || palette.player != nil ? palette.well : (paper ? MB.well : Color.white.opacity(MBCardGlass.insetWellFill))))
+            .overlay(shape.strokeBorder(palette.isPhone || palette.player != nil ? palette.hair : MB.hairFaint, lineWidth: 1))
     }
 }
 
