@@ -5,10 +5,10 @@ final class TutorialTour: LoopTourCase {
     private static let interruptions: [String] = ["founding-continue", "moment-continue", "alarm-choice-0", "alert-continue", "report-continue", "day-event-skip"]
     private static let taps: [String: String] = [
         "Tap here to start your first business.": "home-start-business",
-        "Tap Continue to take this business.": "new-company-start",
-        "Pick a name and place, then tap Review.": "new-company-review",
-        "Tap Review to see the price.": "new-company-review",
-        "Tap Found to open your business.": "new-company-pay",
+        "Tap Open my own to take this business.": "new-company-start",
+        "Set it up, then go on at the bottom.": "new-company-review",
+        "Go on at the bottom to see the price.": "new-company-review",
+        "Sign your name, then tap Found.": "new-company-pay",
         "Tap your prices.": "company-tab-sales",
         "Tap Manage at the top.": "company-tab-manage",
         "Tap Results to see your money.": "company-tab-results",
@@ -93,6 +93,7 @@ final class TutorialTour: LoopTourCase {
         let target: XCUIElement
         if let id = Self.taps[words] { target = app.buttons[id].firstMatch } else if let prefix = Self.prefixTaps[words] { target = first(prefix: prefix) } else { return false }
         guard target.waitForExistence(timeout: 6) else { return false }
+        if Self.taps[words] == "new-company-pay" { app.signFounding() }
         checkRoom(words, target)
         target.tap()
         return true

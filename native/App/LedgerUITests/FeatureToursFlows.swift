@@ -622,7 +622,8 @@ extension FeatureToursTests {
         }
         step("new company: Review, Found, the founding moment, Continue lands on the new company") {
             guard toSetup() else { return .skip("set-up step not reachable") }
-            guard tapEnabled("new-company-review", wait: 3) else { return .fail("Review on the set-up step is not tappable (blocked?)") }
+            guard tapEnabled("new-company-review", wait: 3) else { return .fail("the set-up step cannot go on (blocked?)") }
+            app.walkToFoundingSign()
             guard has("new-company-pay", wait: 4) else { return .fail("no sign step (new-company-pay): \(signature().text)") }
             var problems: [String] = []
             pause(2.0)

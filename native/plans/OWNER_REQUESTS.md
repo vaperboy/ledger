@@ -694,3 +694,10 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 
 ## 23 Dec: start choices for a first company (branch startsafe, not in a build, server not applied)
 - A first company shows four trades the city is short of, changing daily, with "See all trades". From the second company the full list opens. One city per country is measured: the largest. Computer competitors open more where the city is short (migration 0232).
+
+## 24 Dec: founding, franchise, prices and marketing (branch v-setup, engine tested on Linux, app not compiled, in no build)
+- Start a company: trade page, place, sign and colour, size, money and signature. Franchise: brand blocks, brand page with brand against own name over three years and what the brand decides.
+- Set prices: twenty people react while dragging, cost parts per unit, whole menu cheap, fair or premium.
+- Marketing: agencies answer a goal and budget; the channel switches are gone; channels already running keep running and can be stopped.
+- Not built: agencies run by other real players (needs server), city map in the place step, people passing a place, local or imported goods switches, chair and stylist steppers, star rating of an advert.
+
