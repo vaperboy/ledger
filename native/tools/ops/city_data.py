@@ -13,6 +13,7 @@ TABLES = SOURCES / "Businesses" / "Resources" / "tables.json"
 STYLES = SOURCES / "Businesses" / "Resources" / "street_styles.json"
 TUNING = SOURCES / "Property" / "Resources" / "city.json"
 MIGRATION = ROOT / "supabase" / "migrations" / "0201_city_data.sql"
+LATER_MIGRATION = ROOT / "supabase" / "migrations" / "0261_city_trades_new.sql"
 
 RULES = {
     "layoutVersion": 1,
@@ -38,6 +39,8 @@ RULES = {
     "customerM2": 3,
 }
 
+LATER_TRADES = ["pharmacy", "optician", "vet", "nursery", "carehome", "florist", "butcher", "bookshop", "jeweller", "bikeshop", "phonerepair", "pub",
+                "icecream", "cinema", "theatre", "recycling", "moving", "solar", "printer"]
 PERCENT_TIERS = [85, 100, 100, 115, 130]
 CITY_TIER_LIMITS = [30, 150, 400, 1000, 3000]
 CITY_TIER_CYCLES = [2, 3, 4, 5, 6, 7]
@@ -252,7 +255,7 @@ def streets():
 
 def build():
     needs = trade_needs()
-    mix = mixes(needs)
+    mix = mixes([n for n in needs if n["trade"] not in LATER_TRADES])
     areas = [dict(a, step=coprime_step(len(mix[i])), mix=mix[i]) for i, a in enumerate(AREAS)]
     return {"rules": RULES, "percentTiers": PERCENT_TIERS, "cityTierLimits": CITY_TIER_LIMITS, "cityTierCycles": CITY_TIER_CYCLES,
             "rates": rates(), "areas": areas, "needs": needs, "streets": streets(),
@@ -276,6 +279,10 @@ def block(table, columns, rows, keys):
     return f"insert into public.{table} ({columns}) values\n{body}\non conflict ({keys}) do nothing;\n"
 
 
+def trade_block(needs):
+    return block("city_trades", "trade, use, name, m2", [[q(n["trade"]), q(n["use"]), q(n["name"]), str(n["m2"])] for n in needs], "trade")
+
+
 def sql(data):
     out = []
     rule_rows = [[q(k), str(v)] for k, v in data["rules"].items()]
@@ -289,7 +296,7 @@ def sql(data):
     out.append(block("city_mix", "area, idx, kind, use, m2, uses, land",
                      [[str(i), str(j), q(e["kind"]), q(e["use"]), str(e["m2"]), text_array(e["uses"]), "true" if e["land"] else "false"]
                       for i, a in enumerate(data["areas"]) for j, e in enumerate(a["mix"])], "area, idx"))
-    out.append(block("city_trades", "trade, use, name, m2", [[q(n["trade"]), q(n["use"]), q(n["name"]), str(n["m2"])] for n in data["needs"]], "trade"))
+    out.append(trade_block([n for n in data["needs"] if n["trade"] not in LATER_TRADES]))
     out.append(block("city_streets", "country_code, idx, template",
                      [[q(code), str(j), q(t)] for code, names in data["streets"].items() for j, t in enumerate(names)], "country_code, idx"))
     out.append(block("city_styles", "country_code, style_id, name",
@@ -301,7 +308,8 @@ def sql(data):
 
 def main():
     data = build()
-    wanted = {TUNING: json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", MIGRATION: sql(data)}
+    wanted = {TUNING: json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", MIGRATION: sql(data),
+              LATER_MIGRATION: trade_block([n for n in data["needs"] if n["trade"] in LATER_TRADES])}
     if "--check" in sys.argv:
         stale = [str(p.relative_to(ROOT)) for p, text in wanted.items() if not p.exists() or p.read_text() != text]
         if stale:

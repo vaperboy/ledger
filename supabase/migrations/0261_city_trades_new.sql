@@ -1,0 +1,21 @@
+insert into public.city_trades (trade, use, name, m2) values
+  ('pharmacy', 'shop', 'Pharmacy', 130),
+  ('optician', 'shop', 'Optician', 90),
+  ('vet', 'clinic', 'Veterinary clinic', 140),
+  ('nursery', 'clinic', 'Nursery', 300),
+  ('carehome', 'hotel', 'Care home', 1200),
+  ('florist', 'shop', 'Florist', 55),
+  ('butcher', 'shop', 'Butcher and fishmonger', 75),
+  ('bookshop', 'shop', 'Bookshop', 85),
+  ('jeweller', 'shop', 'Jeweller', 70),
+  ('bikeshop', 'shop', 'Bicycle shop', 110),
+  ('phonerepair', 'shop', 'Phone repair', 35),
+  ('pub', 'kitchen', 'Pub', 140),
+  ('icecream', 'kitchen', 'Ice cream parlour', 50),
+  ('cinema', 'gym', 'Cinema', 900),
+  ('theatre', 'gym', 'Theatre', 900),
+  ('recycling', 'yard', 'Recycling service', 900),
+  ('moving', 'warehouse', 'Moving company', 250),
+  ('solar', 'industrial', 'Solar installer', 180),
+  ('printer', 'shop', 'Print shop', 90)
+on conflict (trade) do nothing;
