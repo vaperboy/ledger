@@ -3,7 +3,7 @@ import XCTest
 
 final class AirStayKindTests: XCTestCase {
     func testEveryPlaceKindHasOneCategory() {
-        XCTAssertEqual(StayKind.allCases.map(\.rawValue), ["Shops", "Offices", "Kitchens", "Storage", "Hotels"])
+        XCTAssertEqual(StayKind.allCases.map(\.rawValue), ["Shops", "Offices", "Kitchens", "Storage", "Hotels", "Homes"])
         XCTAssertEqual(StayKind.of("shop"), .shops)
         XCTAssertEqual(StayKind.of("gym"), .shops)
         XCTAssertEqual(StayKind.of("office"), .offices)
