@@ -14,6 +14,21 @@ begin
   perform pg_temp.as_user(u);
   return public.sync_player_account(jsonb_build_object('currency', cur, 'cash', cash, 'netWorth', cash, 'gameWeek', wk, 'graceWeek', 0) || extra, held::jsonb);
 end $$;
+create function pg_temp.company(owner uuid, cid int, profit numeric, assets numeric, debts numeric) returns void language sql as $$
+  insert into public.company_profit_records (owner_id, company_id, first_week, yearly_profit_nok, assets, debts) values (owner, cid, 0, profit, assets, debts)
+    on conflict (owner_id, company_id) do update set yearly_profit_nok = excluded.yearly_profit_nok, assets = excluded.assets, debts = excluded.debts;
+  insert into public.player_holdings (owner_id, kind, item_id, quantity, value) values (owner, 'equipment', cid * 100 + 1, 1, 100)
+    on conflict (owner_id, kind, item_id) do nothing;
+$$;
+create function pg_temp.pack(cid int) returns jsonb language sql as $$
+  select jsonb_build_object('company', jsonb_build_object('id', cid, 'inv', 500),
+    'records', jsonb_build_array(jsonb_build_object('k', 'equipment', 'id', cid * 100 + 1, 'own', true, 'd', '{}'::jsonb)),
+    'loans', '[]'::jsonb, 'bills', '[]'::jsonb, 'recv', '[]'::jsonb, 'contracts', '[]'::jsonb, 'leases', '[]'::jsonb, 'debts', 0);
+$$;
+create function pg_temp.sale(cid int, name text) returns jsonb language sql as $$
+  select jsonb_build_object('key', 'seed1.C' || cid, 'company_id', cid, 'name', name, 'trade', 'cafe', 'country', 'NO', 'currency', 'NOK', 'ownership', 1,
+    'snapshot', jsonb_build_object('name', name, 'trade', 'cafe', 'city', 'Oslo', 'country', 'NO'), 'package', pg_temp.pack(cid));
+$$;
 create temp table mb (k text primary key, id uuid);
 create function pg_temp.id(k text) returns uuid language sql as $$ select id from mb where k = $1 $$;
 create function pg_temp.eq(got numeric, want numeric, what text) returns void language plpgsql as $$
@@ -43,8 +58,10 @@ update public.profiles set level = 40;
 do $$
 declare b uuid := pg_temp.id('b'); s uuid := pg_temp.id('s'); off uuid; bb numeric := private.money_balance(pg_temp.id('b')); sb numeric := private.money_balance(pg_temp.id('s'));
         all0 numeric := pg_temp.total(); tax numeric := private.transfer_tax_rate('NO'); fee numeric := private.pm_fee(45000); label text; lst uuid;
-        sale jsonb := '{"key":"seed1.C7","name":"Sela Cafe","trade":"cafe","country":"NO","currency":"NOK","value":60000,"ownership":1,"snapshot":{"name":"Sela Cafe","trade":"cafe","city":"Oslo","country":"NO","size":1.2,"rev":300000,"profit":40000,"staff":4,"rep":55,"weeks":120}}';
+        sale jsonb := pg_temp.sale(7, 'Sela Cafe');
 begin
+  perform pg_temp.company(s, 7, 16000, 20000, 0);
+  perform pg_temp.company(s, 9, 16000, 20000, 0);
   off := pg_temp.offer(b, s, 40000);
   perform pg_temp.eq(private.money_balance(b), bb - round(40000 * (1 + tax), 2), 'the offer holds that much game money');
   perform pg_temp.eq(pg_temp.total(), all0, 'held money is not gone');
@@ -75,6 +92,7 @@ begin
 
   all0 := pg_temp.total();
   bb := private.money_balance(b);
+  update public.company_offers set answered_at = now() - interval '31 days' where status = 'accepted';
   off := pg_temp.offer(b, s, 30000);
   perform pg_temp.answer(s, off, 'decline');
   perform pg_temp.answer(s, off, 'decline');
@@ -97,7 +115,7 @@ begin
   sb := private.money_balance(s);
   tax := private.transfer_tax_rate('NO');
   perform pg_temp.as_user(s);
-  lst := (public.publish_company_listing('seed1.C8', 'Nord Bar', 'cafe', 'NO', 'NOK', 60000, 60000, 1, (sale -> 'snapshot') || '{"name":"Nord Bar"}', 1, 1) ->> 'id')::uuid;
+  lst := (public.publish_company_listing('seed1.C9', 9, 'Nord Bar', 'cafe', 'NO', 'NOK', 60000, 1, (sale -> 'snapshot') || '{"name":"Nord Bar"}', 1, 1, pg_temp.pack(9)) ->> 'id')::uuid;
   perform pg_temp.as_user(b);
   off := (public.make_private_offer('business', s, lst::text, 58000) ->> 'id')::uuid;
   perform pg_temp.eq(bb - private.money_balance(b), round(58000 * (1 + tax), 2), 'an offer on a listing holds game money');
