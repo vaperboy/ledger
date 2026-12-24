@@ -6,6 +6,7 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 24 Dec 2026, owner: paused for now: themed seasons; role changes, trade-specific mechanics and company life stages. Deadline: 3 days to finish. Find ways to go quicker.
 - 24 Dec 2026, owner, keeping the game fresh:
   - Time: free pressing of Next day stays. Everything shared (land, bids, rankings, city jobs, offers) counts real time only, so pressing faster gives no advantage online.
   - No fakeness, as online as possible. No made-up bot stories. Invented people are allowed only as customers, workers and citizens.
