@@ -212,7 +212,7 @@ jobs:
       - name: Tidy the rented Mac
         if: always() && runner.environment == 'self-hosted'
         run: |
-          xcrun simctl shutdown all || true
+          for U in "$UDID" "Ledger CI 2" "Ledger CI 3"; do [ -n "$U" ] && xcrun simctl shutdown "$U" 2>/dev/null || true; done
           xcrun simctl delete unavailable || true
           df -h "$HOME" | tail -n 1
 

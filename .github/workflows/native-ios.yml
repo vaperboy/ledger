@@ -15,6 +15,11 @@ on:
       filter:
         description: 'engine only: LedgerTests classes of the engine package, separated by spaces (empty runs all but BalanceProbe and PriceCeiling); runs on the rented Mac'
         default: ''
+      film:
+        description: 'proof only: yes records a video per method, one at a time; no runs the methods without video on three simulators at once (fast check, asserts only)'
+        type: choice
+        options: [ 'yes', 'no' ]
+        default: 'yes'
       runner:
         description: 'Mac for build and proof: github (xcode-27) or ledger-mac (rented Mac, build and test only, never signing)'
         type: choice
@@ -198,7 +203,7 @@ jobs:
       - name: Tidy the rented Mac
         if: always() && runner.environment == 'self-hosted'
         run: |
-          xcrun simctl shutdown all || true
+          for U in "$UDID" "Ledger CI 2" "Ledger CI 3"; do [ -n "$U" ] && xcrun simctl shutdown "$U" 2>/dev/null || true; done
           xcrun simctl delete unavailable || true
           find "$HOME/ledger-ci/DerivedData/Logs" -mindepth 2 -mtime +2 -delete 2>/dev/null || true
           find "$HOME/Library/Logs/DiagnosticReports" -type f -mtime +2 -delete 2>/dev/null || true
@@ -669,16 +674,21 @@ jobs:
         working-directory: native/App
         env:
           UNITS: ${{ inputs.units }}
+          FILMING: ${{ inputs.film }}
         run: |
           SELECT="-only-testing:LedgerTests -only-testing:LedgerUITests/AccessibilityAuditTests"
           if [ -n "$UNITS" ]; then SELECT=""; for u in $UNITS; do SELECT="$SELECT -only-testing:LedgerTests/$u"; done; fi
+          PARALLEL="-parallel-testing-enabled NO"
+          if [ "$FILMING" = "no" ]; then PARALLEL="-parallel-testing-enabled YES -parallel-testing-worker-count 3"; fi
+          T0=$(date +%s)
           xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
             -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$DD" \
-            $SELECT -parallel-testing-enabled NO \
+            $SELECT $PARALLEL \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 180 \
             -resultBundlePath "$RUNNER_TEMP/unit.xcresult" > "$RUNNER_TEMP/unit.log" 2>&1 || echo "UNIT_FAILED=1" >> "$GITHUB_ENV"
           grep -E "Executed [0-9]+ tests|error: -\[|exceeded execution time allowance" "$RUNNER_TEMP/unit.log" | head -400
           grep -E "^Test Case .* (passed|failed) \([0-9.]+ seconds\)" "$RUNNER_TEMP/unit.log" | sed -E 's/.*\[(.*)\]. (passed|failed) \(([0-9.]+) seconds\).*/\3 \2 \1/' | sort -rn | head -12
+          echo "unit tests $(( $(date +%s) - T0 )) s"
       - name: Export the accessibility audit pages
         if: always()
         run: |
@@ -718,12 +728,56 @@ jobs:
         timeout-minutes: 80
         env:
           ONLY: ${{ inputs.only }}
+          FILMING: ${{ inputs.film }}
         run: |
           FILM="$GITHUB_WORKSPACE/film"
           mkdir -p "$FILM"
           cp LedgerUITests/film-list.txt "$FILM/"
           if [ -n "$ONLY" ]; then CLIPS="$ONLY"; else CLIPS=$(grep -vE '^[[:space:]]*(#|$)' LedgerUITests/film-list.txt | tr ',' ' ' | awk '{print $1}'); fi
           capped() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          if [ "$FILMING" = "no" ]; then
+            T0=$(date +%s)
+            TYPE=$(xcrun simctl list devices -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['deviceTypeIdentifier']+' '+r for r,l in d.items() for x in l if x['udid']==sys.argv[1]))" "$UDID")
+            SIMS="$UDID"
+            for N in 2 3; do
+              U=$(xcrun simctl list devices -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next((x['udid'] for l in d.values() for x in l if x['name']==sys.argv[1] and x.get('isAvailable')), ''))" "Ledger CI $N")
+              [ -n "$U" ] || U=$(xcrun simctl create "Ledger CI $N" $TYPE)
+              xcrun simctl boot "$U" 2>/dev/null || true
+              SIMS="$SIMS $U"
+            done
+            for U in $SIMS; do capped 300 xcrun simctl bootstatus "$U" -b > /dev/null || true; done
+            I=0
+            for U in $SIMS; do : > "$RUNNER_TEMP/lane-$I.txt"; I=$((I+1)); done
+            I=0
+            for CLIP in $CLIPS; do echo "$CLIP" >> "$RUNNER_TEMP/lane-$((I % 3)).txt"; I=$((I+1)); done
+            lane() {
+              while read -r CLIP; do
+                SUITE=FilmTests
+                case "$CLIP" in
+                  */*) SUITE="${CLIP%%/*}"; CLIP="${CLIP##*/}" ;;
+                  testT[0-9]*|testL[0-9]*) SUITE=FeatureToursTests ;;
+                esac
+                S0=$(date +%s)
+                rm -rf "$RUNNER_TEMP/$CLIP.xcresult"
+                TEST_RUNNER_TOUR_OUT="$FILM/$CLIP.result.txt" capped 600 xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
+                  -destination "platform=iOS Simulator,id=$1" -derivedDataPath "$DD" \
+                  -only-testing:LedgerUITests/$SUITE/$CLIP -parallel-testing-enabled NO \
+                  -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300 \
+                  -resultBundlePath "$RUNNER_TEMP/$CLIP.xcresult" > "$FILM/$CLIP.log" 2>&1 < /dev/null; C=$?
+                if [ $C = 0 ]; then echo "PASS $CLIP $(( $(date +%s) - S0 )) s"; else echo "FAIL $CLIP $(( $(date +%s) - S0 )) s"; grep -E "error: -\[|: error:|Timed out|exceeded execution time" "$FILM/$CLIP.log" | sed -E "s#.*LedgerUITests/##" | cut -c1-600 | head -n 12; fi
+                capped 120 xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$CLIP.xcresult" --output-path "$FILM/$CLIP-att" > /dev/null 2>&1 || true
+                tail -n 30 "$FILM/$CLIP.log" > "$FILM/$CLIP.tail.txt"; rm "$FILM/$CLIP.log"
+              done < "$2" > "$2.out" 2>&1
+            }
+            I=0; PIDS=""
+            for U in $SIMS; do lane "$U" "$RUNNER_TEMP/lane-$I.txt" & PIDS="$PIDS $!"; I=$((I+1)); done
+            for P in $PIDS; do wait "$P" || true; done
+            cat "$RUNNER_TEMP"/lane-*.txt.out
+            echo "ui methods without video $(( $(date +%s) - T0 )) s"
+            for N in 2 3; do xcrun simctl shutdown "Ledger CI $N" 2>/dev/null || true; done
+            if grep -q "^FAIL " "$RUNNER_TEMP"/lane-*.txt.out; then echo "FILM_FAILED=1" >> "$GITHUB_ENV"; fi
+            exit 0
+          fi
           stop() {
             for P in "$@"; do kill -INT "$P" 2>/dev/null || true; done
             for _ in $(seq 1 90); do
@@ -855,7 +909,7 @@ jobs:
       - name: Tidy the rented Mac
         if: always() && runner.environment == 'self-hosted'
         run: |
-          xcrun simctl shutdown all || true
+          for U in "$UDID" "Ledger CI 2" "Ledger CI 3"; do [ -n "$U" ] && xcrun simctl shutdown "$U" 2>/dev/null || true; done
           xcrun simctl delete unavailable || true
           find "$HOME/ledger-ci/DerivedData/Logs" -mindepth 2 -mtime +2 -delete 2>/dev/null || true
           find "$HOME/Library/Logs/DiagnosticReports" -type f -mtime +2 -delete 2>/dev/null || true
