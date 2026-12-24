@@ -1,7 +1,7 @@
 create table private.late_rules (key text primary key, value bigint not null);
 insert into private.late_rules (key, value) values
   ('new.days', 60), ('new.level', 10), ('new.resaleDays', 90), ('new.places', 1),
-  ('lm.stageDays', 7), ('lm.windowDays', 14), ('lm.freezeDays', 7), ('lm.takeoverDays', 60), ('lm.largeCompanies', 10),
+  ('lm.stageDays', 7), ('lm.windowDays', 14), ('lm.largeCompanies', 10),
   ('lm.materialPercent', 50), ('lm.largePercent', 60), ('lm.newPercent', 10), ('lm.onePercent', 50),
   ('lm.stadium.price', 12500000000), ('lm.stadium.stages', 6), ('lm.stadium.upkeep', 8000000),
   ('lm.bridge.price', 18000000000), ('lm.bridge.stages', 8), ('lm.bridge.upkeep', 10000000),

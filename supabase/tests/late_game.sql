@@ -71,17 +71,16 @@ begin
   if public.helpful_ranking() -> 'mine' <> 'null'::jsonb then raise exception 'returned money still counts %', public.helpful_ranking(); end if;
   delete from public.sponsorships where sponsor_id = kid;
 
-  perform pg_temp.fails(format('select public.landmark_start(%L, ''NO'', ''oslo'', ''tower'')', gen_random_uuid()), 'invalid_request');
-  perform pg_temp.as_user(kid);
-  perform pg_temp.fails(format('select public.landmark_start(%L, ''NO'', ''oslo'', ''stadium'')', gen_random_uuid()), 'too_new');
   perform pg_temp.as_user(ann);
-  bal := private.money_balance(ann);
-  r := public.landmark_start(klm, 'NO', 'oslo', 'stadium'); lm := (r ->> 'id')::uuid;
-  r2 := public.landmark_start(klm, 'NO', 'oslo', 'stadium');
-  if (r2 ->> 'duplicate')::boolean is not true or private.money_balance(ann) <> bal - 2083333333 then raise exception 'start wrong % %', r, bal - private.money_balance(ann); end if;
+  r := public.funding_read('NO', 'oslo');
+  if (select (f ->> 'target')::bigint from jsonb_array_elements(r) f where f ->> 'kind' = 'stadium') <> 12500000000 then raise exception 'stadium not offered %', r; end if;
+  perform public.funding_pledge(klm, 'NO', 'oslo', 'stadium', 10000000000);
+  if jsonb_array_length(public.landmarks_read('NO', 'oslo')) <> 0 then raise exception 'built before the target'; end if;
+  perform pg_temp.as_user(dan);
+  perform public.funding_pledge(gen_random_uuid(), 'NO', 'oslo', 'stadium', 2500000000);
+  r := public.landmarks_read('NO', 'oslo') -> 0; lm := (r ->> 'id')::uuid;
+  if r ->> 'status' <> 'building' or r -> 'funders' -> 0 ->> 'name' <> 'Ann Late' or jsonb_array_length(r -> 'funders') <> 2 or (r ->> 'maySupply')::boolean then raise exception 'funded wrong %', r; end if;
   need := private.landmark_material('stadium', 0);
-  perform pg_temp.fails(format('select public.landmark_start(%L, ''NO'', ''oslo'', ''stadium'')', gen_random_uuid()), 'landmark_taken');
-  perform pg_temp.fails(format('select public.landmark_pay(%L, %L)', gen_random_uuid(), lm), 'stage_in_progress');
   perform pg_temp.fails(format('select public.landmark_supply(%L, %L, ''own.1'', 1000)', gen_random_uuid(), lm), 'own_landmark');
   perform pg_temp.as_user(alt);
   perform pg_temp.fails(format('select public.landmark_supply(%L, %L, ''own.1'', 1000)', gen_random_uuid(), lm), 'linked_account');
@@ -93,24 +92,19 @@ begin
   if private.money_balance(ben) <> bal + need / 2 then raise exception 'supplier paid wrong'; end if;
   perform pg_temp.as_user(cat);
   perform public.landmark_supply(gen_random_uuid(), lm, 'own.1', need / 2 - need / 10 - 1);
-  perform pg_temp.as_user(dan);
-  perform pg_temp.fails(format('select public.landmark_supply(%L, %L, ''own.1'', %s)', gen_random_uuid(), lm, need / 10), 'no_room');
-  update public.landmarks set stage_paid_at = now() - interval '15 days' where id = lm;
-  update public.landmark_supplies set created_at = now() - interval '14 days' where landmark_id = lm;
-  r := public.city_landmarks('NO', 'oslo');
-  if r -> 0 ->> 'status' <> 'waiting' or (r -> 0 ->> 'stagesDone')::int <> 1 or (select sum(value) from public.landmark_supplies where landmark_id = lm and stage = 0) <> need
+  perform pg_temp.as_user(tot);
+  if (public.landmarks_read('NO', 'oslo') -> 0 ->> 'stagesDone')::int <> 0 then raise exception 'advanced without materials'; end if;
+  update public.landmarks set stage_started_at = now() - private.game_days(15) where id = lm;
+  update public.landmark_supplies set created_at = now() - private.game_days(14) where landmark_id = lm;
+  r := public.landmarks_read('NO', 'oslo') -> 0;
+  if (r ->> 'stagesDone')::int <> 1 or (select sum(value) from public.landmark_supplies where landmark_id = lm and stage = 0) <> need
      or (select count(*) from public.landmark_supplies where landmark_id = lm and imported) <> 1 then raise exception 'import desk wrong %', r; end if;
-  update public.landmarks set due_since = now() - interval '8 days' where id = lm;
-  if public.city_landmarks('NO', 'oslo') -> 0 ->> 'status' <> 'frozen' then raise exception 'not frozen'; end if;
-  perform pg_temp.fails(format('select public.landmark_takeover(%L, %L)', gen_random_uuid(), lm), 'not_free');
-  update public.landmarks set due_since = now() - interval '68 days' where id = lm;
-  perform public.landmark_takeover(gen_random_uuid(), lm);
-  r := public.city_landmarks('NO', 'oslo') -> 0;
-  if (r ->> 'mine')::boolean is not true or r ->> 'builder' <> 'Ann Late' or r ->> 'status' <> 'building' or r -> 'wall' -> 'payers' <> '["Ann Late", "Dan Late"]'::jsonb then raise exception 'takeover wrong %', r; end if;
-  update public.landmarks set paid_stages = 6, done_stages = 5, stage_paid_at = now() - interval '20 days' where id = lm;
+  update public.landmarks set stage_started_at = now() - private.game_days(200) where id = lm;
+  bal := private.money_balance(ann);
+  r := public.landmarks_read('NO', 'oslo') -> 0;
+  if r ->> 'status' <> 'open' or (r ->> 'stagesDone')::int <> 6 or private.money_balance(ann) <> bal then raise exception 'opening pays a funder %', r; end if;
+  perform pg_temp.as_user(dan);
   bal := private.money_balance(dan);
-  r := public.city_landmarks('NO', 'oslo') -> 0;
-  if r ->> 'status' <> 'open' or private.money_balance(dan) <> bal then raise exception 'opening pays owner %', r; end if;
   perform public.landmark_upkeep(gen_random_uuid(), lm);
   if private.money_balance(dan) <> bal - 8000000 then raise exception 'upkeep wrong'; end if;
 
