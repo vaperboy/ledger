@@ -485,11 +485,21 @@
     "Features/Company/GivingView.swift",
     "Features/Company/CompanyManageTiles.swift",
     "Features/Company/CompanyHours.swift",
-    "Features/Company/CompanyPublic.swift"
+    "Features/Company/CompanyPublic.swift",
+    "Features/Company/BreakRiskLine.swift",
+    "Features/Company/ItemSourceWords.swift",
+    "Features/Company/StoreForecastPanel.swift"
    ],
    "tours": [
     "CompanyBatchTourTests.swift",
     "FeatureToursCompany.swift"
+   ],
+   "migrations": [
+    "0290_agencies.sql",
+    "0291_agency_orders.sql"
+   ],
+   "sqltests": [
+    "agency_orders.sql"
    ]
   },
   "Settings": {
@@ -587,7 +597,9 @@
   "Wardrobe, avatar, backgrounds, bank card": {
    "app": [
     "Features/Wardrobe/Wardrobe*",
-    "Features/Profile/SkinEquipSummary.swift"
+    "Features/Profile/SkinEquipSummary.swift",
+    "Features/Company/CompanyBuildingArt.swift",
+    "Features/Company/CompanyBuildingLookPage.swift"
    ],
    "migrations": [
     "0030_avatar.sql",

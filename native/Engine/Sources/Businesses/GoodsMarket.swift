@@ -291,6 +291,17 @@ public enum GoodsMarket {
         s.rest[autoSellKey] = goods.isEmpty ? nil : .array(goods.map(\.rawValue).sorted().map { .string($0) })
     }
 
+    public static let autoSellFloorKey = "asf"
+
+    public static func autoSellFloor(_ s: GameState, _ good: GoodID) -> Double { s.rest[autoSellFloorKey]?[good.rawValue].double ?? 0 }
+
+    public static func setAutoSellFloor(_ s: inout GameState, _ good: GoodID, price: Double) {
+        guard priceClass(of: good) != nil, price.isFinite else { return }
+        var floors = s.rest[autoSellFloorKey]?.object ?? [:]
+        floors[good.rawValue] = price > 0 ? .number((price * 100).rounded() / 100) : nil
+        s.rest[autoSellFloorKey] = floors.isEmpty ? nil : .object(floors)
+    }
+
     public static func demandLeft(_ s: GameState, _ good: GoodID, countryCode: String, countries: CountryBook) -> Double {
         max(0, flows(s, good, countryCode: countryCode, countries: countries).demand - entry(s, good, countryCode)[Field.sold].double)
     }

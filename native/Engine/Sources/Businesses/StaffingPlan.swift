@@ -80,6 +80,11 @@ public enum StaffingPlan {
             if h.mayGrow, ManagerModel.hireShort(s, co, cost: wage * 12, data: data) <= 0 { out[role] = (out[role] ?? 0) + 1 }
         }
         for (role, v) in owner where role != seasonalKey && isStaffRole(role, data: data) { out[role] = v.int }
+        if FarmFactory.handles(co.type), let first = bd.standardStaff.first?.role, owner[first] == nil {
+            let others = out.filter { $0.key != first && FarmFactory.productionRoles.contains($0.key) }.reduce(0) { $0 + $1.value }
+            let own = co.ownerHours >= FarmFactory.ownerHoursForAWorker ? 1 : 0
+            out[first] = max(out[first] ?? 0, FarmFactory.workersNeeded(s, companyID: co.id) - others - own)
+        }
         return out
     }
 
@@ -187,7 +192,7 @@ public enum StaffingPlan {
             if trimOne(&s, i, rows, data: data) { continue }
             let owner = ownerTargets(co)
             let standing = Delegation.autoRehire(s, co)
-            guard standing || !owner.isEmpty, !s.staff(of: co).isEmpty || !owner.isEmpty else { continue }
+            guard standing || !owner.isEmpty, !s.staff(of: co).isEmpty || !owner.isEmpty || FarmFactory.handles(co.type) else { continue }
             if !fillOne(&s, i, rows, boss, standing: standing, waitForSearch: true, data: data) { seasonalStep(&s, i, boss, data: data) }
         }
     }

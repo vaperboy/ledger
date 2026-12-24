@@ -71,7 +71,8 @@ extension GameState {
             let countries = Set(playerLots(of: good).compactMap(\.lot.countryCode)).sorted()
             for code in countries {
                 let available = sellableUnits(of: good, countryCode: code)
-                guard available > 0.000001 else { continue }
+                guard available > 0.000001, let list = MarketCatalog(state: self, data: data).listPrice(good, countryCode: code),
+                      CentRounding.cents(GoodsMarket.price(self, good, countryCode: code, listPrice: list)) >= GoodsMarket.autoSellFloor(self, good) else { continue }
                 GoodsMarket.offered(&self, good, code, units: available)
                 _ = sellOnMarket(good: good, quantity: available, countryCode: code, data: data, automatic: true)
             }
@@ -84,6 +85,10 @@ public extension GameEngine {
 
     mutating func setAutoSell(_ good: GoodID, on: Bool) {
         update { s, _, _ in GoodsMarket.setAutoSell(&s, good, on: on) }
+    }
+
+    mutating func setAutoSellFloor(_ good: GoodID, price: Double) {
+        update { s, _, _ in GoodsMarket.setAutoSellFloor(&s, good, price: price) }
     }
 
     @discardableResult

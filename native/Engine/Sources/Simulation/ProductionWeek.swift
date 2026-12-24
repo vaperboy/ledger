@@ -25,7 +25,7 @@ extension BuildRules {
             }
             let placeName = runsForCompany ? company.name : (s.building(record.buildingRef)?.kind.rawValue ?? company.name)
             let workers = s.lineWorkers(record, business: business, hoursPerWeek: production.workerHoursPerWeek)
-            if workers.count < record.workerCount {
+            if workers.count < record.workerCount && (!runsForCompany || workers.count >= (production.recipe(record.recipeID)?.workers ?? 0)) {
                 s.note("A worker left the \(placeName). The line carries on with \(workers.count).", tone: "bad")
             }
             let line = ProductionLine(id: record.id, building: record.buildingRef, machines: s.machines(inLine: record.id), workers: workers, recipeID: record.recipeID)
@@ -40,6 +40,9 @@ extension BuildRules {
             s.store(run.warehouse)
             for output in run.effects.produced { GoodsMarket.produced(&s, output.good, country, units: output.quantity) }
             s.store(machines: run.line.machines, catalogue: production)
+            if runsForCompany && run.limit == .noWorkers && record.lastLimit != .noWorkers {
+                s.note("A production line at \(placeName) stopped: not enough workers.", tone: "bad", companyID: business)
+            }
             var updated = record
             updated.lastBatches = run.batches
             updated.lastLimit = run.limit
