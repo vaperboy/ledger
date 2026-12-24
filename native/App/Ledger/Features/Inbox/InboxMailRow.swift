@@ -37,8 +37,8 @@ extension InboxRowSummary {
 }
 
 enum InboxMetrics {
-    static let disc: CGFloat = 52
-    static let gap: CGFloat = 13
+    static let disc: CGFloat = 44
+    static let gap: CGFloat = 12
 }
 
 struct InboxGlyphDisc: View {

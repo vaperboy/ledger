@@ -112,8 +112,7 @@ struct CompanyOwnershipSection: View {
                 let glyph = EmpireBuyerGlyph.icon(forBuyer: h.name)
                 if glyph != .person {
                     MBIconView(glyph, size: 18, color: MB.brass)
-                        .frame(width: 36, height: 36)
-                        .mbWell()
+                        .mbSlotWell(radius: MB.Radius.slot)
                 } else {
                     MBPortrait(face: nil, name: h.name, mood: nil, size: .s, label: h.name, ring: .none)
                 }
