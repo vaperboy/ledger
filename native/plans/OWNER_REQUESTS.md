@@ -2,6 +2,9 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 25 Dec: second stage (D118), sheets home-first-days and home-day-turn
+On claude/w-m-home (not compiled, in no build). Open for the owner: "Hold to buy" is drawn but hold buttons are forbidden by the design guard. Not done: big moment pages, alarm extra rows, order of moments and questions.
+
 ## 25 Dec: approved Home mockups (D115), package Home
 On claude/w-m-home (app not compiled, not run on a Mac, in no build). Details and what differs: docs/built/home.md.
 - Home, More, Results, the day report, The whole day, the choice and the offer page rebuilt as drawn.

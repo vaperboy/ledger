@@ -47,7 +47,7 @@ Engine: HomeWordsTests, DayReport, DayPayoff, DayMoves, DayLoop, Season and Cosm
 2. Money line: done ("Bank: ... in, ... out. ... was contracts, not part of the loss."). Test testBankFiguresSayWhatTheyAre.
 3. Losers first among the four companies: done. Test testTheWorstLoserIsNeverPushedOffHomeByWinners.
 4. Home currency: done for Home cards and day report company rows (rows add up to the day total; test testCompanyRowsOfTheDayReportAddUpInHomeMoney). The company list already used home currency. For the money builder: with a company abroad the day report total converts each company's money and the 7-day Home total does not; not changed here.
-5. Back on the choice and offer pages: done (back to the one put off before, else as Decide later; an answered choice cannot be reopened). No test. Plain fade; the motion builder has not been told about move 8.
+5. Back on the choice and offer pages: replaced by sheet home-day-turn, which has no back arrow and no "?" (Decide later and Open inbox are the ways out).
 6. More than four companies on the day report: done (worst three, best one, All N companies). Test testTheDayReportShowsTheWorstThreeAndTheBestOfManyCompanies.
 
 ## Owner screenshot leftovers (OWNER_SHOTS_LEFT, day report and Home)
@@ -61,3 +61,28 @@ Engine: HomeWordsTests, DayReport, DayPayoff, DayMoves, DayLoop, Season and Cosm
 - 126 Phone tab count: now a dot. No test.
 - 281 bell opens the Inbox itself, not the remembered News tab: done. No test. News still sits among the filter chips (Phone package).
 - 282 white Inbox: not done, needs the owner's answer.
+
+## Second stage (D118)
+
+### home-first-days
+| Picture | State |
+|---|---|
+| 1 no business yet, m1 last one closed | built (the line under the headline says what is in the bank, not the start loan) |
+| 2 first goal | built |
+| 2b list open, m2 folded | built |
+| 3 overdrawn, 3b bank selling | built |
+| 4 reminders, m3 | built as a full page; examples have no names, no city picture; m3 is the iPhone's own page |
+
+### home-day-turn
+| Picture | State |
+|---|---|
+| 1 next day | not changed, on purpose (today's date animation stays; no harbour film) |
+| day report | already the approved page |
+| 2, 2c question and answer | built. The answer line is the game's own result lines; the price is shown only where the game has one |
+| 2b sure | built with a normal "Pay ..." button, not "Hold to buy": the design guard forbids hold buttons. The owner has to say which one holds |
+| offer | built (from the first sheet), footer as here |
+| 4a to 4e alarms | one full page for all: company, date, seal, title, text, faces, cost, vote bars, priced choices as cards. The extra rows (bank sells first/last, two weeks cost in all, they are back) and "Open the team"/"Open the company" are not made |
+| 5 reward | partly: now a full page with a larger picture and the count; the page's own look is otherwise as before |
+| 3 big moment (deal, level, rank) | not rebuilt: the current moment cards stay |
+| 6 review, 6b targets | built as two pages in the sheet page; no Beat/Met stamps (existing pills) |
+| order after the day | unchanged: moments and alarms still come before questions |

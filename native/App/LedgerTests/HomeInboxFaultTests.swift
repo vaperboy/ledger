@@ -173,6 +173,29 @@ final class HomeInboxFaultTests: XCTestCase {
         XCTAssertEqual(DayReportWords.shownCompanies(Array(all.prefix(4)), profit: { $0 }).count, 4)
     }
 
+    func testAQuestionShowsItsPriceAndHowLongItWaits() {
+        let currency = MBSample.currency
+        XCTAssertEqual(DecisionPopupCard.priceWords(cost: 100, income: 0, currency: currency), currency.amount(100))
+        XCTAssertEqual(DecisionPopupCard.priceWords(cost: nil, income: 0, currency: currency), "")
+        XCTAssertEqual(DecisionPopupCard.waitWords(weeksLeft: 3), "It waits for 3 weeks")
+        XCTAssertEqual(DecisionPopupCard.waitWords(weeksLeft: nil), "It waits in your Inbox")
+    }
+
+    func testTheQuarterHeadlineAndTargetButtonSayWhatHappened() {
+        XCTAssertEqual(GroupReviewSheet.headline(sales: 10, salesBefore: 9, profit: 3, profitBefore: 2), "A good quarter: you sold more and kept more.")
+        XCTAssertEqual(GroupReviewSheet.headline(sales: 10, salesBefore: nil, profit: -1, profitBefore: nil), "A hard quarter: you lost money.")
+        XCTAssertEqual(GroupReviewSheet.setWords(1), "Set 1 target")
+        XCTAssertEqual(GroupReviewSheet.setWords(2), "Set 2 targets")
+    }
+
+    func testTheDebtBlockSaysHowLongAndWhatHappensThen() {
+        let grace = HomeDebtSummary(title: "t", pill: "3 weeks left", warning: "w", isSellingDown: false, weeksUsed: 1, until: "29 Mar")
+        XCTAssertEqual(grace.timeTitle, "3 weeks left to pay")
+        XCTAssertEqual(grace.because, "You spent more than you had.")
+        let selling = HomeDebtSummary(title: "t", pill: "Selling down", warning: "w", isSellingDown: true, weeksUsed: 4)
+        XCTAssertEqual(selling.timeTitle, "The 4 weeks are over")
+    }
+
     func testTheBestFigureNeverReadsAsAnOldFigureAgo() {
         for range in HomeProfitRange.allCases {
             let unit = HomeResultsSummary.unit(range, daily: true)

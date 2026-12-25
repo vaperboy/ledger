@@ -3,10 +3,17 @@ import SwiftUI
 struct ReminderPromptSheet: View {
     let close: () -> Void
 
-    static let examples: [(icon: MBIcon, title: String, text: String)] = [
-        (.question, "A business needs an answer", "A question is waiting for you."),
-        (.coinIn, "Something of yours sold", "Your listing found a buyer."),
-        (.flag, "A rival passed you", "Someone is now one place above you.")
+    struct Example: Identifiable {
+        var icon: MBIcon
+        var title: String
+        var text: String
+        var id: String { title }
+    }
+
+    static let examples: [Example] = [
+        Example(icon: .question, title: "A business needs an answer", text: "A question is waiting for you."),
+        Example(icon: .coinIn, title: "Something of yours sold", text: "Your listing found a buyer."),
+        Example(icon: .flag, title: "A rival passed you", text: "Someone is now one place above you.")
     ]
 
     var body: some View {
@@ -18,7 +25,7 @@ struct ReminderPromptSheet: View {
                         Text("Should we tell you when something happens?").mbText(.momentTitle, color: MB.ink)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
-                        ForEach(Self.examples, id: \.title) { (e: (icon: MBIcon, title: String, text: String)) in
+                        ForEach(Self.examples) { (e: Example) in
                             HStack(spacing: MB.Space.m) {
                                 MBIconView(e.icon, size: MB.Icon.l, color: MB.brass)
                                     .frame(width: MB.Space.touch, height: MB.Space.touch)

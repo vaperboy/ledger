@@ -354,10 +354,11 @@ extension FeatureToursTests {
             snap("events-normal-card")
             return .pass()
         }
-        step("events: answering the card shows nothing afterwards") {
+        step("events: answering the card shows its result, then nothing") {
             guard let opt = find(wait: 2, { $0.id.hasPrefix("home-decision-option-") && $0.type == .button }) else { return .fail("no answer on the card") }
             touch(opt)
-            if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
+            if has("home-decision-confirm", wait: 1.5) { tapID("home-decision-confirm") }
+            if has("decision-next", wait: 2) { tapID("decision-next") }
             pause(1.5)
             if has("decision-panel") { return .fail("the card is still up after answering: \(signature().text)") }
             if let id = leftoverAfterChoice() { return .fail("something showed after the answer: \(id)") }
@@ -447,7 +448,8 @@ extension FeatureToursTests {
     private func answerDecisionCard() -> Bool {
         guard let opt = find(wait: 3, { $0.id.hasPrefix("home-decision-option-") && $0.type == .button }) else { return false }
         touch(opt)
-        if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
+        if has("home-decision-confirm", wait: 1.5) { tapID("home-decision-confirm") }
+        if has("decision-next", wait: 2) { tapID("decision-next") }
         return true
     }
 

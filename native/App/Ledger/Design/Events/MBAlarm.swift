@@ -1,5 +1,6 @@
 import SwiftUI
 import Countries
+import Simulation
 
 struct MBAlarmStage: View {
     @Environment(MBEventCenter.self) private var center
@@ -18,7 +19,6 @@ struct MBAlarmStage: View {
                     .transition(.opacity)
                 MBAlarmCard(event: e)
                     .mbPopupDressed()
-                    .padding(.horizontal, MB.Space.l)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .mbPopupHost()
                     .transition(.mbCard)
@@ -86,33 +86,29 @@ struct MBAlarmCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            if let picture = alarm.picture {
-                MBPictureBand(art: picture, kind: "alarm", height: 84)
-            }
-            header
-            if let seal = alarm.seal {
-                MBSeal(text: seal, tone: .alarm, feel: nil, cue: nil)
-                    .opacity(sealed ? 1 : 0)
-                    .mbSealLand(sealed)
-            }
-            if let name = companyName {
-                HStack(spacing: MB.Space.s) {
-                    CompanyCrest(art: event.crest, size: .s44, label: name)
-                    Text(name).mbText(.name, color: MB.ink).lineLimit(2)
+        VStack(spacing: MB.Space.m) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: MB.Space.m) {
+                    Spacer(minLength: MB.Space.xxl * 3)
+                    who
+                    header
+                    happened
+                    if !alarm.portraits.isEmpty { portraits }
+                    if alarm.cost != nil || alarm.ring != nil { costRow }
+                    if !alarm.votes.isEmpty { votes }
+                    if let tally = alarm.tally { tallyBar(tally) }
+                    ForEach(Array(event.choices.enumerated()).filter { $0.element.amount != nil }, id: \.offset) { (i: Int, choice: MBEventChoice) in
+                        choiceCard(choice, index: i)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if alarm.cost != nil || alarm.ring != nil { costRow }
-            happened
-            if !alarm.votes.isEmpty { votes }
-            if !alarm.portraits.isEmpty { portraits }
-            if let tally = alarm.tally { tallyBar(tally) }
+            .scrollIndicators(.hidden)
             choices
         }
-        .padding(MB.Space.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbGlassCard(edge: .alarm)
-        .shadow(color: MB.alarmGlow, radius: 13)
+        .padding(.horizontal, MB.Space.page)
+        .padding(.bottom, MB.Space.m)
+        .frame(maxWidth: 560, maxHeight: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .contain)
         .onAppear {
             AccessibilityNotification.Announcement("Alarm: " + event.title).post()
@@ -137,28 +133,40 @@ struct MBAlarmCard: View {
         }
     }
 
-    private var header: some View {
-        HStack(alignment: .center, spacing: MB.Space.gutter) {
-            MBIconView(alarm.glyph, size: 30, color: MB.alarmHi)
-                .frame(width: 64, height: 64)
-                .background(Circle().fill(MB.alarmLo.opacity(0.5)))
-                .overlay(Circle().strokeBorder(MB.alarm, lineWidth: 1))
-                .accessibilityHidden(true)
-            Text(event.title)
-                .mbText(.momentTitle, color: MB.alarmInk)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("alarm-title")
+    private var who: some View {
+        HStack(spacing: MB.Space.gutter) {
+            if let name = companyName {
+                CompanyCrest(art: event.crest, size: .s44, label: name)
+            } else {
+                MBIconView(alarm.glyph, size: 26, color: MB.alarmHi)
+                    .frame(width: MB.Space.touch, height: MB.Space.touch)
+                    .background(Circle().fill(MB.alarmLo.opacity(0.5)))
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                if let name = companyName { Text(name).mbText(.name, color: MB.alarmInk).lineLimit(2) }
+                if let day = store.engine?.shortDay { Text(day).mbText(.caption, color: MB.alarmInk) }
+            }
+            Spacer(minLength: MB.Space.s)
+            if let seal = alarm.seal {
+                MBSeal(text: seal, tone: .alarm, feel: nil, cue: nil)
+                    .opacity(sealed ? 1 : 0)
+                    .mbSealLand(sealed)
+            }
         }
     }
 
+    private var header: some View {
+        Text(event.title)
+            .mbText(.momentTitle, color: MB.alarmInk)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("alarm-title")
+    }
+
     private var happened: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text("What happened").mbText(.overline, color: MB.alarmInk)
-            Text(alarm.paragraph).mbText(.body, color: MB.alarmInk).fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+        Text(alarm.paragraph).mbText(.body, color: MB.alarmInk).fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var votes: some View {
@@ -257,11 +265,39 @@ struct MBAlarmCard: View {
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .accessibilityIdentifier("alert-continue")
             } else {
-                ForEach(Array(event.choices.enumerated()), id: \.offset) { i, choice in
+                ForEach(Array(event.choices.enumerated()).filter { $0.element.amount == nil }, id: \.offset) { (i: Int, choice: MBEventChoice) in
                     choiceButton(choice, index: i)
                 }
             }
         }
+    }
+
+    private func choiceCard(_ choice: MBEventChoice, index: Int) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(spacing: MB.Space.s) {
+                Text(choice.title).mbText(.name, color: MB.alarmInk).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: MB.Space.s)
+                if let amount = choice.amount, let cur = currency {
+                    MBMoney(amount: amount, currency: cur, role: .rowFigure, kind: .amount)
+                }
+            }
+            if let refusal = choice.refusal {
+                Text(refusal).mbText(.caption, color: MB.alarmInk).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("alarm-refusal-\(index)")
+            } else if choice.style == .hold {
+                MBConfirmButton(title: choice.title, doneTitle: choice.title, tone: .danger, identifier: "alarm-choice-\(index)") {
+                    run(choice.action)
+                }
+            } else {
+                Button("Choose") { run(choice.action) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                    .accessibilityLabel(spoken(choice))
+                    .accessibilityIdentifier("alarm-choice-\(index)")
+            }
+        }
+        .padding(MB.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.alarmInk.opacity(0.08)))
     }
 
     @ViewBuilder
