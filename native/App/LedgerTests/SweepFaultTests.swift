@@ -117,4 +117,14 @@ final class SweepFaultTests: XCTestCase {
         XCTAssertTrue(page.components(separatedBy: "\n").contains { $0.contains(".background") && $0.contains("CityMapTones.ground") && $0.contains("ignoresSafeArea") },
                       "the map page has no ground colour behind it and reads black while the city is built")
     }
+
+    func testTheSponsorshipsGivenAndReceivedHaveAScreen() throws {
+        XCTAssertTrue(try source("Features/Company/GivingView.swift").contains("service.sponsorships()"))
+    }
+
+    func testATallLandmarkCardScrolls() throws {
+        let page: String = try source("Features/Build/LandmarkPages.swift")
+        let card: Range<String.Index> = try XCTUnwrap(page.range(of: "struct LandmarkSiteCard"))
+        XCTAssertTrue(page[card.lowerBound...].prefix(600).contains("ViewThatFits(in: .vertical)"))
+    }
 }
