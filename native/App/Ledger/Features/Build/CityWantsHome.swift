@@ -24,7 +24,7 @@ struct CityWantsHome: View {
             if !seekers.isEmpty {
                 HStack(alignment: .top, spacing: MB.Space.s) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("Looking for a home here").mbText(.pageTitle).accessibilityAddTraits(.isHeader)
+                        Text("Who is looking nearby").mbText(.pageTitle).accessibilityAddTraits(.isHeader)
                         Text("Free plot, \(place.place.address)" + (price.isEmpty ? "" : ", \(price)")).mbText(.body, color: MB.inkSoft)
                     }
                     Spacer(minLength: MB.Space.s)
@@ -40,11 +40,11 @@ struct CityWantsHome: View {
                     }
                 }
                 .padding(.bottom, MB.Space.s)
-                ForEach(Array(seekers.enumerated()), id: \.element.id) { (index: Int, seeker: CityHomeSeeker) in
+                ForEach(seekers) { (seeker: CityHomeSeeker) in
                     VStack(spacing: 0) {
                         Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
                         HStack(spacing: MB.Space.l) {
-                            MBIconView(.people, size: MB.Icon.m, color: index == 0 ? MB.gain : MB.inkSoft)
+                            MBIconView(.people, size: MB.Icon.m, color: MB.inkSoft)
                             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                                 Text(Self.title(seeker.stage)).mbText(.name, color: MB.ink)
                                 Text(seeker.note).mbText(.caption, color: MB.inkSoft)
@@ -56,17 +56,11 @@ struct CityWantsHome: View {
                         .accessibilityElement(children: .combine)
                     }
                 }
-                if let first = seekers.first {
-                    Button(Self.button(first.stage), action: build)
-                        .buttonStyle(BuildButtonStyle())
-                        .padding(.top, MB.Space.s)
-                        .accessibilityIdentifier("city-see")
-                }
-            } else {
-                Button("See the plot", action: build)
-                    .buttonStyle(BuildButtonStyle())
-                    .accessibilityIdentifier("city-see")
             }
+            Button("See the plot", action: build)
+                .buttonStyle(BuildButtonStyle())
+                .padding(.top, MB.Space.s)
+                .accessibilityIdentifier("city-see")
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("city-wants")
@@ -78,15 +72,6 @@ struct CityWantsHome: View {
         case .worker: return "Small flats for workers"
         case .older: return "Quiet homes for older people"
         case .student: return "Cheap student rooms"
-        }
-    }
-
-    static func button(_ stage: CityLifeStage) -> String {
-        switch stage {
-        case .family: return "Build family flats"
-        case .worker: return "Build small flats"
-        case .older: return "Build quiet homes"
-        case .student: return "Build student rooms"
         }
     }
 }

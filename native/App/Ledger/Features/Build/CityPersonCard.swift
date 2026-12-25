@@ -161,23 +161,77 @@ struct CityPersonCard: View {
     }
 }
 
+struct CityHousehold: Equatable, Identifiable {
+    var id: String
+    var family: String
+    var people: [CityPerson]
+
+    static func of(_ people: [CityPerson]) -> [CityHousehold] {
+        var out: [CityHousehold] = []
+        for person in people {
+            let family: String = person.name.split(separator: " ").last.map(String.init) ?? person.name
+            if out.last?.family == family {
+                out[out.count - 1].people.append(person)
+            } else {
+                out.append(CityHousehold(id: person.id, family: family, people: [person]))
+            }
+        }
+        return out
+    }
+
+    static func mix(_ people: [CityPerson]) -> String {
+        let words: [(CityLifeStage, String)] = [(.worker, "working"), (.family, "in families"), (.older, "older"), (.student, "studying")]
+        return words.compactMap { (stage: CityLifeStage, word: String) -> String? in
+            let count: Int = people.filter { $0.stage == stage }.count
+            return count > 0 ? "\(count) \(word)" : nil
+        }
+        .joined(separator: ", ")
+    }
+}
+
 struct CityResidentsPage: View {
     var placeID: String
     @Environment(GameStore.self) private var store
+    @Environment(\.mbPalette) private var palette
     @State private var shown: String?
+
+    private static let jobsAsked = 24
 
     var body: some View {
         let people: [CityPerson] = store.engine?.cityResidents(homeID: placeID) ?? []
+        let jobs: [String: String] = store.memo("city.residents.jobs.\(placeID).\(CityShared.shared.revision)") { (e: GameEngine) -> [String: String] in
+            var out: [String: String] = [:]
+            for person in people.prefix(Self.jobsAsked) { out[person.id] = e.cityPersonCard(personID: person.id)?.job.lowercased() }
+            return out
+        } ?? [:]
         MBScroll {
-            VStack(alignment: .leading, spacing: MB.Space.m) {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
                 if people.isEmpty {
-                    Text("Nobody lives here.").mbText(.body, color: MB.inkSoft)
+                    Text("Nobody lives here yet.").mbText(.body, color: MB.inkSoft)
+                } else {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(people.count == 1 ? "1 person" : "\(people.count) people").mbText(.pageTitle).accessibilityAddTraits(.isHeader)
+                        Text(CityHousehold.mix(people)).mbText(.caption, color: MB.inkSoft)
+                    }
                 }
+                ForEach(CityHousehold.of(people)) { (home: CityHousehold) in
+                    household(home, jobs: jobs)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .mbScreen(title: "Who lives here", subtitle: store.cityPlaceNow(placeID)?.place.address ?? "")
+    }
+
+    private func household(_ home: CityHousehold, jobs: [String: String]) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(home.people.count == 1 ? home.family : "The \(home.family) household").mbText(.name, color: MB.inkSoft)
+            VStack(spacing: 0) {
                 MBRowStack {
-                    ForEach(people) { (person: CityPerson) in
+                    ForEach(home.people) { (person: CityPerson) in
                         VStack(alignment: .leading, spacing: MB.Space.s) {
                             Button { MBHaptics.play(.tick); shown = shown == person.id ? nil : person.id } label: {
-                                MBRow(title: person.name, subtitle: "\(person.age)", chevron: true,
+                                MBRow(title: person.name, subtitle: [String(person.age), jobs[person.id]].compactMap { $0 }.joined(separator: ", "), chevron: true,
                                       leading: { CityFace(art: CityFaces.art(person), name: person.name, size: .s) }, trailing: { EmptyView() })
                             }
                             .buttonStyle(MBRowButtonStyle())
@@ -187,9 +241,9 @@ struct CityResidentsPage: View {
                     }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, MB.Space.m)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(palette.surface))
         }
-        .mbScreen(title: "Who lives here", subtitle: store.cityPlaceNow(placeID)?.place.address ?? "")
     }
 }
 

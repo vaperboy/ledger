@@ -1265,3 +1265,33 @@ Branch claude/w-p-map-plots, in no build. The app is not compiled on a Mac; the 
 - 25 Dec 2026, owner: "Something's are cheaply made like logos and colors when backdrops exist and properly made logos." CAUSE FOUND for the backdrops: no painted backdrop has loaded since 24 Dec 18:53 (d9abc3ecf, in build 75). The view that waits for the picture became an empty view, and SwiftUI never starts the loading task of an empty view, so Home, every screen, the Store previews and the company banners all kept the stand-in drawing of hills and a moon. Fixed: the waiting view is clear, not empty; a background with only a tall picture uses it in small previews too. Tests: PictureLoadTests.testABackdropStartsLoadingWithNothingCached (fails on the old code), testEveryBackdropHasItsPaintedPicture. Still to draw: 14 screen backgrounds have no tall picture and are stretched from small ones.
 
 - 25 Dec 2026, on claude/w-f-perf (syntax checked, app not compiled): the Map keeps the last painted drawing until the new one is painted, and shows the saved picture until the live map is ready; company pages and town footfall are prepared in the background at launch; one decoded copy of the worn backdrop is shared and prepared before the first screen.
+
+## 25 Dec: the owner's screenshots of build 75, package map
+Branch claude/w-o-map (engine suites CityInsightTests and AreaLifeTests pass; app not compiled, app and UI tests not run; in no build).
+- 0: identical free places in the city list share one row with "Show all".
+- 1: the list has its own solid header; rows no longer scroll behind the city name.
+- 2: the map tells the app when the list shows, so the bottom bar takes the land colours.
+- 3: smaller list filter chips; the chosen one is scrolled into view.
+- 4, 12, 35: "Empty. Rent it from the city"; headings "Empty shop building"; "Free plot" stays for plots.
+- 5: your rows say "You rent this" with the rent you pay, or "You own this".
+- 6: closing a card opened from the list returns to the list at the same place.
+- 7, 10: a filter left on shows as a chip on the map that clears it; the Map button resets it.
+- 8: list icon for the list, a "Map" button back; "My property" is not shown in the list.
+- 9, 34: the place panel takes the height it needs, so the main button shows without dragging.
+- 11: the blue dots under free buildings show only with the Free layer or a filter.
+- 13: the panel button says "See the place".
+- 14, 21: the More button is gone; Traffic, Vans and Jobs are in the layer row; "My property" is a chip on the map.
+- 16, 17, 18, 24: one gold button (Buy land), the rest small chips; the city rentals popup is gone (Rent a place covers it); the panel is not cut at rest.
+- 19: the no-internet line shows only when loading failed.
+- 20: "City news", on the button and the page.
+- 23, 36: price tags say "Buy" or "a month".
+- 25: the Buy land header stays put.
+- 26: tapping a listed place shows its panel with "Open in AirStay"; no jump.
+- 27, 28: a colour layer is a few soft zones with at most a handful of marks.
+- 29: street names are drawn into every map tile they reach.
+- 30: price tags are spaced by their own width; layer tags give way to each other.
+- 31: rent tags on buildings under Prices; no price tags under Customers, Noise or Traffic.
+- 32: the Prices colours judge rent per square metre (price for plots) and what it costs to take the place.
+- 33: each layer's legend and header line use its own words.
+- 37: your business pin shows the trade picture.
+- Owner's later remarks: ready-made buildings stand on a plot of their own shape; "Who lives here" is grouped by household with jobs; the plot panel says "See the plot" and no longer names what to build.
