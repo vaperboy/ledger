@@ -703,6 +703,66 @@ final class HomesTests: XCTestCase {
         balanced(e, "auction sold")
     }
 
+    private func securedLoan(_ e: inout GameEngine, building: Int, balance: Double) {
+        e.update { s, _, _ in
+            var loan = Loan(raw: [:])
+            loan.id = s.makeID()
+            loan.kind = "secured"
+            loan.balance = balance
+            loan.security = AssetRef(kind: .building, id: building)
+            s.loans = [loan]
+        }
+    }
+
+    private func forcedAuction(loan: Double) throws -> (GameEngine, Double) {
+        var e = try game()
+        let key = try buy(&e, .studio)
+        let id = try XCTUnwrap(HomeKey.buildingID(key))
+        e.setPublicAuctions(true)
+        inDebt(&e)
+        repossess(&e)
+        securedLoan(&e, building: id, balance: loan)
+        let cash = e.state.cash
+        let sale = OnlineSettlement(id: "hs1", amount: 0, currency: e.homeCurrencyCode, kind: "home_sale", label: "You sold",
+                                    meta: .object(["homeListingID": .string("l1"), "buildingID": .number(Double(id)), "price": .number(1_000), "fee": .number(100)]))
+        let note = repossessionNote("hr1", building: id, outcome: "sold", net: 900, currency: e.homeCurrencyCode)
+        _ = e.bookOnlineSettlements([sale, note])
+        _ = e.bookOnlineSettlements([sale, note])
+        XCTAssertTrue(e.homes().isEmpty)
+        return (e, cash)
+    }
+
+    func testAForcedOnlineAuctionPaysTheMortgageFromTheMoney() throws {
+        let (e, cash) = try forcedAuction(loan: 600)
+        XCTAssertEqual(e.state.cash, cash + 300, accuracy: 0.01)
+        XCTAssertTrue(e.state.loans.isEmpty)
+        balanced(e, "forced auction with a loan")
+    }
+
+    func testAForcedOnlineAuctionThatFallsShortLeavesTheRestOwed() throws {
+        let (e, cash) = try forcedAuction(loan: 1_500)
+        XCTAssertEqual(e.state.cash, cash, accuracy: 0.01)
+        XCTAssertEqual(e.state.loans.map(\.balance), [600])
+        XCTAssertEqual(e.state.loans.compactMap(\.security), [])
+        balanced(e, "forced auction short of the loan")
+    }
+
+    func testABankSaleAtOncePaysTheMortgageFromTheMoney() throws {
+        var e = try game()
+        let key = try buy(&e, .studio)
+        let id = try XCTUnwrap(HomeKey.buildingID(key))
+        e.setPublicAuctions(true)
+        inDebt(&e)
+        repossess(&e)
+        securedLoan(&e, building: id, balance: 600)
+        let value = try XCTUnwrap(e.state.holdings.record(AssetRef(kind: .building, id: id))?.securityValue)
+        let cash = e.state.cash
+        e.sellRepossessionNow(id)
+        XCTAssertEqual(e.state.cash, cash + (value * 0.75).rounded() - 600, accuracy: 1)
+        XCTAssertTrue(e.state.loans.isEmpty)
+        balanced(e, "bank sale with a loan")
+    }
+
     func testAnUnsoldAuctionIsSoldByTheBankAtOnce() throws {
         var e = try game()
         let key = try buy(&e, .studio)
