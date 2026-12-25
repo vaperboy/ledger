@@ -357,7 +357,7 @@ extension MBTalkRouter {
                 return model(ask: match?.amount, offer: i.hours, low: 5, high: 60, mark: s.hoursNow, label: "Now", currency: "", unit: "hours a week")
             }
             if i.choice == "percent" {
-                return model(ask: match?.amount, offer: i.workPercent, low: 10, high: 100, mark: s.workPercentNow, label: "Now", currency: "", unit: "%")
+                return model(ask: match?.amount, offer: i.workPercent, low: 10, high: 100, mark: s.workPercentNow, label: "Now", currency: "", unit: "percent")
             }
             return nil
         default:

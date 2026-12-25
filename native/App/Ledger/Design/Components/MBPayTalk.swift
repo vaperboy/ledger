@@ -16,7 +16,7 @@ extension MBPayTrackModel {
         if words(abs(gap)) == words(0) { return "Same" }
         let way: String = gap > 0 ? "more" : "less"
         if asPercent == true { return "\(Figures.percent(abs(gap))) \(way) a year" }
-        if gapUnit == "%" { return "\(words(abs(gap)))% \(way) of a week" }
+        if gapUnit == "percent" { return "\(Figures.percentPoints(abs(gap), decimals: 0)) \(way) of a week" }
         return "\(words(abs(gap))) \(way) \(gapUnit ?? "a month")"
     }
 }
