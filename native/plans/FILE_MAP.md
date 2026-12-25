@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 81 (tabs 6, phone apps 11, systems 61, screens 3).
 - Features with no files: 2.
-- Files read: app 998, engine 1047, tours 86, migrations 308, server functions 12, SQL tests 212.
+- Files read: app 998, engine 1048, tours 86, migrations 308, server functions 12, SQL tests 212.
 - Shared infrastructure files (design system, core, test kits; not a feature): 351.
 - Orphans (match no feature and no shared group): 0.
 
@@ -40,7 +40,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 6 | 6 | 10 | 1 |
 | Hiring, staff, wages | system | 4 | 11 | 0 | 3 |
 | Shared job market per town (roles wanted by many players cost more; a place far from homes and without a tram stop costs more to staff); owner's town tools (next town, new street, tram stop, park, town tax, all logged) | system | 1 | 2 | 2 | 0 |
-| Managers | system | 2 | 20 | 0 | 0 |
+| Managers | system | 2 | 21 | 0 | 0 |
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
 | Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 3 |
 | Decisions, events, news | system | 3 | 34 | 2 | 0 |
@@ -356,7 +356,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Features/Staff/ManagerHire/`: ManagerCandidateCard, ManagerCandidateChecks
 - Engine rules:
-  - `E:Businesses/`: ManagerAgenda, ManagerBudget, ManagerDesk, ManagerDirection, ManagerFill, ManagerHiring, ManagerMeetings, ManagerModel, ManagerOpening, ManagerPeople, ManagerPromotions, ManagerProposals, ManagerReads, ManagerSeasonal, ManagerStore, ManagerTargets, ManagerTargetsScreens, ManagerVoice, ManagerWeek, ManagerWeekly
+  - `E:Businesses/`: ManagerAgenda, ManagerBudget, ManagerDesk, ManagerDirection, ManagerFill, ManagerHelp, ManagerHiring, ManagerMeetings, ManagerModel, ManagerOpening, ManagerPeople, ManagerPromotions, ManagerProposals, ManagerReads, ManagerSeasonal, ManagerStore, ManagerTargets, ManagerTargetsScreens, ManagerVoice, ManagerWeek, ManagerWeekly
 
 ### Contracts and tenders (discussions) (system)
 - Screens and app logic:

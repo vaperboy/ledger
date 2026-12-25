@@ -980,3 +980,7 @@ Branch claude/w-o-nav-store (parse check and guards only; app not compiled, test
 - "Show me" on a reward card in a box opening closes the card and the box, then opens the place.
 - An ad that does not load or finish now says so, and one that did not load no longer counts as a decline.
 - The wardrobe keeps the chosen business and sub-tabs while you look at another part.
+
+## 25 Dec: game-rule faults from the owner's screenshots
+On claude/w-r-manager-prices (engine tests run, app not compiled, in no build).
+- [IMG_3904] Manager behind target offered nothing: the page now offers more money, more time and an easier target, each with a real effect, plus Change targets and budget.
