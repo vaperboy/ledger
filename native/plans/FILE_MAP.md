@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 80 (tabs 5, phone apps 11, systems 60, screens 4).
 - Features with no files: 2.
-- Files read: app 1045, engine 1066, tours 87, migrations 318, server functions 12, SQL tests 219.
+- Files read: app 1046, engine 1066, tours 87, migrations 318, server functions 12, SQL tests 219.
 - Shared infrastructure files (design system, core, test kits; not a feature): 360.
 - Orphans (match no feature and no shared group): 0.
 
@@ -32,7 +32,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 26 | 0 | 9 | 1 |
 | Found a business, trades (72) | system | 21 | 279 | 11 | 12 |
-| Run a business (sales, prices, products, customers, marketing) | system | 103 | 307 | 4 | 11 |
+| Run a business (sales, prices, products, customers, marketing) | system | 104 | 307 | 4 | 11 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
 | City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 7 | 6 | 10 | 1 |
@@ -261,7 +261,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Run a business (sales, prices, products, customers, marketing) (system)
 - Screens and app logic:
-  - `A:Features/Company/`: BreakRiskLine, BusinessPlacePage, CarDealerBrand, CarDealerSection, CompanyAddOns, CompanyCloseForGood, CompanyComplaints, CompanyCostsCard, CompanyCustomers, CompanyDashboard, CompanyDetailView, CompanyDiscountCard, CompanyEnergy, CompanyEquipment, CompanyHours, CompanyInventorySection, CompanyManageTiles, CompanyManagement, CompanyOfferedItems, CompanyOperations, CompanyOperationsSheets, CompanyOwnership, CompanyPageSummary, CompanyPerformance, CompanyProjects, CompanyProperties, CompanyPublic, CompanyRename, CompanySales, CompanySectionScreen, CompanySellSheet, CompanySettings, CompanySettingsScreen, CompanySetupScreen, CompanySoftware, CustomersNearby, CustomersRegulars, DealerAddonsView, DividendPolicySheet, DocumentSignSheet, EntityAbroad, EntityExpansion, EquipmentDetailScreen, EquipmentKit, GivingView, GrowthBrandResearch, ItemPriceControls, ItemPricePages, ItemPriceSheet, ItemSourceWords, NewItemSheet, PaperSignSheet, ProjectTimelineViews, ProjectsTabs, PromiseMaker, StoreForecastPanel, UsedCarPageView, UsedCarYardView, VehiclePhotos
+  - `A:Features/Company/`: BreakRiskLine, BusinessPlacePage, CarDealerBrand, CarDealerSection, CompanyAddOns, CompanyCloseForGood, CompanyComplaints, CompanyCostsCard, CompanyCustomers, CompanyDashboard, CompanyDetailView, CompanyDiscountCard, CompanyEnergy, CompanyEquipment, CompanyHours, CompanyInventorySection, CompanyManageTiles, CompanyManagement, CompanyOfferedItems, CompanyOperations, CompanyOperationsSheets, CompanyOwnership, CompanyPageSummary, CompanyPerformance, CompanyProjects, CompanyProperties, CompanyPublic, CompanyRename, CompanySales, CompanySectionScreen, CompanySellSheet, CompanySettings, CompanySettingsScreen, CompanySetupScreen, CompanySoftware, CustomersNearby, CustomersRegulars, DealerAddonsView, DividendPolicySheet, DocumentSignSheet, EntityAbroad, EntityExpansion, EquipmentDetailScreen, EquipmentKit, GivingView, GrowthBrandResearch, ItemPriceControls, ItemPricePages, ItemPriceSheet, ItemSourceWords, NewItemSheet, PaperSignSheet, PremisesUpgradePage, ProjectTimelineViews, ProjectsTabs, PromiseMaker, StoreForecastPanel, UsedCarPageView, UsedCarYardView, VehiclePhotos
   - `A:Features/Contracts/`: ChainSupplyContract, SignedDeeds
   - `A:Features/Franchise/`: CompanyFranchise
   - `A:Features/Group/`: CompaniesView, EmpireKit, OneNameCard, OwnerStakes, TreemapLayout
