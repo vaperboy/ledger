@@ -167,7 +167,7 @@ struct BuildRootSummary: ScreenSummary {
         return PropertyCityView(id: homeCityID, name: homeCityName, things: [])
     }
 
-    static func make(_ e: GameEngine) -> BuildRootSummary {
+    static func make(_ e: GameEngine, towns: [String: CityTownState] = [:]) -> BuildRootSummary {
         let map: PropertyMapRead = e.propertyMap()
         var s = BuildRootSummary()
         s.cities = map.cities.map { (city: PropertyCityRead) -> PropertyCityView in
@@ -187,7 +187,7 @@ struct BuildRootSummary: ScreenSummary {
         s.monthlyRent = s.things.reduce(0) { (sum: Double, t: PropertyThing) -> Double in sum + t.monthlyRent }
         s.dailyPayments = map.dailyPayments
         s.builders = e.buildOverview().builders.count
-        s.places = OfferedPlace.all(e)
+        s.places = OfferedPlace.all(e, towns: towns)
         s.homeCityID = e.homeBuildCityID
         s.homeCityName = e.buildCities().first { $0.id == e.homeBuildCityID }?.name ?? ""
         return s
