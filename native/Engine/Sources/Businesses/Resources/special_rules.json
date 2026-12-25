@@ -4,7 +4,7 @@
     "densityPower": 2,
     "rise": 0.1,
     "fall": 0.2,
-    "harmless": 0.05,
+    "harmless": 0.08,
     "deathsPerPoint": 10,
     "slowPerPoint": 2,
     "maxSlow": 0.5,

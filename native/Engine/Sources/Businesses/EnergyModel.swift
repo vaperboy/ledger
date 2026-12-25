@@ -96,7 +96,7 @@ public enum EnergyModel {
     public static func weeksUntilDepleted(reserves: Double, initialRate: Double, age: Int, plateau: Double) -> Int? {
         var left = reserves, week = age, passed = 0
         while left >= 10 {
-            if passed >= 5200 { return nil }
+            if passed >= 52 * 100 { return nil }
             week += 1
             passed += 1
             left -= min(fieldWeek(reserves: left, initialRate: initialRate, age: week, plateau: plateau, capacityModifier: 1, crew: 1, noise: 0, bookValue: 0).barrels, left)
