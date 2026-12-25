@@ -726,3 +726,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 25 Dec 2026, owner approved the traffic sheet; jam strength as drawn; night deliveries or switch supplier; lawsuit odds shown.
 - 25 Dec 2026, owner: keep Magnate and accept the trademark risk; icon options to be drawn; new web address to come; second Mac "Maybe"; new ideas keep being built at once.
 - 25 Dec 2026, owner: group strategy (chains, head office and directors, yearly goals; mockup first); guests can buy plans; first build out as soon as safe; earned proofs not for sale.
+- 25 Dec 2026, owner: icon option 2 (gold skyline); Group strategy sheet approved as drawn, chains just like the mockup; quarterly targets stay, year goals added, missing costs nothing.
