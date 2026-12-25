@@ -168,6 +168,7 @@ struct CityPlaceScreen: View {
                         if place.status == .taken { CityPlaceStory(read: read, place: place, currency: held.currency) }
                         renovation(read, key: key)
                         CityReasonList(reasons: store.cityWhy(read, placeID: placeID))
+                        marketStrips(place)
                         if place.place.residents() > 0 {
                             Button("Who lives here") { store.push(.cityResidents(placeID: place.id)) }
                                 .buttonStyle(BuildButtonStyle(kind: .outline))
@@ -206,6 +207,18 @@ struct CityPlaceScreen: View {
     @ViewBuilder private var lettingSheet: some View {
         if let ref = store.engine?.state.cityRecord(placeID: placeID)?.ref {
             TradeListingEditor(target: .place(ref), listed: { letting = false })
+        }
+    }
+
+    @ViewBuilder private func marketStrips(_ place: CityPlaceRead) -> some View {
+        let land: Bool = place.place.floorM2 == 0
+        if place.status != .mine {
+            let price: Double = place.holder?.askPrice.map { Double($0) } ?? Double(place.price)
+            PlaceMarketStrip(placeID: place.id, countryCode: countryCode, rent: false, land: land, yours: price,
+                             yoursWhat: land ? "This plot" : "This place", sales: true)
+            if place.status == .free && !land {
+                PlaceMarketStrip(placeID: place.id, countryCode: countryCode, rent: true, land: false, yours: Double(place.monthlyRent), yoursWhat: "This rent")
+            }
         }
     }
 

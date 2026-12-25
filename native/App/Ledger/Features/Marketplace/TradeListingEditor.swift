@@ -33,6 +33,7 @@ struct TradeListingEditor: View {
     @State private var term = 12
     @State private var refusal: String?
     @State private var sending = false
+    @State private var market: Double?
 
     private static let terms: [Int] = [6, 12, 24, 36]
 
@@ -130,13 +131,25 @@ struct TradeListingEditor: View {
                 }
             }
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                AveragePriceLine(read: average, money: { (v: Double) -> String in store.unitPrice(v) })
+                if hasMarketStrip {
+                    marketStrip(spec, each: each)
+                    askedRow(spec, each: each)
+                } else {
+                    AveragePriceLine(read: average, money: { (v: Double) -> String in store.unitPrice(v) })
+                }
                 Text("Market price \(store.unitPrice(spec.band.referencePrice)). You can ask \(store.unitPrice(range.lowerBound)) to \(store.unitPrice(range.upperBound)).").mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
-                TradeBand(band: spec.band, price: each)
+                if !hasMarketStrip { TradeBand(band: spec.band, price: each) }
                 MBSlider(value: Binding(get: { each }, set: { (v: Double) in price = min(max((v * 100).rounded() / 100, range.lowerBound), range.upperBound) }), range: range,
                          step: max(0.01, (range.upperBound - range.lowerBound) / 200), marks: [], label: spec.isRent ? "Monthly rent" : "Asking price")
                     .accessibilityIdentifier("trade-price")
+                if case .business = target {
+                    HStack {
+                        Text("Sells fast").mbText(.micro, color: MB.inkSoft)
+                        Spacer(minLength: MB.Space.s)
+                        Text("Waits long").mbText(.micro, color: MB.inkSoft)
+                    }
+                }
                 if case .place(let ref) = target, let rule = store.engine?.guestRent(building: ref) { GuestOutlookLine(outlook: rule.outlook(each)) }
                 HStack(spacing: MB.Space.s) {
                     MBChip(title: "Market price", isSelected: abs(each - spec.band.referencePrice) < 0.005) { price = min(max(spec.band.referencePrice, range.lowerBound), range.upperBound) }
@@ -163,6 +176,56 @@ struct TradeListingEditor: View {
                 .disabled(spec.block != nil || sending)
                 .accessibilityIdentifier("trade-list")
         }
+    }
+
+    private var hasMarketStrip: Bool {
+        switch target {
+        case .property, .place, .business: return true
+        case .good, .machine: return false
+        }
+    }
+
+    @ViewBuilder private func marketStrip(_ spec: TradeEditorSpec, each: Double) -> some View {
+        let what: String = spec.isRent ? "Your rent" : "Your price"
+        let summary: TradeSellSummary? = store.summary("trade.sell") { TradeSellSummary.make($0) }
+        switch target {
+        case .business(let id):
+            if let company = store.engine?.state.company(id), let worth = store.engine?.companyWorth(companyID: id) {
+                CompanyMarketStrip(tradeID: company.type, countryCode: company.countryCode, value: worth.value * Double(spec.sharePercent) / 100,
+                                   yours: each, yoursWhat: what, found: $market)
+            }
+        case .property(let ref):
+            if let spot = store.cityKey(of: ref) {
+                PlaceMarketStrip(placeID: spot.placeID, countryCode: spot.key.countryCode, rent: false, land: ref.kind == .plot, yours: each, yoursWhat: what, found: $market)
+            } else if let property = summary?.properties.first(where: { $0.ref == ref }) {
+                PropertyMarketStrip(kind: property.isPlot ? .plot : .buildingForSale, countryCode: property.countryCode, value: spec.band.referencePrice,
+                                    yours: each, yoursWhat: what, found: $market)
+            }
+        case .place(let ref):
+            if let spot = store.cityKey(of: ref) {
+                PlaceMarketStrip(placeID: spot.placeID, countryCode: spot.key.countryCode, rent: true, land: ref.kind == .plot, yours: each, yoursWhat: what, found: $market)
+            } else if let place = summary?.places.first(where: { $0.ref == ref }) {
+                PropertyMarketStrip(kind: .buildingForRent, countryCode: place.countryCode, value: spec.band.referencePrice, yours: each, yoursWhat: what, found: $market)
+            }
+        case .good, .machine:
+            EmptyView()
+        }
+    }
+
+    private func askedRow(_ spec: TradeEditorSpec, each: Double) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                Text(spec.isRent ? "Your rent" : "Your asking price").mbText(.name)
+                Spacer(minLength: MB.Space.s)
+                if let market, market > 0 {
+                    let percent: Int = Int(((each / market - 1) * 100).rounded())
+                    let against: String = spec.isRent ? "average" : "market"
+                    Text(percent == 0 ? "At " + against : [Figures.percentPoints(Double(abs(percent)), decimals: 0), percent > 0 ? "above" : "below", against].joined(separator: " ")).mbText(.caption, color: MB.inkSoft)
+                }
+            }
+            Text(store.unitPrice(each)).mbText(.screenTitle).lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func sharePicker(_ spec: TradeEditorSpec) -> some View {

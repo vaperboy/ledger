@@ -11,6 +11,10 @@ public enum CityHoldingRules {
         return Int((exp(over * tuning.rules.hoardSteep) * 1000).rounded())
     }
 
+    public static func demanded(_ amount: Int, mille: Int?) -> Int {
+        amount * (mille ?? 1000) / 1000
+    }
+
     public static func askingPrice(_ place: CityPlace, heldAlready: Int, open: Int, tuning: CityTuning = .bundled) -> Int {
         place.basePrice * priceMultiplierMille(held: heldAlready + 1, open: open, tuning: tuning) / 1000
     }

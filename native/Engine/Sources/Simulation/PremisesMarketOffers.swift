@@ -168,7 +168,7 @@ extension GameEngine {
         var out: [PlaceMarket.Offer] = []
         for spot in cities {
             let town = towns[spot.country + "." + spot.city] ?? CityTownState()
-            guard let read = cityMap(cityID: spot.city, countryCode: spot.country, holders: town.holders, openBlocks: town.openBlocks, taxPercent: town.taxPercent),
+            guard let read = cityMap(cityID: spot.city, countryCode: spot.country, holders: town.holders, openBlocks: town.openBlocks, taxPercent: town.taxPercent, demandMille: town.demandMille),
                   let profile = cityProfile(cityID: read.cityID, countryCode: read.countryCode) else { continue }
             let free = read.places.filter { $0.status == .free && $0.place.floorM2 > 0 && $0.place.kind != .house }
             var seen: Set<String> = []

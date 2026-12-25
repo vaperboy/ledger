@@ -448,7 +448,8 @@
     "desk_personas.sql",
     "business_sales_marketplace.sql",
     "wallet_game_money.sql",
-    "market_item_prices.sql"
+    "market_item_prices.sql",
+    "market_averages.sql"
    ],
    "tours": [
     "FeatureToursMarket.swift"
