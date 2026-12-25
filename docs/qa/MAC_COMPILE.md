@@ -64,6 +64,12 @@
 - The same address is drawn three ways: small white house (building page), tiled roof (Extend, Rebuild), large brick house (My home).
 - Unit tests: run stopped on request after 275 passed and 6 failed: `testEveryLevelGatedPhoneAppShowsLockedWithItsLevelInsteadOfHiding`, `testAListingShowsThePremisesAndOnlyTheSearchPillStaysOnTop`, `testAfterAskingAFarDistrictSaysHowManyMatch`, `testStreetNamesComeFromTheAddressesAndOnlyCloserThanTheWholeCity`, `testTheCardUsesTheWordsOfTheSheet`, `testTheServerReturningLaterConnectsByItself`. Run with the server switched off, which can cause some of them.
 
+## CRASH on `c14743864` (brand-new game, founding), seen once, checking
+
+- Where: fresh install, new game, founding, after "3 set up" while leaving the founding map (`testA_FirstLaunch`, Debug, 25 Dec 22:28).
+- What: `NSException CALayerInvalidGeometry`: "CALayer bounds contains NaN: [-0 -0; nan nan]". The layer is a `SwiftUI.GradientLayer`, 52 x 30 before the change, corner radius 15, white 0.06 / 0.03 / 0.
+- The compile of this batch is green (`88262a745`).
+
 ## Crash tries, old TestFlight save, Continue
 
 | Build | Debug | Release |
