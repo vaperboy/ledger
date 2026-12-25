@@ -385,3 +385,4 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/App/Ledger/Resources/art/cells/luxury/watches-6.jpg`: same request, same reason; w7 shows its own picture.
 - `native/App/Ledger/Resources/art/cells/luxury/manifest.json:/cells/watches-*`: same request. The entries of the four removed pictures.
 - `test testFleetCarWithoutStockCostsFiftyPercentMore`: coordinator's task for claude/w-x-lint, 25 Dec 2026 (trade between countries, from the builders' left-off list): a wholesale import pays the freight and duty table instead of the 50% import markup. Now testFleetCarWithoutStockPaysFreightAndDuty.
+- 25 Dec 2026, owner (D110): the Inbox question "What do you want to build? Pick an ambition" and the promise of it in the first-profit goal are removed; the page for answering it was taken out in November. The six long paths stay in the rules.
