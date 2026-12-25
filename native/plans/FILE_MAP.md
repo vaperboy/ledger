@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 79 (tabs 6, phone apps 11, systems 59, screens 3).
 - Features with no files: 2.
-- Files read: app 982, engine 1027, tours 78, migrations 249, server functions 12, SQL tests 161.
+- Files read: app 982, engine 1027, tours 78, migrations 251, server functions 12, SQL tests 170.
 - Shared infrastructure files (design system, core, test kits; not a feature): 346.
-- Orphans (match no feature and no shared group): 31.
+- Orphans (match no feature and no shared group): 41.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -45,7 +45,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 2 |
 | Decisions, events, news | system | 3 | 34 | 2 | 0 |
 | Your own building floor by floor: each floor shop, office or flats; your business moves in and pays the building, players rent it through AirStay (deposit, three missed payments), town tenants, or empty; divide the street floor or join next door; rebuild bigger (8 weeks notice, 20 weeks plus 5 a floor); style of the country, architect styles from the company look | system | 2 | 2 | 3 | 0 |
-| Map: plots, construction, buildings, letting empty land | system | 0 | 55 | 2 | 0 |
+| Map: plots, construction, buildings, letting empty land | system | 0 | 55 | 3 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
 | Building together: shopping centre with anchor, joint build (land, builder, lender), old landmarks, pop-up places | system | 1 | 6 | 0 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
@@ -394,7 +394,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Property/City/`: CityGeography, CityHoldingRules, CityLayout, CityLocalRules, CityMaker, CityNeighbourhood, CityOpening, CityPlace, CityPlanType, CityStreets, CityTuning, CityZones, ReachCircle, ReachDistance
   - `E:Property/Resources/`: area.json, buildings.json, city.json, city_points.json, city_services.json, people.json
   - `E:Simulation/`: BuildDistricts, BuildEffects, BuildPlotActions, BuildProjectActions, BuildProjectRecords, BuildProjectsWeek, BuildReadModels, BuildReadOptions, BuildRefusal, BuildRules, BuildWeek, BuildWorth, BuildingHoldings, BuildingUseActions, BuildingsWeek
-- Server migrations: 0108_player_account_tables, 0131_server_holdings_and_account
+- Server migrations: 0108_player_account_tables, 0131_server_holdings_and_account, 0419_agreed_prices_machine_models_backed_supply
 
 ### Factories, farms, production chains, stock, warehouse (system)
 - Screens and app logic:
@@ -802,11 +802,11 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ## Orphans
 
 
-**Server migrations (11)**
-- `S:./`: 0402_guests_hold_no_gold.sql, 0403_one_dividend_per_window.sql, 0404_market_buyer_pays.sql, 0406_market_listing_privacy.sql, 0408_city_money_is_game_money.sql, 0413_social_abuse.sql, 0414_social_text.sql, 0415_no_links_in_titles.sql, 0416_refund_frees_held_bids.sql, 0417_xray_guarantee_once.sql, 0418_guests_stay_out_of_shared_things.sql
+**Server migrations (12)**
+- `S:./`: 0402_guests_hold_no_gold.sql, 0403_one_dividend_per_window.sql, 0404_market_buyer_pays.sql, 0406_market_listing_privacy.sql, 0407_auction_bid_holds.sql, 0408_city_money_is_game_money.sql, 0413_social_abuse.sql, 0414_social_text.sql, 0415_no_links_in_titles.sql, 0416_refund_frees_held_bids.sql, 0417_xray_guarantee_once.sql, 0418_guests_stay_out_of_shared_things.sql
 
-**Server SQL tests (20)**
-- `supabase/tests/./`: cheat_city_alts.sql, cheat_city_auction.sql, cheat_city_currency.sql, cheat_city_sealed.sql, cheat_city_sold_twice.sql, cheat_city_stuck.sql, cheat_market_listing_privacy.sql, cheat_market_same_asset_twice.sql, cheat_market_unpaid_deal.sql, cheat_money_broke_buyer_exchange.sql, cheat_money_broke_buyer_supply.sql, cheat_money_guest_gold.sql, cheat_money_venture_dividend.sql, cheat_money_week_split.sql, cheat_platform_guest_gate.sql, cheat_platform_refund_held_bids.sql, cheat_platform_xray_pity.sql, cheat_social_abuse.sql, cheat_social_money.sql, cheat_social_text.sql
+**Server SQL tests (29)**
+- `supabase/tests/./`: cheat_city_alts.sql, cheat_city_auction.sql, cheat_city_currency.sql, cheat_city_sealed.sql, cheat_city_sold_twice.sql, cheat_city_stuck.sql, cheat_follow_auction_hold.sql, cheat_follow_growth_ceiling.sql, cheat_follow_machine_model.sql, cheat_follow_pitch_founder_deleted.sql, cheat_follow_shared_device_key.sql, cheat_follow_stop_listing_fee.sql, cheat_follow_supply_price.sql, cheat_follow_unbacked_supply.sql, cheat_market_listing_privacy.sql, cheat_market_same_asset_twice.sql, cheat_market_unpaid_deal.sql, cheat_money_broke_buyer_exchange.sql, cheat_money_broke_buyer_supply.sql, cheat_money_guest_gold.sql, cheat_money_venture_dividend.sql, cheat_money_venture_payout.sql, cheat_money_week_split.sql, cheat_platform_guest_gate.sql, cheat_platform_refund_held_bids.sql, cheat_platform_xray_pity.sql, cheat_social_abuse.sql, cheat_social_money.sql, cheat_social_text.sql
 
 ## Duplicates and dead code
 
