@@ -39,9 +39,9 @@ struct HomeScreen: View {
                 }
                 .zIndex(1)
             MBScroll(lazy: false) {
-                opening(look)
+                opening
                     .background(MBNoTopBounce().frame(width: 0, height: 0))
-                worthCard
+                bankCard
                 if summary.isReady {
                     LookPanel(look: look) { panel(look) }
                         .padding(.horizontal, -MB.Space.page)
@@ -85,31 +85,27 @@ struct HomeScreen: View {
         }
     }
 
-    private var worthCard: some View {
-        WorthCard(cardID: cardID, summary: summary.card, width: cardWidth, openRecords: {
-            MBHaptics.play(.tick)
-            store.openApp(.profile, request: .stats)
-        }, openBank: {
-            MBHaptics.play(.tick)
-            store.openApp(.bank)
-        }, recordsFrame: { (frame: CGRect) in store.events.heroFrame = frame })
+    private var bankCard: some View {
+        HomeBankCard(cardID: cardID, summary: summary.card, width: cardWidth)
     }
 
-    @ViewBuilder private func opening(_ look: PlayerLook) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            HomeDateLine(header: summary.header, color: .white)
+    @ViewBuilder private var opening: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             if let debt = summary.debt {
-                Text(debt.title).mbText(.momentTitle, color: .white).fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                Text(debt.because).mbText(.body, color: .white).fixedSize(horizontal: false, vertical: true)
-            } else if summary.isReady {
-                HomeWeekHeadline(week: summary.week, look: pictureLook(look))
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(debt.title).mbText(.momentTitle, color: .white).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(debt.because).mbText(.body, color: .white).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbPictureText()
+                .padding(MB.Space.s)
+                .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(LookTone.scrimColour.color.opacity(0.4)))
+            }
+            if summary.isReady {
+                HomeNetWorth(summary: summary.card) { (frame: CGRect) in store.events.heroFrame = frame }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbPictureText()
-        .padding(MB.Space.s)
-        .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(LookTone.scrimColour.color.opacity(0.4)))
     }
 
     private var firstDays: Bool {
@@ -119,13 +115,6 @@ struct HomeScreen: View {
 
     private var firstFrame: some View {
         HomeFirstSteps(summary: summary.firstSteps, company: summary.companies.first, look: PlayerLook.forBackground(id: backgroundID))
-    }
-
-    private func pictureLook(_ look: PlayerLook) -> PlayerLook {
-        var out: PlayerLook = look.isDark ? look : PlayerLook.forBackground(id: MBSkinCatalog.background(nil).id)
-        out.ink = LookTone.white.color
-        out.soft = LookTone.white.color
-        return out
     }
 
     private func panel(_ look: PlayerLook) -> some View {
@@ -141,6 +130,8 @@ struct HomeScreen: View {
         switch part {
         case .shortcuts:
             HomeShortcuts(goals: summary.goalsTile, look: look)
+        case .profit:
+            HomeProfitRow(summary: summary.profit, look: look)
         case .businesses:
             businesses(look)
         case .offer:
@@ -164,7 +155,7 @@ struct HomeScreen: View {
 
     private func businesses(_ look: PlayerLook) -> some View {
         HomeCompaniesSection(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,
-                             canStart: summary.canStartCompany, look: look, flashes: flashes, groupName: summary.groupName, showAll: { store.push(.allCompanies) })
+                             canStart: summary.canStartCompany, look: look, flashes: flashes, showAll: { store.push(.allCompanies) })
             .equatable()
     }
 
@@ -224,7 +215,6 @@ struct HomeScreen: View {
             summary.today = next.today
             summary.waitingDecisions = next.waitingDecisions
             summary.dayOffer = next.dayOffer
-            summary.week = next.week
         }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(0.70))
