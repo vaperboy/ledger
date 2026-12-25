@@ -31,6 +31,10 @@ public struct Applicant: Identifiable, Equatable, Sendable {
 }
 
 public extension GameEngine {
+    var replacementGuaranteeWeeks: Int { data.balance.replacementGuaranteeWeeks }
+
+    func freeReplacements(companyID: Int, role: String) -> Int { state.company(companyID).map { Hiring.freeReplacements($0, role: role) } ?? 0 }
+
     func hiringSearchOptions() -> [HiringSearchOption] {
         func option(_ m: Hiring.SearchMode, _ title: String, _ note: String) -> HiringSearchOption {
             let n = Hiring.applicantsFound(m)
