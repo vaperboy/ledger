@@ -3,6 +3,7 @@ import SwiftUI
 import GameCore
 import PlayerMarket
 import Simulation
+import Businesses
 
 struct TradeEditorSpec: Equatable {
     var title: String
@@ -167,6 +168,13 @@ struct TradeListingEditor: View {
             }
             if spec.shareCeiling > 1 { sharePicker(spec) }
             if spec.isRent { termPicker(spec) }
+            if case .business(let id) = target, let engine = store.engine, let company = engine.state.company(id) {
+                let profit: Double = Valuation.tradingProfit(company, week: engine.state.week)
+                MBRow(title: "Profit, last 12 months", subtitle: "What buyers look at first",
+                      leading: { MBIconView(.chartUp, size: MB.Icon.m, color: MB.brass) },
+                      trailing: { Text(profit == 0 ? "Too new" : store.unitPrice(profit)).mbText(.rowFigure) })
+                    .accessibilityIdentifier("trade-profit")
+            }
             if let moves = businessMoves(spec) { TradeMovesList(moves: moves, forBuyer: false) }
             if let note = spec.loanNote { Text(note).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
             figures(spec: spec, each: each, count: count, total: total, fee: fee)

@@ -545,9 +545,38 @@ struct CityMapPainter {
             if pin.kind == .home || pin.kind == .business { bubble(pin, unit: unit, context) }
             else if !pin.text.isEmpty { pill(pin, unit: unit, context) }
         }
+        for tag in scene.tags where wide.contains(tag.at) { drawTag(tag, unit: unit, context) }
         if scene.layer == .traffic {
             for line in scene.traffic where line.level == 2 && wide.contains(line.road.bend) { jamPill(line.road.bend, unit: unit, context) }
         }
+    }
+
+    private func drawTag(_ tag: CityMapTag, unit: CGFloat, _ context: CGContext) {
+        let tone: UInt32
+        switch tag.tone {
+        case .good: tone = CityMapTones.go
+        case .bad: tone = CityMapTones.stop
+        case .plaque, .info: tone = CityMapTones.ink
+        case .resource: tone = CityMapTones.mine
+        }
+        if tag.tone == .resource {
+            let zone = CGRect(x: tag.at.x - 90 * unit, y: tag.at.y - 30 * unit, width: 180 * unit, height: 100 * unit)
+            context.setFillColor(CityMapTones.colour(CityMapTones.go, alpha: 0.18))
+            context.fillEllipse(in: zone)
+            context.setStrokeColor(CityMapTones.colour(CityMapTones.paper, alpha: 0.6))
+            context.setLineWidth(unit)
+            context.strokeEllipse(in: zone)
+        }
+        let attributes: [NSAttributedString.Key: Any] = [.font: CityMapType.font(size: 13 * unit, weight: 800), .foregroundColor: UIColor(cgColor: CityMapTones.colour(tone))]
+        let string = NSAttributedString(string: tag.text, attributes: attributes)
+        let extent: CGSize = string.size()
+        let box = CGRect(x: tag.at.x - extent.width / 2 - 10 * unit, y: tag.at.y - 58 * unit, width: extent.width + 20 * unit, height: 27 * unit)
+        context.setFillColor(CityMapTones.colour(tag.tone == .plaque ? CityMapTones.lineYellow : CityMapTones.paper))
+        context.addPath(CGPath(roundedRect: box, cornerWidth: box.height / 2, cornerHeight: box.height / 2, transform: nil))
+        context.fillPath()
+        UIGraphicsPushContext(context)
+        string.draw(at: CGPoint(x: box.midX - extent.width / 2, y: box.midY - extent.height / 2))
+        UIGraphicsPopContext()
     }
 
     private func jamPill(_ at: CGPoint, unit: CGFloat, _ context: CGContext) {

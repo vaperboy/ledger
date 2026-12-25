@@ -68,6 +68,14 @@ public struct CityWeatherRow: Equatable, Sendable, Identifiable {
     public var id: Int { companyID }
 }
 
+public struct CityMapTagRead: Equatable, Sendable {
+    public enum Tone: String, Sendable { case plaque, good, bad, info, resource }
+
+    public var placeID: String
+    public var text: String
+    public var tone: Tone
+}
+
 public struct CityNoiseNote: Equatable, Sendable {
     public var homeDropPercent: Int
     public var smoky: Bool
@@ -335,6 +343,52 @@ public extension GameEngine {
     func cityStreetHasMine(_ street: String, in read: CityMapRead) -> Int? {
         let own = read.places.filter { $0.status == .mine && CityAreaView.street($0.place.address) == street }
         return own.lazy.compactMap { state.cityRecord(placeID: $0.id).flatMap { state.holdings.record($0.ref)?.usedBy } }.first
+    }
+
+    func cityMapTags(in read: CityMapRead, layer: CityLayer?) -> [CityMapTagRead] {
+        let view = cityAreaView(read)
+        var first: [String: String] = [:]
+        for found in read.places {
+            let street = CityAreaView.street(found.place.address)
+            if first[street] == nil || found.holder?.trade != nil { first[street] = found.id }
+        }
+        var tags: [CityMapTagRead] = []
+        if let street = state.areaPlaqueStreet(read.countryCode + "." + read.cityID), let id = first[street] {
+            tags.append(CityMapTagRead(placeID: id, text: "Street of the month: \(street)", tone: .plaque))
+        }
+        if layer == .noise {
+            let homes = read.places.filter { $0.place.kind == .house }.map { (id: $0.id, drop: 100 - AreaEnvironment.homeValuePercent(view.air($0.id))) }
+            tags += homes.filter { $0.drop > 0 }.sorted { ($1.drop, $0.id) < ($0.drop, $1.id) }.prefix(6)
+                .map { CityMapTagRead(placeID: $0.id, text: "Home -\($0.drop)%", tone: .bad) }
+            if let quiet = homes.first(where: { $0.drop <= 0 }) { tags.append(CityMapTagRead(placeID: quiet.id, text: "Quiet", tone: .good)) }
+        }
+        if layer == nil {
+            tags += cityRising(in: read).prefix(3).compactMap { rising in
+                first[rising.street].map { CityMapTagRead(placeID: $0, text: "\(rising.street) is rising", tone: .good) }
+            }
+            var works: Set<String> = []
+            var rails: Set<String> = []
+            for found in read.places {
+                let street = CityAreaView.street(found.place.address)
+                let reading = view.traffic(found.id)
+                if reading.roadworks && works.count < 3 && works.insert(street).inserted {
+                    tags.append(CityMapTagRead(placeID: found.id, text: "Roadworks", tone: .bad))
+                }
+                if reading.rail && rails.count < 2 && rails.insert(street).inserted {
+                    tags.append(CityMapTagRead(placeID: found.id, text: "Station", tone: .info))
+                }
+            }
+            var richest: [AreaResource: (id: String, yield: Int)] = [:]
+            for found in read.places where found.place.area == .countryside {
+                for row in cityLand(found.id, in: read) {
+                    if let yield = row.yieldPercent, yield > (richest[row.resource]?.yield ?? 0) { richest[row.resource] = (found.id, yield) }
+                }
+            }
+            tags += AreaResource.allCases.compactMap { resource in
+                richest[resource].map { CityMapTagRead(placeID: $0.id, text: resource == .fishing ? "Fishing water" : resource.rawValue.capitalized, tone: .resource) }
+            }
+        }
+        return tags
     }
 
     func cityWeatherRows(cityID: String, countryCode: String) -> [CityWeatherRow] {

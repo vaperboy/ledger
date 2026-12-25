@@ -118,6 +118,13 @@ struct CitySceneJob: Sendable {
                             })
         let built: [CityLandmarkMark] = marks
         scene.sites = scene.sites.map { (site: CityMapSite) -> CityMapSite in CityLandmarkDressing.dressed(site, built, composer: .bundled) }
+        let items: [String: CityMapItem] = Dictionary(scene.items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        scene.tags = e.cityMapTags(in: stamp.read, layer: shown)
+            .compactMap { (tag: CityMapTagRead) -> CityMapTag? in
+                items[tag.placeID].map { (item: CityMapItem) -> CityMapTag in
+                    CityMapTag(at: scene.spot(item), text: tag.text, tone: tag.tone)
+                }
+            }
         if shown == .traffic { scene.traffic = RoadLines.make(levels: traffic, places: stamp.read.places, items: scene.items, roads: scene.roads) }
         return scene
     }

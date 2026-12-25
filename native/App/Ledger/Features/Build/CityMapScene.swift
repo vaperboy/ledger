@@ -112,6 +112,19 @@ enum CityMapPinKind: Equatable, Sendable {
     case plot, place, home, business
 }
 
+struct CityMapTag: Equatable, Sendable {
+    var at: CGPoint
+    var text: String
+    var tone: CityMapTagRead.Tone
+}
+
+extension CityMapScene {
+    func spot(_ item: CityMapItem) -> CGPoint {
+        let at: CGPoint = terrain.project(item.x + item.side / 2, item.y + item.side / 2)
+        return CGPoint(x: at.x, y: at.y - CGFloat(item.height * CityMapMetrics.unit))
+    }
+}
+
 struct CityMapPin: Equatable, Sendable {
     var at: CGPoint
     var text: String
@@ -225,6 +238,7 @@ final class CityMapScene: Sendable {
     let heat: [CityMapHeat]
     let layer: CityLayer?
     var traffic: [CityMapTrafficLine] = []
+    var tags: [CityMapTag] = []
 
     init(places: [CityPlaceRead], filtering: Bool, matches: (CityPlaceRead) -> Bool, price: (CityPlaceRead) -> String,
          light: CityMapLight, serial: Int, art: (CityPlaceRead, ArtSlot) -> ArtShape? = { _, _ in nil },

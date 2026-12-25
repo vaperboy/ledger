@@ -36,6 +36,16 @@ final class AreaHookTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(loud.loanPercent(home.id), 60)
     }
 
+    func testTheMapNamesNoisyHomesOnlyOnTheNoiseLayerAndEveryTagSitsOnAPlace() throws {
+        let (e, read) = try read()
+        let door = try XCTUnwrap(read.places.first { $0.place.floorM2 > 0 })
+        let loud = holding("factory", at: door.id, in: read)
+        let noise = e.cityMapTags(in: loud, layer: .noise)
+        XCTAssertTrue(noise.allSatisfy { tag in loud.place(tag.placeID) != nil })
+        XCTAssertTrue(noise.filter { $0.tone == .bad }.allSatisfy { $0.text.hasPrefix("Home -") })
+        XCTAssertFalse(e.cityMapTags(in: loud, layer: .customers).contains { $0.text.hasPrefix("Home -") })
+    }
+
     func testCrowdsStreetsAndTrafficStayWithinBounds() throws {
         let (_, read) = try read()
         let view = CityAreaView(read: read)
