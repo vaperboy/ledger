@@ -8,6 +8,7 @@ begin
   insert into auth.users (id, aud, role) values (u, 'authenticated', 'authenticated');
   insert into public.profiles (id, display_name, adult_confirmed, level, created_at) values (u, nm, true, 10, now() - interval '40 days');
   perform private.store_credit(u, gold, 'test', '');
+  insert into public.device_tokens (token, user_id, environment, categories) values (replace(u::text, '-', '') || replace(u::text, '-', ''), u, 'production', array['auction', 'bid', 'property']);
   return u;
 end $$;
 
@@ -81,6 +82,7 @@ begin
   total := pg_temp.all_gold();
   g := pg_temp.gold(b);
   r := public.look_buy(lot::uuid, 50, 'req-buy-03');
+  if not exists (select 1 from public.push_outbox where user_id = s and category = 'auction' and title like 'Your % sold') then raise exception 'sold look not told'; end if;
   if g - pg_temp.gold(b) <> 50 then raise exception 'buyer paid %', g - pg_temp.gold(b); end if;
   if pg_temp.gold(s) <> 147 then raise exception 'seller has % instead of 147', pg_temp.gold(s); end if;
   if total - pg_temp.all_gold() <> 3 then raise exception 'the fee was not burned: %', total - pg_temp.all_gold(); end if;

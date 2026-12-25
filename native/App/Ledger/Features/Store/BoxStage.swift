@@ -648,7 +648,7 @@ struct BoxStage: View {
                 .storeText(.body, MBStoreTone.soft)
                 .multilineTextAlignment(.center)
             figure(r)
-            BoxPrizeBar(item: Unlockable(r), piece: entry.item, desk: model.desk)
+            BoxPrizeBar(item: Unlockable(r), piece: entry.item, desk: model.desk, sellLook: revealed?.id, leave: { leave {} })
                 .padding(.top, MB.Space.xs)
             if r.guaranteed { Text("This was your guaranteed rare.").mbText(.caption, color: MB.brass) }
         }

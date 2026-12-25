@@ -22,6 +22,8 @@ struct BoxPrizeBar: View {
     var item: Unlockable
     var piece: ArtifactItem?
     var desk: PieceDesk
+    var sellLook: String? = nil
+    var leave: () -> Void = {}
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
     @Environment(\.rewardPlaceOpener) private var opener
@@ -54,9 +56,12 @@ struct BoxPrizeBar: View {
                     Button { equip(use, choice) } label: { Text(equipTitle(use, choice)).lineLimit(2).minimumScaleFactor(0.8) }
                         .buttonStyle(MBStoreGoldButtonStyle(wide: true))
                         .accessibilityIdentifier("box-equip")
-                    Button("Keep it") { MBHaptics.play(.tick); kept = true }
-                        .buttonStyle(MBStoreQuietButtonStyle(wide: true))
-                        .accessibilityIdentifier("box-keep")
+                    HStack(spacing: MB.Space.s) {
+                        Button("Keep it") { MBHaptics.play(.tick); kept = true }
+                            .buttonStyle(MBStoreQuietButtonStyle(wide: true))
+                            .accessibilityIdentifier("box-keep")
+                        if let sellLook { LookSellLink(look: sellLook, title: "Sell or auction", close: leave) }
+                    }
                 }
                 .transition(Self.swap)
             }

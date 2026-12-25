@@ -102,7 +102,7 @@ struct CompanyManageGrid: View {
     }
 
     private static let anchors: [String: CoachStop] = ["company-tab-team": .manageTeam, "company-tab-sales": .managePrices, "manage-customers": .manageCustomers,
-                                                       "manage-stock": .manageStock, "manage-suppliers": .manageSuppliers]
+                                                       "manage-stock": .manageStock, "manage-suppliers": .manageSuppliers, "manage-marketing": .manageMarketing]
 
     var body: some View {
         LazyVGrid(columns: columns, spacing: MB.Space.gutter) {

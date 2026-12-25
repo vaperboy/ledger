@@ -64,6 +64,37 @@ final class GroupYearGoalTests: XCTestCase {
         XCTAssertEqual(goals.first { $0.kind == .country }?.got, 0)
     }
 
+    private func notices(_ e: GameEngine) -> [AwayNotice] {
+        e.awayNotices(pass: PassStanding(season: 1, tier: 0, ready: 0), today: 100).filter { $0.page == .group }
+    }
+
+    func testReachedLateAndYearEndAreEachToldWithTheirOwnKeys() throws {
+        var e = try group()
+        XCTAssertTrue(e.setYearGoals([.grow, .country]))
+        XCTAssertTrue(notices(e).isEmpty)
+        open(&e, cafes: 2)
+        let year = e.groupYearGoals().year
+        XCTAssertEqual(notices(e).map(\.keys), [["yg.\(year).grow"]])
+        e.update { s, _, _ in while GameCalendar.year(week: s.week + GameEngine.yearGoalWarningWeeks) == year { s.week += 1 } }
+        XCTAssertEqual(notices(e).map(\.title), ["Year goal reached", "Year goals at risk"])
+        e.update { s, _, _ in while GameCalendar.year(week: s.week) == year { s.week += 1 } }
+        e.update { s, _, _ in s.week -= 1 }
+        e.closeYearGoals()
+        e.update { s, _, _ in s.week += 1 }
+        XCTAssertEqual(notices(e).map(\.keys), [["yg.\(year).end"]])
+        e.markYearGoalResultSeen()
+        XCTAssertTrue(notices(e).isEmpty)
+    }
+
+    func testAManagerAskIsToldOnce() throws {
+        var e = try group()
+        let inbox = { (e: GameEngine) -> [AwayNotice] in e.awayNotices(pass: PassStanding(season: 1, tier: 0, ready: 0), today: 100).filter { $0.page == .inbox } }
+        XCTAssertTrue(inbox(e).isEmpty)
+        e.update { s, _, _ in s.postEvent(kind: MessageKind.ask, from: "Your managers", title: "Budgets to approve", body: "b", tone: "n", status: "open",
+                                          options: [.option("Approve them", "The managers like a budget they made.")]) }
+        XCTAssertEqual(inbox(e).map(\.title), ["Your manager needs a decision"])
+    }
+
     func testAGoalRecordFromAnOldSaveStillLoads() throws {
         let old = Data(#"{"kind":"grow","title":"Run 4 companies","target":4,"done":true}"#.utf8)
         XCTAssertNil(try JSONDecoder().decode(YearGoalRecord.self, from: old).got)

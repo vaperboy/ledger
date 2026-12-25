@@ -10,12 +10,14 @@ extension FeatureToursTests {
     func openMapPanel() -> Bool {
         if has("build-buy-plot", wait: 1) { return true }
         _ = tapID("build-overview-open", wait: 6)
+        _ = tapID("city-panel-grab", wait: 3)
         return find(wait: 6, { (h: Hit) -> Bool in h.id == "build-buy-plot" }) != nil
     }
 
     private func openBuildList() -> Bool {
         guard openBuildTab() else { return false }
         if has("build-show-map", wait: 1) { return true }
+        if !has("build-show-list", wait: 1) { _ = tapID("city-more", wait: 3) }
         return tapID("build-show-list", wait: 4) && has("build-show-map", wait: 4)
     }
 
@@ -29,6 +31,7 @@ extension FeatureToursTests {
         }
         step("build: the list button shows every property and the pin goes back to the map") {
             guard openBuildTab() else { return .fail("the Map tab did not open") }
+            if !has("build-show-list", wait: 1) { _ = tapID("city-more", wait: 3) }
             guard let list = find(wait: 3, { (h: Hit) -> Bool in h.id == "build-show-list" }) else { return .fail("no list button: " + tabState()) }
             let real: XCUIElement = app.buttons["build-show-list"].firstMatch
             guard tapID("build-show-list") else { return .fail("the list button could not be tapped at \(list.frame), shown \(list.shown)") }

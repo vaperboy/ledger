@@ -39,11 +39,17 @@ struct MarketStockPage: View {
                     orders(s, row, cur)
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    Button("Buy or sell") { next = .order(.exchange(instrumentID: instrumentID)) }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                        .accessibilityIdentifier("ticket-open")
-                        .padding(.horizontal, MB.Space.page)
-                        .padding(.vertical, MB.Space.s)
+                    HStack(spacing: MB.Space.m) {
+                        Button("Buy") { next = .trade(instrumentID, .buy) }
+                            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                            .accessibilityIdentifier("ticket-open")
+                        Button("Sell") { next = .trade(instrumentID, .sell) }
+                            .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                            .disabled(row.mine <= 0)
+                            .accessibilityIdentifier("ticket-open-sell")
+                    }
+                    .padding(.horizontal, MB.Space.page)
+                    .padding(.vertical, MB.Space.s)
                 }
                 .mbScreen(title: row.name, subtitle: "Exchange", accent: PhoneApp.market.mbAccent)
                 .navigationDestination(item: $next) { (r: MarketRoute) in MarketDestination(route: r) }

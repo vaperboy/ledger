@@ -79,7 +79,7 @@ enum PushCategory: String, CaseIterable, Identifiable, Sendable {
         case .race: return "When the friend race week closes"
         case .money: return "Tax due, money trouble, claims paid and cover renewals"
         case .property: return "Permits, finished buildings, home sales and visits"
-        case .rewards: return "When a mission or Battle Pass reward is ready"
+        case .rewards: return "Missions, Battle Pass and your year goals"
         case .city: return "Auctions, towns, invitations, openings and contests"
         }
     }

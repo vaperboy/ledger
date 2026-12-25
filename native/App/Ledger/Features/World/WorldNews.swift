@@ -13,7 +13,7 @@ struct WorldNewsSummary: ScreenSummary {
         var event: EventRead?
     }
 
-    struct EventRead: Equatable, Sendable, Hashable {
+    struct EventRead: Equatable, Sendable, Hashable, Identifiable {
         var id: String
         var title: String
         var timing: String
@@ -60,7 +60,7 @@ struct WorldNewsSummary: ScreenSummary {
         return WorldNewsSummary(items: happening + bank + warnings)
     }
 
-    private static func read(_ event: CountryEconomy.Event, economy: CountryEconomy, country: Country) -> EventRead {
+    static func read(_ event: CountryEconomy.Event, economy: CountryEconomy, country: Country) -> EventRead {
         let hit: Set<String> = Set(event.goods)
         let chain: [Link] = economy.moves
             .filter { (m: CountryEconomy.Move) -> Bool in hit.contains(m.good) || hit.contains(m.input) || m.reason == event.kind }

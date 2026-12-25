@@ -93,4 +93,31 @@ final class DeliveryTests: XCTestCase {
         XCTAssertLessThan(cheap, normal)
         XCTAssertLessThan(normal, fast)
     }
+
+    func testTheChosenDeliverySpeedSetsThePricePaidAndTheDayItArrives() throws {
+        var e = try BuildTestSupport.engine()
+        let id = ScenarioTests.start(&e, "cafe")
+        e.update { s, _, _ in SupplierBook.removeAll(&s, companyID: id) }
+        let good = GoodID(rawValue: "flour")
+        let seller = MarketFiller.owner.computerID
+        func buy(_ speed: DeliverySpeed) -> (paid: Double, days: Int) {
+            var copy = e
+            copy.setDeliverySpeed(sellerID: seller, speed)
+            let cash = copy.state.cash
+            let before = copy.state.marketWorld.deliveries.count
+            XCTAssertEqual(copy.supplierOrderOnce(companyID: id, good: good, sellerID: seller, quantity: 100), .done)
+            let sent = copy.state.marketWorld.deliveries.dropFirst(before).first
+            return (cash - copy.state.cash, sent.map { $0.arrivesOnDay - copy.state.marketToday } ?? 0)
+        }
+        let normal = buy(.normal), fast = buy(.fast), cheap = buy(.cheap)
+        XCTAssertGreaterThan(normal.paid, 0)
+        let unit = normal.paid / 100
+        XCTAssertEqual(fast.paid - normal.paid, 100 * DeliveryRules.feePerUnit(good, price: unit, speed: .fast, imported: true), accuracy: 1)
+        XCTAssertEqual(cheap.paid - normal.paid, 100 * DeliveryRules.feePerUnit(good, price: unit, speed: .cheap, imported: true), accuracy: 1)
+        XCTAssertGreaterThan(fast.paid, normal.paid)
+        XCTAssertLessThan(cheap.paid, normal.paid)
+        XCTAssertEqual(normal.days, DeliveryRules.days(.normal, imported: true))
+        XCTAssertEqual(fast.days, DeliveryRules.days(.fast, imported: true))
+        XCTAssertEqual(cheap.days, DeliveryRules.days(.cheap, imported: true))
+    }
 }

@@ -45,6 +45,9 @@ struct GroupView: View {
                 pendingAdd = nil
                 page = nil
             }
+            .onChange(of: store.appRequest, initial: true) { _, _ in
+                if store.takeGroupGoalsRequest() { page = .goals }
+            }
         }
     }
 

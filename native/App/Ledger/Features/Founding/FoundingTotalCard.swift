@@ -10,7 +10,7 @@ struct FoundingTotalCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Total price").mbText(.cardTitle, color: MB.ink)
+            Text(plan.firstRun == nil ? "Total price" : "You pay from your savings").mbText(.cardTitle, color: MB.ink)
             MBMoney(amount: plan.payToday, currency: currency, role: .displayFigure, kind: .cost, countsUp: true)
             if let quote = plan.firstRun {
                 firstRunRows(quote)

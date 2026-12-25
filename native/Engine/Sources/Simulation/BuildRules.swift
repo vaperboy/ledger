@@ -39,7 +39,7 @@ struct BuildRules {
         autoSell = GoodsMarket.autoSellGoods(state)
     }
 
-    private func materialListPrice(_ good: GoodID, in country: String) -> Double {
+    func materialListPrice(_ good: GoodID, in country: String) -> Double {
         let index = countries.resolve(country, orHome: state.homeCountryCode).costIndex
         return (Self.bundledProduction.good(good)?.basePrice ?? 0) * index * state.economy.inflationIndex
     }

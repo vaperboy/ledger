@@ -170,12 +170,12 @@ public enum GroupYearGoals {
 }
 
 public extension GameEngine {
-    private var chainGapNames: [String] {
+    internal var chainGapNames: [String] {
         var seen = Set<GoodID>()
         return groupChain().nodes.flatMap(\.needs).filter { $0.state == .gap && seen.insert($0.good).inserted }.map(\.name)
     }
 
-    private var chainGapCount: Int { chainGapNames.count }
+    internal var chainGapCount: Int { chainGapNames.count }
 
     func groupYearGoals() -> GroupYearGoalsRead {
         let value = GroupYearGoals.load(state)

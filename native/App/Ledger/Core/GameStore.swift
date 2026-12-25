@@ -39,6 +39,7 @@ enum AppRequest: Equatable {
     case airStay(companyID: Int)
     case airStayListing(String)
     case airStayLetting(Int)
+    case groupGoals
     case atlas(companyID: Int)
     case ventures
     case friends
@@ -90,6 +91,10 @@ final class GameStore {
     }
     @ObservationIgnored private var memoBox: [String: Any] = [:]
     @ObservationIgnored var keptSummaries: [String: Any] = [:]
+    @ObservationIgnored var keptStamps: [String: String] = [:]
+    @ObservationIgnored var preparing: [String: String] = [:]
+    var preparedSummaries: Int = 0
+    func seedMemo(_ key: String, _ value: Any) { memoBox[key] = value }
     nonisolated static func saveID(_ s: GameState) -> String { "seed" + String(s.seed) }
     func memo<T>(_ key: String, _ compute: (GameEngine) -> T) -> T? {
         guard let e = engine else { return nil }
@@ -1066,6 +1071,7 @@ final class GameStore {
         case .insurance: openApp(.atlas)
         case .map: selectTab(.build, resetRoot: true)
         case .goals: openGoals(tab: .missions)
+        case .groupGoals: openGroupGoals()
         case .pass: openGoals(tab: .pass)
         case .homes: openHouse()
         case .auctions: openApp(.marketplace, tab: .auctions)
@@ -1077,6 +1083,17 @@ final class GameStore {
             guard let id = engine?.state.companies.first?.id else { selectTab(.company, resetRoot: true); return }
             if route == .suppliers { openCompany(id, section: .suppliers) } else { openGroupEntity(companyID: id) }
         }
+    }
+
+    func openGroupGoals() {
+        selectTab(.group, resetRoot: true)
+        appRequest = .groupGoals
+    }
+
+    func takeGroupGoalsRequest() -> Bool {
+        guard case .groupGoals? = appRequest else { return false }
+        appRequest = nil
+        return true
     }
 
     func takeMarketModeRequest() -> MarketMode? {
@@ -1210,6 +1227,8 @@ final class GameStore {
 
     private func resetNavigation() {
         keptSummaries = [:]
+        keptStamps = [:]
+        preparing = [:]
         dayMemory = [:]
         appPages = [:]
         tab = .company

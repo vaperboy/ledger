@@ -40,16 +40,21 @@ struct LookPage<Content: View>: View {
     private var header: some View {
         ZStack {
             VStack(spacing: 0) {
-                Text(title)
-                    .mbText(.screenTitle, color: .white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .accessibilityAddTraits(.isHeader)
+                if !title.isEmpty {
+                    Text(title)
+                        .mbText(.screenTitle, color: .white)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 if !detail.isEmpty {
-                    Text(detail).mbText(.caption, color: .white).lineLimit(1)
+                    Text(detail).mbText(.caption, color: .white).lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
+            .multilineTextAlignment(.center)
             .mbPictureText()
+            .frame(maxWidth: .infinity)
             .padding(.horizontal, MB.Space.touch + MB.Space.s)
             HStack(spacing: MB.Space.m) {
                 Button {

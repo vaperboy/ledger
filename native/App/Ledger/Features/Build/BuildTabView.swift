@@ -44,7 +44,8 @@ struct BuildRootScreen: View {
     @State private var filter: PropertyFilter = .all
 
     var body: some View {
-        let summary: BuildRootSummary = store.summary("build.root.\(CityShared.shared.revision)", live: tabActive) { (e: GameEngine) -> BuildRootSummary in BuildRootSummary.make(e, towns: CityShared.shared.states) } ?? BuildRootSummary()
+        let towns: [String: CityTownState] = CityShared.shared.states
+        let summary: BuildRootSummary = store.refreshedSummary("build.root", stamp: "\(CityShared.shared.revision)", live: tabActive) { (e: GameEngine) -> BuildRootSummary in BuildRootSummary.make(e, towns: towns) } ?? BuildRootSummary()
         Group {
             if listed && !summary.isEmpty {
                 BuildPropertyList(summary: summary, filter: $filter, showMap: { listed = false }, crew: { sheet = .crew })
@@ -172,8 +173,9 @@ struct CityBuildPage: View {
         let city: PropertyCityView = summary.city(cityID)
         CityMapView(key: store.cityKey(city.id), panelHeader: AnyView(CityNeighbourPanel(town: store.cityKey(city.id), regular: AnyView(panel))), focus: starterPlace ?? cityFocus,
                     title: CityMapTitle(city: city.name, day: store.summary("map.day", live: tabActive) { (e: GameEngine) -> CityDayLine in CityDayLine.make(e) }?.text ?? "",
-                                        pickCity: pickCity, showList: summary.isEmpty ? nil : showList))
-            .modifier(LateGameMapRoutes(key: store.cityKey(city.id), page: $latePage, show: { (id: String) in starterPlace = id }))
+                                        pickCity: pickCity, showList: summary.isEmpty ? nil : showList),
+                    idle: AnyView(NewPlayerHeadStart(key: store.cityKey(city.id), show: { (id: String) in starterPlace = id })))
+            .modifier(LateGameMapRoutes(key: store.cityKey(city.id), page: $latePage))
     }
 
     private var cityFocus: String? {
@@ -183,6 +185,10 @@ struct CityBuildPage: View {
 
     private func marked(_ city: String) -> [OfferedPlace] {
         summary.places.filter { $0.cityID == city && ($0.rentedByCity || $0.id == focus) }
+    }
+
+    private var held: Int {
+        store.cityMapSummary(store.cityKey(summary.city(cityID).id))?.read?.places.filter { $0.status == .mine }.count ?? 0
     }
 
     private var panel: some View {
@@ -195,10 +201,12 @@ struct CityBuildPage: View {
                     .buttonStyle(BuildButtonStyle(kind: .outline))
                     .accessibilityIdentifier("build-city-rentals")
             }
-            if summary.isEmpty {
+            if !summary.isEmpty {
+                worth
+            } else if held == 0 {
                 empty
             } else {
-                worth
+                BuildNote(text: held == 1 ? "You rent 1 place here." : "You rent \(held) places here.")
             }
             actions
             LateGameMapRow { (p: LatePage) in latePage = p }

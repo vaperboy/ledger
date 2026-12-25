@@ -26,6 +26,19 @@ final class FoundingPaybackTests: XCTestCase {
         }
     }
 
+    func testChoosingBuyDoesNotCloseThePlaceStepWhenNothingRefusesIt() throws {
+        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .fresh, tutorial: true)
+        let city: String = e.state.player.cityID
+        var draft = NewCompanyDraft(tradeID: "cafe", cityID: city, name: "", pick: nil)
+        let standard: Int = try XCTUnwrap(draft.plan(e)).standardIndex
+        draft.pick = NewCompanyPlan.Pick(listingIndex: standard, buy: true)
+        let size: Double = try XCTUnwrap(draft.size(e))
+        let pick = try XCTUnwrap(draft.plan(e)?.pick ?? draft.pick)
+        let refusal = e.premisesChoiceRefusal(FoundingOrder(tradeID: "cafe", cityID: city, size: size, name: nil, pick: pick, choices: draft.choices))
+        let summary = FoundCompanySummary.make(e, draft: draft, estimates: [:])
+        XCTAssertEqual(summary.placeBlocks, refusal != nil && refusal != .notEnoughCash)
+    }
+
     func testAVeryLongPaybackIsSaidInPlainWords() {
         XCTAssertEqual(StartText.weeks(1030, 3674), "over 5 years")
         XCTAssertEqual(StartText.weeks(200, 400), "200 weeks to over 5 years")
