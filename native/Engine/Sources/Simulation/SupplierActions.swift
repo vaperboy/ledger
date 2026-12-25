@@ -378,7 +378,7 @@ extension GameState {
         return SupplierOffer(sellerID: id, sellerName: supplierSellerName(listing.seller, good: good, catalog: catalog), sellerKind: governs ? .government : .player, good: good, listedPrice: listing.unitPrice,
                              priceAfterGroup: SupplierRules.cents(listing.unitPrice * (1 - group)), referencePrice: marketBasePrice(of: listing, catalog: catalog) ?? 0,
                              capacity: min(capacity, 1_000_000), promised: promised, freeCapacity: min(free, 1_000_000), weeklyOrder: order,
-                             coverage: min(1, Double(free) / Double(order)), isFull: free < 1, deliveryDays: service ? 0 : SupplyOrders.byHand(co) ? SupplyOrders.leadDays(self, sellerID: id, good: good) : supplierShownDays(sellerID: id, good: good),
+                             coverage: min(1, Double(free) / Double(order)), isFull: free < 1, deliveryDays: service ? 0 : supplierDays(co, sellerID: id, good: good),
                              packUnits: catalog.production.good(good).map { SupplierPack.units($0.unit, weekly: order) } ?? 1,
                              packName: catalog.production.good(good).map { SupplierPack.name($0.unit, weekly: order) } ?? "1",
                              source: governs ? .government : .otherPlayer, isService: service,

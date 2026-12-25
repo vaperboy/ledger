@@ -104,7 +104,7 @@ final class NavigationBackTests: XCTestCase {
 
     func testLinksInsidePopupsCloseThemFirstAndAssistantHiringClosesItsSheet() throws {
         XCTAssertTrue(try source("Features/Inbox/InboxMailRow.swift").contains("popupClose?(); link.run()"))
-        XCTAssertTrue(try source("Features/Company/CompanyManagement.swift").contains("sheet = nil"))
+        XCTAssertTrue(try source("Features/Company/CompanyManagement.swift").contains("talkRequest = nil"))
     }
 
     func testTheMapLeavesItsRoadPageWhenItsTabIsTappedAgain() throws {

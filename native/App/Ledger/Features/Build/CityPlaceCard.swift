@@ -6,7 +6,7 @@ import Property
 import Simulation
 
 enum CityCardDetail: String, CaseIterable, Sendable, Identifiable {
-    case contest, askContest, party, sealed, together, residents, changeUse, seePlace, records, prices, fits, safety
+    case contest, askContest, party, sealed, together, seePlace, safety
 
     var id: String { rawValue }
 
@@ -17,12 +17,7 @@ enum CityCardDetail: String, CaseIterable, Sendable, Identifiable {
         case .party: return "opening party"
         case .sealed: return "sealed bids"
         case .together: return "build together"
-        case .residents: return "who lives here"
-        case .changeUse: return "change use"
         case .seePlace: return "see the place"
-        case .records: return "more records"
-        case .prices: return "prices nearby"
-        case .fits: return "what fits here"
         case .safety: return "report or block"
         }
     }
@@ -64,6 +59,11 @@ enum CityCardWords {
     static func offer(buying: Bool, hard: Bool) -> String {
         let city: String = buying ? "The city sells it." : "The city rents it out."
         return (hard ? "Hard to staff. " : "Empty now. ") + city
+    }
+
+    static func needsSeeRow(kind: CityCardKind, listed: Bool, mine: Bool) -> Bool {
+        if listed { return !mine }
+        return kind == .home || kind == .building
     }
 
     static func factLine(_ facts: [CityCardFact]) -> String {
@@ -153,22 +153,13 @@ struct CityPlaceCard: View {
     private var party: Bool { CityNeighbours.shared.party(key, placeID: place.id) != nil }
     private var sealed: Bool { CityNeighbours.shared.rare[key]?.contains { $0.placeID == place.id && !$0.taken } == true }
 
-    private var canChangeUse: Bool {
-        guard place.status == .mine, place.holder?.tenure != .lease, let record = store.engine?.state.cityRecord(placeID: place.id) else { return false }
-        return record.ref.kind == .building
-    }
-
     private var rows: [CityCardDetail] {
         var out: [CityCardDetail] = []
         if contest != nil { out.append(.contest) }
         if party { out.append(.party) }
         if sealed { out.append(.sealed) }
         if let shared, !SharedPlaceOption.make(place, city: shared).isEmpty { out.append(.together) }
-        if place.place.residents() > 0 && place.status != .free { out.append(.residents) }
-        if canChangeUse { out.append(.changeUse) }
-        if kind == .home || kind == .building { out.append(.seePlace) }
-        if kind == .theirs && records.count > 1 { out.append(.records) }
-        if kind == .free { out.append(contentsOf: [.prices, .fits]) }
+        if CityCardWords.needsSeeRow(kind: kind, listed: store.cityListingRequest(place) != nil, mine: place.status == .mine) { out.append(.seePlace) }
         if let holder = place.holder, !holder.mine, online?.isSignedIn == true { out.append(.safety) }
         return out
     }
@@ -455,12 +446,7 @@ struct CityPlaceCard: View {
         case .sealed: detailRow("Sealed bids", "Open for this place", row) { store.push(.cityLife(.sealed(key, placeID: place.id))) }
         case .together:
             SharedPlacePanel(key: key, place: place, currency: summary.currency, close: close) { EmptyView() }
-        case .residents: detailRow("Who lives here", CityPlaceWords.homes(residents: place.place.residents()), row) { store.push(.cityResidents(placeID: place.id)) }
-        case .changeUse: detailRow("Change use", "Turn it into something else", row) { store.push(.cityLife(.useChange(key, placeID: place.id))) }
         case .seePlace: detailRow("See the place", place.place.address, row, open)
-        case .records: detailRow("Records", records.dropFirst().joined(separator: " "), row, open)
-        case .prices: detailRow("Prices nearby", "What others pay here", row, open)
-        case .fits: detailRow("What fits here", "Which businesses can use it", row, open)
         case .safety:
             if let holder = place.holder { AuthorSafetyButton(author: ContentAuthor(kind: .place, ref: place.id, name: holder.name)) }
         }
@@ -494,8 +480,6 @@ struct CityPlaceCard: View {
         switch row {
         case .party: return "city-party-open"
         case .sealed: return "city-sealed-open"
-        case .residents: return "city-residents"
-        case .changeUse: return "city-use-open"
         case .seePlace: return "city-see"
         default: return "city-detail-" + row.rawValue
         }

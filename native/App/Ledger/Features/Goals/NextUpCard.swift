@@ -50,6 +50,7 @@ struct NextUpCard: View {
                 .fill(LinearGradient(colors: [glow.opacity(0.35), glow.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing))
         }
         .animation(MBMotion.enter, value: next.id)
+        .reportsGoalFrame(next.id)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("goals-next-up")
     }

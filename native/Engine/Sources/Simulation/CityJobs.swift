@@ -4,6 +4,7 @@ import Businesses
 import Countries
 import Property
 import Finance
+import Employees
 
 public struct CityAddition: Equatable, Sendable, Identifiable, Codable {
     public var id: Int
@@ -50,6 +51,7 @@ public struct CityWagePoint: Equatable, Sendable {
 public struct CityJobRole: Equatable, Sendable {
     public var count: CityJobCount?
     public var percent: Int
+    public var pricesPercent: Int
 }
 
 enum CityAdditions {
@@ -216,7 +218,8 @@ public extension GameEngine {
             count = CityJobCount(wanted: held["wanted"].int, supply: held["supply"].int)
         }
         let percent = Int(((JobMarket.demand(role: role, company: company, state: state) - 1) * 100).rounded())
-        return CityJobRole(count: count, percent: max(0, percent))
+        let rise = Wages.pricesAndDemand(country: company.countryCode, state: state)
+        return CityJobRole(count: count, percent: max(0, percent), pricesPercent: Int(((rise - 1) * 100).rounded()))
     }
 
     mutating func rememberCityJobMarket(_ town: String, factors: [String: Double]) {

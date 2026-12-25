@@ -178,7 +178,6 @@ private struct HomePanel: View {
     let look: PlayerLook
     let stepsLook: PlayerLook
     let flashes: [Int: HomeCompanyTile.Flash]
-    @Environment(GameStore.self) private var store
 
     private var firstDays: Bool {
         guard summary.debt == nil else { return false }
@@ -191,6 +190,7 @@ private struct HomePanel: View {
             if firstDays { HomeFirstSteps(summary: summary.firstSteps, company: summary.companies.first, look: stepsLook) }
             ForEach(summary.parts) { (part: HomePart) in section(part) }
             if !firstDays, let steps = summary.firstSteps { HomeFirstSteps(summary: steps, company: summary.companies.first, look: look) }
+            HomeFeedbackLine(look: look)
         }
     }
 
@@ -201,34 +201,13 @@ private struct HomePanel: View {
         case .profit:
             HomeProfitRow(summary: summary.profit, look: look)
         case .businesses:
-            businesses
+            HomeCompaniesSection(rows: summary.companies, canStart: summary.canStartCompany, look: look, flashes: flashes)
+                .equatable()
         case .offer:
             HomeOfferCard()
         case .today:
             HomeTodayCard(summary: summary.today, look: look)
-        case .goal:
-            HomeGoalsHeading(ink: look.ink)
-            if let goal = summary.goal { HomeGoalCard(summary: goal, look: look) }
-        case .season:
-            if !summary.parts.contains(.goal) { HomeGoalsHeading(ink: look.ink) }
-            if let season = summary.season { HomeSeasonCard(summary: season, look: look) }
         }
-    }
-
-    private var businesses: some View {
-        HomeCompaniesSection(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,
-                             canStart: summary.canStartCompany, look: look, flashes: flashes, showAll: { store.push(.allCompanies) })
-            .equatable()
-    }
-}
-
-private struct HomeGoalsHeading: View {
-    let ink: Color
-
-    var body: some View {
-        Text("Goals").mbText(.momentTitle, color: ink)
-            .accessibilityAddTraits(.isHeader)
-            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

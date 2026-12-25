@@ -139,11 +139,13 @@ struct CompanyCustomers: View {
                     .accessibilityIdentifier("customers-headline")
                 if let mix = s.mix { WhoBuysCard(mix: mix, salesADay: s.salesADay) }
                 WhyTheyLeftSection(leaving: s.leaving, lost: s.lost)
-                CustomersNearby(company: company)
-                MBRowStack {
+                VStack(spacing: 0) {
+                    MBHairline()
                     reviewsRow(s)
+                    MBHairline()
                     businessRow(s)
                 }
+                CustomersNearby(company: company)
                 CustomersRegulars(company: company, jump: jump)
                 CompanyPerformance(figures: s.performance)
                 if let mix = s.mix { CustomerSalesCard(mix: mix, currency: engine.currency(for: company)) }
@@ -369,20 +371,16 @@ private struct WhoBuysCard: View {
             .accessibilityIdentifier("customers-who")
     }
 
-    @ViewBuilder private var content: some View {
-        if mix.kind == .consumers && salesADay > 0 {
-            legend
-        } else {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: MB.Space.l) {
-                    donut
-                    legend
-                    Spacer(minLength: 0)
-                }
-                VStack(alignment: .leading, spacing: MB.Space.m) {
-                    donut
-                    legend
-                }
+    private var content: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: MB.Space.l) {
+                donut
+                legend
+                Spacer(minLength: 0)
+            }
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                donut
+                legend
             }
         }
     }
@@ -402,18 +400,20 @@ private struct WhoBuysCard: View {
         return mix.kind == .consumers || salesADay <= 0 ? words : words + " " + Figures.counted(salesADay, "sale", "sales") + " a day."
     }
 
-    private func tint(_ id: String) -> Color { id == "People" ? accent.color : MB.caution }
+    private func tint(_ id: String) -> Color { id == "People" ? accent.color : MB.brassHi }
+
+    private var everyoneWalksIn: Bool { mix.kind == .consumers && salesADay > 0 }
 
     private var donut: some View {
         ZStack {
             if segments.isEmpty {
-                Circle().stroke(MB.inkFaint.opacity(0.35), lineWidth: Self.thickness)
+                Circle().stroke(everyoneWalksIn ? accent.color : MB.inkFaint.opacity(0.35), lineWidth: Self.thickness)
             }
             ForEach(Array(segments.enumerated()), id: \.element.id) { (i: Int, p: CustomersSummary.WhoBuysSegment) in
                 let start: Double = segments.prefix(i).reduce(0) { $0 + $1.share }
-                Circle().trim(from: start, to: start + p.share).stroke(tint(p.id), lineWidth: Self.thickness).rotationEffect(.degrees(-90))
+                Circle().trim(from: start, to: max(start, start + p.share - 0.008)).stroke(tint(p.id), lineWidth: Self.thickness).rotationEffect(.degrees(-90))
             }
-            if !segments.isEmpty {
+            if salesADay > 0 {
                 VStack(spacing: 0) {
                     Text("\(salesADay)").mbText(.cardFigure).monospacedDigit()
                     Text("sales a day").mbText(.micro, color: MB.inkSoft)
@@ -440,7 +440,7 @@ private struct WhoBuysCard: View {
 
     private func key(_ title: String, _ share: Double, _ tint: Color) -> some View {
         HStack(spacing: MB.Space.s) {
-            RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous).fill(tint).frame(width: 12, height: 12)
+            Circle().fill(tint).frame(width: 10, height: 10)
             Text(title + " " + Figures.percent(share, decimals: 0)).mbText(.body, color: MB.ink)
         }
     }
@@ -559,11 +559,6 @@ struct CompanyBusinessPage: View {
     }
 
     @ViewBuilder private func accounts(_ e: GameEngine, _ co: Company, _ s: CustomersSummary) -> some View {
-        HStack {
-            Text("Key accounts").mbText(.overline, color: MB.inkSoft)
-            Spacer()
-            Text("\(s.accounts.count) of \(s.accountLimit)").mbText(.caption, color: MB.inkSoft)
-        }
         if s.accounts.isEmpty {
             MBEmptyState(drawing: .emptyCustomers, title: "No business accounts yet. Companies that want to buy from you send a request.")
                 .accessibilityIdentifier("empty-customers")

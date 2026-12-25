@@ -6,31 +6,35 @@ Branch `claude/w-m-looks`. The app is not compiled and no app or UI test has run
 
 | Picture | State |
 |---|---|
-| my-look/1 My look | Built (WardrobeView) |
-| my-look/2 Try on | The existing try-on page. Added the box chance line and the one word "Use it" |
-| my-look/3, 4 Bank card, Backdrop | Built as one page with a Card, Home, Profile switch (MyLookPages) |
-| my-look/5 Your look in the Store | Not built here: the store builder builds store/looks as the one page (CLICKER_DESIGNS, store) |
-| my-look/6 Name, card and more | Built |
-| my-look/7a, 7b My things, Clothes | Built |
-| company-look/logo, all-logos, logo-locked | Built |
-| company-look/banner, all-banners, banner-buy | Built |
-| company-look/name, neon, name-wait, new-name, letters | Built |
-| company-look/more, where, switch | Built |
-| company-look/walls, season | Headlines added to the existing page; its part switcher stays |
-| company-look/start, start-shop | Not built here: the start builder builds "Make it yours". I only removed the colour dots from today's step |
-| company-look/home-card | Not built here: the Home card belongs to the home builder |
-| company-look/map | Not built here: the map belongs to the map builder. Where it shows has no map picture |
+| my-look/1 My look | Built (WardrobeView). Bare tiles, a tick on what is used, a price on what is not owned |
+| my-look/2 Try on | The existing try-on page. Box chance line added under "how you get it" |
+| my-look/3 Bank card | Card and Home show the tried card; the list stays the cards |
+| my-look/4 Backdrop | The page wears the tried backdrop; Home shows the net worth card, Profile your card |
+| my-look/5 Your look in the Store | Built by the store builder |
+| my-look/6 Name, card and more | Built, with pictures on the rows |
+| my-look/7a, 7b My things, Clothes | Built. Emblems and Card pictures are two rows |
+| company-customize 1 (24 Dec) menu | Built, without the Colour tile (D121, D114): CompanyLookPage |
+| company-customize 3, 4 Logo, Banner | Built: card, Company page and Block in Group, tabs, row; "Use it" top right |
+| company-customize 5 Name and sign | Built: sign, name row, Sign, Lettering, Save the sign |
+| company-customize 6 to 9 Walls, Roof, Season, Styles | Today's building page, opened on the chosen part without the part switcher |
+| company-customize 10 Where it shows | Built: building, "One look, everywhere", five rows |
+| company-look (25 Dec) all logos, all banners, logo locked, banner buy, name wait, new name, switch | Built, for the states 24 Dec did not draw |
+| company-look/start, start-shop, home-card, map | Other builders |
 
 Second stage: no sheets for this part.
 
 ## What differs from the pictures
-- The sign is not painted on the building. The name page shows the sign under the building picture and picks Board, Painted or Neon with a segmented row, not three thumbnails.
-- The player card is the existing upright card, not the drawn wide one.
-- My things rows are words only, without pictures.
+- The sign is not painted on the building; it is shown under the building picture.
+- The player card is the existing upright card, not the drawn wide one with company logos and badge.
 - No "You paid N gold" line: the game does not keep what was paid.
-- The nine flat logos are not painted again (no picture tools in this task). They stay as choices.
-- Building style and Roof and outside keep today's page and its Walls, Outside, Season, Styles switcher.
-- Season and night keeps its "Keep it like this" button: the game saves on that button.
+- The Badges row has no destination: no page lists pass badges.
+- "See the box" for a logo opens the Store front: no box gives logos yet (nothing calls `grantLogo`).
+- The nine flat logos are not painted again (no picture tools in this task).
+- Walls, Roof, Season and Styles keep "Use it" on the bottom button, not top right.
+
+## Older mockups (docs/qa/OLDER_MOCKUPS.md, looks)
+- The pages where the 24 Dec picture counts are listed in the table above.
+- The one gap (a company for sale and an offer you sent as examples of where your card shows) is not built: those rows exist only while such a sale or offer does.
 
 ## D114
 - Logos: every company wears a drawn logo. An old save with a symbol mark or nothing gets a fitting free drawn logo by kind of business (`LogoCatalogue.fitting`). The old fields are kept in the save.
@@ -50,7 +54,7 @@ Second stage: no sheets for this part.
 | 167 small cards with symbols | Fixed | testAPaintedCardWearsNoSymbolAndFillsItsNiche |
 | 168 header over scrolled Profile | Fixed in code, no test: needs a picture | none |
 | 175 thousands mark | Fixed | testAPieceNumberReadsAsANumberWithAThousandsMark (copy number only) |
-| 176 "logo" and "icon" | Fixed by the rebuild | testCompanyLookHasThreePartsAndNoColourPart |
+| 176 "logo" and "icon" | Fixed by the rebuild | testTheCompanyMenuHasEightWaysInAndNoColourOne |
 | 246 pills at largest text | Fixed | testTheGoldPillAndProfilePillGrowWithLargeText (profile pill only) |
 
 The other faults in that file are Store, pass and money-pack faults and belong to the store builder. The app tests were written with the fix and have not run, so none was seen to fail first.
@@ -65,9 +69,11 @@ The other faults in that file are Store, pass and money-pack faults and belong t
 ## OWNER_SHOTS_LEFT
 - 247 soft building pictures: a picture is shown at most 1.5 times its own size. Sharper tiles are listed in `docs/qa/ART_NEEDED.md`.
 
+## Second reader round
+Fixed: a bought card, backdrop, card picture or emblem is picked when "Use it now" opens its page; a bank card tried on Home stays on Home; the brush on Home opens My look; a locked hair or face tried on is never worn with a later choice; the skip button names the price and the gold; the Card picture row reads painted cards too; logos keep their names and carry a tick; "No banner" says "Your own rooms"; building tiles say what is chosen; the rating says "of 5".
+
 ## Likely places for compile errors
-- `Features/Wardrobe/CompanyLookPage.swift`, `CompanyLookPages.swift`, `CompanyLookModel.swift`, `MyLookPages.swift`, `WardrobeView.swift` (all new or rewritten).
-- `Features/Friends/PeopleHeader.swift` (preference read), `Design/Components/LogoTile.swift`, `CompanyLook.swift`.
+- `Features/Wardrobe/CompanyLookPage.swift`, `CompanyLookModel.swift`, `MyLookPages.swift`, `WardrobeView.swift`.
 - `LedgerTests/CompanyLookTests.swift`, `NavStoreTests.swift`; the edited UI tours.
 
 ## Joining with other branches

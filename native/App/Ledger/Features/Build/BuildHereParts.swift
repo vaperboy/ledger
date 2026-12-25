@@ -113,6 +113,45 @@ struct DesignCountRow: View {
     }
 }
 
+struct HouseLookPicker: View {
+    let plotID: Int
+    var looks: [HouseLook]
+    var shown: String
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("Look").mbFace(15, 600)
+            ScrollView(.horizontal) {
+                HStack(spacing: MB.Space.s) {
+                    ForEach(Array(looks.enumerated()), id: \.element.id) { (i: Int, look: HouseLook) in
+                        choice(look, number: i + 1)
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+
+    private func choice(_ look: HouseLook, number: Int) -> some View {
+        let picked: Bool = look.art.name == shown
+        let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
+        return Button {
+            MBHaptics.play(.select)
+            store.act { (e: inout GameEngine) in e.setBuildStyle(plot: AssetRef(kind: .plot, id: plotID), style: look.style) }
+        } label: {
+            BuildingPicture(art: look.art, height: 72)
+                .frame(width: 104, height: 84)
+                .overlay { shape.strokeBorder(picked ? MB.brass : MB.hair, lineWidth: picked ? 2 : MB.Stroke.hair) }
+                .contentShape(shape)
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityLabel("House look \(number)")
+        .accessibilityAddTraits(picked ? .isSelected : [])
+        .accessibilityIdentifier("build-look-\(number)")
+    }
+}
+
 struct DesignStylePicker: View {
     let plotID: Int
     var chosen: String

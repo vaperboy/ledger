@@ -213,7 +213,7 @@ struct CompanySetupScreen: View {
         MBRow(title: it.title, subtitle: it.detail.isEmpty ? nil : it.detail) {
             MBIconView(.check, size: MB.Icon.m, color: MB.gain)
         } trailing: {
-            EmptyView()
+            MBIconView(.check, size: MB.Icon.s, color: MB.gain).accessibilityHidden(true)
         }
         .accessibilityValue("Done")
     }
@@ -221,32 +221,38 @@ struct CompanySetupScreen: View {
     @ViewBuilder private func actionChip(_ it: SetupChecklistSummary.Item) -> some View {
         switch it.action {
         case .papers(let docIDs, let fee):
-            MBChip(title: fee > 0 ? engine.currency(for: company).compact(fee) : it.refused ? "Apply again" : "Get") { getPapers(docIDs) }
+            step(fee > 0 ? engine.currency(for: company).compact(fee) : it.refused ? "Apply again" : "Get") { getPapers(docIDs) }
                 .accessibilityLabel(fee > 0 ? "Apply for the papers, \(engine.currency(for: company).compact(fee))" : "Get the papers")
                 .accessibilityIdentifier("setup-papers")
         case .review:
             MBStatusPill(text: "Under review", state: .live)
         case .rent:
-            MBChip(title: "Rent in AirStay") { store.openAirStay(companyID: company.id) }
+            step("Rent in AirStay") { store.openAirStay(companyID: company.id) }
         case .buy(let equipmentID):
-            MBChip(title: "Buy") { store.openMachineMarket(companyID: company.id, equipmentID: equipmentID) }
+            step("Buy") { store.openMachineMarket(companyID: company.id, equipmentID: equipmentID) }
                 .accessibilityLabel("Buy in the Marketplace")
         case .line:
-            MBChip(title: "Set up") { setUpLines() }
+            step("Set up") { setUpLines() }
                 .accessibilityIdentifier("setup-production-line")
         case .hire:
-            MBChip(title: "Hire now") { store.push(.hire(company.id)) }
+            step("Hire now") { store.push(.hire(company.id)) }
                 .accessibilityIdentifier("setup-hire")
         case .stock:
-            MBChip(title: "Order") { orderStock() }
+            step("Order") { orderStock() }
                 .accessibilityIdentifier("setup-stock")
         case .order:
-            MBChip(title: "Order") { store.push(.ops(company.id, OpsPart.equipment.rawValue)) }
+            step("Order") { store.push(.ops(company.id, OpsPart.equipment.rawValue)) }
         case .loan(let amount):
-            MBChip(title: "Get a loan") { store.openBank(tab: .loans, applyLoan: amount > 0 ? amount : nil) }
+            step("Get a loan") { store.openBank(tab: .loans, applyLoan: amount > 0 ? amount : nil) }
         case .none:
             EmptyView()
         }
+    }
+
+    private func step(_ title: String, _ action: @escaping () -> Void) -> some View {
+        Button(title) { MBHaptics.play(.tick); action() }
+            .buttonStyle(MBPrimaryButtonStyle(size: .compact))
+            .mbFixedUnlessLarge()
     }
 
     private func getPapers(_ docIDs: [String]) {

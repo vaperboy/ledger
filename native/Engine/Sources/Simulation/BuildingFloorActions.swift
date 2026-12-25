@@ -64,6 +64,9 @@ public struct JoinOption: Equatable, Sendable, Identifiable {
     public var placeID: String
     public var address: String
     public var fee: Int
+    public var streetM2 = 0
+    public var streetRent = 0
+    public var streetShops = 1
 
     public var id: String { placeID }
 }
@@ -214,7 +217,14 @@ public extension GameEngine {
             for record in state.holdings.held(by: state.playerOwner, kind: .building) {
                 guard let id = record.detail[BuildingDetail.cityPlace]?.string, id != placeID, !taken.contains(id), state.floorPlans[id]?.joined == nil,
                       let o = CityLayout.place(id: id, city: site.profile), o.area == site.place.area, o.block == site.place.block, abs(o.lot - site.place.lot) == 1, o.floorM2 > 0 else { continue }
-                neighbours.append(JoinOption(placeID: id, address: o.address, fee: fee(o)))
+                var plan = site.plan
+                plan.joined = id
+                let joined = FloorSite(record: site.record, profile: site.profile, place: site.place, other: o, plan: plan)
+                let parts = plan.divided.contains(0) ? 2 : 1
+                neighbours.append(JoinOption(placeID: id, address: o.address, fee: fee(o),
+                                             streetM2: (0 ..< parts).reduce(0) { $0 + (joined.squareMetres(level: 0, part: $1) ?? 0) },
+                                             streetRent: (0 ..< parts).reduce(0) { $0 + joined.fair(level: 0, part: $1) },
+                                             streetShops: parts))
             }
         }
         return BuildingFloorsRead(placeID: placeID, ref: site.record.ref, address: site.place.address, country: site.profile.countryCode, floors: site.floors, floorM2: site.totalM2,

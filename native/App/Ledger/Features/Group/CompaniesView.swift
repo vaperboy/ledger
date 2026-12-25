@@ -176,14 +176,3 @@ struct GroupCompaniesPage: View {
         .accessibilityIdentifier("group-entity-\(line.entity.id)")
     }
 }
-
-struct HomeCompaniesRoute: View {
-    @Environment(GameStore.self) private var store
-
-    var body: some View {
-        if let e = store.engine {
-            GroupCompaniesPage(engine: e, canAdd: e.canStartCompany, onAdd: { store.push(.newCompany) },
-                               onPick: { (g: GroupEntity) in store.push(.company(g.companyID)) })
-        }
-    }
-}

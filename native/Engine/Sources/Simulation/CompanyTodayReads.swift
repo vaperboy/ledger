@@ -15,6 +15,16 @@ public struct CompanyWeekMoney: Equatable, Sendable {
     }
 }
 
+public struct CompanyMonth: Equatable, Sendable {
+    public var profit: Double
+    public var sales: Double
+    public var pay: Double
+    public var goods: Double
+    public var rent: Double
+    public var other: Double
+    public var days: [Double]
+}
+
 public struct OfferWords: Equatable, Sendable {
     public var title: String
     public var one: String
@@ -54,6 +64,17 @@ public extension GameEngine {
     func companyWeek(companyID: Int) -> CompanyWeekMoney? {
         guard let figures = businessResults(companyID: companyID)?.lastSevenDays else { return nil }
         return CompanyWeekMoney(cameIn: figures.sales, wentOut: max(0, figures.sales - figures.estimatedProfit), left: figures.estimatedProfit)
+    }
+
+    func companyMonth(companyID: Int) -> CompanyMonth? {
+        guard let co = state.company(companyID), let figures = businessResults(companyID: companyID)?.lastThirtyDays else { return nil }
+        let booked = lastThirtyDaysBooked(co)
+        let pay = booked["wages"] ?? 0
+        let goods = booked["cogs"] ?? 0
+        let rent = booked["rent"] ?? 0
+        return CompanyMonth(profit: figures.estimatedProfit, sales: figures.sales, pay: pay, goods: goods, rent: rent,
+                            other: figures.sales - figures.estimatedProfit - pay - goods - rent,
+                            days: companyThirtyDayProfits(companyID: companyID))
     }
 
     func offerWords(companyID: Int) -> OfferWords {

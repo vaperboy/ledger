@@ -4,11 +4,11 @@ extension NavRoute {
     var homeTab: AppTab {
         switch self {
         case .company, .newCompany, .companyAt, .companyPart, .ops, .wardrobeBusiness, .dealerAddons, .companySettings,
-             .hire, .companyShows, .businessPlace, .workerHome, .abroad, .hireTalk, .tenderTalk, .contractTalk, .franchising, .app(.goals), .allCompanies, .homeResults:
+             .hire, .companyShows, .businessPlace, .workerHome, .abroad, .hireTalk, .tenderTalk, .contractTalk, .franchising, .app(.goals), .homeResults:
             return .company
         case .entity, .entityOwners, .groupPage, .reviewTalk, .franchises:
             return .group
-        case .plot, .buildProject, .building, .findLand, .landPlot, .rentPlot, .designBuilding, .extendBuilding, .whoBuilds, .rentBuilding, .rentPlaces, .cityPlace, .cityRecords, .cityLife, .cityStreet, .cityMeasures, .sharedBuild, .cityResidents, .ownBuilding, .tenants, .productionPlan, .factory, .house, .cityServices, .funding, .homesForSale, .homeOffer, .homeDesigns:
+        case .plot, .buildProject, .building, .findLand, .landPlot, .rentPlot, .designBuilding, .extendBuilding, .whoBuilds, .rentBuilding, .rentPlaces, .cityPlace, .cityRecords, .cityLife, .cityStreet, .cityMeasures, .sharedBuild, .cityResidents, .ownBuilding, .tenants, .productionPlan, .factory, .house, .cityServices, .funding, .homeOffer, .homeDesigns:
             return .build
         case .gallery, .galleryStates, .galleryEmpire, .customise, .trophies,
              .loanTalk, .bankTransaction, .contract, .app, .appTab, .moneyTrouble, .stayListing, .bankLoans:
@@ -99,7 +99,7 @@ extension NavRoute {
         switch self {
         case .plot, .cityStreet: return .city
         case .cityServices(.company): return nil
-        case .findLand, .landPlot, .rentPlot, .rentPlaces, .cityPlace, .cityRecords, .cityLife, .cityStreet, .cityMeasures, .sharedBuild, .cityResidents, .ownBuilding, .tenants, .house, .cityServices, .homesForSale, .homeOffer, .homeDesigns: return .land
+        case .findLand, .landPlot, .rentPlot, .rentPlaces, .cityPlace, .cityRecords, .cityLife, .cityStreet, .cityMeasures, .sharedBuild, .cityResidents, .ownBuilding, .tenants, .house, .cityServices, .homeOffer, .homeDesigns: return .land
         case .designBuilding, .extendBuilding, .whoBuilds, .buildProject, .building, .rentBuilding, .productionPlan, .factory: return .blueprint
         case .contract, .contractDeal: return .contractPaper
         default: return phoneApp?.look

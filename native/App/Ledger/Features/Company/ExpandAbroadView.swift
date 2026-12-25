@@ -112,7 +112,6 @@ struct AbroadOptionsView: View {
     @State private var chosen: String?
     @State private var showsInfo = false
     @State private var showsAll = false
-    @State private var showsMore = false
     @State private var weekly: [String: Double] = [:]
     @State private var weeklyHome: Double?
 
@@ -167,7 +166,7 @@ struct AbroadOptionsView: View {
         let selected: String? = chosen ?? ranked.first?.code
         let picked: AbroadSummary.OptionLine? = s.options.first { (o: AbroadSummary.OptionLine) -> Bool in o.code == selected }
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            CompanyPageArt(height: 220) { MBArt(.file("ground.bank")) }
+            CompanyPageArt(height: 250) { MBArt(.file("ground.bank")) }
 
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(headline(ranked, complete: complete)).mbText(.pageTitle, color: MB.ink)
@@ -353,11 +352,8 @@ struct AbroadOptionsView: View {
                     .accessibilityIdentifier("abroad-blocked")
             }
 
-            Button(showsMore ? "Hide the details" : "About \(o.name)") { withAnimation(MBMotion.enter) { showsMore.toggle() } }
-                .buttonStyle(MBQuietButtonStyle())
-                .accessibilityIdentifier("abroad-more")
-
-            if showsMore { more(s, e, o) }
+            Text("About \(o.name)").mbText(.cardTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+            more(s, e, o)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

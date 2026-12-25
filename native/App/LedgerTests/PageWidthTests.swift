@@ -138,7 +138,7 @@ final class PageWidthTests: XCTestCase {
         assertFits(hosted(page(HomeShortcuts(goals: summary.goalsTile, look: look)), store), "home shortcuts")
         assertFits(hosted(page(MBDayBars(bars: summary.profit.recent.map { MBDayBars.Bar(label: $0.weekday, value: $0.profit) }, currency: summary.profit.currency)), store), "home results bars")
         assertFits(hosted(page(HomeProfitRow(summary: summary.profit, look: look)), store), "home profit line")
-        assertFits(hosted(page(HomeCompaniesSection(rows: summary.companies, total: 20, canStart: true, look: look, flashes: [:], showAll: {})), store), "home businesses")
+        assertFits(hosted(page(HomeCompaniesSection(rows: summary.companies, canStart: true, look: look, flashes: [:])), store), "home businesses")
     }
 
     func testTheHomeHeaderFitsTheTwoCommonPhones() throws {
@@ -160,7 +160,7 @@ final class PageWidthTests: XCTestCase {
         let offer = OfferSummary(kind: .pass, title: "Season pass", fact: "30 days left in this season")
         assertFits(page(link).dynamicTypeSize(.accessibility5), "group link")
         assertFits(page(OwnerStakes(parts: parts, total: 9_876_543_210, money: { (v: Double) -> String in "\u{00A3}\(Int(v))" }, accent: .yellow)).dynamicTypeSize(.accessibility5), "owner stakes")
-        assertFits(hosted(page(HomeCompaniesSection(rows: summary.companies, total: 20, canStart: true, look: look, flashes: [:], showAll: {})), store).dynamicTypeSize(.accessibility5), "home businesses")
+        assertFits(hosted(page(HomeCompaniesSection(rows: summary.companies, canStart: true, look: look, flashes: [:])), store).dynamicTypeSize(.accessibility5), "home businesses")
         assertFits(StoreReadyBoxes(stock: BoxKind.allCases, openAll: {}, see: { _ in }).dynamicTypeSize(.accessibility5), "ready boxes")
         assertFits(hosted(StorePassShelf(offer: offer, openPass: {}), store).dynamicTypeSize(.accessibility5), "pass shelf")
     }

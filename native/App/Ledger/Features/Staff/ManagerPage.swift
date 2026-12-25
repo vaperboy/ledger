@@ -36,6 +36,8 @@ struct ManagerPage: View {
     @State private var explained: Int?
     @State private var shownCandidate = 0
     @State private var picked: String?
+    @State private var assistantOpen = false
+    @State private var assistantCandidates: [Int] = []
 
     enum Page: Equatable { case main, talk, direction, did, free, staffing, meeting, report, lead, dismissal, candidate(Int) }
 
@@ -47,6 +49,10 @@ struct ManagerPage: View {
         .mbBack(page == .main ? nil : { stepBack() })
         .peopleRoom(companyID)
         .environment(\.openHire, { (r: HireRequest) -> Void in talkRequest = r })
+        .navigationDestination(isPresented: $assistantOpen) {
+            AssistantPage(companyID: companyID, candidates: $assistantCandidates)
+                .environment(store)
+        }
         .animation(MBMotion.fade, value: page)
         .swipeBackEnabled(canStep: { page != .main }, step: { stepBack() })
         .navigationDestination(item: $talkRequest) { (r: HireRequest) in
@@ -187,6 +193,28 @@ struct ManagerPage: View {
             SuccessorSection(engine: e, company: co)
         }
         rows(s, desk, e, cur)
+        alsoHere(e, co)
+    }
+
+    @ViewBuilder private func alsoHere(_ e: GameEngine, _ co: Company) -> some View {
+        let cid: Int = co.id
+        let sentence: String? = store.summary("groupMgmt") { (e: GameEngine) -> GroupDelegationSummary in GroupDelegationSummary.make(e) }?.sentences[cid]
+        let assistant: Person? = e.state.people[co.value("asst")["npc"].int]
+        let works: Bool = OwnerHours.works(co)
+        MBRowStack(inset: 0) {
+            PeopleLink(icon: nil, title: "Assistant manager", note: assistant?.name ?? "Optional: takes up to two jobs off your plate", id: "manager-assistant") {
+                assistantOpen = true
+            }
+            if co.managerID == nil && !OwnerHours.crewRuns(co) {
+                PeopleLink(icon: nil, title: "You work here", value: works ? "Yes" : "No", note: works ? "Tap to step out" : "Tap to step in", id: "manager-works-here") {
+                    store.settle(store.act { $0.setWorksHere(companyID: cid, works: !works) }, works ? "You no longer work here." : "You work here again.")
+                }
+            }
+        }
+        if let sentence {
+            Text(sentence).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("management-delegation")
+        }
     }
 
     private func rows(_ s: ManagerSheetSummary, _ desk: ManagerDesk, _ e: GameEngine, _ cur: Currency) -> some View {
@@ -432,7 +460,14 @@ struct ManagerPage: View {
     private func free(_ desk: ManagerDesk, _ co: Company, _ cur: Currency) -> some View {
         let cid: Int = co.id
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            section("Authority") { authorityBlock(desk, cid) }
+            section("Authority") {
+                if store.ownerSetsAuthorityInGroup {
+                    Text(desk.authority.title + ". You change this in Group.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("manager-authority-in-group")
+                } else {
+                    ManagerAuthorityBlock(companyID: cid)
+                }
+            }
             section("Weekly budget") { budgetBlock(desk, cid, cur) }
             section("Targets") { targetsBlock(desk, cid, cur) }
             section("Duties") { ManagerPremisesDuty(companyID: cid) }
@@ -445,24 +480,6 @@ struct ManagerPage: View {
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func authorityBlock(_ desk: ManagerDesk, _ cid: Int) -> some View {
-        let current: Authority = desk.authority
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBSegmented(selection: Binding<Authority>(get: { current }, set: { (a: Authority) in
-                guard a != current else { return }
-                _ = store.settle(store.act { $0.setManagerAuthority(companyID: cid, authority: a) }, "Authority: \(a.title).", same: "That authority is set already.")
-            }), items: Authority.allCases, title: { $0.title }, style: .tabs, label: "Authority", identifier: { "manager-authority-\($0.rawValue)" })
-            VStack(spacing: 0) {
-                ForEach(desk.powers) { (p: ManagerDesk.Power) in
-                    MBRow(title: p.title) {
-                        Text(p.text).mbText(.buttonS, color: p.allowed ? MB.gain : MB.caution)
-                    }
-                    .accessibilityIdentifier("manager-power-" + p.id)
-                }
-            }
-        }
     }
 
     static func shown(_ base: Double, rate: Double) -> Double { rate > 0 ? base / rate : base }
@@ -701,6 +718,7 @@ struct ManagerPage: View {
             PeopleWideButton(title: "Search \u{00B7} \(fee)", id: "manager-search") { search(cid, fee) }
             Text("You pay this even if you hire nobody.").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity)
             hireFacts(e, co, cur, listed: listed)
+            alsoHere(e, co)
         }
     }
 

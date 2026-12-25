@@ -28,13 +28,13 @@ Next day, the date turning and the report closing are unchanged; "Day report" re
 - The team row is the newest message a hired person handled today.
 
 ## D121 and D122 (older top, one way in)
-First screen follows docs/mockups/round2-home-group-profile-company-store-1.jpg: header (face, name, level and date, gold, brush, bell), net worth large with the change over the month, large bank card with its picture and balance, Bank/Invest/Goals/More, "Profit this month" with its line, company cards side by side. Scrolling gives approved-2026-12-25/home/home-today.jpg (Today, deliveries, weather, team, city, Goals). Not compiled, not run, not seen on a screen; not measured that the cards sit above the bar on a small phone.
+First screen follows docs/mockups/round2-home-group-profile-company-store-1.jpg: header (face, name, level and date, bell; no gold and no brush since D123), net worth large with the change over the month, large bank card with its picture and balance, Bank/Invest/Goals (no More since D123), "Profit this month" with its line, company cards side by side. Scrolling gives approved-2026-12-25/home/home-today.jpg (Today, deliveries, weather, team, city, Goals). Not compiled, not run, not seen on a screen; not measured that the cards sit above the bar on a small phone.
 
-Differs from the older picture: the gold amount is added (asked); the company card also says "7 days" and one plain line (kept facts); the card logo is the company's own on its banner, not a drawn object; the end of the row has "See all" and "Start a business" cards; the profit line draws months (days until two months exist) and is missing until there are two points; with a debt, its title stands above the net worth and the debt card above the circles.
+Differs from the older picture: the company card also says "7 days" and one plain line (kept facts); the card logo is the company's own on its banner, not a drawn object; the end of the row has "See all" and "Start a business" cards; the profit line draws months (days until two months exist) and is missing until there are two points; with a debt, its title stands above the net worth and the debt card above the circles.
 
 The earlier "Today a little higher, first row without scrolling" no longer holds: the older top fills the first screen (D121).
 
-One way in: see native/plans/REMOVALS.md. Under More: Records, Feedback (when it can be sent). "N things need you" is the bell number. The day offer row is the bell and the Inbox. Rivals, your moves, cash changes and tax are on The whole day.
+One way in: see native/plans/REMOVALS.md. "N things need you" is the bell number. The day offer row is the bell and the Inbox. Rivals, your moves, cash changes and tax are on The whole day.
 
 Left for the coordinator: Results (from the profit line) and Records (Profile) both show results over time; merging them needs the Records page's builder. The gold amount and the bell are shortcuts to the Store's gold page and the Inbox, both drawn, so kept. docs/qa/ONE_WAY_IN.md did not exist when this was built.
 
@@ -42,6 +42,38 @@ Left for the coordinator: Results (from the profit line) and Records (Profile) b
 - [x] Back arrow and date on top, reason headline, figure with its word, seven bars, plain rows with the amount, one button at the bottom. Not compiled, not seen.
 - Kept: paid-off stamp (green line on the company's row), bank line under the figure, "Next day" line, The whole day (lines open there, D107), the day animation and what follows (unchanged).
 - Differs: colours stay the app's own, not the cream of that sheet; rows are one per company (name, reason, that company's result) because the game does not price each reason; the button is the report's next step, with Continue on the arrow; with no next step the button is Continue and there is no arrow; bars appear from three days.
+
+## Player walk faults (docs/qa/CLICKER.md, seen on b549e491e)
+- 1 fixed. The first trading day compares with the money and net worth after opening, in the report and on Home. Test testTheFirstDayComparesWithTheMoneyAfterOpening (failed before).
+- 14 fixed. A choice taken from the day report is asked over the page the player is on, not in the Inbox; its button says Decide. Tests testAChoiceFromTheDayReportIsAskedWhereThePlayerIs (app, not run), testAnOpenDecisionIsTheNextStepAndIsDecidedFromTheReport. After closing it you are on Home, not back on the report. The cut answer cards: already gone (the Inbox question card was rebuilt after that build).
+- 15 fixed. The weather line opens News on Weather. Test testTheWeatherLineOpensTheWeatherPage (app, not run).
+- 16 "More" jumping to Phone: gone (no More circle since D123). Bell against Phone badge: the Phone now shows a dot for something new, the bell counts what waits for an answer; already changed. "step 0" gone: Home has no season row since D123. "Tier" wording: the one left (wardrobe source line) now says step. "Premium: No reward" on empty steps: not done (season contents, not this package).
+- 20 two ways in: Home's own are done (D122, above). The bell, the face and the Bank and Invest circles stay as drawn; the matching Phone tiles belong to the Phone package.
+
+Engine checks for these: 106 report and history tests pass. ReportsTests/testWeeklyReportsAddUpToTheBooks fails (8 checks) here and the same way on claude/next-build (batch 40); not this package, not fixed.
+
+## ONE_WAY_IN.md, home rows (D123)
+| Row | State |
+|---|---|
+| Records into Results (Q2) | not done: the owner keeps both |
+| Net worth tap, More > Records | done; Records opens from the Profile |
+| Today's figure plain, unused trading case | done |
+| Bank card and money line plain | done |
+| Goal and season rows | removed |
+| Gold in header | removed |
+| All apps | done |
+| Brush, Change look, More circle (Q3) | removed; feedback is Home's last line |
+| See all, `.allCompanies`, HomeCompaniesRoute | removed; every company has a card |
+| Start a business (Q4) | stays on Home |
+| "All N companies" on the day report | removed; The whole day row names the count |
+| `endLines` | removed |
+| GoalsPassStrip | removed |
+| Top goal listed twice | done; Claim all and counts still include it |
+| Second "next unlock" line | not done (optional) |
+| One answer page (Q6) | partly: `store.ask(id)` opens an open question on the day report's page (Home bell, report step); the Inbox rows are the Phone package's. Answered or expired messages and fact links are not on that page, so the Inbox message page must not be deleted yet |
+| GoalRowFrame | removed |
+
+The crash split of claude/w-m-crash is merged and kept (HomePanel is its own view). Not compiled, not run, not seen on a screen.
 
 ## Faults (docs/qa/screens34/home-goals-pass.md)
 Fixed with a test: 5/232, 6/248, 15/245, 132/149, 158, 244, 7/157 (word "step"; SeasonPassTests, MBSkinCatalogTests). 8, 9, 10, 235, 275/281 have source checks in HomeInboxFaultTests, not measured layouts.

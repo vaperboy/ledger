@@ -39,6 +39,17 @@ final class CityJobsTests: XCTestCase {
         XCTAssertEqual(wage(e, game.company, "barista"), before)
     }
 
+    func testTheWageRiseFromPricesAndDemandIsItsOwnFigure() throws {
+        var (e, company, _) = try cafe()
+        e.update { s, _, _ in s.economy.inflationIndex = 1.02 }
+        let read = try XCTUnwrap(e.cityJobRole(companyID: company, role: "barista"))
+        let country = try XCTUnwrap(e.state.company(company)).countryCode
+        let rise = Wages.pricesAndDemand(country: country, state: e.state)
+        XCTAssertEqual(read.pricesPercent, Int(((rise - 1) * 100).rounded()))
+        XCTAssertGreaterThanOrEqual(read.pricesPercent, 2)
+        XCTAssertEqual(read.percent, 0)
+    }
+
     func testATramStopAndAParkBringMoreCustomers() throws {
         let game = try cafe()
         let plain = refreshed(game.engine)

@@ -44,6 +44,7 @@ enum AppRequest: Equatable {
     case ventures
     case friends
     case newsPlayers
+    case newsWeather
     case auctionListing(String)
     case goals(tab: GoalsTab, focus: String?)
     case world(WorldSection)
@@ -1242,6 +1243,11 @@ final class GameStore {
     }
     func takeNewsPlayersRequest() -> Bool {
         guard case .newsPlayers? = appRequest else { return false }
+        appRequest = nil
+        return true
+    }
+    func takeNewsWeatherRequest() -> Bool {
+        guard case .newsWeather? = appRequest else { return false }
         appRequest = nil
         return true
     }

@@ -5,13 +5,13 @@ extension FeatureToursTests {
     private func openLookForBusinesses() -> Bool {
         guard openPhoneApp("Profile"), tapID("profile-customise", wait: 4, search: true) else { return false }
         guard tapID("wardrobe-more", wait: 4, search: true), tapID("wardrobe-companies", wait: 4, search: true) else { return false }
-        return bringIn({ (h: Hit) -> Bool in h.id == "company-more" }, wait: 4, search: true) != nil
+        return bringIn({ (h: Hit) -> Bool in h.id == "company-look-logo" }, wait: 4, search: true) != nil
     }
 
     func testT61_BackFromStoreDoors() {
         for place in ["rankings", "profile", "marketplace"] {
             step("where seen: Back from the \(place) returns to Where it shows") {
-                guard openLookForBusinesses(), tapID("company-more", wait: 4, search: true), tapID("company-where", wait: 3, search: true) else { return .skip("no business look") }
+                guard openLookForBusinesses(), tapID("company-where", wait: 3, search: true) else { return .skip("no business look") }
                 guard tapID("company-where-" + place, wait: 4, search: true) else { return .fail("no \(place) row") }
                 guard tapBack() else { return .fail("no Back on the \(place) page: \(signature().text)") }
                 return has("company-where-" + place, wait: 4) ? .pass() : .fail("Back did not return to Where it shows: \(signature().text)")
@@ -22,7 +22,7 @@ extension FeatureToursTests {
             guard tapID("company-switch", wait: 3, search: true) else { return .waiting("one business only") }
             let rows: [String] = ids(prefix: "company-which-", wait: 3).filter { (id: String) -> Bool in Int(id.dropFirst("company-which-".count)) != nil }
             guard rows.count > 1 else { return .fail("no second company to pick: \(signature().text)") }
-            guard tapID(rows[1]), tapID("company-look-banner", wait: 3, search: true), tapID("company-look-logo", wait: 3) else { return .fail("cannot switch parts") }
+            guard tapID(rows[1]), tapID("company-look-banner", wait: 3, search: true), tapID("company-look-logo", wait: 3), tapBack() else { return .fail("cannot switch parts") }
             guard tapID("company-switch", wait: 3, search: true) else { return .fail("no switch button: \(signature().text)") }
             return find(wait: 3, { (h: Hit) -> Bool in h.id == rows[1] && h.selected }) != nil ? .pass() : .fail("the second business is no longer chosen")
         }
