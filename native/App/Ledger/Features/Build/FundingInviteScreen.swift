@@ -14,7 +14,7 @@ struct FundingInviteScreen: View {
         LookPage(title: "Invite friends", detail: model.funding?.label ?? "") {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 if let f = model.funding {
-                    FundingHeading(title: "Bring your friends", detail: "The more who give, the sooner it is built.")
+                    FundingHeading(title: "Bring your friends", detail: "The more who give, the sooner \(["stadium", "theatre", "station", "mill", "airport", "bridge", "centre"].contains(f.kind) ? "the \(f.kind)" : "it") is built.")
                     card(f)
                     list
                     if let link = FundingLink.url(model.ref) {

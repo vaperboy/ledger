@@ -83,7 +83,7 @@ final class PlayerMarketModel: ObservableObject {
     static let foregroundSeconds: UInt64 = 120
     static let backgroundSeconds: UInt64 = 600
 
-    private struct Saved: Codable {
+    private struct Saved: Codable, Sendable {
         var listings: [PlayerListing]
         var state: MarketState
         var savedAt: Double
@@ -106,10 +106,16 @@ final class PlayerMarketModel: ObservableObject {
 
     private func restore(_ account: String) {
         accountKey = account
-        guard listings.isEmpty, let url = cacheURL(account), let data = try? Data(contentsOf: url), let saved = try? JSONDecoder().decode(Saved.self, from: data) else { return }
-        listings = saved.listings
-        state = saved.state
-        loaded = true
+        guard listings.isEmpty, let url = cacheURL(account) else { return }
+        Task { [weak self] in
+            let saved: Saved? = await Task.detached(priority: .userInitiated) {
+                (try? Data(contentsOf: url)).flatMap { (data: Data) -> Saved? in try? JSONDecoder().decode(Saved.self, from: data) }
+            }.value
+            guard let self, let saved, self.accountKey == account, self.listings.isEmpty, !self.loaded else { return }
+            self.listings = saved.listings
+            self.state = saved.state
+            self.loaded = true
+        }
     }
 
     private func persist() {

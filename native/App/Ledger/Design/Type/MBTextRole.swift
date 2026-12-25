@@ -5,7 +5,7 @@ enum MBTextRole: CaseIterable {
     case displayFigure, heroFigure, bigFigure, cardFigure, rowFigure, smallFigure
     case momentTitle, screenTitle, cardTitle, name, body, bodyStrong
     case caption, micro, overline, buttonL, button, buttonS, pill
-    case storyTitle, dashFigure, pageTitle, barLabel
+    case storyTitle, dashFigure, pageTitle, barLabel, pageFigure
 
     var size: CGFloat {
         switch self {
@@ -30,6 +30,7 @@ enum MBTextRole: CaseIterable {
         case .pill: return 11
         case .storyTitle: return 22
         case .dashFigure: return 30
+        case .pageFigure: return 40
         case .pageTitle: return 22
         case .barLabel: return 12
         }
@@ -37,7 +38,7 @@ enum MBTextRole: CaseIterable {
 
     var weight: CGFloat {
         switch self {
-        case .displayFigure, .heroFigure: return 300
+        case .displayFigure, .heroFigure, .pageFigure: return 300
         case .bigFigure, .cardFigure, .body: return 400
         case .rowFigure, .cardTitle, .caption: return 500
         case .dashFigure, .pageTitle: return 600
@@ -70,6 +71,7 @@ enum MBTextRole: CaseIterable {
         case .pill: return 0
         case .storyTitle: return -0.03
         case .dashFigure: return -0.028
+        case .pageFigure: return -0.035
         case .pageTitle: return -0.02
         }
     }
@@ -97,6 +99,7 @@ enum MBTextRole: CaseIterable {
         case .pill: return 14
         case .storyTitle: return 27
         case .dashFigure: return 36
+        case .pageFigure: return 46
         case .pageTitle: return 27
         case .barLabel: return 16
         }
@@ -104,7 +107,7 @@ enum MBTextRole: CaseIterable {
 
     var uiTextStyle: UIFont.TextStyle {
         switch self {
-        case .displayFigure, .heroFigure, .momentTitle, .storyTitle, .dashFigure, .pageTitle: return .largeTitle
+        case .displayFigure, .heroFigure, .momentTitle, .storyTitle, .dashFigure, .pageTitle, .pageFigure: return .largeTitle
         case .bigFigure: return .title1
         case .cardFigure: return .title2
         case .screenTitle: return .title3
@@ -119,7 +122,7 @@ enum MBTextRole: CaseIterable {
 
     var isFigure: Bool {
         switch self {
-        case .displayFigure, .heroFigure, .bigFigure, .cardFigure, .rowFigure, .smallFigure, .dashFigure: return true
+        case .displayFigure, .heroFigure, .bigFigure, .cardFigure, .rowFigure, .smallFigure, .dashFigure, .pageFigure: return true
         default: return false
         }
     }
@@ -133,7 +136,7 @@ enum MBTextRole: CaseIterable {
 
     var defaultColor: Color {
         switch self {
-        case .displayFigure, .heroFigure, .dashFigure: return MB.inkBright
+        case .displayFigure, .heroFigure, .dashFigure, .pageFigure: return MB.inkBright
         case .caption: return MB.inkSoft
         case .micro: return MB.inkFaint
         case .overline: return MB.brass

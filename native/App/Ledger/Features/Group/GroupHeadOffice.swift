@@ -46,6 +46,7 @@ struct GroupHeadOfficePage: View {
     @State private var hiring: HeadOfficeSeat?
     @State private var holding: HeadOfficeSeat?
     @State private var choosing = false
+    @State private var showsCurve = false
 
     var body: some View {
         let read: GroupOfficeRead? = store.memo("groupOffice") { (e: GameEngine) -> GroupOfficeRead in e.groupOffice() }
@@ -71,6 +72,16 @@ struct GroupHeadOfficePage: View {
             .frame(height: 170)
             .frame(maxWidth: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
+            .overlay(alignment: .bottom) {
+                if read.office != nil {
+                    Text("Your head office")
+                        .mbText(.buttonS, color: look.buttonInk)
+                        .padding(.horizontal, MB.Space.m)
+                        .padding(.vertical, MB.Space.xs)
+                        .background(Capsule().fill(look.button))
+                        .padding(.bottom, MB.Space.m)
+                }
+            }
             .accessibilityHidden(true)
     }
 
@@ -79,7 +90,7 @@ struct GroupHeadOfficePage: View {
             Text("Directors save you each month").mbText(.body, color: look.soft)
             HStack(spacing: MB.Space.m) {
                 Text(HeadOfficeWords.signed(read.savedMonthly) { (v: Double) -> String in store.amount(v) })
-                    .mbText(.dashFigure, color: look.money(read.savedMonthly))
+                    .mbText(.pageFigure, color: look.money(read.savedMonthly))
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                 Spacer(minLength: MB.Space.s)
@@ -154,6 +165,9 @@ struct GroupHeadOfficePage: View {
                     Text("a month").mbText(.caption, color: look.soft)
                 } else {
                     Text(seat.unlocked ? "Hire" : "Locked").mbText(.name, color: seat.unlocked ? look.accent : look.soft)
+                    if seat.unlocked, let best = engine.directorCandidates(role: seat.role).map(\.keeps).max() {
+                        Text("about " + HeadOfficeWords.signed(best) { (v: Double) -> String in store.amount(v) }).mbText(.caption, color: look.soft)
+                    }
                 }
             }
         }
@@ -166,7 +180,11 @@ struct GroupHeadOfficePage: View {
 
     @ViewBuilder private func cost(_ read: GroupOfficeRead, _ look: PlayerLook) -> some View {
         if read.companies > read.seatsAbove {
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Button {
+                MBHaptics.play(.select)
+                withAnimation(MBMotion.enter) { showsCurve.toggle() }
+            } label: {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 HStack {
                     Text("Extra cost of being big").mbText(.body, color: look.ink)
                     Spacer(minLength: MB.Space.s)
@@ -175,10 +193,15 @@ struct GroupHeadOfficePage: View {
                 Text("\(read.companies) companies: \((read.extraRate * 100).formatted(.number.precision(.fractionLength(0...1))))\u{2009}% more to run")
                     .mbText(.caption, color: look.soft)
             }
-            .padding(MB.Space.l)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.tile))
-            .accessibilityElement(children: .combine)
+                .padding(MB.Space.l)
+                .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.tile))
+                .contentShape(Rectangle())
+                .accessibilityElement(children: .combine)
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityValue(showsCurve ? "Details shown" : "")
             .accessibilityIdentifier("head-office-cost")
+            if showsCurve { GroupRunningCostCard(look: look) }
         }
     }
 
@@ -392,7 +415,7 @@ struct GroupDirectorHirePage: View {
                         Text(HeadOfficeWords.stars(p.stars)).mbText(.caption, color: look.accent).accessibilityLabel("\(p.stars) of 5")
                     }
                     Spacer(minLength: MB.Space.s)
-                    if on { MBIconView(.check, size: MB.Icon.m, color: look.accent) }
+                    PickMark(on: on, look: look)
                 }
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .top, spacing: MB.Space.l) { figures(p, look) }

@@ -404,7 +404,7 @@ public enum CompanySetup {
                 if n > 0 { rep.skipped.append(SetupSkipped(id: "staff:\(st.role)", kind: .staff, title: roleName, count: n, cost: wage * Double(n), reason: "Not needed to open; hire when the money is coming in.")) }
                 continue
             }
-            var attempts = 0; let allowed = faithfulHiring || FarmFactory.handles(bd.id) ? max(6, n) : 6
+            var attempts = 0; let allowed = faithfulHiring || FarmFactory.handles(bd.id) ? max(6, n) : idx == 0 ? max(6, n + 4) : 6
             while n > 0 && attempts < allowed {
                 if let months = options.payrollMonthsReserve, !carries(s, s.companies[i], cash: s.cash, extraMonthly: wage, months: months, instalments: s.loans(onAssetsOf: companyID).reduce(0.0) { $0 + $1.monthlyPayment }) {
                     rep.skipped.append(SetupSkipped(id: "staff:\(st.role)", kind: .staff, title: roleName, count: n, cost: wage * Double(n),

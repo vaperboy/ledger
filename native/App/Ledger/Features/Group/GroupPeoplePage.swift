@@ -117,7 +117,7 @@ struct GroupPeoplePage: View {
     private func total(_ sum: GroupCrewSummary) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("work for you, \(sum.wages) a month").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            Text("\(sum.staff)").mbText(.dashFigure, color: MB.ink)
+            Text("\(sum.staff)").mbText(.pageFigure, color: MB.ink)
         }
         .accessibilityElement(children: .combine)
     }

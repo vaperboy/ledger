@@ -28,6 +28,7 @@ struct FoldedClaim: Equatable {
 
 struct GoalsContent: View {
     @Environment(GameStore.self) var store
+    @Environment(\.mbTabActive) private var tabActive
     @Environment(Entitlements.self) private var ent
     @ObservedObject private var season = SeasonModel.shared
     @ObservedObject private var login = StreakModel.shared
@@ -67,7 +68,8 @@ struct GoalsContent: View {
                     .transition(.opacity)
             }
         }
-        .task(id: store.revision &+ season.pass.xp &+ season.pass.owedXP) {
+        .task(id: tabActive ? store.revision &+ season.pass.xp &+ season.pass.owedXP : -1) {
+            guard tabActive else { return }
             store.payOwedXP()
             rebuild()
         }

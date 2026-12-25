@@ -17,6 +17,12 @@ import OnlineLogic
     @Published private(set) var pulsing: Set<String> = []
     private var prints: [String: Int] = [:]
     let service: any ExchangeLiveService = OnlineBackend.exchangeLive
+    private static var lastOthers: [LiveListing] = []
+
+    init() {
+        board = Self.lastOthers
+        loaded = !board.isEmpty
+    }
 
     var live: Bool { service.isLive }
 
@@ -26,6 +32,7 @@ import OnlineLogic
             let fresh: [LiveListing] = try await service.board()
             me = try await service.me()
             board = fresh
+            Self.lastOthers = fresh.filter { (l: LiveListing) -> Bool in !l.mine }
             record(fresh)
             pulse(fresh)
             failed = false

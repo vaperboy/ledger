@@ -40,7 +40,8 @@ struct CityMapView: View {
     var body: some View {
         let hour: Int = Calendar.current.component(.hour, from: Date())
         let held: CityMapSummary? = store.cityMapSummary(key, live: tabActive)
-        let job: CitySceneJob? = held.flatMap { store.citySceneJob(key, summary: $0, filter: filter, need: need, hour: hour, layer: layer) }
+        let prepares: Bool = tabActive || (drawn == nil && CitySceneKeep.scene(key) == nil)
+        let job: CitySceneJob? = prepares ? held.flatMap { store.citySceneJob(key, summary: $0, filter: filter, need: need, hour: hour, layer: layer) } : nil
         let vans: [CityVan] = showsVans && !listed ? onTheRoad(hour: hour) : []
         ZStack(alignment: .top) {
             if let held, let scene = drawn ?? CitySceneKeep.scene(key) {
@@ -106,7 +107,7 @@ struct CityMapView: View {
     private func onTheRoad(hour: Int) -> [CityVan] {
         let country: String = key.countryCode
         let city: String = key.cityID
-        let held: CityVanTrips? = store.summary("map.vans." + key.text) { (e: GameEngine) -> CityVanTrips in
+        let held: CityVanTrips? = store.summary("map.vans." + key.text, live: tabActive) { (e: GameEngine) -> CityVanTrips in
             CityVanTrips(trips: e.deliveryTrips(countryCode: country, cityID: city))
         }
         return held?.vans(minute: hour * 60 + Calendar.current.component(.minute, from: Date())) ?? []
@@ -399,13 +400,20 @@ struct CityPlaceList: View {
             .sorted { (a: CityPlaceRead, b: CityPlaceRead) -> Bool in (rank(a), cost(a), a.id) < (rank(b), cost(b), b.id) }
     }
 
+    private var ordered: (shown: [CityPlaceRead], suits: [String: String]) {
+        let needText: String = need.map { "\($0.companyID ?? 0).\($0.trade ?? "").\($0.use ?? "")" } ?? "-"
+        let town: String = summary.read.map { $0.countryCode + "." + $0.cityID } ?? "-"
+        return store.memo("map.list.\(town).\(filter.rawValue).\(needText).\(CityShared.shared.revision)") { (_: GameEngine) in (places, fits) } ?? (places, fits)
+    }
+
     private func rank(_ p: CityPlaceRead) -> Int { p.status == .mine ? 0 : p.status == .free ? 1 : 2 }
 
     private func cost(_ p: CityPlaceRead) -> Int { p.offer?.price ?? (p.place.floorM2 == 0 ? p.price : p.monthlyRent) }
 
     var body: some View {
-        let shown: [CityPlaceRead] = places
-        let suits: [String: String] = fits
+        let listing: (shown: [CityPlaceRead], suits: [String: String]) = ordered
+        let shown: [CityPlaceRead] = listing.shown
+        let suits: [String: String] = listing.suits
         ScrollView {
             LazyVStack(spacing: MB.Space.s) {
                 Color.clear.frame(height: top)

@@ -6,6 +6,7 @@ import Businesses
 
 struct HomeScreen: View {
     @Environment(GameStore.self) private var store
+    @Environment(\.mbTabActive) private var tabActive
     @Environment(Entitlements.self) private var ent
     @Environment(\.mbAmbient) private var ambient
     @Environment(\.mbMotion) private var motion
@@ -46,7 +47,7 @@ struct HomeScreen: View {
         .onPreferenceChange(MBScrolledKey.self) { scrolled = $0 }
         .mbClearsTabBar { LookBackdrop(backgroundID: backgroundID) }
         .environment(\.mbSheetLook, look)
-        .task(id: store.revision) { refresh() }
+        .task(id: tabActive ? store.revision : -1) { if tabActive || !summary.isReady { refresh() } }
         .onChange(of: store.isDayTurning) { _, turning in if !turning { refresh() } }
         .onChange(of: store.dayTurn.gate) { _, _ in post() }
         .task(id: ready) {
