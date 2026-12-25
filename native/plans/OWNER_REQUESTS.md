@@ -808,3 +808,7 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - Weekly statement and profit chart left out part of the week's takings; corrected, the ten tests that caught it pass.
 - Open question to the owner: should the daily question disappear once its day has passed?
 - Owner, 25 Dec evening: build 77 is the one sent in for Apple review, planned for 26 Dec (D124).
+- 25 Dec 2026, late evening, found by the Mac's picture run on c14743864, before build 76:
+  - Crash once while starting a company. Likely cause: a hint whose target scrolled off the screen got an infinite position. Fixed in 501797d1c with a test; not compiled or proven on the phone yet.
+  - House styles (owner's bug): each style now shows its own house when you pick it, but the pictures showed no change after "Use". One cause fixed in c89253275: the area's own style was ignored on a building made in another style. Not proven with a picture yet; build 76 waits for that.
+  - A hint at the bottom left an empty gap at the top: fixed in 5587c4ef3, not compiled yet.
