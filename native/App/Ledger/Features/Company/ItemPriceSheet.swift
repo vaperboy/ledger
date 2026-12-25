@@ -94,8 +94,8 @@ struct ItemPriceSheet: View {
     private func content(_ pg: ItemPageData, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             verdict(pg, cur)
-            priceControls(pg, cur)
-                .coachAnchor(.itemPrice, enabled: !(store.tutorialStep == .setPrice))
+            VStack(alignment: .leading, spacing: MB.Space.l) { priceControls(pg, cur) }
+                .coachAnchor(.itemPrice, enabled: store.tutorialStep != .setPrice)
             pageLink("What is in \(itemAmount(draft, cur))", "item-price-parts", .parts)
             MBMoreLine(hint: "All prices, a sale, who sets it, stop", id: "item-price-more") { sheetPage = .more }
         }

@@ -7,22 +7,44 @@ public struct CompanyWeekMoney: Equatable, Sendable {
     public var cameIn: Double
     public var wentOut: Double
     public var left: Double
+
+    public init(cameIn: Double, wentOut: Double, left: Double) {
+        self.cameIn = cameIn
+        self.wentOut = wentOut
+        self.left = left
+    }
 }
 
 public struct OfferWords: Equatable, Sendable {
     public var title: String
     public var one: String
     public var many: String
+
+    public init(title: String, one: String, many: String) {
+        self.title = title
+        self.one = one
+        self.many = many
+    }
 }
 
 public struct SalesNeed: Equatable, Sendable {
     public var sold: Double
     public var needed: Int
+
+    public init(sold: Double, needed: Int) {
+        self.sold = sold
+        self.needed = needed
+    }
 }
 
 public struct SupplyShortage: Equatable, Sendable {
     public var names: [String]
     public var days: Int
+
+    public init(names: [String], days: Int) {
+        self.names = names
+        self.days = days
+    }
 }
 
 public extension GameEngine {
