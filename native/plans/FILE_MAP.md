@@ -7,11 +7,11 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 79 (tabs 5, phone apps 11, systems 60, screens 3).
-- Features with no files: 3.
+- Features mapped: 80 (tabs 5, phone apps 11, systems 60, screens 4).
+- Features with no files: 2.
 - Files read: app 1042, engine 1066, tours 87, migrations 318, server functions 12, SQL tests 219.
 - Shared infrastructure files (design system, core, test kits; not a feature): 361.
-- Orphans (match no feature and no shared group): 4.
+- Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -91,7 +91,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Game analytics (our own server) and timing reports | system | 3 | 0 | 2 | 0 |
 | Ads (rewarded, one a week) | system | 5 | 0 | 4 | 0 |
 | World: elections, president | system | 14 | 0 | 3 | 0 |
-| Company look | screen | 0 | 0 | 0 | 0 |
+| My look | screen | 1 | 0 | 0 | 0 |
+| Company look | screen | 3 | 0 | 0 | 2 |
 | Country economy page | screen | 0 | 0 | 0 | 0 |
 | Trade between countries | screen | 0 | 0 | 2 | 0 |
 
@@ -733,8 +734,14 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Server migrations: 0011_elections, 0012_convictions, 0059_world_auto
 - Server SQL tests: world_reset, world_reset_rollback
 
+### My look (screen)
+- Screens and app logic:
+  - `A:Features/Wardrobe/`: MyLookPages
+
 ### Company look (screen)
-- No files.
+- Screens and app logic:
+  - `A:Features/Wardrobe/`: CompanyLookModel, CompanyLookPage, CompanyLookPages
+- Tours: FeatureToursNavStore, FeatureToursWardrobe
 
 ### Country economy page (screen)
 - No files.
@@ -745,7 +752,6 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Features with no files
 
-- Company look
 - Country economy page
 - Trade between countries
 
@@ -802,9 +808,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-
-**App (4)**
-- `A:Features/Wardrobe/`: CompanyLookModel, CompanyLookPage, CompanyLookPages, MyLookPages
+- None.
 
 ## Duplicates and dead code
 
