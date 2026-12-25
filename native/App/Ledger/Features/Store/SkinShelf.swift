@@ -39,7 +39,7 @@ struct SkinFace: View {
         case .screenBackground:
             ZStack {
                 RoundedRectangle(cornerRadius: width * 0.1, style: .continuous).fill(item.rarity.color.opacity(0.25))
-                if let art = item.art { MBArt(art, contentMode: .fill) }
+                if let art = item.art { MBArt(art, contentMode: .fill, anchor: .top) }
             }
             .frame(width: width, height: width * 1.4)
             .clipShape(RoundedRectangle(cornerRadius: width * 0.1, style: .continuous))
