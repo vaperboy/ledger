@@ -57,6 +57,7 @@ struct AtlasCoverSheet: View {
                 facts(s, company, row, cur, chosen)
                 effect(row, cur, chosen)
             }
+            risks(company, row)
             notes(row, chosen)
             if let cur, row.id == CoverKind.theft.rawValue || row.id == CoverKind.fire.rawValue {
                 alarms(company, cur)
@@ -94,6 +95,19 @@ struct AtlasCoverSheet: View {
             }
             if !row.number.isEmpty { fact("Policy number", row.number) }
             fact("Paid from", company.name)
+        }
+    }
+
+    @ViewBuilder private func risks(_ company: AtlasCompany, _ row: InsurancePolicyRow) -> some View {
+        let lines: [String] = CoverKind(rawValue: row.id).flatMap { (k: CoverKind) -> [String]? in store.engine?.coverRisks(companyID: company.id, kind: k) } ?? []
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text("What it answers at " + company.name).mbText(.cardTitle).accessibilityAddTraits(.isHeader)
+                ForEach(lines, id: \.self) { (line: String) in effectLine(line) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("atlas-risks")
         }
     }
 

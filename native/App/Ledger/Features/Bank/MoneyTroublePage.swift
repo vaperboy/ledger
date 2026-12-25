@@ -44,6 +44,7 @@ struct MoneyTroublePage: View {
             .accessibilityIdentifier("money-trouble")
         }
         .mbScreen(title: "Money", showsBack: true)
+        .mbPhoneStyle(PhoneApp.bank.look)
         .mbConfirm($pending)
         .onAppear { if store.engine?.moneyTroubleUnseen == true { _ = store.act { $0.markMoneyTroubleSeen() } } }
     }
@@ -81,13 +82,14 @@ struct MoneyTroublePage: View {
 
     @ViewBuilder private func ways(_ t: MoneyTrouble, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Ways out").mbText(.overline, color: MB.inkSoft)
+            BankHeading(text: "Ways out")
             ForEach(t.ways) { (w: MoneyWay) in
                 MBHairline()
                 Button { open(w.target) } label: {
                     MBRow(title: title(w), subtitle: detail(w), chevron: true, leading: { EmptyView() }, trailing: {
                         Text(figure(w, cur)).mbText(.rowFigure, color: MB.gain)
                     })
+                    .frame(minHeight: BankMetrics.rowHeight)
                 }
                 .buttonStyle(MBRowButtonStyle())
                 .accessibilityIdentifier("trouble-way-\(w.id)")
@@ -100,6 +102,7 @@ struct MoneyTroublePage: View {
                           leading: { EmptyView() }, trailing: {
                         Text(cur.compact(l.offer.monthlySaving) + " less a month").mbText(.rowFigure, color: MB.gain)
                     })
+                    .frame(minHeight: BankMetrics.rowHeight)
                 }
                 .buttonStyle(MBRowButtonStyle())
                 .accessibilityIdentifier("trouble-ease-\(l.id)")
@@ -115,12 +118,13 @@ struct MoneyTroublePage: View {
     @ViewBuilder private func bankSells(_ t: MoneyTrouble, _ cur: Currency) -> some View {
         if !t.sellFirst.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                Text("The bank sells first").mbText(.overline, color: MB.inkSoft)
+                BankHeading(text: "The bank sells first")
                 ForEach(t.sellFirst) { (sale: MoneySale) in
                     MBHairline()
                     MBRow(title: sale.name.prefix(1).uppercased() + sale.name.dropFirst(), subtitle: "Worth \(cur.compact(sale.value))", leading: { EmptyView() }, trailing: {
                         Text("for " + cur.compact(sale.raises)).mbText(.rowFigure, color: MB.loss)
                     })
+                    .frame(minHeight: BankMetrics.rowHeight)
                 }
             }
         }

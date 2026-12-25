@@ -30,6 +30,13 @@ public struct InsurancePolicyRow: Equatable, Sendable, Identifiable {
     public var isUnderInsured: Bool
 }
 
+public struct OtherCoverRow: Equatable, Sendable, Identifiable {
+    public var id: String
+    public var name: String
+    public var blurb: String
+    public var reason: String
+}
+
 public struct BuildingCoverRow: Equatable, Sendable, Identifiable {
     public var id: Int
     public var name: String
@@ -97,6 +104,25 @@ public extension GameEngine {
                                 alarmsFitted: Cover.alarmsFitted(co), alarmsCost: Cover.fitAlarmsCost(co, w.currency(co)))
     }
 
+    func coversNotApplying(companyID: Int) -> [OtherCoverRow] {
+        guard let co = state.company(companyID) else { return [] }
+        return CoverKind.allCases.filter { !Cover.offered($0, co, state, data: data) }.map {
+            OtherCoverRow(id: $0.rawValue, name: marketing.coverName($0), blurb: marketing.coverBlurb($0), reason: CoverRisks.whyNot($0))
+        }
+    }
+
+    func coverRisks(companyID: Int, kind: CoverKind) -> [String] {
+        guard let co = state.company(companyID), Cover.offered(kind, co, state, data: data), let trade = data.catalog[co.type] else { return [] }
+        var lines = CoverRisks.fixed(kind, co, state, data: data)
+        var happening: [GameEvent] = trade.eventIDs.compactMap { events[$0] }.filter { $0.appliesTo(trade) }
+        happening += EventPack.events.filter { EventPack.appliesTo($0, trade: trade, country: co.countryCode) }.map(\.event)
+        for event in happening where CoverRisks.pays(kind, event) {
+            let line = event.text.replacingOccurrences(of: "{n}", with: co.name)
+            if !line.contains("{"), !lines.contains(line) { lines.append(line) }
+        }
+        return Array(lines.prefix(CoverRisks.shown))
+    }
+
     var today: Int { Claims.today(state) }
 
     func insuranceClaims() -> [InsuranceClaim] { Claims.all(state) }
@@ -115,6 +141,41 @@ public extension GameEngine {
     mutating func settlePolicyDates() {
         let tables = marketing
         update { s, d, _ in CoverRenewal.run(&s, data: d, marketing: tables) }
+    }
+}
+
+enum CoverRisks {
+    static let shown = 4
+
+    static func whyNot(_ kind: CoverKind) -> String {
+        switch kind {
+        case .fire: return "For businesses with property to damage, not finance firms."
+        case .theft: return "For shops, venues, production and places with a shopfront."
+        case .injury: return "Applies once the company has staff."
+        case .vehicles: return "Applies once the company owns a vehicle."
+        case .claims: return "Not for haulage, clubs or power companies."
+        case .closed: return "For shops, venues and production that can be forced to close."
+        case .cyber: return "For companies that trade online or hold sensitive records."
+        }
+    }
+
+    static func fixed(_ kind: CoverKind, _ co: Company, _ s: GameState, data: GameData) -> [String] {
+        switch kind {
+        case .fire: return WeatherEvents.physical(s, co, data) ? ["A storm or flood damages \(co.name)."] : []
+        case .injury: return ["Someone on the staff of \(co.name) is hurt at work."]
+        case .vehicles: return ["A vehicle of \(co.name) is in an accident."]
+        case .theft, .claims, .closed, .cyber: return []
+        }
+    }
+
+    static func pays(_ kind: CoverKind, _ event: GameEvent) -> Bool {
+        if kind == .claims, event.id == "g_lawsuit" { return true }
+        return (event.options.map(\.effects) + [event.automaticEffects]).contains { fx in
+            if kind == .closed, !fx["close"].isNull { return true }
+            if kind == .fire, !fx["stock"].isNull { return true }
+            let costs = !fx["loss"].isNull || !fx["gamble"]["ok"]["loss"].isNull || !fx["gamble"]["bad"]["loss"].isNull
+            return costs && CoverKind.forEvent(event.id, category: event.category) == kind
+        }
     }
 }
 
