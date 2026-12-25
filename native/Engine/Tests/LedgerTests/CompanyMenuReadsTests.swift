@@ -7,7 +7,7 @@ import Simulation
 
 final class CompanyMenuReadsTests: XCTestCase {
     private func cafe() throws -> (GameEngine, Int) {
-        try CustomersCompetitionTests().engineWithCafe(weeks: 2)
+        try tradeEngine(trade: "cafe", weeks: 2)
     }
 
     func testAPreviewGivesEngineFiguresAndAddsNothing() throws {
