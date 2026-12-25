@@ -718,6 +718,10 @@ struct AirStayApp: View {
             if s.offersAnother {
                 MBSegmented(selection: $another, items: [false, true], title: { (b: Bool) -> String in b ? "Another store" : "Move here" }, style: .range, label: "Move here or open another store")
             }
+            if !s.cityPlaceID.isEmpty {
+                PlaceWalkingCircle(placeID: s.cityPlaceID, companyID: s.payerID)
+                    .mbCard()
+            }
             if !s.payers.isEmpty {
                 BrandPayerChips(choices: s.payers, selected: s.payerID) { (id: Int) in payerID = id }
                     .mbStagger(5)
