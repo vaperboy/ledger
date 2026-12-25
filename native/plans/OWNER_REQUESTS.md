@@ -803,3 +803,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - Factory noise and smoke, parks, filters and solar roofs change building values; flood and break-ins change premiums, cover and storm damage; the bank's deposit follows the area; land yields raw goods and can be surveyed; reputation in a city gives better applicants and quicker permits. Engine only, screens wait for mockups.
 - Street of the month: server vote (0340) and app read; no voting screen or plaque drawing yet.
 - Map layers colour one thing at a time, green good and red bad; place cards give three short why lines.
+- 24 Dec 2026, owner, service jobs and offers: branch b-services (not compiled, no screens yet, waiting for the mockup sheet): server rules and tests (jobs, call or advertise or leave, offers 3 days, manager limit, anti-spam and mute, standing weekly deals, service streets, estate agents for home sales; letting by agents not built), app calls, data and sync.

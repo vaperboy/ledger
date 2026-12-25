@@ -169,7 +169,8 @@
     "0360_late_game_pushes.sql",
     "0320_city_services.sql",
     "0361_late_game_app_reads.sql",
-    "0340_city_street_votes.sql"
+    "0340_city_street_votes.sql",
+    "0345_city_service_deals.sql"
    ],
    "sqltests": [
     "city_*.sql",

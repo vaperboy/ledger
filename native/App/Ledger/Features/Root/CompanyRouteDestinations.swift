@@ -94,6 +94,7 @@ struct CompanyRouteDestination: View {
             case .moneyTrouble: MoneyTroublePage()
             case .allCompanies: HomeCompaniesRoute()
             case .house(let key): HomeEntry.screen(key)
+            case .cityServices(let id): CityServicesPage(companyID: id)
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }
