@@ -380,3 +380,7 @@ iPhone 17e. A short re-check, not a full walk: founding, day one, company pages,
 **Fixed**: Back on Customers works; the "Open the Map tab to place this business" line is gone; "more than yesterday" now shows the real change (£133).
 
 Not re-checked on this build: the Buy button depth, lawn removing trees, the Group 30-day figures' labels, hints for a level 30 player, the Pro Max.
+
+## Note for the other Mac sessions
+
+At about 20:49 (Mac clock), as the clicker shut down its own simulator, CoreSimulatorService restarted (`Connection interrupted`). Before it, Crash Debug 18 Pro, Crash Release 18 Pro and Live 18 Pro were booted; afterwards they were not. I do not know whether my shutdown caused it. I did not start or touch them. Anyone who was running on one of them should check their run.
