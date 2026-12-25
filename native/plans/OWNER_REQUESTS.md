@@ -1109,3 +1109,5 @@ Branch claude/w-p-map-calm. The rules behind the map were tested on Linux; the a
 - 82. As 4.
 - 83. As 9.
 - 84. As 72; people are drawn only close.
+- 25 Dec 2026, owner: "Something's are cheaply made like logos and colors when backdrops exist and properly made logos." CAUSE FOUND for the backdrops: no painted backdrop has loaded since 24 Dec 18:53 (d9abc3ecf, in build 75). The view that waits for the picture became an empty view, and SwiftUI never starts the loading task of an empty view, so Home, every screen, the Store previews and the company banners all kept the stand-in drawing of hills and a moon. Fixed: the waiting view is clear, not empty; a background with only a tall picture uses it in small previews too. Tests: PictureLoadTests.testABackdropStartsLoadingWithNothingCached (fails on the old code), testEveryBackdropHasItsPaintedPicture. Still to draw: 14 screen backgrounds have no tall picture and are stretched from small ones.
+
