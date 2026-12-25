@@ -411,3 +411,14 @@ frames 236 longest repeating block: 15 frames, period 3
 
 ## `3c541a4f8` (build 76) merged into `claude/mac-fixes`
 - Compile: 0 errors. CoachDirectorTests, MacShotFaultTests and CityNeighbourTests: 39 tests, 0 failures.
+
+## House style: why nothing changed
+- The stand-in server had no city_style, so the save could not succeed; the game's message for that case is "Could not reach the server. Check your connection and try again." No message is visible in the earlier picture, taken 3 s after the tap, and whether that tap reached the button (half behind the bottom bar) was not established.
+- The stand-in now keeps the chosen style and returns it on the holder in city_browse. New pictures: `claude/mac-shots`, `screens/night/pro/style`, not yet looked at.
+
+## Tutorial walk on `3c541a4f8`: Map step not reached yet
+- Price rows had lost their own identifiers (the list's "offered-items" replaced them), so the walker could not tap one. Fixed on this branch; the walk then passed the price step.
+- The walk next stopped at the Level 2 page after the first day: its Continue button read as not hittable. Not established whether a finger is blocked too. The night job retries with a tap by position.
+
+## Overnight job
+- Results: `claude/mac-shots`, `docs/qa/OVERNIGHT.md`. It runs as a tracked task of the Mac session and stops after 2 hours at most, because auto mode blocked a detached start.
