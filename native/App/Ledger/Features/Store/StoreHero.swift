@@ -74,7 +74,7 @@ struct StoreHero: View {
                 ZStack {
                     LinearGradient(colors: [deep, MBStoreTone.navy], startPoint: .top, endPoint: .bottom)
                     if let ground {
-                        BackdropPicture(reward: ground.item, tall: false, moving: false)
+                        BackdropPicture(reward: ground.item, tall: false, moving: false, crop: ground.item.previewCrop)
                         LinearGradient(stops: [.init(color: MBStoreTone.navy.opacity(0.94), location: 0),
                                                .init(color: MBStoreTone.navy.opacity(0.9), location: 0.34),
                                                .init(color: deep.opacity(0.3), location: 0.55),

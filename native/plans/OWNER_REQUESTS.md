@@ -1130,6 +1130,41 @@ Branch claude/w-r-day-moves-offers: engine tests run on Linux, app not compiled 
 - Missions show "Resets in ...", the pass page says how much play XP counted today, trophies and year goals show how far they are, goals show their 60 XP, year goal cards name the logo that is given, a net worth mark is celebrated once, and a finished first step can be claimed on the top Home card.
 - To decide: a player who now also finishes the hard daily goal five days a week ends the pass in about 15 weeks instead of 22.
 - Open: the "First acquisition" trophy can never be won, because buying a company is not counted.
+## 25 Dec: the owner's newest screenshots, package store-looks
+Branch claude/w-p-store-looks (parse check and guards only; app not compiled, tests not run, in no build).
+- 57: No-place page: title Your place, Find a place opens AirStay (not offered if the business can never have one).
+- 58: A home business is told it works from home.
+- 59: Walls, Roof, Season and Styles stay and say Needs a rented place.
+- 60: The words building yet are gone from the page.
+- 61: Empty-home drawing instead of the search glass.
+- 131: Logo tab: Original and the logos first, symbols in a second row.
+- 132: Colour tiles are the company's backdrop under that colour.
+- 133: Each colour tile shows the company's own backdrop; one joined look waits for an owner picture.
+- 134: A colour and a logo are worn together.
+- 135: A row where everything is owned says only In use.
+- 136: The worn tile is ringed and scrolled into view.
+- 137: Original shows the trade's own colours.
+- 138: Tiles and name field follow the page colours.
+- 139: Banner None shows the company's real picture.
+- 140: Try-on tabs: Try on or Close up, On Home, On Profile, In Rankings, On company.
+- 141: Try-on tabs in Store colours.
+- 142: Rays sit behind the item, rare and above only.
+- 143: The try-on stage shows the player's backdrop or screen background.
+- 144: Small bank cards fit their tiles.
+- 146: The Home preview draws the real Home card.
+- 147: Use this card, Use it, In use, Common card.
+- 149: Small-Home panel lowered; a real small Home waits for an owner picture.
+- 150: Smaller card and panel, so the background shows.
+- 151: Heading Home backgrounds; Yours in quiet white.
+- 152: Unowned backgrounds first; none removed.
+- 153: No code. Question for the owner: should backgrounds that reuse app page pictures get their own paintings? Check Skyline windows and Lilac alcove in the joined build.
+- 156: Page pictures are cut from the top in previews.
+- 157: The grey bars are replaced by the small Home panel.
+- 158: Try on has a real preview; Home and Profile backgrounds depend on the design-kit loading repair.
+- 160: No rays for backgrounds and backdrops.
+- 161: Store colours on the tabs.
+- 162: A screen background is shown tall.
+- 163: The bottom row no longer overflows by its inset.
 ## 25 Dec: the owner's screenshots of build 75, package design-shared (branch claude/w-o-design-shared, not in a build)
 - 15: the faint disc at the Home slot of the bottom bar is gone.
 - 22: evening map colours and the wash are lighter (evening light is switched off in the newest code).
