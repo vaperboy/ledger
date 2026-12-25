@@ -142,7 +142,7 @@ public enum SeasonRewards {
         let d: CardDef? = CardCatalog.def(defID)
         let company: Bool = d?.kind == .company
         return SeasonReward(id: defID, tier: tier, premium: prem, kind: company ? .companyCard : .profileCard, title: d?.name ?? "Card",
-                            detail: (company ? "A numbered company card with its own colours and logo. " : "A numbered profile card for your profile page. ") + "It joins your cabinet, can be sold at auction, and is set in Your look.",
+                            detail: (company ? "A numbered company card with its own design. " : "A numbered profile card for your profile page. ") + "It joins your cabinet, can be sold at auction, and is set in Company look or My look.",
                             colors: d?.colors ?? [])
     }
 

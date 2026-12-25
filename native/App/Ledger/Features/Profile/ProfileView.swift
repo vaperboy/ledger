@@ -88,7 +88,7 @@ struct ProfileView: View {
     }
 
     private var lookButton: some View {
-        Button { store.push(.customise) } label: { Text("Change your look").frame(maxWidth: .infinity) }
+        Button { store.push(.customise) } label: { Text("My look").frame(maxWidth: .infinity) }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
             .accessibilityIdentifier("profile-customise")
     }

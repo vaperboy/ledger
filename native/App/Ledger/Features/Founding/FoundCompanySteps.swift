@@ -191,14 +191,6 @@ extension FoundCompanyScreen {
                 MBField(text: $draft.name, placeholder: suggestedName).accessibilityIdentifier("new-company-name")
                 if NameFilter.isBlocked(draft.name) { Text("That name is not allowed.").mbText(.caption, color: MB.loss) }
             }
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text("Colour").mbText(.name).frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: MB.Space.xs) {
-                    ForEach(Array(PosterColours.shop.enumerated()), id: \.element) { (i: Int, id: String) in
-                        colourDot(i, id)
-                    }
-                }
-            }
             if asksForSign {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text("Sign").mbText(.name).frame(maxWidth: .infinity, alignment: .leading)
@@ -207,22 +199,6 @@ extension FoundCompanyScreen {
                 }
             }
         }
-    }
-
-    private func colourDot(_ i: Int, _ id: String) -> some View {
-        let chosen: Bool = draft.choices.colour == id
-        return Button { MBHaptics.play(.select); draft.choices.colour = id } label: {
-            Circle()
-                .fill(LinearGradient(colors: [PosterColours.pair(id).0, PosterColours.pair(id).1], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 30, height: 30)
-                .overlay { Circle().strokeBorder(chosen ? MBInk(MB.ink) : MBInk(Color.clear), lineWidth: 2) }
-                .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Colour \(i + 1)")
-        .accessibilityAddTraits(chosen ? .isSelected : [])
-        .accessibilityIdentifier("shop-colour-\(id)")
     }
 
     @ViewBuilder var readyStep: some View {

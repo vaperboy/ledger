@@ -76,6 +76,13 @@ enum TryOnStage {
         }
     }
 
+    static func boxLine(_ itemID: String, kind: BoxKind, day: Int? = nil) -> String? {
+        guard let odds = EventBoxes.odds(of: itemID, in: kind, day: day), let tier = kind.eventTier else { return nil }
+        let chance: String = odds.percent == odds.percent.rounded() ? String(Int(odds.percent)) : String(format: "%.1f", odds.percent)
+        let article: String = odds.rarity == .epic ? "an" : "a"
+        return "\(tier.title) box, \(kind.price) gold: \(chance) in 100 win \(article) \(odds.rarity.title), one of \(odds.among)"
+    }
+
     static var pickerPalette: MBPalette {
         var look = PlayerLook(tone: LookTone.fallback)
         look.ink = MBStoreTone.ink
@@ -141,7 +148,7 @@ struct CosmeticTryOn: View {
 
     private var dressed: AvatarLook { Wearing.look(local.avatar, wearing: r) ?? local.avatar }
 
-    private var eventKind: BoxKind? { StoreSession.shared.eventBoxes.first { $0.items.contains(r.id) }?.kind }
+    private var eventKind: BoxKind? { StoreSession.shared.eventBoxes.last { $0.items.contains(r.id) }?.kind }
 
     private var related: [GoldCosmetic] {
         let ids: [String] = StoreSession.shared.eventBoxes.last?.items ?? []
@@ -349,7 +356,7 @@ struct CosmeticTryOn: View {
                 MBStatusPill(text: "Owned", state: .ok)
             }
         } else {
-            Text(WardrobeSummary.how(r)).storeText(.body, MBStoreTone.gold)
+            Text(eventKind.flatMap { (k: BoxKind) -> String? in TryOnStage.boxLine(r.id, kind: k) } ?? WardrobeSummary.how(r)).storeText(.body, MBStoreTone.gold)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

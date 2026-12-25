@@ -79,7 +79,7 @@ struct CompanySettings: View {
     private func rows(_ s: CompanySettingsSummary) -> some View {
         let cur: Currency = engine.currency(for: company)
         return MBRowStack {
-            row(.edit, "Look", "Colour, logo, building", "settings-look") { store.push(.wardrobeBusiness(company.id)) }
+            row(.edit, "Look", "Logo, banner, building", "settings-look") { store.push(.wardrobeBusiness(company.id)) }
             row(.tag, "Name", s.name, "settings-name") { renaming = true }
             row(.document, "Papers and licences", s.papersLine, "settings-papers") { open(.documents) }
             row(.team, "Owners and dividends", "You own \(Figures.percentPoints(s.ownership, decimals: 0))", "settings-owners") { open(.owners) }
