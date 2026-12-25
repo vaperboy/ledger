@@ -8,6 +8,29 @@ final class NavSecondRoundTests: XCTestCase {
         return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
     }
 
+    func testBackAfterSwitchingCompanyFromTeamReturnsToManage() throws {
+        var steps = CompanyBackSteps()
+        steps.move(from: CompanyStop(tab: .manage, offset: 300), to: .team)
+        let store = GameStore()
+        store.tab = .company
+        store.setPath([.company(1)], for: .company)
+        store.switchCompany(to: CompanyDetailView.switched(to: 2, segment: .team, salesPart: .sales), carrying: steps)
+        XCTAssertNil(store.takeCarriedSteps(for: 1))
+        var carried = try XCTUnwrap(store.takeCarriedSteps(for: 2))
+        XCTAssertEqual(carried.back(), CompanyStop(tab: .manage, offset: 0))
+        XCTAssertNil(store.takeCarriedSteps(for: 2))
+        XCTAssertTrue(try source("Features/Company/CompanyDetailView.swift").contains("store.takeCarriedSteps(for: companyID)"))
+    }
+
+    func testALaterLinkDoesNotInheritTheStepsOfASwitch() {
+        let store = GameStore()
+        store.tab = .company
+        store.setPath([.company(1)], for: .company)
+        store.switchCompany(to: .company(2), carrying: CompanyBackSteps())
+        store.push(.companyAt(3, .staff))
+        XCTAssertNil(store.takeCarriedSteps(for: 2))
+    }
+
     func testEveryTapOnTheOpenTabCountsAsAReturnToItsFirstPage() {
         let store = GameStore()
         store.tab = .build

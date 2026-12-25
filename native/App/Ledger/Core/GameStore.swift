@@ -206,6 +206,7 @@ final class GameStore {
     private(set) var topTaps: [AppTab: Int] = [:]
     private(set) var tabRetaps: [AppTab: Int] = [:]
     private(set) var segmentRequest: SegmentRequest?
+    @ObservationIgnored private var carriedSteps: CarriedSteps?
     @ObservationIgnored var coveredCompanies: Set<Int> = []
     var dayMemory: [String: String] = [:]
     @ObservationIgnored private var appPages: [PhoneApp: [NavRoute]] = [:]
@@ -886,6 +887,7 @@ final class GameStore {
             return
         }
         lastPush = LastPush(route: route, at: now)
+        carriedSteps = nil
         let resolved: NavRoute = route.canonical
         if route == .market { appRequest = .market(companyID: 0) }
         let natural: AppTab = resolved.homeTab
@@ -910,6 +912,19 @@ final class GameStore {
     func escapeBack() {
         let open: [NavRoute] = path(for: tab)
         if open.isEmpty { returnToPreviousTab() } else { setPath(Array(open.dropLast()), for: tab) }
+    }
+
+    private struct CarriedSteps { var companyID: Int; var steps: CompanyBackSteps }
+
+    func switchCompany(to route: NavRoute, carrying steps: CompanyBackSteps) {
+        replaceTop(with: route)
+        if let id = route.companyID { carriedSteps = CarriedSteps(companyID: id, steps: steps.fromTheTop) }
+    }
+
+    func takeCarriedSteps(for companyID: Int) -> CompanyBackSteps? {
+        guard let carried = carriedSteps, carried.companyID == companyID else { return nil }
+        carriedSteps = nil
+        return carried.steps
     }
 
     func replaceTop(with route: NavRoute) {
