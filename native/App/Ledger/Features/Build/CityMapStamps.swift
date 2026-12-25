@@ -181,7 +181,7 @@ struct CityOwnBubble: View {
         VStack(spacing: 0) {
             HStack(spacing: MB.Space.xs) {
                 face
-                Text(name).font(Font(CityMapType.font(size: 14, weight: 800))).foregroundStyle(CityMapGlass.dark).lineLimit(1)
+                Text(name).mbFace(14, 800, CityMapGlass.dark).lineLimit(1).fixedSize()
             }
             .padding(.horizontal, MB.Space.s)
             .frame(height: 34)

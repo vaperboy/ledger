@@ -88,6 +88,19 @@ struct CityMapView: View {
             store.citySceneJob(key, summary: $0, show: choice.show, seller: choice.seller, need: need, hour: hour, layer: choice.layer)
         } : nil
         let vans: [CityVan] = choice.vans && !listed ? onTheRoad(hour: hour) : []
+        loading(stage(held, vans: vans))
+        .task(id: job?.stamp) {
+            guard let job else { return }
+            if drawnKey != key && CitySceneKeep.scene(key) == nil, let early = await CitySceneKeep.early(key, job: job), !Task.isCancelled, drawnKey != key { present(early) }
+            await CitySceneKeep.settle(key)
+            if let kept = CitySceneKeep.scene(key), drawnKey != key || kept.serial > (drawn?.serial ?? 0), !Task.isCancelled { present(kept) }
+            if drawnKey == key, drawn?.bare == false { try? await Task.sleep(nanoseconds: 250_000_000) }
+            guard !Task.isCancelled, let made = await CitySceneKeep.refresh(key, job: job) else { return }
+            present(made)
+        }
+    }
+
+    private func stage(_ held: CityMapSummary?, vans: [CityVan]) -> some View {
         ZStack(alignment: .top) {
             CityMapGlass.ground.ignoresSafeArea()
             if let scene = drawn ?? CitySceneKeep.scene(key) {
@@ -133,15 +146,10 @@ struct CityMapView: View {
         .background { Color(cgColor: CityMapTones.colour(CityMapTones.ground)).ignoresSafeArea() }
         .mbPhoneStyle(MBAppLook.land)
         .mbLive(topics: [.city(key.text)], screen: .other) { await CityShared.shared.load(key) }
-        .task(id: job?.stamp) {
-            guard let job else { return }
-            if drawnKey != key && CitySceneKeep.scene(key) == nil, let early = await CitySceneKeep.early(key, job: job), !Task.isCancelled, drawnKey != key { present(early) }
-            await CitySceneKeep.settle(key)
-            if let kept = CitySceneKeep.scene(key), drawnKey != key || kept.serial > (drawn?.serial ?? 0), !Task.isCancelled { present(kept) }
-            if drawnKey == key, drawn?.bare == false { try? await Task.sleep(nanoseconds: 250_000_000) }
-            guard !Task.isCancelled, let made = await CitySceneKeep.refresh(key, job: job) else { return }
-            present(made)
-        }
+    }
+
+    private func loading<Content: View>(_ content: Content) -> some View {
+        content
         .task(id: "last." + key.text) {
             let wanted: CityKey = key
             let image: UIImage? = await Task.detached(priority: .userInitiated) { CityMapLastView.load(wanted) }.value
