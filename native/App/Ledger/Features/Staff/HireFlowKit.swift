@@ -144,7 +144,7 @@ struct CandidateHireRow<Extra: View>: View {
                 Spacer(minLength: MB.Space.xs)
                 Button("Hire") { openHire?(request) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                    .fixedSize()
+                    .mbFixedUnlessLarge()
                     .accessibilityIdentifier("hire-talk-terms")
             }
             extra()
