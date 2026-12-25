@@ -56,7 +56,7 @@ Engine: HomeWordsTests, DayReport, DayPayoff, DayMoves, DayLoop, Season and Cosm
 - 45 "Profit today" rows gone: done. "Running costs" keeps its name.
 - 47 report fits one page: the first page is short by design; not measured.
 - 50 "In N hours" line on the first page: done. No test.
-- 103 header fade: solid to the header's edge, then fades. Not seen on a screen. No test.
+- 103 header fade and walk picture n32-home-low: the list is cut off at the header's lower edge and the header's ground is solid once scrolled, so nothing is drawn behind the name and date on any backdrop. A soft fade stays just below the edge. Test testNothingScrolledCanBeReadThroughTheHomeTopBar (checks the code, not pixels). Not seen on a screen.
 - 109 money against loss: done with tester item 2.
 - 126 Phone tab count: now a dot. No test.
 - 281 bell opens the Inbox itself, not the remembered News tab: done. No test. News still sits among the filter chips (Phone package).
