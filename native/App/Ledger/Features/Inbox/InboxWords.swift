@@ -39,14 +39,14 @@ enum InboxWords {
 
     static func everyCompany(_ n: Int) -> String { n == 2 ? "Both" : "All" }
 
-    static func due(_ days: Int) -> String { days <= 1 ? "Answer today" : "\(days) days left" }
+    static func due(_ days: Int) -> String { days <= 1 ? "Answer today" : GameDaysWords.left(days) }
 
     static func left(_ days: Int) -> String {
         if days <= 0 { return "Due today" }
-        return days == 1 ? "1 day left" : "\(days) days left"
+        return GameDaysWords.left(days)
     }
 
-    static func realLeft(_ days: Int) -> String { days == 1 ? "1 real day left" : "\(days) real days left" }
+    static func realLeft(_ days: Int) -> String { RealTimeWords.daysLeft(days) }
 
     static func group(_ label: String, count: Int) -> String {
         if label == "Pay requests" { return count == 1 ? "1 person asks for more pay" : "\(count) people ask for more pay" }

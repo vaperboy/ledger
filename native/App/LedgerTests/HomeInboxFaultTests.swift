@@ -260,7 +260,7 @@ final class HomeInboxFaultTests: XCTestCase {
         XCTAssertEqual(InboxView.opening, .needsYou)
         let header = try source("Features/Inbox/InboxHeader.swift")
         XCTAssertTrue(header.contains("proxy.scrollTo(selected)"))
-        XCTAssertTrue(header.contains("InboxOverviewLine(headline: headline"))
+        XCTAssertTrue(header.contains(".mbText(.screenTitle)"))
         let chip = try part(header, from: "struct InboxChip", to: "struct InboxChipFill")
         XCTAssertTrue(chip.contains(".mbText(.buttonS"))
     }

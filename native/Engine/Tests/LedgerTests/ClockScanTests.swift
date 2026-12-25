@@ -33,6 +33,7 @@ final class ClockScanTests: XCTestCase {
         "Features/Build/CityAwayPanel.swift": ["closest first"],
         "Features/Build/CityRareBidPage.swift": ["Closes 24 hours after"],
         "Features/Build/FundingInviteScreen.swift": ["no friends"],
+        "Features/Homes/HomeSalePage.swift": ["friends in the game"],
         "Features/Build/PlotScreen.swift": ["days left"],
         "Features/Build/RentBuildingScreen.swift": ["Ends in"],
         "Features/Build/RentPlotScreen.swift": ["Ends in"],
