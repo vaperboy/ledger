@@ -56,6 +56,30 @@ final class PhoneOneWayInTests: XCTestCase {
         XCTAssertFalse(friends.contains("giftChoices"))
     }
 
+    func testLastWeeksRacePrizeIsKeptWhenTheRaceCannotBeLoaded() throws {
+        XCTAssertNil(FriendPlayModel.lastWeek(nil, average: 0.5))
+        let won = try XCTUnwrap(FriendPlayModel.lastWeek([RaceEntry(id: "a", name: "Ada", growth: 0.1)], average: 0.5))
+        XCTAssertEqual(won.place, 1)
+        XCTAssertEqual(won.reward, FriendRace.rewardGold[0])
+        XCTAssertEqual(try XCTUnwrap(FriendPlayModel.lastWeek([], average: 0.5)).reward, 0)
+        let board = try source("Features/Rankings/FriendRaceBoard.swift")
+        XCTAssertFalse(board.contains("friends())?.friends ?? []"))
+    }
+
+    func testChoosingToBorrowOnTheCashWarningOpensTheLoans() throws {
+        var m = Message(raw: [:])
+        m.actionID = "emg37"
+        m.set("data", .object(["kind": .string(CashWatch.kind), "codes": .array([.string("borrow"), .string("wait")])]))
+        XCTAssertTrue(DecisionPopupCard.opensLoans(m, option: 0))
+        XCTAssertFalse(DecisionPopupCard.opensLoans(m, option: 1))
+        XCTAssertFalse(DecisionPopupCard.opensLoans(question(id: 7), option: 0))
+        XCTAssertTrue(try source("Features/Decisions/DecisionPopup.swift").contains("store.openBank(tab: .loans)"))
+    }
+
+    func testAReviewStillSaysTheAgeOfTheCustomer() throws {
+        XCTAssertTrue(try source("Features/Company/CompanyCustomers.swift").contains("line.age"))
+    }
+
     func testOtherPlayersPagesDoNotInvite() throws {
         XCTAssertEqual(try filesHolding("FriendInviteSheet(").contains("PlayerProfileView.swift"), false)
     }

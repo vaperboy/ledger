@@ -431,18 +431,27 @@ final class FriendPlayModel {
         }
     }
 
+    static func lastWeek(_ others: [RaceEntry]?, average: Double) -> (place: Int?, reward: Int)? {
+        guard let others else { return nil }
+        let field: [RaceEntry] = others + [RaceEntry(id: "me", name: "You", growth: average, isYou: true)]
+        let place: Int? = FriendRace.place(of: "me", in: field)
+        return (place, FriendRace.reward(place: place, racers: field.count))
+    }
+
     func refresh(engine: GameEngine?, friends: [PlayerProfile], service: any FriendPlayService) async {
         let today: Int = GameStore.calendarDay()
         let week: Int = FriendRace.week(ofDay: today)
         await submitWeek(engine: engine, service: service)
-        let others: [RaceEntry] = (try? await service.raceEntries(week: week, day: today, friends: friends)) ?? []
-        race = FriendRace.standings([RaceEntry(id: "me", name: "You", growth: saved.average, isYou: true)] + others)
+        if let others = try? await service.raceEntries(week: week, day: today, friends: friends) {
+            race = FriendRace.standings([RaceEntry(id: "me", name: "You", growth: saved.average, isYou: true)] + others)
+        }
         if saved.pendingWeek != 0 {
-            let past: [RaceEntry] = (try? await service.raceEntries(week: saved.pendingWeek, day: saved.pendingWeek * 7 + 6, friends: friends)) ?? []
-            let field: [RaceEntry] = past + [RaceEntry(id: "me", name: "You", growth: saved.pendingAverage, isYou: true)]
-            lastPlace = FriendRace.place(of: "me", in: field)
-            lastReward = FriendRace.reward(place: lastPlace, racers: field.count)
-            if lastReward == 0 { saved.pendingWeek = 0; persist() }
+            let past: [RaceEntry]? = try? await service.raceEntries(week: saved.pendingWeek, day: saved.pendingWeek * 7 + 6, friends: friends)
+            if let result = Self.lastWeek(past, average: saved.pendingAverage) {
+                lastPlace = result.place
+                lastReward = result.reward
+                if result.reward == 0 { saved.pendingWeek = 0; persist() }
+            }
         } else {
             lastPlace = nil
             lastReward = 0

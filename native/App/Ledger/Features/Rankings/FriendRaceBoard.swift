@@ -18,6 +18,7 @@ struct FriendRaceBoard: View {
     @State private var stake: RaceStake?
     @State private var lastStake: RaceStake?
     @State private var busy = false
+    @State private var failed = false
     private let session = StoreSession.shared
 
     private var model: FriendPlayModel { FriendPlayModel.shared }
@@ -35,8 +36,12 @@ struct FriendRaceBoard: View {
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("board-friend-race")
-            } else if model.loaded {
+            } else if failed {
+                failure
+            } else if race.count == 1 {
                 start
+            } else {
+                MBSkeletonCard(kind: .half).padding(.horizontal, MB.Space.stageSide)
             }
         }
         .animation(MBMotion.exit, value: model.lastReward)
@@ -79,9 +84,29 @@ struct FriendRaceBoard: View {
         .accessibilityIdentifier("board-race-start")
     }
 
+    private var failure: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("The race could not be loaded.").mbText(.momentTitle).fixedSize(horizontal: false, vertical: true)
+            Button("Try again") { Task { await reload() } }
+                .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                .accessibilityIdentifier("board-race-retry")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, MB.Space.stageSide)
+        .padding(.vertical, MB.Space.m)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("board-race-failed")
+    }
+
     private func reload() async {
-        let friends: [PlayerProfile] = (try? await online.service.friends())?.friends ?? []
+        guard let friends = try? await online.service.friends().friends else {
+            guard !Task.isCancelled else { return }
+            await model.submitWeek(engine: store.engine, service: online.service)
+            failed = true
+            return
+        }
         await model.refresh(engine: store.engine, friends: friends, service: online.service)
+        failed = model.race.isEmpty
     }
 
     private func watchLive() async {

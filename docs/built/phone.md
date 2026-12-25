@@ -83,6 +83,13 @@ Not compiled, app tests not run, no screen seen. Removals and new homes: native/
 | Dead: routes `.dealChat` and `.market` | done | page routes are not written to the save |
 | Dead: PhoneTabBar, BrandPayerMenu, BrandPhotoCard | done | |
 
+### Second reading, 25 Dec: lost and put back
+
+- The cash warning's "Borrow from the bank" opens the Bank's loans. The old Inbox page had an "Open Bank" button beside the question; the answer page had none.
+- Last week's race prize is kept when the friends or the race cannot be loaded. The race page says so and offers Try again, where it said "Add a friend".
+- A review shows the customer's age again.
+- Not put back: See plans below level 2 and in the start menu. The Store opens at level 2.
+
 ### Older pictures (OLDER_MOCKUPS, phone)
 
 | Gap | State | Note |

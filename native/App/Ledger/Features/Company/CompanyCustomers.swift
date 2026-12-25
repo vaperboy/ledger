@@ -234,7 +234,7 @@ struct CompanyReviewsPage: View {
 
     private func review(_ line: ReviewLine, isNew: Bool) -> some View {
         let when: String = line.weeksAgo == 0 ? "this week" : line.weeksAgo.weeksText + " ago"
-        let who: String = line.flag.isEmpty ? line.who : line.flag + " " + line.who
+        let who: String = (line.flag.isEmpty ? "" : line.flag + " ") + "\(line.who), \(line.age)"
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
             ReviewBubble(who: line.who, text: line.text)
             HStack(spacing: MB.Space.s) {
