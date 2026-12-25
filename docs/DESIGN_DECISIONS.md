@@ -1,109 +1,208 @@
-# Ledger: design decisions
+# Magnate (Ledger): design decisions
 
 Newest first. Only decisions the owner approved are listed as decided.
 
+## Index of standing decisions
+One line each. The number points to the dated entry below. Entries marked **[...]** there were replaced or changed. Open questions for the owner are in `IMPROVEMENT_ROADMAP.md`.
+
+### Name and store
+- Name "Magnate: Business Tycoon"; trademark risk accepted (D078, D087)
+- Icon: gold skyline on dark navy (D094)
+- The owner will buy a new web address for the new name (D087)
+- Age rating 18+, subtitle and pages: see `docs/appstore/`
+
+### Home
+- Fixed order, no rearranging; net worth inside a slimmer bank card (D101, D054, D047)
+- Money warnings cannot be hidden (D047)
+- Week figures are the last 7 days everywhere (D068)
+- No decision card on Home; events come after the day report, one at a time (D016, D003)
+- Goals stay on Home, not on the phone; Missions and Battle Pass are two rich pages inside it (D028, D029, D104)
+
+### Store (the shop tab)
+- Chances next to the price; player wears the prize; box opening reveal (D047)
+- Full pages for buying, no pop-ups from below (D100)
+- Only real bank cards in the bank card picker (D047)
+
+### Map and city
+- One city map for renting, buying, building, letting and landmarks (D052, D053)
+- Capital first; districts large; sizes 3,000 to 4,000 places in a capital (D062)
+- Zones and town rules (D061, `CITY_ZONES.md`)
+- True building sizes; irregular plots; every city laid out differently (D059, D083, D096)
+- Empty plots can be dressed by owner or city; dressing survives building where it fits (D083, D085)
+- Real traffic, jams, night delivery, tolls and vehicle tax, road projects with payment or lawsuit (D084, D086, D102)
+- One nightlife street in each Centre for neon styles (D080)
+- Stylised-realistic buildings; the style and type decide the picture (D057, D060)
+- Map layers one at a time with three "why" lines (D099)
+
+### Homes (the player's house)
+- No Homes app: Marketplace sells, AirStay rents, the Map opens the house (D063)
+- Cars keep true size; a car that does not fit is refused with the reason (D064)
+- Own design, picture and cost per home (D097); flipping and realistic sales (D098)
+
+### Companies
+- One start flow; trade page, place, sign, money, signature (D008, D002)
+- 19 new trades (D002)
+- Factories and farms earn only from what their lines make (D058)
+- Buying big things is one signed contract with daily payments (D018, D021, D046)
+- Managers: authority, weekly budget, two tabs (D004, D015)
+- One talk system; one event system (D007, D005, D016)
+- A hire who quits within 8 weeks is replaced free (D092)
+- Marketing through agencies (D002, D038)
+- Service jobs and offers are real requests; nothing is accepted while away (D070)
+- Selling a company: players, server rules (D014, D056)
+
+### Group
+- Own companies supply each other, gaps in red with three ways to close (D093)
+- Head office and directors, seats past 10 companies; year goals, missing costs nothing (D091, D093)
+- Large groups pay up to 6% more running costs (D052)
+
+### Phone apps
+- Each app has its own design; the main bar stays on every screen; only real numbers (D045, D030)
+- Claims are a real feature; no favourites, own goals, send money, team boards, light mode, languages or Notebook (D030, D040)
+- Tax is paid by hand in Bank, 30 days, penalties, companies never seized (D031)
+- Bought backgrounds stay out of phone apps (D030, D044)
+
+### Economy
+- One goods market, prices on the server per good and country (D019, `MARKET_RULES.md`)
+- One economy per country on the server, moved by players (D024)
+- Everything not a real player is a fake player in one system (D024, D071)
+- Every customisation that was bought or won can be traded for gold; earned proofs cannot (D081, D088)
+- Gold never becomes real money (D081)
+- Joint building profit split by what each put in; landmarks and big projects funded by many (D068, D069, D070)
+- Balance: overpricing peaks near 1.3x; untended shops do not earn (D009, D010, D033)
+
+### Fairness and time
+- Free Next day; shared things count real time (D071)
+- Server ceiling of game weeks per real day (D075)
+- No limit on shared buying: rising hoard prices and land tax are the only brakes (D075). Bought money can be used to buy shared land.
+- Rankings: "Richest" and best profit per game week (D075)
+- New players protected 60 days or to level 10; landmarks pay the owner nothing (D052, D050)
+
+### Monetisation
+- Gold packs, plans (Plus, Pro, Founder's Edition), Season Pass; ads as today (D001)
+- Guests can buy plans; gold and pass need an account (D090)
+- Gold has no limit (D002)
+
+### Server and safety
+- Server holds money and shared places; the phone sends decisions (D052, D075)
+- Server changes only add or update, old functions stay, backup and tests first (D056, D065)
+- Never a world reset or account deletion without the owner (D056)
+- Names and texts others see are filtered; some companies are run by the game, said in help and terms (D056, D102)
+
+### Release
+- Nothing half-done on screen; mockup approved before a new screen (D065, D077)
+- First build as soon as it compiles, starts and loads an old save; unfinished screens hidden, missing ones listed (D089, D074)
+- Uploads stay on GitHub Macs; signing keys never on the rented Mac (D069)
+- `main` changes only after tests pass (D074)
+- Submit to Apple when every check passes; the owner releases (D056)
+
+### Paused
+- Themed seasons; role changes, trade-specific mechanics, company life stages (D072)
+- Mini games (D056). Politics and city votes are 2.0 (D002)
+
 ## Waiting for the owner
-- Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
+- Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see". **[Probably overtaken: the company pages were redrawn and approved on 24 Dec. Please confirm and close.]**
 
 ## Decided
-- 25 Dec 2026, owner: app icon = option 2, the gold skyline of five towers on dark navy with a teal horizon (docs/mockups/app-icon-magnate.jpg).
-- 25 Dec 2026, owner approved the Group strategy sheet as drawn (docs/mockups/city-life/group-strategy.jpg). Chains work "just like in mockups": your farm's goods go to your factory and your factory's goods to your cafés and shops by themselves, gaps are shown in red with three ways to close them (make it yourself, buy a company from a player, a supply deal with a player). Quarterly board targets stay; year goals are added on the Group page; a missed goal costs nothing. Open details follow the sheet: directors are built on the existing head office roles plus a new property director, seats open past 10 companies, rewards are good name plus a sign or flag.
-- 25 Dec 2026, coordinator decision (owner may overrule): a new hire who quits within 8 weeks is replaced without a second recruitment fee, as recruiters' guarantees work in real life, so hiring in a full shop cannot lose money through an early resignation.
-- 25 Dec 2026, owner: Group strategy for this release = chains that pay off (own companies supplying each other, shown as a drawing with leaks and the missing link), head office and directors past a certain size, and group goals each game year. Not chosen: a group style. Mockup first.
-- 25 Dec 2026, owner: guests can buy plans without an account; the purchase is tied to their Apple ID and moves to the game account when they create one.
-- 25 Dec 2026, owner: the first TestFlight build of the new game goes out as soon as it is safe (compiles, starts, loads an old save), with unfinished screens hidden and a list of what is missing.
-- 25 Dec 2026, owner: earned proofs (trophies, funder badges, plaques, tester and season-rank rewards) are not for sale; everything bought, won in boxes or unlocked can be traded.
-- 25 Dec 2026, owner: name stays "Magnate: Business Tycoon"; told about the pending US trademark application MAGNATE (serial 99884264) and the registered IDLE MAGNATE, and chose "Keep Magnate, accept the risk". Icon: draw options on OpenArt, owner picks; the owner will buy a new web address for the new name. Second rented Mac: "Maybe" (not rented; ask no more unless the owner brings it up). New ideas: "Keep building them at once".
-- 25 Dec 2026, owner approved the traffic sheet as drawn (docs/mockups/city-life/traffic.jpg). Jam strength as drawn (deliveries 40% slower and 5% dearer, 4% fewer drive-in customers). A business can deliver at night (about 4% more) or switch to a supplier whose route avoids the jam. The lawsuit shows the chance and the three outcomes as numbers.
-- 25 Dec 2026, owner approved the plot decoration mockup (docs/mockups/city-life/plot-decor.jpg): "Yes but it should cooperate if there are building there too." The same dressing works on a plot with a building: pieces sit on the free ground around it. When you build on a dressed plot, what fits stays; the rest goes back into your collection.
-- 25 Dec 2026, owner, traffic and roads: traffic on the map is real (vans and customers of real companies), so roads can jam; owners on a jammed road are notified. A jam means slower, slightly dearer deliveries and a few percent fewer drive-in customers; walk-ins are not affected. The city improves roads from taxes plus a road tax: "Tolls and tax per vehicle" (a yearly tax per company vehicle, and tolls on roads). A new road can need an owned plot or building: the owner gets 4 weeks' notice and market value plus 15% and moving costs, with first choice of a free plot nearby; they can accept and sell ("Or sell"), or sue. A lawsuit is a short case with three outcomes: more money, the road is moved, or lost and the fee is paid; players' law firms can take the case. Until politics (2.0) the owner starts road projects himself in Admin.
-- 25 Dec 2026, owner on the first device pictures of the map: "all of it just looks very far from the mockups"; "Plots are also perfect squares. Is it realistic?" (no: plots follow the roads, irregular); "Empty plot can be decorated by the plot owner/government." An owner can dress an empty plot (lawn, trees, flowers, fence, benches, a sign with the company logo); state plots get a city default (meadow, small park) so no plot is a bare outline. Looks only.
-- 25 Dec 2026, owner approved the last three sheets as drawn (docs/mockups/city-life/): own buildings, deliveries and warehouse, market price everywhere.
-- 25 Dec 2026, owner on reselling looks: "Practically every customization should be possible to be sold in marketplace or auction I want a running economy just like in cs 2". Every look a player owns (clothes, cards, backdrops, building styles, furniture sets, badges that were bought or won from boxes) can be listed in Marketplace or put up for auction, with a market price from real sales. Not tradable: things earned as proof (funder badges, trophies, plaques, tester and season-rank rewards). Gold never becomes real money.
-- 25 Dec 2026, owner: bold building styles (neon) are allowed on one marked nightlife street in the Centre of each city.
-- 25 Dec 2026, owner approved all 11 new mockup sheets as drawn (docs/mockups/city-life/): service jobs and offers, funding a project, shopping centre and building together, smaller city moments, landmarks and events, museum and fairness, people of the city, areas and map layers, guest start, Admin city tools, job market and rankings. Where a sheet's maker listed an open question, "as drawn" is the answer. Details with no rule behind them follow the one-hour rule, else they go on the later list; nothing is faked on screen.
-- 25 Dec 2026, owner: the App Store name is "Magnate: Business Tycoon" (one word with ": Business Tycoon" after it). A trademark check comes before it is locked. The name inside the game, the icon label and the website follow.
-- 25 Dec 2026, owner: "Make mockups first of the missing screens before coding them so I can approve if all looks good. If you started no worries but mockups come quicker." Builders do rules and server parts first; screens are laid out after each sheet is approved.
-- 25 Dec 2026, owner, App Store:
+- **D094** 25 Dec 2026, owner: app icon = option 2, the gold skyline of five towers on dark navy with a teal horizon (docs/mockups/app-icon-magnate.jpg).
+- **D093** 25 Dec 2026, owner approved the Group strategy sheet as drawn (docs/mockups/city-life/group-strategy.jpg). Chains work "just like in mockups": your farm's goods go to your factory and your factory's goods to your cafés and shops by themselves, gaps are shown in red with three ways to close them (make it yourself, buy a company from a player, a supply deal with a player). Quarterly board targets stay; year goals are added on the Group page; a missed goal costs nothing. Open details follow the sheet: directors are built on the existing head office roles plus a new property director, seats open past 10 companies, rewards are good name plus a sign or flag.
+- **D092** 25 Dec 2026, coordinator decision (owner may overrule): a new hire who quits within 8 weeks is replaced without a second recruitment fee, as recruiters' guarantees work in real life, so hiring in a full shop cannot lose money through an early resignation.
+- **D091** 25 Dec 2026, owner: Group strategy for this release = chains that pay off (own companies supplying each other, shown as a drawing with leaks and the missing link), head office and directors past a certain size, and group goals each game year. Not chosen: a group style. Mockup first.
+- **D090** 25 Dec 2026, owner: guests can buy plans without an account; the purchase is tied to their Apple ID and moves to the game account when they create one.
+- **D089** 25 Dec 2026, owner: the first TestFlight build of the new game goes out as soon as it is safe (compiles, starts, loads an old save), with unfinished screens hidden and a list of what is missing.
+- **D088** 25 Dec 2026, owner: earned proofs (trophies, funder badges, plaques, tester and season-rank rewards) are not for sale; everything bought, won in boxes or unlocked can be traded.
+- **D087** 25 Dec 2026, owner: name stays "Magnate: Business Tycoon"; told about the pending US trademark application MAGNATE (serial 99884264) and the registered IDLE MAGNATE, and chose "Keep Magnate, accept the risk". Icon: draw options on OpenArt, owner picks; the owner will buy a new web address for the new name. Second rented Mac: "Maybe" (not rented; ask no more unless the owner brings it up). New ideas: "Keep building them at once".
+- **D086** 25 Dec 2026, owner approved the traffic sheet as drawn (docs/mockups/city-life/traffic.jpg). Jam strength as drawn (deliveries 40% slower and 5% dearer, 4% fewer drive-in customers). A business can deliver at night (about 4% more) or switch to a supplier whose route avoids the jam. The lawsuit shows the chance and the three outcomes as numbers.
+- **D085** 25 Dec 2026, owner approved the plot decoration mockup (docs/mockups/city-life/plot-decor.jpg): "Yes but it should cooperate if there are building there too." The same dressing works on a plot with a building: pieces sit on the free ground around it. When you build on a dressed plot, what fits stays; the rest goes back into your collection.
+- **D084** 25 Dec 2026, owner, traffic and roads: traffic on the map is real (vans and customers of real companies), so roads can jam; owners on a jammed road are notified. A jam means slower, slightly dearer deliveries and a few percent fewer drive-in customers; walk-ins are not affected. The city improves roads from taxes plus a road tax: "Tolls and tax per vehicle" (a yearly tax per company vehicle, and tolls on roads). A new road can need an owned plot or building: the owner gets 4 weeks' notice and market value plus 15% and moving costs, with first choice of a free plot nearby; they can accept and sell ("Or sell"), or sue. A lawsuit is a short case with three outcomes: more money, the road is moved, or lost and the fee is paid; players' law firms can take the case. Until politics (2.0) the owner starts road projects himself in Admin.
+- **D083** 25 Dec 2026, owner on the first device pictures of the map: "all of it just looks very far from the mockups"; "Plots are also perfect squares. Is it realistic?" (no: plots follow the roads, irregular); "Empty plot can be decorated by the plot owner/government." An owner can dress an empty plot (lawn, trees, flowers, fence, benches, a sign with the company logo); state plots get a city default (meadow, small park) so no plot is a bare outline. Looks only.
+- **D082** 25 Dec 2026, owner approved the last three sheets as drawn (docs/mockups/city-life/): own buildings, deliveries and warehouse, market price everywhere.
+- **D081** 25 Dec 2026, owner on reselling looks: "Practically every customization should be possible to be sold in marketplace or auction I want a running economy just like in cs 2". Every look a player owns (clothes, cards, backdrops, building styles, furniture sets, badges that were bought or won from boxes) can be listed in Marketplace or put up for auction, with a market price from real sales. Not tradable: things earned as proof (funder badges, trophies, plaques, tester and season-rank rewards). Gold never becomes real money.
+- **D080** 25 Dec 2026, owner: bold building styles (neon) are allowed on one marked nightlife street in the Centre of each city.
+- **D079** 25 Dec 2026, owner approved all 11 new mockup sheets as drawn (docs/mockups/city-life/): service jobs and offers, funding a project, shopping centre and building together, smaller city moments, landmarks and events, museum and fairness, people of the city, areas and map layers, guest start, Admin city tools, job market and rankings. Where a sheet's maker listed an open question, "as drawn" is the answer. Details with no rule behind them follow the one-hour rule, else they go on the later list; nothing is faked on screen.
+- **D078** 25 Dec 2026, owner: the App Store name is "Magnate: Business Tycoon" (one word with ": Business Tycoon" after it). A trademark check comes before it is locked. The name inside the game, the icon label and the website follow. **[The trademark check is done; the outcome is D087.]**
+- **D077** 25 Dec 2026, owner: "Make mockups first of the missing screens before coding them so I can approve if all looks good. If you started no worries but mockups come quicker." Builders do rules and server parts first; screens are laid out after each sheet is approved.
+- **D076** 25 Dec 2026, owner, App Store: **[Partly replaced by D078: the name is chosen. Guest mode stands.]**
   - Name: a new name (not "Ledger", which is a crypto wallet company's trademark). Candidates to be chosen by the owner.
   - First start: add a guest mode now. A new player plays the tutorial and the first company without signing in, and signs in when first touching something shared.
-- 24 Dec 2026, owner, fair online time (after the audit found that the server trusted the phone's week count):
+- **D075** 24 Dec 2026, owner, fair online time (after the audit found that the server trusted the phone's week count):
   - Fake weeks: "you cant load the game unless online so it would be hard to fake it but just in case put a high ceiling per real day". The server accepts at most a large number of game weeks per real day, far above hand tapping, and never pays the same week twice.
   - Shared buying (land, homes, auctions, company bids): no limit. Rising hoard prices and land tax stay the only brakes.
   - Rankings: two boards. "Richest" stays; the main board is best profit per game week, counted after 26 game weeks and 7 real days.
   - Friend races and challenges: average growth per game week played.
-- 24 Dec 2026, owner, order of work for the 3 days: code everything, join it all, send it to TestFlight, and only then run tests and films on that build, instead of testing each stage. Owner: "this is your project", do whatever makes it faster.
+- **D074** 24 Dec 2026, owner, order of work for the 3 days: code everything, join it all, send it to TestFlight, and only then run tests and films on that build, instead of testing each stage. Owner: "this is your project", do whatever makes it faster.
   - Claude keeps three quick checks before the upload, because without them an upload is wasted: it compiles, it starts, and an old save still loads. Server changes still go live only after a backup and passing server tests.
   - This build is uploaded from the joined branch. main is updated only after the tests pass, so main stays the checked state.
-- 24 Dec 2026, owner, speeding up for the 3 days:
+- **D073** 24 Dec 2026, owner, speeding up for the 3 days:
   - Ideas keep being added (no freeze).
   - Mockup details that need a new rule: build only those that are quick (about an hour to build and test). The rest are listed for the next update. Nothing is faked on screen.
   - One rented Mac, no second.
   - The owner signs in to GitHub on the rented Mac so sessions there can save fixes. Fixes go to their own branch (claude/mac-fixes), never to main. Apple signing keys never go on the Mac. The sign-in is removed before the Mac is deleted.
-- 24 Dec 2026, owner: paused for now: themed seasons; role changes, trade-specific mechanics and company life stages. Deadline: 3 days to finish. Find ways to go quicker.
-- 24 Dec 2026, owner, keeping the game fresh:
+- **D072** 24 Dec 2026, owner: paused for now: themed seasons; role changes, trade-specific mechanics and company life stages. Deadline: 3 days to finish. Find ways to go quicker.
+- **D071** 24 Dec 2026, owner, keeping the game fresh:
   - Time: free pressing of Next day stays. Everything shared (land, bids, rankings, city jobs, offers) counts real time only, so pressing faster gives no advantage online.
   - No fakeness, as online as possible. No made-up bot stories. Invented people are allowed only as customers, workers and citizens.
   - Many companies: the player's role changes (operator, then owner with managers, then board); each trade gets one thing only it does; companies go through life stages.
   - Long game: the world shifts, and it must come naturally from the real economy rules (supply, demand, government), not from scripts. Seasons with a theme are wanted too.
   - Not decided: group strategy (chains, group style, directors, yearly goals). The owner skipped that question.
-- 24 Dec 2026, owner, service jobs and offers between companies:
+- **D070** 24 Dec 2026, owner, service jobs and offers between companies:
   - Jobs are real requests. A player's or the government's building needs service; nothing appears from nowhere.
   - The owner gets a reminder ("your building should be serviced") and chooses: call a company they know, advertise the job on the map for a small fee (looking yourself takes time), or leave it and let the building wear. Government buildings post theirs openly.
   - Small companies can approach other businesses with an offer to supply goods or deliver a service. The business gets a notification about the offer.
   - Nothing is approved while the owner is away. The owner accepts when online. A company's hired manager can accept only if the owner has given that authority (with a price limit).
   - An offer waits 3 real days; the building wears slowly while waiting; then the offer expires.
   - Against spam: a few offers a day per company, each costs a little game money, only to businesses that could use what it sells; a company can be muted; good reviews allow more offers.
-- 24 Dec 2026, owner, before the rented Mac:
+- **D069** 24 Dec 2026, owner, before the rented Mac:
   - TestFlight and App Store uploads stay on GitHub's Macs. The rented Mac only builds and tests; signing keys never go on it.
   - Software subscription: priced per month (1,200 standard) is fine. Owner expects all income and expenses to be charged and given daily. Found: shop sales are daily, but each company's costs and some income (software, services) are booked once a week on that company's day. To build: book them daily with the same weekly totals.
   - Funding: not only landmarks. Any big project (a large building, a stadium, a shopping centre, a restoration) can collect money from friends and invited players. On government land the government funds it and other people help. It ties into supply and demand and the government like real life, with paperwork kept simple.
   - Reward for funding: name on the plaque and a profile badge (bronze, silver, gold by amount). Looks only.
   - Claude's own choices here, not the owner's: computer-run companies may pledge small amounts, never more than half of a project; the government's share on its own land comes from the city budget.
-- 24 Dec 2026, owner, four building decisions:
+- **D068** 24 Dec 2026, owner, four building decisions:
   - Week figures: "Last 7 days everywhere". Home and every business card show the last 7 days; no restart day.
   - Building together: profit is split by what each put in (land value, building work, loan, counted in money).
   - Landmarks: "Landmarks should be multiple player projects funded by anyone from any country". Not one owner per landmark: anyone, from any country, can fund a share; the plaque names the funders.
   - Friendly rivalry: the server counts the guests; nothing sent by the phone decides the winner.
-- 24 Dec 2026, owner: "I give you permission to generate neccessarry assets with openart whenever". Claude may generate the pictures the game needs on OpenArt without asking each time, beyond the earlier 2,500 credit limit, within the credits the account has. Every picture is looked at before it goes in; only needed assets.
-- 24 Dec 2026, owner: mockup elements left out for lack of a game rule ("One name for all?", "Given so far", distance to suppliers, 12-month forecast for a new store, local or imported per item on sale, who lives nearby) are built as real rules together with their screen element, copied exactly from the mockups unless a copy would be odd for the game.
-- 24 Dec 2026, owner: nothing half-done reaches TestFlight. Every page is checked against its mockup and against real engine data; the map ships only when complete. Mac compiles run in big checked batches; server updates add and update only, old server functions stay.
-- 24 Dec 2026, owner approved the house and garage screens (docs/mockups/home-from-map.jpg): "Yes amazing but make sure all car models are actually parked correctly and things look proffesional and don't scale bigger cars down to fit. Tell the game this car doesn't fit in the garage". Every car keeps its true size; a car that is too long, wide or high is refused with the reason and a way on.
-- 24 Dec 2026, owner: no separate Homes app. One place for each thing:
+- **D067** 24 Dec 2026, owner: "I give you permission to generate neccessarry assets with openart whenever". Claude may generate the pictures the game needs on OpenArt without asking each time, beyond the earlier 2,500 credit limit, within the credits the account has. Every picture is looked at before it goes in; only needed assets.
+- **D066** 24 Dec 2026, owner: mockup elements left out for lack of a game rule ("One name for all?", "Given so far", distance to suppliers, 12-month forecast for a new store, local or imported per item on sale, who lives nearby) are built as real rules together with their screen element, copied exactly from the mockups unless a copy would be odd for the game.
+- **D065** 24 Dec 2026, owner: nothing half-done reaches TestFlight. Every page is checked against its mockup and against real engine data; the map ships only when complete. Mac compiles run in big checked batches; server updates add and update only, old server functions stay.
+- **D064** 24 Dec 2026, owner approved the house and garage screens (docs/mockups/home-from-map.jpg): "Yes amazing but make sure all car models are actually parked correctly and things look proffesional and don't scale bigger cars down to fit. Tell the game this car doesn't fit in the garage". Every car keeps its true size; a car that is too long, wide or high is refused with the reason and a way on.
+- **D063** 24 Dec 2026, owner: no separate Homes app. One place for each thing:
   - Marketplace and its auctions: buying and selling homes, apartments, buildings and plots, run-down homes to renovate included.
   - AirStay: all renting and letting of plots, apartments, buildings and houses, between players and the game's own tenants.
   - Map: tap your house to open the house screen with rooms, decorating, garage and parked cars, gallery, wine cellar, renovation, sell, let and visitors. A "My home" button opens the main home. Friends' homes open from their house on the map and from their profile.
-- 24 Dec 2026, owner on the map mockup (docs/mockups/map-first-open.jpg): "Map looks amazing. One thing I don't like. They're quite small. City center should be massive old town suburbs. All these places are massive in real life especially if we're starting in countries capitals."
+- **D062** 24 Dec 2026, owner on the map mockup (docs/mockups/map-first-open.jpg): "Map looks amazing. One thing I don't like. They're quite small. City center should be massive old town suburbs. All these places are massive in real life especially if we're starting in countries capitals."
   - The look of the map is approved.
   - Every country starts in its capital (this replaces "largest city"). Where the game has no capital in its city list, the largest city stays.
   - Places at opening: capital about 3,000 to 4,000, big city 1,500 to 2,000, small town 400 to 700. Centre, old town, riverside, suburbs, harbour and countryside are each a large district; suburbs are several neighbourhoods.
-- 24 Dec 2026, owner left the town rules to Claude: commercial, protected, residential, production and farming zones, a finished city built by the state at the start. All in docs/CITY_ZONES.md.
-- 24 Dec 2026, owner: "Yes" to the building style for homes, rooms and cars too. City land follows real geography, some with mountains, some flat; roads follow each country (docs/city_roads.json). Test pictures shown and approved ("Perfect as long as there's more variations"): docs/mockups/homes-cheap-and-luxury.jpg, map-norway.jpg, map-usa.jpg.
-- 24 Dec 2026, from the owner's words on sizes and growth: buildings stand at true size on plots of 1 to 10 cells a side. A building is put together from storeys, side wings, wall colours and roofs; every tenant's floor shows its trade. Small ones grow with floors or wings, large companies in drawn steps that need more land. Test picture: docs/mockups/buildings-that-grow.jpg.
-- 24 Dec 2026, decided by Claude within the owner's rule "factory and farm companies earn only from goods their lines make": the company's rented premises becomes a production site with lines, machines and stock. Nobody is given property. The town buyer goes only when this works, so no company drops to zero.
-- 24 Dec 2026, owner: buildings are not photo-realistic but stylised-realistic like Cities: Skylines 2. The style and height a player picks, and the company type, decide the building picture, in the build screen, on the building page and on the map. Pictures are made as large sprite posters per style with all heights in one picture. Replaces the photo look for buildings; rooms, cars and products stay realistic.
-- 24 Dec 2026, owner, permissions for working alone:
+- **D061** 24 Dec 2026, owner left the town rules to Claude: commercial, protected, residential, production and farming zones, a finished city built by the state at the start. All in docs/CITY_ZONES.md.
+- **D060** 24 Dec 2026, owner: "Yes" to the building style for homes, rooms and cars too. City land follows real geography, some with mountains, some flat; roads follow each country (docs/city_roads.json). Test pictures shown and approved ("Perfect as long as there's more variations"): docs/mockups/homes-cheap-and-luxury.jpg, map-norway.jpg, map-usa.jpg.
+- **D059** 24 Dec 2026, from the owner's words on sizes and growth: buildings stand at true size on plots of 1 to 10 cells a side. A building is put together from storeys, side wings, wall colours and roofs; every tenant's floor shows its trade. Small ones grow with floors or wings, large companies in drawn steps that need more land. Test picture: docs/mockups/buildings-that-grow.jpg.
+- **D058** 24 Dec 2026, decided by Claude within the owner's rule "factory and farm companies earn only from goods their lines make": the company's rented premises becomes a production site with lines, machines and stock. Nobody is given property. The town buyer goes only when this works, so no company drops to zero.
+- **D057** 24 Dec 2026, owner: buildings are not photo-realistic but stylised-realistic like Cities: Skylines 2. The style and height a player picks, and the company type, decide the building picture, in the build screen, on the building page and on the map. Pictures are made as large sprite posters per style with all heights in one picture. Replaces the photo look for buildings; rooms, cars and products stay realistic.
+- **D056** 24 Dec 2026, owner, permissions for working alone: **[The 2,500 credit limit is replaced by D067. "Mini games stay out" still stands.]**
   - Live server: Claude may apply migrations and deploy functions with the Supabase migrate job, only after a database backup and passing server tests, and only to add or update features. Never a world reset, never deleting accounts.
   - Release: merge, upload to TestFlight, and submit to Apple when a build passes every check. After approval it waits for the owner to release it.
   - OpenArt: up to 2,500 credits in the realistic look, every picture looked at before it goes in. Balance before: 4,724.
   - Fake players: one honest line in help and terms, "Some companies in the city are run by the game." Otherwise unchanged.
   - The 13 screens go ahead. Missions and Battle Pass are two bold pages in Goals. Weekly and yearly reports are removed. Company sales are between players with server rules.
   - Mini games stay out of this version.
-- 24 Dec 2026, owner: "All mockups look fantastic". Approved to build: hiring, another store, buying, Homes app (docs/mockups/hiring-stores-buying-homes.html) and suppliers, equipment, manager (docs/mockups/suppliers-equipment-manager.html). Built with the calm spacing of the second set.
-- 24 Dec 2026, owner after build 73: the real pages may stay where they are better than the mockups; no blind copying. Home: net worth goes inside the bank card and the card gets slimmer. Insurance: same as the mockup, covers may be reworked with their effect on the game. Phone: app icons back. Marketplace: Auctions must not push the submenu down, and every listed item gets a real picture. Profile: smaller, submenu never over the bottom bar. Everything much smaller overall. No screen wider than the phone.
-- 23 Dec 2026, owner: the city map, homes, showrooms, local and import prices, weather, traffic, reputation, accidents and the late game are version 1.1. The rest of the work for the current release is finished first. All choices are in docs/VERSION_1_1_PLAN.md.
-- 23 Dec 2026, owner, late game round 1 and the city map:
+- **D055** 24 Dec 2026, owner: "All mockups look fantastic". Approved to build: hiring, another store, buying, Homes app (docs/mockups/hiring-stores-buying-homes.html) and suppliers, equipment, manager (docs/mockups/suppliers-equipment-manager.html). Built with the calm spacing of the second set. **[The Homes app part is replaced by D063.]**
+- **D054** 24 Dec 2026, owner after build 73: the real pages may stay where they are better than the mockups; no blind copying. Home: net worth goes inside the bank card and the card gets slimmer. Insurance: same as the mockup, covers may be reworked with their effect on the game. Phone: app icons back. Marketplace: Auctions must not push the submenu down, and every listed item gets a real picture. Profile: smaller, submenu never over the bottom bar. Everything much smaller overall. No screen wider than the phone.
+- **D053** 23 Dec 2026, owner: the city map, homes, showrooms, local and import prices, weather, traffic, reputation, accidents and the late game are version 1.1. The rest of the work for the current release is finished first. All choices are in docs/VERSION_1_1_PLAN.md. **[Still the plan; it is now part of the build in progress, see IMPROVEMENT_ROADMAP.]**
+- **D052** 23 Dec 2026, owner, late game round 1 and the city map:
   - New player protection ends after 60 game days or at level 10, whichever comes first. Large groups pay up to 6% more in running costs (none up to 10 companies, 2% at 20, 6% at 60), phased in over 30 game days for existing saves.
   - Build becomes one full city map: every free plot and every prebuilt government building is on it, from the busy centre to the countryside. Players rent from the city, buy land, build, rent out land and buildings and place landmarks on that same map.
   - Landmarks sit in the Build menu. Mockup of the whole page comes before any code.
   - The city is shared online: other players' businesses, places and buildings are visible, and exploits must not be possible, so the server decides who holds a place, its price and every payment.
   - There must be enough land and places for every kind of business.
   - A business is the same thing in Group and on the Build map, and opens from both. Buildings can be decorated and upgraded, also rented ones.
-- 23 Dec 2026, owner approved the late game drawings ("Yes they look amazing"). Before coding, each stage is settled with the owner by questions.
-- 23 Dec 2026, owner chose for the late game: landmarks, city projects, own museum, hosted events, and the fairness rules. Plan in `docs/LATE_GAME_PLAN.md`, drawings at https://claude.ai/artifact/Dh4Ffv238JzEFRApBWHSCv. Drawings wait for approval; no code before that.
-- 23 Dec 2026: real space agency logos on three outfits replaced by our own badge (ringed planet and star).
-- 23 Dec 2026, owner chose the Liquid navigation bar (https://claude.ai/artifact/GQnAQUZJPKJpkSYMQHZruU): a full bar in the open page's colour, a highlight that stretches after the finger and grows into the round Next day button on Home, pages and colours that follow a finger sliding along the bar. Pages themselves have no sideways swipe, because rows, charts and swipe back need it.
-- 23 Dec 2026, owner approved round two of the mockups (https://claude.ai/artifact/UGQaiZ2K6dyToL2TJtNPoH), all five parts:
+- **D051** 23 Dec 2026, owner approved the late game drawings ("Yes they look amazing"). Before coding, each stage is settled with the owner by questions.
+- **D050** 23 Dec 2026, owner chose for the late game: landmarks, city projects, own museum, hosted events, and the fairness rules. Plan in `docs/LATE_GAME_PLAN.md`, drawings at https://claude.ai/artifact/Dh4Ffv238JzEFRApBWHSCv. Drawings wait for approval; no code before that.
+- **D049** 23 Dec 2026: real space agency logos on three outfits replaced by our own badge (ringed planet and star).
+- **D095** 23 Dec 2026, decided by Claude from the owner's balance report, open to change (numbers in `buildings.json`): upkeep about 1% of the build price a year (mansion about 5%); town rent level is 0.95 + 0.25 x the city rent level; office, house and flat rents a little higher; mansion materials 30% more. Old town tenancies keep the better of the old and new level until the player changes the rent.
+- **D048** 23 Dec 2026, owner chose the Liquid navigation bar (https://claude.ai/artifact/GQnAQUZJPKJpkSYMQHZruU): a full bar in the open page's colour, a highlight that stretches after the finger and grows into the round Next day button on Home, pages and colours that follow a finger sliding along the bar. Pages themselves have no sideways swipe, because rows, charts and swipe back need it.
+- **D047** 23 Dec 2026, owner approved round two of the mockups (https://claude.ai/artifact/UGQaiZ2K6dyToL2TJtNPoH), all five parts: **["The player chooses the order of the page" on Home is replaced by D101 (fixed order).]**
   - Home: the whole bank card with its picture; the player chooses background, card and the order of the page. Money warnings cannot be hidden.
   - Group: the same background, colours and panel as the player's Home.
   - Profile: page with the player's backdrop, name plate, emblem, badges and company logos; the card others see; live editing.
@@ -111,18 +210,18 @@ Newest first. Only decisions the owner approved are listed as decided.
   - Store: the player wears the prize, light rays, reveal when a box opens; chances next to the price; cards and backgrounds shown as they look on Home.
   - Bank cards stay the 9 of today. Player card and company card pictures are not bank cards, so the picker and the Store show only real bank cards.
   - Every customisation picture is cut cleanly and organised by where it is used, and must fit every other choice in any combination.
-- 23 Dec 2026, owner approved all 14 land, building and contract mockups (https://claude.ai/artifact/FRbNXPsyLEr2i9pmpqTNt5):
+- **D046** 23 Dec 2026, owner approved all 14 land, building and contract mockups (https://claude.ai/artifact/FRbNXPsyLEr2i9pmpqTNt5): **[Plot lists and districts are replaced on screen by the one city map (D052).]**
   - Build opens on a map of the city with everything owned standing in its district, and the same as a list.
   - Buying land is a green survey map, building is a blue blueprint, and every big purchase uses one paper contract with a drawn signature, a stamp and a box per day paid.
   - Empty plots can be let through AirStay: parking 4% of the plot's value a year, storage yard 3.5%, grazing on farm land only. No building while let, 4 weeks to end it.
   - Places to rent are listed inside Build too, in the map style, from the same AirStay list.
   - Mira and the Home day card are deleted. Tabs remember where the player was until Next day.
-- 23 Dec 2026, owner approved the first pages of all 11 phone apps, each as if made by its own developers ("they are all amazing"): https://claude.ai/artifact/GW41pcuAYcQN8t8ezLerCf. Bank navy and white, Insurance light blue, Invest black trading screen, Luxury fashion magazine, Marketplace in the old TechPro look, AirStay white and coral, Rankings yellow sports table, Inbox white messages, Profile lilac, Settings like the iPhone's own, Admin control room. This replaces the one shared dark look in docs/PHONE_APPS_BRIEF.md. The main bar stays on every screen. Only real features and real numbers are shown.
-- 23 Dec 2026, owner: the 14 OpenArt background pictures become backgrounds players can buy or unlock. They no longer sit behind the phone apps.
-- 23 Dec 2026, owner: the next build and the goods market are backed up on the GitHub branch claude/next-build, which is deleted once both are merged.
-- 23 Dec 2026, decided by Claude, open to change: a player card the player bought still shows on their own Profile header; only full-screen bought backgrounds stay out of phone apps.
-- 23 Dec 2026, decided by Claude from the owner's brief, open to change: sound and haptics switches are shown in Settings as well as in Wardrobe > Settings (one shared component, one stored value). Admin opens on a new Overview instead of Prices. Inbox gets filters by kind.
-- 23 Dec 2026, owner, before the night:
+- **D045** 23 Dec 2026, owner approved the first pages of all 11 phone apps, each as if made by its own developers ("they are all amazing"): https://claude.ai/artifact/GW41pcuAYcQN8t8ezLerCf. Bank navy and white, Insurance light blue, Invest black trading screen, Luxury fashion magazine, Marketplace in the old TechPro look, AirStay white and coral, Rankings yellow sports table, Inbox white messages, Profile lilac, Settings like the iPhone's own, Admin control room. This replaces the one shared dark look in docs/PHONE_APPS_BRIEF.md. The main bar stays on every screen. Only real features and real numbers are shown.
+- **D044** 23 Dec 2026, owner: the 14 OpenArt background pictures become backgrounds players can buy or unlock. They no longer sit behind the phone apps.
+- **D043** 23 Dec 2026, owner: the next build and the goods market are backed up on the GitHub branch claude/next-build, which is deleted once both are merged. **[Replaced: the branch claude/next-build is in use again as the current build branch.]**
+- **D042** 23 Dec 2026, decided by Claude, open to change: a player card the player bought still shows on their own Profile header; only full-screen bought backgrounds stay out of phone apps.
+- **D041** 23 Dec 2026, decided by Claude from the owner's brief, open to change: sound and haptics switches are shown in Settings as well as in Wardrobe > Settings (one shared component, one stored value). Admin opens on a new Overview instead of Prices. Inbox gets filters by kind.
+- **D040** 23 Dec 2026, owner, before the night:
   - Perfect the three open points of the code audit: business money kept in two places, the 106 engine functions only tests use, and test repairs that hide a cause.
   - Business money is merged after the goods market, as its own step, tested on old saves from every version.
   - Mini games are sold as their own one-time purchase. What playing gives was not answered and stays open. Nothing is built before a design is approved.
@@ -130,43 +229,43 @@ Newest first. Only decisions the owner approved are listed as decided.
   - TestFlight: small flaws are listed and fixed in the next build. Crashes, lost saves, wrong money and unusable screens always stop an upload.
   - The build after this one may also be uploaded when it passes the same check.
   - After the goods market the world economy and World page follow without waiting.
-- 23 Dec 2026, owner, mini games after seeing the first mockup (https://claude.ai/artifact/6JhNTT849vyEAHDFegEbTP):
+- **D039** 23 Dec 2026, owner, mini games after seeing the first mockup (https://claude.ai/artifact/6JhNTT849vyEAHDFegEbTP): **[Replaced for this version by D056: mini games are paused.]**
   - Likes the idea, not sure about the form; the quality must be far higher: not a checklist, not a baby game. None of the three is approved to build yet.
   - Wants it as a premium feature people pay for. How it is sold is still open.
   - Other players see and hire: orders to agencies, best dishes and ads on the profile, weekly best ad and best dish (server change, applied by the owner).
   - Built after the next TestFlight.
-- 23 Dec 2026, owner, trade mini games (replaces the idea of an ad studio in every business):
+- **D038** 23 Dec 2026, owner, trade mini games (replaces the idea of an ad studio in every business): **[Paused by D056. Agencies for marketing were built.]**
   - Every kind of company gets its own mini game. The ad studio is the game of marketing companies; every other business orders ads from an agency run by a real or fake player (goal and budget), and the list of 12 marketing switches goes away.
   - A game is there when a real job comes in, about 1 to 3 a week per business, 30 to 60 seconds; unplayed jobs go to the staff.
   - Proposed by Claude, about eight shared games: Studio, Kitchen, Shop floor, Workshop, Routes, Case desk, Line, Host. Property and football keep their own systems.
   - Reward proposed by Claude, waiting for the owner's yes with the mockups: skipping costs nothing; playing makes that job better by up to about 25%; perfect work stays in the game (menu, portfolio); skill unlocks new ingredients, pictures and tools; every job differs.
   - Studio, Kitchen and Workshop are drawn first, then the owner picks which to build.
-- 23 Dec 2026, owner:
+- **D037** 23 Dec 2026, owner: **[The studio with tabs is replaced by the agency marketing drawn in D002. Please confirm.]**
   - No new features now; marketing is reworked into a full campaign studio. One screen: the live ad on top, below it one row of tabs (Picture, Headline, Offer, Audience, Where, When). Two versions can be tested against each other.
   - A campaign works by the match between audience, message, channel and business, plus luck: it can flop or go viral. The odds stay hidden until launch; only a hint (safe or risky) is shown.
   - Results while it runs and at the end: people reached, new customers, extra sales, profit after cost, one line why. Stop, extend or raise at any time.
   - Ads get old and can be refreshed. No rival system: rivals are other players (real and fake) who make ads in the same studio, and a good ad nearby draws customers in the same trade.
   - Health word looks only at the business's own results; low cash is shown once in the account warning.
   - World and Economy mockup approved, built in the same style as the rest of the game.
-- 22 Dec 2026, decided by Claude under the owner's "code the full plan" (goods market): goods a shop is missing are bought with express delivery at 1.5x the import price, shown as its own cost reason; raw goods are rebalanced so payback sits in one band along each chain; no export buyer is added for small countries, the trade between countries stage covers it.
-- 22 Dec 2026, owner approved the start menu mockup (https://claude.ai/artifact/6mJba6C9XwK7MbZwxxpaZj, `docs/mockups/start-menu.png`): the city loading screen turns into the menu on the same picture (logo moves up; away card only when something happened; player card; Continue; What's new, Settings, New game). Cold start only, never when returning from the background. The blue "Welcome back" screen is removed. Goes into the next TestFlight.
-- 22 Dec 2026, owner approved Insurance, Invest, Luxury, Marketplace and AirStay as drawn (docs/mockups/phone-apps-five.png, https://claude.ai/artifact/3V9Kye33d6haBzPPpEe95Z), and the unpaid-tax steps (day 31, 45, 60; companies never taken).
-- 23 Dec 2026, decided by Claude (Start a business): payback figures come from trial runs of a business nobody tends, and the text says so ("left alone"); suggestions show trades that pay back within 260 weeks even then. Balance unchanged: an untended shop is not meant to earn.
-- 22 Dec 2026, owner: Bank design approved (docs/mockups/phone-apps-bank.png). Build the shared style and Bank now; next, one mockup each for the five apps after it (Insurance, Invest, Luxury, Marketplace, AirStay) before the owner decides the rest.
-- 22 Dec 2026, owner: tax is paid by hand inside Bank, with reminders and 30 days to pay, and realistic outcomes when it isn't paid. Details chosen by Claude:
+- **D036** 22 Dec 2026, decided by Claude under the owner's "code the full plan" (goods market): goods a shop is missing are bought with express delivery at 1.5x the import price, shown as its own cost reason; raw goods are rebalanced so payback sits in one band along each chain; no export buyer is added for small countries, the trade between countries stage covers it.
+- **D035** 22 Dec 2026, owner approved the start menu mockup (https://claude.ai/artifact/6mJba6C9XwK7MbZwxxpaZj, `docs/mockups/start-menu.png`): the city loading screen turns into the menu on the same picture (logo moves up; away card only when something happened; player card; Continue; What's new, Settings, New game). Cold start only, never when returning from the background. The blue "Welcome back" screen is removed. Goes into the next TestFlight.
+- **D034** 22 Dec 2026, owner approved Insurance, Invest, Luxury, Marketplace and AirStay as drawn (docs/mockups/phone-apps-five.png, https://claude.ai/artifact/3V9Kye33d6haBzPPpEe95Z), and the unpaid-tax steps (day 31, 45, 60; companies never taken).
+- **D033** 23 Dec 2026, decided by Claude (Start a business): payback figures come from trial runs of a business nobody tends, and the text says so ("left alone"); suggestions show trades that pay back within 260 weeks even then. Balance unchanged: an untended shop is not meant to earn.
+- **D032** 22 Dec 2026, owner: Bank design approved (docs/mockups/phone-apps-bank.png). Build the shared style and Bank now; next, one mockup each for the five apps after it (Insurance, Invest, Luxury, Marketplace, AirStay) before the owner decides the rest.
+- **D031** 22 Dec 2026, owner: tax is paid by hand inside Bank, with reminders and 30 days to pay, and realistic outcomes when it isn't paid. Details chosen by Claude:
   - Nothing is taken from the account by itself any more. Tax adds up in Bank and can be paid early, in part or in full, any time.
   - At the end of each quarter it becomes a bill with 30 days to pay. The last bill of the year settles the exact yearly amount.
   - Reminders on the day the bill comes and with 15, 7, 3 and 1 days left: a dot on Bank, Inbox, and a push for players who allow it.
   - Day 31: 5% penalty, daily interest, credit drops, no new loans or contracts until paid. Day 45: final notice as a serious event with the ways to pay. Day 60: the tax office takes the money from the account (next week's wages and rent stay), then sells investments, and what is left becomes a payment plan at a higher rate. Companies are never seized.
   - Old saves: tax already paid this year counts; the first bill comes at the next quarter end.
-- 22 Dec 2026, owner, phone apps: insurance claims become a real feature; favourites, own goals, sending money, team boards, light mode and languages are left out; bought backgrounds show outside phone apps only. The main bar stays on every screen. Details: docs/PHONE_APPS_PROPOSAL.md.
-- 22 Dec 2026, owner, phone apps brief: docs/PHONE_APPS_BRIEF.md. It replaces the plan of three mockups per app and the wish for apps that look like different developers: the apps now share one system and differ by colour and content. Notebook stays deleted and Goals stays off the phone, as the owner said the same day; the Goals page on Home gets the new design. Items in the brief that the game has no feature for are listed in the audit and not faked.
-- 22 Dec 2026, owner, phone apps: every phone app gets its own layout, animations, transitions and background, as if made by a different developer. One app per stage, three mockups each; if none is liked, the plan for that app is deleted and the owner sends a prompt. Notebook is deleted; Goals leaves the phone and stays on Home. Order (Claude's choice): Bank, Invest, Marketplace, AirStay, Luxury, Insurance, Rankings, Inbox, Profile, Settings.
+- **D030** 22 Dec 2026, owner, phone apps: insurance claims become a real feature; favourites, own goals, sending money, team boards, light mode and languages are left out; bought backgrounds show outside phone apps only. The main bar stays on every screen. Details: docs/PHONE_APPS_PROPOSAL.md.
+- **D029** 22 Dec 2026, owner, phone apps brief: docs/PHONE_APPS_BRIEF.md. It replaces the plan of three mockups per app and the wish for apps that look like different developers: the apps now share one system and differ by colour and content. Notebook stays deleted and Goals stays off the phone, as the owner said the same day; the Goals page on Home gets the new design. Items in the brief that the game has no feature for are listed in the audit and not faked. **["One shared look" is replaced by D045 (each app its own design).]**
+- **D028** 22 Dec 2026, owner, phone apps: every phone app gets its own layout, animations, transitions and background, as if made by a different developer. One app per stage, three mockups each; if none is liked, the plan for that app is deleted and the owner sends a prompt. Notebook is deleted; Goals leaves the phone and stays on Home. Order (Claude's choice): Bank, Invest, Marketplace, AirStay, Luxury, Insurance, Rankings, Inbox, Profile, Settings. **[Replaced by D029, then by D045.]**
   - Stage 1, Bank: the owner liked none of the first three looks (a bright phone bank, a steel vault, a paper passbook). Plan deleted; waiting for the owner's own description. Do not reuse those three.
-- 22 Dec 2026, owner, What's new: approved. Full-screen pages with a picture, Next and Skip, shown once on the first open after an update; at most 5 pages, the best features across all missed updates, newest first; older patches can be read again in Settings. Mockup docs/mockups/whats-new.png, https://claude.ai/artifact/D1g3tyXzdyy1SRcanVzV7M.
-- 22 Dec 2026, owner, release: ship the finished work without the goods market after the full check (every screen, every tour), merge into main and upload.
-- 22 Dec 2026, owner: World and Economy are one page. It extends the existing `WorldCountriesPage` and `CountryPage` (Features/World), no new screen beside them. Mockup, waiting for approval: https://claude.ai/artifact/32YzuxBBAhqUfHydW1sgtu, picture docs/mockups/world-economy.png.
-- 22 Dec 2026, owner, world economy (built after the goods market and contract screens):
+- **D027** 22 Dec 2026, owner, What's new: approved. Full-screen pages with a picture, Next and Skip, shown once on the first open after an update; at most 5 pages, the best features across all missed updates, newest first; older patches can be read again in Settings. Mockup docs/mockups/whats-new.png, https://claude.ai/artifact/D1g3tyXzdyy1SRcanVzV7M.
+- **D026** 22 Dec 2026, owner, release: ship the finished work without the goods market after the full check (every screen, every tour), merge into main and upload.
+- **D025** 22 Dec 2026, owner: World and Economy are one page. It extends the existing `WorldCountriesPage` and `CountryPage` (Features/World), no new screen beside them. Mockup, waiting for approval: https://claude.ai/artifact/32YzuxBBAhqUfHydW1sgtu, picture docs/mockups/world-economy.png. **[Approved later, see D037.]**
+- **D024** 22 Dec 2026, owner, world economy (built after the goods market and contract screens):
   - One shared economy per country on the server, moved by what players do, with a small random part. It replaces the per-save phase, inflation, policy rate and exchange rate dice in `Simulation/WorldWeek.swift`.
   - Costs travel down the production chain; fuel affects deliveries; world events move real prices for everyone.
   - Trade between countries with freight, customs duty and exchange rates.
@@ -175,11 +274,11 @@ Newest first. Only decisions the owner approved are listed as decided.
   - "No computer companies only fake players": everything not run by a real player is a fake player, in the one existing computer player system. No separate computer companies, buyers or sellers anywhere.
   - Harshness "Realistic but fun". Claude's reading: a recession cuts sales about 10 to 15%, builds over weeks, is announced first, and a sensibly run business survives it.
   - Economy page per country plus one line of reason beside each changed price. Mockup to the owner before the page is built.
-- 22 Dec 2026, push notifications: serious events always get through outside 22:00-08:00, on top of the 3 a day (owner's choice). Everything else shares the 3 and is bundled. Categories are on once the player allows notifications, each with its own switch. Friend challenges push too.
-- 22 Dec 2026, Claude's choices for friend challenges: "Most profit" is measured as net worth growth, because the server holds no weekly profit; a win pays 2 gold, at most twice a week; both accounts at least 7 days old.
-- 22 Dec 2026, Claude's choices for payment contracts (owner asked for no more questions): markup 4%, deposit 20%, 130 days for land and construction, 365 for premises, franchise sites and expansion, 3 grace days, late fee 1% of the overdue amount per 7 days. An asset with an unpaid contract cannot be sold. Approved pictures: docs/mockups/.
-- 22 Dec 2026, owner, land: all players share one limited amount of land per country, held on the server; a large fixed amount based on the country's real size; when it is gone, land is only bought from other players. Only empty plots count; existing buildings do not. Market and production mockup approved (https://claude.ai/artifact/G2rCyQgrsp1BNqruqTQAQf).
-- 22 Dec 2026, owner, one market driven by supply and demand (rules in docs/MARKET_RULES.md):
+- **D023** 22 Dec 2026, push notifications: serious events always get through outside 22:00-08:00, on top of the 3 a day (owner's choice). Everything else shares the 3 and is bundled. Categories are on once the player allows notifications, each with its own switch. Friend challenges push too.
+- **D022** 22 Dec 2026, Claude's choices for friend challenges: "Most profit" is measured as net worth growth, because the server holds no weekly profit; a win pays 2 gold, at most twice a week; both accounts at least 7 days old.
+- **D021** 22 Dec 2026, Claude's choices for payment contracts (owner asked for no more questions): markup 4%, deposit 20%, 130 days for land and construction, 365 for premises, franchise sites and expansion, 3 grace days, late fee 1% of the overdue amount per 7 days. An asset with an unpaid contract cannot be sold. Approved pictures: docs/mockups/.
+- **D020** 22 Dec 2026, owner, land: all players share one limited amount of land per country, held on the server; a large fixed amount based on the country's real size; when it is gone, land is only bought from other players. Only empty plots count; existing buildings do not. Market and production mockup approved (https://claude.ai/artifact/G2rCyQgrsp1BNqruqTQAQf). **[The land rule is now worked out through city places (D052).]**
+- **D019** 22 Dec 2026, owner, one market driven by supply and demand (rules in docs/MARKET_RULES.md):
   - Prices are worked out on the server, one per good and country. The game does not run offline.
   - Swings are realistic per good. The ranges in MARKET_RULES.md are Claude's reading of "realistic", not the owner's numbers.
   - Government imports are always available and dearer than the market, with delivery days.
@@ -191,7 +290,7 @@ Newest first. Only decisions the owner approved are listed as decided.
   - Guidance: a production plan card with ordered steps, cost, time, next button, expected profit at today's prices.
   - Building contract mockup approved. Market and production screens need a mockup approved before they are built.
   - Release: Claude may merge into main and upload to TestFlight when everything passes.
-- 22 Dec 2026, owner, building and big purchases as a contract (one shared flow, Ledger's own look):
+- **D018** 22 Dec 2026, owner, building and big purchases as a contract (one shared flow, Ledger's own look):
   - Applies to all big purchases: plots, construction, big upgrades, premises, franchise sites, expanding abroad.
   - Steps: summary, cost breakdown, details, payment terms, signature, then a payment agreement screen (ring, days left, paid, remaining, payment slider, set daily payment, pay in full).
   - 20% deposit, the rest in daily payments over a term with a small price markup against paying cash; pay more or in full any time.
@@ -200,12 +299,12 @@ Newest first. Only decisions the owner approved are listed as decided.
   - Construction can start right after signing.
   - Buying premises: the player picks the seller contract (20% down) or the bank mortgage (35% down, 15 years); same signature and tracking screens for both.
   - The signature is drawn by hand on every contract, then the stamp lands with its sound.
-- 22 Dec 2026, owner approved polish mockups (https://claude.ai/artifact/5r6daDBZBLubqtTB6Am99Z):
+- **D017** 22 Dec 2026, owner approved polish mockups (https://claude.ai/artifact/5r6daDBZBLubqtTB6Am99Z):
   - Readability: soft dark fade behind the Home header plus faint text shadow.
   - First 10 minutes: one goal at a time, First steps checklist, early first-sale win, one gold next button; nothing locked without saying why and when. Built on the existing Start flow, tutorial and First steps card.
   - Event art: one painting per existing slot in MBEventCatalog (30), generated with OpenArt in one style; normal cards use the family icon.
   - Sound: fill the existing MBSound cues (34) from a free CC0 library, every licence checked; motion uses the existing Design/Motion set with one timing set and Reduce Motion fades.
-- 21 Dec 2026, owner (stages mockups, https://claude.ai/artifact/2uqnFxdY6xVC9zxEBdra3v):
+- **D016** 21 Dec 2026, owner (stages mockups, https://claude.ai/artifact/2uqnFxdY6xVC9zxEBdra3v):
   - Events: no card on Home. Events and decisions come after the daily report, one at a time, no cap. One event system with a catalogue so new events are easy to add or refresh; review the current event list into it.
   - Serious events use the existing full-screen moment screens (no new design). Normal events use the card.
   - Unanswered events wait in Inbox; if skipped, the outcome is per event and realistic for not acting (ignoring has its own consequence, not the best choice).
@@ -214,39 +313,39 @@ Newest first. Only decisions the owner approved are listed as decided.
   - Shared banners: approved as in the mockup (company banner and row, player banner and row; real and computer players share the row).
   - Second loading screen: leave until the owner describes it.
   - Overnight: work without reports until the owner says hello.
-- 21 Dec 2026, manager screen approved (mockup "Ledger: manager screen"), with direction on one line:
+- **D015** 21 Dec 2026, manager screen approved (mockup "Ledger: manager screen"), with direction on one line:
   - Two tabs: Expectations (direction Steady/Grow/Lean/Quality/Cash; authority Asks first / Within budget / Full trust with a table of what the manager may do; weekly budget for new hires and purchases with a used-this-week bar; targets for profit, team size, rating; Pay and bonus; Replace) and Delivery (each target vs result with a bar, one line from the manager, what they did with amount and reason, a "asks you" card).
   - Rules: hire and buy equipment: Asks first = asks you, Within budget = inside the weekly budget, Full trust = yes. Prices: asks / up to 10% / yes. Suppliers: asks unless Full trust. Letting staff go: always asks you.
   - Over-budget actions become an "asks you" card with Approve / Not now.
-- 20 Dec 2026, owner (player business sales and Marketplace):
+- **D014** 20 Dec 2026, owner (player business sales and Marketplace): **["A buyer gets it at once" is replaced in the code by sale through bids (D056, thirteen screens).]**
   - Listing a business or share hands it to the server at once: the business leaves the seller's game and is paused (no income, no costs) while listed; withdraw returns it unchanged; a buyer gets it immediately, seller online or not. No 5-day wait, no 48-hour offline block, listing visible at once.
   - Taxes: buyer pays the country's transfer tax, seller pays capital gains tax on the profit over what they paid, plus the 3% Marketplace fee.
   - Marketplace refreshes quietly every 2 minutes while open and every 10 minutes in the background; pull to refresh.
   - Marketplace mockup approved (https://claude.ai/artifact/Kem2T8Ud7c3d5PBqYDmiR4); search must really work (name, seller, category, as you type).
-- 20 Dec 2026, owner (Marketplace and start-up):
+- **D013** 20 Dec 2026, owner (Marketplace and start-up):
   - Government sells every machine model in any quantity ("In stock"); the buyer picks how many at the same unit price. Identical machines from players get a quantity picker up to how many were listed.
   - Your own listings show in Marketplace browse, tagged "Your listing"; tapping opens edit price / withdraw. "My listings" stays.
   - One Marketplace with one listing card and one buy sheet; mockup first, approved before coding.
   - De-lag: listings preload in the background at sign-in and are kept between launches, so Marketplace opens instantly and refreshes quietly; buying and listing update the screen at once (money held), the server confirms in the background, and a refusal is undone with a short message.
   - Only one loading screen at start-up: the main "Loading your game" screen.
-- 20 Dec 2026, owner: real players can list and buy whole businesses and shares from each other in Marketplace (server support, payment and ownership handed over safely; new server change, owner applies).
-- 20 Dec 2026, owner (next work):
+- **D012** 20 Dec 2026, owner: real players can list and buy whole businesses and shares from each other in Marketplace (server support, payment and ownership handed over safely; new server change, owner applies).
+- **D011** 20 Dec 2026, owner (next work):
   - Merge into one: money figures (weekly cost of a business, net worth, business money stores, leases); rewards (one XP and gold grant, ladder checked once a week); events and decisions (one decision system, with the pop-up stage); report sentences (one source, with the daily report stage).
   - One balance pass after overpricing: fix the game rules until every parked balance test passes, with before and after numbers.
   - App: largest text size and contrast fixes; the every-screen screenshot test reaches all business pages with a healthy demo game; Marketplace leftovers (one buy sheet, one listing card, dead rent wording, debt notice and ticker once); then the approved stages (managers, pop-ups, daily report, talks, shared banners).
   - Server: the store purchase function checks the app's bundle id (new migration, owner applies).
-- 20 Dec 2026, owner:
+- **D010** 20 Dec 2026, owner:
   - Overpricing: fix now; customers keep dropping as price rises so profit peaks near the list price (at most about 1.3x); brand and cash still soften it.
   - Selling a share of a business comes back as a Marketplace listing (players and computer buyers bid, like a whole business).
   - First run: premises, stock and team choices in Start a business count; starting money is sized to them and may differ from the classic start.
   - A new used-car yard sells at a realistic pace (today about 1 car per 30 weeks).
   - Events never remove a business's last worker without the owner's answer.
-- 19 Dec 2026, after the first game-rules batch (owner):
+- **D009** 19 Dec 2026, after the first game-rules batch (owner):
   - Overpricing: no fixed pace. How fast an overpriced business fails depends on how well known it is and its cash reserve (realistic).
   - Suppliers: what each business buys from suppliers is set per trade, realistically (a car dealer does not buy what a cafe buys).
   - Low cash: buy less stock when cash is low; rent and wages come first.
   - Server: write the migration (suppliers open from level 1; health words tight, healthy, setup); the owner applies it.
-- 19 Dec 2026, one version of each system (owner, three rounds):
+- **D008** 19 Dec 2026, one version of each system (owner, three rounds):
   - Business health: the current six words (New, Setting up, Struggling, Tight, Healthy, Thriving) everywhere, for own businesses, rivals and friends; a business losing money is never green, even when new.
   - Market wage: one full formula (city wages, inflation, shortage in that job, nice rounding) everywhere.
   - Prices: product prices only; every change, including a manager's raise or cut, changes product prices; the old all-products level goes.
@@ -259,27 +358,27 @@ Newest first. Only decisions the owner approved are listed as decided.
   - Starting a company: one full flow everywhere, also at first run, guided by the tutorial.
   - Messages: one system with two lists, Inbox (to act on) and News (everything else); each event appears once and reports read from it.
   - Numbers: £1,240 in lists and reports, £1.2k only on small chips; 12%, with + or − only for a change.
-- 19 Dec 2026, talk screens (owner, stage 4):
+- **D007** 19 Dec 2026, talk screens (owner, stage 4):
   - Talks use term chips and answer buttons. Each term is a chip you tap to change, and their reply is one line.
   - Send offer stays fixed at the bottom, and older messages fold away.
   - All talks become one talk system. Each kind of talk (hiring, contract, tender, franchise, sale, joint venture, player deal) is a small branch with only the responses it needs.
-- 19 Dec 2026, daily report (owner, stage 3):
+- **D006** 19 Dec 2026, daily report (owner, stage 3):
   - The report is organised by money line: Revenue, Wages, Rent, Supplies, Marketing, Equipment, Tax and the rest.
   - Each line expands into which business, then which product or person.
   - Expanded rows show the numbers and the reason.
   - The full report replaces the current day report after every day. Its rows start closed.
-- 19 Dec 2026, pop-ups (owner, stage 2):
+- **D005** 19 Dec 2026, pop-ups (owner, stage 2):
   - Events and decisions use the decision card. Only serious ones take the full screen.
   - Old events still using the old pop-up style move onto this system, and the old style is removed.
   - Every event goes through one event system, with no one-off pop-ups.
   - After choosing an option nothing extra appears: no banner and no result card. The result goes to Inbox and the day report.
-- 19 Dec 2026, managers (owner, stage 1):
+- **D004** 19 Dec 2026, managers (owner, stage 1):
   - A manager hires missing staff and buys needed equipment on its own, as far as its authority allows.
   - The setting today called budget style (Tight, Normal, Free) is renamed Authority.
   - Spending is also capped by a weekly budget per business.
   - Managers do not show forecasts.
   - The whole manager settings section is to be reworked: cleaner, modern, and it must show plainly what the owner expects and how the manager is delivering. Look to be chosen from drawn options before any code.
-- 21 Dec 2026, events (owner, overnight):
+- **D003** 21 Dec 2026, events (owner, overnight):
   - Events and decisions come after the day report (after Continue), one at a time, with no cap. There is no decision card on Home.
   - One event system with one catalogue; a new event is one entry.
   - Serious events (bankruptcy warning, lawsuit, eviction, losing a big customer and the like) use the existing full-screen moment screens. Normal events use the decision card.
@@ -287,5 +386,16 @@ Newest first. Only decisions the owner approved are listed as decided.
   - Unanswered events wait in Inbox. When they expire, the outcome is per event and realistic for not acting, never just the first option.
   - Manager "asks you" proposals are ordinary normal events.
 - None yet in this series. Earlier decisions: `context/DECISIONS.md`, `native/plans/OWNER_REQUESTS.md`.
-- 23 Dec 2026, owner approved the start a company, franchise, price and marketing mockups and 19 new trades, and decided the city rules listed in docs/VERSION_1_1_PLAN.md, second round. Politics and city votes move to 2.0; until then the owner steers the city from Admin. Gold keeps no limit.
-- 23 Dec 2026, owner on earning: matching sets, home and car collections, architect styles and a supporter club built on Ledger Plus. Ads stay as today. Bought building styles are made for their country, from a set palette; bold ones only in an entertainment district. Realistic pictures: six more tests before the full set.
+- **D002** 23 Dec 2026, owner approved the start a company, franchise, price and marketing mockups and 19 new trades, and decided the city rules listed in docs/VERSION_1_1_PLAN.md, second round. Politics and city votes move to 2.0; until then the owner steers the city from Admin. Gold keeps no limit.
+- **D001** 23 Dec 2026, owner on earning: matching sets, home and car collections, architect styles and a supporter club built on Ledger Plus. Ads stay as today. Bought building styles are made for their country, from a set palette; bold ones only in an entertainment district. Realistic pictures: six more tests before the full set.
+
+### Recorded in OWNER_REQUESTS.md, added here 25 Dec
+- **D096** 24 Dec 2026, owner: new building pictures are almost never perfect squares (natural plot edge, L, U, curved, angled, stepped); every city looks as if a different designer laid it out, with a road hierarchy.
+- **D097** 24 Dec 2026, owner: each home design has its own listing picture and one fixed building cost; one listing record everywhere.
+- **D098** 24 Dec 2026, owner: flipping houses (buy run-down, renovate, sell) is in; homes, plots and buildings sell by offers, bidding round, auction or private sale.
+- **D099** 24 Dec 2026, owner: residents, regulars, staff homes, moving by life, bankruptcy bargains, rising areas, change of use, tenants with character, one map layer at a time and three lines saying why, all before release.
+- **D100** 24 Dec 2026, owner: no small pop-ups from below for buying; plans, gold and the pass are full Store pages.
+- **D101** 24 Dec 2026, owner: "no rearrange should be on dashboard/main home". Home has a fixed order.
+- **D102** 25 Dec 2026, coordinator decisions told to the owner (may be overruled): the text filter keeps refusing web addresses in titles; nightclubs need 1 plot; tolls 35 kr per van per day and road tax in every country; box looks can be sold (Belgium and the Netherlands flagged).
+- **D103** 23 Dec 2026, owner: one shared job market per town; city development is the owner's until politics in 2.0.
+- **D104** 25 Dec 2026, owner: Missions and Battle Pass inside Goals are two pages that catch the eye, professional and rich, with animations, in the colours of the chosen backdrop. Themed seasons stay paused.
