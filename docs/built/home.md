@@ -50,6 +50,8 @@ Left for the coordinator: Results (from the profit line) and Records (Profile) b
 - 16 "More" jumping to Phone: already gone (More opens a row on Home). Bell against Phone badge: the Phone now shows a dot for something new, the bell counts what waits for an answer; already changed. "step 0" fixed: Home says "Season N, 50 steps" before the first step; test testASeasonNotYetBegunNeverSaysStepZero (app, not run). "Tier" wording: the one left (wardrobe source line) now says step. "Premium: No reward" on empty steps: not done (season contents, not this package).
 - 20 two ways in: Home's own are done (D122, above). The bell, the face and the Bank and Invest circles stay as drawn; the matching Phone tiles belong to the Phone package.
 
+Engine checks for these: 106 report and history tests pass. ReportsTests/testWeeklyReportsAddUpToTheBooks fails (8 checks) here and the same way on claude/next-build (batch 40); not this package, not fixed.
+
 ## Faults (docs/qa/screens34/home-goals-pass.md)
 Fixed with a test: 5/232, 6/248, 15/245, 132/149, 158, 244, 7/157 (word "step"; SeasonPassTests, MBSkinCatalogTests). 8, 9, 10, 235, 275/281 have source checks in HomeInboxFaultTests, not measured layouts.
 Fixed without a test: 230 (banner stacks at large text; covered only by the width test), 160 (tiles print the reward title).
