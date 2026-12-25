@@ -283,3 +283,72 @@ Done so far: founding, order goods, post a job ad, company tiles and More, Place
    Code: `native/App/Ledger/Features/Founding/,` Company/
 
 **The 11 old faults on batch 41:** 1 team never hired: still there. 2 wages missing: still there. 3 unaffordable reserved shop: not seen (no reserved offer in the list; not judged). 4 price slider swipe: not yet checked. 5 wrong hint: not seen. 6 black map at founding: gone. 7 Home text under the top bar: gone. 8 same empty-room picture: gone. 9 Jobs and offers empty page: not yet checked. 10 American court on licences: not yet checked. 11 licence counts disagree: gone (both say 0 of 2). "Cash changed today −£4,173" on the day report: gone (line removed).
+
+### Batch 41 (b5dbcb16b): player with four companies (test data)
+
+Done: Home, Group and its More, a company from Group, Map lists, buy a plot, dress it, rent attempt, Store boxes and opening a box, Inbox. Opening a box, buying a plot and buying a lawn work.
+
+**Faults, worst first**
+
+1. **Your plot, opened from the map: three buttons are white on white**  
+   Pictures: [s22](clicker/b41-s22.jpg), [s26](clicker/b41-s26.jpg)  
+   Steps: Map > your plot > See the place.  
+   Saw: "Rent it out", "Sell it", "Dress it" and the "Your plot" label cannot be read. Right after buying, the same page is readable (s17).  
+   Expected: Readable buttons.  
+   Code: `native/App/Ledger/Features/Map/ plot page`
+
+2. **A place to rent cannot be rented, and nothing says why**  
+   Pictures: [t05-office3](clicker/b41-t05-office3.jpg), [t06-airstay](clicker/b41-t06-airstay.jpg), [t07-airstay2](clicker/b41-t07-airstay2.jpg)  
+   Steps: Map > To rent > List > 17 Williams Row > See the place > See it in AirStay. Player has £16 million.  
+   Saw: "Rent" is greyed, no reason. The map page has no Rent button at all.  
+   Expected: A Rent button that works, or one line saying why not.  
+   Code: `native/App/Ledger/Features/Phone/ AirStay, Features/Map/`
+
+3. **The same place is described two opposite ways**  
+   Pictures: [t05-office3](clicker/b41-t05-office3.jpg), [t06-airstay](clicker/b41-t06-airstay.jpg)  
+   Steps: As above.  
+   Saw: "Few people pass by" and "6 609 people pass a day"; AirStay says passing trade "Normal".  
+   Expected: One answer.  
+   Code: `native/App/Ledger/Features/Map/, Phone/`
+
+4. **Two different company pages**  
+   Pictures: [v01-co](clicker/b41-v01-co.jpg), [v05-run](clicker/b41-v05-run.jpg)  
+   Steps: Group > a company shows Overview, Boardroom, Owners; Home > the same company shows Today, Manage, Results. "Run the company" on the first opens the second.  
+   Saw: Two pages doing one job.  
+   Expected: One company page.  
+   Code: `native/App/Ledger/Features/Group/, Company/`
+
+5. **Dress your plot: choosing a lawn takes all the trees away**  
+   Pictures: [s18](clicker/b41-s18.jpg), [s19](clicker/b41-s19.jpg)  
+   Steps: Your plot > Dress it > Lawn > Mown lawn.  
+   Saw: The five trees disappear from the preview and the plot.  
+   Expected: Only the ground changes.  
+   Code: `native/App/Ledger/Features/Map/ dressing`
+
+6. **The Buy button is three screens deep**  
+   Pictures: [s07-plot](clicker/b41-s07-plot.jpg), [s11](clicker/b41-s11.jpg), [s13](clicker/b41-s13.jpg)  
+   Steps: Map > To buy > a plot.  
+   Saw: Panel has no Buy; scroll the panel, "See the place", scroll to the bottom, "Buy for £7,014".  
+   Expected: Buy visible on the first screen.  
+   Code: `native/App/Ledger/Features/Map/`
+
+7. **Group says up £38.7k and down £26.6k for the same 30 days**  
+   Pictures: [s03-group](clicker/b41-s03-group.jpg)  
+   Steps: Group with four companies.  
+   Saw: "Up £38.7k in 30 days" above "Results −£26.6k in 30 days".  
+   Expected: Figures that agree, or different labels.  
+   Code: `native/App/Ledger/Features/Group/`
+
+8. **A level 30 player is coached like a beginner**  
+   Pictures: [s02-home](clicker/b41-s02-home.jpg), [s03-group](clicker/b41-s03-group.jpg)  
+   Steps: Home and Group with four companies.  
+   Saw: "Pick a trade for your second company", "First steps: Open your first business", goal "Take in £0 at the door of your café".  
+   Expected: No beginner hints; real goal figures.  
+   Code: `native/App/Ledger/Features/Home/, Core/Coach/`
+
+9. **Small: "Soil found 104%", House and Mansion share one picture, "1 are yours"**  
+   Pictures: [s13](clicker/b41-s13.jpg), [s16](clicker/b41-s16.jpg), [m07-back](clicker/b41-m07-back.jpg)  
+   Steps: Plot page; Build; trade list.  
+   Saw: As named.  
+   Expected: Percent up to 100, own pictures, "1 is yours".  
+   Code: `native/App/Ledger/Features/Map/`
