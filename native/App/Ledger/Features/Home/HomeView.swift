@@ -81,7 +81,7 @@ struct HomeScreen: View {
 
     private func panel(_ look: PlayerLook) -> some View {
         VStack(spacing: MB.Space.l) {
-            if let debt = summary.debt { HomeDebtCard(summary: debt) }
+            if let debt = summary.debt { DebtNotice(summary: debt, surface: .home) }
             if !summary.parts.contains(.businesses) { waiting(look) }
             if let steps = summary.firstSteps {
                 if let goal = steps.goal { HomeFirstGoalCard(summary: steps, line: goal) }

@@ -108,7 +108,7 @@ struct BankAccountScreen: View {
             }
             .padding(.horizontal, -MB.Space.page)
         } sheet: {
-            if let debt = s.debt { BankDebtNotice(summary: debt) }
+            if let debt = s.debt { DebtNotice(summary: debt, surface: .bank) }
             if s.taxBill > 0 { taxBill(s) }
             BankRecentList(seeAll: { tab = .statements })
             if s.taxBill <= 0, let title = s.nextBillTitle { nextBill(title, s) }

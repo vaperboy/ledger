@@ -87,7 +87,7 @@ struct BankLoansTab: View {
     }
 
     @ViewBuilder private func sheet(_ s: BankLoansSummary) -> some View {
-        if let debt = s.debt { BankDebtNotice(summary: debt) }
+        if let debt = s.debt { DebtNotice(summary: debt, surface: .bank) }
         if s.loans.isEmpty && s.contracts.isEmpty {
             MBEmptyState(drawing: .emptyLoans, title: "You owe nothing. Every loan you take shows here with what is left to pay.")
                 .frame(maxWidth: .infinity)
