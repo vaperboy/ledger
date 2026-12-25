@@ -61,7 +61,7 @@ struct ManagerPage: View {
         case .did: deskPage { desk, _, cur in did(desk, cur) }
         case .free: deskPage { desk, co, cur in free(desk, co, cur) }
         case .staffing: StaffingPlanView(companyID: companyID)
-        case .meeting: deskPage { desk, co, _ in meeting(desk, co) }
+        case .meeting: ManagerMeetingIdeas(companyID: companyID)
         case .report: if let id = summary?.managerID { PersonReportBody(companyID: companyID, personID: id) }
         case .candidate(let id): candidatePage(id)
         default: mainPage
@@ -169,59 +169,10 @@ struct ManagerPage: View {
             row("What \(s.firstName) did", desk.actions.isEmpty ? "Nothing yet" : desk.actions.count.countText("thing"), id: "manager-did") { page = .did }
             row("How free \(s.firstName) is", desk.authority.title, id: "manager-free") { page = .free }
             row("Pay and bonus", cur.compact(s.wage) + " a month", id: "manager-pay-talk") { page = .pay }
-            row("Meet \(s.firstName)", meetingDetail(e), id: "manager-meet") { meet(s.firstName) }
+            row("Meet \(s.firstName)", ManagerMeeting.detail(e, companyID), id: "manager-meet") { if ManagerMeeting.hold(store, companyID, s.firstName) { page = .meeting } }
             row("Report on \(s.firstName)", "Results and how they are doing", id: "manager-report") { page = .report }
         }
         replaceControl(s, co, cur)
-    }
-
-    private static let meetingGap = 3
-
-    private func meetingDetail(_ e: GameEngine) -> String {
-        let ideas: Int = Self.ideas(e, companyID).count
-        if ideas > 0 { return ideas.countText("idea") + " to answer" }
-        let weeks: Int = e.weeksSinceMeeting(companyID: companyID)
-        if e.managersDueMeeting.contains(where: { $0.id == companyID }) { return "Overdue. Work is slipping" }
-        return weeks < Self.meetingGap ? "Again in " + (Self.meetingGap - weeks).weeksText : "Ask for ideas and lift their mood"
-    }
-
-    private static func ideas(_ e: GameEngine, _ companyID: Int) -> [Message] {
-        e.state.messages.filter { (m: Message) -> Bool in m.companyID == companyID && m.status == "open" && m.actionID == "mprop" }
-    }
-
-    private func meet(_ name: String) {
-        if let e = store.engine, !Self.ideas(e, companyID).isEmpty {
-            page = .meeting
-            return
-        }
-        let id: Int = companyID
-        let held: Int?? = store.act { (e: inout GameEngine) -> Int? in e.meetForProposals(companyID: id) }
-        guard case .some(.some(let ideas)) = held else {
-            let weeks: Int = store.engine?.weeksSinceMeeting(companyID: id) ?? 0
-            store.show("You met recently. Try again in \(max(1, Self.meetingGap - weeks).weeksText).", tone: "warn")
-            return
-        }
-        if ideas == 0 { store.show("\(name) sees nothing worth changing right now.", tone: "n") } else { page = .meeting }
-    }
-
-    @ViewBuilder private func meeting(_ desk: ManagerDesk, _ co: Company) -> some View {
-        let ideas: [Message] = store.engine.map { Self.ideas($0, co.id) } ?? []
-        if ideas.isEmpty {
-            Text("That is all for now.").mbText(.body, color: MB.inkSoft)
-        } else {
-            ForEach(ideas, id: \.id) { (m: Message) in
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    Text(m.title).mbText(.name).fixedSize(horizontal: false, vertical: true)
-                    bubble(m.body)
-                    ForEach(Array(m.options.enumerated()), id: \.offset) { (i: Int, option: JSONValue) in
-                        Button(option["l"].string) { answer(m.id, i) }
-                            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                            .accessibilityIdentifier("manager-idea-\(m.id)-\(i)")
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
     }
 
     private func week(_ desk: ManagerDesk, _ cur: Currency) -> some View {
@@ -345,19 +296,7 @@ struct ManagerPage: View {
             section("Weekly budget") { budgetBlock(desk, cid, cur) }
             section("Direction") { directionBlock(desk, cid) }
             section("Targets") { targetsBlock(desk, cid, cur) }
-            section("Duties") { premisesDuty(cid) }
-        }
-    }
-
-    private func premisesDuty(_ cid: Int) -> some View {
-        let kept: Bool = store.engine?.state.company(cid).map { ManagerModel.dutyKept($0, "prem") } ?? true
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Finding bigger premises").mbText(.name)
-            MBSegmented(selection: Binding<Bool>(get: { kept }, set: { (manager: Bool) in
-                guard manager != kept else { return }
-                store.act { (e: inout GameEngine) in e.setManagerDuty(companyID: cid, duty: "prem", manager: manager) }
-                store.show(manager ? "They look for space when you run out." : "Premises are yours to find.", tone: "n")
-            }), items: [true, false], title: { $0 ? "Theirs" : "Yours" }, label: "Finding bigger premises", identifier: { $0 ? "manager-duty-premises-theirs" : "manager-duty-premises-yours" })
+            section("Duties") { ManagerPremisesDuty(companyID: cid) }
         }
     }
 
