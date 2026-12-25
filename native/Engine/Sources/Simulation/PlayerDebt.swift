@@ -16,6 +16,11 @@ public enum PlayerDebt {
 
     public static func cannotPay(_ s: GameState) -> Bool { s.cash < -s.overdraftLimit }
 
+    static func day(_ s: inout GameState) {
+        guard cannotPay(s), !Banking.graceStarted(s), !s.isGameOver else { return }
+        startGrace(&s)
+    }
+
     static func weekly(_ s: inout GameState, data: GameData, context: FinanceContext) {
         PersonalFinance.withholdNow(&s, context: context)
         TaxSettlement.refresh(&s, data: data, context: context)
