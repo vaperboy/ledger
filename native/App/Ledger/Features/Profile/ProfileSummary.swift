@@ -25,7 +25,7 @@ struct ProfileSummary: ScreenSummary, @unchecked Sendable {
         let card: PlayerCardData = PlayerCardData.mine(e, store: store, badges: ProfileBadge.ids(isAdmin: online.isAdmin, isBeta: online.isBetaTester))
         let info: PlayerLevel.Info = e.playerLevel
         let got: [Trophies.Entry] = TrophyList.unlocked(e)
-        let xp: String = info.xpForNext > 0 ? "\(max(0, info.xpForNext - info.xpIntoLevel)) XP to level \(info.level + 1)" : "Every level reached"
+        let xp: String = info.xpForNext > 0 ? "\(max(0, info.xpForNext - info.xpIntoLevel).whole) XP to level \(info.level + 1)" : "Every level reached"
         return ProfileSummary(card: card,
                               companies: tiles(e),
                               level: info,

@@ -48,6 +48,12 @@ final class SharedRentTests: XCTestCase {
         XCTAssertTrue(rentStatements(e).isEmpty)
     }
 
+    func testAPlayerWithNoSharedPlaceKeepsNothingInTheSave() throws {
+        var e = try game()
+        for _ in 0..<70 { _ = e.nextDay() }
+        XCTAssertNil(e.state.rest["sharedRent"])
+    }
+
     func testTheServersAnswerIsNeverBookedTwice() throws {
         var e = try game()
         e.applySharedRentDue([line()])

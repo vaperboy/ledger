@@ -932,9 +932,9 @@ final class StoreSession {
         case .sold where youSold:
             return "Sold: \(piece) for \(money(s.price)). After the \(money(s.fee)) fee you received \(money(s.price - s.fee))."
         case .sold:
-            return "Won: \(piece) for \(money(s.price)). It is on your trophy shelf."
+            return "Won: \(piece) for \(money(s.price)). It is under Cards and collectibles."
         case .unsold where youSold:
-            return "Not sold: \(piece). It is back on your trophy shelf."
+            return "Not sold: \(piece). It is back under Cards and collectibles."
         default:
             return "Ended: \(piece)."
         }

@@ -157,9 +157,8 @@ final class ItemModelsTests: XCTestCase {
         XCTAssertEqual(e.companyUsingLogo(free.id, besides: b)?.id, a)
         XCTAssertEqual(e.setCompanyLogo(companyID: b, logoID: free.id), .applied)
         XCTAssertEqual(e.companyLogoID(companyID: b), free.id)
-        XCTAssertEqual(e.companyLogoID(companyID: a), "")
-        XCTAssertEqual(e.clearCompanyLogo(companyID: b), .applied)
-        XCTAssertEqual(e.companyLogoID(companyID: b), "")
+        XCTAssertEqual(e.state.company(a)?.value("logo").string, "")
+        XCTAssertNotNil(LogoCatalogue.logo(e.companyLogoID(companyID: a)))
     }
 
     func testCompanyBackdropIsKeptPerCompany() throws {
@@ -218,13 +217,29 @@ final class ItemModelsTests: XCTestCase {
                        ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "101st", "111th"])
     }
 
-    func testCompanyColoursAndBadgeAreKeptPerCompany() throws {
+    func testACompanysColoursComeFromTheBannerItWears() throws {
         var (e, a) = try engine()
         XCTAssertEqual(e.companyStyle(companyID: a).theme, "")
-        XCTAssertEqual(e.setCompanyStyle(companyID: a, theme: "gold", badge: "logo.default"), .applied)
-        XCTAssertEqual(e.companyStyle(companyID: a).theme, "gold")
-        XCTAssertEqual(e.companyStyle(companyID: a).badge, "logo.default")
-        XCTAssertEqual(e.setCompanyStyle(companyID: a, theme: "gold"), .unchanged)
-        XCTAssertTrue(e.setCompanyStyle(companyID: 999_999, theme: "gold").isRefused)
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(a) else { return }
+            s.companies[i].set("hue", "club")
+            s.companies[i].set("mark", "cafe")
+        }
+        XCTAssertEqual(e.companyStyle(companyID: a).theme, "")
+        XCTAssertEqual(e.companyStyle(companyID: a).badge, "")
+        XCTAssertEqual(e.setCompanyBackdrop(companyID: a, id: "gold.backdrop.cafeterrace"), .applied)
+        XCTAssertEqual(e.companyStyle(companyID: a).theme, "gold.backdrop.cafeterrace")
+        XCTAssertEqual(e.setCompanyBackdrop(companyID: a, id: "gold.backdrop.harbourdusk"), .applied)
+    }
+
+    func testEveryCompanyWearsADrawnLogo() throws {
+        var (e, a) = try engine()
+        let fitting = e.companyLogoID(companyID: a)
+        XCTAssertEqual(LogoCatalogue.logo(fitting)?.source, .free)
+        e.update { s, _, _ in if let i = s.companyIndex(a) { s.companies[i].set("mark", "cafe") } }
+        XCTAssertEqual(e.companyLogoID(companyID: a), fitting)
+        for family in ["retail", "venue", "svc", "prod", "logi", "rent", "fin", "project", "energy", "club", ""] {
+            XCTAssertEqual(LogoCatalogue.logo(LogoCatalogue.fitting(family: family))?.source, .free, family)
+        }
     }
 }

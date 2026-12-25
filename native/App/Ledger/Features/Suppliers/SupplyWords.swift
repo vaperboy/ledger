@@ -38,10 +38,10 @@ enum SupplyWords {
     static func button(_ outlook: SupplyOutlook) -> String {
         let short: [SupplyLine] = outlook.short
         switch short.count {
-        case 1: return "Order 1 week of \(short[0].name.lowercased())"
-        case 2: return "Order 1 week of both"
-        case 3: return "Order 1 week of all three"
-        default: return "Order 1 week of all \(short.count)"
+        case 1: return "Order \(short[0].name.lowercased())"
+        case 2: return "Order both"
+        case 3: return "Order all three"
+        default: return "Order all \(short.count)"
         }
     }
 

@@ -22,8 +22,7 @@ enum ShelfPicks {
 }
 
 struct ProfileShelfSection: View {
-    var trophyCount: Int
-    var trophyTotal: Int
+    static let title = "Cards and collectibles"
 
     private let session = StoreSession.shared
     @Environment(GameStore.self) private var store
@@ -50,7 +49,7 @@ struct ProfileShelfSection: View {
         let pieces: [ShelfSummary.PieceNiche] = ordered
         VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Trophy shelf").mbText(.cardTitle, color: MB.ink)
+                Text(Self.title).mbText(.cardTitle, color: MB.ink)
                 Spacer(minLength: MB.Space.s)
                 HStack(spacing: MB.Space.xxs) {
                     MBCountText(value: Double(cabinet.items.count))
@@ -82,17 +81,6 @@ struct ProfileShelfSection: View {
             }
             YearTrophyStrip()
             MBRowStack {
-                Button { MBHaptics.play(.tick); store.push(.trophies) } label: {
-                    MBRow(title: "Trophies", chevron: true, leading: { MBIconView(.trophy, size: 24, color: MB.brass) }, trailing: {
-                        HStack(spacing: MB.Space.xxs) {
-                            MBCountText(value: Double(trophyCount))
-                            Text("of \(trophyTotal)")
-                        }
-                        .mbText(.rowFigure, color: MB.ink)
-                    })
-                }
-                .buttonStyle(MBRowButtonStyle())
-                .accessibilityIdentifier("profile-trophies-all")
                 if let summary, !summary.collections.isEmpty {
                     Button { MBHaptics.play(.tick); showCollections = true } label: {
                         MBRow(title: "Collections", chevron: true, leading: { MBIconView(.diamond, size: 24, color: MB.brass) }, trailing: {
@@ -137,10 +125,11 @@ struct ProfileShelfStrip: View {
         if !defIDs.isEmpty || trophies > 0 {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Trophy shelf").mbText(.cardTitle, color: MB.ink)
+                    Text(ProfileShelfSection.title).mbText(.cardTitle, color: MB.ink)
                     Spacer(minLength: MB.Space.s)
-                    if trophies > 0 { Text(trophies == 1 ? "1 trophy" : "\(trophies) trophies").mbText(.caption, color: MB.inkSoft).monospacedDigit() }
+                    if !defIDs.isEmpty { Text(defIDs.count == 1 ? "1 piece" : "\(defIDs.count) pieces").mbText(.caption, color: MB.inkSoft).monospacedDigit() }
                 }
+                if trophies > 0 { Text(trophies == 1 ? "1 trophy" : "\(trophies.whole) trophies").mbText(.caption, color: MB.inkSoft).monospacedDigit() }
                 LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
                     ForEach(defIDs, id: \.self) { (id: String) in
                         if let e = ShelfPicks.entry(defID: id) {

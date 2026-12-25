@@ -527,7 +527,7 @@ struct AirStayApp: View {
                     .mbPhoneStyle(PhoneApp.airStay.look)
             }
             .navigationDestination(item: $letting) { (pick: StayLettingPick) in
-                MBTaskPage(title: "Let out a place", subtitle: "AirStay") {
+                MBTaskPage(title: "Let it out", subtitle: "AirStay") {
                     TradeListingEditor(target: .place(pick.ref), listed: {})
                 }
                 .environment(store)
