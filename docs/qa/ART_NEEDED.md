@@ -42,3 +42,13 @@ Files go in `native/App/Ledger/Resources/Content/art/`. Year goals give good nam
 | `group.flag.headoffice.webp` | Flag pole for the head office roof, plain cloth to take the new country's colours, transparent | 512 x 512 |
 | `group.boardroom.gold.jpg` | Board room look for a reached profit goal | 1170 x 600 |
 | `trophy.yeargoal.<kind>.webp` | One cup per goal: chain, country, profit, noLosers, directors, grow, cut out, transparent | 512 x 512 |
+
+## City life 2
+
+Files go in `native/App/Ledger/Resources/Content/art/`. Each screen works today with the stand-in named.
+
+| File | Shows | Pixels | Stand-in today |
+|---|---|---|---|
+| `landmark.bridge.webp` | Stone road bridge, isometric, cut out, transparent | 768 x 512 | road bridge tile from the map |
+| `landmark.airport.webp` | Airport terminal with one plane, isometric, cut out, transparent | 768 x 512 | hangar building |
+| `sponsor.header.jpg` | Small shop front with plants, soft light, fades into dark at the bottom | 1170 x 720 | no picture |

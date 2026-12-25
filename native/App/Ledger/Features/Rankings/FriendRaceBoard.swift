@@ -34,7 +34,7 @@ struct FriendRaceBoard: View {
         let left: Int = (FriendRace.week(ofDay: day) + 1) * 7 - day
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .lastTextBaseline, spacing: MB.Space.m) {
-                Text("\(at + 1)").mbText(.screenTitle)
+                Text("\(at + 1)").mbFace(72, 800, MB.ink, .figure)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("You are \(ordinal(at + 1)) of \(race.count)").mbText(.momentTitle)
                     Text(left == 1 ? "Ends tonight" : "\(left) days left").mbText(.caption)
@@ -61,6 +61,7 @@ struct FriendRaceBoard: View {
     private func row(_ r: RaceEntry, place: Int) -> some View {
         HStack(spacing: MB.Space.m) {
             Text("\(place)").mbText(.cardFigure, color: r.isYou ? MB.brassInk : MB.ink)
+            PlayerFace(identity: PlayerIdentity(id: r.id, name: r.name, isYou: r.isYou), size: 32)
             Text(r.isYou ? "You" : r.name).mbText(.bodyStrong, color: r.isYou ? MB.brassInk : MB.ink).lineLimit(1)
             Spacer(minLength: MB.Space.s)
             Text(Figures.percentChange(r.growth, decimals: 1)).mbText(.rowFigure, color: r.isYou ? MB.brassInk : MB.ink)
