@@ -98,7 +98,8 @@ public extension GameEngine {
         let inputsOnly: Set<GoodID> = Set(state.companies.filter { $0.status.isLive }.flatMap { co in (GoodsUse.plan(co.type)?.weights.map { $0.good } ?? []) + FarmFactory.weeklyInputs(state, co).map { $0.good } })
         let ownMake: Set<GoodID> = Set(state.holdings.held(by: state.playerOwner, kind: .stockLot).filter { $0.detail[MarketStockDetail.maker] != nil }
             .compactMap { $0.detail[MarketStockDetail.good].map { GoodID(rawValue: $0.string) } })
-        let live = state.marketWorld.market.listings.filter { $0.seller == state.playerOwner && $0.kind == .goods && $0.isLive(on: state.marketToday) }
+        let setAside = Set(state.listedGoodsHolds.map(\.listingID))
+        let live = state.marketWorld.market.listings.filter { $0.seller == state.playerOwner && $0.kind == .goods && $0.isLive(on: state.marketToday) && !setAside.contains($0.id) }
         return held.values.compactMap { entry -> MarketSellableGood? in
             let listed = live.filter { $0.good == entry.good && $0.countryCode == entry.country }.reduce(0) { $0 + $1.quantity }
             let free = Int(entry.quantity) - listed

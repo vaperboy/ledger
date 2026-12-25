@@ -58,6 +58,7 @@ struct MarketMyListings: View {
                 deliveryCard(deliveries)
             }
             listingsCard(items)
+            heldGoodsCard
             MarketHomeListings(open: openHome)
             LookMineSection()
             Button("List something") { sellSomething() }
@@ -65,6 +66,28 @@ struct MarketMyListings: View {
                 .accessibilityIdentifier("trade-new-listing")
         }
         .refreshable { await model.refresh(online) }
+    }
+
+    @ViewBuilder private var heldGoodsCard: some View {
+        let rows: [ListedGoodsRow] = store.engine?.listedGoodsRows ?? []
+        if !rows.isEmpty {
+            MBCardSection(title: "Goods for other players", trailing: {
+                Text("\(rows.count)").mbText(.caption, color: MB.inkSoft)
+            }) {
+                Text("These are put aside for buyers. Your shop does not sell or use them.").mbText(.caption, color: MB.inkSoft)
+                ForEach(rows) { (row: ListedGoodsRow) in
+                    MBRow(title: "\(row.quantity) \u{00D7} " + (store.engine?.marketGoodName(row.good.rawValue) ?? row.good.rawValue),
+                          subtitle: store.engine?.marketCountryName(row.countryCode) ?? row.countryCode,
+                          leading: { MBIconWell(icon: .truck) }) {
+                        EmptyView()
+                    }
+                    MBConfirmButton(title: "Take back", doneTitle: "Taken back", tone: .danger, identifier: "mk-held-back-\(row.id)", awaits: true,
+                                    action: { await PlayerMarketGateway.shared.takeBackListedGoods(store: store, serverID: row.id) })
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("mk-held-goods")
+        }
     }
 
     private func arrival(_ days: Int) -> String { days <= 1 ? "Tomorrow" : "\(days) days" }
