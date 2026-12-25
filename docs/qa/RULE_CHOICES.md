@@ -11,6 +11,8 @@
 - One back control: the header arrow goes back one step (ManagerPage pattern) and each step has its own header title. The "Profile" link is no longer drawn, so its spoken label "Back to the profile" is gone too: MBScreen.swift has no label option and belongs to design-kit.
 - Fault 12 layout (course opening in place), fault 47 (grouped contract page), fault 9 nesting of Full report: wait for an owner picture.
 
+- Team branches: w-o-company-pages is merged in. On the price page its layout is kept, and the advisor line reads "Your market advisor does not move this price." because the advisor moves no price. w-o-manager-hiring is not merged: it conflicts with newer next-build work in ManagerPage.swift and ManagerHomeRow.swift, which this package never touched; ManagerPeople.swift, the one shared file, merges cleanly. Branches that share only the request log or this file are left to the integrator.
+
 # Rule choices made without the owner (owner may overrule)
 
 ## 25 Dec: manager behind target
