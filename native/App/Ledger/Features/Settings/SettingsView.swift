@@ -76,7 +76,7 @@ struct SettingsView: View {
         SettingsGroup {
             SettingsLinkRow(icon: .bell, tint: MBSettingsTint.notifications, title: "Notifications", value: "\(PushPlanner.dailyCap) a day",
                             identifier: "settings-notifications", action: { show(.notifications) })
-            WardrobeSettingsPart(rows: true)
+            WardrobeSettingsPart()
         }
         .mbStagger(1)
         SettingsGroup {

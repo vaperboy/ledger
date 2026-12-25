@@ -35,7 +35,7 @@ enum ChatThreadKey: Hashable {
     var thread: ChatThreadKey { get }
     var messages: [MBChatMessage] { get }
     var deliveryLine: String? { get }
-    func send(_ text: String) async
+    func send(_ text: String, id: String) async
     func retry(_ id: String) async
     func discard(_ id: String)
     func open()
@@ -48,6 +48,7 @@ final class ServerChatThread: ChatThreadSource {
     let me: String
     let other: String
     let otherName: String
+    let party: MBTalkParty
     private(set) var messages: [MBChatMessage] = []
     private(set) var delivered = 0
     private(set) var read = 0
@@ -57,11 +58,12 @@ final class ServerChatThread: ChatThreadSource {
     @ObservationIgnored private var serverIDs: [String: Int] = [:]
     @ObservationIgnored private var readTask: Task<Void, Never>?
 
-    init(thread: ChatThreadKey, me: String, other: String, otherName: String) {
+    init(thread: ChatThreadKey, me: String, other: String, otherName: String, party: MBTalkParty? = nil) {
         self.thread = thread
         self.me = me
         self.other = other
         self.otherName = otherName
+        self.party = party ?? MBTalkParty(name: otherName, role: "Player")
     }
 
     private var client: SupabaseOnlineService? { OnlineBackend.shared as? SupabaseOnlineService }
@@ -98,11 +100,10 @@ final class ServerChatThread: ChatThreadSource {
         if thread.allowsTyping { OnlineLive.shared.unwatch(thread: thread.channel) }
     }
 
-    func send(_ text: String) async {
+    func send(_ text: String, id local: String) async {
         let body: String = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !body.isEmpty else { return }
         MBHaptics.play(.tick)
-        let local: String = OnlineActions.shared.makeKey()
         messages.append(MBChatMessage(id: local, kind: .yours, text: body, delivery: .sending))
         await deliver(local, text: body)
     }
@@ -171,7 +172,7 @@ final class ServerChatThread: ChatThreadSource {
         return MBChatOffer.Decision(rawValue: s)
     }
 
-    private func append(_ list: JSONValue) {
+    func append(_ list: JSONValue) {
         guard case .array(let rows) = list else { return }
         for row in rows {
             guard case .object(let o) = row, let id = o["id"].flatMap(Self.int), id > lastServerID else { continue }
@@ -207,7 +208,7 @@ final class ServerChatThread: ChatThreadSource {
                 messages.append(MBChatMessage(id: "s\(id)", kind: .yours, text: body, delivery: .sent))
             } else {
                 withAnimation(MBMotion.enter) {
-                    messages.append(MBChatMessage(id: "s\(id)", kind: .theirs, text: body, delivery: .sent))
+                    messages.append(MBChatMessage(id: "s\(id)", kind: .theirs, sender: party, text: body, delivery: .sent))
                 }
             }
         }

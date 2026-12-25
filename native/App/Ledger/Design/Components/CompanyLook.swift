@@ -1,4 +1,5 @@
 import SwiftUI
+import Simulation
 
 enum LookContrast {
     static let white: UInt32 = 0xFFFFFF
@@ -67,9 +68,18 @@ struct CompanyPalette: Equatable {
     var loss: UInt32 = 0xFFB3A8
 
     static func of(hue: String, tradeID: String) -> CompanyPalette {
+        if let banner = bannerColours(hue) { return make(top: banner.top, bottom: banner.bottom) }
         let chosen: EmblemCatalog.Family? = EmblemCatalog.families[hue]
         let trade: EmblemSpec = EmblemCatalog.trade(tradeID) ?? EmblemCatalog.neutral
         return make(top: chosen?.top ?? trade.top, bottom: chosen?.bottom ?? trade.bottom)
+    }
+
+    static func bannerColours(_ bannerID: String) -> (top: UInt32, bottom: UInt32)? {
+        guard !bannerID.isEmpty else { return nil }
+        if let colors = SeasonRewards.item(bannerID)?.colors, let first = colors.first {
+            return (first, colors.count > 1 ? colors[1] : EmblemCatalog.mix(first, 0x000000, 0.7))
+        }
+        return MBGlassTintTable.hex[bannerID].map { (c: UInt32) -> (top: UInt32, bottom: UInt32) in (c, EmblemCatalog.mix(c, 0x000000, 0.7)) }
     }
 
     static func make(top: UInt32, bottom: UInt32) -> CompanyPalette {

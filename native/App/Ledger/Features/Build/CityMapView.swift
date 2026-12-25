@@ -645,6 +645,7 @@ struct CityMapRoundButton: View {
 }
 
 struct CityBottomPanel: View {
+    static let handle: CGFloat = MB.Space.touch
     var summary: CityMapSummary
     @Binding var selection: String?
     var choose: ((CityPlaceChoice) -> Void)?
@@ -682,7 +683,7 @@ struct CityBottomPanel: View {
             Capsule()
                 .fill(MB.inkSoft.opacity(0.4))
                 .frame(width: 36, height: 5)
-                .frame(maxWidth: .infinity, minHeight: 24)
+                .frame(maxWidth: .infinity, minHeight: Self.handle)
                 .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())

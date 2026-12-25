@@ -65,6 +65,12 @@ struct BuildingPicture: View {
         return Int(min(natural, needed))
     }
 
+    static let mostStretch: Double = 1.5
+
+    static func longest(natural: Double, scale: CGFloat) -> CGFloat {
+        CGFloat(natural * mostStretch) / max(1, scale)
+    }
+
     private var wanted: Int { Self.pixels(width: art.width, height: art.height, shown: height, scale: scale) }
 
     private var key: String { "\(art.name)|\(art.wear)|\(wanted)" }
@@ -78,6 +84,7 @@ struct BuildingPicture: View {
         ZStack {
             if let image = shown {
                 Image(decorative: image, scale: 1).resizable().scaledToFit()
+                    .frame(maxWidth: Self.longest(natural: art.width, scale: scale), maxHeight: Self.longest(natural: art.height, scale: scale))
             }
         }
         .frame(maxWidth: .infinity)

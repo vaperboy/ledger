@@ -107,6 +107,7 @@ final class EconomyCircleTests: XCTestCase {
 
     func testMissingStockIsBoughtOnTheOpenMarketAtFiftyPercentMore() throws {
         var (e, id) = try start("barber")
+        e.update { s, _, _ in for c in SupplierBook.contracts(s, companyID: id) { SupplierBook.remove(&s, companyID: id, good: c.good, key: c.key) } }
         var unit = 0.0
         var used = GoodsFlow.Used()
         e.update { s, d, _ in
@@ -144,6 +145,7 @@ final class EconomyCircleTests: XCTestCase {
 
     func testStockCoversNeedBeforeTheOpenMarket() throws {
         var (e, id) = try start("barber")
+        e.update { s, _, _ in for c in SupplierBook.contracts(s, companyID: id) { SupplierBook.remove(&s, companyID: id, good: c.good, key: c.key) } }
         var unit = 0.0
         var used = GoodsFlow.Used()
         e.update { s, d, _ in

@@ -5,6 +5,11 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 ## 25 Dec: approved Phone mockups, both stages (branch claude/w-m-phone, not compiled, not in a build)
 - Phone home, Inbox, message, report and pay request pages, Rankings, AirStay, Maison and private offers rebuilt. What is partly built or missing: docs/built/phone.md.
 
+## 25 Dec: My look and Company look as approved (D114, D115)
+On claude/w-m-looks (engine tests on Linux; app not compiled, app tests and tours not run, in no build). Details: docs/built/looks.md.
+- Drawn logos only, any company may wear any unlocked or bought one; the Colour tab and the colour dots are gone, colours come from the banner.
+- Company look and My look rebuilt as drawn; store/looks, "Make it yours", the Home card and the map view belong to other builders.
+- Profile faults 53, 54, 55, 154, 165-168, 174-176, 246 and left-over 247 fixed.
 ## 25 Dec: second stage (D118), sheets home-first-days and home-day-turn
 On claude/w-m-home (not compiled, in no build). Open for the owner: "Hold to buy" is drawn but hold buttons are forbidden by the design guard. Not done: big moment pages, alarm extra rows, order of moments and questions.
 
@@ -16,6 +21,7 @@ On claude/w-m-home (app not compiled, not run on a Mac, in no build). Details an
 
 ## 25 Dec: the approved Map built (D115, branch claude/w-m-map, app not compiled, in no build)
 - One white search line replaces the rows of buttons; one sheet asks what to see; a list, My places, More and the event cards as drawn. What differs is in docs/built/map.md.
+## 25 Dec: My look and Company look as approved (D114, D115)
 ## 25 Dec: the owner's newest screenshots, package cities
 On claude/w-p-cities (engine and SQL tests run on Linux; app not compiled, app tests not run, migration 0570 not applied to the live server, in no build).
 - 1, every town could be chosen: the three pickers (map, buy land, founding) offer open towns and towns where you already hold or run something; the others cannot be chosen and say 'Opens when <town> is full' or the date; city_register no longer opens towns (0570). Tests CityOpenTownsTests, LandScreensTests, supabase/tests/city_register_open.sql.
@@ -1449,7 +1455,7 @@ Branch claude/w-p-map-calm. The rules behind the map were tested on Linux; the a
 - 35. Vans shows only vans and your own places (testTheVansViewKeepsOnlyYourOwnPlaces).
 - 36. 'No vans out now. Vans drive when a supplier delivers to you.' (testTheLineUnderTheCitySaysWhatTheChosenViewShows).
 - 37. As 4.
-- 38. Free: green you can pay, outline free, no colour taken. The outline itself is drawn by map-plots, not merged yet.
+- 38. Free: green you can pay, outline free, no colour taken. map-plots draws the outline in the free-building blue, and the legend uses the same blue.
 - 39. As 3.
 - 40. As 2; Free never has a cross or a red tint.
 - 41. As 16; none while a view is on.
@@ -1471,7 +1477,7 @@ Branch claude/w-p-map-calm. The rules behind the map were tested on Linux; the a
 - 57. As 3.
 - 58. As 4.
 - 59. As 30.
-- 60. No paving, squares or car parks far away. The near pattern is map-plots' part.
+- 60. No paving, squares or car parks far away. map-plots' lawns, now joined, are the near pattern.
 - 61. The property button moved into More; one list button is left in the header (UI tests open More first).
 - 62. As 9.
 - 63. As 2.
@@ -1507,6 +1513,8 @@ Branch claude/w-p-map-calm. The rules behind the map were tested on Linux; the a
 - 37: your business pin shows the trade picture.
 >>>>
 
+- Found by the city map tour, 25 Dec: a list of free buildings started with hundreds of places that fit none of your companies. Places that fit one now come first (testAFreePlaceThatFitsACompanyComesBeforeOneThatFitsNone).
+- Found by the city map tour, 25 Dec: the handle of the map card was 24 points high. It is 44 now (testTheCardHandleIsLargeEnoughToTap).
 
 ## 25 Dec: the owner's newest screenshots, package design-kit (branch claude/w-p-design-kit, not in a build; app not compiled)
 Numbers are IMG_39xx. Includes the merge of claude/w-o-design-shared.
@@ -1652,7 +1660,7 @@ Branch claude/w-o-manager-hiring. App not compiled on a Mac, UI tests not run, i
 - 272: the order is place, rule, picker, rows, Hall of Fame.
 - 276: a top tab leaves the Helpers board.
 ## 25 Dec: the owner's newest screenshots, package map-plots
-Branch claude/w-p-map-plots, in no build. The app is not compiled on a Mac; the map code was compiled and drawn on Linux with stand-in graphics.
+Branch claude/w-p-map-plots, in no build. The app compiles on the Mac (run 51796533758). Its app tests ran only on Linux with stand-in graphics, and nobody has seen it on a phone.
 - 1, a finished building lost its city address: it keeps it (CityPlotBuildTests).
 - 2, the building site did not match its plot: the plot is drawn first, the site fitted inside it, on the map. The place page is place-pages'.
 - 3, 7, 16, flat grey and green tiles between buildings: grass and trees; car parks and squares only beside buildings.
@@ -1739,3 +1747,14 @@ Branch claude/w-q-firsthour (engine tests run on Linux, app not compiled, app an
 ## 25 Dec: decided by the owner: supplies by hand without a manager
 "You only find suppliers the stock is auto ordered if a manager is hired. If no manager you order a day or two before depending what shipping is chosen."
 On claude/w-m-supplies (engine tests run on Linux, app not compiled, app and UI tests not run, in no build). What was built and what was not: docs/built/supplies.md.
+
+## Store rebuilt after the approved mockups (branch claude/w-m-store, not in a build)
+
+- Front page with four doors, sub pages for looks, boxes, gold, free gold, swap, plans and More. What is and is not built: docs/built/store.md.
+- Store faults 14, 153, 155, 156, 159, 161, 163, 164: fixed in the branch, not compiled.
+## 25 Dec: D118 second stage, your place and theirs, your places (branch claude/w-m-places, app not compiled, in no build)
+- The two sheets are built as far as `docs/built/places.md` says, including what differs.
+- The city chooser and other full-page sheets go back with an edge swipe.
+## 25 Dec: build pages second round and homes and plots from players (branch claude/w-m-build, app not compiled, in no build)
+- D116: plot pages are cream by day and dark by night. Pay now says who builds, offers two friends, and warns when the daily payments empty the account. Land tax is on the contract for plots bought from the city.
+- D118 sheet map-property-homes-market built; what differs is in docs/built/build.md.

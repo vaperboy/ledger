@@ -19,8 +19,8 @@ final class PageWidthTests: XCTestCase {
     }
 
     private func hero(_ boxes: [EventBox]) -> StoreHero {
-        StoreHero(boxes: boxes, next: nil, paidAllowed: true, selected: .eventElite,
-                  select: { _ in }, open: { _ in }, see: { _ in }, prize: { _ in }, info: {})
+        StoreHero(boxes: boxes, paidAllowed: true, selected: .eventElite,
+                  select: { _ in }, open: { _ in }, see: { _ in }, openAll: {})
     }
 
     private var purchases: PurchaseManager { PurchaseManager(entitlements: Entitlements()) }
@@ -72,18 +72,6 @@ final class PageWidthTests: XCTestCase {
 
     func testBoxesShelfFits() {
         assertFits(StoreBoxesShelf(title: "Boxes", kinds: StoreOdds.family(.cabinet), see: { _ in }), "boxes shelf")
-    }
-
-    func testEditorPreviewStaysSmallEnoughForTheRows() {
-        for room: CGFloat in [360, 500, 620, 700] {
-            let preview = LookEditorMetrics.previewHeight(room: room)
-            XCTAssertLessThanOrEqual(preview + 46 + 44 + 80, room, "rows and choices fit in \(room)")
-        }
-        XCTAssertTrue(LookEditorMetrics.scrollsEverything(room: 250, largeText: false))
-        XCTAssertTrue(LookEditorMetrics.scrollsEverything(room: 700, largeText: true))
-        XCTAssertFalse(LookEditorMetrics.scrollsEverything(room: 500, largeText: false))
-        XCTAssertEqual(LookEditorMetrics.previewScale(natural: 372, height: 186), 0.5)
-        XCTAssertEqual(LookEditorMetrics.previewScale(natural: 120, height: 232), 1)
     }
 
     private func game() throws -> GameStore {
