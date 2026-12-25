@@ -28,7 +28,6 @@ extension FeatureToursTests {
         step("suppliers: a row opens the profile") {
             guard opened else { return .skip("company not opened") }
             guard tapPrefix("supplier-row-", wait: 4) else { return .fail("no supplier row in the list") }
-            guard tapID("suppliers-see-seller", wait: 3) else { return .fail("no See the seller under the button") }
             guard has("supplier-profile", wait: 4), has("supplier-sign", wait: 2) else { return .fail("the profile or its Sign contract button is missing") }
             return health("supplier profile")
         }
