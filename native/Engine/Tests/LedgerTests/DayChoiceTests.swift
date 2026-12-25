@@ -140,18 +140,6 @@ final class DayChoiceTests: XCTestCase {
         XCTAssertFalse(offers(e, id: id, revenue: 40_000).isEmpty)
     }
 
-    func testTheWeeksNewsComesAsOneListNewestFirst() throws {
-        var (e, _) = try world(58)
-        e.update { s, _, _ in
-            s.note("Tip: something", tone: "n")
-            s.note("Magnus started ads.", tone: "n")
-            s.note("Pay rose in town.", tone: "n")
-        }
-        XCTAssertEqual(Array(e.newsThisWeek(3).map(\.text).prefix(2)), ["Pay rose in town.", "Magnus started ads."])
-        XCTAssertFalse(e.newsThisWeek(3).contains { $0.text.hasPrefix("Tip: ") })
-        XCTAssertLessThanOrEqual(e.newsThisWeek(3).count, 3)
-    }
-
     func testAnOfferSaysHowLongItIsOpenAndHowToTakeIt() throws {
         var (e, _) = try world(56)
         for _ in 0..<200 where e.dayOffer == nil { e.nextDay() }

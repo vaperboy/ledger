@@ -11,5 +11,5 @@
 - No offer is made when its money is under the same 50 kr, or when a press story would not be expected to earn back its fee.
 - A new offer pops up once, on the day it arrives; after that it waits under "Needs you" on Home and on the company page, so it does not nag every day.
 - The third button stays as the quiet "Decide later" (the ruling asked for one), renamed from "Later".
-- The week's news is shown only under "Around town"; "Today" keeps money, trading, deliveries and weather.
+- News is off Home altogether, as claude/w-o-home-inbox did it: the bell and the Inbox carry the messages, so nothing is shown twice.
 - The 90-day season is not changed here: it is already built on claude/w-v-plans (decision D111), with its server files; doing it twice would collide.

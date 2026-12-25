@@ -29,7 +29,7 @@ final class HomeTodayTests: XCTestCase {
         let e = try played()
         let last: Double = try XCTUnwrap(e.recentDayProfits.last)
         let line = try XCTUnwrap(HomeTodaySummary.trading(e))
-        XCTAssertTrue(line.title.hasSuffix(e.homeCurrency.change(last)))
+        XCTAssertEqual(line.title, HomeTodaySummary.tradingTitle(last, amount: e.homeCurrency.amount(abs(last))))
     }
 
     func testNoTradingLineBeforeADayIsPlayed() throws {
@@ -94,17 +94,6 @@ final class HomeTodayTests: XCTestCase {
             XCTAssertTrue((0...1).contains(s.fraction))
             if !s.nextTitle.isEmpty { XCTAssertGreaterThan(s.nextTier, s.tier) }
         }
-    }
-
-    func testTheWeeksNewsIsUnderOneHeadingOnly() throws {
-        var e = try played()
-        e.update { s, _, _ in
-            s.note("Magnus started ads.", tone: "n")
-            s.note("Pay rose in town.", tone: "n")
-        }
-        let today = HomeTodaySummary.make(e)
-        XCTAssertTrue(today.lines.allSatisfy { $0.title != "Pay rose in town." && $0.title != "Magnus started ads." })
-        XCTAssertEqual(today.news.map(\.text).prefix(2), ["Pay rose in town.", "Magnus started ads."])
     }
 
     func testAnOpenOfferNeedsYouOnHome() throws {

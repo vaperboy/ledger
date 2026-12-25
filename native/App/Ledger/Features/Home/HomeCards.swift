@@ -6,7 +6,9 @@ struct HomeDateSight: Equatable {
     var text: String
     var seen: Bool
 
-    static func words(_ e: GameEngine) -> String { "\(e.homeCountry.flag) \(e.date)" }
+    static func words(_ e: GameEngine) -> String { dayMonth(e.date) }
+
+    static func dayMonth(_ date: String) -> String { date.split(separator: " ").prefix(2).joined(separator: " ") }
 
     static func now(engine: GameEngine?, header: String, covered: Bool) -> HomeDateSight {
         HomeDateSight(text: engine.map { (e: GameEngine) -> String in words(e) } ?? header, seen: !covered)
@@ -21,10 +23,8 @@ struct HomeDateSight: Equatable {
 struct HomeTopBar: View {
     let header: HomeHeaderSummary
     let unread: Int
-    let showsGold: Bool
     @Environment(GameStore.self) private var store
     @Environment(\.dynamicTypeSize) private var type
-    @State private var feedback: FeedbackModel?
     @State private var rolledDate = ""
 
     private var date: String { rolledDate.isEmpty ? dateSight.text : rolledDate }
@@ -59,7 +59,6 @@ struct HomeTopBar: View {
         .foregroundStyle(LookTone.white.color)
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.xxs)
-        .mbFeedbackHost($feedback)
         .task(id: dateSight) {
             guard let next = dateSight.rolls(over: rolledDate) else { return }
             if !rolledDate.isEmpty {
@@ -76,7 +75,8 @@ struct HomeTopBar: View {
             store.openProfile()
         } label: {
             HStack(spacing: MB.Space.s) {
-                MBLevelAvatar(look: ProfileLocal.shared.avatar, level: header.level, progress: header.levelProgress)
+                AvatarHead(look: ProfileLocal.shared.avatar, size: MB.Space.touch)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(header.name).mbText(.name, color: .white).lineLimit(type.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.6)
                     levelLine
@@ -93,34 +93,31 @@ struct HomeTopBar: View {
         .accessibilityIdentifier("home-profile")
     }
 
-    @ViewBuilder private var levelLine: some View {
-        if type.isAccessibilitySize {
-            Text("Level \(header.level), \(date)").mbText(.caption, color: .white).contentTransition(.numericText())
-        } else {
-            ViewThatFits(in: .horizontal) {
-                Text("Level \(header.level), \(date)").mbText(.caption, color: .white).contentTransition(.numericText()).fixedSize()
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Level \(header.level)").mbText(.caption, color: .white)
-                    Text(date).mbText(.caption, color: .white).contentTransition(.numericText())
-                }
-                .mbFixedUnlessLarge()
-            }
-        }
+    private var levelLine: some View {
+        Text("Level \(header.level), \(date)")
+            .mbText(.caption, color: .white)
+            .lineLimit(type.isAccessibilitySize ? 3 : 1)
+            .minimumScaleFactor(0.7)
+            .contentTransition(.numericText())
     }
 
     @ViewBuilder private var trailing: some View {
         if OnlineLink.shared.quality == .offline || OnlineLink.shared.quality == .reconnecting {
             MBLinkMark()
         }
-        FeedbackHeaderButton(place: "Home", model: $feedback)
-        if showsGold { MBGoldPill(id: "home", showsPlus: false, short: true) }
         round(.edit, "Change background and card", "home-look") {
             WardrobeFocus.shared.part = .appLook
             store.push(.customise)
         }
         round(.bell, "Inbox", "home-bell") { store.openApp(.inbox) }
             .overlay(alignment: .topTrailing) {
-                if unread > 0 { MBBadge(count: unread).mbCornerPin(MB.Space.touch * 0.15) }
+                if unread > 0 {
+                    Circle().fill(MB.badge)
+                        .frame(width: MB.Space.m, height: MB.Space.m)
+                        .padding(MB.Space.s)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
             .accessibilityValue(unread > 0 ? "\(unread) unread" : "")
     }
@@ -308,7 +305,7 @@ struct HomeCompanyTile: View, Equatable {
         .coachAnchor(.homeCompany, enabled: first)
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel([summary.name, summary.kindLine, summary.statusText, summary.identity.standing.word, summary.weekSpoken, recentLine, summary.customers, summary.reason, summary.payback].filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityLabel([summary.name, summary.kindLine, summary.statusText, summary.identity.standing.word, summary.weekSpoken, summary.reason, summary.payback].filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityHint("Opens the business")
         .accessibilityIdentifier("home-company-\(summary.id)")
     }
@@ -346,10 +343,7 @@ struct HomeCompanyTile: View, Equatable {
                     .contentTransition(.numericText(value: shown))
                 Text(summary.today == nil ? "last 7 days" : "today").mbText(.micro, color: colours.soft).lineLimit(1).minimumScaleFactor(0.7)
             }
-            recent(colours)
-            Text(summary.customers.isEmpty ? (summary.isOpen ? "No customers counted yet" : summary.statusText) : summary.customers)
-                .mbText(.caption, color: colours.ink).lineLimit(type.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.7)
-            Text(summary.reason).mbText(.micro, color: colours.soft).lineLimit(type.isAccessibilitySize ? 4 : 2, reservesSpace: true).multilineTextAlignment(.leading)
+            Text(summary.reason).mbText(.caption, color: colours.ink).lineLimit(type.isAccessibilitySize ? 4 : 2, reservesSpace: true).multilineTextAlignment(.leading)
             if !summary.payback.isEmpty {
                 Text(summary.payback).mbText(.micro, color: colours.ink).lineLimit(type.isAccessibilitySize ? 4 : 2).multilineTextAlignment(.leading)
                     .accessibilityIdentifier("home-company-payback-\(summary.id)")
@@ -358,20 +352,6 @@ struct HomeCompanyTile: View, Equatable {
         .padding(.horizontal, MB.Space.m)
         .padding(.vertical, MB.Space.snug)
         .frame(width: width, alignment: .leading)
-    }
-
-    private var recentTotal: Double { summary.recentDays.reduce(0, +) }
-
-    private var recentLine: String {
-        guard summary.recentDays.count >= 2 else { return "" }
-        return summary.currency.change(recentTotal, compact: true) + " in the last \(summary.recentDays.count) days"
-    }
-
-    @ViewBuilder private func recent(_ colours: CompanyLook) -> some View {
-        if summary.recentDays.count >= 2 {
-            MBSparkline(points: summary.recentDays, tone: recentTotal >= 0 ? .gain : .loss)
-            Text(recentLine).mbText(.micro, color: tint(recentTotal, colours)).lineLimit(1).minimumScaleFactor(0.7)
-        }
     }
 }
 
