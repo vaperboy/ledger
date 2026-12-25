@@ -580,6 +580,10 @@ struct ManagerPage: View {
         }
         .frame(maxWidth: .infinity)
         Text("Runs \(s.companyName) day to day: hires, prices and stock. You set direction and budget. Check in on them or they slip.").mbText(.caption)
+        if let warning = e.managerWarning(companyID: cid) {
+            Text(warning).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("manager-warning")
+        }
         Button(candidates.isEmpty ? "Search \u{00B7} \(fee)" : "Search again \u{00B7} \(fee)") {
             if let list = store.act({ $0.searchManagers(companyID: cid) }) ?? nil {
                 candidates = list.map { $0.id }
