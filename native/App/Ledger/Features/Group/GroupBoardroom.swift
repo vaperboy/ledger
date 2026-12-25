@@ -43,8 +43,10 @@ struct BoardroomContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xl) {
             if let alone = soleOwned {
-                if store.levelOpen(.jointVentures) { JointVenturePartnersCard(engine: engine, company: alone) } else { LevelLockCard(feature: .jointVentures) }
-                BoardReviews(engine: engine, companies: companies, showsEmpty: false)
+                BoardSoleRoom(engine: engine, company: alone)
+                BoardReviews(engine: engine, companies: companies, showsEmpty: false, heading: "Next review")
+            } else if keys.allSatisfy({ (k: String) -> Bool in engine.boardOpenDecisions(key: k) == 0 && engine.boardDecisionList(key: k).isEmpty }) {
+                BoardQuietRoom(engine: engine, key: key, keys: keys, companies: companies)
             } else {
                 BoardDecisions(keys: keys, tableKey: key, meetingOpen: $meetingOpen) {
                     BoardReviews(engine: engine, companies: companies)
@@ -102,6 +104,7 @@ struct BoardReviews: View {
     var engine: GameEngine
     var companies: [Company]
     var showsEmpty = true
+    var heading = "Next meeting"
 
     var body: some View {
         let ids: [Int] = companies.map { (c: Company) -> Int in c.id }
@@ -109,7 +112,7 @@ struct BoardReviews: View {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 if showsEmpty || !s.rows.isEmpty {
                     HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                        Text("Next meeting").mbText(.cardTitle, color: MB.ink)
+                        Text(heading).mbText(.cardTitle, color: MB.ink)
                         Spacer(minLength: MB.Space.s)
                         if let next = s.next { Text(BoardReviewSummary.when(next.wait, date: next.date)).mbText(.caption, color: MB.inkSoft) }
                     }
@@ -438,6 +441,15 @@ struct OwnerReviewHost: View {
 
 @MainActor @Observable
 final class BoardMeetingFlow {
+    struct Outcome: Identifiable, Equatable {
+        var id: String
+        var title: String
+        var carried: Bool
+        var yesShare: Double
+        var cost: Double
+    }
+
+    private(set) var results: [Outcome] = []
     var table: MBBoardTableSummary
     private(set) var index = 0
     private(set) var ruling: ManagerModel.MeetingRuling?
@@ -487,6 +499,7 @@ final class BoardMeetingFlow {
         ruling = r
         voted += 1
         if r.kind == .carried { carried += 1 }
+        results.append(Outcome(id: d.id, title: d.title, carried: r.kind == .carried, yesShare: r.yesPercent, cost: d.cost))
         settle(r)
     }
 
@@ -527,11 +540,12 @@ struct BoardMeetingScreen: View {
             if let flow {
                 LookPage(title: "Board meeting", detail: flow.current == nil ? "" : "\(flow.index + 1) of \(flow.points.count)") {
                     VStack(spacing: MB.Space.l) {
-                        BoardRound(seats: flow.table.seats, spoken: flow.table.spoken, note: { (seat: MBBoardSeat) -> String in BoardRound.voteNote(seat) })
                         if let d = flow.current {
+                            BoardRound(seats: flow.table.seats, spoken: flow.table.spoken, note: { (seat: MBBoardSeat) -> String in BoardRound.voteNote(seat) })
                             proposal(d, flow)
                         } else {
-                            minutes(flow)
+                            BoardResultPage(keys: keys, places: BoardRoomPlace.places(flow.table.seats), voted: flow.voted, carried: flow.carried,
+                                            results: flow.results, close: { dismiss() })
                         }
                     }
                 }
@@ -617,19 +631,6 @@ struct BoardMeetingScreen: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(Figures.percentPoints(share, decimals: 0))
-    }
-
-    private func minutes(_ flow: BoardMeetingFlow) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text(flow.voted == 0 ? "Nothing was left on the table." : "\(flow.carried) of \(flow.voted) carried")
-                .mbText(.pageTitle, color: MB.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            Button("Close") { dismiss() }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .accessibilityIdentifier("board-close")
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
     }
 
     private func cast(_ yes: Bool, _ flow: BoardMeetingFlow) {

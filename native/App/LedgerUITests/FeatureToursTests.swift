@@ -283,13 +283,15 @@ final class FeatureToursTests: FeatureTourCase {
 
     func openSellSection() -> Bool {
         guard openEntityTab(groupEntity(), "Owners") else { return false }
-        return bringIn({ (h: Hit) -> Bool in h.id == "sell-open" || h.id == "sell-open-marketplace" }, wait: 4, search: true) != nil
+        if bringIn({ (h: Hit) -> Bool in h.id == "sell-open-marketplace" }, wait: 2, search: true) != nil { return true }
+        guard tapID("owners-more", wait: 4, search: true) else { return false }
+        return bringIn({ (h: Hit) -> Bool in h.id == "sell-open" }, wait: 4, search: true) != nil
     }
 
     func testT07_Ownership() {
-        step("ownership: Owners and sales sits on the Owners tab and is clean") {
+        step("ownership: the Owners tab holds selling and More and is clean") {
             guard openEntityTab(groupEntity(), "Owners") else { return .skip("no Owners tab on the entity page") }
-            guard bringIn({ (h: Hit) -> Bool in h.label.localizedCaseInsensitiveContains("Owners and sales") }, wait: 4) != nil else { return .fail("no 'Owners and sales' section on Owners") }
+            guard bringIn({ (h: Hit) -> Bool in h.id == "owners-more" }, wait: 4, search: true) != nil else { return .fail("no More row on Owners") }
             return health("ownership", title: false)
         }
         step("ownership: Sell company is offered") {
@@ -306,7 +308,7 @@ final class FeatureToursTests: FeatureTourCase {
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
         }
         step("ownership: Go public offers a share and its button works or says why") {
-            guard openSellSection(), tapID("owners-sell-part", wait: 3, search: true), tapID("sell-open-public", wait: 3, search: true) else { return .skip("no Go public page") }
+            guard openEntityTab(groupEntity(), "Owners"), tapID("owners-sell-part", wait: 3, search: true), tapID("sell-open-public", wait: 3, search: true) else { return .skip("no Go public page") }
             var problems: [String] = rawProblems("go public page")
             if !has("sell-percent", wait: 2) { problems.append("no share slider") }
             if bringIn({ (h: Hit) -> Bool in h.id == "sell-go" }, wait: 3, search: true) == nil { problems.append("no sell-go") }

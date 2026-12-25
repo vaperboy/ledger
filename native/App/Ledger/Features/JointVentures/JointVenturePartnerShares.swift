@@ -199,7 +199,11 @@ struct PartnerSharesSection: View {
     var part: Part
     var open: ((PartnerSheet) -> Void)? = nil
 
-    private var title: String { part == .holdings ? "Shares in other players' companies" : "Votes and answers for shared companies" }
+    private var title: String { "Shares in other players' companies" }
+
+    static func waitingLine(_ count: Int) -> String {
+        count == 1 ? "A friend waits for you." : (count == 2 ? "Two friends wait for you." : "\(count) friends wait for you.")
+    }
 
     var body: some View {
         if open == nil {
@@ -218,6 +222,10 @@ struct PartnerSharesSection: View {
     }
 
     @ViewBuilder private var section: some View {
+        if part == .holdings { holdings } else { shared }
+    }
+
+    @ViewBuilder private var holdings: some View {
         let list: [Row] = rows
         if !list.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.m) {
@@ -245,8 +253,43 @@ struct PartnerSharesSection: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
-        } else if model.loadFailed && part == .holdings {
+        } else if model.loadFailed {
             MBEmptyState.error(title: "Could not be loaded.", retry: { Task { await model.refresh(online) } })
+        }
+    }
+
+    @ViewBuilder private var shared: some View {
+        let list: [Row] = rows
+        let votes: [Row] = list.filter { (r: Row) -> Bool in r.identifier == "partner-meeting" }
+        let asks: [Row] = list.filter { (r: Row) -> Bool in r.identifier != "partner-meeting" }
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                if !asks.isEmpty { group(Self.waitingLine(asks.count), asks, role: .pageTitle) }
+                if !votes.isEmpty { group("Shared with friends", votes, role: .cardTitle) }
+                if model.loadFailed {
+                    Text("Some of this could not be refreshed. It will try again by itself.").mbText(.caption, color: MB.inkFaint)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func group(_ heading: String, _ list: [Row], role: MBTextRole) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(heading).mbText(role, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            MBRowStack {
+                ForEach(list) { (r: Row) in
+                    Button { MBHaptics.play(.tick); r.action() } label: {
+                        MBRow(title: r.title, subtitle: r.subtitle,
+                              leading: { MBIconView(r.icon, size: 22, color: MB.brass) },
+                              trailing: { MBStatusPill(text: r.pill ?? "Open", state: r.pillState) })
+                            .subtitleClock(r.real ? .real : nil)
+                    }
+                    .buttonStyle(MBRowButtonStyle())
+                    .accessibilityIdentifier(r.identifier)
+                }
+            }
         }
     }
 
@@ -281,6 +324,11 @@ struct PartnerSharesSection: View {
                                identifier: "partner-holding", action: { show(.holding(v.id)) }))
             }
             return out
+        }
+        for o in model.offers {
+            out.append(Row(id: "o" + o.id, icon: .inbox, title: o.companyName,
+                           subtitle: "\(o.chairName ?? "A player") offers you \(PartnerShareText.percent(o.pct)) of it\n\(PartnerShareText.money(o.price, o.currency)), answer by \(JVClock.text(o.expiresAt))",
+                           pill: "Answer", pillState: .tight, identifier: "partner-offer", action: { show(.offer(o.id)) }, real: true))
         }
         for b in model.buybacks.incoming {
             let selling: Bool = b.sellerID == me

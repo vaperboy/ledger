@@ -32,3 +32,25 @@ final class GroupNameWordsTests: XCTestCase {
         XCTAssertEqual(GroupNameWords.title(typed: "x.com", problem: "A name cannot be a web address."), "That name does not work.")
     }
 }
+
+@MainActor
+final class GroupStatesTests: XCTestCase {
+    func testTheBoardMeetingResultSaysHowManyGotAYes() {
+        XCTAssertEqual(BoardResultPage.headline(carried: 1, voted: 2), "1 of 2 got a yes.")
+        XCTAssertEqual(BoardResultPage.headline(carried: 0, voted: 0), "Nothing was left to vote on.")
+    }
+
+    func testTheGroupPageCountsTheFriendsWhoWait() {
+        XCTAssertEqual(PartnerSharesSection.waitingLine(1), "A friend waits for you.")
+        XCTAssertEqual(PartnerSharesSection.waitingLine(2), "Two friends wait for you.")
+        XCTAssertEqual(PartnerSharesSection.waitingLine(3), "3 friends wait for you.")
+    }
+
+    func testYouSitInTheMiddleOfTheBoardroomPicture() {
+        func seat(_ id: String, _ percent: Double, you: Bool) -> MBBoardSeat {
+            MBBoardSeat(id: id, name: id, title: "", percent: percent, face: nil, isYou: you, isChair: false, isOpen: false, vote: .none, mood: nil)
+        }
+        let places = BoardRoomPlace.places([seat("you", 60, you: true), seat("Nora", 20, you: false), seat("Ada", 20, you: false)])
+        XCTAssertEqual(places.map { $0.id }, ["Nora", "you", "Ada"])
+    }
+}
