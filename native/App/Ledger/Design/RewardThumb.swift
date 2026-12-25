@@ -703,7 +703,7 @@ struct RewardRevealCard: View {
                 let lifted: Bool = !isClaim || landed
                 let tone: Color = item.rarity.map { (r: BoxRarity) -> Color in MBRarity(r).color } ?? item.tint
                 VStack(spacing: MB.Space.m) {
-                    RewardStage(item: item, size: CGSize(width: 236, height: 200))
+                    RewardStage(item: item, size: CGSize(width: 320, height: 300))
                         .background(
                             RadialGradient(colors: [(isClaim ? tone : item.tint).opacity(0.35), Color.clear], center: .center, startRadius: 4, endRadius: 150)
                                 .frame(width: 300, height: 300)
@@ -716,6 +716,8 @@ struct RewardRevealCard: View {
                     if !item.note.isEmpty {
                         Text(item.note).mbText(.caption).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     }
+                    if items.count > 1 { Text("\(at + 1) of \(items.count) rewards").mbText(.caption, color: MB.inkSoft) }
+                    Text("It stays yours if you close this.").mbText(.caption, color: MB.inkSoft)
                     RewardUseBar(item: item, links: reveal.links, lock: reveal.lock).frame(maxWidth: 320)
                 }
                 .id(at)
@@ -746,7 +748,7 @@ struct RewardRevealCard: View {
 
 extension View {
     func rewardRevealPopup(_ store: GameStore) -> some View {
-        mbSheet(item: Binding<RewardReveal?>(get: { LaunchState.shared.menuOpen ? nil : store.rewardReveal }, set: { (v: RewardReveal?) -> Void in if v == nil { store.rewardClosed() } else { store.rewardReveal = v } }), detent: .card) { (r: RewardReveal) -> AnyView in
+        mbSheet(item: Binding<RewardReveal?>(get: { LaunchState.shared.menuOpen ? nil : store.rewardReveal }, set: { (v: RewardReveal?) -> Void in if v == nil { store.rewardClosed() } else { store.rewardReveal = v } }), detent: .page) { (r: RewardReveal) -> AnyView in
             AnyView(RewardRevealCard(reveal: r).environment(store))
         }
     }

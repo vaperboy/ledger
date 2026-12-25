@@ -195,10 +195,7 @@ struct CompanyLookMorePage: View {
     var companyID: Int
 
     @Environment(GameStore.self) var store
-    @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var route: CompanyLookRoute?
-    @State private var feedback: FeedbackModel?
-    private let access = FeedbackAccess.shared
 
     var body: some View {
         MBScroll(lazy: false) {
@@ -220,17 +217,13 @@ struct CompanyLookMorePage: View {
                         }
                         .buttonStyle(MBRowButtonStyle())
                         .accessibilityIdentifier("company-card-share")
-                        if let online, access.canSend {
-                            row("Send feedback", "", "company-look-feedback") {
-                                feedback = FeedbackModel(service: online.service, device: FeedbackDevice.current(), screenshot: FeedbackScreenMemory.shared.take(), place: "Company look")
-                            }
-                        }
+                        MBFeedbackRow(place: "Company look")
                     }
                 }
             }
         }
         .mbScreen(title: "More")
-        .mbFeedbackHost($feedback)
+        .environment(\.mbFeedbackBelow, true)
         .modifier(CompanyColours(companyID: companyID))
         .navigationDestination(item: $route) { (r: CompanyLookRoute) in
             switch r {

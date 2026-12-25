@@ -72,10 +72,10 @@ public struct PaymentContract: Codable, Equatable, Sendable, Identifiable {
     public var workInProgress: Double
 
     public init(id: Int, subject: ContractSubject, title: String, sellerName: String, lines: [ContractCostLine], startDay: Int, dailyPayment: Double? = nil,
-                assets: [AssetRef] = [], companyID: Int? = nil, projectID: Int? = nil, workInProgress: Double = 0) {
+                assets: [AssetRef] = [], companyID: Int? = nil, projectID: Int? = nil, workInProgress: Double = 0, atOnce: Bool = false) {
         let cash = lines.reduce(0) { $0 + $1.amount }
-        let price = Self.contractPrice(cashPrice: cash)
-        let down = Self.deposit(contractPrice: price)
+        let price = atOnce ? cash : Self.contractPrice(cashPrice: cash)
+        let down = atOnce ? cash : Self.deposit(contractPrice: price)
         let term = subject.termDays
         let least = Self.minimumDaily(contractPrice: price, deposit: down, termDays: term)
         self.id = id

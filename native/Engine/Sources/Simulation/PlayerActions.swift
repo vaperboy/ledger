@@ -12,6 +12,19 @@ public struct ChannelStopQuestion: Equatable, Sendable {
     public var message: String
 }
 
+public struct AddOnChoice: Equatable, Sendable, Identifiable {
+    public var id: String { knobID + "." + String(option) }
+    public var knobID: String
+    public var option: Int
+    public var name: String
+    public var isOn: Bool
+    public var licences: [String]
+    public var fees: Double
+    public var monthly: Double
+    public var effects: [String]
+    public var blocked: String?
+}
+
 public extension GameEngine {
     enum ActionResult: Equatable { case done, refused(String) }
 
@@ -97,6 +110,19 @@ public extension GameEngine {
     func knobToggleQuote(companyID: Int, knob: String, option: Int, on: Bool) -> KnobChangeQuote? {
         guard let co = state.company(companyID), let k = data.catalog[co.type]?.knobs.first(where: { $0.id == knob }), k.isMulti else { return nil }
         return KnobChange.quote(state, data, companyID: companyID, knob: knob, value: Knobs.mask(KnobChange.currentValue(co, k), option: option, on: on))
+    }
+
+    func addOnChoices(companyID: Int) -> [AddOnChoice] {
+        guard let co = state.company(companyID), co.status.isLive, let bd = data.catalog[co.type] else { return [] }
+        return bd.knobs.filter(\.isMulti).flatMap { k -> [AddOnChoice] in
+            let mask = KnobChange.currentValue(co, k)
+            return k.options.indices.map { i -> AddOnChoice in
+                let on = mask & (1 << i) != 0
+                let quote = knobToggleQuote(companyID: companyID, knob: k.id, option: i, on: !on)
+                return AddOnChoice(knobID: k.id, option: i, name: k.options[i].name, isOn: on, licences: on ? [] : quote?.documents.map(\.name) ?? [],
+                                   fees: on ? 0 : quote?.totalCost ?? 0, monthly: quote?.monthlyRunningCost ?? 0, effects: quote?.onPaper ?? [], blocked: quote?.blocked)
+            }
+        }
     }
 
     func knobChangePreview(companyID: Int, knob: String, option: Int) -> KnobPreview? {

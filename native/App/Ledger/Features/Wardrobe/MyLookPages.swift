@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Simulation
+import Businesses
 
 enum LookSide: String, Hashable {
     case card = "Card", home = "Home", profile = "Profile"

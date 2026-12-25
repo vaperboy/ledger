@@ -6,7 +6,7 @@ import Simulation
 
 enum GoodPictures {
     static let own: Set<String> = [
-        "potatoes", "fruit", "rice", "citrus", "coffee", "vegetables", "greens", "dates", "tea", "avocados", "sugarcane", "wool", "soybeans", "maize", "machineParts", "boat",
+        "cheese", "chocolate", "flour", "potatoes", "fruit", "rice", "citrus", "coffee", "vegetables", "greens", "dates", "tea", "avocados", "sugarcane", "wool", "soybeans", "maize", "machineParts", "boat",
     ]
 
     static func cell(_ good: String) -> String? { own.contains(good) ? "good_" + good : nil }
@@ -14,9 +14,9 @@ enum GoodPictures {
 
 enum SupplierArt {
     private static let cells: [String: String] = [
-        "grain": "wheat_and_barley_tonne", "malt": "wheat_and_barley_tonne", "flour": "wheat_and_barley_tonne",
-        "milk": "milk_and_dairy_1_000_litres", "cheese": "dairy_and_eggs", "bread": "bread_rolls",
-        "chocolate": "snacks_and_sweets", "cocoa": "snacks_and_sweets", "oliveOil": "pantry_drinks_and_dry_goods",
+        "grain": "wheat_and_barley_tonne", "malt": "wheat_and_barley_tonne",
+        "milk": "milk_and_dairy_1_000_litres", "bread": "bread_rolls",
+        "cocoa": "tea_and_hot_chocolate", "oliveOil": "pantry_drinks_and_dry_goods",
         "wine": "wine_and_drinks", "beer": "beer_wine_and_spirits", "grapes": "fresh_fruit_and_vegetables", "olives": "fresh_produce",
         "clothes": "everyday_clothing", "cotton": "summer_dresses_and_linen", "fabric": "summer_dresses_and_linen",
         "timber": "timber_and_sheet_materials", "logs": "timber_and_sheet_materials", "furniture": "dining_chair",
@@ -29,6 +29,10 @@ enum SupplierArt {
         "van": "vans_and_light_commercials", "truck": "trucking.standard_run", "legal": "legal_templates_pack", "accounting": "annual_accounts_and_tax",
         "marketing": "event_marketing", "tempstaff": "temp_staffing", "guards": "guarding_contract", "power": "power.standard_supply",
     ]
+
+    static var all: [String: [String]] {
+        Set(cells.keys).union(GoodPictures.own).reduce(into: [:]) { $0[$1] = keys(GoodID(rawValue: $1)) }
+    }
 
     static func keys(_ good: GoodID) -> [String] {
         if let own: String = GoodPictures.cell(good.rawValue) { return [own] }

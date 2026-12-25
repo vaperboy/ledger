@@ -404,12 +404,13 @@ struct BuildReveal: ViewModifier {
 }
 
 struct BuildFloatingBack: View {
-    @Environment(\.mbPalette) private var palette
+    static let arrow = MB.mapArrow
+    static let plate = MB.mapPlate
 
     var body: some View {
-        MBAppBack()
+        MBAppBack(color: Self.arrow)
             .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(palette.surface))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(Self.plate))
             .mbMapShadow()
             .padding(.horizontal, MB.Space.page)
             .padding(.top, MB.Space.s)

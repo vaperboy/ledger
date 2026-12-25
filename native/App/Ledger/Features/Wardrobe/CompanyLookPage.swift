@@ -83,16 +83,13 @@ struct CompanyLookPage: View {
                 case .banner: bannerPart(co, now, shown, banners)
                 case .name: namePart(e, co, now, shown, wait)
                 }
-                Button { MBHaptics.play(.tick); route = .more } label: {
-                    MBRow(title: "More", subtitle: "Walls, lettering, where it shows, share", chevron: true)
-                }
-                .buttonStyle(MBRowButtonStyle())
-                .accessibilityIdentifier("company-more")
+                MBMoreLine(hint: "Walls, lettering, where it shows, share", id: "company-more") { route = .more }
             }
             .frame(maxWidth: .infinity)
             .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.width } action: { (w: CGFloat) in room = w }
         }
         .mbScreen(title: "Company look", trailing: { MBGoldPill(id: "wardrobe") })
+        .environment(\.mbFeedbackBelow, true)
     }
 
     private func heading(_ title: String, _ detail: String, _ link: String, _ identifier: String, _ open: @escaping () -> Void) -> some View {

@@ -118,3 +118,75 @@ extension View {
         scrollBounceBehavior(.basedOnSize, axes: .horizontal).clipped()
     }
 }
+
+enum ZoomGesture: Equatable {
+    case blocked, edge, other
+
+    static let prefix = "com.apple.UIKit.ZoomInteractiveDismiss"
+
+    static func kind(_ name: String?) -> ZoomGesture {
+        guard let name, name.hasPrefix(prefix) else { return .other }
+        return name.contains("Edge") ? .edge : .blocked
+    }
+}
+
+final class ZoomEdgeDelegate: NSObject, UIGestureRecognizerDelegate {
+    nonisolated(unsafe) private weak var original: UIGestureRecognizerDelegate?
+
+    init(original: UIGestureRecognizerDelegate?) {
+        self.original = original
+    }
+
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        if SwipeBackSteps.shared.stepIfAny() { return false }
+        return original?.gestureRecognizerShouldBegin?(gestureRecognizer) ?? true
+    }
+
+    override func responds(to aSelector: Selector!) -> Bool {
+        super.responds(to: aSelector) || (original?.responds(to: aSelector) ?? false)
+    }
+
+    override func forwardingTarget(for aSelector: Selector!) -> Any? { original }
+}
+
+nonisolated(unsafe) private var zoomEdgeKey: UInt8 = 0
+
+private final class ZoomGestureGuardController: UIViewController {
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        keepEdgeOnly()
+        DispatchQueue.main.async { [weak self] in self?.keepEdgeOnly() }
+    }
+
+    private func keepEdgeOnly() {
+        var view: UIView? = viewIfLoaded
+        while let current = view {
+            for gesture in current.gestureRecognizers ?? [] {
+                switch ZoomGesture.kind(gesture.name) {
+                case .blocked: gesture.isEnabled = false
+                case .edge: wrap(gesture)
+                case .other: break
+                }
+            }
+            view = current.superview
+        }
+    }
+
+    private func wrap(_ gesture: UIGestureRecognizer) {
+        guard !(gesture.delegate is ZoomEdgeDelegate) else { return }
+        let proxy = ZoomEdgeDelegate(original: gesture.delegate)
+        objc_setAssociatedObject(gesture, &zoomEdgeKey, proxy, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        gesture.delegate = proxy
+    }
+}
+
+private struct ZoomGestureGuard: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> UIViewController { ZoomGestureGuardController() }
+    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
+}
+
+extension View {
+    func mbEdgeCloseOnly() -> some View {
+        background(ZoomGestureGuard().frame(width: 0, height: 0))
+    }
+}

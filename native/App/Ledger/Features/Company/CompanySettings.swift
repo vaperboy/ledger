@@ -70,7 +70,6 @@ struct CompanySettings: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            CompanyPageArt(height: 210) { CompanyBackdrop(backdropID: engine.companyBackdrop(companyID: company.id), tradeID: company.type) }
             if let s = summary { rows(s) }
         }
         .companyRename(companyID: company.id, isPresented: $renaming)
@@ -79,7 +78,6 @@ struct CompanySettings: View {
     private func rows(_ s: CompanySettingsSummary) -> some View {
         let cur: Currency = engine.currency(for: company)
         return MBRowStack {
-            row(.edit, "Look", "Logo, banner, building", "settings-look") { store.push(.wardrobeBusiness(company.id)) }
             row(.tag, "Name", s.name, "settings-name") { renaming = true }
             row(.document, "Papers and licences", s.papersLine, "settings-papers") { open(.documents) }
             row(.team, "Owners and dividends", "You own \(Figures.percentPoints(s.ownership, decimals: 0))", "settings-owners") { open(.owners) }
@@ -110,21 +108,11 @@ struct CompanySettings: View {
 
     @ViewBuilder private func managerRow(_ manager: CompanySettingsSummary.Manager) -> some View {
         if let authority = manager.authority {
-            MBRow(title: "Let the manager decide", subtitle: "\(manager.name ?? "Manager") \(authority.text)",
-                  leading: { MBIconView(.settings, size: MB.Icon.m, color: MB.brass) },
-                  trailing: {
-                MBSwitch(isOn: Binding<Bool>(get: { authority > .asksFirst }, set: { (on: Bool) in decide(on) }), label: "Let the manager decide")
-                    .accessibilityIdentifier("settings-manager-decides")
-            })
+            let first: String = manager.name?.split(separator: " ").first.map(String.init) ?? "the manager"
+            row(.settings, "What \(first) may decide", authority.title, "settings-manager-decides") { open(.manager) }
         } else {
             row(.settings, "Manager", "No manager yet", "settings-manager") { open(.manager) }
         }
-    }
-
-    private func decide(_ on: Bool) {
-        let id: Int = company.id
-        let next: Authority = on ? .withinBudget : .asksFirst
-        _ = store.settle(store.act { $0.setManagerAuthority(companyID: id, authority: next) }, "Authority: \(next.title).", same: "That authority is set already.")
     }
 
     private func closedRow(_ s: CompanySettingsSummary) -> some View {
@@ -240,11 +228,23 @@ struct CompanyOwnersPage: View {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     CompanyOwnershipSection(engine: e, company: co) { (p: OwnerPage) in page = p }
                     if e.isListed(companyID: co.id) || co.ownership < 99.99 { dividends(e, co) }
+                    if co.ownership < 99.99 { board(co) }
                 }
             }
         }
         .modifier(CompanyColours(companyID: companyID))
         .navigationDestination(item: $page) { (p: OwnerPage) in OwnerPageView(page: p).environment(store) }
+    }
+
+    private func board(_ co: Company) -> some View {
+        Button {
+            MBHaptics.play(.tick)
+            store.openGroupEntity(companyID: co.id, section: "boardroom")
+        } label: {
+            MBRow(title: "Board meetings", chevron: true, leading: { MBIconView(.team, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("settings-board")
     }
 
     private func dividends(_ e: GameEngine, _ co: Company) -> some View {

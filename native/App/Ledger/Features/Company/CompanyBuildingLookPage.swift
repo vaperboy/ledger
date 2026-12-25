@@ -181,12 +181,7 @@ struct CompanyBuildingLookPage: View {
             .onChange(of: part) { _, _ in picked = nil }
             .onChange(of: outside) { _, _ in picked = nil }
         } else {
-            let offers: Bool = summary?.offersPlace ?? false
-            let find: () -> Void = { store.openAirStay(companyID: companyID) }
-            MBEmptyState(drawing: .emptyHome, title: BuildingLookText.emptyLine(summary), actionTitle: offers ? BuildingLookText.findPlace : nil,
-                         action: offers ? find : nil, actionID: "building-look-find-place")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .mbScreen(title: BuildingLookText.noPlaceTitle, subtitle: summary?.name ?? "")
+            BusinessPlacePage(companyID: companyID)
         }
     }
 

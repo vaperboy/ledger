@@ -524,7 +524,7 @@ private struct TryOnPage: View {
 
     @ViewBuilder private var home: some View {
         HomeTopBar(header: HomeHeaderSummary(name: name, level: level, levelProgress: store.engine?.playerLevel.progress ?? 0, dateText: "Today", avatar: nil),
-                   unread: 0)
+                   waiting: 0, openBell: {})
             .background(LookBackdrop(backgroundID: homeBackground))
             .padding(.horizontal, -MB.Space.page)
             .allowsHitTesting(false)

@@ -71,7 +71,7 @@ struct FoundCompanyScreen: View {
         .mbBack(backMove == .leave ? nil : { back() })
         .swipeBackEnabled(canStep: { backMove != .leave }, step: { back() })
         .mbPageLook(MBAppLook.city)
-        .mbSheet(isPresented: $showCities, title: "City", detent: .fit) { cityList }
+        .mbSheet(isPresented: $showCities, title: "Cities", detent: .page) { cityList }
         .task(id: showCities) {
             guard let home = store.engine?.state.homeCountryCode else { return }
             await CityTowns.shared.load([home])
@@ -222,18 +222,7 @@ struct FoundCompanyScreen: View {
     }
 
     private var cityList: some View {
-        VStack(spacing: 0) {
-            ForEach(summary?.cities ?? []) { c in
-                Button { pickCity(c.id) } label: {
-                    MBRow(title: c.name, subtitle: c.detail) {
-                        if c.id == draft.cityID { Text("Chosen").mbText(.caption, color: MB.brass) }
-                    }
-                }
-                .buttonStyle(MBRowButtonStyle())
-                .disabled(!c.choosable)
-                .accessibilityIdentifier("found-city-\(c.id)")
-            }
-        }
+        CitiesPage(chosen: draft.cityID, founding: true) { (id: String) in pickCity(id) }
     }
 
     func cityChip(_ title: String) -> some View {
