@@ -27,7 +27,7 @@ enum BuildRootSheet: String, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .city: return "Choose a city"
+        case .city: return "Cities"
         case .crew: return "Builder crew"
         }
     }
@@ -75,11 +75,11 @@ struct BuildRootScreen: View {
         .task(id: "\(countries.joined(separator: "."))|\(tabActive)|\(sheet == .city)") { await CityTowns.shared.load(countries) }
         .onChange(of: summary.places.count) { _, _ in takeFocus(summary) }
         .onChange(of: store.mapFocus) { _, _ in takeFocus(summary) }
-        .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: sheet == .city ? .fit : .page) { (s: BuildRootSheet) in
+        .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: .page) { (s: BuildRootSheet) in
             if s == .crew {
                 BuilderCrewSheet()
             } else {
-                BuildCityPicker(cities: BuildCityChoice.forMap(summary, rows: rows), chosen: shown) { (id: String) in cityID = id }
+                CitiesPage(chosen: shown, extra: BuildCityChoice.forMap(summary, rows: rows)) { (id: String) in cityID = id }
             }
         }
     }
@@ -133,37 +133,6 @@ struct BuildCityChoice: Equatable, Identifiable {
             choices.append(BuildCityChoice(id: place.cityID, name: place.cityName, detail: "Places for rent"))
         }
         return choices
-    }
-}
-
-struct BuildCityPicker: View {
-    var cities: [BuildCityChoice]
-    var chosen: String
-    var pick: (String) -> Void
-    @Environment(\.popupClose) private var popupClose
-    @Environment(\.mbPalette) private var palette
-
-    var body: some View {
-        VStack(spacing: MB.Space.s) {
-            ForEach(cities) { (c: BuildCityChoice) in
-                MBChoiceRow(title: c.name, subtitle: c.detail, selected: c.id == chosen) {
-                    pick(c.id)
-                    popupClose?()
-                }
-                .environment(\.mbPalette, c.choosable ? available : palette)
-                .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(c.choosable ? available.edge : Color.clear, lineWidth: MB.Stroke.hair).allowsHitTesting(false))
-                .disabled(!c.choosable)
-                .opacity(c.choosable ? 1 : 0.5)
-                .accessibilityIdentifier("build-city-\(c.id)")
-            }
-        }
-    }
-
-    private var available: MBPalette {
-        guard palette.isPhone else { return palette }
-        var look: MBAppLook = palette.look
-        look.well = look.surface
-        return MBPalette(isPhone: true, look: look, player: palette.player)
     }
 }
 
