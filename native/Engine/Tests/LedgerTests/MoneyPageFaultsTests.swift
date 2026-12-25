@@ -2,6 +2,7 @@ import XCTest
 import GameCore
 import Finance
 import Businesses
+import Investments
 @testable import Simulation
 
 final class MoneyPageFaultsTests: XCTestCase {
@@ -49,6 +50,35 @@ final class SeatedTradesTests: XCTestCase {
         for id in ["gym", "hotel", "nursery", "carehome"] {
             let bd = try XCTUnwrap(e.data.catalog[id])
             XCTAssertNil(PlaceFigures.seats(squareMetres: 200, extra: 0, bd), id)
+        }
+    }
+}
+
+final class PaybackPeriodTests: XCTestCase {
+    func testAPlaceThatHasBeenLosingForAMonthIsNotPayingBack() throws {
+        let e = try ScenarioTests.engine("NO")
+        let days = Array(repeating: 1_000.0, count: 26) + Array(repeating: -100.0, count: 30)
+        let back = StorePayback.make(cost: 100_000, earned: days.reduce(0, +), days: days, currency: e.homeCurrency)
+        XCTAssertNil(back.monthsLeft)
+        XCTAssertEqual(back.monthly ?? 0, -3_000, accuracy: 0.01)
+        XCTAssertTrue(back.text.contains("losing money right now"), back.text)
+    }
+}
+
+final class IndexFundTimingTests: XCTestCase {
+    func testTheIndexFundMovesInTheSameStepAsTheIndex() throws {
+        let e = try ScenarioTests.engine("NO")
+        var s = e.state
+        for _ in 0 ..< 8 {
+            let index = s.rest["idx"]?.double ?? 100
+            let fund = s.rest["fundPx"]?["idx"].double ?? 100
+            Markets.weekly(&s)
+            let move = (s.rest["idx"]?.double ?? 0) / index
+            let fundMove = (s.rest["fundPx"]?["idx"].double ?? 0) / fund
+            XCTAssertEqual(fundMove, move - 0.0002, accuracy: 0.000001)
+            let held = s.rest["fundPx"]?["idx"].double ?? 0
+            Markets.fundsWeekly(&s)
+            XCTAssertEqual(s.rest["fundPx"]?["idx"].double ?? 0, held, accuracy: 0.000001)
         }
     }
 }

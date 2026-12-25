@@ -51,6 +51,11 @@ struct PlacesSummary: ScreenSummary {
                 figure = (profit < 0 ? "-" : "+") + currency.compact(abs(profit))
                 note = "a month"
             }
+            let back: StorePayback? = e.storePayback(companyID: companyID, building: l.id)
+            if let recent = back?.monthly, mine?.profit != nil {
+                figure = (recent < 0 ? "-" : "+") + currency.compact(abs(recent))
+                note = "a month"
+            }
             var closed = false
             switch l.status {
             case .trading: break
@@ -68,7 +73,7 @@ struct PlacesSummary: ScreenSummary {
             }
             return PlaceRow(line: l, picture: TradeArt.hero(tradeID: trade, premisesKind: kind, squareMetres: l.squareMetres, companyID: companyID + pair.offset),
                             detail: parts.joined(separator: " \u{00B7} "), figure: figure, figureNote: note, closed: closed,
-                            payback: e.storePayback(companyID: companyID, building: l.id)?.text ?? "")
+                            payback: back?.text ?? "")
         }
         var months: Int?
         if let main = lines.first(where: { (l: BusinessLocations.Line) -> Bool in l.isFlagship }), !main.owned,
