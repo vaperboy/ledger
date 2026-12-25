@@ -31,6 +31,7 @@ struct CityMapView: View {
     @State private var selection: String?
     @State private var aim = CityMapAim()
     @State private var drawn: CityMapScene?
+    @State private var jobsOnly = false
 
     var body: some View {
         let hour: Int = Calendar.current.component(.hour, from: Date())
@@ -41,7 +42,7 @@ struct CityMapView: View {
                 if listed {
                     CityPlaceList(summary: held, filter: filter, need: need, top: headerHeight) { (id: String) in show(id) }
                 } else {
-                    CityMapSurface(scene: scene, selection: selection, aim: aim, pins: CityJobPin.pins(CityServicesModel.shared.jobs[key] ?? [])) { (id: String?) in pick(id) }
+                    CityMapSurface(scene: scene, selection: selection, aim: aim, pins: jobsOnly || filter == .all ? CityJobPin.pins(CityServicesModel.shared.jobs[key] ?? []) : []) { (id: String?) in pick(id) }
                         .accessibilityLabel("City map")
                         .ignoresSafeArea()
                 }
@@ -106,9 +107,13 @@ struct CityMapView: View {
             }
             .padding(.horizontal, MB.Space.page)
             if listed {
-                CityFilterRow(filter: $filter)
+                CityFilterRow(filter: $filter, jobsOnly: $jobsOnly, jobs: jobCount) { nextJob() }
             } else {
                 CityLayerRow(layer: $layer)
+                if jobCount > 0 {
+                    CityGlassChip(title: "Jobs \(jobCount)", icon: nil, selected: jobsOnly, identifier: "city-filter-jobs") { nextJob() }
+                        .padding(.horizontal, MB.Space.page)
+                }
                 if let legend = layer.flatMap(CityMapText.legend) {
                     CityLegendPill(text: legend)
                         .padding(.vertical, MB.Space.xs)
@@ -135,6 +140,17 @@ struct CityMapView: View {
             CityMapRoundButton(icon: .list, label: "Your property and the city", identifier: "build-overview-open") { opened = true }
                 .padding(MB.Space.page)
         }
+    }
+
+    private var jobCount: Int { (CityServicesModel.shared.jobs[key] ?? []).count }
+
+    private func nextJob() {
+        let places: [String] = (CityServicesModel.shared.jobs[key] ?? []).map(\.placeID)
+        guard !places.isEmpty else { return }
+        let after: Int = selection.flatMap { places.firstIndex(of: $0) }.map { $0 + 1 } ?? 0
+        filter = .all
+        jobsOnly = true
+        show(places[after % places.count])
     }
 
     private func firstOwn() -> String? {
@@ -247,12 +263,21 @@ struct CityGlassChip: View {
 
 struct CityFilterRow: View {
     @Binding var filter: CityMapFilter
+    @Binding var jobsOnly: Bool
+    var jobs: Int
+    var showJob: () -> Void
 
     var body: some View {
         MBHScroll {
             HStack(spacing: MB.Space.s) {
                 ForEach(CityMapFilter.allCases) { (f: CityMapFilter) in
-                    CityGlassChip(title: CityMapText.title(f), icon: nil, selected: f == filter, identifier: "city-filter-\(f.rawValue)") { filter = f }
+                    CityGlassChip(title: CityMapText.title(f), icon: nil, selected: f == filter && !jobsOnly, identifier: "city-filter-\(f.rawValue)") {
+                        jobsOnly = false
+                        filter = f
+                    }
+                }
+                if jobs > 0 {
+                    CityGlassChip(title: "Jobs \(jobs)", icon: nil, selected: jobsOnly, identifier: "city-filter-jobs", action: showJob)
                 }
             }
             .padding(.horizontal, MB.Space.page)
@@ -386,7 +411,7 @@ struct CityBottomPanel: View {
                 CityWalkerCard(selection: id) { selection = nil }
             } else if let read = summary.read, let id = selection, choose == nil,
                let job = CityServicesModel.shared.job(at: id, in: CityKey(countryCode: read.countryCode, cityID: read.cityID)) {
-                CityJobMapCard(job: job) { selection = nil }
+                CityJobMapCard(job: job, map: read.neighbourhood()) { selection = nil }
             } else if let read = summary.read, let id = selection, let place = read.place(id) {
                 CityPlacePanel(summary: summary, place: place, choose: choose) { selection = nil }
             } else {
