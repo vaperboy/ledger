@@ -38,7 +38,7 @@ struct InboxList<Below: View>: View {
     }
 
     private func group(title: String, rows: [InboxRowSummary], index: Int) -> some View {
-        InboxSectionView(title: title, entries: InboxEntry.build(rows), onOpen: onOpen, onAnswer: onAnswer, onGroup: onGroup)
+        InboxSectionView(title: title, entries: InboxEntry.build(rows), featured: summary.featuredCardID, onOpen: onOpen, onAnswer: onAnswer, onGroup: onGroup)
             .inboxArrive(index)
     }
 
@@ -64,11 +64,11 @@ private enum InboxChunk: Identifiable {
         }
     }
 
-    static func split(_ entries: [InboxEntry]) -> [InboxChunk] {
+    static func split(_ entries: [InboxEntry], featured: Int?) -> [InboxChunk] {
         var out: [InboxChunk] = []
         var run: [InboxEntry] = []
         for entry in entries {
-            if case .row(let r) = entry, r.isDecisionCard {
+            if case .row(let r) = entry, r.id == featured {
                 if !run.isEmpty { out.append(.list(run)) }
                 run = []
                 out.append(.card(r))
@@ -84,6 +84,7 @@ private enum InboxChunk: Identifiable {
 private struct InboxSectionView: View {
     let title: String
     let entries: [InboxEntry]
+    let featured: Int?
     let onOpen: (InboxRowSummary) -> Void
     let onAnswer: (InboxRowSummary, InboxAnswer) -> Void
     let onGroup: (String) -> Void
@@ -94,7 +95,7 @@ private struct InboxSectionView: View {
                 Text(title).mbText(.cardTitle).padding(.top, MB.Space.s)
                     .accessibilityAddTraits(.isHeader)
             }
-            ForEach(InboxChunk.split(entries)) { (chunk: InboxChunk) in chunkView(chunk) }
+            ForEach(InboxChunk.split(entries, featured: featured)) { (chunk: InboxChunk) in chunkView(chunk) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -118,7 +119,7 @@ private struct InboxSectionView: View {
     }
 
     private func message(_ r: InboxRowSummary) -> some View {
-        InboxMessageView(row: r, onOpen: { onOpen(r) }, onAnswer: { (a: InboxAnswer) in onAnswer(r, a) })
+        InboxMessageView(row: r, asCard: r.id == featured, onOpen: { onOpen(r) }, onAnswer: { (a: InboxAnswer) in onAnswer(r, a) })
     }
 }
 

@@ -122,21 +122,22 @@ struct PeopleLink: View {
             MBHaptics.play(.tick)
             action()
         } label: {
-            if danger {
+            if danger || note != nil {
                 HStack(spacing: MB.Space.m) {
-                    if let icon { MBIconView(icon, size: MB.Icon.m, color: MB.loss).frame(width: MBRowMetrics.slot) }
+                    if let icon { MBIconView(icon, size: MB.Icon.m, color: danger ? MB.loss : MB.brass).frame(width: MBRowMetrics.slot) }
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(title).mbText(.name, color: MB.loss).fixedSize(horizontal: false, vertical: true)
+                        Text(title).mbText(.name, color: danger ? MB.loss : MB.ink).fixedSize(horizontal: false, vertical: true)
                         if let note { Text(note).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
                     }
                     Spacer(minLength: MB.Space.s)
+                    if !value.isEmpty { Text(value).mbText(.rowFigure).multilineTextAlignment(.trailing) }
                     MBIconView(.chevron, size: 14, color: MB.inkFaint)
                 }
                 .padding(.vertical, MB.Space.m)
                 .frame(minHeight: MB.Space.row)
                 .contentShape(Rectangle())
             } else {
-                MBRow(title: title, subtitle: note, chevron: true, leading: {
+                MBRow(title: title, chevron: true, leading: {
                     if let icon { MBIconView(icon, size: MB.Icon.m, color: MB.brass) }
                 }, trailing: {
                     if !value.isEmpty { Text(value).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.trailing) }

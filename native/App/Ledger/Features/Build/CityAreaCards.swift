@@ -120,7 +120,7 @@ struct CityAreaNotices: View {
             }
             late(read)
             if let first = rows.first {
-                Button("Open \(first.name)") { store.openCompany(first.companyID) }
+                Button("Order stock today") { store.openCompany(first.companyID, section: .suppliers) }
                     .buttonStyle(BuildButtonStyle())
                     .accessibilityIdentifier("city-week-company")
             }

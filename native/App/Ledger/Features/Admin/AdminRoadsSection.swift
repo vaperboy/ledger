@@ -50,12 +50,13 @@ struct AdminRoadsSection: View {
     private func summary(_ plan: RoadPlanRead) -> some View {
         let short: Bool = plan.balance < plan.works + plan.purchases
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            if let scene = CitySceneKeep.scene(key), let first = plan.places.first {
+            if let scene = planScene(plan), let first = plan.places.first {
                 CityMapSurface(scene: scene, selection: first.placeID, aim: CityMapAim(placeID: first.placeID, serial: 1)) { (_: String?) in }
                     .frame(height: 180)
                     .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
                     .allowsHitTesting(false)
-                    .accessibilityLabel("Map of the first place")
+                    .id(plan.street + plan.kind)
+                    .accessibilityLabel("Map of the planned road and the places it takes")
             }
             AdminCard {
                 VStack(spacing: 0) {
@@ -89,6 +90,17 @@ struct AdminRoadsSection: View {
             .accessibilityIdentifier("admin-road-start")
             BuildNote(text: "You will be asked once more.")
         }
+    }
+
+    private func planScene(_ plan: RoadPlanRead) -> CityMapScene? {
+        guard var scene = CitySceneKeep.scene(key) else { return nil }
+        let places: [CityPlaceRead] = store.cityMapSummary(key)?.read?.places ?? []
+        scene.planned = RoadLines.make(levels: [plan.street: 2], places: places, items: scene.items, roads: scene.roads)
+        let items: [String: CityMapItem] = Dictionary(scene.items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        scene.tags = plan.places.compactMap { (p: RoadPlanPlace) -> CityMapTag? in
+            items[p.placeID].map { CityMapTag(at: scene.spot($0), text: p.address, tone: .info) }
+        }
+        return scene
     }
 
     private func read() async {

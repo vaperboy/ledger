@@ -20,13 +20,14 @@ final class PageWidthTests: XCTestCase {
 
     private func hero(_ boxes: [EventBox]) -> StoreHero {
         StoreHero(boxes: boxes, paidAllowed: true, selected: .eventElite,
-                  select: { _ in }, open: { _ in }, see: { _ in }, openAll: {})
+                  select: { _ in }, open: { _ in }, see: { _ in }, openAll: {}, openBoxes: {})
     }
 
     private var purchases: PurchaseManager { PurchaseManager(entitlements: Entitlements()) }
 
     func testRaysTakeNoRoom() {
         assertFits(ZStack { MBStoreRays(color: .white, size: 760) }, "rays")
+        assertFits(ZStack { MBStoreSnow(height: 480) }, "snow")
     }
 
     func testEventHeroFits() throws {
@@ -37,6 +38,27 @@ final class PageWidthTests: XCTestCase {
 
     func testQuietHeroFits() {
         assertFits(hero([]), "quiet hero")
+    }
+
+    func testTheHeroFitsWithTheLargestText() {
+        assertFits(hero(EventBoxes.current()).environment(\.dynamicTypeSize, .accessibility5), "hero, largest text")
+        assertFits(hero([]).environment(\.dynamicTypeSize, .accessibility5), "quiet hero, largest text")
+    }
+
+    func testEveryFrontSectionFits() throws {
+        let store = try game()
+        let deals: [StoreDeal] = GoldCosmetics.all.prefix(3).map { (c: GoldCosmetic) -> StoreDeal in StoreDeal(item: c, basePrice: 9_999, percent: 50, price: 4_999) }
+        let offer = OfferSummary(kind: .pass, title: "Season 1 Pass", fact: "30 real days left in this season")
+        let page = VStack(spacing: MB.Space.xl) {
+            StoreFrontCards {}
+            StoreFrontBackdrops {}
+            StoreFrontToday(deals: deals, ends: Date().addingTimeInterval(86_000)) {}
+            StoreFrontGold {}
+            StoreFrontPass(offer: offer, ready: 12) {}
+            StoreFrontPass(offer: OfferSummary(), ready: 0) {}
+        }
+        assertFits(hosted(page, store), "store front")
+        assertFits(hosted(page, store).environment(\.dynamicTypeSize, .accessibility5), "store front, largest text")
     }
 
     func testLookShelfFits() {
@@ -109,13 +131,13 @@ final class PageWidthTests: XCTestCase {
         card.change = 9_876_543_210
         assertFits(hosted(HomeTopBar(header: summary.header, waiting: 99, openBell: {}), store), "home header")
         for width in widths {
-            let worth = WorthCard(cardID: MBSkinCatalog.skin(nil).id, summary: card, width: HomeScreen.cardWidth(page: width), openRecords: {}, openBank: {})
+            let worth = HomeBankCard(cardID: MBSkinCatalog.skin(nil).id, summary: card, width: HomeScreen.cardWidth(page: width))
             let size = UIHostingController(rootView: hosted(page(worth), store)).sizeThatFits(in: CGSize(width: width, height: 10_000))
             XCTAssertLessThanOrEqual(size.width, width + 0.5, "net worth card at \(width)")
         }
         assertFits(hosted(page(HomeShortcuts(goals: summary.goalsTile, look: look)), store), "home shortcuts")
         assertFits(hosted(page(MBDayBars(bars: summary.profit.recent.map { MBDayBars.Bar(label: $0.weekday, value: $0.profit) }, currency: summary.profit.currency)), store), "home results bars")
-        assertFits(hosted(page(HomeWeekHeadline(week: summary.week, look: look)), store), "home headline")
+        assertFits(hosted(page(HomeProfitRow(summary: summary.profit, look: look)), store), "home profit line")
         assertFits(hosted(page(HomeCompaniesSection(rows: summary.companies, total: 20, canStart: true, look: look, flashes: [:], showAll: {})), store), "home businesses")
     }
 

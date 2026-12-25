@@ -2,12 +2,13 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 25 Dec: approved Phone mockups, both stages (branch claude/w-m-phone, not compiled, not in a build)
+- Phone home, Inbox, message, report and pay request pages, Rankings, AirStay, Maison and private offers rebuilt. What is partly built or missing: docs/built/phone.md. A second reader's faults are fixed on the same branch (engine name clash, inbox filter and cards, private offers pages, rankings, AirStay counts).
 ## 25 Dec: My look and Company look as approved (D114, D115)
 On claude/w-m-looks (engine tests on Linux; app not compiled, app tests and tours not run, in no build). Details: docs/built/looks.md.
 - Drawn logos only, any company may wear any unlocked or bought one; the Colour tab and the colour dots are gone, colours come from the banner.
 - Company look and My look rebuilt as drawn; store/looks, "Make it yours", the Home card and the map view belong to other builders.
 - Profile faults 53, 54, 55, 154, 165-168, 174-176, 246 and left-over 247 fixed.
-## 25 Dec: approved Phone mockups, both stages (branch claude/w-m-phone, not compiled, not in a build)
 - Phone home, Inbox, message, report and pay request pages, Rankings, AirStay, Maison and private offers rebuilt. What is partly built or missing: docs/built/phone.md.
 ## 25 Dec: second stage (D118), sheets home-first-days and home-day-turn
 On claude/w-m-home (not compiled, in no build). Plain Pay button instead of "Hold to buy" (owner: no holds). Big moments, alarm rows and the order after the day are built; what differs is in docs/built/home.md.
@@ -1753,10 +1754,14 @@ Branch claude/w-q-firsthour (engine tests run on Linux, app not compiled, app an
 ## 25 Dec: decided by the owner: supplies by hand without a manager
 "You only find suppliers the stock is auto ordered if a manager is hired. If no manager you order a day or two before depending what shipping is chosen."
 On claude/w-m-supplies (engine tests run on Linux, app not compiled, app and UI tests not run, in no build). What was built and what was not: docs/built/supplies.md.
+## 25 Dec: approved people pages
+On claude/w-m-people (engine tests run on Linux, app not compiled, app and UI tests not run, in no build). Person, how they are doing, extra duty, course, contract, manager hiring, candidates, pay offer, talk to the manager and the manager page rebuilt to the approved pictures; talk, loan, chat and team faults. What was built and what was not: docs/built/people.md.
 
 ## Store rebuilt after the approved mockups (branch claude/w-m-store, not in a build)
 
-- Front page with four doors, sub pages for looks, boxes, gold, free gold, swap, plans and More. What is and is not built: docs/built/store.md.
+- 25 Dec, D121: the front page is the lively one of 24 Dec again (event scene, cards, backgrounds, today only, gold, pass), with the calm pages behind it. App not compiled, tests not run.
+- 25 Dec, D122: one way in from the front to each calm page. The doors in Store, More to homes, other players' looks and cars are gone too. Moved second ways are in REMOVALS.md.
+- Sub pages for looks, boxes, gold, free gold, swap, plans and More. What is and is not built: docs/built/store.md.
 - Store faults 14, 153, 155, 156, 159, 161, 163, 164: fixed in the branch, not compiled.
 ## 25 Dec: D118 second stage, your place and theirs, your places (branch claude/w-m-places, app not compiled, in no build)
 - The two sheets are built as far as `docs/built/places.md` says, including what differs.
@@ -1765,7 +1770,6 @@ On claude/w-m-supplies (engine tests run on Linux, app not compiled, app and UI 
 - D116: plot pages are cream by day and dark by night. Pay now says who builds, offers two friends, and warns when the daily payments empty the account. Land tax is on the contract for plots bought from the city.
 - D118 sheet map-property-homes-market built; what differs is in docs/built/build.md.
 ## 25 Dec: approved people pages
-On claude/w-m-people (engine tests run on Linux, app not compiled, app and UI tests not run, in no build). Person, how they are doing, extra duty, course, contract, manager hiring, candidates, pay offer, talk to the manager and the manager page rebuilt to the approved pictures; talk, loan, chat and team faults. What was built and what was not: docs/built/people.md.
 - 24 Dec 2026, auctions submenu: in the pictures of build 74 the header and submenu are at the same place on Browse and Auctions. The film test testF8bG_HeaderStaysPutOnEveryTab did not finish on a slow Mac (failed or over 15 minutes, twice) and must still pass.
 - 24 Dec 2026, world economy (branch v-economy, not merged): one economy per country on the server, phases announced ahead, events and wages. Not accepted yet: sales in a recession fall unevenly (cafe -72 percent in one game, gym 0), trade between countries is missing. Decided: players open a country's economy from the Map header and from Inbox > News > World; elections stay admin only; times are shown as real days.
 - 24 Dec 2026, 16:57 UTC: build 74 (main b19506a26) uploaded to TestFlight, Apple is processing it. Known small faults in it: tutorial says "Tap Tax" (button: Pay tax), October news mentions a new year, odd company names, permits still long. All fixed for build 75.
@@ -1860,3 +1864,11 @@ On claude/w-m-people (engine tests run on Linux, app not compiled, app and UI te
 - 25 Dec 2026, owner: use the mockups that already exist, older ones too, for the remaining screens (D120). Every older mockup is being compared with the game.
 - 25 Dec 2026, owner: for pages drawn twice, yesterday's mockup wins (D121); Home, Store, Map and My look answered one by one. Rework of the pages already built with today's version starts now. Not in a build yet.
 - 25 Dec 2026, owner: no duplicate screens and no second way into the same feature (D122). Whole game being checked, list in docs/qa/ONE_WAY_IN.md. Not in a build yet.
+## 25 Dec: Home top, D121 and D122 (branch claude/w-m-home, app not compiled, in no build)
+- D121: the older Home top (large net worth, large bank card, Bank/Invest/Goals/More, profit line, company cards side by side), today's parts below. Built from the picture; not compiled, not seen.
+- D122: one way in on Home. What went where is in native/plans/REMOVALS.md.
+- D121: the day report's first page follows thirteen-screens screen 1. Not compiled, not seen.
+- 25 Dec 2026: 363 screens of the older approved mockups compared with the code: 174 built, 38 real gaps, listed per builder in docs/qa/OLDER_MOCKUPS.md together with the pages where yesterday's picture now counts. Not fixed yet.
+- 25 Dec 2026: crash seen once by the Mac session on batch 39 (stack overflow after Continue on a game with a character but no company; simulator, Debug build). The bottom bar, the root of the game, the first Home block and the list of routes are split into small views, and a test opens such a game the way Continue does. Not compiled yet; whether it is gone is not known until the Mac repeats the same steps.
+- 25 Dec 2026: duplicate check done on the code: 34 features with two pages, 76 with more than one way in, 18 rows of dead code (docs/qa/ONE_WAY_IN.md). The owner answered the choices (D123). Builders remove and move now. Not in a build yet.
+- 25 Dec 2026: crash seen once on the simulator (batch 39) when an unfinished save from the live version is opened. The bottom bar and root views were split on claude/w-m-crash; cause not proven, fix not confirmed.

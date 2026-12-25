@@ -64,7 +64,7 @@ enum CityMapDrawTime {
 struct CityMapAim: Equatable {
     var placeID: String?
     var serial: Int = 0
-    var whole = false
+    var fresh = false
 }
 
 struct CityMapSeen: Equatable, Sendable {
@@ -84,6 +84,7 @@ struct CityMapSurface: UIViewRepresentable {
     var vans: [CityVan] = []
     var marks: [String: CityVanMark] = [:]
     var ring: Double? = nil
+    var around: String? = nil
     var keeps: CityKey? = nil
     var mode: CityMapChoice.Mode = .plain
     var band: CGFloat = 0
@@ -104,6 +105,7 @@ struct CityMapSurface: UIViewRepresentable {
     func updateUIView(_ view: CityMapScrollView, context: Context) {
         context.coordinator.pick = pick
         view.ring = ring
+        view.around = around
         view.keeps = keeps
         view.ready = ready
         view.seen = seen
@@ -156,6 +158,7 @@ final class CityMapScrollView: UIScrollView {
     private let marker = CAShapeLayer()
     private let reach = CAShapeLayer()
     var ring: Double?
+    var around: String?
     private let rim = CAShapeLayer()
     private let standing = CALayer()
     private var stood = ""
@@ -330,7 +333,7 @@ final class CityMapScrollView: UIScrollView {
         pendingAim = nil
         let first: Bool = aimed < 0
         aimed = aim.serial
-        if first || aim.whole { zoomScale = minimumZoomScale }
+        if first || aim.fresh { zoomScale = max(CGFloat(CityMapCalm.bundled.openZoom) * bounds.width / 390, minimumZoomScale) }
         let target: CGPoint = aim.placeID.flatMap { scene.centre($0) } ?? scene.heart
         if aim.placeID != nil && zoomScale < CGFloat(CityMapCalm.bundled.closeFrom) { zoomScale = CGFloat(CityMapCalm.bundled.arrival) }
         let offset = CGPoint(x: target.x * zoomScale - bounds.width / 2, y: target.y * zoomScale - bounds.height * 0.42)
@@ -393,10 +396,16 @@ final class CityMapScrollView: UIScrollView {
     func settleMarker() {
         settleTags()
         vanLayer.settle(zoom: zoomScale)
-        if let ring, let around = scene.flatMap({ made in selection.flatMap { made.ring($0, radius: ring) } }) {
+        let walk: Double = ring ?? Double(CityNeighbourhood.walkMetres()) / Double(CityPlace.cellM2).squareRoot()
+        let circles: [CGRect] = scene.map { made in
+            [ring == nil ? nil : selection.flatMap { made.ring($0, radius: walk) }, around.flatMap { made.ring($0, radius: walk) }].compactMap { $0 }
+        } ?? []
+        if !circles.isEmpty {
             reach.lineWidth = 2 / max(zoomScale, 0.02)
             reach.lineDashPattern = [NSNumber(value: Double(6 / max(zoomScale, 0.02))), NSNumber(value: Double(4 / max(zoomScale, 0.02)))]
-            reach.path = CGPath(ellipseIn: around, transform: nil)
+            let paths = CGMutablePath()
+            for circle in circles { paths.addEllipse(in: circle) }
+            reach.path = paths
         } else {
             reach.path = nil
         }

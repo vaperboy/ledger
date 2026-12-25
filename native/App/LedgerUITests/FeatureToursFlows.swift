@@ -713,7 +713,7 @@ extension FeatureToursTests {
 
     func testT24_OtherPopups() {
         step("store: the plans are behind the Plans door") {
-            guard goTab("Store"), tapID("store-door-plans", wait: 4) else { return .fail("no Plans door") }
+            guard goTab("Store"), tapID("store-door-plans", wait: 4, search: true) else { return .fail("no Plans door") }
             guard has("plan-plus", wait: 4) || scrollToFind(limit: 30, { $0.id == "plan-plus" }) != nil else { return .fail("no plan-plus row on the Plans page") }
             return health("store plans")
         }

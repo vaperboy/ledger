@@ -11,8 +11,6 @@ struct HomeRepairsPage: View {
     @State private var tab: HomeRepairsTab = .repairs
     @State private var board: HomeFlipBoard?
     @State private var opened: HomesRoute?
-    @State private var finding = false
-    @State private var browsing = false
 
     var body: some View {
         let s: HomesYoursSummary? = store.summary("homes.yours", HomesYoursSummary.make)
@@ -33,13 +31,7 @@ struct HomeRepairsPage: View {
             .mbSheetFooter(when: tab == .repairs || hasNext(s?.plaques ?? [])) { mainButton(s?.plaques ?? []) }
         }
         .navigationDestination(item: $opened) { (route: HomesRoute) in HomesRouteView(route: route, country: country) { opened = nil }.mbDayNightLook() }
-        .navigationDestination(isPresented: $finding) { HomesForSalePage(start: .rundown).mbDayNightLook() }
-        .navigationDestination(isPresented: $browsing) { HomesForSalePage().mbDayNightLook() }
-        .closesOnRetap(of: .build) {
-            opened = nil
-            finding = false
-            browsing = false
-        }
+        .closesOnRetap(of: .build) { opened = nil }
     }
 
     @ViewBuilder private func repairs(_ country: String) -> some View {
@@ -119,7 +111,7 @@ struct HomeRepairsPage: View {
 
     @ViewBuilder private func mainButton(_ all: [HomeCollectionRead]) -> some View {
         if tab == .repairs {
-            Button("Find a run-down home") { finding = true }
+            Button("Find a run-down home") { store.openHomesMarket(start: .rundown) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("homes-find-rundown")
         } else if let next = closest(all) {
@@ -131,7 +123,7 @@ struct HomeRepairsPage: View {
             case .gallery: collectionButton("Buy art") { store.openApp(.luxury) }
             case .watches: collectionButton("Buy a watch") { store.openApp(.luxury) }
             case .garage: collectionButton("Buy a car") { store.openApp(.luxury) }
-            case .abroad: collectionButton("Browse homes") { browsing = true }
+            case .abroad: collectionButton("Browse homes") { store.openHomesMarket() }
             }
         }
     }

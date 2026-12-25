@@ -81,6 +81,24 @@ Differs: with one home the Map still opens it directly; Rent a place shows up to
 ## Not done
 - `BuildingScreen` for buildings you built yourself does not follow sheet 2 yet.
 
+## 24 December pictures (D121) and one way in (D122)
+| Picture | State |
+|---|---|
+| city-life/people 1, tap someone | the one person card (`CityPersonCard`), now also what Who lives here opens; my separate person page is deleted |
+| city-life/people 2, 3, 5, 6 | already pages of their own (Customers, Team, tenant choice); not changed by me |
+| city-life/people 4, who wants to live here | on the plot card and plot page as the build builder made them (plot pages keep D116) |
+| city-life/own-buildings 1 to 5, 7 | already built (the map card, floors, one floor, rebuild, shop, style); "Open the building" is the card's button |
+| city-life/own-buildings 6, rented place upgrades | not rebuilt: "Improve this place" opens the look page with its "stays with the landlord" words |
+| city-life/areas 3, why this place | the map card is the map builder's `CityPlaceCard`; not checked against this picture |
+| city-life/areas 1, 2, 4 to 9 | map layers and notices, the map builder's |
+| city-life/service-jobs | built earlier; not changed |
+| companies-that-grow, homes-cheap-and-luxury, homes-listing-photos | art sheets; the pictures are in the app already, no page to rebuild |
+
+One way in: a place with a city spot opens one page (`CityPlaceScreen`) from the map card, the company's Places list and the building route. It gained Improve this place, Move or buy, Sell it, and the contract with "Close this location" under More. `PremisesPlacePage` and `BusinessPlacePage` remain only for places with no city spot and companies with no place. One city chooser (`CitiesPage`), also on Buy land. Not merged: the home-building city list in `HouseScreen`, and the floors page next to the place page for a building with floors.
+
+## The three removals keep-guard named
+`DesignBuildingScreen.swift` lives on as `BuildHereScreen`, `CityWantsHome.swift` as `CitySeekerList` (both listed in `REMOVALS.md` by their builder). `testAPlotTooSmallForABuildingRefusesIt` is in `CityRulesTests.swift` again. keep-guard now passes.
+
 ## Where a compile error is most likely
 `PlaceListingPage.swift`, `TradeListingEditor.swift` (members no longer private), `RentPlacesScreen.swift`, `HomeRepairsPage.swift`, the `@ViewBuilder` switches in `CityUseChangePage.swift`, and
 `CityPlacePanel.swift`, `FundingPlaceSection.swift`, `PlotScreen.swift`, `CityPersonCard.swift`, `BusinessPlacePage.swift`, `CitiesPage.swift`, app tests that name removed functions.

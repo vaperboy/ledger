@@ -102,6 +102,7 @@ struct CityPersonCard: View {
     var canOpen: Bool = true
     var underRow = false
     @Environment(GameStore.self) private var store
+    @Environment(\.popupClose) private var popupClose
 
     var body: some View {
         let held: CityPersonSummary? = store.summary("city.person.\(personID)", stamp: "\(CityShared.shared.revision)") { (e: GameEngine) -> CityPersonSummary in
@@ -124,7 +125,10 @@ struct CityPersonCard: View {
                     Text("No shops within reach yet.").mbText(.caption, color: MB.inkSoft).padding(.vertical, MB.Space.m)
                 }
                 if let company = held.ownCompany, canOpen {
-                    Button(held.ownTitle) { store.openCompany(company) }
+                    Button(held.ownTitle) {
+                        popupClose?()
+                        store.openCompany(company)
+                    }
                         .buttonStyle(BuildButtonStyle())
                         .padding(.top, MB.Space.m)
                         .accessibilityIdentifier("person-open")
@@ -289,7 +293,9 @@ struct CityResidentsPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .mbScreen(title: "Who lives here", subtitle: place?.place.address ?? "")
-        .navigationDestination(item: $person) { (route: CityPersonRoute) in CityPersonPage(personID: route.id, address: place?.place.address ?? "") }
+        .mbSheet(item: $person, title: { (_: CityPersonRoute) -> String in "" }, detent: .fit) { (route: CityPersonRoute) in
+            CityPersonCard(personID: route.id)
+        }
     }
 
     private func open(_ id: String) {
@@ -337,79 +343,6 @@ struct CityResidentsPage: View {
 
 struct CityPersonRoute: Hashable, Identifiable {
     var id: String
-}
-
-struct CityPersonPage: View {
-    var personID: String
-    var address: String = ""
-    @Environment(GameStore.self) private var store
-
-    var body: some View {
-        let held: CityPersonSummary? = store.summary("city.person.\(personID)", stamp: "\(CityShared.shared.revision)") { (e: GameEngine) -> CityPersonSummary in
-            CityPersonSummary.make(e, personID: personID)
-        }
-        MBScroll {
-            if let held, let person = held.person {
-                VStack(alignment: .leading, spacing: MB.Space.l) {
-                    CityFace(art: CityFaces.art(held.face), name: person.name, size: .hero)
-                        .scaleEffect(1.5)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 210)
-                    PlaceHeadline(title: held.ownTrade.isEmpty ? "Lives here" : "A regular at your \(held.ownTrade)",
-                                  sentence: PlaceSentences.about(name: person.name, age: person.age, job: held.job))
-                    day(held, name: PlaceSentences.first(person.name))
-                    if let company = held.ownCompany, let name = store.engine?.state.company(company)?.name {
-                        Button("Open \(name)") { store.openCompany(company) }
-                            .buttonStyle(BuildButtonStyle())
-                            .accessibilityIdentifier("person-open")
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                BuildNote(text: "This person is not around right now.")
-            }
-        }
-        .mbScreen(title: held?.person?.name ?? "Person", subtitle: address.isEmpty ? held?.home ?? "" : address)
-        .accessibilityIdentifier("person-page")
-    }
-
-    private func day(_ held: CityPersonSummary, name: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("\(name)\u{2019}s day").mbFace(17, 800).accessibilityAddTraits(.isHeader)
-                Spacer(minLength: MB.Space.s)
-                Text("A normal weekday").mbFace(13, 500, MB.inkSoft)
-            }
-            .padding(.bottom, MB.Space.xs)
-            ForEach(held.visits) { (visit: CityPersonSummary.Visit) in
-                line(placeID: visit.id, mine: visit.companyID != nil, icon: visit.icon == 1 ? .cafe : .cart, title: visit.title, note: visit.note)
-            }
-            if let work = held.work { line(placeID: held.workPlace, mine: false, icon: .building, title: work, note: held.workNote) }
-            if held.visits.isEmpty { BuildNote(text: "No shops within reach yet.") }
-        }
-        .accessibilityIdentifier("person-card")
-    }
-
-    private func line(placeID: String, mine: Bool, icon: MBIcon, title: String, note: String) -> some View {
-        VStack(spacing: 0) {
-            MBHairline()
-            HStack(spacing: MB.Space.m) {
-                if let place = store.cityPlaceNow(placeID) {
-                    CityPlacePicture(read: place, height: 56).frame(width: 56)
-                } else {
-                    MBIconView(icon, size: MB.Icon.m, color: MB.inkSoft).frame(width: 56)
-                }
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(title).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                    if !note.isEmpty { Text(note).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
-                }
-                Spacer(minLength: 0)
-                if mine { Text("Yours").mbFace(12, 700, MB.brass) }
-            }
-            .padding(.vertical, MB.Space.m)
-            .accessibilityElement(children: .combine)
-        }
-    }
 }
 
 extension GameStore {

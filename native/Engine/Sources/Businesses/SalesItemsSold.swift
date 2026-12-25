@@ -49,7 +49,7 @@ extension SalesItems {
 
     static func recordDay(_ s: inout GameState, companyIndex i: Int, _ bd: Trade, units: Double, week: Int, day: Int, _ w: World) {
         let co = s.companies[i]
-        let stamp = week * 7 + day
+        let stamp = (week + (day < GameCalendar.slot(ofCompany: co.id) ? 1 : 0)) * 7 + day
         let hidden = hiddenIDs(co)
         let list = items(co, bd).filter { !hidden.contains($0.id) }
         let n = Int(units.rounded())
@@ -94,7 +94,7 @@ extension SalesItems {
     }
 
     public static func soldOn(_ co: Company, _ bd: Trade, week: Int, day: Int) -> [SoldItem] {
-        let stamp = GameCalendar.cycle(companyID: co.id, week: week, day: day) * 7 + day
+        let stamp = week * 7 + day
         guard let row = co.value(dayKey).array.first(where: { $0["s"].int == stamp }) else { return [] }
         let names = Dictionary(items(co, bd).map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
         return row["i"].object.compactMap { (id: String, sale: JSONValue) -> SoldItem? in

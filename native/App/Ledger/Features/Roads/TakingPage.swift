@@ -169,7 +169,7 @@ struct SuitPage: View {
     private func facts(_ t: RoadTakingRead) -> some View {
         let extra: Int = max(0, t.firmMore + t.firmMoved - t.more - t.moved)
         return RoadCard(title: "What the court looks at") {
-            fact("A busy shop", t.facts.busy, t.points.busy)
+            fact("A busy shop", t.facts.busy, t.points.busy, t.facts.footfall.map { "\($0) people pass by a day" } ?? "")
             fact("Jobs on the plot", t.facts.jobs, t.points.jobs)
             fact(t.facts.landmark ? "A landmark" : "Not a landmark", t.facts.landmark, t.points.landmark)
             ForEach(t.firms) { (f: RoadFirmRead) in
@@ -186,8 +186,8 @@ struct SuitPage: View {
         }
     }
 
-    private func fact(_ title: String, _ holds: Bool, _ points: Int) -> some View {
-        RoadRow(title: title, value: holds ? "+\(points)" : "0", tint: holds ? MB.gain : MB.inkSoft, icon: holds ? .check : .lock)
+    private func fact(_ title: String, _ holds: Bool, _ points: Int, _ detail: String = "") -> some View {
+        RoadRow(title: title, detail: detail, value: holds ? "+\(points)" : "0", tint: holds ? MB.gain : MB.inkSoft, icon: holds ? .check : .lock)
     }
 
     private func outcomes(_ t: RoadTakingRead, more: Int, moved: Int) -> some View {
