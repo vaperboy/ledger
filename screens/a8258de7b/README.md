@@ -18,3 +18,6 @@
 - manage: C59-managed-campaign: no Marketing row
 - manage: C60-managed-price: no sales-item row
 - apps: E06-app-rankings-second-board: no board-kind selector
+- store: G08-store-shelf-plans: no shelf button for plans
+- store: G26-store-buy-confirm: its popup did not open
+- store: G27-store-plan-options: no Plus plan tile
