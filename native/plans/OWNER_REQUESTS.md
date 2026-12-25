@@ -1404,3 +1404,22 @@ Branch claude/w-o-day-report. Not compiled on a Mac and not in a build yet.
 - 53: the cheaper rent offer says who pays, what changes and about what is left.
 - 117: day card titles no longer repeat the company name.
 - 121: day card options say "on the next open day" or "in N days".
+## 25 Dec: the owner's screenshots of build 75, package marketing
+- 182: Marketing shows the building scene instead of the rectangle shop front. In code, not yet compiled on a Mac.
+- 183: The poster picture stays inside its own frame. In code, not yet compiled on a Mac.
+- 184: The company name is no longer printed across the picture. In code, not yet compiled on a Mac.
+- 185: The tutoring picture is cut out again without the torn table; other damaged cut-outs are listed in docs/qa/ART_NEEDED.md. In code, not yet compiled on a Mac.
+- 186: Taller flat-colour poster with a large headline and a contained picture. In code, not yet compiled on a Mac.
+- 187: Running page: scene, verdict headline, week bars, new customers, after the cost, freshness, two stacked buttons (day bars need a daily record, not built). In code, not yet compiled on a Mac.
+- 188: The week counter moves to week 2 when week 2 starts. In code, not yet compiled on a Mac.
+- 189: One more week is the large main button, Stop it sits under it. In code, not yet compiled on a Mac.
+- 190: The button names the weekly sum. In code, not yet compiled on a Mac.
+- 191: The line reads '<agency> is running: <channels>'. In code, not yet compiled on a Mac.
+- 192: One picture on the page and 'First numbers in N days'. In code, not yet compiled on a Mac.
+- 227: Loose channels get the scene and a headline above the list (the brief on this page is the rule package's). In code, not yet compiled on a Mac.
+- 228: The loose channel page has a picture and headline; the brief follows from the rule package. In code, not yet compiled on a Mac.
+- 229: The total shows only with two or more ads. In code, not yet compiled on a Mac.
+- 230: Stop asks before it stops. In code, not yet compiled on a Mac.
+- 231: Stop is drawn with bright text. In code, not yet compiled on a Mac.
+- 232: Channel names and notes are in plain words. In code, not yet compiled on a Mac.
+- 233: Ads started by a manager say so (ads started before this change carry no mark). In code, not yet compiled on a Mac.
