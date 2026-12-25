@@ -81,6 +81,8 @@ public enum StaffRoutine {
             let market = Wages.market(role: m.role, company: co, state: s, data: data) * m.partTimeShare
             let gap = StaffRoutine.payGap(market: market, person: n, member: m)
             payGap = max(payGap, gap)
+            let morale = paidByWage ? StaffRoutine.morale(market: market, person: n, member: m) : 1
+            if morale == 1 { m.raw.removeValue(forKey: StaffModel.moraleKey) } else { m.set(StaffModel.moraleKey, .number(morale)) }
             let tenure = Double(s.week - (m.raw["w0"].map { $0.isNull ? s.week : $0.int } ?? s.week))
             let odds = StaffWeek.quitOdds(family: bd.family, tradeID: co.type, staff: m, person: n, payGap: gap, tenure: tenure,
                                           week: s.week, hasHRManager: s.hasHeadOffice("hr"), hasTeamLead: hasLead)
@@ -109,6 +111,19 @@ public enum StaffRoutine {
         }
         for e in events { handle(&s, companyIndex: i, e, data: data) }
         growSkills(&s, companyIndex: i)
+    }
+
+    static let fairPayBand = 0.06
+
+    static func morale(gap: Double) -> Double {
+        gap > fairPayBand ? max(0.8, 1 - (gap - fairPayBand) * 1.2) : 1
+    }
+
+    static func morale(market: Double, person n: Person, member m: StaffMember) -> Double {
+        guard market > 0 else { return 1 }
+        let pay = m.monthlyWage + m.num("bnEma")
+        let fair = min(market * min(1, 0.7 + n.skill / 160), n.askingMonthlyWage > 0 ? n.askingMonthlyWage * m.partTimeShare : market)
+        return morale(gap: min(0.4, (fair - pay) / max(1, fair)))
     }
 
     static func payGap(market: Double, person n: Person, member m: StaffMember) -> Double {
