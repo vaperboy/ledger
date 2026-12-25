@@ -215,7 +215,7 @@ struct OpenStoreFlow: View {
         Button("Choose on the city map") { MBHaptics.play(.tick); onMap = true }
             .buttonStyle(MBSecondaryButtonStyle())
             .accessibilityIdentifier("store-on-map")
-            .sheet(isPresented: $onMap) {
+            .fullScreenCover(isPresented: $onMap) {
                 NavigationStack {
                     CityPlacePicker(need: need) { (choice: CityPlaceChoice) in confirmMap(choice, cur) }
                         .toolbar {
