@@ -437,3 +437,7 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `test testTheSeasonRowNamesTheKindOfReward`: D123, no season row on Home.
 - `test testTheHomeHeaderHoldsTheProfileGoldLookAndBell`: D123, the header holds the face and the bell. Covered by testEveryHomeFeatureHasOneWayIn.
 - The second like button on a museum visit (likes for the gallery room): approved picture city-life/museum-fairness.jpg 3, one heart count (D120). The museum heart stays; room likes stay on the house visit page.
+- `HomesForSalePage` and the route `.homesForSale`: owner, D122 and D123 (one page, one way in). Marketplace > Homes is the page; the Marketplace is open from level 1.
+- The "Places" kind in the Marketplace: D122. Buildings and plots from private sellers are under Homes.
+- The "Rent it out", "Sell it", "Dress it" and "Everything about this place" rows of a plot's More page: D122. The first page carries the three; the records are on More itself.
+- `BuildWayRow`, `PlotFigures`: D114, nothing used them.

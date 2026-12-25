@@ -47,7 +47,7 @@ struct CompanyRouteDestination: View {
                  .whoBuilds, .rentBuilding, .rentPlaces, .ownBuilding, .tenants, .sharedBuild, .funding:
                 LandRoutePage(route: route)
             case .cityPlace, .cityResidents, .workerHome, .cityRecords, .cityLife, .cityStreet, .cityMeasures, .cityServices,
-                 .house, .stayListing, .homesForSale, .homeOffer, .homeDesigns:
+                 .house, .stayListing, .homeOffer, .homeDesigns:
                 CityRoutePage(route: route)
             case .market, .app, .appTab, .entity, .entityOwners, .groupPage, .box, .trophies,
                  .goldPacks, .storePage, .galleryEmpire, .gallery, .galleryStates:
@@ -160,7 +160,6 @@ private struct CityRoutePage: View {
         case .house(let key): HomeEntry.screen(key)
         case .cityServices(let page): CityServicesPage(route: page)
         case .stayListing(let id): AirStayApp(single: id)
-        case .homesForSale: HomesForSalePage()
         case .homeOffer(let id): HomesRouteView(route: .offer(id), done: {})
         case .homeDesigns: HomesRouteView(route: .designs, done: {})
         default: EmptyView()

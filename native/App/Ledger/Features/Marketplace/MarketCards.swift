@@ -105,7 +105,6 @@ struct MarketCard: View {
         case .materials: return .cart
         case .machines: return .wrench
         case .vehicles: return .truck
-        case .places: return .building
         case .businesses: return .storefront
         case .luxury: return .diamond
         case .homes: return .building

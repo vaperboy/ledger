@@ -89,7 +89,6 @@ final class NavigationBackPhoneTests: XCTestCase {
             ("Features/Bank/MoneyTroublePage.swift", "struct BankLoansPage", ".mbScreen("),
             ("Features/Bank/MoneyTroublePage.swift", "struct MoneyTroublePage", ".mbScreen("),
             ("Features/Bank/BankAccountView.swift", "struct BankAccountScreen", ".mbScreen("),
-            ("Features/Homes/HouseScreen.swift", "struct HomesForSalePage", ".mbScreen("),
             ("Features/Homes/HouseScreen.swift", "struct HouseListPage", ".mbScreen("),
             ("Features/Homes/HomePages.swift", "struct HomeOfferPage", ".mbScreen("),
             ("Features/Homes/HomeDesigns.swift", "struct HomeDesignsPage", ".mbScreen("),

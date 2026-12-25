@@ -6,7 +6,7 @@ import PlayerMarket
 import Simulation
 
 enum MarketCategory: String, CaseIterable, Hashable, Sendable {
-    case materials = "Materials", machines = "Machines", vehicles = "Vehicles", places = "Places", businesses = "Businesses", luxury = "Luxury", homes = "Homes", looks = "Looks"
+    case materials = "Materials", machines = "Machines", vehicles = "Vehicles", businesses = "Businesses", luxury = "Luxury", homes = "Homes", looks = "Looks"
 }
 
 enum MarketSort: String, CaseIterable, Hashable {
@@ -88,7 +88,7 @@ enum MarketBrowse {
     static func category(_ row: MarketListingRow) -> MarketCategory {
         switch row.kind {
         case .equipmentOrVehicle: return row.assets.first?.kind == .vehicle ? .vehicles : .machines
-        case .buildingForSale, .buildingForRent, .plot, .plotForRent: return .places
+        case .buildingForSale, .buildingForRent, .plot, .plotForRent: return .homes
         case .goods: return .materials
         case .wholeBusiness, .businessShare: return .businesses
         }
