@@ -64,7 +64,7 @@ struct BuildRootScreen: View {
             takeFocus(summary)
             takeBuilt()
         }
-        .onChange(of: store.engine?.builtHome()) { _, _ in takeBuilt() }
+        .modifier(BuiltHomeWatch(built: takeBuilt))
         .onChange(of: store.mapFocus) { _, _ in takeFocus(summary) }
         .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: .page) { (s: BuildRootSheet) in
             if s == .rentals {
@@ -146,6 +146,15 @@ struct CityDayLine: ScreenSummary {
     }
 }
 
+private struct BuiltHomeWatch: ViewModifier {
+    let built: () -> Void
+    @Environment(GameStore.self) private var store
+
+    func body(content: Content) -> some View {
+        content.onChange(of: store.engine?.builtHome()) { _, _ in built() }
+    }
+}
+
 struct CityBuildPage: View {
     var summary: BuildRootSummary
     var cityID: String
@@ -155,13 +164,14 @@ struct CityBuildPage: View {
     var showRecords: () -> Void
     var showRentals: () -> Void
     @Environment(GameStore.self) private var store
+    @Environment(\.mbTabActive) private var tabActive
     @State private var latePage: LatePage?
     @State private var starterPlace: String?
 
     var body: some View {
         let city: PropertyCityView = summary.city(cityID)
         CityMapView(key: store.cityKey(city.id), panelHeader: AnyView(CityNeighbourPanel(town: store.cityKey(city.id), regular: AnyView(panel))), focus: starterPlace ?? cityFocus,
-                    title: CityMapTitle(city: city.name, day: store.summary("map.day") { (e: GameEngine) -> CityDayLine in CityDayLine.make(e) }?.text ?? "",
+                    title: CityMapTitle(city: city.name, day: store.summary("map.day", live: tabActive) { (e: GameEngine) -> CityDayLine in CityDayLine.make(e) }?.text ?? "",
                                         pickCity: pickCity, showList: summary.isEmpty ? nil : showList))
             .modifier(LateGameMapRoutes(key: store.cityKey(city.id), page: $latePage, show: { (id: String) in starterPlace = id }))
     }

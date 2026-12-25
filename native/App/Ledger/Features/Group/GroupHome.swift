@@ -57,7 +57,7 @@ struct GroupHome: View {
     @State private var spread = false
 
     var body: some View {
-        let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(engine)
+        let list: [GroupEntity] = GroupEntities.cached(store, live: tabActive) ?? GroupEntities.build(engine)
         let sum: GroupHomeSummary? = store.summary("groupHome", live: tabActive) { (e: GameEngine) -> GroupHomeSummary in GroupHomeSummary.make(e, list: list, team: store.teamOverviewNow) }
         let background: String = PlayerLook.equippedBackgroundID()
         let look: PlayerLook = PlayerLook.forBackground(id: background)

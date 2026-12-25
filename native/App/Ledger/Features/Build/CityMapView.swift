@@ -40,7 +40,8 @@ struct CityMapView: View {
     var body: some View {
         let hour: Int = Calendar.current.component(.hour, from: Date())
         let held: CityMapSummary? = store.cityMapSummary(key, live: tabActive)
-        let job: CitySceneJob? = held.flatMap { store.citySceneJob(key, summary: $0, filter: filter, need: need, hour: hour, layer: layer) }
+        let prepares: Bool = tabActive || (drawn == nil && CitySceneKeep.scene(key) == nil)
+        let job: CitySceneJob? = prepares ? held.flatMap { store.citySceneJob(key, summary: $0, filter: filter, need: need, hour: hour, layer: layer) } : nil
         let vans: [CityVan] = showsVans && !listed ? onTheRoad(hour: hour) : []
         ZStack(alignment: .top) {
             if let held, let scene = drawn ?? CitySceneKeep.scene(key) {
@@ -96,7 +97,7 @@ struct CityMapView: View {
     private func onTheRoad(hour: Int) -> [CityVan] {
         let country: String = key.countryCode
         let city: String = key.cityID
-        let held: CityVanTrips? = store.summary("map.vans." + key.text) { (e: GameEngine) -> CityVanTrips in
+        let held: CityVanTrips? = store.summary("map.vans." + key.text, live: tabActive) { (e: GameEngine) -> CityVanTrips in
             CityVanTrips(trips: e.deliveryTrips(countryCode: country, cityID: city))
         }
         return held?.vans(minute: hour * 60 + Calendar.current.component(.minute, from: Date())) ?? []

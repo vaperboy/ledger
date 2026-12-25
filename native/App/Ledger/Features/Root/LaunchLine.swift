@@ -33,7 +33,7 @@ final class LaunchState {
 
     func hasGame(_ store: GameStore) -> Bool {
         let firstLaunch = TestHooks.shared.urlsAllowed && TestHooks.shared.firstLaunch && !newGameStarted
-        return store.engine != nil && !firstLaunch
+        return store.hasEngine && !firstLaunch
     }
 
     func surface(_ store: GameStore, blocked: Bool = false) -> StartSurface {
