@@ -16,9 +16,11 @@ final class PlaceSentencesTests: XCTestCase {
 
     func testPeopleAreCountedInWords() {
         XCTAssertEqual(PlaceSentences.lives(residents: 5, homes: 3, flats: true), "Five people live here, in three flats.")
-        XCTAssertEqual(PlaceSentences.headline(residents: 1, homes: 1, flats: false), "One person, one home")
+        XCTAssertEqual(PlaceSentences.headline(residents: 8, homes: 4, flats: true), "Eight people in four flats")
+        XCTAssertEqual(PlaceSentences.known(2), "You know two of them.")
+        XCTAssertEqual(PlaceSentences.floors(1), "on one floor")
         XCTAssertEqual(PlaceSentences.together(["Ida", "Oskar", "Thea"]), "Ida, Oskar and Thea")
-        XCTAssertEqual(PlaceSentences.jobs(["Tutor", "Florist"]), "Tutor and florist")
-        XCTAssertEqual(PlaceSentences.about(name: "Anna Berg", age: 34, job: "Nurse", street: "Møllegata"), "Anna is 34, works as: nurse, and rents a home on Møllegata.")
+        XCTAssertEqual(PlaceSentences.about(name: "Ida Halvorsen", age: 37, job: "Accountant"), "Ida is 37 and an accountant. Rents a home here.")
+        XCTAssertEqual(PlaceSentences.about(name: "Live Bakken", age: 74, job: "Retired"), "Live is 74 and retired. Rents a home here.")
     }
 }

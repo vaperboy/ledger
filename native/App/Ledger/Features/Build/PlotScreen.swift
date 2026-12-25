@@ -52,7 +52,6 @@ struct PlotScreen: View {
     @Environment(GameStore.self) private var store
     @State private var selling = false
     @State private var dressing = false
-    @State private var more = false
     @State private var stopping = false
 
     private var ref: AssetRef { AssetRef(kind: .plot, id: plotID) }
@@ -69,7 +68,7 @@ struct PlotScreen: View {
             }
         }
         .buildPage()
-        .mbPageLook(MBAppLook.city)
+        .mbDayNightLook()
         .accessibilityIdentifier("plot-page")
         .task(id: spot?.placeID ?? "") { if let spot { await CityShared.shared.load(spot.key) } }
         .mbSheet(isPresented: $selling, title: "Sell the plot", detent: .page) {
@@ -78,7 +77,6 @@ struct PlotScreen: View {
         .mbSheet(isPresented: $dressing, title: "Dress your plot", detent: .page) {
             PlotLookPage(plot: ref).environment(store)
         }
-        .navigationDestination(isPresented: $more) { PlotMorePage(plotID: plotID) }
     }
 
     @ViewBuilder private func content(_ facts: PlotFacts, plot: BuildPlotRead, spot: (key: CityKey, placeID: String)?) -> some View {
@@ -93,15 +91,22 @@ struct PlotScreen: View {
             FrozenNotice(asset: plot.ref)
         } else {
             PlaceHeadline(title: facts.headline(letting: letting, paying: paying, asking: asking, building: plot.projectID != nil),
-                          sentence: facts.sentence(letting: letting, paying: paying, asking: asking, building: plot.projectID != nil))
+                          sentence: facts.sentence(letting: letting, paying: paying, asking: asking, building: plot.projectID != nil, store: store))
         }
         PlaceFacts(facts: facts.row(plot: plot, letting: letting, paying: paying, store: store))
+            .padding(.vertical, MB.Space.s)
+            .overlay(alignment: .top) { MBHairline() }
+            .overlay(alignment: .bottom) { MBHairline() }
         main(plot, letting: letting, paying: paying, asking: asking, frozen: frozen)
         if plot.projectID == nil && paying.contractID == nil {
             tiles(plot, facts: facts, letting: letting, frozen: frozen)
         }
         if let row = store.publishedListing(ref) { PublishedPlaceCard(row: row) }
-        PlaceLinkRow(icon: .info, title: "More about this plot", detail: "Good and bad points, price, protection", identifier: "plot-more") { more = true }
+        NavigationLink { PlotMoreScreen(plotID: plotID).mbDayNightLook() } label: {
+            PlotMoreRow(icon: nil, title: "More", detail: "Rent it out, sell it, dress it, protect it")
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("plot-ways")
     }
 
     @ViewBuilder private func hero(_ facts: PlotFacts, plot: BuildPlotRead, spot: (key: CityKey, placeID: String)?, letting: PlotLetRead?) -> some View {
@@ -142,15 +147,10 @@ struct PlotScreen: View {
                 .disabled(stopping)
                 .accessibilityIdentifier("city-stop-selling")
         } else {
-            VStack(spacing: MB.Space.s) {
-                Button("Build here") { store.push(.designBuilding(plotID)) }
-                    .buttonStyle(BuildButtonStyle())
-                    .disabled(frozen)
-                    .accessibilityIdentifier("plot-build")
-                BuildNote(text: "Pay for it yourself, or collect the money from others.")
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-            }
+            Button("Build here") { store.push(.designBuilding(plotID)) }
+                .buttonStyle(BuildButtonStyle())
+                .disabled(frozen)
+                .accessibilityIdentifier("plot-build")
         }
     }
 
@@ -220,19 +220,20 @@ struct PlotFacts {
     }
 
     func headline(letting: PlotLetRead?, paying: PlotPayments, asking: Int?, building: Bool) -> String {
-        if paying.contractID != nil { return "You are paying for this plot" }
-        if building { return "You are building here" }
-        if let letting { return letting.state == .offered ? "Offered for rent" : "\(letting.tenantName ?? "Someone") rents it" }
-        if asking != nil { return "Your plot is for sale" }
-        return "Your plot earns nothing yet"
+        if paying.contractID != nil { return "You are paying for this plot." }
+        if building { return "Your plot is being built on." }
+        if let letting { return letting.state == .offered ? "Your plot is offered for rent." : "Your plot is let." }
+        if asking != nil { return "Your plot is for sale." }
+        return "Your plot is empty."
     }
 
-    func sentence(letting: PlotLetRead?, paying: PlotPayments, asking: Int?, building: Bool) -> String {
+    func sentence(letting: PlotLetRead?, paying: PlotPayments, asking: Int?, building: Bool, store: GameStore) -> String {
         if paying.contractID != nil { return "\(Figures.percent(paying.share, decimals: 0)) paid, \(Figures.counted(paying.daysLeft, "day", "days")) left." }
-        if building { return "The building site is on your land." }
-        if let letting { return "Let as \(letting.use.buildTitle.lowercased())." }
+        if building { return "It earns nothing until the building is ready." }
+        if let letting { return "Let as \(letting.use.buildTitle.lowercased()). It earns \(store.buildMoney(letting.monthlyRent)) a month." }
         if asking != nil { return "It stays yours until somebody buys it." }
-        return "The land tax grows each month it stays empty."
+        guard let city, city.monthlyLandTax > 0 else { return "It earns nothing yet." }
+        return "It earns nothing yet. Land tax is \(store.buildMoney(Double(city.monthlyLandTax))) a month."
     }
 
     func row(plot: BuildPlotRead, letting: PlotLetRead?, paying: PlotPayments, store: GameStore) -> [PlaceFact] {
@@ -241,24 +242,147 @@ struct PlotFacts {
                     PlaceFact(value: "\(paying.daysLeft)", label: "days left"),
                     PlaceFact(value: store.buildMoney(paying.daily), label: "a day")]
         }
-        var out: [PlaceFact] = [PlaceFact(value: BuildText.size(plot.sizeM2), label: "of land")]
-        if let letting {
-            out.append(PlaceFact(value: store.buildMoney(letting.monthlyRent), label: "rent a month"))
-        } else if let city {
-            let passing: String = PlotWords.passing(footfall: city.place.footfall, reasons: reasons(store))
-            out.append(PlaceFact(value: city.place.footfall.formatted(), label: "people pass a day", note: passing))
-        }
+        var out: [PlaceFact] = [PlaceFact(value: BuildText.size(plot.sizeM2), label: "land, \(plot.district.lowercased())"),
+                                PlaceFact(value: store.buildMoney(plot.value), label: worth(plot: plot, store: store))]
         if let asking = city?.holder?.askPrice {
             out.append(PlaceFact(value: store.buildMoney(Double(asking)), label: "asking price"))
         } else if let city {
-            out.append(PlaceFact(value: store.buildMoney(Double(city.monthlyLandTax)), label: "land tax a month",
-                                 note: letting == nil && plot.projectID == nil ? "Rising" : "", tint: MB.loss))
+            let passing: String = PlotWords.passing(footfall: city.place.footfall, reasons: reasons(store))
+            out.append(PlaceFact(value: city.place.footfall.formatted(), label: "people walk past a day",
+                                 note: passing == "Quiet" ? "few" : passing.isEmpty ? "" : "good", tint: passing == "Quiet" ? MB.loss : MB.gain))
         }
         return out
+    }
+
+    func worth(plot: BuildPlotRead, store: GameStore) -> String {
+        guard let paid = store.engine?.plotPaid(plot.ref) else { return "worth today" }
+        if Int(plot.value.rounded()) == Int(paid.rounded()) { return "worth today, same as you paid" }
+        return "worth today, you paid \(store.buildMoney(paid))"
     }
 
     private func reasons(_ store: GameStore) -> [CityReason] {
         guard let city, let read = store.cityMapSummary(CityKey(countryCode: city.countryCode, cityID: city.cityID))?.read else { return [] }
         return store.cityWhy(read, placeID: city.id)
+    }
+}
+
+struct PlotMoreRow: View {
+    var icon: MBIcon?
+    var title: String
+    var detail: String
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
+            HStack(spacing: MB.Space.m) {
+                if let icon { MBIconView(icon, size: MB.Icon.m, color: MB.brass).frame(width: 28) }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title).mbFace(16, 800, MB.ink)
+                    Text(detail).mbFace(13, 500, MB.inkSoft).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: MB.Space.s)
+                MBIconView(.chevron, size: MB.Icon.s, color: MB.inkSoft)
+            }
+            .padding(.vertical, MB.Space.s)
+            .frame(minHeight: MB.Space.touch)
+            .contentShape(Rectangle())
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct PlotMoreScreen: View {
+    let plotID: Int
+    @Environment(GameStore.self) private var store
+    @State private var selling = false
+    @State private var dressing = false
+    @State private var taxShown = false
+
+    private var ref: AssetRef { AssetRef(kind: .plot, id: plotID) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            BuildHeader(title: "More about this plot")
+            MBScroll(lazy: false) {
+                if let plot = store.buildPlotNow(plotID) {
+                    content(plot)
+                } else {
+                    MBEmptyState.nothingYet(title: "This plot is no longer in your list.")
+                }
+            }
+        }
+        .buildPage()
+        .mbSheet(isPresented: $selling, title: "Sell the plot", detent: .page) {
+            TradeListingEditor(target: .property(ref), listed: {}).environment(store)
+        }
+        .mbSheet(isPresented: $dressing, title: "Dress your plot", detent: .page) {
+            PlotLookPage(plot: ref).environment(store)
+        }
+    }
+
+    @ViewBuilder private func content(_ plot: BuildPlotRead) -> some View {
+        let letting: PlotLetRead? = store.engine?.plotLetting(ref)
+        let spot: (key: CityKey, placeID: String)? = store.cityKey(of: plot.ref)
+        let frozen: Bool = store.engine?.frozenReason(plot.ref) != nil
+        let best: PlotUseRead? = store.engine?.plotUses(ref).first { $0.blocked == nil }
+        let rent: String = letting.map { (l: PlotLetRead) -> String in ", \(store.buildMoney(l.monthlyRent)) a month" }
+            ?? best.map { (u: PlotUseRead) -> String in ", about \(store.buildMoney(u.fairRent)) a month" } ?? ""
+        Text("You can also earn on it as it is.").mbFace(22, 800, MB.ink, .title).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+        VStack(spacing: 0) {
+            action(.exchange, letting == nil ? "Rent it out" : "See the letting", PlotScreen.rentDetail(farm: plot.intendedKind == .farm) + rent, "plot-rent", off: plot.projectID != nil || (frozen && letting == nil)) {
+                store.push(.rentPlot(plotID))
+            }
+            action(.tag, "Sell it", "Worth \(store.buildMoney(plot.value)) today", "plot-sell", off: frozen || letting != nil || plot.projectID != nil) { selling = true }
+            if store.engine?.plotLookRead(plot: ref) != nil {
+                action(.sun, "Dress it", "Fence, trees, sign and lights", "plot-dress", off: false) { dressing = true }
+            }
+            if let spot {
+                action(.document, "Protect it", "Insurance, alarm and cameras", "plot-protect", off: false) {
+                    store.push(.cityMeasures(placeID: spot.placeID))
+                }
+                if plot.projectID == nil {
+                    action(.team, "Build together", "A friend builds, a friend lends", "plot-together", off: false) {
+                        store.push(.sharedBuild(.ventureStart(countryCode: spot.key.countryCode, cityID: spot.key.cityID, placeID: spot.placeID)))
+                    }
+                }
+            }
+        }
+        if let spot {
+            FundingPlaceSection(countryCode: spot.key.countryCode, cityID: spot.key.cityID, placeID: spot.placeID, emptyPlot: plot.projectID == nil, mine: true)
+            if let read = store.cityMapSummary(spot.key)?.read {
+                let reasons: [CityReason] = store.cityWhy(read, placeID: spot.placeID)
+                if !reasons.isEmpty {
+                    Text("Good and bad").mbFace(15, 800, MB.brass).accessibilityAddTraits(.isHeader)
+                    CityReasonList(reasons: reasons)
+                }
+            }
+            Button {
+                MBHaptics.play(.tick)
+                taxShown.toggle()
+            } label: {
+                PlotMoreRow(icon: .bank, title: "Land tax", detail: "It grows while the plot is empty.")
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityIdentifier("plot-tax")
+            if taxShown { BuildNote(text: CityPlaceWords.taxRules()) }
+            NavigationLink { CityPlaceScreen(countryCode: spot.key.countryCode, cityID: spot.key.cityID, placeID: spot.placeID, full: true) } label: {
+                PlotMoreRow(icon: .building, title: "Everything about this place", detail: "Survey, area, neighbours and offers")
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityIdentifier("plot-everything")
+        }
+    }
+
+    private func action(_ icon: MBIcon, _ title: String, _ detail: String, _ identifier: String, off: Bool, run: @escaping () -> Void) -> some View {
+        Button {
+            MBHaptics.play(.tick)
+            run()
+        } label: {
+            PlotMoreRow(icon: icon, title: title, detail: detail)
+                .opacity(off ? 0.45 : 1)
+        }
+        .buttonStyle(MBPressStyle())
+        .disabled(off)
+        .accessibilityIdentifier(identifier)
     }
 }

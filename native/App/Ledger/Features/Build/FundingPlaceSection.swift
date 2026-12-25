@@ -129,16 +129,25 @@ struct FundingStartScreen: View {
     var countryCode: String
     var cityID: String
     var placeID: String
+    private let asked: Bool
     @Environment(GameStore.self) private var store
     @State private var wantedKind: BuildingKind?
-    @State private var wantedFloors = 2
-    @State private var friendsOnly = true
+    @State private var wantedFloors: Int
+    @State private var friendsOnly = false
     @State private var sending = false
     @State private var started: String?
     @State private var answer: (key: String, state: FundingQuoteState)?
     @State private var attempt = 0
+    @State private var explained = false
 
-    private var look: PlayerLook { FundingLook.current }
+    init(countryCode: String, cityID: String, placeID: String, wantedKind: BuildingKind? = nil, wantedFloors: Int = 2) {
+        self.countryCode = countryCode
+        self.cityID = cityID
+        self.placeID = placeID
+        asked = wantedKind != nil
+        _wantedKind = State(initialValue: wantedKind)
+        _wantedFloors = State(initialValue: wantedFloors)
+    }
 
     private var key: CityKey { CityKey(countryCode: countryCode, cityID: cityID) }
 
@@ -151,10 +160,11 @@ struct FundingStartScreen: View {
     }
 
     var body: some View {
-        LookPage(title: "What will you build?", detail: detail) {
-            VStack(alignment: .leading, spacing: MB.Space.m) {
+        VStack(spacing: 0) {
+            BuildHeader(title: "Collect money", subtitle: detail)
+            MBScroll {
                 if let started {
-                    FundingHeading(title: "Your project is collecting", detail: "Invite people. The work starts when the money is in.")
+                    BuildNote(text: "Your project is collecting. Invite people. The work starts when the money is in.")
                     NavigationLink { FundProjectScreen(ref: started) } label: { FundingFace(label: "Open the project") }
                         .buttonStyle(MBScalePressStyle(scale: 0.97))
                         .accessibilityIdentifier("funding-open")
@@ -162,20 +172,19 @@ struct FundingStartScreen: View {
                     form
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .buildPage()
         .accessibilityIdentifier("funding-start-page")
     }
 
     @ViewBuilder private var form: some View {
         let plan: FundingPlan = self.plan
-        let chosen: BuildingKind? = plan.kind(wanted: wantedKind)
-        BuildNote(text: "People lend you the cost. They are paid back first when you sell, with a share of the profit. The city prices the work.", color: look.soft)
-        kindList(plan, chosen: chosen)
-        if let chosen {
+        if let chosen = plan.kind(wanted: wantedKind) {
+            if !asked { kindList(plan, chosen: chosen) }
             project(plan, kind: chosen, floors: plan.floors(wanted: wantedFloors, kind: chosen))
         } else {
-            BuildNote(text: "The town allows no building here.", color: look.soft)
+            Text("What will you build?").mbFace(22, 800, MB.ink, .title).accessibilityAddTraits(.isHeader)
+            kindList(plan, chosen: nil)
         }
     }
 
@@ -184,16 +193,19 @@ struct FundingStartScreen: View {
             ForEach(plan.choices) { (choice: FundingChoice) in
                 let open: Bool = choice.refusal == nil
                 let selected: Bool = choice.kind == chosen
-                let name: String = plan.title(choice.kind, floors: plan.floors(wanted: wantedFloors, kind: choice.kind))
                 Button {
                     MBHaptics.play(.select)
                     wantedKind = choice.kind
                 } label: {
-                    FundingRow(title: name, detail: choice.refusal ?? "", compact: !open) {
-                        if open {
-                            MBIconView(selected ? .check : .building, size: MB.Icon.m, color: selected ? look.accent : look.soft).frame(width: 40)
+                    HStack(spacing: MB.Space.m) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(plan.title(choice.kind, floors: plan.floors(wanted: wantedFloors, kind: choice.kind))).mbFace(15, 700, MB.ink)
+                            if let why = choice.refusal { BuildNote(text: why) }
                         }
+                        Spacer(minLength: MB.Space.s)
+                        if selected { MBIconView(.check, size: MB.Icon.m, color: MB.brass) }
                     }
+                    .frame(minHeight: MB.Space.touch)
                     .contentShape(Rectangle())
                     .opacity(open ? 1 : 0.55)
                 }
@@ -207,45 +219,87 @@ struct FundingStartScreen: View {
 
     @ViewBuilder private func project(_ plan: FundingPlan, kind: BuildingKind, floors: Int) -> some View {
         let range: ClosedRange<Int> = plan.floorRange(kind)
-        let asked: String = "\(kind.rawValue).\(floors).\(attempt)"
-        let state: FundingQuoteState = answer?.key == asked ? (answer?.state ?? .asking) : .asking
-        FundingSection(title: floors == 1 ? "1 floor" : "\(floors) floors")
-        ForEach(plan.floorNotes(kind), id: \.self) { (note: String) in
-            BuildNote(text: note, color: look.soft)
-        }
-        HStack(spacing: MB.Space.s) {
-            FundingButton(label: "Fewer floors", filled: false, id: "funding-floors-less") { wantedFloors = floors - 1 }
-                .disabled(floors <= range.lowerBound)
-            FundingButton(label: "More floors", filled: false, id: "funding-floors-more") { wantedFloors = floors + 1 }
-                .disabled(floors >= range.upperBound)
-        }
-        FundingSection(title: "Who can lend")
-        HStack(spacing: MB.Space.s) {
-            FundingButton(label: "Friends only", filled: friendsOnly, id: "funding-friends") { friendsOnly = true }
-            FundingButton(label: "Everyone", filled: !friendsOnly, id: "funding-everyone") { friendsOnly = false }
-        }
+        let wanted: String = "\(kind.rawValue).\(floors).\(attempt)"
+        let state: FundingQuoteState = answer?.key == wanted ? (answer?.state ?? .asking) : .asking
         if let art = art(kind, floors: floors) {
-            BuildingPicture(art: art, height: 140)
+            BuildingPicture(art: art, height: 170)
                 .accessibilityIdentifier("funding-picture")
         }
-        VStack(spacing: 0) {
+        Text("Ask others to lend you the money for your \(plan.title(kind, floors: floors).lowercased()).")
+            .mbFace(22, 800, MB.ink, .title)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
             switch state {
             case .quoted(let quote):
-                FundingRow(title: "The city\u{2019}s price", detail: "Building work", value: store.amount(Double(quote.cost))) { FundingIcon(icon: .tag) }
-                FundingRow(title: "To be raised", detail: "From the people who lend", value: store.amount(Double(quote.loan)), ruled: false) { FundingIcon(icon: .team) }
+                Text(store.amount(Double(quote.loan))).mbFace(40, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
+                BuildNote(text: "The city\u{2019}s price is \(store.amount(Double(quote.cost))).")
             case .asking:
-                BuildNote(text: "Asking the city for its price.", color: look.soft)
+                BuildNote(text: "Asking the city for its price.")
             case .refused(let why):
-                BuildNote(text: why, color: look.ink)
-                FundingButton(label: "Ask again", filled: false, id: "funding-quote-retry") { attempt += 1 }
+                BuildNote(text: why, color: MB.ink)
+                Button("Ask again") { attempt += 1 }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                    .accessibilityIdentifier("funding-quote-retry")
             }
+            RealTimeLabel("You have \(RealTimeWords.days(FundingPlan.collectDays)) to collect it", color: MB.inkSoft)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("funding-quote")
-        .task(id: asked) { await price(kind: kind, floors: floors, asked: asked) }
-        FundingButton(label: "Start collecting", id: "funding-start") { start(kind: kind, floors: floors) }
+        .task(id: wanted) { await price(kind: kind, floors: floors, asked: wanted) }
+        if !asked && range.upperBound > range.lowerBound {
+            DesignCountRow(title: "Floors",
+                           value: Binding(get: { Double(floors) }, set: { (v: Double) in wantedFloors = Int(v.rounded()) }),
+                           range: Double(range.lowerBound)...Double(range.upperBound))
+        }
+        Text("Who can lend?").mbFace(15, 800, MB.brass).accessibilityAddTraits(.isHeader)
+        HStack(spacing: MB.Space.s) {
+            audience("Friends only", icon: .people, chosen: friendsOnly, id: "funding-friends") { friendsOnly = true }
+            audience("Everyone", icon: .globe, chosen: !friendsOnly, id: "funding-everyone") { friendsOnly = false }
+        }
+        Button("Start collecting") { start(kind: kind, floors: floors) }
+            .buttonStyle(BuildButtonStyle())
             .disabled(sending || !state.canStart)
-        BuildNote(text: "No money moves until someone lends. You can cancel before it is full, and everyone is paid back.", color: look.soft)
+            .accessibilityIdentifier("funding-start")
+        Button {
+            MBHaptics.play(.tick)
+            explained.toggle()
+        } label: {
+            HStack {
+                Text("How lenders get it back").mbFace(16, 800, MB.ink)
+                Spacer(minLength: MB.Space.s)
+                MBIconView(.chevron, size: MB.Icon.s, color: MB.inkSoft).rotationEffect(.degrees(explained ? 90 : 0))
+            }
+            .frame(minHeight: MB.Space.touch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("funding-explain")
+        if explained {
+            BuildNote(text: "Lenders are paid back first when you sell, with a share of the profit. No money moves until someone lends. You can cancel before it is full, and everyone is paid back.")
+        }
+    }
+
+    private func audience(_ title: String, icon: MBIcon, chosen: Bool, id: String, action: @escaping () -> Void) -> some View {
+        let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
+        return Button {
+            MBHaptics.play(.select)
+            action()
+        } label: {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                MBIconView(icon, size: MB.Icon.l, color: MB.brass)
+                Text(title).mbFace(16, 800, MB.ink)
+            }
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(shape.fill(chosen ? MB.brass.opacity(0.12) : Color.clear))
+            .overlay(shape.strokeBorder(chosen ? MB.brass : MB.hair, lineWidth: chosen ? 2 : MB.Stroke.hair))
+            .contentShape(shape)
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+        .accessibilityIdentifier(id)
     }
 
     private func art(_ kind: BuildingKind, floors: Int) -> ArtShape? {

@@ -111,6 +111,8 @@
 - The map list shows your own towns, the home town, open towns and only the next closed one (plus towns that already had places for rent). Buy land and founding list the home country's towns.
 - Without an answer from the server only the capital counts as open. The last answer is kept for the session.
 
+# Rule choices
+
 ## 25 Dec: what-to-build (claude/w-p-what-to-build)
 - The preselected kind is the first allowed one in list order. Reason: a fixed 'Flats' can be forbidden, and no engine rule ranks kinds.
 - Where a town has no floor limit the buttons stop at 40, as before. A server cap the phone cannot read is shown when the price is refused.

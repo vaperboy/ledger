@@ -26,7 +26,7 @@ final class CityMapWordsTests: XCTestCase {
         let shop = try XCTUnwrap(found.first { $0.place.floorM2 > 0 && $0.place.kind != .house })
         XCTAssertEqual(CityMapText.state(shop), "Empty. The city rents it out.")
         if let house = found.first(where: { $0.place.kind == .house && $0.place.residents() > 1 }) {
-            XCTAssertEqual(CityMapText.state(house), CityPlaceWords.lives(.house, residents: house.place.residents()) + " The city sells it.")
+            XCTAssertEqual(CityMapText.state(house), CityPlaceWords.freeState(.house, floorM2: house.place.floorM2, residents: house.place.residents()))
         }
     }
 

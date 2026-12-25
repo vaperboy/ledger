@@ -106,7 +106,7 @@ extension GameEngine {
         var capacityUnit: String
     }
 
-    private func worksDraft(_ works: Works, daily: Double?) -> Result<WorksDraft, ContractRefusal> {
+    private func worksDraft(_ works: Works, daily: Double?, atOnce: Bool = false) -> Result<WorksDraft, ContractRefusal> {
         var trial = state
         let rules = BuildRules(state: state, data: data)
         let candidate: Result<ConstructionProject, BuildRefusal>
@@ -152,10 +152,10 @@ extension GameEngine {
             project.contractID = id
             let cityName = data.countries[project.plot.country]?.city(project.plot.city)?.name ?? project.plot.city
             var contract = PaymentContract(id: id, subject: .construction, title: BuildProjectNames.title(project), sellerName: "\(cityName) Building Company",
-                                           lines: lines, startDay: trial.contractDay, dailyPayment: daily, assets: [held], projectID: project.id)
+                                           lines: lines, startDay: trial.contractDay, dailyPayment: daily, assets: [held], projectID: project.id, atOnce: atOnce)
             contract.workInProgress = contract.cashPrice
             return .success(WorksDraft(state: trial, project: project, contract: contract, held: held, listed: state.marketWorld.market.isListed(held),
-                                       capacity: spec.capacity.capacity(floors: floors, extraRooms: rooms), capacityUnit: spec.capacity.unit.rawValue))
+                                       capacity: project.plot.scaled(spec.capacity.capacity(floors: floors, extraRooms: rooms), project.kind, tuning: rules.property), capacityUnit: spec.capacity.unit.rawValue))
         }
     }
 
@@ -168,8 +168,8 @@ extension GameEngine {
         return q
     }
 
-    private mutating func signWorks(_ works: Works, daily: Double?) -> Result<Int, ContractRefusal> {
-        switch worksDraft(works, daily: daily) {
+    private mutating func signWorks(_ works: Works, daily: Double?, atOnce: Bool = false) -> Result<Int, ContractRefusal> {
+        switch worksDraft(works, daily: daily, atOnce: atOnce) {
         case .failure(let why): return .failure(why)
         case .success(let d):
             if let why = signBlock(d.contract) { return .failure(why) }
@@ -183,13 +183,13 @@ extension GameEngine {
         }
     }
 
-    public func quoteConstructionContract(plot: AssetRef, kind: BuildingKind, floors: Int, luxury: Int = 1) -> Result<ContractQuote, ContractRefusal> {
-        worksDraft(.new(plot: plot, kind: kind, floors: floors, luxury: luxury), daily: nil).map { worksQuote($0) }
+    public func quoteConstructionContract(plot: AssetRef, kind: BuildingKind, floors: Int, luxury: Int = 1, atOnce: Bool = false) -> Result<ContractQuote, ContractRefusal> {
+        worksDraft(.new(plot: plot, kind: kind, floors: floors, luxury: luxury), daily: nil, atOnce: atOnce).map { worksQuote($0) }
     }
 
     @discardableResult
-    public mutating func signConstructionContract(plot: AssetRef, kind: BuildingKind, floors: Int, luxury: Int = 1, dailyPayment: Double? = nil) -> Result<Int, ContractRefusal> {
-        signWorks(.new(plot: plot, kind: kind, floors: floors, luxury: luxury), daily: dailyPayment)
+    public mutating func signConstructionContract(plot: AssetRef, kind: BuildingKind, floors: Int, luxury: Int = 1, dailyPayment: Double? = nil, atOnce: Bool = false) -> Result<Int, ContractRefusal> {
+        signWorks(.new(plot: plot, kind: kind, floors: floors, luxury: luxury), daily: dailyPayment, atOnce: atOnce)
     }
 
     public func quoteHomeBuild(plot: AssetRef, classID: HomeClassID) -> Result<ContractQuote, ContractRefusal> {

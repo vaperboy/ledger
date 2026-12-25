@@ -149,7 +149,7 @@ struct ContractDealScreen: View {
     }
 
     private func permitThenSign() {
-        guard case .construction(let plot, let kind, let floors, _) = purchase else {
+        guard case .construction(let plot, let kind, let floors, _, _) = purchase else {
             signingSheet = true
             return
         }

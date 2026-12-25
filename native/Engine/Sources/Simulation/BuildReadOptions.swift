@@ -140,12 +140,14 @@ public extension GameEngine {
         let rules = BuildRules(state: state, data: data)
         guard let plot = state.plot(ref) else { return [] }
         let intended = state.intendedKind(ofPlot: ref) ?? .house
+        let zoned = plot.zoned == true
         return BuildingKind.allCases.map { kind in
             let spec = rules.property.spec(for: kind)
+            let range = state.floorRange(kind, plot: plot, of: ref, tuning: rules.property)
             return BuildKindRead(
-                kind: kind, plotSizeM2: spec.plotSizeM2, floorsMin: spec.floorsMin, floorsMax: state.floorRange(kind, plot: plot, of: ref, tuning: rules.property).upperBound, fitsPlot: plot.fits(kind, tuning: rules.property),
-                allowedOnPlot: spec.landPriceFactor <= rules.property.spec(for: intended).landPriceFactor,
-                zoneRefusal: state.zoneRefusal(kind, plot: plot, of: ref, floors: max(spec.floorsMin, CityZones.zone(state.plotZoneSpot(plot, of: ref, kind: kind).area).flatsFrom))
+                kind: kind, plotSizeM2: spec.plotSizeM2, floorsMin: range.lowerBound, floorsMax: range.upperBound, fitsPlot: zoned || plot.fits(kind, tuning: rules.property),
+                allowedOnPlot: zoned || spec.landPriceFactor <= rules.property.spec(for: intended).landPriceFactor,
+                zoneRefusal: zoned ? rules.fitRefusal(state, kind: kind, plot: plot, of: ref) : nil
             )
         }
     }

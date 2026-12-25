@@ -31,7 +31,7 @@ struct WhoBuildsSummary: ScreenSummary {
         let own: BuildQuote?
         let why: BuildRefusal?
         switch purchase {
-        case .construction(let plot, let kind, let floors, let luxury):
+        case .construction(let plot, let kind, let floors, let luxury, _):
             let ref = AssetRef(kind: .plot, id: plot)
             contract = e.quoteConstructionContract(plot: ref, kind: kind, floors: floors, luxury: luxury)
             own = e.buildQuote(plot: ref, kind: kind, floors: floors, luxury: luxury, mode: .selfManaged)
@@ -75,7 +75,7 @@ struct WhoBuildsScreen: View {
     @State private var asking = false
 
     private var floorsText: String {
-        if case .construction(_, _, let floors, _) = purchase { return BuildText.floors(floors) }
+        if case .construction(_, _, let floors, _, _) = purchase { return BuildText.floors(floors) }
         return ""
     }
 
@@ -164,7 +164,7 @@ struct WhoBuildsScreen: View {
         asking = true
         Task { @MainActor in
             defer { asking = false }
-            if case .construction(let plot, let kind, let floors, _) = target, let why = await store.cityPermit(plot: plot, kind: kind, floors: floors) {
+            if case .construction(let plot, let kind, let floors, _, _) = target, let why = await store.cityPermit(plot: plot, kind: kind, floors: floors) {
                 store.show(why, tone: "warn")
                 return
             }
@@ -175,7 +175,7 @@ struct WhoBuildsScreen: View {
     private func build(_ target: ContractPurchase) {
         store.buildAction("The work has started.", { (e: inout GameEngine) -> Result<Int, BuildRefusal> in
             switch target {
-            case .construction(let plot, let kind, let floors, let luxury):
+            case .construction(let plot, let kind, let floors, let luxury, _):
                 return e.startBuild(plot: AssetRef(kind: .plot, id: plot), kind: kind, floors: floors, luxury: luxury, mode: .selfManaged)
             case .upgrade(let building, let work, let luxury):
                 return e.upgradeBuilding(AssetRef(kind: .building, id: building), scope: work.scope, luxury: luxury, mode: .selfManaged)

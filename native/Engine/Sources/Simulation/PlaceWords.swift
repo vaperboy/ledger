@@ -27,12 +27,22 @@ public enum PlaceSentences {
     public static func headline(residents: Int, homes: Int, flats: Bool) -> String {
         let people = residents == 1 ? "One person" : "\(word(residents)) people"
         let unit = flats ? "flat" : "home"
-        return "\(people), \(word(homes).lowercased()) \(homes == 1 ? unit : unit + "s")"
+        return "\(people) in \(word(homes).lowercased()) \(homes == 1 ? unit : unit + "s")"
     }
 
-    public static func relations(regulars: Int) -> String {
-        guard regulars > 0 else { return "None of them shop with you yet." }
-        return regulars == 1 ? "One of them shops with you." : "\(word(regulars)) of them shop with you."
+    public static func known(_ count: Int) -> String {
+        guard count > 0 else { return "You do not know any of them yet." }
+        return count == 1 ? "You know one of them." : "You know \(word(count).lowercased()) of them."
+    }
+
+    public static func floors(_ count: Int) -> String {
+        count == 1 ? "on one floor" : "on \(word(count).lowercased()) floors"
+    }
+
+    public static func job(_ job: String) -> String {
+        let said = job.lowercased()
+        guard !said.isEmpty, said != "retired", !said.hasPrefix("works") else { return said }
+        return ("aeiou".contains(said.first ?? "b") ? "an " : "a ") + said
     }
 
     public static func first(_ name: String) -> String {
@@ -44,15 +54,8 @@ public enum PlaceSentences {
         return names.dropLast().joined(separator: ", ") + " and " + (names.last ?? "")
     }
 
-    public static func jobs(_ jobs: [String]) -> String {
-        let said = together(jobs.filter { !$0.isEmpty }.enumerated().map { $0.offset == 0 ? $0.element : $0.element.lowercased() })
-        return said
-    }
-
-    public static func about(name: String, age: Int, job: String, street: String) -> String {
-        var said = "\(first(name)) is \(age)"
-        if !job.isEmpty { said += ", works as: \(job.lowercased())" }
-        if !street.isEmpty { said += ", and rents a home on \(street)" }
-        return said + "."
+    public static func about(name: String, age: Int, job: String) -> String {
+        let work = Self.job(job)
+        return "\(first(name)) is \(age)" + (work.isEmpty ? "" : " and \(work)") + ". Rents a home here."
     }
 }

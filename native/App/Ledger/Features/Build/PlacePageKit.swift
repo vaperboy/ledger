@@ -1,4 +1,18 @@
 import SwiftUI
+import Simulation
+
+private struct MBDayNightPage: ViewModifier {
+    var on: Bool
+    @State private var day: Bool = DayLight.isDay(Date())
+
+    func body(content: Content) -> some View {
+        content.mbPageLook(on ? (day ? MBAppLook.plotDay : MBAppLook.plotNight) : nil)
+    }
+}
+
+extension View {
+    func mbDayNightLook(if on: Bool = true) -> some View { modifier(MBDayNightPage(on: on)) }
+}
 
 struct PlacePageHeader: View {
     var title: String
