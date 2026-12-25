@@ -1046,6 +1046,7 @@ Seen on the simulator in the builds after 10b23d4c4 (candidate 1269ab0b0 and nex
 ## 25 Dec: why the day went that way, your win, payback countdown (branch claude/w-u-payoff, app not compiled on a Mac, in no build)
 - Owner decisions: one headline with the cause on the day report and a button to the page that caused it; a short stamp when a choice from the last week paid off; a countdown to payback on the store's page and on Home.
 - Built in the engine with tests (DayPayoffTests); the screens are written but not compiled and not seen.
+- Added from the fun audit (coordinating session, not an owner request): the day report shows your move, visitor, finds and XP; the first sale day is headlined "Your first sale.".
 - Not covered: opening hours (the game has none), stores and first places opened before this version (no opening cost was kept), stores opened by an event choice.
 - 25 Dec 2026, owner: a second location of the same business opens at level 6 (was 17). Done on claude/w-v-growing (migration 0550 not applied to the live server, app not compiled, in no build). Same branch, from the 25 Dec audit: ready-to-grow hint on the company page; the new-store Money tick counts the full price of opening; the day report shows the current goal when nothing else waits; a manager who asks first leaves the daily move card; quiet countries online have normal demand; city workers per job follow the city's people (migration 0551, not applied); manager money warning before the search fee; plain words for a stuck shop; no bad events in the first week.
 ==
