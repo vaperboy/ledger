@@ -15,5 +15,8 @@ Looked at side by side. Pictures: branch `claude/mac-shots`, `screens/batch44`.
 | Suppliers | approved company/supplies | same idea; stock bars added; price instead of days on the right |
 | My look | approved my-look/1-my-look | backdrop missing, character small with a hard edge, clothes tiny: fixed; new picture to be seen |
 | Name, card and more | approved my-look/6 | two rows had no picture: fixed; the card is upright as on the profile |
+| Bank: one loan | approved more/phone-money-bank-loan | buttons had cut outlines and were small, bank picture missing, dark bottom: fixed; round picture stays in the middle |
+| Rankings, only player | approved phone/rankings_first | Find friends stood twice: fixed; the big 1 shows only when you are on the board |
+| Expand abroad | none | pay abroad was converted twice (Mexico 99% lower): fixed; loose blue picture removed |
 
 Not compared yet: every other page.

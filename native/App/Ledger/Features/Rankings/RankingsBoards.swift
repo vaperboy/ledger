@@ -292,7 +292,7 @@ struct RankingsBoards: View {
         case .empty:
             if !(online.offline && (fetched?.others.isEmpty ?? true)) {
                 MBEmptyState(drawing: .emptyTray, title: friendsView ? "None of your friends are on this board yet." : "No one is on this board yet.",
-                             actionTitle: "Find friends", action: { openFriends() }, actionID: "board-find-friends")
+                             actionTitle: b.count <= 1 && !notCounted ? nil : "Find friends", action: { openFriends() }, actionID: "board-empty-find-friends")
                     .padding(.horizontal, MB.Space.stageSide)
                     .accessibilityIdentifier("board-empty")
             }

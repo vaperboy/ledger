@@ -1,4 +1,5 @@
 import XCTest
+import Countries
 @testable import Ledger
 
 final class AbroadRankingTests: XCTestCase {
@@ -27,5 +28,16 @@ final class AbroadRankingTests: XCTestCase {
 
     func testAMonthIsFiftyTwoWeeksOverTwelve() {
         XCTAssertEqual(AbroadSummary.monthly(120), 520, accuracy: 0.001)
+    }
+
+    func testPayAbroadIsComparedInOneCurrency() throws {
+        let book = try CountryBook.bundled()
+        let home: Double = try XCTUnwrap(book["UK"]).medianMonthlyWage
+        let mexico: Double = try XCTUnwrap(book["MX"]).medianMonthlyWage
+        XCTAssertGreaterThan(mexico / home, 0.05)
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Ledger/Features/Company/ExpandAbroadView.swift"), encoding: .utf8)
+        XCTAssertFalse(source.contains("medianMonthlyWage * "), "Wages are already in one currency")
+        XCTAssertFalse(source.contains("?? 0) * cur.rate"), "Wages are already in one currency")
     }
 }
