@@ -15,3 +15,4 @@ Films and result bundles stay on the Mac in ~/ledger-live/night-1798238679.
 - pro store: passed 1, failed 0, skipped 0, 6 min, 13 pictures; not reached: SKIPPED G05-store-shelf-boxes: no way to boxes; SKIPPED G12-store-look-page: no Looks door; SKIPPED G13-store-plan-options: no Plans door
 - pro pass: passed 1, failed 0, skipped 0, 4 min, 10 pictures; not reached: SKIPPED G21-loot-box-not-enough-gold: not shown: gold was enough, or no box could be tried; SKIPPED G17-loot-box: no box in stock and no paid boxes offered here; SKIPPED G19-loot-box-opening: no box was opened; SKIPPED G16-season-claimed: no reward ready to claim in this game; SKIPPED G20-loot-box-opened: no box was opened; SKIPPED G18-loot-box-confirm: the box page did not open
 - pro mylook: passed 0, failed 1, skipped 0, 1 min, 5 pictures
+- pro rest: passed 1, failed 0, skipped 0, 2 min, 4 pictures; not reached: SKIPPED R61-my-home: no My home row
