@@ -31,9 +31,6 @@ extension FoundCompanyScreen {
     @ViewBuilder func placeList(_ plan: NewCompanyPlan, _ cur: Currency) -> some View {
         CityPageHeading(title: "Pick the one you like", text: "Nothing is picked for you. Tap one to look closer.")
         if mapNeed != nil { FoundingMapDoor { onMap = true } }
-        if let spot = draft.pick?.place {
-            MBRow(title: spot.address, subtitle: "From the map, \(cur.amount(Double(spot.monthlyRent))) a month") { MBIconView(.check, size: MB.Icon.s, color: MB.brass) }
-        }
         HStack(alignment: .firstTextBaseline) {
             Text(PlaceSort.count(plan.options)).mbText(.caption, color: MB.inkSoft)
             Spacer(minLength: MB.Space.s)
@@ -61,7 +58,7 @@ extension FoundCompanyScreen {
     }
 
     private func placeRow(_ o: NewCompanyPlan.PremisesOption, _ plan: NewCompanyPlan, _ cur: Currency, coached: Bool) -> some View {
-        let chosen: Bool = draft.pick?.place == nil && draft.pick?.listingIndex == o.index
+        let chosen: Bool = draft.pick?.listingIndex == o.index
         return Button {
             MBHaptics.play(.select)
             looking = PlaceLook(id: o.index)
@@ -126,7 +123,11 @@ extension FoundCompanyScreen {
 
     private func take(_ o: NewCompanyPlan.PremisesOption, buy: Bool) {
         MBSound.play(.select)
-        draft.pick = NewCompanyPlan.Pick(listingIndex: o.index, buy: buy)
+        if o.index == NewCompanyPlan.Pick.mapIndex, let spot = draft.pick?.place {
+            draft.pick = .onMap(spot, buy: buy)
+        } else {
+            draft.pick = NewCompanyPlan.Pick(listingIndex: o.index, buy: buy)
+        }
         looking = nil
     }
 }
@@ -157,10 +158,12 @@ struct FoundingFigure: View {
     var label: String
     var amount: Double
     var currency: Currency
+    var word: String? = nil
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
             Text(label).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            if let word { Text(word).mbText(.caption, color: MB.gain) }
             Spacer(minLength: MB.Space.s)
             Text(currency.amount(amount)).mbText(.rowFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
         }

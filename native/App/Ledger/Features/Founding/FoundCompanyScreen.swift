@@ -101,7 +101,18 @@ struct FoundCompanyScreen: View {
         }
         .task(id: key) { await rebuild() }
         .task(id: draft.cityID.isEmpty) { await chooseStarts() }
+        .onChange(of: draft) { _, _ in if signature.isReal { signature = SignatureInk() } }
+        .onChange(of: draft.cityID, initial: true) { _, _ in openAskedTrade() }
         .onDisappear { estimator.cancelWarm() }
+    }
+
+    private func openAskedTrade() {
+        guard !draft.cityID.isEmpty, let asked = store.foundingTrade else { return }
+        store.foundingTrade = nil
+        draft.tradeID = asked
+        draft.choices.colour = PosterColours.shop[0]
+        showAllTrades = true
+        step = .about
     }
 
     private func rebuild() async {
@@ -142,13 +153,15 @@ struct FoundCompanyScreen: View {
 
     private var pageTitle: String {
         switch step {
-        case .trade: return firstPage ? "Your first company" : "Found a company"
+        case .trade: return firstPage ? "Your first company" : "Every trade"
         case .about: return "Start a company"
-        case .place: return picksPlace ? "Pick a place" : "Where you work"
+        case .place: return picksPlace ? "\(tradeName) places" : "Where you work"
         case .look: return "Make it yours"
         case .ready: return "Ready to open"
         }
     }
+
+    private var tradeName: String { store.engine?.data.catalog[draft.tradeID]?.name ?? "Free" }
 
     private var pageCount: String { firstPage ? firstDay : FoundCompanyScreen.stepLine(step) }
 
@@ -217,7 +230,7 @@ struct FoundCompanyScreen: View {
         }
     }
 
-    private func pickCity(_ id: String) {
+    func pickCity(_ id: String) {
         pickedTown = true
         draft.cityID = id
         if step == .trade { draft.tradeID = "" }
@@ -227,22 +240,6 @@ struct FoundCompanyScreen: View {
 
     private var cityList: some View {
         CitiesPage(chosen: draft.cityID, founding: true, rents: summary?.cities ?? []) { (id: String) in pickCity(id) }
-    }
-
-    private func makePick(_ plan: NewCompanyPlan, index: Int?, buy: Bool) -> NewCompanyPlan.Pick? {
-        guard plan.premisesKind == .place else { return nil }
-        let buying: Bool = buy && (plan.options.first { $0.index == (index ?? plan.standardIndex) }?.canBuy ?? false)
-        if index == nil && !buying { return nil }
-        if let spot = draft.pick?.place, index == NewCompanyPlan.Pick.mapIndex { return .onMap(spot, buy: buying) }
-        return NewCompanyPlan.Pick(listingIndex: index ?? plan.standardIndex, buy: buying)
-    }
-
-    func rentBinding(_ plan: NewCompanyPlan) -> Binding<Int?> {
-        Binding(get: { draft.pick?.listingIndex }, set: { draft.pick = makePick(plan, index: $0, buy: draft.pick?.buy ?? false) })
-    }
-
-    func buyBinding(_ plan: NewCompanyPlan) -> Binding<Bool> {
-        Binding(get: { draft.pick?.buy ?? false }, set: { draft.pick = makePick(plan, index: draft.pick?.listingIndex, buy: $0) })
     }
 
     func apply(_ a: PlanAlternative) {
@@ -259,6 +256,10 @@ struct FoundCompanyScreen: View {
         } else if a.id == "smaller", let size = a.size {
             draft.sizeOverride = size
             draft.pick = nil
+            if step.rawValue > Step.place.rawValue && picksPlace {
+                showDetails = false
+                withAnimation(MBMotion.enter) { step = .place }
+            }
         }
     }
 
@@ -337,7 +338,7 @@ struct FoundCompanyScreen: View {
         case .ready:
             Button(signature.isReal ? "Open \(shownName)" : "Sign the paper first") { found() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .disabled(blockedReason != nil || founding || !signature.isReal)
+                .disabled(blockedReason != nil || needsPlacePick || founding || !signature.isReal)
                 .coachAnchor(.foundPay, enabled: signature.isReal && !founding)
                 .accessibilityIdentifier("new-company-pay")
         }

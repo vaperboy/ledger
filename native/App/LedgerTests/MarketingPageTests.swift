@@ -15,9 +15,10 @@ final class MarketingPageTests: XCTestCase {
     func testTheRunningPageShowsTheBuildingSceneAndNoSecondPoster() throws {
         let views: String = try source("Features/Marketing/CampaignViews.swift")
         let running: String = try XCTUnwrap(views.components(separatedBy: "struct CampaignRunning").last?.components(separatedBy: "struct CampaignResult").first)
-        XCTAssertEqual(running.components(separatedBy: "CampaignPoster(").count, 2)
+        XCTAssertEqual(running.components(separatedBy: "CampaignStage(").count, 2)
+        XCTAssertEqual(views.components(separatedBy: "CampaignPoster(").count, 2)
         XCTAssertTrue(running.contains("CampaignWeekBars("))
-        XCTAssertTrue(try source("Features/Marketing/MarketingPage.swift").contains("CompanyTradeScene(tradeID: m.tradeID"))
+        XCTAssertTrue(try source("Features/Marketing/MarketingPage.swift").contains("CompanyBackdrop(backdropID: m.backdropID, tradeID: m.tradeID"))
     }
 
     func testThePosterPictureStaysInsideItsOwnFrame() throws {
@@ -44,7 +45,7 @@ final class MarketingPageTests: XCTestCase {
 
     func testTheFirstNumbersSayWhen() {
         XCTAssertEqual(CampaignRunning.firstNumbers(inDays: 1), "The first numbers come tomorrow.")
-        XCTAssertEqual(CampaignRunning.firstNumbers(inDays: 4), "The first numbers come in 4 days.")
+        XCTAssertEqual(CampaignRunning.firstNumbers(inDays: 4), "The first numbers come when this week is over.")
     }
 
     func testAResultSaysWhatTheAdEarnedOrCost() {
@@ -53,8 +54,8 @@ final class MarketingPageTests: XCTestCase {
     }
 
     func testOneAdIsNotAddedUpTwiceAndSaysWhoStartedIt() {
-        XCTAssertFalse(MarketingPage.showsTotal(rows: 1))
-        XCTAssertTrue(MarketingPage.showsTotal(rows: 2))
+        XCTAssertTrue(MarketingPage.showsTotal(rows: 1))
+        XCTAssertFalse(MarketingPage.showsTotal(rows: 0))
         XCTAssertEqual(MarketingPage.rowLine(amount: "1 500 kr", note: "Many people see it.", byManager: true), "1 500 kr a week. Many people see it. Started by your manager.")
         XCTAssertEqual(MarketingPage.rowLine(amount: "1 500 kr", note: "Many people see it.", byManager: false), "1 500 kr a week. Many people see it.")
     }
