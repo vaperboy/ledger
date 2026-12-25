@@ -954,6 +954,17 @@ final class StoreSession {
     }
 
     @discardableResult
+    func setLimit(_ auctionID: String, limit: Int) async -> Bool {
+        problem = nil
+        guard let p = purse?() else { problem = "Open a game to bid."; return false }
+        do {
+            let key: String = OnlineActions.shared.makeKey()
+            apply(try await market.setLimit(auctionID: auctionID, limit: limit, cash: p.cash, key: key))
+            return true
+        } catch { problem = problemText(error); return false }
+    }
+
+    @discardableResult
     func buyNow(_ auctionID: String) async -> Bool {
         problem = nil
         guard let p = purse?() else { problem = "Open a game to buy."; return false }
