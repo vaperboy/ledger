@@ -130,6 +130,11 @@ extension AdminApp.Section {
     var detail: String {
         switch self {
         case .overview: return "The game at a glance."
+        case .city: return "The town as it is now."
+        case .town: return "One town at a time."
+        case .map: return "Tram stops, parks and roads."
+        case .tax: return "One rate for small shops in a town."
+        case .reports: return "What players reported."
         case .usage: return "Who comes back and what is used."
         case .launch: return "Maintenance, lowest build and crashes."
         case .prices: return "Gold prices in the store."
@@ -150,6 +155,11 @@ extension AdminApp.Section {
     var icon: MBIcon {
         switch self {
         case .overview: return .stats
+        case .city: return .globe
+        case .town: return .plus
+        case .map: return .pin
+        case .tax: return .tag
+        case .reports: return .warning
         case .usage: return .chartUp
         case .launch: return .rocket
         case .prices: return .tag

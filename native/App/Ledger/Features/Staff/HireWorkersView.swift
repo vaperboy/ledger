@@ -201,6 +201,10 @@ struct HireWorkersView: View {
     }
 
     @ViewBuilder private func content(_ s: HireScreenSummary, _ cur: Currency, _ shown: [ApplicantCardSummary], _ role: String?) -> some View {
+        if let role, let pay = s.roles.first(where: { (o: HireScreenSummary.Role) -> Bool in o.id == role }) {
+            JobMarketBlock(companyID: companyID, role: role, roleName: pay.name, wage: pay.pay, currency: cur)
+            MBHairline()
+        }
         if shown.isEmpty {
             problem(s)
             roleBlock(s, cur)

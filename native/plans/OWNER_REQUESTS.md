@@ -779,3 +779,8 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 ||||||| 0b0f0a252
 
 - 25 Dec 2026: city people screens written on b-people (not compiled, not seen on a Mac, mockup sheet "people" not yet approved): tap a passer-by or "Who lives here" on a map place for a person card, Regulars on a company's Customers page, home and pay consequence and staff flats on a worker in Team, tenant choice on Rent out a home.
+
+## Admin city tools and job market sheets, as approved 25 Dec (branch b-small)
+- Admin: City, Next town (border and 85% used, early only with a second confirm, 7 game days notice), City map (tram stop, park, next street), Small shop tax (0-8% of weekly profit under 200 m2), Reports (dismiss, hide, warn, suspend 7 days), Action log by day. Server tests city_work and admin_reports.
+- Hiring shows the town's going wage and why; a place far from homes says "Hard to staff"; a hired worker can be offered a staff flat with the changes shown.
+- Not yet in a build.

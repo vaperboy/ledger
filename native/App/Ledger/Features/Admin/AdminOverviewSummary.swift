@@ -27,6 +27,7 @@ struct AdminOverviewSummary: Equatable {
 }
 
 enum AdminGroup: String, CaseIterable, Identifiable {
+    case city = "City"
     case players = "Players"
     case store = "Store"
     case world = "World"
@@ -36,6 +37,7 @@ enum AdminGroup: String, CaseIterable, Identifiable {
 
     var sections: [AdminApp.Section] {
         switch self {
+        case .city: return [.city, .town, .map, .tax, .reports]
         case .players: return [.usage, .grant, .feedback]
         case .store: return [.prices, .limits, .gifts, .events]
         case .world: return [.world, .computers, .rules, .queue]

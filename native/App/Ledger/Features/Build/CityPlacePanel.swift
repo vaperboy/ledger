@@ -61,6 +61,7 @@ struct CityPlacePanel: View {
             title
             if let read = summary.read { CityReasonList(reasons: Array(store.cityWhy(read, placeID: place.id).prefix(3))) }
             if place.place.residents() > 0 { residents }
+            if place.status == .free, place.place.floorM2 > 0 { CityStaffingCard(placeID: place.id, town: summary.read?.cityName ?? "") }
             if choose != nil {
                 chooser
             } else {
