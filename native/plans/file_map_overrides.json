@@ -185,7 +185,8 @@
     "0351_together_bargain_age.sql",
     "0352_together_social_pushes.sql",
     "0395_funding_pages.sql",
-    "0408_city_money_is_game_money.sql"
+    "0408_city_money_is_game_money.sql",
+    "045*_city_service*.sql"
    ],
    "sqltests": [
     "city_*.sql",

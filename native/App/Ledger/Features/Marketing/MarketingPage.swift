@@ -56,8 +56,8 @@ struct MarketingPage: View {
                 .frame(maxWidth: .infinity, alignment: .topLeading)
                 .padding(.bottom, MB.Space.xl)
             }
-            .mbScreen(title: "Marketing", subtitle: m.companyName)
             .safeAreaInset(edge: .bottom, spacing: 0) { bar(m) }
+            .mbScreen(title: "Marketing", subtitle: m.companyName)
             .mbConfirm($pending)
             .modifier(CompanyColours(companyID: companyID))
         } else {
@@ -86,7 +86,7 @@ struct MarketingPage: View {
             others(m.running, m)
         } else {
             if let c = m.campaign, !asking {
-                CampaignResult(campaign: c, week: m.week, currency: m.currency, companyName: m.companyName, art: m.art, onRate: { stars in rate(stars) }) {
+                CampaignResult(campaign: c, week: m.week, currency: m.currency, companyName: m.companyName, art: m.art, onRate: { stars in rate(stars, c) }) {
                     goal = c.goal
                     crowd = c.crowd
                     asking = true
@@ -333,7 +333,31 @@ struct MarketingPage: View {
         }
     }
 
-    private func rate(_ stars: Int) {
+    private func rate(_ stars: Int, _ c: Agencies.Campaign) {
+        guard let order: String = c.orderID else { keepRating(stars); return }
+        Task {
+            guard await reachedAgency(order, stars) else {
+                MBHaptics.play(.refuse)
+                store.show("The rating did not reach the agency. Try again.", tone: "warn")
+                return
+            }
+            keepRating(stars)
+        }
+    }
+
+    private func reachedAgency(_ order: String, _ stars: Int) async -> Bool {
+        guard let service = ServerWorldStore.shared.service else { return false }
+        do {
+            try await service.rateAgency(orderID: order, stars: stars)
+            return true
+        } catch OnlineError.rejected {
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    private func keepRating(_ stars: Int) {
         let id: Int = companyID
         if store.act({ (e: inout GameEngine) -> Bool in e.rateCampaign(companyID: id, stars: stars) }) == true { store.saved("agency rated") }
     }

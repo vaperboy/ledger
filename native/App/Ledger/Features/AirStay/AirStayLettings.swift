@@ -7,9 +7,11 @@ struct AirStayLettingsSummary: ScreenSummary {
     var places: [PlaceLettable] = []
     var listings: [MarketListingRow] = []
     var leases: [MarketLeaseRow] = []
+    var homes: [Home] = []
 
     static func make(_ e: GameEngine) -> AirStayLettingsSummary {
-        AirStayLettingsSummary(places: e.placeLettables(), listings: e.myPlaceListings(), leases: e.marketLeases())
+        AirStayLettingsSummary(places: e.placeLettables(), listings: e.myPlaceListings(), leases: e.marketLeases(),
+                               homes: e.homes().filter { (h: Home) -> Bool in h.isLuxury && !h.isMain && !h.isRented })
     }
 }
 
@@ -27,19 +29,21 @@ struct AirStayLettingsPage: View {
 
     @Environment(GameStore.self) private var store
     @State private var refusals: [Int: String] = [:]
+    @State private var homeRefusals: [String: String] = [:]
 
     var body: some View {
         let summary = store.summary("stay.lettings") { AirStayLettingsSummary.make($0) }
         MBScroll {
             AirStayFloors()
             if let summary {
-                if summary.places.isEmpty && summary.listings.isEmpty && summary.leases.isEmpty {
+                if summary.places.isEmpty && summary.listings.isEmpty && summary.leases.isEmpty && summary.homes.isEmpty {
                     MBEmptyState.nothingYet(title: "You own no building to let out yet.")
                 } else {
                     let picked: [MarketListingRow] = summary.listings.filter { $0.id == focus }
                     if !picked.isEmpty { listings(picked, title: "Your listing") }
                     income(summary)
                     if !summary.places.isEmpty { places(summary.places) }
+                    if !summary.homes.isEmpty { guestHomes(summary.homes) }
                     let others: [MarketListingRow] = summary.listings.filter { $0.id != focus }
                     if !others.isEmpty { listings(others, title: "Waiting for a tenant") }
                     if !summary.leases.isEmpty { leases(summary.leases) }
@@ -91,6 +95,38 @@ struct AirStayLettingsPage: View {
                 }
             }
         }
+    }
+
+    private func guestHomes(_ rows: [Home]) -> some View {
+        MBCardSection("Homes you can let to guests") {
+            MBRowStack(inset: 0) {
+                ForEach(rows) { (h: Home) in
+                    VStack(alignment: .leading, spacing: MB.Space.s) {
+                        HomePhoto(source: HomePictures.photo(design: h.designID), ratio: 1.6, fills: true)
+                        if case .luxuryRented(let weekly) = h.letting {
+                            TradeFigure(label: h.title, value: store.unitPrice(weekly) + " a week")
+                            Button("End the letting") { setLetting(h.id, on: false) }
+                                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                                .accessibilityIdentifier("stay-home-end-\(h.id)")
+                        } else {
+                            Text(h.title).mbText(.body)
+                            Button("Let it on AirStay") { setLetting(h.id, on: true) }
+                                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                                .accessibilityIdentifier("stay-home-let-\(h.id)")
+                        }
+                        if let why = homeRefusals[h.id] { Text(why).mbText(.caption, color: MB.caution) }
+                    }
+                    .padding(.vertical, MB.Space.s)
+                }
+            }
+        }
+    }
+
+    private func setLetting(_ key: String, on: Bool) {
+        let result: Result<Void, HomeRefusal>? = store.act { (e: inout GameEngine) -> Result<Void, HomeRefusal> in
+            on ? e.letHome(key, monthlyRent: 0) : e.stopLettingHome(key)
+        }
+        if case .failure(let refusal)? = result { homeRefusals[key] = refusal.message } else { homeRefusals[key] = nil; MBHaptics.play(.outcomeGood) }
     }
 
     private func listings(_ rows: [MarketListingRow], title: String) -> some View {
