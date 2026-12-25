@@ -788,3 +788,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 25 Dec 2026: player clickers, round 1 on the approved designs: 63 findings seen by two readers, sorted to the thirteen builders in docs/qa/CLICKER_DESIGNS.md. The worst: Home never says goods run out, no button to order goods, two versions of the company page and of the plot page, no answer button when a manager asks for help.
 - 25 Dec 2026, owner: D116 (plot pages cream by day, dark by night, player's local time) and D117 (new characters almost perfect; polish glasses and positions).
 - 25 Dec 2026, owner: approved the eighteen further mockup sheets (458 screens, D118); given to the builders as their second stage. Day animation stays, what comes right after it follows the mockups.
+- 25 Dec 2026, owner: polished characters approved; make a strong first set (D119). Not in a build yet.
