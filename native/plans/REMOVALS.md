@@ -229,3 +229,10 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/App/Ledger/Features/Staff/TeamRosterParts.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (TeamAction).
 - `native/App/Ledger/Features/Store/PieceGrid.swift`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (PieceGrid).
 - `native/App/Ledger/Features/Store/StoreParts.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (ArtifactRow).
+- `native/App/LedgerTests/OnlineLiveTests.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (pendingSleeps).
+- `native/App/LedgerUITests/FeatureToursFeedback.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (openFeedbackForm).
+- `native/App/LedgerUITests/FeatureToursKit.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (driveUntilPopup, tabBarUp, pageBackUp).
+- `native/App/LedgerUITests/FinanceTourTests.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (tapContaining).
+- `native/App/LedgerUITests/LoopTourKit.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (resultGone, resultLongest, resultShortest).
+- `native/App/LedgerUITests/PopupShotsTests.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (playDayToReport).
+- `native/App/LedgerUITests/ScreenShotsTests.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (seekLabel, seekEnabled).

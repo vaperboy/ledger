@@ -2,13 +2,6 @@ import XCTest
 
 extension FeatureToursTests {
 
-    private func openFeedbackForm() -> Bool {
-        guard openPhoneApp("Settings") else { return false }
-        guard tapID("settings-help", wait: 4, search: true) else { return false }
-        guard tapID("settings-feedback", wait: 4, search: true) else { return false }
-        return has("feedback-send", wait: 4)
-    }
-
     private func typeFeedback(_ text: String) -> Bool {
         let field: XCUIElement = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
         guard field.waitForExistence(timeout: 3) else { return false }

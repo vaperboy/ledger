@@ -39,12 +39,4 @@ class FinanceTourCase: TourCase {
         note("no button labelled \(label)")
         return false
     }
-
-    @discardableResult
-    func tapContaining(_ text: String, wait: TimeInterval = 3) -> Bool {
-        let b = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", text)).firstMatch
-        if b.waitForExistence(timeout: wait) && b.isHittable { b.tap(); sleep(1); return true }
-        note("no button containing \(text)")
-        return false
-    }
 }

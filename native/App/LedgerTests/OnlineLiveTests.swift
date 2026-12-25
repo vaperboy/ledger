@@ -72,8 +72,6 @@ final class LiveHarness {
         weak var harness: LiveHarness?
     }
 
-    var pendingSleeps: [Double] { waiting.map(\.seconds) }
-
     func release(upTo limit: Double) async {
         await settle()
         let ready = waiting.filter { $0.seconds <= limit }

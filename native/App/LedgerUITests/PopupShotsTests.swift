@@ -31,17 +31,6 @@ final class PopupShotsTests: FeatureTourCase {
         return true
     }
 
-    private func playDayToReport() -> Bool {
-        guard playDay() else { return false }
-        let end: Date = Date().addingTimeInterval(75)
-        while Date() < end {
-            if has("report-continue") { return true }
-            if has("alarm-choice-0") { closePopup(prefer: ["alarm-choice-0"]) }
-            pause(0.5)
-        }
-        return false
-    }
-
     private func tapDownTheStore(_ pred: (Hit) -> Bool) -> Bool {
         guard goTab("Store") else { return false }
         var drags = 0

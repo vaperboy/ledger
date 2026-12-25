@@ -578,14 +578,6 @@ class FeatureTourCase: XCTestCase {
         return h
     }
 
-    func pageBackUp(until shown: (Hit) -> Bool) {
-        let w: CGRect = win()
-        for _ in 0..<8 {
-            if let h = find(shown), h.frame.minY >= band(hits()).top - 60 { return }
-            dragPage(380, x: w.minX + 12)
-        }
-    }
-
     func tabBarCovered() -> Bool {
         let tab: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tab-'")).firstMatch
         return tab.exists && !tab.isHittable
@@ -797,10 +789,6 @@ class FeatureTourCase: XCTestCase {
     }
 
     func tabIDs() -> [String] { ids(prefix: "tab-") }
-
-    func tabBarUp(_ wait: TimeInterval = 0) -> Bool {
-        find(wait: wait, { $0.id.hasPrefix("tab-") && $0.type == .button }) != nil
-    }
 
     func backToTabs() {
         var n = 0
@@ -1140,16 +1128,5 @@ class FeatureTourCase: XCTestCase {
     func toastCleanup() {
         var n = 0
         while popupUp() && n < 3 { closePopup(); n += 1 }
-    }
-
-    func driveUntilPopup(_ steps: [String]) -> Bool {
-        for s in steps {
-            if popupUp() { return true }
-            let pre: Bool = s.hasPrefix("prefix:")
-            let key: String = pre ? String(s.dropFirst(7)) : s
-            let pred: (Hit) -> Bool = { pre ? ($0.id.hasPrefix(key) && $0.type == .button) : $0.id == key }
-            if bringIn(pred, wait: 2) != nil { lastBefore = signature(); if let now = find(pred) { touch(now) }; pause(0.3) }
-        }
-        return popupUp(2)
     }
 }

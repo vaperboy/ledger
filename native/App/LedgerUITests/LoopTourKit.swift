@@ -5,9 +5,6 @@ enum LoopBudget {
     static let result: TimeInterval = 4
     static let drop: TimeInterval = 9
     static let comprehension: TimeInterval = 3
-    static let resultShortest: TimeInterval = 1.5
-    static let resultLongest: TimeInterval = 6
-    static let resultGone: TimeInterval = 12
     static let screen: TimeInterval = 30
     static let founding: TimeInterval = 90
 }

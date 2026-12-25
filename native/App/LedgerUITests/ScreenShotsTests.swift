@@ -326,8 +326,6 @@ final class ScreenShotsTests: FeatureTourCase {
 
     func storeTop() -> Bool { goTab("Home") && goTab("Store") }
     func seekPrefix(_ prefix: String) -> Bool { seek { (h: Hit) -> Bool in h.type == .button && h.id.hasPrefix(prefix) } }
-    func seekEnabled(_ id: String) -> Bool { seek { (h: Hit) -> Bool in h.type == .button && h.enabled && h.id == id } }
-    func seekLabel(_ label: String) -> Bool { seek { (h: Hit) -> Bool in h.type == .button && h.label == label } }
     func seekLabelPrefix(_ prefix: String) -> Bool { seek { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix(prefix) } }
     func seekText(_ text: String) -> Bool {
         seek { (h: Hit) -> Bool in (h.type == .button || h.type == .cell) && h.label.localizedCaseInsensitiveContains(text) }
