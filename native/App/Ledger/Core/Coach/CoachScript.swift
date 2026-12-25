@@ -60,6 +60,7 @@ struct CoachScript: Equatable {
          CoachMark(stop: .foundReady, text: "Pick how big, then tap Next."),
          CoachMark(stop: .foundLook, text: "Name your shop, pick a colour, tap Next."),
          CoachMark(stop: .foundPlace, text: "Pick a place, then tap Take this place."),
+         CoachMark(stop: .foundWork, text: "No place to pick here. Tap Next."),
          CoachMark(stop: .foundContinue, text: "Tap Open my own to choose this one."),
          CoachMark(stop: .tradeOpen, text: "Now tap the gold button."),
          CoachMark(stop: .tradeList, text: "Tap the business you want to run."),

@@ -8,6 +8,7 @@ final class TutorialTour: LoopTourCase {
         "Now tap the gold button.": "first-trade-open",
         "Tap Open my own to choose this one.": "new-company-start",
         "Pick a place, then tap Take this place.": "new-company-review",
+        "No place to pick here. Tap Next.": "new-company-review",
         "Name your shop, pick a colour, tap Next.": "new-company-review",
         "Pick how big, then tap Next.": "new-company-review",
         "Now tap Found to open it!": "new-company-pay",

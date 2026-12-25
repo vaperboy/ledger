@@ -35,7 +35,8 @@
     "0026_unique_usernames.sql",
     "0033_account_delete.sql",
     "0075_username_owner.sql",
-    "0095_username_own_accounts.sql"
+    "0095_username_own_accounts.sql",
+    "0430_apple_revocations.sql"
    ],
    "sqltests": [
     "account_delete.sql",
