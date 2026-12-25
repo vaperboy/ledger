@@ -20,6 +20,8 @@ public enum DayAccrual {
     public static let monthDays = 30
     static let pointProfit = "_p"
     static let pointSales = "_s"
+    static let recurringBooks: [String] = ["wages", "rent", "mkt", "ins", "oth", "acc", "fin", "dep"]
+    static let oneOffBooks: [String] = ["oth", "acc", "fin"]
 
     struct Store {
         var week = 0.0
@@ -32,6 +34,7 @@ public enum DayAccrual {
         var days: [Double] = []
         var dayEnds: [Double] = []
         var monthEnds: [[String: Double]] = []
+        var books: [String: Double] = [:]
 
         init(_ v: JSONValue) {
             week = v["w"].double
@@ -44,6 +47,7 @@ public enum DayAccrual {
             days = v["dp"].array.map { $0.double }
             dayEnds = v["pe"].array.map { $0.double }
             monthEnds = v["me"].array.map { (e: JSONValue) -> [String: Double] in e.object.mapValues { $0.double } }
+            books = v["fb"].object.mapValues { $0.double }
         }
 
         var json: JSONValue {
@@ -53,6 +57,7 @@ public enum DayAccrual {
             if !days.isEmpty { o["dp"] = .array(days.map { .number($0) }) }
             if !dayEnds.isEmpty { o["pe"] = .array(dayEnds.map { .number($0) }) }
             if !monthEnds.isEmpty { o["me"] = .array(monthEnds.map { (e: [String: Double]) -> JSONValue in .object(e.mapValues { .number($0) }) }) }
+            if !books.isEmpty { o["fb"] = .object(books.mapValues { .number($0) }) }
             return .object(o)
         }
 
@@ -132,6 +137,8 @@ public enum DayAccrual {
         st.gross = delta("rev") - cogs
         st.slotInterest = delta("int")
         st.week = 0
+        st.books = [:]
+        for book in recurringBooks where delta(book) > 0 { st.books[book] = delta(book) }
         s.companies[i].set(key, st.json)
     }
 

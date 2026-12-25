@@ -31,6 +31,16 @@ public struct DayReportBusinessLine: Equatable, Sendable, Identifiable {
     public var homeAmount: Double
     public var items: [DayReportItem]
     public var reason: String?
+
+    public init(id: Int, name: String, currencyCode: String, amount: Double, homeAmount: Double, items: [DayReportItem], reason: String?) {
+        self.id = id
+        self.name = name
+        self.currencyCode = currencyCode
+        self.amount = amount
+        self.homeAmount = homeAmount
+        self.items = items
+        self.reason = reason
+    }
 }
 
 public struct DayReportLine: Equatable, Sendable, Identifiable {
@@ -39,6 +49,16 @@ public struct DayReportLine: Equatable, Sendable, Identifiable {
     public var amount: Double
     public var countsInResult: Bool
     public var businesses: [DayReportBusinessLine]
+    public var note: String?
+
+    public init(id: String, label: String, amount: Double, countsInResult: Bool, businesses: [DayReportBusinessLine], note: String? = nil) {
+        self.id = id
+        self.label = label
+        self.amount = amount
+        self.countsInResult = countsInResult
+        self.businesses = businesses
+        self.note = note
+    }
 }
 
 public struct DayReportReason: Equatable, Sendable, Identifiable {
@@ -199,7 +219,7 @@ public extension GameEngine {
         }
         var lines: [DayReportLine] = Self.dayLineOrder.compactMap { (entry: (id: String, label: String)) -> DayReportLine? in
             guard let businesses = perLine[entry.id], !businesses.isEmpty else { return nil }
-            return DayReportLine(id: entry.id, label: entry.label, amount: businesses.reduce(0) { $0 + $1.homeAmount }, countsInResult: true, businesses: businesses)
+            return DayReportLine(id: entry.id, label: entry.label, amount: businesses.reduce(0) { $0 + $1.homeAmount }, countsInResult: true, businesses: businesses, note: Self.dayLineNotes[entry.id])
         }
         let contracts: [DayReportBusinessLine] = state.paymentContracts.filter { $0.paidOnDay == state.contractDay }.map {
             DayReportBusinessLine(id: $0.id, name: $0.title, currencyCode: home.country.currencyCode, amount: -$0.paidThatDay, homeAmount: -$0.paidThatDay, items: [], reason: nil)

@@ -5,9 +5,9 @@ import Businesses
 
 extension GameEngine {
     static let dayLineOrder: [(id: String, label: String)] = [
-        ("revenue", "Revenue"), ("wages", "Wages"), ("rent", "Rent"), ("supplies", "Supplies"), ("marketing", "Marketing"),
-        ("equipment", "Equipment"), ("insurance", "Insurance"), ("interest", "Loan interest"), ("other", "Running costs"),
-        ("fines", "Fines"), ("losses", "Refunds and losses")
+        ("revenue", "Sales"), ("wages", "Wages"), ("rent", "Rent"), ("supplies", "Supplies"), ("marketing", "Marketing"),
+        ("equipment", "Equipment wear"), ("insurance", "Insurance"), ("interest", "Loan interest"), ("other", "Running costs"),
+        ("oneoff", "One-off payments"), ("fines", "Fines"), ("losses", "Refunds and losses")
     ]
 
     static let dayLineOfBook: [String: String] = [
@@ -16,6 +16,14 @@ extension GameEngine {
     ]
 
     static let dayFixedBooks: [String] = ["wages", "rent", "mkt", "ins", "oth", "acc", "fin", "dep", "fine", "loss"]
+
+    static let dayLineNotes: [String: String] = [
+        "rent": "One day\u{2019}s share of the rent.",
+        "equipment": "Wear on equipment you already own. No money left today.",
+        "interest": "Today\u{2019}s share of the interest on your loans.",
+        "other": "One day\u{2019}s share of what it costs each week to keep going.",
+        "oneoff": "Paid once. It does not come back every day."
+    ]
 
     static let weekdayNames: [String] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
@@ -38,18 +46,32 @@ extension GameEngine {
             return parts
         }
         let weights: [String: Double] = fixedCostWeights(co)
+        let recurring: [String: Double] = DayAccrual.store(co).books
         add("revenue", facts.daily ? soldRevenue : facts.gross)
         if facts.daily { add("supplies", -(soldRevenue - facts.gross)) }
         if weights.isEmpty { add("other", -facts.fixed) } else { for (id, share) in weights { add(id, -facts.fixed * share) } }
         add("interest", -facts.interest)
-        if !facts.slotDay { addBooked(facts.booked) }
+        var booked: [String: Double] = facts.booked
+        for book in DayAccrual.oneOffBooks {
+            let once: Double = (booked[book] ?? 0) - (facts.slotDay ? recurring[book] ?? 0 : 0)
+            if once > 0.005 { add("oneoff", -once) }
+            booked[book] = nil
+        }
+        if facts.slotDay {
+            for book in ["fine", "loss"] {
+                guard let id = Self.dayLineOfBook[book], let value = facts.booked[book], value > 0.005 else { continue }
+                add(id, -value)
+            }
+        } else {
+            addBooked(booked)
+        }
         let remainder: Double = made - parts.values.reduce(0, +)
         if weights.isEmpty { add("other", remainder) } else { for (id, share) in weights { add(id, remainder * share) } }
         return parts
     }
 
     private func fixedCostWeights(_ co: Company) -> [String: Double] {
-        for books in [co.activity.year, co.activity.total] {
+        for books in [DayAccrual.store(co).books, co.activity.year, co.activity.total] {
             var byLine: [String: Double] = [:]
             for book in Self.dayFixedBooks {
                 guard let id = Self.dayLineOfBook[book], let value = books[book], value > 0 else { continue }
@@ -74,9 +96,29 @@ extension GameEngine {
             let split: [Double] = Self.split(amount, weights: crew.map(\.monthlyWage))
             guard split.count == crew.count else { return [] }
             return crew.indices.map { DayReportItem(id: "wages-\(crew[$0].id)", label: state.people[crew[$0].id]?.name ?? crew[$0].role, quantity: 1, amount: split[$0]) }
+        case "marketing", "insurance", "other", "oneoff", "fines", "losses":
+            return paidToday(id, company: co, amount: amount)
         default:
             return []
         }
+    }
+
+    private func paidToday(_ id: String, company co: Company, amount: Double) -> [DayReportItem] {
+        let paid: [StatementLine] = state.statement.filter { (l: StatementLine) -> Bool in
+            guard l.week == state.week, l.day == state.day, l.companyID == co.id, l.isBusinessFlow, l.amount < 0 else { return false }
+            let book: String = l.value("cat").string
+            if id == "oneoff" { return DayAccrual.oneOffBooks.contains(book) }
+            return Self.dayLineOfBook[book] == id
+        }
+        let named: Double = paid.reduce(0) { $0 + $1.amount }
+        guard !paid.isEmpty, amount < 0, named >= amount - 0.005 else { return [] }
+        var items: [DayReportItem] = paid.enumerated().map { DayReportItem(id: "\(id)-\($0.offset)", label: $0.element.baseLabel, quantity: 1, amount: $0.element.amount) }
+        if amount - named < -0.5 {
+            items.append(DayReportItem(id: "\(id)-share", label: "A day\u{2019}s share of the weekly bill", quantity: 1, amount: amount - named))
+        } else if let last = items.indices.last {
+            items[last].amount += amount - named
+        }
+        return items
     }
 
     static func split(_ total: Double, weights: [Double]) -> [Double] {
