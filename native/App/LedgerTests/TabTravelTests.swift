@@ -24,6 +24,22 @@ final class TabTravelTests: XCTestCase {
         XCTAssertEqual(TabTrack.x(position: 2.5, centers: centers), 231.5, accuracy: 0.0001)
     }
 
+    func testTheDropTrailsBehindTheFingerOnEveryTab() {
+        for center in centers {
+            let rest: TabDrop = TabDrop.make(at: center, raised: 0, velocity: 0, reduceMotion: false)
+            XCTAssertEqual(rest.x, center, accuracy: 0.0001)
+            for velocity in [8.0, -8.0] {
+                let drop: TabDrop = TabDrop.make(at: center, raised: 0, velocity: velocity, reduceMotion: false)
+                XCTAssertGreaterThan(drop.width, rest.width)
+                XCTAssertLessThan(drop.height, rest.height)
+                XCTAssertLessThan((drop.x - center) * velocity, 0)
+                let lead: Double = drop.x + (velocity > 0 ? drop.width : -drop.width) / 2
+                XCTAssertEqual(lead, center + (velocity > 0 ? rest.width : -rest.width) / 2, accuracy: 0.0001)
+            }
+            XCTAssertEqual(TabDrop.make(at: center, raised: 0, velocity: 8, reduceMotion: true), rest)
+        }
+    }
+
     func testReleaseUsesPositionAndSpeed() {
         let all: [Int] = [0, 1, 2, 3, 4]
         XCTAssertEqual(TabSettle.pick(position: 2.3, velocity: 0, reachable: all), 2)

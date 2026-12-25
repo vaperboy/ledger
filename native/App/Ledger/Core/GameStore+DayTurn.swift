@@ -172,6 +172,7 @@ extension GameStore {
         dayTurn.enter(.idle)
         isAdvancing = false
         isDayTurning = false
+        ambient?.dayTurned()
     }
 
     private func recoverStalledTurn() {
