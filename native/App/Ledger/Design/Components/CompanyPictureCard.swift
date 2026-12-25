@@ -12,7 +12,7 @@ extension CompanyFace {
     }
 }
 
-struct CompanyBanner: View {
+struct CompanyPictureCard: View {
     var face: CompanyFace
     var height: CGFloat
     var slim: Bool = false

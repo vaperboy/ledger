@@ -114,10 +114,14 @@ struct CompanyNamePage: View {
                         .padding(.horizontal, MB.Space.l)
                 }
         } else {
-            var face: CompanyFace = CompanyFace.of(e, co)
-            face.name = shown
-            CompanyBanner(face: face, height: 232)
+            CompanyPictureCard(face: face(e, co, named: shown), height: 232)
         }
+    }
+
+    private func face(_ e: GameEngine, _ co: Company, named: String) -> CompanyFace {
+        var out: CompanyFace = CompanyFace.of(e, co)
+        out.name = named
+        return out
     }
 
     private func facts(_ e: GameEngine, price: String, left: Int, short: Bool, gold: Int) -> [CompanyFact] {

@@ -237,7 +237,7 @@ struct CompanySwitchPage: View {
                 MBHaptics.play(.select)
                 if here { dismiss() } else { store.switchFromMore(to: id) }
             } label: {
-                CompanyBanner(face: CompanyFace.of(e, other), height: slim ? 80 : 232, slim: slim, note: here ? "You are here" : "",
+                CompanyPictureCard(face: CompanyFace.of(e, other), height: slim ? 80 : 232, slim: slim, note: here ? "You are here" : "",
                               chevron: !here, outlined: here)
             }
             .buttonStyle(MBPressStyle())
