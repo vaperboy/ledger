@@ -164,7 +164,7 @@ struct ContractDealScreen: View {
         guard case .plot(let city, let district, let kind) = purchase else { return }
         store.buildAction("Plot bought.", { (e: inout GameEngine) -> Result<AssetRef, BuildRefusal> in
             e.buyPlot(cityID: city, district: district, intendedKind: kind)
-        }, then: { (ref: AssetRef) in store.replaceTop(with: .plot(ref.id)) })
+        }, then: { (ref: AssetRef) in store.replaceFlow(with: .plot(ref.id)) })
     }
 
     private func buyHome(_ offer: String) {
@@ -172,7 +172,7 @@ struct ContractDealScreen: View {
         switch result {
         case .success(let key)?:
             MBHaptics.play(.sealThud)
-            store.replaceTop(with: .house(key))
+            store.replaceFlow(with: .house(key))
         case .failure(let why)?:
             MBHaptics.play(.refuse)
             store.show(why.message, tone: "warn")
@@ -189,7 +189,7 @@ struct ContractDealScreen: View {
             case .done(let ref):
                 MBHaptics.play(.outcomeGood)
                 store.show("\(choice.address) is yours.", tone: "good")
-                if let ref { store.replaceTop(with: ref.kind == .plot ? .plot(ref.id) : .building(ref.id)) }
+                if let ref { store.replaceFlow(with: ref.kind == .plot ? .plot(ref.id) : .building(ref.id)) }
             case .refused(let why): store.show(why, tone: "warn")
             }
         }
@@ -231,7 +231,7 @@ struct ContractDealScreen: View {
                 CompanyFounding.celebrate(companyID: company, tradeID: order.tradeID, cityID: order.cityID, cost: nil, cashBefore: cashBefore, first: first, store: store)
                 store.popToRoot(store.tab)
             } else {
-                store.replaceTop(with: .contract(outcome.contractID))
+                store.replaceFlow(with: .contract(outcome.contractID))
             }
         }
     }

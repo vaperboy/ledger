@@ -101,6 +101,10 @@ struct CompanyRouteDestination: View {
             case .house(let key): HomeEntry.screen(key)
             case .cityServices(let page): CityServicesPage(route: page)
             case .funding(let ref): FundProjectScreen(ref: ref)
+            case .stayListing(let id): AirStayApp(single: id)
+            case .homesForSale: HomesForSalePage()
+            case .homeOffer(let id): HomesRouteView(route: .offer(id), done: {})
+            case .homeDesigns: HomesRouteView(route: .designs, done: {})
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }

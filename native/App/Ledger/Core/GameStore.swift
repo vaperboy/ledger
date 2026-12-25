@@ -889,6 +889,23 @@ final class GameStore {
         setStack(t, base + [route])
     }
 
+    static func finished(_ old: [NavRoute], with route: NavRoute) -> [NavRoute] {
+        var base = old
+        while base.last?.isFlowStep == true { base.removeLast() }
+        if let i = base.lastIndex(where: { $0.key == route.key }) { base = Array(base.prefix(i)) }
+        return base + [route]
+    }
+
+    func replaceFlow(with route: NavRoute) {
+        let t = tab
+        let old = path(for: t)
+        guard !old.isEmpty else { push(route); return }
+        MBHaptics.play(.select)
+        setStack(t, Self.finished(old, with: route))
+    }
+
+    func isBehind(_ route: NavRoute) -> Bool { path(for: tab).dropLast().contains { $0.key == route.key } }
+
     func openCompany(_ id: Int, section: CompanySection? = nil, part: String? = nil) {
         if section == .market { openMarket(companyID: id); return }
         if section == .growth { openGroupEntity(companyID: id); return }
@@ -990,6 +1007,7 @@ final class GameStore {
             tellLocked(app, reason: app.feature.map { (f: LevelFeature) -> String in LevelGates.lockLine(f) } ?? "Not open yet")
             return
         }
+        if case .airStayListing(let id)? = request { push(.stayListing(id), hereWhenLocked: true); return }
         let target: NavRoute = tab.map { (t: PhoneTab) -> NavRoute in NavRoute.appTab(t) } ?? NavRoute.app(app)
         if pushIsRepeat(target) { return }
         if app == .settings { FeedbackScreenMemory.shared.remember() }
@@ -1193,11 +1211,6 @@ final class GameStore {
 
     func takeAirStayRequest() -> Int? {
         guard case .airStay(let id)? = appRequest else { return nil }
-        appRequest = nil
-        return id
-    }
-    func takeAirStayListingRequest() -> String? {
-        guard case .airStayListing(let id)? = appRequest else { return nil }
         appRequest = nil
         return id
     }

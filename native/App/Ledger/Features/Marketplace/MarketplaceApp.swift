@@ -463,7 +463,9 @@ struct MarketplaceApp: View {
             activeFilters
             if category != .homes && category != .looks { dealShelf(shelves) }
             if category == .homes {
-                MarketHomesSection(country: browsedCountry, query: query, chooseCountry: { open(.trade(.country)) }, open: { (route: HomesRoute) in open(.home(route)) })
+                MarketHomesSection(country: browsedCountry, query: query, chooseCountry: { open(.trade(.country)) }, open: { (route: HomesRoute) in
+                    if !store.openHomesPage(route) { open(.home(route)) }
+                })
             } else if category == .looks {
                 LookBrowse(query: query, sort: sort)
             } else if category == .materials {
