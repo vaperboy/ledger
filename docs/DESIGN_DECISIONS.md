@@ -18,6 +18,8 @@ One line each. The number points to the dated entry below. Entries marked **[...
 - Week figures are the last 7 days everywhere (D068)
 - No decision card on Home; events come after the day report, one at a time (D016, D003)
 - Goals stay on Home, not on the phone; Missions and Battle Pass are two rich pages inside it (D028, D029, D104)
+- Day report: one headline that says why, a short stamp when your own choice paid off (D107)
+- A second store shows a countdown to payback on its page and on Home (D107)
 
 ### Store (the shop tab)
 - Chances next to the price; player wears the prize; box opening reveal (D047)
@@ -105,6 +107,11 @@ One line each. The number points to the dated entry below. Entries marked **[...
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see". **[Probably overtaken: the company pages were redrawn and approved on 24 Dec. Please confirm and close.]**
 
 ## Decided
+- **D107** 25 Dec 2026, owner, payoff (chosen from four prompted questions):
+  - After each day the day report opens with ONE headline that names the cause, built from the real numbers ("Best day this month: +2,340, because the new barista cut the queue"), with a button to the page that caused it.
+  - When a choice the player made in the last week really moved the result, the day report shows a short stamp ("Your price change paid off: +410 a day"). No full celebration card for this; it must never become noise.
+  - A second store shows a countdown to payback ("Paid back 38%, about 11 months left") on the store's page and on Home, once the balance round makes a second store worth opening.
+  - A "Tomorrow" line is NOT decided: the owner asked first "its hard to track tommorow since there are two clocks in the game one personal and one online, does it clash anywhere in the game?" A full check of every use of time in the game is running; the answer and the choice come back to the owner.
 - **D106** 25 Dec 2026, owner: "stop the website builder and give me a prompt for claude cowork chat that has direct access to the website". The game's website is built by the owner's own Cowork chat on their MD Partner site, not by this project's helpers. Earlier the same day, to the PC session: "create a subdomain magnate.mdpartner.no and do the rest up to you the website should be sexy informative and main website mdpartner.no can advertize it too that should also look nice". This project supplies the kit (`docs/website-kit/`: icon, key art, screens, texts, the pages and rules) and points the game's links at the addresses the owner reports back. [Changes how D105 is carried out; the address stays magnate.mdpartner.no unless the owner says otherwise.]
 - **D105** 25 Dec 2026, owner: the game's website moves to the owner's own domain: "i have a domain mdpartner.no on heltzner or something like that you can use that however you want and all the neccessarry and sexy website for this game should be through there not vitoma domain". Built as https://magnate.mdpartner.no on the owner's server beside the MD Partner site (which is not touched); the pages live in `site/` in this repository and the server publishes that folder. This replaces the plan to buy a new address (D087).
 - **D094** 25 Dec 2026, owner: app icon = option 2, the gold skyline of five towers on dark navy with a teal horizon (docs/mockups/app-icon-magnate.jpg).
