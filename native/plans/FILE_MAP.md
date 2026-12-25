@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 79 (tabs 6, phone apps 11, systems 59, screens 3).
 - Features with no files: 2.
-- Files read: app 984, engine 1027, tours 78, migrations 256, server functions 12, SQL tests 166.
+- Files read: app 984, engine 1027, tours 79, migrations 256, server functions 12, SQL tests 166.
 - Shared infrastructure files (design system, core, test kits; not a feature): 346.
 - Orphans (match no feature and no shared group): 0.
 
@@ -18,7 +18,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Map | tab | 83 | 24 | 36 | 3 |
 | Map | tab | 83 | 24 | 36 | 3 |
 | Group | tab | 20 | 0 | 0 | 2 |
-| Home | tab | 44 | 0 | 2 | 27 |
+| Home | tab | 44 | 0 | 2 | 28 |
 | Phone | tab | 6 | 0 | 0 | 0 |
 | Store | tab | 49 | 0 | 7 | 7 |
 | Bank | phone app | 3 | 0 | 1 | 3 |
@@ -141,7 +141,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels, 0191_open_company_apps_feature_levels
 - Server SQL tests: feature_levels
-- Tours: FeatureToursFlows, LoopTourKit, FeatureToursNavHome, ScreenShotsTests, FeatureToursKit, FeatureToursCompany, FeatureToursTests, FilmTests, PopupShotsTests, ScreenShotsApps (+17 more)
+- Tours: FeatureToursFlows, LoopTourKit, FeatureToursNavHome, ScreenShotsTests, FeatureToursKit, FeatureToursCompany, FeatureToursTests, FilmTests, PopupShotsTests, ScreenShotsApps (+18 more)
 
 ### Phone (tab)
 - Screens and app logic:
