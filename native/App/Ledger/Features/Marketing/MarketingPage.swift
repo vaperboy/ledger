@@ -272,7 +272,7 @@ struct MarketingPage: View {
                             Text("\(m.currency.amount(r.weekly)) a week. \(r.note)").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: MB.Space.s)
-                        Button("Stop") { stopChannel(r) }
+                        Button("Stop") { askStop(r) }
                             .buttonStyle(MBSecondaryButtonStyle(size: .small))
                             .accessibilityLabel("Stop " + r.name)
                             .accessibilityIdentifier("marketing-stop-" + r.id)
@@ -372,6 +372,15 @@ struct MarketingPage: View {
     private func keepRating(_ stars: Int) {
         let id: Int = companyID
         if store.act({ (e: inout GameEngine) -> Bool in e.rateCampaign(companyID: id, stars: stars) }) == true { store.saved("agency rated") }
+    }
+
+    private func askStop(_ r: MarketingLoad.Row) {
+        guard let q = store.engine?.channelStopQuestion(companyID: companyID, channel: r.id) else {
+            stopChannel(r)
+            return
+        }
+        MBHaptics.play(.tick)
+        pending = PendingAction(title: q.title, message: q.message, button: "Stop it", destructive: true, tone: .warning, icon: "megaphone") { stopChannel(r) }
     }
 
     private func stopChannel(_ r: MarketingLoad.Row) {
