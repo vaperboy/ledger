@@ -176,4 +176,4 @@ Not checked: no Mac build, app tests, UI tests or pictures.
 - "Let it out in AirStay" from the floors page opens Let out at that building; check it on a phone.
 - A company that already has a place can again keep both places when renting from the city, as the Map button did. Not tried in the app.
 - The app was not compiled and no app or screen test ran.
-Last check after joining the shared next build: engine builds, 91 tests in the scan, place, city and floor suites ran, 1 failure in the clock words scan. The full suite was not run.
+Last check after joining the shared next build: engine builds, 91 tests in the scan, place, city and floor suites ran; the one failure, a moved sentence in the clock words scan, is fixed and that scan was run again. The full suite was not run.
