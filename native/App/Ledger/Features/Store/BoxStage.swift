@@ -487,24 +487,30 @@ struct BoxStage: View {
     private var header: some View {
         HStack {
             MBRoundButton(icon: .close, label: "Close") { leave { } }
-                .opacity(model.canClose ? 1 : 0)
-                .allowsHitTesting(model.canClose)
-                .accessibilityHidden(true, isEnabled: !model.canClose)
+                .opacity(crossShown ? 1 : 0)
+                .allowsHitTesting(crossShown)
+                .accessibilityHidden(true, isEnabled: !crossShown)
             Spacer()
-            Text(headerLine).mbText(.micro, color: MB.inkFaint)
+            Text(headerLine).storeText(model.phase == .shown ? .section : .note, model.phase == .shown ? MBStoreTone.ink : MBStoreTone.faint)
+                .lineLimit(1).minimumScaleFactor(0.7)
                 .opacity(model.showsHeader ? 1 : 0)
             Spacer()
             MBGoldPill(id: "box", showsPlus: false)
-                .opacity(model.showsHeader ? 1 : 0)
-                .allowsHitTesting(model.showsHeader)
-                .accessibilityHidden(true, isEnabled: !model.showsHeader)
+                .opacity(pillShown ? 1 : 0)
+                .allowsHitTesting(pillShown)
+                .accessibilityHidden(true, isEnabled: !pillShown)
         }
         .animation(MBMotion.timed(.easeOut, MBMotion.short), value: model.showsHeader)
         .padding(.horizontal, MB.Space.page)
         .padding(.top, MB.Space.snug)
     }
 
+    private var crossShown: Bool { model.canClose && model.phase != .shown }
+
+    private var pillShown: Bool { model.showsHeader && model.phase != .shown }
+
     private var headerLine: String {
+        if model.phase == .shown { return BoxWords.opened(model.count, model.kind, mixed: model.isAll) }
         if model.isAll { return model.count == 1 ? "1 box" : "\(model.count) boxes" }
         if model.count > 1 { return "\(model.count) × " + model.kind.title }
         return model.kind.title
@@ -601,8 +607,8 @@ struct BoxStage: View {
 
     private var haulTitle: some View {
         VStack(spacing: MB.Space.xxs) {
-            Text("\(Figures.counted(model.count, "box", "boxes")) opened").storeText(.title).accessibilityAddTraits(.isHeader)
-            Text("Best: " + MBRarity(model.best).title).storeText(.name, MBRarity(model.best).color)
+            Text(BoxWords.got(model.count)).storeText(.title).accessibilityAddTraits(.isHeader)
+            Text("The best is " + MBRarity(model.best).title.lowercased() + ".").storeText(.name, MBRarity(model.best).color)
         }
     }
 
@@ -643,7 +649,7 @@ struct BoxStage: View {
         let rarity: MBRarity = MBRarity(r.rarity)
         return VStack(spacing: MB.Space.xs) {
             if revealed == nil { Text(rarity.title).storeText(.section, rarity.color) }
-            Text(entry.title).storeText(.title).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+            Text(headline(r, entry)).storeText(.title).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
             Text(wonLine(r))
                 .storeText(.body, MBStoreTone.soft)
                 .multilineTextAlignment(.center)
@@ -651,6 +657,14 @@ struct BoxStage: View {
             BoxPrizeBar(item: Unlockable(r), piece: entry.item, desk: model.desk, sellLook: revealed?.id, leave: { leave {} })
                 .padding(.top, MB.Space.xs)
             if r.guaranteed { Text("This was your guaranteed rare.").mbText(.caption, color: MB.brass) }
+        }
+    }
+
+    private func headline(_ r: BoxResult, _ entry: HaulEntry) -> String {
+        switch r.content {
+        case .gold(let g, _): return BoxWords.won(StoreText.gold(g))
+        case .money(let amount): return BoxWords.won(session.money(amount))
+        case .artifact, .cosmetic: return BoxWords.yours(entry.title)
         }
     }
 
@@ -871,4 +885,22 @@ struct BoxCountUp: View {
             finished = true
         }
     }
+}
+
+enum BoxWords {
+    static func opened(_ count: Int, _ kind: BoxKind, mixed: Bool) -> String {
+        if count > 1 { return "You opened \(count) boxes" }
+        if mixed { return "You opened 1 box" }
+        let name: String = kind.title
+        let article: String = "AEIOU".contains(name.prefix(1)) ? "an" : "a"
+        return "You opened \(article) \(name)"
+    }
+
+    static func got(_ count: Int) -> String { count == 1 ? "You got 1 prize" : "You got \(count) prizes" }
+
+    static func yours(_ title: String) -> String {
+        title.lowercased().hasPrefix("the ") ? title + " is yours" : "The " + title + " is yours"
+    }
+
+    static func won(_ amount: String) -> String { "You won " + amount }
 }

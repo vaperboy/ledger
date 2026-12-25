@@ -35,6 +35,13 @@ final class StoreWordsTests: XCTestCase {
         XCTAssertEqual(StorePlayer.name, ProfileLocal.shared.shown("Kari"))
     }
 
+    func testTheResultSaysWhatWasOpenedAndWon() {
+        XCTAssertEqual(BoxWords.opened(1, .elite, mixed: false), "You opened an " + BoxKind.elite.title)
+        XCTAssertEqual(BoxWords.opened(3, .elite, mixed: true), "You opened 3 boxes")
+        XCTAssertEqual(BoxWords.got(10), "You got 10 prizes")
+        XCTAssertEqual(BoxWords.yours("Teal card"), "The Teal card is yours")
+    }
+
     private func plain(_ name: String) -> String {
         name.lowercased().replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "\u{2019}", with: "")
             .split(separator: " ").map { $0.hasSuffix("s") ? String($0.dropLast()) : String($0) }.joined(separator: " ")

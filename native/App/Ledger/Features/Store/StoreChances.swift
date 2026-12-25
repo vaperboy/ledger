@@ -16,6 +16,13 @@ enum StoreChances {
         }
     }
 
+    static func headline(_ kind: BoxKind) -> String {
+        let shares: [(rarity: BoxRarity, percent: Double)] = StoreOdds.shares(kind)
+        if !shares.contains(where: { $0.rarity == .common }) { return "Always rare or better" }
+        let better: Double = shares.filter { $0.rarity != .common }.reduce(0) { $0 + $1.percent }
+        return "Rare or better: " + StoreOdds.percentText(better)
+    }
+
     static func share(_ kind: BoxKind, _ rarity: BoxRarity) -> String {
         StoreOdds.shares(kind).first { $0.rarity == rarity }.map { StoreOdds.percentText($0.percent) } ?? "0%"
     }

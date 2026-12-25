@@ -132,6 +132,7 @@ struct PlanOptions: View {
     @Environment(Entitlements.self) private var ent
     @Environment(PurchaseManager.self) private var purchases
     @ObservedObject private var season = SeasonModel.shared
+    @State private var yearly = true
 
     private typealias Plan = StorePlan
     private var founderOnSale: Bool { PlanPerks.founderOnSale(season: season.pass.seasonNumber) }
@@ -191,11 +192,15 @@ struct PlanOptions: View {
             } else if ent.ownsPro {
                 Text("Included in your Plus for life.").mbText(.caption)
             } else {
-                optionRow("Yearly", plusYearlyNote) {
-                    StoreAppStoreButton(item: .plan(.plusYearly), title: plusYearlyButton, identifier: "plan-" + LedgerProduct.plusYearly.rawValue, style: .regular, buysNow: true)
-                }
-                optionRow("Monthly", plusMonthlyNote) {
-                    StoreAppStoreButton(item: .plan(.plusMonthly), title: purchases.price(.plan(.plusMonthly)).map { (x: String) -> String in "Subscribe \u{00B7} " + x + " a month" } ?? "Subscribe", identifier: "plan-" + LedgerProduct.plusMonthly.rawValue, style: .regular, buysNow: true)
+                MBSegmented(selection: $yearly, items: [true, false], title: periodTitle, style: .tabs, label: "How often you pay", identifier: { (y: Bool) -> String in y ? "plan-period-yearly" : "plan-period-monthly" })
+                if yearly {
+                    optionRow("Yearly", plusYearlyNote) {
+                        StoreAppStoreButton(item: .plan(.plusYearly), title: plusYearlyButton, identifier: "plan-" + LedgerProduct.plusYearly.rawValue, style: .regular, buysNow: true)
+                    }
+                } else {
+                    optionRow("Monthly", plusMonthlyNote) {
+                        StoreAppStoreButton(item: .plan(.plusMonthly), title: purchases.price(.plan(.plusMonthly)).map { (x: String) -> String in "Subscribe \u{00B7} " + x + " a month" } ?? "Subscribe", identifier: "plan-" + LedgerProduct.plusMonthly.rawValue, style: .regular, buysNow: true)
+                    }
                 }
                 subscriptionTerms
             }
@@ -219,6 +224,12 @@ struct PlanOptions: View {
                 Text("No longer on sale.").mbText(.caption)
             }
         }
+    }
+
+    private func periodTitle(_ y: Bool) -> String {
+        let name: String = y ? "Yearly" : "Monthly"
+        guard let price = purchases.price(.plan(y ? .plusYearly : .plusMonthly)) else { return name }
+        return name + " " + price
     }
 
     private var subscriptionTerms: some View {

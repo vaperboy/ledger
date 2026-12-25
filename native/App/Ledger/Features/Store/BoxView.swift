@@ -74,6 +74,7 @@ struct BoxView: View {
                     odds
                     prizes
                     if showsBlurbLast { story(stock: stock) }
+                    StoreRowLink(title: "Chances and rules", note: "The same for everyone", identifier: "box-rules") { showInfo = true }
                 }
                 .padding(.horizontal, MB.Space.page)
                 .padding(.vertical, MB.Space.s)
@@ -120,25 +121,15 @@ struct BoxView: View {
     }
 
     private var odds: some View {
-        let shares: [(rarity: BoxRarity, percent: Double)] = StoreOdds.shares(current)
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            GeometryReader { (g: GeometryProxy) in
-                HStack(spacing: 0) {
-                    ForEach(0..<shares.count, id: \.self) { (i: Int) in
-                        MBRarity(shares[i].rarity).vivid.frame(width: g.size.width * CGFloat(shares[i].percent / 100))
-                    }
-                }
-            }
-            .frame(height: 12)
-            .clipShape(Capsule())
-            .accessibilityHidden(true)
-            Text(StoreOdds.line(current))
-                .storeText(.body, MBStoreTone.soft)
-                .fixedSize(horizontal: false, vertical: true)
+        VStack(spacing: MB.Space.s) {
+            StoreHeadline(title: StoreChances.headline(current), line: eventCount.map { "\($0) prizes only won here" } ?? "One box, one prize.")
+            StoreChanceBar(kind: current)
                 .accessibilityIdentifier("box-chances")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
     }
+
+    private var eventCount: Int? { EventBoxes.box(current) == nil ? nil : EventBoxes.currentSet()?.items.count }
 
     private func items(_ rarity: BoxRarity) -> [GoldCosmetic] {
         let ids: [String] = EventBoxes.box(current)?.items ?? []
