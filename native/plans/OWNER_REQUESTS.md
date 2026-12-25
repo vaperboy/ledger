@@ -882,8 +882,12 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 25 Dec 2026, decision (coordinating session), on claude/w-x-setup (engine tests on Linux, app not compiled, in no build): a manager who may hire takes on the missing opening person before opening, inside their authority and budget; otherwise the Team step names who is missing and offers "Hire now". Tests ManagerSetupHiringTests. Quick setup also hires the whole first post, so oil and gas and the ski resort can open.
 - 25 Dec 2026, on branch w-g-apps1 (parse check and guards pass, not compiled on a Mac): all seven covers kept; Insurance lists the covers that apply to the company with the rest under More covers, and each cover names the risks it answers there; each country's bank has its own made-up name; money trouble, loan detail, players' shares, price rows and the company share figure follow their app's first page.
 - 25 Dec (same branch): cars sheet and four watch cells that nothing showed removed; three redrawn outfits fitted; small outfit holes filled; black edge lines cut from item pictures. Three outfits still have holes and one has missing sticks (docs/qa/ART_NEEDED.md). Not yet in a build.
+=========
+
 ## 25 Dec: the Home date stays behind and is never seen turning
 Seen on the simulator in the builds after 10b23d4c4 (candidate 1269ab0b0 and next-build 7392d21b7): the day reports ran on to 5 Feb while the Home header still read 2 Feb. Cause: the header only rolled from a change it could miss, and it rolled under the day film or the closing report. Fix on claude/mac-map: the header waits until nothing has covered it for a moment, then turns. Test: `HomeDateTests.testTheHomeDateMovesOnAfterEachDayReport` (failed before the fix). Not yet in a TestFlight build.
+=========
+
 ## 25 Dec: every transition filmed and checked frame by frame (branch claude/mac-films, in no build)
 - Owner request: check every animation and transition on video, cut into frames. Films a to c (the reported bugs) are checked on an iOS 27 simulator; films d to j are not checked yet. Simulator frames say nothing about frame rate on a phone.
 - Next day: no endless loop seen in three days in a row. Fixed: the old and new date printed over each other; the day report followed a blank page; company cards slid across each other after a decision.
