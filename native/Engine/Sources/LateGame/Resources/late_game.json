@@ -1,6 +1,7 @@
 {
   "newPlayer": { "days": 60, "level": 10, "reservedShare": 0.5, "starterResaleDays": 90, "starterPlaces": 1 },
   "group": { "freeCompanies": 10, "midCompanies": 20, "midRate": 0.02, "topCompanies": 60, "topRate": 0.06, "phaseDays": 30 },
+  "directors": { "seatsAbove": 10, "groupCut": 0.3333, "feeShare": 0.8, "rentCut": 0.05 },
   "landmarks": {
     "materialShare": 0.5, "stageDays": 7, "supplierWindowDays": 14, "largeGroupCompanies": 10, "largeGroupShare": 0.6, "newPlayerShare": 0.1, "oneSupplierShare": 0.5, "unpaidEffect": 0.25,
     "kinds": {

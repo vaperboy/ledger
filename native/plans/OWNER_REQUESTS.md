@@ -810,12 +810,6 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 ## 25 Dec: building together (branch b-together1, screens wait for the approved mockup, app not compiled, in no build)
 - A shop rented in a shopping centre is where that business trades: its customers come from the centre's place, more with each let shop and much more with an anchor, in the one footfall system (engine; server 0350 adds the reads). Joint builds and new tenants send a push.
 - 25 Dec: screens of sheet together-big laid out (centre panel and page, rent a unit, build together offer and construction, pop-up picker). Old-landmark funding page (screen 6) is built by the funding work, not here. Compiled: not yet.
-||||||| merged common ancestors
-<<<<<<<<< Temporary merge branch 1
-- 25 Dec 2026 (deliveries sheet approved as drawn): screens written (not compiled on a Mac): delivery speed page, local or imported page, harbour warehouse page with renting out, supply deals list, deal and offer pages (ending a deal still brings the next delivery), van card for the map. Left out because no rule gives the number: km to a supplier, origin country and exchange rate of imports, extra weekly sales from local goods, warehouse floor area in square metres.
-||||||||| 31f26e9c4
-=========
-
 - 25 Dec 2026, averages for places, buildings, rented places, businesses and card resale (item 4 of the missing list, branch b-averages): server averages and demand (0340, 0341, market_averages.sql) and the "Market price right now" card (mockup market-prices, approved as drawn) is on the city place page, AirStay listing, Sell company, listing price step, property sale page and auction page; city buy and lease prices now follow demand. Looks are b-looks. Not built from the drawing: see LATER (profit rows, slider cap, bidder figures). App not compiled. Server not applied.
 - 24 Dec 2026, owner, service jobs and offers: branch b-services (not compiled; screens built from the approved sheet, not seen on a Mac): server rules and tests (jobs, call or advertise or leave, offers 3 days, manager limit, anti-spam and mute, standing weekly deals, service streets, estate agents for home sales; letting by agents not built), app calls, data and sync.
 ## 25 Dec: any big project can be funded (b-funding)
@@ -831,10 +825,8 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - Country styles free; architect styles through the company's building look. No neon style until the nightlife street exists.
 - 25 Dec 2026, owner's choices on fair time (branch claude/w-w-fair-time, not joined, not compiled, no server file applied): a ceiling of game weeks per real day and one money allowance per game week, bought money arrives in full; two boards (Profit per week first, after 26 game weeks and 7 real days; Richest stays); friend races, challenges and the shared goal compare averages per game week; season pass points capped by real days. Shared buying has no limit, as chosen. Server files 0330 to 0334.
 - 25 Dec 2026 (deliveries sheet approved as drawn): screens written (not compiled on a Mac): delivery speed page, local or imported page, harbour warehouse page with renting out, supply deals list, deal and offer pages (ending a deal still brings the next delivery), van card for the map. Left out because no rule gives the number: km to a supplier, origin country and exchange rate of imports, extra weekly sales from local goods, warehouse floor area in square metres.
+- 24 Dec, v-economy, not merged and not in a build: the server now decides export money (sell_exports, 0281); without the server goods sell at home only; buying goods from another country pays the same freight and duty. Arrival delay not built: paid at once.
 
 ## 25 Dec: Group strategy (branch w-b-group, app not compiled on a Mac, in no build)
 - Chain: own farm goods go to the own factory and factory goods to own cafes and shops in the same country, freight by distance, each link can be switched off. Group > Chain shows the drawing, money to outside suppliers, gaps in red and three ways to close one.
-||||||| merged common ancestors
->>>>>>>>> Temporary merge branch 2
-
-- 25 Dec 2026 (deliveries sheet approved as drawn): screens written (not compiled on a Mac): delivery speed page, local or imported page, harbour warehouse page with renting out, supply deals list, deal and offer pages (ending a deal still brings the next delivery), van card for the map. Left out because no rule gives the number: km to a supplier, origin country and exchange rate of imports, extra weekly sales from local goods, warehouse floor area in square metres.
+- Head office and directors: finance, people and property directors, seats open past 10 companies, skill sets the saving, own or rented office shown on the map. The data analyst is no longer paid twice.

@@ -106,7 +106,7 @@ public enum CompanyCosts {
 
     public static func filings(_ co: Company, _ w: World) -> Double {
         let monthly = w.currency(co).scaledPrice(180) * max(1, pow(co.size, 0.5))
-        return monthly * w.inflationIndex * 12 / 52
+        return monthly * w.inflationIndex * w.state.directorFeeShare * 12 / 52
     }
 
     public static func equipmentWeek(_ s: inout GameState, companyIndex i: Int, utilisation util: Double, _ bd: Trade, data: GameData) {
