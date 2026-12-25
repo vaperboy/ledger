@@ -1268,6 +1268,8 @@ Branch claude/w-o-phone-apps (parse check, guards and the board server test; app
 - 274: the Hall of Fame line names your title and what gets you in.
 - 276: a top tab leaves the Helpers board.
 - 25 Dec 2026, on claude/w-a-backdrops2 (app not compiled, in no build): the 14 screen backgrounds that were stretched from small pictures have tall pictures of their own, used full screen and, top part, in small previews; veil, button tints and picture readings recomputed. Contrast of backdrops and buttons passes in tools/ci/background-contrast.py. Test: PictureLoadTests.testEveryScreenBackgroundHasATallPictureOfItsOwn. Still wide only: Velvet strongroom and Aurora sky.
+
+
 ## 25 Dec: the owner's newest screenshots, package place-pages
 In code on claude/w-p-place-pages; not yet compiled on a Mac or in a build.
 - 63: Own plot with a build: headed 'Building here', percent built, 'Open the build' first.
@@ -1303,6 +1305,37 @@ In code on claude/w-p-place-pages; not yet compiled on a Mac or in a build.
 - 258: Headline in panel size, tighter rows.
 - 259: Size, price and reserved line under the headline.
 - 260: 'minute' or 'minutes' by the count.
+
+
+## 25 Dec: the owner's screenshots of build 75, package map
+Branch claude/w-o-map (engine suites CityInsightTests and AreaLifeTests pass; app not compiled, app and UI tests not run; in no build).
+- 0: identical free places in the city list share one row with "Show all".
+- 1: the list has its own solid header; rows no longer scroll behind the city name.
+- 2: the map tells the app when the list shows, so the bottom bar takes the land colours.
+- 3: smaller list filter chips; the chosen one is scrolled into view.
+- 4, 12, 35: "Empty. Rent it from the city"; headings "Empty shop building"; "Free plot" stays for plots.
+- 5: your rows say "You rent this" with the rent you pay, or "You own this".
+- 6: closing a card opened from the list returns to the list at the same place.
+- 7, 10: a filter left on shows as a chip on the map that clears it; the Map button resets it.
+- 8: list icon for the list, a "Map" button back; "My property" is not shown in the list.
+- 9, 34: the place panel takes the height it needs, so the main button shows without dragging.
+- 11: the blue dots under free buildings show only with the Free layer or a filter.
+- 13: the panel button says "See the place".
+- 14, 21: the More button is gone; Traffic, Vans and Jobs are in the layer row; "My property" is a chip on the map.
+- 16, 17, 18, 24: one gold button (Buy land), the rest small chips; the city rentals popup is gone (Rent a place covers it); the panel is not cut at rest.
+- 19: the no-internet line shows only when loading failed.
+- 20: "City news", on the button and the page.
+- 23, 36: price tags say "Buy" or "a month".
+- 25: the Buy land header stays put.
+- 26: tapping a listed place shows its panel with "Open in AirStay"; no jump.
+- 27, 28: a colour layer is a few soft zones with at most a handful of marks.
+- 29: street names are drawn into every map tile they reach.
+- 30: price tags are spaced by their own width; layer tags give way to each other.
+- 31: rent tags on buildings under Prices; no price tags under Customers, Noise or Traffic.
+- 32: the Prices colours judge rent per square metre (price for plots) and what it costs to take the place.
+- 33: each layer's legend and header line use its own words.
+- 37: your business pin shows the trade picture.
+- Owner's later remarks: ready-made buildings stand on a plot of their own shape; "Who lives here" is grouped by household with jobs; the plot panel says "See the plot" and no longer names what to build.
 
 
 ## 25 Dec: the owner's screenshots of build 75, package founding
@@ -1599,35 +1632,29 @@ Branch claude/w-q-firsthour (engine tests run on Linux, app not compiled, app an
 - 11 The price page of an item opens with its name, picture and figures; only the crowd curve comes after.
 - 12 A perk nobody gets yet says when it starts to matter and what each person costs.
 - 25 Dec 2026, claude/w-f-tutorial (not compiled on a Mac): the first company picks its place on the city map (own page, "Show as a list", back to founding with monthly cost and what is paid at signing; guests too). Fixed: choosing Buy at founding disabled "Take this place". Not done: a signed-in player's founding place is not claimed on the city server.
+
+## 25 Dec: approved mockups, places, cities, homes and people (branch claude/w-m-places, app not compiled, in no build)
+- D115: the approved pages for your plot, about this plot, a rented place, no place yet, cities, the home card, who lives here and one person are built. Details and what differs: `docs/built/places.md`.
+- Owner, "Only buy": a whole house from the city has no rent button.
+- A home says the same words on the map card, the map list, the place page and who lives here.
+
+## 25 Dec: D116, one set of plot pages, and the clickers' items (branch claude/w-m-places, app not compiled, in no build)
+- The plot's first page has Rent out, Sell and Dress as buttons; cream from 7 to 19, dark at night by the phone clock.
+- The four "places" items are done; see `docs/built/places.md`.
+## 25 Dec: from plot to building (branch claude/w-m-build, engine tests run, app not compiled, in no build)
+- Approved mockups built: plot for sale and details, empty plot and More, what to build, how big, how to pay, collect money, free house, free farm. Buy the plot keeps the shared contract page.
+- The player chooses what to build; nothing is preselected. Demand is shown as advice.
+- Build on it and Collect money use one rule for what fits a plot. A free whole house is only for sale.
+- Faults 205 to 222, 227 and 266 of the build and property list: see docs/built/plot-to-building.md.
 ## 25 Dec: the owner's screenshots of build 75, package map
-Branch claude/w-o-map (engine suites CityInsightTests and AreaLifeTests pass; app not compiled, app and UI tests not run; in no build).
-- 0: identical free places in the city list share one row with "Show all".
-- 1: the list has its own solid header; rows no longer scroll behind the city name.
-- 2: the map tells the app when the list shows, so the bottom bar takes the land colours.
-- 3: smaller list filter chips; the chosen one is scrolled into view.
-- 4, 12, 35: "Empty. Rent it from the city"; headings "Empty shop building"; "Free plot" stays for plots.
-- 5: your rows say "You rent this" with the rent you pay, or "You own this".
-- 6: closing a card opened from the list returns to the list at the same place.
-- 7, 10: a filter left on shows as a chip on the map that clears it; the Map button resets it.
-- 8: list icon for the list, a "Map" button back; "My property" is not shown in the list.
-- 9, 34: the place panel takes the height it needs, so the main button shows without dragging.
-- 11: the blue dots under free buildings show only with the Free layer or a filter.
 - 13: the panel button says "See the place".
-- 14, 21: the More button is gone; Traffic, Vans and Jobs are in the layer row; "My property" is a chip on the map.
-- 16, 17, 18, 24: one gold button (Buy land), the rest small chips; the city rentals popup is gone (Rent a place covers it); the panel is not cut at rest.
 - 19: the no-internet line shows only when loading failed.
 - 20: "City news", on the button and the page.
 - 23, 36: price tags say "Buy" or "a month".
 - 25: the Buy land header stays put.
-- 26: tapping a listed place shows its panel with "Open in AirStay"; no jump.
-- 27, 28: a colour layer is a few soft zones with at most a handful of marks.
 - 29: street names are drawn into every map tile they reach.
-- 30: price tags are spaced by their own width; layer tags give way to each other.
-- 31: rent tags on buildings under Prices; no price tags under Customers, Noise or Traffic.
-- 32: the Prices colours judge rent per square metre (price for plots) and what it costs to take the place.
 - 33: each layer's legend and header line use its own words.
 - 37: your business pin shows the trade picture.
-- Owner's later remarks: ready-made buildings stand on a plot of their own shape; "Who lives here" is grouped by household with jobs; the plot panel says "See the plot" and no longer names what to build.
 - 68 The bar under the founding steps has the page's colour.
 - 69 The picture uses the empty height of "Make it yours".
 - 72 One title on each step, with "3 of 5".

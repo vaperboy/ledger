@@ -87,6 +87,8 @@ struct FundingPlan: Equatable {
     static let kinds: [BuildingKind] = [.house, .apartments, .mansion, .shop, .restaurant, .office, .hotel, .casino, .factory, .warehouse, .farm, .parking, .dataCentre]
     static let topFloor = 40
     static let centreMinM2 = 1200
+    static let smallestLoanBuild: Double = 2_000_000
+    static let collectDays = 8
 
     var place: CityPlace?
     var country: String
@@ -98,9 +100,7 @@ struct FundingPlan: Equatable {
     }
 
     func kind(wanted: BuildingKind?) -> BuildingKind? {
-        let open: [BuildingKind] = choices.filter { $0.refusal == nil }.map(\.kind)
-        if let wanted, open.contains(wanted) { return wanted }
-        return open.first
+        choices.first { $0.kind == wanted && $0.refusal == nil }?.kind
     }
 
     var limit: Int? {
@@ -149,8 +149,7 @@ struct FundingPlan: Equatable {
     }
 
     private func refusal(_ kind: BuildingKind) -> String? {
-        guard let place, let category = CityZones.category(kind) else { return nil }
-        return CityZones.refusal(category, at: place, country: country, city: city)
+        place.flatMap { PlotFit.refusal(kind, at: $0, country: country, city: city) }
     }
 }
 

@@ -337,15 +337,16 @@ struct TowerDrawing: View {
         let ground: CGFloat = 26
         let roof: CGFloat = 12
         let room: CGFloat = size.height - 3 - ground - roof - (self.stage == nil ? 6 : 56)
-        let storey: CGFloat = min(34, room / CGFloat(shownFloors))
+        let upper: Int = self.stage == nil ? max(0, shownFloors - 1) : shownFloors
+        let storey: CGFloat = min(34, room / CGFloat(max(upper, 1)))
         let left: CGFloat = (size.width - width) / 2
         let base: CGFloat = size.height - 3 - ground
         drawBase(context, CGRect(x: left, y: base, width: width, height: ground))
-        for index in 0..<shownFloors {
+        for index in 0..<upper {
             let rect = CGRect(x: left, y: base - storey * CGFloat(index + 1), width: width, height: storey)
             drawStorey(context, rect: rect, index: index)
         }
-        let top: CGFloat = base - storey * CGFloat(shownFloors)
+        let top: CGFloat = base - storey * CGFloat(upper)
         if hasCrane {
             drawCrane(context, size: size, towerLeft: left, towerTop: top)
         }

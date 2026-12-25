@@ -71,6 +71,7 @@ enum NavRoute: Hashable {
     case homeOffer(String)
     case homeDesigns
     case companyShows(Int)
+    case businessPlace(Int, Int)
     case goldPacks
     case homeResults
 
@@ -131,6 +132,7 @@ enum NavRoute: Hashable {
         case .homeOffer(let id): return "homes.offer.\(id)"
         case .homeDesigns: return "homes.designs"
         case .companyShows(let id): return "company.\(id).shows"
+        case .businessPlace(let id, let building): return "company.\(id).place.\(building)"
         case .goldPacks: return "store.gold"
         case .homeResults: return "home.results"
         case .allCompanies: return "companies.all"

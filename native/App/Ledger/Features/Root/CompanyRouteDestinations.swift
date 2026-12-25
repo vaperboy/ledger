@@ -83,7 +83,7 @@ struct CompanyRouteDestination: View {
             case .findLand(let kind): BuyLandScreen(kind: kind)
             case .landPlot(let city, let district, let kind): LandPlotScreen(city: city, district: district, kind: kind)
             case .rentPlot(let id): RentPlotScreen(plotID: id)
-            case .designBuilding(let id): DesignBuildingScreen(plotID: id)
+            case .designBuilding(let id): BuildHereScreen(plotID: id)
             case .extendBuilding(let id): ExtendBuildingScreen(buildingID: id)
             case .whoBuilds(let purchase): WhoBuildsScreen(purchase: purchase)
             case .rentBuilding(let id): RentBuildingScreen(buildingID: id)
@@ -109,6 +109,7 @@ struct CompanyRouteDestination: View {
             case .homeOffer(let id): HomesRouteView(route: .offer(id), done: {})
             case .homeDesigns: HomesRouteView(route: .designs, done: {})
             case .companyShows(let id): CompanyShowsPage(companyID: id, open: { (place: CompanyShowPlace) in place.open(in: store, companyID: id) })
+            case .businessPlace(let id, let building): BusinessPlacePage(companyID: id, buildingID: building)
             case .goldPacks: GoldPacksPage().storeGround()
             case .homeResults: HomeResultsPage()
             }

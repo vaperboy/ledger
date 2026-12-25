@@ -38,9 +38,9 @@ final class DoorScreensTests: XCTestCase {
         XCTAssertEqual(CityPlaceWords.heading(.house, floorM2: 160, residents: 4, free: true, building: false, address: "A 1"), "House for sale, A 1")
         XCTAssertEqual(CityPlaceWords.heading(.house, floorM2: 338, residents: 8, free: true, building: false, address: "A 1"), "Block of flats for sale, A 1")
         XCTAssertEqual(CityPlaceWords.heading(.emptyPlot, floorM2: 0, residents: 0, free: false, building: true, address: "A 1"), "Building here, A 1")
-        XCTAssertEqual(CityPlaceWords.freeState(.house, floorM2: 338, residents: 8), "The city owns it. 8 people rent here")
-        XCTAssertEqual(CityPlaceWords.freeState(.house, floorM2: 30, residents: 0), "Free, the city sells it")
-        XCTAssertEqual(CityPlaceWords.freeState(.farm, floorM2: 900, residents: 0), "Empty. Rent it from the city")
+        XCTAssertEqual(CityPlaceWords.freeState(.house, floorM2: 338, residents: 8), "Eight people live here. The city sells it.")
+        XCTAssertEqual(CityPlaceWords.freeState(.house, floorM2: 30, residents: 0), "Nobody lives here. The city sells it.")
+        XCTAssertEqual(CityPlaceWords.freeState(.farm, floorM2: 900, residents: 0), "Empty. The city rents it out.")
         XCTAssertEqual(CityPlaceWords.homes(residents: 8), "4 homes, 8 people")
         XCTAssertEqual(CityPlaceWords.plotSize(landM2: 291, price: "126k kr"), "291 m\u{00B2}, costs 126k kr")
     }
@@ -68,8 +68,8 @@ final class DoorScreensTests: XCTestCase {
         XCTAssertEqual(CityResidentWords.line(people: 8, shopping: 3), "8 people live here. 3 shop with you.")
         XCTAssertEqual(CityResidentWords.line(people: 1, shopping: 0), "1 person lives here.")
         XCTAssertEqual(CityResidentWords.mix([.worker, .older, .worker]), "2 working, 1 older")
-        XCTAssertEqual(CityWantsWords.headline, "Who would live here")
-        XCTAssertEqual(CityWantsWords.caption, "Out of every 100 who would move in")
-        XCTAssertEqual(Set([CityWantsWords.icon(.family), CityWantsWords.icon(.worker), CityWantsWords.icon(.older), CityWantsWords.icon(.student)]).count, 4)
+        XCTAssertEqual(CityWantsWords.headline, "Who wants to live here?")
+        XCTAssertEqual(CityWantsWords.caption, "of 100 people")
+        XCTAssertEqual(Set([CityLifeStage.family, .worker, .older, .student].map(CityWantsWords.title)).count, 4)
     }
 }

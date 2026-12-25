@@ -66,7 +66,12 @@ struct RentBuildingScreen: View {
             let forecast: RentForecastRead? = engine.rentForecast(building: ref, rentPerUnit: current)
             let occupancy: Double = forecast?.occupancy ?? 0
             BuildNote(text: "People in town rent one \(building.unitSingular) each. \(building.unitLabel.prefix(1).uppercased() + building.unitLabel.dropFirst()) fill up over a few weeks.")
-            units(building, occupancy: occupancy)
+            if building.units > 1 {
+                units(building, occupancy: occupancy)
+            } else {
+                if let art = store.buildingPicture(ref, kind: building.kind, floors: building.floors) { BuildingPicture(art: art, height: 140) }
+                Text("Let about \(Figures.percent(occupancy, decimals: 0)) of the time").mbFace(15, 700)
+            }
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     Text(store.buildMoney(current)).mbFace(29, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
@@ -82,6 +87,10 @@ struct RentBuildingScreen: View {
                 }
             }
             VStack(spacing: 0) {
+                let asked: Double = current * Double(building.units)
+                let coming: Double = forecast?.monthlyIncome ?? 0
+                let empty: Double = store.engine?.homeCurrency.shownDifference(asked, [coming]) ?? asked - coming
+                if empty > 0 { BuildLine(label: "Empty weeks", value: "-\(store.buildMoney(empty))") }
                 BuildLine(label: "Rent coming in", value: "\(store.buildMoney(forecast?.monthlyIncome ?? 0)) a month")
                 BuildLine(label: "Left after upkeep", value: "\(store.buildMoney((forecast?.monthlyIncome ?? 0) - BuildingScreen.monthlyCosts(weeklyUpkeep: building.weeklyUpkeep, insured: building.insured, premium: building.monthlyPremium))) a month", ruled: false)
             }

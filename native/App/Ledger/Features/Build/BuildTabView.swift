@@ -27,7 +27,7 @@ enum BuildRootSheet: String, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .city: return "Choose a city"
+        case .city: return "Cities"
         case .crew: return "Builder crew"
         case .rentals: return "Rented out by the city"
         }
@@ -76,13 +76,13 @@ struct BuildRootScreen: View {
         .task(id: "\(countries.joined(separator: "."))|\(tabActive)|\(sheet == .city)") { await CityTowns.shared.load(countries) }
         .onChange(of: summary.places.count) { _, _ in takeFocus(summary) }
         .onChange(of: store.mapFocus) { _, _ in takeFocus(summary) }
-        .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: sheet == .city ? .fit : .page) { (s: BuildRootSheet) in
+        .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: .page) { (s: BuildRootSheet) in
             if s == .rentals {
                 CityPlaceRows(places: summary.places.filter { $0.rentedByCity && $0.cityID == shown }, focus: focus)
             } else if s == .crew {
                 BuilderCrewSheet()
             } else {
-                BuildCityPicker(cities: BuildCityChoice.forMap(summary, rows: rows), chosen: shown) { (id: String) in cityID = id }
+                CitiesPage(chosen: shown, extra: BuildCityChoice.forMap(summary, rows: rows)) { (id: String) in cityID = id }
             }
         }
     }
@@ -483,6 +483,8 @@ struct BuildPropertyList: View {
 
     private var header: some View {
         HStack(spacing: MB.Space.s) {
+            MBAppBack()
+                .environment(\.mbBack, showMap)
             Text("Your property")
                 .mbFace(19, 800, MB.ink, .title)
                 .lineLimit(1)
