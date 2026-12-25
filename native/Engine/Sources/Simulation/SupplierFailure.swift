@@ -17,15 +17,22 @@ public enum SupplierFailure {
             .filter { $0.sellerID != sellerID && !$0.isFull }
             .sorted { ($0.priceAfterGroup, $0.sellerID) < ($1.priceAfterGroup, $1.sellerID) }
         guard let next = others.first else { return false }
-        let name = (catalog.production.good(c.good)?.name ?? c.good.rawValue).lowercased()
+        let full = catalog.production.good(c.good)?.name ?? c.good.rawValue
+        let name = full.lowercased()
         var options: [JSONValue] = []
-        if let once = others.first(where: { !s.supplierIsExternal($0.sellerID) }) {
+        let city = s.importListing(of: c.good, countryCode: co.countryCode, world: s.marketWorld).map(s.supplierStandingOrder)
+        if let city, city.seller.computerID != sellerID {
+            let extra = max(0, (s.supplierPrice(listed: city.unitPrice, companyID: co.id, good: c.good) - c.unitPrice) * Double(missing))
+            let cost = extra >= 1 ? "\(World(state: s, data: data).currency(co).amount(extra)) more than usual. " : ""
+            options.append(.object(["l": .string("Buy from the city today"), "d": .string("\(cost)It arrives today and \(c.sellerName) stays."),
+                                    "do": .string("once"), "o": .string(city.seller.computerID)]))
+        } else if let once = others.first(where: { !s.supplierIsExternal($0.sellerID) }) {
             options.append(.object(["l": .string("Buy this week's elsewhere"), "d": .string("One order from \(once.sellerName). \(c.sellerName) stays."),
                                     "do": .string("once"), "o": .string(once.sellerID)]))
         }
-        options.append(.object(["l": .string("Change supplier"), "d": .string("\(next.sellerName) takes over the weekly supply."), "do": .string("switch"), "o": .string(next.sellerID)]))
-        options.append(.object(["l": .string("Wait a week"), "d": .string("Keep \(c.sellerName) and use what is in stock."), "do": .string("wait")]))
-        _ = s.addMessage(kind: "info", from: c.sellerName, title: "No \(name) arrived this week",
+        options.append(.object(["l": .string("Find a new supplier"), "d": .string("\(next.sellerName) takes over."), "do": .string("switch"), "o": .string(next.sellerID)]))
+        options.append(.object(["l": .string("Sell without \(name)"), "d": .string("Some customers leave. \(c.sellerName) stays."), "do": .string("wait")]))
+        _ = s.addMessage(kind: "info", from: c.sellerName, title: "\(full) did not come",
                          body: "\(c.sellerName) did not deliver to \(co.name).", companyID: co.id, tone: "bad", status: "open", options: options,
                          action: action, data: .object(["g": .string(c.good.rawValue), "q": .number(Double(missing))]), expiresWeek: s.week + 1, route: .decision)
         return true
@@ -38,12 +45,30 @@ public enum SupplierFailure {
         switch pick["do"].string {
         case "once":
             if ServiceHelp.isService(good) { return true }
-            return GameEngine.orderOnce(&s, data: data, companyID: m.companyID, good: good, sellerID: pick["o"].string, quantity: m.value("data")["q"].int) == .done
+            return buyToday(&s, data: data, companyID: m.companyID, good: good, sellerID: pick["o"].string, quantity: m.value("data")["q"].int)
         case "switch":
-            if case .signed = GameEngine.choose(&s, data: data, companyID: m.companyID, good: good, sellerID: pick["o"].string) { return true }
-            return false
+            guard case .signed = GameEngine.choose(&s, data: data, companyID: m.companyID, good: good, sellerID: pick["o"].string) else { return false }
+            if let co = s.company(m.companyID), SupplyOrders.byHand(co) { _ = SupplyOrders.place(&s, data: data, companyID: m.companyID, only: good) }
+            return true
         default:
             return true
         }
+    }
+
+    private static func buyToday(_ s: inout GameState, data: GameData, companyID: Int, good: GoodID, sellerID: String, quantity: Int) -> Bool {
+        guard let co = s.company(companyID), co.status.isLive, quantity > 0 else { return false }
+        let catalog = MarketCatalog(state: s, data: data)
+        var world = s.marketWorld
+        s.ensureComputerPlayers(world: &world, catalog: catalog)
+        s.refreshImportOffers(world: &world, catalog: catalog, onlyCountry: co.countryCode)
+        guard let listing = s.supplierListing(sellerID: sellerID, good: good, countryCode: co.countryCode, world: world) else { return false }
+        let price = s.supplierPrice(listed: listing.unitPrice, companyID: companyID, good: good)
+        let units = min(quantity, listing.quantity, Int(s.cash / max(0.01, price)))
+        guard units > 0, case .success(let got) = s.supplierBuy(listing: listing, quantity: units, unitPrice: price, companyID: companyID, buyerCountryCode: co.countryCode,
+                                                               world: &world, catalog: catalog, atOnce: true) else { return false }
+        s.marketWorld = world
+        if let i = s.companyIndex(companyID) { s.companies[i].inventory += got.paid }
+        SupplyOrders.refreshOrdered(&s, companyID: companyID)
+        return true
     }
 }

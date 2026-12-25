@@ -229,12 +229,9 @@ final class StaffFactsTests: XCTestCase {
         let roles = e.recommendedRoles(companyID: id)
         func effect(_ role: String) throws -> String { try XCTUnwrap(roles.first { $0.id == role }, role).effect }
         let accountant = try effect("acct"), cleaner = try effect("cleaner"), front = try effect("recept"), marketer = try effect("marketer"), advisor = try effect("advisor")
-        XCTAssertTrue(accountant.hasPrefix("Safety checks fine you less often (10 fewer in 100)."), accountant)
-        XCTAssertTrue(cleaner.hasPrefix("Safety checks fine you less often (8 fewer in 100)."), cleaner)
-        XCTAssertTrue(accountant.hasSuffix("Adds to the cleaner's help."), accountant)
-        XCTAssertTrue(cleaner.hasSuffix("Adds to the accountant's help."), cleaner)
-        XCTAssertTrue(front.hasPrefix("Ads and word of mouth make "), front)
-        XCTAssertTrue(front.hasSuffix(" more people hear of you."), front)
+        XCTAssertEqual(accountant, "Tidy papers. Inspectors find faults 10 fewer times in 100.")
+        XCTAssertEqual(cleaner, "Clean rooms. Inspectors find faults 8 fewer times in 100.")
+        XCTAssertTrue(front.hasSuffix(" more people get to know you."), front)
         XCTAssertTrue(marketer.hasSuffix("if you work here under 20 hours a week."), marketer)
         XCTAssertTrue(advisor.contains("prices"), advisor)
         for text in [accountant, cleaner, front, marketer, advisor] {

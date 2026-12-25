@@ -1,7 +1,14 @@
 import SwiftUI
+import GameCore
 import Simulation
+import Countries
 
 enum RankChoice {
+    static func reviews(enough: Bool, rating: Double, word: String) -> String {
+        guard enough else { return "What your customers say" }
+        return NumberStyle.home.number(rating, decimals: 1) + " of 5, " + word.lowercased()
+    }
+
     static func title(_ p: RankPick) -> String {
         switch p {
         case .weekProfit: return "Best profit"
@@ -13,17 +20,19 @@ enum RankChoice {
 
     static func line(_ p: RankPick) -> String {
         switch p {
-        case .weekProfit: return "What your companies earn each game week."
-        case .netWorth: return "Everything you own, minus what you owe."
+        case .weekProfit: return "Profit in one game week. Counts after \(RankCount.weeks) game weeks and \(RealTimeWords.days(RankCount.days))."
+        case .netWorth: return "Everything you own, minus what you owe. Counts from day one."
         case .tradingResult: return "What you made on shares, fees included."
         case .helpful: return "Who helps new players the most."
         }
     }
 
-    static func title(_ v: RankView) -> String {
+    static let scopes: [RankView] = [.world, .country, .nearby, .friends]
+
+    static func title(_ v: RankView, city: String = "Your city", country: String = "Your country") -> String {
         switch v {
-        case .nearby: return "Your city"
-        case .country: return "Your country"
+        case .nearby: return city
+        case .country: return country
         case .world: return "Whole world"
         case .friends: return "Friends"
         }
@@ -33,6 +42,8 @@ enum RankChoice {
 struct RankChooser: View {
     let pick: RankPick
     let view: RankView
+    let city: String
+    let country: String
     let onPick: (RankPick) -> Void
     let onView: (RankView) -> Void
     let close: () -> Void
@@ -45,8 +56,11 @@ struct RankChooser: View {
             }
             if pick != .helpful {
                 heading("With whom?")
-                ForEach(RankView.allCases, id: \.self) { (v: RankView) in
-                    row(RankChoice.title(v), "", on: view == v, id: "board-view-\(v.rawValue.lowercased())") { onView(v) }
+                WrapRow(spacing: MB.Space.s) {
+                    ForEach(RankChoice.scopes, id: \.self) { (v: RankView) in
+                        InboxChip(title: RankChoice.title(v, city: city, country: country), isOn: view == v,
+                                  identifier: "board-view-\(v.rawValue.lowercased())") { onView(v) }
+                    }
                 }
             }
         }

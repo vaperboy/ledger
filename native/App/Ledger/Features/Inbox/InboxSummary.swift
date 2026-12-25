@@ -16,6 +16,7 @@ struct InboxRowGroup: Equatable, Sendable, Identifiable {
     var label: String
     var rows: [InboxRowSummary]
     var id: String { key }
+    var daysLeft: Int? { rows.compactMap(\.daysLeft).min() }
 }
 
 enum InboxEntry: Equatable, Sendable, Identifiable {
@@ -164,6 +165,21 @@ extension InboxRowSummary {
     var needsAnswer: Bool { isOpen }
 }
 
+extension InboxSummary {
+    var featuredCardID: Int? {
+        (InboxEntry.build(pinnedAsking) + askingSections.flatMap { InboxEntry.build($0.rows) }).firstCardID
+    }
+}
+
+extension Array where Element == InboxEntry {
+    var firstCardID: Int? {
+        for entry in self {
+            if case .row(let r) = entry, r.isDecisionCard { return r.id }
+        }
+        return nil
+    }
+}
+
 struct InboxRowSection: Equatable, Sendable, Identifiable {
     var id: String
     var title: String
@@ -248,7 +264,8 @@ struct InboxSummary: Equatable, Sendable {
             return "Payroll \(cur.amount(a.amount)) is late. \(a.reason) It is paid on the 15th once you have the cash."
         }
         let waiting: Int = e.pendingDecisionCount
-        let unread: Int = list.filter { (m: Message) -> Bool in !m.isRead && !DecisionPopups.countsForBadge(m) }.count
+        let counted: [Message] = filter == .needsYou && kind == nil && companyFilter == nil && q.isEmpty ? listed(e, filter: .all, companyFilter: nil) : list
+        let unread: Int = counted.filter { (m: Message) -> Bool in !m.isRead && !DecisionPopups.countsForBadge(m) }.count
         let sectioned: [InboxSection] = InboxLayout.sections(list, week: e.state.week)
         let plain: [InboxGroup] = sectioned.map { (s: InboxSection) -> InboxGroup in InboxGroup(id: s.id, title: s.title, messages: s.messages) }
         let layout: [InboxGroup]

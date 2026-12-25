@@ -78,6 +78,7 @@ extension EventEngine {
             let weeks = fx["close"].double
             Cover.claim(&s, companyID: id, .closed, damage: ctx.wk * 0.6 * weeks, book: "rev", data: data)
             s.companies[i].status = .closed
+            s.companies[i].noteClosedByIncident(e.id)
             s.companies[i].set(CompanyKey.closedWeeksLeft, weeks)
             s.companies[i].set("closeTot", weeks)
         }

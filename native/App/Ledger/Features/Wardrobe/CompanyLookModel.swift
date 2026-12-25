@@ -4,6 +4,47 @@ import Businesses
 import Countries
 import Simulation
 
+struct CompanyLookTile: Identifiable, Equatable {
+    var id: String
+    var title: String
+    var icon: MBIcon
+    var route: CompanyLookRoute?
+    var note: String = ""
+
+    static func all(parts: [BuildingLookPart], notes: [BuildingLookPart: String] = [:]) -> [CompanyLookTile] {
+        func building(_ part: BuildingLookPart, _ id: String, _ title: String, _ icon: MBIcon) -> [CompanyLookTile] {
+            guard parts.contains(part) else { return [] }
+            return [CompanyLookTile(id: "company-look-" + id, title: title, icon: icon, route: .building(part), note: notes[part] ?? "")]
+        }
+        let editor: [CompanyLookTile] = [
+            CompanyLookTile(id: "company-look-logo", title: "Logo", icon: .diamond, route: .edit(.logo)),
+            CompanyLookTile(id: "company-look-banner", title: "Banner", icon: .flag, route: .edit(.banner)),
+            CompanyLookTile(id: "company-look-name", title: "Name", icon: .edit, route: .edit(.name)),
+        ]
+        let shell: [CompanyLookTile] = building(.walls, "walls", "Walls", .home) + building(.outside, "roof", "Roof", .projects)
+            + building(.season, "season", "Season", .sun) + building(.styles, "styles", "Styles", .crown)
+        return editor + shell + [CompanyLookTile(id: "company-where", title: "Where seen", icon: .globe, route: nil)]
+    }
+
+    @MainActor static func of(_ e: GameEngine, companyID: Int) -> [CompanyLookTile] {
+        guard let read = e.premisesLookRead(companyID: companyID) else {
+            let note: String = BuildingLookText.tileNote(e, companyID: companyID)
+            return all(parts: BuildingLookPart.allCases, notes: Dictionary(uniqueKeysWithValues: BuildingLookPart.allCases.map { (p: BuildingLookPart) -> (BuildingLookPart, String) in (p, note) }))
+        }
+        var parts: [BuildingLookPart] = BuildingLookPart.allCases
+        if let composer = BuildingComposer.bundled,
+           let base = PremisesArt.base(e, companyID: companyID, building: read.building, country: read.country),
+           PremisesArt.oneDesign(base, composer: composer) {
+            parts = [.outside, .season]
+        }
+        func chosen(_ slot: PremisesLookSlot) -> String {
+            read.look.chosen[slot.rawValue].flatMap { (id: String) -> String? in PremisesLooks.item(id)?.name } ?? BuildingLookText.asBuilt
+        }
+        let season: String = read.look.followSeason ? "Follows the season" : BuildingLookText.sceneTitle(read.look.scene)
+        return all(parts: parts, notes: [.walls: chosen(.wall), .outside: chosen(.roof), .season: season])
+    }
+}
+
 struct BusinessLook: Equatable {
     var logo = ""
     var banner = ""
@@ -113,6 +154,10 @@ struct CompanyBannerItem: Identifiable, Equatable {
     }
 }
 
+extension CompanyLogoItem {
+    var tileLine: String { label.isEmpty && unlocked ? "Yours" : label }
+}
+
 enum CompanyLookWords {
     static let seen = "This is how others see you."
     static let sign = "People find you by this sign."
@@ -120,6 +165,10 @@ enum CompanyLookWords {
 
     static func wait(weeks: Int) -> String {
         "You can change it again in \(weeks) game \(weeks == 1 ? "week" : "weeks")."
+    }
+
+    static func renameButton(cost: String, skip: Bool) -> String {
+        skip ? "Pay \(cost) and \(StoreText.gold(CompanyRenameHost.skipPrice))" : "Pay \(cost) and change it"
     }
 
     static func lost(keeps: Double) -> String {
@@ -135,6 +184,7 @@ enum CompanyLookWords {
             return ("You are trying \(banner.title).", banner.owned ? "It is yours. Not saved yet." : "Not yours yet.")
         }
         if tab == .name, shown.sign != now.sign { return ("You are trying \(shown.sign.rawValue).", "It is free. Not saved yet.") }
+        if tab == .name, shown.lettering != now.lettering { return ("You are trying \(shown.lettering.rawValue.capitalized) letters.", "It is free. Not saved yet.") }
         if tab == .name, renameWait > 0 { return (renamedLately, wait(weeks: renameWait)) }
         return (tab == .name ? sign : seen, "")
     }

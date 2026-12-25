@@ -394,6 +394,7 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testTheShelfLeadsWithWhatIsNotOwnedAndKeepsEveryBackground`: owner, 25 Dec 2026 (D115, approved Looks picture): owned backdrops come first. Now testTheShelfLeadsWithWhatIsOwnedAndKeepsEveryBackground.
 - `native/App/Ledger/Features/Build/DesignBuildingScreen.swift`: owner, 25 Dec 2026 (D115, the "Plot to building" mockup approved as drawn, and D116, one set of pages in three steps). Its page is replaced by BuildHereScreen (What, How big, Pay), opened by the same route; what moved where is in docs/built/plot-to-building.md.
 - `native/App/Ledger/Features/Build/CityWantsHome.swift`: owner, 25 Dec 2026 (D115, "Plot to building", and D118, "Tapping a place"). The same people with their share and reason are CitySeekerList, in Details on the map's place card and on the plot's own page.
+- `native/App/Ledger/Design/Events/MBMomentObject.swift`: owner, 25 Dec 2026 (D118, sheet "home-day-turn" approved as drawn: big moments are full pages; D114 "old unused code needs to be deleted"). The flying object of the old moment card has no place on the full page (Design/Events/MBMoment.swift).
 - `native/App/Ledger/Features/Wardrobe/CompanyLookStudio.swift`: owner, 25 Dec 2026 (D115, Company look approved to be built as drawn; D114). Replaced by CompanyLookPage.swift, CompanyLookPages.swift and CompanyLookModel.swift.
 - `native/App/Ledger/Features/Wardrobe/WardrobeBusinessPart.swift`: same approval and replacement.
 - `native/App/Ledger/Features/Wardrobe/WardrobeYouPart.swift`: owner, 25 Dec 2026 (D115, My look approved to be built as drawn). Replaced by WardrobeView.swift (My look) and MyLookPages.swift.
@@ -405,5 +406,39 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testEveryLookPartKeepsItsIdentifierAndPageTitle`: D114 and D115. Now testCompanyLookHasThreePartsAndNoColourPart.
 - `test testEditorPreviewStaysSmallEnoughForTheRows`: D115, the fixed preview editor is replaced by scrolling pages.
 - `test testTheWardrobeHoldsTheChosenCompanyAndTabs`: D115 rebuild. Now testTheWardrobeAsksForThePageThatHoldsTheThing.
-- `native/App/Ledger/Design/Events/MBMomentObject.swift`: owner, 25 Dec 2026 (D118, sheet "home-day-turn" approved as drawn: big moments are full pages; D114 "old unused code needs to be deleted"). The flying object of the old moment card has no place on the full page (Design/Events/MBMoment.swift).
+Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D121). Look and layout only; each part moved:
+- Hire page "Offer <ask>" button: it opened the same talk as "Talk to <name>", which stays (D122, one way in).
+- Hire page list of the first three applicants: face chips above the name switch between all applicants; skill and pay are the figures, minutes away is under "More".
+- Hire page company logo title: the company name is the page header over the company's own room.
+- Hire page "CV and trial week" button, "Wait a week", sorting, applicant count, searches running, free places, "Another job", job ad or agency (while people wait), going wage (when the job is not short) and the full customer hour card: under "More" on the same page.
+- `screen Company look > More`: owner, 25 Dec 2026 (D121, D122). The 24 Dec menu is the first page of Company look; Walls, Roof, Season, Styles, Where seen, Share and Send feedback moved onto it.
+- `screen Company look > Lettering`: owner, 25 Dec 2026 (D121, D122). Lettering moved onto Name and sign, the one page for the sign.
+- `test testARowWhereEverythingIsOwnedSaysOnlyWhatIsInUse`: owner, 25 Dec 2026 (D115, My look built as drawn: a tick marks what is used, only unowned things carry a price). Now testTheRowSaysOnlyWhatCostsGold.
+- `test testPriceTagsComeWhenYouAreClose`: owner, 25 Dec 2026 (D121, the Map opens close with no price tags until a search or a tap). Now testNoPriceTagUntilYouAsk.
 - 25 Dec 2026, owner (D111): the product "Magnate Pro, yearly" (com.ledger.pro.yearly, 39.99) is removed; Pro once becomes Plus for life. The full-screen Pro offer after the first profitable month is replaced by the starter pack offer. The lock on the three Stats charts is removed (they are free).
+- `native/App/Ledger/Design/Look/WorthCard.swift`: owner, 25 Dec 2026 (D121, the older Home top). The net worth is large on the page (HomeNetWorth) and the card under it is the bank card (Design/Look/HomeBankCard.swift).
+- `test testNetWorthSitsInASlimCard`: D121, the slim card is replaced by the large one. Now testTheBankCardIsAsLargeAsTheDrawnOne.
+- `test testTheHomeHeaderHoldsOnlyTheProfileTheLookAndTheBell`: D121 puts the look button in the header. Now testTheHomeHeaderHoldsTheProfileGoldLookAndBell.
+- Home, one way in (owner, 25 Dec 2026, D122 and D121). Nothing lost: "All apps" under More is the Phone tab; "Change look" under More is the brush in the header; tapping the net worth (Records) is More, Records; tapping the bank card or the day's money line (Bank) is the Bank circle; tapping the day's figure (Records) is More, Records; "See results" and the week headline are the profit line, with the week headline on Results under 7 days; "Your companies, last 7 days" is the "7 days" on each card; the country flag beside the date is not in the drawn header.
+- `CityPersonPage` (in CityPersonCard.swift): owner, 25 Dec 2026 (D121, D122). One card for a person, `CityPersonCard`, opened from the map, Customers and Who lives here.
+- `BuildCityPicker` (in BuildTabView.swift): owner, 25 Dec 2026 (D122). One city chooser, `CitiesPage`, also used by Buy land.
+- 25 Dec 2026, owner (D122, "Also make sure there aren't duplicates screen and two ways into same features in other entrances"), Store: the event card on the Boxes page (`StoreEventCard`) is now the event scene on the Store's front, "More free gold" on the Gold page is now "Free gold" at the top of the Store, and the wardrobe door at the bottom of Store, More is the row "Clothes and hair are in My look" on the Looks page.
+- `native/App/Ledger/Features/Store/StoreBeyond.swift`: owner, 25 Dec 2026 (D122, same words; both approved pictures of Store, More, `more.jpg` and `5a-more.jpg`, end with Terms and Privacy). The second doors at the bottom of Store, More are gone: homes for sale and looks from other players are in Phone, Marketplace; the car showroom is Phone, Luxury.
+- 25 Dec 2026, owner (D121, D122): the company Today page no longer repeats prices, supplies, the manager or a More line; each opens from Manage. Replaced by CompanyToday.swift and the tiles of CompanyManageTiles.swift.
+- `test testAnOpenDecisionIsTheNextStepAndOpensTheInbox`: owner, 25 Dec 2026 (player walk fault 14: a choice opened from the day report must not land in the Inbox). Now testAnOpenDecisionIsTheNextStepAndIsDecidedFromTheReport.
+- Home rows of docs/qa/ONE_WAY_IN.md (owner, 25 Dec 2026, D122 and D123). Nothing lost: the More circle and the brush are gone (My look opens from the Profile, Records from the Profile, feedback is the last line of Home); the gold amount left the Home header (24 Dec picture; gold stands in the Store); the goal and season rows left Home (a waiting reward is the badge on Goals; claiming is in Goals); "See all businesses" left (every company has a card); "All N companies" on the day report left (The whole day lists them, and its row says how many).
+- `native/App/Ledger/Features/Goals/GoalsPassStrip.swift`: same order. Step, next reward and number ready are on the Battle Pass tab.
+- `test testHomeShowsAtMostFourCompanies`: D123, every company has a card.
+- `test testTheNextGoalIsAReadyOneOrTheClosestOne`: D123, no goal row on Home.
+- `test testTheSeasonCardIsGoneWhenTheSeasonIsOver`: D123, no season row on Home.
+- `test testASeasonNotYetBegunNeverSaysStepZero`: D123, the row that said it is gone.
+- `test testAReadyGoalCanBeClaimedOnHome`: D123, claimed in Goals.
+- `test testTheSeasonRowNamesTheKindOfReward`: D123, no season row on Home.
+- `test testTheHomeHeaderHoldsTheProfileGoldLookAndBell`: D123, the header holds the face and the bell. Covered by testEveryHomeFeatureHasOneWayIn.
+- The second like button on a museum visit (likes for the gallery room): approved picture city-life/museum-fairness.jpg 3, one heart count (D120). The museum heart stays; room likes stay on the house visit page.
+- `HomesForSalePage` and the route `.homesForSale`: owner, D122 and D123 (one page, one way in). Marketplace > Homes is the page; the Marketplace is open from level 1.
+- The "Places" kind in the Marketplace: D122. Buildings and plots from private sellers are under Homes.
+- The "Rent it out", "Sell it", "Dress it" and "Everything about this place" rows of a plot's More page: D122. The first page carries the three; the records are on More itself.
+- `BuildWayRow`, `PlotFigures`: D114, nothing used them.
+- `native/App/Ledger/Features/Build/RentPlacesScreen.swift`: owner, 25 Dec 2026 (D122 and D123, Q7: one list and one signing page for places to rent, in AirStay). The Map's "Rent a place" opens AirStay; AirStay shows how many fit and why one does not. A saved `rentPlaces` route opens AirStay.
+- 25 Dec 2026, owner (D122, D123 Q8): the "Your property" page is gone; its worth, rent, filters, other cities, building sites and builder crew are in My places on the Map. "City offers" under More is gone; AirStay has a "From the city" filter. "Who lives here", "Change use", "Records", "Prices nearby" and "What fits here" are no longer on the Map's place card; they are on the place page.

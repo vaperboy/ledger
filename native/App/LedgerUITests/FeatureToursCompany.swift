@@ -28,7 +28,6 @@ extension FeatureToursTests {
         step("suppliers: a row opens the profile") {
             guard opened else { return .skip("company not opened") }
             guard tapPrefix("supplier-row-", wait: 4) else { return .fail("no supplier row in the list") }
-            guard tapID("suppliers-see-seller", wait: 3) else { return .fail("no See the seller under the button") }
             guard has("supplier-profile", wait: 4), has("supplier-sign", wait: 2) else { return .fail("the profile or its Sign contract button is missing") }
             return health("supplier profile")
         }
@@ -160,7 +159,7 @@ extension FeatureToursTests {
             return primaryInView("hire-post-ad")
         }
         step("hire: 'How to look' Agency segment switches the action to Engage the agency") {
-            guard openHiring() else { return .skip("hiring screen not reachable") }
+            guard openHiring(), pickFirstRole() else { return .skip("hiring screen not reachable") }
             guard tapWhere(wait: 3, search: true, { $0.type == .button && $0.label.hasPrefix("Agency") }) else { return .skip("no Agency segment") }
             let ok: Bool = has("hire-engage-agency", wait: 2) || has("hire-engage-agency-blocked")
             _ = tapWhere(wait: 3, search: true) { $0.type == .button && $0.label.hasPrefix("Job ad") }
@@ -171,7 +170,7 @@ extension FeatureToursTests {
             guard tapEnabled("hire-post-ad") else { return .fail("Post the ad is not tappable after picking a role") }
             var n = 0
             while n < 3 && popupUp(2) { closePopup(prefer: ["confirm-go"]); n += 1 }
-            return has("back-button", wait: 3) && onScreenText("Hire") ? .pass(n > 0 ? "asked first" : "posted at once") : .fail("posting left the hiring screen: \(signature().text)")
+            return has("back-button", wait: 3) && (has("hire-post-ad", wait: 3) || has("hire-post-ad-blocked")) ? .pass(n > 0 ? "asked first" : "posted at once") : .fail("posting left the hiring screen: \(signature().text)")
         }
         step("hire: the agency brings people to talk to at once") {
             guard openHiring() else { return .skip("hiring screen not reachable") }
@@ -196,7 +195,7 @@ extension FeatureToursTests {
         }
         step("hire: Offer the going rate with a tap and the talk answers") {
             guard openHiring(), tapID("hire-talk-terms", wait: 4, search: true) else { return .waiting("no applicant waiting") }
-            guard tapWhere(wait: 4, answerCard("Offer the going rate")) || tapWhere(wait: 2, answerCard("The usual")) else { return .fail("no going-rate answer") }
+            guard tapWhere(wait: 4, answerCard("Offer the going rate")) || (tapWhere(wait: 2, answerCard("The usual")) && tapID("hire-talk-send", wait: 3)) else { return .fail("no going-rate answer") }
             if find(wait: 1, { $0.id.hasPrefix("chat-hold-") }) != nil { return .fail("the answer still asks for a hold") }
             var n = 0
             while n < 2 && popupUp(1) { closePopup(); n += 1 }

@@ -96,3 +96,41 @@ final class ManagerPeopleBuildTests: XCTestCase {
         XCTAssertFalse(ManagerModel.typeTitles["host", default: ""].contains("Restaurant"))
     }
 }
+
+final class PersonStepsBuildTests: XCTestCase {
+    private func shop() throws -> (GameEngine, Int, Int) {
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "Tester", seed: 5)
+        e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
+        guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
+        e.update { s, data, _ in
+            guard let co = s.company(id), let bd = data.catalog[co.type], let need = CompanySetup.minimumTeam(co, bd) else { return }
+            _ = CompanySetup.hireTeam(&s, companyID: id, needs: [(role: need.role, count: 1)], data: data)
+        }
+        let worker = try XCTUnwrap(e.state.staff(of: try XCTUnwrap(e.state.company(id))).first).id
+        return (e, id, worker)
+    }
+
+    func testTheRaiseThatKeepsALeaverReallyKeepsThem() throws {
+        var (e, id, worker) = try shop()
+        XCTAssertNil(e.raiseToStay(companyID: id, staffID: worker))
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            s[staffAt: i] = s[staffAt: i].map { m in var m = m; m.noticeWeeks = 3; return m }
+        }
+        let rise = try XCTUnwrap(e.raiseToStay(companyID: id, staffID: worker))
+        let before = try XCTUnwrap(e.state.staff(of: try XCTUnwrap(e.state.company(id))).first).monthlyWage
+        e.update { s, data, _ in
+            guard let i = s.companyIndex(id) else { return }
+            StaffTalks.raise(&s, companyIndex: i, staffID: worker, percent: rise / before, data: data)
+        }
+        XCTAssertEqual(try XCTUnwrap(e.state.staff(of: try XCTUnwrap(e.state.company(id))).first).noticeWeeks, 0)
+    }
+
+    func testTheReportCarriesItsFiguresAsNumbers() throws {
+        let (e, id, worker) = try shop()
+        let report = try XCTUnwrap(e.personReport(companyID: id, personID: worker))
+        XCTAssertFalse(report.facts.isManager)
+        XCTAssertGreaterThan(report.facts.cost, 0)
+        XCTAssertNil(report.facts.tier)
+    }
+}

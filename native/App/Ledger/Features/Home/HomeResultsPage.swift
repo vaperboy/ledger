@@ -2,9 +2,11 @@ import SwiftUI
 import Countries
 import GameCore
 import Simulation
+import Businesses
 
 struct HomeResultsSummary: ScreenSummary {
     var headline: String
+    var week: String
     var profit: HomeProfitSummary
     var netWorth: Double
     var change: Double?
@@ -12,7 +14,11 @@ struct HomeResultsSummary: ScreenSummary {
 
     static func make(_ e: GameEngine) -> HomeResultsSummary {
         let since: HistoryChange? = e.netWorthChange(days: ChangeWords.days)
-        return HomeResultsSummary(headline: HomeDayWords.resultsHeadline(e.recentDayList), profit: HomeSummary.makeProfit(e),
+        let named: [(name: String, profit: Double)] = e.state.liveCompanies.map { (co: Company) -> (name: String, profit: Double) in
+            (name: co.name, profit: e.businessResults(companyID: co.id)?.lastSevenDays.estimatedProfit ?? 0)
+        }
+        return HomeResultsSummary(headline: HomeDayWords.resultsHeadline(e.recentDayList),
+                                  week: HomeDayWords.weekHeadline(total: e.playerLastSevenDays.estimatedProfit, companies: named), profit: HomeSummary.makeProfit(e),
                                   netWorth: e.netWorth.total, change: since?.amount, changeDays: since?.days ?? 0)
     }
 
@@ -54,7 +60,7 @@ struct HomeResultsPage: View {
         let daily: Bool = range == .week && s.profit.recent.count >= 2
         let points: [Double] = daily ? s.profit.recent.map(\.profit) : series.points
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text(s.headline).mbText(.momentTitle, color: look.ink).fixedSize(horizontal: false, vertical: true)
+            Text(range == .week ? s.week : s.headline).mbText(.momentTitle, color: look.ink).fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("results-headline")
             MBPillToggle(selection: $range, items: HomeProfitRange.allCases, title: { $0.title },

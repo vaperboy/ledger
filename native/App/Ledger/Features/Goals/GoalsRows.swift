@@ -2,47 +2,6 @@ import SwiftUI
 import GameCore
 import Simulation
 
-struct GoalRowFrame<Lead: View, Rewards: View, Action: View>: View {
-    let title: String
-    var titleDim: Bool = false
-    var detail: String = ""
-    var fraction: Double? = nil
-    @ViewBuilder var lead: () -> Lead
-    @ViewBuilder var rewards: () -> Rewards
-    @ViewBuilder var action: () -> Action
-    @Environment(\.dynamicTypeSize) private var type
-
-    var body: some View {
-        HStack(alignment: .center, spacing: MB.Space.m) {
-            lead().frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
-            if type.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    words
-                    action()
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                words
-                action()
-            }
-        }
-        .padding(.vertical, MB.Space.m)
-        .frame(minHeight: MB.Space.row)
-    }
-
-    private var words: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(title).mbText(.name, color: titleDim ? MB.inkSoft : MB.ink).fixedSize(horizontal: false, vertical: true)
-            if !detail.isEmpty {
-                Text(detail).mbText(.caption, color: MB.inkSoft).monospacedDigit().fixedSize(horizontal: false, vertical: true)
-            }
-            if let fraction { MBProgressBar(fraction: fraction, tint: MB.brass, height: 4) }
-            rewards()
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
 struct GoalLeadWell: View {
     let icon: MBIcon
     let color: Color

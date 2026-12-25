@@ -70,6 +70,8 @@ struct PhoneHomeSummary: ScreenSummary {
     var bankNote: String = ""
     var bankIsUp: Bool?
 
+    static func dayLine(_ day: Int) -> String { "Day \(day + 1) of this week" }
+
     static func make(_ e: GameEngine) -> PhoneHomeSummary {
         let d = GameCalendar.date(week: e.state.week, dayOffset: e.state.day)
         let shortDays: [String] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -114,7 +116,7 @@ struct PhoneHomeSummary: ScreenSummary {
                 text = Figures.percentChange(m.relativeChange, decimals: 1)
             }
             let signed: String = text.hasPrefix("-") ? "\u{2212}" + text.dropFirst() : text
-            let detail: String = m.kind == .marketShare ? m.detail.replacingOccurrences(of: " \u{00B7} ", with: " in ") + ", market share" : m.detail
+            let detail: String = moverDetail(m.kind, m.kind == .marketShare ? m.detail.replacingOccurrences(of: " \u{00B7} ", with: " in ") : m.detail)
             mover = PhoneMoverLine(title: m.title, detail: detail, text: signed, isGain: m.isGain)
         }
 
@@ -133,8 +135,8 @@ struct PhoneHomeSummary: ScreenSummary {
 
         return PhoneHomeSummary(
             dayTitle: "\(shortDays[d.weekday % 7]) \(d.day) \(shortMonths[d.month % 12])",
-            dayLine: "Day \(e.state.day + 1) of 7",
-            daySpoken: "\(longDays[d.weekday % 7]) \(d.day) \(longMonths[d.month % 12]), day \(e.state.day + 1) of 7",
+            dayLine: dayLine(e.state.day),
+            daySpoken: "\(longDays[d.weekday % 7]) \(d.day) \(longMonths[d.month % 12]), \(dayLine(e.state.day).lowercased())",
             currency: e.homeCurrency,
             balance: e.state.accountBalance,
             balanceSpark: spark,
@@ -143,7 +145,7 @@ struct PhoneHomeSummary: ScreenSummary {
             gates: gates,
             progress: progress,
             question: question,
-            waiting: waiting.count,
+            waiting: e.pendingDecisionCount,
             dueToday: waiting.filter { daysLeft($0) <= 1 }.count,
             bankNote: note.words,
             bankIsUp: note.isUp

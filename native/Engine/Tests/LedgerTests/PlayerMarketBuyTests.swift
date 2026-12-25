@@ -11,7 +11,7 @@ final class PlayerMarketBuyTests: XCTestCase {
         let (state, id) = MarketFixtures.listed(MarketFixtures.goodsRequest(quantity: 10, price: 12))
         let outcome = try MarketFixtures.buy(state, id).get()
         XCTAssertTrue(outcome.state.listings.isEmpty)
-        XCTAssertEqual(MarketFixtures.moves(outcome.effects, .purchase), [MoneyMove(from: bob, to: alice, amount: 120, category: .purchase)])
+        XCTAssertEqual(MarketFixtures.moves(outcome.effects, .purchase), [MoneyMove(from: bob, to: alice, amount: 120, category: .purchase, goods: MarketFixtures.flour)])
         XCTAssertTrue(outcome.effects.contains(.goodsTransferred(GoodsTransfer(good: MarketFixtures.flour, quantity: 10, countryCode: "NO", from: alice, to: bob))))
         XCTAssertEqual(outcome.state.trades.count, 1)
     }

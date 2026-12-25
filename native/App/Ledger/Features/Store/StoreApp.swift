@@ -20,19 +20,27 @@ struct StoreApp: View {
     @Environment(GameStore.self) private var store
     @Environment(Entitlements.self) private var ent
     @Environment(\.mbTabActive) private var tabActive
-    @Environment(\.dynamicTypeSize) private var type
     @ObservedObject private var season = SeasonModel.shared
-    @ObservedObject private var local = ProfileLocal.shared
     private let session = StoreSession.shared
     private let focus = StoreFocus.shared
     @State private var tier: BoxKind = .eventElite
     @State private var shop = StoreShop()
+    @State private var edge = MBScrollEdge()
 
     var body: some View {
         ScrollView {
-            VStack(spacing: MB.Space.m) {
-                front
-                doors
+            VStack(spacing: MB.Space.xl) {
+                StoreHero(boxes: session.eventBoxes, paidAllowed: paidBoxesAllowed, selected: tier,
+                          select: { (kind: BoxKind) in tier = kind }, open: shop.openBox, see: see,
+                          openAll: { shop.openAll(paidAllowed: paidBoxesAllowed) },
+                          openBoxes: { push(.boxes) }, stock: stock)
+                StoreFrontCards { push(.cards) }
+                StoreFrontBackdrops { push(.looks) }
+                StoreFrontToday(deals: session.deals, ends: session.dealsEnd) { push(.offers) }
+                VStack(spacing: 0) {
+                    StoreFrontGold { store.openStoreGold() }
+                    StoreFrontPass(offer: offer, ready: rewards) { push(.plans) }
+                }
                 StoreRowLink(title: "More", note: "Chances, restore, help", identifier: "store-more") { push(.more) }
                     .padding(.horizontal, MB.Space.page)
             }
@@ -41,6 +49,7 @@ struct StoreApp: View {
             .containerRelativeFrame(.horizontal)
         }
         .scrollIndicators(.hidden)
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 4 } action: { _, now in edge.note(now) }
         .background(MBStoreTone.navy.ignoresSafeArea())
         .safeAreaInset(edge: .top, spacing: 0) { header }
         .mbClearsTabBar { MBStoreTone.navy.ignoresSafeArea() }
@@ -53,75 +62,40 @@ struct StoreApp: View {
     }
 
     private var header: some View {
-        HStack(spacing: MB.Space.s) {
-            Text("Store").storeText(.section).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader)
-            Spacer(minLength: MB.Space.s)
-            MBGoldPill(id: "store", open: { store.openStoreGold() })
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: MB.Space.s) { title; Spacer(minLength: MB.Space.s); freeGold; balance }
+            VStack(alignment: .leading, spacing: MB.Space.xs) { HStack { title; Spacer(minLength: MB.Space.s); balance }; freeGold }
+            VStack(alignment: .leading, spacing: MB.Space.xs) { title; balance; freeGold }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.snug)
-        .background(MBStoreTone.navy.ignoresSafeArea(edges: .top))
+        .background(MBStoreTone.navy.ignoresSafeArea(edges: .top).modifier(MBScrollEdgeReveal(edge: edge)))
     }
 
-    private var front: some View {
-        StoreHero(boxes: session.eventBoxes, paidAllowed: paidBoxesAllowed, selected: tier,
-                  select: { (kind: BoxKind) in tier = kind }, open: shop.openBox, see: see,
-                  openAll: { shop.openAll(paidAllowed: paidBoxesAllowed) },
-                  stock: stock, rewards: rewards,
-                  collect: { store.openGoals(tab: .pass) })
+    private var title: some View {
+        Text("Store").storeText(.section).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader)
     }
 
-    private var doors: some View {
-        let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: MBStoreTone.gap, alignment: .top), count: type.isAccessibilitySize ? 1 : 2)
-        let deals: Int = session.deals.count
-        let kinds: Int = StoreChances.kinds.filter { $0.isPaid }.count
-        return LazyVGrid(columns: columns, spacing: MBStoreTone.gap) {
-            door(title: "Looks", note: deals > 0 ? "\(deals) on sale" : "Backdrops and cards", identifier: "store-door-looks", action: { push(.looks) }) {
-                doorBackdrop
-            }
-            door(title: "Boxes", note: "\(kinds) kinds", identifier: "store-door-boxes", action: { push(.boxes) }) {
-                BoxPicture(kind: .elite, size: 60)
-            }
-            door(title: "Gold", note: "Free or buy", identifier: "store-door-gold", action: { store.openStoreGold() }) {
-                if let pack = StorePurchase.bestPack { GoldPackPicture(pack: pack, size: 60) }
-            }
-            door(title: "Plans and pass", note: rewards == 0 ? "Season Pass" : rewards == 1 ? "1 reward ready" : "\(rewards) rewards ready", identifier: "store-door-plans", action: { push(.plans) }) {
-                StoreItemPicture(name: "offer.battlepass", symbol: "ticket.fill", size: 60)
-            }
-        }
-        .padding(.horizontal, MB.Space.page)
-    }
-
-    private func door<Picture: View>(title: String, note: String, identifier: String, action: @escaping () -> Void, @ViewBuilder picture: () -> Picture) -> some View {
-        let art: Picture = picture()
-        return Button { MBHaptics.play(.tick); action() } label: {
-            HStack(spacing: MB.Space.xs) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(title).storeText(.name)
-                    Text(note).storeText(.note, MBStoreTone.gold)
-                }
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                art.frame(width: 60, height: 66).accessibilityHidden(true)
-            }
-            .padding(MB.Space.s)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .storeTile(radius: MBStoreTone.tileRadius)
+    private var freeGold: some View {
+        Button { MBHaptics.play(.tick); push(.freeGold) } label: {
+            Text("Free gold").storeText(.name)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, MB.Space.m)
+                .frame(minHeight: MB.Space.touch)
+                .background(Capsule().fill(MBStoreTone.navy.opacity(0.72)))
+                .contentShape(Capsule())
         }
         .buttonStyle(MBPressStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title + ", " + note)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier(identifier)
+        .accessibilityIdentifier("store-free-gold")
     }
 
-    @ViewBuilder private var doorBackdrop: some View {
-        if let item = StoreLooks.backgrounds.first, let reward = SeasonRewards.item(item.id) {
-            StorePrizeArt(reward: reward, width: 60, height: 66)
-                .frame(width: 60, height: 66)
-                .clipShape(RoundedRectangle(cornerRadius: MBStoreTone.tileRadius, style: .continuous))
-        }
+    private var balance: some View {
+        MBGoldPill(id: "store", showsPlus: false)
+            .allowsHitTesting(false)
+            .accessibilityRemoveTraits(.isButton)
+            .accessibilityHint("")
     }
 
     private var stock: [BoxKind] {
@@ -129,10 +103,14 @@ struct StoreApp: View {
         return BoxKind.allCases.filter { session.state.count($0) > 0 && (!$0.isPaid || allowed) }
     }
 
+    private var premium: Bool { season.premiumOpen(plus: ent.hasPlusPerks, founder: ent.isFounder) }
+
+    private var offer: OfferSummary { StoreSummary.offer(session: session, season: season, premium: premium) }
+
     private var rewards: Int {
         let pass: SeasonPass = season.pass
         guard pass.daysLeft(today: season.today) > 0 else { return 0 }
-        return pass.claimableCount(isPlus: season.premiumOpen(plus: ent.hasPlusPerks, founder: ent.isFounder))
+        return pass.claimableCount(isPlus: premium)
     }
 
     private func push(_ page: StorePage) {

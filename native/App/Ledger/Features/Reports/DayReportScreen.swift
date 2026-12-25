@@ -74,8 +74,9 @@ enum DayReportWords {
 
     static let total = "Today\u{2019}s total"
 
-    static func wholeDayDetail(lines: Int, week: Bool) -> String {
-        let money: String = lines == 1 ? "1 money line" : "All \(lines) money lines"
+    static func wholeDayDetail(lines: Int, week: Bool, companies: Int = 0) -> String {
+        let count: String = lines == 1 ? "1 money line" : "All \(lines) money lines"
+        let money: String = companies > companiesShown ? "All \(companies) companies, " + count.lowercased() : count
         return week ? money + " and the last 7 days" : money
     }
 
@@ -97,10 +98,6 @@ enum DayReportWords {
         if let missed = report.missed.first(where: { (m: DayReportReason) -> Bool in m.id == c.id }) { return (missed.text, false) }
         if c.units > 0 { return ("\(c.units) sold today", false) }
         return ("Nothing sold today", false)
-    }
-
-    static func endLines(_ r: DayReport) -> [String] {
-        r.nextDay.map { ["Next day: " + $0.text] } ?? []
     }
 
     static func chevronTurn(open: Bool) -> Double { open ? -90 : 90 }
@@ -134,12 +131,9 @@ struct DayReportCompanyRow: View {
     let company: DayReportCompany
     let report: DayReport
     let currency: Currency
-    var mark: CompanyIdentity? = nil
-
     var body: some View {
         let why = DayReportWords.companyReason(company, report: report)
         return HStack(spacing: MB.Space.m) {
-            if let mark { CompanyCrest(art: mark.crest, mark: mark.mark, size: .s44, label: mark.name) }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(company.name).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                 Text(why.text).mbText(.caption, color: why.good ? MB.gain : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -154,23 +148,63 @@ struct DayReportCompanyRow: View {
     }
 }
 
+struct DayReportAct: Equatable {
+    var button: String
+    var title: String
+    var detail: String
+    var id: String
+    var action: Suggestion.Action
+
+    static func of(_ r: DayReport) -> DayReportAct? {
+        if let step = r.nextStep { return DayReportAct(button: step.buttonTitle, title: step.title, detail: step.detail, id: "day-report-step", action: step.action) }
+        guard let why = r.why, let id = why.companyID else { return nil }
+        return DayReportAct(button: "See why", title: "", detail: "", id: "day-report-why", action: .openCompany(id, section: why.section))
+    }
+}
+
+struct DayReportBars: View {
+    let profits: [Double]
+    let currency: Currency
+
+    static let height: CGFloat = 68
+
+    var body: some View {
+        let kept: [Double] = Array(profits.suffix(DayReportWeekLayout.slotCount))
+        let largest: Double = max(1, kept.map { abs($0) }.max() ?? 1)
+        return HStack(alignment: .bottom, spacing: MB.Space.s) {
+            ForEach(Array(kept.enumerated()), id: \.offset) { (i: Int, value: Double) in
+                let last: Bool = i == kept.count - 1
+                RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous)
+                    .fill(MBInk(last ? (value < 0 ? MB.loss : MB.gain) : MB.inkFaint))
+                    .opacity(last ? 1 : 0.35)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: max(DayReportWeekLayout.stub, Self.height * CGFloat(abs(value) / largest)))
+            }
+        }
+        .frame(height: Self.height, alignment: .bottom)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Profit over the last \(kept.count) days: " + kept.map { currency.amount($0) }.joined(separator: ", "))
+        .accessibilityIdentifier("day-report-bars")
+    }
+}
+
 struct DayReportTable: View {
     let summary: DayReportSummary
     let homeCurrency: Currency
     var counting = true
     var companyCurrency: (Int) -> Currency
-    var onStep: ((Suggestion.Action) -> Void)? = nil
+    var onClose: (() -> Void)? = nil
     var onWhole: () -> Void = {}
-    var identity: ((Int) -> CompanyIdentity?)? = nil
     @State private var totalPulse = false
 
     private var r: DayReport { summary.report }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
+            date
             head
+            if DayReportWeekLayout.shows(r.recentProfits) { DayReportBars(profits: r.recentProfits, currency: homeCurrency) }
             if !r.companies.isEmpty { companies }
-            if let onStep { nextStep(onStep) }
             whole
         }
         .accessibilityElement(children: .contain)
@@ -182,16 +216,38 @@ struct DayReportTable: View {
         }
     }
 
+    private var date: some View {
+        HStack(spacing: MB.Space.xs) {
+            if let onClose, DayReportAct.of(r) != nil {
+                Button {
+                    MBHaptics.play(.tick)
+                    onClose()
+                } label: {
+                    MBIconView(.back, size: MB.Icon.m, color: MB.ink)
+                        .frame(width: MB.Space.touch, height: MB.Space.touch)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(MBScalePressStyle(scale: 0.94))
+                .accessibilityLabel("Continue")
+                .accessibilityIdentifier("report-continue")
+            }
+            Text(r.weekdayDate).mbText(.name, color: MB.ink)
+        }
+        .frame(minHeight: MB.Space.touch)
+    }
+
     private var head: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(r.weekdayDate.uppercased()).mbText(.overline, color: MB.inkSoft)
             Text(summary.headline).mbText(.momentTitle).fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("day-report-headline")
-            MBMoney(amount: r.profit, currency: homeCurrency, role: .displayFigure, kind: .change, countsUp: counting)
-                .mbSuccessPulse(totalPulse)
-                .accessibilityLabel(homeCurrency.change(r.profit) + " " + DayReportWords.caption(r.profit))
-                .accessibilityIdentifier("day-report-total")
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                MBMoney(amount: r.profit, currency: homeCurrency, role: .displayFigure, kind: .change, countsUp: counting)
+                    .mbSuccessPulse(totalPulse)
+                    .accessibilityLabel(homeCurrency.change(r.profit) + " " + DayReportWords.caption(r.profit))
+                    .accessibilityIdentifier("day-report-total")
+                Text(DayReportWords.caption(r.profit)).mbText(.caption, color: MB.inkSoft).accessibilityHidden(true)
+            }
             HStack(spacing: MB.Space.xs) {
                 MBMoney(amount: r.cashEnd, currency: homeCurrency, role: .rowFigure, kind: .amount, countsUp: counting)
                 Text("in the bank").mbText(.caption, color: MB.inkSoft)
@@ -207,48 +263,11 @@ struct DayReportTable: View {
             let shown: [DayReportCompany] = DayReportWords.shownCompanies(r.companies, profit: { (c: DayReportCompany) -> Double in DayReportWords.homeProfit(c, report: r) })
             ForEach(shown) { (c: DayReportCompany) in
                 if c.id != shown.first?.id { MBHairline() }
-                DayReportCompanyRow(company: c, report: r, currency: homeCurrency, mark: identity?(c.id))
-            }
-            if r.companies.count > shown.count {
-                MBHairline()
-                Button("All \(r.companies.count) companies") { onWhole() }
-                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                    .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
-                    .accessibilityIdentifier("day-report-companies-all")
+                DayReportCompanyRow(company: c, report: r, currency: homeCurrency)
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("day-report-reasons")
-    }
-
-    @ViewBuilder private func nextStep(_ follow: @escaping (Suggestion.Action) -> Void) -> some View {
-        if let step = r.nextStep {
-            stepRow(step.title, step.detail, id: "day-report-step") { follow(step.action) }
-        } else if let why = r.why, let id = why.companyID {
-            stepRow("See why", "Opens the page where you can act", id: "day-report-why") { follow(.openCompany(id, section: why.section)) }
-        }
-    }
-
-    private func stepRow(_ title: String, _ detail: String, id: String, action: @escaping () -> Void) -> some View {
-        Button {
-            MBHaptics.play(.tick)
-            action()
-        } label: {
-            HStack(spacing: MB.Space.m) {
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(title).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                    Text(detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                }
-                .multilineTextAlignment(.leading)
-                Spacer(minLength: MB.Space.s)
-                MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
-            }
-            .frame(maxWidth: .infinity, minHeight: MB.Space.row, alignment: .leading)
-            .mbCard()
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(MBPressStyle())
-        .accessibilityIdentifier(id)
     }
 
     private var whole: some View {
@@ -261,7 +280,7 @@ struct DayReportTable: View {
                 HStack(spacing: MB.Space.m) {
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text("The whole day").mbText(.name, color: MB.ink)
-                        Text(DayReportWords.wholeDayDetail(lines: r.resultLines.count, week: DayReportWeekLayout.shows(r.recentProfits)))
+                        Text(DayReportWords.wholeDayDetail(lines: r.resultLines.count, week: DayReportWeekLayout.shows(r.recentProfits), companies: r.companies.count))
                             .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                     }
                     .multilineTextAlignment(.leading)
@@ -645,11 +664,6 @@ struct DayReportStage: View {
 
     private static let fade: CGFloat = MB.Space.xxl
 
-    private func identity(ofCompany id: Int) -> CompanyIdentity? {
-        guard let e = store.engine, let c = e.state.company(id) else { return nil }
-        return CompanyIdentity.make(e, c, ownerName: e.state.player.name)
-    }
-
     var body: some View {
         ZStack {
             Rectangle().fill(MBInk(MB.groundDeep)).ignoresSafeArea()
@@ -660,7 +674,7 @@ struct DayReportStage: View {
                                           onRival: { (place: String?) in showRival(place) }, onBack: { turn(false) })
                     } else {
                         DayReportTable(summary: summary, homeCurrency: home, companyCurrency: currency(ofCompany:),
-                                       onStep: { (a: Suggestion.Action) in follow(a) }, onWhole: { turn(true) }, identity: identity(ofCompany:))
+                                       onClose: { finish() }, onWhole: { turn(true) })
                     }
                 }
                 .transition(.opacity)
@@ -684,9 +698,23 @@ struct DayReportStage: View {
         VStack(spacing: MB.Space.s) {
             if !whole { DayReportNext(promise: summary.report.nextDay) }
             DoubleGrantLink()
-            Button("Continue") { finish() }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .accessibilityIdentifier("report-continue")
+            if !whole, let act = DayReportAct.of(summary.report) {
+                if !act.title.isEmpty {
+                    VStack(spacing: 0) {
+                        Text(act.title).mbText(.name, color: MB.ink)
+                        Text(act.detail).mbText(.caption, color: MB.inkSoft)
+                    }
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                Button(act.button) { follow(act.action) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier(act.id)
+            } else {
+                Button("Continue") { finish() }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("report-continue")
+            }
         }
             .padding(.horizontal, MB.Space.page)
             .padding(.vertical, MB.Space.m)
@@ -769,7 +797,7 @@ struct DayReportHost: ViewModifier {
         Task { @MainActor in
             await MBMotion.sleep(reduceMotion ? 0.15 : 0.28)
             store.finishDayReport(ads: ads)
-            if let step { store.go(popup: step) }
+            if let step { store.followReport(step) }
             after?()
         }
     }

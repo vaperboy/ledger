@@ -28,7 +28,7 @@ extension HomeListingRow {
 
 extension PlaceSaleRow {
     var card: MarketItem {
-        MarketItem(id: id, source: .player(id), category: .places, kind: saleKind, title: name, seller: sellerName ?? "A player", amount: unitPrice, stock: 1, inStock: false,
+        MarketItem(id: id, source: .player(id), category: .homes, kind: saleKind, title: name, seller: sellerName ?? "A player", amount: unitPrice, stock: 1, inStock: false,
                    chip: kind == "plot" ? "Plot" : "Building", mine: mine ?? false, online: nil, daysListed: 0, daysLeft: 0, photo: kind == "plot" ? nil : ArtAsset.source("premises.none-medium.1"), groupIDs: [], listingKind: nil)
     }
 }

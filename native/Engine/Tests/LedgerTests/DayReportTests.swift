@@ -50,6 +50,17 @@ final class DayReportTests: XCTestCase {
         XCTAssertTrue(booked)
     }
 
+    func testTheFirstDayComparesWithTheMoneyAfterOpening() throws {
+        var (e, _) = try cafeEngine()
+        let before = e
+        let out = e.nextDay()
+        let r = e.dayReport(from: before, fresh: out.newMessages)
+        XCTAssertEqual(r.cashChange, e.state.cash - before.state.cash, accuracy: 1)
+        XCTAssertEqual(r.netWorthChange, e.netWorth.total - before.netWorth.total, accuracy: 1)
+        let shown = try XCTUnwrap(e.netWorthChange(days: 30))
+        XCTAssertEqual(shown.amount, e.netWorth.total - before.netWorth.total, accuracy: 1.5)
+    }
+
     func testTheDayCarriesItsNewsAndWhatWaitsForThePlayer() throws {
         var (e, _) = try cafeEngine()
         let before = e
@@ -284,7 +295,7 @@ final class DayReportTests: XCTestCase {
         XCTAssertTrue(e.dayReport(from: before, fresh: out.newMessages).missed.isEmpty)
     }
 
-    func testAnOpenDecisionIsTheNextStepAndOpensTheInbox() throws {
+    func testAnOpenDecisionIsTheNextStepAndIsDecidedFromTheReport() throws {
         var (e, id) = try cafeEngine()
         e.update { s, _, _ in
             s.addMessage(kind: "decision", from: "Maria", title: "Weekend shift?", body: "Two regulars asked. It adds a wage.", companyID: id, status: "open",
@@ -292,7 +303,7 @@ final class DayReportTests: XCTestCase {
         }
         let step = try XCTUnwrap(e.dayNextStep())
         guard case .openMessage = step.action else { return XCTFail("the step opens a message") }
-        XCTAssertEqual(step.buttonTitle, "Open Inbox")
+        XCTAssertEqual(step.buttonTitle, "Decide")
     }
 
     func testWithNothingElseWaitingTheNextStepIsTheCurrentGoal() throws {

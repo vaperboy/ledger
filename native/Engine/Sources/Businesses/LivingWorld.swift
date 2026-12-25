@@ -66,19 +66,24 @@ public enum LivingWorld {
         return (12 - length / 2, 12 + length / 2)
     }
 
-    static func shifts(_ s: GameState, _ co: Company, _ p: Profile, tradingDays: Double) -> (byHour: [Int], total: Int) {
+    static func crewShifts(_ s: GameState, _ co: Company, _ p: Profile, tradingDays: Double) -> [CrewShift] {
         let span = Double(p.to - p.from)
-        var byHour = Array(repeating: 0, count: 24)
-        var total = 0
         let crew = s.staff(of: co).filter { ($0.sickUntilWeek ?? 0) <= s.week && !$0.isOffSeason }
-        for (i, m) in crew.enumerated() {
+        return crew.enumerated().map { (i, m) in
             let weekly = m.weeklyHours ?? 40 * m.partTimeShare
             let length = Int(min(span, max(3, (weekly / tradingDays).rounded())))
             let start = i % 2 == 0 ? p.from : p.to - length
-            for h in start..<(start + length) where h >= 0 && h < 24 { byHour[h] += 1 }
-            total += 1
+            return CrewShift(id: m.id, from: start, to: start + length)
         }
-        return (byHour, total)
+    }
+
+    static func shifts(_ s: GameState, _ co: Company, _ p: Profile, tradingDays: Double) -> (byHour: [Int], total: Int) {
+        var byHour = Array(repeating: 0, count: 24)
+        let crew = crewShifts(s, co, p, tradingDays: tradingDays)
+        for shift in crew {
+            for h in shift.from..<shift.to where h >= 0 && h < 24 { byHour[h] += 1 }
+        }
+        return (byHour, crew.count)
     }
 
     public static func scene(_ s: GameState, _ data: GameData, companyID: Int) -> WorldScene? {

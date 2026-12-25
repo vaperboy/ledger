@@ -41,10 +41,20 @@ struct CityMapHome {
     var day: String
     var pickCity: () -> Void
     var property: BuildRootSummary
-    var showList: (() -> Void)?
+    var crew: () -> Void = {}
     var focused: [OfferedPlace] = []
     var openLate: (LatePage) -> Void = { _ in }
     var showHeadStart: (String) -> Void = { _ in }
+}
+
+enum CityMapOpening {
+    static func key(_ city: String) -> String { "map.last." + city }
+
+    static func place(last: String?, home: String?, mine: [String]) -> String? {
+        if let last, mine.contains(last) { return last }
+        if let home, mine.contains(home) { return home }
+        return nil
+    }
 }
 
 struct CityListTrip: Equatable {
@@ -146,7 +156,7 @@ struct CityMapView: View {
                         show(id)
                     }
                 } else {
-                    CityMapSurface(scene: scene, selection: selection, aim: aim, pins: pins(scene, held), vans: vans, marks: vans.isEmpty ? [:] : vanMarks, ring: walkRing, keeps: key,
+                    CityMapSurface(scene: scene, selection: selection, aim: aim, pins: pins(scene, held), vans: vans, marks: vans.isEmpty ? [:] : vanMarks, ring: walkRing, around: ownStore, keeps: key,
                                    mode: choice.mode, band: headerFoot, pick: { (id: String?) in pick(id) }, ready: { live = key }, seen: { (now: CityMapSeen) in seen = now })
                         .accessibilityLabel("City map")
                         .ignoresSafeArea()
@@ -169,10 +179,7 @@ struct CityMapView: View {
                 foot(held, vans: vans.count)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 if more, let home {
-                    CityMorePage(city: home.city, key: key, summary: held, property: home.property, showList: home.showList == nil ? nil : {
-                                     more = false
-                                     home.showList?()
-                                 },
+                    CityMorePage(city: home.city, key: key, summary: held,
                                  openLate: home.openLate, fly: { (id: String) in more = false; show(id) }, part: $morePart, back: { more = false })
                 }
             }
@@ -219,7 +226,7 @@ struct CityMapView: View {
             if Task.isCancelled { return }
             if entry.aims(key) {
                 selection = focus ?? selection
-                aim = CityMapAim(placeID: focus, serial: aim.serial + 1, whole: focus == nil)
+                aim = CityMapAim(placeID: focus ?? openingPlace(), serial: aim.serial + 1, fresh: true)
             }
             store.act { (e: inout GameEngine) in e.settleCity() }
             guard entry.fetches(fetchStamp) else { return }
@@ -257,12 +264,17 @@ struct CityMapView: View {
         let moved: Bool = drawnKey != nil && drawnKey != key
         drawn = scene
         drawnKey = key
-        if moved { aim = CityMapAim(placeID: focus, serial: aim.serial + 1, whole: focus == nil) }
+        if moved { aim = CityMapAim(placeID: focus ?? openingPlace(), serial: aim.serial + 1, fresh: true) }
     }
 
     private var walkRing: Double? {
         guard let selection, let place = store.cityMapSummary(key)?.read?.place(selection), place.place.floorM2 > 0, place.place.kind != .house else { return nil }
         return Double(CityNeighbourhood.walkMetres()) / Double(CityPlace.cellM2).squareRoot()
+    }
+
+    private var ownStore: String? {
+        guard let company = need?.companyID else { return nil }
+        return store.engine?.cityPlaceID(ofCompany: company)
     }
 
     private var fetchStamp: String {
@@ -368,7 +380,7 @@ struct CityMapView: View {
                 switch open {
                 case .places?:
                     if let home {
-                        CityMyPlacesCard(summary: held, key: key, city: home.city, focused: home.focused, news: news,
+                        CityMyPlacesCard(summary: held, key: key, city: home.city, property: home.property, crew: home.crew, focused: home.focused, news: news,
                                          fly: { (id: String) in show(id) }, openNews: { open = .news },
                                          openMore: { open = nil; morePart = nil; more = true }, close: { open = nil })
                     }
@@ -434,7 +446,7 @@ struct CityMapView: View {
             CityAwayCard(town: key, read: held.read, changes: away, fly: { (id: String) in show(id) })
         } else if !looked && choice.isEmpty, let opening = shared.openParty(key) {
             CityMapCard(identifier: "city-party") {
-                CityPartyCard(town: key, opening: opening, close: { shared.closedParties.insert(opening.placeID) }, short: true)
+                CityPartyCard(town: key, opening: opening) { shared.closedParties.insert(opening.placeID) }
             }
         } else {
             explanation(held)
@@ -527,6 +539,7 @@ struct CityMapView: View {
         open = nil
         trip.leftForTheMap()
         selection = id
+        remember(id)
         if choose == nil, let id, let place = store.cityMapSummary(key)?.read?.place(id), let request = store.cityListingRequest(place) {
             store.openApp(.airStay, request: request)
         }
@@ -539,7 +552,19 @@ struct CityMapView: View {
         trip.shown()
         open = nil
         selection = id
+        remember(id)
         aim = CityMapAim(placeID: id, serial: aim.serial + 1)
+    }
+
+    private func remember(_ id: String?) {
+        guard choose == nil, let id, store.cityMapKept(key)?.read?.place(id)?.status == .mine else { return }
+        UserDefaults.standard.set(id, forKey: CityMapOpening.key(key.text))
+    }
+
+    private func openingPlace() -> String? {
+        let mine: [String] = store.cityMapKept(key)?.read?.places.filter { $0.status == .mine }.map(\.id).sorted() ?? []
+        let home: String? = store.engine.flatMap { e in e.homes().first { $0.isMain }?.buildingRef.flatMap { e.state.cityPlaceID(of: $0) } }
+        return CityMapOpening.place(last: UserDefaults.standard.string(forKey: CityMapOpening.key(key.text)), home: home, mine: mine)
     }
 }
 

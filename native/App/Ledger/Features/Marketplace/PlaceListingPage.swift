@@ -117,35 +117,13 @@ extension TradeListingEditor {
             }
         }
         VStack(spacing: MB.Space.xs) {
-            placeMarkButton(each: each, mark: mark, range: range)
+            MarketMarkButton(atMarket: abs(each - mark) < 0.005, share: CGFloat((mark - range.lowerBound) / max(range.upperBound - range.lowerBound, 0.01)),
+                             identifier: "trade-price-market") { price = mark }
             MBSlider(value: Binding(get: { each }, set: { (v: Double) in price = min(max((v * 100).rounded() / 100, range.lowerBound), range.upperBound) }), range: range,
                      step: max(0.01, (range.upperBound - range.lowerBound) / 200), marks: [], label: spec.isRent ? "Monthly rent" : "Asking price")
                 .accessibilityIdentifier("trade-price")
-            HStack(alignment: .firstTextBaseline) {
-                Text(store.unitPrice(range.lowerBound)).mbText(.micro, color: MB.inkSoft)
-                Spacer(minLength: MB.Space.s)
-                Text(store.unitPrice(range.upperBound) + (spec.isRent ? ", nobody pays more" : ", the most you can ask")).mbText(.micro, color: MB.inkSoft)
-                    .multilineTextAlignment(.trailing)
-            }
+            PriceRangeEnds(low: store.unitPrice(range.lowerBound), high: store.unitPrice(range.upperBound) + (spec.isRent ? ", nobody pays more" : ", the most you can ask"))
         }
-    }
-
-    private func placeMarkButton(each: Double, mark: Double, range: ClosedRange<Double>) -> some View {
-        let atMarket: Bool = abs(each - mark) < 0.005
-        let share: CGFloat = CGFloat((mark - range.lowerBound) / max(range.upperBound - range.lowerBound, 0.01))
-        let chip: CGFloat = 170
-        return GeometryReader { (geo: GeometryProxy) in
-            let x: CGFloat = 14 + max(geo.size.width - 28, 1) * share
-            ZStack(alignment: .topLeading) {
-                Rectangle().fill(MB.gain).frame(width: 2, height: MB.Space.m)
-                    .offset(x: x - 1, y: MB.Space.touch)
-                MBChip(title: atMarket ? "At market price" : "Use market price", isSelected: atMarket) { price = mark }
-                    .accessibilityIdentifier("trade-price-market")
-                    .frame(width: chip, height: MB.Space.touch)
-                    .offset(x: min(max(x - chip / 2, 0), max(geo.size.width - chip, 0)))
-            }
-        }
-        .frame(height: MB.Space.touch + MB.Space.m)
     }
 
     private func placeTerm(_ spec: TradeEditorSpec) -> some View {

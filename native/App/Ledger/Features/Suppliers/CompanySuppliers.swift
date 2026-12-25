@@ -24,7 +24,7 @@ struct CompanySuppliers: View {
                 VStack(spacing: 0) {
                     ForEach(outlook.lines) { (l: SupplyLine) in
                         MBHairline()
-                        line(l, byHand: outlook.byHand)
+                        line(l, rows.first { (r: SupplierGoodRow) -> Bool in r.good == l.good }, byHand: outlook.byHand)
                     }
                 }
                 if !outlook.short.isEmpty { order(outlook) }
@@ -53,35 +53,53 @@ struct CompanySuppliers: View {
         .coachAnchor(.supplierList, enabled: store.tutorialStep == .suppliers)
     }
 
-    private func line(_ l: SupplyLine, byHand: Bool) -> some View {
+    private func line(_ l: SupplyLine, _ row: SupplierGoodRow?, byHand: Bool) -> some View {
         Button { opened = SupplierNeedRoute(good: l.good.rawValue) } label: {
-            MBRow(title: l.name, subtitle: from(l), chevron: true, leading: {
+            HStack(spacing: MB.Space.m) {
                 SupplierGoodPicture(good: l.good, name: l.name)
-            }, trailing: {
-                if l.sellerName == nil {
-                    MBStatusPill(text: "Choose", state: .bad)
-                } else if l.onTheWay > 0 && byHand {
-                    figure("On the way", SupplyWords.when(l.arrivesInDays ?? 1), tone: MB.gain)
-                } else {
-                    figure(l.runsOutInDays == 0 ? "Today" : SupplyWords.left(l.runsOutInDays), l.isShort ? "runs out" : "left", tone: l.isShort ? MB.caution : MB.gain)
+                    .overlay {
+                        if l.sellerName == nil {
+                            RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous).strokeBorder(MB.loss, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                        }
+                    }
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(l.name).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(from(l)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    if l.sellerName != nil {
+                        MBProgressBar(fraction: min(1, Double(l.runsOutInDays) / 14), tint: l.isShort ? MB.caution : MB.brass)
+                        Text(lasting(l, byHand: byHand)).mbText(.caption, color: l.isShort ? MB.caution : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-            })
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if l.sellerName == nil {
+                    Text("Choose").mbText(.rowFigure, color: MB.ink)
+                } else if let c = row?.contracts.first {
+                    VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                        Text(c.isOwn ? "At cost" : SupplierWords.money(c.priceAfterGroup, engine.currency(for: company))).mbText(.rowFigure, color: MB.ink).lineLimit(1)
+                        if !c.isOwn { Text(SupplierListModel.perUnit(row?.unitName ?? "")).mbText(.caption, color: MB.inkSoft).lineLimit(1) }
+                    }
+                    .layoutPriority(1)
+                }
+            }
+            .padding(.vertical, MB.Space.m)
+            .frame(minHeight: MB.Space.row)
+            .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .combine)
         .accessibilityHint("Shows the sellers")
         .accessibilityIdentifier("suppliers-choose-\(l.good.rawValue)")
     }
 
     private func from(_ l: SupplyLine) -> String {
-        guard let seller = l.sellerName else { return "Choose a seller" }
-        return l.sellerID == nil ? "From your own production" : "From " + seller
+        guard let seller = l.sellerName else { return "Nobody sells you these yet" }
+        return l.sellerID == nil ? "Your own production" : seller
     }
 
-    private func figure(_ value: String, _ label: String, tone: Color) -> some View {
-        VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-            Text(value).mbText(.rowFigure, color: tone).lineLimit(1)
-            Text(label).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-        }
+    private func lasting(_ l: SupplyLine, byHand: Bool) -> String {
+        if byHand && l.onTheWay > 0 { return "On the way, \(SupplyWords.arrives(l.arrivesInDays ?? 1))" }
+        if l.runsOutInDays == 0 { return "Runs out today" }
+        return l.isShort ? "Runs out \(SupplyWords.when(l.runsOutInDays))" : "\(SupplyWords.left(l.runsOutInDays)) left"
     }
 
     private func order(_ outlook: SupplyOutlook) -> some View {

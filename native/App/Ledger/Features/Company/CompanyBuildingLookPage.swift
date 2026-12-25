@@ -130,6 +130,7 @@ struct BuildingLookSummary: ScreenSummary {
 struct CompanyBuildingLookPage: View {
     @Environment(GameStore.self) private var store
     var companyID: Int
+    private let switcher: Bool
 
     @State private var part: BuildingLookPart
     @State private var outside: PremisesLookSlot = .roof
@@ -142,8 +143,9 @@ struct CompanyBuildingLookPage: View {
     @State private var showPacks = false
     @State private var shortNeed = 0
 
-    init(companyID: Int, part: BuildingLookPart = .walls) {
+    init(companyID: Int, part: BuildingLookPart = .walls, switcher: Bool = true) {
         self.companyID = companyID
+        self.switcher = switcher
         _part = State(initialValue: part)
     }
 
@@ -174,9 +176,11 @@ struct CompanyBuildingLookPage: View {
                 }
             }
             .mbScreen(title: shownPart.title, subtitle: s.name, pinned: {
-                MBSegmented(selection: $part, items: parts, title: { (p: BuildingLookPart) -> String in p.rawValue }, label: "Building",
-                            identifier: { (p: BuildingLookPart) -> String in "building-look-" + p.rawValue.lowercased() })
-                    .padding(.horizontal, MB.Space.page)
+                if switcher {
+                    MBSegmented(selection: $part, items: parts, title: { (p: BuildingLookPart) -> String in p.rawValue }, label: "Building",
+                                identifier: { (p: BuildingLookPart) -> String in "building-look-" + p.rawValue.lowercased() })
+                        .padding(.horizontal, MB.Space.page)
+                }
             }, trailing: { EmptyView() })
             .onChange(of: part) { _, _ in picked = nil }
             .onChange(of: outside) { _, _ in picked = nil }

@@ -32,6 +32,13 @@ struct SupplierPage {
                              others: offers.filter { $0.listedPrice > 0 && (!$0.isFull || $0.sellerID == current?.sellerID) }.map(\.priceAfterGroup))
     }
 
+    static let harbourPictures: [String] = ["prop.harbourwarehouse", "backdrop.backdrop.harbour", "collection.harbour", "backdrop.gold.backdrop.harbourdusk", "backdrop.gold.coll.harbour"]
+
+    static func harbourArt(_ sellerID: String, among sellers: [String]) -> String {
+        let index: Int = sellers.sorted().firstIndex(of: sellerID) ?? 0
+        return harbourPictures[index % harbourPictures.count]
+    }
+
     static func averageLabel(_ shown: Int, unit: String) -> String { "average for " + SupplierListModel.amountWords(shown, unit: unit) }
 
     func title(_ o: SupplierOffer) -> String {
@@ -54,33 +61,32 @@ struct SupplierListScreen: View {
     var companyID: Int
     var need: SupplierNeedRoute
     @State private var opened: SupplierProfileRoute?
-    @State private var picked: String?
     @State private var sort: SupplierSort = .price
 
     var body: some View {
         if let e = store.engine, let page = read(e) {
             let models: [SupplierRowModel] = SupplierListModel.sorted(SupplierListModel.rows(offers: page.offers, current: page.current, cur: page.currency, places: page.places.lines, metres: page.places.metres),
                                                                       by: sort, offers: page.offers)
-            let chosen: String? = picked ?? models.first?.id
             MBScroll {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
-                    header(page)
-                    MBFacts(facts: facts(page, e))
+                    header(page, e)
+                    due(page)
                     if models.isEmpty {
                         MBEmptyState.nothingYet(title: "Nobody is selling this right now.")
                             .accessibilityIdentifier("suppliers-empty")
                     } else {
                         MBSegmented(selection: $sort, items: SupplierSort.offered(isService: page.isService), title: \.title, label: "Sort suppliers", identifier: { "suppliers-sort-\($0.title)" })
-                        VStack(spacing: MB.Space.s) {
+                        VStack(spacing: 0) {
                             ForEach(models) { (m: SupplierRowModel) in
                                 if let o = page.offers.first(where: { $0.sellerID == m.id }) {
-                                    card(page, o, selected: m.id == chosen)
+                                    line(page, o)
+                                    if m.id != models.last?.id { MBHairline() }
                                 }
                             }
                         }
                         .animation(MBMotion.enter, value: sort)
-                        if let o = page.offers.first(where: { $0.sellerID == chosen }) { action(page, o) }
                     }
+                    action(page)
                     NavigationLink { SupplierMoreScreen(companyID: companyID, good: need.good).modifier(CompanyColours(companyID: companyID)) } label: {
                         MBMoreLine(detail: "Your deal, imports, warehouse, feedback")
                     }
@@ -90,7 +96,7 @@ struct SupplierListScreen: View {
                 .padding(.bottom, MB.Space.l)
             }
             .accessibilityIdentifier("suppliers-list")
-            .mbScreen(title: page.name, subtitle: "Suppliers for " + page.companyName)
+            .mbScreen(title: page.name, subtitle: page.companyName)
             .environment(\.mbFeedbackBelow, true)
             .navigationDestination(item: $opened) { (r: SupplierProfileRoute) in SupplierProfileScreen(companyID: companyID, route: r).modifier(CompanyColours(companyID: companyID)) }
         } else {
@@ -113,103 +119,83 @@ struct SupplierListScreen: View {
                             line: outlook?.lines.first { $0.good == good }, byHand: outlook?.byHand ?? false)
     }
 
-    private func header(_ page: SupplierPage) -> some View {
-        let standing = page.standing
-        var title: String = standing.title
-        var detail: String = standing.detail
-        if let line = page.line, line.isShort {
-            title = "Runs out \(SupplyWords.when(line.runsOutInDays))."
-            detail = SupplyWords.lastDay(line.orderByDays)
+    private func header(_ page: SupplierPage, _ e: GameEngine) -> some View {
+        let change: String? = e.goodWeeklyChange(GoodID(rawValue: need.good), companyID: companyID).map { (c: Double) -> String in
+            let percent: Int = Int((c * 100).rounded())
+            return percent == 0 ? "same as last week" : "\(percent > 0 ? "up" : "down") \(Figures.percentPoints(Double(abs(percent)), decimals: 0)) this week"
         }
-        if page.line?.isShort != true, let late = page.currentOffer.map({ SupplyWords.late($0.history) }), late > 0, let c = page.current {
-            detail = "\(c.sellerName) was late \(late == 1 ? "once" : late == 2 ? "twice" : "\(late) times") this month."
-        }
-        return HStack(alignment: .center, spacing: MB.Space.m) {
-            SupplierGoodPicture(good: GoodID(rawValue: need.good), name: page.name, size: 72)
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(title).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("suppliers-need-title")
-                Text(detail).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                if let weeks = page.current?.noticeWeeksLeft {
-                    MBStatusPill(text: SupplierListModel.noticeLine(weeks: weeks), state: .tight)
-                        .accessibilityIdentifier("suppliers-notice")
+        let weekly: Int = page.line?.perWeek ?? page.offers.first?.weeklyOrder ?? page.row?.weeklyUnits ?? 0
+        let group: Double = page.current?.groupRate ?? 0
+        let use: String = "You use \(SupplierListModel.amountWords(weekly, unit: page.unit)) a week" + (group > 0 ? ", \(Figures.percent(group, decimals: 0)) off for buying together" : "") + "."
+        return VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            if let average = page.average {
+                Text("Price now, " + SupplierPage.averageLabel(page.shown, unit: page.unit)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                    Text(SupplierWords.money(average * Double(page.shown), page.currency)).mbText(.bigFigure, color: MB.inkBright).lineLimit(1).minimumScaleFactor(0.6)
+                    if let change { Text(change).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(page.standing.title + " " + use).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
-        .accessibilityElement(children: .contain)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("suppliers-need-title")
     }
 
-    private func facts(_ page: SupplierPage, _ e: GameEngine) -> [MBFact] {
-        var out: [MBFact] = []
-        let weekly: Int = page.line?.perWeek ?? page.offers.first?.weeklyOrder ?? page.row?.weeklyUnits ?? 0
-        let covered: Bool = (page.current?.coverage ?? 0) >= 1
-        out.append(MBFact(value: SupplierListModel.amountWords(weekly, unit: page.unit), label: "you use a week",
-                          note: page.current == nil ? nil : covered ? "all covered" : "partly covered", noteTone: covered ? MB.gain : MB.caution))
-        if let line = page.line {
-            out.append(MBFact(value: SupplyWords.left(line.runsOutInDays), label: "left", note: line.isShort ? "too little" : "enough",
-                              tone: line.isShort ? MB.loss : MB.inkBright, noteTone: line.isShort ? MB.loss : MB.gain))
-        }
-        if let average = page.average {
-            let change: String? = e.goodWeeklyChange(GoodID(rawValue: need.good), companyID: companyID).map { (c: Double) -> String in
-                let percent: Int = Int((c * 100).rounded())
-                return percent == 0 ? "same as last week" : "\(percent > 0 ? "up" : "down") \(Figures.percentPoints(Double(abs(percent)), decimals: 0)) this week"
+    @ViewBuilder private func due(_ page: SupplierPage) -> some View {
+        if let line = page.line, line.isShort {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text("Runs out \(SupplyWords.when(line.runsOutInDays)).").mbText(.cardTitle, color: MB.caution)
+                Text(SupplyWords.lastDay(line.orderByDays)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
-            out.append(MBFact(value: SupplierWords.money(average * Double(page.shown), page.currency), label: SupplierPage.averageLabel(page.shown, unit: page.unit), note: change))
+            .accessibilityElement(children: .combine)
+        } else if let line = page.line {
+            Text(line.onTheWay > 0 ? "On the way, \(SupplyWords.arrives(line.arrivesInDays ?? 1))." : "Lasts \(SupplyWords.left(line.runsOutInDays)).")
+                .mbText(.caption, color: MB.inkSoft)
         }
-        if page.line == nil, let rate = page.current?.groupRate, rate > 0 {
-            out.append(MBFact(value: Figures.percent(rate, decimals: 0), label: "group discount", note: "already taken off", tone: MB.gain))
+        if let weeks = page.current?.noticeWeeksLeft {
+            MBStatusPill(text: SupplierListModel.noticeLine(weeks: weeks), state: .tight)
+                .accessibilityIdentifier("suppliers-notice")
         }
-        return out
     }
 
-    private func card(_ page: SupplierPage, _ o: SupplierOffer, selected: Bool) -> some View {
-        let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
-        let price: Double = o.priceAfterGroup * Double(page.shown)
-        let versus: String? = SupplyWords.versus(price, average: page.average.map { $0 * Double(page.shown) }) { SupplierWords.money($0, page.currency) }
-        let late: Bool = o.history.contains { !$0.onTime }
-        let cheaper: Bool = versus?.hasSuffix("below average") == true
-        let dearer: Bool = versus?.hasSuffix("above average") == true
-        return Button { picked = o.sellerID } label: {
+    private func line(_ page: SupplierPage, _ o: SupplierOffer) -> some View {
+        let mine: Bool = o.sellerID == page.current?.sellerID
+        let late: Int = o.history.filter { !$0.onTime }.count
+        let first: String = o.character.isEmpty ? page.about(o) : o.character
+        let about: String = o.history.isEmpty ? first : first + ", " + SupplyWords.record(o.history).lowercased()
+        let far: String? = o.isService ? nil : page.places.lines[o.sellerID].flatMap { (l: String) -> String? in l.components(separatedBy: ", ").count > 1 ? l.components(separatedBy: ", ").last : nil }
+        return Button { opened = SupplierProfileRoute(good: need.good, sellerID: o.sellerID) } label: {
             HStack(spacing: MB.Space.m) {
                 seller(page, o)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    HStack(spacing: MB.Space.xs) {
-                        Text(page.title(o)).mbText(.name, color: MB.ink).lineLimit(2).minimumScaleFactor(0.8)
-                        if o.sellerID == page.current?.sellerID {
-                            MBStatusPill(text: "Yours", state: .ok).accessibilityIdentifier("suppliers-yours")
-                        }
-                        if o.isFull && o.sellerID != page.current?.sellerID { MBStatusPill(text: "Full", state: .closed) }
-                    }
-                    Text(page.about(o)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                    Text(SupplyWords.record(o.history)).mbText(.caption, color: late ? MB.loss : o.history.isEmpty ? MB.inkSoft : MB.gain)
+                    Text(page.title(o)).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(about).mbText(.caption, color: late > 1 ? MB.loss : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    if mine { MBStatusPill(text: "Yours", state: .ok).accessibilityIdentifier("suppliers-yours") }
+                    if o.isFull && !mine { MBStatusPill(text: "Full", state: .closed) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                    Text(SupplierWords.money(price, page.currency)).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
-                    Text("for " + SupplierListModel.amountWords(page.shown, unit: page.unit)).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-                    if let versus {
-                        Text(versus).mbText(.micro, color: cheaper ? MB.gain : dearer ? MB.loss : MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
-                    }
+                    Text(SupplierWords.money(o.priceAfterGroup * Double(page.shown), page.currency)).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
+                    if let far { Text(far).mbText(.caption, color: MB.inkSoft).lineLimit(1) }
+                    if !o.isService { Text(SupplyWords.left(max(1, o.deliveryDays))).mbText(.caption, color: MB.inkSoft).lineLimit(1) }
                 }
                 .layoutPriority(1)
             }
-            .padding(MB.Space.m)
+            .padding(.vertical, MB.Space.m)
             .frame(minHeight: MB.Space.row)
-            .contentShape(shape)
-            .background(shape.fill(selected ? MB.cardHair.opacity(0.35) : Color.clear))
-            .overlay(shape.strokeBorder(selected ? MB.brass : Color.clear, lineWidth: 2))
+            .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
-        .opacity(o.isFull && o.sellerID != page.current?.sellerID ? 0.6 : 1)
+        .opacity(o.isFull && !mine ? 0.6 : 1)
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("supplier-row-\(o.sellerID)")
     }
 
     @ViewBuilder private func seller(_ page: SupplierPage, _ o: SupplierOffer) -> some View {
         if o.source == .government {
-            MBArt(.file("prop.harbourwarehouse"), contentMode: .fit).frame(width: 56, height: 48)
+            let art: String = SupplierPage.harbourArt(o.sellerID, among: page.offers.filter { $0.source == .government }.map(\.sellerID))
+            MBArt(.file(art)).frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
         } else if let e = store.engine, let id = o.companyID, let co = e.state.company(id) {
             CompanyCrest(art: TradeArt.crest(logoID: e.companyLogoID(companyID: id), tradeID: co.type), mark: e.businessMark(co), size: .s44, label: o.sellerName)
         } else {
@@ -217,58 +203,32 @@ struct SupplierListScreen: View {
         }
     }
 
-    private func action(_ page: SupplierPage, _ o: SupplierOffer) -> some View {
-        let isCurrent: Bool = o.sellerID == page.current?.sellerID
+    @ViewBuilder private func action(_ page: SupplierPage) -> some View {
         let good = GoodID(rawValue: need.good)
-        let line: SupplyLine? = page.line
-        return VStack(spacing: MB.Space.s) {
-            if !isCurrent {
-                Button { sign(o) } label: { Text(o.isFull ? "\(page.title(o)) is full" : "Buy from \(page.title(o))").frame(maxWidth: .infinity) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                    .disabled(o.isFull)
-                    .accessibilityIdentifier("supplier-sign")
-            } else if page.byHand, let line, line.onTheWay == 0 || line.isShort {
-                let id: Int = companyID
-                let read: SupplyCostSummary? = store.summary("supplyCost.\(id).\(need.good)") { (e: GameEngine) -> SupplyCostSummary in SupplyCostSummary(cost: e.supplyOrderCost(companyID: id, good: good)) }
+        if page.byHand, !page.isService, let line = page.line, page.current != nil, line.onTheWay == 0 || line.isShort {
+            let id: Int = companyID
+            let read: SupplyCostSummary? = store.summary("supplyCost.\(id).\(need.good)") { (e: GameEngine) -> SupplyCostSummary in SupplyCostSummary(cost: e.supplyOrderCost(companyID: id, good: good)) }
+            VStack(spacing: MB.Space.s) {
                 Button { order(good) } label: {
-                    Text("Order \(SupplierListModel.amountWords(line.orderUnits, unit: page.unit)) now, \(SupplierWords.money(read?.cost ?? 0, page.currency))").frame(maxWidth: .infinity)
+                    Text("Order \(SupplierListModel.amountWords(line.orderUnits, unit: page.unit)), \(SupplierWords.money(read?.cost ?? 0, page.currency))").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("supplier-order")
+                Text(SupplyWords.arrival(lead: line.leadDays, runsOut: line.runsOutInDays)).mbText(.caption, color: MB.inkSoft)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Text(caption(page, o, isCurrent: isCurrent)).mbText(.caption, color: MB.inkSoft)
+            .frame(maxWidth: .infinity)
+        } else if !page.byHand, let c = page.current {
+            Text("Your manager orders from \(c.sellerName).").mbText(.caption, color: MB.inkSoft)
                 .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            Button { opened = SupplierProfileRoute(good: need.good, sellerID: o.sellerID) } label: { Text("See the seller").underline() }
-                .buttonStyle(MBQuietButtonStyle())
-                .accessibilityIdentifier("suppliers-see-seller")
+                .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity)
-    }
-
-    private func caption(_ page: SupplierPage, _ o: SupplierOffer, isCurrent: Bool) -> String {
-        if isCurrent {
-            if let line = page.line, page.byHand, line.onTheWay > 0 { return "On the way, \(SupplyWords.arrives(line.arrivesInDays ?? 1))." }
-            if page.isService { return "You pay \(page.title(o)) as you use the hours." }
-            return page.byHand ? "From \(page.title(o)), your seller." : "Your manager orders from \(page.title(o))."
-        }
-        if let now = page.currentOffer?.priceAfterGroup, now > o.priceAfterGroup {
-            return "\(SupplierWords.money((now - o.priceAfterGroup) * Double(page.shown), page.currency)) less for every \(SupplierListModel.amountWords(page.shown, unit: page.unit))."
-        }
-        return "A deal costs nothing to sign."
     }
 
     private func order(_ good: GoodID) {
         let id: Int = companyID
         let result: SupplyOrderResult? = store.act { (e: inout GameEngine) -> SupplyOrderResult in e.orderSupply(companyID: id, good: good) }
         if let result { store.show(SupplyWords.ordered(result), tone: result.orders > 0 ? "good" : "warn") }
-    }
-
-    private func sign(_ o: SupplierOffer) {
-        let id: Int = companyID
-        let good = GoodID(rawValue: need.good)
-        let seller: String = o.sellerID
-        let result: SupplierChoice? = store.act { (e: inout GameEngine) -> SupplierChoice in e.supplierChoose(companyID: id, good: good, sellerID: seller) }
-        if case .refused(let why)? = result { store.show(why, tone: "warn") } else { store.show("\(o.sellerName) is now your supplier.", tone: "good") }
     }
 }

@@ -84,6 +84,13 @@ final class CompanyTodayPagesTests: XCTestCase {
         XCTAssertEqual(CompanyDashboardSummary.askLine(e, co, m), "Print flyers or Stay open late?")
     }
 
+    func testACompanyWithNoTradingDayDoesNotTalkAboutTheFirstWeek() throws {
+        let e = try showcase()
+        for co in e.state.liveCompanies where co.status == .open {
+            XCTAssertNotEqual(CompanyDashboardSummary.make(e, companyID: co.id).reason, "Shows after the first trading week", co.type)
+        }
+    }
+
     func testProfitBarsAreNamedByWeekday() throws {
         let e = try showcase()
         let days: Set<String> = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]

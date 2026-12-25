@@ -392,7 +392,10 @@ struct BuildHereScreen: View {
                            range: Double(s.floorsLow)...Double(s.floorsHigh))
         }
         DesignFinishPicker(luxury: $luxury)
-        if s.kind != .house && s.kind != .mansion && !styleName.isEmpty {
+        let looks: [HouseLook] = store.houseLooks(ref, kind: s.kind, floors: s.floors)
+        if looks.count > 1 {
+            HouseLookPicker(plotID: plotID, looks: looks, shown: store.buildingPicture(ref, kind: s.kind, floors: s.floors)?.name ?? "")
+        } else if s.kind != .house && s.kind != .mansion && !styleName.isEmpty {
             row(title: "Style", detail: styleName, identifier: "build-style") { styling = true }
         }
         ViewThatFits(in: .horizontal) {

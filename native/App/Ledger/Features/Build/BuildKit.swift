@@ -417,47 +417,6 @@ struct BuildFloatingBack: View {
     }
 }
 
-struct BuildWayRow: View {
-    var icon: MBIcon
-    var title: String
-    var detail: String
-    var value: String
-    var main = false
-    var identifier: String
-    var action: () -> Void
-    @Environment(\.mbPalette) private var palette
-    @Environment(\.isEnabled) private var enabled
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
-        let ink: Color = main ? MB.brassInk : MB.ink
-        Button {
-            MBHaptics.play(.tick)
-            action()
-        } label: {
-            HStack(spacing: MB.Space.page) {
-                MBIconView(icon, size: MB.Icon.l, color: ink)
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(title).mbFace(15, 700, ink)
-                    Text(detail).mbFace(12, 500, ink).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: MB.Space.s)
-                Text(value).mbFace(13, 700, ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
-            }
-            .multilineTextAlignment(.leading)
-            .padding(.horizontal, MB.Space.page)
-            .padding(.vertical, MB.Space.m)
-            .frame(maxWidth: .infinity, minHeight: 74, alignment: .leading)
-            .background(shape.fill(main ? palette.look.accent : palette.surface))
-            .opacity(enabled ? 1 : 0.5)
-            .contentShape(shape)
-        }
-        .buttonStyle(MBPressStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(identifier)
-    }
-}
-
 extension GameStore {
     var buildOverviewNow: BuildOverview? { memo("build.overview") { (e: GameEngine) -> BuildOverview in e.buildOverview() } }
 

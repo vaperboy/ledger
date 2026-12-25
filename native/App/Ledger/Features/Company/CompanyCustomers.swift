@@ -47,7 +47,7 @@ struct CustomersSummary: ScreenSummary {
             accountLimit: info.limit,
             accounts: info.accounts.map { Account(account: $0, profile: e.keyAccountProfile($0), monthly: e.accountMonthly(companyID: companyID, accountID: $0.id)) },
             lost: e.lostCustomers(companyID: companyID),
-            salesADay: Int(saturating: (co.lastWeekUnits / 7).rounded()),
+            salesADay: salesADay(units: e.salesItems(companyID: companyID).map(\.recentUnits), lastWeek: co.lastWeekUnits),
             openComplaints: e.complaintItems(companyID: companyID).count,
             contractCount: e.volumeContracts(companyID: companyID).count,
             requests: e.businessRequests(companyID: companyID),
@@ -63,6 +63,23 @@ struct CustomersSummary: ScreenSummary {
     struct WhoBuysSegment: Equatable, Identifiable {
         var id: String
         var share: Double
+    }
+
+    static func salesADay(units: [Double], lastWeek: Double) -> Int {
+        let week: Double = units.isEmpty ? lastWeek : units.reduce(0, +)
+        return Int(saturating: (week / 7).rounded())
+    }
+
+    static func whoBuysRing(kind: CustomerMix.Kind, consumerShare: Double, salesADay: Int) -> [WhoBuysSegment] {
+        if salesADay <= 0 || kind == .consumers { return [] }
+        return whoBuysSegments(consumerShare: consumerShare)
+    }
+
+    static func whoBuysLines(kind: CustomerMix.Kind, consumerShare: Double, salesADay: Int) -> [String] {
+        if salesADay <= 0 { return ["Who usually buys here", "No sales yet"] }
+        if kind == .consumers { return ["\(Figures.counted(salesADay, "sale", "sales")) a day, all to people who walk in"] }
+        let shares: [WhoBuysSegment] = whoBuysSegments(consumerShare: consumerShare).filter { kind != .businesses || $0.id == "Businesses" }
+        return shares.map { $0.id + " " + Figures.percent($0.share, decimals: 0) }
     }
 
     static func whoBuysSegments(consumerShare: Double) -> [WhoBuysSegment] {
@@ -122,11 +139,13 @@ struct CompanyCustomers: View {
                     .accessibilityIdentifier("customers-headline")
                 if let mix = s.mix { WhoBuysCard(mix: mix, salesADay: s.salesADay) }
                 WhyTheyLeftSection(leaving: s.leaving, lost: s.lost)
-                CustomersNearby(company: company)
-                MBRowStack {
+                VStack(spacing: 0) {
+                    MBHairline()
                     reviewsRow(s)
+                    MBHairline()
                     businessRow(s)
                 }
+                CustomersNearby(company: company)
                 CustomersRegulars(company: company, jump: jump)
                 CompanyPerformance(figures: s.performance)
                 if let mix = s.mix { CustomerSalesCard(mix: mix, currency: engine.currency(for: company)) }
@@ -333,6 +352,14 @@ private struct WhoBuysCard: View {
     private static let thickness: CGFloat = 20
 
     var body: some View {
+        content
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(spoken)
+            .accessibilityIdentifier("customers-who")
+    }
+
+    private var content: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: MB.Space.l) {
                 donut
@@ -344,37 +371,41 @@ private struct WhoBuysCard: View {
                 legend
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(spoken)
-        .accessibilityIdentifier("customers-who")
     }
 
     private var people: Double { min(1, max(0, mix.consumerShare)) }
 
     private var segments: [CustomersSummary.WhoBuysSegment] {
-        CustomersSummary.whoBuysSegments(consumerShare: people)
+        CustomersSummary.whoBuysRing(kind: mix.kind, consumerShare: people, salesADay: salesADay)
+    }
+
+    private var lines: [String] {
+        CustomersSummary.whoBuysLines(kind: mix.kind, consumerShare: people, salesADay: salesADay)
     }
 
     private var spoken: String {
-        let parts: [String] = segments.map { (p: CustomersSummary.WhoBuysSegment) -> String in p.id.lowercased() + " " + Figures.percent(p.share, decimals: 0) }
-        return "Who buys: " + parts.joined(separator: ", ") + ". \(salesADay) sales a day."
+        let words: String = "Who buys: " + lines.joined(separator: ", ") + "."
+        return mix.kind == .consumers || salesADay <= 0 ? words : words + " " + Figures.counted(salesADay, "sale", "sales") + " a day."
     }
 
-    private func color(_ index: Int) -> Color {
-        let colors: [Color] = [accent.color, MB.caution, MB.brass, MB.gain]
-        return colors[index % colors.count]
-    }
+    private func tint(_ id: String) -> Color { id == "People" ? accent.color : MB.brassHi }
+
+    private var everyoneWalksIn: Bool { mix.kind == .consumers && salesADay > 0 }
 
     private var donut: some View {
         ZStack {
+            if segments.isEmpty {
+                Circle().stroke(everyoneWalksIn ? accent.color : MB.inkFaint.opacity(0.35), lineWidth: Self.thickness)
+            }
             ForEach(Array(segments.enumerated()), id: \.element.id) { (i: Int, p: CustomersSummary.WhoBuysSegment) in
                 let start: Double = segments.prefix(i).reduce(0) { $0 + $1.share }
-                Circle().trim(from: start, to: start + p.share).stroke(color(i), lineWidth: Self.thickness).rotationEffect(.degrees(-90))
+                Circle().trim(from: start, to: max(start, start + p.share - 0.008)).stroke(tint(p.id), lineWidth: Self.thickness).rotationEffect(.degrees(-90))
             }
-            VStack(spacing: 0) {
-                Text("\(salesADay)").mbText(.cardFigure).monospacedDigit()
-                Text("sales a day").mbText(.micro, color: MB.inkSoft)
+            if salesADay > 0 {
+                VStack(spacing: 0) {
+                    Text("\(salesADay)").mbText(.cardFigure).monospacedDigit()
+                    Text("sales a day").mbText(.micro, color: MB.inkSoft)
+                }
             }
         }
         .padding(Self.thickness / 2)
@@ -383,14 +414,21 @@ private struct WhoBuysCard: View {
 
     private var legend: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            if mix.kind != .businesses { key("People", people, accent.color) }
-            if mix.kind != .consumers { key("Businesses", 1 - people, MB.caution) }
+            if segments.isEmpty {
+                ForEach(lines, id: \.self) { (line: String) in
+                    Text(line).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                ForEach(segments.filter { mix.kind != .businesses || $0.id == "Businesses" }) { (p: CustomersSummary.WhoBuysSegment) in
+                    key(p.id, p.share, tint(p.id))
+                }
+            }
         }
     }
 
     private func key(_ title: String, _ share: Double, _ tint: Color) -> some View {
         HStack(spacing: MB.Space.s) {
-            RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous).fill(tint).frame(width: 12, height: 12)
+            Circle().fill(tint).frame(width: 10, height: 10)
             Text(title + " " + Figures.percent(share, decimals: 0)).mbText(.body, color: MB.ink)
         }
     }
@@ -509,11 +547,6 @@ struct CompanyBusinessPage: View {
     }
 
     @ViewBuilder private func accounts(_ e: GameEngine, _ co: Company, _ s: CustomersSummary) -> some View {
-        HStack {
-            Text("Key accounts").mbText(.overline, color: MB.inkSoft)
-            Spacer()
-            Text("\(s.accounts.count) of \(s.accountLimit)").mbText(.caption, color: MB.inkSoft)
-        }
         if s.accounts.isEmpty {
             MBEmptyState(drawing: .emptyCustomers, title: "No business accounts yet. Companies that want to buy from you send a request.")
                 .accessibilityIdentifier("empty-customers")

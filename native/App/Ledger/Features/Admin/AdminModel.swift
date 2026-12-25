@@ -16,6 +16,7 @@ final class AdminModel {
     private(set) var health: AdminHealth?
     private(set) var activity: AdminActivity?
     private(set) var reports: AdminReports?
+    private(set) var today: AdminToday?
     private(set) var closedReports: AdminReports?
     private(set) var ceiling: AdminCeilingList?
     private(set) var loading = false
@@ -55,6 +56,7 @@ final class AdminModel {
         } catch {
             failure = text(error)
         }
+        today = try? await server.adminToday()
         do {
             computers = try await server.adminComputerPlayers()
             computersUnavailable = false

@@ -7,7 +7,7 @@ import Businesses
 import Simulation
 
 final class TypedMoneyTests: XCTestCase {
-    private func game(_ country: String = "GB", cash: Double = 50_000_000) throws -> (GameEngine, Currency) {
+    private func game(_ country: String = "UK", cash: Double = 50_000_000) throws -> (GameEngine, Currency) {
         var e = try ScenarioTests.engine(country)
         e.update { s, _, _ in s.cash = cash }
         let cur = e.homeCurrency
@@ -59,6 +59,7 @@ final class TypedMoneyTests: XCTestCase {
         let places: [String: [String]] = [
             "AirStay/MoneyPeopleActions.swift": ["currency.typed(text)", "currency.fieldText(", "amount / currency.rate"],
             "Bank/BankPartPay.swift": ["currency.typed(new", "currency.fieldText("],
+            "Bank/BankLoanDetail.swift": ["currency.typed(new", "currency.fieldText("],
             "World/DonateScreen.swift": ["r.cur.typed(text", "r.cur.fieldText("],
             "World/PresidentScreen.swift": ["s.currency.typed(budgetText)"],
             "Friends/SponsorPages.swift": ["homeCurrency.typed(typed)"],

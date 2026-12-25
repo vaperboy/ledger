@@ -25,7 +25,7 @@ struct RankingsBoards: View {
     @Environment(PhoneTabSelection.self) private var selection
 
     @DayKept("rankings.kind") private var kind: LeaderboardKind = .weekProfit
-    @DayKept("rankings.view") private var view: RankView = .nearby
+    @DayKept("rankings.view") private var view: RankView = .world
     @State private var fetched: RankFetch?
     @State private var held: [RankView: RankFetch] = [:]
     @State private var moved: Int?
@@ -71,7 +71,7 @@ struct RankingsBoards: View {
                     slow = !Task.isCancelled
                 }
                 .mbSheet(isPresented: $choosing, title: "Choose a list", detent: .page) {
-                    RankChooser(pick: RankPick(kind, helpful: helpful), view: view, onPick: { pick($0) }, onView: { (v: RankView) in
+                    RankChooser(pick: RankPick(kind, helpful: helpful), view: view, city: cityName(e), country: countryName(e), onPick: { pick($0) }, onView: { (v: RankView) in
                         selection.boardHelpful = false
                         view = v
                     }, close: { choosing = false })
@@ -98,10 +98,19 @@ struct RankingsBoards: View {
         }
     }
 
+    private func cityName(_ e: GameEngine) -> String {
+        let cities: Set<String> = Set(e.state.companies.filter { $0.status.isLive }.map(\.cityID))
+        if cities.count > 1 { return "Your cities" }
+        let id: String = cities.first ?? e.state.player.cityID
+        return e.homeCountry.cities.first { $0.id == id }?.name ?? "Your city"
+    }
+
+    private func countryName(_ e: GameEngine) -> String { OnlineCountry.name(e.state.homeCountryCode) }
+
     private var picker: some View {
         HStack(spacing: MB.Space.s) {
             pill(RankChoice.title(RankPick(kind, helpful: helpful)), id: "rank-choose-list")
-            if !helpful { pill(RankChoice.title(view), id: "rank-choose-scope") }
+            if !helpful { pill(store.engine.map { RankChoice.title(view, city: cityName($0), country: countryName($0)) } ?? RankChoice.title(view), id: "rank-choose-scope") }
         }
         .padding(.horizontal, MB.Space.stageSide)
         .padding(.top, MB.Space.m)
@@ -145,6 +154,18 @@ struct RankingsBoards: View {
         return row
     }
 
+    private func ownWaitingRow(_ e: GameEngine) -> some View {
+        let mine: LeaderboardSubmission = e.shownLeaderboardRow(playerID: online.profile?.id ?? "me")
+        let cur: Currency = e.homeCurrency
+        let value: Double = mine.value(kind)
+        let name: String = e.state.player.name
+        let row = RankRowLine(id: mine.playerID, rank: view == .world ? BoardRankMemory.lastRank(kind) ?? 0 : 0, name: name, value: value,
+                              valueText: kind == .netWorth ? cur.compact(value) : MarketFormat.money(value, cur),
+                              isYou: true, avatar: .name(name, isYou: true), showsFigure: kind != .weekProfit || mine.weekProfit != nil)
+        return RankRow(line: row, tradingResult: kind != .netWorth)
+            .padding(.top, MB.Space.s)
+    }
+
     private func content(_ e: GameEngine) -> some View {
         MBScroll {
             VStack(spacing: 0) {
@@ -172,7 +193,7 @@ struct RankingsBoards: View {
                         waitingLines
                         unlisted
                     } else {
-                        RankRowsSkeleton(rows: 3)
+                        ownWaitingRow(e)
                     }
                 }
                 links
@@ -198,19 +219,25 @@ struct RankingsBoards: View {
                 withAnimation(MBMotion.enter) { moreOpen.toggle() }
             }
             if moreOpen {
-                link("Top 10", "", open: topShown, id: "rank-top") { withAnimation(MBMotion.enter) { topShown.toggle() } }
+                link("Top 10", "The ten best", open: topShown, id: "rank-top") { withAnimation(MBMotion.enter) { topShown.toggle() } }
                 if topShown, let b = board {
-                    RankBoardList(title: "Top 10", lines: Array(b.top.prefix(10)), around: [], tradingResult: kind != .netWorth,
+                    RankBoardList(title: "Top 10", lines: b.best, around: [], tradingResult: kind != .netWorth,
                                   onOpen: { (o: RankOpened) in opened = o })
                 }
                 link("Hall of Fame", hallLine, open: hallShown, id: "rank-hall") { withAnimation(MBMotion.enter) { hallShown.toggle() } }
                 if hallShown { RankingRecords() }
                 if reviewsOpen {
-                    link("Customer reviews", "What your customers say", id: "phone-tab-Reviews") { selection.tab = .reviews }
+                    link("Customer reviews", reviewLine, id: "phone-tab-Reviews") { selection.tab = .reviews }
                 }
             }
         }
         .padding(.top, MB.Space.s)
+    }
+
+    private var reviewLine: String {
+        guard let e = store.engine else { return "" }
+        let s: ReviewsSummary = ReviewsSummary.make(e, companyID: 0, isNew: { (_: String) -> Bool in false })
+        return RankChoice.reviews(enough: s.enough, rating: s.rating, word: s.word)
     }
 
     private var hallLine: String {
@@ -336,7 +363,8 @@ struct RankingsBoards: View {
         let next: RankNext? = RankNext.make(you: you, rows: top + around) { (gap: Double) -> String in
             k == .netWorth ? cur.compact(gap) : MarketFormat.money(gap, cur)
         }
-        return RankBoardSummary(heroRank: standing.you?.rank, count: standing.count, top: top, around: around, you: you, next: next)
+        return RankBoardSummary(heroRank: standing.you?.rank, count: standing.count, top: top, around: around, you: you, next: next,
+                                best: standing.top.prefix(10).map(lines))
     }
 
     private func climb(_ b: RankBoardSummary, week: Int) -> RankReplay? {
@@ -426,7 +454,7 @@ struct RankingsBoards: View {
 
     private func fetchLooks(_ e: GameEngine) async {
         guard let b = board, let f = fetched else { return }
-        let missing: [String] = RankLooks.missing(rows: b.top + b.around, known: profiles)
+        let missing: [String] = RankLooks.missing(rows: b.top + b.around + b.best, known: profiles)
         guard !missing.isEmpty else { return }
         let service: any OnlineService = online.service
         let found: [PlayerProfile] = await withTaskGroup(of: PlayerProfile?.self) { (group: inout TaskGroup<PlayerProfile?>) -> [PlayerProfile] in

@@ -91,7 +91,7 @@ struct MakeOfferSheet: View {
 enum PrivateOfferWords {
     static func daysLeft(_ days: Int) -> String {
         if days <= 0 { return "Ends today" }
-        return days == 1 ? "1 real day left" : "\(days) real days left"
+        return RealTimeWords.daysLeft(days)
     }
 
     static func headline(waiting: Int, count: Int) -> String {
@@ -113,13 +113,35 @@ enum PrivateOfferWords {
     }
 
     static func waits(_ o: PrivateOffer) -> Bool { (o.selling && o.status == "open") || (!o.selling && o.status == "countered") }
+
+    static func others(_ names: [String]) -> String {
+        guard !names.isEmpty else { return "" }
+        var unique: [String] = []
+        for n in names where !unique.contains(n) { unique.append(n) }
+        let who: String = unique.count == 1 ? unique[0] : unique.dropLast().joined(separator: ", ") + " and " + unique[unique.count - 1]
+        return names.count == 1 ? "1 more waits for \(who)." : "\(names.count) more wait for \(who)."
+    }
+
+    static func rowTitle(count: Int, first: String) -> String { count == 1 ? first : "Private offers, \(count)" }
+
+    static func sentence(_ o: PrivateOffer, amount: String, counter: String?) -> String {
+        title(o, amount: amount, counter: counter) + " for " + o.title + "."
+    }
+
+    static func urgent(_ offers: [PrivateOffer]) -> PrivateOffer? {
+        let live: [PrivateOffer] = offers.filter(\.isLive)
+        let waiting: [PrivateOffer] = live.filter { (o: PrivateOffer) -> Bool in waits(o) }
+        return (waiting.isEmpty ? live : waiting).min { $0.daysLeft < $1.daysLeft }
+    }
 }
 
 struct PrivateOffersList: View {
+    @Binding var chosen: String?
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
     @State private var pending: PendingAction?
-    @State private var chosen: String?
+    @State private var showFinished = false
+    @Environment(\.mbPalette) private var palette
 
     private var model: PrivateOffersModel { PrivateOffersModel.shared }
     private var live: [PrivateOffer] { model.offers.filter(\.isLive).sorted { PrivateOfferWords.waits($0) && !PrivateOfferWords.waits($1) } }
@@ -129,8 +151,6 @@ struct PrivateOffersList: View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             if let id = chosen, let o = model.offers.first(where: { $0.id == id }) {
                 PrivateOfferCard(offer: o, busy: model.busy.contains(o.id), ask: { (p: PendingAction) in pending = p })
-                Button("Back to your offers") { chosen = nil }
-                    .buttonStyle(MBQuietButtonStyle())
             } else {
                 list
             }
@@ -141,19 +161,24 @@ struct PrivateOffersList: View {
     }
 
     @ViewBuilder private var list: some View {
-        Text(PrivateOfferWords.headline(waiting: model.waiting, count: live.count)).mbText(.pageTitle)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityAddTraits(.isHeader)
+        let first: PrivateOffer? = live.first { (o: PrivateOffer) -> Bool in PrivateOfferWords.waits(o) }
+        let waitingOnThem: [String] = live.filter { (o: PrivateOffer) -> Bool in !PrivateOfferWords.waits(o) }.map(\.otherName)
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(PrivateOfferWords.headline(waiting: model.waiting, count: live.count)).mbText(.pageTitle)
+                .accessibilityAddTraits(.isHeader)
+            if !waitingOnThem.isEmpty { Text(PrivateOfferWords.others(waitingOnThem)).mbText(.body, color: MB.inkSoft) }
+        }
+        .fixedSize(horizontal: false, vertical: true)
         if model.offers.isEmpty {
             Text("When a player wants to buy one of your companies, or answers your offer, it shows here.")
                 .mbText(.body, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        ForEach(live) { (o: PrivateOffer) in row(o) }
+        if let first { featured(first) }
+        ForEach(live.filter { $0.id != first?.id }) { (o: PrivateOffer) in row(o) }
         if !finished.isEmpty {
-            Text("Finished offers").mbText(.bodyStrong, color: MB.inkSoft)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(finished) { (o: PrivateOffer) in row(o) }
+            finishedRow
+            if showFinished { ForEach(finished) { (o: PrivateOffer) in row(o) } }
         }
     }
 
@@ -161,21 +186,76 @@ struct PrivateOffersList: View {
         store.engine.map { (e: GameEngine) -> String in OfferMoney.text(v, e) } ?? ""
     }
 
+    private func time(_ o: PrivateOffer) -> some View {
+        HStack(spacing: MB.Space.xs) {
+            if o.status != "agreed" { MBIconView(.clock, size: MB.Icon.s, color: MB.brass) }
+            Text(o.status == "agreed" ? "Agreed" : PrivateOfferWords.daysLeft(o.daysLeft)).mbText(.caption, color: MB.brass)
+        }
+        .fixedSize()
+    }
+
+    private func featured(_ o: PrivateOffer) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack(spacing: MB.Space.m) {
+                TeamInitials(name: o.otherName, size: InboxMetrics.disc)
+                Spacer(minLength: MB.Space.s)
+                time(o)
+            }
+            Text(PrivateOfferWords.title(o, amount: money(o.amount), counter: o.counter.map { money($0) }) + " for " + o.title)
+                .mbText(.momentTitle)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                MBHaptics.play(.tick)
+                chosen = o.id
+            } label: {
+                Text("See the offer").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .accessibilityIdentifier("offer-row-\(o.id)")
+        }
+        .padding(MB.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(palette.look.accent.opacity(0.07)))
+    }
+
+    private var finishedRow: some View {
+        Button {
+            MBHaptics.play(.tick)
+            withAnimation(MBMotion.enter) { showFinished.toggle() }
+        } label: {
+            HStack(spacing: MB.Space.s) {
+                Text("Finished offers").mbText(.bodyStrong)
+                Spacer(minLength: MB.Space.s)
+                Text("\(finished.count)").mbText(.body, color: MB.inkSoft)
+                MBIconView(.chevron, size: MB.Icon.s, color: MB.inkSoft).rotationEffect(.degrees(showFinished ? 90 : 0))
+            }
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("offers-finished")
+    }
+
     private func row(_ o: PrivateOffer) -> some View {
         Button {
             MBHaptics.play(.tick)
             chosen = o.id
         } label: {
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    Text(o.otherName).mbText(.name)
-                    Spacer(minLength: MB.Space.s)
-                    if o.isLive { Text(o.status == "agreed" ? "Agreed" : PrivateOfferWords.daysLeft(o.daysLeft)).mbText(.caption, color: MB.brass) }
+            VStack(spacing: MB.Space.m) {
+                HStack(alignment: .top, spacing: InboxMetrics.gap) {
+                    TeamInitials(name: o.otherName, size: InboxMetrics.disc)
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                            Text(o.otherName).mbText(.name)
+                            Spacer(minLength: MB.Space.s)
+                            if o.isLive { time(o) }
+                        }
+                        Text(PrivateOfferWords.sentence(o, amount: money(o.amount), counter: o.counter.map { money($0) }))
+                            .mbText(.caption, color: MB.inkSoft)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                Text(PrivateOfferWords.title(o, amount: money(o.amount), counter: o.counter.map { money($0) }) + " for " + o.title + ".")
-                    .mbText(.caption, color: MB.inkSoft)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
                 MBHairline()
             }
             .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
@@ -200,7 +280,12 @@ private struct PrivateOfferCard: View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(offer.otherName).mbText(.name)
-                if offer.isLive { Text(PrivateOfferWords.daysLeft(offer.daysLeft)).mbText(.caption, color: MB.brass) }
+                if offer.isLive {
+                    HStack(spacing: MB.Space.xs) {
+                        MBIconView(.clock, size: MB.Icon.s, color: MB.brass)
+                        Text(PrivateOfferWords.daysLeft(offer.daysLeft) + (PrivateOfferWords.waits(offer) ? " to answer" : "")).mbText(.caption, color: MB.brass)
+                    }
+                }
             }
             Text(PrivateOfferWords.title(offer, amount: money(offer.amount), counter: offer.counter.map { money($0) })).mbText(.pageTitle)
                 .fixedSize(horizontal: false, vertical: true)

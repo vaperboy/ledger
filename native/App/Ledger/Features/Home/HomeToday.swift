@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 enum HomePart: String, CaseIterable, Identifiable, Sendable {
-    case shortcuts, businesses, offer, today, goal, season
+    case shortcuts, profit, businesses, offer, today
 
     var id: String { rawValue }
 }
@@ -16,10 +16,9 @@ extension HomeSummary {
         return HomePart.allCases.filter { (part: HomePart) -> Bool in
             switch part {
             case .shortcuts, .offer: return true
+            case .profit: return trading && !starting
             case .businesses: return !companies.isEmpty && !starting
             case .today: return (today.trade != nil || !today.lines.isEmpty) && !starting
-            case .goal: return goal != nil && !starting
-            case .season: return season != nil && !starting
             }
         }
     }
@@ -212,82 +211,6 @@ struct HomeTodaySummary: Equatable, Sendable {
     }
 }
 
-struct HomeGoalSummary: Equatable, Sendable {
-    var title: String
-    var progress: String
-    var fraction: Double
-    var ready: Bool
-    var xp: Int
-    var gold: Int
-    var entry: PlayMissions.Entry
-
-    var heading: String { (ready ? "Goal done: " : "Next goal: ") + title }
-
-    var reward: String { gold > 0 ? "+\(gold) gold and \(xp) XP" : "+\(xp) XP" }
-
-    var detail: String { ready ? reward : progress + ", " + reward }
-
-    var line: String { ready ? "Done: " + reward : detail }
-
-    static func pick(_ entries: [PlayMissions.Entry]) -> PlayMissions.Entry? {
-        let open: [PlayMissions.Entry] = entries.filter { (m: PlayMissions.Entry) -> Bool in !m.claimed }
-        return open.first { (m: PlayMissions.Entry) -> Bool in m.ready }
-            ?? open.max { (a: PlayMissions.Entry, b: PlayMissions.Entry) -> Bool in a.fraction < b.fraction }
-    }
-
-    static func make(_ e: GameEngine) -> HomeGoalSummary? {
-        guard let m = pick(e.missionEntries(.day)) ?? pick(e.missionEntries(.week)) else { return nil }
-        let currency: Currency = e.homeCurrency
-        let words: String = MissionCardSummary.words(progress: m.progress, target: m.target, money: m.money) { (v: Double) -> String in currency.amount(v) }
-        return HomeGoalSummary(title: m.title, progress: words, fraction: m.fraction, ready: m.ready, xp: m.xp, gold: m.gold, entry: m)
-    }
-}
-
-struct HomeSeasonSummary: Equatable, Sendable {
-    var number: Int
-    var tier: Int
-    var tiers: Int
-    var fraction: Double
-    var daysLeft: Int
-    var nextTier: Int
-    var nextID: String
-    var nextTitle: String
-    var nextKind: String = ""
-
-    var detail: String {
-        let days: String = RealTimeWords.daysLeft(daysLeft)
-        guard !nextTitle.isEmpty else { return days }
-        let named: Bool = nextKind.isEmpty || nextTitle.localizedCaseInsensitiveContains(nextKind)
-        return "Next reward: " + nextTitle + (named ? "" : " " + nextKind.lowercased()) + ". " + days
-    }
-
-    static func kindWords(_ reward: SeasonReward) -> String {
-        switch reward.kind {
-        case .gold, .box, .xp: return ""
-        default: return reward.kindLabel
-        }
-    }
-
-    static func make(_ pass: SeasonPass, today: Int) -> HomeSeasonSummary? {
-        let left: Int = pass.daysLeft(today: today)
-        guard left > 0 else { return nil }
-        var nextTier: Int = 0
-        var next: SeasonReward?
-        var tier: Int = pass.tier + 1
-        while next == nil && tier <= SeasonPass.tierCount {
-            if let reward = pass.reward(.free, tier: tier) ?? pass.reward(.premium, tier: tier) {
-                next = reward
-                nextTier = tier
-            }
-            tier += 1
-        }
-        let fraction: Double = pass.isComplete ? 1 : (Double(pass.tier) + pass.tierProgress) / Double(SeasonPass.tierCount)
-        return HomeSeasonSummary(number: pass.seasonNumber, tier: pass.tier, tiers: SeasonPass.tierCount, fraction: min(1, max(0, fraction)),
-                                 daysLeft: left, nextTier: nextTier, nextID: next?.id ?? "", nextTitle: next?.title ?? "",
-                                 nextKind: next.map { (r: SeasonReward) -> String in kindWords(r) } ?? "")
-    }
-}
-
 struct HomeTodayCard: View {
     let summary: HomeTodaySummary
     let look: PlayerLook
@@ -331,28 +254,21 @@ struct HomeTodayCard: View {
     }
 
     private func figure(_ trade: HomeTodaySummary.Line) -> some View {
-        Button {
-            MBHaptics.play(.tick)
-            store.openApp(.profile, request: .stats)
-        } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                if let currency = store.engine?.homeCurrency {
-                    Text(currency.change(summary.profit))
-                        .mbText(.displayFigure, color: look.money(summary.profit))
-                        .contentTransition(.numericText(value: summary.profit))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                }
-                (Text(summary.mood + " ") + Text(mark).foregroundStyle(summary.change > 0 ? look.gain : look.loss) + Text(trade.detail))
-                    .mbText(.body, color: look.ink)
-                    .lineLimit(type.isAccessibilitySize ? 5 : 2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .multilineTextAlignment(.leading)
+        VStack(alignment: .leading, spacing: 0) {
+            if let currency = store.engine?.homeCurrency {
+                Text(currency.change(summary.profit))
+                    .mbText(.displayFigure, color: look.money(summary.profit))
+                    .contentTransition(.numericText(value: summary.profit))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
+            (Text(summary.mood + " ") + Text(mark).foregroundStyle(summary.change > 0 ? look.gain : look.loss) + Text(trade.detail))
+                .mbText(.body, color: look.ink)
+                .lineLimit(type.isAccessibilitySize ? 5 : 2)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
         }
-        .buttonStyle(MBPressStyle())
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(trade.title + ". " + trade.detail)
         .accessibilityIdentifier("home-today-trading")
@@ -365,21 +281,13 @@ struct HomeTodayCard: View {
 
     @ViewBuilder private var money: some View {
         if let currency = store.engine?.homeCurrency {
-            Button {
-                MBHaptics.play(.tick)
-                store.openApp(.bank)
-            } label: {
-                Text(HomeTodaySummary.moneyWords(cashIn: currency.amount(summary.cashIn), cashOut: currency.amount(summary.cashOut),
-                                                 contracts: summary.contractsPaid > 0 ? currency.amount(summary.contractsPaid) : nil, lost: summary.profit < -0.5))
-                    .mbText(.caption, color: look.soft)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(MBPressStyle())
-            .accessibilityHint("Opens the bank")
-            .accessibilityIdentifier("home-money")
+            Text(HomeTodaySummary.moneyWords(cashIn: currency.amount(summary.cashIn), cashOut: currency.amount(summary.cashOut),
+                                             contracts: summary.contractsPaid > 0 ? currency.amount(summary.contractsPaid) : nil, lost: summary.profit < -0.5))
+                .mbText(.caption, color: look.soft)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("home-money")
         }
     }
 
@@ -413,113 +321,11 @@ struct HomeTodayCard: View {
     private func open(_ line: HomeTodaySummary.Line) {
         switch line.kind {
         case .supply: store.openCompany(line.companyID, section: .suppliers)
-        case .trading: store.openApp(.profile, request: .stats)
-        case .weather: store.openApp(.inbox, tab: .news)
+        case .trading: break
+        case .weather: store.openApp(.inbox, tab: .news, request: .newsWeather)
         case .delivery: store.push(.company(line.companyID))
         case .team:
             if line.companyID != 0 { store.push(.company(line.companyID)) } else { store.openApp(.inbox) }
-        }
-    }
-}
-
-private struct HomeRewardRow<Trailing: View>: View {
-    let look: PlayerLook
-    let title: String
-    let detail: String
-    var mark: ClockMark? = nil
-    let fraction: Double
-    let reward: Unlockable?
-    let identifier: String
-    let action: () -> Void
-    @ViewBuilder let trailing: () -> Trailing
-    @Environment(\.dynamicTypeSize) private var type
-
-    var body: some View {
-        HStack(spacing: MB.Space.s) {
-            Button {
-                MBHaptics.play(.tick)
-                action()
-            } label: {
-                HStack(spacing: MB.Space.m) {
-                    picture.accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(title).mbText(.bodyStrong, color: look.ink).lineLimit(type.isAccessibilitySize ? 4 : 2)
-                        HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
-                            if let mark { ClockMarkView(mark: mark, color: look.soft) }
-                            Text(detail).mbText(.caption, color: look.soft).lineLimit(type.isAccessibilitySize ? 4 : 2)
-                        }
-                    }
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                }
-                .frame(minHeight: MB.Space.touch)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(MBPressStyle())
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier(identifier)
-            trailing()
-        }
-        .padding(.vertical, MB.Space.xs)
-        .accessibilityElement(children: .contain)
-    }
-
-    private var picture: some View {
-        Group {
-            if let reward {
-                RewardPicture(item: reward, size: MB.Space.touch - MB.Space.m)
-            } else {
-                MBIconView(.trophy, size: MB.Icon.l, color: look.accent)
-            }
-        }
-        .frame(width: MB.Space.touch, height: MB.Space.touch)
-        .background(Circle().fill(look.tile))
-        .overlay {
-            Circle().stroke(look.line, lineWidth: 3)
-            Circle().trim(from: 0, to: min(max(fraction, 0), 1))
-                .stroke(look.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-        }
-        .padding(MB.Space.xxs)
-    }
-}
-
-struct HomeGoalCard: View {
-    let summary: HomeGoalSummary
-    let look: PlayerLook
-    @Environment(GameStore.self) private var store
-
-    var body: some View {
-        HomeRewardRow(look: look, title: summary.title, detail: summary.line, fraction: summary.fraction,
-                      reward: summary.gold > 0 ? .gold(summary.gold) : .xp(summary.xp), identifier: "home-next-goal",
-                      action: { store.openGoals(tab: .missions) }) {
-            if summary.ready {
-                Button("Collect") { claim() }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
-                    .fixedSize()
-                    .accessibilityLabel("Collect " + summary.title)
-                    .accessibilityIdentifier("home-goal-claim")
-            }
-        }
-    }
-
-    private func claim() {
-        guard store.claimMission(summary.entry) != nil else { return }
-        store.tell("Reward claimed", summary.reward, tone: "good")
-    }
-}
-
-struct HomeSeasonCard: View {
-    let summary: HomeSeasonSummary
-    let look: PlayerLook
-    @Environment(GameStore.self) private var store
-
-    var body: some View {
-        HomeRewardRow(look: look, title: "Season \(summary.number), step \(summary.tier) of \(summary.tiers)", detail: summary.detail, mark: .real,
-                      fraction: summary.fraction, reward: LookKit.item(summary.nextID).map { (r: SeasonReward) -> Unlockable in Unlockable(r) },
-                      identifier: "home-season", action: { store.openGoals(tab: .pass) }) {
-            MBIconView(.chevron, size: MB.Icon.s, color: look.soft).accessibilityHidden(true)
         }
     }
 }

@@ -1,6 +1,8 @@
 import Foundation
 
 extension SupabaseOnlineService {
+    func adminToday() async throws -> AdminToday { try decode(AdminToday.self, try await rpcData("admin_today", read: true)) }
+
     func adminSnapshot() async throws -> AdminSnapshot { try decode(AdminSnapshot.self, try await rpcData("admin_overview")) }
 
     func adminSetRule(key: String, value: Double, reason: String) async throws {

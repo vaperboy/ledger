@@ -36,6 +36,12 @@ struct CompanyStop: Equatable {
     var offset: CGFloat = 0
 }
 
+struct CompanyMoreOrigin {
+    var companyID: Int
+    var stop: CompanyStop
+    var steps: CompanyBackSteps
+}
+
 struct CompanyBackSteps: Equatable {
     private(set) var stops: [CompanyStop] = []
 
@@ -157,8 +163,8 @@ struct CompanyDetailView: View {
                     content(current, co, e, summary)
                 }
                 .mbSectionSlide(current, in: tabs, spacing: MB.Space.gutter)
-                if current == .dashboard || current == .manage || current == .results {
-                    MBMoreLine(hint: "Switch company, settings, feedback", id: "company-settings") { store.push(.companySettings(companyID)) }
+                if current == .dashboard && !tabs.contains(.manage) {
+                    MBMoreLine(hint: co.status.isLive ? "Switch company, settings, feedback" : "Switch company, papers, feedback", id: "company-settings") { openMore() }
                 }
             }
             .padding(.horizontal, MB.Space.page)
@@ -195,8 +201,11 @@ struct CompanyDetailView: View {
     }
 
     private func heading(_ look: CompanyFace, _ air: CGFloat) -> some View {
-        CompanyTitle(face: look)
-            .padding(.top, MB.Space.l + air)
+        HStack(alignment: .bottom, spacing: MB.Space.s) {
+            CompanyTitle(face: look)
+            CompanyStatePill(companyID: companyID)
+        }
+        .padding(.top, MB.Space.l + air)
     }
 
     private func pageName(_ current: CompanyTab, _ co: Company, _ e: GameEngine, _ summary: CompanyPageSummary) -> String? {
@@ -240,8 +249,10 @@ struct CompanyDetailView: View {
                 } else {
                     Spacer(minLength: MB.Space.s)
                 }
-                PictureButton(icon: .edit, label: "Change the company look") { store.push(.wardrobeBusiness(companyID)) }
-                    .accessibilityIdentifier("company-customise")
+                if co.status == .open || co.status == .setup {
+                    PictureButton(icon: .edit, label: "Change the company look") { store.push(.wardrobeBusiness(companyID)) }
+                        .accessibilityIdentifier("company-customise")
+                }
                 if phoneHome != nil { MBAppTools(place: co.name) }
             }
         }
@@ -325,14 +336,18 @@ struct CompanyDetailView: View {
         }
     }
 
+    private func openMore() {
+        store.moreOrigin = CompanyMoreOrigin(companyID: companyID, stop: here, steps: backSteps)
+        store.push(.companySettings(companyID))
+    }
+
     private func openOps(_ p: OpsPart) { store.push(.ops(companyID, p.rawValue)) }
 
     @ViewBuilder private func content(_ tab: CompanyTab, _ co: Company, _ e: GameEngine, _ summary: CompanyPageSummary) -> some View {
         switch tab {
         case .dashboard:
-            CompanyToday(engine: e, company: co, openSales: { salesPart = .sales; show(.sales) }, openResults: { show(.results) },
-                         openStock: { openStock() }, run: { (t: CompanyDashboardSummary.Target) in run(t, co, e) },
-                         openMore: { store.push(.companySettings(companyID)) })
+            CompanyToday(engine: e, company: co, openStock: { openStock() }, run: { (t: CompanyDashboardSummary.Target) in run(t, co, e) },
+                         openMore: { openMore() })
         case .team:
             CompanyTeam(engine: e, company: co)
         case .manage:
@@ -340,6 +355,7 @@ struct CompanyDetailView: View {
         case .sales:
             salesContent(co, e, summary)
         case .results:
+            CompanyMonthResults(engine: e, company: co)
             CompanyDayByDay(engine: e, company: co)
             BusinessResultsView(engine: e, company: co)
                 .coachAnchor(.results)
@@ -347,13 +363,14 @@ struct CompanyDetailView: View {
     }
 
     @ViewBuilder private func manage(_ co: Company, _ e: GameEngine) -> some View {
-        if Self.availableSections(co, e).contains(.operations) {
-            CompanyManageHeadline(engine: e, company: co, run: { (t: CompanyDashboardSummary.Target) in run(t, co, e) }, order: { openStock() })
+        if co.status == .closed && Self.availableSections(co, e).contains(.operations) {
+            CompanyClosedManage(engine: e, company: co, open: { (t: ManageTile.Target) in open(t) })
+        } else if Self.availableSections(co, e).contains(.operations) {
             runner(co, e)
             tiles(co, e)
         } else {
             if Self.availableSections(co, e).contains(.staff) {
-                CompanyManageGrid(tiles: [ManageTile(id: "company-tab-team", icon: .team, title: "Team", state: "", warning: false, target: .team)],
+                CompanyManageGrid(tiles: [ManageTile(id: "company-tab-team", icon: .team, title: "Team", state: "", warning: false, target: .team), ManageTile.more],
                                   open: { (t: ManageTile.Target) in open(t) })
             }
             CompanyClub(engine: e, company: co)
@@ -389,6 +406,7 @@ struct CompanyDetailView: View {
         case .customers: salesPart = .customers; show(.sales)
         case .work: salesPart = .work; show(.sales)
         case .stock: openStock()
+        case .more: openMore()
         case .marketing: store.openCompany(companyID, section: .marketing)
         case .station(let st): openStation(st)
         case .growth: store.openCompany(companyID, section: .growth)
@@ -433,7 +451,7 @@ struct CompanyDetailView: View {
             }
         case .results: show(.results)
         case .hire: store.push(.hire(co.id))
-        case .settings: store.push(.companySettings(co.id))
+        case .settings: openMore()
         case .message(let id): store.openMessage(id)
         case .setup:
             if sections.contains(.setup) { store.openCompany(co.id, section: .setup) }
@@ -575,6 +593,7 @@ struct CompanyDetailView: View {
         default: break
         }
         if co.status == .setup { return own + [.setup, .overview, .results] }
+        if !co.status.isLive && !co.isHeldForSale { return [.overview, .results] }
         if co.type == "club" { return [.overview] + own + [.results] }
         let extra: Set<CompanySection> = [.projects, .properties, .energy, .salmon, .club, .growth, .salesMarket, .suppliers, .software]
         var list = CompanySection.allCases.filter { $0 != .setup && !extra.contains($0) }

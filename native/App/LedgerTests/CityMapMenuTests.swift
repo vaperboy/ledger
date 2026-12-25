@@ -185,4 +185,74 @@ final class CityMapMenuTests: XCTestCase {
         XCTAssertFalse(CityCardSwipe.closes(from: CGPoint(x: 200, y: 500), by: CGSize(width: 5, height: 120), fits: false))
         XCTAssertFalse(CityCardSwipe.closes(from: CGPoint(x: 200, y: 500), by: CGSize(width: 120, height: 10), fits: true))
     }
+
+    func testTheMapOpensByYourLastPlaceThenYourHomeThenTheCentre() {
+        XCTAssertEqual(CityMapOpening.place(last: "a", home: "h", mine: ["a", "h"]), "a")
+        XCTAssertEqual(CityMapOpening.place(last: "sold", home: "h", mine: ["a", "h"]), "h")
+        XCTAssertNil(CityMapOpening.place(last: nil, home: nil, mine: ["a"]))
+        XCTAssertGreaterThanOrEqual(CityMapCalm.bundled.openZoom, CityMapCalm.bundled.closeFrom)
+    }
+
+    func testOnlySoManyPeopleAndCarsStandCloseTogether() throws {
+        let city = try read().read
+        let scene = CityMapScene(places: city.places, filtering: false, matches: { (_: CityPlaceRead) -> Bool in true },
+                                 price: { (_: CityPlaceRead) -> String in "" }, light: CityMapLight(), serial: 1,
+                                 life: CityMapLife(crowds: CityMapLife.crowds(city.places, hour: 12)))
+        let zoom = CGFloat(CityMapCalm.bundled.openZoom)
+        let window = CGRect(x: scene.heart.x - 195 / zoom, y: scene.heart.y - 422 / zoom, width: 390 / zoom, height: 844 / zoom)
+        XCTAssertLessThanOrEqual(scene.people.filter { window.contains(scene.point($0.x, $0.y)) }.count, 120)
+        XCTAssertLessThanOrEqual(scene.props.filter { $0.art.name.hasPrefix("car.") && window.contains(scene.point($0.x, $0.y)) }.count, 60)
+        XCTAssertEqual(CityMapCrowdLimit.thin(Array(0..<20), cell: 6, most: 3) { _ in (x: 1, y: 1) }.count, 3)
+    }
+
+    func testYourHomeSaysItsCarsAsOnTheOlderCard() {
+        XCTAssertEqual(CityCardWords.homeLine(cars: 4, outside: 2), "Your home, 4 cars, 2 parked outside")
+        XCTAssertEqual(CityCardWords.homeLine(cars: 1, outside: 0), "Your home, 1 car")
+        XCTAssertEqual(CityCardWords.homeLine(cars: 0, outside: 0), "Your home")
+    }
+
+    func testTheFactsOfACardAreOneLine() {
+        let facts = [CityCardFact(value: "260 m2", words: "floor space"), CityCardFact(value: "17k", words: "rent a month", verdict: "cheap")]
+        XCTAssertEqual(CityCardWords.factLine(facts), "260 m2 floor space \u{00B7} 17k rent a month, cheap")
+    }
+
+    func testAPlannedRoadRunsPastThePlaceTheCityNeeds() {
+        let roads = [0, 100, 200, 300, 900].map { (x: Int) -> CityMapRoad in
+            CityMapRoad(from: CGPoint(x: x, y: 0), bend: CGPoint(x: x, y: 5), to: CGPoint(x: x, y: 10), main: true, bridge: false)
+        }
+        XCTAssertEqual(CityMapScene.roadsBy([CGPoint(x: 90, y: 5)], roads: roads) { $0 }.map(\.bend.x), [100, 0, 200])
+        XCTAssertTrue(CityMapScene.roadsBy([], roads: roads) { $0 }.isEmpty)
+    }
+
+    func testMyPlacesListsEverythingThePropertyListHad() {
+        let ref = AssetRef(kind: .building, id: 1)
+        let other = AssetRef(kind: .building, id: 2)
+        func thing(_ ref: AssetRef, _ status: PropertyThingStatus, rent: Double = 0) -> PropertyThing {
+            PropertyThing(ref: ref, projectID: nil, kind: nil, status: status, district: "Centre", value: 100, monthlyRent: rent,
+                          unitsLet: 0, units: 1, floors: 1, sizeM2: 50, frozen: false)
+        }
+        var summary = BuildRootSummary()
+        summary.cities = [PropertyCityView(id: "here", name: "Here", things: [thing(ref, .livedIn)]),
+                          PropertyCityView(id: "there", name: "There", things: [thing(other, .rentedOut, rent: 40)])]
+        XCTAssertEqual(summary.listed(.all, shown: [ref]).map(\.ref), [other])
+        XCTAssertEqual(summary.listed(.buildings, shown: []).map(\.ref), [ref])
+        XCTAssertEqual(summary.listed(.rentedOut, shown: []).map(\.ref), [other])
+        XCTAssertEqual(summary.towns(summary.things, besides: "here"), ["build-building-2": "There"])
+        XCTAssertEqual(summary.rent(other), 40)
+        XCTAssertNil(summary.rent(ref))
+    }
+
+    func testAPlacePageLinkStaysWhereNoButtonOpensIt() {
+        XCTAssertTrue(CityCardWords.needsSeeRow(kind: .free, listed: true, mine: false))
+        XCTAssertTrue(CityCardWords.needsSeeRow(kind: .theirs, listed: true, mine: false))
+        XCTAssertFalse(CityCardWords.needsSeeRow(kind: .rentedOut, listed: true, mine: true))
+        XCTAssertTrue(CityCardWords.needsSeeRow(kind: .home, listed: false, mine: true))
+        XCTAssertFalse(CityCardWords.needsSeeRow(kind: .business, listed: false, mine: true))
+    }
+
+    func testTheRentListSaysHowManyFit() {
+        XCTAssertEqual(StayWords.fitting(count: 5, fitting: 2), "2 fit you.")
+        XCTAssertEqual(StayWords.fitting(count: 5, fitting: 0), "None fits you yet.")
+        XCTAssertEqual(StayWords.fitting(count: 1, fitting: 1), "It fits you.")
+    }
 }

@@ -185,6 +185,11 @@ final class SupplierPageFaultTests: XCTestCase {
         XCTAssertEqual(shown.about(o), "Government")
     }
 
+    func testGovernmentSellersAreToldApartByTheirPicture() {
+        let sellers: [String] = ["a", "b", "c"]
+        XCTAssertEqual(Set(sellers.map { SupplierPage.harbourArt($0, among: sellers) }).count, 3)
+    }
+
     func testTheHeaderSaysWhatItsFigureIs() {
         XCTAssertEqual(SupplierPage.averageLabel(1, unit: "h"), "average for 1 hour")
     }
@@ -300,7 +305,9 @@ final class SupplyWordsTests: XCTestCase {
         XCTAssertEqual(SupplyWords.headline(three), "3 run out tomorrow.")
         XCTAssertEqual(SupplyWords.detail(three), "Too late to get it in time. Order now.")
         XCTAssertEqual(SupplyWords.button(three), "Order all three")
-        XCTAssertEqual(SupplyWords.headline(outlook([], byHand: false)), "Your manager orders the goods.")
+        XCTAssertEqual(SupplyWords.headline(outlook([], byHand: false)), "Everything arrives by itself.")
+        XCTAssertEqual(SupplyWords.arrival(lead: 2, runsOut: 1), "Arrives in 2 days. You will be short for 1 day.")
+        XCTAssertEqual(SupplyWords.arrival(lead: 1, runsOut: 3), "Arrives tomorrow.")
     }
 }
 

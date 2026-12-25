@@ -51,7 +51,7 @@ struct ManageSummary: ScreenSummary {
             let held: Int = licences.filter { $0.form.status == "ok" }.count
             let missing: Int = licences.filter { $0.required && $0.form.status != "ok" }.count
             let extras: Int = licences.count - held - missing
-            out.append(StationSummary(id: "manage-licences", picture: nil, icon: .licence, name: "Licences", detail: "\(held) of \(licences.count) held" + (missing == 0 && extras > 0 ? ", optional" : ""),
+            out.append(StationSummary(id: "manage-licences", picture: nil, icon: .licence, name: "Licences", detail: e.licenceCount(companyID: companyID).words + (missing == 0 && extras > 0 ? ", optional" : ""),
                                       gauge: MBObjectGauge(value: Double(held) / Double(licences.count), label: "Held", tone: missing > 0 ? .caution : .brass),
                                       statusText: missing > 0 ? "\(missing) required missing" : extras > 0 ? "\(extras) optional" : "All held", statusState: missing > 0 ? .bad : .ok,
                                       target: .licences, sheet: false, leaf: nil))

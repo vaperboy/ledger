@@ -51,5 +51,30 @@ Behind "More" (the pictures forgot them): on a person, where they live, talk abo
 ## Not checked
 No app compile, no app or UI test run, no screenshot, no large-text look, no iPhone 17e fit. The golden save was regenerated for the new sold-out count.
 
-## Second stage (sheets staff-supply-person-more, staff-supply-team-money)
-Not started.
+## Second stage: staff-supply-person-more
+Built in place: course list with pictures and "Pay" after a tap, the four course results and "hired away", extra duty with a sentence per job and who already has it, how someone is doing with one button, how the work goes, full report and "how well they could lead". The raise that keeps a leaver and the report figures come from the engine (`PersonStepsBuildTests`). Not built: the pictures of a new manager without a full month beyond the words "No full month yet"; the warning face on a leaver (no mood art for every face).
+
+## Where 24 Dec and 25 Dec both drew a page (D121)
+The 24 Dec picture is followed:
+- One person (company-pages-1, 5): name as the headline, mood bar (it opens "How he is doing"), bubble, Talk and Give a raise, rows course, contract, full report. A pay request shows the thirteen-screens team page instead.
+- Manager (suppliers-equipment-manager): a large portrait, verdict and questions, "runs since", figures and rows; no main button. Pay and bonus, meet, report, dismiss and the help rows are kept (not drawn there). The direction talk is the row "What he goes for".
+- Offer (hiring-stores-buying-homes, 3): pay, slider, average, three quick wages, staff flat and terms, chance of a yes, Send the offer.
+- Candidates for manager: face chips to switch person, "Talk to <name>".
+Not in the pictures' way: extra chips "Extra day off" and "Barista course" on the offer (the game has no such offer), "can start Monday" (no start date in the game).
+Team, Perks, Pay less: see the team note below.
+
+## Worker hiring (hiring-stores-buying-homes.html, city-life/job-market.jpg)
+- [x] N people a day give up waiting, with what a hire would change (`hiring-stores-buying-homes.html`).
+- [x] N people applied: face chips, one person at a time, Talk to them (same file).
+- [x] Name starts today: the payoff page after a yes (same file).
+- [x] Why the wage is up: the third figure is the rise from prices and demand (`city-life/job-market.jpg` 1).
+Differs: the red on the chart spreads the day's total by the shape of the served bars (no hourly record), "can start" is always today, the backdrop is the company room. Tests in `TeamFactsTests`, `CityJobsTests`, `TeamPagesTests` (app tests not run).
+
+## Older mockup list, heading "people" (docs/qa/OLDER_MOCKUPS.md)
+- [x] Gaps: the three hiring rows above.
+- [x] One person (`company-pages-1.jpg` 5): `WorkerProfileSheet.swift`.
+- [x] Your offer (`hiring-stores-buying-homes.html`): `HireOfferPage`.
+- [x] Your manager (`suppliers-equipment-manager.html`): `ManagerPage.swift`.
+- [x] A person asking for more pay (`thirteen-screens.html` 2): the person page's request state.
+- [ ] Team (`company-pages-1.jpg` 4): see the team note.
+

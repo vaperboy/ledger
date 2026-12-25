@@ -53,6 +53,7 @@ struct RoadFactsRead: Decodable, Equatable, Sendable {
     var busy: Bool
     var jobs: Bool
     var landmark: Bool
+    var footfall: Int? = nil
 }
 
 struct RoadPointsRead: Decodable, Equatable, Sendable {

@@ -53,11 +53,9 @@ final class FeatureToursTests: FeatureTourCase {
             guard tapBack() else { return .fail("no Back in Bank") }
             return has("phone-app-Bank", wait: 4) ? .pass() : .fail("Back did not return to the phone")
         }
-        step("home: the companies list shows at most 6 rows or a 'Show all'") {
-            guard goTab("Home"), find(wait: 4, { $0.id.hasPrefix("home-company-") }) != nil else { return .fail("no home-companies-box") }
-            let rows: Int = hits().filter { $0.type == .button && $0.label.contains("\u{00B7}") && !$0.id.hasPrefix("home-") }.count
-            if has("show-all-companies") { return .pass("\(rows) rows + Show all") }
-            return rows <= 6 ? .pass("\(rows) rows") : .fail("\(rows) company rows and no Show all")
+        step("home: every company has a card") {
+            guard goTab("Home"), find(wait: 4, { $0.id.hasPrefix("home-company-") }) != nil else { return .fail("no company card on Home") }
+            return has("show-all-companies") ? .fail("a Show all button is back") : .pass()
         }
         let shortcuts: [String] = ids(prefix: "home-")
         step("home: shortcuts are on screen") { shortcuts.isEmpty ? .fail("no home-* buttons") : .pass("\(shortcuts.count): \(shortcuts.joined(separator: ","))") }
@@ -369,7 +367,7 @@ final class FeatureToursTests: FeatureTourCase {
         phoneAppSwipe("Invest")
         step("back from Records opened on Home returns to Home") {
             guard goTab("Home"), homeVisible(4) else { return .skip("Home not shown") }
-            guard tapID("home-networth", wait: 3), find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("stats-") }) != nil else { return .skip("the net worth card did not open Records") }
+            guard tapID("home-profile", wait: 3), tapID("profile-tab-Records", wait: 3), find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("stats-") }) != nil else { return .skip("the profile did not open Records") }
             guard tapBack() else { return .fail("no Back on Records") }
             return homeVisible(4) ? .pass() : .fail("Back from Records did not return to Home (\(signature().text))")
         }
