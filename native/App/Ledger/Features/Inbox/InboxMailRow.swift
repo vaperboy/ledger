@@ -222,6 +222,7 @@ struct InboxGroupRow: View {
 
 struct MessageDetail: View {
     @Environment(GameStore.self) private var store
+    @Environment(\.popupClose) private var popupClose
     let row: InboxRowSummary
     let onPin: () -> Void
 
@@ -255,7 +256,7 @@ struct MessageDetail: View {
                 if !row.handledBy.isEmpty { Text("Handled by " + row.handledBy).mbText(.caption, color: MB.brass) }
             }
             if let link {
-                Button { link.run() } label: { Text(link.title).frame(maxWidth: .infinity) }.buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                Button { popupClose?(); link.run() } label: { Text(link.title).frame(maxWidth: .infinity) }.buttonStyle(MBSecondaryButtonStyle(size: .regular))
             }
             if row.isUnread && !row.isOpen {
                 Button("Mark read") { store.markRead(row.id) }.buttonStyle(MBQuietButtonStyle())

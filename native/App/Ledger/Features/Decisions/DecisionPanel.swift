@@ -11,6 +11,7 @@ struct DecisionPanel: View {
     var onResolved: () -> Void = {}
 
     @Environment(GameStore.self) private var store
+    @Environment(\.popupClose) private var popupClose
     @State private var pending: PendingAction?
 
     private var shownSummary: DecisionCardSummary {
@@ -24,7 +25,10 @@ struct DecisionPanel: View {
             MBDecisionCard(summary: shownSummary, state: .asked, currencyCode: currencyCode,
                            onAnswer: answer,
                            onOpenInbox: openInbox,
-                           onOpenLink: { (r: NavRoute) in store.push(r) },
+                           onOpenLink: { (r: NavRoute) in
+                               popupClose?()
+                               store.push(r)
+                           },
                            answersFirst: answersFirst)
         }
         .mbConfirm($pending)
@@ -48,6 +52,7 @@ struct DecisionPanel: View {
     }
 
     private func openInbox() {
+        popupClose?()
         store.decisionQueue = []
         store.openApp(.inbox)
     }
