@@ -60,4 +60,11 @@ final class AreaHookTests: XCTestCase {
         let risky = AreaRisk.loanValuePercent(AreaRiskReading(flood: 100, breakIn: 90), footfallPercent: 60)
         XCTAssertGreaterThan(safe, risky)
     }
+
+    func testRainFillsCafesAndEmptiesTerraces() throws {
+        let (e, _) = try read()
+        let tables = e.data.balance.weather
+        XCTAssertGreaterThan(tables.tradeSensitivity["cafe"]?.demandByKind["rain"] ?? 0, 1)
+        XCTAssertLessThan(tables.tradeSensitivity["kiosk"]?.demandByKind["rain"] ?? 2, 1)
+    }
 }
