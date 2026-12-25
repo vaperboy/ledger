@@ -269,11 +269,12 @@ final class TutorialTour: LoopTourCase {
         let row: XCUIElement = first(prefix: "sales-item-")
         guard row.waitForExistence(timeout: 6) else { record(false, "menu: a product row to open", "none"); return }
         row.tap()
-        guard element("item-price-done").waitForExistence(timeout: 8) else { record(false, "menu: the sheet opened", "no price sheet"); return }
+        guard element("item-price-bar").waitForExistence(timeout: 8) else { record(false, "menu: the sheet opened", "no price sheet"); return }
         record(says() != "Tap Next day and see who buys.", "menu: the next step waits", says())
         shot("tutorial-menu-open")
         expectGuide(Self.goBack, "menu: the way out is shown", within: 12)
-        app.buttons["popup-close"].firstMatch.tap()
+        let close: XCUIElement = app.buttons["popup-close"].firstMatch
+        (close.exists ? close : app.buttons["back-button"].firstMatch).tap()
     }
 
     private func goElsewhere() {

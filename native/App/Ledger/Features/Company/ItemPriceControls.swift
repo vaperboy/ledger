@@ -86,6 +86,13 @@ enum ItemPriceWords {
         return t.hasSuffix(".0") ? String(t.dropLast(2)) : t
     }
 
+    static func pace(weekly: Double) -> String {
+        let daily: Double = weekly / 7
+        if daily >= 1 { return units(daily) + " a day" }
+        if weekly < 0.5 { return "under 1 a week" }
+        return "about " + NumberStyle.home.number(weekly, decimals: 0) + " a week"
+    }
+
     static func step(market: Double, cur: Currency) -> Double {
         let cent: Double = 0.01 * cur.rate
         let shown: Double = max(market * 0.02, cent) / cur.rate
