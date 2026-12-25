@@ -11,6 +11,7 @@ extension MB {
         static let m: CGFloat = 10
         static let fieldInset: CGFloat = 12
         static let l: CGFloat = 14
+        static let card: CGFloat = 14
         static let page: CGFloat = 18
         static let stageSide: CGFloat = 20
         static let xl: CGFloat = 26
