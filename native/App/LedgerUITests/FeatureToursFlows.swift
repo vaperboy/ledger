@@ -677,14 +677,14 @@ extension FeatureToursTests {
             var problems: [String] = []
             pause(2.0)
             snap("founding-review")
-            if tapID("founding-details", wait: 3, search: true) || tapWhere(wait: 2, search: true, { $0.label.hasPrefix("See details") }) {
+            if tapID("founding-details", wait: 3, search: true) || tapWhere(wait: 2, search: true, { $0.label.hasSuffix("all price details.") }) {
                 pause(1.5)
                 snap("founding-details")
                 if !has("founding-details-sheet", wait: 2) { problems.append("the details row opened no sheet") }
                 if !tapID("popup-close", wait: 2) { problems.append("the details sheet has no close button") }
                 pause(0.8)
             } else {
-                problems.append("no See details row on the review step")
+                problems.append("no price details row on the review step")
             }
             if case .fail(let m) = primaryInView("new-company-pay") { problems.append(m) }
             if !tapEnabled("new-company-pay", wait: 3) { problems.append("Found is not tappable") }

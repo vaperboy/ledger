@@ -5,20 +5,19 @@ final class TutorialTour: LoopTourCase {
     private static let interruptions: [String] = ["founding-continue", "moment-continue", "alarm-choice-0", "alert-continue", "report-continue", "day-event-skip"]
     private static let taps: [String: String] = [
         "Tap here to start your first business.": "home-start-business",
-        "Now tap the gold button.": "first-trade-open",
+        "Now tap Open.": "first-trade-open",
         "Tap Open my own to choose this one.": "new-company-start",
         "Now tap Choose this place.": "city-choose",
         "Pick a place, then tap Take this place.": "new-company-review",
         "No place to pick here. Tap Next.": "new-company-review",
-        "Name your shop, pick a colour, tap Next.": "new-company-review",
-        "Pick how big, then tap Next.": "new-company-review",
-        "Now tap Found to open it!": "new-company-pay",
+        "Give it a name, then tap Next.": "new-company-review",
+        "Now tap Open to start!": "new-company-pay",
         "Tap your prices.": "company-tab-sales",
         "Tap Manage at the top.": "company-tab-manage",
         "Tap Results to see your money.": "company-tab-results",
         "Tap Next day and see who buys.": "next-day",
         "Tell people about your shop. Tap Marketing.": "manage-marketing",
-        "Read your wish, then tap Ask agencies for ideas.": "marketing-ask",
+        "Read your wish, then tap Ask three agencies.": "marketing-ask",
         "Read the deal, then tap this button.": "contract-continue",
         "Tap this button to sign the deal.": "contract-sign",
         "Tap Customers to see who buys.": "manage-customers",
@@ -52,7 +51,7 @@ final class TutorialTour: LoopTourCase {
     ]
     private static let order: [String] = [
         "Tap your business to open it.", "Tap what you sell to pick its price.", "Tap Next day and see who buys.",
-        "Read your wish, then tap Ask agencies for ideas.", "Customers are the people who buy from you.", "Money in and out. Profit: money you keep.", "This is your Bank. Your money lives here.",
+        "Read your wish, then tap Ask three agencies.", "Customers are the people who buy from you.", "Money in and out. Profit: money you keep.", "This is your Bank. Your money lives here.",
         "Tax: money you pay the country. Pay here.", "Goals give you prizes. Pick one to try.", "Here you rent or buy places in town.",
         "Now sell, earn and hire. Tap Next day.",
     ]
@@ -131,6 +130,7 @@ final class TutorialTour: LoopTourCase {
             next.tap()
             return true
         }
+        if Self.taps[words] == "new-company-review" { app.leaveFoundingMap() }
         let target: XCUIElement
         if let id = Self.taps[words] { target = app.buttons[id].firstMatch } else if let prefix = Self.prefixTaps[words] { target = first(prefix: prefix) } else { return false }
         guard target.waitForExistence(timeout: 6) else { return false }

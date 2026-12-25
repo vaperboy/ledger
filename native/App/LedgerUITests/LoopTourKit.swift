@@ -333,14 +333,27 @@ extension XCUIApplication {
     func leaveFoundingMap() {
         let list: XCUIElement = buttons["founding-map-list"]
         if list.waitForExistence(timeout: 4) { list.tap() }
+        takeFirstPlace()
+    }
+
+    func takeFirstPlace() {
+        let next: XCUIElement = buttons["new-company-review"]
+        guard next.waitForExistence(timeout: 4), !next.isEnabled else { return }
+        let row: XCUIElement = buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'premises-' AND enabled == true")).firstMatch
+        guard row.waitForExistence(timeout: 4) else { return }
+        row.tap()
+        let rent: XCUIElement = buttons["place-rent"]
+        if rent.waitForExistence(timeout: 4) { rent.tap() }
+        Thread.sleep(forTimeInterval: 0.6)
     }
 
     func signFounding() {
         let pad: XCUIElement = descendants(matching: .any).matching(identifier: "signature-pad").firstMatch
         let screenHeight: CGFloat = windows.firstMatch.frame.height
         for _ in 0..<8 {
-            if pad.exists && pad.isHittable && pad.frame.maxY < screenHeight - 190 && pad.frame.minY > 110 { break }
-            swipeUp(velocity: .slow)
+            if pad.exists && pad.isHittable && pad.frame.maxY < screenHeight - 60 && pad.frame.minY > 110 { break }
+            let margin: XCUICoordinate = windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.7))
+            margin.press(forDuration: 0.05, thenDragTo: windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.35)))
         }
         guard pad.exists else { return }
         let from: XCUICoordinate = pad.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.35))
