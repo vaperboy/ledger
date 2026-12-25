@@ -185,6 +185,44 @@ enum MarketBrowse {
     }
 }
 
+extension MarketWords {
+    static func noun(_ category: MarketCategory?, _ count: Int) -> String {
+        switch category {
+        case nil: return count == 1 ? "thing" : "things"
+        case .materials: return count == 1 ? "material" : "materials"
+        case .machines: return count == 1 ? "machine" : "machines"
+        case .vehicles: return count == 1 ? "vehicle" : "vehicles"
+        case .places: return count == 1 ? "place" : "places"
+        case .businesses: return count == 1 ? "business" : "businesses"
+        case .luxury: return count == 1 ? "luxury thing" : "luxury things"
+        case .homes: return count == 1 ? "home" : "homes"
+        case .looks: return count == 1 ? "look" : "looks"
+        }
+    }
+
+    static func order(_ sort: MarketSort) -> String {
+        switch sort {
+        case .newest: return "newest first"
+        case .low: return "cheapest first"
+        case .high: return "dearest first"
+        }
+    }
+
+    static func found(_ count: Int, category: MarketCategory?, sort: MarketSort) -> String {
+        "\(count.whole) \(noun(category, count)), \(order(sort))"
+    }
+
+    static func nothing(category: MarketCategory?, recentOnly: Bool, onlineOnly: Bool, query: String) -> String {
+        let text: String = query.trimmingCharacters(in: .whitespaces)
+        if !text.isEmpty { return "Nothing matches \u{201C}" + text + "\u{201D}. Try another word." }
+        let things: String = noun(category, 0)
+        if recentOnly && onlineOnly { return "No \(things) from online sellers were posted in the last 3 days." }
+        if recentOnly { return "No \(things) were posted in the last 3 days." }
+        if onlineOnly { return "No \(things) from a seller who is online." }
+        return "No \(things) are for sale here now."
+    }
+}
+
 struct MarketEngineSummary: ScreenSummary {
     var items: [MarketItem] = []
     var countryName = ""

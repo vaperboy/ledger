@@ -271,24 +271,22 @@ struct MarketSearchBar: View {
     var body: some View {
         if type.isAccessibilitySize {
             VStack(alignment: .trailing, spacing: MB.Space.s) {
-                pill { field }
-                HStack(spacing: MB.Space.s) { tools }
+                pill
+                filterButton
             }
         } else {
-            pill {
-                HStack(spacing: 0) {
-                    field
-                    tools
-                }
+            HStack(spacing: MB.Space.s) {
+                pill
+                filterButton
             }
         }
     }
 
-    private func pill<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        content()
+    private var pill: some View {
+        field
             .padding(.leading, MB.Space.l)
             .padding(.trailing, MB.Space.xs)
-            .frame(minHeight: MBPhoneGlass.searchHeight)
+            .frame(maxWidth: .infinity, minHeight: MBPhoneGlass.searchHeight)
             .background(Capsule().fill(palette.surface))
             .overlay(Capsule().strokeBorder(palette.edge, lineWidth: MB.Stroke.hair))
     }
@@ -321,23 +319,9 @@ struct MarketSearchBar: View {
         }
     }
 
-    @ViewBuilder private var tools: some View {
-        tool(.filter, "Filter", id: "mk-filter", action: filter)
-            .overlay(alignment: .topTrailing) { if filterOn { MBNewDot().padding(MB.Space.s) } }
-    }
-
-    private func tool(_ icon: MBIcon, _ label: String, id: String, action: @escaping () -> Void) -> some View {
-        Button {
-            MBHaptics.play(.tick)
-            action()
-        } label: {
-            MBIconView(icon, size: MB.Icon.m, color: MB.ink)
-                .frame(width: MB.Space.touch, height: MB.Space.touch)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(MBPressStyle())
-        .accessibilityLabel(label)
-        .accessibilityIdentifier(id)
+    private var filterButton: some View {
+        MBChip(title: "Filter", icon: .filter, isSelected: filterOn) { filter() }
+            .accessibilityIdentifier("mk-filter")
     }
 }
 

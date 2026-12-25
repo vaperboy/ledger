@@ -127,6 +127,103 @@ struct ClosingSaleScreen: View {
     }
 }
 
+enum BargainWords {
+    static func closed(_ count: Int) -> String {
+        count == 1 ? "1 business has closed" : "\(count) businesses have closed"
+    }
+
+    static func cheaper(_ percents: [Int]) -> String {
+        guard let low = percents.min(), let high = percents.max() else { return "What they left behind costs less." }
+        let span: String = low == high ? Figures.percentPoints(Double(low), decimals: 0) : "\(low) to " + Figures.percentPoints(Double(high), decimals: 0)
+        return "What they left behind costs " + span + " less."
+    }
+}
+
+struct BargainCard: View {
+    let item: CityBargainRead.Item
+    let name: String
+    let line: String
+    let price: String
+    let usual: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Color.clear
+                .aspectRatio(167.0 / 92.0, contentMode: .fit)
+                .overlay { GeometryReader { (geo: GeometryProxy) in BrandPhoto(source: ClosingArt.source(kind: item.kind, good: item.good ?? "", seed: item.id), size: geo.size, icon: .storefront, iconSize: 40) } }
+                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+                .overlay(alignment: .topLeading) {
+                    if let percent = item.percentBelow {
+                        Text("\u{2212}" + Figures.percentPoints(Double(percent), decimals: 0))
+                            .marketType(12, 700, MB.glint)
+                            .padding(.horizontal, MB.Space.s)
+                            .padding(.vertical, MB.Space.xxs)
+                            .background(Capsule().fill(MB.loss))
+                            .padding(MB.Space.s)
+                    }
+                }
+                .padding(.bottom, MB.Space.snug)
+            Text(name).marketType(15, 600).lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            if !line.isEmpty { Text(line).marketType(13, 400, MB.inkSoft).lineLimit(1) }
+            MarketPriceTag(price: price, usual: usual)
+            if item.mine { Text("Your listing").marketType(12, 700, MB.brass) }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension GameEngine {
+    func bargainName(_ item: CityBargainRead.Item) -> String {
+        guard let good = item.good else { return "Item" }
+        return item.kind == "equipmentOrVehicle" ? marketModelName(good) : marketGoodName(good)
+    }
+}
+
+struct MarketBargainShelf: View {
+    var openAll: () -> Void
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online: OnlineSession?
+    @Environment(\.dynamicTypeSize) private var type
+    @State private var read: CityBargainRead?
+
+    private var items: [CityBargainRead.Item] { read?.items ?? [] }
+    private var places: Int { read?.places.count ?? 0 }
+
+    private var mineToClear: Bool {
+        guard let e = store.engine else { return false }
+        return !e.closingSaleMachines().isEmpty || !e.closingSaleStock().isEmpty
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            if !items.isEmpty || places > 0 || mineToClear {
+                let total: Int = items.count + places
+                MarketSectionTitle(title: "Bargains this week", actionTitle: total > 0 ? "See all \(total)" : "See all", actionID: "mk-bargains-all", action: openAll)
+            }
+            if !items.isEmpty {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.m, alignment: .top), count: type.isAccessibilitySize ? 1 : 2), alignment: .leading, spacing: MB.Space.m) {
+                    ForEach(Array(items.prefix(2))) { (item: CityBargainRead.Item) in
+                        Button(action: openAll) { card(item) }
+                            .buttonStyle(MBPressStyle())
+                            .accessibilityIdentifier("mk-bargain-" + item.id)
+                    }
+                }
+            }
+        }
+        .task {
+            guard let online, online.isSignedIn, let country = store.engine?.state.homeCountryCode else { return }
+            read = try? await online.service.cityBargains(country: country)
+        }
+    }
+
+    private func card(_ item: CityBargainRead.Item) -> some View {
+        BargainCard(item: item, name: store.engine?.bargainName(item) ?? "", line: item.closedCompany ?? item.sellerName ?? "",
+                    price: store.unitPrice(item.unitPrice), usual: item.usual.map { (u: Double) -> String in store.unitPrice(u) })
+    }
+}
+
 struct MarketBargainsPage: View {
     var openAuctions: () -> Void
     @Environment(GameStore.self) private var store
@@ -138,6 +235,7 @@ struct MarketBargainsPage: View {
     @State private var pending: PendingAction?
     @State private var picked: CityBargainRead.Item?
     @State private var units = 1.0
+    @Environment(\.dynamicTypeSize) private var type
 
     private struct Seller: Identifiable {
         var id: String
@@ -149,7 +247,7 @@ struct MarketBargainsPage: View {
     private var sellers: [Seller] {
         let items: [CityBargainRead.Item] = read?.items ?? []
         let groups = Dictionary(grouping: items) { (i: CityBargainRead.Item) -> String in i.closedCompany ?? i.sellerName ?? "A business" }
-        return groups.map { name, list in Seller(id: name, title: "\(name) has closed", ends: list.map(\.expiresAt).min() ?? 0, items: list) }
+        return groups.map { name, list in Seller(id: name, title: name, ends: list.map(\.expiresAt).min() ?? 0, items: list) }
             .sorted { ($0.ends, $0.id) < ($1.ends, $1.id) }
     }
 
@@ -172,6 +270,9 @@ struct MarketBargainsPage: View {
                     }
                     .buttonStyle(MBRowButtonStyle())
                     .accessibilityIdentifier("bargains-mine")
+                }
+                if !sellers.isEmpty {
+                    MarketPageTitle(title: BargainWords.closed(sellers.count), line: BargainWords.cheaper(sellers.flatMap { (s: Seller) -> [Int] in s.items.compactMap(\.percentBelow) }))
                 }
                 if let failure {
                     MBEmptyState.error(title: failure, retry: { Task { await load() } })
@@ -215,25 +316,23 @@ struct MarketBargainsPage: View {
 
     private func money(_ value: Double) -> String { store.engine?.homeCurrency.amount(value) ?? "" }
 
-    private func name(_ item: CityBargainRead.Item) -> String {
-        guard let e = store.engine, let good = item.good else { return "Item" }
-        if item.kind == "equipmentOrVehicle" {
-            let catalog = e.marketModelName(good)
-            return item.ageYears.map { $0 >= 1 ? "\(catalog), \(Int($0)) years" : catalog } ?? catalog
-        }
-        return "\(e.marketGoodName(good)), \(item.quantity) left"
+    private func name(_ item: CityBargainRead.Item) -> String { store.engine?.bargainName(item) ?? "Item" }
+
+    private func detail(_ item: CityBargainRead.Item) -> String {
+        if item.kind == "equipmentOrVehicle" { return item.ageYears.map { TradeWords.age(Int($0)) } ?? "" }
+        return "\(item.quantity) left"
     }
 
     private func left(_ epoch: Double) -> String { RealTimeWords.wait(max(0, epoch - Date().timeIntervalSince1970)) }
 
     private func section(_ seller: Seller) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(seller.title).mbFace(15, 800, MB.ink)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(seller.title).marketSerif(19)
                 RealTimeLabel("Everything must go in \(left(seller.ends))")
             }
             .accessibilityElement(children: .combine)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.s), GridItem(.flexible())], alignment: .leading, spacing: MB.Space.s) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.m, alignment: .top), count: type.isAccessibilitySize ? 1 : 2), alignment: .leading, spacing: MB.Space.l) {
                 ForEach(seller.items) { (item: CityBargainRead.Item) in tile(item) }
             }
             if let picked, seller.items.contains(where: { $0.id == picked.id }) { part(picked) }
@@ -244,25 +343,7 @@ struct MarketBargainsPage: View {
         Button {
             ask(item)
         } label: {
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                MarketThumb(source: ClosingArt.source(kind: item.kind, good: item.good ?? "", seed: item.id), icon: .storefront, width: 150, height: 110)
-                    .overlay(alignment: .topLeading) {
-                        if let percent = item.percentBelow {
-                            Text(Figures.percent(Double(percent) / 100, decimals: 0) + " below usual").mbFace(11, 800, MB.brassInk)
-                                .padding(.horizontal, MB.Space.s).padding(.vertical, MB.Space.xxs)
-                                .background(Capsule().fill(MB.brassHi))
-                                .padding(MB.Space.xs)
-                        }
-                    }
-                HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
-                    Text(money(item.unitPrice)).mbFace(15, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
-                    if let usual = item.usual { Text(money(usual)).mbFace(11, 600, MB.inkSoft).strikethrough().lineLimit(1).minimumScaleFactor(0.6) }
-                }
-                Text(name(item)).mbFace(12, 600, MB.inkSoft).lineLimit(2)
-                if item.mine { Text("Your listing").mbFace(11, 800, MB.brass) }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
+            BargainCard(item: item, name: name(item), line: detail(item), price: money(item.unitPrice), usual: item.usual.map(money))
         }
         .buttonStyle(MBPressStyle())
         .disabled(item.mine)
