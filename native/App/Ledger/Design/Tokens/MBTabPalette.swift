@@ -158,12 +158,6 @@ struct TabPaletteKey: PreferenceKey {
     }
 }
 
-extension View {
-    func tabPalette(_ palette: TabPalette?) -> some View {
-        preference(key: TabPaletteKey.self, value: palette)
-    }
-}
-
 extension TabTravel {
     var blendedShades: TabShades {
         let now: TabBlend = blend

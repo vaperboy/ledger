@@ -88,17 +88,3 @@ extension MBCardSection where Trailing == EmptyView {
         self.init(title: title, trailing: { EmptyView() }, content: content)
     }
 }
-
-struct MBStatusDot: View {
-    var text: String
-    var tint: Color = MB.inkSoft
-    @Environment(\.mbPalette) private var palette
-    @Environment(\.mbAccent) private var accent
-
-    var body: some View {
-        HStack(spacing: MB.Space.xs) {
-            Circle().fill(palette.ink(tint, accent)).frame(width: 6, height: 6)
-            Text(text).mbText(.caption, color: tint)
-        }
-    }
-}

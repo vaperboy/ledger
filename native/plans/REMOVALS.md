@@ -200,3 +200,11 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/App/Ledger/Features/Account/SignInButtons.swift` sheet to pick between two games: owner, 25 Dec 2026, replaced by the full page ChooseGamePage.
 - `supabase/migrations/0356_admin_reports.sql`: b-small, 25 Dec 2026, my own second copy of the reports page, only ever on claude/w-b-small. Replaced by 0391_moderation.sql already on mac-map.
 - `supabase/tests/admin_reports.sql`: b-small, 25 Dec 2026, the test of that second copy.
+- `native/App/Ledger/Design/Components/MBDashboard.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (MBSearchField, MBShortcutRow).
+- `native/App/Ledger/Design/Components/MBFigureGrid.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (MBStatusDot).
+- `native/App/Ledger/Design/Components/MBPopupHost.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (MBPopupStack).
+- `native/App/Ledger/Design/Cosmetics/RarityFrame.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (RarityTag).
+- `native/App/Ledger/Design/Surfaces/MBLiquidGlass.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (mbChromeGlass, MBGlassGroup).
+- `native/App/Ledger/Design/Tokens/MBGloss.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (tabBarFill, orbFill, orbTrack, orbRim, orbFace).
+- `native/App/Ledger/Design/Tokens/MBPhonePalette.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (gridPhotoRatio, shortcutSize).
+- `native/App/Ledger/Design/Tokens/MBTabPalette.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (tabPalette).

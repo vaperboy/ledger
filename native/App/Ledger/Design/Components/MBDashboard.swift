@@ -7,45 +7,6 @@ struct MBShortcut: Identifiable {
     var action: () -> Void
 }
 
-struct MBShortcutRow: View {
-    let items: [MBShortcut]
-    @Environment(\.dynamicTypeSize) private var type
-    @Environment(\.mbPalette) private var palette
-    @Environment(\.mbAccent) private var accent
-
-    var body: some View {
-        let stacks: Bool = type.isAccessibilitySize
-        let layout: AnyLayout = stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s)) : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.xs))
-        layout {
-            ForEach(items) { (item: MBShortcut) in button(item, stacks: stacks) }
-        }
-    }
-
-    private func button(_ item: MBShortcut, stacks: Bool) -> some View {
-        let shape = RoundedRectangle(cornerRadius: palette.look.radii.control, style: .continuous)
-        let layout: AnyLayout = stacks ? AnyLayout(HStackLayout(spacing: MB.Space.l)) : AnyLayout(VStackLayout(spacing: MB.Space.snug))
-        return Button {
-            MBHaptics.play(.tick)
-            item.action()
-        } label: {
-            layout {
-                MBIconView(item.icon, size: MB.Icon.l, color: accent.color)
-                    .frame(width: MBPhoneGlass.shortcutSize, height: MBPhoneGlass.shortcutSize)
-                    .background(shape.fill(palette.surface))
-                    .overlay(shape.strokeBorder(palette.edge, lineWidth: MB.Stroke.hair))
-                Text(item.title)
-                    .mbText(.caption, color: MB.ink)
-                    .mbOneLine(shrinkTo: 0.6)
-            }
-            .frame(maxWidth: .infinity, alignment: stacks ? .leading : .center)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(MBScalePressStyle())
-        .accessibilityLabel(item.title)
-        .accessibilityIdentifier(item.id)
-    }
-}
-
 struct MBMeterRow: View {
     let title: String
     let value: String
@@ -79,46 +40,6 @@ struct MBMeterRow: View {
                 trailing.fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-}
-
-struct MBSearchField: View {
-    @Binding var text: String
-    let placeholder: String
-    let identifier: String
-    @Environment(\.mbPalette) private var palette
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: palette.look.radii.control, style: .continuous)
-        HStack(spacing: MB.Space.xxs) {
-            MBIconView(.magnifier, size: MB.Icon.m, color: MB.brass)
-            MBField(text: $text, bare: true)
-                .overlay(alignment: .leading) {
-                    if text.isEmpty {
-                        Text(placeholder).mbText(.body, color: MB.inkSoft).mbOneLine(shrinkTo: 0.7)
-                            .padding(.leading, MB.Space.fieldInset)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                    }
-                }
-                .accessibilityLabel(placeholder)
-                .accessibilityIdentifier(identifier)
-            if !text.isEmpty {
-                Button {
-                    MBHaptics.play(.tick)
-                    text = ""
-                } label: {
-                    MBIconView(.close, size: MB.Icon.s, color: MB.inkSoft).frame(width: MB.Space.touch, height: MB.Space.touch)
-                }
-                .buttonStyle(MBPressStyle())
-                .accessibilityLabel("Clear search")
-                .accessibilityIdentifier(identifier + "-clear")
-            }
-        }
-        .padding(.leading, MB.Space.l)
-        .frame(minHeight: MBPhoneGlass.searchHeight)
-        .background(shape.fill(palette.surface))
-        .overlay(shape.strokeBorder(palette.edge, lineWidth: MB.Stroke.hair))
     }
 }
 

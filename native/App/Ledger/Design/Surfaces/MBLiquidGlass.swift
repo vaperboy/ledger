@@ -29,24 +29,8 @@ private struct MBLiquidGlassModifier<S: InsettableShape>: ViewModifier {
     }
 }
 
-struct MBGlassGroup<Content: View>: View {
-    let spacing: CGFloat
-    let content: Content
-
-    init(spacing: CGFloat, @ViewBuilder content: () -> Content) {
-        self.spacing = spacing
-        self.content = content()
-    }
-
-    var body: some View { content }
-}
-
 extension View {
     func mbLiquidGlass<S: InsettableShape>(_ shape: S, fallback: Color? = nil) -> some View {
         modifier(MBLiquidGlassModifier(shape: shape, fallback: fallback, live: false))
-    }
-
-    func mbChromeGlass<S: InsettableShape>(_ shape: S, fallback: Color? = nil) -> some View {
-        modifier(MBLiquidGlassModifier(shape: shape, fallback: fallback, live: true))
     }
 }
