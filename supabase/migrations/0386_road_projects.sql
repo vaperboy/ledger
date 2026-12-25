@@ -46,6 +46,8 @@ create table private.road_takings (
 create unique index road_taking_open on private.road_takings (place_id) where status in ('offered', 'accepted', 'sued');
 create index road_takings_owner on private.road_takings (owner_id, status);
 create table private.road_taken (place_id text primary key references public.city_places (id), project_id uuid not null references private.road_projects (id) on delete cascade);
+create index road_taken_project on private.road_taken (project_id);
+create index road_takings_firm on private.road_takings (firm_owner);
 alter table private.road_projects enable row level security;
 alter table private.road_takings enable row level security;
 alter table private.road_taken enable row level security;

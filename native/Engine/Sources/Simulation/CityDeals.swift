@@ -126,8 +126,9 @@ public extension GameEngine {
     func cityDealTerms(placeID: String, companyID: Int, cityID: String, countryCode: String, rent: Int, price: Int) -> CityDealTerms? {
         let need = CityPlaceNeed(companyID: companyID, cityID: cityID, countryCode: countryCode)
         guard let found = cityPlace(placeID, need: need),
+              let loan = state.areaView(countryCode: countryCode, cityID: cityID, engine: self)?.loanPercent(placeID),
               let renting = state.cityListing(found.place, profile: found.profile, companyID: companyID, amount: Double(rent), buying: false, data: data),
-              let buying = state.cityListing(found.place, profile: found.profile, companyID: companyID, amount: Double(price), buying: true, data: data) else { return nil }
+              let buying = state.cityListing(found.place, profile: found.profile, companyID: companyID, amount: Double(price), buying: true, loanShare: Double(loan) / 100, data: data) else { return nil }
         let world = World(state: state, data: data)
         guard let company = state.company(companyID),
               let lease = CompanySetup.premisesTerms(company, renting.listing, data: data, world: world),
@@ -218,9 +219,10 @@ extension GameEngine {
 
     mutating func leaseCityPlace(_ place: CityPlace, profile: CityProfile, companyID: Int, amount: Int, buy: Bool, keepOtherPlaces: Bool) -> CityDealResult {
         var result = CityDealResult.refused
+        let loan = state.areaView(countryCode: profile.countryCode, cityID: profile.cityID, engine: self)?.loanPercent(place.id) ?? 100
         update { s, d, _ in
             let backup = s
-            guard let made = s.cityListing(place, profile: profile, companyID: companyID, amount: Double(amount), buying: buy, data: d) else {
+            guard let made = s.cityListing(place, profile: profile, companyID: companyID, amount: Double(amount), buying: buy, loanShare: Double(loan) / 100, data: d) else {
                 result = .unsuitable
                 return
             }
@@ -258,13 +260,13 @@ extension GameState {
         }
     }
 
-    func cityListing(_ place: CityPlace, profile: CityProfile, companyID: Int, amount: Double, buying: Bool, data: GameData) -> (listing: CompanySetup.Listing, record: HoldingRecord)? {
+    func cityListing(_ place: CityPlace, profile: CityProfile, companyID: Int, amount: Double, buying: Bool, loanShare: Double = 1, data: GameData) -> (listing: CompanySetup.Listing, record: HoldingRecord)? {
         guard let company = company(companyID), let trade = data.catalog[company.type], let use = PremisesExtras.wantedPlaceKind(trade),
               place.uses.contains(use) else { return nil }
-        return cityListing(place, profile: profile, use: use, amount: amount, buying: buying, data: data)
+        return cityListing(place, profile: profile, use: use, amount: amount, buying: buying, loanShare: loanShare, data: data)
     }
 
-    func cityListing(_ place: CityPlace, profile: CityProfile, use: String, amount: Double, buying: Bool, data: GameData) -> (listing: CompanySetup.Listing, record: HoldingRecord)? {
+    func cityListing(_ place: CityPlace, profile: CityProfile, use: String, amount: Double, buying: Bool, loanShare: Double = 1, data: GameData) -> (listing: CompanySetup.Listing, record: HoldingRecord)? {
         guard let premises = data.catalog.tables.premises[use],
               let city = data.countries.city(profile.cityID, preferring: profile.countryCode)?.city else { return nil }
         let world = World(state: self, data: data)
@@ -278,7 +280,7 @@ extension GameState {
         let detail: [String: JSONValue] = [
             BuildingDetail.squareMetres: .number(size), BuildingDetail.city: .string(profile.cityID), BuildingDetail.country: .string(profile.countryCode),
             BuildingDetail.title: .string(place.address), BuildingDetail.tierName: .string(place.area.name()),
-            BuildingDetail.tierIndex: .number(Double(tiers[place.area] ?? 1)), BuildingDetail.placeKind: .string(use), "rf": .number(amount / unit)]
+            BuildingDetail.tierIndex: .number(Double(tiers[place.area] ?? 1)), BuildingDetail.placeKind: .string(use), "rf": .number(amount / unit), "aloan": .number(loanShare)]
         let record = HoldingRecord(ref: ref, owner: ComputerLandlords.cityOwner, detail: detail)
         return (CompanySetup.listing(record, index: 0, countries: data.countries), record)
     }

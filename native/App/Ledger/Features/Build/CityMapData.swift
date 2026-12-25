@@ -4,6 +4,7 @@ import GameCore
 import Countries
 import Property
 import Simulation
+import Businesses
 
 struct CityKey: Hashable, Sendable {
     var countryCode: String
@@ -90,6 +91,7 @@ struct CitySceneJob: Sendable {
     var quiet = false
     var flips: [String: HomeFlip] = [:]
     var marks: [CityLandmarkMark] = []
+    var added: [CityAddition] = []
     var traffic: [String: Int] = [:]
 
     func build(serial: Int) -> CityMapScene {
@@ -109,7 +111,11 @@ struct CitySceneJob: Sendable {
                             light: CityMapLight.at(hour: hour, month: month), serial: serial,
                             art: { (p: CityPlaceRead, slot: ArtSlot) -> ArtShape? in CityMapPictures.art(p, slot: slot, engine: e, flips: wear) },
                             sign: { (p: CityPlaceRead) -> String? in CityMapPictures.sign(p, engine: e) }, layer: shown,
-                            life: CityMapLife.make(e, places: stamp.read.places, hour: hour, quiet: quiet))
+                            life: CityMapLife.make(e, places: stamp.read.places, hour: hour, quiet: quiet), added: added, money: e.state.cash,
+                            dress: { (p: CityPlaceRead) -> CityLotDress? in
+                                let pieces: [PremisesLookItem] = e.plotDressing(placeID: p.id, area: p.place.area)
+                                return CityLotDress(lawn: pieces.first { $0.slot == .lawn }?.id ?? "", pieces: pieces)
+                            })
         let built: [CityLandmarkMark] = marks
         scene.sites = scene.sites.map { (site: CityMapSite) -> CityMapSite in CityLandmarkDressing.dressed(site, built, composer: .bundled) }
         if shown == .traffic { scene.traffic = RoadLines.make(levels: traffic, places: stamp.read.places, items: scene.items, roads: scene.roads) }
@@ -153,9 +159,10 @@ extension GameStore {
         let quiet: Bool = CityMapLife.underLoad
         let flips: [String: HomeFlip] = CityFlips.shared.placed(key: key, homeCity: engine.state.player.cityID, places: read.places)
         let name = "city.scene.\(key.text).\(CityShared.shared.revision).\(filter.rawValue).\(needText).\(hour).\(layer?.rawValue ?? "-").\(quiet).\(CityFlips.shared.revision).\(LandmarkShelf.shared.stamp(key)).\(RoadStore.shared.revision)"
-        let stamp = CitySceneStamp(name: name, week: engine.state.week, read: read)
+        let added: [CityAddition] = engine.cityAdditions(key.text)
+        let stamp = CitySceneStamp(name: added.reduce(name) { $0 + ".\($1.id)" }, week: engine.state.week, read: read)
         return CitySceneJob(stamp: stamp, engine: engine, filter: filter, need: need, hour: hour, month: held.month, currency: held.currency, layer: layer,
-                            quiet: quiet, flips: flips, marks: LandmarkShelf.shared.marks(key),
+                            quiet: quiet, flips: flips, marks: LandmarkShelf.shared.marks(key), added: added,
                             traffic: RoadStore.shared.levels(key))
     }
 }
@@ -173,11 +180,11 @@ enum CityMapText {
 
     static func legend(_ layer: CityLayer) -> String? {
         switch layer {
-        case .customers: return "Red: few pass by. Yellow: some. Green: many."
-        case .prices: return "Red: cheap land. Yellow: middle. Green: dear."
-        case .noise: return "Red: loud neighbours."
+        case .customers: return "Green: many pass by. Yellow: some. Red: few."
+        case .prices: return "Green: cheap for this city. Yellow: usual. Red: dear or more than you have."
+        case .noise: return "Green: quiet. Yellow: some noise. Red: loud."
         case .traffic: return nil
-        case .free: return nil
+        case .free: return "Green: free and you can afford it. Yellow: free or yours. Red: taken."
         }
     }
 

@@ -7,7 +7,7 @@ struct PhoneStatusBar: ViewModifier {
     private var darkText: Bool {
         guard !LaunchState.shared.menuOpen, LaunchState.shared.phase == .done else { return false }
         let tab: AppTab = store.tab
-        return PageChrome.darkStatusText(tab: tab, path: store.path(for: tab))
+        return PageChrome.darkStatusText(tab: tab, path: store.path(for: tab), mapShown: store.mapShown)
     }
 
     func body(content: Content) -> some View {

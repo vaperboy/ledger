@@ -10,14 +10,16 @@ public struct CityServicesTuning: Codable, Equatable, Sendable {
         public var id: String
         public var name: String
         public var minFloors: Int
-        public var deadlineHours: Int
         public var workHours: Double
+        public var deadlineHours: Int
         public var conditionLoss: Double
         public var trades: [TradeItem]
     }
 
     public struct Jobs: Codable, Equatable, Sendable {
         public var periodHours: Int
+        public var offerWaitHours: Int
+        public var advertPercent: Int
         public var baseChanceMille: Int
         public var wornChanceMille: Int
         public var floorChanceMille: Int

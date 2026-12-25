@@ -89,7 +89,7 @@ public enum VehicleRunning {
         for v in s.vehicles(of: co.id) {
             let perk = !v["perk"].isNull
             if perk { out.fuel += fuelPerKm(model: v["model"].string, tables: tables, country: w.country(co), currency: w.currency(co), fuelIndex: s.economy.fuel) * tables.raw["RUNNING"]["defaultKmPerWeek"].double }
-            else { out.fuel += weeklyFuel(model: v["model"].string, bd: bd, util: 1, tables: tables, country: w.country(co), currency: w.currency(co), fuelIndex: s.economy.fuel) }
+            else { out.fuel += weeklyFuel(model: v["model"].string, bd: bd, util: 1, tables: tables, country: w.country(co), currency: w.currency(co), fuelIndex: s.economy.fuel) * CityWork.travelShare(co, week: s.week) }
             if v["mode"].string == "lease" { out.leases += LeaseTerms.weekly(monthly: v["lease"].double) }
         }
         out.charges = weeklyCharges(s, co, data: data)

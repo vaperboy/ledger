@@ -108,13 +108,14 @@
   const describe = (e) => (e.kind === "offline" ? "Could not reach the server. Check the connection." : e.message || "Something went wrong.");
 
   function todaySection(results) {
-    const { overview, store, errors } = results;
+    const { overview, store, errors, reports } = results;
     const day = today();
     const at = lookup(overview.data && overview.data.rows);
     const rolled = at(day, "dau") !== null;
     const sum = (result, pick) => (result.data ? format(pick(result.data)) : "\u2013");
     return [
       tiles(
+        tile("Open reports", reports.data ? format(Number(reports.data.open)) : "\u2013", reports.data && Number(reports.data.overdue) ? format(Number(reports.data.overdue)) + " older than 24 hours" : null),
         tile("Players active today", format(at(day, "dau")), null, true),
         tile("New players today", format(at(day, "new_players"))),
         tile("Sessions today", format(at(day, "sessions"))),
@@ -369,7 +370,8 @@
       store: ["admin_analytics_store", args],
       errors: ["admin_analytics_errors", args],
       usage: ["admin_usage", { p_weeks: Math.min(104, Math.ceil(range / 7) + 1) }],
-      crashes: ["admin_crash_list", { p_limit: 5 }]
+      crashes: ["admin_crash_list", { p_limit: 5 }],
+      reports: ["admin_report_count", {}]
     };
     const results = {};
     await Promise.all(Object.entries(calls).map(async ([key, [name, body]]) => {

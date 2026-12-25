@@ -220,6 +220,11 @@ class LoopTourCase: XCTestCase {
             return false
         }
         card.tap()
+        let open: XCUIElement = app.buttons["first-trade-open"]
+        guard open.waitForExistence(timeout: 2) else { return true }
+        var tries: Int = 0
+        while !open.isHittable && tries < 6 { app.swipeUp(velocity: .slow); tries += 1 }
+        open.tap()
         return true
     }
 

@@ -13,7 +13,7 @@ struct StatsInsightsCards: View {
             runway
         } else {
             ForEach(["Net worth over time", "Company value, last 30 days", "Cash runway"], id: \.self) { (title: String) in
-                MBLockedCard(title: title, requirement: "Part of Ledger Pro", progress: nil, progressText: nil,
+                MBLockedCard(title: title, requirement: "Part of Magnate Pro", progress: nil, progressText: nil,
                              onTap: { ent.paywall = PaywallRequest(title: "Insights") }) { Color.clear.frame(height: 96) }
                     .accessibilityIdentifier("insights-locked")
             }

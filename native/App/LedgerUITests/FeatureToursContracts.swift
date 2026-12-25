@@ -14,7 +14,7 @@ extension FeatureToursTests {
 
     func testT46_ContractSign() {
         step("contract: the plot goes from the land map to the contract") {
-            guard goTab("Map"), tapID("build-buy-plot", wait: 6) else { return .fail("Buy land did not open") }
+            guard goTab("Map"), openMapPanel(), tapID("build-buy-plot", wait: 6) else { return .fail("Buy land did not open") }
             guard bringIn({ (h: Hit) -> Bool in h.id == "plot-district-Outskirts" }, wait: 6, search: true) != nil else { return .fail("no districts") }
             _ = tapID("plot-district-Outskirts", search: true)
             guard tapID("plot-continue", wait: 3, search: true), tapID("plot-read", wait: 6, search: true) else { return .fail("no way to the contract") }

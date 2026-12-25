@@ -85,6 +85,7 @@ struct RootView: View {
         .modifier(PurchaseHost())
         .overlay(alignment: .top) { LinkRewardBanner() }
         .modifier(AccountChoiceHost())
+        .accountPage()
         .modifier(NextDayCoverHost())
         .modifier(DayReportHost())
         .overlay { if !LaunchState.shared.menuOpen { PopupLayer() } }
@@ -212,6 +213,7 @@ struct TabDock: View {
         if let look = store.path(for: tab).compactMap({ (r: NavRoute) -> MBAppLook? in r.look }).last { return TabPalette(look: look) }
         switch tab {
         case .build:
+            if store.mapShown && store.path(for: tab).isEmpty { return .map }
             var map: TabPalette = TabPalette(look: .land)
             map.floor = MBAppLook.land.raised
             return map
@@ -303,7 +305,7 @@ struct SidebarShell: View {
                 }
                 .padding(MB.Space.s)
             }
-            .navigationTitle("Ledger")
+            .navigationTitle("Magnate")
             .background(MB.chromeTop)
         } detail: {
             ZStack {

@@ -45,7 +45,7 @@ struct NoConnectionScreen: View {
     var body: some View {
         FullScreenNotice(
             title: "No connection",
-            message: "Ledger is played online. Your game is safe on the server. Check your connection and try again.",
+            message: "Magnate is played online. Your game is safe on the server. Check your connection and try again.",
             button: "Retry", identifier: "no-connection", loading: trying) {
             trying = true
             Task {
@@ -68,14 +68,14 @@ struct LaunchBlockScreen: View {
         case .updateRequired(let url):
             FullScreenNotice(
                 title: "Update required",
-                message: "This version of Ledger is too old to play online. Update to carry on where you left off.",
+                message: "This version of Magnate is too old to play online. Update to carry on where you left off.",
                 button: "Open the App Store", identifier: "update-required") {
                 openURL(url)
             }
         case .maintenance(let message):
             FullScreenNotice(
                 title: "Back soon",
-                message: message.isEmpty ? "Ledger is being looked after. Your game is safe. We will let you back in as soon as we can." : message,
+                message: message.isEmpty ? "Magnate is being looked after. Your game is safe. We will let you back in as soon as we can." : message,
                 button: "Try again", identifier: "maintenance", loading: trying) {
                 Task { await retry() }
             }

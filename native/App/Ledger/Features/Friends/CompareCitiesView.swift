@@ -34,7 +34,7 @@ struct CompareCitiesView: View {
 
     private var myGrowth: Double? {
         let saved = FriendPlayModel.shared.saved
-        return saved.raceWeek == FriendRace.week(ofDay: GameStore.calendarDay()) ? saved.growth : nil
+        return saved.raceWeek == FriendRace.week(ofDay: GameStore.calendarDay()) ? saved.average : nil
     }
 
     private func figures(_ me: PlayerProfile, _ other: PlayerProfile) -> some View {

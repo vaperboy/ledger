@@ -1,7 +1,7 @@
 import XCTest
 import GameCore
 import Businesses
-import SaveSystem
+@testable import SaveSystem
 
 final class SaveStoreTests: XCTestCase {
     func tempStore() throws -> (SaveStore, URL) {
@@ -37,6 +37,27 @@ final class SaveStoreTests: XCTestCase {
         let back = try store.load()
         XCTAssertEqual(back, s)
         XCTAssertNotNil(store.currentSummary())
+    }
+
+    func testTheGameNotChosenAtSignInIsKeptAsAFileAndOpensAgain() throws {
+        let (store, dir) = try tempStore()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let (s, text) = try legacyState()
+        XCTAssertNil(try store.keepCurrentAside(tag: "phone"))
+        try store.save(s, summary: store.summary(of: s, trades: try TradeCatalog.bundled()))
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let phone = try XCTUnwrap(try store.keepCurrentAside(tag: "phone", now: now))
+        let again = try XCTUnwrap(try store.keepCurrentAside(tag: "phone", now: now))
+        let account = try store.keepAside(text: text, tag: "account", now: now)
+        XCTAssertEqual(Set(store.keptAside().map(\.lastPathComponent)), Set([phone, again, account].map(\.lastPathComponent)))
+        XCTAssertEqual(try SaveStore.read(data: Data(contentsOf: phone)).0, s)
+        XCTAssertEqual(try LegacyImporter.importText(String(contentsOf: account, encoding: .utf8)).week, s.week)
+        for week in 0..<12 {
+            var later = s
+            later.week = 100 + week
+            try store.backup(later, summary: store.summary(of: later, trades: try TradeCatalog.bundled()))
+        }
+        XCTAssertEqual(store.keptAside().count, 3)
     }
 
     func testCurrentSummaryReadsSummaryOnly() throws {

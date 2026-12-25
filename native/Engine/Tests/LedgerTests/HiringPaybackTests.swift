@@ -1,6 +1,7 @@
 import Countries
 import XCTest
 import GameCore
+@testable import Employees
 import Finance
 @testable import Businesses
 @testable import Simulation
@@ -52,6 +53,20 @@ final class HiringPaybackTests: XCTestCase {
             if hired[w] < alone[w] { behind = true } else if behind { return w - week }
         }
         return behind ? nil : 0
+    }
+
+    func testTheBestValueApplicantGivesTheMostWorkForTheWage() {
+        func applicant(_ id: Int, skill: Double, ask: Double) -> Person {
+            var p = Person(raw: [:])
+            p.id = id
+            p.skill = skill
+            p.askingMonthlyWage = ask
+            return p
+        }
+        let star = applicant(1, skill: 83, ask: 52_100)
+        let steady = applicant(2, skill: 50, ask: 40_600)
+        XCTAssertGreaterThan(StaffModel.outputFactor(skill: 50) / 40_600, StaffModel.outputFactor(skill: 83) / 52_100)
+        XCTAssertEqual(Hiring.bestValue([star, steady]).id, steady.id)
     }
 
     func testHiringAWorkerRaisesWhatTheShopCanServe() throws {

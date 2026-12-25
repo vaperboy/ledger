@@ -23,7 +23,9 @@
    "app": [
     "Core/Online/Account*",
     "Core/Online/SupabaseAuth.swift",
-    "Core/Online/UsernameChecker.swift"
+    "Core/Online/UsernameChecker.swift",
+    "Core/GameName.swift",
+    "Core/HomeCurrency.swift"
    ],
    "functions": [
     "apple-revoke/*"
@@ -38,7 +40,8 @@
    "sqltests": [
     "account_delete.sql",
     "username_own.sql",
-    "player_account_sync.sql"
+    "player_account_sync.sql",
+    "guest_upgrade.sql"
    ]
   },
   "Admin": {
@@ -51,13 +54,19 @@
     "0013_accounts_admin_rules.sql",
     "0015_admin_code_hash.sql",
     "0044_admin_app.sql",
-    "0049_grant_notices.sql"
+    "0049_grant_notices.sql",
+    "0390_text_filter.sql",
+    "0391_moderation.sql",
+    "0392_game_name.sql"
    ],
    "sqltests": [
     "admin_app.sql",
     "admin_reset.sql",
     "store_admin.sql",
-    "feature_usage.sql"
+    "feature_usage.sql",
+    "game_name.sql",
+    "moderation.sql",
+    "text_filter.sql"
    ]
   },
   "Ads (rewarded, one a week)": {
@@ -164,17 +173,33 @@
     "0315_late_game_calls.sql",
     "0316_museum_visits.sql",
     "0360_late_game_pushes.sql",
-    "0320_city_services.sql"
+    "0320_city_services.sql",
+    "0361_late_game_app_reads.sql",
+    "0380_city_street_votes.sql",
+    "0321_city_service_deals.sql",
+    "0350_together_app_reads.sql",
+    "0351_together_bargain_age.sql",
+    "0352_together_social_pushes.sql",
+    "0395_funding_pages.sql"
    ],
    "sqltests": [
     "city_*.sql",
     "late_game.sql",
     "shared_land.sql",
     "together.sql",
-    "late_game_pushes.sql"
+    "late_game_pushes.sql",
+    "late_game_app_reads.sql",
+    "together_reads.sql",
+    "together_bargain_age.sql",
+    "together_social_pushes.sql",
+    "funding_pages.sql"
    ],
    "engine": [
     "LateGame"
+   ],
+   "app": [
+    "Features/Luxury/MuseumPages.swift",
+    "Features/Settings/CityHelp.swift"
    ]
   },
   "Cloud backups, the one saved game": {
@@ -489,7 +514,8 @@
     "Features/Profile/NicheCell.swift",
     "Core/ProfileStreak.swift",
     "Core/Online/ProfileRules.swift",
-    "Core/Online/ProfileVisibility.swift"
+    "Core/Online/ProfileVisibility.swift",
+    "Features/Profile/FunderBadgeViews.swift"
    ]
   },
   "Rankings": {
@@ -499,18 +525,27 @@
     "Features/Rankings/RankingRecords.swift",
     "Features/Rankings/Competition*",
     "Core/Online/SupabaseBoards.swift",
-    "Core/Online/PlayerCompetitors.swift"
+    "Core/Online/PlayerCompetitors.swift",
+    "Features/Rankings/HelpfulRanking.swift"
    ],
    "migrations": [
     "0021_leaderboard_news_rules.sql",
     "0142_net_worth_company_records.sql",
     "0197_profile_extras.sql",
-    "0193_board_history.sql"
+    "0193_board_history.sql",
+    "0330_fair_time.sql",
+    "0333_fair_friends.sql",
+    "0334_fair_pass.sql"
    ],
    "sqltests": [
     "net_worth_company_records.sql",
     "board_history.sql",
-    "profile_extras.sql"
+    "profile_extras.sql",
+    "fair_boards.sql",
+    "fair_friends.sql",
+    "fair_money.sql",
+    "fair_pass.sql",
+    "fair_time.sql"
    ]
   },
   "Run a business (sales, prices, products, customers, marketing)": {
@@ -570,7 +605,7 @@
     "FeatureToursFeedback.swift"
    ]
   },
-  "Sign in with Apple at first launch, device check": {
+  "Guest play, sign in with Apple, device check": {
    "functions": [
     "attest/*",
     "_shared/app_attest*",
@@ -600,10 +635,14 @@
    ],
    "migrations": [
     "0155_store_catalog.sql",
-    "0183_auctions_real_players.sql"
+    "0183_auctions_real_players.sql",
+    "0365_guest_plans.sql"
    ],
    "tours": [
     "FeatureToursStore.swift"
+   ],
+   "sqltests": [
+    "guest_plans.sql"
    ]
   },
   "Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying": {
@@ -614,7 +653,8 @@
     "0195_goods_prices_match_the_game.sql",
     "0198_farm_factory_goods.sql",
     "0280_world_economy.sql",
-    "0281_trade_between_countries.sql"
+    "0281_trade_between_countries.sql",
+    "0282_trade_export_indexes.sql"
    ],
    "sqltests": [
     "goods_market.sql",
