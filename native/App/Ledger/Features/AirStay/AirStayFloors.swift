@@ -14,11 +14,11 @@ struct AirStayFloors: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             if !mine.isEmpty {
-                Text("Floors you rent").mbText(.headline)
+                Text("Floors you rent").mbText(.cardTitle)
                 ForEach(mine) { (f: BuildingFloorOffer) in row(f, rented: true) }
             }
             if !offers.isEmpty {
-                Text("Floors from players").mbText(.headline)
+                Text("Floors from players").mbText(.cardTitle)
                 ForEach(offers) { (f: BuildingFloorOffer) in row(f, rented: false) }
             }
         }

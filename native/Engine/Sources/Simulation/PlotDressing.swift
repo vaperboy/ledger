@@ -29,6 +29,11 @@ public struct PlotLookRead: Equatable, Sendable {
     public var currency: Currency
     public var look: PremisesLook
     public var choices: [PremisesLookChoice]
+
+    public static func == (a: PlotLookRead, b: PlotLookRead) -> Bool {
+        a.plot == b.plot && a.placeID == b.placeID && a.squareMetres == b.squareMetres && a.currency.country == b.currency.country
+            && a.currency.rate == b.currency.rate && a.look == b.look && a.choices == b.choices
+    }
 }
 
 public enum PlotDressing {
