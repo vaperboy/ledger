@@ -24,3 +24,4 @@ Films and result bundles stay on the Mac in ~/ledger-live/night-1798238679.
 - pro daily: passed 1, failed 0, skipped 0, 2 min, 10 pictures
 - pro home: passed 2, failed 0, skipped 0, 3 min, 19 pictures; not reached: SKIPPED B13-group-company-management: no group-tab-Management
 - pro identity: passed 1, failed 0, skipped 0, 5 min, 14 pictures
+- film FilmTests.testF01_DayTurn: passed
