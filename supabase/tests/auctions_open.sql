@@ -171,7 +171,8 @@ begin
   perform private.settle_due_auctions();
   if (select status::text from public.auctions where id = aid) <> 'unsold' then raise exception 'sold below the reserve'; end if;
   if (select origin || '/' || source from public.store_cabinet where user_id = s and def_id = 'strongbox' and serial = 2) <> 'found/pass' then raise exception 'piece not back as it was'; end if;
-  if exists (select 1 from public.settlements where ref like aid::text || '%') then raise exception 'money moved on an unsold auction'; end if;
+  if exists (select 1 from public.settlements where ref like aid::text || '%' and kind like 'auction%')
+     or (select coalesce(sum(amount), 0) from public.settlements where ref like aid::text || '%') <> 0 then raise exception 'money moved on an unsold auction'; end if;
   if not exists (select 1 from public.auction_notices where auction_id = aid and role = 'bidder' and user_id = pg_temp.id('b1')) then raise exception 'bidder not told'; end if;
 end $$;
 

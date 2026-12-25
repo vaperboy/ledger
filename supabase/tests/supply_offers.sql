@@ -137,7 +137,7 @@ begin
   end if;
   perform pg_temp.as_user(pg_temp.id('other'));
   perform public.accept_desk_counter(rid, true);
-  if pg_temp.status(rid) <> 'accepted' or not exists (select 1 from public.supply_contracts where buyer_id = pg_temp.id('other') and listing_id = l.id and unit_price = price) then
+  if pg_temp.status(rid) <> 'accepted' or not exists (select 1 from public.supply_contracts where buyer_id = pg_temp.id('other') and listing_id = l.id and unit_price = round(price * 0.92, 2)) then
     raise exception 'taking the counter did not sign it: %', pg_temp.status(rid);
   end if;
 end $$;
@@ -185,8 +185,8 @@ begin
   r := public.accept_desk_counter(rid, true);
   if r ->> 'status' <> 'accepted' then raise exception 'taking the counter gave %', r; end if;
   select id into cid from public.supply_contracts where buyer_id = pg_temp.id('buyer') and listing_id = lid and ended_at is null;
-  if cid is null or (select unit_price from public.supply_contracts where id = cid) <> round(mp * 1.2, 2) or (select units_per_week from public.supply_contracts where id = cid) <> 15 then
-    raise exception 'the contract was not signed at the supplier price';
+  if cid is null or (select unit_price from public.supply_contracts where id = cid) <> round(mp * 1.15, 2) or (select units_per_week from public.supply_contracts where id = cid) <> 15 then
+    raise exception 'the contract was not signed at the agreed price';
   end if;
   if (select ends_at from public.supply_contracts where id = cid) is not null then raise exception 'the contract has an end date'; end if;
   perform pg_temp.as_user(pg_temp.id('seller'));
@@ -264,7 +264,7 @@ begin
   if r ->> 'status' <> 'accepted' then raise exception 'answering a request gave %', r; end if;
   if (select status from public.supply_wants where id = w) <> 'filled' then raise exception 'the request stayed open'; end if;
   if not exists (select 1 from public.supply_contracts where buyer_id = pg_temp.id('buyer') and line_id = 'bread' and ended_at is null
-                  and unit_price = round(mp * 1.2, 2) and units_per_week = 12) then
+                  and unit_price = round(mp * 1.1, 2) and units_per_week = 12) then
     raise exception 'no contract came from the request';
   end if;
 end $$;

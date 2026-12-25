@@ -6,6 +6,15 @@ import Businesses
 
 public extension JointVenture {
 
+    static func serverPaidPercent(_ co: Company) -> Double {
+        guard let st = state(co), st.remoteID != nil else { return 0 }
+        let names = Set(st.members.filter { !$0.mock && $0.id != Member.me }.map(\.name))
+        let table = CapTable.table(co)
+        guard table.total > 0 else { return 0 }
+        let held = table.holders.filter { names.contains($0.name) }.reduce(0) { $0 + $1.shares }
+        return Double(held) / Double(table.total) * 100
+    }
+
     static func setRemote(_ s: inout GameState, companyID: Int, ventureID: String) {
         guard let i = s.companyIndex(companyID), var st = state(s.companies[i]), st.remoteID != ventureID else { return }
         st.remoteID = ventureID
@@ -99,7 +108,7 @@ public extension JointVenture {
         decide(&s, i, &st, k, n, outcome: passed ? .passed : .failed, data: data, context: fc)
         let it = st.meetings[k].items[n]
         if passed, it.kind == .dividend, !it.applied, s.companies[i].status.isLive {
-            let outside = jsRound(it.amount * (1 - s.companies[i].ownership / 100))
+            let outside = jsRound(it.amount * max(0, 1 - (s.companies[i].ownership + serverPaidPercent(s.companies[i])) / 100))
             if outside > 0 { _ = Payments.companyPays(&s, companyID: companyID, amount: outside, category: nil, label: "Dividend to other shareholders") }
             st.meetings[k].items[n].applied = true
             st.meetings[k].items[n].result = "\(fc.currency(s.companies[i].countryCode, s).amount(it.amount)) was paid out by shares."

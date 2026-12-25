@@ -36,7 +36,7 @@ public enum ConflictVoice {
         "other_device", "save_conflict", "rate_limited", "message_rejected", "not_your_thread",
         "replayed", "insufficient_funds", "deposit_limit", "balance_limit", "not_held", "save_older",
         "own_listing",
-        "company_band", "bid_too_low", "bid_limit", "bid_age", "same_device", "pair_limit", "sales_limit", "just_bought", "company_listed", "frozen", "hidden_debt", "value_not_backed", "no_value", "company_has_bids", "company_jump", "company_invalid", "round_limit"
+        "company_band", "bid_too_low", "bid_limit", "bid_age", "same_device", "pair_limit", "sales_limit", "just_bought", "company_listed", "frozen", "hidden_debt", "value_not_backed", "no_value", "company_has_bids", "company_jump", "company_invalid", "round_limit", "buyer_cannot_pay"
     ]
 
     public static let confirmedKeys: Set<String> = [
@@ -91,6 +91,8 @@ public enum ConflictVoice {
             return v("That conversation is not yours.")
         case "insufficient_funds":
             return v("Your online account does not have enough money. Move cash in first.")
+        case "buyer_cannot_pay":
+            return v("The buyer does not have enough money for this right now.", refetch: true)
         case "deposit_limit":
             return v("That is more than you can move online today. Try a smaller amount.")
         case "balance_limit":

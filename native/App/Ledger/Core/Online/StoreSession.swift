@@ -81,7 +81,8 @@ final class StoreSession {
     var available: Int { state.wallet.available }
     var cash: Int { purse?()?.cash ?? 0 }
     var heldCash: Int { AuctionRules.held(by: GoldVault.meID, in: auctions?.auctions ?? []) }
-    var spendableCash: Int { max(0, cash - heldCash) }
+    var lockedCash: Int { isServerBacked ? 0 : heldCash }
+    var spendableCash: Int { max(0, cash - lockedCash) }
     var priceLevel: Double { purse?()?.priceLevel ?? 1 }
     func money(_ n: Int) -> String { purse?()?.format(n) ?? n.formatted() }
 
@@ -896,7 +897,7 @@ final class StoreSession {
     private func apply(_ snap: AuctionsSnapshot) {
         auctions = snap
         if remote == nil { state = snap.state } else if let server = snap.server { adopt(server) }
-        holdHandler?(heldCash)
+        holdHandler?(lockedCash)
         for s in snap.settled {
             grantCollections(s.completed)
             if s.cash != 0 { cashHandler?(s.cash, s.auctionID + "|" + s.status.rawValue, cashLabel(for: s)) }

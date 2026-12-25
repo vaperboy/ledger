@@ -101,7 +101,7 @@ public enum Shareholders {
             let amt = dividendDue(co, policy: pol)
             if amt > 0, JointVenture.isShared(co) {
                 let pay = min(amt, JointVenture.payoutRoom(s, co, fc))
-                if pay > 0, Payments.payDividend(&s, companyID: co.id, amount: pay) == .ok {
+                if pay > 0, Payments.payDividend(&s, companyID: co.id, amount: pay, serverPaidPercent: JointVenture.serverPaidPercent(co)) == .ok {
                     paid = pay
                     s.note("\(co.name) paid a dividend of \(fc.currency(co.countryCode, s).amount(pay)) under the policy its owners voted for.", tone: "good", companyID: co.id)
                 }
