@@ -30,11 +30,13 @@ struct ManagerPage: View {
 
     @State private var talkRequest: HireRequest?
     @State private var payOpen = false
+    @State private var payTopic: ContractTalk.Topic?
+    @State private var findAnalyst = false
     @State private var explained: Int?
     @State private var shownCandidate = 0
     @State private var picked: String?
 
-    enum Page: Equatable { case main, talk, direction, did, free, staffing, meeting, report, dismissal, candidate(Int) }
+    enum Page: Equatable { case main, talk, direction, did, free, staffing, meeting, report, lead, dismissal, candidate(Int) }
 
     var body: some View {
         MBScroll(lazy: false) {
@@ -53,16 +55,24 @@ struct ManagerPage: View {
         }
         .navigationDestination(isPresented: $payOpen) {
             if let mid = summary?.managerID {
-                ContractDiscussionHost(companyID: companyID, personID: mid, startTopic: nil)
+                ContractDiscussionHost(companyID: companyID, personID: mid, startTopic: payTopic)
                     .modifier(CompanyColours(companyID: companyID))
                     .environment(store)
             }
+        }
+        .navigationDestination(isPresented: $findAnalyst) {
+            GroupDirectorHirePage(role: "ana").environment(store)
         }
     }
 
     private func stepBack() {
         picked = nil
-        page = .main
+        page = page == .lead ? .report : .main
+    }
+
+    private func openPay(_ topic: ContractTalk.Topic?) {
+        payTopic = topic
+        payOpen = true
     }
 
     private func hired() {
@@ -79,6 +89,7 @@ struct ManagerPage: View {
         case .staffing: StaffingPlanView(companyID: companyID)
         case .meeting: ManagerMeetingIdeas(companyID: companyID)
         case .report: reportPage
+        case .lead: PersonLeadBody(companyID: companyID, personID: summary?.managerID ?? 0)
         case .dismissal: dismissalPage
         case .candidate(let id): candidatePage(id)
         case .main: mainPage
@@ -94,6 +105,9 @@ struct ManagerPage: View {
         case .staffing: return "Staffing plan"
         case .meeting: return "Meeting with \(name)"
         case .report: return "Report on \(name)"
+        case .lead:
+            let p: PeoplePronoun = PeoplePronoun.of(face: summary?.face, name: summary?.managerName ?? "")
+            return "How well \(p.subject) leads"
         case .dismissal: return "Dismiss \(name)"
         case .candidate: return "Check \(candidateFirstName)"
         case .main:
@@ -186,7 +200,7 @@ struct ManagerPage: View {
         MBRowStack {
             PeopleLink(icon: .list, title: "What \(s.firstName) did", value: desk.actions.isEmpty ? "Nothing yet" : desk.actions.count.countText("thing"), id: "manager-did") { page = .did }
             PeopleLink(icon: .settings, title: "What \(s.firstName) may decide", value: desk.authority.title, id: "manager-free") { page = .free }
-            PeopleLink(icon: .bank, title: "Pay and bonus", value: cur.amount(s.wage) + " a month", id: "manager-pay-talk") { payOpen = true }
+            PeopleLink(icon: .bank, title: "Pay and bonus", value: cur.amount(s.wage) + " a month", id: "manager-pay-talk") { openPay(nil) }
             PeopleLink(icon: .calendar, title: "Meet \(s.firstName)", value: ManagerMeeting.detail(e, companyID), id: "manager-meet") {
                 if ManagerMeeting.hold(store, companyID, s.firstName) { page = .meeting }
             }
@@ -197,7 +211,8 @@ struct ManagerPage: View {
 
     @ViewBuilder private var reportPage: some View {
         if let s = summary, let id = s.managerID {
-            PersonReportBody(companyID: companyID, personID: id)
+            PersonReportBody(companyID: companyID, personID: id, promote: { openPay(.promotion) }, talk: { openPay(nil) }, course: nil,
+                             analyst: { findAnalyst = true }, lead: { page = .lead })
         } else {
             Color.clear.frame(width: 0, height: 0).onAppear { page = .main }
         }

@@ -37,6 +37,7 @@ struct WorkerProfileSummary: ScreenSummary {
         var id: String
         var aspect: String
         var text: String
+        var good = true
     }
 
     struct Course: Equatable, Sendable, Identifiable {
@@ -116,10 +117,14 @@ struct WorkerProfileSummary: ScreenSummary {
     var noticeFromYou = 0.0
     var noticeFromThem = 0
     var claimAfterWeeks: Int?
+    var noticeLeft = 0
+    var raiseToStay: Double?
+    var problemKey: String?
+    var holders: [String: String] = [:]
 
     var pronoun: PeoplePronoun { female ? .she : .he }
 
-    static func headline(first: String, leaving: Bool, topic: String?, underpaid: Bool, problem: Bool, mood: String) -> String {
+    static func headline(first: String, leaving: Bool, topic: String?, underpaid: Bool, problem: Bool, mood: String, well: Bool = false) -> String {
         if leaving { return "\(first) is leaving" }
         if underpaid || topic == "pay rise" { return "\(first) wants more pay" }
         if let topic { return "\(first) has asked about \(topic)" }
@@ -128,7 +133,42 @@ struct WorkerProfileSummary: ScreenSummary {
         case "Unhappy": return "\(first) is unhappy"
         case "Mixed": return "\(first) has mixed feelings"
         case "Leaving": return "\(first) is leaving"
-        default: return "\(first) is doing fine"
+        default: return well ? "\(first) does well" : "\(first) is doing fine"
+        }
+    }
+
+    static func doingTitle(first: String, weeksLeft: Int, waits: Bool, mood: String, verdict: WorkVerdict, _ p: PeoplePronoun) -> String {
+        if weeksLeft > 0 { return "\(first) leaves in \(HireWords.weeksText(weeksLeft))" }
+        if verdict == .below { return "\(p.Subject) is not there yet" }
+        if waits { return "\(p.Subject) does well, but waits for a raise" }
+        if mood == "Unhappy" { return "\(p.Subject) is unhappy" }
+        return verdict == .better ? "\(p.Subject) does well" : "\(p.Subject) does the job"
+    }
+
+    enum Move: Equatable { case raise, talkProblem, course, talk }
+
+    static func move(leaving: Bool, problem: Bool, below: Bool, waits: Bool, hasCourses: Bool) -> Move {
+        if leaving { return .raise }
+        if problem { return .talkProblem }
+        if below && hasCourses { return .course }
+        return waits ? .raise : .talk
+    }
+
+    static func problemButton(_ key: String?) -> String { key == "late" ? "Talk about being late" : "Talk about the problem" }
+
+    static func workValue(_ bad: Int, total: Int) -> String {
+        if total == 0 { return "Too early to say" }
+        return bad == 0 ? "All good" : bad == 1 ? "1 thing to fix" : "\(bad) things to fix"
+    }
+
+    static func aspectTitle(_ aspect: String, _ p: PeoplePronoun) -> String {
+        switch aspect {
+        case "Completed work": return "Work done"
+        case "Independence": return "On \(p.owner) own"
+        case "Reliability": return "On time"
+        case "Initiative": return "Ideas"
+        case "Communication": return "Telling you"
+        default: return aspect
         }
     }
 
@@ -171,18 +211,6 @@ struct WorkerProfileSummary: ScreenSummary {
         if documented { return "Costs \(cost). Easy to defend." }
         guard let weeks else { return "Costs \(cost)." }
         return "Costs \(cost). After \(HireWords.weeksText(weeks)) here \(p.subject) may also claim unfair dismissal and win \(range)."
-    }
-
-    static func dutyValue(_ id: String?) -> String {
-        func pct(_ v: Double) -> String { Figures.percentPoints((v * 100).rounded(), decimals: 0) }
-        switch id {
-        case "marketer": return "+" + pct(RoleEffects.marketingGain)
-        case "recept": return "+" + pct(RoleEffects.receptionistGain)
-        case "acct": return "\u{2212}\(Int((RoleEffects.accountantInspection * 100).rounded())) points"
-        case "cleaner": return "\u{2212}\(Int((RoleEffects.cleanerInspection * 100).rounded())) points"
-        case "guard": return "\u{2212}" + pct(1 - RoleEffects.guardLossFactor)
-        default: return ""
-        }
     }
 
     static func moodReason(word: String, reason: String?) -> String? {
@@ -296,7 +324,7 @@ struct WorkerProfileSummary: ScreenSummary {
         r.moodGood = (s?.mood.good ?? p.moodGood).map(Self.cap)
         if let s {
             if s.feedback.enoughToJudge {
-                r.workLines = s.feedback.observations.enumerated().map { WorkLine(id: "\($0.offset)", aspect: $0.element.aspect, text: $0.element.text) }
+                r.workLines = s.feedback.observations.enumerated().map { WorkLine(id: "\($0.offset)", aspect: $0.element.aspect, text: $0.element.text, good: $0.element.good) }
             } else {
                 r.workSummary = s.feedback.summary
             }
@@ -325,6 +353,13 @@ struct WorkerProfileSummary: ScreenSummary {
         r.skillWord = Words.level(p.performance, scale: .quality)
         r.warnings = s?.warnings ?? 0
         r.claimAfterWeeks = e.unfairClaimAfterWeeks(companyID: companyID)
+        r.noticeLeft = max(0, s?.noticeWeeks ?? 0)
+        r.raiseToStay = e.raiseToStay(companyID: companyID, staffID: employeeID)
+        r.problemKey = s?.problem
+        for other in e.state.staff(of: co) where other.id != employeeID && other.noticeWeeks == 0 {
+            let held: String = other.str("duty").isEmpty ? other.role : other.str("duty")
+            if let name = e.state.people[other.id]?.name { r.holders[held] = HireWords.first(name) }
+        }
         if let c = s?.contract {
             r.partTime = c.workingPercent < 100
             r.startedText = GameCalendar.dateString(week: c.startWeek)
@@ -398,16 +433,20 @@ struct WorkerProfilePage: View {
     var companyName: String
     @Environment(GameStore.self) private var store
     @State private var step = WorkerProfileSheet.Step.profile
+    @State private var findAnalyst = false
 
     var body: some View {
         MBScroll(lazy: false) {
-            WorkerProfileSheet(companyID: worker.companyID, employeeID: worker.id, step: $step)
+            WorkerProfileSheet(companyID: worker.companyID, employeeID: worker.id, step: $step, analyst: { findAnalyst = true })
                 .padding(.bottom, MB.Space.xl)
         }
         .mbScreen(title: title, subtitle: step == .profile ? companyName : worker.name)
         .mbBack(step == .profile ? nil : { step = step.previous })
         .peopleRoom(worker.companyID)
         .swipeBackEnabled(canStep: { step != .profile }, step: { step = step.previous })
+        .navigationDestination(isPresented: $findAnalyst) {
+            GroupDirectorHirePage(role: "ana").environment(store)
+        }
     }
 
     private var title: String {
@@ -415,13 +454,17 @@ struct WorkerProfilePage: View {
             let p: PeoplePronoun = PeoplePronoun.of(face: store.engine?.state.people[worker.id]?.faceKey, name: worker.name)
             return "How \(p.subject) is doing"
         }
+        if step == .lead {
+            let p: PeoplePronoun = PeoplePronoun.of(face: store.engine?.state.people[worker.id]?.faceKey, name: worker.name)
+            return "How well \(p.subject) could lead"
+        }
         return step.title ?? worker.name
     }
 }
 
 struct WorkerProfileSheet: View {
     enum Step: Hashable {
-        case profile, course, duty, record, details, doing, more, report
+        case profile, course, duty, record, details, doing, work, report, lead
 
         var title: String? {
             switch self {
@@ -430,15 +473,17 @@ struct WorkerProfileSheet: View {
             case .record: return "Contract and warnings"
             case .details: return "Details"
             case .doing: return "How they are doing"
-            case .more: return "More"
+            case .work: return "How the work goes"
             case .report: return "Full report"
+            case .lead: return "How well they could lead"
             }
         }
 
         var previous: Step {
             switch self {
             case .details: return .record
-            case .report: return .more
+            case .work: return .doing
+            case .lead: return .report
             default: return .profile
             }
         }
@@ -450,6 +495,7 @@ struct WorkerProfileSheet: View {
     var companyID: Int
     var employeeID: Int
     @Binding var step: Step
+    var analyst: () -> Void = {}
 
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
 
@@ -475,6 +521,16 @@ struct WorkerProfileSheet: View {
         }
     }
 
+    private func hire() {
+        let cid: Int = companyID
+        let s: GameStore = store
+        dismiss()
+        Task { @MainActor in
+            await MBMotion.sleep(0.6)
+            s.push(.hire(cid))
+        }
+    }
+
     private func go(_ s: Step) {
         withAnimation(MBMotion.fade) { step = s }
     }
@@ -486,17 +542,22 @@ struct WorkerProfileSheet: View {
                 WorkerProfileBody(companyID: companyID, employeeID: employeeID, onDiscuss: { discuss(nil) }, onRaise: { discuss(.payRise) }, onStep: go)
                     .transition(.opacity)
             case .duty, .course:
-                stepPage { WorkerExtraStep(companyID: companyID, employeeID: employeeID, step: step, go: go) }
+                stepPage { WorkerExtraStep(companyID: companyID, employeeID: employeeID, step: step, go: go, hire: hire) }
             case .record:
                 stepPage { WorkerRecordStep(companyID: companyID, employeeID: employeeID, change: { discuss(nil) }, details: { go(.details) }, onGone: dismiss) }
             case .details:
-                stepPage { WorkerDetailsStep(companyID: companyID, employeeID: employeeID) }
+                stepPage { WorkerDetailsStep(companyID: companyID, employeeID: employeeID, onHome: showHome) }
             case .doing:
-                stepPage { WorkerDoingStep(companyID: companyID, employeeID: employeeID, raise: { discuss(.payRise) }) }
-            case .more:
-                stepPage { WorkerMoreStep(companyID: companyID, employeeID: employeeID, onHome: showHome, report: { go(.report) }) }
+                stepPage { WorkerDoingStep(companyID: companyID, employeeID: employeeID, raise: { discuss(.payRise) }, talk: { discuss(nil) }, go: go) }
+            case .work:
+                stepPage { WorkerWorkStep(companyID: companyID, employeeID: employeeID) }
             case .report:
-                stepPage { PersonReportBody(companyID: companyID, personID: employeeID) }
+                stepPage {
+                    PersonReportBody(companyID: companyID, personID: employeeID, promote: { discuss(.promotion) }, talk: { discuss(nil) },
+                                     course: { go(.course) }, analyst: analyst, lead: { go(.lead) })
+                }
+            case .lead:
+                stepPage { PersonLeadBody(companyID: companyID, personID: employeeID) }
             }
         }
         .animation(MBMotion.fade, value: step)
@@ -547,8 +608,8 @@ struct WorkerProfileBody: View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             PeopleCutout(face: faceName, name: s.name, height: 240, leaving: s.onNotice)
             PeopleHeadline(title: WorkerProfileSummary.headline(first: s.firstName, leaving: s.onNotice, topic: s.requestTopic, underpaid: s.underpaid,
-                                                               problem: s.problemText != nil, mood: s.moodWord),
-                           line: WorkerProfileSummary.line(role: s.roleName, weeks: s.weeks, underpaid: s.underpaid, duty: s.dutyName))
+                                                               problem: s.problemText != nil, mood: s.moodWord, well: s.verdict == .better),
+                           line: subline(s))
             PeopleFigures(figures: figures(s, cur))
             if let line = s.noticeLine { Text(line).mbText(.body, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
             if let line = s.problemText { Text(line).mbText(.body, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
@@ -561,6 +622,12 @@ struct WorkerProfileBody: View {
             rows(s)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func subline(_ s: WorkerProfileSummary) -> String {
+        let base: String = WorkerProfileSummary.line(role: s.roleName, weeks: s.weeks, underpaid: s.underpaid, duty: nil)
+        guard !s.underpaid, ["Unhappy", "Mixed", "Leaving"].contains(s.moodWord), let reason = s.moodBad.first else { return base }
+        return base + " " + reason + "."
     }
 
     private var faceName: String? { store.engine?.state.people[employeeID]?.faceKey }
@@ -589,7 +656,7 @@ struct WorkerProfileBody: View {
             PeopleLink(icon: .document, title: "Contract and warnings",
                        value: s.warnings == 0 ? "No warnings" : s.warnings == 1 ? "1 warning" : "\(s.warnings) warnings", id: "worker-details") { onStep(.record) }
             PeopleLink(icon: .chartUp, title: "How \(s.pronoun.subject) is doing", value: s.moodWord, id: "worker-doing") { onStep(.doing) }
-            PeopleLink(icon: .list, title: "More", value: "Home, full report", id: "worker-more-link") { onStep(.more) }
+            PeopleLink(icon: .eye, title: "Full report", value: "What comes next", id: "worker-report") { onStep(.report) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("worker-more")
@@ -654,31 +721,25 @@ struct WorkerGone: View {
     }
 }
 
-struct WorkerMoreStep: View {
-    @Environment(GameStore.self) var store
-    var companyID: Int
-    var employeeID: Int
-    var onHome: () -> Void
-    var report: () -> Void
+struct CourseNews: Equatable {
+    var course: String
+    var result: String
+    var poached: Bool
+    var first: String
+    var face: String?
+    var role: String
+    var company: String
+    var pronoun: PeoplePronoun
 
-    var body: some View {
-        if let s = store.workerSummary(companyID: companyID, employeeID: employeeID) {
-            VStack(alignment: .leading, spacing: MB.Space.l) {
-                WorkerHomeBlock(companyID: companyID, employeeID: employeeID, open: onHome)
-                MBRowStack {
-                    if s.canTalk { PeopleLink(icon: .warning, title: "Talk about the problem", note: "It may help, or it is noted.", id: "worker-talk") { talk() } }
-                    PeopleLink(icon: .newspaper, title: "Full report", note: "Work, warnings and what comes next.", id: "worker-report", action: report)
-                }
-            }
-        } else {
-            WorkerGone()
-        }
+    var title: String {
+        if poached { return "A competitor hired \(first)" }
+        if result.hasPrefix("Nothing") || result.hasPrefix("No noticeable") { return "\(first) learned nothing new" }
+        return result.hasPrefix("Small") ? "\(first) got a little better" : "\(first) got better"
     }
 
-    private func talk() {
-        let cid = companyID, eid = employeeID
-        let ok = store.act { $0.talkToStaff(companyID: cid, staffID: eid) } ?? nil
-        store.show(ok == true ? "The talk helped: the problem is gone." : "The talk did not help. A warning is noted.", tone: ok == true ? "good" : "warn")
+    var line: String {
+        poached ? "The course went really well, and \(pronoun.subject) got a new job. \(pronoun.Owner) place at \(company) is empty."
+            : "\(course): \(result.prefix(1).lowercased() + result.dropFirst())."
     }
 }
 
@@ -688,51 +749,75 @@ struct WorkerExtraStep: View {
     var employeeID: Int
     var step: WorkerProfileSheet.Step
     var go: (WorkerProfileSheet.Step) -> Void
+    var hire: () -> Void
     @State private var course: String?
+    @State private var short: String?
+    @State private var news: CourseNews?
 
     var body: some View {
-        if let e = store.engine, let co = e.state.company(companyID), let s = store.workerSummary(companyID: companyID, employeeID: employeeID) {
+        if let news {
+            result(news)
+        } else if let e = store.engine, let co = e.state.company(companyID), let s = store.workerSummary(companyID: companyID, employeeID: employeeID) {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 if s.duties.count > 1 && !s.courses.isEmpty {
                     MBSegmented(selection: Binding<WorkerProfileSheet.Step>(get: { step }, set: { go($0) }), items: [.duty, .course],
                                 title: { $0 == .duty ? "Extra duty" : "Course" }, style: .tabs, label: "Course or extra duty",
                                 identifier: { $0 == .duty ? "worker-tab-duty" : "worker-course" })
                 }
-                if step == .duty { duty(s) } else { courses(s, e.currency(for: co)) }
+                if step == .duty { duty(s) } else { courses(s, e, co) }
             }
         } else {
             WorkerGone()
         }
     }
 
-    @ViewBuilder private func duty(_ s: WorkerProfileSummary) -> some View {
-        PeopleHeadline(title: "What else should \(s.firstName) do?", line: "It costs nothing. You can change it any day.")
-        if s.onNotice {
-            Text("\(s.firstName) is leaving, so a new duty will not help.").mbText(.body, color: MB.caution).fixedSize(horizontal: false, vertical: true)
-        }
-        MBRowStack(inset: 0) {
-            ForEach(s.duties) { (d: WorkerProfileSummary.Duty) in
-                Button { set(d) } label: { dutyRow(d, chosen: d.id == s.dutyID) }
-                    .buttonStyle(MBRowButtonStyle())
-                    .accessibilityAddTraits(d.id == s.dutyID ? .isSelected : [])
-                    .accessibilityIdentifier("worker-duty-\(d.id ?? "none")")
+    private func result(_ n: CourseNews) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            PeopleCutout(face: n.face, name: n.first, height: 220)
+            PeopleHeadline(title: n.title, line: n.line)
+            if n.poached {
+                PeopleWideButton(title: "Hire a \(n.role.lowercased())", id: "worker-course-hire", action: hire)
+            } else {
+                PeopleWideButton(title: "Done", id: "worker-course-done") { news = nil; go(.profile) }
             }
         }
     }
 
-    private func dutyRow(_ d: WorkerProfileSummary.Duty, chosen: Bool) -> some View {
-        let line: String = d.taken ? "Someone does this already." : d.effect
+    @ViewBuilder private func duty(_ s: WorkerProfileSummary) -> some View {
+        PeopleHeadline(title: "What else should \(s.firstName) do?", line: "Tap a job to give it to \(s.firstName). It is free, and you can change it any day.")
+        if s.onNotice {
+            Text("\(s.firstName) is leaving, so a new duty will not help.").mbText(.body, color: MB.caution).fixedSize(horizontal: false, vertical: true)
+        }
+        VStack(spacing: 0) {
+            ForEach(s.duties) { (d: WorkerProfileSummary.Duty) in
+                Button { set(d) } label: { dutyRow(d, s) }
+                    .buttonStyle(MBRowButtonStyle())
+                    .accessibilityAddTraits(d.id == s.dutyID ? .isSelected : [])
+                    .accessibilityIdentifier("worker-duty-\(d.id ?? "none")")
+                MBHairline()
+            }
+        }
+    }
+
+    private func dutyRow(_ d: WorkerProfileSummary.Duty, _ s: WorkerProfileSummary) -> some View {
+        let chosen: Bool = d.id == s.dutyID
+        let line: String = d.id == nil ? "\(s.firstName) only does \(s.pronoun.owner) own work." : d.effect
+        let holder: String? = d.id.flatMap { s.holders[$0] }
         return HStack(alignment: .center, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(d.name).mbText(.name).fixedSize(horizontal: false, vertical: true)
                 if !line.isEmpty { Text(line).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+                if let holder, !chosen {
+                    Text("\(holder) does this now, and two do not help more.").mbText(.caption, color: MB.brass).fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: MB.Space.s)
             if chosen { MBIconView(.check, size: MB.Icon.m, color: MB.brass) }
-            else { Text(WorkerProfileSummary.dutyValue(d.id)).mbText(.rowFigure, color: MB.brass) }
         }
         .padding(.vertical, MB.Space.m)
+        .padding(.horizontal, MB.Space.s)
         .frame(minHeight: MB.Space.row)
+        .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(chosen ? MB.well : Color.clear))
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
@@ -742,61 +827,89 @@ struct WorkerExtraStep: View {
         let id: String? = d.id
         let ok: Bool = store.act { $0.setDuty(companyID: cid, employeeID: eid, duty: id) } ?? false
         if ok { store.show(id == nil ? "No extra duty now." : "Done. Extra duty: \(d.name.lowercased()).", tone: "good") }
-        else { MBHaptics.play(.refuse); store.show("That duty cannot be given now.", tone: "warn") }
+        else { MBHaptics.play(.refuse); store.show("This job cannot be given. The person has left, or this business does not have that job.", tone: "warn") }
     }
 
-    @ViewBuilder private func courses(_ s: WorkerProfileSummary, _ cur: Currency) -> some View {
-        let chosen: WorkerProfileSummary.Course? = s.courses.first { $0.id == course } ?? s.courses.first
-        if s.courses.count > 1 {
-            MBRowStack(inset: 0) {
-                ForEach(s.courses) { (c: WorkerProfileSummary.Course) in
-                    Button { MBHaptics.play(.select); course = c.id } label: {
-                        MBRow(title: c.name, subtitle: c.size) {
-                            HStack(spacing: MB.Space.s) {
-                                Text(cur.amount(c.cost)).mbText(.rowFigure)
-                                if chosen?.id == c.id { MBIconView(.check, size: MB.Icon.m, color: MB.brass) }
-                            }
-                        }
-                    }
-                    .buttonStyle(MBRowButtonStyle())
-                    .accessibilityAddTraits(chosen?.id == c.id ? .isSelected : [])
-                    .accessibilityIdentifier("worker-course-\(c.id)")
-                }
-            }
+    static func benefit(_ size: String) -> String {
+        let word: String = size.hasPrefix("Large") ? "large" : size.hasPrefix("Solid") ? "solid" : "small"
+        return "A \(word) boost, if it works."
+    }
+
+    private func picture(_ index: Int, _ e: GameEngine, _ co: Company) -> MBArtKey? {
+        let ids: [String] = e.tradeInfo(companyID: co.id)?.equipment.map(\.id) ?? []
+        guard !ids.isEmpty else { return nil }
+        return TradeArt.equipment(ids[index % ids.count], tradeID: co.type)
+    }
+
+    @ViewBuilder private func courses(_ s: WorkerProfileSummary, _ e: GameEngine, _ co: Company) -> some View {
+        let cur: Currency = e.currency(for: co)
+        let single: Bool = s.courses.count == 1
+        let chosen: WorkerProfileSummary.Course? = single ? s.courses.first : s.courses.first { $0.id == course }
+        if !single {
+            PeopleHeadline(title: "What should \(s.firstName) learn?", line: "Tap a course to choose it. \(s.pronoun.Owner) skill is \(s.skillText) now.")
         }
-        if let c = chosen {
-            PeopleHeadline(title: c.name, line: Self.benefit(c.size, s.pronoun))
+        ForEach(Array(s.courses.enumerated()), id: \.element.id) { index, c in
+            Button { MBHaptics.play(.select); course = c.id; short = nil } label: {
+                courseCard(c, cur, picture: picture(index, e, co), chosen: !single && chosen?.id == c.id)
+            }
+            .buttonStyle(MBPressStyle())
+            .disabled(single)
+            .accessibilityAddTraits(chosen?.id == c.id ? .isSelected : [])
+            .accessibilityIdentifier("worker-course-\(c.id)")
+        }
+        if single {
             PeopleFigures(figures: [
-                PeopleFigure(id: "worker-course-cost", value: cur.amount(c.cost), caption: "paid once"),
+                PeopleFigure(id: "worker-course-cost", value: cur.amount(s.courses[0].cost), caption: "paid once"),
                 PeopleFigure(id: "worker-course-skill", value: s.skillText,
                              caption: "\(s.pronoun.owner) skill now" + (s.outlook == .worthwhile ? "" : ", little left to learn")),
             ])
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text("What can go wrong").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
-                PeopleReason(text: "It may change nothing", good: false)
-                PeopleReason(text: "A competitor may hire \(s.pronoun.object) away", note: "Only if it goes really well.", good: false)
-            }
-            PeopleWideButton(title: "Pay \(cur.amount(c.cost))", disabled: s.outlook == .nothingToGain, id: "worker-course-pay") { send(c) }
+        }
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("What can go wrong").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
+            PeopleReason(text: "It may change nothing", good: false)
+            PeopleReason(text: "A competitor may hire \(s.pronoun.object) away", note: "Only if it goes really well.", good: false)
+        }
+        if let c = chosen {
+            if let short { Text(short).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
+            PeopleWideButton(title: "Pay \(cur.amount(c.cost))", disabled: s.outlook == .nothingToGain || short != nil, id: "worker-course-pay") { send(c, s) }
         }
     }
 
-    static func benefit(_ size: String, _ p: PeoplePronoun) -> String {
-        let head: String = size.hasSuffix(".") ? String(size.dropLast()) : size
-        return "A \(head.lowercased()) to what \(p.subject) can do, if it works."
+    private func courseCard(_ c: WorkerProfileSummary.Course, _ cur: Currency, picture: MBArtKey?, chosen: Bool) -> some View {
+        HStack(alignment: .center, spacing: MB.Space.l) {
+            if let picture {
+                MBArt(picture)
+                    .frame(width: 80, height: 80)
+                    .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text(c.name).mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
+                Text(Self.benefit(c.size)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Text(cur.amount(c.cost)).mbText(.rowFigure)
+            }
+            Spacer(minLength: 0)
+            if chosen { MBIconView(.check, size: MB.Icon.m, color: MB.brass) }
+        }
+        .padding(MB.Space.s)
+        .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(chosen ? MB.well : Color.clear))
+        .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(chosen ? MB.brass : Color.clear, lineWidth: 2))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 
-    private func send(_ c: WorkerProfileSummary.Course) {
+    private func send(_ c: WorkerProfileSummary.Course, _ s: WorkerProfileSummary) {
         let cid = companyID, eid = employeeID
+        let face: String? = store.engine?.state.people[eid]?.faceKey
         let r: StaffProfile.CourseResult? = store.act { $0.sendOnCourse(companyID: cid, staffID: eid, courseID: c.id) }
         switch r {
-        case .done(let msg, let gained, let poached)?:
-            let news = WorkerProfileSummary.courseNews(c.name, result: msg, gained: gained, poached: poached)
-            store.show(news.text, tone: news.tone)
-        case .cash?: MBHaptics.play(.refuse); store.show("Not enough cash for \(c.name).", tone: "warn")
+        case .done(let msg, _, let poached)?:
+            news = CourseNews(course: c.name, result: msg, poached: poached, first: s.firstName, face: face, role: s.roleName,
+                              company: s.companyName, pronoun: s.pronoun)
+        case .cash?: MBHaptics.play(.refuse); short = "Not enough cash for \(c.name)."
         case nil: break
-        default: MBHaptics.play(.refuse); store.show("That course is not available.", tone: "warn")
+        default: MBHaptics.play(.refuse); short = "This course is not available now."
         }
-        go(.profile)
     }
 }
 
@@ -804,10 +917,11 @@ struct PeopleReason: View {
     var text: String
     var note: String? = nil
     var good: Bool
+    var serious = false
 
     var body: some View {
         HStack(alignment: .top, spacing: MB.Space.m) {
-            MBIconView(good ? .plus : .minus, size: MB.Icon.m, color: good ? MB.gain : MB.caution)
+            MBIconView(serious ? .warning : good ? .plus : .minus, size: MB.Icon.m, color: serious ? MB.loss : good ? MB.gain : MB.caution)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(text).mbText(.name).fixedSize(horizontal: false, vertical: true)
                 if let note { Text(note).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
@@ -925,10 +1039,12 @@ struct WorkerDetailsStep: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     var employeeID: Int
+    var onHome: () -> Void
 
     var body: some View {
         if let s = store.workerSummary(companyID: companyID, employeeID: employeeID) {
             VStack(alignment: .leading, spacing: MB.Space.l) {
+                WorkerHomeBlock(companyID: companyID, employeeID: employeeID, open: onHome)
                 facts(s.contractRows.filter { $0.id == "type" || $0.id == "working" } + s.recordRows)
                 if !s.historyRows.isEmpty {
                     Text("History").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
@@ -956,28 +1072,64 @@ struct WorkerDoingStep: View {
     var companyID: Int
     var employeeID: Int
     var raise: () -> Void
+    var talk: () -> Void
+    var go: (WorkerProfileSheet.Step) -> Void
 
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID), let s = store.workerSummary(companyID: companyID, employeeID: employeeID) {
             let cur: Currency = e.currency(for: co)
+            let leaving: Bool = s.noticeLeft > 0
+            let waits: Bool = s.underpaid || s.requestTopic == "pay rise"
+            let move: WorkerProfileSummary.Move = WorkerProfileSummary.move(leaving: leaving, problem: s.canTalk, below: s.verdict == .below,
+                                                                          waits: waits, hasCourses: !s.courses.isEmpty)
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 HStack(alignment: .center, spacing: MB.Space.m) {
                     PeopleRoundFace(face: e.state.people[employeeID]?.faceKey, name: s.name)
-                    PeopleHeadline(title: WorkerProfileSummary.thinking(s.moodWord, underpaid: s.underpaid, s.pronoun))
+                    PeopleHeadline(title: WorkerProfileSummary.doingTitle(first: s.firstName, weeksLeft: s.noticeLeft, waits: waits, mood: s.moodWord,
+                                                                         verdict: s.verdict, s.pronoun))
                 }
-                mood(s)
+                if leaving {
+                    if let rise = s.raiseToStay {
+                        Text("A raise of \(cur.amount(rise)) a month or more makes \(s.pronoun.object) stay.")
+                            .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    }
+                    button(move, s)
+                } else {
+                    mood(s)
+                }
                 reasons(s, cur)
                 skill(s)
-                work(s)
-                PeopleWideButton(title: "Give a raise", id: "worker-raise", action: raise)
+                MBRowStack {
+                    if s.canTalk && move != .talkProblem {
+                        PeopleLink(icon: .feedback, title: WorkerProfileSummary.problemButton(s.problemKey), value: "Helps half the time", id: "worker-talk") { problem() }
+                    }
+                    PeopleLink(icon: .list, title: "How the work goes",
+                               value: WorkerProfileSummary.workValue(s.workLines.filter { !$0.good }.count, total: s.workLines.count), id: "worker-work") { go(.work) }
+                }
+                if !leaving { button(move, s) }
             }
         } else {
             WorkerGone()
         }
     }
 
+    @ViewBuilder private func button(_ move: WorkerProfileSummary.Move, _ s: WorkerProfileSummary) -> some View {
+        switch move {
+        case .raise: PeopleWideButton(title: "Give a raise", id: "worker-raise", action: raise)
+        case .talkProblem: PeopleWideButton(title: WorkerProfileSummary.problemButton(s.problemKey), id: "worker-talk") { problem() }
+        case .course: PeopleWideButton(title: "Send on a course", id: "worker-send-course") { go(.course) }
+        case .talk: PeopleWideButton(title: "Talk", id: "worker-discuss", action: talk)
+        }
+    }
+
+    private func problem() {
+        let cid = companyID, eid = employeeID
+        let ok = store.act { $0.talkToStaff(companyID: cid, staffID: eid) } ?? nil
+        store.show(ok == true ? "The talk helped: the problem is gone." : "The talk did not help. A warning is noted.", tone: ok == true ? "good" : "warn")
+    }
+
     private func mood(_ s: WorkerProfileSummary) -> some View {
-        let tint: Color = s.moodWord == "Leaving" ? MB.loss : (s.moodWord == "Happy" || s.moodWord == "Content" ? MB.gain : MB.caution)
+        let tint: Color = s.moodWord == "Happy" || s.moodWord == "Content" ? MB.gain : MB.caution
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                 Text("Mood").mbText(.body)
@@ -993,8 +1145,6 @@ struct WorkerDoingStep: View {
     private func reasons(_ s: WorkerProfileSummary, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Why").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
-            if let t = s.problemText { Text(t).mbText(.body, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
-            if let t = s.noticeLine { Text(t).mbText(.body, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
             ForEach(s.moodBad, id: \.self) { (text: String) in
                 if text == WorkerProfileSummary.cap(StaffProfile.underpaidReason) {
                     PeopleReason(text: "Paid less than \(s.roleName.lowercased())s this good usually get", note: payNote(s, cur), good: false)
@@ -1002,8 +1152,10 @@ struct WorkerDoingStep: View {
                     PeopleReason(text: text, good: false)
                 }
             }
+            if s.disengaged { PeopleReason(text: "\(s.pronoun.Subject) has lost interest in the work", good: false) }
+            if let t = s.problemText { PeopleReason(text: t, good: false, serious: true) }
             ForEach(s.moodGood, id: \.self) { PeopleReason(text: $0, good: true) }
-            if s.moodBad.isEmpty && s.moodGood.isEmpty && s.problemText == nil {
+            if s.moodBad.isEmpty && s.moodGood.isEmpty && s.problemText == nil && !s.disengaged {
                 Text("Nothing stands out.").mbText(.caption, color: MB.inkSoft)
             }
         }
@@ -1018,11 +1170,16 @@ struct WorkerDoingStep: View {
     }
 
     private func skill(_ s: WorkerProfileSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Pay and skill").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
-            level("\(s.pronoun.Owner) pay asks for", WorkerProfileBody.standard(s.expected, beside: s.delivers), s.expected, MB.brass)
-            level("\(s.pronoun.Owner) skill gives", WorkerProfileBody.standard(s.delivers, beside: s.expected), s.delivers, s.verdict == .below ? MB.caution : MB.gain)
-            Text(WorkerProfileSummary.verdictPlain(s.verdict)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+        let below: Bool = s.verdict == .below
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("\(s.pronoun.Owner) work").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
+            level("For this pay, the work should be", WorkerProfileBody.standard(s.expected, beside: s.delivers), s.expected, MB.brass)
+            level("\(s.pronoun.Owner) work is", below ? "Not there yet" : WorkerProfileBody.standard(s.delivers, beside: s.expected), s.delivers, below ? MB.caution : MB.gain)
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                MBIconView(below ? .minus : .check, size: MB.Icon.s, color: below ? MB.caution : MB.gain)
+                Text(WorkerProfileSummary.verdictPlain(s.verdict) + " \(s.pronoun.Owner) skill is \(s.skillText).")
+                    .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -1037,16 +1194,40 @@ struct WorkerDoingStep: View {
         }
         .accessibilityElement(children: .combine)
     }
+}
 
-    private func work(_ s: WorkerProfileSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("How the work goes").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
-            ForEach(s.workLines) { MBRow(title: $0.aspect, subtitle: $0.text) }
-            if let t = s.workSummary { Text(t).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
-            if !s.performanceNote.isEmpty { Text(s.performanceNote).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
-            if s.disengaged { Text("Seems to have lost interest in the work.").mbText(.caption, color: MB.caution) }
-            if s.learned { Text("Has learned new things here.").mbText(.caption, color: MB.inkSoft) }
+struct WorkerWorkStep: View {
+    @Environment(GameStore.self) var store
+    var companyID: Int
+    var employeeID: Int
+
+    var body: some View {
+        if let e = store.engine, let s = store.workerSummary(companyID: companyID, employeeID: employeeID) {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                HStack(alignment: .center, spacing: MB.Space.m) {
+                    PeopleRoundFace(face: e.state.people[employeeID]?.faceKey, name: s.name)
+                    PeopleHeadline(title: title(s))
+                }
+                if s.workLines.isEmpty {
+                    Text(s.workSummary ?? "Too early to say.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text("What you have seen in the last 13 weeks.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: MB.Space.m) {
+                        ForEach(s.workLines) { (line: WorkerProfileSummary.WorkLine) in
+                            PeopleReason(text: WorkerProfileSummary.aspectTitle(line.aspect, s.pronoun), note: line.text, good: line.good)
+                        }
+                        if s.learned { PeopleReason(text: "Learning", note: "Has learned new things here.", good: true) }
+                    }
+                }
+                if !s.performanceNote.isEmpty { Text(s.performanceNote).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+            }
+        } else {
+            WorkerGone()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func title(_ s: WorkerProfileSummary) -> String {
+        if s.workLines.isEmpty { return "Too early to say" }
+        return s.workLines.allSatisfy(\.good) ? "\(s.pronoun.Subject) does the work well" : "Some things need work"
     }
 }
