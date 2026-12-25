@@ -119,7 +119,7 @@ struct MarketMyListings: View {
     private func origin(_ d: MarketDeliveryRow) -> String {
         let from: String = "From " + (store.engine?.marketCountryName(d.fromCountryCode) ?? d.fromCountryCode)
         guard let rate: Double = d.exchangeRate else { return from }
-        return from + ", 1 \(d.originCurrency) = \(rate.formatted(.number.precision(.significantDigits(3)))) \(d.homeCurrency)"
+        return from + ", 1 \(d.originCurrency) = \(rate.threeSignificant) \(d.homeCurrency)"
     }
 
     private func listingsCard(_ items: [MarketItem]) -> some View {

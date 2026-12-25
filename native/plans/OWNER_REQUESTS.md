@@ -100,6 +100,11 @@ On claude/w-p-staff-facts (not on main, engine tests run on Linux, app not compi
 - 51. "How they are doing" titled.
 - 52. One back control on that page.
 - 53. Indented "Profile" link gone.
+## 25 Dec: game-rule faults from the owner's screenshots
+3. "Closest" offered for hours: not offered.
+12. "Service, 0,1 a day": "about 1 a week".
+16. Decimals on monthly totals: whole money.
+
 ## Builds on TestFlight (contents checked)
 - 25 Dec 2026, 12:06 UTC: the live server holds the migrations of build 76's commit (next-build 9f51607cf): 291 files, the highest is 0516_city_surveys. Applied by run 51779261043 on claude/w-go-live-76 after the server tests, a proven backup (kept 90 days) and a trial on the live data that was rolled back; six functions deployed (send-push, admob-ssv, store-purchase, store-notify, apple-revoke, attest); the invite function was left as it is because its page is not online. No file after 0516 is applied to the live server. Every later migration is numbered above 0516: on next-build 0485_place_looks, 0495_museum_likes and 0502_warehouse_floor_area are now 0517, 0518 and 0519, 0497_company_first_seen is 0569, and 0516 carries its live name again (it had been renamed 0516_city_raw_goods_land, same content). Rows that say 0485, 0495, 0497 or 0502 mean these files. The server workflow on next-build now tries the new migrations on the live database inside a rolled-back transaction before it applies them (taken from claude/w-go-live-76).
 - 25 Dec 2026, owner (D111, every paid product reviewed in five stages), built on claude/w-v-plans and joined into next-build (app not compiled, in no build; migrations 0566 to 0568, numbered 0560 to 0562 on the branch, not applied to the live server; the products are not changed in App Store Connect): Plus 4.99 a month or 39.99 a year with 60 gold a month; Pro once is Plus for life with 500 gold; Pro yearly is no longer sold; the Founder's Edition gives Plus for life, 2,500 gold and the Founders wall; a 0.99 starter pack is the first offer; a 99.99 gold pack; the first purchase of each pack size is doubled; seasons last 90 days from 1 Jan 2027; the three Stats charts are free; plan holders double once a real week without an ad; bought money does not count in the friends' race; 2 gold per ad for supporters; 300 premium gold a season; the owner can change the season start in Admin. Still open: no screen lets a player wear the Plus or gilded profile icon. The 13 products and the owner's App Store Connect steps: docs/appstore/purchases.md and docs/appstore/checklist.md.
@@ -1175,6 +1180,10 @@ Branch claude/w-p-store-looks (parse check and guards only; app not compiled, te
 - 161: Store colours on the tabs.
 - 162: A screen background is shown tall.
 - 163: The bottom row no longer overflows by its inset.
+## 25 Dec: game-rule faults from the owner's screenshots
+- Cheaper lease offered again while running: fixed.
+
+
 ## 25 Dec: the owner's screenshots of build 75, package design-shared (branch claude/w-o-design-shared, not in a build)
 - 15: the faint disc at the Home slot of the bottom bar is gone.
 - 22: evening map colours and the wash are lighter (evening light is switched off in the newest code).
@@ -1241,6 +1250,39 @@ Branch claude/w-o-phone-apps (parse check, guards and the board server test; app
 - 274: the Hall of Fame line names your title and what gets you in.
 - 276: a top tab leaves the Helpers board.
 - 25 Dec 2026, on claude/w-a-backdrops2 (app not compiled, in no build): the 14 screen backgrounds that were stretched from small pictures have tall pictures of their own, used full screen and, top part, in small previews; veil, button tints and picture readings recomputed. Contrast of backdrops and buttons passes in tools/ci/background-contrast.py. Test: PictureLoadTests.testEveryScreenBackgroundHasATallPictureOfItsOwn. Still wide only: Velvet strongroom and Aurora sky.
+
+
+## 25 Dec: the owner's screenshots of build 75, package founding
+Branch claude/w-o-founding (parse check, guards and the founding engine tests only; app not compiled, app and UI tests not run, in no build).
+- 64 The preview of your business is a picture with the company sign, not flat blocks.
+- 65 "Make it yours" starts with a large picture; name, colour and sign sit below it.
+- 66 A business that starts at home is asked for a company name, not a shop sign.
+- 67 The name shown before you sign is the name the company gets.
+- 68 The bar under the founding steps has the page's colour.
+- 69 The picture uses the empty height of "Make it yours".
+- 70 The colour circles are headed "Colour" and the sign styles "Sign".
+- 71 The preview sign is the real company sign, with a glow for Neon.
+- 72 One title on each step, with "3 of 5".
+- 73 Ready to open: one Small / Standard / All in control and three slim rows (team, extra equipment, opening goods). Minus and plus rows are not built.
+- 74 Each row says what you get and what it costs; a row with nothing to choose is not shown.
+- 75 Every founding step has the same look as the first.
+- 76 No black slab under the buttons.
+- 77 Ready to open starts with a picture of the premises.
+- 78 The line under the money is calm unless money is short.
+- 79 One money figure ("You pay now") with its two parts; "To open" is gone.
+- 80 The opening goods line follows the choice.
+- 81 One title and one card on Ready to open.
+- 82 Every step after the first has the back arrow, and the edge swipe goes back one step.
+- 84 The signature box is on the contract sheet, above the bottom bar.
+- 86 The bottom bar of the sign step has the page's colour.
+- 87 Step 5 is a cream contract with a serif name and a "Sign here" line. The wooden desk needs a picture.
+- 88 One sheet with a smaller figure; premises and how you sell are in "See details".
+- 89 The risks are in "See details"; the sheet warns only when money is short.
+- 90 No second amount that contradicts "You pay now".
+- 91 The monthly figure reads "You pay each month".
+- 92 Monthly wages follow Core team or Full team.
+
+
 ## 25 Dec: the owner's newest screenshots, package map-calm
 Branch claude/w-p-map-calm. The rules behind the map were tested on Linux; the app is not compiled or run on a Mac, in no build. Tests are in CityMapCalmTests and CityMapWordsTests.
 - 1. No crosses on Prices; the red tint now means dear, not 'you cannot afford it' (testTheColoursOfAPriceMapDoNotDependOnYourMoneyAndFreeHasNoRed).
@@ -1357,32 +1399,16 @@ Numbers are IMG_39xx. Includes the merge of claude/w-o-design-shared.
 - 25 Dec 2026, on claude/w-a-backdrops2 (app not compiled, in no build): Sunset terrace, Marble lobby and Steel panels replaced by painted evening pictures; Honey marble, Clay arches and Steel warehouse re-graded so highlights keep their colour; Marble lobby (navy, brass), Steel panels (graphite, silver) and Glass gallery have new page colours.
 - 25 Dec: the eight flat company logos (Bridge, Tower, Crown, Peak, Ring, Spark, Wave, Shield) are painted again to match Owl, Lion and Anchor; names, prices and unlocks unchanged; pale edges trimmed on Peak, Tower and Wave. On branch claude/w-a-backdrops2, not yet in a build.
 - 25 Dec 2026, on claude/w-f-perf (syntax checked, app not compiled): the Map keeps the last painted drawing until the new one is painted, and shows the saved picture until the live map is ready; company pages and town footfall are prepared in the background at launch; one decoded copy of the worn backdrop is shared and prepared before the first screen.
-## 25 Dec: the owner's screenshots of build 75, package founding
-Branch claude/w-o-founding (parse check, guards and the founding engine tests only; app not compiled, app and UI tests not run, in no build).
-- 64 The preview of your business is a picture with the company sign, not flat blocks.
-- 65 "Make it yours" starts with a large picture; name, colour and sign sit below it.
-- 66 A business that starts at home is asked for a company name, not a shop sign.
-- 67 The name shown before you sign is the name the company gets.
 - 68 The bar under the founding steps has the page's colour.
 - 69 The picture uses the empty height of "Make it yours".
-- 70 The colour circles are headed "Colour" and the sign styles "Sign".
-- 71 The preview sign is the real company sign, with a glow for Neon.
 - 72 One title on each step, with "3 of 5".
-- 73 Ready to open: one Small / Standard / All in control and three slim rows (team, extra equipment, opening goods). Minus and plus rows are not built.
-- 74 Each row says what you get and what it costs; a row with nothing to choose is not shown.
 - 75 Every founding step has the same look as the first.
 - 76 No black slab under the buttons.
 - 77 Ready to open starts with a picture of the premises.
 - 78 The line under the money is calm unless money is short.
-- 79 One money figure ("You pay now") with its two parts; "To open" is gone.
 - 80 The opening goods line follows the choice.
 - 81 One title and one card on Ready to open.
-- 82 Every step after the first has the back arrow, and the edge swipe goes back one step.
-- 84 The signature box is on the contract sheet, above the bottom bar.
 - 86 The bottom bar of the sign step has the page's colour.
-- 87 Step 5 is a cream contract with a serif name and a "Sign here" line. The wooden desk needs a picture.
-- 88 One sheet with a smaller figure; premises and how you sell are in "See details".
-- 89 The risks are in "See details"; the sheet warns only when money is short.
 - 90 No second amount that contradicts "You pay now".
 - 91 The monthly figure reads "You pay each month".
 - 92 Monthly wages follow Core team or Full team.
@@ -1503,3 +1529,17 @@ Branch claude/w-p-map-plots, in no build. The app is not compiled on a Mac; the 
 - 24, a farm on a villa's plot: no two lots share ground, in every bundled city (CityLotTests).
 - 26, a one-floor home shown as a tall villa: the picture follows floors and size and varies by place; large or tall homes are blocks of flats.
 - 27, field stripes under houses: fields stop at plots, roads, water and forests.
+## 25 Dec: faults the coordinator saw in the Mac's pictures
+Branch claude/w-q-firsthour (engine tests run on Linux, app not compiled, app and UI tests not run, in no build).
+- 1 Terms page: the text scrolls above a solid footer with the age line and the button. UI test MacShotFaultUITests.
+- 2 Face step: the colour rows wrap, so the hair tab is not wider than the phone. App test MacShotFaultTests.
+- 3 Faces are called Alex, Sam, Robin and so on, no longer a skin colour with a number.
+- 4 Tutorial coach lines have their own band at the top; the page moves down and nothing is covered.
+- 5 Founding: one total, "It costs in all" = bank loan + start-up grant + what you pay, the same on the trade card, the steps, the signing sheet, the details and the celebration.
+- 6 Suggested names fit the trade and the country; no consulting words for food, shop, fitness, craft or care trades. Saved names are kept.
+- 7 Whole numbers and ratings are written by the country's one style, not the phone's region.
+- 8 Required licences and machines are red and named on Today; optional extras are marked as optional.
+- 9 If people were turned away, the company card and Today say so and what helps, never "Room for more customers".
+- 10 Pay is named: "Pay", "with employer costs", "Next pay run". Group > People reads "3 people work for you".
+- 11 The price page of an item opens with its name, picture and figures; only the crowd curve comes after.
+- 12 A perk nobody gets yet says when it starts to matter and what each person costs.

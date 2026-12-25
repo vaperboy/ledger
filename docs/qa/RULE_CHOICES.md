@@ -46,6 +46,19 @@
 - "Would cost less" appears only for a seller that covers as much of the need and saves at least 1 a week.
 - While the server lacks warehouse renting, the renting part is hidden without a message: there is nothing the player can do.
 
+# Rule choices, 25 Dec, package cities
+
+- A saved company whose town is closed stays unplaced by city_register, not moved to the capital. A capital place would move the premises the player already has in that town; unplaced changes nothing of theirs. Such a company is not placed later, because registration happens once.
+- Migration number 0570: none was given; 0565 was the highest on any branch.
+- Towns already opened by the old city_register stay open, so nobody loses access. They also count when the server picks the newest town for the next opening.
+- A town where you live but hold nothing can be opened from the map list, as a plain page. Nothing new can start there (buy land and founding), and the map does not open on it by itself.
+- A new player in CA, AU, BR, CH or AE starts with a home in the first city of the country data, which is not the capital. The map and founding therefore start in the capital. Moving the starting home is left to the owner.
+- A closed town where you hold or run something shows a page listing it, not a map.
+- The map list shows your own towns, the home town, open towns and only the next closed one (plus towns that already had places for rent). Buy land and founding list the home country's towns.
+- Without an answer from the server only the capital counts as open. The last answer is kept for the session.
+
+# Rule choices
+
 ## Package design-kit (25 Dec)
 
 - The bar's fade colour comes from `LookPanel`, not only `LookPage`: Home and Group draw the same panel and had the same white strip.
@@ -85,6 +98,7 @@
 - Raise date: kept under a new key "rw", written by the raise paths. In an older save a raise is read from the mood clock only when it is later than the hiring week.
 - One back control: the header arrow goes back one step (ManagerPage pattern) and each step has its own header title. The "Profile" link is no longer drawn, so its spoken label "Back to the profile" is gone too: MBScreen.swift has no label option and belongs to design-kit.
 - Fault 12 layout (course opening in place), fault 47 (grouped contract page), fault 9 nesting of Full report: wait for an owner picture.
+# Rule choices
 
 ## Rule choices, 25 Dec, package cities
 - A saved company whose town is closed stays unplaced by city_register, not moved to the capital. A capital place would move the premises the player already has in that town; unplaced changes nothing of theirs. Such a company is not placed later, because registration happens once.
@@ -123,3 +137,15 @@
 - The sea runs on past the scene by moving its two outer corners only. The shoreline and every plot stay the same, and a test holds both.
 - A building site is drawn smaller to fit its irregular plot. It is the one picture that is scaled to its ground.
 - Branch claude/w-o-map (pushed 13:16 on 25 Dec) was not merged here. It rewrites the same tags, layers and map page as map-calm in another way (28 conflicts in 9 files, most of them on map-calm's lines). Its one plot change, a built lot that is not turned, is already covered here. Joining it belongs with map-calm's owner.
+# Rule choices made without the owner
+
+## 25 Dec: faults seen in the Mac's pictures
+- One founding price. In all = bank loan + start-up grant + what the player pays; at a later founding it is the sum of the chosen cost lines plus share capital. Reason: it equals the money the founding really spends (tested in FR, UK, NO). "You pay now" stays as the owner asked, with the total and its parts beside it.
+- Coach line at the top in its own band, pushing the page down. Reason: searching each page for free space cannot promise it; a reserved band can.
+- Face names are short unisex first names. Reason: a name is needed for VoiceOver and the store; a skin colour with a number is not one.
+- Company names: one fitting word per trade and language (Café, Boulangerie); the word goes first in German, French, Spanish, Dutch, Portuguese, Italian, Polish and Lithuanian. Consulting words stay only for consulting, marketing, law, accounting, staffing, brokers, engineering consultancy and finance. The wording in the less common languages should be read by a native speaker.
+- Number style follows the home country, as money already does.
+- Required means the business cannot open or serve without it (machines flagged required or capacity, documents its active setup needs). Everything else is an optional extra.
+- Turned away: the sentence comes from the last trading day's count and replaces "Room for more customers"; it suggests stock if stock ran out, a hire if there is no staff, otherwise more staff or equipment.
+- Pay figures are not forced to one number: pay is contract pay, "with employer costs" adds employer charges, perks and expenses, and the next pay run is what has built up by pay day.
+- A perk with nobody to get it shows the price per person at the country's price level (the car lease is an estimate until a car is chosen).

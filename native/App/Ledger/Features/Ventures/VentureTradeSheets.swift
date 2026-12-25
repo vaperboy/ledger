@@ -41,7 +41,7 @@ struct VentureTradeSheet: View {
                 Spacer(minLength: MB.Space.s)
                 MBStepper(value: $localPrice, range: priceRange, step: max(0.01, page.pricePerShare / currency.rate * 0.05), decimals: 2, label: "Price of a share")
             }
-            Text("\(Int(shares).formatted()) shares \u{00D7} \(VentureFormat.price(price, currency)) = \(currency.amount(total))")
+            Text("\(Int(shares).whole) shares \u{00D7} \(VentureFormat.price(price, currency)) = \(currency.amount(total))")
                 .mbText(.bodyStrong, color: MB.ink)
                 .accessibilityIdentifier("venture-trade-total")
             Button(side == .buy ? "Buy for \(currency.compact(total))" : "Sell for \(currency.compact(total))") { confirm() }

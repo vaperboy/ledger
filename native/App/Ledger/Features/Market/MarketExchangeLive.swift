@@ -130,7 +130,7 @@ struct LiveListingCard: View {
                         } else {
                             Text(listing.ownerName).mbText(.caption, color: MB.inkSoft)
                         }
-                        Text("Cap " + currency.compact(listing.marketCap * currency.rate) + " \u{00B7} Vol " + listing.volume.formatted())
+                        Text("Cap " + currency.compact(listing.marketCap * currency.rate) + " \u{00B7} Vol " + listing.volume.whole)
                             .mbText(.caption, color: MB.inkSoft)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -179,7 +179,7 @@ struct LiveOrdersSection: View {
                     Text(o.name).mbText(.name, color: MB.ink)
                     Spacer(minLength: MB.Space.s)
                     Text("Sending").mbText(.caption, color: MB.inkSoft)
-                    Text("\(o.remaining.formatted()) at " + ExchangeLive.price(o.price, cur)).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
+                    Text("\(o.remaining.whole) at " + ExchangeLive.price(o.price, cur)).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .mbCard()
@@ -195,7 +195,7 @@ struct LiveOrdersSection: View {
                         MBStatusPill(text: buy ? "Buy" : "Sell", state: buy ? .ok : .bad)
                         Text(o.name).mbText(.name, color: MB.ink)
                         Spacer(minLength: MB.Space.s)
-                        Text("\(o.remaining.formatted()) at " + ExchangeLive.price(o.price, cur)).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
+                        Text("\(o.remaining.whole) at " + ExchangeLive.price(o.price, cur)).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
                     }
                     if o.queued { Text("Waits for the market to open.").mbText(.caption, color: MB.caution) }
                     HStack {
@@ -314,7 +314,7 @@ struct ExchangeLivePage: View {
                             MBRollingFigure(value: h.value * cur.rate, currency: cur, role: .rowFigure)
                         }
                         HStack(alignment: .firstTextBaseline) {
-                            Text("\(h.shares.formatted()) shares \u{00B7} paid " + cur.compact(h.cost * cur.rate)).mbText(.caption, color: MB.inkSoft)
+                            Text("\(h.shares.whole) shares \u{00B7} paid " + cur.compact(h.cost * cur.rate)).mbText(.caption, color: MB.inkSoft)
                             Spacer(minLength: MB.Space.s)
                             MBMoney(amount: result * cur.rate, currency: cur, role: .caption, kind: .change)
                         }

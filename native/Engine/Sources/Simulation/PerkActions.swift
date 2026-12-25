@@ -93,3 +93,18 @@ public extension GameEngine {
 
     var retirementHall: [(name: String, text: String, week: Int)] { Stories.hall(state) }
 }
+
+public struct StaffPerkStart: Equatable, Sendable {
+    public var coveredPeople: Int
+    public var monthlyPerPerson: Double
+    public var onlyManagersAndLeads: Bool
+}
+
+public extension GameEngine {
+    func staffPerkStart(companyID: Int, perk: String) -> StaffPerkStart? {
+        guard let co = state.company(companyID), let p = StaffPerks.perk(perk) else { return nil }
+        let world = World(state: state, data: data)
+        let each: Double = p.costBasis == .person ? world.currency(co).scaledPrice(p.monthlyCost) : p.monthlyCost * world.country(co).medianMonthlyWage * world.currency(co).rate
+        return StaffPerkStart(coveredPeople: StaffPerks.eligibleCount(state, co, p), monthlyPerPerson: each, onlyManagersAndLeads: p.keysOnly)
+    }
+}

@@ -128,7 +128,7 @@ struct HomeTodaySummary: Equatable, Sendable {
         var first: Int = 0
         for co in e.state.liveCompanies where co.status == .open {
             let goods: [String] = e.supplierGoods(companyID: co.id).filter { $0.inTransit > 0 }
-                .map { "\($0.inTransit.formatted()) \($0.name.lowercased())" }
+                .map { "\($0.inTransit.whole) \($0.name.lowercased())" }
             guard !goods.isEmpty else { continue }
             groups.append((company: co.name, goods: goods))
             if first == 0 { first = co.id }

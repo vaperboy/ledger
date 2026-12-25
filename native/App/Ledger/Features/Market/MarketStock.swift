@@ -83,8 +83,8 @@ struct MarketStockPage: View {
             figure("Value per share", MBMoneyFormat.price(row.nav, cur).text)
             figure("Price band", MBMoneyFormat.price(row.low, cur).text + " to " + MBMoneyFormat.price(row.high, cur).text)
             figure("Next close can land", MBMoneyFormat.price(row.dayLow, cur).text + " to " + MBMoneyFormat.price(row.dayHigh, cur).text)
-            figure("Traded at last close", row.volume.formatted() + " shares")
-            if row.mine > 0 { figure("Your shares", row.mine.formatted() + " \u{00B7} " + cur.compact(row.value)) }
+            figure("Traded at last close", row.volume.whole + " shares")
+            if row.mine > 0 { figure("Your shares", row.mine.whole + " \u{00B7} " + cur.compact(row.value)) }
             Text("The closing price moves at most \(Figures.percent(ExchangeRules.dayMoveShare, decimals: 0)) a day and stays within \(Figures.percent(ExchangeRules.bandShare, decimals: 0)) of the value per share.")
                 .mbText(.caption)
                 .fixedSize(horizontal: false, vertical: true)

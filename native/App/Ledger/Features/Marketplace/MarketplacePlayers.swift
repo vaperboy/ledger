@@ -47,7 +47,7 @@ enum ListingFormat {
         let age: Int = l.item["age"].int
         if age > 0 { parts.append(age == 1 ? "1 yr old" : "\(age) yrs old") }
         let km: Int = l.item["km"].int
-        if km > 0 { parts.append("\(km.formatted()) km") }
+        if km > 0 { parts.append("\(km.whole) km") }
         return parts.isEmpty ? l.kind.capitalized : parts.joined(separator: " \u{00B7} ")
     }
 
@@ -861,7 +861,7 @@ struct InventoryItemPage: View {
     private func facts(_ e: GameEngine, _ i: InventoryItem) -> [(label: String, value: String)] {
         var f: [(label: String, value: String)] = [(label: "Condition", value: ListingFormat.condition(i.cond)), (label: "Paid", value: store.compact(i.paid))]
         if i.age > 0 { f.append((label: "Age", value: "\(Figures.counted(i.age, "year", "years"))")) }
-        if i.km > 0 { f.append((label: "Distance", value: "\(i.km.formatted()) km")) }
+        if i.km > 0 { f.append((label: "Distance", value: "\(i.km.whole) km")) }
         return f
     }
 

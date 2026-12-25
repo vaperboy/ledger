@@ -236,7 +236,7 @@ public extension GameEngine {
             let q = ProjectTenders.qualification(t, co, week: state.week)
             var req: [String] = []
             if t.minimumYears > 0 { req.append("a year in business") }
-            if t.minimumRating > 0 { req.append(String(format: "%.1f stars", t.minimumRating)) }
+            if t.minimumRating > 0 { req.append(NumberStyle.home.rating(t.minimumRating) + " stars") }
             let mine = t.bid(of: companyID)
             return ProjectBoard.TenderRow(id: t.id, title: t.title, buyer: t.buyer, worth: t.worth, bidCost: t.bidCost,
                                           costEstimate: ProjectTenders.costEstimate(t, co, data: data), rivals: ProjectTenders.rivalScale(t), priceWeight: t.priceWeight,

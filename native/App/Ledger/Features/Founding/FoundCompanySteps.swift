@@ -119,7 +119,7 @@ extension FoundCompanyScreen {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(alignment: .top, spacing: MB.Space.m) {
-                    if let cost = choice.cost { fact(s.currency.amount(cost), "to open") }
+                    if let cost = s.plan?.tradeID == choice.id ? s.plan?.price : choice.cost { fact(s.currency.amount(cost), "to open, in all") }
                     if let payback = choice.payback { fact(payback, "to earn back") }
                     if let people = store.engine.flatMap({ estimator.done[StartEstimator.key($0, draft.tradeID, draft.cityID)]?.facts.staffCount }) {
                         fact("\(people)", people == 1 ? "person to start" : "people to start")
@@ -127,7 +127,7 @@ extension FoundCompanyScreen {
                 }
                 if let c = s.crowding {
                     VStack(alignment: .leading, spacing: MB.Space.xs) {
-                        Text("\(c.open) in \(c.cityName) already").mbText(.name)
+                        Text("\(c.open.whole) in \(c.cityName) already").mbText(.name)
                         GeometryReader { (g: GeometryProxy) in
                             ZStack(alignment: .leading) {
                                 Capsule().fill(MB.well)
@@ -135,7 +135,7 @@ extension FoundCompanyScreen {
                             }
                         }
                         .frame(height: 6)
-                        Text(c.room > 0 ? "Room for \(c.room) more" : "No room for more just now").mbText(.caption, color: MB.inkSoft)
+                        Text(c.room > 0 ? "Room for \(c.room.whole) more" : "No room for more just now").mbText(.caption, color: MB.inkSoft)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityElement(children: .combine)
@@ -172,6 +172,7 @@ extension FoundCompanyScreen {
                 cityChip("City: \(s.cityName)").frame(maxWidth: .infinity, alignment: .leading)
                 SalesChannelPicker(tradeID: draft.tradeID, channel: Binding(get: { draft.choices.channel ?? .consumers }, set: { draft.choices.channel = $0 }))
                 FoundingPlaceStep(plan: plan, currency: s.currency, refusal: s.placeRefusal, rentIndex: rentBinding(plan), buying: buyBinding(plan))
+                FoundingInAll(plan: plan, currency: s.currency)
             }
         } else {
             waiting
