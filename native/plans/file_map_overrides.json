@@ -188,7 +188,8 @@
     "0395_funding_pages.sql",
     "0408_city_money_is_game_money.sql",
     "045*_city_service*.sql",
-    "0431_city_service_game_money.sql"
+    "0431_city_service_game_money.sql",
+    "0432_city_link_holding.sql"
    ],
    "sqltests": [
     "city_*.sql",
@@ -762,10 +763,12 @@
   },
   "Selling a company": {
    "migrations": [
-    "0433_company_hidden_debt.sql"
+    "0433_company_hidden_debt.sql",
+    "0434_company_sale_stock.sql"
    ],
    "sqltests": [
-    "company_hidden_debt.sql"
+    "company_hidden_debt.sql",
+    "company_sale_stock.sql"
    ]
   }
  },
