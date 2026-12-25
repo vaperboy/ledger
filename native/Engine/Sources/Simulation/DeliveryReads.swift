@@ -48,6 +48,11 @@ public struct WarehouseCountryRead: Equatable, Sendable, Identifiable {
     public var companies: Int
     public var savers: [WarehouseSaverRead] = []
     public var weeklyUpkeep: Double = 0
+    public var floorM2: Double = 0
+    public var rentedOutM2: Double = 0
+    public var goodsM2: Double = 0
+
+    public var freeM2: Double { max(0, floorM2 - rentedOutM2 - goodsM2) }
 
     public var active: Bool { rented || !ownBuildingIDs.isEmpty }
 }
@@ -207,14 +212,22 @@ public extension GameEngine {
                                           goods: lines.map { names.good($0.good)?.name.lowercased() ?? $0.good.rawValue })
             }.sorted { ($1.weeklySaving, $0.companyID) < ($0.weeklySaving, $1.companyID) }
             let upkeep = buildings.reduce(0) { $0 + BuildingCondition.fullUpkeepWeekly(kind: .warehouse, floors: $1.floors, luxury: $1.luxury) }
+            var floor = 0.0, out = 0.0, held = 0.0
+            for building in buildings {
+                let area = state.floorArea(of: building, tuning: .bundled)
+                floor += area.total
+                out += area.rentedOut
+                held += state.warehouse(of: building, tuning: .bundled).usedSpace(names) / GameState.storageVolumePerSquareMetre
+            }
             return WarehouseCountryRead(countryCode: code, countryName: data.countries[code]?.name ?? code, ownBuildingIDs: buildings.map(\.id), rented: rented.contains(code),
                                         weeklyImports: CentRounding.cents(imports), weeklySaving: CentRounding.cents(imports * share),
-                                        companies: here.count, savers: savers, weeklyUpkeep: CentRounding.cents(upkeep))
+                                        companies: here.count, savers: savers, weeklyUpkeep: CentRounding.cents(upkeep), floorM2: floor, rentedOutM2: out, goodsM2: held.rounded(.up))
         }
     }
 
-    mutating func applyRentedWarehouseSpace(countryCodes: Set<String>) {
+    mutating func applyRentedWarehouseSpace(countryCodes: Set<String>, rentedOutM2: [String: Double] = [:]) {
         update { s, data, _ in
+            DeliveryRules.setRentedOut(&s, rentedOutM2)
             DeliveryRules.setRentedSpace(&s, countryCodes)
             s.refreshImportWarehouses(data: data)
         }
