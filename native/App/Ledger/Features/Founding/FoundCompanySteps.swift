@@ -170,6 +170,7 @@ extension FoundCompanyScreen {
         if let s = summary, let plan = s.plan, trade != nil {
             MBScroll {
                 cityChip("City: \(s.cityName)").frame(maxWidth: .infinity, alignment: .leading)
+                if mapNeed != nil { FoundingMapDoor { onMap = true } }
                 SalesChannelPicker(tradeID: draft.tradeID, channel: Binding(get: { draft.choices.channel ?? .consumers }, set: { draft.choices.channel = $0 }))
                 FoundingPlaceStep(plan: plan, currency: s.currency, refusal: s.placeRefusal, rentIndex: rentBinding(plan), buying: buyBinding(plan))
                 FoundingInAll(plan: plan, currency: s.currency)
