@@ -70,3 +70,9 @@ A before-and-after table over all trades does not exist yet. The full table in t
 
 - `LEDGER_FIRST_OUT=<file> swift test -c release --filter FirstCompanyProbeTests`
 - `LEDGER_DECISIONS_OUT=<file> swift test -c release --filter DecisionsMatterTests/testPrintDecisionTable`
+
+## Guards on the merged branch
+
+- Pass: BalanceGuardCityTradesTests, StarterBalanceTests, StaffPayYearTests and the decision tests.
+- Fail: `BalanceGuardTests.testCapitalHeavyTradesEarnModestReturns`. Boutique loses 11.9% a year; the limit is 10%.
+- The boutique result is seed-for-seed the same with the four decision rules removed. It was -9% before claude/next-build and claude/w-x-balance were merged in, so it came with the merge. It is not fixed here.
