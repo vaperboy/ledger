@@ -75,7 +75,7 @@ extension GameState {
             CapTable.normalise(&self, i)
             let total = CapTable.table(companies[i]).total
             let wanted = Int(saturating: (Double(total) * Double(share.percent) / 100).rounded())
-            let moved = CapTable.sellFromYou(&self, i, shares: wanted, to: BusinessHolds.holder, paid: 0)
+            let moved = CapTable.sellFromYou(&self, i, shares: wanted, to: BusinessHolds.holder, paid: 0, logged: false)
             guard moved > 0 else { return false }
             BusinessHolds.store(&self, BusinessHoldRecord(listingID: listingID, key: GameEngine.companyKey(seed: seed, companyID: share.companyID), companyID: share.companyID, percent: share.percent, shares: moved))
             return true
@@ -90,7 +90,7 @@ extension GameState {
             if companies[i].isHeldForSale { companies[i].status = companies[i].heldFrom ?? .open }
             companies[i].heldFrom = nil
         } else {
-            CapTable.buyFromHolder(&self, i, holder: BusinessHolds.holder)
+            CapTable.buyFromHolder(&self, i, holder: BusinessHolds.holder, logged: false)
         }
     }
 

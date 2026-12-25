@@ -62,7 +62,8 @@ struct CompanyRouteDestination: View {
             case .customise: WardrobeView()
             case .abroad(let id): AbroadOptionsView(companyID: id)
             case .hireTalk(let r): HireTalkHost(companyID: r.companyID ?? 0, personID: r.personID, onHired: nil, request: r)
-            case .tenderTalk(let bid): TenderChatHost(bid: bid)
+            case .tenderTalk(let bid):
+                if bid.isVolume { TenderChatHost(bid: bid) } else { JobBidPage(bid: bid) }
             case .contractTalk(let c, let p, let t): ContractDiscussionHost(companyID: c, personID: p, startTopic: t)
             case .reviewTalk(let c, let p): OwnerReviewHost(companyID: c, personID: p)
             case .dealChat(let id, let name): DealChatHost(deal: id, otherName: name)
@@ -86,6 +87,7 @@ struct CompanyRouteDestination: View {
             case .rentBuilding(let id): RentBuildingScreen(buildingID: id)
             case .rentPlaces: RentPlacesScreen()
             case .cityPlace(let country, let city, let place): CityPlaceScreen(countryCode: country, cityID: city, placeID: place)
+            case .cityResidents(let placeID): CityResidentsPage(placeID: placeID)
             case .cityRecords(let country, let city): CityRecordsScreen(countryCode: country, cityID: city)
             case .moneyTrouble: MoneyTroublePage()
             case .allCompanies: HomeCompaniesRoute()

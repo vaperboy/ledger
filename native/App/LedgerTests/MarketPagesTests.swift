@@ -23,6 +23,20 @@ final class MarketPagesTests: XCTestCase {
         XCTAssertEqual(offenders, [])
     }
 
+    func testNoScreenOpensAShortSheetFromBelow() throws {
+        let files: [URL] = (FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil)?.allObjects as? [URL]) ?? []
+        XCTAssertFalse(files.isEmpty)
+        var offenders: [String] = []
+        for file in files where file.pathExtension == "swift" && !file.path.contains("/Gallery/") {
+            let text: String = try String(contentsOf: file, encoding: .utf8)
+            for line in text.components(separatedBy: "\n") where line.contains(".mbSheet(") || line.contains(".sheet(") {
+                let shaped: Bool = line.contains("detent: .card") || line.contains("detent: .page") || line.contains("detent: detent)")
+                if !shaped { offenders.append(file.lastPathComponent + ": " + line.trimmingCharacters(in: .whitespaces)) }
+            }
+        }
+        XCTAssertEqual(offenders, [])
+    }
+
     func testEveryNewMarketplacePageHasATitle() {
         XCTAssertEqual(MarketplaceRoute.auction("a").title, "Auction")
         XCTAssertEqual(MarketplaceRoute.trade(.picker).title, "What do you want to sell?")

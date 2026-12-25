@@ -67,7 +67,7 @@ public enum Shareholders {
         guard let k = list.firstIndex(where: { $0["name"].string == name }) else { return false }
         let h = list[k]
         Payments.playerPays(&s, price, label: "Bought \(name)'s stake in \(s.companies[i].name)", companyID: companyID)
-        CapTable.buyFromHolder(&s, i, holder: name)
+        CapTable.buyFromHolder(&s, i, holder: name, paid: price)
         if h["pct"].double >= 20 {
             var f = s.companies[i].value(CompanyKey.flags); f["boardSeat"] = .number(max(0, (f["boardSeat"].isNull ? 1 : f["boardSeat"].double) - 1)); s.companies[i].set(CompanyKey.flags, f)
         }
@@ -235,7 +235,7 @@ public enum Shareholders {
                 let amt = d["amt"].double
                 if Payments.liquid(s) >= amt, CapTable.table(co).holders.contains(where: { $0.name == hn }) {
                     Payments.playerPays(&s, amt, label: "Bought \(hn)'s stake in \(co.name)", companyID: id)
-                    CapTable.buyFromHolder(&s, i, holder: hn)
+                    CapTable.buyFromHolder(&s, i, holder: hn, paid: amt)
                     s.note("You bought \(hn)'s stake in \(co.name) before it could be sold on. You now own \(Figures.percentPoints(s.companies[i].ownership, decimals: 0)).", tone: "good", companyID: id)
                     return
                 }
@@ -249,7 +249,7 @@ public enum Shareholders {
                 let h = list[k], amt = d["amt"].double
                 if Payments.liquid(s) < amt { s.note("You do not have \(fc.currency(co.countryCode, s).amount(amt)) to buy the stake.", tone: "bad", companyID: id); refused(&s, i, d, data: data, context: fc); return }
                 Payments.playerPays(&s, amt, label: "Bought \(hn)'s stake in \(co.name)", companyID: id)
-                CapTable.buyFromHolder(&s, i, holder: hn)
+                CapTable.buyFromHolder(&s, i, holder: hn, paid: amt)
                 s.note("You bought back \(Figures.percentPoints(h["pct"].double, decimals: 1)) of \(co.name). You now own \(Figures.percentPoints(s.companies[i].ownership, decimals: 0)).", tone: "good", companyID: id)
                 return
             }

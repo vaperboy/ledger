@@ -149,7 +149,10 @@ struct OwnerFace: View {
         } else if Self.isPerson(name) {
             MBPortrait(look: AvatarLook.generated(for: name), mood: nil, size: .m, label: name, ring: .none)
         } else {
-            MBPortrait(face: nil, name: name, mood: nil, size: .m, label: name, ring: .none)
+            MBIconView(name == "Other shareholders" ? .team : .bank, size: MB.Icon.m, color: MB.brass)
+                .frame(width: MBPortrait.Size.m.rawValue, height: MBPortrait.Size.m.rawValue)
+                .background(Circle().fill(MBPageInk(MB.well)))
+                .accessibilityLabel(name)
         }
     }
 }

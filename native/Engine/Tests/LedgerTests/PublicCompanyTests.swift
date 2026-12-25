@@ -42,6 +42,31 @@ final class PublicCompanyTests: XCTestCase {
         XCTAssertEqual(e.exchangeDividendPerShare(companyID: id), 0)
     }
 
+    func testShareEventsAreKeptDatedAndCapped() throws {
+        var (e, id) = try bigCompany()
+        XCTAssertTrue(e.shareEvents(companyID: id).isEmpty)
+        XCTAssertEqual(e.goPublic(companyID: id, percent: 30), .started)
+        let first = try XCTUnwrap(e.shareEvents(companyID: id).first)
+        XCTAssertEqual(first.kind, .youSold)
+        XCTAssertEqual(first.name, PublicCompany.investors)
+        XCTAssertEqual(first.percent, 30, accuracy: 0.01)
+        XCTAssertGreaterThan(first.amount, 0)
+        XCTAssertTrue(e.buyBackStake(companyID: id, holder: PublicCompany.investors))
+        XCTAssertEqual(e.shareEvents(companyID: id).first?.kind, .boughtBack)
+        e.update { s, _, _ in
+            let i = s.companyIndex(id)!
+            for n in 0..<40 { ShareLog.add(&s, i, .youSold, name: "Buyer \(n)", percent: 1, amount: 1) }
+        }
+        XCTAssertEqual(e.shareEvents(companyID: id).count, ShareLog.kept)
+        XCTAssertEqual(e.shareEvents(companyID: id).first?.name, "Buyer 39")
+    }
+
+    func testPriceDaysSkipWeekendsAndStartAtTheListing() {
+        let inst = ExchangeInstrument(id: "co:1", name: "A", kind: "own", shares: 10, nav: 1, close: 1, previousClose: 1, closeDay: 14, listedDay: 10,
+                                      companyID: 1, volume: 0, dividendDay: -1, dividendPerShare: 0, halted: false, history: [1, 2, 3])
+        XCTAssertEqual(PublicExchange.historyDays(inst), [10, 11, 14])
+    }
+
     func testGoingPublicSellsAStakeAtADiscountAndKeepsControl() throws {
         var (e, id) = try bigCompany()
         let q = try XCTUnwrap(e.publicQuote(companyID: id, percent: 30))

@@ -31,8 +31,8 @@ extension GameState {
             let value = assets.first.map(marketAssetValue) ?? 0
             return value > 0 ? value : nil
         case .buildingForRent:
-            let value = assets.first.map(marketAssetValue) ?? 0
-            return value > 0 ? CentRounding.cents(value * MarketCatalog.fairRentShare) : nil
+            let fair = assets.first.map { fairRent(building: $0) } ?? 0
+            return fair > 0 ? fair : nil
         case .plotForRent:
             guard let asset = assets.first, let use = plotUse(of: asset) else { return nil }
             let fair = plotFairRent(asset, use: use)

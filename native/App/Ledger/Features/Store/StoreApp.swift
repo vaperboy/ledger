@@ -63,18 +63,18 @@ struct StoreApp: View {
             .onChange(of: tabActive, initial: true) { _, now in if now { Analytics.shared.track(.storeView, ["screen": .text("store")]) } }
             .task(id: summaryKey) { refresh() }
             .mbConfirm($pending)
-            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) {
+            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .card) {
                 ShortOfGoldCard(needed: shortNeed, onPacks: {
                     shortOfGold = false
                     StorePurchase.afterPopup { focus.target = "store-gold" }
                 })
             }
-            .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .full, bleed: true) {
+            .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .page, bleed: true) {
                 LootBoxInfoSheet(kind: infoKind, others: infoOthers)
             }
             .boxStage($stageRequest)
             .cosmeticTryOn($tryOn, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, onBox: { (kind: BoxKind) in store.push(.box(kind)) })
-            .mbSheet(isPresented: $showFreeGold, title: "Free gold", detent: .fit) {
+            .mbSheet(isPresented: $showFreeGold, title: "Free gold", detent: .page) {
                 StoreFreeGoldSection(openPass: { leaveFreeGold { store.openGoals(tab: .pass) } },
                                      openLevels: { leaveFreeGold { store.openGoals(tab: .missions) } },
                                      openFriends: { leaveFreeGold { store.openFriends() } })
@@ -168,9 +168,11 @@ struct StoreApp: View {
                 LazyVStack(spacing: 0) {
                     front.id(StoreRow.top)
                     StoreLookShelf(part: .cards, tryOn: preview).id(StoreRow.looks)
+                    matchingShelf
                     todayShelf
                     outfitShelves.id(StoreRow.outfits)
                     backdropShelves.id(StoreRow.backdrops)
+                    collectionShelves
                     boxShelves.id(StoreRow.boxes)
                     StoreGoldShelf().id(StoreRow.gold)
                     moneyShelf.id(StoreRow.money)
@@ -209,12 +211,28 @@ struct StoreApp: View {
             .id(StoreRow.deals)
     }
 
+    private var matchingShelf: some View {
+        let matching: [ItemBundle] = session.itemSets.filter { $0.isMatching }
+        return StoreBundleShelf(title: "Matching sets", starter: nil, sets: matching, bundles: [], ask: ask)
+            .storeScene(top: MBStoreTone.matchTop, ray: MBStoreTone.matchRay, empty: matching.isEmpty)
+    }
+
+    @ViewBuilder private var collectionShelves: some View {
+        let has: Bool = StoreCollection.allCases.contains { (c: StoreCollection) -> Bool in
+            !StoreCollection.items(kind: c.kind, pool: GoldCosmetics.everything, owned: season.pass.owned).isEmpty
+        }
+        if has {
+            StoreCollectionShelves(owned: season.pass.owned, ask: ask)
+                .storeScene(top: MBStoreTone.collectionTop, ray: MBStoreTone.collectionRay)
+        }
+    }
+
     private var outfitShelves: some View {
         VStack(spacing: MB.Space.l) {
-            StoreBundleShelf(title: "Complete sets", starter: nil, sets: session.itemSets.filter { $0.kind != .backdrop }, bundles: [], ask: ask)
+            StoreBundleShelf(title: "Complete sets", starter: nil, sets: session.itemSets.filter { !$0.isMatching && $0.kind != .backdrop }, bundles: [], ask: ask)
             StorePicksShelf(picks: session.limited, daysLeft: session.limitedDaysLeft, ask: ask).id(StoreRow.featured)
         }
-        .storeScene(top: MBStoreTone.outfitTop, ray: MBStoreTone.outfitRay, empty: session.limited.isEmpty && !session.itemSets.contains { $0.kind != .backdrop })
+        .storeScene(top: MBStoreTone.outfitTop, ray: MBStoreTone.outfitRay, empty: session.limited.isEmpty && !session.itemSets.contains { !$0.isMatching && $0.kind != .backdrop })
     }
 
     private var backdropShelves: some View {

@@ -80,6 +80,7 @@
         { "n": "Same-day dispatch premium", "ratio": 0.30, "share": 0.8, "cost": 0.50, "note": "Overtime and a late carrier." },
         { "n": "Inventory reporting", "ratio": 0.05, "share": 3.0, "cost": 0.10, "note": "Stock counts and data feeds." }
       ]
-    }
+    },
+  "recycling": {"per": "collection", "pools": "truck,sort,baler,sw", "chan": 0.0, "adv": 0.2, "unitName": "trucks", "types": [{"id": "card", "n": "Cardboard and paper collection", "ratio": 0.7, "share": 5.0, "fleet": 0.3, "var": 0.1, "empty": 0.25, "lead": 3, "note": "Regular pick-up from shops; the bales are sold on."}, {"id": "mixed", "n": "Mixed commercial waste", "ratio": 1.0, "share": 5.0, "fleet": 0.35, "var": 0.17, "empty": 0.2, "lead": 2, "note": "Containers emptied on a fixed round; disposal fee included."}, {"id": "glass", "n": "Glass and metal collection", "ratio": 0.85, "share": 2.0, "fleet": 0.15, "var": 0.09, "empty": 0.3, "lead": 4, "note": "Heavy loads with a resale value."}, {"id": "constr", "n": "Construction waste skip", "ratio": 2.6, "share": 1.2, "fleet": 0.2, "var": 0.2, "empty": 0.4, "lead": 3, "note": "Delivered, filled on site and fetched."}], "extras": [{"n": "Confidential shredding", "ratio": 0.8, "share": 0.8, "cost": 0.2, "note": "Locked bins and a certificate."}, {"n": "Sorting audit and report", "ratio": 1.8, "share": 0.3, "cost": 0.1, "note": "What the customer throws away, and what it costs."}, {"n": "Electrical waste pick-up", "ratio": 1.4, "share": 0.5, "cost": 0.3, "note": "Handled under environmental rules."}]}
   }
 }

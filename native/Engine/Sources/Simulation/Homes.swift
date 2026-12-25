@@ -65,6 +65,8 @@ public struct HomesRecord: Codable, Equatable, Sendable {
     public var tenancies: [HomeTenancy] = []
     public var auctionsOpen: Bool?
     public var repossessions: [HomeRepossession] = []
+    public var museumHome: String?
+    public var museumTrophies: [String] = []
 
     public init() {}
 
@@ -82,6 +84,8 @@ public struct HomesRecord: Codable, Equatable, Sendable {
         tenancies = try c.decodeIfPresent([HomeTenancy].self, forKey: .tenancies) ?? []
         auctionsOpen = try c.decodeIfPresent(Bool.self, forKey: .auctionsOpen)
         repossessions = try c.decodeIfPresent([HomeRepossession].self, forKey: .repossessions) ?? []
+        museumHome = try c.decodeIfPresent(String.self, forKey: .museumHome)
+        museumTrophies = try c.decodeIfPresent([String].self, forKey: .museumTrophies) ?? []
     }
 }
 

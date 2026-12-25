@@ -54,7 +54,7 @@ enum MBRewardEvents {
         m.headline = "Trophy earned"
         m.leftName = c.title
         m.centerArt = entry.map { .cell(sheet: "trophies", cell: ArtLibrary.trophyKey(id: $0.id, group: $0.group)) }
-        m.figureLabel = "Reward"
+        m.figureLabel = rollParts(c.reward) == nil ? "Trophies won" : "Reward"
         if let parts = rollParts(c.reward) {
             m.figure = .count(parts.value, unit: parts.suffix)
         } else {

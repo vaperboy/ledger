@@ -1,0 +1,701 @@
+{
+ "seatSpaceM2": 1.5,
+ "mostSeatGain": 0.15,
+ "items": [
+  {
+   "id": "wall.nordic.0",
+   "slot": "wall",
+   "name": "Chalk",
+   "price": 2400,
+   "family": "nordic",
+   "tone": 0
+  },
+  {
+   "id": "wall.nordic.1",
+   "slot": "wall",
+   "name": "Ochre wood",
+   "price": 2400,
+   "family": "nordic",
+   "tone": 1
+  },
+  {
+   "id": "wall.nordic.2",
+   "slot": "wall",
+   "name": "Falu red",
+   "price": 2400,
+   "family": "nordic",
+   "tone": 2
+  },
+  {
+   "id": "wall.nordic.3",
+   "slot": "wall",
+   "name": "Harbour blue",
+   "price": 2400,
+   "family": "nordic",
+   "tone": 3
+  },
+  {
+   "id": "wall.nordic.4",
+   "slot": "wall",
+   "name": "Sage wood",
+   "price": 2400,
+   "family": "nordic",
+   "tone": 4
+  },
+  {
+   "id": "wall.nordic2.0",
+   "slot": "wall",
+   "name": "Cream wood",
+   "price": 2400,
+   "family": "nordic2",
+   "tone": 0
+  },
+  {
+   "id": "wall.nordic2.1",
+   "slot": "wall",
+   "name": "Barn red",
+   "price": 2400,
+   "family": "nordic2",
+   "tone": 1
+  },
+  {
+   "id": "wall.nordic2.2",
+   "slot": "wall",
+   "name": "Straw wood",
+   "price": 2400,
+   "family": "nordic2",
+   "tone": 2
+  },
+  {
+   "id": "wall.nordic2.3",
+   "slot": "wall",
+   "name": "Sky wood",
+   "price": 2400,
+   "family": "nordic2",
+   "tone": 3
+  },
+  {
+   "id": "wall.nordic2.4",
+   "slot": "wall",
+   "name": "Mint wood",
+   "price": 2400,
+   "family": "nordic2",
+   "tone": 4
+  },
+  {
+   "id": "wall.nordic2.5",
+   "slot": "wall",
+   "name": "Sand wood",
+   "price": 2400,
+   "family": "nordic2",
+   "tone": 5
+  },
+  {
+   "id": "wall.brick.0",
+   "slot": "wall",
+   "name": "Red brick",
+   "price": 2400,
+   "family": "brick",
+   "tone": 0
+  },
+  {
+   "id": "wall.brick.1",
+   "slot": "wall",
+   "name": "Deep red brick",
+   "price": 2400,
+   "family": "brick",
+   "tone": 1
+  },
+  {
+   "id": "wall.brick.2",
+   "slot": "wall",
+   "name": "Brown brick",
+   "price": 2400,
+   "family": "brick",
+   "tone": 2
+  },
+  {
+   "id": "wall.brick.3",
+   "slot": "wall",
+   "name": "Orange brick",
+   "price": 2400,
+   "family": "brick",
+   "tone": 3
+  },
+  {
+   "id": "wall.brick.4",
+   "slot": "wall",
+   "name": "Yellow brick",
+   "price": 2400,
+   "family": "brick",
+   "tone": 4
+  },
+  {
+   "id": "wall.brick.5",
+   "slot": "wall",
+   "name": "Plum brick",
+   "price": 2400,
+   "family": "brick",
+   "tone": 5
+  },
+  {
+   "id": "wall.usbrick.0",
+   "slot": "wall",
+   "name": "Red brick",
+   "price": 2400,
+   "family": "usbrick",
+   "tone": 0
+  },
+  {
+   "id": "wall.usbrick.1",
+   "slot": "wall",
+   "name": "Dark brick",
+   "price": 2400,
+   "family": "usbrick",
+   "tone": 1
+  },
+  {
+   "id": "wall.usbrick.2",
+   "slot": "wall",
+   "name": "Bright brick",
+   "price": 2400,
+   "family": "usbrick",
+   "tone": 2
+  },
+  {
+   "id": "wall.usbrick.3",
+   "slot": "wall",
+   "name": "Tan brick",
+   "price": 2400,
+   "family": "usbrick",
+   "tone": 3
+  },
+  {
+   "id": "wall.usbrick.4",
+   "slot": "wall",
+   "name": "Grey brick",
+   "price": 2400,
+   "family": "usbrick",
+   "tone": 4
+  },
+  {
+   "id": "wall.usbrick.5",
+   "slot": "wall",
+   "name": "Wine brick",
+   "price": 2400,
+   "family": "usbrick",
+   "tone": 5
+  },
+  {
+   "id": "wall.paris.0",
+   "slot": "wall",
+   "name": "Cream stone",
+   "price": 2400,
+   "family": "paris",
+   "tone": 0
+  },
+  {
+   "id": "wall.paris.1",
+   "slot": "wall",
+   "name": "Honey stone",
+   "price": 2400,
+   "family": "paris",
+   "tone": 1
+  },
+  {
+   "id": "wall.paris.2",
+   "slot": "wall",
+   "name": "Grey stone",
+   "price": 2400,
+   "family": "paris",
+   "tone": 2
+  },
+  {
+   "id": "wall.paris.3",
+   "slot": "wall",
+   "name": "Rose stone",
+   "price": 2400,
+   "family": "paris",
+   "tone": 3
+  },
+  {
+   "id": "wall.paris.4",
+   "slot": "wall",
+   "name": "Sand stone",
+   "price": 2400,
+   "family": "paris",
+   "tone": 4
+  },
+  {
+   "id": "wall.paris.5",
+   "slot": "wall",
+   "name": "White stone",
+   "price": 2400,
+   "family": "paris",
+   "tone": 5
+  },
+  {
+   "id": "wall.plaster.0",
+   "slot": "wall",
+   "name": "Stone",
+   "price": 2400,
+   "family": "plaster",
+   "tone": 0
+  },
+  {
+   "id": "wall.plaster.1",
+   "slot": "wall",
+   "name": "Ochre",
+   "price": 2400,
+   "family": "plaster",
+   "tone": 1
+  },
+  {
+   "id": "wall.plaster.2",
+   "slot": "wall",
+   "name": "Terracotta",
+   "price": 2400,
+   "family": "plaster",
+   "tone": 2
+  },
+  {
+   "id": "wall.plaster.3",
+   "slot": "wall",
+   "name": "Rose",
+   "price": 2400,
+   "family": "plaster",
+   "tone": 3
+  },
+  {
+   "id": "wall.plaster.4",
+   "slot": "wall",
+   "name": "Butter",
+   "price": 2400,
+   "family": "plaster",
+   "tone": 4
+  },
+  {
+   "id": "wall.plaster.5",
+   "slot": "wall",
+   "name": "Sage",
+   "price": 2400,
+   "family": "plaster",
+   "tone": 5
+  },
+  {
+   "id": "wall.plaster.6",
+   "slot": "wall",
+   "name": "Amber",
+   "price": 2400,
+   "family": "plaster",
+   "tone": 6
+  },
+  {
+   "id": "wall.plaster.7",
+   "slot": "wall",
+   "name": "Clay",
+   "price": 2400,
+   "family": "plaster",
+   "tone": 7
+  },
+  {
+   "id": "wall.asian.0",
+   "slot": "wall",
+   "name": "Rice white",
+   "price": 2400,
+   "family": "asian",
+   "tone": 0
+  },
+  {
+   "id": "wall.asian.1",
+   "slot": "wall",
+   "name": "Sand",
+   "price": 2400,
+   "family": "asian",
+   "tone": 1
+  },
+  {
+   "id": "wall.asian.2",
+   "slot": "wall",
+   "name": "Slate",
+   "price": 2400,
+   "family": "asian",
+   "tone": 2
+  },
+  {
+   "id": "wall.asian.3",
+   "slot": "wall",
+   "name": "Bamboo",
+   "price": 2400,
+   "family": "asian",
+   "tone": 3
+  },
+  {
+   "id": "wall.asian.4",
+   "slot": "wall",
+   "name": "Clay pink",
+   "price": 2400,
+   "family": "asian",
+   "tone": 4
+  },
+  {
+   "id": "wall.asian.5",
+   "slot": "wall",
+   "name": "Celadon",
+   "price": 2400,
+   "family": "asian",
+   "tone": 5
+  },
+  {
+   "id": "wall.glass.0",
+   "slot": "wall",
+   "name": "Blue glass",
+   "price": 6000,
+   "family": "glass",
+   "tone": 0
+  },
+  {
+   "id": "wall.glass.1",
+   "slot": "wall",
+   "name": "Green glass",
+   "price": 6000,
+   "family": "glass",
+   "tone": 1
+  },
+  {
+   "id": "wall.glass.2",
+   "slot": "wall",
+   "name": "Clear glass",
+   "price": 6000,
+   "family": "glass",
+   "tone": 2
+  },
+  {
+   "id": "wall.glass.3",
+   "slot": "wall",
+   "name": "Bronze glass",
+   "price": 6000,
+   "family": "glass",
+   "tone": 3
+  },
+  {
+   "id": "wall.glass.4",
+   "slot": "wall",
+   "name": "Silver glass",
+   "price": 6000,
+   "family": "glass",
+   "tone": 4
+  },
+  {
+   "id": "wall.glass.5",
+   "slot": "wall",
+   "name": "Deep blue glass",
+   "price": 6000,
+   "family": "glass",
+   "tone": 5
+  },
+  {
+   "id": "roof.terrace",
+   "slot": "roof",
+   "name": "Terrace",
+   "price": 8400,
+   "art": "roof.terrace",
+   "weeks": 2,
+   "seats": 12
+  },
+  {
+   "id": "roof.green",
+   "slot": "roof",
+   "name": "Green roof",
+   "price": 9600,
+   "art": "roof.green",
+   "weeks": 2,
+   "powerCut": 0.15
+  },
+  {
+   "id": "roof.solar",
+   "slot": "roof",
+   "name": "Solar panels",
+   "price": 14000,
+   "art": "look.roof.solar",
+   "weeks": 2,
+   "powerCut": 0.25
+  },
+  {
+   "id": "roof.lounge",
+   "slot": "roof",
+   "name": "Sun lounge",
+   "price": 7600,
+   "art": "look.roof.lounge",
+   "weeks": 2,
+   "seats": 8
+  },
+  {
+   "id": "roof.bar",
+   "slot": "roof",
+   "name": "Roof bar",
+   "price": 16000,
+   "art": "look.roof.bar",
+   "weeks": 2,
+   "seats": 10
+  },
+  {
+   "id": "roof.pergola",
+   "slot": "roof",
+   "name": "Pergola",
+   "price": 7000,
+   "art": "look.roof.pergola",
+   "weeks": 1,
+   "seats": 6
+  },
+  {
+   "id": "roof.garden",
+   "slot": "roof",
+   "name": "Roof garden",
+   "price": 6800,
+   "art": "look.roof.garden",
+   "weeks": 1
+  },
+  {
+   "id": "roof.greenhouse",
+   "slot": "roof",
+   "name": "Greenhouse",
+   "price": 11000,
+   "art": "look.roof.greenhouse",
+   "weeks": 2
+  },
+  {
+   "id": "roof.fountain",
+   "slot": "roof",
+   "name": "Fountain",
+   "price": 9000,
+   "art": "look.roof.fountain",
+   "weeks": 2
+  },
+  {
+   "id": "roof.helipad",
+   "slot": "roof",
+   "name": "Helipad",
+   "price": 22000,
+   "art": "look.roof.helipad",
+   "weeks": 2
+  },
+  {
+   "id": "roof.tile",
+   "slot": "roof",
+   "name": "Red tile",
+   "price": 5200,
+   "art": "roof.tile",
+   "weeks": 1
+  },
+  {
+   "id": "roof.hip",
+   "slot": "roof",
+   "name": "Slate",
+   "price": 5200,
+   "art": "roof.hip",
+   "weeks": 1
+  },
+  {
+   "id": "roof.gravel",
+   "slot": "roof",
+   "name": "Flat gravel",
+   "price": 2600,
+   "art": "roof.gravel",
+   "weeks": 1
+  },
+  {
+   "id": "style.coppercrown",
+   "slot": "roof",
+   "name": "Copper crown",
+   "price": 0,
+   "art": "roof.copper",
+   "weeks": 2,
+   "special": true,
+   "countries": [
+    "NO",
+    "SE",
+    "FI",
+    "DK",
+    "DE",
+    "PL",
+    "LT",
+    "CH",
+    "NL"
+   ]
+  },
+  {
+   "id": "style.paris",
+   "slot": "roof",
+   "name": "Paris",
+   "price": 0,
+   "art": "roof.mansard",
+   "weeks": 2,
+   "special": true,
+   "countries": [
+    "FR",
+    "UK",
+    "IE",
+    "NL",
+    "US",
+    "CA",
+    "CH"
+   ]
+  },
+  {
+   "id": "style.oldtown",
+   "slot": "roof",
+   "name": "Old town",
+   "price": 0,
+   "art": "roof.nordicslate",
+   "weeks": 2,
+   "special": true,
+   "countries": [
+    "NO",
+    "SE",
+    "FI",
+    "DK",
+    "DE",
+    "NL",
+    "UK",
+    "IE",
+    "PL",
+    "LT",
+    "CH",
+    "CA"
+   ]
+  },
+  {
+   "id": "style.sunny",
+   "slot": "roof",
+   "name": "Sunny",
+   "price": 0,
+   "art": "roof.barrel",
+   "weeks": 2,
+   "special": true,
+   "countries": [
+    "ES",
+    "IT",
+    "BR",
+    "MX",
+    "FR",
+    "AU",
+    "US"
+   ]
+  },
+  {
+   "id": "style.eastern",
+   "slot": "roof",
+   "name": "Eastern eaves",
+   "price": 0,
+   "art": "roof.eastasian",
+   "weeks": 2,
+   "special": true,
+   "countries": [
+    "JP",
+    "KR",
+    "SG"
+   ]
+  },
+  {
+   "id": "style.desert",
+   "slot": "roof",
+   "name": "Desert",
+   "price": 0,
+   "art": "roof.desert",
+   "weeks": 2,
+   "special": true,
+   "countries": [
+    "AE",
+    "MX",
+    "AU"
+   ]
+  },
+  {
+   "id": "tables.two",
+   "slot": "tables",
+   "name": "Table for two",
+   "price": 900,
+   "art": "look.table.two"
+  },
+  {
+   "id": "tables.four",
+   "slot": "tables",
+   "name": "Table for four",
+   "price": 1600,
+   "art": "look.table.four"
+  },
+  {
+   "id": "tables.parasol",
+   "slot": "tables",
+   "name": "Parasol table",
+   "price": 2200,
+   "art": "look.table.parasol"
+  },
+  {
+   "id": "tables.long",
+   "slot": "tables",
+   "name": "Long table",
+   "price": 1400,
+   "art": "look.table.bench"
+  },
+  {
+   "id": "tables.bench",
+   "slot": "tables",
+   "name": "Bench",
+   "price": 500,
+   "art": "look.bench"
+  },
+  {
+   "id": "tables.deck",
+   "slot": "tables",
+   "name": "Deck terrace",
+   "price": 6800,
+   "art": "look.table.deck",
+   "weeks": 1,
+   "seats": 8
+  },
+  {
+   "id": "plants.boxes",
+   "slot": "plants",
+   "name": "Flower boxes",
+   "price": 600,
+   "art": "look.plant.flowers"
+  },
+  {
+   "id": "plants.bushes",
+   "slot": "plants",
+   "name": "Box bushes",
+   "price": 800,
+   "art": "look.plant.bushes"
+  },
+  {
+   "id": "plants.hedge",
+   "slot": "plants",
+   "name": "Hedge",
+   "price": 900,
+   "art": "street.hedge"
+  },
+  {
+   "id": "plants.olive",
+   "slot": "plants",
+   "name": "Olive trees",
+   "price": 1400,
+   "art": "look.plant.olive"
+  },
+  {
+   "id": "lights.lamps",
+   "slot": "lights",
+   "name": "Street lamps",
+   "price": 1200,
+   "art": "look.light.lamp"
+  },
+  {
+   "id": "lights.string",
+   "slot": "lights",
+   "name": "Light strings",
+   "price": 800,
+   "art": "look.season.lights"
+  }
+ ]
+}

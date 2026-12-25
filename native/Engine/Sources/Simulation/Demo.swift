@@ -49,6 +49,7 @@ public extension GameEngine {
             v["xp"] = .number(Double(max(LevelCurve.threshold(target), LevelCurve.xp(s))))
             s.rest["lvl"] = v
             for r in FeatureUnlocks.table where r.level <= target { UnlockNotices.markSeen(&s, id: LevelGates.noticeID(r.feature)) }
+            _ = Celebrations.take(&s)
         }
     }
 
