@@ -20,8 +20,13 @@ enum SettingsPage: String, Hashable, Identifiable {
 
 struct SettingsPageScreen: View {
     let page: SettingsPage
+    @Environment(GameStore.self) private var store
 
     var body: some View {
+        if page == .help { HelpScreen(showsTutorial: store.engine != nil) } else { screen }
+    }
+
+    private var screen: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MB.Space.xl) {
                 HStack(spacing: MB.Space.s) {
