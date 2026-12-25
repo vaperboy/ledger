@@ -16,6 +16,10 @@ final class TutorialTour: LoopTourCase {
         "Tap Manage at the top.": "company-tab-manage",
         "Tap Results to see your money.": "company-tab-results",
         "Tap Next day and see who buys.": "next-day",
+        "Tell people about your shop. Tap Marketing.": "manage-marketing",
+        "Read your wish, then tap Ask agencies for ideas.": "marketing-ask",
+        "Read the deal, then tap this button.": "contract-continue",
+        "Tap this button to sign the deal.": "contract-sign",
         "Tap Customers to see who buys.": "manage-customers",
         "Tap Suppliers to see who sends your stock.": "manage-suppliers",
         "Tap Stock: the things you have to sell.": "manage-stock",
@@ -43,13 +47,19 @@ final class TutorialTour: LoopTourCase {
         "Money in and out. Profit: money you keep.", "Your Phone holds your apps, like a real one.", "This is your Bank. Your money lives here.",
         "Tax: money you pay the country. Pay here.", "Insurance pays you back when something bad happens.", "Goals give you prizes. Pick one to try.",
         "Here you rent or buy places in town.", "Now sell, earn and hire. Tap Next day.", "Nothing to tap here. Tap Later to go on.",
+        "Go with this one, if you like it.", "People are hearing about your shop now.",
     ]
     private static let order: [String] = [
         "Tap your business to open it.", "Tap what you sell to pick its price.", "Tap Next day and see who buys.",
-        "Customers are the people who buy from you.", "Money in and out. Profit: money you keep.", "This is your Bank. Your money lives here.",
+        "Read your wish, then tap Ask agencies for ideas.", "Customers are the people who buy from you.", "Money in and out. Profit: money you keep.", "This is your Bank. Your money lives here.",
         "Tax: money you pay the country. Pay here.", "Goals give you prizes. Pick one to try.", "Here you rent or buy places in town.",
         "Now sell, earn and hire. Tap Next day.",
     ]
+
+    private static let pickPlace: String = "Pick a place, then tap Take this place."
+    private static let pickRole: String = "Tap the kind of worker you need."
+    private static let findPeople: String = "Tap this button to find people."
+    private static let meet: String = "Tap Talk to meet this person."
 
     private var heard: [String] = []
 
@@ -121,7 +131,7 @@ final class TutorialTour: LoopTourCase {
         return true
     }
 
-    private func follow(detour: (String) -> Void = { _ in }) {
+    private func follow(stopAt: Set<String> = [], detour: (String) -> Void = { _ in }) {
         let deadline: Date = Date().addingTimeInterval(1500)
         var quiet: Date = Date()
         var finished: Bool = false
@@ -134,6 +144,7 @@ final class TutorialTour: LoopTourCase {
                 note("guide says: \(words)")
                 shot("tutorial-\(heard.count)")
             }
+            if stopAt.contains(words) { return }
             detour(words)
             let now: String = says()
             if obey(now) {
@@ -199,6 +210,52 @@ final class TutorialTour: LoopTourCase {
             if words == "Customers are the people who buy from you.", done.insert("relaunch").inserted { quitAndComeBack(words) }
         }
         for turn in ["idle", "menu", "page", "relaunch"] { record(done.contains(turn), "the \(turn) detour was taken", done.sorted().joined(separator: ", ")) }
+    }
+
+    func testTheTutorialByBuyingThePlace() {
+        chooseFounderProfile()
+        var bought: Bool = false
+        follow(stopAt: ["Tap your business to open it.", Self.pickRow]) { (words: String) in
+            guard words == Self.pickPlace, !bought else { return }
+            let buy: XCUIElement = app.buttons["Buy"].firstMatch
+            var tries: Int = 0
+            while !(buy.exists && buy.isHittable) && tries < 6 { app.swipeUp(velocity: .slow); tries += 1 }
+            guard buy.exists && buy.isHittable else { return }
+            buy.tap()
+            bought = true
+        }
+        record(bought, "buy: the place can be bought at first start", heard.joined(separator: " | "))
+        record(heard.contains("Tap this button to sign the deal."), "buy: the guide walks the contract to the signature", heard.joined(separator: " | "))
+        record(says() == "Tap your business to open it." || says() == Self.pickRow, "buy: the tutorial goes on after the deal", says())
+        shot("tutorial-bought")
+    }
+
+    func testTheHiringScreensOnPurpose() {
+        chooseFounderProfile()
+        let teamHire: String = "Tap Hire to find a helper."
+        follow(stopAt: [teamHire, Self.pickRole, Self.findPeople, Self.meet])
+        if says() == teamHire { app.buttons["team-hire-workers"].firstMatch.tap() }
+        expectGuide(Self.pickRole, "hire-role")
+        let role: XCUIElement = first(prefix: "hire-role-")
+        guard role.waitForExistence(timeout: 8) else { return record(false, "hire: a kind of worker to tap", "none") }
+        role.tap()
+        expectGuide(Self.findPeople, "hire-find")
+        let agency: XCUIElement = app.buttons["Agency"].firstMatch
+        var tries: Int = 0
+        while !(agency.exists && agency.isHittable) && tries < 6 { app.swipeUp(velocity: .slow); tries += 1 }
+        guard agency.exists else { return record(false, "hire: the agency choice", "none") }
+        agency.tap()
+        app.buttons["hire-engage-agency"].firstMatch.tap()
+        let pay: XCUIElement = app.buttons["confirm-go"].firstMatch
+        guard pay.waitForExistence(timeout: 8) else { return record(false, "hire: the agency asks before it charges", "no confirm box") }
+        record(says() != Self.findPeople, "hire: the guide waits while the box is open", says())
+        pay.tap()
+        for _ in 0..<6 where says() != Self.meet { app.swipeDown(velocity: .slow) }
+        expectGuide(Self.meet, "hire-meet")
+        let talk: XCUIElement = app.buttons["hire-talk-terms"].firstMatch
+        guard talk.waitForExistence(timeout: 8) else { return record(false, "hire: a person to talk to", "none") }
+        talk.tap()
+        expectGuide("Tap an offer they will like.", "hire-talk", within: 20)
     }
 
     private func idleOnTheTarget() {

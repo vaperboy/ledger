@@ -59,6 +59,7 @@ struct CoachScript: Equatable {
          CoachMark(stop: .dealNext, text: "Read the deal, then tap this button."),
          CoachMark(stop: .foundReady, text: "Pick how big, then tap Next."),
          CoachMark(stop: .foundLook, text: "Name your shop, pick a colour, tap Next."),
+         CoachMark(stop: .cityPicker, text: "Tap a free place on the map."),
          CoachMark(stop: .foundPlace, text: "Pick a place, then tap Take this place."),
          CoachMark(stop: .foundWork, text: "No place to pick here. Tap Next."),
          CoachMark(stop: .foundContinue, text: "Tap Open my own to choose this one."),
@@ -77,6 +78,11 @@ struct CoachScript: Equatable {
                 + inCompany(.managePrices, "Tap your prices.")
         case .nextDay:
             return [CoachMark(stop: .nextDay, text: "Tap Next day and see who buys.")]
+        case .marketing:
+            return [CoachMark(stop: .marketingChoose, text: "Go with this one, if you like it.", ack: Self.later),
+                    CoachMark(stop: .marketingAsk, text: "Read your wish, then tap Ask agencies for ideas.", ack: Self.later),
+                    CoachMark(stop: .marketingRunning, text: "People are hearing about your shop now.", ack: Self.gotIt)]
+                + inCompany(.manageMarketing, "Tell people about your shop. Tap Marketing.")
         case .customers:
             return [CoachMark(stop: .customersPage, text: "Customers are the people who buy from you.", ack: Self.gotIt)]
                 + inCompany(.manageCustomers, "Tap Customers to see who buys.")
@@ -127,6 +133,7 @@ struct CoachScript: Equatable {
         case .signCompany: return "You did it! Your business is open."
         case .setPrice: return "Price set! People can buy from you now."
         case .nextDay: return "First day done! You saw your day."
+        case .marketing: return "Now you know how to tell people."
         case .customers: return "Now you know who you sell to."
         case .suppliers: return "Good! You know where your stock comes from."
         case .hire: return hired ? "Welcome your new helper!" : "Okay, you can hire later."
