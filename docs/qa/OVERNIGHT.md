@@ -8,3 +8,4 @@ This runs as a tracked background task of the Mac session and stops after 2 hour
 Films and result bundles stay on the Mac in ~/ledger-live/night-1798238679.
 
 - build for testing: passed, 1 min
+- pro style: passed 1, failed 0, skipped 0, 4 min, 14 pictures
