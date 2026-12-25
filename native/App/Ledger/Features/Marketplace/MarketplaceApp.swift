@@ -308,7 +308,10 @@ struct MarketplaceApp: View {
         case .trade(let item):
             trade(item, route: r)
         case .deal(let id, _, let toSign):
-            taskPage(r) { DealScreen(dealID: id, model: players, toSign: toSign, onClose: { opened = nil }) }
+            DealScreen(dealID: id, model: players, toSign: toSign, onClose: { opened = nil })
+                .environment(store)
+                .environment(online)
+                .mbPhoneStyle(PhoneApp.marketplace.look)
         case .auction(let id):
             taskPage(r) { AuctionPopup(auctionID: id, onDone: { opened = nil }) }
         case .auctionListing(let item):
@@ -369,7 +372,7 @@ struct MarketplaceApp: View {
                     MarketListingPage(model: players, item: item, onClose: { opened = nil }, onBought: { (toSell: Bool) in
                         landing = toSell
                         opened = nil
-                    })
+                    }, onOwned: { opened = .owned }, onDeal: { (d: MarketDeal) in opened = .deal(id: d.id, name: d.otherName, toSign: false) })
                     .id(item.id)
                 } else {
                     MBEmptyState.nothingFound(title: "This listing is gone.", actionTitle: "Back", action: { opened = nil })
@@ -389,6 +392,7 @@ struct MarketplaceApp: View {
 
     private func heading(_ r: MarketplaceRoute) -> String {
         if case .material(let good) = r { return MarketWords.good(good) }
+        if case .item(let id) = r, let item = current(id), item.playerListingID != nil { return item.title }
         return r.title
     }
 
@@ -412,7 +416,8 @@ struct MarketplaceApp: View {
                 AuctionsApp(open: { (id: String) in opened = .auction(id) }, list: { (item: ArtifactItem) in opened = .auctionListing(item) })
             }
         case .deals:
-            MarketDealsView(model: players, open: { (d: MarketDeal, toSign: Bool) in open(.deal(id: d.id, name: d.otherName, toSign: toSign)) })
+            MarketDealsView(model: players, open: { (d: MarketDeal, toSign: Bool) in open(.deal(id: d.id, name: d.otherName, toSign: toSign)) },
+                            seeForSale: { selection.marketMode = .browse }, seeOwned: { open(.owned) }, seeListing: { (id: String) in open(.item("p" + id)) })
         case .sell:
             MarketSellView(model: players, onSell: { (target: TradeSheet) in open(.trade(target)) }, open: { (route: MarketplaceRoute) in open(route) },
                            seeForSale: { selection.marketMode = .browse })

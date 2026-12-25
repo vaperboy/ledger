@@ -69,7 +69,19 @@ extension EnvironmentValues {
     }
 }
 
+struct MBHeaderExtra {
+    let title: String
+    let identifier: String
+    let run: () -> Void
+}
+
+extension EnvironmentValues {
+    @Entry var mbHeaderExtra: MBHeaderExtra? = nil
+}
+
 struct MBHeaderMenuButton: View {
+    @Environment(\.mbHeaderExtra) private var extra
+    @State private var wantsExtra = false
     let help: MBHeaderHelp
     let onFeedback: (() -> Void)?
     let feedbackOnly: Bool
@@ -113,6 +125,14 @@ struct MBHeaderMenuButton: View {
 
     private var footer: some View {
         VStack(spacing: MB.Space.s) {
+            if let extra {
+                Button(extra.title) {
+                    wantsExtra = true
+                    open = false
+                }
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .accessibilityIdentifier(extra.identifier)
+            }
             if feedbackOnly {
                 sendFeedback.buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 Button("Close") { open = false }
@@ -136,6 +156,10 @@ struct MBHeaderMenuButton: View {
     }
 
     private func leave() {
+        if wantsExtra {
+            wantsExtra = false
+            extra?.run()
+        }
         guard wantsFeedback else { return }
         wantsFeedback = false
         onFeedback?()

@@ -125,16 +125,36 @@ private struct MarketHeader<Trailing: View>: View {
     }
 }
 
+struct MarketAuthorKey: PreferenceKey {
+    static var defaultValue: ContentAuthor? { nil }
+    static func reduce(value: inout ContentAuthor?, nextValue: () -> ContentAuthor?) { value = value ?? nextValue() }
+}
+
+extension View {
+    func marketReportable(_ author: ContentAuthor?) -> some View {
+        preference(key: MarketAuthorKey.self, value: author)
+    }
+}
+
 private struct MarketScreen<Pinned: View, Trailing: View>: ViewModifier {
     let title: String
     let subtitle: String
     let pinned: Pinned
     let trailing: Trailing
     @Environment(\.mbTrail) private var trail
+    @State private var author: ContentAuthor?
+    @State private var reporting: ReportTarget?
+
+    private var extra: MBHeaderExtra? {
+        author.map { (a: ContentAuthor) -> MBHeaderExtra in
+            MBHeaderExtra(title: "Report or block " + a.name, identifier: "author-safety", run: { reporting = ReportTarget(id: a.ref, name: a.name) })
+        }
+    }
 
     func body(content: Content) -> some View {
         VStack(spacing: 0) {
             MarketHeader(title: title, subtitle: subtitle, trailing: trailing)
+                .environment(\.mbHeaderExtra, extra)
             pinned.frame(maxWidth: .infinity)
             content
                 .environment(\.mbBack, nil)
@@ -143,6 +163,8 @@ private struct MarketScreen<Pinned: View, Trailing: View>: ViewModifier {
         }
         .mbAppPage()
         .environment(\.mbTrail, trail + [title])
+        .onPreferenceChange(MarketAuthorKey.self) { (a: ContentAuthor?) in author = a }
+        .modifier(AuthorSafetySheets(author: author, reporting: $reporting))
     }
 }
 
