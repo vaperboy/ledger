@@ -31,13 +31,7 @@ struct PurchasePageShell<Picture: View, Detail: View>: View {
     }
 
     private var ground: some View {
-        ZStack {
-            MBStoreTone.navy
-            MBStoreRays(color: MBStoreTone.gold, size: 640, strength: result == nil ? 0.25 : 0.55)
-                .frame(maxHeight: .infinity, alignment: .top)
-        }
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
+        StoreLookGround(strength: result == nil ? 0.25 : 0.55)
     }
 
     private var topBar: some View {
@@ -180,6 +174,9 @@ private struct PlanPage: View {
             PurchasePagePicture(art: plan.art)
         } detail: {
             Text(plan.title).storeText(.title).accessibilityAddTraits(.isHeader)
+            if let flair = plan.worn {
+                StoreNameTag(flair: flair)
+            }
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 ForEach(PlanOptions.perks(plan), id: \.self) { (perk: String) in PurchaseGain(text: perk) }
             }

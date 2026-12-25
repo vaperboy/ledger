@@ -59,20 +59,26 @@ struct RankingsBoards: View {
     }
 
     private var selectors: some View {
-        let layout: AnyLayout = type.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s))
-            : AnyLayout(HStackLayout(spacing: MB.Space.s))
-        return layout {
-            ForEach(Array(LeaderboardKind.allCases), id: \.self) { (k: LeaderboardKind) in kindButton(k) }
-            helpfulButton
+        let stacked = AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s))
+        let row = AnyLayout(HStackLayout(spacing: MB.Space.s))
+        return ViewThatFits(in: .horizontal) {
+            pills(type.isAccessibilitySize ? stacked : row)
+            pills(stacked)
         }
-        .padding(MB.Space.xxs)
-        .overlay { Capsule().strokeBorder(MBInk(MB.ink), lineWidth: MB.Stroke.rim) }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, MB.Space.stageSide)
         .padding(.top, MB.Space.s)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Ranked by")
+    }
+
+    private func pills(_ layout: AnyLayout) -> some View {
+        layout {
+            ForEach(Array(LeaderboardKind.allCases), id: \.self) { (k: LeaderboardKind) in kindButton(k) }
+            helpfulButton
+        }
+        .padding(MB.Space.xxs)
+        .overlay { RoundedRectangle(cornerRadius: MB.Space.stageSide, style: .continuous).strokeBorder(MBInk(MB.ink), lineWidth: MB.Stroke.rim) }
     }
 
     private var places: some View {

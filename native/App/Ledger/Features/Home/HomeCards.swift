@@ -174,6 +174,12 @@ struct HomeProfitCard: View {
     static func chartHeight(points: Int) -> CGFloat { points >= 2 ? chartHeight : 0 }
 
     private var series: HomeProfitSeries { summary.of(range) }
+    private var daily: Bool { range == .week && summary.days.count >= 2 }
+    private var line: [Double] { daily ? summary.days : series.points }
+    private var span: String {
+        guard daily else { return range.span(series.points.count) }
+        return line.count == 2 ? "1 day ago" : "\(line.count - 1) days ago"
+    }
 
     static func stacks(_ size: DynamicTypeSize) -> Bool { size.isAccessibilitySize }
 
@@ -200,18 +206,18 @@ struct HomeProfitCard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .layoutPriority(1)
-                if series.points.count >= 2, let best = series.points.max() {
+                if line.count >= 2, let best = line.max() {
                     if !Self.stacks(type) { Spacer(minLength: MB.Space.s) }
                     Text("Best " + summary.currency.change(best, compact: true)).mbText(.caption, color: look.soft).lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
-            if series.points.count >= 2 {
-                MBGlowLine(points: series.points, label: "Profit by " + range.rawValue, spoken: series.spoken,
+            if line.count >= 2 {
+                MBGlowLine(points: line, label: "Profit by " + range.rawValue, spoken: series.spoken,
                            height: Self.chartHeight)
                     .id(range)
                     .padding(.top, MB.Space.xs)
                 HStack(spacing: MB.Space.s) {
-                    Text(range.span(series.points.count)).mbText(.micro, color: look.soft).lineLimit(1)
+                    Text(span).mbText(.micro, color: look.soft).lineLimit(1)
                     Spacer(minLength: MB.Space.s)
                     Text("Now").mbText(.micro, color: look.soft)
                 }
@@ -251,18 +257,17 @@ struct HomeCompanyTile: View, Equatable {
         }
     }
 
-    private var width: CGFloat { type.isAccessibilitySize ? 248 : 188 }
-
     var body: some View {
         let colours: CompanyLook = CompanyLook.of(hue: summary.hue, tradeID: summary.identity.tradeID)
         return Button {
             MBHaptics.play(.tick)
             store.push(.company(summary.id))
         } label: {
-            VStack(alignment: .leading, spacing: 0) {
+            layout {
                 banner(colours)
                 words(colours)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(colours.bottom)
             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
             .mbEdgeFlash(flashColor(colours), radius: MB.Radius.stage)
@@ -278,22 +283,18 @@ struct HomeCompanyTile: View, Equatable {
         .accessibilityIdentifier("home-company-\(summary.id)")
     }
 
+    private var layout: AnyLayout {
+        type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .top, spacing: 0))
+    }
+
     private func banner(_ colours: CompanyLook) -> some View {
         colours.top
-            .frame(width: width, height: 88)
+            .frame(width: type.isAccessibilitySize ? nil : 84)
+            .frame(minHeight: 96, maxHeight: type.isAccessibilitySize ? 96 : .infinity)
             .overlay { CompanyBackdrop(backdropID: summary.backdropID, tradeID: summary.identity.tradeID) }
             .clipped()
-            .overlay(alignment: .bottomLeading) {
-                LogoTile(logoID: summary.logoID, tradeID: summary.identity.tradeID, hue: summary.hue, mark: summary.styleMark, size: 34)
-                    .padding(MB.Space.s)
-            }
-            .overlay(alignment: .bottomTrailing) {
-                HStack(spacing: -MB.Space.xs) {
-                    ForEach(Array(summary.faces.enumerated()), id: \.offset) { (_: Int, face: String) in
-                        MBPortrait(face: .face(face), mood: nil, size: .s, label: "", ring: .none)
-                    }
-                }
-                .padding(MB.Space.s)
+            .overlay {
+                LogoTile(logoID: summary.logoID, tradeID: summary.identity.tradeID, hue: summary.hue, mark: summary.styleMark, size: 44)
             }
             .accessibilityHidden(true)
     }
@@ -305,7 +306,15 @@ struct HomeCompanyTile: View, Equatable {
     private func words(_ colours: CompanyLook) -> some View {
         let shown: Double = summary.today ?? summary.weekProfit
         return VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(summary.name).mbText(.name, color: colours.ink).lineLimit(type.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top, spacing: MB.Space.s) {
+                Text(summary.name).mbText(.name, color: colours.ink).lineLimit(type.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                HStack(spacing: -MB.Space.xs) {
+                    ForEach(Array(summary.faces.enumerated()), id: \.offset) { (_: Int, face: String) in
+                        MBPortrait(face: .face(face), mood: nil, size: .xs, label: "", ring: .none)
+                    }
+                }
+            }
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
                 Text(summary.currency.change(shown, compact: true)).mbText(.rowFigure, color: tint(shown, colours)).lineLimit(1).minimumScaleFactor(0.6)
                     .contentTransition(.numericText(value: shown))
@@ -314,11 +323,14 @@ struct HomeCompanyTile: View, Equatable {
             recent(colours)
             Text(summary.customers.isEmpty ? (summary.isOpen ? "No customers counted yet" : summary.statusText) : summary.customers)
                 .mbText(.caption, color: colours.ink).lineLimit(type.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.7)
-            Text(summary.reason).mbText(.micro, color: colours.soft).lineLimit(type.isAccessibilitySize ? 4 : 2, reservesSpace: true).multilineTextAlignment(.leading)
+            if !summary.reason.isEmpty {
+                Text(summary.reason).mbText(.micro, color: colours.soft).lineLimit(type.isAccessibilitySize ? 4 : 2).multilineTextAlignment(.leading)
+            }
         }
+        .multilineTextAlignment(.leading)
         .padding(.horizontal, MB.Space.m)
         .padding(.vertical, MB.Space.snug)
-        .frame(width: width, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var recentTotal: Double { summary.recentDays.reduce(0, +) }
@@ -361,17 +373,10 @@ struct HomeCompaniesSection: View, Equatable {
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("home-group-name")
                 }
-                ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: MB.Space.m) {
-                        ForEach(Array(rows.enumerated()), id: \.element.id) { (index: Int, c: CompanyCardSummary) in
-                            HomeCompanyTile(summary: c, first: index == 0, flash: flashes[c.id])
-                        }
-                        if canStart { startTile }
-                    }
-                    .padding(.horizontal, MB.Space.page)
+                ForEach(Array(rows.enumerated()), id: \.element.id) { (index: Int, c: CompanyCardSummary) in
+                    HomeCompanyTile(summary: c, first: index == 0, flash: flashes[c.id])
                 }
-                .scrollIndicators(.hidden)
-                .padding(.horizontal, -MB.Space.page)
+                if canStart { startTile }
                 if total > rows.count {
                     Button {
                         MBHaptics.play(.tick)
@@ -395,13 +400,12 @@ struct HomeCompaniesSection: View, Equatable {
             MBHaptics.play(.tick)
             store.push(.newCompany)
         } label: {
-            VStack(spacing: MB.Space.s) {
-                MBIconView(.plus, size: MB.Icon.l, color: look.ink)
-                Text("Start a business").mbText(.caption, color: look.ink).multilineTextAlignment(.center)
+            HStack(spacing: MB.Space.s) {
+                MBIconView(.plus, size: MB.Icon.m, color: look.ink)
+                Text("Start a business").mbText(.buttonS, color: look.ink).multilineTextAlignment(.center)
             }
             .padding(MB.Space.s)
-            .frame(width: type.isAccessibilitySize ? 200 : 110)
-            .frame(minHeight: 160, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, minHeight: 52)
             .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.tile))
             .contentShape(Rectangle())
         }

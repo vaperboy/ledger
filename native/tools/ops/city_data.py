@@ -158,7 +158,7 @@ MIX = {
         F:office:90 R:kitchen:220 R:hotel:1800 L:yard:500
         H:house:900 Q:yard:300:Park R:office:800 L:yard:300
         R:clinic:140 R:office:800 L:yard:300 L:yard:1600
-        R:shop:60 F:clinic:100 L:yard:500 L:yard:300
+        R:kitchen:150 F:clinic:100 L:yard:500 L:yard:300
     """,
     OLD_TOWN: """
         H:house:900 H:house:240 F:office:40 L:yard:300

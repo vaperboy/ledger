@@ -126,9 +126,10 @@ struct HomeProfitSeries: Equatable, Sendable {
 struct HomeProfitSummary: Equatable, Sendable {
     var currency: Currency
     var series: [HomeProfitRange: HomeProfitSeries]
+    var days: [Double] = []
 
     static func == (a: HomeProfitSummary, b: HomeProfitSummary) -> Bool {
-        a.currency.country.currencyCode == b.currency.country.currencyCode && a.currency.rate == b.currency.rate && a.series == b.series
+        a.currency.country.currencyCode == b.currency.country.currencyCode && a.currency.rate == b.currency.rate && a.series == b.series && a.days == b.days
     }
 
     func of(_ range: HomeProfitRange) -> HomeProfitSeries {
@@ -174,6 +175,7 @@ struct HomeSummary: Equatable, Sendable {
     var today: HomeTodaySummary = HomeTodaySummary()
     var goal: HomeGoalSummary? = nil
     var season: HomeSeasonSummary? = nil
+    var needs: HomeNeedsSummary = HomeNeedsSummary()
 
     static let maxCompanies = 4
 
@@ -205,7 +207,7 @@ struct HomeSummary: Equatable, Sendable {
             header: makeHeader(e, local: local), card: makeCard(e), goalsTile: makeGoalsTile(e, seasonReady: seasonReady),
             companies: companies, canStartCompany: e.canStartCompany, profit: makeProfit(e), debt: HomeDebtSummary.make(e),
             firstSteps: HomeFirstStepsSummary.make(e), groupName: e.groupName, waitingDecisions: HomeWaitingSummary.make(e),
-            today: HomeTodaySummary.make(e), goal: HomeGoalSummary.make(e), season: local.season)
+            today: HomeTodaySummary.make(e), goal: HomeGoalSummary.make(e), season: local.season, needs: HomeNeedsSummary.make(e))
     }
 
     private static func makeHeader(_ e: GameEngine, local: HomeLocal) -> HomeHeaderSummary {
@@ -277,7 +279,7 @@ struct HomeSummary: Equatable, Sendable {
                 + (closed.last.map { (p: Double) -> String in ", last " + range.rawValue + " " + MBMoneyFormat.parts(p, currency: currency, signed: true, short: false).spoken } ?? "")
             out[range] = HomeProfitSeries(points: points, total: current, spoken: spoken)
         }
-        return HomeProfitSummary(currency: currency, series: out)
+        return HomeProfitSummary(currency: currency, series: out, days: Array(e.recentDayProfits.suffix(7)))
     }
 
     static func kindLine(_ co: Company, _ e: GameEngine) -> String {

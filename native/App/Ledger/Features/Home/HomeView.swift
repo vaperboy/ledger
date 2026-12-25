@@ -16,7 +16,7 @@ struct HomeScreen: View {
     @State private var flashes: [Int: HomeCompanyTile.Flash] = [:]
     @State private var edge = MBScrollEdge()
     @State private var pageWidth: CGFloat = 390
-    @DayKept("home.range") private var range: HomeProfitRange = .month
+    @DayKept("home.range") private var range: HomeProfitRange = .week
 
     private var backgroundID: String { MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]).id }
     private var cardID: String { MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]).id }
@@ -83,6 +83,7 @@ struct HomeScreen: View {
         VStack(spacing: MB.Space.l) {
             if let waiting = summary.waitingDecisions { HomeWaitingCard(summary: waiting, look: look) }
             if let debt = summary.debt { HomeDebtCard(summary: debt) }
+            if !summary.needs.rows.isEmpty { HomeNeedsCard(summary: summary.needs, look: look) }
             if let steps = summary.firstSteps {
                 if let goal = steps.goal { HomeFirstGoalCard(summary: steps, line: goal) }
                 if !steps.pastOpening && !steps.asksForFirstBusiness { HomeFirstStepsCard(summary: steps) }
@@ -100,6 +101,7 @@ struct HomeScreen: View {
             businesses(look)
         case .today:
             HomeTodayCard(summary: summary.today, look: look)
+            HomeCityCard(news: summary.today.news, look: look)
         case .profit:
             HomeProfitCard(summary: summary.profit, look: look, range: $range)
         case .goal:
@@ -157,6 +159,7 @@ struct HomeScreen: View {
             summary.card = next.card
             summary.profit = next.profit
             summary.today = next.today
+            summary.needs = next.needs
         }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(0.70))
