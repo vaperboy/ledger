@@ -8,9 +8,19 @@ enum StoreFront {
             .sorted { (a: GoldCosmetic, b: GoldCosmetic) -> Bool in a.rarity.rank != b.rarity.rank ? a.rarity.rank > b.rarity.rank : a.id < b.id }
     }
 
-    static func orbs(_ all: [GoldCosmetic], worn: GoldCosmetic?) -> [GoldCosmetic] {
-        let rest: [GoldCosmetic] = all.filter { $0.id != worn?.id }
-        let flairs: [GoldCosmetic] = Array(rest.filter { $0.item.kind == .richListFlair }.prefix(2))
+    static func outfit(_ all: [GoldCosmetic]) -> GoldCosmetic? { lead(all.filter { $0.item.kind == .outfit }) }
+
+    static func hall(_ all: [GoldCosmetic]) -> GoldCosmetic? { lead(all.filter { $0.item.kind == .backdrop }) }
+
+    private static func lead(_ sorted: [GoldCosmetic]) -> GoldCosmetic? {
+        guard let best = sorted.first?.rarity else { return nil }
+        return sorted.last { $0.rarity == best }
+    }
+
+    static func orbs(_ all: [GoldCosmetic], worn: GoldCosmetic?, hall: GoldCosmetic?) -> [GoldCosmetic] {
+        let rest: [GoldCosmetic] = all.filter { $0.id != worn?.id && $0.id != hall?.id }
+        let marks: [GoldCosmetic] = rest.filter { $0.item.kind == .richListFlair }
+        let flairs: [GoldCosmetic] = Array(marks.suffix(1)) + Array(marks.dropLast().prefix(1))
         let ground: [GoldCosmetic] = Array(rest.filter { $0.item.kind == .backdrop || $0.item.kind == .screenBackground }.prefix(1))
         let outfit: [GoldCosmetic] = Array(rest.filter { $0.item.kind == .outfit }.prefix(1))
         let picked: [GoldCosmetic] = flairs + ground + outfit
@@ -358,6 +368,7 @@ struct StoreFrontPass: View {
         if offer.kind == .none {
             StoreRowLink(title: "Plans", note: "Magnate Plus and other plans", identifier: "store-door-plans", action: action)
                 .padding(.horizontal, MB.Space.page)
+                .padding(.top, MB.Space.xl)
         } else {
             let steps: [StoreStep] = StoreStep.upcoming(season.pass)
             let mark: String = Self.mark(kind: offer.kind, ready: ready, price: purchases.priceText(.seasonBundle))
@@ -393,7 +404,7 @@ struct StoreFrontPass: View {
             RewardThumb(item: .reward(step.reward, step.reward.rarity), size: 56, opensPreview: false)
                 .frame(maxWidth: .infinity, minHeight: 68)
                 .storeTile(fill: MBStoreTone.ink.opacity(0.12), edge: first ? MBStoreTone.gold : nil, radius: MBStoreTone.tileRadius)
-            Text(StorePassShelf.stepWords(step.tier, premium: step.reward.premium)).storeText(.note).multilineTextAlignment(.center)
+            Text("Step \(step.tier)").storeText(.note).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
     }

@@ -13,10 +13,8 @@ struct StoreHero: View {
     var openBoxes: () -> Void
     var stock: [BoxKind] = []
 
-    static let artHeight: CGFloat = 292
-    static let personWidth: CGFloat = 226
-    static let chestSize: CGFloat = 112
-    static let orbSize: CGFloat = 64
+    static func artHeight(screen: CGFloat) -> CGFloat { min(340, max(270, screen * 0.4)) }
+    static let chestSize: CGFloat = 116
     private static let bleed: CGFloat = 180
     private static let quietHeight: CGFloat = 268
     private static let quietPerson: CGFloat = 190
@@ -77,15 +75,17 @@ struct StoreHero: View {
 
     private func event(_ set: EventSet) -> some View {
         let all: [GoldCosmetic] = StoreFront.prizes(set)
-        let worn: GoldCosmetic? = all.first { $0.item.kind == .outfit }
-        let ground: GoldCosmetic? = all.first { $0.item.kind == .backdrop || $0.item.kind == .screenBackground }
+        let worn: GoldCosmetic? = StoreFront.outfit(all)
+        let hall: GoldCosmetic? = StoreFront.hall(all)
+        let orbs: [GoldCosmetic] = StoreFront.orbs(all, worn: worn, hall: hall)
+        let height: CGFloat = Self.artHeight(screen: UIScreen.main.bounds.height)
         let accent: Color = MB.swatch(set.colors.first ?? 0xFFC93C)
         let deep: Color = MB.swatch(set.colors.count > 1 ? set.colors[1] : 0x0A1220)
         let line: String = StoreFront.eventLine(count: all.count, daysLeft: EventBoxes.nextChangeDay() - EventBoxes.utcDay())
         return VStack(spacing: MB.Space.s) {
             Button { MBHaptics.play(.tick); see(chosen) } label: {
                 VStack(spacing: 0) {
-                    art(worn: worn, orbs: StoreFront.orbs(all, worn: worn))
+                    art(worn: worn, orbs: orbs, height: height)
                     Text(set.title).storeText(.hero)
                         .lineLimit(type.isAccessibilitySize ? 3 : 1)
                         .minimumScaleFactor(0.6)
@@ -103,25 +103,26 @@ struct StoreHero: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("store-hero-event")
             .background(alignment: .top) {
-                scenery(ground: ground, accent: accent, deep: deep, height: Self.artHeight, snow: StoreFront.snows(set.id))
+                scenery(ground: hall, accent: accent, deep: deep, height: height, snow: StoreFront.snows(set.id))
             }
             StoreTierPicker(kinds: boxes.map(\.kind), selected: chosen, pick: select, identifier: "store-event-")
             openRow(chosen)
         }
     }
 
-    private func art(worn: GoldCosmetic?, orbs: [GoldCosmetic]) -> some View {
-        ZStack(alignment: .top) {
-            person(worn, width: Self.personWidth)
+    private func art(worn: GoldCosmetic?, orbs: [GoldCosmetic], height: CGFloat) -> some View {
+        let side: CGFloat = height * 0.23
+        return ZStack(alignment: .top) {
+            person(worn, width: height * 0.73)
             BoxPicture(kind: chosen, size: Self.chestSize)
                 .mbDrop(0.5, radius: 12, y: 10)
                 .frame(maxHeight: .infinity, alignment: .bottom)
-            orb(orbs, 0, .topLeading, top: 22)
-            orb(orbs, 1, .topTrailing, top: 46)
-            orb(orbs, 2, .topLeading, top: 138)
-            orb(orbs, 3, .topTrailing, top: 146)
+            orb(orbs, 0, .topLeading, side: side, top: height * 0.03)
+            orb(orbs, 1, .topTrailing, side: side, top: height * 0.09)
+            orb(orbs, 2, .topLeading, side: side, top: height * 0.42)
+            orb(orbs, 3, .topTrailing, side: side, top: height * 0.45)
         }
-        .frame(height: Self.artHeight)
+        .frame(height: height)
         .frame(maxWidth: .infinity)
     }
 
@@ -137,10 +138,10 @@ struct StoreHero: View {
         .accessibilityHidden(true)
     }
 
-    @ViewBuilder private func orb(_ orbs: [GoldCosmetic], _ index: Int, _ corner: Alignment, top: CGFloat) -> some View {
+    @ViewBuilder private func orb(_ orbs: [GoldCosmetic], _ index: Int, _ corner: Alignment, side: CGFloat, top: CGFloat) -> some View {
         if orbs.indices.contains(index) {
             let item: GoldCosmetic = orbs[index]
-            StorePrizeArt(reward: item.item, width: Self.orbSize, height: Self.orbSize)
+            StorePrizeArt(reward: item.item, width: side, height: side)
                 .storeTile(fill: MBStoreTone.shelf, edge: MBRarity(item.rarity).vivid, glow: true)
                 .mbBob(period: 4.2 + Double(index) * 0.4)
                 .padding(.top, top)

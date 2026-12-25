@@ -6,7 +6,7 @@ Branch `claude/w-m-store`, joined with claude/next-build on 25 Dec. The app has 
 
 | Screen | State |
 |---|---|
-| Front, event day | Rebuilt after round2-home-group-profile-company-store-5 and -6 (D121). Event hall with turning rays and snow (Winter Gala and the alpine event only), the player in the event's best outfit, four floating prizes of the event, the chosen chest, number of prizes and real days left, three sizes with prices, chances, one open button, boxes row. Below: cards, home backgrounds, today only, gold, season pass, More |
+| Front, event day | Rebuilt after round2-home-group-profile-company-store-5 and -6 (D121). Event hall with turning rays and snow (Winter Gala and the alpine event only), the player in a top outfit of the event (Winter Gala: monarch robe, ice palace hall, snowflake star, bells, ballroom and frost cape, as drawn), four floating prizes of the event, the chosen chest, number of prizes and real days left, three sizes with prices, chances, one open button, boxes row. Below: cards, home backgrounds, today only, gold, season pass, More |
 | Front, quiet day | Approved pictures 6a and 6b. The player with gold rays behind three chests with prices. Nothing waiting: "No event today", "See every prize" beside the line, chance bar, "Open for N gold". Boxes waiting: chance bar and "Rare or better" under each chest, "Open N boxes" |
 | Boxes | Built. Gold bar with "Open all", list rows with price, "Next event" |
 | Looks | Built. "You wear ..." or "You use ...", owned first, coloured foot on backdrop tiles |
@@ -14,7 +14,7 @@ Branch `claude/w-m-store`, joined with claude/next-build on 25 Dec. The app has 
 | Plans and pass | Built. Ticket art, reward headline, bar, "Collect it", rewards row, four price rows. Season Pass row opens the old pass shelf with its terms |
 | Plus page | Built. Trial headline, period switch, checklist, one button, terms and privacy |
 | Box and gala page | Built in part. Gala headline and end time, four prizes with "All N", gold pill with plus, one rules row. Order of chest and tiers as before |
-| More | Built. Chance table with chevrons and dividers, "All the rules", restore, terms, privacy, renew, feedback row. Homes, looks from other players and cars sit at the bottom |
+| More | Built. Chance table with chevrons and dividers, "All the rules", restore, terms, privacy, renew, feedback row. Ends there, as in both approved pictures |
 | All the rules | Built (`StoreRulesPage`) |
 | Free gold | Built. Five ways, yellow ad bar, Supporter box |
 | Gold | Built. Ad line, "more gold" comparison on the packs |
@@ -37,9 +37,9 @@ Branch `claude/w-m-store`, joined with claude/next-build on 25 Dec. The app has 
 | Free gold | Free gold |
 | More | Chances, rules, restore, help |
 
-The front sells nothing itself except opening a box. The gold figure at the top is a figure, not a button. Three second ways were taken out: the event card on Boxes, "More free gold" on the Gold page and the wardrobe door in More (the Looks page links to My look).
+The front sells nothing itself except opening a box. The gold figure at the top is a figure, not a button. These second ways were taken out: the event card on Boxes, "More free gold" on the Gold page and the wardrobe door in More (the Looks page links to My look), and the doors at the bottom of More to homes, other players' looks and cars (Phone: Marketplace and Luxury).
 
-Overlap that remains: the three quiet-day chests open the same box pages as the Boxes list, as drawn in 6a and 6b. The tabs on the Looks page reach the other two parts of Looks. The bottom of More still links to homes, the players' market and cars, which also have their own apps.
+Overlap that remains: the three quiet-day chests open the same box pages as the Boxes list, as drawn in 6a and 6b. The tabs on the Looks page reach the other two parts of Looks.
 
 ## Motion on the front
 

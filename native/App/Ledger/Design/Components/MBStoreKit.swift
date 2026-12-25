@@ -34,8 +34,6 @@ enum MBStoreTone {
     static let moneyRay = Color(hex: 0x7BE495)
     static let matchTop = Color(hex: 0x35205F)
     static let matchRay = Color(hex: 0x9C8CFF)
-    static let collectionTop = Color(hex: 0x4A3A0C)
-    static let collectionRay = Color(hex: 0xE8D36A)
     static let planTop = Color(hex: 0x3A2E0E)
     static let planRay = Color(hex: 0xF2D27A)
 

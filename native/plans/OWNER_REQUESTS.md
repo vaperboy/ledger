@@ -1753,7 +1753,7 @@ On claude/w-m-people (engine tests run on Linux, app not compiled, app and UI te
 ## Store rebuilt after the approved mockups (branch claude/w-m-store, not in a build)
 
 - 25 Dec, D121: the front page is the lively one of 24 Dec again (event scene, cards, backgrounds, today only, gold, pass), with the calm pages behind it. App not compiled, tests not run.
-- 25 Dec, D122: one way in from the front to each calm page. Moved second ways are in REMOVALS.md.
+- 25 Dec, D122: one way in from the front to each calm page. The doors in Store, More to homes, other players' looks and cars are gone too. Moved second ways are in REMOVALS.md.
 - Sub pages for looks, boxes, gold, free gold, swap, plans and More. What is and is not built: docs/built/store.md.
 - Store faults 14, 153, 155, 156, 159, 161, 163, 164: fixed in the branch, not compiled.
 ## 25 Dec: D118 second stage, your place and theirs, your places (branch claude/w-m-places, app not compiled, in no build)

@@ -323,7 +323,6 @@ struct StoreMorePage: View {
             StoreLegalFooter()
             StoreRowLink(title: "Renew or cancel a plan", identifier: "plans-manage") { Task { await ent.manageSubscription() } }
             MBFeedbackRow(place: "Store")
-            StoreBeyondShelf()
         }
         .environment(\.mbFeedbackBelow, true)
     }
