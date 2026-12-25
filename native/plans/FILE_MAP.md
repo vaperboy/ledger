@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 81 (tabs 6, phone apps 11, systems 61, screens 3).
 - Features with no files: 2.
-- Files read: app 998, engine 1047, tours 86, migrations 308, server functions 12, SQL tests 212.
+- Files read: app 998, engine 1047, tours 86, migrations 309, server functions 12, SQL tests 213.
 - Shared infrastructure files (design system, core, test kits; not a feature): 351.
-- Orphans (match no feature and no shared group): 0.
+- Orphans (match no feature and no shared group): 2.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -27,7 +27,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Luxury | phone app | 5 | 2 | 0 | 2 |
 | Marketplace | phone app | 33 | 33 | 39 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
-| Rankings | phone app | 15 | 0 | 9 | 0 |
+| Rankings | phone app | 15 | 0 | 9 | 1 |
 | Inbox | phone app | 16 | 0 | 1 | 3 |
 | Profile | phone app | 20 | 0 | 0 | 1 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
@@ -222,6 +222,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Rankings/`: CompetitionApp, CompetitionReviews, HelpfulRanking, RankBoardList, RankHeader, RankHeroView, RankPieces, RankingRecords, RankingsApp, RankingsBoardSource, RankingsBoards, RankingsSummary, ReviewsSummary
 - Server migrations: 0021_leaderboard_news_rules, 0142_net_worth_company_records, 0193_board_history, 0197_profile_extras, 0330_fair_time, 0333_fair_friends, 0334_fair_pass, 0442_friend_weeks_from_the_engine, 0511_rankings_waiting_moves_and_race_stake
 - Server SQL tests: board_history, cheat_follow_growth_ceiling, fair_boards, fair_friends, fair_money, fair_pass, fair_time, friend_weeks_engine, net_worth_company_records, profile_extras, rankings_waiting_and_stake
+- Tours: FeatureToursWorld
 
 ### Inbox (phone app)
 - Screens and app logic:
@@ -824,7 +825,12 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-- None.
+
+**Server migrations (1)**
+- `S:./`: 0566_board_join_distance.sql
+
+**Server SQL tests (1)**
+- `supabase/tests/./`: board_join_distance.sql
 
 ## Duplicates and dead code
 
