@@ -68,7 +68,8 @@ struct NextUpCard: View {
             }
         case .goal(let l):
             face(overline: l.claim == nil ? "NEXT UP" : "REWARD READY", fraction: 0, done: l.done,
-                 prize: l.reward.isEmpty ? nil : Unlockable.goalReward(l.reward), title: l.title, detail: l.detail, reward: l.reward)
+                 prize: l.reward.isEmpty ? nil : Unlockable.goalReward(l.reward), title: l.title, detail: l.detail,
+                 reward: l.reward.isEmpty ? "+\(PlayerLevel.ladderXP) XP" : l.reward + " and +\(PlayerLevel.ladderXP) XP")
             if let c = l.claim {
                 Button("Claim reward") { claim(l, c) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))

@@ -983,3 +983,9 @@ Branch claude/w-o-nav-store (parse check and guards only; app not compiled, test
 - The wardrobe keeps the chosen business and sub-tabs while you look at another part.
 - 25 Dec 2026, pictures: 116 pictures redrawn and put in place of ones that showed real brand marks, real banknotes, protected emblems or copies of real products (rounds 2 and 3 of the picture check: 49 and 68 redrawn, each looked at beside the one it replaces; two watch cells among them had already been removed as unused). Same file names and sizes. Seven trade pictures (car cleaning, casino, dental, fund, game studio, law, taxi) are now full pictures instead of inset ones; the money mountain matches the green of the other money packs. Still open: 86 pictures with holes or edge lines and 124 that only resemble something real (docs/qa lists).
 
+## 25 Dec: Missions, Battle Pass and long goals (branch claude/w-v-goals2, app not compiled, in no build)
+- Owner: a "Today" goal takes one game week at most and the page shows the time left. Daily money goals now ask for 2 to 3 days of takings (profit 5 days at 60%), takings count day by day, and the target is read from what the shop really takes. A goal can still be missed when a shop's takings are falling. Weekly goals are unchanged.
+- Owner: the Inbox question "What do you want to build? Pick an ambition" is removed, with the promise of it in the first-profit goal. The six paths stay in the rules.
+- Missions show "Resets in ...", the pass page says how much play XP counted today, trophies and year goals show how far they are, goals show their 60 XP, year goal cards name the logo that is given, a net worth mark is celebrated once, and a finished first step can be claimed on the top Home card.
+- To decide: a player who now also finishes the hard daily goal five days a week ends the pass in about 15 weeks instead of 22.
+- Open: the "First acquisition" trophy can never be won, because buying a company is not counted.
