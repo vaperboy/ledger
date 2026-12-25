@@ -15,34 +15,6 @@
    "group": "watches",
    "caption": "Deep-Sea Mariner"
   },
-  "watches-3": {
-   "file": "luxury/watches-3.jpg",
-   "row": 0,
-   "col": 2,
-   "group": "watches",
-   "caption": "Aura Tourbillon"
-  },
-  "watches-4": {
-   "file": "luxury/watches-4.jpg",
-   "row": 0,
-   "col": 3,
-   "group": "watches",
-   "caption": "Eclipse GMT"
-  },
-  "watches-5": {
-   "file": "luxury/watches-5.jpg",
-   "row": 0,
-   "col": 4,
-   "group": "watches",
-   "caption": "Regal Gold"
-  },
-  "watches-6": {
-   "file": "luxury/watches-6.jpg",
-   "row": 0,
-   "col": 5,
-   "group": "watches",
-   "caption": "Avant-Garde Concept"
-  },
   "jewellery-1": {
    "file": "luxury/jewellery-1.jpg",
    "row": 1,

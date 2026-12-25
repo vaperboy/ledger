@@ -144,6 +144,7 @@ final class GoodsDealsStore: ObservableObject {
     }
 
     static func refusal(_ error: Error) -> String {
+        if case OnlineError.notAvailable = error { return OnlineError.notAvailableLine }
         guard case OnlineError.rejected(let code) = error else { return "Not available right now. Try again soon." }
         switch code {
         case "insufficient_funds": return "Not enough money."

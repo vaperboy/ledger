@@ -42,7 +42,7 @@ public struct GameEvent: Sendable {
         ignore = IgnoreOutcome.parse(e["ign"], choices: options.map { (o: Option) -> JSONValue in o.effects }, runsChoice: false)
     }
 
-    func appliesTo(_ bd: Trade) -> Bool { trigger.matches(trade: bd) }
+    public func appliesTo(_ bd: Trade) -> Bool { trigger.matches(trade: bd) }
 }
 
 public struct EventLibrary: Sendable {

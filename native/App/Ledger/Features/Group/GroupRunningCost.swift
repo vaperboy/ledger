@@ -53,7 +53,7 @@ struct GroupRunningCostCard: View {
                     GroupCostCurve(companies: cost.companies, look: look)
                     BuildLine(label: "Buy another company", value: "Your extra cost would become " + percent(cost.rateWithOneMore), ruled: false)
                 }
-                .padding(MB.Space.page)
+                .padding(MB.Space.card)
                 .mbCard()
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("group-running-cost")

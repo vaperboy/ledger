@@ -218,6 +218,25 @@ final class CityPeopleTests: XCTestCase {
         XCTAssertEqual(game.engine.state[staffAt: index].first { $0.id == person.id }?.staffFlat, house.id)
     }
 
+    func testWaitingAWeekBringsANoteWithTheNewWageAndTheHistoryKeepsTheWeeks() throws {
+        var game = try cafe()
+        let company = try XCTUnwrap(game.engine.state.company(game.company))
+        let town = JobMarket.townKey(company)
+        game.engine.rememberCityJobMarket(town, factors: ["barista": 1.05])
+        game.engine.update { s, _, _ in s.week += 1 }
+        game.engine.rememberCityJobMarket(town, factors: ["barista": 1.1])
+        let history = game.engine.cityWageHistory(companyID: game.company, role: "barista", wage: 33_000)
+        XCTAssertEqual(history.count, 2)
+        XCTAssertEqual(history[0].wage, 33_000 / 1.1 * 1.05, accuracy: 1)
+        XCTAssertEqual(history[1].wage, 33_000, accuracy: 0.001)
+        XCTAssertTrue(game.engine.waitAWeekToHire(companyID: game.company, role: "barista"))
+        XCTAssertFalse(game.engine.waitAWeekToHire(companyID: game.company, role: "barista"))
+        XCTAssertTrue(game.engine.waitsToHire(companyID: game.company, role: "barista"))
+        for _ in 0..<8 { _ = game.engine.nextDay() }
+        XCTAssertFalse(game.engine.waitsToHire(companyID: game.company, role: "barista"))
+        XCTAssertTrue(game.engine.state.messages.contains { $0.title.hasPrefix("A week has passed") })
+    }
+
     func testStaffHomesMoveTheQuitChanceAndThePayAskAndAStaffFlatHelps() throws {
         var game = try cafe()
         employ(&game.engine, game.company)

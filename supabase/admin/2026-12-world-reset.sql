@@ -184,6 +184,7 @@ insert into reset_kept select t from unnest(array['private.late_rules', 'private
 insert into reset_wiped select t from unnest(array['private.late_requests', 'public.museum_visits', 'public.museum_loans', 'public.sponsorships', 'public.help_points', 'public.event_visits', 'public.event_stands', 'public.hosted_events', 'public.landmark_supplies', 'public.landmarks', 'private.delivered_out']) t where to_regclass(t) is not null;
 
 insert into reset_wiped select t from unnest(array['private.city_deals', 'private.listing_worths', 'private.company_deals']) t where to_regclass(t) is not null;
+insert into reset_wiped select t from unnest(array['private.auction_holds']) t where to_regclass(t) is not null;
 
 insert into reset_kept select t from unnest(array['public.road_trips', 'public.road_rooms']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['private.road_night', 'private.road_ledger', 'private.road_paid', 'private.road_bonus', 'private.road_jams', 'private.road_projects', 'private.road_takings', 'private.road_taken']) t where to_regclass(t) is not null;

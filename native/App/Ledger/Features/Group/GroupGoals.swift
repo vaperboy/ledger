@@ -103,7 +103,7 @@ struct GroupGoalsPage: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(MB.Space.l)
+            .padding(MB.Space.card)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.tile))
             .overlay(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).strokeBorder(on ? look.accent : Color.clear, lineWidth: 1.5))

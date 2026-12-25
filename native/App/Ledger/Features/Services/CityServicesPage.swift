@@ -78,10 +78,11 @@ struct CityServiceScreen<Content: View>: View {
         MBScroll(lazy: false) {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 if CityServicesModel.shared.unavailable {
-                    CityServiceNote(text: "Not available yet.")
+                    CityServiceNote(text: OnlineError.notAvailableLine)
                 } else if online?.isSignedIn != true {
                     CityServiceNote(text: "Sign in to trade with other players.")
                 } else {
+                    if CityServicesModel.shared.inbox == nil, let problem = CityServicesModel.shared.problem { CityServiceNote(text: problem) }
                     content()
                 }
             }

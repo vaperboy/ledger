@@ -93,12 +93,25 @@ enum SupabaseWire {
 
     static func makeEncoder() -> JSONEncoder { JSONEncoder() }
 
+    private static let missingCodes: Set<String> = ["PGRST202", "PGRST204", "PGRST205", "42883", "42P01", "42703"]
+
+    static func serverLacksCall(code: String, message: String) -> Bool {
+        missingCodes.contains(code) || message == "unknown_action" || message.hasPrefix("permission denied for")
+            || message == "Requested function was not found"
+    }
+
+    static func isBlankReply(_ data: Data) -> Bool {
+        let text: String = String(decoding: data.prefix(8), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty || text == "null"
+    }
+
     static func mapError(status: Int, body: Data) -> OnlineError {
         let json: [String: Any] = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] ?? [:]
         let message: String = ((json["message"] ?? json["msg"] ?? json["error_description"]) as? String) ?? ""
         let code: String = (json["code"] as? String) ?? (json["error_code"] as? String) ?? ""
         let hint: String = (json["details"] as? String) ?? ""
 
+        if serverLacksCall(code: code, message: message) { return .notAvailable }
         if message.hasPrefix("name_rejected") {
             let why: String = message.drop(while: { $0 != ":" }).dropFirst().trimmingCharacters(in: .whitespaces)
             return .nameRejected(why.isEmpty ? "That name is not allowed." : why)
@@ -122,7 +135,7 @@ enum SupabaseWire {
         case "zone_refused", "not_built", "still_building": return .rejected(hint.isEmpty ? "The town rules do not allow this." : hint)
         case "not_live", "auction_low", "auction_cash", "too_low", "already_leading", "market_refund", "listing_closed", "offer_expired", "not_enough_gold", "rate_limited",
              "other_device", "save_conflict", "changed_meanwhile", "gone", "message_rejected", "not_your_thread",
-             "company_band", "bid_too_low", "bid_limit", "bid_age", "same_device", "pair_limit", "sales_limit", "just_bought", "company_listed", "frozen", "hidden_debt", "value_not_backed", "no_value", "company_has_bids", "company_jump", "company_invalid", "round_limit":
+             "company_band", "bid_too_low", "bid_limit", "bid_age", "same_device", "pair_limit", "sales_limit", "just_bought", "company_listed", "frozen", "hidden_debt", "value_not_backed", "no_value", "company_has_bids", "company_jump", "company_invalid", "round_limit", "buyer_cannot_pay":
             return .rejected(ConflictVoice.voice(serverKey: key, amount: amount, context: .none).text)
         case _ where LookMarketWords.problems[key] != nil: return .rejected(LookMarketWords.problems[key] ?? key)
         case "text_not_allowed": return .rejected("Those words are not allowed. Change them and try again.")
@@ -149,7 +162,6 @@ enum SupabaseWire {
         case "invalid_gift_box": return .rejected("That box cannot be given.")
         case "invalid_gift_gold", "invalid_gift_uses": return .rejected("Check the gold and the number of accounts.")
         case "unknown_player": return .rejected("That player no longer exists.")
-        case "unknown_action": return .rejected("That tool does not exist.")
         case "already_rewarded": return .rejected("This player already got the tester reward.")
         case "unknown_feedback": return .rejected("That feedback is not from this player.")
         case "tester_item_missing": return .rejected("The Tester badge is not in the store catalogue yet.")

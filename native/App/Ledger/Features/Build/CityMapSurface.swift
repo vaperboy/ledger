@@ -8,9 +8,15 @@ final class CityMapTiles: CATiledLayer {
 
     override class func fadeDuration() -> CFTimeInterval { 0.12 }
 
+    private let painted = OSAllocatedUnfairLock<(count: Int, last: CFTimeInterval)>(initialState: (0, 0))
+
     var scene: CityMapScene? {
         get { held.withLock { $0 } }
         set { held.withLock { $0 = newValue } }
+    }
+
+    func settled(now: CFTimeInterval, quiet: CFTimeInterval = 1.5) -> Bool {
+        painted.withLock { $0.count > 0 && now - $0.last >= quiet }
     }
 
     override func draw(in context: CGContext) {
@@ -19,6 +25,7 @@ final class CityMapTiles: CATiledLayer {
         let token = CityMapDrawTime.begin()
         CityMapPainter(scene: scene, zoom: zoom, clip: context.boundingBoxOfClipPath, density: contentsScale).draw(context)
         CityMapDrawTime.end(token)
+        painted.withLock { $0 = ($0.count + 1, CACurrentMediaTime()) }
     }
 }
 
@@ -86,7 +93,8 @@ struct CityMapSurface: UIViewRepresentable {
 
 final class CityMapScrollView: UIScrollView {
     let canvas = UIView()
-    private let tiles = CityMapTiles()
+    private var tiles = CityMapTiles()
+    private var under: CityMapTiles?
     private let marker = CAShapeLayer()
     private let reach = CAShapeLayer()
     var ring: Double?
@@ -107,10 +115,8 @@ final class CityMapScrollView: UIScrollView {
         maximumZoomScale = 4
         minimumZoomScale = 0.02
         backgroundColor = UIColor(cgColor: CityMapTones.colour(CityMapTones.ground))
-        tiles.levelsOfDetail = 8
-        tiles.levelsOfDetailBias = 2
-        tiles.contentsScale = UIScreen.main.scale
-        tiles.tileSize = CGSize(width: 384 * UIScreen.main.scale, height: 384 * UIScreen.main.scale)
+        Self.prepare(tiles)
+        canvas.backgroundColor = UIColor(cgColor: CityMapTones.colour(CityMapTones.ground))
         rim.fillColor = nil
         rim.strokeColor = CityMapTones.colour(CityMapTones.ink, alpha: 0.55)
         rim.lineJoin = .round
@@ -135,21 +141,76 @@ final class CityMapScrollView: UIScrollView {
 
     required init?(coder: NSCoder) { nil }
 
+    private static func prepare(_ layer: CityMapTiles) {
+        layer.levelsOfDetail = 8
+        layer.levelsOfDetailBias = 2
+        layer.contentsScale = UIScreen.main.scale
+        layer.tileSize = CGSize(width: 384 * UIScreen.main.scale, height: 384 * UIScreen.main.scale)
+    }
+
+    private func drift(from old: CityMapScene, to next: CityMapScene) -> CGVector {
+        let seen = CGPoint(x: (contentOffset.x + bounds.width / 2) / max(zoomScale, 0.02), y: (contentOffset.y + bounds.height / 2) / max(zoomScale, 0.02))
+        var best: (far: CGFloat, move: CGVector)?
+        for item in old.items {
+            guard let was = old.centre(item.id), next.index[item.id] != nil, let now = next.centre(item.id) else { continue }
+            let far: CGFloat = hypot(was.x - seen.x, was.y - seen.y)
+            if far < (best?.far ?? .greatestFiniteMagnitude) { best = (far, CGVector(dx: now.x - was.x, dy: now.y - was.y)) }
+        }
+        return best?.move ?? CGVector(dx: next.origin.x - old.origin.x, dy: next.origin.y - old.origin.y)
+    }
+
+    private func replace(_ old: CityMapScene, with next: CityMapScene) {
+        let resized: Bool = old.size != next.size || old.origin != next.origin
+        let move: CGVector = resized ? drift(from: old, to: next) : CGVector(dx: 0, dy: 0)
+        if resized {
+            let zoom: CGFloat = zoomScale
+            let offset: CGPoint = contentOffset
+            zoomScale = 1
+            canvas.frame = CGRect(origin: .zero, size: next.size)
+            contentSize = next.size
+            zoomScale = zoom
+            contentOffset = CGPoint(x: offset.x + move.dx * zoom, y: offset.y + move.dy * zoom)
+        }
+        under?.removeFromSuperlayer()
+        let below: CityMapTiles = tiles
+        below.frame = below.frame.offsetBy(dx: move.dx, dy: move.dy)
+        under = below
+        let above = CityMapTiles()
+        Self.prepare(above)
+        above.frame = CGRect(origin: .zero, size: next.size)
+        above.scene = next
+        canvas.layer.insertSublayer(above, above: below)
+        tiles = above
+        retire(below, after: above)
+    }
+
+    private func retire(_ below: CityMapTiles, after above: CityMapTiles) {
+        Task { @MainActor [weak self, weak below, weak above] in
+            while let self, let below, let above, self.under === below {
+                if above.settled(now: CACurrentMediaTime()) {
+                    below.removeFromSuperlayer()
+                    self.under = nil
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+        }
+    }
+
     func show(_ next: CityMapScene, selection chosen: String?, aim: CityMapAim) {
         if scene?.serial != next.serial {
-            let resized: Bool = scene?.size != next.size
-            scene = next
-            tiles.scene = next
-            if resized {
-                let zoom: CGFloat = zoomScale
-                zoomScale = 1
+            if let old = scene {
+                scene = next
+                replace(old, with: next)
+            } else {
+                scene = next
+                tiles.scene = next
                 canvas.frame = CGRect(origin: .zero, size: next.size)
                 tiles.frame = canvas.bounds
                 contentSize = next.size
-                zoomScale = zoom
-                if aimed < 0 { pendingAim = aim }
+                pendingAim = aim
+                tiles.setNeedsDisplay()
             }
-            tiles.setNeedsDisplay()
         }
         selection = chosen
         if aim.serial != aimed { pendingAim = aim }

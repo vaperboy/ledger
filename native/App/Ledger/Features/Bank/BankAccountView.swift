@@ -28,7 +28,7 @@ struct BankAccountScreen: View {
             }
         }
         .accessibilityIdentifier("bank-app")
-        .mbScreen(title: "Bank", accent: PhoneApp.bank.mbAccent, showsBack: true, pinned: {
+        .mbScreen(title: store.engine?.homeCountry.bankName ?? "Bank", accent: PhoneApp.bank.mbAccent, showsBack: true, pinned: {
             if tab != .account { backToAccount }
         }, trailing: {
             if tab == .account, let s, s.isOpen {

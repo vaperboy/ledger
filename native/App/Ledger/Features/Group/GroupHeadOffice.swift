@@ -193,7 +193,7 @@ struct GroupHeadOfficePage: View {
                 Text("\(read.companies) companies: \((read.extraRate * 100).formatted(.number.precision(.fractionLength(0...1))))\u{2009}% more to run")
                     .mbText(.caption, color: look.soft)
             }
-                .padding(MB.Space.l)
+                .padding(MB.Space.card)
                 .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.tile))
                 .contentShape(Rectangle())
                 .accessibilityElement(children: .combine)
@@ -268,7 +268,7 @@ struct GroupOfficePickerPage: View {
                 Spacer(minLength: MB.Space.s)
                 if on { MBIconView(.check, size: MB.Icon.m, color: look.accent) }
             }
-            .padding(MB.Space.l)
+            .padding(MB.Space.card)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.tile))
             .contentShape(Rectangle())
@@ -422,7 +422,7 @@ struct GroupDirectorHirePage: View {
                     VStack(alignment: .leading, spacing: MB.Space.s) { figures(p, look) }
                 }
             }
-            .padding(MB.Space.l)
+            .padding(MB.Space.card)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.tile))
             .overlay(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).strokeBorder(on ? look.accent : Color.clear, lineWidth: 1.5))

@@ -694,7 +694,7 @@ struct AuctionPopup: View {
         } else if a.leader == GoldVault.meID && pendingBid == nil {
             Text("You lead. \(session.money(a.currentPrice)) is held and is free again if you are outbid.").mbText(.body, color: MB.gain)
         } else {
-            let p = AuctionRules.preview(a, amount: Int(amount), bidder: GoldVault.meID, cash: session.cash, held: session.heldCash, now: now)
+            let p = AuctionRules.preview(a, amount: Int(amount), bidder: GoldVault.meID, cash: session.cash, held: session.lockedCash, now: now)
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack {
                     Text("Your bid").mbText(.caption, color: MB.inkSoft)
@@ -740,7 +740,7 @@ struct AuctionPopup: View {
 
     private func bidButton(_ a: Auction, now: Double) -> some View {
         let leading: Bool = a.leader == GoldVault.meID
-        let p = AuctionRules.preview(a, amount: Int(amount), bidder: GoldVault.meID, cash: session.cash, held: session.heldCash, now: now)
+        let p = AuctionRules.preview(a, amount: Int(amount), bidder: GoldVault.meID, cash: session.cash, held: session.lockedCash, now: now)
         let allowed: Bool = !leading && p.allowed && StoreGate.access(countryCode: nil) != .hidden
         return Button(leading ? "You lead" : "Bid \(session.money(max(0, Int(amount))))") {
             MBHaptics.play(.pressMain)

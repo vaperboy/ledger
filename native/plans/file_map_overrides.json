@@ -8,6 +8,8 @@
     "0255_property_sales.sql",
     "0256_place_sales.sql",
     "0257_forced_and_sealed_sales.sql",
+    "0456_home_flip_prices.sql",
+    "0457_home_places.sql",
     "0435_sales_tick_survives.sql"
    ],
    "sqltests": [
@@ -18,6 +20,7 @@
     "homes_sales_race.sql",
     "homes_place_sales.sql",
     "homes_forced_sealed.sql",
+    "homes_flip_prices_and_places.sql",
     "homes_sales_one_fails.sql"
    ]
   },
@@ -99,10 +102,12 @@
     "Core/Online/*Auction*"
    ],
    "migrations": [
-    "0066_auction_holds.sql"
+    "0066_auction_holds.sql",
+    "0407_auction_bid_holds.sql"
    ],
    "sqltests": [
-    "auctions_open.sql"
+    "auctions_open.sql",
+    "cheat_follow_auction_hold.sql"
    ],
    "tours": [
     "FilmTests+Auctions.swift"
@@ -187,6 +192,7 @@
     "0321_city_service_deals.sql",
     "0461_agents_let_homes_and_sender_rating.sql",
     "0462_company_card.sql",
+    "049*_*.sql",
     "0350_together_app_reads.sql",
     "0351_together_bargain_age.sql",
     "0352_together_social_pushes.sql",
@@ -299,13 +305,13 @@
     "0181_friends_play.sql",
     "0413_social_abuse.sql",
     "0414_social_text.sql",
-    "0442_friend_weeks_from_the_engine.sql"
+    "0451_clubs_for_company_grant.sql"
    ],
    "sqltests": [
     "chat_presence.sql",
     "friends_play.sql",
     "cheat_social_*.sql",
-    "friend_weeks_engine.sql"
+    "clubs_for_company.sql"
    ],
    "tours": [
     "FilmTests+Online.swift"
@@ -427,7 +433,8 @@
     "0403_one_dividend_per_window.sql"
    ],
    "sqltests": [
-    "cheat_money_venture_dividend.sql"
+    "cheat_money_venture_dividend.sql",
+    "cheat_money_venture_payout.sql"
    ]
   },
   "Luxury": {
@@ -482,7 +489,8 @@
     "wallet_game_money.sql",
     "market_item_prices.sql",
     "market_averages.sql",
-    "cheat_market_*.sql"
+    "cheat_market_*.sql",
+    "cheat_follow_machine_model.sql"
    ],
    "tours": [
     "FeatureToursMarket.swift"
@@ -727,7 +735,9 @@
     "farm_factory_goods.sql",
     "trade_between_countries.sql",
     "world_economy.sql",
-    "cheat_money_broke_buyer_supply.sql"
+    "cheat_money_broke_buyer_supply.sql",
+    "cheat_follow_supply_price.sql",
+    "cheat_follow_unbacked_supply.sql"
    ]
   },
   "Trophies, collections, artifacts": {

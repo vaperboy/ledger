@@ -290,8 +290,32 @@ struct HomeListingRooms: View {
         LazyVStack(spacing: MB.Space.m) {
             ForEach(HomeCatalog.design(countryCode: package.countryCode, package.classID).rooms, id: \.self) { (room: HomeRoomID) in
                 HomeHeading(text: room.title)
-                HomeRoomPicture(room: room, furniture: package.rooms[room.rawValue]?.styles[HomeStyleSlot.furniture.rawValue] ?? HomeCatalog.styles(.furniture)[0].id)
+                HomeRoomPicture(room: room, furniture: package.rooms[room.rawValue]?.styles[HomeStyleSlot.furniture.rawValue] ?? HomeCatalog.styles(.furniture)[0].id,
+                                styles: package.rooms[room.rawValue]?.styles ?? [:])
             }
+        }
+    }
+}
+
+struct FriendHomeDoor: View {
+    let placeID: String
+    @Environment(OnlineSession.self) private var online: OnlineSession?
+    @State private var home: HomeAtPlace?
+    @State private var shown = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if let home {
+                Button("Visit " + (home.name ?? "their") + (home.name == nil ? " home" : " at home")) { shown = true }
+                    .buttonStyle(BuildButtonStyle())
+                    .accessibilityIdentifier("city-visit-home")
+                    .navigationDestination(isPresented: $shown) { HomeEntry.screen(home.key, visit: HouseVisit(ownerID: home.ownerID, name: home.name ?? "A friend")) }
+            }
+        }
+        .task(id: placeID) {
+            home = nil
+            guard let online, online.isSignedIn else { return }
+            home = try? await online.service.homeAtPlace(placeID)
         }
     }
 }
@@ -368,7 +392,7 @@ struct FriendHomesPage: View {
                 let pieces: String = here.map(\.title).joined(separator: ", ")
                 if let room = HomeRoomID(rawValue: key) {
                     HomeRoomPicture(room: room, furniture: visit.rooms[key]?[HomeStyleSlot.furniture.rawValue] ?? HomeCatalog.styles(.furniture)[0].id,
-                                    art: here.filter { $0.kind == HomeItemKind.art.rawValue }.map(\.artItemID),
+                                    styles: visit.rooms[key] ?? [:], art: here.filter { $0.kind == HomeItemKind.art.rawValue }.map(\.artItemID),
                                     wines: room == .cellar ? here.filter { $0.kind == HomeItemKind.wine.rawValue }.map(\.artItemID) : [])
                 }
                 HStack(spacing: MB.Space.s) {
