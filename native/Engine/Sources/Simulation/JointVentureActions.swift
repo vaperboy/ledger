@@ -168,5 +168,11 @@ public extension GameEngine {
         update { s, d, c in r = JointVenture.partnerLeft(&s, companyID: companyID, memberID: memberID, price: price, data: d, context: c) }
         return r
     }
+    mutating func jvNextDividendBatch(companyID: Int, cap: Double) -> JointVenture.DividendBatch? {
+        var batch: JointVenture.DividendBatch?
+        update { s, _, _ in batch = JointVenture.nextDividendBatch(&s, companyID: companyID, cap: cap) }
+        return batch
+    }
+    mutating func jvCloseDividendBatch(companyID: Int, ref: String, sent: Bool) { update { s, _, _ in JointVenture.closeDividendBatch(&s, companyID: companyID, ref: ref, sent: sent) } }
     mutating func jvMarkDividendSent(companyID: Int, week: Int) { update { s, _, _ in JointVenture.markDividendSent(&s, companyID: companyID, week: week) } }
 }
