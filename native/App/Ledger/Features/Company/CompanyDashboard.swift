@@ -286,8 +286,9 @@ struct CompanyDashboard: View {
 
     var body: some View {
         let co = company
-        let s: CompanyDashboardSummary = store.summary("coDashboard\(co.id)", live: tabActive) { CompanyDashboardSummary.make($0, companyID: co.id, team: store.teamOverviewNow) }
-            ?? CompanyDashboardSummary.make(engine, companyID: co.id)
+        let id: Int = co.id
+        let s: CompanyDashboardSummary = store.refreshedSummary("coDashboard\(id)", live: tabActive) { CompanyDashboardSummary.make($0, companyID: id) }
+            ?? CompanyDashboardSummary.make(engine, companyID: id)
         let cur: Currency = engine.currency(for: co)
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             if s.status == .sold || s.status == .bust {

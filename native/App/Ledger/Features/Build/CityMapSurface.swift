@@ -8,24 +8,48 @@ final class CityMapTiles: CATiledLayer {
 
     override class func fadeDuration() -> CFTimeInterval { 0.12 }
 
-    private let painted = OSAllocatedUnfairLock<(count: Int, last: CFTimeInterval)>(initialState: (0, 0))
+    private let painted = OSAllocatedUnfairLock<(busy: Int, rects: [CGRect], last: CFTimeInterval)>(initialState: (0, [], 0))
+    static let remembered = 400
 
     var scene: CityMapScene? {
         get { held.withLock { $0 } }
         set { held.withLock { $0 = newValue } }
     }
 
-    func settled(now: CFTimeInterval, quiet: CFTimeInterval = 1.5) -> Bool {
-        painted.withLock { $0.count > 0 && now - $0.last >= quiet }
+    func settled(now: CFTimeInterval, visible: CGRect, quiet: CFTimeInterval = 0.3) -> Bool {
+        painted.withLock { $0.busy == 0 && now - $0.last >= quiet && CityMapCoverage.covers($0.rects, visible) }
     }
 
     override func draw(in context: CGContext) {
         guard let scene else { return }
         let zoom: CGFloat = abs(context.ctm.a) / max(contentsScale, 1)
+        let clip: CGRect = context.boundingBoxOfClipPath
+        painted.withLock { $0.busy += 1 }
         let token = CityMapDrawTime.begin()
-        CityMapPainter(scene: scene, zoom: zoom, clip: context.boundingBoxOfClipPath, density: contentsScale).draw(context)
+        CityMapPainter(scene: scene, zoom: zoom, clip: clip, density: contentsScale).draw(context)
         CityMapDrawTime.end(token)
-        painted.withLock { $0 = ($0.count + 1, CACurrentMediaTime()) }
+        painted.withLock {
+            $0.busy -= 1
+            if $0.rects.count >= Self.remembered { $0.rects.removeFirst() }
+            $0.rects.append(clip)
+            $0.last = CACurrentMediaTime()
+        }
+    }
+}
+
+enum CityMapCoverage {
+    static let steps = 4
+
+    static func covers(_ painted: [CGRect], _ visible: CGRect) -> Bool {
+        guard visible.width > 0, visible.height > 0, !painted.isEmpty else { return false }
+        for column in 0...steps {
+            for row in 0...steps {
+                let x: CGFloat = visible.minX + visible.width * (0.02 + 0.96 * CGFloat(column) / CGFloat(steps))
+                let y: CGFloat = visible.minY + visible.height * (0.02 + 0.96 * CGFloat(row) / CGFloat(steps))
+                if !painted.contains(where: { $0.contains(CGPoint(x: x, y: y)) }) { return false }
+            }
+        }
+        return true
     }
 }
 
@@ -51,7 +75,10 @@ struct CityMapSurface: UIViewRepresentable {
     var marks: [String: CityVanMark] = [:]
     var ring: Double? = nil
     var keeps: CityKey? = nil
+    var mode: CityMapChoice.Mode = .plain
+    var band: CGFloat = 0
     var pick: (String?) -> Void
+    var ready: (() -> Void)? = nil
 
     func makeCoordinator() -> CityMapCoordinator { CityMapCoordinator() }
 
@@ -67,8 +94,10 @@ struct CityMapSurface: UIViewRepresentable {
         context.coordinator.pick = pick
         view.ring = ring
         view.keeps = keeps
+        view.ready = ready
+        view.band = band
         view.show(scene, selection: selection, aim: aim)
-        view.pin(pins)
+        view.pin(pins, mode: mode)
         view.drive(vans, marks: marks)
     }
 }
@@ -94,7 +123,11 @@ struct CityMapSurface: UIViewRepresentable {
             pick("van:" + trip)
             return
         }
-        let near: String? = view.zoomScale >= 0.9 ? scene.walker(at, slack: 12 / view.zoomScale) : nil
+        if let tagged = view.tagged(at) {
+            pick(tagged)
+            return
+        }
+        let near: String? = Double(view.zoomScale) >= CityMapCalm.bundled.closeFrom ? scene.walker(at, slack: 12 / view.zoomScale) : nil
         pick(near ?? scene.hit(at, slack: 22 / max(view.zoomScale, 0.1)))
     }
 }
@@ -105,12 +138,17 @@ final class CityMapScrollView: UIScrollView {
     private var under: CityMapTiles?
     private let sketch = CALayer()
     var keeps: CityKey?
+    var ready: (() -> Void)?
+    private var watching: Task<Void, Never>?
     private var keeping: Task<Void, Never>?
     private let marker = CAShapeLayer()
     private let reach = CAShapeLayer()
     var ring: Double?
     private let rim = CAShapeLayer()
+    private let wash = CALayer()
+    private let tags = CityMapTagLayer()
     private let jobPins = CityJobPinLayer()
+    var band: CGFloat = 0
     private let vanLayer = CityVanLayer()
     private(set) var scene: CityMapScene?
     private var selection: String?
@@ -139,9 +177,13 @@ final class CityMapScrollView: UIScrollView {
         sketch.contentsGravity = .resize
         canvas.layer.addSublayer(sketch)
         canvas.layer.addSublayer(tiles)
+        wash.contentsGravity = .resize
+        canvas.layer.addSublayer(wash)
         canvas.layer.addSublayer(reach)
         canvas.layer.addSublayer(rim)
         canvas.layer.addSublayer(marker)
+        tags.isUserInteractionEnabled = false
+        canvas.addSubview(tags)
         jobPins.isUserInteractionEnabled = false
         canvas.addSubview(jobPins)
         vanLayer.isUserInteractionEnabled = false
@@ -184,8 +226,14 @@ final class CityMapScrollView: UIScrollView {
             zoomScale = zoom
             contentOffset = CGPoint(x: offset.x + move.dx * zoom, y: offset.y + move.dy * zoom)
         }
-        under?.removeFromSuperlayer()
-        let below: CityMapTiles = tiles
+        let below: CityMapTiles
+        if let kept = under, !tiles.settled(now: CACurrentMediaTime(), visible: visibleCanvas) {
+            tiles.removeFromSuperlayer()
+            below = kept
+        } else {
+            under?.removeFromSuperlayer()
+            below = tiles
+        }
         below.frame = below.frame.offsetBy(dx: move.dx, dy: move.dy)
         under = below
         let above = CityMapTiles()
@@ -197,16 +245,35 @@ final class CityMapScrollView: UIScrollView {
         retire(below, after: above)
     }
 
+    var visibleCanvas: CGRect {
+        let zoom: CGFloat = max(zoomScale, 0.02)
+        let seen = CGRect(x: contentOffset.x / zoom, y: contentOffset.y / zoom, width: bounds.width / zoom, height: bounds.height / zoom)
+        return seen.intersection(CGRect(origin: .zero, size: scene?.size ?? .zero))
+    }
+
     private func retire(_ below: CityMapTiles, after above: CityMapTiles) {
         Task { @MainActor [weak self, weak below, weak above] in
-            while let self, let below, let above, self.under === below {
-                if above.settled(now: CACurrentMediaTime()) {
+            while let self, let below, let above, self.under === below, self.tiles === above {
+                if above.settled(now: CACurrentMediaTime(), visible: self.visibleCanvas) {
                     below.removeFromSuperlayer()
                     self.under = nil
                     return
                 }
-                try? await Task.sleep(for: .milliseconds(500))
+                try? await Task.sleep(for: .milliseconds(250))
             }
+        }
+    }
+
+    private func watchFirstPaint() {
+        watching?.cancel()
+        watching = Task { @MainActor [weak self] in
+            for _ in 0..<80 {
+                try? await Task.sleep(for: .milliseconds(250))
+                guard !Task.isCancelled, let self else { return }
+                if self.tiles.settled(now: CACurrentMediaTime(), visible: self.visibleCanvas) { break }
+            }
+            guard !Task.isCancelled else { return }
+            self?.ready?()
         }
     }
 
@@ -228,8 +295,11 @@ final class CityMapScrollView: UIScrollView {
             CATransaction.setDisableActions(true)
             sketch.frame = CGRect(origin: .zero, size: next.size)
             if let overview = next.overview { sketch.contents = overview }
+            wash.frame = CGRect(origin: .zero, size: next.size)
+            wash.contents = next.wash
             CATransaction.commit()
             keepViewSoon()
+            if !next.bare { watchFirstPaint() }
         }
         selection = chosen
         if aim.serial != aimed { pendingAim = aim }
@@ -240,15 +310,17 @@ final class CityMapScrollView: UIScrollView {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard let scene, bounds.width > 0, bounds.height > 0 else { return }
-        minimumZoomScale = max(bounds.width / scene.size.width, bounds.height / scene.size.height)
+        minimumZoomScale = CityMapScene.minimumZoom(view: bounds.size, scene: scene.size, built: scene.built)
+        if zoomScale < minimumZoomScale && aimed >= 0 { zoomScale = minimumZoomScale }
+        defer { settleTags() }
         guard let aim = pendingAim else { return }
         pendingAim = nil
         let first: Bool = aimed < 0
         aimed = aim.serial
-        let opening: CGFloat = max(CGFloat(CityMapMetrics.opening) * bounds.width / 390, minimumZoomScale)
+        let opening: CGFloat = max(CGFloat(CityMapCalm.bundled.opening) * bounds.width / 390, minimumZoomScale)
         if first { zoomScale = opening }
         let target: CGPoint = aim.placeID.flatMap { scene.centre($0) } ?? scene.heart
-        if !first && aim.placeID != nil && zoomScale < 1.6 { zoomScale = 1.8 }
+        if !first && aim.placeID != nil && zoomScale < CGFloat(CityMapCalm.bundled.closeFrom) { zoomScale = CGFloat(CityMapCalm.bundled.arrival) }
         let offset = CGPoint(x: target.x * zoomScale - bounds.width / 2, y: target.y * zoomScale - bounds.height * 0.42)
         let limit = CGPoint(x: max(0, contentSize.width - bounds.width), y: max(0, contentSize.height - bounds.height))
         setContentOffset(CGPoint(x: min(max(offset.x, 0), limit.x), y: min(max(offset.y, 0), limit.y)), animated: false)
@@ -269,10 +341,25 @@ final class CityMapScrollView: UIScrollView {
         }
     }
 
-    func pin(_ pins: [CityJobPin]) {
+    func pin(_ pins: [CityJobPin], mode: CityMapChoice.Mode = .plain) {
         guard let scene else { return }
         jobPins.show(pins, scene: scene)
-        jobPins.settle(zoom: zoomScale)
+        tags.show(scene, ask: CityMapAsk(mode: mode, selection: selection), jobs: pins)
+        settleTags()
+    }
+
+    func tagged(_ at: CGPoint) -> String? { tags.placeID(at: at, zoom: zoomScale) }
+
+    func settleTags() {
+        guard scene != nil, bounds.width > 0, zoomScale > 0 else { return }
+        let top: CGFloat = min(max(band - (window == nil ? 0 : superview?.convert(frame.origin, to: nil).y ?? 0), 0), bounds.height)
+        let seen = CGRect(x: bounds.minX / zoomScale, y: (bounds.minY + top) / zoomScale, width: bounds.width / zoomScale, height: (bounds.height - top) / zoomScale)
+        tags.settle(zoom: zoomScale, window: seen)
+        jobPins.settle(zoom: zoomScale, shown: tags.jobs)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        wash.opacity = CityMapWash.strength(CityMapDetail.of(zoom: Double(zoomScale)), selected: selection != nil)
+        CATransaction.commit()
     }
 
     func drive(_ vans: [CityVan], marks: [String: CityVanMark]) {
@@ -284,7 +371,7 @@ final class CityMapScrollView: UIScrollView {
     func van(_ at: CGPoint) -> String? { vanLayer.tripID(at: at, slack: 28 / max(zoomScale, 0.1)) }
 
     func settleMarker() {
-        jobPins.settle(zoom: zoomScale)
+        settleTags()
         vanLayer.settle(zoom: zoomScale)
         if let ring, let around = scene.flatMap({ made in selection.flatMap { made.ring($0, radius: ring) } }) {
             reach.lineWidth = 2 / max(zoomScale, 0.02)
