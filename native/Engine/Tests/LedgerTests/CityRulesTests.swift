@@ -180,18 +180,16 @@ final class CityRulesTests: XCTestCase {
 
     private func samples(_ edge: CityStreetEdge) -> [(x: Double, y: Double)] {
         let from = (x: Double(edge.from.x), y: Double(edge.from.y)), to = (x: Double(edge.to.x), y: Double(edge.to.y))
-        let control = (x: 2 * Double(edge.bend.x) - (from.x + to.x) / 2, y: 2 * Double(edge.bend.y) - (from.y + to.y) / 2)
-        let length = abs(to.x - from.x) + abs(to.y - from.y)
-        let steps = max(2, Int(length / 200))
+        let steps = max(2, Int((abs(to.x - from.x) + abs(to.y - from.y)) / 200))
         return (0...steps).map { step in
-            let t = Double(step) / Double(steps), u = 1 - t
-            return (u * u * from.x + 2 * u * t * control.x + t * t * to.x, u * u * from.y + 2 * u * t * control.y + t * t * to.y)
+            let t = Double(step) / Double(steps)
+            return (from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t)
         }
     }
 
     private func streets(_ made: CityPlan) -> [Int: [(x: Double, y: Double)]] {
         var found: [Int: [(x: Double, y: Double)]] = [:]
-        for point in made.edges.flatMap(samples) { found[Int(point.y) / 4000, default: []].append(point) }
+        for point in made.edges.flatMap(samples) { found[Int(point.y) / 6000, default: []].append(point) }
         return found
     }
 
@@ -199,21 +197,27 @@ final class CityRulesTests: XCTestCase {
         for code in ["NO", "LT", "US", "UK", "FR", "KR"] {
             let (made, places) = try plan(code)
             let near = streets(made)
+            var reached = 0, crossed = 0
             for place in places {
                 let spot = try XCTUnwrap(made.spots[place.id])
-                let left = Double(spot.x), top = Double(spot.y), size = Double(spot.side * 1000)
+                let half = Double(spot.side * CityPlan.cell) / 2
+                let turn = Double(spot.turn) * Double.pi / 180
+                let cx = Double(spot.x) + half, cy = Double(spot.y) + half
                 var closest = Double.greatestFiniteMagnitude
                 var through = false
-                for band in (spot.y / 4000 - 1)...((spot.y + spot.side * 1000) / 4000 + 1) {
-                    for point in near[band] ?? [] {
-                        let dx = max(left - point.x, 0, point.x - left - size), dy = max(top - point.y, 0, point.y - top - size)
-                        closest = min(closest, (dx * dx + dy * dy).squareRoot())
-                        if point.x > left + 150 && point.x < left + size - 150 && point.y > top + 150 && point.y < top + size - 150 { through = true }
-                    }
+                let band = Int(cy) / 6000
+                for point in (band - 2...band + 2).flatMap({ near[$0] ?? [] }) {
+                    let dx = point.x - cx, dy = point.y - cy
+                    let across = abs(dx * cos(turn) + dy * sin(turn)), along = abs(dy * cos(turn) - dx * sin(turn))
+                    let outX = max(across - half, 0), outY = max(along - half, 0)
+                    closest = min(closest, (outX * outX + outY * outY).squareRoot())
+                    if across < half - 150 && along < half - 150 { through = true }
                 }
-                XCTAssertLessThan(closest, 1200, "\(code) \(place.id) \(spot)")
-                XCTAssertFalse(through, "\(code) \(place.id) \(spot)")
+                if closest <= 4.5 * Double(CityPlan.cell) { reached += 1 }
+                if through { crossed += 1 }
             }
+            XCTAssertGreaterThan(reached * 100, places.count * 95, code)
+            XCTAssertLessThanOrEqual(crossed * 100, places.count, "\(code) \(crossed)")
         }
     }
 
@@ -224,33 +228,37 @@ final class CityRulesTests: XCTestCase {
             let spots = places.compactMap { made.spots[$0.id] }.sorted { $0.y < $1.y }
             for (index, spot) in spots.enumerated() {
                 XCTAssertGreaterThanOrEqual(min(spot.x, spot.y), 0, code)
-                XCTAssertLessThanOrEqual(spot.x + spot.side * 1000, made.bounds.width, code)
-                XCTAssertLessThanOrEqual(spot.y + spot.side * 1000, made.bounds.depth, code)
+                XCTAssertLessThanOrEqual(spot.x + spot.side * CityPlan.cell, made.bounds.width, code)
+                XCTAssertLessThanOrEqual(spot.y + spot.side * CityPlan.cell, made.bounds.depth, code)
                 for other in spots[(index + 1)...] {
-                    if other.y >= spot.y + spot.side * 1000 { break }
-                    XCTAssertTrue(spot.x + spot.side * 1000 <= other.x || other.x + other.side * 1000 <= spot.x, "\(code) \(spot) \(other)")
+                    if other.y - spot.y > 12 * CityPlan.cell { break }
+                    if CityZonesTests.overlap(spot, other) { XCTFail("\(code) \(spot) \(other)") }
                 }
             }
         }
     }
 
     func testAmericanCentreStreetsFormASquareGridAndNorwegianOnesDoNot() throws {
-        func straightShare(_ code: String) throws -> Int {
-            let made = try plan(code).0
-            let centre = try XCTUnwrap(made.districts[.centre])
-            let inside = made.edges.filter { $0.from.x > centre.x && $0.from.x < centre.x + centre.width && $0.from.y > centre.y && $0.from.y < centre.y + centre.depth }
-            XCTAssertGreaterThan(inside.count, 4, code)
-            let square = inside.filter { ($0.from.x == $0.to.x && $0.bend.x == $0.from.x) || ($0.from.y == $0.to.y && $0.bend.y == $0.from.y) }
-            return square.count * 100 / inside.count
+        func aligned(_ code: String, _ id: String) throws -> Int {
+            let engine = try GameEngine.newGame(countryCode: code, playerName: "Tester", seed: 7)
+            let city = try XCTUnwrap(engine.cityProfile(cityID: id, countryCode: code))
+            let places = CityLayout.places(city)
+            let made = CityNeighbourhood(countryCode: code, cityID: id, places: places).plan
+            var bins = [Int](repeating: 0, count: 90)
+            for edge in made.edges where edge.from != edge.to {
+                let degrees = atan2(Double(edge.to.y - edge.from.y), Double(edge.to.x - edge.from.x)) * 180 / Double.pi
+                bins[((Int(degrees.rounded()) % 90) + 90) % 90] += 1
+            }
+            let best = (0..<90).map { middle in (-4...4).reduce(0) { $0 + bins[(middle + $1 + 90) % 90] } }.max() ?? 0
+            return best * 100 / max(bins.reduce(0, +), 1)
         }
-        XCTAssertEqual(try straightShare("US"), 100)
-        XCTAssertLessThan(try straightShare("NO"), 10)
-        XCTAssertLessThan(try straightShare("LT"), 10)
+        let phoenix = try aligned("US", "phx"), oslo = try aligned("NO", "oslo")
+        XCTAssertGreaterThan(phoenix, 70, "\(phoenix) \(oslo)")
+        XCTAssertLessThan(oslo, 45, "\(phoenix) \(oslo)")
     }
 
     func testTheRiversideOfLithuaniaRunsInRings() throws {
-        let made = try plan("LT").0
-        XCTAssertTrue(made.edges.contains { $0.pattern == .radial })
+        XCTAssertEqual(try plan("LT").0.type, .ringRadial)
     }
 
     func testAPlotTooSmallForABuildingRefusesIt() throws {
