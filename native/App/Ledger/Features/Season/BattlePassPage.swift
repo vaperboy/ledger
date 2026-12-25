@@ -27,6 +27,7 @@ struct BattlePassPage: View {
     private var buildKey: SeasonBuildKey { SeasonBuildKey(pass: model.pass, premium: premium, settled: model.settledNote) }
 
     private var tint: Color { palette.ink(MB.brass, accent) }
+    private var playXPToday: Int { store.engine.map { (e: GameEngine) -> Int in PlayerLevel.passPlayXPUsed(e.state) } ?? 0 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
@@ -105,6 +106,11 @@ struct BattlePassPage: View {
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .animation(MBMotion.roll, value: s.xpIntoTier)
+                Text("Play XP today \(playXPToday) of \(PlayerLevel.passPlayXPPerDay). Missions still count.")
+                    .mbText(.caption, color: MB.inkSoft)
+                    .monospacedDigit()
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("season-play-xp")
                 if let ending = s.ending { MBStatusPill(text: ending, state: .tight) }
                 else if let settled = s.settled { MBStatusPill(text: settled, state: .live) }
             }
