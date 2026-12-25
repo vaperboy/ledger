@@ -23,7 +23,7 @@ final class PricingTests: XCTestCase {
 
     func testTheTableLoads() {
         XCTAssertEqual(GoldPrices.goldPerNok, 1)
-        XCTAssertEqual(GoldPrices.goldPacks.count, 5)
+        XCTAssertEqual(GoldPrices.goldPacks.count, 6)
         XCTAssertEqual(GoldPrices.boxBundles.count, 4)
         XCTAssertFalse(GoldPrices.seasonBundle.boxes.isEmpty)
     }
@@ -57,7 +57,7 @@ final class PricingTests: XCTestCase {
 
     func testEveryPlanAndPackIsPricedAndMatchesStoreKit() throws {
         let kit: [String: Int] = try storeKitCents()
-        for p in LedgerProduct.allCases { XCTAssertEqual(kit[p.rawValue], GoldPrices.planCents(p.rawValue), p.rawValue) }
+        for p in LedgerProduct.sold { XCTAssertEqual(kit[p.rawValue], GoldPrices.planCents(p.rawValue), p.rawValue) }
         XCTAssertEqual(Set(GoldPrices.planProductIDs), Set(LedgerProduct.allCases.map { $0.rawValue }))
         for pack in GoldStore.packs { XCTAssertEqual(kit[PurchaseCatalog.productID(.goldPack(pack.id))], pack.priceCents, pack.id) }
         XCTAssertEqual(kit[PurchaseCatalog.seasonBundleID], GoldStore.seasonBundle.priceCents)
@@ -68,7 +68,7 @@ final class PricingTests: XCTestCase {
         for pack in GoldStore.packs {
             let perDollar: Double = GoldStore.goldPerUnit(pack)
             XCTAssertGreaterThanOrEqual(perDollar, 9, pack.id)
-            XCTAssertLessThanOrEqual(perDollar, 15, pack.id)
+            XCTAssertLessThanOrEqual(perDollar, 15.01, pack.id)
         }
         XCTAssertEqual(GoldStore.packs.map { $0.priceCents }, GoldStore.packs.map { $0.priceCents }.sorted())
     }

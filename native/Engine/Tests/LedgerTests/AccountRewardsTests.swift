@@ -3,6 +3,9 @@ import GameCore
 @testable import Simulation
 
 final class AccountRewardsTests: XCTestCase {
+    override func setUp() { SeasonStartForTests.runningNow() }
+    override func tearDown() { SeasonStartForTests.usual() }
+
     private func newEngine() throws -> GameEngine { try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 3) }
 
     private func firstReward(_ kind: SeasonReward.Kind, track: SeasonPass.Track) -> (tier: Int, reward: SeasonReward)? {

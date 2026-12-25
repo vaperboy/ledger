@@ -7,6 +7,8 @@ import Production
 @testable import Simulation
 
 final class SupplierProfileTests: XCTestCase {
+    override func tearDown() { SeasonStartForTests.usual() }
+
     private func fires(_ fact: SupplierFunFact, _ i: SupplierFactInputs) -> Bool { fact.line(i) != nil }
 
     func testBiggestClientFactNeedsABiggestClient() {
@@ -140,6 +142,7 @@ final class SupplierProfileTests: XCTestCase {
     }
 
     func testTheProfileCarriesTheBackdropAndLogoTheOwnerPicked() throws {
+        SeasonStartForTests.runningNow()
         var (e, ids) = try game(["mktg", "cafe"])
         XCTAssertEqual(e.supplierProfile(sellerID: "co:\(ids[0])")?.backdropID, e.companyBackdrop(companyID: ids[0]))
         let backdrop = SeasonRewards.all.first { $0.kind == .backdrop && $0.fitsCompany }?.id ?? ""
