@@ -91,6 +91,7 @@ struct AuctionsSnapshot: Sendable {
 protocol AuctionService: Sendable {
     func refresh(cash: Int, priceLevel: Double) async -> AuctionsSnapshot
     func placeBid(auctionID: String, amount: Int, cash: Int, key: String) async throws -> AuctionsSnapshot
+    func setLimit(auctionID: String, limit: Int, cash: Int, key: String) async throws -> AuctionsSnapshot
     func buyNow(auctionID: String, cash: Int, key: String) async throws -> AuctionsSnapshot
     func list(itemID: String, startPrice: Int, reserve: Int?, buyNow: Int?, duration: AuctionDuration, key: String) async throws -> AuctionsSnapshot
     func cancel(auctionID: String, key: String) async throws -> AuctionsSnapshot

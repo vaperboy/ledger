@@ -133,6 +133,19 @@ public extension GameEngine {
         return ProjectDeveloper.quote(co, bd, size: size, financed: financed, world: World(state: state, data: data), homeCurrency: homeCurrency)
     }
 
+    func developmentQuickPrice(companyID: Int, projectID: Int) -> Double? {
+        guard let co = state.company(companyID), let bd = data.catalog[co.type] else { return nil }
+        return ProjectDeveloper.quickPrice(state, companyID: companyID, projectID: projectID, bd: bd)
+    }
+
+    @discardableResult
+    mutating func sellDevelopmentUnit(companyID: Int, projectID: Int) -> Double? {
+        guard developmentQuickPrice(companyID: companyID, projectID: projectID) != nil, let type = state.company(companyID)?.type, let bd = data.catalog[type] else { return nil }
+        var sold: Double?
+        update { s, _, _ in sold = ProjectDeveloper.sellOne(&s, companyID: companyID, projectID: projectID, bd: bd) }
+        return sold
+    }
+
     mutating func setDevelopmentPrice(companyID: Int, projectID: Int, multiplier: Double) {
         update { s, _, _ in ProjectDeveloper.setPriceMultiplier(&s, companyID: companyID, projectID: projectID, multiplier: multiplier) }
     }

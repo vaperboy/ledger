@@ -106,6 +106,7 @@ struct MBMomentCard: View {
     let width: CGFloat
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var type
 
     private var layout: MBMomentLayout? { event.layout }
     private var single: Bool { layout == .trophy || layout == .threshold || layout == .rank }
@@ -140,14 +141,50 @@ struct MBMomentCard: View {
     }
 
     var body: some View {
-        Color.clear
-            .frame(width: width, height: content.cardHeight)
-            .mbGlassCard()
+        shell
             .overlay { edgeDraw }
             .overlay(alignment: .top) { flare }
-            .overlay(alignment: .top) { dressing }
+            .overlay(alignment: .top) { if !type.isAccessibilitySize { dressing } }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spoken)
+    }
+
+    @ViewBuilder private var shell: some View {
+        if type.isAccessibilitySize {
+            flowing
+                .frame(width: width)
+                .mbGlassCard()
+        } else {
+            Color.clear
+                .frame(width: width, height: content.cardHeight)
+                .mbGlassCard()
+        }
+    }
+
+    private var flowing: some View {
+        VStack(spacing: MB.Space.m) {
+            if single { centreWell.offset(y: 48) } else { crests.offset(y: 34) }
+            if let seal = event.seal { MBSeal(text: seal, feel: nil, cue: nil) }
+            nameColumn(content.leftName, content.leftRole)
+            if let right = content.rightName { nameColumn(right, content.rightRole ?? "") }
+            Text(content.figureLabel).mbText(.overline, color: MB.brass)
+            figure.dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            if let line = content.perLine {
+                Text(line).mbText(.caption, color: MB.inkSoft).fontWeight(.semibold)
+            }
+            rewardRow
+            VStack(spacing: MB.Space.xs) {
+                Text(content.wellLeft).mbText(.caption, color: MB.inkSoft)
+                Text(content.wellRight).mbText(.caption, color: MB.ink)
+                if let term = content.term { MBTermCapsules(total: term.total, done: term.done) }
+            }
+            .padding(MB.Space.m)
+            .frame(maxWidth: .infinity)
+            .mbFixedWell()
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(MB.Space.l)
     }
 
     private var edgeDraw: some View {
@@ -410,7 +447,6 @@ struct MBMomentCard: View {
         .frame(width: width - 32)
         .frame(minHeight: 58)
         .mbFixedWell()
-        .frame(width: width - 32, height: 58)
         .opacity(shown ? 1 : 0)
         .offset(y: shown ? 0 : 8)
         .animation(curve(MBMotion.enter), value: shown)
@@ -500,23 +536,38 @@ private struct MBMomentScene: View {
             let cardTop = max(150, 160 + (h - 190 - 160 - cardHeightNow) / 2)
             ZStack(alignment: .top) {
                 backdrop(w: w, h: h, cardMid: cardTop + cardHeightNow / 2)
-                MBStatusPill(text: current.tag.isEmpty ? content.tag : current.tag, state: .mark)
+                if type.isAccessibilitySize {
+                    ScrollView {
+                        VStack(spacing: MB.Space.l) {
+                            tagPill
+                            headline(w: w)
+                            cardLayer(cardW: cardW)
+                            copy(w: w)
+                        }
+                        .frame(width: w)
+                    }
+                    .safeAreaInset(edge: .bottom) {
+                        continueButton
+                            .padding(.horizontal, 26)
+                            .padding(.bottom, 50)
+                    }
                     .padding(.top, 65)
-                    .offset(y: phase >= MBMomentRise.headline ? 0 : -10)
-                    .opacity(phase >= MBMomentRise.headline ? 1 : 0)
-                    .animation(curve(MBMotion.enter), value: phase >= MBMomentRise.headline)
-                headline(w: w)
-                    .padding(.top, 113)
-                MBGoldDust(layer: .front)
-                    .allowsHitTesting(false)
-                cardLayer(cardW: cardW)
-                    .padding(.top, cardTop)
-                copy(w: w)
-                    .padding(.top, cardTop + cardHeightNow + 18)
-                continueButton
-                    .padding(.horizontal, 26)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                    .padding(.bottom, 50)
+                } else {
+                    tagPill
+                        .padding(.top, 65)
+                    headline(w: w)
+                        .padding(.top, 113)
+                    MBGoldDust(layer: .front)
+                        .allowsHitTesting(false)
+                    cardLayer(cardW: cardW)
+                        .padding(.top, cardTop)
+                    copy(w: w)
+                        .padding(.top, cardTop + cardHeightNow + 18)
+                    continueButton
+                        .padding(.horizontal, 26)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                        .padding(.bottom, 50)
+                }
             }
             .frame(width: w, height: h, alignment: .top)
             .contentShape(Rectangle())
@@ -577,6 +628,13 @@ private struct MBMomentScene: View {
         .frame(width: w, height: h)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    private var tagPill: some View {
+        MBStatusPill(text: current.tag.isEmpty ? content.tag : current.tag, state: .mark)
+            .offset(y: phase >= MBMomentRise.headline ? 0 : -10)
+            .opacity(phase >= MBMomentRise.headline ? 1 : 0)
+            .animation(curve(MBMotion.enter), value: phase >= MBMomentRise.headline)
     }
 
     private func headline(w: CGFloat) -> some View {

@@ -237,6 +237,31 @@ final class CityPeopleTests: XCTestCase {
         XCTAssertTrue(game.engine.state.messages.contains { $0.title.hasPrefix("A week has passed") })
     }
 
+    func testRegularsHaveVisitsFriendsByNameAndCountDaysSinceTheyStopped() throws {
+        var game = try cafe()
+        refresh(&game.engine)
+        let read = try XCTUnwrap(game.engine.cityShopRegulars(companyID: game.company))
+        XCTAssertTrue(read.shown.allSatisfy { (2...5).contains($0.visits) })
+        XCTAssertTrue(read.shown.allSatisfy { $0.broughtFriend == !$0.friendNames.isEmpty })
+        game.engine.noteRegularVisits(companyID: game.company)
+        game.engine.update { s, _, _ in s.week += 1 }
+        game.engine.noteRegularVisits(companyID: game.company)
+        for lost in read.shownLost {
+            XCTAssertEqual(game.engine.daysSinceVisit(companyID: game.company, personID: lost.id), 7)
+        }
+        XCTAssertNil(game.engine.daysSinceVisit(companyID: game.company, personID: read.shown.first?.id ?? "none"))
+    }
+
+    func testTalkingToATenantBringsSixQuietMonthsAndLateRentFollowsTheKind() throws {
+        let band = try XCTUnwrap(PeopleTuning.bundled.tenantKind("band"))
+        let couple = try XCTUnwrap(PeopleTuning.bundled.tenantKind("couple"))
+        XCTAssertFalse((1...24).contains { CityTenants.paysLate(couple, key: "k", monthsStayed: $0) })
+        XCTAssertTrue((1...48).contains { CityTenants.paysLate(band, key: "k", monthsStayed: $0) })
+        XCTAssertFalse((4...9).contains { CityTenants.complains(band, key: "k", monthsStayed: $0, talkedMonth: 3) })
+        XCTAssertTrue((10...60).contains { CityTenants.complains(band, key: "k", monthsStayed: $0, talkedMonth: 3) })
+        XCTAssertFalse(band.complaintWords.isEmpty)
+    }
+
     func testStaffHomesMoveTheQuitChanceAndThePayAskAndAStaffFlatHelps() throws {
         var game = try cafe()
         employ(&game.engine, game.company)

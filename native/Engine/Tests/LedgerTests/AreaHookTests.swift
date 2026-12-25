@@ -46,6 +46,18 @@ final class AreaHookTests: XCTestCase {
         XCTAssertFalse(e.cityMapTags(in: loud, layer: .customers).contains { $0.text.hasPrefix("Home -") })
     }
 
+    func testANewPlayerSeesAFewStarterPricesAndNoHeadOfficeAtHome() throws {
+        let (e, read) = try read()
+        XCTAssertNil(e.headOfficePlaceID())
+        let tags = e.cityMapTags(in: read, layer: nil)
+        let starters = tags.filter { $0.text.hasPrefix("Starter, ") }
+        XCTAssertEqual(starters.isEmpty, !e.newPlayerProtection.active || !read.places.contains { $0.place.starter && $0.status == .free })
+        XCTAssertLessThanOrEqual(starters.count, 6)
+        XCTAssertTrue(starters.allSatisfy { read.place($0.placeID)?.place.starter == true })
+        XCTAssertFalse(tags.contains { $0.text == "Head office" })
+        XCTAssertFalse(e.cityMapTags(in: read, layer: .noise).contains { $0.text.hasPrefix("Starter") })
+    }
+
     func testCrowdsStreetsAndTrafficStayWithinBounds() throws {
         let (_, read) = try read()
         let view = CityAreaView(read: read)

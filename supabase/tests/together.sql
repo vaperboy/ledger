@@ -37,7 +37,7 @@ create function pg_temp.bal(u uuid) returns numeric language sql as $$ select pr
 do $$
 declare
   ann uuid := pg_temp.mk('Ann Together'); ben uuid := pg_temp.mk('Ben Together'); cat uuid := pg_temp.mk('Cat Together'); dan uuid := pg_temp.mk('Dan Together');
-  r jsonb; r2 jsonb; k uuid; mall text; plot text; corner text; shop text; a text; b text; vid uuid; loan bigint; before numeric; n bigint; w jsonb; g text; ref numeric; lot uuid;
+  r jsonb; r2 jsonb; ask bigint; k uuid; mall text; plot text; corner text; shop text; a text; b text; vid uuid; loan bigint; before numeric; n bigint; w jsonb; g text; ref numeric; lot uuid;
 begin
   update public.player_market_rules set value = 0 where key = 'holdings.enforce';
   perform pg_temp.as_user(ann);
@@ -56,6 +56,14 @@ begin
   r := public.centre_open(mall, 'North Mall', 5, (w ->> 'u')::bigint, (w ->> 'x')::bigint);
   if jsonb_array_length(r -> 'units') <> 5 or (r ->> 'anchored')::boolean then raise exception 'centre wrong %', r; end if;
   perform pg_temp.fails(format('select public.centre_rent(gen_random_uuid(), %L, 1, ''anncafe'')', mall), 'own_listing');
+  ask := (r -> 'units' -> 2 ->> 'suggested')::bigint;
+  if ask is null or ask <> (w ->> 'u')::bigint then raise exception 'no suggested rent %', r; end if;
+  perform pg_temp.fails(format('select public.centre_set_rent(%L, 2, %s)', mall, ask * 3), 'outside_band');
+  r := public.centre_set_rent(mall, 2, ask * 3 / 2);
+  if (r -> 'units' -> 2 ->> 'rent')::bigint <> ask * 3 / 2 or (r -> 'units' -> 3 ->> 'rent')::bigint <> ask then raise exception 'rent per shop %', r; end if;
+  perform pg_temp.as_user(ben);
+  perform pg_temp.fails(format('select public.centre_set_rent(%L, 2, %s)', mall, ask), 'not_held');
+  perform pg_temp.as_user(ann);
   perform pg_temp.as_user(cat);
   perform pg_temp.fails(format('select public.centre_rent(gen_random_uuid(), %L, 0, ''catcafe'')', mall), 'unsuitable_place');
   k := gen_random_uuid(); before := pg_temp.bal(cat);

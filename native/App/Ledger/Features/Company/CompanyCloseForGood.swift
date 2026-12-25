@@ -56,8 +56,8 @@ struct CompanyCloseForGoodPage: View {
             }
         }
         .modifier(CompanyColours(companyID: companyID))
-        .modifier(MBPopupModifier(key: "close-for-good", priority: .confirm, active: ask != nil,
-                                  draw: .drawer(title: "", detent: .fit, bleed: false, paper: false),
+        .modifier(MBPopupModifier(key: "close-for-good", priority: .panel, active: ask != nil,
+                                  draw: .drawer(title: "", detent: .page, bleed: false, paper: false),
                                   onClose: { ask = nil }, onDismiss: nil, card: { closeCard() }))
     }
 

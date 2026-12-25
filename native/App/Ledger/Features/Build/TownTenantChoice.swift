@@ -205,8 +205,31 @@ struct TownTenantPage: View {
             figure(Figures.percent(status.condition / 100, decimals: 0), "condition")
             figure("\(status.complaints)", status.complaints == 1 ? "complaint" : "complaints")
         }
+        let kind: PeopleTuning.TenantKind? = PeopleTuning.bundled.tenantKind(status.lodger.kind)
+        Text(status.lodger.lastLate == true ? "Last rent came late." : "Rent is paid on time.")
+            .mbText(.caption, color: status.lodger.lastLate == true ? MB.caution : MB.inkSoft)
+            .accessibilityIdentifier("tenant-paid")
+        if status.complaints > 0, let kind {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(kind.complaintWords).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                Text("A neighbour").mbText(.caption, color: MB.inkSoft)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(MB.Space.l)
+            .mbCard()
+            .accessibilityElement(children: .combine)
+        }
         let leaving: Bool = status.monthsLeft <= GameEngine.tenantNoticeMonths
+        let calm: Bool = status.lodger.talkedMonth.map { status.monthsStayed <= $0 + CityTenants.calmMonths } ?? false
         MBRowStack {
+            Button { talk() } label: {
+                MBRow(title: "Talk to them", subtitle: calm ? "They are quieter for a while" : "Quieter for a while",
+                      leading: { MBIconView(.people, size: MB.Icon.m, color: MB.brass) },
+                      trailing: { Text(calm ? "Done" : "Free").mbText(.rowFigure, color: MB.ink) })
+            }
+            .buttonStyle(MBRowButtonStyle())
+            .disabled(calm)
+            .accessibilityIdentifier("tenant-talk")
             Button { repair() } label: {
                 MBRow(title: "Repaint and repair", subtitle: status.repairPrice < 1 ? "Nothing needs doing" : "Back to 100 %",
                       leading: { MBIconView(.wrench, size: MB.Icon.m, color: MB.brass) },
@@ -224,6 +247,11 @@ struct TownTenantPage: View {
             .disabled(leaving)
             .accessibilityIdentifier("tenant-end")
         }
+        if !calm {
+            Button("Talk to \(TenantWords.name(status.lodger.kind, status.lodger.name).lowercased())") { talk() }
+                .buttonStyle(MBPrimaryButtonStyle())
+                .accessibilityIdentifier("tenant-talk-main")
+        }
     }
 
     private func figure(_ value: String, _ label: String) -> some View {
@@ -240,6 +268,14 @@ struct TownTenantPage: View {
         if done {
             MBHaptics.play(.outcomeGood)
             store.show("\(TenantWords.name(offer.kind.id, offer.name)) moved in.", tone: "good")
+        }
+    }
+
+    private func talk() {
+        let done: Bool = store.act { (e: inout GameEngine) -> Bool in e.talkToCityTenant(building: ref) } ?? false
+        if done {
+            MBHaptics.play(.outcomeGood)
+            store.show("They say they will keep it down.", tone: "good")
         }
     }
 
