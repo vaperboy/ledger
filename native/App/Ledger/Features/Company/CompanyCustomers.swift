@@ -38,7 +38,7 @@ struct CustomersSummary: ScreenSummary {
         let info = e.keyAccountInfo(co)
         return CustomersSummary(
             performance: PerformanceSummary.make(e.operationsFigures(companyID: companyID)),
-            review: e.reviewSummary(co, limit: 12),
+            review: e.reviewSummary(co, limit: max(12, co.value("rv41").array.count)),
             reputationWord: StandingWords.reputation(co.reputation).lowercased(),
             mix: e.customerMix(co).map { (m: (kind: CustomerMix.Kind, consumerShare: Double, weeks: [CustomerMix.Week])) -> Mix in
                 Mix(kind: m.kind, consumerShare: m.consumerShare, consumers: m.weeks.suffix(12).map { $0.consumers }, businesses: m.weeks.suffix(12).map { $0.businesses })
@@ -148,8 +148,11 @@ struct CompanyCustomers: View {
             MBRow(title: s.review.count.countText("review"), subtitle: waiting, chevron: true,
                   leading: { MBIconView(.star, size: MB.Icon.m, color: MB.brass) },
                   trailing: {
-                      if s.review.enough {
-                          Text(NumberStyle.home.number(s.review.rating, decimals: 1) + " of 5").mbText(.rowFigure, color: MB.ink)
+                      HStack(spacing: MB.Space.s) {
+                          if ReviewMarks.hasNew(s.review.lines, week: engine.state.week, seen: store.reviewsSeen(company.id)) { MBNewDot() }
+                          if s.review.enough {
+                              Text(NumberStyle.home.number(s.review.rating, decimals: 1) + " of 5").mbText(.rowFigure, color: MB.ink)
+                          }
                       }
                   })
         }
@@ -173,6 +176,7 @@ struct CompanyCustomers: View {
 struct CompanyReviewsPage: View {
     @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var dismiss
+    @State private var seenBefore: Int?
     var companyID: Int
 
     var body: some View {
@@ -181,35 +185,43 @@ struct CompanyReviewsPage: View {
                 ?? CustomersSummary.make(e, company: co)
             MBScroll {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
-                    score(s)
+                    score(s, reviewed: ReviewMarks.reviewed(family: e.tradeInfo(companyID: co.id)?.family))
                     CompanyComplaints(engine: e, company: co, titled: false)
-                    ForEach(s.review.lines) { (line: ReviewLine) in review(line) }
+                    ForEach(s.review.lines) { (line: ReviewLine) in review(line, isNew: ReviewMarks.isNew(line, week: e.state.week, seen: seenBefore)) }
                     CustomerRatingCard(review: s.review)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .mbScreen(title: "Reviews", subtitle: co.name)
+            .onAppear {
+                if seenBefore == nil { seenBefore = store.reviewsSeen(companyID) }
+                store.markReviewsSeen(companyID)
+            }
         } else {
             MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
                 .mbScreen(title: "Reviews")
         }
     }
 
-    private func score(_ s: CustomersSummary) -> some View {
+    private func score(_ s: CustomersSummary, reviewed: Bool) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text(s.review.enough ? NumberStyle.home.number(s.review.rating, decimals: 1) : "\u{2013}").mbText(.bigFigure, color: MB.inkBright)
-            Text(s.review.count == 0 ? "Reviews arrive once customers come" : "of 5, from \(s.review.count.countText("review")) \u{00B7} reputation \(s.reputationWord)")
+            Text(!reviewed ? ReviewMarks.noReviews : s.review.count == 0 ? "Reviews arrive once customers come" : "of 5, from \(s.review.count.countText("review")) \u{00B7} reputation \(s.reputationWord)")
                 .mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
     }
 
-    private func review(_ line: ReviewLine) -> some View {
+    private func review(_ line: ReviewLine, isNew: Bool) -> some View {
         let when: String = line.weeksAgo == 0 ? "this week" : line.weeksAgo.weeksText + " ago"
         let who: String = line.flag.isEmpty ? line.who : line.flag + " " + line.who
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
             ReviewBubble(who: line.who, text: line.text)
-            Text("\(who) \u{00B7} \(line.stars) of 5 \u{00B7} \(when)").mbText(.caption, color: MB.inkSoft)
+            HStack(spacing: MB.Space.s) {
+                Text("\(who) \u{00B7} \(line.stars) of 5 \u{00B7} \(when)").mbText(.caption, color: MB.inkSoft)
+                if isNew { MBNewDot() }
+            }
         }
         .accessibilityElement(children: .combine)
     }

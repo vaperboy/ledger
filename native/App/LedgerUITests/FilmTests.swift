@@ -705,11 +705,6 @@ final class FilmTests: XCTestCase {
         hold(3)
     }
 
-    func testF8A_16_ReviewStars() {
-        launch(["-ui-open", "app:competition", "-ui-slow", "4"])
-        hold(3)
-    }
-
     func testF90_HomeClaimAll() {
         launch(["-ui-event", "mission.ready", "-ui-slow", "1"])
         hold(2)

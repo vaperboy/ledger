@@ -95,7 +95,7 @@ final class PopupShotsTests: FeatureTourCase {
         popupStep("decision-message") {
             guard self.openPhoneApp("Inbox") else { return false }
             _ = self.tapWhere(wait: 3, { $0.type == .button && ($0.id == "segment-Needs you" || $0.label.hasPrefix("Needs you")) })
-            return self.tapWhere(wait: 4, search: true, { $0.id == "inbox-row" })
+            return self.tapWhere(wait: 4, search: true, { $0.id == "inbox-question-answer" })
         }
         popupStep("decision-confirm") {
             guard self.openPhoneApp("Inbox") else { return false }

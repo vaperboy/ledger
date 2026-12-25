@@ -3,11 +3,6 @@ import Simulation
 import Countries
 
 enum RankChoice {
-    static func reviews(enough: Bool, rating: Double, word: String) -> String {
-        guard enough else { return "What your customers say" }
-        return NumberStyle.home.number(rating, decimals: 1) + " of 5, " + word.lowercased()
-    }
-
     static func title(_ p: RankPick) -> String {
         switch p {
         case .weekProfit: return "Best profit"

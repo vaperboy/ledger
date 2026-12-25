@@ -387,7 +387,6 @@
     "Features/Reports/BusinessResultsSummary.swift",
     "Features/Reports/BusinessResultsView.swift",
     "Features/Decisions/DecisionCards.swift",
-    "Features/Decisions/DecisionPanel.swift",
     "Features/Decisions/DecisionPopup.swift",
     "Features/Home",
     "Features/NextDay",
@@ -596,9 +595,7 @@
   "Rankings": {
    "app": [
     "Features/Rankings/Rank*",
-    "Features/Rankings/ReviewsSummary.swift",
     "Features/Rankings/RankingRecords.swift",
-    "Features/Rankings/Competition*",
     "Core/Online/SupabaseBoards.swift",
     "Core/Online/PlayerCompetitors.swift",
     "Features/Rankings/HelpfulRanking.swift"

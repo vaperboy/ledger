@@ -26,6 +26,15 @@ public enum Payday {
     }
     static func billDate(year y: Int, month m: Int) -> Int { GameCalendar.daysFromCivil(year: y, month: m + 1, day: lastDay(y, m)) }
 
+    public static func nextRentDay(_ s: GameState, companyID: Int) -> Int? {
+        guard let co = s.company(companyID) else { return nil }
+        let t = dayNumber(week: s.week, day: s.day)
+        let c = civil(t)
+        let settled = config(co, today: t).billsMonth >= monthNumber(t)
+        let date = settled ? billDate(year: c.month == 12 ? c.year + 1 : c.year, month: c.month % 12) : billDate(year: c.year, month: c.month - 1)
+        return date - GameCalendar.startDay
+    }
+
     public struct PayrollConfig: Equatable, Sendable {
         public var paidMonth = -1
         public var billsMonth = -1

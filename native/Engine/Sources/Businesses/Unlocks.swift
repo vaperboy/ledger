@@ -39,7 +39,7 @@ public enum FeatureUnlocks {
         Row(feature: .newCompany, level: 5, title: "More companies", gives: "start a second company", hint: "Pick a trade for your second company."),
         Row(feature: .chain, level: 6, title: "More locations", gives: "use several buildings for one business, one per location", hint: "Open the Locations list of a business."),
         Row(feature: .group, level: 7, title: "Group", gives: "see all your companies as one group", hint: "Find every company in Group."),
-        Row(feature: .rankings, level: 9, title: "Rankings", gives: "see how your companies rank and what customers say", hint: "Climb the board to bring in customers."),
+        Row(feature: .rankings, level: 9, title: "Rankings", gives: "see how your companies rank against other players", hint: "Climb the board to bring in customers."),
         Row(feature: .research, level: 11, title: "Market research", gives: "study a market before you spend on it", hint: "Research a market before you open in it."),
         Row(feature: .weeklyPlan, level: 14, title: "Weekly plan", gives: "pick one thing each company focuses on this week", hint: "Pick this week's focus for a company."),
         Row(feature: .bigTrades, level: 16, title: "Big trades", gives: "open big trades such as hotels, store chains and factories", hint: "Pick a big trade for a company."),

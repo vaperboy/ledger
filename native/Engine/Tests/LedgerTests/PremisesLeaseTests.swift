@@ -25,6 +25,16 @@ final class PremisesLeaseTests: XCTestCase {
         return CompanySetup.offeredBuildings(for: co, try XCTUnwrap(e.data.catalog[co.type]), World(state: e.state, data: e.data))
     }
 
+    func testTheNextRentIsDueAtTheEndOfAMonthThatHasNotPassed() throws {
+        var e = try game()
+        let id = try leasedCafe(&e)
+        let day = try XCTUnwrap(Payday.nextRentDay(e.state, companyID: id))
+        XCTAssertGreaterThanOrEqual(day, PremisesLease.today(e.state))
+        XCTAssertLessThanOrEqual(day - PremisesLease.today(e.state), 61)
+        XCTAssertTrue(GameCalendar.isMonthEnd(week: day / 7, day: day % 7))
+        XCTAssertNil(Payday.nextRentDay(e.state, companyID: -1))
+    }
+
     func testNewBusinessesSeeFiveComputerPlayerListingsOnePerTier() throws {
         var e = try game()
         let id = try leasedCafe(&e)

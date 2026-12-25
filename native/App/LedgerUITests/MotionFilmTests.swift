@@ -161,8 +161,6 @@ final class MotionFilmTests: XCTestCase {
         start("c2-phonetabs")
         openPhoneApp("Rankings")
         dump("rankings")
-        tap("rank-more")
-        tap("phone-tab-Reviews")
         tap("back-button")
         closeApp()
         tap("phone-app-Inbox", settle: 2)

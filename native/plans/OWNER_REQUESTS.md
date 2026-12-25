@@ -2,6 +2,9 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 25 Dec: one page and one way in, phone part (D122, D123)
+On claude/w-m-phone (app not compiled, app tests not run, not seen on a screen, in no build). Row by row: docs/built/phone.md. What was removed and where it is now: native/plans/REMOVALS.md. Tests that fail if a second way in comes back: PhoneOneWayInTests.
+
 ## 25 Dec: approved Phone mockups, both stages (branch claude/w-m-phone, not compiled, not in a build)
 - Phone home, Inbox, message, report and pay request pages, Rankings, AirStay, Maison and private offers rebuilt. What is partly built or missing: docs/built/phone.md. A second reader's faults are fixed on the same branch (engine name clash, inbox filter and cards, private offers pages, rankings, AirStay counts).
 

@@ -3,7 +3,7 @@ import Simulation
 import GameCore
 
 enum StorePage: String, Hashable {
-    case looks, offers, boxes, freeGold, swap, plans, pass, rules, more, friends
+    case looks, offers, boxes, freeGold, swap, plans, pass, rules, more
 }
 
 struct StorePageFrame<Content: View>: View {
@@ -67,7 +67,6 @@ struct StoreSubPage: View {
         case .pass: StoreSeasonPassPage()
         case .rules: StoreRulesPage()
         case .more: StoreMorePage()
-        case .friends: FriendsScreen()
         }
     }
 }
@@ -204,7 +203,7 @@ struct StoreFreeGoldPage: View {
             StoreHeadline(title: "5 ways to get free gold", line: "An ad pays at once.")
             StoreFreeGoldSection(openPass: { store.openGoals(tab: .pass) },
                                  openLevels: { store.openGoals(tab: .missions) },
-                                 openFriends: { store.push(.storePage(.friends)) })
+                                 openFriends: { store.openFriendRace() })
         }
     }
 }

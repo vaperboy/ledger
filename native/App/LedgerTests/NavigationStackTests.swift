@@ -64,10 +64,10 @@ final class NavigationStackTests: XCTestCase {
         XCTAssertTrue(store.phonePath.isEmpty)
     }
 
-    func testMarketRouteBecomesTheMarketApp() {
+    func testMarketOpensOnce() {
         let store = GameStore()
         store.tab = .group
-        store.push(.market)
+        store.openMarket(companyID: nil)
         XCTAssertEqual(store.path(for: .group), [.app(.market)])
         XCTAssertEqual(store.takeMarketRequest(), 0, "no company chosen: all markets")
         store.openCompany(7, section: .market)

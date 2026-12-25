@@ -364,9 +364,9 @@ enum GalleryCatalog {
         ]
     }
 
-    private static func decisionCard(_ id: String, _ title: String, _ note: String, _ state: DecisionCardState) -> GalleryEntry {
+    private static func decisionCard(_ id: String, _ title: String, _ note: String) -> GalleryEntry {
         GalleryEntry(id: id, title: title, note: note, changesGame: false, run: { s, ent in
-            GalleryViewPresenter.present(GalleryDecisionHost(state: state), store: s, ent: ent)
+            GalleryViewPresenter.present(GalleryDecisionHost(), store: s, ent: ent)
         })
     }
 
@@ -496,11 +496,7 @@ enum GalleryCatalog {
                 chat("gallery-chat-resolved", "Chat: resolved", "A read-only closed thread.", MBTalkSamples.resolved),
             ]),
             GallerySection(id: "decisions", title: "Decisions", entries: [
-                decisionCard("gallery-decision-card", "Decision card", "A question waiting for a reply.", .asked),
-                decisionCard("gallery-decision-good", "Decision folded: good", "The card folds into a green line.",
-                             .resolved(ResolvedLine(good: true, text: "Two regulars start on Saturday.", amount: -120, currencyCode: "GBP", link: nil))),
-                decisionCard("gallery-decision-bad", "Decision folded: bad", "The card folds into a red line.",
-                             .resolved(ResolvedLine(good: false, text: "The deal fell through.", amount: nil, currencyCode: "GBP", link: nil))),
+                decisionCard("gallery-decision-card", "Decision card", "A question waiting for a reply."),
                 chat("gallery-decision-chat", "Decision chat", "The decision as a chat with the asker.", MBTalkSamples.decision),
             ]),
             GallerySection(id: "inbox", title: "Inbox", entries: [screen("app:inbox").withID("gallery-inbox-open")]),
@@ -563,17 +559,15 @@ private struct GalleryChatHost: View {
 
 
 private struct GalleryDecisionHost: View {
-    let state: DecisionCardState
-
     private static let summary = DecisionCardSummary(
         id: 1, sender: "Maria Lopez", role: "Corner Shop", companyID: 0,
         question: "The freezer broke down. Repair it for 400 or replace it for 2,100?",
         options: [DecisionOptionSummary(id: 0, title: "Repair it", effect: "Costs 400", holds: false),
                   DecisionOptionSummary(id: 1, title: "Replace it", effect: "Costs 2,100", holds: false)],
-        waiting: 1, isStrategic: false, look: .plain)
+        look: .plain)
 
     var body: some View {
-        MBDecisionCard(summary: Self.summary, state: state, currencyCode: "GBP", onAnswer: { _ in }, onOpenInbox: {}, onOpenLink: { _ in })
+        InboxQuestionCard(summary: Self.summary, daysLeft: 3, onAnswer: {})
             .padding(MB.Space.l)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(MB.cardBottom)

@@ -15,6 +15,19 @@ public struct MachineQuote: Equatable, Sendable {
     public var buyout: Double
     public var financeRefusal: String?
     public var leaseRefusal: String?
+
+    public init(price: Double, downPayment: Double, loanAmount: Double, financeMonthly: Double, leaseMonthly: Double, termMonths: Int, buyout: Double,
+                financeRefusal: String?, leaseRefusal: String?) {
+        self.price = price
+        self.downPayment = downPayment
+        self.loanAmount = loanAmount
+        self.financeMonthly = financeMonthly
+        self.leaseMonthly = leaseMonthly
+        self.termMonths = termMonths
+        self.buyout = buyout
+        self.financeRefusal = financeRefusal
+        self.leaseRefusal = leaseRefusal
+    }
 }
 
 enum MachineFinanceRules {

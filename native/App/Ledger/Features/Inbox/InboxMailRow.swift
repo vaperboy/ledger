@@ -359,11 +359,6 @@ struct MessageDetail: View {
 
     private var message: Message? { store.engine?.state.messages.first { $0.id == row.id } }
 
-    private var card: DecisionCardSummary? {
-        guard row.isDecisionCard, let e = store.engine, let m = message else { return nil }
-        return DecisionCardSummary.make(m, in: e)
-    }
-
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MB.Space.l) {
@@ -457,9 +452,7 @@ struct MessageDetail: View {
 
     @ViewBuilder private var dock: some View {
         VStack(spacing: MB.Space.s) {
-            if let card {
-                DecisionAnswerDock(summary: card)
-            } else if row.isOpen && !row.answers.isEmpty {
+            if row.isOpen && !row.answers.isEmpty {
                 HStack(spacing: MB.Space.s) {
                     ForEach(row.answers) { (a: InboxAnswer) in
                         Button { onAnswer(a) } label: { Text(a.title).frame(maxWidth: .infinity) }

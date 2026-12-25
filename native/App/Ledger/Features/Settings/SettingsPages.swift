@@ -80,12 +80,6 @@ struct SettingsAccountPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xl) {
-            if store.engine != nil && !embedded {
-                SettingsGroup {
-                    SettingsLinkRow(icon: .person, tint: MBSettingsTint.motion, title: "Profile", detail: "Look, friend code and privacy",
-                                    identifier: "settings-profile", action: { store.openProfile() })
-                }
-            }
             AccountSettingsGroup()
             if store.engine != nil || online.isSignedIn { savedGame }
             if online.isSignedIn && !embedded {

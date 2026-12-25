@@ -407,3 +407,29 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testTheWardrobeHoldsTheChosenCompanyAndTabs`: D115 rebuild. Now testTheWardrobeAsksForThePageThatHoldsTheThing.
 - `native/App/Ledger/Design/Events/MBMomentObject.swift`: owner, 25 Dec 2026 (D118, sheet "home-day-turn" approved as drawn: big moments are full pages; D114 "old unused code needs to be deleted"). The flying object of the old moment card has no place on the full page (Design/Events/MBMoment.swift).
 - 25 Dec 2026, owner (D111): the product "Magnate Pro, yearly" (com.ledger.pro.yearly, 39.99) is removed; Pro once becomes Plus for life. The full-screen Pro offer after the first profitable month is replaced by the starter pack offer. The lock on the three Stats charts is removed (they are free).
+- `native/App/Ledger/Features/Rankings/CompetitionApp.swift`: owner, 25 Dec 2026 (D122, one page and one way in per feature): the Reviews tab in Rankings. New home: company > Customers; the old link "competition" opens the board.
+- `native/App/Ledger/Features/Rankings/CompetitionReviews.swift`: owner, 25 Dec 2026 (D122, one page and one way in per feature): same; all reviews, the new dot and the note for trades without reviews are in Features/Company/CompanyCustomers.swift.
+- `native/App/Ledger/Features/Rankings/ReviewsSummary.swift`: owner, 25 Dec 2026 (D122, one page and one way in per feature): same; the marks are in Features/Company/ReviewMarks.swift.
+- `native/App/Ledger/Features/Decisions/DecisionPanel.swift`: owner, 25 Dec 2026 (D122, one page and one way in per feature): second answer card in the Inbox (D123 Q6). New home: DecisionPopupCard, the page after the day report, opened by Answer in the Inbox and by every message link.
+- `native/App/Ledger/Design/Components/MBDecisionCard.swift`: owner, 25 Dec 2026 (D122, one page and one way in per feature): same; the Inbox shows InboxQuestionCard, which only opens the answer page.
+- 25 Dec 2026, owner, 25 Dec 2026 (D122, one page and one way in per feature), phone part, inside files that stay:
+  - InboxAnswerBoxes, DecisionAnswerDock and Details in the Inbox: Answer on the card opens the one answer page. An open question has no message page any more, so it cannot be pinned; it already stands on top. Bills that are due keep their answers in the Inbox.
+  - Race on Friends (podium, claim, gift list): Phone > Rankings > Friends, with claim, live updates, too few racers and rules, open at every level.
+  - Gift and Race in the chat: Gift is on the friend's page; the race is in Rankings. DROPPED: the gift that flew across the chat.
+  - Invite friends on another player's page: Profile > Friends > Invite.
+  - Profile row in Settings: Home and Phone.
+  - Your country's economy in News (countryPageEntry): World economy and trade > Countries, own country first.
+  - "Open a company here" and the abroad chooser on a country page: the company's own Abroad page, where the country is chosen.
+  - See plans, Manage and Restore in Settings: Store > Plans and Store > More; Manage and Restore stay in Settings only until the Store opens (level 2) and in the start menu.
+  - What's new row in the start menu's Settings: Settings in the game.
+  - Phone money rows as links to Bank and Invest: icons of Bank and Invest. A bill that is due still opens the Bank.
+  - Finance and Lease buttons under a machine: the choice How to pay on the receipt of the same page.
+  - Hide beside every text of a player report: Hide text for the shown text; tap another text to show it.
+  - Dead code: PhoneTabBar, BrandPayerMenu, BrandPhotoCard, routes `.market` and `.dealChat`, ResolvedLine, DecisionCardState.
+- `test testADecisionCardNeverShowsABareQuestionMarkBesideItsSender`: the card is gone (D123 Q6).
+- `test testTheWholeEffectOfAnAnswerIsGivenItsHeight`: the answer boxes in the Inbox are gone (D123 Q6).
+- `test testF8A_16_ReviewStars`: the Reviews tab is gone (D122).
+- `feature Rankings, reviews`: owner, 25 Dec 2026 (D122). Now two places: "Rankings, friend race" on the Phone, and reviews under Customers in each company.
+- `test testAChosenTabLeavesTheHelpersBoard`: owner, 25 Dec 2026 (D122). Rankings has one tab, so no tab can be left.
+- `test testCardCarriesEveryAnswerAndOneWaitingCount`: owner, 25 Dec 2026 (D123 Q6). Now testCardCarriesEveryAnswer; the card with the waiting count is gone.
+- `test testMarketRouteBecomesTheMarketApp`: owner, 25 Dec 2026 (D122). The route is gone. Now testMarketOpensOnce.

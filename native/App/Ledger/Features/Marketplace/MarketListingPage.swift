@@ -52,6 +52,44 @@ enum MarketPurchase {
     }
 }
 
+struct MachineReceipt: Equatable {
+    var lines: [MBReceiptLine]
+    var now: Double
+    var later: String
+
+    static func ways(_ quote: MachineQuote?, count: Int) -> [MachinePayment] { quote == nil || count != 1 ? [.cash] : [.cash, .finance, .lease] }
+
+    static func title(_ payment: MachinePayment) -> String {
+        switch payment {
+        case .cash: return "Pay now"
+        case .finance: return "Finance"
+        case .lease: return "Lease"
+        }
+    }
+
+    static func refusal(_ quote: MachineQuote?, _ payment: MachinePayment) -> String? {
+        switch payment {
+        case .cash: return nil
+        case .finance: return quote?.financeRefusal
+        case .lease: return quote?.leaseRefusal
+        }
+    }
+
+    static func make(title: String, price: Double, shipping: Double, count: Int, quote: MachineQuote?, payment: MachinePayment, money: (Double) -> String) -> MachineReceipt {
+        let name: String = count > 1 ? "\(count) \u{00D7} \(title)" : title
+        let delivery = MBReceiptLine(id: "delivery", name: "Delivery", amount: shipping)
+        guard let quote, payment != .cash else {
+            return MachineReceipt(lines: [MBReceiptLine(id: "machine", name: name, amount: price), delivery], now: price + shipping, later: "")
+        }
+        if payment == .finance {
+            return MachineReceipt(lines: [MBReceiptLine(id: "down", name: name + ", first part", amount: quote.downPayment), delivery], now: quote.downPayment + shipping,
+                                  later: "Then \(money(quote.financeMonthly)) a month for \(quote.termMonths) months. The bank can take the machine if you stop paying.")
+        }
+        return MachineReceipt(lines: [MBReceiptLine(id: "month", name: name + ", first month", amount: quote.leaseMonthly), delivery], now: quote.leaseMonthly + shipping,
+                              later: "\(money(quote.leaseMonthly)) a month for \(quote.termMonths) months. Then you can buy it for \(money(quote.buyout)).")
+    }
+}
+
 struct MarketListingPage: View {
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
@@ -62,6 +100,7 @@ struct MarketListingPage: View {
     var onBought: (Bool) -> Void
 
     @State private var quantity = 1
+    @State private var payment: MachinePayment = .cash
     @State private var refusal: String?
     @State private var talking = false
     @State private var profile: MarketSellerPick?
@@ -102,6 +141,8 @@ struct MarketListingPage: View {
         let country: String = store.engine?.marketCountryName(row.countryCode) ?? row.countryCode
         let goodsLike: Bool = row.kind == .equipmentOrVehicle || row.kind == .goods
         let cash: Double = store.engine?.state.cash ?? 0
+        let receipt: MachineReceipt? = machineReceipt(row, s, count)
+        let now: Double = receipt?.now ?? s.total
         let about: String = (row.kind == .equipmentOrVehicle ? TradeWords.age(row.ageYears) : TradeWords.title(of: row.kind))
             + ", from " + row.sellerName + ", " + country + "." + (goodsLike ? " " + TradeWords.arrival(days: s.deliveryDays) + "." : "")
         return MBScroll {
@@ -116,19 +157,19 @@ struct MarketListingPage: View {
                      value: MarketBrowse.standing(price: row.unitPrice, usual: row.referencePrice))
                 fact("Market price", .chartUp, value: store.unitPrice(row.referencePrice))
                 AveragePriceLine(read: average(row), money: { (v: Double) -> String in store.unitPrice(v) })
-                if row.kind == .equipmentOrVehicle { fact("Price each", .stats, value: store.unitPrice(row.unitPrice)) }
-                if s.shipping > 0 { fact("Shipping", .truck, value: store.unitPrice(s.shipping)) }
+                if s.shipping > 0 && receipt == nil { fact("Shipping", .truck, value: store.unitPrice(s.shipping)) }
                 if !item.inStock {
                     let life = TradeWords.listingLife(days: row.daysLeft, realDays: item.realDaysLeft, onServer: item.onServer)
                     fact("Left", life.mark.icon, value: life.text)
                 }
-                fact("Your balance after", .bank, value: store.unitPrice(cash - s.total), tint: cash >= s.total ? MB.ink : MB.caution)
+                fact("Your balance after", .bank, value: store.unitPrice(cash - now), tint: cash >= now ? MB.ink : MB.caution)
             }
             .padding(.vertical, -MB.Space.xs)
             .mbCard()
             .accessibilityIdentifier("mk-prices")
             .mbStagger(2)
             if s.limit > 1 || count > 1 { quantityPicker(row, s, count) }
+            if let receipt { receiptCard(receipt, ways: MachineReceipt.ways(quote(row), count: count)) }
             if s.lotSpaces > 0 || s.room != nil { lotCard(s) }
             if let moves = s.moves {
                 TradeMovesList(moves: moves, forBuyer: true)
@@ -201,15 +242,15 @@ struct MarketListingPage: View {
     }
 
     private func engineBar(_ id: Int, _ row: MarketListingRow, _ s: MarketPageSummary, count: Int) -> some View {
-        let blocked: String? = blockedReason(s) ?? s.refusal
+        let way: MachinePayment = chosenPayment(row, count)
+        let blocked: String? = blockedReason(s) ?? (way == .cash ? s.refusal : MachineReceipt.refusal(quote(row), way))
         return VStack(spacing: MB.Space.s) {
             if let why = refusal ?? blocked {
                 Text(why).mbText(.caption, color: MB.caution).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("mk-refusal")
             }
-            MBConfirmButton(title: buyTitle(row, s, count), doneTitle: "Bought", identifier: "mk-buy", awaits: true, action: { await buy(id, row, s, count) })
+            MBConfirmButton(title: buyTitle(row, s, count), doneTitle: "Bought", identifier: "mk-buy", awaits: true, action: { await purchase(way, id, row, s, count) })
                 .disabled(blocked != nil)
                 .marketBlocked(blocked, store: store)
-            if blocked == nil, count == 1, row.kind == .equipmentOrVehicle, let quote = store.machineQuote(listing: MarketListing(row)), let cur = store.engine?.homeCurrency { termsButtons(row, quote, cur) }
         }
         .padding(.horizontal, MB.Space.page)
         .padding(.top, MB.Space.m)
@@ -217,7 +258,12 @@ struct MarketListingPage: View {
     }
 
     private func buyTitle(_ row: MarketListingRow, _ s: MarketPageSummary, _ count: Int) -> String {
-        let price: String = store.unitPrice(s.total)
+        let price: String = store.unitPrice(machineReceipt(row, s, count)?.now ?? s.total)
+        switch chosenPayment(row, count) {
+        case .finance: return "Finance it, " + price + " now"
+        case .lease: return "Lease it, " + price + " now"
+        case .cash: break
+        }
         switch row.kind {
         case .wholeBusiness: return "Buy the business for " + price
         case .businessShare: return "Buy \(TradeWords.share(row.sharePercent ?? 0)) for " + price
@@ -250,32 +296,66 @@ struct MarketListingPage: View {
         return true
     }
 
-    private func buyOnTerms(_ row: MarketListingRow, _ payment: MachinePayment) {
+    @MainActor private func purchase(_ way: MachinePayment, _ id: Int, _ row: MarketListingRow, _ s: MarketPageSummary, _ count: Int) async -> Bool {
+        if way == .cash { return await buy(id, row, s, count) }
+        return buyOnTerms(row, way)
+    }
+
+    private func quote(_ row: MarketListingRow) -> MachineQuote? {
+        row.kind == .equipmentOrVehicle ? store.machineQuote(listing: MarketListing(row)) : nil
+    }
+
+    private func chosenPayment(_ row: MarketListingRow, _ count: Int) -> MachinePayment {
+        MachineReceipt.ways(quote(row), count: count).contains(payment) ? payment : .cash
+    }
+
+    private func machineReceipt(_ row: MarketListingRow, _ s: MarketPageSummary, _ count: Int) -> MachineReceipt? {
+        guard row.kind == .equipmentOrVehicle else { return nil }
+        return MachineReceipt.make(title: row.title, price: s.total - s.shipping, shipping: s.shipping, count: count, quote: quote(row),
+                                   payment: chosenPayment(row, count), money: { (v: Double) -> String in store.unitPrice(v) })
+    }
+
+    private func receiptCard(_ receipt: MachineReceipt, ways: [MachinePayment]) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            if ways.count > 1 {
+                MBSegmented(selection: $payment, items: ways, title: { (w: MachinePayment) -> String in MachineReceipt.title(w) }, label: "How to pay",
+                            identifier: { (w: MachinePayment) -> String in "mk-pay-" + w.rawValue })
+            }
+            ForEach(receipt.lines) { (line: MBReceiptLine) in
+                receiptRow(line.name, line.amount > 0 ? store.unitPrice(line.amount) : "Free", strong: false)
+            }
+            MBHairline()
+            receiptRow("To pay now", store.unitPrice(receipt.now), strong: true)
+            if !receipt.later.isEmpty {
+                Text(receipt.later).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("mk-receipt")
+    }
+
+    private func receiptRow(_ title: String, _ value: String, strong: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+            Text(title).mbText(strong ? .name : .body, color: strong ? MB.ink : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: MB.Space.s)
+            Text(value).mbText(strong ? .cardFigure : .rowFigure)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @MainActor private func buyOnTerms(_ row: MarketListingRow, _ payment: MachinePayment) -> Bool {
         refusal = nil
         let result: MarketActionResult = store.marketBuyMachine(listing: MarketListing(row), payment: payment)
         if case .refused(let why) = result {
             MBHaptics.play(.refuse)
             refusal = why
-            return
+            return false
         }
         MBHaptics.play(.outcomeGood)
         onBought(true)
-    }
-
-    @ViewBuilder private func termsButtons(_ row: MarketListingRow, _ quote: MachineQuote, _ cur: Currency) -> some View {
-        HStack(spacing: MB.Space.s) {
-            Button("Finance \u{00B7} " + cur.compact(quote.downPayment) + " now") { buyOnTerms(row, .finance) }
-                .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                .disabled(quote.financeRefusal != nil)
-                .accessibilityIdentifier("mk-finance")
-            Button("Lease \u{00B7} " + cur.compact(quote.leaseMonthly) + " a month") { buyOnTerms(row, .lease) }
-                .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                .disabled(quote.leaseRefusal != nil)
-                .accessibilityIdentifier("mk-lease")
-        }
-        Text("Finance: " + cur.compact(quote.financeMonthly) + " a month for \(quote.termMonths) months, secured on the machine. Lease: \(quote.termMonths) months, buy it out for " + cur.compact(quote.buyout) + ".")
-            .mbText(.micro, color: MB.inkFaint)
-            .fixedSize(horizontal: false, vertical: true)
+        return true
     }
 
     @ViewBuilder private func player(_ id: String) -> some View {

@@ -116,11 +116,6 @@ struct AbroadOptionsView: View {
     @State private var weekly: [String: Double] = [:]
     @State private var weeklyHome: Double?
 
-    init(companyID: Int, country: String? = nil) {
-        self.companyID = companyID
-        _chosen = State(initialValue: country)
-    }
-
     private var summary: AbroadSummary? {
         store.summary("abroad.\(companyID)") { (e: GameEngine) -> AbroadSummary in AbroadSummary.make(e, companyID: companyID) }
     }

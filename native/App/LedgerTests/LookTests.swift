@@ -204,8 +204,8 @@ final class GroupBlockTests: XCTestCase {
         let option = DecisionOptionSummary(id: 0, title: "Accept", effect: "Bonus if you reach it.", holds: false)
         let other = DecisionOptionSummary(id: 1, title: "Not now", effect: "No cost.", holds: false)
         let summary = DecisionCardSummary(id: 1, sender: "Ava Brown", role: "Customer", companyID: 1, question: "A special order?",
-                                          options: [other, option], waiting: 0, isStrategic: false, look: .plain)
-        let card = MBDecisionCard(summary: summary, state: .asked, currencyCode: "GBP", onAnswer: { _ in }, onOpenInbox: {}, onOpenLink: { _ in })
+                                          options: [other, option], look: .plain)
+        let card = InboxQuestionCard(summary: summary, daysLeft: 3, onAnswer: {})
         XCTAssertLessThanOrEqual(height(card, width: 343), 260)
     }
 }

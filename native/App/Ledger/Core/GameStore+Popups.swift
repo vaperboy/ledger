@@ -51,6 +51,13 @@ extension GameStore {
         return decisionQueue.first { (item: DecisionPopupItem) -> Bool in isOpen(item, in: e) }
     }
 
+    func openAnswerPage(_ id: Int) {
+        decisionQueue.removeAll { (x: DecisionPopupItem) -> Bool in x == .message(id) }
+        decisionQueue.insert(.message(id), at: 0)
+        decisionTotal = decisionQueue.count
+        decisionAnswered = nil
+    }
+
     func reopenOffer() {
         guard engine?.dayOffer != nil else { return }
         decisionQueue.removeAll { (x: DecisionPopupItem) -> Bool in x == .offer }

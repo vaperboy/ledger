@@ -204,18 +204,8 @@ extension FeatureToursTests {
             pause(2.5)
             return health("board player profile")
         }
-        step("rankings reviews") {
-            if !tapBack() { swipeBackFromEdge() }
-            guard (tapID("rank-more", wait: 5) && tapID("phone-tab-Reviews", wait: 5)) else { return .fail("no Reviews tab") }
-            pause(2)
-            return health("rankings reviews")
-        }
-        step("rankings reviews: bottom of the page") {
-            _ = bringIn({ (h: Hit) -> Bool in h.label.localizedCaseInsensitiveContains("What customers say") }, wait: 2, search: true)
-            pause(1)
-            return health("rankings reviews bottom")
-        }
         step("rankings board: bottom of the page") {
+            if !tapBack() { swipeBackFromEdge() }
             guard chooseBoard("board-view-nearby") else { return .fail("no Board tab") }
             pause(1.5)
             _ = bringIn({ (h: Hit) -> Bool in h.id == "rankings-records" }, wait: 2, search: true)

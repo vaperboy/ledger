@@ -202,20 +202,15 @@ struct RankingsBoards: View {
         }
     }
 
-    private var reviewsOpen: Bool {
-        guard let e = store.engine else { return false }
-        return PhoneTab.reviews.visibility(e) == .open
-    }
-
     private var links: some View {
         VStack(spacing: 0) {
             if view != .friends {
-                link("Friends", "This week\u{2019}s race, win gold", id: "rank-friends") {
+                link("Friends", FriendRaceWords.link(waiting: FriendPlayModel.shared.lastReward), id: "rank-friends") {
                     selection.boardHelpful = false
                     view = .friends
                 }
             }
-            link("More", reviewsOpen ? "Top 10, Hall of Fame, reviews" : "Top 10, Hall of Fame", open: moreOpen, id: "rank-more") {
+            link("More", "Top 10, Hall of Fame", open: moreOpen, id: "rank-more") {
                 withAnimation(MBMotion.enter) { moreOpen.toggle() }
             }
             if moreOpen {
@@ -226,18 +221,9 @@ struct RankingsBoards: View {
                 }
                 link("Hall of Fame", hallLine, open: hallShown, id: "rank-hall") { withAnimation(MBMotion.enter) { hallShown.toggle() } }
                 if hallShown { RankingRecords() }
-                if reviewsOpen {
-                    link("Customer reviews", reviewLine, id: "phone-tab-Reviews") { selection.tab = .reviews }
-                }
             }
         }
         .padding(.top, MB.Space.s)
-    }
-
-    private var reviewLine: String {
-        guard let e = store.engine else { return "" }
-        let s: ReviewsSummary = ReviewsSummary.make(e, companyID: 0, isNew: { (_: String) -> Bool in false })
-        return RankChoice.reviews(enough: s.enough, rating: s.rating, word: s.word)
     }
 
     private var hallLine: String {

@@ -60,3 +60,36 @@ RankingsBoards.swift and RankHeroView.swift (rewritten), AirStayApp.swift and Ai
 
 ## Not checked
 Large text, iPhone 17e and 18 Pro Max widths, the screen tours, every app test, the full engine suite.
+
+## One page and one way in (D122, D123), 25 Dec
+
+Not compiled, app tests not run, no screen seen. Removals and new homes: native/plans/REMOVALS.md. Tests: PhoneOneWayInTests.
+
+| Row | State | Note |
+|---|---|---|
+| Three widgets become the money row | done | The balance opens in place. A bill that is due opens the Bank; the next bill, "No bills due" and the market line are plain text |
+| Second answer card in the Inbox (Q6) | done | The card shows who, the question and the time left, with Answer. Answer, the Phone, Home, the company and notices all open the page after the day report. Due bills keep their own answers. An open question can no longer be pinned |
+| Race on Friends | done | In Rankings > Friends, with claim, live updates, too few racers, rules. Rankings now opens below level 9 with the race and one locked line for the boards |
+| Reviews tab in Rankings | done | In company > Customers, with all reviews, new dots and the note for banks, energy and clubs. The link "competition" opens the board; the level 9 text no longer promises customers |
+| Your country's economy in News | done | World economy and trade > Countries lists your country first |
+| "Open a company here" on a country page | done | The company's Abroad page chooses the country |
+| Gift and Race in the chat | done | Gift is on the friend's page. The flying gift is dropped |
+| Invite friends on another player's page | done | |
+| Profile row in Settings | done | |
+| Plan card: Manage, Restore, See plans | done | Manage and Restore stay while the Store is closed (before level 2, start menu). The Store already shows the renewal date and tells how Restore went |
+| What's new only in the game | done | |
+| Bank, Invest, Inbox, Profile on Home and Phone (Q1) | kept | |
+| Dead: decision card "open inbox" path | done | file deleted |
+| Dead: routes `.dealChat` and `.market` | done | page routes are not written to the save |
+| Dead: PhoneTabBar, BrandPayerMenu, BrandPhotoCard | done | |
+
+### Older pictures (OLDER_MOCKUPS, phone)
+
+| Gap | State | Note |
+|---|---|---|
+| Help: How the city works | done | each topic has its drawn icon |
+| Admin: Reports | done | "N waiting", kind and age, the quoted text, "by X, reported by N players", 2 x 2 buttons. The count is of open reports on that player. Suspend asks whether to pause messages or listings, because the server has these two |
+| Friend race link on a friend's page | not done | D122 leaves one way in: Rankings > Friends |
+| Buy something: three ways side by side | not done | needs maker, used and import offers for one machine in the engine and counts from the server; neither exists. The page shows usual, market and average price |
+| Checkout receipt | partly | On the listing page: machine, delivery, to pay now, and How to pay (Pay now, Finance, Lease). Not there: VAT (the game takes none on machines), delivery speed (no rule for it), sliding (the plain button stays) |
+| AirStay Rented card | done | Rent a month, Next payment, Lease renews, or Lease ends after notice. The next payment is the end of the month, when the game takes rent |
