@@ -580,6 +580,7 @@ struct AuctionPopup: View {
     var auctionID: String
     var onDone: () -> Void
     @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online: OnlineSession?
     private let session = StoreSession.shared
     @State private var amount: Double = 0
     @State private var seeded = false
@@ -636,7 +637,14 @@ struct AuctionPopup: View {
                     if let b = a.buyNow { Text("Buy now " + (a.canBuyNow(at: now) ? session.money(b) : "gone")).mbText(.caption, color: MB.inkSoft) }
                 }
             }
-            AveragePriceLine(read: store.engine?.averagePrice(artifact: a.item.defID), money: { (v: Double) -> String in session.money(Int(v.rounded())) })
+            MarketStripLoader(id: "auction." + a.item.defID, money: { (v: Double) -> String in session.money(Int(v.rounded())) },
+                              fallback: store.engine?.averagePrice(artifact: a.item.defID).map { (read: AveragePriceRead) -> MarketStripRead in
+                                  MarketStripRead(price: read.price, phrase: "average now", source: read.estimated ? "Estimated, there are few recent sales." : "The shared market price, moved by what players buy and sell.")
+                              },
+                              load: { try await online?.service.auctionMarket(a.item.defID) },
+                              read: { (s: MarketStats) -> MarketStripRead? in
+                                  MarketStripWords.amounts(s, noun: AuctionLook.title(a.item), where: "", yours: Double(max(a.currentPrice, pendingBid ?? 0)), yoursWhat: "Bid now")
+                              })
             AuctionLadder(rungs: rungs(a, now: now), meID: GoldVault.meID, currency: currency, startText: session.money(a.startPrice)).equatable()
             if live { bidControls(a, now: now) }
         }

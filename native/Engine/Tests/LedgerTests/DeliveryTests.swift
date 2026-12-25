@@ -76,4 +76,16 @@ final class DeliveryTests: XCTestCase {
             XCTAssertEqual(s.ownCarriage(good: GoodID(rawValue: "flour"), quantity: 100, to: "JP", regions: regions), 0)
         }
     }
+
+    func testImportPriceSplitsIntoGoodsFreightAndCustoms() throws {
+        let parts = DeliveryRules.importParts(GoodID(rawValue: "flour"), price: 1000)
+        XCTAssertEqual(parts.goods + parts.freight + parts.customs, 1000, accuracy: 0.02)
+        XCTAssertGreaterThan(parts.freight, 0)
+        XCTAssertGreaterThan(parts.customs, 0)
+        let cheap = DeliveryRules.carriagePerUnit(GoodID(rawValue: "flour"), price: 1000, speed: .cheap, imported: true)
+        let normal = DeliveryRules.carriagePerUnit(GoodID(rawValue: "flour"), price: 1000, speed: .normal, imported: true)
+        let fast = DeliveryRules.carriagePerUnit(GoodID(rawValue: "flour"), price: 1000, speed: .fast, imported: true)
+        XCTAssertLessThan(cheap, normal)
+        XCTAssertLessThan(normal, fast)
+    }
 }

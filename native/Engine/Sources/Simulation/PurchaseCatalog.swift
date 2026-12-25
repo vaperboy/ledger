@@ -1,4 +1,5 @@
 import Foundation
+import OnlineLogic
 
 public enum PurchaseItem: Hashable, Sendable {
     case plan(LedgerProduct)
@@ -6,6 +7,11 @@ public enum PurchaseItem: Hashable, Sendable {
     case seasonBundle
     case seasonLevels
     case perk(PlanPerk)
+
+    public var playAction: PlayAction {
+        if case .plan = self { return .buyPlan }
+        return .buyWithMoney
+    }
 }
 
 public enum PlanPerk: String, Hashable, Sendable, CaseIterable {

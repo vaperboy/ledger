@@ -41,13 +41,13 @@ create function pg_temp.id(k text) returns uuid language sql as $$ select id fro
 do $$
 declare a uuid := pg_temp.id('a'); b uuid := pg_temp.id('b'); r jsonb;
 begin
-  r := public.grant_purchase(a, 'g-1', 'com.ledger.gold.pouch', pg_temp.tx('g-1', 'com.ledger.gold.pouch'));
+  r := public.grant_purchase(a, 'g-1', 'com.ledger.gold.pouch', pg_temp.tx('g-1', 'com.ledger.gold.pouch') || jsonb_build_object('appAccountToken', a));
   if (r ->> 'gold')::int <> 30 or pg_temp.gold(a) <> 30 then raise exception 'first pouch should pay 20 + 10 bonus: %', r - 'state'; end if;
-  r := public.grant_purchase(a, 'g-1', 'com.ledger.gold.pouch', pg_temp.tx('g-1', 'com.ledger.gold.pouch'));
+  r := public.grant_purchase(a, 'g-1', 'com.ledger.gold.pouch', pg_temp.tx('g-1', 'com.ledger.gold.pouch') || jsonb_build_object('appAccountToken', a));
   if (r ->> 'granted')::boolean or pg_temp.gold(a) <> 30 or r ->> 'reason' <> 'already' then raise exception 'second grant of one transaction paid: %', r - 'state'; end if;
-  r := public.grant_purchase(b, 'g-1', 'com.ledger.gold.pouch', pg_temp.tx('g-1', 'com.ledger.gold.pouch'));
+  r := public.grant_purchase(b, 'g-1', 'com.ledger.gold.pouch', pg_temp.tx('g-1', 'com.ledger.gold.pouch') || jsonb_build_object('appAccountToken', b));
   if (r ->> 'granted')::boolean or r ->> 'reason' <> 'other_account' or coalesce(pg_temp.gold(b), 0) <> 0 then raise exception 'one transaction paid two accounts: %', r - 'state'; end if;
-  r := public.grant_purchase(a, 'g-2', 'com.ledger.gold.pouch', pg_temp.tx('g-2', 'com.ledger.gold.pouch'));
+  r := public.grant_purchase(a, 'g-2', 'com.ledger.gold.pouch', pg_temp.tx('g-2', 'com.ledger.gold.pouch') || jsonb_build_object('appAccountToken', a));
   if (r ->> 'gold')::int <> 20 then raise exception 'first-purchase bonus paid twice: %', r - 'state'; end if;
 
   r := public.grant_purchase(a, 'pro-1', 'com.ledger.pro', pg_temp.tx('pro-1', 'com.ledger.pro'));
@@ -185,7 +185,7 @@ begin
   select tier into t from private.store_pass_rewards where season = private.pass_season_def(s) and track = 'p' order by tier limit 1;
   perform pg_temp.expect_error(format('select public.claim_pass_tier(%s, %L, %s, 7000)', s, 'p', t), 'needs_premium');
 
-  r := public.grant_purchase(c, 'bp-1', 'com.ledger.season.bundle', pg_temp.tx('bp-1', 'com.ledger.season.bundle'));
+  r := public.grant_purchase(c, 'bp-1', 'com.ledger.season.bundle', pg_temp.tx('bp-1', 'com.ledger.season.bundle') || jsonb_build_object('appAccountToken', c));
   if not (public.store_state() ->> 'premium')::boolean then raise exception 'battle pass did not open premium'; end if;
   r := public.claim_pass_tier(s, 'p', t, 7000);
 
@@ -230,7 +230,7 @@ do $$
 declare b uuid := pg_temp.id('b'); r jsonb; before int; granted int;
 begin
   update public.gold_wallets set balance = 0 where user_id = b;
-  r := public.grant_purchase(b, 'h-1', 'com.ledger.gold.hoard', pg_temp.tx('h-1', 'com.ledger.gold.hoard'));
+  r := public.grant_purchase(b, 'h-1', 'com.ledger.gold.hoard', pg_temp.tx('h-1', 'com.ledger.gold.hoard') || jsonb_build_object('appAccountToken', b));
   granted := (r ->> 'gold')::int;
   perform pg_temp.as_user(b);
   r := public.open_boxes('grand', 4, 'refund-b-0001');

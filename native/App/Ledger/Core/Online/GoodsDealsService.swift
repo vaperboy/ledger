@@ -17,6 +17,14 @@ struct GoodsDealWire: Decodable, Equatable, Sendable, Identifiable {
     var delivered: Int
     var missed: Int
     var nextDue: Double?
+    var answeredAt: Double?
+    var deliveries: Int
+    var missedTotal: Int
+    var ending: Bool
+    var buyerID: String
+    var sellerPlayer: String?
+    var buyerPlayer: String?
+    var sellerCity: String?
 }
 
 struct GoodsDealInbox: Decodable, Equatable, Sendable {
@@ -48,6 +56,7 @@ struct WarehouseSpaceWire: Decodable, Equatable, Sendable, Identifiable {
     var taken: Int
     var slots: Int
     var rented: Bool
+    var tenants: [String]?
 }
 
 struct WarehousePlaceWire: Decodable, Equatable, Sendable, Identifiable {

@@ -104,8 +104,24 @@ struct SellLeftoversSheet: View {
     private func sell(_ quantity: Double, all: Bool) {
         let ref: AssetRef = AssetRef(kind: .building, id: buildingID)
         let item: GoodID = good
+        guard store.engine?.sellsAbroad(item) == true, store.engine?.bestExport(item) != nil else {
+            sellHome(item, quantity: all ? nil : quantity, from: ref)
+            return
+        }
+        Task {
+            let abroad: Double = await PlayerMarketGateway.shared.sellAbroad(item, quantity: quantity, building: ref, store: store)
+            let left: Double = quantity - abroad
+            if left >= 0.5 {
+                sellHome(item, quantity: all ? nil : left, from: ref)
+            } else {
+                popupClose?()
+            }
+        }
+    }
+
+    private func sellHome(_ item: GoodID, quantity: Double?, from ref: AssetRef) {
         store.buildAction("Sold on the market.", { (e: inout GameEngine) -> Result<Double, BuildRefusal> in
-            e.sellAtMarket(good: item, quantity: all ? nil : quantity, building: ref)
+            e.sellAtMarket(good: item, quantity: quantity, building: ref)
         }, then: { (_: Double) in popupClose?() })
     }
 }
@@ -122,7 +138,7 @@ struct SellWhereChoice: View {
                         title: { (on: Bool) -> String in on ? "Best price, also abroad" : "Home market" }, label: "Where to sell")
                 .accessibilityIdentifier("sell-where")
             if abroad, let offer = store.engine?.bestExport(good, from: country) {
-                Text("\(offer.countryName): \(store.unitPrice(offer.left)) left after freight and customs, \(offer.days) days away.")
+                Text("\(offer.countryName): \(store.unitPrice(offer.left)) left after freight and customs, paid at once.")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }

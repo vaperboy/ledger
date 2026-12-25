@@ -1,10 +1,11 @@
 import XCTest
 import OnlineLogic
+import Simulation
 
 final class AccountNeedsTests: XCTestCase {
     func testAGuestPlaysTheTutorialAndTheFirstCompanyWithoutAnAccount() {
         let own: [PlayAction] = [.playDay, .tutorial, .foundCompany, .runCompany, .hireStaff, .buyStock, .buyEquipment, .firstPremises, .borrow, .insure, .localShares,
-                                 .dealerHome, .missions, .earnGold, .localSave]
+                                 .dealerHome, .missions, .earnGold, .localSave, .buyPlan]
         for action in own { XCTAssertFalse(AccountNeeds.stops(action, guest: true), action.rawValue) }
         XCTAssertEqual(Set(AccountNeeds.shared), Set(PlayAction.allCases).subtracting(own))
     }
@@ -16,6 +17,16 @@ final class AccountNeedsTests: XCTestCase {
         }
         XCTAssertTrue(AccountNeeds.shared.contains(.buyWithMoney))
         XCTAssertTrue(AccountNeeds.shared.contains(.cityPlace))
+    }
+
+    func testAGuestBuysEveryPlanAndNothingThatFillsAnAccount() {
+        for product in LedgerProduct.allCases { XCTAssertFalse(AccountNeeds.stops(PurchaseItem.plan(product).playAction, guest: true), product.rawValue) }
+        var held: [PurchaseItem] = [.seasonBundle, .seasonLevels]
+        held += GoldStore.packs.map { (p: GoldPack) -> PurchaseItem in .goldPack(p.id) }
+        for item in held {
+            XCTAssertTrue(AccountNeeds.stops(item.playAction, guest: true), PurchaseCatalog.productID(item))
+            XCTAssertFalse(AccountNeeds.stops(item.playAction, guest: false), PurchaseCatalog.productID(item))
+        }
     }
 
     func testOnlyTheFirstPremisesOfACompanyAreRentedWithoutAnAccount() {
