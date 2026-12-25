@@ -344,7 +344,6 @@ final class FriendPlayModel {
         var baseWeek: Int? = nil
         var boughtBase: Double? = nil
         var span: Int? = nil
-        var boughtBase: Double? = nil
         var pendingSpan: Int? = nil
 
         var average: Double { FriendRace.raceAverage(growth, weeks: span ?? 1) }
