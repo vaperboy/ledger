@@ -1142,7 +1142,7 @@ Branch claude/w-o-phone-apps (parse check, guards and the board server test; app
 - 276: a top tab leaves the Helpers board.
 - 25 Dec 2026, on claude/w-a-backdrops2 (app not compiled, in no build): the 14 screen backgrounds that were stretched from small pictures have tall pictures of their own, used full screen and, top part, in small previews; veil, button tints and picture readings recomputed. Contrast of backdrops and buttons passes in tools/ci/background-contrast.py. Test: PictureLoadTests.testEveryScreenBackgroundHasATallPictureOfItsOwn. Still wide only: Velvet strongroom and Aurora sky.
 ## 25 Dec: the owner's newest screenshots, package map-calm
-Branch claude/w-p-map-calm. The rules behind the map were tested on Linux; the app is not compiled or run on a Mac, in no build. Tests are in CityMapCalmTests and CityMapWordsTests.
+Branch claude/w-p-map-calm. On commit 06bb64ac the app compiled on a Mac and all 79 map and navigation unit tests passed. The city map tour passed its first step and failed its renting step: it looks for the rent button on the card, which is on the page behind 'Rent this place'. In no build. Tests are in CityMapCalmTests and CityMapWordsTests.
 - 1. No crosses on Prices; the red tint now means dear, not 'you cannot afford it' (testTheColoursOfAPriceMapDoNotDependOnYourMoneyAndFreeHasNoRed).
 - 2. A tick sits on the place's own centre and only when you search with a layer on (testALayerShowsNoNameAndNoMarkPerPlotAtAnyDistance).
 - 3. No first-aid kit: the legend has coloured dots, rows have a plain cross (testBadIsNeverAFirstAidKitAndTrafficIsNotATruck).
@@ -1229,6 +1229,7 @@ Branch claude/w-p-map-calm. The rules behind the map were tested on Linux; the a
 - 84. As 72; people are drawn only close.
 - Found by the city map tour, 25 Dec: a list of free buildings started with hundreds of places that fit none of your companies. Places that fit one now come first (testAFreePlaceThatFitsACompanyComesBeforeOneThatFitsNone).
 - Found by the city map tour, 25 Dec: the handle of the map card was 24 points high. It is 44 now (testTheCardHandleIsLargeEnoughToTap).
+- OPEN, seen in the city map tour's video, 25 Dec: for the 30 seconds the map was open, only plots and roads were drawn and the chosen warehouse was an empty outline. The first quick drawing (CitySceneJob.bare) leaves out every building that is not yours until the full drawing is ready. Not known: how long that takes on an iPhone.
 
 ## 25 Dec: the owner's newest screenshots, package design-kit (branch claude/w-p-design-kit, not in a build; app not compiled)
 Numbers are IMG_39xx. Includes the merge of claude/w-o-design-shared.
