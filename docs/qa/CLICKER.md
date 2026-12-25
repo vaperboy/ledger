@@ -356,3 +356,27 @@ Done: Home, Group and its More, a company from Group, Map lists, buy a plot, dre
 ### Batch 41 on the iPhone 18 Pro Max (several companies)
 
 Seen: Home, Group, Phone, Map, Store. Nothing cut off or overlapping. On the loaded Mac the Map showed only roads and plots for several seconds before the buildings appeared ([w03-map](clicker/b41-w03-map.jpg), [w05-map](clicker/b41-w05-map.jpg)); not judged as a fault. Company pages were not walked on the Pro Max.
+
+## Batch 44 (7bf0ed0a2): re-check of the worst faults
+
+iPhone 17e. A short re-check, not a full walk: founding, day one, company pages, renting, a plot, Group.
+
+**New on this build**
+
+1. **The signing page says "£1 of it is still yours"** and price details "Money you put in £1" (it read £37,441 on batch 41). Steps: found a café, step 4. Expected: the real amount. Pictures: [x05-ready](clicker/b41-x05-ready.jpg), [x07-details](clicker/b41-x07-details.jpg)
+2. **Back on the first day report opens a question** ("A question for you") instead of going back. Seen once. Pictures: [y01-home](clicker/b41-y01-home.jpg), [y02](clicker/b41-y02.jpg)
+
+**Still there**
+
+- A swipe to scroll signs the contract, and the stamp covers text: [x06-swipe](clicker/b41-x06-swipe.jpg)
+- "You have £61,361 now" with £7,000: [x07-details](clicker/b41-x07-details.jpg)
+- Wages left out of the monthly cost and Team says "No staff": [x06-swipe](clicker/b41-x06-swipe.jpg), [x09-manage](clicker/b41-x09-manage.jpg)
+- "9 supplies run out tomorrow" on day one: [x08-co](clicker/b41-x08-co.jpg)
+- Rent is greyed with no reason; "Few people pass by" against "6 609 people pass a day": [z06-place](clicker/b41-z06-place.jpg), [z07-airstay](clicker/b41-z07-airstay.jpg)
+- Plot buttons white on white after leaving and coming back: [z16](clicker/b41-z16.jpg), [z17](clicker/b41-z17.jpg)
+- Group and Home open two different company pages: [z04-co](clicker/b41-z04-co.jpg)
+- House and Mansion share one picture: [z14](clicker/b41-z14.jpg)
+
+**Fixed**: Back on Customers works; the "Open the Map tab to place this business" line is gone; "more than yesterday" now shows the real change (£133).
+
+Not re-checked on this build: the Buy button depth, lawn removing trees, the Group 30-day figures' labels, hints for a level 30 player, the Pro Max.
