@@ -402,3 +402,9 @@ frames 236 longest repeating block: 15 frames, period 3
 234 dyld_sim start_sim
 235 dyld start
 ```
+
+## Brand-new game on `6273c0100`, three runs
+- Each run uses a new simulator. Run 1: finished to the last picture (fresh-phone-grid), no crash report, 27 pictures.
+- Run 1 skipped three tutorial pictures: no product row on Sales, no Equipment card on Manage, no Suppliers card on Manage.
+- Runs 2 and 3: still running.
+- Pictures: `claude/mac-shots`, `screens/batch45/firstday`.
