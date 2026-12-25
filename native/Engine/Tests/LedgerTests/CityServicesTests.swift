@@ -3,6 +3,12 @@ import Businesses
 @testable import Property
 
 final class CityServicesTests: XCTestCase {
+    func testAJobCarriesThePostersName() throws {
+        let json = #"{"id":"a","placeID":"p","address":"1 Mill Street","area":0,"x":0,"y":0,"kind":"burstPipe","stage":"advertised","government":false,"market":2000,"trades":["plumbing"],"openedAt":0,"expiresAt":10,"poster":"Ingrid Berg"}"#
+        let job = try JSONDecoder().decode(CityServiceJob.self, from: Data(json.utf8))
+        XCTAssertEqual(job.poster, "Ingrid Berg")
+    }
+
     private let tuning = CityServicesTuning.bundled
 
     private func mark(_ kind: String = "burstPipe", opened: Int = 100) -> CityJobMark {
