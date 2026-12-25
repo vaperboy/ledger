@@ -11,6 +11,7 @@ One line each. The number points to the dated entry below. Entries marked **[...
 - Icon: gold skyline on dark navy (D094)
 - The owner will buy a new web address for the new name (D087)
 - Age rating 18+, subtitle and pages: see `docs/appstore/`
+- Paid products as decided in D111: Plus 4.99/39.99 with 60 gold a month, Pro = Plus for life, Founder's collector's edition, 0.99 starter pack as first offer, a 99.99 gold pack, 90-day seasons
 
 ### Home
 - Fixed order, no rearranging; net worth inside a slimmer bank card (D101, D054, D047)
@@ -109,6 +110,21 @@ One line each. The number points to the dated entry below. Entries marked **[...
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see". **[Probably overtaken: the company pages were redrawn and approved on 24 Dec. Please confirm and close.]**
 
 ## Decided
+- **D111** 25 Dec 2026, owner, every paid product reviewed in five stages ("lets review the plan purchases each with their own stages and multiple  choices with prices and what they give"). Facts were read from the code first (12 products).
+  - Magnate Plus: 4.99 a month or 39.99 a year (was 3.99 and 24.99), first week free. Gives no ads, the premium pass track every season, the Plus flair and icon, a club flair each month to keep, and new: 60 gold every month.
+  - The three charts (net worth over time, company value, cash runway) are free for everyone.
+  - First offer after the first profitable month: a starter pack at 0.99 with 30 gold and a look, once per player (was a full-screen offer for Pro at 99.99).
+  - Magnate Pro, 99.99 once, becomes "Plus for life": everything Plus gives, for good, plus 500 gold at once and the gilded icon (was 250 gold, an icon, no ads, no pass).
+  - "Pro yearly" (39.99) is removed.
+  - Founder's Edition, 199.99, sold in Season 1 only: Plus for life, 2,500 gold, a Founder building style and a Founder bank card nobody else can get, the buyer's name on a Founders' wall in the first city, with the flair, avatars and logos it has today. (The Founder card is the one exception to "bank cards stay the 9 real ones".)
+  - Supporters (anyone who has bought anything) get 2 gold per ad, as the Store already promises (was 1).
+  - Season Pass stays 9.99; its premium track gives at least 300 gold over the season. "Season Pass Plus Levels" is renamed "Season Pass + 10 tiers". A season lasts 90 days (was 182).
+  - Gold packs: the five stay, and a sixth is added: 99.99 for 1,500 gold. The first purchase of each pack size gives double (was 50% extra on the very first pack only).
+  - Game money bought with gold does not count as growth in the friends' weekly race. Spending it stays free everywhere, as decided before.
+  - A player with a plan can use the weekly doubling of game money once per real week, without an ad ("they can use doubling once per real week").
+  - Free gold and the gold prices of looks stay as they are.
+  - Coordinator decisions, owner may overrule: Plus pays its 60 gold month by month for yearly members too; Season 1 starts on 1 Jan 2027 so that it ends with March 2027 (it was set to start on 28 Sep 2026, which with 90-day seasons would end it on 27 Dec 2026, before release); the starter pack's look is a common look made for it.
+  - The owner's steps in App Store Connect: Plus prices 4.99 and 39.99; delete Pro yearly; add the 99.99 gold pack and the 0.99 starter pack; rename the pass with tiers; new descriptions for Pro and the Founder's Edition. Exact product ids follow when the code is done (docs/appstore/purchases.md).
 - **D110** 25 Dec 2026, owner, from the ten player-eyed reviewers (docs/qa/FUN_AUDIT_2026-12-25.md):
   - A "Today" goal takes one game week at most (seven presses of Next day), and the page shows the time left before goals change.
   - A second location of the same business opens at level 6 (was 17).
