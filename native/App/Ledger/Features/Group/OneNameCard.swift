@@ -39,7 +39,7 @@ struct OneNameCard: View {
         let look: PlayerLook = PlayerLook.current(store)
         if let made, let s = made {
             card(s, look)
-                .padding(MB.Space.l)
+                .padding(MB.Space.card)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.tile))
                 .mbConfirm($pending)
