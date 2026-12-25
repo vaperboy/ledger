@@ -31,7 +31,8 @@
    {"id": "gold.purse", "name": "Purse", "usdCents": 499, "gold": 55},
    {"id": "gold.chest", "name": "Chest", "usdCents": 999, "gold": 120},
    {"id": "gold.vault", "name": "Vault", "usdCents": 1999, "gold": 260},
-   {"id": "gold.hoard", "name": "Hoard", "usdCents": 4999, "gold": 700}
+   {"id": "gold.hoard", "name": "Hoard", "usdCents": 4999, "gold": 700},
+   {"id": "gold.crate", "name": "Crate", "usdCents": 9999, "gold": 1500}
   ],
   "seasonBundle": {
    "name": "Season Pass",
@@ -43,7 +44,7 @@
    "includesPlus": true
   },
   "seasonLevels": {
-   "name": "Season Pass Plus Levels",
+   "name": "Season Pass + 10 tiers",
    "usdCents": 1999,
    "gold": 10,
    "boxes": [
@@ -53,10 +54,12 @@
    "tiers": 10
   },
   "bundles": {
-   "pro": {"gold": 250},
-   "founder": {"gold": 600, "passTiers": 10, "lastSeason": 1}
+   "pro": {"gold": 500},
+   "founder": {"gold": 2500, "passTiers": 10, "lastSeason": 1}
   },
-  "plans": {"com.ledger.pro": 9999, "com.ledger.pro.yearly": 3999, "com.ledger.founder": 19999, "com.ledger.plus.monthly": 399, "com.ledger.plus.yearly": 2499}
+  "starterPack": {"usdCents": 99, "gold": 30},
+  "plusGold": {"gold": 60, "days": 30},
+  "plans": {"com.ledger.pro": 9999, "com.ledger.pro.yearly": 3999, "com.ledger.founder": 19999, "com.ledger.plus.monthly": 499, "com.ledger.plus.yearly": 3999}
  },
  "localMoney": {
   "AED": {"box": 7.5, "battlePass": 39.99, "oneTime": 369},

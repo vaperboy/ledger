@@ -189,7 +189,8 @@ struct RewardPicture: View {
             } else if let d = item.asCard {
                 CardThumb(def: d, width: size)
             } else {
-                pictured(RewardPicture.catalogueSource(ItemArt.category(of: r), r.id), fill: r.kind == .backdrop) {
+                pictured(RewardPicture.catalogueSource(ItemArt.category(of: r), r.id), fill: r.kind == .backdrop || r.kind == .screenBackground,
+                         tall: r.kind == .screenBackground) {
                     let art: ItemArt = ItemArt(reward: r, rarity: rarity, size: size * 0.8)
                     if art.hasArt { art } else { symbol(.gift) }
                 }
@@ -228,12 +229,13 @@ struct RewardPicture: View {
     }
 
     private func fitted(_ p: Image) -> some View { p.resizable().scaledToFit().frame(width: size, height: size) }
-    private func filled(_ p: Image) -> some View { p.resizable().scaledToFill().frame(width: size, height: size).clipped() }
+    private func filled(_ p: Image, anchor: Alignment) -> some View { p.resizable().scaledToFill().frame(width: size, height: size, alignment: anchor).clipped() }
 
-    private func pictured<Fallback: View>(_ source: ArtSource?, fill: Bool = false, @ViewBuilder fallback: @escaping () -> Fallback) -> some View {
-        ArtLoaded(source: source, size: CGSize(width: size, height: size)) { phase in
+    private func pictured<Fallback: View>(_ source: ArtSource?, fill: Bool = false, tall: Bool = false, @ViewBuilder fallback: @escaping () -> Fallback) -> some View {
+        let shown = CGSize(width: size, height: size)
+        return ArtLoaded(source: source, size: tall ? PictureFill.tallDecodeSize(shown) : shown) { phase in
             switch phase {
-            case .image(let p): if fill { filled(p) } else { fitted(p) }
+            case .image(let p): if fill { filled(p, anchor: tall ? .top : .center) } else { fitted(p) }
             case .loading: ArtPlaceholder(shape: .rounded(0.22)).frame(width: size, height: size)
             case .missing: fallback()
             }
@@ -630,7 +632,7 @@ struct RewardUseBar: View {
 
     private func show(_ place: RewardPlace) {
         MBHaptics.play(.tick)
-        if let opener { opener(place); return }
+        if let opener { popupClose?(); opener(place); return }
         let s: GameStore = store
         popupClose?()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { s.open(place) }

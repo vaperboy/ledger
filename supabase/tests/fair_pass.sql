@@ -19,7 +19,7 @@ begin
   insert into auth.users (id, aud, role) values (u, 'authenticated', 'authenticated');
   insert into public.profiles (id, display_name, adult_confirmed, created_at) values (u, 'Xia Points', true, now() - interval '40 days');
   perform pg_temp.as_user(u);
-  update public.player_market_rules set value = 140 where key = 'pass.xp_once';
+  update public.player_market_rules set value = 70 where key = 'pass.xp_once';
   update public.player_market_rules set value = 0 where key = 'pass.xp_per_day';
   if private.pass_tier_ceiling(u, sn, 7000) <> 1 then raise exception 'phone points above the real-day ceiling were counted: %', private.pass_tier_ceiling(u, sn, 7000); end if;
   perform pg_temp.expect_error(format('select public.claim_pass_tier(%s, %L, %s, 7000)', sn, 'f', (select min(tier) from private.store_pass_rewards where season = private.pass_season_def(sn) and track = 'f' and tier > 1)), 'tier_not_reached');

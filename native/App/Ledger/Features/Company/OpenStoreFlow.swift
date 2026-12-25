@@ -28,6 +28,7 @@ struct OpenStoreFlow: View {
     @State private var year: StoreForecast.Year = .normal
     @State private var onMap = false
     @State private var mapPending: PendingAction?
+    @State private var cityRetry: (() -> Void)?
     @Environment(OnlineSession.self) private var online: OnlineSession?
 
     private var pace: Stores.FitOutPace { quick ? .quick : .standard }
@@ -227,24 +228,35 @@ struct OpenStoreFlow: View {
                             ToolbarItem(placement: .cancellationAction) { Button("Close") { onMap = false } }
                         }
                 }
+                .safeAreaInset(edge: .bottom) {
+                    if let cityRetry { MBEmptyState.error(title: CityWords.unreachable, retry: cityRetry) }
+                }
                 .mbConfirm($mapPending)
+                .overlay(alignment: .bottom) { MBToastHost().environment(store.events) }
+                .mbPopupHost()
+                .environment(\.mbPopupHost, nil)
             }
     }
 
     private func confirmMap(_ choice: CityPlaceChoice, _ cur: Currency) {
         let replacing: Bool = grow
         mapPending = PendingAction(title: "Rent \(choice.address)?", message: "\(cur.compact(Double(choice.monthlyRent))) a month.",
-                                   button: "Rent it", alwaysAsk: true) {
-            Task { @MainActor in
-                switch await store.cityDeal(.rent(company: companyID, replacing: replacing), at: choice, online: online) {
-                case .done:
-                    onMap = false
-                    store.show("Signed. It opens when it is fitted out.", tone: "good")
-                    done()
-                case .refused(let why):
-                    MBHaptics.play(.refuse)
-                    store.show(why, tone: "warn")
-                }
+                                   button: "Rent it", alwaysAsk: true) { rentOnMap(choice, replacing: replacing) }
+    }
+
+    private func rentOnMap(_ choice: CityPlaceChoice, replacing: Bool) {
+        cityRetry = nil
+        Task { @MainActor in
+            switch await store.cityDeal(.rent(company: companyID, replacing: replacing), at: choice, online: online) {
+            case .done:
+                onMap = false
+                store.show("Signed. It opens when it is fitted out.", tone: "good")
+                done()
+            case .refused(let why) where why == CityWords.unreachable:
+                cityRetry = { rentOnMap(choice, replacing: replacing) }
+            case .refused(let why):
+                MBHaptics.play(.refuse)
+                store.show(why, tone: "warn")
             }
         }
     }

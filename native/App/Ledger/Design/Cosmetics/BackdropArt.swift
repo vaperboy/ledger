@@ -54,17 +54,17 @@ struct BackdropPicture: View {
 
     @ViewBuilder private func picture(_ size: CGSize) -> some View {
         #if canImport(UIKit)
-        ArtLoaded(source: source, size: PictureFill.decodeSize(size)) { phase in
+        ArtLoaded(source: source, size: decodeSize(size)) { phase in
             switch phase {
             case .image(let img):
                 BackdropDrift(running: drifts) {
-                    img.resizable().interpolation(.high).scaledToFill().frame(width: size.width, height: size.height, alignment: crop).accessibilityHidden(true)
+                    img.resizable().interpolation(.high).scaledToFill().frame(width: size.width, height: size.height, alignment: anchor).accessibilityHidden(true)
                 }
                 .frame(width: size.width, height: size.height)
                 .clipped()
                 .allowsHitTesting(false)
                 .transition(.opacity)
-            case .loading, .missing: EmptyView()
+            case .loading, .missing: Color.clear.allowsHitTesting(false).accessibilityHidden(true)
             }
         }
         #endif
@@ -72,8 +72,16 @@ struct BackdropPicture: View {
 
     #if canImport(UIKit)
     private var source: ArtSource? {
-        if tall, let t = CosmeticArt.tallSource(reward) { return t }
-        return CosmeticArt.source(reward)
+        if tall || isScreen, let t = CosmeticArt.tallSource(reward) { return t }
+        return CosmeticArt.source(reward) ?? CosmeticArt.tallSource(reward)
+    }
+
+    private var isScreen: Bool { reward.kind == .screenBackground }
+
+    private var anchor: Alignment { isScreen ? .top : crop }
+
+    private func decodeSize(_ shown: CGSize) -> CGSize {
+        isScreen ? PictureFill.tallDecodeSize(shown) : PictureFill.decodeSize(shown)
     }
     #endif
 }

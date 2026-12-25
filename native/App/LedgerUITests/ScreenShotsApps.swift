@@ -40,7 +40,7 @@ extension ScreenShotsTests {
     func testF_AppsDailyAndYou() {
         letter = "F"
         phoneApp("Inbox", "app-inbox")
-        page("app-inbox-message") { inApp("no message row in the Inbox") { seekID("inbox-row") } }
+        page("app-inbox-message") { inApp("no message row in the Inbox") { _ = tapID("inbox-filter-All", wait: 3); return seekID("inbox-row") } }
         phoneApp("Inbox", "app-news", tab: "News")
         for part in ["players", "weather"] {
             appPart("app-news-" + part, "news-section-" + part, strip: "news-section-")

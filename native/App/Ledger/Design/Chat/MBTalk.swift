@@ -191,6 +191,8 @@ extension NavRoute: Codable {
             guard let id = Int(parts[1]), let section = CompanySection(key: parts[2]) else { return nil }
             return .companyAt(id, section)
         case ("hire", 2): return Int(parts[1]).map { NavRoute.hire($0) }
+        case ("group", 2): return GroupPage(rawValue: parts[1]).map { NavRoute.groupPage($0) }
+        case ("entityOwners", 2): return .entityOwners(parts[1])
         case ("app", 2): return parts[1] == "homes" ? .house("") : PhoneLink(key: parts[1]).map { $0.route }
         case ("house", 1): return .house("")
         case ("house", 2): return .house(parts[1])

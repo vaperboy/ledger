@@ -8,6 +8,8 @@ struct NewPlayerHeadStart: View {
     var key: CityKey
     var show: (String) -> Void
     @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online: OnlineSession?
+    @State private var server: NewPlayerStateRead?
     @AppStorage("headstart.closed") private var closed = false
 
     @State private var opened = false
@@ -20,6 +22,10 @@ struct NewPlayerHeadStart: View {
             }
         }
         .navigationDestination(isPresented: $opened) { page }
+        .task {
+            if let service = online?.service { server = try? await service.newPlayerState() }
+        }
+        .closesOnRetap(of: .build) { opened = false }
     }
 
     private var banner: some View {
@@ -70,12 +76,16 @@ struct NewPlayerHeadStart: View {
                 GameDaysLabel("Day \(day) of \(days). You are level \(store.engine?.playerLevel.level ?? 1).")
             }
             MBProgressBar(fraction: Double(day) / Double(max(1, days)), tint: MB.gain, height: 7)
-            CityAreaRow(icon: .check, tint: MB.gain, title: "Starter plots only new players can buy")
+            if server?.isNew != false { CityAreaRow(icon: .check, tint: MB.gain, title: "Starter plots only new players can buy") }
             CityAreaRow(icon: .check, tint: MB.gain, title: "Some local customers are kept for you")
-            BuildLine(label: "Starter plots you may buy", value: "1")
-            BuildLine(label: "Keep it before you can sell", value: RealTimeWords.days(90))
-            BuildLine(label: "Protection ends", value: "Your day \(days) or level \(p.endsAtLevel)")
-            if let starter {
+            if server?.isNew != false {
+                BuildLine(label: "Starter plots you may buy", value: "1")
+                BuildLine(label: "Keep it before you can sell", value: RealTimeWords.days(90))
+            }
+            Text("Ends at day \(days) of your game, level \(p.endsAtLevel), or \(days) real days after you joined.")
+                .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("headstart-ends")
+            if let starter, server?.isNew != false {
                 Button("See a starter plot") {
                     opened = false
                     closed = true

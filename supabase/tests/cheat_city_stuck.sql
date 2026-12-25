@@ -33,6 +33,16 @@ create function pg_temp.own(u uuid, k bigint, v numeric default 6000000) returns
   insert into public.player_holdings (owner_id, kind, item_id, quantity, value) values (u, 'building', k, 1, v);
 $$;
 
+create function pg_temp.pay_month(u uuid) returns jsonb language plpgsql as $$
+declare was text := current_setting('request.jwt.claim.sub', true); r jsonb; m int; w int;
+begin
+  select month, week into m, w from private.rent_months where owner_id = u order by month desc limit 1;
+  perform set_config('request.jwt.claim.sub', u::text, true), set_config('request.jwt.claim.role', 'authenticated', true);
+  r := public.rent_month(coalesce(m + 1, 24321), coalesce(w + 5, 5));
+  perform set_config('request.jwt.claim.sub', coalesce(was, ''), true);
+  return r;
+end $$;
+
 do $$
 declare
   ann uuid := pg_temp.mk('Ann Stuck'); ben uuid := pg_temp.mk('Ben Stuck'); cat uuid := pg_temp.mk('Cat Stuck'); place text; l uuid; good uuid; pid uuid;
@@ -77,9 +87,10 @@ begin
   perform pg_temp.as_user(eve);
   b := pg_temp.free(4, 1, 'emptyPlot');
   perform public.city_buy(gen_random_uuid(), b);
-  update public.city_holds set billed_until = now() - interval '30 days' where place_id in (a, b);
   perform pg_temp.set_wallet(dan, 0);
-  perform private.city_bill(null);
-  if (select billed_until < now() - interval '1 day' from public.city_holds where place_id = b) then raise exception 'one debtor stopped the billing for everyone'; end if;
+  perform pg_temp.pay_month(dan);
+  perform pg_temp.pay_month(dan);
+  perform pg_temp.pay_month(dan);
+  if (pg_temp.pay_month(eve) -> 'lines' -> 0 ->> 'paid')::numeric <= 0 then raise exception 'one debtor stopped the billing for everyone'; end if;
   if exists (select 1 from public.city_holds where place_id = a) then raise exception 'the debtor kept the place'; end if;
 end $$;

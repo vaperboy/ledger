@@ -24,6 +24,16 @@ begin
   if msg <> code then raise exception 'expected % got %: %', code, msg, sql; end if;
 end $$;
 
+create function pg_temp.pay_month(u uuid) returns jsonb language plpgsql as $$
+declare was text := current_setting('request.jwt.claim.sub', true); r jsonb; m int; w int;
+begin
+  select month, week into m, w from private.rent_months where owner_id = u order by month desc limit 1;
+  perform set_config('request.jwt.claim.sub', u::text, true), set_config('request.jwt.claim.role', 'authenticated', true);
+  r := public.rent_month(coalesce(m + 1, 24321), coalesce(w + 5, 5));
+  perform set_config('request.jwt.claim.sub', coalesce(was, ''), true);
+  return r;
+end $$;
+
 do $$
 declare sam uuid; bea uuid; pia uuid; lst uuid; d uuid; w uuid; p public.city_places; bal bigint; theirs bigint; r jsonb;
 begin
@@ -119,9 +129,9 @@ begin
   r := public.warehouse_space_board('NO');
   if jsonb_array_length(r -> 'spaces') <> 1 or not (r -> 'spaces' -> 0 ->> 'rented')::boolean then raise exception 'board'; end if;
 
-  update public.warehouse_tenants set next_due = now() - interval '1 minute';
-  perform private.goods_deal_tick();
-  if private.money_balance(bea) > bal - 4000 then raise exception 'second week not charged'; end if;
+  perform pg_temp.pay_month(bea);
+  perform pg_temp.pay_month(bea);
+  if private.money_balance(bea) > bal - 4000 then raise exception 'second month not charged'; end if;
   delete from public.city_holds where place_id = p.id;
   perform private.goods_deal_tick();
   if exists (select 1 from public.warehouse_tenants) then raise exception 'tenant kept without a warehouse'; end if;

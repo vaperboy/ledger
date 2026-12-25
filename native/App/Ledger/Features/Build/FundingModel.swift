@@ -106,6 +106,7 @@ struct FundingFriend: Identifiable, Equatable {
     private(set) var funding: CityFunding?
     private(set) var badge: CityFunderBadge?
     private(set) var friends: [FundingFriend]?
+    private(set) var friendsFailure: String?
     private(set) var busy = false
     let ref: String
     private var service: any CityService { CityShared.shared.service }
@@ -126,8 +127,16 @@ struct FundingFriend: Identifiable, Equatable {
     }
 
     func loadFriends(online: OnlineSession) async {
-        let list: [PlayerProfile] = (try? await online.service.friends())?.friends ?? []
-        let states: [CityFriendState] = (try? await service.fundingFriendStates(ref: ref)) ?? []
+        let list: [PlayerProfile]
+        let states: [CityFriendState]
+        do {
+            list = try await online.service.friends().friends
+            states = try await service.fundingFriendStates(ref: ref)
+            friendsFailure = nil
+        } catch {
+            friendsFailure = FundingWords.refusal(error)
+            return
+        }
         let towns: [String: String] = (try? await service.fundingFriendTowns()) ?? [:]
         friends = list.map { (p: PlayerProfile) -> FundingFriend in
             let state: CityFriendState? = states.first { (s: CityFriendState) -> Bool in s.playerID == p.id }

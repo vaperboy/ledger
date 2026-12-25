@@ -200,7 +200,7 @@ struct CityContestScreen: View {
                 .disabled(working)
                 .accessibilityIdentifier("city-contest-again")
             if let town = town(c) {
-                Button("Show the map") { store.push(.cityPlace(countryCode: town.countryCode, cityID: town.cityID, placeID: c.mine)) }
+                Button(store.isBehind(.cityPlace(countryCode: town.countryCode, cityID: town.cityID, placeID: c.mine)) ? "Back to the place" : "See the place") { store.push(.cityPlace(countryCode: town.countryCode, cityID: town.cityID, placeID: c.mine)) }
                     .buttonStyle(MBPrimaryButtonStyle())
                     .accessibilityIdentifier("city-contest-map")
             }

@@ -387,7 +387,7 @@ public enum DealerAddons {
                 }
                 let reserve = jsRound(expectedClaims(price: sale.price, car: sale.car, months: months))
                 if reserve > 0 {
-                    Payments.book(&s, companyID: companyID, category: "oth", amount: reserve)
+                    Payments.book(&s, companyID: companyID, category: "oth", amount: reserve, note: "Warranty reserve")
                     s.bills.add(reserveKey, by: companyID, reserve)
                 }
                 let until = s.week + Int(saturating: (Double(months) * 52 / 12).rounded(.up))
@@ -464,7 +464,7 @@ public enum DealerAddons {
                 let left = w["left"].double
                 if left > 0 {
                     s.bills.settle(reserveKey, by: id, left, below: 0.5)
-                    Payments.book(&s, companyID: id, category: "oth", amount: -left)
+                    Payments.book(&s, companyID: id, category: "oth", amount: -left, note: "Warranty reserve given back")
                     bump(&s, i, "rl", left)
                 }
                 continue

@@ -21,6 +21,13 @@ struct PictureFill: View {
         return CGSize(width: side, height: side)
     }
 
+    static let tallAspect: CGFloat = 2796.0 / 1290.0
+
+    static func tallDecodeSize(_ shown: CGSize) -> CGSize {
+        let side: CGFloat = max(shown.height, shown.width * tallAspect)
+        return CGSize(width: side, height: side)
+    }
+
     @ViewBuilder private func picture(_ size: CGSize) -> some View {
         if still {
             if let source, let image = ArtTone.picture(source) {

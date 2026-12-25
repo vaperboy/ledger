@@ -23,6 +23,7 @@ private struct AdGoldBubbleBody: View {
     @State private var busy = false
     @State private var paid: Int?
     @State private var waitUntil: Date?
+    @State private var missed: String?
 
     private var hidden: Bool {
         !ads.available || ads.isShowing || session.adminPowers || covered || (session.isServerBacked && !online.isLinked)
@@ -60,6 +61,8 @@ private struct AdGoldBubbleBody: View {
             HStack(spacing: MB.Space.snug) {
                 if busy {
                     MBLoadingDots(color: MB.brassHi)
+                } else if let missed {
+                    Text(missed).mbText(.buttonS)
                 } else if let paid {
                     Text("+\(paid)").mbText(.buttonS)
                     MBIconView(.coin, size: 16, color: MB.brassHi)
@@ -86,9 +89,9 @@ private struct AdGoldBubbleBody: View {
         }
         .buttonStyle(MBPressStyle())
         .disabled(!ready)
-        .opacity(ready || paid != nil || busy ? 1 : 0.4)
+        .opacity(ready || paid != nil || busy || missed != nil ? 1 : 0.4)
         .transition(.opacity)
-        .accessibilityLabel(label(left: left, gold: gold, next: waiting))
+        .accessibilityLabel(missed ?? label(left: left, gold: gold, next: waiting))
         .accessibilityIdentifier("ad-gold-bubble")
     }
 
@@ -109,7 +112,7 @@ private struct AdGoldBubbleBody: View {
         busy = true
         Task {
             let proof: AdVerification? = await session.adVerification()
-            guard await ads.watchForGold(verification: proof) else { busy = false; return }
+            guard await ads.watchForGold(verification: proof) else { busy = false; await say("Ad did not finish"); return }
             let out: StoreSession.AdGold = await session.claimAdGold(claim: proof?.claim)
             busy = false
             switch out {
@@ -119,9 +122,19 @@ private struct AdGoldBubbleBody: View {
                 paid = nil
             case .wait(let s):
                 waitUntil = Date().addingTimeInterval(TimeInterval(s))
-            case .doneToday, .checking, .failed:
+            case .doneToday:
                 break
+            case .checking:
+                await say("Still checking")
+            case .failed:
+                await say("Not paid. Try later")
             }
         }
+    }
+
+    private func say(_ line: String) async {
+        missed = line
+        try? await Task.sleep(nanoseconds: 2_500_000_000)
+        missed = nil
     }
 }

@@ -84,6 +84,7 @@ final class MoneyLiteralLintTests: XCTestCase {
         "VentureFounding.swift": ["1_000_000": "number of founding shares, not money"],
         "Country.swift": ["56000": "ReferenceEconomy: the reference economy's own numbers", "2500": "ReferenceEconomy", "330000": "ReferenceEconomy"],
         "Currency.swift": ["1000": "rounding steps of nicePrice", "5000": "rounding steps", "10000": "rounding steps", "50000": "rounding steps", "100000": "rounding steps", "0142": "unicode escape of a currency sign, not money"],
+        "TradeRoutes.swift": ["86_400": "seconds in a day, not money"],
         "Cover.swift": ["1_000": "city population in thousands, not money"],
         "LandRules.swift": ["16_000": "square metres of land per million people, not money", "160_000": "minimum square metres of a country, not money"],
         "ComputerLandlords.swift": ["2166136261": "FNV-1a offset basis for a stable id prefix, not money", "16777619": "FNV-1a prime, not money"],

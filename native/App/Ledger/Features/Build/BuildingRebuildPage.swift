@@ -104,9 +104,9 @@ struct BuildingRebuildPage: View {
         let materials: String = option.materials.sorted { $0.value > $1.value }.prefix(4).map { "\($0.value) \($0.key.rawValue)" }.joined(separator: ", ")
         return VStack(spacing: 0) {
             OwnBuildingRow(title: count == 0 ? "No tenants to tell" : count == 1 ? "Notice to 1 tenant" : "Notice to \(count) tenants",
-                           detail: count == 0 ? "Work can start now" : "They move out, then work starts", value: count == 0 ? "" : noticeValue(read), icon: .group)
+                           detail: count == 0 ? "Work can start now" : "They move out, then work starts", value: count == 0 ? "" : noticeValue(read), icon: .group, valueMark: playerTenants(read) > 0 ? .real : nil)
             MBHairline()
-            OwnBuildingRow(title: "Building time", detail: "20 weeks, plus 5 a floor", value: "\(option.weeks) weeks", icon: .wrench)
+            OwnBuildingRow(title: "Building time", detail: "20 weeks, plus 5 a floor", value: "\(option.weeks) weeks", icon: .wrench, valueMark: playerTenants(read) > 0 ? .game : nil)
             MBHairline()
             OwnBuildingRow(title: "Knock down and build", detail: materials, value: store.buildingMoney(Double(option.cost)), icon: .tag)
         }
@@ -156,7 +156,7 @@ struct BuildingRebuildPage: View {
                 let week: Int = store.engine?.state.week ?? 0
                 let answer: BuildingRebuildAnswer = try await service.buildingRebuildStart(place: placeID, floors: option.floors, cost: option.cost, gameWeek: week)
                 if answer.noticed != nil {
-                    let day: String = answer.noticeAt.map { "on \(CityNeighbourWords.when($0))" } ?? "in \(BuildingNoticeRules.playerRealDays) real days"
+                    let day: String = answer.noticeAt.map { "on \(RealTimeWords.when(Date(timeIntervalSince1970: $0)))" } ?? "in \(RealTimeWords.days(BuildingNoticeRules.playerRealDays))"
                     store.show("Notice given. The player leaves \(day).", tone: "n")
                 } else if let began = answer.startWeek, let need = answer.needWeeks {
                     store.act { (e: inout GameEngine) in

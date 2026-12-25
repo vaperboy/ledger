@@ -27,6 +27,8 @@ select pg_temp.sync(pg_temp.id('no'), 190000, 'NOK', 1);
 update public.money_accounts set balance = 100000 where owner_kind = 'player';
 update public.profiles set level = 40;
 
+create or replace function private.rent_by_clock(uid uuid) returns boolean language sql stable set search_path = '' as $$ select true $$;
+
 do $$
 declare s uuid := pg_temp.id('uk'); b uuid := pg_temp.id('no'); lid uuid; lease jsonb; wb numeric; ws numeric;
 begin

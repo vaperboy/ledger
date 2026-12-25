@@ -47,7 +47,7 @@ struct StoreApp: View {
         h.combine(purchases.catalogLoaded)
         h.combine(season.pass.owned.count)
         h.combine(season.pass.tier)
-        h.combine(session.state.firstPurchaseDone)
+        h.combine(session.state.doubledPacks)
         h.combine(session.state.boxes)
         h.combine(ads.freeMoneyLeft)
         return h.finalize()
@@ -285,7 +285,7 @@ struct StoreApp: View {
 
     @ViewBuilder private var celebrationLayer: some View {
         if let celebration {
-            StoreCelebration(data: celebration, useNow: { self.celebration = nil; store.push(.customise) }, close: { self.celebration = nil })
+            StoreCelebration(data: celebration, useNow: { self.celebration = nil; WardrobeFocus.shared.show(celebration.items.first?.item); store.push(.customise) }, close: { self.celebration = nil })
                 .transition(.opacity)
         }
     }
@@ -335,7 +335,7 @@ struct StoreApp: View {
 
     private func refresh() {
         let next = StoreSummary.make(session: session, season: season, purchases: purchases, ads: ads,
-                                     premium: season.premiumOpen(plus: ent.isPlus, founder: ent.isFounder), paidBoxesAllowed: paidBoxesAllowed)
+                                     premium: season.premiumOpen(plus: ent.hasPlusPerks, founder: ent.isFounder), paidBoxesAllowed: paidBoxesAllowed)
         if next != summary { summary = next }
     }
 
@@ -346,8 +346,10 @@ struct StoreApp: View {
     }
 
     private func claimFree() {
+        guard ads.canOfferFreeMoney else { return }
         Task {
-            if await ads.watchForFreeMoney(), await session.claimFreeMoney() { MBHaptics.play(.rewardRise) }
+            guard await ads.watchForFreeMoney() else { store.tell("", AdCoordinator.missedLine, tone: "n"); return }
+            if await session.claimFreeMoney() { MBHaptics.play(.rewardRise) }
         }
     }
 

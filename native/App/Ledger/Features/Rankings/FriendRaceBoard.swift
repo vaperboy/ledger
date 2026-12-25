@@ -47,7 +47,7 @@ struct FriendRaceBoard: View {
                 }
             }
             .accessibilityElement(children: .combine)
-            Text("Average growth per game week you play. Pressing Next day more does not help.")
+            Text("Average growth per game week you play, counting at least \(FriendRace.fewestRaceWeeks) weeks. Pressing Next day more does not help.")
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
             if at > 0 {
@@ -96,7 +96,7 @@ struct FriendRaceBoard: View {
                     .accessibilityIdentifier("board-race-rules")
             }
             if rules {
-                Text("Friends race on net worth growth per game week played this week. First place wins \(FriendRace.rewardGold[0]) gold, second \(FriendRace.rewardGold[1]) and third \(FriendRace.rewardGold[2]). A new race starts every week.")
+                Text("Friends race on net worth growth per game week played this week, leaving out money bought with gold. First place wins \(FriendRace.rewardGold[0]) gold, second \(FriendRace.rewardGold[1]) and third \(FriendRace.rewardGold[2]). A new race starts every week.")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -111,6 +111,8 @@ struct FriendRaceBoard: View {
                 Text(stake.title).mbText(.momentTitle).fixedSize(horizontal: false, vertical: true)
                 Text(stake.standing).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 if stake.canJoin {
+                    Text(stake.rule).mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("board-race-stake-rule")
                     Button("Stake \(stake.stake) gold") { Task { await join() } }
                         .buttonStyle(MBSecondaryButtonStyle(size: .compact))
                         .disabled(busy)

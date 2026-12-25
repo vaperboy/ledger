@@ -67,6 +67,7 @@ insert into reset_kept values
   ('private.store_price_overrides'),
   ('private.store_rarity_prices'),
   ('private.purchase_claims'),
+  ('private.store_first_buys'), ('private.plan_gold'),
   ('private.store_regions'),
   ('private.store_retired'),
   ('private.store_seasons'),
@@ -199,7 +200,7 @@ insert into reset_wiped select t from unnest(array['public.city_additions', 'pub
 insert into reset_kept select t from unnest(array['private.sanctions']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['public.apple_revocations']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['public.race_stakes', 'public.race_pots']) t where to_regclass(t) is not null;
-insert into reset_wiped select t from unnest(array['public.city_shop_tax_paid', 'public.city_surveys', 'private.trade_shipments']) t where to_regclass(t) is not null;
+insert into reset_wiped select t from unnest(array['public.city_shop_tax_paid', 'public.city_surveys', 'private.city_closures', 'private.rent_months']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['public.storefront_rules', 'private.player_storefronts']) t where to_regclass(t) is not null;
 
 do $$

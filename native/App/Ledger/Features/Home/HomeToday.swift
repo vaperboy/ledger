@@ -27,7 +27,7 @@ extension HomeSummary {
 }
 
 struct HomeTodaySummary: Equatable, Sendable {
-    enum Kind: String, Sendable { case trading, weather, delivery, news }
+    enum Kind: String, Sendable { case trading, weather, delivery }
 
     struct Line: Equatable, Sendable, Identifiable {
         var kind: Kind
@@ -39,42 +39,37 @@ struct HomeTodaySummary: Equatable, Sendable {
         var id: String { kind.rawValue }
     }
 
-    struct News: Equatable, Sendable, Identifiable {
-        var id: Int
-        var text: String
-        var tone: Int
-    }
-
     var lines: [Line] = []
     var cashIn: Double = 0
     var cashOut: Double = 0
-    var news: [News] = []
+    var bankDate: String = ""
 
     static let shownDeliveries = 3
 
     static func make(_ e: GameEngine) -> HomeTodaySummary {
         let moved: (moneyIn: Double, moneyOut: Double) = money(e)
-        return HomeTodaySummary(lines: [trading(e), delivery(e), weather(e), news(e)].compactMap { (line: Line?) -> Line? in line },
-                                cashIn: moved.moneyIn, cashOut: moved.moneyOut, news: earlierNews(e))
+        return HomeTodaySummary(lines: [trading(e), delivery(e), weather(e)].compactMap { (line: Line?) -> Line? in line },
+                                cashIn: moved.moneyIn, cashOut: moved.moneyOut, bankDate: bankDate(e))
+    }
+
+    private static func newestBankLine(_ e: GameEngine) -> StatementLine? {
+        e.state.statement.max { (a: StatementLine, b: StatementLine) -> Bool in a.week * 7 + a.day < b.week * 7 + b.day }
+    }
+
+    static func bankDate(_ e: GameEngine) -> String {
+        guard let line = newestBankLine(e) else { return "" }
+        return HomeDateSight.dayMonth(GameCalendar.dateString(week: line.week, dayOffset: line.day))
     }
 
     static func money(_ e: GameEngine) -> (moneyIn: Double, moneyOut: Double) {
-        guard let latest: Int = e.state.statement.map({ (l: StatementLine) -> Int in l.week * 7 + l.day }).max() else { return (0, 0) }
+        guard let newest = newestBankLine(e) else { return (0, 0) }
+        let latest: Int = newest.week * 7 + newest.day
         var inflow: Double = 0
         var outflow: Double = 0
         for l in e.state.statement where l.week * 7 + l.day == latest {
             if l.amount > 0 { inflow += l.amount } else { outflow -= l.amount }
         }
         return (inflow, outflow)
-    }
-
-    static func weekNews(_ e: GameEngine) -> [NewsItem] {
-        e.news.filter { (n: NewsItem) -> Bool in n.week == e.state.week && !n.text.hasPrefix("Tip: ") }
-            .sorted { (a: NewsItem, b: NewsItem) -> Bool in a.id > b.id }
-    }
-
-    static func earlierNews(_ e: GameEngine) -> [News] {
-        weekNews(e).dropFirst().prefix(2).map { (n: NewsItem) -> News in News(id: n.id, text: n.text, tone: n.tone == "bad" ? -1 : (n.tone == "good" ? 1 : 0)) }
     }
 
     static func trading(_ e: GameEngine) -> Line? {
@@ -85,10 +80,10 @@ struct HomeTodaySummary: Equatable, Sendable {
         if days.count > 1 {
             let change: Double = last - days[days.count - 2]
             detail = abs(change) < 0.5 ? "The same as the day before"
-                : currency.amount(abs(change)) + (change > 0 ? " more than" : " less than") + " the day before"
+                : currency.amount(abs(change)) + (change > 0 ? " better than" : " worse than") + " the day before"
             if abs(change) >= 0.5, let mover = mover(e, up: change > 0) { detail += ", mostly " + mover }
         }
-        return Line(kind: .trading, title: "Last day of trading " + currency.change(last), detail: detail,
+        return Line(kind: .trading, title: tradingTitle(last, amount: currency.amount(abs(last))), detail: detail,
                     tone: last > 0.5 ? 1 : (last < -0.5 ? -1 : 0), icon: last < -0.5 ? .chartDown : .chartUp)
     }
 
@@ -105,19 +100,41 @@ struct HomeTodaySummary: Equatable, Sendable {
         return moves.max { $0.change < $1.change }?.name
     }
 
+    static func tradingTitle(_ profit: Double, amount: String) -> String {
+        if abs(profit) < 0.5 { return "Yesterday you broke even" }
+        return (profit > 0 ? "Yesterday you made " : "Yesterday you lost ") + amount
+    }
+
+    static func listed(_ words: [String]) -> String {
+        guard words.count > 1, let last = words.last else { return words.first ?? "" }
+        return words.dropLast().joined(separator: ", ") + " and " + last
+    }
+
+    static func deliveryText(_ groups: [(company: String, goods: [String])]) -> String {
+        var room: Int = shownDeliveries
+        var hidden: Int = 0
+        var parts: [String] = []
+        for group in groups {
+            let shown: [String] = Array(group.goods.prefix(room))
+            room -= shown.count
+            hidden += group.goods.count - shown.count
+            if !shown.isEmpty { parts.append(listed(shown) + " for " + group.company) }
+        }
+        return parts.joined(separator: "; ") + (hidden > 0 ? " and \(hidden) more" : "")
+    }
+
     static func delivery(_ e: GameEngine) -> Line? {
-        var goods: [String] = []
+        var groups: [(company: String, goods: [String])] = []
         var first: Int = 0
         for co in e.state.liveCompanies where co.status == .open {
-            for row in e.supplierGoods(companyID: co.id) where row.inTransit > 0 {
-                goods.append("\(row.inTransit.formatted()) \(row.name.lowercased()) for \(co.name)")
-                if first == 0 { first = co.id }
-            }
+            let goods: [String] = e.supplierGoods(companyID: co.id).filter { $0.inTransit > 0 }
+                .map { "\($0.inTransit.formatted()) \($0.name.lowercased())" }
+            guard !goods.isEmpty else { continue }
+            groups.append((company: co.name, goods: goods))
+            if first == 0 { first = co.id }
         }
-        guard !goods.isEmpty else { return nil }
-        let more: Int = goods.count - shownDeliveries
-        let detail: String = goods.prefix(shownDeliveries).joined(separator: ", ") + (more > 0 ? " and \(more) more" : "")
-        return Line(kind: .delivery, title: "On the way", detail: detail, icon: .truck, companyID: first)
+        guard !groups.isEmpty else { return nil }
+        return Line(kind: .delivery, title: "On the way", detail: deliveryText(groups), icon: .truck, companyID: first)
     }
 
     static func weather(_ e: GameEngine) -> Line? {
@@ -136,11 +153,6 @@ struct HomeTodaySummary: Equatable, Sendable {
         let icon: MBIcon = WeatherText.icon(now.kind)
         return Line(kind: .weather, title: title, detail: detail, tone: tone, icon: icon)
     }
-
-    static func news(_ e: GameEngine) -> Line? {
-        guard let item = weekNews(e).first else { return nil }
-        return Line(kind: .news, title: item.text, detail: "In the news this week", tone: item.tone == "bad" ? -1 : (item.tone == "good" ? 1 : 0), icon: .bell)
-    }
 }
 
 struct HomeGoalSummary: Equatable, Sendable {
@@ -150,6 +162,13 @@ struct HomeGoalSummary: Equatable, Sendable {
     var ready: Bool
     var xp: Int
     var gold: Int
+    var entry: PlayMissions.Entry
+
+    var heading: String { (ready ? "Goal done: " : "Next goal: ") + title }
+
+    var reward: String { gold > 0 ? "+\(gold) gold and \(xp) XP" : "+\(xp) XP" }
+
+    var detail: String { ready ? reward : progress + ", " + reward }
 
     static func pick(_ entries: [PlayMissions.Entry]) -> PlayMissions.Entry? {
         let open: [PlayMissions.Entry] = entries.filter { (m: PlayMissions.Entry) -> Bool in !m.claimed }
@@ -161,7 +180,7 @@ struct HomeGoalSummary: Equatable, Sendable {
         guard let m = pick(e.missionEntries(.day)) ?? pick(e.missionEntries(.week)) else { return nil }
         let currency: Currency = e.homeCurrency
         let words: String = MissionCardSummary.words(progress: m.progress, target: m.target, money: m.money) { (v: Double) -> String in currency.amount(v) }
-        return HomeGoalSummary(title: m.title, progress: m.ready ? "Reward ready" : words, fraction: m.fraction, ready: m.ready, xp: m.xp, gold: m.gold)
+        return HomeGoalSummary(title: m.title, progress: words, fraction: m.fraction, ready: m.ready, xp: m.xp, gold: m.gold, entry: m)
     }
 }
 
@@ -174,6 +193,21 @@ struct HomeSeasonSummary: Equatable, Sendable {
     var nextTier: Int
     var nextID: String
     var nextTitle: String
+    var nextKind: String = ""
+
+    var detail: String {
+        let days: String = RealTimeWords.daysLeft(daysLeft)
+        guard !nextTitle.isEmpty else { return days }
+        let named: Bool = nextKind.isEmpty || nextTitle.localizedCaseInsensitiveContains(nextKind)
+        return "Next reward: " + nextTitle + (named ? "" : " " + nextKind.lowercased()) + ". " + days
+    }
+
+    static func kindWords(_ reward: SeasonReward) -> String {
+        switch reward.kind {
+        case .gold, .box, .xp: return ""
+        default: return reward.kindLabel
+        }
+    }
 
     static func make(_ pass: SeasonPass, today: Int) -> HomeSeasonSummary? {
         let left: Int = pass.daysLeft(today: today)
@@ -190,7 +224,8 @@ struct HomeSeasonSummary: Equatable, Sendable {
         }
         let fraction: Double = pass.isComplete ? 1 : (Double(pass.tier) + pass.tierProgress) / Double(SeasonPass.tierCount)
         return HomeSeasonSummary(number: pass.seasonNumber, tier: pass.tier, tiers: SeasonPass.tierCount, fraction: min(1, max(0, fraction)),
-                                 daysLeft: left, nextTier: nextTier, nextID: next?.id ?? "", nextTitle: next?.title ?? "")
+                                 daysLeft: left, nextTier: nextTier, nextID: next?.id ?? "", nextTitle: next?.title ?? "",
+                                 nextKind: next.map { (r: SeasonReward) -> String in kindWords(r) } ?? "")
     }
 }
 
@@ -198,6 +233,7 @@ struct HomeTodayCard: View {
     let summary: HomeTodaySummary
     let look: PlayerLook
     @Environment(GameStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -215,9 +251,12 @@ struct HomeTodayCard: View {
     }
 
     private var money: some View {
-        HStack(spacing: MB.Space.s) {
-            figure("Money in", summary.cashIn, look.gain, id: "home-money-in")
-            figure("Money out", summary.cashOut, look.loss, id: "home-money-out")
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Bank, " + summary.bankDate).mbText(.caption, color: look.soft).lineLimit(1)
+            HStack(spacing: MB.Space.s) {
+                figure("Paid in", summary.cashIn, look.gain, id: "home-money-in")
+                figure("Paid out", summary.cashOut, look.loss, id: "home-money-out")
+            }
         }
         .padding(.bottom, MB.Space.xs)
     }
@@ -230,7 +269,7 @@ struct HomeTodayCard: View {
             } label: {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title).mbText(.caption, color: look.soft).lineLimit(1).minimumScaleFactor(0.7)
-                    MBRollingFigure(value: value, currency: currency, role: .cardFigure, tint: tint, start: .zero)
+                    MBRollingFigure(value: value, currency: currency, role: .rowFigure, tint: tint, start: .zero)
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                 }
@@ -255,8 +294,8 @@ struct HomeTodayCard: View {
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(look.tile))
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(line.title).mbText(.name, color: look.ink).lineLimit(3)
-                    Text(line.detail).mbText(.caption, color: look.soft).lineLimit(3)
+                    Text(line.title).mbText(.bodyStrong, color: look.ink).lineLimit(type.isAccessibilitySize ? 4 : 2)
+                    Text(line.detail).mbText(.caption, color: look.soft).lineLimit(type.isAccessibilitySize ? 4 : 2)
                 }
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -274,46 +313,68 @@ struct HomeTodayCard: View {
     private func open(_ line: HomeTodaySummary.Line) {
         switch line.kind {
         case .trading: store.openApp(.profile, request: .stats)
-        case .weather, .news: store.openApp(.inbox, tab: .news)
+        case .weather: store.openApp(.inbox, tab: .news)
         case .delivery: store.push(.company(line.companyID))
         }
     }
 }
 
-private struct HomeRewardRow<Picture: View>: View {
+private struct HomeRewardRow<Trailing: View>: View {
     let look: PlayerLook
     let title: String
     let detail: String
     var mark: ClockMark? = nil
     let fraction: Double
+    let reward: Unlockable?
+    let identifier: String
     let action: () -> Void
-    @ViewBuilder let picture: () -> Picture
+    @ViewBuilder let trailing: () -> Trailing
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        Button {
-            MBHaptics.play(.tick)
-            action()
-        } label: {
-            HStack(spacing: MB.Space.m) {
-                picture().frame(width: 60, height: 60)
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text(title).mbText(.name, color: look.ink).lineLimit(3)
-                    MBProgressBar(fraction: fraction, tint: look.accent, height: 6)
-                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
-                        if let mark { ClockMarkView(mark: mark, color: look.soft) }
-                        Text(detail).mbText(.caption, color: look.soft).lineLimit(3)
+        HStack(spacing: MB.Space.s) {
+            Button {
+                MBHaptics.play(.tick)
+                action()
+            } label: {
+                HStack(spacing: MB.Space.m) {
+                    picture.accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(title).mbText(.bodyStrong, color: look.ink).lineLimit(type.isAccessibilitySize ? 4 : 2)
+                        HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
+                            if let mark { ClockMarkView(mark: mark, color: look.soft) }
+                            Text(detail).mbText(.caption, color: look.soft).lineLimit(type.isAccessibilitySize ? 4 : 2)
+                        }
+                        MBProgressBar(fraction: fraction, tint: look.accent, height: 4)
                     }
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
                 }
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
+                .frame(minHeight: MB.Space.touch)
+                .contentShape(Rectangle())
             }
-            .padding(MB.Space.m)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(look.tile))
-            .contentShape(Rectangle())
+            .buttonStyle(MBPressStyle())
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(identifier)
+            trailing()
         }
-        .buttonStyle(MBPressStyle())
-        .accessibilityElement(children: .combine)
+        .padding(.horizontal, MB.Space.m)
+        .padding(.vertical, MB.Space.s)
+        .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(look.tile))
+        .accessibilityElement(children: .contain)
+    }
+
+    private var picture: some View {
+        Group {
+            if let reward {
+                RewardPicture(item: reward, size: MB.Space.row - MB.Space.s)
+            } else {
+                MBIconView(.trophy, size: MB.Icon.l, color: look.accent)
+            }
+        }
+        .frame(width: MB.Space.touch, height: MB.Space.touch)
+        .background(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).fill(look.tile))
     }
 }
 
@@ -322,16 +383,23 @@ struct HomeGoalCard: View {
     let look: PlayerLook
     @Environment(GameStore.self) private var store
 
-    private var reward: String {
-        summary.gold > 0 ? "+\(summary.gold) gold and \(summary.xp) XP" : "+\(summary.xp) XP"
+    var body: some View {
+        HomeRewardRow(look: look, title: summary.heading, detail: summary.detail, fraction: summary.fraction,
+                      reward: summary.gold > 0 ? .gold(summary.gold) : .xp(summary.xp), identifier: "home-next-goal",
+                      action: { store.openGoals(tab: .missions) }) {
+            if summary.ready {
+                Button("Claim") { claim() }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .compact))
+                    .fixedSize()
+                    .accessibilityLabel("Claim " + summary.title)
+                    .accessibilityIdentifier("home-goal-claim")
+            }
+        }
     }
 
-    var body: some View {
-        HomeRewardRow(look: look, title: "Next goal: " + summary.title, detail: summary.progress + ", " + reward,
-                      fraction: summary.fraction, action: { store.openGoals(tab: .missions) }) {
-            RewardThumb(item: summary.gold > 0 ? .gold(summary.gold) : .xp(summary.xp), size: 56, opensPreview: false)
-        }
-        .accessibilityIdentifier("home-next-goal")
+    private func claim() {
+        guard store.claimMission(summary.entry) != nil else { return }
+        store.tell("Reward claimed", summary.reward, tone: "good")
     }
 }
 
@@ -340,21 +408,11 @@ struct HomeSeasonCard: View {
     let look: PlayerLook
     @Environment(GameStore.self) private var store
 
-    private var detail: String {
-        let days: String = RealTimeWords.daysLeft(summary.daysLeft)
-        guard !summary.nextTitle.isEmpty else { return days }
-        return "Step \(summary.nextTier): \(summary.nextTitle). " + days
-    }
-
     var body: some View {
-        HomeRewardRow(look: look, title: "Season \(summary.number), step \(summary.tier) of \(summary.tiers)", detail: detail, mark: .real,
-                      fraction: summary.fraction, action: { store.openGoals(tab: .pass) }) {
-            if let reward = LookKit.item(summary.nextID) {
-                RewardThumb(item: Unlockable(reward), size: 56, opensPreview: false)
-            } else {
-                MBIconView(.trophy, size: MB.Icon.l, color: look.accent)
-            }
+        HomeRewardRow(look: look, title: "Season \(summary.number), step \(summary.tier) of \(summary.tiers)", detail: summary.detail, mark: .real,
+                      fraction: summary.fraction, reward: LookKit.item(summary.nextID).map { (r: SeasonReward) -> Unlockable in Unlockable(r) },
+                      identifier: "home-season", action: { store.openGoals(tab: .pass) }) {
+            EmptyView()
         }
-        .accessibilityIdentifier("home-season")
     }
 }

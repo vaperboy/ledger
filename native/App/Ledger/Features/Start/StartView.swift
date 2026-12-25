@@ -88,12 +88,23 @@ struct StartView: View {
 
     private func startNew() {
         returning = false
-        go(Terms.accepted ? .founder : .terms)
+        resumeAfterSignIn = false
+        switch StartRule.newGameStep(termsAccepted: Terms.accepted, mustSignIn: online.mustSignInWithApple) {
+        case .terms: go(.terms)
+        case .signIn: go(.signIn)
+        case .founder: go(.founder)
+        }
     }
 
     private func haveAccount() {
         returning = true
         go(Terms.accepted ? .signIn : .terms)
+    }
+
+    private func leaveTerms() {
+        returning = false
+        continueAfterTerms = false
+        go(.home)
     }
 
     private func leaveSignIn() {
@@ -174,7 +185,7 @@ struct StartView: View {
                         } else {
                             proceed(resume: resume)
                         }
-                    })
+                    }, close: { leaveTerms() })
                 }
             case .signIn:
                 flowPage {
@@ -182,7 +193,7 @@ struct StartView: View {
                         AppleStartGate(title: "Welcome back", text: "Sign in to get your game back.", close: { leaveSignIn() }, retry: { Task { await fetchAccountGame() } })
                             .task(id: online.isSignedIn) { if online.isSignedIn { await fetchAccountGame() } }
                     } else {
-                        AppleStartGate()
+                        AppleStartGate(close: { go(.home) })
                             .onChange(of: online.mustSignInWithApple) { _, must in
                                 if !must && flow == .signIn { proceed(resume: resumeAfterSignIn) }
                             }
@@ -196,6 +207,9 @@ struct StartView: View {
         .allowsHitTesting(cover > 0.01)
         .task(id: store.isLoadingSave) { if !store.isLoadingSave { refreshSummary() } }
         .task(id: launch.loadCount) { await run() }
+        .onChange(of: online.mustSignInWithApple) { _, must in
+            if must && flow == .founder { startNew() }
+        }
         .onChange(of: target, initial: true) { _, value in
             withAnimation(MBMotion.timed(.easeOut, MBMotion.short).speed(MBMotion.speed)) { fraction = max(fraction, value) }
         }

@@ -11,6 +11,7 @@ final class AdMobProvider: NSObject, AdProvider, FullScreenContentDelegate {
     private var interstitial: InterstitialAd?
     private var rewarded: RewardedAd?
     private var finish: (() -> Void)?
+    private var failedToShow = false
 
     private var top: UIViewController? {
         let root = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.rootViewController
@@ -57,10 +58,10 @@ final class AdMobProvider: NSObject, AdProvider, FullScreenContentDelegate {
         return true
     }
 
-    func showRewarded(verification: AdVerification?) async -> Bool {
-        guard isAvailable, finish == nil else { return false }
+    func showRewarded(verification: AdVerification?) async -> AdResult {
+        guard isAvailable, finish == nil else { return .notLoaded }
         if rewarded == nil { await load() }
-        guard finish == nil, let ad = rewarded, let vc = top else { return false }
+        guard finish == nil, let ad = rewarded, let vc = top else { return .notLoaded }
         rewarded = nil
         if let verification {
             let options = ServerSideVerificationOptions()
@@ -69,15 +70,17 @@ final class AdMobProvider: NSObject, AdProvider, FullScreenContentDelegate {
             ad.serverSideVerificationOptions = options
         }
         var earned = false
+        failedToShow = false
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             finish = { done.resume() }
             ad.present(from: vc) { earned = true }
         }
         Task { await load() }
-        return earned
+        if earned { return .earned }
+        return failedToShow ? .notLoaded : .closedEarly
     }
 
     func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) { finish?(); finish = nil }
-    func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) { finish?(); finish = nil }
+    func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) { failedToShow = true; finish?(); finish = nil }
 }
 #endif

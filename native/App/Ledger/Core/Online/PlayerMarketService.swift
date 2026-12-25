@@ -23,7 +23,25 @@ struct ServerListingWire: Decodable, Equatable, Sendable {
     }
 }
 
+struct ServerMineWire: Decodable, Sendable {
+    struct Row: Decodable, Sendable {
+        var id: String
+        var kind: String
+        var countryCode: String
+        var good: String?
+        var quantity: Int
+
+        var ownGoods: ServerOwnGoods? {
+            guard kind == "goods", let good else { return nil }
+            return ServerOwnGoods(serverID: id, good: good, countryCode: countryCode, quantity: quantity)
+        }
+    }
+
+    var listings: [Row]
+}
+
 protocol PlayerMarketService: Sendable {
+    func playerMarketMine() async throws -> ServerMineWire
     func playerMarketBrowse(country: String?, kind: String?) async throws -> [ServerListingWire]
     func goodsMarket(country: String) async throws -> GoodsMarketBoard
     func worldEconomy() async throws -> WorldEconomyBoard
@@ -35,6 +53,7 @@ protocol PlayerMarketService: Sendable {
 }
 
 extension PlayerMarketService {
+    func playerMarketMine() async throws -> ServerMineWire { throw OnlineError.offline }
     func playerMarketBrowse(country: String?, kind: String?) async throws -> [ServerListingWire] { throw OnlineError.offline }
     func goodsMarket(country: String) async throws -> GoodsMarketBoard { throw OnlineError.offline }
     func worldEconomy() async throws -> WorldEconomyBoard { throw OnlineError.offline }
@@ -46,6 +65,10 @@ extension PlayerMarketService {
 }
 
 extension SupabaseOnlineService: PlayerMarketService {
+    func playerMarketMine() async throws -> ServerMineWire {
+        try decode(ServerMineWire.self, try await rpcData("player_market_mine", [:], read: true))
+    }
+
     func playerMarketBrowse(country: String?, kind: String?) async throws -> [ServerListingWire] {
         var params: [String: Any] = ["p_limit": 300]
         if let country { params["p_country"] = country }

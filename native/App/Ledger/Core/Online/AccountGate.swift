@@ -8,6 +8,7 @@ final class AccountGate {
 
     private(set) var asked: PlayAction?
     @ObservationIgnored var isGuest: @MainActor () -> Bool = { false }
+    @ObservationIgnored var cityIsShared: @MainActor () -> Bool = { false }
 
     func stops(_ action: PlayAction) -> Bool {
         guard AccountNeeds.stops(action, guest: isGuest()) else { return false }

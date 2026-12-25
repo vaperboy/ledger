@@ -188,7 +188,8 @@ final class PlayerMarketServerGoodsTests: XCTestCase {
         e.mirrorServerGoods([listing("mine-1", seller: "T", mine: true, quantity: 20, price: 11)])
         XCTAssertNil(e.localListingID(forServer: "mine-1"))
         XCTAssertFalse(e.myMarketListings().contains { $0.kind == .goods })
-        XCTAssertEqual(e.state.marketStockQuantity(of: e.state.playerOwner, good: flour, countryCode: "NO"), held, accuracy: 0.001)
+        XCTAssertEqual(e.state.marketStockQuantity(of: e.state.playerOwner, good: flour, countryCode: "NO"), held - 20, accuracy: 0.001)
+        XCTAssertEqual(e.listedGoodsRows.map(\.quantity), [20])
     }
 
     func testASaleSettlementPaysTheNetAmountAndTakesTheGoodsOnce() throws {

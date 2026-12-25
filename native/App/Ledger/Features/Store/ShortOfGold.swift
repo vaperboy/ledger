@@ -13,7 +13,6 @@ struct ShortOfGoldCard: View {
         let session: StoreSession = StoreSession.shared
         let have: Int = session.available
         let short: Int = max(0, needed - have)
-        let first: Bool = !session.state.firstPurchaseDone
         VStack(spacing: MB.Space.m) {
             HStack(spacing: MB.Space.l) {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
@@ -32,8 +31,8 @@ struct ShortOfGoldCard: View {
             }
             .accessibilityElement(children: .combine)
             VStack(spacing: 0) {
-                ForEach(deals(short: short, first: first)) { (p: GoldPack) in
-                    row(p, short: short, first: first)
+                ForEach(deals(short: short)) { (p: GoldPack) in
+                    row(p, short: short, first: session.state.isFirst(p))
                 }
             }
             .mbCard(lift: .flat)
@@ -43,6 +42,7 @@ struct ShortOfGoldCard: View {
         .mbSheetFooter {
             Button("See all packs") { onPacks() }
                 .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("short-see-packs")
             Button("Not now") { close() }
                 .buttonStyle(MBQuietButtonStyle())
         }
@@ -66,8 +66,9 @@ struct ShortOfGoldCard: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func deals(short: Int, first: Bool) -> [GoldPack] {
-        var out: [GoldPack] = Array(GoldStore.packs.filter { GoldStore.totalGold($0, firstPurchase: first) >= short }.sorted { $0.priceCents < $1.priceCents }.prefix(2))
+    private func deals(short: Int) -> [GoldPack] {
+        let state: StoreState = StoreSession.shared.state
+        var out: [GoldPack] = Array(GoldStore.packs.filter { GoldStore.totalGold($0, firstPurchase: state.isFirst($0)) >= short }.sorted { $0.priceCents < $1.priceCents }.prefix(2))
         if let best = StorePurchase.bestPack, !out.contains(where: { $0.id == best.id }) { out.append(best) }
         return Array(out.prefix(3))
     }

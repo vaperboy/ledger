@@ -9,6 +9,7 @@ struct OfferedItemsSection: View {
     var companyID: Int
     var rows: [ItemRowSummary]
     var supplies: [StockOutlookRow]
+    var outsideHelp = false
     var service: Bool
     var cur: Currency
     var canAdd: Bool
@@ -43,6 +44,14 @@ struct OfferedItemsSection: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             suppliesBlock
+            if outsideHelp {
+                Button { MBHaptics.play(.tick); onOrder() } label: {
+                    MBRow(title: "Outside help", subtitle: "Bought as needed", chevron: true)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityIdentifier("outside-help")
+            }
         }
     }
 

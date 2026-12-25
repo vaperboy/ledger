@@ -12,7 +12,7 @@ enum SupplyDealWords {
 
     static func next(_ seconds: Double?, now: Date = Date()) -> String {
         guard let seconds else { return "" }
-        return "Next in \(RoadText.wait(until: seconds, now: now)), \(date(seconds))"
+        return "Next in \(RoadText.wait(until: seconds, now: now)), \(RealTimeWords.when(Date(timeIntervalSince1970: seconds)))"
     }
 
     static func goodName(_ good: String, _ e: GameEngine) -> String {
@@ -44,7 +44,7 @@ struct SupplyDealsScreen: View {
                         .buttonStyle(MBSecondaryButtonStyle(size: .large))
                         .accessibilityIdentifier("supply-offer-new")
                 } else if deals.unavailable {
-                    DeliveryUnavailable()
+                    DeliveryUnavailable(problem: deals.problem) { Task { if let service = ServerWorldStore.shared.service { await deals.sync(store: store, service: service) } } }
                 } else {
                     MBSkeletonCard(kind: .half)
                 }
@@ -68,6 +68,7 @@ struct SupplyDealsScreen: View {
                         MBRow(title: d.sellerName ?? d.sellerPlayer ?? "", subtitle: SupplyDealWords.row(d.quantity, SupplyDealWords.goodName(d.good, e).lowercased(), to: d.buyerName ?? ""), chevron: true, leading: {
                             SupplierGoodPicture(good: GoodID(rawValue: d.good), name: SupplyDealWords.goodName(d.good, e))
                         })
+                        .subtitleClock(.real)
                     }
                     .buttonStyle(MBPressStyle())
                     .accessibilityIdentifier("supply-deal-\(d.id)")
@@ -111,7 +112,7 @@ struct SupplyDealScreen: View {
                         SupplierGoodPicture(good: good, name: name, size: 84)
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
                             Text("\(d.quantity) \(name.lowercased())").mbText(.cardTitle)
-                            Text(SupplyDealWords.every).mbText(.body, color: MB.ink)
+                            RealTimeLabel(SupplyDealWords.every, role: .body, color: MB.ink)
                             Text(DeliveryMoney.server(d.unitPrice, code: d.currency, e) + " each, at most").mbText(.caption, color: MB.inkSoft)
                         }
                     }
@@ -159,6 +160,7 @@ struct SupplyDealScreen: View {
             MBRow(title: offered, subtitle: d.answeredAt == nil ? nil : "On \(SupplyDealWords.date(d.answeredAt))", leading: { MBIconView(.check, size: 18, color: MB.brass) })
             if d.status == "live" {
                 MBRow(title: record, subtitle: SupplyDealWords.next(d.nextDue), leading: { MBIconView(.truck, size: 18, color: MB.brass) })
+                    .subtitleClock(.real)
             }
             MBRow(title: d.ending ? "Ends after the next delivery" : "Runs until one of you ends it", subtitle: d.ending ? nil : "The next delivery still comes",
                   leading: { MBIconView(.document, size: 18, color: MB.brass) })
@@ -204,6 +206,7 @@ struct SupplyOfferScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var listings: [ServerListingWire]?
     @State private var failed = false
+    @State private var prospectsFailure: String?
     @State private var listing: ServerListingWire?
     @State private var prospects: [GoodsDealProspect] = []
     @State private var prospect: String?
@@ -214,7 +217,7 @@ struct SupplyOfferScreen: View {
         MBScroll {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 if failed {
-                    DeliveryUnavailable()
+                    DeliveryUnavailable(problem: deals.problem)
                 } else if let e = store.engine, let listings {
                     if listings.isEmpty {
                         MBEmptyState.nothingYet(title: "List goods on the marketplace first.")
@@ -223,6 +226,7 @@ struct SupplyOfferScreen: View {
                         ForEach(listings, id: \.id) { (l: ServerListingWire) in
                             MBChoiceRow(title: SupplyDealWords.goodName(l.good ?? "", e), subtitle: "\(l.quantity) listed", selected: l.id == listing?.id) { pick(l) }
                         }
+                        if let listing, let prospectsFailure { MBEmptyState.error(title: prospectsFailure, retry: { pick(listing) }) }
                         if let listing { form(listing, e) }
                     }
                 } else {
@@ -249,7 +253,7 @@ struct SupplyOfferScreen: View {
             ForEach(e.state.companies.filter { (c: Company) -> Bool in c.status == .open }, id: \.id) { (c: Company) in
                 MBChoiceRow(title: c.name, selected: c.id == company) { company = c.id }
             }
-            Text(SupplyDealWords.every).mbText(.cardTitle)
+            RealTimeLabel(SupplyDealWords.every, role: .cardTitle, color: MB.ink)
             MBStepper(value: $quantity, range: 1 ... Double(max(1, l.quantity)), label: SupplyDealWords.unitsEvery)
             MBConfirmButton(title: "Send offer", doneTitle: "Sent", identifier: "supply-offer-send") { send(l) }
                 .direct()
@@ -270,11 +274,16 @@ struct SupplyOfferScreen: View {
         listing = l
         prospects = []
         prospect = nil
+        prospectsFailure = nil
         quantity = min(quantity, Double(max(1, l.quantity)))
         guard let service = ServerWorldStore.shared.service else { return }
         Task {
-            let found: [GoodsDealProspect] = (try? await service.goodsDealProspects(listing: l.id)) ?? []
-            if listing?.id == l.id { prospects = found }
+            do {
+                let found: [GoodsDealProspect] = try await service.goodsDealProspects(listing: l.id)
+                if listing?.id == l.id { prospects = found }
+            } catch {
+                if listing?.id == l.id { prospectsFailure = GoodsDealsStore.refusal(error) }
+            }
         }
     }
 
