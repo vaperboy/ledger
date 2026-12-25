@@ -67,8 +67,16 @@ enum ManagerStore {
     }
     static func marketingShare(_ co: Company) -> Double { ManagerModel.direction(of: co)?.marketingShare ?? ManagerModel.Direction.steadyMarketingShare }
 
-    static func marketing(_ s: inout GameState, _ ci: Int, _ bd: Trade, utilisation util: Double, data: GameData, tables: MarketingTables? = nil) {
+    static func marketing(_ s: inout GameState, _ ci: Int, _ bd: Trade, utilisation util: Double, data: GameData, tables: MarketingTables? = nil, approved: Bool = false) {
         let co = s.companies[ci]
+        if !approved && ManagerModel.asksFirst(co, kind: "ads") {
+            var trial = s
+            marketing(&trial, ci, bd, utilisation: util, data: data, tables: tables, approved: true)
+            if trial.companies[ci].value(CompanyKey.marketing) != co.value(CompanyKey.marketing), let planned = ManagerModel.actions(trial.companies[ci]).last {
+                ManagerModel.askOwner(&s, companyIndex: ci, kind: "ads", cost: 0, title: "Change the ads at \(co.name)", reason: planned.reason, data: data)
+            }
+            return
+        }
         let start = s
         func gain(_ channel: String, from old: Double, to new: Double) -> Double? {
             guard let tables, let a = Marketing.estimate(co, channel: channel, weeklyBudget: old, state: start, data: data, tables: tables),
@@ -83,7 +91,7 @@ enum ManagerStore {
         let room = weeklyCeiling(co) - others
         let now = mkt[ch]["b"].double
         let steps = ManagerModel.marketingSteps(ch, cur)
-        let name = ch == "google" ? "Google" : "Meta"
+        let name = ch == "google" ? "search" : "social"
         let share = Int(saturating: jsRound(marketingShare(co) * 100))
         if now > 0 && now > room {
             guard Double(s.week) >= (mkt[ch]["lock"].isNull ? 0 : mkt[ch]["lock"].double) else { return }
@@ -99,7 +107,7 @@ enum ManagerStore {
         }
         let top = ManagerModel.direction(of: co) == .grow ? Double.infinity : cur.scaledPrice(steadyAdBudget)
         guard co.awareness < awarenessGoal(co), util < 0.95, s.cash > ManagerModel.weekCost(s, co, data: data) * 6, let next = steps.first(where: { $0 > now }), next <= room, next <= top else { return }
-        if mkt[ch].isNull { mkt[ch] = .object(["b": .number(next), "since": .number(Double(s.week)), "lock": .number(Double(s.week + 4))]) } else { mkt[ch]["b"] = .number(next) }
+        if mkt[ch].isNull { mkt[ch] = .object(["b": .number(next), "since": .number(Double(s.week)), "lock": .number(Double(s.week + 4)), "by": .string(Marketing.managerMark)]) } else { mkt[ch]["b"] = .number(next) }
         s.companies[ci].set(CompanyKey.marketing, mkt)
         ManagerModel.recordAction(&s, companyIndex: ci, kind: "ads", title: "\(now > 0 ? "Raised" : "Started") \(name) ads\(now > 0 ? " to" : " at") \(cur.amount(next)) a week", weekly: now - next, reason: "only \(Figures.percentPoints(co.awareness, decimals: 0)) of people know us and the ceiling is \(Figures.percentPoints(Double(share), decimals: 0)) of revenue", gain: gain(ch, from: now, to: next))
     }

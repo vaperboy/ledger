@@ -64,6 +64,58 @@ public struct ExportLine: Equatable, Sendable {
     }
 }
 
+public struct ExportShipment: Equatable, Sendable {
+    public struct Maker: Equatable, Sendable {
+        public var id: Int
+        public var units: Double
+        public var cost: Double
+
+        public init(id: Int, units: Double, cost: Double) {
+            self.id = id
+            self.units = units
+            self.cost = cost
+        }
+    }
+
+    public var ref: String
+    public var good: GoodID
+    public var from: String
+    public var to: String
+    public var units: Double
+    public var cost: Double
+    public var expected: Double
+    public var days: Int
+    public var arrivesAt: Double
+    public var makers: [Maker]
+    public var automatic: Bool
+
+    public init(ref: String, good: GoodID, from: String, to: String, units: Double, cost: Double, expected: Double, days: Int, arrivesAt: Double, makers: [Maker], automatic: Bool) {
+        self.ref = ref
+        self.good = good
+        self.from = from
+        self.to = to
+        self.units = units
+        self.cost = cost
+        self.expected = expected
+        self.days = days
+        self.arrivesAt = arrivesAt
+        self.makers = makers
+        self.automatic = automatic
+    }
+
+    var json: JSONValue {
+        .object(["ref": .string(ref), "good": .string(good.rawValue), "from": .string(from), "to": .string(to), "units": .number(units), "cost": .number(cost),
+                 "expected": .number(expected), "days": .number(Double(days)), "at": .number(arrivesAt), "auto": .bool(automatic),
+                 "makers": .array(makers.map { .object(["id": .number(Double($0.id)), "units": .number($0.units), "cost": .number($0.cost)]) })])
+    }
+
+    init(json j: JSONValue) {
+        self.init(ref: j["ref"].string, good: GoodID(rawValue: j["good"].string), from: j["from"].string, to: j["to"].string, units: j["units"].double, cost: j["cost"].double,
+                  expected: j["expected"].double, days: j["days"].int, arrivesAt: j["at"].double,
+                  makers: j["makers"].array.map { Maker(id: $0["id"].int, units: $0["units"].double, cost: $0["cost"].double) }, automatic: j["auto"].bool)
+    }
+}
+
 public struct ExportRequest: Equatable, Sendable {
     public var id: String
     public var lines: [ExportLine]
@@ -74,13 +126,44 @@ public struct ExportRequest: Equatable, Sendable {
     }
 }
 
+public struct ImportOffer: Equatable, Sendable {
+    public var from: String
+    public var price: Double
+    public var freight: Double
+    public var duty: Double
+    public var days: Int
+
+    public var landed: Double { price + freight + duty }
+
+    public init(json j: JSONValue) {
+        from = j["from"].string
+        price = j["price"].double
+        freight = j["freight"].double
+        duty = j["duty"].double
+        days = j["days"].int
+    }
+}
+
 public enum TradeRoutes {
     public static var rules: TradeRules { GoodsMarket.rules.trade }
 
     static let serverKey = "exq"
+    static let importKey = "imq"
     static let homeOnlyKey = "aho"
     static let soldKey = "exs"
     static let pendingKey = "exp"
+    static let shipmentKey = "exw"
+    public static let secondsPerDay = 86_400.0
+
+    public static func shipments(_ s: GameState) -> [ExportShipment] { (s.rest[shipmentKey]?.array ?? []).map { ExportShipment(json: $0) } }
+
+    public static func setShipments(_ s: inout GameState, _ list: [ExportShipment]) {
+        s.rest[shipmentKey] = list.isEmpty ? nil : .array(list.map(\.json))
+    }
+
+    public static func costAtSea(_ s: GameState) -> Double { shipments(s).reduce(0) { $0 + $1.cost } }
+
+    public static func daysLeft(arrivesAt: Double, now: Double) -> Int { max(0, Int(((arrivesAt - now) / secondsPerDay).rounded(.up))) }
 
     public static var table: GoodsTariff {
         GoodsTariff(goods: [:], freightPerCubicMetre: rules.freightPerCubicMetre, handling: rules.handling, duty: rules.duty, nearDutyFactor: rules.nearDutyFactor, days: rules.days)
@@ -111,6 +194,17 @@ public enum TradeRoutes {
         return store["goods"][good.rawValue].array.map { ExportQuote(json: $0) }
     }
 
+    public static func applyImports(_ s: inout GameState, quotes: JSONValue) {
+        guard quotes["to"].string != "" else { return }
+        s.rest[importKey] = quotes
+    }
+
+    public static func imports(_ s: GameState, _ good: GoodID, to: String) -> [ImportOffer] {
+        guard let store = s.rest[importKey], store["to"].string == to else { return [] }
+        return store["goods"][good.rawValue].array.map { ImportOffer(json: $0) }.filter { $0.price > 0 && $0.from != to }
+            .sorted { ($0.landed, $0.from) < ($1.landed, $1.from) }
+    }
+
     public static func sold(_ s: GameState, _ good: GoodID, to: String) -> Double {
         s.rest[soldKey]?[good.rawValue + "|" + to].double ?? 0
     }
@@ -124,7 +218,10 @@ public enum TradeRoutes {
 
     public static func newWeek(_ s: inout GameState) { s.rest[soldKey] = nil }
 
-    public static func clearQuotes(_ s: inout GameState) { s.rest[serverKey] = nil }
+    public static func clearQuotes(_ s: inout GameState) {
+        s.rest[serverKey] = nil
+        s.rest[importKey] = nil
+    }
 
     public static func pending(_ s: GameState) -> ExportRequest? {
         guard let store = s.rest[pendingKey], !store["request"].string.isEmpty else { return nil }

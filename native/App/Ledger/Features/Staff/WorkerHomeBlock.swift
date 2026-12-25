@@ -12,6 +12,8 @@ struct WorkerHomeSummary: ScreenSummary {
     var flatMinutes: Int?
     var wage = 0.0
     var metres = 0
+    var best: CityStaffBest?
+    var rentWas: Double?
     var face: MBArtKey?
     var firstName = ""
 
@@ -22,14 +24,16 @@ struct WorkerHomeSummary: ScreenSummary {
         out.flats = e.cityStaffFlats(companyID: companyID).filter { $0.taken < $0.room }
         out.firstName = HireWords.first(row.name)
         out.face = e.state.people[employeeID]?.faceKey.map { MBArtKey.face($0) }
+        out.best = e.cityStaffBest(companyID: companyID, staffID: employeeID)
+        if let i = e.state.companyIndex(companyID) { out.rentWas = e.state[staffAt: i].first { $0.id == employeeID }?.homeRentWas }
         out.wage = e.workerProfile(companyID: companyID, employeeID: employeeID)?.monthlyWage ?? 0
         out.workPlace = e.state.premisesRecord(ofBusiness: companyID).flatMap { e.state.cityPlaceID(of: $0.ref) }
         if let work = out.workPlace {
             let parts: [String] = work.split(separator: ".").map(String.init)
             if parts.count > 2, let read = e.cityMap(cityID: parts[1], countryCode: parts[0]) {
                 let map: CityNeighbourhood = read.neighbourhood()
-                out.metres = map.distance(row.home.placeID, work) ?? 0
-                if let flat = out.flats.first, let distance = map.distance(flat.placeID, work) { out.flatMinutes = CityStaffHomes.minutes(distance: distance) }
+                out.metres = map.metres(row.home.placeID, work) ?? 0
+                if let flat = out.flats.first, let distance = map.metres(flat.placeID, work) { out.flatMinutes = CityStaffHomes.minutes(distance: distance) }
             }
         }
         return out
@@ -138,8 +142,13 @@ struct WorkerHomePage: View {
 
     @ViewBuilder private func figureList(_ held: WorkerHomeSummary, row: CityStaffHomeRow, currency: Currency) -> some View {
         figure(currency.compact(held.wage), "pay a month")
-        figure(row.home.staffFlat ? "Your flat" : currency.compact(row.home.rent), row.home.staffFlat ? "no rent" : "their rent")
+        figure(row.home.staffFlat ? "Your flat" : currency.compact(row.home.rent), row.home.staffFlat ? "no rent" : rentWords(row.home.rent, was: held.rentWas, currency: currency))
         if row.home.askPercent > 0 { figure(currency.compact(held.asked), "they now ask") }
+    }
+
+    private func rentWords(_ rent: Double, was: Double?, currency: Currency) -> String {
+        guard let was, abs(rent - was) >= 1 else { return "their rent" }
+        return "their rent, \(rent > was ? "up" : "down") \(currency.compact(abs(rent - was)))"
     }
 
     private func figure(_ value: String, _ label: String) -> some View {
@@ -163,11 +172,11 @@ struct WorkerHomePage: View {
         MBRowStack {
             if !row.home.staffFlat, let flat = held.flats.first {
                 option(.flat, picked: picked, icon: .homes, title: "Offer your staff flat",
-                       note: flat.address + (held.flatMinutes.map { ", \($0) min to work" } ?? "") + ", no rent")
+                       note: flat.address + (held.flatMinutes.map { ", \($0) min to work" } ?? "") + ", no rent", best: held.best == .flat)
             }
             if row.home.askPercent > 0 {
                 option(.pay, picked: picked, icon: .tag, title: "Pay \(currency.compact(held.asked))",
-                       note: "\(currency.compact(held.asked - held.wage)) more every month")
+                       note: "\(currency.compact(held.asked - held.wage)) more every month", best: held.best == .pay)
                 option(.no, picked: picked, icon: .back, title: "Say no", note: row.home.looksElsewhere ? "They may leave" : "Nothing changes for now")
             }
         }
@@ -186,11 +195,16 @@ struct WorkerHomePage: View {
         }
     }
 
-    private func option(_ value: Choice, picked: Choice?, icon: MBIcon, title: String, note: String) -> some View {
+    private func option(_ value: Choice, picked: Choice?, icon: MBIcon, title: String, note: String, best: Bool = false) -> some View {
         Button { MBHaptics.play(.select); choice = value } label: {
             MBRow(title: title, subtitle: note,
                   leading: { MBIconView(icon, size: MB.Icon.m, color: MB.brass) },
-                  trailing: { if picked == value { MBIconView(.check, size: MB.Icon.m, color: MB.gain) } })
+                  trailing: {
+                      HStack(spacing: MB.Space.s) {
+                          if best { Text("Best").mbText(.rowFigure, color: MB.gain) }
+                          if picked == value { MBIconView(.check, size: MB.Icon.m, color: MB.gain) }
+                      }
+                  })
         }
         .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier(value == .flat ? "worker-home-flat" : value == .pay ? "worker-home-pay" : "worker-home-no")
@@ -228,7 +242,7 @@ struct CityRouteMap: View {
     var body: some View {
         let held: CityMapSummary? = store.cityMapSummary(key)
         let hour: Int = Calendar.current.component(.hour, from: Date())
-        let job: CitySceneJob? = held.flatMap { store.citySceneJob(key, summary: $0, filter: .all, need: nil, hour: hour, layer: nil) }
+        let job: CitySceneJob? = held.flatMap { store.citySceneJob(key, summary: $0, hour: hour) }
         Color.clear
             .aspectRatio(Self.size.width / Self.size.height, contentMode: .fit)
             .overlay {

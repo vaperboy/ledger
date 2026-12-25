@@ -4,50 +4,8 @@ import Countries
 import Businesses
 import Simulation
 
-struct DocumentFormSummary: ScreenSummary {
-    var form: DocumentForm?
-}
-
 struct LicencesSummary: ScreenSummary {
     var lines: [LicenceLine]
-}
-
-struct DocumentSignSheet: View {
-    @Environment(GameStore.self) var store
-    var companyID: Int
-    var documentID: String
-    var onClose: () -> Void
-    var onApproved: (() -> Void)? = nil
-
-    var body: some View {
-        let summary = store.summary("doc.\(companyID).\(documentID)") {
-            DocumentFormSummary(form: $0.documentForm(companyID: companyID, documentID: documentID))
-        }
-        Group {
-            if let f = summary?.form, let co = store.engine?.state.company(companyID) {
-                SignPopup(title: f.name, to: f.issuer, note: f.note,
-                          fee: f.fee > 0 ? store.compact(f.fee, in: co) : "Free",
-                          wait: f.weeks == 0 ? "at once" : "in about \(Figures.counted(f.weeks, "week", "weeks"))",
-                          button: f.status == "rejected" ? "Sign and apply again" : "Sign and send",
-                          caption: f.weeks == 0 ? "The authority approves it as soon as you send it." : "The authority answers in about \(Figures.counted(f.weeks, "week", "weeks")).",
-                          closesFirst: false, onSend: { send(f, co) }, onClose: onClose)
-            }
-        }
-    }
-
-    private func send(_ f: DocumentForm, _ co: Company) {
-        let r = store.act { $0.applyForDocument(companyID: companyID, documentID: documentID) }
-        switch r {
-        case .ok?:
-            store.show("\(f.name): approved.", tone: "good")
-            onApproved?()
-        case .notEnoughCash?:
-            store.show("Not enough cash in \(co.name) for the \(store.compact(f.fee, in: co)) fee.", tone: "warn")
-        default:
-            store.show("That application is already in.", tone: "warn")
-        }
-        onClose()
-    }
 }
 
 enum LicenceWords {
@@ -60,8 +18,11 @@ enum LicenceWords {
     }
 
     static func unlocks(_ l: LicenceLine) -> String {
-        "Unlocks " + l.unlocks.joined(separator: ", ")
+        let what: String = l.unlocks.joined(separator: ", ")
+        return l.together.isEmpty ? "Unlocks " + what : "Needed for " + what + ", with " + l.together.joined(separator: " and ")
     }
+
+    static func need(_ l: LicenceLine) -> String { l.required ? "Required" : "Optional extra" }
 
     static func detail(_ l: LicenceLine) -> String {
         let answer: String = l.form.weeks == 0 ? "" : " \u{00B7} answer in about \(Figures.counted(l.form.weeks, "week", "weeks"))"
@@ -77,8 +38,14 @@ enum LicenceWords {
     static func canApply(_ status: String) -> Bool { ["", "rejected", "lapsed"].contains(status) }
 
     static func renewal(_ f: DocumentForm) -> (label: String, value: String) {
-        guard let week = f.renewsWeek else { return ("Valid", "No expiry") }
-        return (f.renewalDue ? "Renewal due" : "Renews", GameCalendar.dateString(week: week))
+        guard let week = f.validUntilWeek else { return ("Valid", "No expiry") }
+        return ("Valid until", GameCalendar.dateString(week: week))
+    }
+
+    static func coming(_ f: DocumentForm, fee: String) -> String? {
+        guard let weeks = f.weeksValid else { return nil }
+        if f.renewalDue { return "Unpaid: \(fee), lapses in \(Figures.counted(weeks, "week", "weeks"))" }
+        return f.renewalSoon ? "Renews in \(Figures.counted(weeks, "week", "weeks")), \(fee)" : nil
     }
 }
 
@@ -86,7 +53,6 @@ struct CompanyLicences: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
-    @State private var signing: String?
     @State private var stamped: String?
     @State private var sealShown = false
 
@@ -95,9 +61,8 @@ struct CompanyLicences: View {
             LicencesSummary(lines: $0.licences(companyID: company.id))
         }?.lines ?? []
         let shown: LicenceLine? = LicenceWords.card(lines)
-        let formName = lines.first { $0.id == signing }?.form.name ?? ""
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            CompanyPageArt { MBArt(.file("moment.law")) }
+            CompanyPageArt(height: 240) { MBArt(.file("moment.contract")) }
             if lines.isEmpty {
                 MBEmptyState(drawing: .emptyLicences, title: "This business has no licences to add.")
                     .accessibilityIdentifier("empty-licences")
@@ -123,11 +88,6 @@ struct CompanyLicences: View {
                 stamped = nil
             }
         }
-        .mbSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } }), title: formName, detent: .page) {
-            if let id = signing {
-                DocumentSignSheet(companyID: company.id, documentID: id, onClose: { signing = nil }, onApproved: { stamped = id })
-            }
-        }
     }
 
     private func paper(_ l: LicenceLine) -> some View {
@@ -136,8 +96,8 @@ struct CompanyLicences: View {
             HStack(alignment: .top, spacing: MB.Space.m) {
                 Text(l.form.name).mbText(.storyTitle).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: MB.Space.s)
-                MBIconView(.licence, size: MB.Icon.m, color: MB.gain)
-                    .mbSlotWell(radius: MBRowMetrics.slot / 2)
+                MBIconView(.shield, size: MB.Icon.m * 2, color: MB.gain)
+                    .accessibilityHidden(true)
             }
             Text("\(l.form.issuer) licenses \(company.name). \(LicenceWords.unlocks(l)).")
                 .mbText(.body, color: MB.inkSoft)
@@ -145,6 +105,9 @@ struct CompanyLicences: View {
             MBHairline()
             fact(renewal.label, renewal.value)
             if l.form.renewalFee > 0 { fact("Renewal each year", store.compact(l.form.renewalFee, in: company)) }
+            if let note = LicenceWords.coming(l.form, fee: store.compact(l.form.renewalFee, in: company)) {
+                Text(note).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -171,6 +134,7 @@ struct CompanyLicences: View {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(l.form.name).mbText(.name)
                 Text(LicenceWords.detail(l)).mbText(.caption, color: MB.inkSoft)
+                if !held { Text(LicenceWords.need(l)).mbText(.caption, color: l.required ? MB.loss : MB.inkFaint) }
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: MB.Space.s)
@@ -178,14 +142,16 @@ struct CompanyLicences: View {
                 let renewal = LicenceWords.renewal(l.form)
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     Text(renewal.value).mbText(.rowFigure)
-                    if l.form.renewsWeek != nil {
-                        Text(l.form.renewalDue ? "renewal due" : "renews, " + store.compact(l.form.renewalFee, in: company)).mbText(.caption, color: MB.inkSoft)
+                    if let note = LicenceWords.coming(l.form, fee: store.compact(l.form.renewalFee, in: company)) {
+                        Text(note).mbText(.caption, color: MB.caution)
+                    } else if l.form.validUntilWeek != nil {
+                        Text("renews then, " + store.compact(l.form.renewalFee, in: company)).mbText(.caption, color: MB.inkSoft)
                     }
                 }
             } else if LicenceWords.canApply(l.form.status) {
-                Button(price) { signing = l.id }
+                Button(price) { apply(l) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .small))
-                    .fixedSize()
+                    .mbFixedUnlessLarge()
                     .accessibilityLabel("\(l.form.status == "" ? "Apply" : "Apply again") for \(l.form.name), \(price)")
                     .accessibilityIdentifier("licence-apply-\(l.id)")
             } else {
@@ -195,6 +161,21 @@ struct CompanyLicences: View {
         .padding(.vertical, MB.Space.s)
         .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
         .overlay { seal(l) }
+    }
+
+    private func apply(_ l: LicenceLine) {
+        let id: Int = company.id
+        switch store.act({ $0.applyForDocument(companyID: id, documentID: l.id) }) {
+        case .ok?:
+            store.show("\(l.form.name): approved.", tone: "good")
+            stamped = l.id
+        case .notEnoughCash?:
+            MBHaptics.play(.refuse)
+            store.show("Not enough cash in \(company.name) for the \(store.compact(l.form.fee, in: company)) fee.", tone: "warn")
+        case nil: break
+        default:
+            store.show("That application is already in.", tone: "warn")
+        }
     }
 
     @ViewBuilder private func seal(_ l: LicenceLine) -> some View {

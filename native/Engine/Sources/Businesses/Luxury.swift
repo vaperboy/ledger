@@ -130,6 +130,7 @@ public enum Luxury {
         guard let at = list.firstIndex(where: { $0["id"].int == pieceID }), let it = item(list[at]["k"].string) else { return 0 }
         let x = list[at]
         if x["use"].string == "museum" && x["until"].int > s.week { return 0 }
+        if !x["lent"].isNull { return 0 }
         let get = jsRound(worth(s, x) * (1 - sellFee))
         GoodsMarket.produced(&s, GoodID(rawValue: ItemMarket.luxuryKey(it.id)), s.homeCountryCode, units: 1)
         list.remove(at: at)

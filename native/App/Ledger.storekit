@@ -7,10 +7,10 @@
       "familyShareable" : true,
       "internalID" : "6740000001",
       "localizations" : [
-        { "description" : "A big gold bundle and an exclusive profile icon, yours for good. No gameplay advantage.", "displayName" : "Magnate Pro", "locale" : "en_US" }
+        { "description" : "Plus for life, 500 gold and a gilded icon.", "displayName" : "Plus for life", "locale" : "en_US" }
       ],
       "productID" : "com.ledger.pro",
-      "referenceName" : "Magnate Pro",
+      "referenceName" : "Plus for life",
       "type" : "NonConsumable"
     },
     {
@@ -18,7 +18,7 @@
       "familyShareable" : true,
       "internalID" : "6740000002",
       "localizations" : [
-        { "description" : "The top edition, Season 1 only: the biggest gold reward, a Founder flair, a pack of profile pictures and company logos, and the Season 1 pass with tiers already unlocked.", "displayName" : "Founder's Edition", "locale" : "en_US" }
+        { "description" : "Plus for life, 2500 gold, the Founders wall.", "displayName" : "Founder's Edition", "locale" : "en_US" }
       ],
       "productID" : "com.ledger.founder",
       "referenceName" : "Founder's Edition",
@@ -29,7 +29,7 @@
       "familyShareable" : false,
       "internalID" : "6740000005",
       "localizations" : [
-        { "description" : "20 gold for the Store. Gold buys cosmetics, boxes and in-game money.", "displayName" : "Pouch of gold", "locale" : "en_US" }
+        { "description" : "20 gold. First buy of this size is double.", "displayName" : "Pouch of gold", "locale" : "en_US" }
       ],
       "productID" : "com.ledger.gold.pouch",
       "referenceName" : "Pouch of gold",
@@ -40,7 +40,7 @@
       "familyShareable" : false,
       "internalID" : "6740000006",
       "localizations" : [
-        { "description" : "55 gold for the Store. Gold buys cosmetics, boxes and in-game money.", "displayName" : "Purse of gold", "locale" : "en_US" }
+        { "description" : "55 gold. First buy of this size is double.", "displayName" : "Purse of gold", "locale" : "en_US" }
       ],
       "productID" : "com.ledger.gold.purse",
       "referenceName" : "Purse of gold",
@@ -51,7 +51,7 @@
       "familyShareable" : false,
       "internalID" : "6740000007",
       "localizations" : [
-        { "description" : "120 gold for the Store. Gold buys cosmetics, boxes and in-game money.", "displayName" : "Chest of gold", "locale" : "en_US" }
+        { "description" : "120 gold. First buy of this size is double.", "displayName" : "Chest of gold", "locale" : "en_US" }
       ],
       "productID" : "com.ledger.gold.chest",
       "referenceName" : "Chest of gold",
@@ -62,7 +62,7 @@
       "familyShareable" : false,
       "internalID" : "6740000008",
       "localizations" : [
-        { "description" : "260 gold for the Store. Gold buys cosmetics, boxes and in-game money.", "displayName" : "Vault of gold", "locale" : "en_US" }
+        { "description" : "260 gold. First buy of this size is double.", "displayName" : "Vault of gold", "locale" : "en_US" }
       ],
       "productID" : "com.ledger.gold.vault",
       "referenceName" : "Vault of gold",
@@ -73,18 +73,40 @@
       "familyShareable" : false,
       "internalID" : "6740000009",
       "localizations" : [
-        { "description" : "700 gold for the Store. Gold buys cosmetics, boxes and in-game money.", "displayName" : "Hoard of gold", "locale" : "en_US" }
+        { "description" : "700 gold. First buy of this size is double.", "displayName" : "Hoard of gold", "locale" : "en_US" }
       ],
       "productID" : "com.ledger.gold.hoard",
       "referenceName" : "Hoard of gold",
       "type" : "Consumable"
     },
     {
+      "displayPrice" : "99.99",
+      "familyShareable" : false,
+      "internalID" : "6740000015",
+      "localizations" : [
+        { "description" : "1500 gold. First buy of this size is double.", "displayName" : "Crate of gold", "locale" : "en_US" }
+      ],
+      "productID" : "com.ledger.gold.crate",
+      "referenceName" : "Crate of gold",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "6740000016",
+      "localizations" : [
+        { "description" : "30 gold, once per player.", "displayName" : "Starter Pack", "locale" : "en_US" }
+      ],
+      "productID" : "com.ledger.starter.pack",
+      "referenceName" : "Starter Pack",
+      "type" : "NonConsumable"
+    },
+    {
       "displayPrice" : "9.99",
       "familyShareable" : false,
       "internalID" : "6740000010",
       "localizations" : [
-        { "description" : "The premium Season Pass track for the current season, with a little gold and a Cabinet box.", "displayName" : "Season Pass", "locale" : "en_US" }
+        { "description" : "Premium pass for this season, one box.", "displayName" : "Season Pass", "locale" : "en_US" }
       ],
       "productID" : "com.ledger.season.bundle",
       "referenceName" : "Season Pass",
@@ -95,10 +117,10 @@
       "familyShareable" : false,
       "internalID" : "6740000011",
       "localizations" : [
-        { "description" : "The premium Season Pass track for the current season, starting with 10 tiers already unlocked.", "displayName" : "Season Pass Plus Levels", "locale" : "en_US" }
+        { "description" : "Premium pass and 10 tiers at once, one box.", "displayName" : "Season Pass + 10 tiers", "locale" : "en_US" }
       ],
       "productID" : "com.ledger.season.levels",
-      "referenceName" : "Season Pass Plus Levels",
+      "referenceName" : "Season Pass + 10 tiers",
       "type" : "Consumable"
     }
   ],
@@ -110,30 +132,6 @@
   },
   "subscriptionGroups" : [
     {
-      "id" : "21400002",
-      "localizations" : [],
-      "name" : "pro",
-      "subscriptions" : [
-        {
-          "adHocOffers" : [],
-          "codeOffers" : [],
-          "displayPrice" : "39.99",
-          "familyShareable" : false,
-          "groupNumber" : 1,
-          "internalID" : "6740000012",
-          "localizations" : [
-            { "description" : "A big gold bundle once, an exclusive profile icon, and no ads while you subscribe.", "displayName" : "Magnate Pro, yearly", "locale" : "en_US" }
-          ],
-          "productID" : "com.ledger.pro.yearly",
-          "recurringSubscriptionPeriod" : "P1Y",
-          "referenceName" : "Magnate Pro yearly",
-          "subscriptionGroupID" : "21400002",
-          "type" : "RecurringSubscription",
-          "winbackOffers" : []
-        }
-      ]
-    },
-    {
       "id" : "21400001",
       "localizations" : [],
       "name" : "plus",
@@ -141,13 +139,13 @@
         {
           "adHocOffers" : [],
           "codeOffers" : [],
-          "displayPrice" : "3.99",
+          "displayPrice" : "4.99",
           "familyShareable" : false,
           "groupNumber" : 2,
           "internalID" : "6740000003",
           "introductoryOffer" : { "internalID" : "6740000013", "paymentMode" : "free", "subscriptionPeriod" : "P1W" },
           "localizations" : [
-            { "description" : "No ads and the premium Season Pass track every season, plus a Plus flair and a profile icon.", "displayName" : "Magnate Plus, monthly", "locale" : "en_US" }
+            { "description" : "No ads, premium pass and 60 gold a month.", "displayName" : "Magnate Plus, monthly", "locale" : "en_US" }
           ],
           "productID" : "com.ledger.plus.monthly",
           "recurringSubscriptionPeriod" : "P1M",
@@ -159,13 +157,13 @@
         {
           "adHocOffers" : [],
           "codeOffers" : [],
-          "displayPrice" : "24.99",
+          "displayPrice" : "39.99",
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "6740000004",
           "introductoryOffer" : { "internalID" : "6740000014", "paymentMode" : "free", "subscriptionPeriod" : "P1W" },
           "localizations" : [
-            { "description" : "No ads and the premium Season Pass track every season, plus a Plus flair and a profile icon.", "displayName" : "Magnate Plus, yearly", "locale" : "en_US" }
+            { "description" : "No ads, premium pass and 60 gold a month.", "displayName" : "Magnate Plus, yearly", "locale" : "en_US" }
           ],
           "productID" : "com.ledger.plus.yearly",
           "recurringSubscriptionPeriod" : "P1Y",

@@ -73,6 +73,7 @@ final class CityReachTests: XCTestCase {
         for need in engine.state.supplierNeeds(of: try XCTUnwrap(engine.state.company(game.company)), data: engine.data) {
             let offers = engine.supplierOffers(companyID: game.company, good: need.good)
             let hauls = engine.supplierHauls(companyID: game.company, good: need.good)
+            if offers.contains(where: \.isService) { XCTAssertTrue(hauls.isEmpty); continue }
             for offer in offers {
                 let haul = try XCTUnwrap(hauls[offer.sellerID], offer.sellerName)
                 XCTAssertEqual(haul.days, offer.deliveryDays)

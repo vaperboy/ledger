@@ -174,6 +174,7 @@ struct CompanyAlertButtonStyle: ButtonStyle {
             .background(Capsule().fill(filled ? accent.ink : Color.clear))
             .contentShape(Capsule())
             .opacity(configuration.isPressed ? 0.7 : 1)
+            .mbPressSource(configuration.isPressed, radius: MB.Radius.stage)
     }
 }
 
@@ -243,9 +244,14 @@ struct CompanyTileFace: View {
             }
         }
         .padding(MB.Space.l)
-        .frame(maxWidth: .infinity, minHeight: 96, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 92, maxHeight: .infinity, alignment: .topLeading)
         .background(shape.fill(palette.surface))
         .overlay(shape.strokeBorder(warning ? palette.look.loss : Color.clear, lineWidth: 2))
+        .overlay(alignment: .topTrailing) {
+            if warning {
+                Circle().fill(palette.look.loss).frame(width: MB.Space.s, height: MB.Space.s).padding(MB.Space.m).accessibilityHidden(true)
+            }
+        }
         .contentShape(shape)
     }
 }

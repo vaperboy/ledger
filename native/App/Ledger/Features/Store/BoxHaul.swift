@@ -179,7 +179,7 @@ struct HaulEntry: Identifiable {
     }
 
     var line: String {
-        if kind == .gold { return rarity.title + ", +" + goldTotal.formatted() }
+        if kind == .gold { return rarity.title + ", +" + goldTotal.whole }
         if count == 1 && !detail.isEmpty { return rarity.title + ", " + detail }
         return rarity.title
     }

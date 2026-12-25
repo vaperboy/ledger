@@ -26,7 +26,7 @@ final class FeatureToursTests: FeatureTourCase {
         }
         step("store: the front page opens on the box and plans sit further down") {
             guard goTab("Store") else { return .fail("no Store tab") }
-            guard find(wait: 6, { $0.id == "store-hero-open" || $0.id == "store-deals" || $0.id == "store-season" || $0.id == "store-open-all" }) != nil else { return .fail("the Store front page shows no banner, deals, season picks or boxes: " + signature().text) }
+            guard find(wait: 6, { $0.id == "store-hero-open" || $0.id == "store-open-pass" || $0.id == "store-door-boxes" || $0.id == "store-open-all" }) != nil else { return .fail("the Store front page shows no banner, deals, season picks or boxes: " + signature().text) }
             return find({ $0.id == "plan-plus" }) == nil ? .pass(has("store-hero-open") ? "box on top" : "no box on top") : .fail("the plans show above the fold")
         }
         _ = goTab("Home")
@@ -53,11 +53,9 @@ final class FeatureToursTests: FeatureTourCase {
             guard tapBack() else { return .fail("no Back in Bank") }
             return has("phone-app-Bank", wait: 4) ? .pass() : .fail("Back did not return to the phone")
         }
-        step("home: the companies list shows at most 6 rows or a 'Show all'") {
-            guard goTab("Home"), find(wait: 4, { $0.id.hasPrefix("home-company-") }) != nil else { return .fail("no home-companies-box") }
-            let rows: Int = hits().filter { $0.type == .button && $0.label.contains("\u{00B7}") && !$0.id.hasPrefix("home-") }.count
-            if has("show-all-companies") { return .pass("\(rows) rows + Show all") }
-            return rows <= 6 ? .pass("\(rows) rows") : .fail("\(rows) company rows and no Show all")
+        step("home: every company has a card") {
+            guard goTab("Home"), find(wait: 4, { $0.id.hasPrefix("home-company-") }) != nil else { return .fail("no company card on Home") }
+            return has("show-all-companies") ? .fail("a Show all button is back") : .pass()
         }
         let shortcuts: [String] = ids(prefix: "home-")
         step("home: shortcuts are on screen") { shortcuts.isEmpty ? .fail("no home-* buttons") : .pass("\(shortcuts.count): \(shortcuts.joined(separator: ","))") }
@@ -117,10 +115,10 @@ final class FeatureToursTests: FeatureTourCase {
                 return lastOpenWhy == "hidden" ? .skip("no tile on the Phone grid: locked by the unlock ladder in this game") : .fail("cannot open phone-app-\(title): \(lastOpenWhy)")
             }
             let gated: Bool = popupUp(1)
-            if gated { closePopup(prefer: ["paywall-pass", "popup-close"]); _ = waitPopupGone(3) }
+            if gated { closePopup(prefer: ["popup-close"]); _ = waitPopupGone(3) }
             let sig: TourSig = signature()
             if lastOpenWhy != "pick" && gridUp() {
-                return gated ? .skip("the tile opens a popup (paywall or gate) instead of the app") : .fail("the app grid is still on screen after tapping the tile")
+                return gated ? .skip("the tile opens a popup (a gate) instead of the app") : .fail("the app grid is still on screen after tapping the tile")
             }
             opened = true
             return .pass((lastOpenWhy == "pick" ? "via the Pick tab (not on the Phone grid in this game) " : "") + sig.text)
@@ -356,7 +354,10 @@ final class FeatureToursTests: FeatureTourCase {
             let after: TourSig = signature()
             if after.same(inner) { return .fail("the swipe did nothing on \(inner.text)") }
             if gridUp() { return .fail("the swipe left the whole app: \(inner.text) -> grid") }
-            return has("bank-balance", wait: 2) ? .pass("\(inner.text) -> account") : .fail("not back on the account: \(after.text)")
+            guard has("bank-apply-loan", wait: 3), !has("bank-balance") else { return .fail("not back on Loans, one level up: \(after.text)") }
+            if has("bank-tab-Account") { return .fail("Loans shows an Account chip beside the back arrow") }
+            swipeBackFromEdge()
+            return has("bank-balance", wait: 3) && !gridUp() ? .pass("\(inner.text) -> loans -> account") : .fail("not back on the account: \(signature().text)")
         }
         step("swipe back: hiring screen returns to the Team section") {
             guard openCompany("Caf"), tapID("company-tab-team"), tapID("team-hire-workers", wait: 4) else { return .skip("hiring screen not reachable") }
@@ -366,7 +367,7 @@ final class FeatureToursTests: FeatureTourCase {
         phoneAppSwipe("Invest")
         step("back from Records opened on Home returns to Home") {
             guard goTab("Home"), homeVisible(4) else { return .skip("Home not shown") }
-            guard tapID("home-networth", wait: 3), find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("stats-") }) != nil else { return .skip("the net worth card did not open Records") }
+            guard tapID("home-profile", wait: 3), tapID("profile-tab-Records", wait: 3), find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("stats-") }) != nil else { return .skip("the profile did not open Records") }
             guard tapBack() else { return .fail("no Back on Records") }
             return homeVisible(4) ? .pass() : .fail("Back from Records did not return to Home (\(signature().text))")
         }

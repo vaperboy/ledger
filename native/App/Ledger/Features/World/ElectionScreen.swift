@@ -143,7 +143,8 @@ struct BallotSlip: View {
             Text(name).mbText(.name)
             Spacer(minLength: 0)
         }
-        .frame(width: 240, height: 96)
+        .frame(minHeight: 96)
+        .frame(maxWidth: 240)
         .mbCard(lift: .flat)
     }
 }
@@ -315,7 +316,7 @@ struct ElectionScreen: View {
                     Text(name).mbText(.screenTitle)
                     Text(s.confirmed ? "The term runs \(Government.termWeeks) weeks." : "The votes are counted. The winner takes office now.")
                         .mbText(.body, color: MB.inkSoft)
-                    if let t = s.turnout { Text("\(t.formatted()) votes cast.").mbText(.caption, color: MB.inkSoft) }
+                    if let t = s.turnout { Text("\(t.whole) votes cast.").mbText(.caption, color: MB.inkSoft) }
                 } else {
                     Text("No winner").mbText(.cardTitle)
                     Text("The office stays vacant until the next cycle.").mbText(.body, color: MB.inkSoft)

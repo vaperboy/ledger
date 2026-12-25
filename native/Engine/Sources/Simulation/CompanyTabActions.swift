@@ -66,6 +66,12 @@ public extension GameEngine {
     }
 
     func staffProfile(companyID: Int, staffID: Int) -> StaffProfile.Profile? { StaffProfile.profile(state, companyID: companyID, staffID: staffID, data: data) }
+    func raiseToStay(companyID: Int, staffID: Int) -> Double? { StaffTalks.raiseToStay(state, companyID: companyID, staffID: staffID, data: data) }
+    func unfairClaimAfterWeeks(companyID: Int) -> Int? {
+        guard let co = state.company(companyID) else { return nil }
+        let rules = World(state: state, data: data).labour(co)
+        return rules.atWill ? nil : Int(rules.probationWeeks.rounded(.up))
+    }
     func layoffPreview(companyID: Int, count: Int) -> (names: [String], savesPerMonth: Double, severance: Double) {
         StaffProfile.layoffPreview(state, companyID: companyID, count: count, data: data)
     }

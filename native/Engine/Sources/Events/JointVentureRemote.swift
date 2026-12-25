@@ -6,15 +6,25 @@ import Businesses
 
 public extension JointVenture {
 
+    static func serverPaidPercent(_ co: Company) -> Double {
+        guard let st = state(co), st.remoteID != nil else { return 0 }
+        let names = Set(st.members.filter { !$0.mock && $0.id != Member.me }.map(\.name))
+        let table = CapTable.table(co)
+        guard table.total > 0 else { return 0 }
+        let held = table.holders.filter { names.contains($0.name) }.reduce(0) { $0 + $1.shares }
+        return Double(held) / Double(table.total) * 100
+    }
+
     static func setRemote(_ s: inout GameState, companyID: Int, ventureID: String) {
         guard let i = s.companyIndex(companyID), var st = state(s.companies[i]), st.remoteID != ventureID else { return }
         st.remoteID = ventureID
         save(&s, i, st)
     }
 
-    static func linkInvite(_ s: inout GameState, companyID: Int, inviteID: Int, remoteID: String) {
+    static func linkInvite(_ s: inout GameState, companyID: Int, inviteID: Int, remoteID: String, endsAt: Double? = nil) {
         guard let i = s.companyIndex(companyID), var st = state(s.companies[i]), let k = st.invites.firstIndex(where: { $0.id == inviteID }) else { return }
         st.invites[k].remoteID = remoteID
+        if let endsAt { st.invites[k].endsAt = endsAt }
         save(&s, i, st)
     }
 
@@ -99,7 +109,7 @@ public extension JointVenture {
         decide(&s, i, &st, k, n, outcome: passed ? .passed : .failed, data: data, context: fc)
         let it = st.meetings[k].items[n]
         if passed, it.kind == .dividend, !it.applied, s.companies[i].status.isLive {
-            let outside = jsRound(it.amount * (1 - s.companies[i].ownership / 100))
+            let outside = jsRound(it.amount * max(0, 1 - (s.companies[i].ownership + serverPaidPercent(s.companies[i])) / 100))
             if outside > 0 { _ = Payments.companyPays(&s, companyID: companyID, amount: outside, category: nil, label: "Dividend to other shareholders") }
             st.meetings[k].items[n].applied = true
             st.meetings[k].items[n].result = "\(fc.currency(s.companies[i].countryCode, s).amount(it.amount)) was paid out by shares."
@@ -155,6 +165,30 @@ public extension JointVenture {
         st.buybacks = offers
         save(&s, i, st)
         return answerBuyBack(&s, companyID: companyID, offerID: offerID, accept: true, settled: true, data: data, context: fc)
+    }
+
+    static func nextDividendBatch(_ s: inout GameState, companyID: Int, cap: Double) -> DividendBatch? {
+        guard let i = s.companyIndex(companyID), var st = state(s.companies[i]), isRemote(st) else { return nil }
+        if let batch = st.sendingDividend { return batch }
+        let total = olderUnsent(s.companies[i], st)
+        let amount = min(total, cap).rounded(.down)
+        guard amount > 0 else { return nil }
+        let week = s.companies[i].value("dq27")["w"].int
+        let count = (st.dividendSends ?? 0) + 1
+        let batch = DividendBatch(amount: amount, ref: "q\(week)-\(count)")
+        st.dividendSends = count
+        st.sendingDividend = batch
+        st.unsentDividends = total - amount
+        st.remotePaidWeek = max(week, st.remotePaidWeek ?? 0)
+        save(&s, i, st)
+        return batch
+    }
+
+    static func closeDividendBatch(_ s: inout GameState, companyID: Int, ref: String, sent: Bool) {
+        guard let i = s.companyIndex(companyID), var st = state(s.companies[i]), let batch = st.sendingDividend, batch.ref == ref else { return }
+        if !sent { st.unsentDividends = (st.unsentDividends ?? 0) + batch.amount }
+        st.sendingDividend = nil
+        save(&s, i, st)
     }
 
     static func markDividendSent(_ s: inout GameState, companyID: Int, week: Int) {
@@ -232,7 +266,7 @@ public enum JointVentureSettlements {
         case "venture_capital_call":
             let name = tail(item.label, after: "Capital call: ")
             let paidIn: Double = holdings(s).first { (h: Holding) -> Bool in h.id == venture }?.paid ?? 0
-            guard money <= jsRound(max(0, paidIn) * capitalCallShare) else {
+            guard item.accountAmount != 0 || money <= jsRound(max(0, paidIn) * capitalCallShare) else {
                 skip(&s, item, money: money, name: name)
                 return true
             }
@@ -246,11 +280,11 @@ public enum JointVentureSettlements {
                 s.tax.dividends += money
             }
             change(&s, ventureID: venture, name: name) { (h: inout Holding) -> Void in h.received += money }
-            tell(&s, title: "Dividend from \(name)", body: "Your part of the dividend from \(name) is in your account.", tone: "good")
+            tell(&s, title: "Dividend from \(name)", body: "Your part of the dividend from \(name) is in your account. " + JointVenture.partnerPayRule, tone: "good")
         case "venture_exit", "venture_dissolved":
             let held: Holding? = holdings(s).first { $0.id == venture }
             if money > 0 { Payments.playerReceives(&s, money, label: item.label.isEmpty ? "Sold partner shares" : item.label) }
-            if let held, money > held.paid { s.tax.gains += money - held.paid }
+            if let held, held.paid > 0, money > held.paid { s.tax.gains += money - held.paid }
             write(&s, holdings(s).filter { $0.id != venture })
             tell(&s, title: item.kind == "venture_exit" ? "Your shares are sold" : "The company was closed", body: item.label.isEmpty ? "The money for your shares is in your account." : item.label + ". The money is in your account.", tone: "good")
         case "venture_decision":

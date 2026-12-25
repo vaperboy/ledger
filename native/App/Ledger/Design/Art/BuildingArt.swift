@@ -67,6 +67,18 @@ final class SpriteShelf: @unchecked Sendable {
     private let pictures = SpriteShelf.cache(megabytes: 96)
     private let tiles = SpriteShelf.cache(megabytes: 32)
 
+    static let sharpest: Double = 2.5
+
+    static func share(bucket: Int, longest: Double) -> Double { min(sharpest, Double(bucket) / max(longest, 1)) }
+
+    static func snapped(x: Double, y: Double, width: Double, height: Double, share: Double) -> CGRect {
+        let left: Double = (x * share).rounded(.down) / share
+        let top: Double = (y * share).rounded(.down) / share
+        let right: Double = ((x + width) * share).rounded(.up) / share
+        let bottom: Double = ((y + height) * share).rounded(.up) / share
+        return CGRect(x: left, y: top, width: right - left, height: bottom - top)
+    }
+
     private static func bucket(_ pixels: Int) -> Int {
         var bucket = 32
         while bucket < pixels && bucket < 2048 { bucket *= 2 }
@@ -107,7 +119,13 @@ final class SpriteShelf: @unchecked Sendable {
         let bucket = Self.bucket(pixels)
         let key = "\(art.name)|\(bucket)" as NSString
         if let held = pictures.object(forKey: key) { return held.image }
-        return bake(art, share: min(1, Double(bucket) / longest)).map { keep($0, in: pictures, key: key) }
+        return bake(art, share: Self.share(bucket: bucket, longest: longest)).map { keep($0, in: pictures, key: key) }
+    }
+
+    func held(_ art: ArtShape, pixels: Int) -> CGImage? {
+        let size: Int = Self.bucket(pixels)
+        let key: String = art.wear > 0 ? "\(art.name)|wear\(art.wear)|\(size)" : "\(art.name)|\(size)"
+        return pictures.object(forKey: key as NSString)?.image
     }
 
     private func worn(_ image: CGImage, by amount: Double) -> CGImage? {
@@ -141,10 +159,11 @@ final class SpriteShelf: @unchecked Sendable {
             }
             guard var image = tile(part.file) else { continue }
             if let mask = part.mask, let tint = part.tint, let painted = tinted(image, mask: mask, tint: tint) { image = painted }
+            let box: CGRect = Self.snapped(x: part.x, y: part.y, width: part.width, height: part.height, share: share)
             context.saveGState()
-            context.translateBy(x: CGFloat(part.flipped ? part.x + part.width : part.x), y: CGFloat(part.y + part.height))
+            context.translateBy(x: part.flipped ? box.maxX : box.minX, y: box.maxY)
             context.scaleBy(x: part.flipped ? -1 : 1, y: -1)
-            context.draw(image, in: CGRect(x: 0, y: 0, width: part.width, height: part.height))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: box.width, height: box.height))
             context.restoreGState()
         }
         return context.makeImage()

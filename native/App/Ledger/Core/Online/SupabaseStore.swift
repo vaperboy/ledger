@@ -41,6 +41,7 @@ struct ServerStoreInfo: Codable, Equatable, Sendable {
     var starter: Starter?
     var listedLooks: [String]?
     var soldLooks: [String]?
+    var seasonStart: String?
 
     struct Deals: Codable, Equatable, Sendable {
         struct Item: Codable, Equatable, Sendable { var id: String; var base: Int; var percent: Int; var price: Int }
@@ -228,6 +229,8 @@ extension SupabaseOnlineService {
     func storeClaimLevel(_ level: Int) async throws -> Data { try await rpcData("claim_level_gold", ["p_level": level]) }
     func storeClaimLogin() async throws -> Data { try await rpcData("claim_login_day") }
     func storeClaimRace(week: Int) async throws -> Data { try await rpcData("claim_race_gold", ["p_week": week]) }
+    func storeJoinRaceStake(request: String) async throws -> Data { try await rpcData("join_race_stake", ["p_request": request]) }
+    func storeClaimRaceStake(week: Int) async throws -> Data { try await rpcData("claim_race_stake", ["p_week": week]) }
     func storeClaimChallenge(_ id: String) async throws -> Data { try await rpcData("claim_challenge_gold", ["p_id": id]) }
     func storeTakeGrants() async throws -> Data { try await rpcData("take_grant_notices") }
     func storeClaimRefunds() async throws -> Data { try await rpcData("claim_refund_retired") }

@@ -112,7 +112,7 @@ enum PhoneTab: String, CaseIterable, Hashable, Identifiable {
     static func requested(by request: AppRequest) -> PhoneTab? {
         switch request {
         case .message: return .inbox
-        case .newsPlayers: return .news
+        case .newsPlayers, .newsWeather: return .news
         case .auctionListing: return .auctions
         case .marketMode, .marketHomes, .marketLook: return .buy
         case .privateOffers: return .inbox

@@ -28,7 +28,9 @@ public struct InsuranceOutcome: Equatable, Sendable {
 public extension GameEngine {
 
     func placeOffers() -> [PlaceMarket.Offer] { state.premisesOffers(data: data) }
-    func placeCandidates(for offer: PlaceMarket.Offer, another: Bool = false) -> [PlaceMarket.Candidate] { state.premisesCandidates(offer: offer, data: data, another: another) }
+    func placeCandidates(for offer: PlaceMarket.Offer, another: Bool = false) -> [PlaceMarket.Candidate] {
+        offer.fromCity ? cityOfferCandidates(offer, another: another) : state.premisesCandidates(offer: offer, data: data, another: another)
+    }
     func rentedPlaces() -> [PlaceMarket.Rented] { PlaceMarket.rented(state, data: data) }
 
     @discardableResult

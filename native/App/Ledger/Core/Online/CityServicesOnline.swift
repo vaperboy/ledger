@@ -100,6 +100,8 @@ struct CityAgentList: Codable, Equatable, Sendable {
     }
 
     var feeMille: Int
+    var letMonths: Int?
+    var letting: Bool?
     var area: Int?
     var mandate: Mandate?
     var agents: [Agent]
@@ -118,11 +120,14 @@ struct CityAgentProfile: Codable, Equatable, Sendable {
         var design: String
         var price: Double
         var currency: String
+        var `let`: Bool?
     }
 
     var name: String
     var city: String
     var feeMille: Int
+    var letMonths: Int?
+    var letting: Bool?
     var address: String?
     var done: Int
     var areas: [Area]
@@ -140,6 +145,7 @@ struct CityAgentJob: Codable, Equatable, Sendable, Identifiable {
     var feeMille: Int
     var fee: Int?
     var area: Int?
+    var `let`: Bool?
 }
 
 enum CityServiceAction: Equatable, Sendable {
@@ -199,7 +205,7 @@ enum CityServiceAction: Equatable, Sendable {
             ("own_building", "This is your own."),
             ("linked_account", "Accounts that belong together cannot trade."),
             ("muted", "This business does not take your offers."),
-            ("in_grace", "New players cannot do this yet.")
+            ("in_grace", GraceWords.blocked)
         ]
         return known.first { why.contains($0.0) }?.1 ?? "The city did not accept this."
     }

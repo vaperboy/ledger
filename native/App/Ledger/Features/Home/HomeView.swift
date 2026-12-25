@@ -10,37 +10,44 @@ struct HomeScreen: View {
     @Environment(Entitlements.self) private var ent
     @Environment(\.mbAmbient) private var ambient
     @Environment(\.mbMotion) private var motion
+    @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var streak = StreakModel.shared
     @ObservedObject private var season = SeasonModel.shared
     @State private var summary = HomeSummary.placeholder
     @State private var flashes: [Int: HomeCompanyTile.Flash] = [:]
     @State private var edge = MBScrollEdge()
     @State private var pageWidth: CGFloat = 390
-    @DayKept("home.range") private var range: HomeProfitRange = .month
 
     private var backgroundID: String { MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]).id }
     private var cardID: String { MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]).id }
     private var cardWidth: CGFloat { Self.cardWidth(page: pageWidth) }
+
+    static let headerShown: Double = 1
 
     static func cardWidth(page: CGFloat) -> CGFloat { max(200, min(page, 560) - MB.Space.page * 2) }
 
     var body: some View {
         let look: PlayerLook = PlayerLook.forBackground(id: backgroundID)
         VStack(spacing: 0) {
-            HomeTopBar(header: summary.header, unread: store.unreadCount, showsGold: store.levelOpen(.store))
+            HomeTopBar(header: summary.header, waiting: summary.bell, openBell: { openBell() })
                 .background(alignment: .top) {
-                    LookTone.scrimColour.color.ignoresSafeArea(edges: .top).allowsHitTesting(false)
-                        .modifier(MBScrollEdgeReveal(edge: edge, shown: 0.92))
+                    headerFade(look)
+                        .padding(.bottom, -MB.Space.xl)
+                        .ignoresSafeArea(edges: .top)
+                        .allowsHitTesting(false)
+                        .modifier(MBScrollEdgeReveal(edge: edge, shown: Self.headerShown))
                 }
                 .zIndex(1)
             MBScroll(lazy: false) {
-                worthCard
+                opening
                     .background(MBNoTopBounce().frame(width: 0, height: 0))
+                bankCard
                 if summary.isReady {
-                    LookPanel(look: look) { panel(look) }
+                    LookPanel(look: look) { HomePanel(summary: summary, look: look, stepsLook: PlayerLook.forBackground(id: backgroundID), flashes: flashes) }
                         .padding(.horizontal, -MB.Space.page)
                 }
             }
+            .mask { Rectangle().ignoresSafeArea(edges: [.bottom, .horizontal]) }
         }
         .frame(minWidth: 0, maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
@@ -52,8 +59,8 @@ struct HomeScreen: View {
         .task(id: tabActive ? store.revision : -1) { if tabActive || !summary.isReady { refresh() } }
         .onChange(of: store.isDayTurning) { _, turning in if !turning { refresh() } }
         .onChange(of: store.dayTurn.gate) { _, _ in post() }
-        .task(id: ready) {
-            guard ready, !streak.openedToday else { return }
+        .task(id: ready && scenePhase == .active) {
+            guard ready, scenePhase == .active, !streak.openedToday else { return }
             await MBMotion.sleep(0.8)
             guard !Task.isCancelled else { return }
             let reward: LoginReward? = await streak.openToday()
@@ -62,59 +69,57 @@ struct HomeScreen: View {
         .onAppear {
             store.ambient = ambient
             store.motion = motion
-            store.premiumOpen = SeasonModel.shared.premiumClaimable(plus: ent.isPlus, founder: ent.isFounder)
+            store.premiumOpen = SeasonModel.shared.premiumClaimable(plus: ent.hasPlusPerks, founder: ent.isFounder)
         }
-        .onChange(of: ent.isPlus) { _, plus in
+        .onChange(of: ent.hasPlusPerks) { _, plus in
             store.premiumOpen = SeasonModel.shared.premiumClaimable(plus: plus, founder: ent.isFounder)
         }
     }
 
-    private var worthCard: some View {
-        WorthCard(cardID: cardID, summary: summary.card, width: cardWidth, openRecords: {
-            MBHaptics.play(.tick)
-            store.openApp(.profile, request: .stats)
-        }, openBank: {
-            MBHaptics.play(.tick)
-            store.openApp(.bank)
-        }, recordsFrame: { (frame: CGRect) in store.events.heroFrame = frame })
+    private func headerFade(_ look: PlayerLook) -> some View {
+        let tone: Color = look.isDark ? look.solid : LookTone.scrimColour.color
+        return VStack(spacing: 0) {
+            tone
+            LinearGradient(colors: [tone, tone.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: MB.Space.xl)
+        }
     }
 
-    private func panel(_ look: PlayerLook) -> some View {
-        VStack(spacing: MB.Space.l) {
-            if let waiting = summary.waitingDecisions { HomeWaitingCard(summary: waiting, look: look) }
-            if let debt = summary.debt { HomeDebtCard(summary: debt) }
-            if let steps = summary.firstSteps {
-                if let goal = steps.goal { HomeFirstGoalCard(summary: steps, line: goal) }
-                if !steps.pastOpening && !steps.asksForFirstBusiness { HomeFirstStepsCard(summary: steps) }
+    private var bankCard: some View {
+        HomeBankCard(cardID: cardID, summary: summary.card, width: cardWidth)
+    }
+
+    @ViewBuilder private var opening: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            if let debt = summary.debt {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(debt.title).mbText(.momentTitle, color: .white).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(debt.because).mbText(.body, color: .white).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbPictureText()
+                .padding(MB.Space.s)
+                .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(LookTone.scrimColour.color.opacity(0.4)))
             }
-            ForEach(summary.parts) { (part: HomePart) in section(part, look) }
-            if let steps = summary.firstSteps, steps.pastOpening { HomeFirstStepsCard(summary: steps) }
+            if summary.isReady {
+                HomeNetWorth(summary: summary.card) { (frame: CGRect) in store.events.heroFrame = frame }
+            }
         }
     }
 
-    @ViewBuilder private func section(_ part: HomePart, _ look: PlayerLook) -> some View {
-        switch part {
-        case .shortcuts:
-            HomeShortcuts(goals: summary.goalsTile, look: look)
-        case .businesses:
-            businesses(look)
-        case .today:
-            HomeTodayCard(summary: summary.today, look: look)
-        case .profit:
-            HomeProfitCard(summary: summary.profit, look: look, range: $range)
-        case .goal:
-            if let goal = summary.goal { HomeGoalCard(summary: goal, look: look) }
-        case .season:
-            if let season = summary.season { HomeSeasonCard(summary: season, look: look) }
-        case .offer:
-            HomeOfferCard()
+    private func openBell() {
+        guard let waiting = summary.waitingDecisions else {
+            if summary.dayOffer != nil { store.reopenOffer() } else { store.openApp(.inbox, tab: .inbox) }
+            return
         }
-    }
-
-    private func businesses(_ look: PlayerLook) -> some View {
-        HomeCompaniesSection(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,
-                             canStart: summary.canStartCompany, look: look, flashes: flashes, groupName: summary.groupName, showAll: { store.push(.allCompanies) })
-            .equatable()
+        if waiting.onlyJobs && summary.dayOffer == nil {
+            store.openHiring()
+        } else if let id = waiting.messageID, waiting.count == 1, summary.dayOffer == nil {
+            store.ask(id)
+        } else {
+            store.openApp(.inbox, tab: .inbox)
+        }
     }
 
     private var ready: Bool {
@@ -157,11 +162,51 @@ struct HomeScreen: View {
             summary.card = next.card
             summary.profit = next.profit
             summary.today = next.today
+            summary.waitingDecisions = next.waitingDecisions
+            summary.dayOffer = next.dayOffer
         }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(0.70))
             if next != summary { withAnimation(MBMotion.enter) { summary = next } }
             flashes = [:]
+        }
+    }
+}
+
+private struct HomePanel: View {
+    let summary: HomeSummary
+    let look: PlayerLook
+    let stepsLook: PlayerLook
+    let flashes: [Int: HomeCompanyTile.Flash]
+
+    private var firstDays: Bool {
+        guard summary.debt == nil else { return false }
+        return summary.firstSteps?.goal != nil || (summary.isReady && summary.companies.isEmpty)
+    }
+
+    var body: some View {
+        VStack(spacing: MB.Space.m) {
+            if let debt = summary.debt { HomeDebtCard(summary: debt, look: look) }
+            if firstDays { HomeFirstSteps(summary: summary.firstSteps, company: summary.companies.first, look: stepsLook) }
+            ForEach(summary.parts) { (part: HomePart) in section(part) }
+            if !firstDays, let steps = summary.firstSteps { HomeFirstSteps(summary: steps, company: summary.companies.first, look: look) }
+            HomeFeedbackLine(look: look)
+        }
+    }
+
+    @ViewBuilder private func section(_ part: HomePart) -> some View {
+        switch part {
+        case .shortcuts:
+            HomeShortcuts(goals: summary.goalsTile, look: look)
+        case .profit:
+            HomeProfitRow(summary: summary.profit, look: look)
+        case .businesses:
+            HomeCompaniesSection(rows: summary.companies, canStart: summary.canStartCompany, look: look, flashes: flashes)
+                .equatable()
+        case .offer:
+            HomeOfferCard()
+        case .today:
+            HomeTodayCard(summary: summary.today, look: look)
         }
     }
 }

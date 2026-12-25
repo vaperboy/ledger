@@ -162,7 +162,7 @@ struct RecipeSheet: View {
             ForEach(recipes) { (r: RecipeRead) in
                 MBChoiceRow(
                     title: r.outputName,
-                    subtitle: (r.inputNames.isEmpty ? "Grown here" : "From " + r.inputNames.joined(separator: ", ")) + " \u{00B7} \(r.machine.title.lowercased()), \(r.workers) workers" + quoteText(r.quote),
+                    subtitle: subtitle(r),
                     trailing: store.compact(r.machinePrice), selected: r.id == chosen
                 ) { chosen = r.id }
                 .accessibilityIdentifier("recipe-\(r.id)")
@@ -174,6 +174,12 @@ struct RecipeSheet: View {
                 .disabled(chosen == nil)
                 .accessibilityIdentifier("recipe-start")
         }
+    }
+
+    private func subtitle(_ r: RecipeRead) -> String {
+        let source: String = r.inputNames.isEmpty ? "Grown here" : "From " + r.inputNames.joined(separator: ", ")
+        let needs: String = " \u{00B7} \(r.machine.title.lowercased()), \(r.workers) workers"
+        return source + needs + quoteText(r.quote)
     }
 
     private func quoteText(_ quote: ProductionQuoteRead) -> String {
@@ -231,12 +237,14 @@ struct CompanyGoodSalesSection: View {
                     BuildNote(text: item.lowestPrice > 0 ? "Not sold below \(store.unitPrice(item.lowestPrice))." : "Sold at any price.")
                 }
                 Spacer(minLength: MB.Space.s)
-                MBStepper(value: Binding(get: { item.lowestPrice }, set: { (v: Double) in setLowest(item.row.good, v) }),
-                          range: 0...max(item.lowestPrice, item.average * 3), step: item.priceStep, decimals: 2, label: "Lowest price to sell at")
+                MBStepper(value: Binding(get: { item.lowestPrice / homeRate }, set: { (v: Double) in setLowest(item.row.good, v * homeRate) }),
+                          range: 0...max(item.lowestPrice, item.average * 3) / homeRate, step: item.priceStep / homeRate, decimals: 2, label: "Lowest price to sell at")
                     .accessibilityIdentifier("company-goods-lowest-" + item.row.good.rawValue)
             }
         }
     }
+
+    private var homeRate: Double { max(0.000001, store.engine?.homeCurrency.rate ?? 1) }
 
     private func soldText(_ item: CompanyGoodSales) -> String {
         if item.soldUnits <= 0 { return "Nothing yet" }

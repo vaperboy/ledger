@@ -45,7 +45,7 @@ enum PlacePictureKey: Hashable, Sendable {
     private static var held: [String: (stamp: String, work: Task<[String: ArtShape], Never>)] = [:]
 
     static func arts(_ store: GameStore, key: CityKey) async -> [String: ArtShape] {
-        guard let engine = store.engine, let read = store.cityMapSummary(key)?.read else { return [:] }
+        guard let read = await store.cityMapReady(key)?.read, let engine = store.engine else { return [:] }
         let stamp = "\(engine.state.week).\(CityShared.shared.revision).\(read.places.filter { $0.status == .mine }.count)"
         if let last = held[key.text], last.stamp == stamp { return await last.work.value }
         let places: [CityPlaceRead] = read.places
@@ -62,6 +62,10 @@ enum PlacePictureKey: Hashable, Sendable {
 }
 
 extension GameStore {
+    private func lookArt(_ ref: AssetRef, country: String) -> ArtShape? {
+        memo("placelook.\(ref.kind.rawValue).\(ref.id).\(country)") { PlaceLooks.art($0, ref: ref, country: country) } ?? nil
+    }
+
     func placeArt(_ key: PlacePictureKey) async -> ArtShape? {
         guard let engine else { return nil }
         switch key {
@@ -79,9 +83,9 @@ extension GameStore {
             return await placeArt(.asset(ref))
         case .company(let id):
             guard let record = engine.state.premisesRecord(ofBusiness: id), engine.premisesLook(of: record.ref) != nil else { return nil }
-            return PlaceLooks.art(engine, ref: record.ref, country: engine.state.company(id)?.countryCode ?? "")
+            return lookArt(record.ref, country: engine.state.company(id)?.countryCode ?? "")
         case .look(let ref):
-            return PlaceLooks.art(engine, ref: ref, country: engine.buildStyle(of: ref)?.country ?? "")
+            return lookArt(ref, country: engine.buildStyle(of: ref)?.country ?? "")
         case .premises(let id):
             guard let record = engine.state.premisesRecord(ofBusiness: id) else { return nil }
             return await placeArt(.asset(record.ref))
@@ -94,7 +98,19 @@ struct PlaceArtLayer<Fallback: View>: View {
     @ViewBuilder var fallback: () -> Fallback
     @Environment(GameStore.self) private var store
     @Environment(\.mbPalette) private var palette
+    @Environment(\.displayScale) private var scale
     @State private var image: CGImage?
+    @State private var box: CGSize = .zero
+
+    private var taskID: String {
+        let week: Int = store.engine?.state.week ?? 0
+        return "\(key?.text ?? "-").\(week).\(CityShared.shared.revision).\(Int(box.width))x\(Int(box.height))"
+    }
+
+    static func pixels(width: Double, height: Double, box: CGSize, scale: CGFloat) -> Int {
+        let fitted: CGFloat = width > 0 ? min(box.height, box.width * CGFloat(height / width)) : box.height
+        return BuildingPicture.pixels(width: width * 2, height: height * 2, shown: fitted, scale: scale)
+    }
 
     var body: some View {
         ZStack {
@@ -106,13 +122,20 @@ struct PlaceArtLayer<Fallback: View>: View {
                 fallback()
             }
         }
-        .task(id: "\(key?.text ?? "-").\(store.engine?.state.week ?? 0).\(CityShared.shared.revision)") {
+        .onGeometryChange(for: CGSize.self) { (g: GeometryProxy) -> CGSize in g.size } action: { (now: CGSize) in box = now }
+        .task(id: taskID) {
+            guard box.width > 0, box.height > 0 else { return }
             guard let key, let art = await store.placeArt(key) else {
-                image = nil
+                if !Task.isCancelled { image = nil }
                 return
             }
-            let pixels: Int = Int(max(art.width, art.height) * 2)
-            image = await Task.detached { SpriteShelf.shared.image(art, pixels: pixels) }.value
+            let pixels: Int = Self.pixels(width: art.width, height: art.height, box: box, scale: scale)
+            if let held = SpriteShelf.shared.held(art, pixels: pixels) {
+                image = held
+                return
+            }
+            let made: CGImage? = await Task.detached { SpriteShelf.shared.image(art, pixels: pixels) }.value
+            if !Task.isCancelled, let made { image = made }
         }
     }
 }

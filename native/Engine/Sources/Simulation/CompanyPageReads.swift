@@ -55,6 +55,8 @@ public struct NewItemPreview: Equatable, Sendable {
     public var weeklyUnits: [Double] = []
     public var uses: [String] = []
     public var suppliers: [String] = []
+    public var material: String? = nil
+    public var supplier: String? = nil
 }
 
 public struct BusinessRequest: Equatable, Sendable, Identifiable {
@@ -104,7 +106,8 @@ public extension GameEngine {
         let lost = last["lost"].double
         var queue = 0.0
         if co.hasLastWeek, salesLimit(co).kind == .capacity { queue = max(0, co.lastWeek.demand - co.lastWeek.units - lost) }
-        return LostCustomers(soldOutToday: Int(saturating: (facts?.stockLost ?? 0).rounded()), queueToday: Int(saturating: (facts?.leaving ?? 0).rounded()),
+        let empty: Double = (facts?.stockLost ?? 0).rounded()
+        return LostCustomers(soldOutToday: Int(saturating: empty), queueToday: Int(saturating: max(0, (facts?.leaving ?? 0).rounded() - empty)),
                              soldOutLastWeek: Int(saturating: lost.rounded()), soldOutDays: Int(saturating: last["so"].double),
                              queueLastWeek: Int(saturating: queue.rounded()))
     }
@@ -158,8 +161,24 @@ public extension GameEngine {
         let prices = (0..<count).map { lo + (hi - lo) * Double($0) / Double(count - 1) }
         let units = prices.map { trial.itemForecast(companyID: companyID, itemID: item.id, price: $0, discountPercent: 0).units }
         let uses = ProductNeeds.need(trade: bd.id, itemName: name).equipment.compactMap { id in bd.allEquipment.first { $0.id == id }?.name }
+        let main = trial.mainMaterial(companyID: companyID, itemID: item.id, itemName: name)
         return NewItemPreview(refusal: nil, marketPrice: item.marketPrice, price: item.price, unitCost: page.unitCost, materialCost: page.record?.cost ?? 0,
-                              prices: prices, weeklyUnits: units, uses: uses, suppliers: trial.supplierNames(companyID: companyID))
+                              prices: prices, weeklyUnits: units, uses: uses, suppliers: trial.supplierNames(companyID: companyID), material: main?.name, supplier: main?.supplier)
+    }
+
+    func mainMaterial(companyID: Int, itemID: String, itemName: String) -> (name: String, supplier: String?)? {
+        guard let co = state.company(companyID), let plan = GoodsFlow.plan(co), !plan.weights.isEmpty else { return nil }
+        let weights = plan.weights.sorted { ($0.weight, $1.good.rawValue) > ($1.weight, $0.good.rawValue) }
+        let inputs: [String] = FoodRecipes.recipe(trade: co.type, itemID: itemID, name: itemName)?.inputs
+            .sorted { $0.share > $1.share }.map { $0.name } ?? []
+        let named: GoodID? = (inputs + [itemName]).lazy.compactMap { (text: String) -> GoodID? in
+            let words = text.lowercased()
+            return weights.first { words.contains($0.good.rawValue.lowercased()) }?.good
+        }.first
+        let good: GoodID = named ?? weights[0].good
+        let title: String = MarketCatalog(state: state, data: data).production.good(good)?.name ?? good.rawValue
+        let contract = SupplierBook.contracts(state, companyID: companyID, good: good).first
+        return (title, contract.map { $0.source == .ownProduction ? "Your own production" : $0.sellerName })
     }
 
     func supplierNames(companyID: Int) -> [String] {
@@ -225,13 +244,13 @@ public extension GameEngine {
         var rows: [StockOutlookRow] = []
         for item in salesItems(companyID: companyID) {
             guard let record = ItemModels.record(co, itemID: item.id), record.model.holdsStock else { continue }
-            let pace = item.weeklyUnits / 7
+            let pace = item.recentUnits / 7
             let held = max(0, record.stock)
-            rows.append(StockOutlookRow(id: item.id, kind: .item, name: item.name, onHand: held, perDay: item.recentUnits / 7,
+            rows.append(StockOutlookRow(id: item.id, kind: .item, name: item.name, onHand: held, perDay: pace,
                                         daysLeft: pace > 0.001 ? Double(held) / pace : nil, onTheWay: record.onOrder))
         }
         if supplies {
-            for good in supplierGoods(companyID: companyID) where good.weeklyUnits > 0 {
+            for good in supplierGoods(companyID: companyID) where good.weeklyUnits > 0 && !good.isService {
                 let pace = Double(good.weeklyUnits) / 7
                 rows.append(StockOutlookRow(id: "supply." + good.good.rawValue, kind: .supply, name: good.name, onHand: good.onHand, perDay: pace,
                                             daysLeft: Double(good.onHand) / pace, onTheWay: good.inTransit))

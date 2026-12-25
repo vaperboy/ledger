@@ -1,6 +1,7 @@
 import XCTest
 import GameCore
 import Finance
+@testable import Events
 @testable import Businesses
 @testable import Simulation
 
@@ -54,6 +55,18 @@ final class GroupYearGoalTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
+    func testOnlyAReachedGoalPutsItsTrophyOnTheShelfOnce() throws {
+        var e = try group()
+        XCTAssertTrue(e.setYearGoals([.grow, .country]))
+        open(&e, cafes: 2)
+        e.closeYearGoals()
+        e.closeYearGoals()
+        let won = Trophies.entries(e.state).filter { $0.id.hasPrefix("yg_") && $0.reachedWeek != nil }
+        XCTAssertEqual(won.map(\.id), [YearGoalKind.grow.trophyID])
+        XCTAssertEqual(Celebrations.pending(e.state).filter { $0.kind == "trophy" && $0.title == won.first?.name }.count, 1)
+        XCTAssertEqual(Set(YearGoalKind.allCases.map(\.trophyID)), Set(Trophies.all.map(\.id).filter { $0.hasPrefix("yg_") }))
+    }
+
     func testAClosedGoalRemembersWhereYouGot() throws {
         var e = try group()
         XCTAssertTrue(e.setYearGoals([.grow, .country]))
@@ -62,6 +75,37 @@ final class GroupYearGoalTests: XCTestCase {
         let goals = try XCTUnwrap(e.groupYearGoals().result).goals
         XCTAssertEqual(goals.first { $0.kind == .grow }?.got, 4)
         XCTAssertEqual(goals.first { $0.kind == .country }?.got, 0)
+    }
+
+    private func notices(_ e: GameEngine) -> [AwayNotice] {
+        e.awayNotices(pass: PassStanding(season: 1, tier: 0, ready: 0), today: 100).filter { $0.page == .group }
+    }
+
+    func testReachedLateAndYearEndAreEachToldWithTheirOwnKeys() throws {
+        var e = try group()
+        XCTAssertTrue(e.setYearGoals([.grow, .country]))
+        XCTAssertTrue(notices(e).isEmpty)
+        open(&e, cafes: 2)
+        let year = e.groupYearGoals().year
+        XCTAssertEqual(notices(e).map(\.keys), [["yg.\(year).grow"]])
+        e.update { s, _, _ in while GameCalendar.year(week: s.week + GameEngine.yearGoalWarningWeeks) == year { s.week += 1 } }
+        XCTAssertEqual(notices(e).map(\.title), ["Year goal reached", "Year goals at risk"])
+        e.update { s, _, _ in while GameCalendar.year(week: s.week) == year { s.week += 1 } }
+        e.update { s, _, _ in s.week -= 1 }
+        e.closeYearGoals()
+        e.update { s, _, _ in s.week += 1 }
+        XCTAssertEqual(notices(e).map(\.keys), [["yg.\(year).end"]])
+        e.markYearGoalResultSeen()
+        XCTAssertTrue(notices(e).isEmpty)
+    }
+
+    func testAManagerAskIsToldOnce() throws {
+        var e = try group()
+        let inbox = { (e: GameEngine) -> [AwayNotice] in e.awayNotices(pass: PassStanding(season: 1, tier: 0, ready: 0), today: 100).filter { $0.page == .inbox } }
+        XCTAssertTrue(inbox(e).isEmpty)
+        e.update { s, _, _ in s.postEvent(kind: MessageKind.ask, from: "Your managers", title: "Budgets to approve", body: "b", tone: "n", status: "open",
+                                          options: [.option("Approve them", "The managers like a budget they made.")]) }
+        XCTAssertEqual(inbox(e).map(\.title), ["Your manager needs a decision"])
     }
 
     func testAGoalRecordFromAnOldSaveStillLoads() throws {

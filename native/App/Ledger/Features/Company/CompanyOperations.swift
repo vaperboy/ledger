@@ -49,10 +49,11 @@ struct ManageSummary: ScreenSummary {
         } : nil
         if !licences.isEmpty {
             let held: Int = licences.filter { $0.form.status == "ok" }.count
-            let missing: Int = licences.count - held
-            out.append(StationSummary(id: "manage-licences", picture: nil, icon: .licence, name: "Licences", detail: "\(held) of \(licences.count) held",
+            let missing: Int = licences.filter { $0.required && $0.form.status != "ok" }.count
+            let extras: Int = licences.count - held - missing
+            out.append(StationSummary(id: "manage-licences", picture: nil, icon: .licence, name: "Licences", detail: e.licenceCount(companyID: companyID).words + (missing == 0 && extras > 0 ? ", optional" : ""),
                                       gauge: MBObjectGauge(value: Double(held) / Double(licences.count), label: "Held", tone: missing > 0 ? .caution : .brass),
-                                      statusText: missing > 0 ? "\(missing) missing" : "All held", statusState: missing > 0 ? .bad : .ok,
+                                      statusText: missing > 0 ? "\(missing) required missing" : extras > 0 ? "\(extras) optional" : "All held", statusState: missing > 0 ? .bad : .ok,
                                       target: .licences, sheet: false, leaf: nil))
         }
         if family == "rent" {
@@ -70,7 +71,9 @@ struct ManageSummary: ScreenSummary {
                                       statusText: nil, statusState: nil, target: .premises, sheet: false, leaf: nil))
         }
         if relevance.machines || relevance.vehicles || relevance.software {
-            let missing: Int = needs.filter { $0.ofTrade && $0.need > 0 && $0.have < $0.need }.count
+            let short: [EquipmentMarket.Need] = needs.filter { $0.ofTrade && $0.need > 0 && $0.have < $0.need }
+            let missing: Int = short.filter { $0.essential }.count
+            let extras: Int = short.count - missing
             var seen: [Double] = []
             var worn = 0
             for o in owned {
@@ -87,7 +90,7 @@ struct ManageSummary: ScreenSummary {
             let first: String? = owned.first?.equipmentID
             let status: (String, MBStatusPill.State) = missing > 0 ? ("\(missing) missing", .bad) : worn > 0 ? ("\(worn) need service", .tight) : ("In order", .ok)
             out.append(StationSummary(id: "manage-equipment", picture: first.map { (id: String) -> MBArtKey in TradeArt.equipment(id, tradeID: co.type) }, icon: .wrench,
-                                      name: "Equipment", detail: owned.isEmpty ? "None owned" : "\(owned.count) kinds owned",
+                                      name: "Equipment", detail: (owned.isEmpty ? "None owned" : "\(owned.count) kinds owned") + (missing == 0 && extras > 0 ? ", \(extras) optional" : ""),
                                       gauge: seen.isEmpty ? nil : MBObjectGauge(value: mean, label: "Condition", tone: mean < 0.25 ? .loss : mean < 0.48 ? .caution : .brass),
                                       statusText: status.0, statusState: status.1, target: .equipment, sheet: false, leaf: nil))
         }

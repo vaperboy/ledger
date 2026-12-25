@@ -16,6 +16,8 @@ struct BoardChanges: Decodable, Equatable, Sendable {
     var tradingResult: [String: Int] = [:]
     var weekProfit: [String: Int]? = nil
     var mine: Double? = nil
+    var weeksLeft: Int? = nil
+    var daysLeft: Int? = nil
 }
 
 extension SupabaseOnlineService {
@@ -31,6 +33,10 @@ extension SupabaseOnlineService {
         _ = try await rpcData("publish_leaderboard", ["p_net_worth": netWorth, "p_trading_result": tradingResult, "p_game_week": week])
     }
 
+    func publishCompanyEarned(_ earned: Double) async throws {
+        _ = try await rpcData("publish_company_earned", ["p_earned": earned])
+    }
+
     func leaderboardRows(scope: LeaderboardScope) async throws -> [LeaderboardRow] {
         try decode([LeaderboardRow].self, try await rpcData("read_leaderboards", ["p_scope": scope.rawValue]))
     }
@@ -44,6 +50,7 @@ actor SupabaseLeaderboardService: LeaderboardService {
     func publish(_ mine: LeaderboardSubmission) async {
         guard mine.netWorth.isFinite, mine.tradingResult.isFinite else { return }
         try? await online.publishLeaderboard(netWorth: mine.netWorth, tradingResult: mine.tradingResult, week: mine.week)
+        if let earned = mine.companyEarned, earned.isFinite { try? await online.publishCompanyEarned(earned) }
     }
 
     func submissions(scope: LeaderboardScope) async -> [LeaderboardSubmission] {

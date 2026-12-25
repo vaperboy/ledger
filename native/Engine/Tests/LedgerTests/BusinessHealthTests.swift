@@ -106,9 +106,15 @@ final class BusinessHealthTests: XCTestCase {
     }
 
     func testAOneOffPurchaseDoesNotChangeTheWord() throws {
-        var weeks = steady(10_000, 8_000, other: 500)
+        var weeks = steady(100_000, 80_000, other: 500)
         weeks[6].other = 90_000
         XCTAssertEqual(try word(after: weeks, cash: 1), .healthy)
+    }
+
+    func testAOneOffLargeEnoughToLoseTheThirtyDaysReadsTight() throws {
+        var weeks = steady(10_000, 8_000, other: 500)
+        weeks[6].other = 90_000
+        XCTAssertEqual(try word(after: weeks, cash: 1), .tight)
     }
 
     func testAOneOffPurchaseInTheMonthlyFiguresDoesNotChangeTheWord() throws {
@@ -119,6 +125,9 @@ final class BusinessHealthTests: XCTestCase {
             months[5].profit = -200_000
             months[5].categories = ["oth": 209_000]
             s.companies[i].activityHistory = months
+            var books = s.companies[i].activity
+            books.add("rev", 500_000)
+            s.companies[i].activity = books
             s.cash = 1
         }
         XCTAssertEqual(try node(e, id).health, .healthy)

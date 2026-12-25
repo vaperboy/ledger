@@ -15,6 +15,7 @@ public enum CityFootfall {
     static let lowest = 0.6
     static let highest = 1.45
     static let samples = 40
+    static let tramPercent = Int((min(stopLift, Double(CityAdditions.tramPassengers) / 50_000) * 100).rounded())
 
     public struct Town: Sendable {
         var read: CityMapRead
@@ -113,9 +114,10 @@ extension GameState {
         guard !wanted.isEmpty else { return }
         var towns: [String: CityTownView] = [:]
         let world = World(state: self, data: data)
+        let places = wanted.map(\.place)
         for (index, placeID, walkIn) in wanted {
             guard let key = Self.cityKey(ofPlace: placeID) else { continue }
-            if towns[key] == nil { towns[key] = cityTownView(key, data: data, engine: engine) }
+            if towns[key] == nil { towns[key] = cityTownView(key, data: data, engine: engine, holding: places) }
             guard let held = towns[key] else { continue }
             refreshCityStaffHomes(companyIndex: index, placeID: placeID, view: held)
             guard walkIn, let inputs = held.read.customerInputs(for: placeID, transportStops: cityStops(key, map: held.map), priceLevels: held.prices, in: held.map) else { continue }
@@ -125,7 +127,8 @@ extension GameState {
             let area = CityAreaView(read: held.read, map: held.map, built: areaBuilt(), rise: areaRiseLevels(key), week: week).footfallPercent(placeID, trade: company.type)
             let inCentre = premisesRecord(ofBusiness: company.id)?.detail[BuildingDetail.centre] != nil
             let pull = inCentre && !company.value(CompanyKey.cityCentre).isNull ? company.value(CompanyKey.cityCentre).double / 1000 : 1
-            let total = min(CityFootfall.highest, max(CityFootfall.lowest, foot * pull * Double(area) / 100))
+            let across = walkIn ? cityBridgeLift(key, placeID: placeID, map: held.map) : 1
+            let total = min(CityFootfall.highest, max(CityFootfall.lowest, foot * pull * across * Double(area) / 100))
             self.companies[index].set(CompanyKey.cityFootfall, .number((total * 1000).rounded() / 1000))
         }
     }
@@ -135,16 +138,22 @@ extension GameState {
         return parts.count > 2 ? parts[0] + "." + parts[1] : nil
     }
 
-    func cityTownView(_ key: String, data: GameData, engine: GameEngine, holding placeID: String? = nil) -> CityTownView? {
+    func cityTown(_ key: String, engine: GameEngine, holding places: [String] = []) -> CityFootfall.Town? {
         let parts = key.split(separator: ".").map(String.init)
-        guard parts.count == 2, var base = CityTownCache.shared.town(key, make: {
-            engine.cityBaseRead(cityID: parts[1], countryCode: parts[0]).map(CityFootfall.town)
-        }) else { return nil }
-        if let placeID, base.index[placeID] == nil, let profile = engine.cityProfile(cityID: parts[1], countryCode: parts[0]),
-           let place = CityLayout.place(id: placeID, city: profile),
-           let wider = engine.cityMap(cityID: parts[1], countryCode: parts[0], openBlocks: [place.area: place.block + 1]) {
-            base = CityFootfall.town(wider)
+        guard parts.count == 2, let profile = engine.cityProfile(cityID: parts[1], countryCode: parts[0]) else { return nil }
+        var open: [CityArea: Int] = [:]
+        for id in places + localCityHolders().map(\.placeID) + Array(cityNeighbours(key).keys) where id.hasPrefix(key + ".") {
+            guard let place = CityLayout.place(id: id, city: profile), place.block >= CityLayout.initialBlocks(profile, place.area) else { continue }
+            open[place.area] = max(open[place.area] ?? 0, place.block + 1)
         }
+        let blocks = open.map { "\($0.key.rawValue):\($0.value)" }.sorted().joined(separator: ",")
+        return CityTownCache.shared.town(key + "|" + blocks, make: {
+            engine.cityMap(cityID: parts[1], countryCode: parts[0], openBlocks: open).map(CityFootfall.town)
+        })
+    }
+
+    func cityTownView(_ key: String, data: GameData, engine: GameEngine, holding places: [String] = []) -> CityTownView? {
+        guard let base = cityTown(key, engine: engine, holding: places) else { return nil }
         let world = World(state: self, data: data)
         var read = base.read
         var prices: [String: Double] = [:]
@@ -174,20 +183,31 @@ extension GameState {
 }
 
 public extension GameEngine {
-    func cityBaseRead(cityID: String, countryCode: String) -> CityMapRead? {
-        cityMap(cityID: cityID, countryCode: countryCode)
+    func warmCityTown(countryCode: String, cityID: String) {
+        _ = state.cityTown(countryCode + "." + cityID, engine: self)
+    }
+
+    func cityNeighboursChange(_ key: String, holders: [CityHolder]) -> Bool {
+        state.cityNeighbours(key) != Self.neighbourTrades(holders)
     }
 
     mutating func rememberCityNeighbours(_ key: String, holders: [CityHolder]) {
+        guard cityNeighboursChange(key, holders: holders) else { return }
+        let listed = Self.neighbourTrades(holders).mapValues { JSONValue.string($0) }
         update { s, _, _ in
             var towns: [String: JSONValue] = [:]
             if case .object(let held)? = s.rest[StateKey.cityNeighbours] { towns = held }
-            var listed: [String: JSONValue] = [:]
-            for holder in holders where !holder.mine {
-                if let trade = holder.trade { listed[holder.placeID] = .string(trade) }
-            }
             towns[key] = .object(listed)
             s.rest[StateKey.cityNeighbours] = .object(towns)
         }
+        let here = state.companies.indices.filter {
+            state.companies[$0].status.isLive && state.companies[$0].countryCode + "." + state.companies[$0].cityID == key
+        }
+        let seen = self
+        update { s, d, _ in s.refreshCityFootfall(companies: here, data: d, engine: seen) }
+    }
+
+    private static func neighbourTrades(_ holders: [CityHolder]) -> [String: String] {
+        Dictionary(holders.compactMap { holder in holder.mine ? nil : holder.trade.map { (holder.placeID, $0) } }, uniquingKeysWith: { _, last in last })
     }
 }

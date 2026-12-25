@@ -21,6 +21,7 @@ public struct StoreForecast: Equatable, Sendable {
 
     public static let months = 24
     static let weeksPerMonth = 52.0 / 12
+    static let badYearTurnover = 3.0
 
     public var paidToOpen: Double
     public var fitOutWeeks: Int
@@ -47,6 +48,7 @@ public struct StoreForecast: Equatable, Sendable {
         let added = with.equipmentValue(of: companyID) - s.equipmentValue(of: companyID)
         let standing = place + max(0, added) * RentalUnits.upkeepRate / 52
         let weeks = Int((Double(months) * weeksPerMonth).rounded(.up))
+        let joined = Set(with.staff(of: co).map(\.id)).subtracting(s.staff(of: co).map(\.id))
         var money: [Year: [Double]] = [:]
         for year in Year.allCases {
             var a = s, b = with
@@ -57,7 +59,7 @@ public struct StoreForecast: Equatable, Sendable {
                 step(&b, companyID: companyID, year: year)
                 guard let base = WeekEstimate.result(a, companyID: companyID, costs: costs, data: data),
                       let more = WeekEstimate.result(b, companyID: companyID, costs: costs, data: data) else { return nil }
-                total += more - base - standing
+                total += more - base - standing - (year == .bad ? replacing(b, companyID: companyID, joined: joined, since: s.week, data: data) * badYearTurnover : 0)
                 carryOn(&a, companyID: companyID, cash: s.cash, data: data, tables: tables)
                 carryOn(&b, companyID: companyID, cash: s.cash, data: data, tables: tables)
                 if line.count <= months, k == Int((Double(line.count) * weeksPerMonth).rounded()) { line.append(total) }
@@ -68,9 +70,31 @@ public struct StoreForecast: Equatable, Sendable {
         return StoreForecast(paidToOpen: paid, fitOutWeeks: max(0, fitOut), money: money)
     }
 
+    private static func replacing(_ s: GameState, companyID: Int, joined: Set<Int>, since: Int, data: GameData) -> Double {
+        guard let co = s.company(companyID), let bd = data.catalog[co.type], s.week - since >= data.balance.replacementGuaranteeWeeks else { return 0 }
+        let staff = s.staff(of: co)
+        let lead = staff.contains { $0.role == "lead" }
+        return staff.filter { joined.contains($0.id) }.reduce(0) { sum, m in
+            guard let n = s.people[m.id] else { return sum }
+            let market = Wages.market(role: m.role, company: co, state: s, data: data) * m.partTimeShare
+            let odds = StaffWeek.quitOdds(family: bd.family, tradeID: co.type, staff: m, person: n, payGap: StaffRoutine.payGap(market: market, person: n, member: m),
+                                          tenure: Double(s.week - since), week: s.week, hasHRManager: s.hasHeadOffice("hr"), hasTeamLead: lead)
+            return sum + StaffRoutine.quitChance(odds: odds, company: co, member: m) * Hiring.recruitmentFee(monthlyWage: m.monthlyWage)
+        }
+    }
+
     private static func step(_ s: inout GameState, companyID: Int, year: Year) {
         s.week += 1
         s.economy.demand += EconomyPhases.drift(s.economy.demand, phase: year.phase)
+        if var shared = s.rest[SharedEconomy.key]?.object {
+            for (code, country) in shared {
+                guard case .number(let demand) = country["demand"] else { continue }
+                var next = country.object
+                next["demand"] = .number(demand + EconomyPhases.drift(demand, phase: year.phase))
+                shared[code] = .object(next)
+            }
+            s.rest[SharedEconomy.key] = .object(shared)
+        }
         guard let i = s.companyIndex(companyID) else { return }
         s.companies[i].set(CompanyKey.modifiers, .array(s.companies[i].value(CompanyKey.modifiers).array.compactMap {
             var m = $0

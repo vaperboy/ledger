@@ -12,8 +12,8 @@ enum CityFaces {
         return FaceCatalog.pick(traits, style: .casual, isTaken: { (_: FaceKey) -> Bool in false }).map { MBArtKey.face($0.string) }
     }
 
-    static func art(_ person: CityPerson) -> MBArtKey? {
-        art(name: person.name, age: person.age, key: person.id, country: String(person.id.prefix { $0 != "." }))
+    static func art(_ face: String?) -> MBArtKey? {
+        face.map { MBArtKey.face($0) }
     }
 }
 
@@ -24,6 +24,12 @@ struct CityFace: View {
 
     var body: some View {
         MBPortrait(face: art, name: name, mood: nil, size: size, label: name, ring: .none)
+    }
+}
+
+enum CityVisitWords {
+    static func often(_ visits: Int, morning: Bool) -> String {
+        "\(visits) " + (morning ? (visits == 1 ? "morning" : "mornings") : (visits == 1 ? "visit" : "visits")) + " a week"
     }
 }
 
@@ -40,30 +46,48 @@ struct CityPersonSummary: ScreenSummary {
     var line = ""
     var visits: [Visit] = []
     var work: String?
+    var workPlace = ""
     var workNote = ""
     var ownCompany: Int?
     var ownTitle = ""
+    var ownTrade = ""
+    var face: String?
+    var job = ""
+    var home = ""
 
     static func make(_ e: GameEngine, personID: String) -> CityPersonSummary {
         guard let day = e.cityPersonCard(personID: personID) else { return CityPersonSummary() }
+        var maps: [String: CityNeighbourhood] = [:]
+        var out = make(e, day: day, maps: &maps)
+        out.face = CityPeopleFaces.keys(e.cityResidents(homeID: day.person.homeID))[personID]
+        return out
+    }
+
+    static func make(_ e: GameEngine, day: PeopleDay, maps: inout [String: CityNeighbourhood]) -> CityPersonSummary {
         var out = CityPersonSummary()
         out.person = day.person
+        out.job = day.job
+        out.home = day.homeAddress
         out.line = day.homeAddress.isEmpty ? day.job : "\(day.job), rents a home at \(day.homeAddress)"
         for choice in day.shopping {
             let trade: String = e.data.catalog[choice.shop.trade]?.name.lowercased() ?? choice.shop.trade
-            let title: String = choice.shop.companyID == nil ? "Shops at \(choice.shop.name)" : "Comes to your \(trade)"
             let cafe: Bool = choice.shop.trade == "cafe"
-            out.visits.append(Visit(id: choice.shop.placeID, title: title, note: PeopleTuning.bundled.text(choice.reason), companyID: choice.shop.companyID, icon: cafe ? 1 : 0))
+            let title: String = choice.shop.companyID == nil ? "Shops at \(choice.shop.name)" : cafe ? "Gets coffee at your \(trade)" : "Comes to your \(trade)"
+            let often: String = CityVisitWords.often(choice.visits, morning: cafe || choice.shop.trade == "bakery")
+            out.visits.append(Visit(id: choice.shop.placeID, title: title, note: often + ", " + PeopleTuning.bundled.text(choice.reason).lowercased(), companyID: choice.shop.companyID, icon: cafe ? 1 : 0))
             if out.ownCompany == nil, let company = choice.shop.companyID {
                 out.ownCompany = company
                 out.ownTitle = "Open your \(trade)"
+                out.ownTrade = trade
             }
         }
         if let address = day.workAddress, let place = day.workplaceID {
             out.work = "Works at \(address)"
+            out.workPlace = place
             let parts: [String] = place.split(separator: ".").map(String.init)
-            if parts.count > 2, let read = e.cityMap(cityID: parts[1], countryCode: parts[0]),
-               let distance = read.neighbourhood().distance(day.person.homeID, place) {
+            let town: String = parts.prefix(2).joined(separator: ".")
+            if parts.count > 2, maps[town] == nil { maps[town] = e.cityMap(cityID: parts[1], countryCode: parts[0])?.neighbourhood() }
+            if let distance = maps[town]?.metres(day.person.homeID, place) {
                 let walks: Bool = distance <= PeopleTuning.bundled.staff.walkLimit
                 out.workNote = "\(CityStaffHomes.minutes(distance: distance)) minutes " + (walks ? "on foot" : "away")
             }
@@ -75,15 +99,22 @@ struct CityPersonSummary: ScreenSummary {
 struct CityPersonCard: View {
     var personID: String
     var close: (() -> Void)? = nil
+    var canOpen: Bool = true
+    var underRow = false
     @Environment(GameStore.self) private var store
+    @Environment(\.popupClose) private var popupClose
 
     var body: some View {
-        let held: CityPersonSummary? = store.summary("city.person.\(personID).\(CityShared.shared.revision)") { (e: GameEngine) -> CityPersonSummary in
+        let held: CityPersonSummary? = store.summary("city.person.\(personID)", stamp: "\(CityShared.shared.revision)") { (e: GameEngine) -> CityPersonSummary in
             CityPersonSummary.make(e, personID: personID)
         }
         if let held, let person = held.person {
             VStack(alignment: .leading, spacing: 0) {
-                head(person, line: held.line)
+                if underRow {
+                    Text(held.line).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true).padding(.bottom, MB.Space.m)
+                } else {
+                    head(person, line: held.line, face: held.face)
+                }
                 ForEach(held.visits) { (visit: CityPersonSummary.Visit) in
                     line(icon: visit.icon == 1 ? .cafe : .cart, tint: visit.companyID == nil ? MB.inkSoft : MB.gain, title: visit.title, note: visit.note)
                 }
@@ -93,8 +124,11 @@ struct CityPersonCard: View {
                 if held.visits.isEmpty {
                     Text("No shops within reach yet.").mbText(.caption, color: MB.inkSoft).padding(.vertical, MB.Space.m)
                 }
-                if let company = held.ownCompany {
-                    Button(held.ownTitle) { store.openCompany(company) }
+                if let company = held.ownCompany, canOpen {
+                    Button(held.ownTitle) {
+                        popupClose?()
+                        store.openCompany(company)
+                    }
                         .buttonStyle(BuildButtonStyle())
                         .padding(.top, MB.Space.m)
                         .accessibilityIdentifier("person-open")
@@ -112,9 +146,9 @@ struct CityPersonCard: View {
         }
     }
 
-    private func head(_ person: CityPerson, line: String) -> some View {
+    private func head(_ person: CityPerson, line: String, face: String?) -> some View {
         HStack(alignment: .center, spacing: MB.Space.l) {
-            CityFace(art: CityFaces.art(person), name: person.name)
+            CityFace(art: CityFaces.art(face), name: person.name)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text("\(person.name), \(person.age)").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                 Text(line).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -153,36 +187,162 @@ struct CityPersonCard: View {
     }
 }
 
+enum CityResidentWords {
+    static func row(age: Int, job: String, note: String) -> String {
+        ["Age \(age)", job.lowercased(), note].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    static func note(_ summary: CityPersonSummary) -> String {
+        if let visit = summary.visits.first(where: { $0.companyID != nil }) { return visit.title.prefix(1).lowercased() + visit.title.dropFirst() }
+        return summary.work != nil && summary.workNote.hasSuffix("on foot") ? "works nearby" : ""
+    }
+
+    static func mix(_ stages: [CityLifeStage]) -> String {
+        let words: [(CityLifeStage, String)] = [(.worker, "working"), (.family, "in families"), (.older, "older"), (.student, "studying")]
+        return words.compactMap { (stage: CityLifeStage, word: String) -> String? in
+            let count: Int = stages.filter { $0 == stage }.count
+            return count > 0 ? "\(count) \(word)" : nil
+        }
+        .joined(separator: ", ")
+    }
+
+    static func line(people: Int, shopping: Int) -> String {
+        let live: String = Figures.counted(people, "person lives here.", "people live here.")
+        return shopping == 0 ? live : live + " " + Figures.counted(shopping, "shops with you.", "shop with you.")
+    }
+}
+
+struct CityResidentsSummary: ScreenSummary {
+    struct Person: Equatable, Sendable, Identifiable {
+        var id: String
+        var name: String
+        var age: Int
+        var job: String
+        var face: String?
+        var note: String
+    }
+
+    var known: [Person] = []
+    var others: [Person] = []
+    var mix = ""
+    var people = 0
+    var homes = 0
+
+    static func make(_ e: GameEngine, placeID: String) -> CityResidentsSummary {
+        let days: [PeopleDay] = e.cityPeopleDays(homeID: placeID)
+        let people: [CityPerson] = days.map(\.person)
+        let faces: [String: String] = CityPeopleFaces.keys(people)
+        var out = CityResidentsSummary()
+        var maps: [String: CityNeighbourhood] = [:]
+        for day in days {
+            let one: CityPersonSummary = CityPersonSummary.make(e, day: day, maps: &maps)
+            let person = Person(id: day.person.id, name: day.person.name, age: day.person.age, job: one.job, face: faces[day.person.id],
+                                note: one.ownTrade.isEmpty ? "" : "Regular at your \(one.ownTrade)")
+            if person.note.isEmpty || out.known.count == 2 { out.others.append(person) } else { out.known.append(person) }
+        }
+        out.mix = CityResidentWords.mix(people.map(\.stage))
+        out.people = people.count
+        out.homes = CityResidents.households(people).count
+        return out
+    }
+}
+
 struct CityResidentsPage: View {
     var placeID: String
     @Environment(GameStore.self) private var store
-    @State private var shown: String?
+    @Environment(\.dynamicTypeSize) private var type
+    @State private var person: CityPersonRoute?
 
     var body: some View {
-        let people: [CityPerson] = store.engine?.cityResidents(homeID: placeID) ?? []
+        let held: CityResidentsSummary? = store.summary("city.residents.\(placeID)", stamp: "\(CityShared.shared.revision)") { (e: GameEngine) -> CityResidentsSummary in
+            CityResidentsSummary.make(e, placeID: placeID)
+        }
+        let place: CityPlaceRead? = store.cityPlaceNow(placeID)
+        let people: Int = held?.people ?? 0
+        let known: [CityResidentsSummary.Person] = held?.known ?? []
         MBScroll {
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                if people.isEmpty {
-                    Text("Nobody lives here.").mbText(.body, color: MB.inkSoft)
-                }
-                MBRowStack {
-                    ForEach(people) { (person: CityPerson) in
-                        VStack(alignment: .leading, spacing: MB.Space.s) {
-                            Button { MBHaptics.play(.tick); shown = shown == person.id ? nil : person.id } label: {
-                                MBRow(title: person.name, subtitle: "\(person.age)", chevron: true,
-                                      leading: { CityFace(art: CityFaces.art(person), name: person.name, size: .s) }, trailing: { EmptyView() })
-                            }
-                            .buttonStyle(MBRowButtonStyle())
-                            .accessibilityIdentifier("resident-\(person.id)")
-                            if shown == person.id { CityPersonCard(personID: person.id) }
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                if let held, people > 0 {
+                    HStack(alignment: .center, spacing: MB.Space.m) {
+                        PlaceHeadline(title: PlaceSentences.headline(residents: people, homes: held.homes, flats: held.homes > 2),
+                                      sentence: PlaceSentences.known(known.count))
+                            .accessibilityIdentifier("residents-line")
+                        if let place, !type.isAccessibilitySize {
+                            CityPlacePicture(read: place, height: 110).frame(width: 120)
                         }
                     }
+                    if !known.isEmpty {
+                        HStack(alignment: .top, spacing: MB.Space.m) {
+                            ForEach(known) { (one: CityResidentsSummary.Person) in portrait(one) }
+                        }
+                    }
+                    VStack(spacing: 0) {
+                        ForEach(held.others) { (one: CityResidentsSummary.Person) in row(one) }
+                    }
+                    BuildNote(text: held.mix)
+                } else {
+                    Text(PlaceSentences.lives(residents: 0, homes: 0, flats: false)).mbText(.body, color: MB.inkSoft)
                 }
+                Button(CityPlaceWords.cardButton(place?.place.kind ?? .house, free: true, residents: people)) {
+                    let parts: [String] = placeID.split(separator: ".").map(String.init)
+                    if parts.count > 2 { store.push(.cityPlace(countryCode: parts[0], cityID: parts[1], placeID: placeID)) }
+                }
+                .buttonStyle(BuildButtonStyle())
+                .accessibilityIdentifier("residents-place")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .mbScreen(title: "Who lives here", subtitle: store.cityPlaceNow(placeID)?.place.address ?? "")
+        .mbScreen(title: "Who lives here", subtitle: place?.place.address ?? "")
+        .mbSheet(item: $person, title: { (_: CityPersonRoute) -> String in "" }, detent: .fit) { (route: CityPersonRoute) in
+            CityPersonCard(personID: route.id)
+        }
     }
+
+    private func open(_ id: String) {
+        MBHaptics.play(.tick)
+        person = CityPersonRoute(id: id)
+    }
+
+    private func portrait(_ one: CityResidentsSummary.Person) -> some View {
+        Button { open(one.id) } label: {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                CityFace(art: CityFaces.art(one.face), name: one.name, size: .hero)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, MB.Space.s)
+                    .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
+                Text("\(one.name), \(one.age)").mbFace(15, 700, MB.ink).fixedSize(horizontal: false, vertical: true)
+                Text(one.note).mbFace(13, 700, MB.gain).fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("resident-\(one.id)")
+    }
+
+    private func row(_ one: CityResidentsSummary.Person) -> some View {
+        VStack(spacing: 0) {
+            MBHairline()
+            Button { open(one.id) } label: {
+                HStack(spacing: MB.Space.s) {
+                    Text(one.name).mbFace(16, 700, MB.ink).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: MB.Space.s)
+                    Text(["\(one.age)", one.job.lowercased()].filter { !$0.isEmpty }.joined(separator: ", ")).mbFace(13, 500, MB.inkSoft).multilineTextAlignment(.trailing)
+                    MBIconView(.chevron, size: MB.Icon.s, color: MB.inkSoft)
+                }
+                .padding(.vertical, MB.Space.m)
+                .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("resident-\(one.id)")
+        }
+    }
+}
+
+struct CityPersonRoute: Hashable, Identifiable {
+    var id: String
 }
 
 extension GameStore {
@@ -195,6 +355,7 @@ extension GameStore {
 
 struct CityWalkerCard: View {
     var selection: String
+    var canOpen: Bool = true
     var close: () -> Void
     @Environment(GameStore.self) private var store
 
@@ -209,7 +370,7 @@ struct CityWalkerCard: View {
                 Button("Close", action: close).buttonStyle(MBQuietButtonStyle(textOnly: true))
             }
         } else {
-            CityPersonCard(personID: people[index % people.count].id, close: close)
+            CityPersonCard(personID: people[index % people.count].id, close: close, canOpen: canOpen)
         }
     }
 }

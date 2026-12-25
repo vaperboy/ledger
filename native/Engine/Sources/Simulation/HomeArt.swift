@@ -39,6 +39,7 @@ public struct HomeArtData: Decodable, Sendable {
     public var shelves: [String: Shelf] = [:]
     public var bottle = Bottle(top: 0, bottom: 1)
     public var tags: [String: [String: [Double]]] = [:]
+    public var photos: [String: Plot] = [:]
     public var garage = Garage(size: [1, 1], metresWide: 1, bays: [])
 
     public init() {}
@@ -113,6 +114,23 @@ public enum HomeArt {
     public static func carKey(_ style: CarStyle, angle: CarAngle) -> String { "car.\(style.rawValue).\(angle.rawValue)" }
     public static func roomKey(_ room: HomeRoomID, furniture: String) -> String { "room.\(room.rawValue).\(furniture)" }
 
+    public static func layerKey(_ room: HomeRoomID, furniture: String, slot: HomeStyleSlot, style: String) -> String {
+        roomKey(room, furniture: furniture) + "." + slot.rawValue + "." + style
+    }
+
+    public static func layerKeys(_ room: HomeRoomID, styles: [String: String]) -> [String] {
+        let furniture = styles[HomeStyleSlot.furniture.rawValue] ?? HomeCatalog.styles(.furniture)[0].id
+        return HomeCatalog.slots(for: room).filter { $0 != .furniture }.compactMap { slot in
+            guard let style = styles[slot.rawValue], style != HomeCatalog.styles(slot)[0].id else { return nil }
+            return layerKey(room, furniture: furniture, slot: slot, style: style)
+        }
+    }
+
+    public static func offered(_ style: HomeStyle, in room: HomeRoomID, has: (String) -> Bool) -> Bool {
+        if style.slot == .furniture || style.id == HomeCatalog.styles(style.slot)[0].id { return true }
+        return HomeCatalog.styles(.furniture).allSatisfy { has(layerKey(room, furniture: $0.id, slot: style.slot, style: style.id)) }
+    }
+
     public static func driveSpaces(countryCode: String, tier: Int) -> Int { data.homes[homeKey(countryCode: countryCode, tier: tier)]?.spots.count ?? 1 }
 
     public static func aspect(_ key: String) -> Double? {
@@ -128,6 +146,18 @@ public enum HomeArt {
     public static func place(_ styles: [CarStyle], on homeKey: String, angle: CarAngle = .sw) -> [HomeCarBox] {
         guard let plot = data.homes[homeKey], let plotAspect = aspect(homeKey) else { return [] }
         return place(styles, at: plot.spots, sceneMetres: plot.metresWide, sceneAspect: plotAspect, angle: angle)
+    }
+
+    public static func photoKey(design: String) -> String { "home." + design + ".photo" }
+
+    public static func photoAspect(design: String) -> Double? {
+        guard let size = data.photos[photoKey(design: design)]?.size, size.count == 2, size[1] > 0 else { return nil }
+        return size[0] / size[1]
+    }
+
+    public static func placeOnPhoto(_ styles: [CarStyle], design: String) -> [HomeCarBox] {
+        guard let photo = data.photos[photoKey(design: design)], let sceneAspect = photoAspect(design: design) else { return [] }
+        return place(styles, at: photo.spots, sceneMetres: photo.metresWide, sceneAspect: sceneAspect, angle: .sw)
     }
 
     public static func placeInGarage(_ styles: [CarStyle]) -> [HomeCarBox] {

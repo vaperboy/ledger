@@ -214,7 +214,7 @@ enum MBIcon: String, CaseIterable {
     var symbol: String? {
         switch self {
         case .edit: return "pencil"
-        case .feedback: return "bubble.left"
+        case .feedback: return "megaphone"
         case .home: return "house"
         case .team: return "person.2"
         case .group: return "square.stack.3d.up"

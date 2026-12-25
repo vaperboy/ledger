@@ -6,7 +6,8 @@ final class MBTabFadeTests: XCTestCase {
     func testTheFadeStartsAboveTheBarAndEndsAtItsMiddle() {
         let strip = MBTabFade.strip(barTop: 760, originY: 47)
         XCTAssertEqual(strip.top, 760 - MBTabFade.ramp - 47, accuracy: 0.0001)
-        XCTAssertEqual(strip.ramp, MBOrb.raise + MBTabBarMetrics.barHeight / 2 + MBTabFade.ramp, accuracy: 0.0001)
+        XCTAssertEqual(strip.ramp, MBTabFade.ramp, accuracy: 0.0001)
+        XCTAssertEqual(MBTabFade.clearPoint(barTop: 760), 760, accuracy: 0.0001)
     }
 
     func testOnlyTheStripUnderTheBarIsRedrawn() {

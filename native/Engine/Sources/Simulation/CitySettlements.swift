@@ -5,8 +5,11 @@ import Businesses
 
 enum CitySettlements {
     static func book(_ s: inout GameState, _ item: OnlineSettlement, amount: Double, data: GameData? = nil) -> Bool {
-        let worked = item.kind == "city_job" && amount > 0
-            && OnlineSettlements.companyID(fromKey: item.companyKey).map { CityWork.accept(&s, companyID: $0, jobID: item.id, price: amount) } == true
+        let held = item.kind == "city_job" && amount == 0 && item.accountAmount > 0 ? data : nil
+        let pay = held.map { item.accountAmount * OnlineSettlements.gameRate(item.currency, s, $0) } ?? amount
+        let worked = item.kind == "city_job" && pay > 0
+            && OnlineSettlements.companyID(fromKey: item.companyKey).map { CityWork.accept(&s, companyID: $0, jobID: item.id, price: pay) } == true
+        if worked, let held { OnlineSettlements.noteWalletMovement(&s, item, data: held) }
         if !worked, amount.isFinite, amount != 0 {
             Ledger.move(&s, amount, why: item.label.isEmpty ? "City" : item.label)
         }

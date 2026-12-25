@@ -122,6 +122,7 @@ struct BoardRound: View {
                 }
             }
             .frame(height: Self.height)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             if more > 0 {
                 Text("\(more) more \(more == 1 ? "owner" : "owners")").mbText(.caption, color: MB.inkSoft)
             }

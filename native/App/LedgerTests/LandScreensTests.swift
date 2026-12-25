@@ -89,6 +89,19 @@ final class LandScreensTests: XCTestCase {
         XCTAssertEqual(who.contractPrice, quote.cashPrice)
     }
 
+    func testTheBuildFlowChoosesNothingAndOffersEveryKindOnce() throws {
+        var e = try engine()
+        let ref = try e.buyPlot(cityID: e.homeBuildCityID, district: "Outskirts", intendedKind: .house).get()
+        let shown = BuildWhatSummary.make(e, plot: ref.id, placeID: nil)
+        XCTAssertNil(shown.wanted)
+        XCTAssertEqual(shown.cards.count + shown.refused.count, BuildingKind.allCases.count)
+        XCTAssertEqual(Set(BuildGroup.allCases.flatMap(\.kinds)), Set(BuildingKind.allCases))
+        let pay = BuildPaySummary.make(e, plot: ref.id, kind: .house, floors: 1, luxury: 1)
+        let once = try XCTUnwrap(pay.once)
+        let daily = try XCTUnwrap(pay.daily)
+        XCTAssertLessThan(once.contractPrice, daily.contractPrice)
+    }
+
     func testSiteStepsFollowThePermitAndProgress() throws {
         var e = try engine()
         let ref = try e.buyPlot(cityID: e.homeBuildCityID, district: "Outskirts", intendedKind: .house).get()
@@ -107,5 +120,66 @@ final class LandScreensTests: XCTestCase {
         let cur = e.homeCurrency
         XCTAssertEqual(BuildText.money(1_000, cur), cur.amount(1_000))
         XCTAssertEqual(BuildText.money(5_000_000_000, cur), cur.compact(5_000_000_000))
+    }
+
+    func testTappingYourPublishedUnusedPlotOpensItInAirStay() throws {
+        let store = GameStore()
+        var e = try engine()
+        e.settleCity()
+        let read = try XCTUnwrap(e.cityMap())
+        let free = try XCTUnwrap(read.places.first { $0.status == .free && $0.place.kind == .emptyPlot && $0.offer == nil })
+        let ref = try XCTUnwrap(e.buyCityPlace(placeID: free.id, cityID: read.cityID, countryCode: read.countryCode, price: free.price).ref)
+        let mine = try XCTUnwrap(e.cityMap(cityID: read.cityID)?.place(free.id))
+        store.engine = e
+        XCTAssertNil(store.cityListingRequest(mine))
+        let use = try XCTUnwrap(e.plotUses(ref).first { $0.blocked == nil })
+        try e.letPlot(ref, use: use.use, monthlyRent: use.fairRent * 0.8).get()
+        store.engine = e
+        let listed = try XCTUnwrap(e.cityMap(cityID: read.cityID)?.place(free.id))
+        let row = try XCTUnwrap(store.publishedListing(ref))
+        XCTAssertEqual(store.cityListingRequest(listed), .airStayLetting(row.id))
+    }
+
+    private func norway() throws -> GameEngine {
+        try GameEngine.newGame(countryCode: "NO", playerName: "Tester", seed: 4242)
+    }
+
+    private func answer(open: [String]) throws -> [String: CityCountryRead] {
+        let towns = ["oslo", "bergen", "trondheim", "stavanger"].map { "{\"city\":\"\($0)\",\"open\":\(open.contains($0))}" }.joined(separator: ",")
+        let json = "{\"country\":\"NO\",\"next\":null,\"cities\":[\(towns)]}"
+        return ["NO": try JSONDecoder().decode(CityCountryRead.self, from: Data(json.utf8))]
+    }
+
+    func testOfflineEveryPickerOffersTheCapitalOnly() throws {
+        let e = try norway()
+        let map = BuildCityChoice.forMap(BuildRootSummary.make(e), rows: CityTownRow.rows(e.cityTownFacts()))
+        XCTAssertEqual(map.filter(\.choosable).map(\.id), ["oslo"])
+        XCTAssertEqual(BuyLandSummary.make(e, city: "", kind: .house, district: "Outskirts").cities.filter(\.choosable).map(\.id), ["oslo"])
+        let found = FoundCompanySummary.make(e, draft: NewCompanyDraft(tradeID: "", cityID: "oslo", name: "", pick: nil), estimates: [:])
+        XCTAssertEqual(found.cities.filter(\.choosable).map(\.id), ["oslo"])
+    }
+
+    func testAClosedTownCannotBePickedAndSaysWhenItOpens() throws {
+        let e = try norway()
+        let shown = BuyLandSummary.make(e, city: "bergen", kind: .house, district: "Outskirts")
+        XCTAssertEqual(shown.city, "oslo")
+        let bergen = try XCTUnwrap(shown.cities.first { $0.id == "bergen" })
+        XCTAssertFalse(bergen.choosable)
+        XCTAssertEqual(bergen.detail, "Opens when Oslo is full")
+    }
+
+    func testATownTheServerOpenedCanBePicked() throws {
+        let e = try norway()
+        let shown = BuyLandSummary.make(e, city: "bergen", kind: .house, district: "Outskirts", reads: try answer(open: ["oslo", "bergen"]))
+        XCTAssertEqual(shown.city, "bergen")
+        XCTAssertEqual(shown.cities.filter(\.choosable).map(\.id), ["oslo", "bergen"])
+    }
+
+    func testATownWithYourCompanyStaysAndSaysSo() throws {
+        let e = try GameEngine.newGame(countryCode: "NO", playerName: "Tester", cityID: "bergen", seed: 4242, story: .fresh, tradeID: "cafe")
+        let map = BuildCityChoice.forMap(BuildRootSummary.make(e), rows: CityTownRow.rows(e.cityTownFacts()))
+        let bergen = try XCTUnwrap(map.first { $0.id == "bergen" })
+        XCTAssertTrue(bergen.choosable)
+        XCTAssertEqual(bergen.detail, "Your home \u{00B7} 1 business \u{00B7} Opens when Oslo is full")
     }
 }

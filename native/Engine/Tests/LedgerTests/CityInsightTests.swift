@@ -45,4 +45,17 @@ final class CityInsightTests: XCTestCase {
         let noise = CityInsight.heat(.noise, places: read.places)
         XCTAssertTrue(noise.values.contains(1))
     }
+
+    func testPricesJudgeTheRentYouWouldPayNotTheSalePrice() throws {
+        let read = try read()
+        let rentable = read.places.filter { $0.status == .free && $0.offer == nil && $0.place.floorM2 > 0 && $0.place.kind != .house }
+        let perM2 = { (p: CityPlaceRead) in Double(p.monthlyRent) / Double(p.place.floorM2) }
+        let cheapest = try XCTUnwrap(rentable.min { perM2($0) < perM2($1) })
+        XCTAssertGreaterThan(cheapest.price, cheapest.monthlyRent)
+        let heat = CityInsight.heat(.prices, places: read.places, money: Double(cheapest.monthlyRent))
+        XCTAssertEqual(heat[cheapest.id], 1, "a building you can rent is not red for what it costs to buy")
+        XCTAssertEqual(CityInsight.heat(.prices, places: read.places, money: 0)[cheapest.id], 0)
+        let dearest = try XCTUnwrap(rentable.max { perM2($0) < perM2($1) })
+        XCTAssertEqual(CityInsight.heat(.prices, places: read.places, money: .greatestFiniteMagnitude)[dearest.id], 0, "the dearest rent for its size is red")
+    }
 }

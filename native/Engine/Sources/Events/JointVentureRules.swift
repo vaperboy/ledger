@@ -13,6 +13,7 @@ public enum JVRules {
     public static let buybackOpenSeconds: Double = 7 * 86400
     public static let maxPartners = 5
     public static let inviteWeeks = 4
+    public static let inviteRealDays = 28
     public static let smallestStakePercent = 2.0
     public static let largestInvitePercent = 49.0
     public static let lowestSaleShare = 0.8

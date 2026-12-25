@@ -32,7 +32,7 @@ extension SupabaseOnlineService: VentureBoardService {
     }
 
     func ventureInvitesSent(ventureID: String) async throws -> [VentureInviteRow] {
-        let query: [URLQueryItem] = [URLQueryItem(name: "venture_id", value: "eq." + ventureID), URLQueryItem(name: "select", value: "id,invitee_id,pct,price,status"),
+        let query: [URLQueryItem] = [URLQueryItem(name: "venture_id", value: "eq." + ventureID), URLQueryItem(name: "select", value: "id,invitee_id,pct,price,status,expires_at"),
                                      URLQueryItem(name: "order", value: "sent_at.desc"), URLQueryItem(name: "limit", value: "60")]
         return try decode([VentureInviteRow].self, try await tableData("venture_invites", query: query))
     }

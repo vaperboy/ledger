@@ -1,220 +1,142 @@
-# Ledger: game systems audit
+# Magnate (Ledger): game systems audit
 
-Audit of `main` at 187ecdec (build 68, Suppliers), 19 Dec 2026. Sources: code reading by five audit passes, the engine and SQL results of CI run 49753534981, the every-screen screenshots of run 49446979561 (build 63). "Not verified" marks what was read but not run.
+Checked 25 Dec 2026 against `claude/next-build` at `a78b6f174` (batch 11), compared with `main` at `b19506a26` (TestFlight build 74). Sources: the files themselves and CI run records. Nothing was run on a device for this audit.
 
-## 1. Architecture
-- Engine: `native/Engine`, pure Swift, about 826 files. Double-entry ledger, deterministic random numbers, all rules. Tests run on Linux (462 test classes).
-- App: `native/App/Ledger`, SwiftUI, about 660 files and about 950 views over one `@Observable` `GameStore`. Compiles only on macOS CI.
-- Server: Supabase, 132 migrations (0001 to 0174), 7 edge functions, 58 SQL tests.
-- Size: 2,019 Swift files, 264,000 lines. About 180 to 220 player screens.
-
-## 2. System inventory
-| System | State |
+## How to read it
+| State | Meaning |
 |---|---|
-| Found a business (73 trades), run it, prices, products, hiring, managers, contracts, tenders | Working |
-| Decisions, events, news (about 490 JSON entries) | Working |
-| Build, plots, factories, production, suppliers | Working; real-player suppliers not built |
-| Bank, loans, tax, insurance, bankruptcy and restart | Working |
-| Invest, exchange, funds, pitch and ventures | Working; venture share pricing exploit listed in EXPLOIT_AUDIT (H6) not re-checked |
-| Franchising, joint ventures, group, boardroom | Working to partial; shared companies wait for the server update |
-| Chains, market research, weekly plan, notebook, abroad | Partial (one or two screens, small effects) |
-| Luxury, football club, AirStay | Present; PARKED_FEATURES proposes hiding them |
-| Rivals, computer players, real players | Done 20 Dec: one competitor system (`Businesses/Competitors.swift`); computer players and real players are the only rivals; the feature id stays `rivals` at level 8 and reads "Competing players" |
-| Marketplace | Two buying entries (Buy and Deals for personal items, Trade for the player market) |
-| Founding | Done 20 Dec: one flow (`Founding/FoundCompanyScreen`) at first run and from Home; first run only asks face, name and country (`Start/FounderSetupScreen`), then the tutorial guides the full flow |
-| Store, gold, boxes, pass, plans | StoreKit 2 wired to server validation; MISSING.md "mock" note is stale |
-| Friends, groups, chat, auctions, elections | Code present; depend on migrations that are not confirmed live |
-| Sound | 28 cues defined, 0 audio files in the repository: the game is silent |
-| App icon | Placeholder (near-black square) |
-| Analytics | None (no retention, funnel or purchase events) |
-| Localisation | English only, text in code |
+| **Tested** | In build 74 and covered by automated tests. Not a promise that it is free of faults. |
+| **Built, unseen** | Code is on `next-build`; its screens have not been seen running in a build, or its server part is not live. |
+| **Partly** | A named part is missing. |
+| **Planned** | Decided, no code. |
 
-## 3. Core loop
-- Next day: full-screen cover of at least 2.0 s, then a day report with Continue. A week is about 14 taps and 14 s of cover before any decision.
-- Daily decision: at most one "day move" card every 3 days, 2 options ranked by the engine, effects of 5 to 10 percent.
-- Weekly focus: push, lean or train, 3 percent each.
-- Business page: price level, item prices, marketing budgets, knobs (2 per trade, set once).
-- Result: pressing Next day is close to the best play. `testTendingTheShopBeatsLeavingItAlone` is in the known failures.
+Three facts that apply to everything:
+1. `next-build` at this commit has had **no CI run at all** (commits are marked `[skip ci]`). The last Mac compile of this branch that CI passed is `877cf922d` (run 51638293170, 24 Dec 17:52 UTC); later parts were reported compiled on the rented Mac up to batch 6, batches 7 to 11 are not recorded as compiled.
+2. The live server has migrations up to `0191` (status read, run 51559957049, 24 Dec; no migrate run since). Everything numbered `0192` to `0422` is **not live**.
+3. "Tests" lists test classes that exist. It does not say they pass on this commit (see `QA_BASELINE.md`).
 
-## 4. Progression
-- Levels come from XP only (20 a day, 15 a week, goals, missions). Net worth does not drive levels, although GAME_MAP says so.
-- 22 unlocks at levels 1 to 22. Levels 23 to 100 give rank titles, gold and outfits only.
-- Level 22 takes about 16 game weeks with all missions and about 74 weeks with Next day only (arithmetic from the XP table, not a test).
-- Goal ladder M1 to M10 covers the first 13 weeks. After that the goals are daily and weekly missions and the pass.
+## Size on `next-build`
+- Engine: `native/Engine`, pure Swift, double-entry ledger, all rules. 576 test files, 609 test classes, about 4,000 test functions.
+- App: `native/App/Ledger`, SwiftUI over one `GameStore`. 162 or more unit test files; UI tours, films and screen pictures in `LedgerUITests`.
+- Server: Supabase, 231 migrations, 138 SQL test files, edge functions `admob-ssv`, `apple-revoke`, `attest`, `invite`, `send-push`, `store-notify`, `store-purchase`.
+- 91 trades in the picker. iPhone only, iOS 18+, English only, 32 sound files, gold skyline app icon, shown name "Magnate".
 
-## 5. Economy
-- Demand multiplies about 25 factors plus a hand-set level per trade (0.71 to 8.0). Explainable through its parts list, fragile to tune.
-- 16 balance tests are parked as known failures (price ceiling, capital return, hiring payback, passive bot, active growth, start net worth within 2 percent).
-- Gold buys in-game cash: money packs up to 1,060 gold a week, about 1.06 million game NOK, against a start of 190,000. The phone applies the credit after the server takes the gold.
-- The server accepts the phone's claimed cash within a cap per game week. Game weeks are reported by the phone, up to 1,040 per call. A modified client can mint cash (read from 0131 and 0142, not run).
+## Systems
+Paths: `E:` is `native/Engine/Sources/`, `A:` is `native/App/Ledger/`, `F:` is `A:Features/`. "Server" is the migration numbers; "-" means on the phone only.
 
-## 6. Save system
-- Envelope version 17, atomic writes, previous copy, weekly backups, quarantine of unreadable saves.
-- No migration steps: saves older than 17 are refused. Adding keys is safe; renaming or removing keys breaks saves.
-- Cloud save is one slot, last writer wins on the client side.
+### Starting and running a company
+| System and what it does | Engine | App | Server | Tests | State |
+|---|---|---|---|---|---|
+| **Start a business**: pick trade, place, sign, money, sign the paper | `E:Businesses`, `E:Simulation/StartChoices*` | `F:Founding` | 0232 | StartChoices, StartPayback, EveryTradeCanOpenAndRun; sql start_city_supply | Tested; new step pages and four first trades unseen |
+| **Company pages**: today, team, results, manage, sales, customers, growth | `E:Businesses`, `E:Simulation/CompanyPageReads` | `F:Company` | - | CompanyPageReads, CompanyScreenReads, CompanyTabs; app CompanyScreens | Tested (build 74); redrawn pages unseen. Owner said on 24 and 25 Dec they do not match the mockups |
+| **Prices and marketing**: price sheet with people reacting; ads ordered from agencies, game-run or players' | `E:Simulation/PriceCrowd`, `E:Businesses/Agencies` | `F:Marketing`, `F:Company/ItemPrice*` | 0290, 0291 | PriceCrowd, AgencyOrder, AgencyCampaign; sql agency_orders | Built, unseen |
+| **Suppliers**: one per good, price, capacity, group buying | `E:Businesses/Supplier*` | `F:Suppliers` | 0160 | SupplierContract, SupplierFailure, SupplierTradeNeeds | Tested |
+| **Hiring, staff, wages** | `E:Employees`, `E:Businesses/Hiring*` | `F:Staff` | - | HiringRebuild, HireOnePath, MarketWage | Tested; free replacement of an early leaver unseen |
+| **Shared job market and town tools** | `E:Businesses/JobMarket`, `E:Simulation/CityJobs` | hiring pages, Admin | 0355 | CityJobs, CityWork; sql city_work | Built, unseen |
+| **Managers**: authority, weekly budget, targets | `E:Businesses/Manager*` | `F:Staff/Manager*` | - | ManagerHiring, ManagerAuthority, ManagerTargets | Tested; new manager page unseen |
+| **Contracts and tenders** (talks) | `E:Businesses/ContractTalk`, `JobContracts` | `F:Contracts`, business Sales | - | ContractTalk, JobContracts, VolumeTenders | Tested |
+| **Payment contracts**: buy by signature, pay daily | `E:Simulation/PaymentContract*` | `F:Contracts/Contract*` | - | PaymentContract; app PaymentContractFlow | Tested |
+| **Market research** | `E:Businesses/MarketResearch` | `F:Company/GrowthBrandResearch` | - | only touched by RealRules | Tested (thin) |
+| **Weekly focus** (Inbox decision) | `E:Businesses/WeeklyFocus` | Inbox | - | only touched by DecisionDelivery, Engagement | Tested (thin) |
+| **Extra locations and stores** | `E:Businesses/BusinessLocations`, `Stores`, `StorePlans` | `F:Company/OpenStoreFlow` | - | BusinessLocations, StorePlans, StoreForecast | Tested |
+| **Factories, farms, production, stock** | `E:Production` | `F:Build/ProductionSection`, company pages | 0198 | ProductionLine, ProductionRun, FarmFactory; sql farm_factory_goods | Tested; "farms earn only from their lines" unseen, 0198 not live |
+| **Franchising** | `E:Businesses/Franchis*` | `F:Franchise` | - | FranchiseSteps, FranchiseStandards, FranchiseReads | Tested; brand page unseen |
+| **Football club** | `E:Businesses/FootballModel`, `ClubSquad` | `F:Company/CompanyClub` | - | ClubSquad, ClubGateForecast | Tested; new pages unseen |
+| **Expand abroad** | `E:Businesses/Abroad`, `Expansion` | `F:Company/ExpandAbroadView` | - | BuildAbroad, AbroadCompliance, Import | Tested |
 
-## 7. Server and security
-- Solid: Apple receipt chain check with pinned root, idempotent grants, server-side box rolls with shown odds and pity, RLS on public tables, locked private schema, `search_path = ''` on definer functions, rate limits with Apple sign-in and App Attest, account delete and export, ad reward signature check. No secrets in the repository.
-- Risk: OWNER_REQUESTS records the live server stopped at migration 0117. If still true, the security work (0119 to 0150), the wallet, store deals, feedback and suppliers are not live. Live state not verified in this audit.
-- `store-purchase` does not compare the bundle id (the notify function does).
+### Group
+| System and what it does | Engine | App | Server | Tests | State |
+|---|---|---|---|---|---|
+| **Group view, boardroom, owners, partners** | `E:Businesses/CoOwnership`, `CapTable`, `BoardMeetings` | `F:Group` | - | BoardMeeting, CapTable, CoOwnership; app GroupPages | Tested; redrawn pages unseen |
+| **Chain**: own farm, factory and shops supply each other | `E:Simulation/GroupChain` | `F:Group/GroupChain` | - | GroupChain | Built, unseen |
+| **Head office and directors** | `E:Businesses/Headquarters`, `E:Simulation/GroupOffice`, `E:LateGame/Directors` | `F:Group/GroupHeadOffice` | - | GroupOffice | Built, unseen |
+| **Goals for the year** | `E:Simulation/GroupYearGoals` | `F:Group/GroupGoals` | - | GroupYearGoal | Partly: reward is good name and logos; the sign or flag art is missing |
+| **Joint ventures** | `E:Events/JointVenture*` | `F:JointVentures` | - | JointVenture, JointVentureRemote | Tested |
 
-## 8. Open bugs and weaknesses found
-1. `GoldenSaveGeneratorTests` fails on `main`: golden save out of date.
-2. `MoneyLiteralLintTests` fails on `main`: `GovernmentMachineShop.swift:10` side-id literal needs an allowlist entry.
-3. Screenshot run of build 63 skipped all 28 business-page pictures ("no company row on Home") and the normal-size Home pictures.
-4. Largest text size: Home header cut off, Phone launcher labels wrap one letter per line, Bank tabs clipped.
-5. Demo game businesses both run at a loss and show "0 of 9 covers".
-6. Accessibility audit: contrast failures on 32 screens (TEST_STATUS), not re-run.
-7. GAME_MAP section 8 item 1 is fixed in code (26 weeks, 2.5 times) but still listed; "net worth drives levels" is wrong.
+### Map, city, property, homes
+| System and what it does | Engine | App | Server | Tests | State |
+|---|---|---|---|---|---|
+| **City map**: places, plots, renting, building, letting; zones and town rules | `E:Property/City`, `E:Property` | `F:Build` | 0200-0208 | CityRules, CityZones, City, BuildPlot, PlotLetting; sql city_* | Built, unseen (plots and construction were in build 74; the city map is new). Owner: map far from the mockups |
+| **Own building, floor by floor** | `E:Property/BuildingFloors` | `F:Build/Building*Page`, `F:AirStay/AirStayFloors` | 0345, 0346 | BuildingFloor; sql building_floors | Built, unseen |
+| **Plot and building dressing**, building looks | `E:Simulation/PlotDressing`, `E:Businesses/PremisesLooks` | `F:Build/PlotLook`, `F:Company/CompanyBuildingLookPage` | - | PremisesLook | Partly: other players cannot see your look |
+| **Areas**: crowds, noise, risk, land yield, streets, map layers, street of the month | `E:Property/City/Life/Area*` | `F:Build/CityArea*` | 0380 | AreaLife, AreaHook; sql city_street_votes | Built, unseen; the winner's plaque is not drawn |
+| **People of the city** | `E:Property/City/Life/People*` | `F:Build/CityPersonCard`, Customers, Team | - | CityPeople | Built, unseen |
+| **Building together**: shopping centre, joint build, contests, parties, rare places | `E:Property/City/Life/Together*` | `F:Build/CentrePages`, `VenturePages`, `SharedPlacePanel` | 0300-0305, 0350-0354 | CityTogether, CityCentreTenancy; sql together* | Built, unseen |
+| **Funding big projects** | `E:Property/City/Life/TogetherFunding` | `F:Build/Funding*` | 0306-0308, 0395 | CityTogether; sql funding_pages | Built, unseen |
+| **City services**: jobs on buildings, offers, standing deals, estate agents | `E:Property/City/Life/Services*` | `F:Services` | 0320, 0321 | CityServices, CityServicesMoney; sql city_services | Built, unseen; letting through agents not built |
+| **Deliveries, harbour warehouse, supply deals** | `E:Businesses/DeliveryRules` | `F:Suppliers/Delivery*`, `WarehouseScreen` | 0350 | Delivery, LocalGoods; sql goods_deals | Built, unseen |
+| **Traffic, jams, road money, road projects, lawsuits** | `E:Businesses/TrafficRules` | `F:Roads`, Admin | 0385, 0386 | Traffic; sql roads | Built, unseen |
+| **Homes**: rooms, garage, collections, renovate, flip, sell | `E:Simulation/Home*` | `F:Homes` | 0250-0257 | Homes; sql homes* (6); app HomesApp | Built, unseen |
 
-## 9. Leave untouched
-- Double-entry ledger, deterministic random numbers, golden fixtures.
-- Demand parts list and JSON content pipeline.
-- Bank grace, forced-sale order, bankruptcy restart screen.
-- Save store (atomic, backups, quarantine).
-- Brass and near-black identity, Plus Jakarta Sans, design tokens and the design guard.
-- Day-turn pipeline (off-main compute, sky phases, seasonal film), Reduce Motion handling, haptics.
-- Phone launcher and level-gated unlock animations.
-- Receipt validation, server box rolls, RLS and gate.
+### Late game
+| System and what it does | Engine | App | Server | Tests | State |
+|---|---|---|---|---|---|
+| **Landmarks** | `E:Simulation/CityLandmarks`, `E:LateGame` | `F:Build/LandmarkPages` | 0313, 0315 | LateGame; sql late_game | Built, unseen |
+| **Hosted events, sponsoring, museum, Most helpful** | `E:LateGame`, `E:Simulation/Museum` | `HostedEventPages`, `SponsorPages`, `MuseumPages`, `HelpfulRanking` | 0311, 0312, 0314, 0316 | LateGame, LateGameAppReads | Built, unseen |
+| **Fairness**: starter plots, protected customers, big-group cost | `E:LateGame` | map card, Group | 0310 | LateGame | Built, unseen |
 
-## Same feature built twice (scan of 19 Dec 2026)
-Method: a copy scan of every app and engine file (blocks of 8 or more lines repeated across files) plus three read-only reviews of all app, Businesses and Simulation/GameCore/Finance/Events code. Items marked (checked) were confirmed in the code by hand; the rest come from the reviews.
+### Money and markets
+| System and what it does | Engine | App | Server | Tests | State |
+|---|---|---|---|---|---|
+| **Bank, loans, tax, bankruptcy** | `E:Finance`, `E:Simulation/Bank*` | `F:Bank` | - | BillsAndLoans, TaxBill, LoanFlow, SecuredLoan | Tested; money trouble page unseen |
+| **Insurance** | `E:Businesses/Cover`, `Claims`, `Accidents` | `F:Insurance` | - | InsuranceClaims, CoverRules | Tested |
+| **Stock exchange, funds** | `E:Investments`, `E:Businesses/Exchange*` | `F:Market` | earlier migrations | PublicExchange, CommodityExchange | Tested |
+| **Pitch and ventures** | `E:Ventures` | `F:Ventures` | earlier | PitchRules, VentureVoting, VentureTradeExploit; sql pitch_escrow | Tested |
+| **Marketplace** | `E:PlayerMarket` | `F:Marketplace` | 0183 | PlayerMarketBuy, PlayerMarketModel; sql player_market_* | Tested |
+| **Auctions** | `E:Simulation/AuctionRules` | `F:Auctions` | 0183 | AuctionRules; sql auctions_open | Tested |
+| **Selling a company** by bids, deal screen, deal chat | `E:Simulation/CompanyPackage`, `PlayerCompanyDeals` | `F:Company/CompanySaleSection`, `F:Marketplace/DealScreen` | 0240, 0370 | MarketplaceBusinessSale; sql business_sales_marketplace | Built, unseen. **0240 drops `buy_company_listing`, which build 74 calls** |
+| **Private offers** | `E:Simulation/PlayerCompanyDeals` | `F:Friends/PrivateOffers*` | 0192 | PrivateDeals, PrivateOfferBooking; sql private_offers | Built, unseen |
+| **Looks market** (resell looks for gold) | `E:Simulation/LookTrade` | `F:Marketplace/Look*` | 0375 | LookTrade; sql look_market | Partly: home styles, furniture and six building styles cannot be sold |
+| **Market price right now** | `E:Simulation/CityMapReads` | `F:Marketplace/MarketStrip*` | 0340, 0341 | sql market_averages; app MarketStrip | Built, unseen |
+| **AirStay** (all renting and letting) | `E:Businesses/PlaceMarket` | `F:AirStay` | earlier | PlaceLetting; sql rent_clock | Tested; homes and floors inside it unseen |
+| **World economy and trade between countries** | `E:Businesses/SharedEconomy`, `TradeRoutes` | `F:World` (from News: countries, trade, news) | 0280, 0281 | SharedEconomy, ExportSales, RecessionSales; sql world_economy | Partly: imports do not use the shared freight and duty table; city rivals are still computer companies inside the save |
+| **Computer players** (look like players) | `E:ComputerPlayers` | none | earlier | ComputerPlayerWorld, ComputerPlayerGuard; sql computer_players | Tested |
 
-### Game rules (engine), by risk to players
-1. Business health: one rule in `Simulation/Insights.companyHealth`, turned back into an enum by matching words in `StructureTree`; competitors use the same words through `BusinessHealth.competitor`; the app maps it three more ways (`Group/GroupStructureTab.pill` shows a business under 3 months old as green "New" and merges Thriving into Healthy (checked), `HealthChip`, `OnlineKit`), and `Core/Online/OnlineSession` scores friends' view on other rules.
-2. Market wage three ways (checked): `Employees/Wages.market`, `Businesses/Hiring.marketWage` (no demand factor, used by hire talks and auto-hire), `ManagerModel.marketWage` (fees, raises).
-3. Prices two models (checked): weekly manager pricing sets item prices (`SalesItems`), but answering a manager price proposal moves the old company-wide `priceLevel` (`PriceMoves.managerStep`, ManagerWeek 251/254). Discounts three ways.
-4. Hiring two paths (checked): `StaffingPlan.fillOne` → `ManagerHiring.fill`, and `ManagerOpening.hireOne` (first 8 weeks, own cash rule, skips the search); set-up has a third copy of the offer maths; target headcount twice.
-5. Restocking two models: `GoodsRestock.run` runs whenever suppliers are not unlocked, `SupplierRestock.run` otherwise; `GameEngine` calls `SupplierRestock.run` twice per company day (before the week when goods are empty, and after) (checked); opening stock bought by two functions.
-6. Personal tax estimate two formulas: `PersonalFinance.taxEstimate` (no wealth tax) is the fallback for the stored `breakdown().total`, so the shown figure jumps when the store fills.
-7. Loan interest: `Banking.rate` applies the contact perk and the floor, about 15 places add policy rate and margin themselves; the start-loan margin 0.045 is typed in three files.
-8. Weekly cost of a business three formulas (`CompanyFigures.weeklyCostEstimate`, `PlayerPayroll.weeklyCost` with inflation cap, payroll without it).
-9. Leases: machines monthly in `Finance/MachineLeases`, company equipment and vans weekly in `CompanyCosts.leaseInstalments` with two different month-to-week conversions; places a third model.
-10. Messages: done 20 Dec. One store (`GameState.messages`) written through `addMessage` (with `note` and `news` as its short forms); every message has a kind and falls in one of two lists (`Message.list`: Inbox for things to act on, News for the rest). Week report, day report, journal and feed read that store; the separate news, report-line, feed and journal copies, the Government news tab, the press candidate list and the "notice from the last note" step are deleted. Old saves move into the store with the save upgrade (version 20).
-11. Decisions: done 21 Dec. One event system (see "Event system (21 Dec)"): one catalogue, one queue, one post path (`postEvent`), one expiry path (`expireEvents`).
-12. Reports: day report, daily digest, week recap and story, report summary, digest and annual report each write their own sentences; `netWorthChange` defined five times.
-13. Progression: XP and gold granted in ladder, missions, milestones, trophies, shared goals and login streak with no single grant; `sweepLadder` runs twice on week close.
-14. Net worth worked out about 30 times a day turn, plus a second simpler formula in `Holdings+Reads`.
-15. Business money: one store (checked 24 Dec). The second store was a retained-cash number on every business (`act.retained`); it was deleted on 20 Dec with save step 22 (`one-store-for-business-money`). What is left is not a copy, and `BusinessMoneyStoresTests` keeps it so:
+### Player, progress, store
+| System and what it does | Engine | App | Server | Tests | State |
+|---|---|---|---|---|---|
+| **Home, bottom bar, start menu, tutorial** | `E:Simulation/DailyDigest`, `FirstSteps` | `F:Home`, `Root`, `Start` | - | DailyDigest, Tutorial; app HomeLayout | Tested; new Home and 17-step tutorial unseen |
+| **Next day and day report** | `E:Simulation` | `F:NextDay` | - | DayLoop, DayReport; app DayTurn | Tested; loop fix after build 74 unconfirmed |
+| **Decisions, events, news** | `E:Events` | `F:Decisions`, Inbox | - | EventSystem, Decisions; app EventRouter | Tested |
+| **Goals, missions, level ladder** | `E:Simulation/PlayMissions` | `F:Goals` | - | Ladder, GoalClaims; sql progression | Tested; redrawn Missions page unseen |
+| **Battle Pass** | `E:Simulation` season content | `F:Season` | 0334 | SeasonPass, PassPacing; sql pass_bonus, fair_pass | Tested; redrawn pass pages unseen, server cap (0334) not live |
+| **Store**: gold, boxes, looks, plans, money packs, deals | `E:Simulation` | `F:Store` | 0295-0297, 0365 | GoldBoxes, Store, PurchaseCatalog; sql store_* | Tested; redrawn Store unseen. Purchases never tested in this audit |
+| **Profile, Wardrobe, company look, trophies** | `E:Simulation`, `E:Events/Trophies*` | `F:Profile`, `Wardrobe`, `Trophies` | 0272 | Cosmetics, TrophiesMore | Tested; company look studio unseen |
+| **Luxury** | `E:Businesses/Luxury*` | `F:Luxury` | - | LuxuryAccess | Tested |
+| **Rankings and reviews** | `E:Businesses/CompanyRanking` | `F:Rankings` | 0332 | sql fair_boards, board_scopes | Tested; profit-per-week board not live |
+| **Friends, challenges, player groups, chat** | `E:OnlineLogic` | `F:Friends`, `PlayerGroups` | 0333 | FriendChallenge; sql friends_play, fair_friends | Tested; per-week averages not live |
+| **Inbox, Settings, What's new, Phone** | `E:GameCore` messages | `F:Inbox`, `Settings`, `WhatsNew`, `Phone` | - | MessageStore, InboxLayout, PhoneApps | Tested |
+
+### Accounts, safety, running the game
+| System and what it does | Engine | App | Server | Tests | State |
+|---|---|---|---|---|---|
+| **Guest play and sign in** | `E:OnlineLogic/AccountNeeds` | `F:Account` | 0331, 0365 | AccountNeeds; sql guest_upgrade, guest_plans | Built, unseen |
+| **Saves and cloud backup** | `E:SaveSystem` | `A:Core/SaveWriter` | earlier | SaveVersion, SaveStore, LegacySave | Tested; new save steps must be checked with a build 74 save |
+| **Delete account, export** | `E:OnlineLogic/AccountSnapshot` | `F:Settings` | 0397 | sql account_delete | Tested; text removal (0397) not live |
+| **Fair time limits** (week ceiling, money allowance) | server | - | 0330-0334 | sql fair_time, fair_money | Built, not live |
+| **Name filter, report, block** | `E:GameCore/NameFilter` | Admin > Reports | 0390-0392 | NameFilter; sql text_filter, moderation | Built, not live |
+| **Notifications and push** | `E:Simulation/AwayNotices` | `A:Core/Push*`, `Reminders` | 0180, 0270, 0420, 0422 | AwayNotice; sql push_categories, event_pushes | Tested for build 74 types; newer types not live. `send-push` needs redeploying |
+| **Analytics, owner numbers, crash reports** | - | `A:Core/Diagnostics`, Admin | 0150, 0177, 0271, 0421 | sql analytics, owner_health; app Analytics | Tested up to 0177; 0271 and 0421 not live |
+| **No connection, update required** | - | `A:Core/Online/LaunchGuard` | earlier | LaunchRules; sql launch_essentials | Tested |
+| **Rewarded ads** | - | `A:Core/Ads` | earlier | app TrackingPolicy | Tested (thin) |
+| **World elections** (admin only) | `E:Simulation` | `F:World`, Admin | earlier | Government | Tested; not for players until 2.0 |
+
+### Planned, no code
+Mini games, politics and city votes for players (2.0), themed seasons, role changes as the group grows, one special mechanic per trade, company life stages, languages other than English.
+
+## Gaps found while checking
+1. The first TestFlight build is to hide unfinished screens and list what is missing (decision D089). No hiding switch and no missing list were found in the repository.
+2. `OWNER_REQUESTS.md` on `next-build` sends "left out" items to `swarm/LATER.md`. That file is not in the repository, so the list would be lost.
+3. `context/CURRENT_STATUS.md`, `TEST_STATUS.md` and `TASK_BOARD.md` still describe 8 Dec.
+4. `GAME_MAP.md` section 8 is stale in places (suppliers and insurance open at level 1 in the code; company value and Marketplace items are old), and it has several doubled rows.
+5. Rules added after build 74 change balance: hardware stores earned above the limit and a first boutique or kiosk almost nothing (owner log, 24 Dec); three balance tests were failing on the area branch (run 51729502582).
+
+The 19 Dec audit (supplier needs per trade, duplicate code, event inventory) is in git history; current duplicates and dead code are tracked in `native/plans/file_map_findings.md` and `FILE_MAP.md`, supplier needs in `goods_use.json` and `overhead_shape.json`.
+
+## Business money
+- Business money: one store (checked 24 Dec). The second store was a retained-cash number on every business (`act.retained`); it was deleted on 20 Dec with save step 22 (`one-store-for-business-money`). What is left is not a copy, and `BusinessMoneyStoresTests` keeps it so:
     - `GameState.cash`: the only spendable money of the player. No business has a balance. A joint venture (`Venture.cash`) and computer players (`computerCash`) have their own money; it moves to or from the player only through `Ledger`.
     - `cash0` and `flow`: opening money and the sum of all moves, read only by `Ledger.gaps` to report cash changed outside the ledger.
     - `led` (`AccountingLedger`): exact money moved per business, per week, for 104 weeks. `log` (`statement`): whole-number bank lines per day with the balance after, for all money, last 600 lines.
     - `Company.activity`: the results of one business, with costs that move no money (wear) or are paid later. `PlayerBooks`: the player's own results, with homes and buildings, without the past of a bought business; its stored week starts on day 0, a business week on that business's own day, so neither is shown as "this week": Home and the business cards show the last 7 days from `lastSevenDays(_:)` and `playerLastSevenDays` (sum of the live businesses, without homes and buildings).
     Rivals vs computer players is now one (done 20 Dec). Selling a business (Marketplace only) and renting out places (AirStay only) are now one each.
-16. Trade files: `AppointmentServices`, `JobContracts`, `IndustrialItems` share the item set-up (`mix` identical); `RentalUnits`, `TransportItems`, `VenueItems` share season and history code; seasons read inline in seven more places.
-17. Small: `SupplierActions.supplierEnd` has no caller (checked); about 11 save keys are raw strings outside `StateKey`; payback is worked out five ways (mostly on purpose).
-Not a duplicate after checking: `PlayerGameOver.check` and `CreditorPressure.weekly` are called from `PlayerDebt` (a review said otherwise); day forecasts.
-
-### App
-1. Done 20 Dec (app not compiled): one number style. `Countries/Currency.swift` is the one money formatter (`amount`, `change`, `compact`, `unitPrice`, `amount(_:code:)`) and `Countries/Figures.swift` the one percent formatter (`percent`, `percentChange`, `percentPoints`). The old `format` ("GBP 1,200"), `percent` styles, `display`, `short`, `priced` and about 40 private percent and money helpers are deleted; the design guard fails on hand-built money or percent text. Still open: weeks text three; time-ago three; the compact variant is used at about 390 app sites that were not each checked as chip or list; static event and decision text in the JSON content still has hand-written "N%" (about 590 places).
-2. Done 20 Dec: start a company has one flow (`Founding/FoundCompanyScreen`); the old first-run trade picker, company and sign steps are deleted; trade cards show a payback figure once its trial run ends (the card list now refreshes after every finished estimate, not every fourth).
-3. Marketplace: one entry, but two buy sheets and two sets of listing cards (`MarketTrade` vs `Marketplace`).
-4. Small: debt notice drawn twice (`HomeDebtCard`, `BankDebtNotice`); `MBTicker` used only by the gallery while the market draws its own; `AppleStartGate` builds its own full-screen notice; feedback form built in two places; project profit computed in two views.
-5. Drawn parts (banners, rows, avatars, pop-ups, talk hosts, cards, statement lines): see the systems plan in IMPROVEMENT_ROADMAP.
-Not a duplicate after checking: the feedback and friend-play files are reached through service protocols; welcome-back (one view, one host); settings screens cover different scopes.
-
-## Supplier needs per trade (19 Dec)
-Each trade signs suppliers for the goods in its own `goods_use.json` entry (weights) and the service lines in `overhead_shape.json`; nothing is decided in code. The same list drives the opening stock and the weekly restock. Dealers have no goods entry: their cars and vans are vehicle stock, not supplier goods, so they sign only service lines. Changed: cardealer (cars and vans removed), gym, pets, pcbang, photo, kiosk (cafe kitchen goods replaced by what that trade uses). `power` is bought only where the trade has an electricity share and the player does not run a power company.
-
-Overhead services (legal, accounting, marketing, guards, temp staff) are hours, not things you can store, so they are better paid as used than held as stock. The one system stays: they are supplier contracts like goods, but the weekly restock only covers 1.15 to 1.8 weeks of hours (`GoodsFlow.coverWeeks`) and `OverheadShape.settle` takes used hours off stock, so little piles up.
-
-Low cash: restock and opening stock are capped to cash left after owed bills, a week of wages and rent, and loan payments (`GoodsFlow.committedCash`, `restockBudget`, `openingBudget`). Opening keeps a floor of one quarter of what cash can cover so a shop can open; weekly restock has no floor and the missing goods are bought on the open market at the markup when sold.
-
-| Trade | Goods (goods_use.json) | Service lines (overhead_shape.json) |
-|---|---|---|
-| acctfirm | none | legal, marketing, power |
-| airline | fuel | legal, accounting, marketing, power |
-| bakery | chocolate, flour, grain, milk | legal, accounting, marketing, power |
-| bank | none | legal, accounting, marketing, guards, power |
-| barber | fabric, soap | legal, accounting, marketing, power |
-| boutique | clothes, fabric, furniture | legal, accounting, marketing, guards, power |
-| brewery | grain, malt | legal, accounting, marketing, power |
-| cafe | bread, cheese, chocolate, flour, grain, meat, milk, oliveOil, salmon | legal, accounting, marketing, tempstaff, power |
-| carclean | fabric, soap | legal, accounting, marketing, power |
-| cardealer | none | legal, accounting, marketing, guards, power |
-| carrental | none | legal, accounting, marketing, power |
-| carrepair | glass, pipes, steel, timber, wiring | legal, accounting, marketing, power |
-| casino | bread, cheese, chocolate, flour, meat, milk, oliveOil, salmon, wine | legal, accounting, marketing, guards, power |
-| cleaning | fabric, soap | legal, accounting, marketing, tempstaff, power |
-| club | none | legal, accounting, marketing, power |
-| comrent | none | legal, accounting, marketing, guards, power |
-| cons | none | legal, accounting, marketing, power |
-| construction | bricks, cement, glass, pipes, steel, timber, windows, wiring | legal, accounting, marketing, tempstaff, power |
-| courier | fuel | legal, accounting, marketing |
-| dental | fabric, medsupplies, soap | legal, accounting, marketing, power |
-| drivsk | fuel | legal, accounting, marketing, power |
-| electrician | pipes, steel, wiring | legal, accounting, marketing, power |
-| engcons | none | legal, accounting, marketing, power |
-| estate | none | legal, accounting, marketing, power |
-| event | furniture, glass, paper, timber, wiring | legal, accounting, marketing, guards, tempstaff, power |
-| factory | glass, pipes, steel, timber, wiring | legal, accounting, marketing, power |
-| farm | grain, milk | legal, accounting, marketing, power |
-| finbroker | none | legal, accounting, marketing, power |
-| foodtruck | bread, cheese, chocolate, flour, grain, meat, milk, oliveOil, salmon | legal, accounting, marketing, tempstaff, power |
-| fuelstation | bread, cheese, chocolate, flour, fuel, milk, oliveOil | legal, accounting, marketing, guards, power |
-| fun | beer, bread, cheese, chocolate, flour, meat, milk, oliveOil, salmon | legal, accounting, marketing, tempstaff, power |
-| fund | none | legal, accounting, marketing |
-| furniture | fabric, steel, timber | legal, accounting, marketing, power |
-| gamestudio | none | legal, accounting, marketing, power |
-| grocery | beer, bread, cheese, chocolate, flour, grain, meat, milk, oliveOil, salmon, wine | legal, accounting, marketing, guards, power |
-| gym | chocolate, fabric, milk, paper, soap | legal, accounting, marketing, tempstaff, power |
-| handy | bricks, cement, glass, pipes, steel, timber, windows, wiring | legal, accounting, marketing, power |
-| hardware | bricks, cement, furniture, glass, pipes, steel, timber, windows, wiring | legal, accounting, marketing, guards, power |
-| hotel | beer, bread, cheese, chocolate, fabric, flour, grain, meat, milk, oliveOil, salmon, soap, wine | legal, accounting, marketing, guards, tempstaff, power |
-| indoorski | bread, cheese, chocolate, flour, milk, oliveOil | legal, accounting, marketing, power |
-| insbroker | none | legal, accounting, marketing, power |
-| insco | none | legal, accounting, marketing, power |
-| kiosk | beer, bread, cheese, chocolate, milk, paper, wine | legal, accounting, marketing, guards, power |
-| laundry | fabric, soap | legal, accounting, marketing, power |
-| law | none | accounting, marketing, power |
-| mktg | none | legal, accounting, power |
-| nightclub | beer, bread, cheese, chocolate, flour, meat, milk, oliveOil, salmon, wine | legal, accounting, marketing, guards, power |
-| oilgas | none | legal, accounting, marketing |
-| parking | none | legal, accounting, marketing, power |
-| pcbang | beer, bread, chocolate, milk, paper | legal, accounting, marketing, power |
-| pets | fabric, grain, meat, milk, soap | legal, accounting, marketing, power |
-| photo | furniture, glass, paper | legal, accounting, marketing, power |
-| physio | fabric, medsupplies, soap | legal, accounting, marketing, power |
-| plumber | cement, pipes, steel, wiring | legal, accounting, marketing, power |
-| power | none | legal, accounting, marketing |
-| realdev | bricks, cement, glass, pipes, steel, timber, windows, wiring | legal, accounting, marketing, power |
-| resrent | none | legal, accounting, marketing, guards, power |
-| restaurant | beer, bread, cheese, chocolate, flour, grain, meat, milk, oliveOil, salmon, wine | legal, accounting, marketing, tempstaff, power |
-| salmon | none | legal, accounting, marketing, power |
-| security | none | legal, accounting, marketing, power |
-| shipping | fuel | legal, accounting, marketing, power |
-| skires | bread, cheese, chocolate, flour, milk, oliveOil | legal, accounting, marketing, tempstaff, power |
-| staffing | none | legal, accounting, marketing, power |
-| taxi | fuel | legal, accounting, marketing |
-| travel | none | legal, accounting, marketing, power |
-| trucking | fuel | legal, accounting, marketing |
-| tutor | furniture, paper | legal, accounting, marketing, power |
-| usedcar | none | legal, accounting, marketing, power |
-| vineyard | glass, timber | legal, accounting, marketing, power |
-| webdev | none | legal, accounting, marketing, power |
-| webshop | clothes, furniture, paper | legal, accounting, marketing, power |
-| wh3pl | paper, timber | legal, accounting, marketing, guards, power |
-| wholesale | bread, bricks, cement, clothes, flour, furniture, milk, steel | legal, accounting, marketing, guards, power |
-
-## Event system (21 Dec)
-
-Owner rules: events come after the day report, one at a time, no cap; serious events use the existing full-screen stage, normal ones the decision card; nothing appears after a choice; unanswered events wait in Inbox and, when they expire, apply their own ignore outcome (never "the first option").
-
-Built: `GameCore/EventQueue.swift` (queue on `rest["evq"]`, `postEvent`), `Events/EventCatalogue.swift` (one definition shape: id, trigger, severity, choices, `ignoreOutcome`, expiry days), `Events/CodeEvents.swift` (code-defined entries), `Events/EventTrigger.swift` (one filter), `Events/EventQueueRunner.swift` and `Simulation/EventExpiry.swift` (expiry). Resource JSON entries carry `ign` and `serious` keys; `native/tools/ops/event_ignore.py` writes them. Save version 23 converts open questions into the queue.
-
-Inventory before the change (all now post through `postEvent` and are in the catalogue):
-
-| Source file | How it fires | Shown before | Class | Ignore outcome before |
-|---|---|---|---|---|
-| `Events/EventEngine.swift` + `Resources/events.json` (240) | weekly roll per company, filters by family/trade/country/premises | Home slot, popup, Inbox | normal; 13 serious (lawsuit, malpractice, licence, AML, bank run, FSA, no-pay, anchor loss, chain breach and licence, gig, late pay) | passive option guess; not stated |
-| `Events/EventPack.swift` + `Resources/events_pack.json` (207) | weekly roll with the same filters, severity 1 to 3 | Home slot, popup, Inbox | normal; sev 3 serious (ransomware, fire, covid) | passive option guess |
-| `Events/DataDecisions.swift` + `Resources/decisions.json` (43) | strategic funnel per company | Home slot, popup, Inbox | normal; crisis class serious | `def` index |
-| `Events/StrategicDecisions*.swift` (code defs, about 22) | funnel with cooldowns and class caps | Home slot, popup, Inbox | normal; crisis, big customer gone, executive leaves serious | `def` index, two overridden (audit, claim) |
-| `Events/Aftermath.swift` (10 follow-ups) | queued from an earlier answer | popup, Inbox | normal | none |
-| `Events/Shareholders.swift` | board questions | Inbox | normal | handler (`Shareholders.expired`) |
-| `Businesses/*` (about 25 files: Cyber, Lawsuits, EnergyModel, FixedTerm, ContractTalk, Appointments, ManagerPeople and others) | rule in the weekly or daily sim | Inbox, popup, alarm for lawsuit and cyber | lawsuit, cyber, tax due, payment due serious; rest normal | lawsuit default judgement; others none |
-| `Finance/PersonalFinance.swift`, `Simulation/Payday.swift`, `DailyOrders.swift`, `DayMoves.swift` | bills, payday, orders, moves | Inbox, popup | tax due and bills serious | lapse |
-| Manager "asks you" proposals (`ManagerPeople`, `Businesses/Manager*`) | manager rule | Inbox, popup | normal | choice or lapse per event |
-| App `Features/Decisions/{DecisionCards,DecisionPanel,DecisionPopup,HomeDecisionSlot}.swift` | reads the open messages | Home slot, popup | n/a | n/a |
-
-After: every catalogue entry has a severity and an ignore outcome (`EventSystemTests`). Expiry still runs weekly on day 3; `expiryDays` is stored in weeks (rounded up).

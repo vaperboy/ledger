@@ -73,7 +73,7 @@
     charts.reset();
     const names = { apple: "Sign in with Apple", google: "Sign in with Google" };
     app.replaceChildren(el("div", { class: "gate" },
-      el("h1", {}, "Ledger dashboard"),
+      el("h1", {}, "Magnate dashboard"),
       el("p", {}, message),
       providers.map((p) => {
         const button = el("button", { class: "primary", type: "button", "data-provider": p }, names[p] || p);
@@ -407,7 +407,7 @@
       signedOut();
     });
     app.replaceChildren(
-      el("div", { class: "top" }, el("h1", {}, "Ledger dashboard"), el("div", { class: "controls" }, ranges, refresh, out)),
+      el("div", { class: "top" }, el("h1", {}, "Magnate dashboard"), el("div", { class: "controls" }, ranges, refresh, out)),
       ...SECTIONS.map(([id, title]) => el("section", { id }, el("h2", {}, title), el("div", { id: "body-" + id }))));
   }
 

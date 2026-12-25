@@ -180,6 +180,94 @@ final class DayTurnTests: XCTestCase {
         XCTAssertNil(s.dayCover)
     }
 
+    private func assertNoDayRuns(_ s: GameStore, at day: Int, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertFalse(s.isDayTurning, file: file, line: line)
+        XCTAssertFalse(s.isAdvancing, file: file, line: line)
+        XCTAssertNil(s.dayCover, file: file, line: line)
+        XCTAssertNil(s.turnPayload, file: file, line: line)
+        XCTAssertNil(s.pendingHome, file: file, line: line)
+        XCTAssertEqual(s.dayTurn.phase, .idle, file: file, line: line)
+        XCTAssertEqual(absoluteDay(s), day, file: file, line: line)
+    }
+
+    private func closeEveryCard(_ s: GameStore) {
+        s.events.surfaceAlarm()
+        while let stage = s.events.stage {
+            s.events.resolve(stage.id)
+            s.events.surfaceAlarm()
+        }
+    }
+
+    func testAfterContinueNothingStartsAnotherDayByItself() async throws {
+        let s = await quietStore()
+        s.nextDay()
+        await finishTurn(s)
+        let day: Int = absoluteDay(s)
+        s.finishDayReport()
+        closeEveryCard(s)
+        try await Task.sleep(for: .seconds(DayCoverTiming.minimum + 1))
+        closeEveryCard(s)
+        assertNoDayRuns(s, at: day)
+        XCTAssertNil(s.dayReport)
+    }
+
+    func testAnAlarmShownBeforeTheReportLeavesNoDayRunning() async throws {
+        let s = await quietStore()
+        s.nextDay()
+        s.events.post(MBEvent(id: "lawsuit-first", level: .alarm, family: .reward, title: "Lawsuit", text: ""))
+        await finishTurn(s)
+        let day: Int = absoluteDay(s)
+        XCTAssertNotNil(s.dayReport)
+        XCTAssertTrue(s.events.alarmPending)
+        s.nextDay()
+        s.tapNextDay()
+        assertNoDayRuns(s, at: day)
+        closeEveryCard(s)
+        s.finishDayReport()
+        closeEveryCard(s)
+        try await Task.sleep(for: .seconds(DayTurnTiming.afterClose + 1))
+        closeEveryCard(s)
+        assertNoDayRuns(s, at: day)
+        XCTAssertNil(s.dayReport)
+        XCTAssertNil(s.dayHold)
+    }
+
+    func testTheHomeDateWaitsUntilHomeCanBeSeenAndThenRolls() {
+        XCTAssertEqual(HomeDateSight(text: "1 Jan", seen: false).rolls(over: ""), "1 Jan")
+        XCTAssertNil(HomeDateSight(text: "2 Jan", seen: false).rolls(over: "1 Jan"))
+        XCTAssertEqual(HomeDateSight(text: "2 Jan", seen: true).rolls(over: "1 Jan"), "2 Jan")
+        XCTAssertEqual(HomeDateSight(text: "5 Feb", seen: true).rolls(over: "2 Feb"), "5 Feb")
+        XCTAssertNil(HomeDateSight(text: "2 Jan", seen: true).rolls(over: "2 Jan"))
+        XCTAssertNil(HomeDateSight(text: "", seen: true).rolls(over: "2 Jan"))
+    }
+
+    func testTheHomeDateComesFromTheGameEvenWhenTheHeaderIsBehind() async throws {
+        let s = await quietStore()
+        let stale: String = HomeDateSight.words(try XCTUnwrap(s.engine))
+        s.nextDay()
+        await finishTurn(s)
+        s.finishDayReport()
+        let e: GameEngine = try XCTUnwrap(s.engine)
+        let sight = HomeDateSight.now(engine: e, header: stale, covered: false)
+        XCTAssertNotEqual(sight.text, stale)
+        XCTAssertEqual(sight.rolls(over: stale), HomeDateSight.words(e))
+    }
+
+    func testClosingASheetWhileTheDayRunsShowsNoCardsOverTheFilm() async throws {
+        let s = await quietStore()
+        s.nextDay()
+        s.events.beginTask("sheet")
+        s.events.post(MBEvent(id: "held-under-film", level: .moment, family: .reward, title: "Trophy", text: ""))
+        s.events.endTask("sheet")
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(s.isDayTurning)
+        XCTAssertTrue(s.events.isHolding)
+        XCTAssertNil(s.events.stage)
+        await finishTurn(s)
+        s.finishDayReport()
+        XCTAssertEqual(s.events.stage?.id, "held-under-film")
+    }
+
     func testEveryPhaseOfTheDayIsEnteredOnceAndInOrder() {
         let turn = MBDayTurn()
         XCTAssertFalse(turn.enter(.posting))

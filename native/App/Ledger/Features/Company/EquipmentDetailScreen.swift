@@ -101,13 +101,15 @@ struct EquipmentDetailSummary {
             if u.boughtUsed { lines.append(Line(label: "Bought", value: "Used")) }
             if !use.isEmpty { lines.append(Line(label: "Used for", value: use)) }
             let down: Int = u.daysInRepair
+            let serviceable: Bool = down == 0 && o.subscription == nil && o.licence == nil && u.seenCondition < 1
+            let afterService: Double? = serviceable ? EquipmentMarket.breakChance(u.servicedBreakChance) : nil
             return EquipmentDetailSummary(companyName: co.name, tradeID: co.type, currency: cur, name: u.name.isEmpty ? o.name : u.name, kind: o.kind, value: o.bookValue / max(1, o.count),
                                           condition: u.seenCondition, status: down > 0 ? "In repair" : u.seenCondition < 0.48 ? "Needs service" : "Good",
                                           state: down > 0 ? .bad : u.seenCondition < 0.48 ? .tight : .ok, lines: lines, inRepairDays: down,
                                           canService: o.subscription == nil && o.licence == nil && o.count > 0, serviceCost: o.serviceCost, count: Int(o.count),
                                           saleProblem: down == 0 ? e.unitSaleProblem(companyID: cid, equipmentID: eq, unitID: uid) : "In repair",
                                           risk: down > 0 ? nil : EquipmentMarket.breakChance(u.weeklyBreakChance),
-                                          servicedRisk: down > 0 || o.subscription != nil || o.licence != nil || u.seenCondition >= 1 ? nil : EquipmentMarket.breakChance(u.servicedBreakChance),
+                                          servicedRisk: afterService,
                                           weekly: u.weeklyBreakChance, servicedWeekly: u.servicedBreakChance,
                                           servicedCondition: u.servicedCondition, weeksToCare: u.weeksToCare,
                                           newPrice: need?.newPrice ?? 0, newWeekly: EquipmentMarket.newBreakChance,
@@ -116,7 +118,7 @@ struct EquipmentDetailSummary {
             guard let v = o.vehicles.first(where: { (x: EquipmentMarket.VehicleRow) -> Bool in x.id == vid }) else { return nil }
             let perk: Bool = o.equipmentID == CompanyCarPerk.equipmentID
             if !v.driver.isEmpty { lines.append(Line(label: "Driver", value: v.driver)) }
-            if v.kilometres > 0 { lines.append(Line(label: "Distance", value: "\(v.kilometres.formatted()) km")) }
+            if v.kilometres > 0 { lines.append(Line(label: "Distance", value: "\(v.kilometres.whole) km")) }
             if life > 0 { lines.append(Line(label: "Expected life", value: "about \(Int(saturating: life.rounded())) years")) }
             lines.append(Line(label: "Wear", value: v.daysInRepair > 0 ? "In repair \(Figures.counted(v.daysInRepair, "day", "days"))" : v.wear))
             lines.append(Line(label: "Ownership", value: v.mode == "fin" ? "Financed" : v.mode == "lease" ? "Leased" : "Owned"))

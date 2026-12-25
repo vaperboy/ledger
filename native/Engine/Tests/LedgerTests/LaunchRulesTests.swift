@@ -44,6 +44,20 @@ final class LaunchRulesTests: XCTestCase {
         XCTAssertEqual(StartRule.surface(blocked: false, loading: true, hasGame: false, menuOpen: open), .loading)
     }
 
+    func testTheSignInGateNeverCoversTheStartMenu() {
+        XCTAssertFalse(StartRule.showsSignInGate(mustSignIn: true, surface: .menu))
+        XCTAssertFalse(StartRule.showsSignInGate(mustSignIn: true, surface: .title))
+        XCTAssertFalse(StartRule.showsSignInGate(mustSignIn: true, surface: .loading))
+        XCTAssertTrue(StartRule.showsSignInGate(mustSignIn: true, surface: .game))
+        XCTAssertFalse(StartRule.showsSignInGate(mustSignIn: false, surface: .game))
+    }
+
+    func testANewGameStillAsksForTheSignInBeforeTheFounder() {
+        XCTAssertEqual(StartRule.newGameStep(termsAccepted: false, mustSignIn: true), .terms)
+        XCTAssertEqual(StartRule.newGameStep(termsAccepted: true, mustSignIn: true), .signIn)
+        XCTAssertEqual(StartRule.newGameStep(termsAccepted: true, mustSignIn: false), .founder)
+    }
+
     func testTestLaunchSkipsTheMenuUnlessAsked() {
         XCTAssertFalse(StartRule.opensAtLaunch(testLaunch: true, asked: false))
         XCTAssertTrue(StartRule.opensAtLaunch(testLaunch: true, asked: true))

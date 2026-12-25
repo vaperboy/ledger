@@ -121,7 +121,7 @@ public extension GameEngine {
         return PlayerInventory.fromServer(amount, currency: code, state, data)
     }
     mutating func jvSetRemote(companyID: Int, ventureID: String) { update { s, _, _ in JointVenture.setRemote(&s, companyID: companyID, ventureID: ventureID) } }
-    mutating func jvLinkInvite(companyID: Int, inviteID: Int, remoteID: String) { update { s, _, _ in JointVenture.linkInvite(&s, companyID: companyID, inviteID: inviteID, remoteID: remoteID) } }
+    mutating func jvLinkInvite(companyID: Int, inviteID: Int, remoteID: String, endsAt: Double? = nil) { update { s, _, _ in JointVenture.linkInvite(&s, companyID: companyID, inviteID: inviteID, remoteID: remoteID, endsAt: endsAt) } }
     @discardableResult
     mutating func jvDropInvite(companyID: Int, inviteID: Int, status: String = "failed", why: String? = nil) -> Bool {
         var ok = false
@@ -168,5 +168,11 @@ public extension GameEngine {
         update { s, d, c in r = JointVenture.partnerLeft(&s, companyID: companyID, memberID: memberID, price: price, data: d, context: c) }
         return r
     }
+    mutating func jvNextDividendBatch(companyID: Int, cap: Double) -> JointVenture.DividendBatch? {
+        var batch: JointVenture.DividendBatch?
+        update { s, _, _ in batch = JointVenture.nextDividendBatch(&s, companyID: companyID, cap: cap) }
+        return batch
+    }
+    mutating func jvCloseDividendBatch(companyID: Int, ref: String, sent: Bool) { update { s, _, _ in JointVenture.closeDividendBatch(&s, companyID: companyID, ref: ref, sent: sent) } }
     mutating func jvMarkDividendSent(companyID: Int, week: Int) { update { s, _, _ in JointVenture.markDividendSent(&s, companyID: companyID, week: week) } }
 }

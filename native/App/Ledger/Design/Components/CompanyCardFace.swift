@@ -41,7 +41,7 @@ struct CompanyBackdrop: View {
     }
 
     static func fallbackStem(tradeID: String) -> String {
-        "premises." + place(tradeID: tradeID) + "-medium.1"
+        TradeArt.ownPicture(tradeID: tradeID) ?? "premises." + place(tradeID: tradeID) + "-medium.1"
     }
 
     var body: some View {
@@ -88,7 +88,7 @@ struct CompanyCardFace: View {
         .frame(width: width, height: height)
         .clipShape(RoundedRectangle(cornerRadius: width * 0.068, style: .continuous))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([face.name, face.detail, face.rating].filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityLabel(Self.spoken(face))
     }
 
     private func tint(_ p: CompanyPalette) -> some View {
@@ -101,10 +101,16 @@ struct CompanyCardFace: View {
                                .init(color: Color(hex: LookContrast.ground, opacity: 0.86), location: 1)], startPoint: .top, endPoint: .bottom)
     }
 
+    static func spoken(_ face: CompanyFace) -> String {
+        let rated: String = face.rating.isEmpty ? "" : "Rated \(face.rating) of 5"
+        return [face.name, face.detail, rated].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
     private var ratingSize: CGFloat { width * 0.043 }
+    private var starGap: CGFloat { ratingSize * 0.3 }
 
     private var words: some View {
-        let ratingWidth: CGFloat = face.rating.isEmpty ? 0 : MBFont.width(face.rating, size: ratingSize, weight: 600) + edge
+        let ratingWidth: CGFloat = face.rating.isEmpty ? 0 : MBFont.width(face.rating, size: ratingSize, weight: 600) + ratingSize + starGap + edge
         let room: CGFloat = width - edge * 2 - ratingWidth
         return HStack(alignment: .bottom, spacing: edge) {
             VStack(alignment: .leading, spacing: 0) {
@@ -113,7 +119,11 @@ struct CompanyCardFace: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if !face.rating.isEmpty {
-                Text(face.rating).font(MBFont.fixed(size: ratingSize, weight: 600)).foregroundStyle(ink).fixedSize()
+                HStack(spacing: starGap) {
+                    MBIconView(.star, size: ratingSize, color: ink)
+                    Text(face.rating).font(MBFont.fixed(size: ratingSize, weight: 600)).foregroundStyle(ink)
+                }
+                .fixedSize()
             }
         }
         .padding(edge)

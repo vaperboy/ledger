@@ -1,6 +1,8 @@
 import XCTest
 import SwiftUI
 import Observation
+import GameCore
+import Simulation
 @testable import Ledger
 
 @MainActor
@@ -39,6 +41,16 @@ final class NavigationCostTests: XCTestCase {
         XCTAssertTrue(flag.raised)
     }
 
+    func testACompanyPageIsWorkedOutBeforeItIsOpened() async throws {
+        let store: GameStore = GameStore()
+        store.engine = try GameEngine.showcase(wealthy: true)
+        store.prepareCompanyScreens()
+        let id: Int = try XCTUnwrap(store.engine?.state.companies.first { $0.status.isLive }?.id)
+        let deadline = Date().addingTimeInterval(5)
+        while store.keptSummaries["company.\(id)"] == nil && Date() < deadline { try await Task.sleep(nanoseconds: 20_000_000) }
+        XCTAssertTrue(store.keptSummaries["company.\(id)"] is CompanyPageSummary)
+    }
+
     func testARestingPageIsNotCutAndAMovingOneKeepsItsCornersOverTheSafeAreas() {
         let page = CGRect(x: 0, y: 0, width: 390, height: 763)
         let insets = EdgeInsets(top: 47, leading: 0, bottom: 34, trailing: 0)
@@ -46,9 +58,10 @@ final class NavigationCostTests: XCTestCase {
         XCTAssertTrue(resting.contains(CGPoint(x: 1, y: -46)))
         XCTAssertTrue(resting.contains(CGPoint(x: 1, y: 796)))
         let moving: Path = MBTabStage(turn: 1, insets: insets).path(in: page)
-        XCTAssertTrue(moving.contains(CGPoint(x: 195, y: -46)))
-        XCTAssertTrue(moving.contains(CGPoint(x: 195, y: 796)))
-        XCTAssertFalse(moving.contains(CGPoint(x: 1, y: -46)))
+        XCTAssertTrue(moving.contains(CGPoint(x: 195, y: -20)))
+        XCTAssertTrue(moving.contains(CGPoint(x: 195, y: 770)))
+        XCTAssertFalse(moving.contains(CGPoint(x: 1, y: 390)))
+        XCTAssertFalse(moving.contains(CGPoint(x: 195, y: -46)))
     }
 
     func testEveryTabIsBuiltWhileIdleSoNoneIsBuiltDuringASlide() {

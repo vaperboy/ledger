@@ -56,10 +56,13 @@ final class PhoneAppsTests: XCTestCase {
         guard case .success(let second) = e.startCompany(tradeID: "cafe", cityID: try XCTUnwrap(e.state.company(first)?.cityID)) else { throw SetupFailure("no second cafe") }
         let offer = try XCTUnwrap(e.placeOffers().first { $0.originCompanyID == first && !$0.isSale })
         let cash0 = e.state.cash
+        let mover = try XCTUnwrap(e.state.company(first))
+        let old = e.state.premises(of: mover)
+        let due = offer.price + e.state.moveInCharges(mover, offer: offer, data: e.data) - (old.hasPlace && !old.owned ? old.deposit : 0)
         let out = e.takePlace(companyID: first, offer: offer, buy: false, receiptCompanyID: second)
         XCTAssertEqual(out.result, .ok)
         XCTAssertTrue(out.reference.hasPrefix("AS-"))
-        XCTAssertLessThanOrEqual(cash0 - e.state.cash, offer.price + 1)
+        XCTAssertEqual(cash0 - e.state.cash, due, accuracy: 1)
         XCTAssertGreaterThan(cash0 - e.state.cash, 0)
         XCTAssertTrue(e.receipts(companyID: second).contains { $0.number == out.reference && $0.kind == "lease" })
         let active = try XCTUnwrap(e.rentedPlaces().first { $0.companyID == first })

@@ -39,6 +39,10 @@ begin
   perform pg_temp.shop(cat, 'own.1');
   perform pg_temp.shop(dan, 'own.1');
   supply := private.city_job_supply('NO', 'oslo');
+  if (select population from public.city_cities where country_code = 'NO' and city_id = 'oslo') <> 710 or supply <> 18 then raise exception 'a city of 710 thousand has 18 workers per job, got %', supply; end if;
+  if exists (select 1 from public.city_cities c where private.city_job_supply(c.country_code, c.city_id) <> greatest(8, round(c.population * 1000 / 40000.0)::int)) then
+    raise exception 'workers per job do not follow the number of people';
+  end if;
 
   perform pg_temp.as_user(ann);
   r := public.city_staff_report('[{"company":"own.1","role":"chef","heads":1000},{"company":"own.9","role":"chef","heads":3}]');

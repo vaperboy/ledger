@@ -18,10 +18,11 @@ struct MBFrost<S: Shape>: View {
     let shape: S
     var fillStrength = MBCardGlass.fill
     var sheenStrength = MBCardGlass.sheen
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         ZStack {
-            shape.fill(MB.ground.opacity(MBCardGlass.shade))
+            shape.fill(MB.ground.opacity(reduceTransparency ? 1 : MBCardGlass.shade))
             shape.fill(Color.white.opacity(fillStrength))
             shape.fill(LinearGradient(colors: [Color.white.opacity(sheenStrength), Color.white.opacity(0)], startPoint: .top, endPoint: .center))
         }

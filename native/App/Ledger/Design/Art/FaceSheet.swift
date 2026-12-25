@@ -25,6 +25,11 @@ enum FaceSheet {
     private static let managerRowBands: [(Int, Int)] = [(154, 371), (379, 603), (610, 834), (841, 1051), (1057, 1261), (1267, 1468), (1474, 1673), (1679, 1878), (1884, 2083), (2090, 2288), (2295, 2492)]
     private static let managerCols: [(Int, Int)] = [(62, 214), (224, 373), (383, 532), (542, 691), (701, 850), (860, 1009), (1019, 1168), (1178, 1327), (1337, 1486), (1496, 1648)]
 
+    private static let suitCols: [(Int, Int)] = [(2, 151), (158, 305), (313, 460), (467, 618), (625, 778), (785, 939), (946, 1099), (1107, 1260), (1268, 1420), (1428, 1578), (1586, 1735), (1742, 1889), (1896, 2045)]
+    private static let suitRows: [(Int, Int)] = [(2, 150), (158, 307), (314, 464), (472, 622), (629, 780), (788, 941), (948, 1100), (1108, 1259), (1267, 1418), (1426, 1577), (1584, 1734), (1743, 1890), (1898, 2045)]
+
+    private static let casualEdges: [Int] = [0, 161, 322, 483, 644, 858, 1031, 1202, 1374, 1546, 1718, 1932, 2093, 2254, 2415, 2576]
+
     private static func irregularCell(_ sheet: FaceSheetID, _ cell: Int) -> CGRect? {
         if sheet == .workers {
             if cell < 10 { let c = workerCols10[cell], r = workerRowBands[0]; return CGRect(x: c.0, y: r.0, width: c.1 - c.0 + 1, height: r.1 - r.0 + 1) }
@@ -95,10 +100,17 @@ enum FaceSheet {
         var box: CGRect
         var lean = 0.0
         switch sheet {
-        case .casual, .suits:
-            let cols = sheet == .casual ? 15 : 13, rows = sheet == .casual ? 9 : 13
-            let cw = Double(sheetWidth) / Double(cols), ch = Double(sheetHeight) / Double(rows)
-            box = CGRect(x: Double(cell % cols) * cw, y: Double(cell / cols) * ch, width: cw, height: ch)
+        case .casual:
+            guard cell >= 0, cell < (casualEdges.count - 1) * 9 else { return .zero }
+            let columns = casualEdges.count - 1
+            let k = Double(sheetWidth) / Double(casualEdges[columns]), ch = Double(sheetHeight) / 9
+            let left = casualEdges[cell % columns], right = casualEdges[cell % columns + 1]
+            box = CGRect(x: Double(left) * k, y: Double(cell / columns) * ch, width: Double(right - left) * k, height: ch)
+        case .suits:
+            guard cell >= 0, cell < suitCols.count * suitRows.count else { return .zero }
+            let k = Double(sheetWidth) / 2048
+            let c = suitCols[cell % suitCols.count], r = suitRows[cell / suitCols.count]
+            box = CGRect(x: Double(c.0) * k, y: Double(r.0) * k, width: Double(c.1 - c.0 + 1) * k, height: Double(r.1 - r.0 + 1) * k)
         case .workers, .managers:
             let k = Double(sheetWidth) / 1696
             guard let r = irregularCell(sheet, cell) else { return .zero }

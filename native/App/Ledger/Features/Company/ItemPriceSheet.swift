@@ -6,7 +6,8 @@ import Simulation
 
 func itemAmount(_ v: Double, _ cur: Currency) -> String {
     let sym: String = cur.country.currencySymbol
-    let shown: String = NumberStyle.home.number(abs(v) / cur.rate, decimals: 2)
+    let size: Double = abs(v) / cur.rate
+    let shown: String = NumberStyle.home.number(size, decimals: size >= 10 ? 0 : 2)
     if shown == "0.00" && v != 0 { return "<" + MBMoneyFormat.placed("0.01", symbol: sym) }
     return MBMoneyFormat.placed(shown, symbol: sym)
 }
@@ -15,19 +16,47 @@ private struct PriceSheetLoad: Sendable {
     var page: ItemPageData?
     var curve: PriceCurve?
     var dearTop: Double = 0
+    var rivals: [PriceRival] = []
 }
 
-private enum PriceSheetPage { case price, parts, menu }
+private struct PriceRival: Equatable, Sendable, Identifiable {
+    var id: String
+    var name: String
+    var price: Double
+}
+
+enum PriceSheetPage {
+    case price, parts, menu, more, sale, source
+
+    var parent: PriceSheetPage {
+        switch self {
+        case .source: return .parts
+        case .sale: return .more
+        case .price, .parts, .menu, .more: return .price
+        }
+    }
+}
+
+struct ItemPriceFirstLook {
+    var page: ItemPageData
+    var currency: Currency
+    var open: Bool
+
+    static func make(_ e: GameEngine, companyID: Int, itemID: String) -> ItemPriceFirstLook? {
+        guard let page = e.itemPage(companyID: companyID, itemID: itemID), let co = e.state.company(companyID) else { return nil }
+        return ItemPriceFirstLook(page: page, currency: e.currency(for: co), open: co.status == .open)
+    }
+}
 
 struct ItemPriceSheet: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     var itemID: String
     var onClose: () -> Void
+    @Binding var sheetPage: PriceSheetPage
     @State private var page: ItemPageData?
     @State private var cur: Currency?
     @State private var curve: PriceCurve?
-    @State private var handBackWho: String?
     @State private var discountOptions: [Int] = []
     @State private var open = true
     @State private var draft: Double = 0
@@ -38,11 +67,11 @@ struct ItemPriceSheet: View {
     @State private var typed = ""
     @State private var draftPercent: Int?
     @State private var weeks: Double = 4
-    @State private var showMore = false
-    @State private var overriding = false
     @State private var pending: PendingAction?
-    @State private var sheetPage: PriceSheetPage = .price
     @State private var dearTop: Double = 0
+    @State private var rivals: [PriceRival] = []
+    @State private var need: SalesNeed?
+    @State private var words = OfferWords(title: "", one: "", many: "")
 
     private struct PriceExact: Equatable {
         var price: Double
@@ -55,8 +84,13 @@ struct ItemPriceSheet: View {
                 switch sheetPage {
                 case .price: content(page, cur)
                 case .parts: PricePartsPage(companyID: companyID, itemID: itemID, name: page.item.name, price: draft, unitCost: page.unitCost, cur: cur,
-                                                   onBack: { sheetPage = .price }, onSource: { sourceChanged() })
+                                                   need: need, words: words, crowd: crowd,
+                                                   open: { (next: PriceSheetPage) in sheetPage = next })
+                case .source: PriceSourcePage(companyID: companyID, itemID: itemID, name: page.item.name, price: draft, unitCost: page.unitCost, cur: cur,
+                                              onBack: { sheetPage = .parts }, onSource: { sourceChanged() })
                 case .menu: PriceMenuPage(companyID: companyID, cur: cur, onBack: { sheetPage = .price }, onClose: onClose)
+                case .more: morePage(page, cur)
+                case .sale: salePage(page)
                 }
             } else if loaded {
                 MBEmptyState.nothingFound(title: "This item no longer exists")
@@ -64,60 +98,80 @@ struct ItemPriceSheet: View {
                 MBSkeletonCard(kind: .wide)
             }
         }
+        .onAppear { showFirstLook() }
         .task(id: itemID) { await load() }
         .onChange(of: draft) { _, _ in scheduleExact() }
         .onDisappear { refine?.cancel() }
     }
 
     private func content(_ pg: ItemPageData, _ cur: Currency) -> some View {
-        let setBy: String? = pg.item.priceSetter.isOwner || overriding ? nil : pg.item.priceSetter.label
-        return VStack(alignment: .leading, spacing: MB.Space.l) {
-            VStack(alignment: .leading, spacing: MB.Space.l) {
-                if let who = setBy {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("Set by \(who)").mbText(.caption, color: MB.inkSoft)
-                        Spacer(minLength: MB.Space.s)
-                        Button("Change") { MBHaptics.play(.tick); overriding = true }
-                            .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                            .accessibilityIdentifier("item-price-take-back")
-                    }
-                    managerRow("Price", itemAmount(pg.item.price, cur))
-                    managerRow("Market price", itemAmount(pg.item.marketPrice, cur))
-                    managerRow("Cost each", itemAmount(pg.unitCost, cur))
-                } else {
-                    priceHero(pg)
-                    priceControls(pg, cur)
-                    handBack()
-                }
-            }
-            .coachAnchor(.itemPrice, enabled: !(setBy == nil && store.tutorialStep == .setPrice))
-            pageLinks(cur, price: setBy == nil ? draft : pg.item.price)
-            moreSection(pg)
-            lossBlock(pg, cur)
-            stopSelling(pg.item)
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            verdict(pg, cur)
+            VStack(alignment: .leading, spacing: MB.Space.l) { priceControls(pg, cur) }
+                .coachAnchor(.itemPrice, enabled: store.tutorialStep != .setPrice)
+            pageLink("What is in \(itemAmount(draft, cur))", "item-price-parts", .parts)
+            MBMoreLine(hint: "All prices, a sale, who sets it, stop", id: "item-price-more") { sheetPage = .more }
         }
         .mbConfirm($pending)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbSheetTitle(pg.item.name)
-        .mbSheetFooter { footer(owner: setBy == nil, current: pg.item.price, cur: cur) }
+        .mbSheetFooter(when: showsUsePrice(current: pg.item.price, cur: cur)) { footer(pg, cur) }
     }
 
-    @ViewBuilder private func priceHero(_ pg: ItemPageData) -> some View {
-        if let co = store.engine?.state.company(companyID) {
-            ProductPicture(keys: ProductArt.keys(co, name: pg.item.name), name: pg.item.name, size: 96)
-                .frame(maxWidth: .infinity)
+    private func verdict(_ pg: ItemPageData, _ cur: Currency) -> some View {
+        let market: Double = pg.item.marketPrice
+        let losing: Bool = draft * (1 - pg.item.discountPercent / 100) < pg.unitCost
+        let feeling: PriceTier = PriceTier.feeling(price: draft, market: market)
+        let title: String = losing ? "You lose money on each one." : "A \(feeling.title.lowercased()) price."
+        let gap: Double = draft - market
+        var line: String = abs(gap) < max(market * 0.005, 0.005 * cur.rate) ? "The same as the others."
+            : "\(itemAmount(abs(gap), cur)) \(gap < 0 ? "less" : "more") than the others."
+        if !pg.item.priceSetter.isOwner && !changedDraft(from: pg.item.price, cur: cur) { line += " " + Self.setterWords(pg.item.priceSetter) }
+        return HStack(alignment: .top, spacing: MB.Space.m) {
+            if let co = store.engine?.state.company(companyID) {
+                ProductPicture(keys: ProductArt.keys(co, name: pg.item.name), name: pg.item.name, size: 72)
+            }
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(title).mbText(.pageTitle, color: losing ? MB.loss : MB.ink).fixedSize(horizontal: false, vertical: true)
+                Text(line).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                if losing || pg.live.outcome == .loss {
+                    Text(lossWords(pg, cur)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("item-loss-reason")
+                } else if let reason = store.engine?.priceLossReason(companyID: companyID, price: pg.live.price, unitCost: pg.live.cost) {
+                    Text(reason).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("item-loss-reason")
+                }
+            }
+            Spacer(minLength: 0)
         }
     }
 
-    private func managerRow(_ title: String, _ value: String) -> some View {
-        MBRow(title: title, leading: { EmptyView() }, trailing: { Text(value).mbText(.rowFigure, color: MB.ink) })
+    static func setterWords(_ setter: SalesItems.PriceSetter) -> String {
+        switch setter {
+        case .owner: return "You set it."
+        case .advisor: return "Your market advisor does not move prices."
+        case .manager(let name): return (name.split(separator: " ").first.map(String.init) ?? name) + " set it."
+        }
+    }
+
+    private func changedDraft(from current: Double, cur: Currency) -> Bool {
+        guard let c = curve else { return false }
+        return PriceDraft.changed(draft, from: current, range: c.lo...c.hi, cent: 0.01 * cur.rate)
+    }
+
+    private var crowd: PriceCrowd? {
+        guard let curve, curve.hi > curve.lo else { return nil }
+        return PriceCrowd(unitsAtCheapest: curve.units(at: curve.lo), units: unitsFor(curve), unitsIfDearer: dearerUnits(curve))
+    }
+
+    private func yesOfTen(_ units: Double, _ curve: PriceCurve) -> Int {
+        let most: Double = max(curve.units(at: curve.lo), units, 0)
+        return most > 0 ? Int(saturating: (10 * max(0, units) / most).rounded()) : 0
     }
 
     @ViewBuilder private func priceControls(_ pg: ItemPageData, _ cur: Currency) -> some View {
-        let unit: String = pg.item.isService ? "per service" : "each"
         if let curve, curve.hi > curve.lo {
             let units: Double = unitsFor(curve)
-            let weekly: Double = units * (draft - curve.unitCost)
             HStack(spacing: MB.Space.m) {
                 stepButton(.minus, "Lower the price", -1, curve, cur)
                 VStack(spacing: 0) {
@@ -140,56 +194,84 @@ struct ItemPriceSheet: View {
                         .accessibilityHint("Type a price")
                         .accessibilityIdentifier("sales-item-price")
                     }
-                    Text(unit).mbText(.caption, color: MB.inkSoft)
                 }
                 .frame(maxWidth: .infinity)
                 stepButton(.plus, "Raise the price", 1, curve, cur)
             }
-            PriceCrowdRow(crowd: PriceCrowd(unitsAtCheapest: curve.units(at: curve.lo), units: units, unitsIfDearer: dearerUnits(curve)))
             MBSlider(value: $draft, range: curve.lo...curve.hi, step: ItemPriceWords.step(market: curve.market, cur: cur),
-                     marks: [MBSliderMark(value: curve.unitCost, label: "Cost"), MBSliderMark(value: curve.market, label: "Average here")],
+                     marks: [MBSliderMark(value: curve.market, label: "")]
+                        + rivals.map { (r: PriceRival) -> MBSliderMark in MBSliderMark(value: r.price, label: "") },
                      label: "Price")
                 .accessibilityIdentifier("item-price-bar")
-            Text("Average here today \(itemAmount(curve.market, cur))").mbText(.caption, color: MB.inkSoft)
-            HStack(alignment: .top, spacing: MB.Space.m) {
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(ItemPriceWords.units(units / 7))
-                        .mbText(.cardFigure)
-                        .monospacedDigit()
-                        .contentTransition(.numericText(value: units / 7))
-                        .animation(MBMotion.roll, value: units)
-                        .accessibilityIdentifier("item-price-live")
-                    Text("buy a day").mbText(.caption, color: MB.inkSoft)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    MBRollingFigure(value: weekly / 7, currency: cur, role: .cardFigure, kind: .change, feedback: false)
-                    Text("profit a day").mbText(.caption, color: MB.inkSoft)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(PriceTier.feeling(price: draft, market: curve.market).title).mbText(.cardFigure)
-                    Text("they think").mbText(.caption, color: MB.inkSoft)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            HStack(spacing: MB.Space.s) {
-                ForEach(PriceTier.allCases, id: \.self) { (t: PriceTier) in quickChip(t, curve, cur) }
-            }
+            Text("Others ask \(itemAmount(curve.market, cur))").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity)
+            rivalRow(cur)
+            people(pg, curve, units, cur)
+            facts(pg, curve, units, cur)
         } else if curve != nil {
-            managerRow("Market price", itemAmount(pg.item.marketPrice, cur))
-            managerRow("Cost each", itemAmount(pg.unitCost, cur))
+            managerRow("Average here", itemAmount(pg.item.marketPrice, cur))
         } else {
+            managerRow("Your price", itemAmount(pg.item.price, cur))
+            managerRow("Market price", itemAmount(pg.item.marketPrice, cur))
             MBSkeletonCard(kind: .wide)
         }
     }
 
-    private func quickChip(_ tier: PriceTier, _ curve: PriceCurve, _ cur: Currency) -> some View {
-        let value: Double = roundedToCent(curve.market * tier.factor, cur, curve.lo, curve.hi)
-        return MBChip(title: tier.title, isSelected: abs(value - draft) < 0.005 * cur.rate) {
-            withAnimation(MBMotion.enter) { draft = value }
+    private func people(_ pg: ItemPageData, _ curve: PriceCurve, _ units: Double, _ cur: Currency) -> some View {
+        let now: Int = yesOfTen(units, curve)
+        let before: Int = yesOfTen(curve.units(at: pg.item.price), curve)
+        let changed: Bool = changedDraft(from: pg.item.price, cur: cur) && now != before
+        let diff: String = changed ? ", \(abs(now - before)) \(now > before ? "more" : "fewer")" : ""
+        return VStack(spacing: MB.Space.s) {
+            PeopleRow(yes: now)
+            Text("\(now) of 10 who ask say yes\(diff)").mbText(.body, color: MB.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("item-price-crowd")
         }
-        .accessibilityIdentifier("item-price-" + (tier == .fair ? "market" : tier.rawValue))
+        .frame(maxWidth: .infinity)
+    }
+
+    private func facts(_ pg: ItemPageData, _ curve: PriceCurve, _ units: Double, _ cur: Currency) -> some View {
+        let changed: Bool = changedDraft(from: pg.item.price, cur: cur)
+        let kept: Double = store.engine?.keptPerSale(companyID: companyID, price: draft, unitCost: pg.unitCost) ?? draft - pg.unitCost
+        let keptNow: Double = store.engine?.keptPerSale(companyID: companyID, price: pg.item.price, unitCost: pg.unitCost) ?? pg.item.price - pg.unitCost
+        let oldUnits: Double = curve.units(at: pg.item.price)
+        let sold: (String, Color) = changed
+            ? (units > oldUnits ? ("more than now", MB.gain) : ("fewer than now", MB.loss))
+            : (need.map { (n: SalesNeed) -> (String, Color) in units < Double(n.needed) ? ("too few", MB.loss) : ("enough", MB.gain) } ?? ("", MB.inkSoft))
+        let cheap: Bool = pg.unitCost < draft * 0.15
+        return HStack(alignment: .top, spacing: MB.Space.m) {
+            fact(ItemPriceWords.units(units), "sold a week", sold.0, sold.1, "item-price-live")
+            fact(itemAmount(pg.unitCost, cur), "costs you", cheap ? "very little" : "", MB.gain, "item-price-cost")
+            fact(itemAmount(kept, cur), "you keep of each", changed ? "it was \(itemAmount(keptNow, cur))" : "", kept < keptNow ? MB.loss : MB.gain, "item-price-keep")
+        }
+    }
+
+    private func fact(_ value: String, _ label: String, _ note: String, _ tint: Color, _ id: String) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(value).mbText(.cardFigure).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            Text(label).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            if !note.isEmpty { Text(note).mbText(.caption, color: tint).fixedSize(horizontal: false, vertical: true) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(id)
+    }
+
+    @ViewBuilder private func rivalRow(_ cur: Currency) -> some View {
+        if !rivals.isEmpty {
+            HStack(alignment: .top, spacing: MB.Space.m) {
+                ForEach(rivals) { (r: PriceRival) in
+                    Text("\(r.name) \(itemAmount(r.price, cur))").mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity, alignment: r.id == rivals.first?.id ? .leading : .trailing)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("item-price-rivals")
+        }
+    }
+
+    private func managerRow(_ title: String, _ value: String) -> some View {
+        MBRow(title: title, leading: { EmptyView() }, trailing: { Text(value).mbText(.rowFigure, color: MB.ink) })
     }
 
     private func stepButton(_ icon: MBIcon, _ label: String, _ direction: Double, _ curve: PriceCurve, _ cur: Currency) -> some View {
@@ -208,26 +290,78 @@ struct ItemPriceSheet: View {
         return span > 0 ? top + (dearTop - top) * min(1, (target - curve.hi) / span) : top
     }
 
-    private func pageLinks(_ cur: Currency, price: Double) -> some View {
-        VStack(spacing: 0) {
-            pageLink("What is in \(itemAmount(price, cur))", "item-price-parts", .parts)
-            MBHairline()
-            pageLink("All prices", "item-price-all", .menu)
+    private func pageLink(_ title: String, _ id: String, _ target: PriceSheetPage) -> some View {
+        CompanyRowLink(title: title, detail: "", id: id, leading: { MBIconView(.document, size: MB.Icon.m, color: MB.brass) }) { sheetPage = target }
+    }
+
+    private func morePage(_ pg: ItemPageData, _ cur: Currency) -> some View {
+        let kept: Double = store.engine?.keptPerSale(companyID: companyID, price: pg.item.price, unitCost: pg.unitCost) ?? pg.item.price - pg.unitCost
+        let sale: String = pg.item.discountPercent > 0 ? "\(Figures.percentPoints(pg.item.discountPercent, decimals: 0)) off now" : "None now"
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            CompanyRowLink(title: "All prices", detail: "Cheap, fair or premium for everything", id: "item-price-all", leading: {
+                MBIconView(.tag, size: MB.Icon.m, color: MB.brass)
+            }) { sheetPage = .menu }
+            if !discountOptions.isEmpty {
+                CompanyRowLink(title: "A sale", detail: "A lower price for some weeks. \(sale)", id: "item-price-sale", leading: {
+                    MBIconView(.store, size: MB.Icon.m, color: MB.brass)
+                }) { sheetPage = .sale }
+            }
+            setterSwitch(pg)
+            CompanyRowLink(title: "What is in \(itemAmount(pg.item.price, cur))", detail: "You keep \(itemAmount(kept, cur))", id: "item-price-parts-more", leading: {
+                MBIconView(.document, size: MB.Icon.m, color: MB.brass)
+            }) { sheetPage = .parts }
+            if let curve, curve.hi > curve.lo {
+                HStack(spacing: MB.Space.s) {
+                    ForEach(PriceTier.allCases, id: \.self) { (t: PriceTier) in quickChip(t, curve, cur) }
+                }
+                PriceDemandCurve(curve: curve, price: draft)
+            }
+            stopSelling(pg.item)
+            MBFeedbackRow(place: pg.item.name)
+        }
+        .mbConfirm($pending)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbSheetTitle(pg.item.name)
+    }
+
+    private func salePage(_ pg: ItemPageData) -> some View {
+        promotion(discountOptions, pg.item)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbSheetTitle("A sale")
+    }
+
+    @ViewBuilder private func setterSwitch(_ pg: ItemPageData) -> some View {
+        if let helper = helper {
+            let name: String = helper == .advisor ? "your market advisor" : helper.label
+            MBRow(title: "Let \(name) set the price", subtitle: "Switch off to set it yourself", leading: {
+                MBIconView(.team, size: MB.Icon.m, color: MB.brass)
+            }, trailing: {
+                MBSwitch(isOn: Binding<Bool>(get: { !takenBack }, set: { (on: Bool) in setHelper(on) }), label: "Let \(name) set the price")
+                    .accessibilityIdentifier("item-price-hand-back")
+            })
         }
     }
 
-    private func pageLink(_ title: String, _ id: String, _ target: PriceSheetPage) -> some View {
-        Button { MBHaptics.play(.tick); sheetPage = target } label: {
-            HStack {
-                Text(title).mbText(.name)
-                Spacer(minLength: MB.Space.s)
-                MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
-            }
-            .frame(minHeight: MB.Space.touch)
-            .contentShape(Rectangle())
+    private var helper: SalesItems.PriceSetter? { store.engine?.priceHelper(companyID: companyID) }
+
+    private var takenBack: Bool { store.engine?.state.company(companyID).map { SalesItems.pricesTakenBack($0) } ?? false }
+
+    private func setHelper(_ on: Bool) {
+        let id: Int = companyID
+        let result: SettingResult? = store.act { (e: inout GameEngine) -> SettingResult in
+            on ? e.handPricesBack(companyID: id) : e.takePricesBack(companyID: id)
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(id)
+        if case .refused(let why)? = result { store.show(why, tone: "warn"); return }
+        Task { await load() }
+    }
+
+    private func quickChip(_ tier: PriceTier, _ curve: PriceCurve, _ cur: Currency) -> some View {
+        let value: Double = roundedToCent(curve.market * tier.factor, cur, curve.lo, curve.hi)
+        return MBChip(title: tier.title, isSelected: abs(value - draft) < 0.005 * cur.rate) {
+            withAnimation(MBMotion.enter) { draft = value }
+            sheetPage = .price
+        }
+        .accessibilityIdentifier("item-price-" + (tier == .fair ? "market" : tier.rawValue))
     }
 
     private func unitsFor(_ curve: PriceCurve) -> Double {
@@ -256,6 +390,14 @@ struct ItemPriceSheet: View {
         }
     }
 
+    private func showFirstLook() {
+        guard page == nil, let e = store.engine, let first = ItemPriceFirstLook.make(e, companyID: companyID, itemID: itemID) else { return }
+        page = first.page
+        cur = first.currency
+        draft = first.page.item.price
+        open = first.open
+    }
+
     private func load() async {
         guard let e = store.engine else { loaded = true; return }
         let cid: Int = companyID
@@ -270,21 +412,25 @@ struct ItemPriceSheet: View {
                 e.itemForecast(companyID: cid, itemID: iid, price: p, discountPercent: pg.item.discountPercent).units
             }
             let dear: Double = e.itemForecast(companyID: cid, itemID: iid, price: hi * PriceCrowd.dearer, discountPercent: pg.item.discountPercent).units
+            let near: [CityCircleShop] = e.whoLivesNearby(companyID: cid)?.sameTrade.filter { !$0.mine } ?? []
+            let rivals: [PriceRival] = near.compactMap { (shop: CityCircleShop) -> PriceRival? in
+                guard let level = shop.priceLevel else { return nil }
+                let price: Double = pg.item.marketPrice * level
+                return price >= lo && price <= hi ? PriceRival(id: shop.placeID, name: shop.address, price: price) : nil
+            }
             return PriceSheetLoad(page: pg, curve: PriceCurve(prices: prices, units: units, unitCost: pg.unitCost, market: pg.item.marketPrice, lo: lo, hi: hi),
-                                  dearTop: dear)
+                                  dearTop: dear, rivals: Array(rivals.prefix(2)).sorted { $0.price < $1.price })
         }.value
         guard let pg = result.page, let co = e.state.company(cid) else { loaded = true; page = nil; return }
         cur = e.currency(for: co)
         page = pg
         curve = result.curve
         dearTop = result.dearTop
+        rivals = result.rivals
         discountOptions = PriceMoves.discountOptions(co.type)
         open = co.status == .open
-        if let helper = e.priceHelper(companyID: cid), SalesItems.pricesTakenBack(co) {
-            handBackWho = helper == .advisor ? "your market advisor" : helper.label
-        } else {
-            handBackWho = nil
-        }
+        need = e.salesNeed(companyID: cid)
+        words = e.offerWords(companyID: cid)
         if let c = result.curve { draft = min(max(pg.item.price, c.lo), c.hi) }
         loaded = true
     }
@@ -306,28 +452,6 @@ struct ItemPriceSheet: View {
         }
     }
 
-    @ViewBuilder private func handBack() -> some View {
-        if let who = handBackWho {
-            Button("Let \(who) set prices") {
-                let id: Int = companyID
-                let r = store.act { $0.handPricesBack(companyID: id) }
-                if r?.didChange == true { overriding = false; handBackWho = nil; store.saved("prices handed back") }
-            }
-            .buttonStyle(MBSecondaryButtonStyle(size: .small))
-            .accessibilityIdentifier("item-price-hand-back")
-        }
-    }
-
-    @ViewBuilder private func lossBlock(_ pg: ItemPageData, _ cur: Currency) -> some View {
-        if pg.live.outcome == .loss {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text("Why it loses money").mbText(.name)
-                Text(lossWords(pg, cur)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            }
-            .accessibilityIdentifier("item-loss-reason")
-        }
-    }
-
     private func lossWords(_ pg: ItemPageData, _ cur: Currency) -> String {
         var parts: [String] = []
         if let r = pg.record {
@@ -335,7 +459,8 @@ struct ItemPriceSheet: View {
             if r.prep > 0 { parts.append("preparation " + itemAmount(r.prep, cur)) }
         }
         let costWords: String = parts.isEmpty ? "" : " (" + parts.joined(separator: ", ") + ")"
-        let setter: String = pg.item.priceSetter.isOwner ? "You set this price." : "\(pg.item.priceSetter.label) sets this price."
+        let held: String = pg.item.priceSetter == .advisor ? "Your market advisor does not move this price." : "\(pg.item.priceSetter.label) sets this price."
+        let setter: String = pg.item.priceSetter.isOwner ? "You set this price." : held
         let each: Double = pg.live.cost - pg.live.price
         return "Each sale costs \(itemAmount(pg.live.cost, cur))\(costWords) but brings in \(itemAmount(pg.live.price, cur)): you lose \(itemAmount(each, cur)) each time. \(setter) Raise the price above the cost, or stop selling it."
     }
@@ -361,39 +486,34 @@ struct ItemPriceSheet: View {
         }
     }
 
-    @ViewBuilder private func moreSection(_ pg: ItemPageData) -> some View {
-        if !discountOptions.isEmpty {
-            Button { MBHaptics.play(.tick); withAnimation(MBMotion.enter) { showMore.toggle() } } label: {
-                HStack {
-                    Text("More").mbText(.name)
-                    Spacer(minLength: MB.Space.s)
-                    MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint).rotationEffect(.degrees(showMore ? -90 : 90))
-                }
-                .frame(minHeight: MB.Space.touch)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("item-price-more")
-            if showMore {
-                VStack(alignment: .leading, spacing: MB.Space.l) {
-                    if let curve, curve.hi > curve.lo { PriceDemandCurve(curve: curve, price: draft).mbStagger(0) }
-                    promotion(discountOptions, pg.item).mbStagger(1)
-                }
-            }
+    private func showsUsePrice(current: Double, cur: Currency) -> Bool {
+        guard curve != nil else { return false }
+        return store.tutorialStep == .setPrice || changedDraft(from: current, cur: cur)
+    }
+
+    private func footer(_ pg: ItemPageData, _ cur: Currency) -> some View {
+        VStack(spacing: MB.Space.xs) {
+            Button("Use \(itemAmount(draft, cur))") { finish(current: pg.item.price, cur: cur) }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .coachAnchor(.itemPrice, enabled: store.tutorialStep == .setPrice)
+                .accessibilityIdentifier("item-price-done")
+            Text(footerWords(pg, cur)).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func footer(owner: Bool, current: Double, cur: Currency) -> some View {
-        Button("Use this price") { finish(owner: owner, current: current, cur: cur) }
-            .buttonStyle(MBPrimaryButtonStyle(size: .large))
-            .coachAnchor(.itemPrice, enabled: owner && store.tutorialStep == .setPrice)
-            .accessibilityIdentifier("item-price-done")
+    private func footerWords(_ pg: ItemPageData, _ cur: Currency) -> String {
+        guard let curve, changedDraft(from: pg.item.price, cur: cur) else { return "" }
+        let keep: (Double) -> Double = { (price: Double) -> Double in store.engine?.keptPerSale(companyID: companyID, price: price, unitCost: pg.unitCost) ?? price - pg.unitCost }
+        let change: Double = unitsFor(curve) * keep(draft) - curve.units(at: pg.item.price) * keep(pg.item.price)
+        var text: String = "About \(MBMoneyFormat.parts(abs(change), currency: cur, signed: false, short: false).text) \(change >= 0 ? "more" : "less") a week."
+        if !pg.item.priceSetter.isOwner && pg.item.priceSetter != .advisor { text += " You take over from \(pg.item.priceSetter.label)." }
+        return text
     }
 
-    private func finish(owner: Bool, current: Double, cur: Currency) {
-        if owner, let c = curve {
+    private func finish(current: Double, cur: Currency) {
+        if let c = curve {
             let v: Double = roundedToCent(draft, cur, c.lo, c.hi)
-            if abs(v - current) > 1e-9 || store.tutorialStep == .setPrice { commitPrice(v, cur) }
+            if changedDraft(from: current, cur: cur) || store.tutorialStep == .setPrice { commitPrice(v, cur) }
         }
         onClose()
     }

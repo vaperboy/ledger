@@ -231,7 +231,7 @@ public extension GameEngine {
         let listings = state.goodsForSale(countryCode: code)
         guard let row = goodsRow(good, code: code, catalog: catalog, listings: listings), let list = catalog.listPrice(good, countryCode: code) else { return nil }
         var sellers = listings.filter { $0.good == good }.map {
-            GoodsSellerRead(listingID: $0.id, name: state.supplierSellerName($0.seller, catalog: catalog), available: $0.quantity, unitPrice: $0.unitPrice, days: DeliveryPlanner.domesticDays)
+            GoodsSellerRead(listingID: $0.id, name: state.supplierSellerName($0.seller, good: good, catalog: catalog), available: $0.quantity, unitPrice: $0.unitPrice, days: DeliveryPlanner.domesticDays)
         }
         if let quote = importQuote(good, quantity: 1, countryCode: code) {
             sellers.append(GoodsSellerRead(listingID: nil, name: "Government import", available: nil, unitPrice: quote.unitPrice, days: quote.days))

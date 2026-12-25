@@ -3,6 +3,9 @@ import GameCore
 @testable import Simulation
 
 final class SeasonPassTests: XCTestCase {
+
+    override func setUp() { SeasonStartForTests.runningNow() }
+    override func tearDown() { SeasonStartForTests.usual() }
     private var start1: Int { SeasonCatalog.firstSeasonStart ?? 0 }
     private var start2: Int { start1 + SeasonPass.seasonDays }
     private var start3: Int { start2 + SeasonPass.seasonDays }
@@ -10,17 +13,17 @@ final class SeasonPassTests: XCTestCase {
 
     func testTierMath() {
         XCTAssertEqual(SeasonPass.tier(forXP: 0), 0)
-        XCTAssertEqual(SeasonPass.tier(forXP: 139), 0)
-        XCTAssertEqual(SeasonPass.tier(forXP: 140), 1)
-        XCTAssertEqual(SeasonPass.tier(forXP: 6_999), 49)
-        XCTAssertEqual(SeasonPass.tier(forXP: 7_000), 50)
+        XCTAssertEqual(SeasonPass.tier(forXP: 69), 0)
+        XCTAssertEqual(SeasonPass.tier(forXP: 70), 1)
+        XCTAssertEqual(SeasonPass.tier(forXP: 3_499), 49)
+        XCTAssertEqual(SeasonPass.tier(forXP: 3_500), 50)
         XCTAssertEqual(SeasonPass.tier(forXP: 99_999), 50)
         var p = SeasonPass(today: day)
-        p.earned = 270
+        p.earned = 130
         XCTAssertEqual(p.tier, 1)
-        XCTAssertEqual(p.xpIntoTier, 130)
-        XCTAssertEqual(p.progressText, "Tier 1 of 50. 130 of 140 XP to tier 2")
-        p.earned = 7_000
+        XCTAssertEqual(p.xpIntoTier, 60)
+        XCTAssertEqual(p.progressText, "Step 1 of 50. 60 of 70 XP to step 2")
+        p.earned = 3_500
         XCTAssertTrue(p.isComplete)
         XCTAssertEqual(p.tierProgress, 1)
     }
@@ -130,7 +133,7 @@ final class SeasonPassTests: XCTestCase {
         XCTAssertTrue(waiting?.contains("waiting") == true && waiting?.contains("added to your account") == true, waiting ?? "")
         _ = p.claimAll(isPlus: false, today: late)
         let close = p.endingNote(today: late, isPlus: false)
-        XCTAssertTrue(close?.contains("tier 4") == true && close?.contains("XP away") == true, close ?? "")
+        XCTAssertTrue(close?.contains("step 4") == true && close?.contains("XP away") == true, close ?? "")
         XCTAssertEqual(p.xpToNextTier, SeasonPass.xpPerTier)
         p.earned = SeasonPass.maxXP
         _ = p.claimAll(isPlus: true, today: late)
@@ -169,7 +172,7 @@ final class SeasonPassTests: XCTestCase {
         let old = Data(#"{"firstDay":5,"season":0,"xp":1000,"claimed":["f1"],"owned":["outfit.s1.pennant"],"equipped":{},"xpDay":5,"xpToday":0,"cashStreak":0,"loginDay":4}"#.utf8)
         var p: SeasonPass = try JSONDecoder().decode(SeasonPass.self, from: old)
         XCTAssertEqual(p.carried, 1000)
-        XCTAssertEqual(p.tier, 7)
+        XCTAssertEqual(p.tier, 14)
         XCTAssertEqual(p.claimed, ["f1"])
         let back: SeasonPass = try JSONDecoder().decode(SeasonPass.self, from: JSONEncoder().encode(p))
         XCTAssertEqual(back, p)

@@ -71,6 +71,7 @@ struct MBSignatureBox: View {
             .frame(height: height)
             .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.paperOnButton))
             .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(MBInk(MB.hairStrong), lineWidth: MB.Stroke.hair))
+            .mbPaperInk()
     }
 }
 

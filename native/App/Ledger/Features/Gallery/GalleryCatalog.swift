@@ -141,7 +141,7 @@ private struct GalleryRollingSample: View {
     @State private var high = false
 
     var body: some View {
-        MBRollingFigure(value: high ? 48_000 : 12_300, format: { (v: Double) -> String in Int(v.rounded()).formatted() }, tint: MB.ink,
+        MBRollingFigure(value: high ? 48_000 : 12_300, format: { (v: Double) -> String in Int(v.rounded()).whole }, tint: MB.ink,
                         delta: true, feedback: true)
             .mbText(.bigFigure)
             .padding(.top, MB.Space.l)
@@ -453,7 +453,7 @@ enum GalleryCatalog {
             ]),
             GallerySection(id: "screens", title: "Screens", entries: [
                 "home", "phone", "app:bank", "app:market", "app:auctions", "world:election", "world:president", "world:donate", "world:record",
-                "company:cafe", "company:cafe:customers", "company:cardealer:salesMarket", "entity:0:boardroom", "paywall", "gameOver",
+                "company:cafe", "company:cafe:customers", "company:cardealer:salesMarket", "entity:0:boardroom", "plans", "gameOver",
             ].map { (route: String) -> GalleryEntry in screen(route) }),
             GallerySection(id: "colour", title: "Colour", entries: [], page: .colour),
             GallerySection(id: "type", title: "Type", entries: [], page: .type),
@@ -542,7 +542,7 @@ enum GalleryCatalog {
                              run: { s, _ in _ = TestHookRunner.fire(.foundingFirst, store: s) }),
                 screen("title").withID("gallery-first-title").retitled("Title screen"),
                 screen("tutorial").withID("gallery-first-spotlight").retitled("Tutorial light"),
-                screen("paywall").withID("gallery-first-paywall").retitled("Membership card"),
+                screen("plans").withID("gallery-first-plans").retitled("Plans and pass"),
                 GalleryEntry(id: "gallery-first-founder", title: "Founder card stages", note: "The founder card through its five stages.", changesGame: false,
                              run: { s, ent in GalleryViewPresenter.present(GalleryFounderHost(), store: s, ent: ent) }),
             ]),
@@ -557,7 +557,7 @@ private struct GalleryChatHost: View {
 
     var body: some View {
         TalkScreen(talk: talk, branch: TalkBranch(answer: { (option: MBChatOption) -> MBTalkStep? in MBTalkSamples.advance(talk, with: option) },
-                                                  sendText: talk.allowsFreeText ? { (_: String) -> Void in } : nil, onBack: close))
+                                                  sendText: talk.allowsFreeText ? { (_: String, _: String) -> Void in } : nil, onBack: close))
     }
 }
 
@@ -732,7 +732,7 @@ private struct GalleryRollbackSample: View {
 
     var body: some View {
         GalleryOnlineFrame {
-            MBRollingFigure(value: value, format: { (v: Double) -> String in v.formatted(.number.precision(.fractionLength(0))) })
+            MBRollingFigure(value: value, format: { (v: Double) -> String in v.whole })
                 .mbText(.cardFigure)
         }
         .task {

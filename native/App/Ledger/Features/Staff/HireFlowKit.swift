@@ -41,6 +41,8 @@ struct HireDraft: Equatable {
     var expenses: Set<String> = []
     var promises: [StaffPromises.Draft] = []
     var expectations: Set<String> = []
+    var staffFlat: String? = nil
+    var flatPercent = 0
 
     func seasonMonths(busy: [Int]) -> [Int] {
         let chosen: [Int] = StaffTalks.seasons.filter { seasonIDs.contains($0.id) }.flatMap { $0.months }
@@ -62,6 +64,10 @@ struct HireDraft: Equatable {
         }
         t.promises = promises
         t.expectations = expectations.sorted()
+        if worker {
+            t.staffFlat = staffFlat
+            t.flatPercent = flatPercent
+        }
         return t
     }
 
@@ -74,6 +80,8 @@ struct HireLine: Identifiable, Equatable {
 }
 
 enum HireWords {
+    static let otherJob = "Another job"
+    static let otherJobHint = "Type the job, like gardener"
     static func hourly(_ v: Double, _ cur: Currency) -> String {
         let local: Double = v / cur.rate
         if local >= 100 { return cur.amount(v) }
@@ -84,7 +92,14 @@ enum HireWords {
 
     static func first(_ name: String) -> String { name.split(separator: " ").first.map(String.init) ?? name }
 
-    static func hours(_ h: Double) -> String { String(format: "%g", (h * 10).rounded() / 10) + " hours a week" }
+    static func hoursNumber(_ h: Double) -> String { String(format: "%g", (h * 10).rounded() / 10) }
+
+    static func hours(_ h: Double) -> String { hoursNumber(h) + " hours a week" }
+
+    static func tenure(_ weeks: Int) -> String {
+        if weeks <= 0 { return "started this week" }
+        return weeks >= 52 ? (Double(weeks) / 52).oneDecimal + " years here" : "\(weeksText(weeks)) here"
+    }
 
     static func percentText(_ p: Double) -> String { Figures.percentPoints(p, decimals: 1) }
 
@@ -144,7 +159,7 @@ struct CandidateHireRow<Extra: View>: View {
                 Spacer(minLength: MB.Space.xs)
                 Button("Hire") { openHire?(request) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                    .fixedSize()
+                    .mbFixedUnlessLarge()
                     .accessibilityIdentifier("hire-talk-terms")
             }
             extra()
@@ -223,5 +238,198 @@ struct HireChip: View {
         MBChip(title: title, icon: nil, isSelected: on, action: action)
             .buttonStyle(.plain)
             .accessibilityAddTraits(on ? [.isButton, .isSelected] : [.isButton])
+    }
+}
+
+struct HireHourChart: View {
+    var hours: CustomerHours
+    var extra = 0
+    @Environment(\.mbAccent) private var accent
+
+    private static let height: CGFloat = 150
+
+    private var open: [Int] { Array(hours.openFrom..<max(hours.openFrom + 1, hours.openTo)) }
+
+    static func bars(_ hours: CustomerHours, extra: Int) -> (served: [Int], lost: [Int]) {
+        let away: Int = hours.turnedAway ?? 0
+        let now: [Int] = hours.spread(away)
+        let left: [Int] = hours.spread(away - min(away, max(0, extra)))
+        let served: [Int] = hours.lastDay.indices.map { (h: Int) -> Int in hours.lastDay[h] + max(0, now[h] - left[h]) }
+        return (served, left)
+    }
+
+    private var note: String {
+        let day: String = CompanyHourWords.title(hours.daysAgo)
+        return hours.soldOut > 0 ? day + ". " + CompanyHourWords.soldOut(hours.soldOut) + "." : day
+    }
+
+    var body: some View {
+        let bars: (served: [Int], lost: [Int]) = Self.bars(hours, extra: extra)
+        let before: (served: [Int], lost: [Int]) = Self.bars(hours, extra: 0)
+        let top: Int = max(1, before.served.indices.map { before.served[$0] + before.lost[$0] }.max() ?? 1)
+        let step: Int = open.count > 14 ? 6 : 3
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            HStack(alignment: .bottom, spacing: MB.Space.xxs) {
+                ForEach(open, id: \.self) { (h: Int) in
+                    VStack(spacing: MB.Space.xxs) {
+                        if bars.lost[h] > 0 { piece(bars.lost[h], of: top, MB.loss) }
+                        piece(bars.served[h], of: top, accent.color)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(height: Self.height + MB.Space.xxs, alignment: .bottom)
+            .animation(MBMotion.enter, value: extra)
+            HStack(spacing: MB.Space.xxs) {
+                ForEach(open, id: \.self) { (h: Int) in
+                    Color.clear.frame(height: MB.Space.l).frame(maxWidth: .infinity)
+                        .overlay { if (h - hours.openFrom) % step == 0 { Text("\(h)").mbText(.caption, color: MB.inkSoft).lineLimit(1).fixedSize() } }
+                }
+            }
+            Text(note).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(CompanyHourWords.title(hours.daysAgo) + ": \(hours.served). " + CompanyHourWords.line(hours))
+        .accessibilityIdentifier("hire-hours")
+    }
+
+    private func piece(_ value: Int, of top: Int, _ colour: Color) -> some View {
+        RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous)
+            .fill(colour)
+            .frame(height: max(2, Self.height * CGFloat(value) / CGFloat(top)))
+    }
+}
+
+struct HireTalked {
+    var personID: Int
+    var name: String
+    var face: String?
+    var before: GameState
+}
+
+struct HirePayoffSummary: ScreenSummary {
+    struct Shift: Equatable, Sendable, Identifiable {
+        var id: Int
+        var name: String
+        var face: String?
+        var from: Int
+        var to: Int
+    }
+
+    var shifts: [Shift]
+    var openFrom: Int
+    var openTo: Int
+    var effect: HireEffect
+    var trialWeeks: Int?
+    var start: String?
+
+    static func make(_ e: GameEngine, companyID: Int, personID: Int, before: GameState) -> HirePayoffSummary {
+        let hours: CustomerHours? = e.customerHours(companyID: companyID)
+        let shifts: [Shift] = e.crewShifts(companyID: companyID).map { (c: CrewShift) -> Shift in
+            Shift(id: c.id, name: HireWords.first(e.state.people[c.id]?.name ?? ""), face: e.state.people[c.id]?.faceKey, from: c.from, to: c.to)
+        }
+        return HirePayoffSummary(shifts: shifts.filter { $0.id == personID } + shifts.filter { $0.id != personID },
+                                 openFrom: hours?.openFrom ?? shifts.map(\.from).min() ?? 0, openTo: hours?.openTo ?? shifts.map(\.to).max() ?? 24,
+                                 effect: e.hireEffect(companyID: companyID, before: before),
+                                 trialWeeks: e.unfairClaimAfterWeeks(companyID: companyID),
+                                 start: HireStart.line(e, companyID: companyID, personID: personID))
+    }
+}
+
+struct HirePayoff: View {
+    @Environment(GameStore.self) private var store
+    var companyID: Int
+    var talked: HireTalked
+    var currency: Currency
+
+    private static let rows: Int = 5
+    private static let nameWidth: CGFloat = 80
+
+    static func figures(_ effect: HireEffect, trialWeeks: Int?, currency: Currency) -> [PeopleFigure] {
+        var out: [PeopleFigure] = []
+        if let was = effect.gaveUp, was > 0 {
+            if let now = effect.stillGiveUp {
+                out.append(PeopleFigure(id: "hire-payoff-gave-up", value: "\(now)", caption: "should give up a day, was \(was)"))
+            } else {
+                out.append(PeopleFigure(id: "hire-payoff-gave-up", value: "\(was)", caption: "gave up before"))
+            }
+        }
+        if let profit = effect.profitADay {
+            let sign: String = profit > 0 ? "+" : ""
+            out.append(PeopleFigure(id: "hire-payoff-profit", value: sign + currency.amount(profit), caption: "profit a day, expected"))
+        }
+        if let weeks = trialWeeks, weeks > 0 {
+            out.append(PeopleFigure(id: "hire-payoff-trial", value: HireWords.weeksText(weeks), caption: "trial"))
+        }
+        return out
+    }
+
+    var body: some View {
+        if let s = store.summary("hire.after.\(companyID).\(talked.personID)", { (e: GameEngine) -> HirePayoffSummary in
+            HirePayoffSummary.make(e, companyID: companyID, personID: talked.personID, before: talked.before)
+        }) {
+            let figures: [PeopleFigure] = Self.figures(s.effect, trialWeeks: s.trialWeeks, currency: currency)
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                Text(HireWords.first(talked.name) + " starts today")
+                    .mbText(.pageTitle).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("hire-payoff")
+                team(s)
+                if !s.shifts.isEmpty { shifts(s) }
+                if !figures.isEmpty { PeopleFigures(figures: figures) }
+                if let start = s.start { Text(start).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+            }
+        }
+    }
+
+    private func team(_ s: HirePayoffSummary) -> some View {
+        let others: [HirePayoffSummary.Shift] = Array(s.shifts.filter { $0.id != talked.personID && $0.face != nil }.prefix(2))
+        return ZStack(alignment: .bottom) {
+            ForEach(Array(others.enumerated()), id: \.element.id) { (n: Int, o: HirePayoffSummary.Shift) in
+                PeopleCutout(face: o.face, name: o.name, height: 200)
+                    .frame(width: 160)
+                    .offset(x: n == 0 ? -100 : 100)
+            }
+            PeopleCutout(face: talked.face, name: talked.name, height: 260)
+                .frame(width: 210)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func shifts(_ s: HirePayoffSummary) -> some View {
+        let span: CGFloat = CGFloat(max(1, s.openTo - s.openFrom))
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            ForEach(s.shifts.prefix(Self.rows)) { (c: HirePayoffSummary.Shift) in
+                HStack(spacing: MB.Space.s) {
+                    Text(c.name).mbText(.name).lineLimit(1).minimumScaleFactor(0.6)
+                        .frame(width: Self.nameWidth, alignment: .leading)
+                    GeometryReader { (g: GeometryProxy) in
+                        ZStack(alignment: .leading) {
+                            RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous).fill(MB.well)
+                            RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous)
+                                .fill(MB.ink.opacity(c.id == talked.personID ? 1 : 0.4))
+                                .frame(width: g.size.width * CGFloat(c.to - c.from) / span)
+                                .offset(x: g.size.width * CGFloat(c.from - s.openFrom) / span)
+                        }
+                    }
+                    .frame(height: MB.Space.xl)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(c.name): \(CompanyHourWords.clock(c.from)) to \(CompanyHourWords.clock(c.to))")
+            }
+            HStack {
+                Text("\(s.openFrom)")
+                Spacer()
+                Text("\((s.openFrom + s.openTo) / 2)")
+                Spacer()
+                Text("\(s.openTo)")
+            }
+            .mbText(.caption, color: MB.inkSoft)
+            .padding(.leading, Self.nameWidth + MB.Space.s)
+            if s.shifts.count > Self.rows {
+                Text("and \(s.shifts.count - Self.rows) more").mbText(.caption, color: MB.inkSoft)
+            }
+        }
     }
 }

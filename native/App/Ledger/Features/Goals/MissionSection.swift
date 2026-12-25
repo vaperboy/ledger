@@ -6,7 +6,9 @@ struct MissionSection: View {
     @Environment(GameStore.self) var store
     let title: String
     let rows: [MissionCardSummary]
+    let onTop: String
     let period: String
+    let resets: PlayMissions.Period
     let flash: String?
     let folded: [String: FoldedClaim]
     let settle: (String, FoldedClaim, [String: CGRect]) -> Void
@@ -16,19 +18,22 @@ struct MissionSection: View {
         let ready: [MissionCardSummary] = rows.filter { (m: MissionCardSummary) -> Bool in m.ready && folded[m.id] == nil }
         let doneCount: Int = rows.filter { (m: MissionCardSummary) -> Bool in m.claimed && folded[m.id] == nil }.count
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(title).mbText(.cardTitle).monospacedDigit().accessibilityAddTraits(.isHeader)
+                TimelineView(.periodic(from: .now, by: 60)) { _ in
+                    RealTimeLabel(resets.resetWords(from: TrustedClock.now()), identifier: "missions-resets-\(resets.rawValue)")
+                }
+            }
             if rows.isEmpty {
-                MBCardSection(title) {
-                    Text("New goals appear once your first company is open.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                }
-            } else if !shown.isEmpty {
-                MBCardSection(title) {
-                    GoalCardList(ids: shown.map { (m: MissionCardSummary) -> String in m.id }) { (id: String) in
-                        if let m = shown.first(where: { (x: MissionCardSummary) -> Bool in x.id == id }) {
-                            MissionRow(summary: m, folded: folded[m.id], flash: flash == m.id, settle: settle)
-                                .transition(.opacity)
-                        }
-                    }
-                }
+                Text("New goals appear once your first company is open and has sold something.").mbText(.body, color: MB.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .mbCard()
+            }
+            ForEach(Array(shown.filter { (m: MissionCardSummary) -> Bool in m.id != onTop }.enumerated()), id: \.element.id) { (i: Int, m: MissionCardSummary) in
+                MissionRow(summary: m, folded: folded[m.id], flash: flash == m.id, settle: settle)
+                    .mbStagger(i)
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }
             if ready.count > 1 {
                 Button("Claim all \(ready.count)") { claimAll(ready) }

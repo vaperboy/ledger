@@ -52,12 +52,14 @@ extension FeatureToursTests {
             attachment.name = "report"
             attachment.lifetime = .keepAlways
             add(attachment)
+            guard tapID("day-report-whole", wait: 3) else { return .fail("no way to the whole day") }
             guard let line = ids(prefix: "day-report-line-", wait: 2).first else { return .fail("no money line to tap") }
             guard tapID(line) else { return .fail("the money line did not tap") }
             guard has("day-report-detail-" + line.dropFirst("day-report-line-".count), wait: 2) else { return .fail("the money line opened no detail") }
             pause(2.0)
             snap("report-detail")
             guard tapID(line) else { return .fail("the open money line did not tap") }
+            guard tapID("day-report-back", wait: 3) else { return .fail("no way back from the whole day") }
             return has("day-report-table", wait: 2) ? .pass() : .fail("the report is gone after closing the line")
         }
         step("home: the report closes back to Home") {
@@ -352,10 +354,11 @@ extension FeatureToursTests {
             snap("events-normal-card")
             return .pass()
         }
-        step("events: answering the card shows nothing afterwards") {
+        step("events: answering the card shows its result, then nothing") {
             guard let opt = find(wait: 2, { $0.id.hasPrefix("home-decision-option-") && $0.type == .button }) else { return .fail("no answer on the card") }
             touch(opt)
-            if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
+            if has("home-decision-confirm", wait: 1.5) { tapID("home-decision-confirm") }
+            if has("decision-next", wait: 2) { tapID("decision-next") }
             pause(1.5)
             if has("decision-panel") { return .fail("the card is still up after answering: \(signature().text)") }
             if let id = leftoverAfterChoice() { return .fail("something showed after the answer: \(id)") }
@@ -445,7 +448,8 @@ extension FeatureToursTests {
     private func answerDecisionCard() -> Bool {
         guard let opt = find(wait: 3, { $0.id.hasPrefix("home-decision-option-") && $0.type == .button }) else { return false }
         touch(opt)
-        if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
+        if has("home-decision-confirm", wait: 1.5) { tapID("home-decision-confirm") }
+        if has("decision-next", wait: 2) { tapID("decision-next") }
         return true
     }
 
@@ -499,12 +503,17 @@ extension FeatureToursTests {
 
     private func openBankAccount(_ acc: String) -> Bool {
         guard openPhoneApp("Bank") else { return false }
-        if has("bank-tab-Account", wait: 1) { _ = tapID("bank-tab-Account") }
+        return backToBankAccount()
+    }
+
+    private func backToBankAccount() -> Bool {
+        if has("bank-balance", wait: 2) { return true }
+        if has("bank-tab-Account", wait: 1) { _ = tapID("bank-tab-Account") } else { _ = tapBack() }
         return has("bank-balance", wait: 4)
     }
 
     private func bankTab(_ t: String) -> Bool {
-        if t == "Account" { return has("bank-balance", wait: 2) || tapID("bank-tab-Account", wait: 3) }
+        if t == "Account" { return backToBankAccount() }
         return tapID("bank-tab-" + t, wait: 3, search: true)
     }
 
@@ -595,7 +604,7 @@ extension FeatureToursTests {
             pause(1.0)
             attachSettledScreen("chat-offer-card")
             stage = "agreement: Use the name"
-            guard answerWith("Use ", wait: 25) else { return failed("the agreement asks for no name") }
+            guard answerWith("Put the loan in my name", wait: 25) else { return failed("the agreement asks for no name") }
             let signs: (Hit) -> Bool = { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Sign the loan") }
             stage = "papers: proof of income"
             if find(wait: 3, { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Bank statements") }) != nil {
@@ -640,7 +649,9 @@ extension FeatureToursTests {
         func toSetup() -> Bool {
             if has("new-company-review", wait: 1) { return true }
             guard openNewCompany(), tapWhere(wait: 4, { $0.type == .button && $0.enabled && $0.id.hasPrefix("trade-") }) else { return false }
-            return tapEnabled("new-company-start", wait: 3) && has("new-company-review", wait: 4)
+            guard tapEnabled("new-company-start", wait: 3) else { return false }
+            app.leaveFoundingMap()
+            return has("new-company-review", wait: 4)
         }
         step("new company: Group > Add > New company opens the trade table, Back returns to Group") {
             guard openNewCompany() else { return .fail("Group > Add > New company shows no trades: " + tabState()) }
@@ -670,14 +681,14 @@ extension FeatureToursTests {
             var problems: [String] = []
             pause(2.0)
             snap("founding-review")
-            if tapID("founding-details", wait: 3, search: true) || tapWhere(wait: 2, search: true, { $0.label.hasPrefix("See details") }) {
+            if tapID("founding-details", wait: 3, search: true) || tapWhere(wait: 2, search: true, { $0.label.hasSuffix("all price details.") }) {
                 pause(1.5)
                 snap("founding-details")
                 if !has("founding-details-sheet", wait: 2) { problems.append("the details row opened no sheet") }
                 if !tapID("popup-close", wait: 2) { problems.append("the details sheet has no close button") }
                 pause(0.8)
             } else {
-                problems.append("no See details row on the review step")
+                problems.append("no price details row on the review step")
             }
             if case .fail(let m) = primaryInView("new-company-pay") { problems.append(m) }
             if !tapEnabled("new-company-pay", wait: 3) { problems.append("Found is not tappable") }
@@ -689,7 +700,9 @@ extension FeatureToursTests {
         step("new company: a trade that needs premises shows the premises picture cards") {
             guard openNewCompany() else { return .fail("could not open the trade table: " + tabState()) }
             guard tapID("trade-bakery", wait: 4, search: true) else { return .fail("no bakery trade") }
-            guard tapEnabled("new-company-start", wait: 3), has("new-company-review", wait: 4) else { return .fail("bakery set-up not reached: " + tabState()) }
+            guard tapEnabled("new-company-start", wait: 3) else { return .fail("bakery set-up not reached: " + tabState()) }
+            app.leaveFoundingMap()
+            guard has("new-company-review", wait: 4) else { return .fail("bakery set-up not reached: " + tabState()) }
             pause(2.0)
             app.swipeUp(velocity: .slow)
             pause(1.5)
@@ -699,9 +712,9 @@ extension FeatureToursTests {
     }
 
     func testT24_OtherPopups() {
-        step("store: the plans are on the Store front page") {
-            guard goTab("Store") else { return .fail("no Store tab") }
-            guard has("plan-plus", wait: 4) || scrollToFind(limit: 30, { $0.id == "plan-plus" }) != nil else { return .fail("no plan-plus card on the Store front page") }
+        step("store: the plans are behind the Plans door") {
+            guard goTab("Store"), tapID("store-door-plans", wait: 4, search: true) else { return .fail("no Plans door") }
+            guard has("plan-plus", wait: 4) || scrollToFind(limit: 30, { $0.id == "plan-plus" }) != nil else { return .fail("no plan-plus row on the Plans page") }
             return health("store plans")
         }
         step("luxury: an item opens its page and goes back to the showroom") {

@@ -123,6 +123,7 @@ extension StrategicDecisions {
         var st: [StaffMember] = s[staffAt: i]
         guard let k = st.firstIndex(where: { (m: StaffMember) -> Bool in m.id == staffID }) else { return }
         st[k].monthlyWage = jsRound(st[k].monthlyWage * f)
+        if f > 1 { StaffTalks.noteRaise(&st[k], week: s.week) }
         s[staffAt: i] = st
     }
 

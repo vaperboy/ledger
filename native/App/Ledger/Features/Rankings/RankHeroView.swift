@@ -1,4 +1,5 @@
 import SwiftUI
+import GameCore
 import UIKit
 
 extension RankRowLine {
@@ -11,76 +12,159 @@ extension RankRowLine {
     }
 }
 
-struct RankHeroView: View {
-    let rank: Int?
-    let count: Int
-    let moved: Int?
-    let you: RankRowLine?
-    let next: RankNext?
-    let caption: String
-    let tradingResult: Bool
+enum RankWindow {
+    static func of(_ lines: [RankRowLine], reach: Int = 1) -> [RankRowLine] {
+        var seen: Set<String> = []
+        let sorted: [RankRowLine] = lines.filter { seen.insert($0.id).inserted }.sorted { $0.rank < $1.rank }
+        let size: Int = reach * 2 + 1
+        guard let at = sorted.firstIndex(where: { $0.isYou }) else { return Array(sorted.prefix(size)) }
+        let low: Int = max(0, min(at - reach, sorted.count - size))
+        return Array(sorted[low..<min(sorted.count, low + size)])
+    }
+}
 
-    @Environment(\.dynamicTypeSize) private var type
-    @Environment(\.mbPalette) private var palette
+enum RankCount {
+    static let weeks = 26
+    static let days = 7
 
-    private static let numberSize: CGFloat = 88
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(caption).mbText(.caption, color: MB.inkSoft)
-            standing
-            if let next { nextLine(next) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, MB.Space.stageSide)
-        .padding(.bottom, MB.Space.page)
+    static func played(weeksLeft: Int, daysLeft: Int) -> String {
+        let done: Int = max(0, weeks - weeksLeft)
+        let real: String = daysLeft <= 0 ? RealTimeWords.days(days) + " done" : RealTimeWords.days(daysLeft) + " to go"
+        return "\(done) of \(weeks) game weeks played, " + real
     }
 
-    private var standing: some View {
+    static func until(weeksLeft: Int) -> String { (weeksLeft == 1 ? "game week" : "game weeks") + " until you are counted" }
+
+    static func total(_ count: Int) -> String { count == 1 ? "of 1 player" : "of \(count) players" }
+}
+
+private struct RankBigNumber: View {
+    let number: Int
+    var pale = false
+    @Environment(\.mbPalette) private var palette
+
+    private static let size: CGFloat = 140
+
+    var body: some View {
+        Text("\(number)")
+            .font(MBFont.custom(size: Self.size, weight: 800, figure: true, relativeTo: .largeTitle, type: .large,
+                                family: palette.fonts.figure))
+            .foregroundStyle(MBInk(MB.ink))
+            .opacity(pale ? 0.25 : 1)
+            .lineLimit(1)
+            .minimumScaleFactor(0.3)
+            .contentTransition(.numericText(value: Double(number)))
+    }
+}
+
+private struct RankStanding<Words: View>: View {
+    let number: Int?
+    var pale = false
+    var label = ""
+    @ViewBuilder var words: () -> Words
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
         let layout: AnyLayout = type.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s))
             : AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: MB.Space.stageSide))
         return layout {
-            if let rank { number(rank) }
-            words
+            if let number { RankBigNumber(number: number, pale: pale).accessibilityLabel(label) }
+            VStack(alignment: .leading, spacing: MB.Space.xxs) { words() }
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("board-hero")
     }
+}
 
-    private func number(_ rank: Int) -> some View {
-        Text("\(rank)")
-            .font(MBFont.custom(size: Self.numberSize, weight: 800, figure: true, relativeTo: .largeTitle, type: .large,
-                                family: palette.fonts.figure))
-            .foregroundStyle(MBInk(MB.ink))
-            .lineLimit(1)
-            .minimumScaleFactor(0.3)
-            .contentTransition(.numericText(value: Double(rank)))
-            .accessibilityLabel("Place \(rank)")
-    }
+struct RankHeroView: View {
+    let rank: Int?
+    let count: Int
+    let moved: Int?
+    let next: RankNext?
+    var join: String? = nil
+    var onFriends: () -> Void = {}
 
-    private var total: String { count == 1 ? "of 1 player" : "of \(count) players" }
+    private var alone: Bool { count <= 1 }
 
-    private var words: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(rank == nil ? "Not placed" : RankWeek.words(moved, count: count))
-                .mbText(.momentTitle)
-                .fixedSize(horizontal: false, vertical: true)
-            if rank != nil, moved != nil {
-                Text(total).mbText(.body, color: MB.inkSoft)
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            RankStanding(number: rank, label: "Place \(rank ?? 0)") {
+                Text(headline).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
+                if rank != nil, !alone, moved != nil {
+                    Text(RankCount.total(count)).mbText(.body, color: MB.inkSoft)
+                }
             }
-            if let you {
-                Text(you.valueText).mbText(.bigFigure, color: tradingResult ? MB.change(you.value) : MB.ink)
+            if alone {
+                Button("Find friends", action: onFriends)
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("board-find-friends")
+            } else if let next {
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    Text(next.line).mbText(.bodyStrong).fixedSize(horizontal: false, vertical: true)
+                    if let fraction = next.fraction { RankBar(fraction: fraction, height: MB.Space.m) }
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("board-next")
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, MB.Space.stageSide)
+        .padding(.vertical, MB.Space.page)
     }
 
-    private func nextLine(_ next: RankNext) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(next.line).mbText(.bodyStrong).fixedSize(horizontal: false, vertical: true)
-            if let fraction = next.fraction { RankBar(fraction: fraction, height: MB.Space.s) }
+    private var headline: String {
+        if alone { return "You are the only player here so far" }
+        return rank == nil ? join ?? "Not placed" : RankWeek.words(moved, count: count)
+    }
+}
+
+struct RankWaitHero: View {
+    let weeksLeft: Int
+    let daysLeft: Int
+    let onRichest: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            RankStanding(number: weeksLeft, label: "\(weeksLeft)") {
+                Text(RankCount.until(weeksLeft: weeksLeft)).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
+            }
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text(RankCount.played(weeksLeft: weeksLeft, daysLeft: daysLeft)).mbText(.bodyStrong).fixedSize(horizontal: false, vertical: true)
+                RankBar(fraction: Double(RankCount.weeks - weeksLeft) / Double(RankCount.weeks), height: MB.Space.m)
+            }
+            Button("See Richest, it counts from day one", action: onRichest)
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("rank-see-richest")
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("board-next")
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, MB.Space.stageSide)
+        .padding(.vertical, MB.Space.page)
+    }
+}
+
+struct RankHeroSkeleton: View {
+    let last: Int?
+    let slow: Bool
+    let retry: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            RankStanding(number: last, pale: true, label: "Your place last time") {
+                Text(last == nil ? "Finding your place" : "Your place last time").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: MB.Space.s) {
+                Text("Checking the other players now").mbText(.bodyStrong).fixedSize(horizontal: false, vertical: true)
+                MBLoadingDots(color: MB.ink)
+            }
+            if slow {
+                Button("Try again", action: retry)
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("rank-retry")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, MB.Space.stageSide)
+        .padding(.vertical, MB.Space.page)
     }
 }

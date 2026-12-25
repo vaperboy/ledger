@@ -2,6 +2,7 @@ import CoreGraphics
 
 enum CityMapTones {
     static let ground: UInt32 = 0x739F51
+    static let eveningWash: Double = 0.12
     static let road: UInt32 = 0x55595F
     static let pavement: UInt32 = 0xD9D4C7
     static let lineWhite: UInt32 = 0xF4F4F0
@@ -27,6 +28,11 @@ enum CityMapTones {
     static let freeBuilding: UInt32 = 0x2F7FD1
     static let offer: UInt32 = 0xF0B429
     static let sign: UInt32 = 0x1C6B40
+    static let quiet: UInt32 = 0x6B7568
+    static let usualInk: UInt32 = 0x8A6A0B
+    static let well: UInt32 = 0xEAE5D6
+    static let soft: UInt32 = 0xE2EEDF
+    static let listTop: UInt32 = 0x16372A
     static let ink: UInt32 = 0x17261D
     static let paper: UInt32 = 0xFFFFFF
     static let window: UInt32 = 0x54748A
@@ -53,9 +59,9 @@ enum CityMapTones {
             b += (240 - b) * 0.72
         }
         if evening {
-            r = r * 0.76
-            g = g * 0.78 + 2
-            b = b * 0.82 + 10
+            r = r * 0.9
+            g = g * 0.92 + 2
+            b = b * 0.94 + 6
         }
         return CGColor(srgbRed: min(max(r, 0), 255) / 255, green: min(max(g, 0), 255) / 255, blue: min(max(b, 0), 255) / 255, alpha: alpha)
     }

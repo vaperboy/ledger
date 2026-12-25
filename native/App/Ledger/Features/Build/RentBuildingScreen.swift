@@ -4,11 +4,6 @@ import Countries
 import Property
 import Simulation
 
-enum RentWay: String, CaseIterable, Hashable, Sendable {
-    case homes = "Home by home"
-    case whole = "Whole building"
-}
-
 struct UnitGrid: Equatable, Sendable {
     static let mostCells = 60
 
@@ -29,34 +24,32 @@ struct RentBuildingScreen: View {
     @Environment(GameStore.self) private var store
     @Environment(\.mbPalette) private var palette
     @Environment(\.dismiss) private var dismiss
-    @State private var way: RentWay = .homes
     @State private var rent: Double?
-    @State private var listing = false
 
     private var ref: AssetRef { AssetRef(kind: .building, id: buildingID) }
 
     var body: some View {
+        page
+            .mbDayNightLook()
+    }
+
+    private var letWhole: Bool { store.engine?.rentOffer(ref) != nil || store.engine?.placeLease(ref) != nil }
+
+    private var page: some View {
         VStack(spacing: 0) {
             BuildHeader(title: store.buildBuildingNow(buildingID).map { "Rent out the \($0.kind.title.lowercased())" } ?? "Rent it out")
             MBScroll {
                 if let engine = store.engine, let building = store.buildBuildingNow(buildingID) {
-                    MBSegmented(selection: $way, items: RentWay.allCases, title: { (w: RentWay) -> String in w.rawValue }, style: .range, label: "Way to rent",
-                                identifier: { (w: RentWay) -> String in w == .homes ? "rent-homes" : "rent-whole" })
-                    if way == .homes {
-                        homes(engine, building)
-                    } else {
-                        whole(engine)
-                    }
+                    if building.rentable && !letWhole { homes(engine, building) }
+                    Button("Let it out in AirStay") { store.openApp(.airStay, request: .airStayLetting(AirStayLettingsPage.placeFocus(buildingID))) }
+                        .buttonStyle(BuildButtonStyle(kind: building.rentable && !letWhole ? .outline : .main))
+                        .accessibilityIdentifier("rent-whole-airstay")
                 } else {
                     MBEmptyState.nothingYet(title: "This building is gone.")
                 }
             }
         }
-        .buildPage(print: true)
-        .onAppear { if store.engine?.rentOffer(ref) != nil || store.engine?.placeLease(ref) != nil { way = .whole } }
-        .mbSheet(isPresented: $listing, title: "Let out a place", detent: .page) {
-            TradeListingEditor(target: .place(ref), listed: {}).environment(store)
-        }
+        .buildPage()
     }
 
     @ViewBuilder private func homes(_ engine: GameEngine, _ building: BuildBuildingRead) -> some View {
@@ -66,7 +59,12 @@ struct RentBuildingScreen: View {
             let forecast: RentForecastRead? = engine.rentForecast(building: ref, rentPerUnit: current)
             let occupancy: Double = forecast?.occupancy ?? 0
             BuildNote(text: "People in town rent one \(building.unitSingular) each. \(building.unitLabel.prefix(1).uppercased() + building.unitLabel.dropFirst()) fill up over a few weeks.")
-            units(building, occupancy: occupancy)
+            if building.units > 1 {
+                units(building, occupancy: occupancy)
+            } else {
+                if let art = store.buildingPicture(ref, kind: building.kind, floors: building.floors) { BuildingPicture(art: art, height: 140) }
+                Text("Let about \(Figures.percent(occupancy, decimals: 0)) of the time").mbFace(15, 700)
+            }
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     Text(store.buildMoney(current)).mbFace(29, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
@@ -82,6 +80,10 @@ struct RentBuildingScreen: View {
                 }
             }
             VStack(spacing: 0) {
+                let asked: Double = current * Double(building.units)
+                let coming: Double = forecast?.monthlyIncome ?? 0
+                let empty: Double = store.engine?.homeCurrency.shownDifference(asked, [coming]) ?? asked - coming
+                if empty > 0 { BuildLine(label: "Empty weeks", value: "-\(store.buildMoney(empty))") }
                 BuildLine(label: "Rent coming in", value: "\(store.buildMoney(forecast?.monthlyIncome ?? 0)) a month")
                 BuildLine(label: "Left after upkeep", value: "\(store.buildMoney((forecast?.monthlyIncome ?? 0) - BuildingScreen.monthlyCosts(weeklyUpkeep: building.weeklyUpkeep, insured: building.insured, premium: building.monthlyPremium))) a month", ruled: false)
             }
@@ -89,8 +91,6 @@ struct RentBuildingScreen: View {
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("rent-apply")
             TownTenantEntry(ref: ref)
-        } else {
-            BuildNote(text: BuildRefusal.notRentable.message, color: MB.caution)
         }
     }
 
@@ -112,63 +112,6 @@ struct RentBuildingScreen: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(building.unitCountText), about \(Figures.percent(occupancy, decimals: 0)) let at this rent")
-    }
-
-    @ViewBuilder private func whole(_ engine: GameEngine) -> some View {
-        if let lease = engine.placeLease(ref) {
-            leased(lease)
-        } else if let offer = engine.rentOffer(ref), let rule = engine.guestRent(building: ref) {
-            offered(offer, rule)
-        } else if let place = engine.placeLettables().first(where: { $0.ref == ref }) {
-            VStack(spacing: 0) {
-                if store.appOpen(.airStay) { BuildLine(label: "Listed in", value: "AirStay") }
-                BuildLine(label: "Fair rent", value: "\(store.buildMoney(place.rentBand.referencePrice)) a month", tint: MB.gain, ruled: false)
-            }
-            if let block = place.block { BuildNote(text: block, color: MB.caution) }
-            Button("List the whole building") { listing = true }
-                .buttonStyle(BuildButtonStyle())
-                .disabled(place.block != nil)
-                .accessibilityIdentifier("rent-list-whole")
-        } else {
-            BuildNote(text: "This building cannot be listed now.", color: MB.caution)
-        }
-    }
-
-    private func leased(_ lease: PlaceLeaseRead) -> some View {
-        VStack(spacing: MB.Space.l) {
-            VStack(spacing: 0) {
-                BuildLine(label: "Rent", value: "\(store.buildMoney(lease.monthlyRent)) a month", tint: MB.gain)
-                BuildLine(label: "Tenant", value: lease.tenantName)
-                BuildLine(label: "Now", value: lease.endsInWeeks.map { "Ends in \(BuildText.weeks($0))" } ?? "Let", ruled: false)
-            }
-            if lease.endsInWeeks == nil {
-                Button("End the letting") { end(lease.leaseID) }
-                    .buttonStyle(BuildButtonStyle(kind: .outline))
-                    .accessibilityIdentifier("rent-end")
-            }
-        }
-    }
-
-    private func offered(_ offer: PlaceOfferRead, _ rule: GuestRentRule) -> some View {
-        VStack(spacing: MB.Space.l) {
-            BuildNote(text: store.appOpen(.airStay) ? "The whole building is offered in AirStay." : "The whole building is offered for rent.")
-            RentOfferControls(current: offer.monthlyRent, lowest: offer.lowestRent, rule: rule) { (value: Double) in change(offer.listingID, value) }
-            Button("Withdraw the offer") { withdraw(offer.listingID) }
-                .buttonStyle(BuildButtonStyle(kind: .outline))
-                .accessibilityIdentifier("rent-withdraw")
-        }
-    }
-
-    private func change(_ listingID: Int, _ value: Double) {
-        _ = store.tradeAct("The rent was changed.", { (e: inout GameEngine) -> MarketActionResult in e.repriceMarketListing(listingID, unitPrice: value) })
-    }
-
-    private func withdraw(_ listingID: Int) {
-        _ = store.tradeAct("The offer was withdrawn.", { (e: inout GameEngine) -> MarketActionResult in e.withdrawMarketListing(listingID) })
-    }
-
-    private func end(_ leaseID: Int) {
-        _ = store.tradeAct("The letting is ending.", { (e: inout GameEngine) -> MarketActionResult in e.giveMarketLeaseNotice(leaseID: leaseID) })
     }
 
     private func apply(_ value: Double) {

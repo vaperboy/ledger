@@ -1,6 +1,8 @@
 import Foundation
 
 extension SupabaseOnlineService {
+    func adminToday() async throws -> AdminToday { try decode(AdminToday.self, try await rpcData("admin_today", read: true)) }
+
     func adminSnapshot() async throws -> AdminSnapshot { try decode(AdminSnapshot.self, try await rpcData("admin_overview")) }
 
     func adminSetRule(key: String, value: Double, reason: String) async throws {
@@ -67,6 +69,8 @@ extension SupabaseOnlineService {
     }
 
     func adminReports(open: Bool) async throws -> AdminReports { try decode(AdminReports.self, try await rpcData("admin_reports", ["p_open": open])) }
+
+    func adminGrowthCeiling() async throws -> AdminCeilingList { try decode(AdminCeilingList.self, try await rpcData("admin_growth_ceiling", read: true)) }
 
     func adminReportAct(_ report: String, action: String, kind: String?, ref: String?) async throws {
         let k: Any = kind.map { (t: String) -> Any in t } ?? NSNull()

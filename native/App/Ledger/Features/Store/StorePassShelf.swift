@@ -1,15 +1,26 @@
 import SwiftUI
 import Simulation
 
-private struct StoreStep: Identifiable {
+struct StoreStep: Identifiable {
     var tier: Int
     var reward: SeasonReward
     var id: Int { tier }
+
+    static func upcoming(_ pass: SeasonPass, most: Int = 4) -> [StoreStep] {
+        var out: [StoreStep] = []
+        var tier: Int = pass.tier + 1
+        while out.count < most && tier <= SeasonPass.tierCount {
+            if let r = pass.reward(.premium, tier: tier) ?? pass.reward(.free, tier: tier) { out.append(StoreStep(tier: tier, reward: r)) }
+            tier += 1
+        }
+        return out
+    }
 }
 
 struct StorePassShelf: View {
     var offer: OfferSummary
-    var openPass: () -> Void
+    @Environment(GameStore.self) private var store
+    @Environment(Entitlements.self) private var ent
     @Environment(PurchaseManager.self) private var purchases
     @Environment(\.dynamicTypeSize) private var type
     @ObservedObject private var season = SeasonModel.shared
@@ -18,14 +29,16 @@ struct StorePassShelf: View {
         if offer.kind != .none {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 header
+                nextRewards
                 grandPrize
                 Text(offer.fact).storeText(.body, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true)
-                if offer.kind == .passOpen { progress }
-                nextRewards
-                if offer.kind == .pass { buyTerms }
-                Button(offer.ready > 0 ? (offer.ready == 1 ? "1 reward ready" : "\(offer.ready) rewards ready") : "See every reward") { MBHaptics.play(.tick); openPass() }
-                    .buttonStyle(MBStoreQuietButtonStyle(wide: true, height: MB.Space.touch, fill: MBStoreTone.navy.opacity(0.5)))
-                    .accessibilityIdentifier("store-open-pass")
+                if offer.kind == .passOpen {
+                    progress
+                    standing
+                } else {
+                    opening
+                    buyTerms
+                }
             }
             .padding(.horizontal, MBStoreTone.side)
             .padding(.vertical, MB.Space.l)
@@ -50,7 +63,7 @@ struct StorePassShelf: View {
     @ViewBuilder private var grandPrize: some View {
         if let prize = lastPrize {
             let shape = RoundedRectangle(cornerRadius: MBStoreTone.radius, style: .continuous)
-            Button { MBHaptics.play(.tick); openPass() } label: {
+            Button { show(prize.reward, lock: "Reach step \(prize.tier)") } label: {
                 ZStack(alignment: .bottomLeading) {
                     RadialGradient(colors: [MBRarity(prize.reward.rarity ?? .legendary).vivid.opacity(0.7), MBStoreTone.navy.opacity(0.4)],
                                    center: .center, startRadius: 0, endRadius: 190)
@@ -58,7 +71,7 @@ struct StorePassShelf: View {
                     LinearGradient(colors: [.clear, MBStoreTone.navy.opacity(0.85)], startPoint: .center, endPoint: .bottom)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(prize.reward.title).storeText(.button)
-                        Text("Step \(prize.tier)").storeText(.note, MBStoreTone.gold)
+                        Text(Self.stepWords(prize.tier, premium: prize.reward.premium)).storeText(.note, MBStoreTone.gold)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(MB.Space.m)
@@ -66,11 +79,13 @@ struct StorePassShelf: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 188)
                 .clipShape(shape)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .overlay(shape.strokeBorder(MBStoreTone.gold.opacity(0.7), lineWidth: 1))
                 .mbSheen(cornerRadius: MBStoreTone.radius)
             }
             .buttonStyle(MBPressStyle())
-            .accessibilityLabel(prize.reward.title + ", step \(prize.tier)")
+            .accessibilityLabel(prize.reward.title + ", " + Self.stepWords(prize.tier, premium: prize.reward.premium))
+            .accessibilityHint("Shows what it is")
             .accessibilityIdentifier("store-pass-prize")
         }
     }
@@ -88,16 +103,12 @@ struct StorePassShelf: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    private func priceText(_ item: PurchaseItem) -> String {
-        purchases.price(item) ?? (purchases.catalogLoaded ? "Unavailable" : "\u{2026}")
-    }
-
     @ViewBuilder private var pricePill: some View {
         if offer.kind == .pass {
-            Button { MBHaptics.play(.tick); purchases.request(.seasonBundle) } label: { Text(priceText(.seasonBundle)).fixedSize() }
+            Button { MBHaptics.play(.tick); purchases.request(.seasonBundle) } label: { Text(purchases.priceText(.seasonBundle)).fixedSize() }
                 .buttonStyle(MBStoreQuietButtonStyle(height: MB.Space.touch, fill: MBStoreTone.ink, ink: MBStoreTone.passStart))
                 .disabled(purchases.isBusy || purchases.price(.seasonBundle) == nil)
-                .accessibilityLabel("Buy the pass for " + priceText(.seasonBundle))
+                .accessibilityLabel("Buy the pass for " + purchases.priceText(.seasonBundle))
                 .accessibilityIdentifier("plan-season-bundle")
         }
     }
@@ -113,43 +124,80 @@ struct StorePassShelf: View {
         .accessibilityHidden(true)
     }
 
-    private var upcoming: [StoreStep] {
-        let pass: SeasonPass = season.pass
-        var out: [StoreStep] = []
-        var tier: Int = pass.tier + 1
-        while out.count < 4 && tier <= SeasonPass.tierCount {
-            if let r = pass.reward(.premium, tier: tier) ?? pass.reward(.free, tier: tier) { out.append(StoreStep(tier: tier, reward: r)) }
-            tier += 1
-        }
-        return out
-    }
-
     @ViewBuilder private var nextRewards: some View {
-        let next: [StoreStep] = upcoming
+        let next: [StoreStep] = StoreStep.upcoming(season.pass)
         if !next.isEmpty {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s, alignment: .top), count: type.isAccessibilitySize ? 2 : next.count), spacing: MB.Space.s) {
                 ForEach(next) { (step: StoreStep) in stepTile(step, first: step.tier == next.first?.tier) }
             }
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("store-next-rewards")
         }
     }
 
+    static func stepWords(_ tier: Int, premium: Bool) -> String {
+        "Step \(tier) \u{00B7} " + (premium ? "Premium" : "Free")
+    }
+
     private func stepTile(_ step: StoreStep, first: Bool) -> some View {
-        VStack(spacing: MB.Space.xs) {
-            RewardThumb(item: .reward(step.reward, step.reward.rarity), size: 58, opensPreview: false)
-                .frame(maxWidth: .infinity, minHeight: 66)
-                .storeTile(fill: MBStoreTone.ink.opacity(0.12), edge: first ? MBStoreTone.gold : nil, radius: MBStoreTone.tileRadius)
-            Text("Step \(step.tier)").storeText(.note)
+        Button { show(step.reward, lock: "Reach step \(step.tier)") } label: {
+            VStack(spacing: MB.Space.xs) {
+                RewardThumb(item: .reward(step.reward, step.reward.rarity), size: 68, opensPreview: false)
+                    .frame(maxWidth: .infinity, minHeight: 80)
+                    .storeTile(fill: MBStoreTone.ink.opacity(0.12), edge: first ? MBStoreTone.gold : nil, radius: MBStoreTone.tileRadius)
+                Text(Self.stepWords(step.tier, premium: step.reward.premium)).storeText(.note).multilineTextAlignment(.center)
+                Text(step.reward.title).storeText(.note).multilineTextAlignment(.center).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
-        .frame(maxWidth: .infinity)
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Shows what it is")
+    }
+
+    private func show(_ reward: SeasonReward, lock: String) {
+        MBHaptics.play(.tick)
+        store.showReward(Unlockable(reward), links: true, lock: lock)
+    }
+
+    private var claimable: Bool { season.premiumClaimable(plus: ent.hasPlusPerks, founder: ent.isFounder) }
+
+    private var summary: SeasonSummary { SeasonSummary.make(pass: season.pass, premium: claimable, today: season.today, settled: nil) }
+
+    @ViewBuilder private var standing: some View {
+        gifts(claimable ? "Waiting for you" : "Yours right now")
+        if claimable {
+            MBStatusPill(text: "Premium is yours", state: .ok)
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("store-pass-owned")
+        } else {
+            Text("Your Plus is still being added to your account. Premium rewards open as soon as it is.")
+                .storeText(.note, MBStoreTone.soft)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("store-pass-waiting")
+        }
+    }
+
+    private func gifts(_ title: String) -> some View {
+        let now: [PassPiece] = PassPiece.unlockedNow(summary)
+        return StorePassGifts(title: title + " \u{00B7} \(now.count)", pieces: now, identifier: "store-pass-now")
+    }
+
+    @ViewBuilder private var opening: some View {
+        gifts("Yours right now")
+        Text(PlanPerks.premiumUnlockLine(season: season.pass.seasonNumber, ownsPro: ent.ownsPro))
+            .storeText(.note, MBStoreTone.soft)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("season-premium-how")
     }
 
     private var buyTerms: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             terms(GoldStore.seasonBundle)
+            StorePassGifts(title: GoldStore.seasonLevels.name, pieces: PassPiece.withTiers(summary, count: GoldStore.seasonLevels.tiers), identifier: "store-pass-steps")
             Button { MBHaptics.play(.tick); purchases.request(.seasonLevels) } label: {
-                Text("Pass and \(GoldStore.seasonLevels.tiers) steps at once, " + priceText(.seasonLevels))
+                Text(GoldStore.seasonLevels.name + ", " + purchases.priceText(.seasonLevels))
             }
             .buttonStyle(MBStoreQuietButtonStyle(wide: true, height: MB.Space.touch, fill: MBStoreTone.ink, ink: MBStoreTone.passStart))
             .disabled(purchases.isBusy || purchases.price(.seasonLevels) == nil)
@@ -172,41 +220,80 @@ struct StorePassShelf: View {
     }
 }
 
+struct StorePassGifts: View {
+    var title: String
+    var pieces: [PassPiece]
+    var identifier: String
+    @Environment(GameStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        if !pieces.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text(title).storeText(.name).monospacedDigit().accessibilityAddTraits(.isHeader)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s, alignment: .top), count: type.isAccessibilitySize ? 2 : 4), spacing: MB.Space.s) {
+                    ForEach(pieces) { (piece: PassPiece) in tile(piece) }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(identifier)
+        }
+    }
+
+    private func tile(_ piece: PassPiece) -> some View {
+        Button { MBHaptics.play(.tick); store.showReward(piece.reward.item, links: true, lock: "Needs the premium track") } label: {
+            VStack(spacing: MB.Space.xxs) {
+                RewardFace(item: piece.reward.item, skin: piece.reward.skin, size: 60)
+                    .frame(maxWidth: .infinity, minHeight: 68)
+                    .storeTile(fill: MBStoreTone.ink.opacity(0.12), radius: MBStoreTone.tileRadius)
+                Text(piece.reward.title).storeText(.note).multilineTextAlignment(.center).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                Text("Step \(piece.tier)").storeText(.note, MBStoreTone.soft).monospacedDigit()
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Shows what it is")
+    }
+}
+
 struct StoreBoxesShelf: View {
     var title: String
     var kinds: [BoxKind]
     var note: String = ""
     var see: (BoxKind) -> Void
-    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            StoreShelfTitle(title: title)
-            if !note.isEmpty { Text(note).storeText(.body, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true) }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MBStoreTone.gap, alignment: .top), count: type.isAccessibilitySize ? 1 : 3), spacing: MBStoreTone.gap) {
-                ForEach(kinds, id: \.self) { (kind: BoxKind) in tile(kind) }
+        VStack(alignment: .leading, spacing: 0) {
+            if !note.isEmpty { Text(note).storeText(.body, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true).padding(.bottom, MB.Space.s) }
+            ForEach(kinds, id: \.self) { (kind: BoxKind) in
+                row(kind)
+                if kind != kinds.last { Rectangle().fill(MBStoreTone.ink.opacity(0.12)).frame(height: 1) }
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
     }
 
-    private func tile(_ kind: BoxKind) -> some View {
+    private func row(_ kind: BoxKind) -> some View {
         Button { MBHaptics.play(.tick); see(kind) } label: {
-            VStack(spacing: MB.Space.xs) {
-                BoxPicture(kind: kind, size: 68)
+            HStack(spacing: MB.Space.m) {
+                BoxPicture(kind: kind, size: 56)
                     .mbDrop(0.5, radius: 10, y: 8)
-                    .frame(maxWidth: .infinity)
-                    .background { RadialGradient(colors: [kind.drawingColors.first?.opacity(0.65) ?? MBStoreTone.boxRay.opacity(0.5), .clear], center: .center, startRadius: 0, endRadius: 48) }
-                Text(kind.title).storeText(.note).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
-                HStack(spacing: MB.Space.xs) {
-                    MBCoin(size: 16)
-                    Text(kind.price.formatted()).storeText(.name, MBStoreTone.gold).monospacedDigit()
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(kind.title).storeText(.name)
+                    Text(StoreChances.headline(kind)).storeText(.note, MBStoreTone.soft)
                 }
-                StoreOddsLines(kind: kind)
-                Spacer(minLength: 0)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: MB.Space.s)
+                MBCoin(size: 18)
+                Text(kind.price.whole).storeText(.name).monospacedDigit().fixedSize()
             }
-            .padding(MB.Space.s)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .storeTile(fill: MBStoreTone.boxRay.opacity(0.12), edge: MBStoreTone.boxRay.opacity(0.35))
+            .padding(.vertical, MB.Space.s)
+            .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
         .accessibilityElement(children: .ignore)

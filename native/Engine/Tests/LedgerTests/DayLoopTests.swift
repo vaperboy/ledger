@@ -6,7 +6,7 @@ import Finance
 @testable import Simulation
 
 final class DayLoopTests: XCTestCase {
-    private func world(_ seed: Int, trade: String = "cafe", manager: Bool = false, companies: Int = 1) throws -> (GameEngine, [Int]) {
+    private func world(_ seed: Int, trade: String = "cafe", manager: Bool = false, companies: Int = 1, authority: Authority = .withinBudget) throws -> (GameEngine, [Int]) {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed, computerPlayers: .full)
         var ids: [Int] = []
         e.update { s, data, ctx in
@@ -22,6 +22,7 @@ final class DayLoopTests: XCTestCase {
                         let c = ManagerModel.generateCandidate(company: co, type: bd.managerType, state: &s, data: data)
                         if ManagerModel.hire(&s, personID: c.id, companyID: id, monthlyWage: c.askingMonthlyWage * 1.4, data: data) == .ok { break }
                     }
+                    ManagerModel.setAuthority(&s, companyID: id, authority: authority)
                 }
             }
         }
@@ -349,6 +350,23 @@ final class DayLoopTests: XCTestCase {
         }
         XCTAssertGreaterThanOrEqual(named, 8)
         XCTAssertEqual(e.daysPlayed, named)
+    }
+
+    func testAManagerWhoAsksFirstLeavesTheDailyCardWithYou() throws {
+        var (e, ids) = try world(8, manager: true, authority: .asksFirst)
+        XCTAssertEqual(try XCTUnwrap(e.dayCard).companyID, ids[0])
+        let result = try playDay(&e)
+        XCTAssertEqual(result.effects.map { $0.companyID }, [ids[0]])
+        XCTAssertEqual(result.effects.map { $0.by }, [""], "your pick, not the manager's")
+        var asked = 0
+        for _ in 0..<60 where asked < 3 {
+            e.nextDay()
+            guard let card = e.dayCard else { continue }
+            XCTAssertNil(DayLoop.pending(e.state)[ids[0]]?.move, "the manager waits for your answer on the day they ask")
+            _ = e.answerDecision(messageID: card.id, option: 0)
+            asked += 1
+        }
+        XCTAssertEqual(asked, 3, "the card keeps coming")
     }
 
     func testOnlyTheOwnerRunCompanyGetsACardWhenTheOtherIsDelegated() throws {

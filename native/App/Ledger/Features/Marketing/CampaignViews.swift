@@ -3,70 +3,65 @@ import GameCore
 import Countries
 import Businesses
 
+struct CampaignFace: Equatable {
+    var name: String
+    var tradeID: String
+    var logoID: String
+}
+
 struct CampaignPoster: View {
     var headline: String
-    var name: String
+    var face: CampaignFace
     var colour: Int
-    var art: MBArtKey
-    var height: CGFloat = 150
+    var height: CGFloat = 300
 
     var body: some View {
         let pair = PosterColours.pair(at: colour)
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(headline).mbText(.screenTitle, color: .white).fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: MB.Space.s)
-            MBArt(art)
-                .frame(maxWidth: .infinity)
-                .frame(height: height * 0.42)
-                .accessibilityHidden(true)
-            Spacer(minLength: MB.Space.s)
-            Text(name).mbText(.caption, color: .white)
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text(headline).mbText(.pageTitle, color: .white).fixedSize(horizontal: false, vertical: true)
+                MBArt(.file("trade." + face.tradeID), contentMode: .fit)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: height * 0.5)
+                    .accessibilityHidden(true)
+            }
+            .padding(MB.Space.l)
+            Spacer(minLength: 0)
+            HStack(spacing: MB.Space.s) {
+                LogoTile(logoID: face.logoID, tradeID: face.tradeID, hue: "", mark: "", size: 28, still: true)
+                Text(face.name).mbText(.caption, color: .white).lineLimit(1).minimumScaleFactor(0.7)
+                Spacer(minLength: 0)
+            }
+            .padding(MB.Space.m)
+            .background(MB.pictureShade)
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, minHeight: height, alignment: .leading)
-        .background(LinearGradient(colors: [pair.0, pair.1], startPoint: .top, endPoint: .bottom))
+        .background(pair.1)
         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }
 
-private struct CampaignFigures: View {
+struct CampaignWeekBars: View {
     var campaign: Agencies.Campaign
-    var currency: Currency
 
     var body: some View {
-        HStack(alignment: .top, spacing: MB.Space.m) {
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text("+\(Int(saturating: jsRound(campaign.newCustomers)))").mbText(.cardFigure).monospacedDigit()
-                Text("new customers").mbText(.caption, color: MB.inkSoft)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                MBRollingFigure(value: campaign.net, currency: currency, role: .cardFigure, kind: .change, feedback: false)
-                Text("after the cost").mbText(.caption, color: MB.inkSoft)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-private struct CampaignInterest: View {
-    var value: Double
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text("Interest in this ad \(Figures.percent(value, decimals: 0))").mbText(.caption, color: value < 0.75 ? MB.caution : MB.inkSoft)
-            GeometryReader { (g: GeometryProxy) in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(MB.well)
-                    Capsule().fill(value < 0.75 ? MB.caution : MB.gain).frame(width: g.size.width * min(1, max(0, value)))
+        let top: Double = max(1, campaign.weeks.map(\.newCustomers).max() ?? 1)
+        HStack(alignment: .bottom, spacing: MB.Space.s) {
+            ForEach(0..<max(campaign.length, campaign.weeks.count), id: \.self) { (i: Int) in
+                VStack(spacing: MB.Space.xxs) {
+                    let value: Double? = i < campaign.weeks.count ? campaign.weeks[i].newCustomers : nil
+                    Text(value.map { "\(Int(saturating: jsRound($0)))" } ?? " ").mbText(.caption, color: MB.inkSoft).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                    RoundedRectangle(cornerRadius: MB.Space.xxs)
+                        .fill(value == nil ? MB.well : MB.brass)
+                        .frame(height: max(3, 56 * (value ?? 0) / top))
+                    Text("Week \(i + 1)").mbText(.caption, color: MB.inkFaint).lineLimit(1).minimumScaleFactor(0.6)
                 }
+                .frame(maxWidth: .infinity)
             }
-            .frame(height: 6)
-            if value < 0.75 { Text("Getting old").mbText(.caption, color: MB.caution) }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("New customers by week: " + campaign.weeks.map { "\(Int(saturating: jsRound($0.newCustomers)))" }.joined(separator: ", "))
     }
 }
 
@@ -74,39 +69,79 @@ struct CampaignRunning: View {
     var campaign: Agencies.Campaign
     var week: Int
     var currency: Currency
+    var face: CampaignFace
     var channels: [String]
+    var weekly: Double
+    var daysToNumbers: Int
     var onExtend: () -> Void
     var onStop: () -> Void
 
+    static func headline(_ campaign: Agencies.Campaign, currency: Currency) -> String {
+        if campaign.weeks.isEmpty { return "Your ad is out" }
+        if campaign.net >= 0 { return "Your ad earned \(currency.amount(campaign.net))" }
+        return "Your ad is \(currency.amount(-campaign.net)) behind so far"
+    }
+
+    static func madeLine(channels: [String]) -> String {
+        channels.isEmpty ? "Your campaign" : "In " + channels.joined(separator: " and ").lowercased()
+    }
+
+    static func firstNumbers(inDays days: Int) -> String {
+        days <= 1 ? "The first numbers come tomorrow." : "The first numbers come in \(days) days."
+    }
+
+    static func extendTitle(_ weekly: String) -> String { "One more week, \(weekly)" }
+
+    static func freshness(_ interest: Double) -> String { interest < 0.75 ? "This ad is getting old." : "People still like the ad." }
+
     var body: some View {
-        let top: Double = max(1, campaign.weeks.map(\.newCustomers).max() ?? 1)
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text("Week \(max(1, week - campaign.start)) of \(campaign.end - campaign.start)").mbText(.cardTitle)
-                Text("\(campaign.agency). \(channels.joined(separator: " and "))").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            }
             if campaign.weeks.isEmpty {
-                Text("The first numbers come when the week is over.").mbText(.body, color: MB.inkSoft)
+                CampaignPoster(headline: campaign.headline, face: face, colour: campaign.colour, height: 260)
+                CityPageHeading(title: Self.headline(campaign, currency: currency), text: Self.firstNumbers(inDays: daysToNumbers))
+                progress
             } else {
-                HStack(alignment: .bottom, spacing: MB.Space.xs) {
-                    ForEach(campaign.weeks.indices, id: \.self) { (i: Int) in
-                        Capsule().fill(MB.brass).frame(maxWidth: 24).frame(height: max(3, 56 * campaign.weeks[i].newCustomers / top))
-                    }
+                Text(Self.headline(campaign, currency: currency)).mbText(.pageTitle, color: campaign.net >= 0 ? MB.gain : MB.loss)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("That is after its price. " + campaign.reason(week: week)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                if let last = campaign.weeks.last {
+                    Text("\(Int(saturating: jsRound(last.newCustomers))) new customers in week \(campaign.weeks.count)").mbText(.cardTitle)
                 }
-                .accessibilityHidden(true)
-                CampaignFigures(campaign: campaign, currency: currency)
-                CampaignInterest(value: campaign.interest(week: week))
-                Text(campaign.reason(week: week)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                CampaignWeekBars(campaign: campaign)
             }
             HStack(spacing: MB.Space.s) {
-                Button("Run one more week") { MBHaptics.play(.tick); onExtend() }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                    .accessibilityIdentifier("marketing-extend")
                 Button("Stop it") { MBHaptics.play(.tick); onStop() }
-                    .buttonStyle(MBQuietButtonStyle(role: .cancel))
+                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
                     .accessibilityIdentifier("marketing-stop")
+                Button(Self.extendTitle(currency.amount(weekly))) { MBHaptics.play(.tick); onExtend() }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("marketing-extend")
+            }
+            if campaign.weeks.isEmpty {
+                MBRow(title: "\(campaign.agency) made it", subtitle: Self.madeLine(channels: channels))
+            } else {
+                MBRow(title: "Week \(campaign.weekNumber(week: week)) of \(campaign.length). \(Self.freshness(campaign.interest(week: week)))",
+                      subtitle: "\(campaign.agency) made it. " + Self.madeLine(channels: channels))
             }
         }
+    }
+
+    private var progress: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            HStack {
+                Text("Week \(campaign.weekNumber(week: week)) of \(campaign.length)").mbText(.name)
+                Spacer(minLength: MB.Space.s)
+                Text("\(currency.amount(weekly * Double(campaign.length))) in all").mbText(.caption, color: MB.inkSoft)
+            }
+            GeometryReader { (g: GeometryProxy) in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(MB.well)
+                    Capsule().fill(MB.brass).frame(width: g.size.width * Double(campaign.weekNumber(week: week)) / Double(campaign.length))
+                }
+            }
+            .frame(height: MB.Space.s)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -114,24 +149,27 @@ struct CampaignResult: View {
     var campaign: Agencies.Campaign
     var week: Int
     var currency: Currency
-    var companyName: String
-    var art: MBArtKey
+    var face: CampaignFace
     var onRate: (Int) -> Void
     var onNew: () -> Void
+
+    static func headline(net: Double, amount: (Double) -> String) -> String {
+        net >= 0 ? "Your ad earned \(amount(net))" : "Your ad cost \(amount(-net)) more than it brought"
+    }
 
     var body: some View {
         let last: Int = campaign.weeks.last?.week ?? week
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            Text("How it went").mbText(.cardTitle)
-            CampaignPoster(headline: campaign.headline, name: companyName, colour: campaign.colour, art: art, height: 220)
+            CampaignPoster(headline: campaign.headline, face: face, colour: campaign.colour, height: 220)
             if !campaign.weeks.isEmpty {
-                Text(campaign.net >= 0 ? "Worth it" : "Cost more than it brought").mbText(.name, color: campaign.net >= 0 ? MB.gain : MB.loss)
-                CampaignFigures(campaign: campaign, currency: currency)
-                CampaignInterest(value: campaign.interest(week: last))
-                Text(campaign.reason(week: last)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Text(Self.headline(net: campaign.net, amount: { currency.amount($0) })).mbText(.pageTitle, color: campaign.net >= 0 ? MB.gain : MB.loss)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("That is after its price. " + campaign.reason(week: last)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Text("\(Int(saturating: jsRound(campaign.newCustomers))) new customers in all").mbText(.cardTitle)
+                CampaignWeekBars(campaign: campaign)
             }
             CampaignStars(agency: campaign.agency, rating: campaign.rating, onRate: onRate)
-            Button("Ask agencies for a new version") { MBHaptics.play(.tick); onNew() }
+            Button("Ask agencies for a new one") { MBHaptics.play(.tick); onNew() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("marketing-new")
         }

@@ -374,7 +374,7 @@ struct FranchisingBody: View {
     }
 
     private func pictures(_ s: FranchisingSummary) -> some View {
-        CompanyPageArt(height: 170) {
+        CompanyPageArt(height: 220) {
             HStack(spacing: MB.Space.xs) {
                 ForEach(s.pictures.indices, id: \.self) { (i: Int) in
                     MBArt(s.pictures[i], contentMode: .fit)
@@ -490,17 +490,12 @@ struct FranchisingBody: View {
     @ViewBuilder private func applicants(_ s: FranchisingSummary) -> some View {
         if let first = s.applicants.first {
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                HStack(spacing: MB.Space.m) {
-                    Text(first.cityName.isEmpty ? "\(first.name) wants to open one" : "\(first.name) wants to open one in \(first.cityName)")
-                        .mbText(.name, color: MB.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: MB.Space.s)
+                CompanyAlertCard(text: first.cityName.isEmpty ? "\(first.name) wants to open one" : "\(first.name) wants to open one in \(first.cityName)") {
                     NavigationLink { talk(first.id) } label: { Text("Meet") }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .compact))
-                        .fixedSize()
+                        .buttonStyle(CompanyAlertButtonStyle())
+                        .mbFixedUnlessLarge()
                         .accessibilityIdentifier("franchise-meet")
                 }
-                .mbCard()
                 ForEach(s.applicants.dropFirst()) { (a: FranchisingSummary.Person) in
                     NavigationLink { talk(a.id) } label: {
                         MBRow(title: a.name, subtitle: a.subtitle, chevron: true, leading: {
@@ -563,7 +558,7 @@ struct FranchisingBody: View {
     private func sellMaster() {
         guard let list = GroupEntities.cached(store), let entity = GroupEntities.find(list, companyID: companyID) else { return }
         MBHaptics.play(.tick)
-        store.push(.entity(entity.id, .owners))
+        store.push(.entityOwners(entity.id), here: true)
     }
 }
 
@@ -814,11 +809,13 @@ struct FranchiseTalkView: View {
                 FranchiseFact(value: s.currency.compact(t.paid ?? outlook?.paysNow ?? 0), caption: "pays you now"),
             ])
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(t.said).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                Text(t.said).mbText(.body, color: MB.picturePlate)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(MB.Space.m)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.paper))
                 if let n = t.note { Text(n).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard()
             history(t)
             if t.outcome == nil {
                 offer(t, outlook)
@@ -835,7 +832,7 @@ struct FranchiseTalkView: View {
             if let face = s.face {
                 MBArt(MBArtKey.face(face), contentMode: .fit)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 260)
+                    .frame(height: 300)
                     .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.75), .init(color: .clear, location: 1)],
                                          startPoint: .top, endPoint: .bottom))
                     .accessibilityLabel(s.name)
@@ -873,20 +870,20 @@ struct FranchiseTalkView: View {
             if outlook?.cashShort == true {
                 Text("\(t.summary.companyName) does not have the cash for its part.").mbText(.caption, color: MB.caution)
             }
+            HStack(spacing: MB.Space.m) {
+                Button { askToDecline(t.summary) } label: { Text("Say no").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("franchise-decline")
+                Button { send() } label: { Text("Offer \(shareText)").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("franchise-offer")
+            }
             otherTerms(t)
             figures(t)
             Text("Patience: \(max(0, t.patience)) of \(t.summary.patienceTotal)").mbText(.caption, color: MB.inkSoft)
             Button { dismiss() } label: { Text("Walk away").frame(maxWidth: .infinity) }
                 .buttonStyle(MBQuietButtonStyle())
                 .accessibilityIdentifier("franchise-walk-away")
-            HStack(spacing: MB.Space.m) {
-                Button { askToDecline(t.summary) } label: { Text("Say no").frame(maxWidth: .infinity) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
-                    .accessibilityIdentifier("franchise-decline")
-                Button { send() } label: { Text("Offer \(shareText)").frame(maxWidth: .infinity) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                    .accessibilityIdentifier("franchise-offer")
-            }
         }
     }
 

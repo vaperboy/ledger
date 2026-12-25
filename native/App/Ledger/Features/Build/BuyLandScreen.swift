@@ -24,12 +24,13 @@ struct BuyLandSummary: ScreenSummary {
     var floorsLow: Int = 0
     var floorsHigh: Int = 0
 
-    static func make(_ e: GameEngine, city asked: String, kind: BuildingKind, district: String) -> BuyLandSummary {
+    static func make(_ e: GameEngine, city asked: String, kind: BuildingKind, district: String, reads: [String: CityCountryRead] = [:]) -> BuyLandSummary {
         var s = BuyLandSummary()
         let cities: [BuildCityRead] = e.buildCities()
-        s.city = asked.isEmpty ? e.homeBuildCityID : asked
+        let towns: [CityTownRow] = CityTownRow.rows(e.cityTownFacts(), reads: reads).forLand(home: e.state.homeCountryCode)
+        s.city = towns.landing(asked.isEmpty ? e.homeBuildCityID : asked)
         s.cityName = cities.first { $0.id == s.city }?.name ?? ""
-        s.cities = cities.map { (c: BuildCityRead) -> BuildCityChoice in BuildCityChoice(id: c.id, name: c.name, detail: "") }
+        s.cities = towns.map { (town: CityTownRow) -> BuildCityChoice in BuildCityChoice(town, choosable: town.canSettle) }
         s.offers = e.plotOffers(cityID: s.city, kind: kind).map { (o: PlotOfferRead) -> LandOffer in
             LandOffer(district: o.district, valueIndex: o.valueIndex, sizeM2: o.sizeM2, price: o.price,
                       ground: GroundSize.plot(country: e.state.homeCountryCode, city: s.city, district: o.district, sizeM2: o.sizeM2))
@@ -76,24 +77,29 @@ struct BuyLandScreen: View {
         let city: String = cityID
         let chosen: BuildingKind = kind
         let area: String = district
-        let summary: BuyLandSummary = store.summary("build.land.\(city).\(chosen.rawValue).\(area)") { (e: GameEngine) -> BuyLandSummary in
-            BuyLandSummary.make(e, city: city, kind: chosen, district: area)
+        let reads: [String: CityCountryRead] = CityTowns.shared.reads
+        let summary: BuyLandSummary = store.summary("build.land.\(city).\(chosen.rawValue).\(area)", stamp: "\(CityTowns.shared.revision)") { (e: GameEngine) -> BuyLandSummary in
+            BuyLandSummary.make(e, city: city, kind: chosen, district: area, reads: reads)
         } ?? BuyLandSummary()
         GeometryReader { (screen: GeometryProxy) in
             ScrollView {
                 VStack(spacing: 0) {
                     map(summary)
-                        .overlay(alignment: .top) { header(summary, top: screen.safeAreaInsets.top) }
                     panel(summary).padding(.top, -MB.Space.stageSide)
                 }
             }
             .scrollIndicators(.hidden)
             .ignoresSafeArea(edges: .top)
+            .overlay(alignment: .top) { header(summary, top: screen.safeAreaInsets.top).ignoresSafeArea(edges: .top) }
             .preference(key: MBBarBackingKey.self, value: palette.look.raised)
         }
         .buildPage()
-        .mbSheet(isPresented: $choosingCity, title: "Choose a city", detent: .page) {
-            BuildCityPicker(cities: summary.cities, chosen: summary.city) { (id: String) in cityID = id }
+        .task(id: choosingCity) {
+            guard let home = store.engine?.state.homeCountryCode else { return }
+            await CityTowns.shared.load([home])
+        }
+        .mbSheet(isPresented: $choosingCity, title: "Cities", detent: .page) {
+            CitiesPage(chosen: summary.city, settle: true) { (id: String) in cityID = id }
         }
     }
 
@@ -218,10 +224,18 @@ struct BuyLandScreen: View {
 
     private func landLeft(_ summary: BuyLandSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            MBProgressBar(fraction: summary.landShare, tint: MB.brass, height: 6)
-            Text("\(Figures.percent(summary.landShare, decimals: 0)) of \(summary.countryName)'s building land is on sale now").mbFace(12, 500, MB.inkSoft)
+            if !BuyLandWords.plenty(summary.landShare) { MBProgressBar(fraction: summary.landShare, tint: MB.brass, height: 6) }
+            Text(BuyLandWords.landLeft(summary.landShare, country: summary.countryName)).mbFace(12, 500, MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("land-left")
         }
+    }
+}
+
+enum BuyLandWords {
+    static func plenty(_ share: Double) -> Bool { share > 0.95 }
+
+    static func landLeft(_ share: Double, country: String) -> String {
+        plenty(share) ? "Plenty of land left in \(country)" : "Land left: \(Figures.percent(share, decimals: 0))"
     }
 }

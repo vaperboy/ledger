@@ -12,7 +12,7 @@ private struct MBCardModifier: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: palette.isPhone && radius == MB.Radius.card ? palette.look.radii.card : radius, style: .continuous)
         content
-            .padding(palette.isPhone ? MB.Space.page : MB.Space.l)
+            .padding(MB.Space.card)
             .clipShape(shape)
             .background {
                 ZStack {

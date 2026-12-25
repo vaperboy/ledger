@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 import Events
 
-struct CloseAsk: Identifiable {
+struct CloseAsk: Identifiable, Hashable {
     let id = UUID()
     var companyID: Int
     var name: String
@@ -16,6 +16,12 @@ struct CloseAsk: Identifiable {
     var toOwner: Double
     var fromAccount: Double
     var alone: Bool
+    var saleValue: Double
+    var debts: Double
+    var loans: Double
+
+    static func == (a: CloseAsk, b: CloseAsk) -> Bool { a.id == b.id }
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 struct CloseReceipt: Equatable {
@@ -30,7 +36,7 @@ struct CloseReceipt: Equatable {
     var total: Double
 
     static func make(_ t: GameEngine.WindUpTerms) -> CloseReceipt {
-        var lines: [Line] = [Line(label: "Equipment, stock and deposits sold", amount: t.saleValue)]
+        var lines: [Line] = [Line(label: "Equipment, stock, deposits and last takings", amount: t.saleValue)]
         if t.loans > 0.5 { lines.append(Line(label: "Loans paid back", amount: -t.loans)) }
         if t.bills > 0.5 { lines.append(Line(label: "Bills paid", amount: -t.bills)) }
         if t.fromAccount > 0 {
@@ -44,7 +50,6 @@ struct CloseReceipt: Equatable {
 
 struct CompanyCloseForGoodPage: View {
     @Environment(GameStore.self) var store
-    @Environment(\.dismiss) private var dismiss
     var companyID: Int
     @State private var ask: CloseAsk?
     @State private var keepMachines = false
@@ -56,14 +61,8 @@ struct CompanyCloseForGoodPage: View {
             }
         }
         .modifier(CompanyColours(companyID: companyID))
-        .modifier(MBPopupModifier(key: "close-for-good", priority: .confirm, active: ask != nil,
-                                  draw: .drawer(title: "", detent: .fit, bleed: false, paper: false),
-                                  onClose: { ask = nil }, onDismiss: nil, card: { closeCard() }))
-    }
-
-    @ViewBuilder private func closeCard() -> some View {
-        if let a = ask {
-            CompanyCloseSheet(ask: a, commit: { commit(a) }, finish: { (ok: Bool) in finish(a, ok) }, cancel: { ask = nil })
+        .navigationDestination(item: $ask) { (a: CloseAsk) in
+            CompanyCloseConfirmPage(ask: a, keepMachines: keepMachines).environment(store)
         }
     }
 
@@ -123,95 +122,146 @@ struct CompanyCloseForGoodPage: View {
     private func open(_ e: GameEngine, _ co: Company, _ terms: GameEngine.WindUpTerms) {
         ask = CloseAsk(companyID: co.id, name: co.name, tradeID: co.type, staff: e.state.staff(of: co).count, currency: e.currency(for: co),
                        toOwner: terms.toOwner, fromAccount: terms.fromAccount,
-                       alone: e.boardVote(kind: "close", companyID: co.id).pushedThroughAlone)
+                       alone: e.boardVote(kind: "close", companyID: co.id).pushedThroughAlone,
+                       saleValue: terms.saleValue, debts: terms.debts, loans: terms.loans)
     }
 
-    private func commit(_ a: CloseAsk) -> Bool {
-        guard store.act({ $0.windUpCompany(companyID: a.companyID, keepingMachines: keepMachines) }) == true else { return false }
-        if a.alone { store.act { $0.recordPushedThrough(companyID: a.companyID) } }
-        return true
-    }
-
-    private func finish(_ a: CloseAsk, _ ok: Bool) {
-        ask = nil
-        if !ok {
-            store.show("\(a.name) could not be closed.", tone: "warn")
-            return
-        }
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(80))
-            store.show("\(a.name) is closed down, its things sold and its debts paid." + (a.alone ? " The other owners did not want this." : ""), tone: "n")
-            dismiss()
-            if keepMachines { store.push(.cityLife(.closingSale)) }
-        }
+    static func leaveClosedCompany(_ store: GameStore, keepMachines: Bool) {
+        store.popToRoot(store.tab)
+        if keepMachines { store.push(.cityLife(.closingSale)) }
     }
 }
 
-struct CompanyCloseSheet: View {
+struct CompanyCloseConfirmPage: View {
+    @Environment(GameStore.self) var store
+    @Environment(\.dismiss) private var dismiss
     var ask: CloseAsk
-    var commit: () -> Bool
-    var finish: (Bool) -> Void
-    var cancel: () -> Void
-    @State private var sealed = false
+    var keepMachines: Bool
+    @State private var closed = false
 
-    private var staffLine: String {
-        ask.staff == 1 ? "1 person loses their job; the assets are sold" : "\(ask.staff) people lose their jobs; the assets are sold"
-    }
+    private var pays: Bool { ask.fromAccount > 0 }
 
     var body: some View {
-        VStack(spacing: MB.Space.m) {
+        MBTaskPage(title: "Close for good", subtitle: ask.name) {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                picture
+                if closed { after } else { before }
+            }
+            .mbSheetFooter { buttons }
+        }
+        .mbBack(closed ? { toGroup() } : nil)
+        .swipeBackEnabled(canStep: { closed }, step: { toGroup() })
+        .modifier(CompanyColours(companyID: ask.companyID))
+    }
+
+    @ViewBuilder private var picture: some View {
+        if let e = store.engine, let co = e.state.company(ask.companyID) {
+            let face: CompanyFace = CompanyFace.of(e, co)
+            let shape = RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous)
             ZStack {
-                top
-                if sealed {
+                CompanyBackdrop(backdropID: face.backdropID, tradeID: face.tradeID)
+                    .saturation(closed ? 0 : 1)
+                LogoTile(logoID: face.logoID, tradeID: face.tradeID, hue: face.hue, mark: face.mark, size: 96)
+                    .saturation(closed ? 0 : 1)
+                if closed {
                     MBSeal(text: "Closed", tone: .gold, feel: nil, cue: nil)
+                        .scaleEffect(1.8)
+                        .rotationEffect(.degrees(-10))
                         .transition(.scale(scale: 1.4).combined(with: .opacity))
                 }
             }
-            .frame(height: 64)
-            Text("Close \(ask.name) for good?")
-                .mbText(.cardTitle)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            MBMoney(amount: ask.toOwner, currency: ask.currency, role: .bigFigure, kind: .amount)
-            Text("you receive about").mbText(.caption, color: MB.inkSoft)
-            Text(staffLine).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            if ask.fromAccount > 0 {
-                Text("Its debts take \(ask.currency.amount(ask.fromAccount)) from your account.")
-                    .mbText(.caption, color: MB.loss)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+            .frame(height: 190)
+            .frame(maxWidth: .infinity)
+            .clipShape(shape)
+            .accessibilityHidden(true)
+        }
+    }
+
+    private var before: some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            heading("Close \(ask.name) for good?", "This cannot be undone.")
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                figure(pays ? "\u{2212}" + ask.currency.amount(ask.fromAccount) : ask.currency.amount(ask.toOwner), pays ? MB.loss : MB.ink)
+                note(pays ? "Its debts take \(ask.currency.amount(ask.fromAccount)) from your account. You receive about \(ask.currency.amount(0))."
+                          : "you receive about")
+            }
+            CompanyFacts(facts: facts(leaving: ask.staff == 1 ? "loses their job" : "lose their jobs"))
+        }
+    }
+
+    private var after: some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            heading("\(ask.name) is closed.", "Its things are sold and its debts are paid.")
+            if ask.alone { note("The other owners did not want this.") }
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                figure(pays ? "\u{2212}" + ask.currency.amount(ask.fromAccount) : "+" + ask.currency.amount(ask.toOwner), pays ? MB.loss : MB.gain)
+                note(pays ? "paid from your account" : "paid into your account")
+            }
+            CompanyFacts(facts: facts(leaving: ask.staff == 1 ? "has left" : "have left"))
+        }
+    }
+
+    private func heading(_ title: String, _ line: String) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(title).mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            note(line)
+        }
+    }
+
+    private func figure(_ text: String, _ color: Color) -> some View {
+        Text(text).mbText(.pageFigure, color: color).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func facts(leaving: String) -> [CompanyFact] {
+        var out: [CompanyFact] = [CompanyFact(value: ask.currency.amount(ask.saleValue), label: "its things, sold")]
+        out.append(CompanyFact(value: ask.debts > 0.5 ? "\u{2212}" + ask.currency.amount(ask.debts) : ask.currency.amount(0),
+                               label: ask.loans > 0.5 ? "its loans and bills" : "its bills, paid"))
+        if ask.staff > 0 { out.append(CompanyFact(value: ask.staff == 1 ? "1 person" : "\(ask.staff) people", label: leaving)) }
+        return out
+    }
+
+    private var buttons: some View {
+        VStack(spacing: MB.Space.s) {
+            if closed {
+                Button(keepMachines ? "Open the closing sale" : "Go to Group") { toGroup() }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("company-closed-group")
+                Button("See its last page") { lastPage() }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("company-closed-last")
+            } else {
+                MBConfirmButton(title: pays ? "Close and pay \(ask.currency.amount(ask.fromAccount))" : "Close", doneTitle: "Closed",
+                                tone: .danger, identifier: "company-close-hold") { close() }
+                    .direct()
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("confirm-cancel")
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, MB.Space.s)
-        .mbSheetFooter {
-            MBConfirmButton(title: "Close", doneTitle: "Closed",
-                         tone: .danger, identifier: "company-close-hold") { land() }
-            Button("Cancel", role: .cancel) { cancel() }
-                .buttonStyle(MBQuietButtonStyle(role: .cancel))
-                .accessibilityIdentifier("confirm-cancel")
-        }
     }
 
-    private var top: some View {
-        MBArt(TradeArt.hero(tradeID: ask.tradeID, premisesKind: nil, squareMetres: 0, companyID: ask.companyID))
-            .frame(width: 64, height: 64)
-            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
-    }
-
-    private func land() {
-        guard !sealed else { return }
-        guard commit() else {
+    private func close() {
+        guard store.act({ $0.windUpCompany(companyID: ask.companyID, keepingMachines: keepMachines) }) == true else {
             MBHaptics.play(.refuse)
-            finish(false)
+            store.show("\(ask.name) could not be closed.", tone: "warn")
             return
         }
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(120))
-            withAnimation(MBMotion.enter) { sealed = true }
-            MBHaptics.play(.sealThud)
-            try? await Task.sleep(for: .milliseconds(900))
-            finish(true)
-        }
+        if ask.alone { store.act { $0.recordPushedThrough(companyID: ask.companyID) } }
+        MBHaptics.play(.sealThud)
+        withAnimation(MBMotion.enter) { closed = true }
+    }
+
+    private func toGroup() {
+        CompanyCloseForGoodPage.leaveClosedCompany(store, keepMachines: keepMachines)
+        if !keepMachines { store.selectTab(.group) }
+    }
+
+    private func lastPage() {
+        store.popToRoot(store.tab)
+        store.push(.company(ask.companyID))
     }
 }

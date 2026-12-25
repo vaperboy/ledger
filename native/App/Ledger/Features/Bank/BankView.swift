@@ -35,7 +35,7 @@ struct BankLoansSummary: ScreenSummary {
             let cur: Currency = e.homeCurrency
             let p: LoanPayoff? = e.loanPayoff(loanID: l.id)
             let rate: String = Figures.percent(p?.yearlyRate ?? Banking.rate(of: l, state: s), decimals: 2)
-            let months: String = p?.monthsLeft.map { " · \($0) months to go" } ?? ""
+            let months: String = e.loanMonthsLeft(loanID: l.id).map { " · \($0.countText("month")) to go" } ?? ""
             let interest: String = (p?.interestLeft ?? 0) > 0 ? "About \(cur.compact(p?.interestLeft ?? 0)) interest still to come" : ""
             let repaid: Double = l.originalAmount > 0 ? max(0, min(1, 1 - l.balance / l.originalAmount)) : 0
             return LoanCardSummary(id: l.id, name: l.name, balance: l.balance, repaid: repaid,
@@ -77,7 +77,7 @@ struct BankLoansTab: View {
             if let s { sheet(s) }
         }
         .navigationDestination(item: $openLoan) { (item: LoanSheetItem) in
-            MBTaskPage(title: "Loan") { LoanDetailSheet(loanID: item.id) }
+            LoanDetailSheet(loanID: item.id)
                 .environment(\.popupClose, { openLoan = nil })
                 .mbPhoneStyle(PhoneApp.bank.look)
         }
@@ -96,6 +96,7 @@ struct BankLoansTab: View {
             running(s)
         }
         offers(s)
+        SignedDeedList()
         Button("Apply for a loan") { MBHaptics.play(.tick); applying = LoanApplyRequest(prefill: nil) }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
             .accessibilityIdentifier("bank-apply-loan")
@@ -193,7 +194,7 @@ struct BankLoansTab: View {
 
     private func spoken(_ c: LoanCardSummary) -> String {
         let percent: String = Figures.percent(c.repaid, decimals: 0)
-        let missed: String = c.missed > 0 ? ", \(c.missed) missed instalment\(c.missed == 1 ? "" : "s")" : ""
+        let missed: String = c.missed > 0 ? ", \(c.missed) missed payment\(c.missed == 1 ? "" : "s")" : ""
         return "\(c.name), \(c.securityText.lowercased()), \(percent) repaid, \(c.currency.compact(c.balance)) left to pay" + missed
     }
 }

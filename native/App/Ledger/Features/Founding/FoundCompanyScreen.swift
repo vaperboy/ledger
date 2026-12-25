@@ -5,8 +5,18 @@ import Businesses
 import Finance
 import Simulation
 
+enum FoundingBack: Equatable {
+    case leave, firstChoices
+    case step(FoundCompanyScreen.Step)
+
+    static func from(_ step: FoundCompanyScreen.Step, seeingAll: Bool, hasFirstChoices: Bool) -> FoundingBack {
+        if let earlier = FoundCompanyScreen.Step(rawValue: step.rawValue - 1) { return .step(earlier) }
+        return seeingAll && hasFirstChoices ? .firstChoices : .leave
+    }
+}
+
 struct FoundCompanyScreen: View {
-    enum Step: Int { case trade, about, place, look, ready, sign }
+    enum Step: Int { case trade, about, place, look, ready }
 
     @Environment(GameStore.self) var store
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -14,24 +24,36 @@ struct FoundCompanyScreen: View {
     @State var draft = NewCompanyDraft(tradeID: "", cityID: "", name: "", pick: nil)
     @State var estimator = StartEstimator()
     @State var summary: FoundCompanySummary?
-    @State private var query = ""
-    @State private var fitsCash = false
-    @State private var fastPayback = false
-    @State private var handsOffOnly = false
-    @State private var skillOnly = false
-    @State private var sector = "All"
+    @State var query = ""
+    @State var fitsCash = false
+    @State var fastPayback = false
+    @State var handsOffOnly = false
+    @State var skillOnly = false
+    @State var sector = "All"
+    @State var showFilter = false
+    @State var showParts = false
+    @State var showPapers = false
+    @State var looking: PlaceLook?
+    @State var placeSort = PlaceSort.rent
+    @State var showBackdrops = false
     @State var showCities = false
-    @State private var refusal: String?
+    @State private var pickedTown = false
+    @State var refusal: String?
     @State var signature = SignatureInk()
-    @State private var founding = false
+    @State var founding = false
     @State var showDetails = false
-    @State private var showAllTrades = false
-    @State private var starts: [String]?
-    @State private var needs: [String: TradeSupply] = [:]
-    @State private var firstPick: String?
+    @State var showAllTrades = false
+    @State var starts: [String]?
+    @State var needs: [String: TradeSupply] = [:]
+    @State var firstPick: String?
+    @State var onMap = false
 
     private var key: String {
-        FoundingRefresh.key(draft: draft, cash: summary?.cash ?? 0, shown: estimator.shown)
+        FoundingRefresh.key(draft: draft, cash: summary?.cash ?? 0, shown: estimator.shown) + "|\(CityTowns.shared.revision)"
+    }
+
+    private func firstTown(_ e: GameEngine) -> String {
+        CityTownRow.rows(e.cityTownFacts(), reads: CityTowns.shared.reads).forFounding(home: e.state.homeCountryCode).landing(e.state.player.cityID)
     }
 
     var body: some View {
@@ -43,7 +65,6 @@ struct FoundCompanyScreen: View {
                 case .place: placeStep
                 case .look: lookStep
                 case .ready: readyStep
-                case .sign: signStep
                 }
             }
             .id(step)
@@ -51,15 +72,31 @@ struct FoundCompanyScreen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
-        .mbScreen(title: firstPage ? "Your first company" : "Found a company", subtitle: firstPage ? firstDay : "Step \(max(1, step.rawValue)) of 5", showsBack: step == .trade)
-        .mbPageLook(firstPage ? MBAppLook.city : nil)
-        .mbSheet(isPresented: $showCities, title: "City", detent: .page) { cityList }
+        .mbScreen(title: pageTitle, subtitle: pageCount, showsBack: true) { headerCity }
+        .mbBack(backMove == .leave ? nil : { back() })
+        .swipeBackEnabled(canStep: { backMove != .leave }, step: { back() })
+        .mbPageLook(MBAppLook.city)
+        .mbSheet(isPresented: $showCities, title: "Cities", detent: .page) { cityList }
+        .task(id: showCities) {
+            guard let home = store.engine?.state.homeCountryCode else { return }
+            await CityTowns.shared.load([home])
+        }
+        .onChange(of: CityTowns.shared.revision) { _, _ in
+            guard !pickedTown, step == .trade, !draft.cityID.isEmpty, let e = store.engine else { return }
+            draft.cityID = firstTown(e)
+        }
+        .navigationDestination(isPresented: $onMap) { foundingMap }
         .mbSheet(isPresented: $showDetails, title: "Price details", detent: .page) {
             if let s = summary { detailsSheet(s) }
         }
+        .mbSheet(isPresented: $showFilter, title: "Filter", detent: .page) { filterSheet }
+        .mbSheet(isPresented: $showParts, title: "Change parts", detent: .page) { partsSheet }
+        .mbSheet(isPresented: $showPapers, title: "Papers", detent: .fit) { papersSheet }
+        .mbSheet(isPresented: $showBackdrops, title: "Backdrop", detent: .page) { backdropSheet }
+        .mbSheet(item: $looking, title: { _ in "The place" }, detent: .fit) { (look: PlaceLook) in placeCard(look) }
         .task(id: "\(draft.cityID)|\(draft.tradeID)") {
             guard let e = store.engine else { return }
-            if draft.cityID.isEmpty { draft.cityID = e.state.player.cityID; return }
+            if draft.cityID.isEmpty { draft.cityID = firstTown(e); return }
             estimator.warm(e, cityID: draft.cityID, chosen: draft.tradeID)
         }
         .task(id: key) { await rebuild() }
@@ -71,7 +108,8 @@ struct FoundCompanyScreen: View {
         guard let e = store.engine, !draft.cityID.isEmpty else { return }
         let d: NewCompanyDraft = draft
         let done: [String: StartEstimate] = estimator.done
-        let built = await Task.detached(priority: .userInitiated) { FoundCompanySummary.make(e, draft: d, estimates: done) }.value
+        let reads: [String: CityCountryRead] = CityTowns.shared.reads
+        let built = await Task.detached(priority: .userInitiated) { FoundCompanySummary.make(e, draft: d, estimates: done, reads: reads) }.value
         if !Task.isCancelled, built != summary { summary = built }
     }
 
@@ -85,14 +123,14 @@ struct FoundCompanyScreen: View {
         starts = chosen
     }
 
-    private var firstChoices: [TradeChoice] {
+    var firstChoices: [TradeChoice] {
         guard let s = summary else { return [] }
         return (starts ?? []).compactMap { id in s.trades.first { $0.id == id } }
     }
 
-    private var choosingStarts: Bool { !showAllTrades && starts == nil && store.engine?.isFirstFounding == true }
+    var choosingStarts: Bool { !showAllTrades && starts == nil && store.engine?.isFirstFounding == true }
 
-    private var onlyFour: Bool { !showAllTrades && !firstChoices.isEmpty }
+    var onlyFour: Bool { !showAllTrades && !firstChoices.isEmpty }
 
     private var firstPage: Bool { step == .trade && (onlyFour || choosingStarts) }
 
@@ -102,54 +140,72 @@ struct FoundCompanyScreen: View {
         return city.isEmpty ? "Day \(day)" : "\(city), day \(day)"
     }
 
+    private var pageTitle: String {
+        switch step {
+        case .trade: return firstPage ? "Your first company" : "Found a company"
+        case .about: return "Start a company"
+        case .place: return picksPlace ? "Pick a place" : "Where you work"
+        case .look: return "Make it yours"
+        case .ready: return "Ready to open"
+        }
+    }
+
+    private var pageCount: String { firstPage ? firstDay : FoundCompanyScreen.stepLine(step) }
+
+    static let stepTotal = 4
+
+    static func stepLine(_ step: Step) -> String { "Step \(max(1, step.rawValue)) of \(stepTotal)" }
+
+    @ViewBuilder private var headerCity: some View {
+        if (step == .trade && !firstPage) || step == .place {
+            Button {
+                MBHaptics.play(.tick)
+                showCities = true
+            } label: {
+                HStack(spacing: MB.Space.xxs) {
+                    Text(summary?.cityName ?? "City").mbText(.buttonS, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
+                    MBIconView(.chevronUpChevronDown, size: MB.Icon.s, color: MB.ink)
+                }
+                .frame(minHeight: MB.Space.touch)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityIdentifier("found-city")
+        }
+    }
+
     var currency: Currency? { summary?.currency ?? store.engine?.homeCurrency }
 
     func go(_ next: Step) {
         if step == .about && next == .place { store.tutorialSaw(.tradeList) }
-        if step == .ready && next == .sign { store.tutorialSaw(.setupForm) }
+        if step == .look && next == .ready { store.tutorialSaw(.setupForm) }
         MBHaptics.play(.pressMain)
         MBSound.play(.tapMain)
         withAnimation(MBMotion.enter) { step = next }
+        if next == .place && draft.pick?.place == nil { onMap = mapNeed != nil }
+    }
+
+    private var backMove: FoundingBack {
+        FoundingBack.from(step, seeingAll: showAllTrades, hasFirstChoices: !firstChoices.isEmpty)
     }
 
     private func back() {
-        withAnimation(MBMotion.enter) { step = Step(rawValue: step.rawValue - 1) ?? .trade }
-    }
-
-    private var filtering: Bool {
-        !query.trimmingCharacters(in: .whitespaces).isEmpty || fitsCash || fastPayback || handsOffOnly || skillOnly || sector != "All"
-    }
-
-    private func clearFilters() {
-        query = ""
-        fitsCash = false
-        fastPayback = false
-        handsOffOnly = false
-        skillOnly = false
-        sector = "All"
-    }
-
-    private func shown(_ s: FoundCompanySummary) -> [TradeChoice] {
-        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        let known: [Int] = s.trades.filter { $0.choosable }.compactMap { $0.paybackHigh }.sorted()
-        let cut: Int = known.isEmpty ? 0 : known[(known.count - 1) / 3]
-        return s.trades.filter { t in
-            if !q.isEmpty && !(t.name.lowercased().contains(q) || t.sector.lowercased().contains(q)) { return false }
-            if sector != "All" && t.sector != sector { return false }
-            if fitsCash && !t.choosable { return false }
-            if handsOffOnly && !t.handsOff { return false }
-            if skillOnly && !t.needsSkill { return false }
-            if fastPayback { guard let h = t.paybackHigh, h <= cut else { return false } }
-            return true
+        guard !founding else { return }
+        switch backMove {
+        case .leave: break
+        case .firstChoices: withAnimation(MBMotion.enter) { showAllTrades = false }
+        case .step(let earlier): withAnimation(MBMotion.enter) { step = earlier }
         }
     }
 
-    private func select(_ t: TradeChoice) {
+    func select(_ t: TradeChoice) {
         if t.choosable {
             if draft.tradeID != t.id {
                 draft.tradeID = t.id
                 draft.pick = nil
                 draft.choices = SetupChoices()
+                draft.choices.colour = PosterColours.shop[0]
+                draft.sizeOverride = nil
                 signature = SignatureInk()
             }
             MBSound.play(.select)
@@ -162,6 +218,7 @@ struct FoundCompanyScreen: View {
     }
 
     private func pickCity(_ id: String) {
+        pickedTown = true
         draft.cityID = id
         if step == .trade { draft.tradeID = "" }
         draft.pick = nil
@@ -169,100 +226,14 @@ struct FoundCompanyScreen: View {
     }
 
     private var cityList: some View {
-        VStack(spacing: 0) {
-            ForEach(summary?.cities ?? []) { c in
-                Button { pickCity(c.id) } label: {
-                    MBRow(title: c.name) {
-                        if c.id == draft.cityID { Text("Chosen").mbText(.caption, color: MB.brass) }
-                    }
-                }
-                .buttonStyle(MBRowButtonStyle())
-            }
-        }
+        CitiesPage(chosen: draft.cityID, founding: true, rents: summary?.cities ?? []) { (id: String) in pickCity(id) }
     }
-
-    func cityChip(_ title: String) -> some View {
-        MBChip(title: title) { showCities = true }
-            .accessibilityIdentifier("found-city")
-    }
-
-    private var tradeColumns: [GridItem] { [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible(), spacing: MB.Space.gutter)] }
-
-    private var tradeStep: some View {
-        MBScroll {
-            if !firstPage {
-                Text("Every trade").mbText(.cardTitle, color: MB.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if choosingStarts {
-                LazyVGrid(columns: tradeColumns, spacing: MB.Space.gutter) {
-                    ForEach(0..<StartChoices.count, id: \.self) { _ in MBSkeletonCard(kind: .half) }
-                }
-            } else if onlyFour, let s = summary {
-                FirstTradePage(city: s.cityName, choices: firstChoices, needs: needs, currency: s.currency, startMoney: s.cash, picked: $firstPick,
-                               open: { (t: TradeChoice) in select(t) }, seeAll: { showAllTrades = true })
-            } else {
-                everyTrade
-                Text("Nothing is guaranteed: a new business can lose money at first.")
-                    .mbText(.caption, color: MB.inkFaint)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-    }
-
-    @ViewBuilder private var everyTrade: some View {
-        MBField(text: $query, placeholder: "Search trades")
-            .accessibilityIdentifier("start-search")
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: MB.Space.s) {
-                MBChip(title: "Fits my cash", isSelected: fitsCash) { fitsCash.toggle() }
-                MBChip(title: "Fast payback", isSelected: fastPayback) { fastPayback.toggle() }
-                MBChip(title: "Hands-off", isSelected: handsOffOnly) { handsOffOnly.toggle() }
-                MBChip(title: "Skill", isSelected: skillOnly) { skillOnly.toggle() }
-                cityChip("Priced for \(summary?.cityName ?? "your city")")
-            }
-        }
-        if let s = summary {
-            MBSegmented(selection: $sector, items: ["All"] + s.sectors, title: { $0 }, style: .tabs, label: "Sector")
-            tradeList(s)
-        } else {
-            LazyVGrid(columns: tradeColumns, spacing: MB.Space.gutter) {
-                ForEach(0..<6, id: \.self) { _ in MBSkeletonCard(kind: .half) }
-            }
-        }
-    }
-
-    @ViewBuilder private func tradeList(_ s: FoundCompanySummary) -> some View {
-        let list: [TradeChoice] = shown(s)
-        if list.isEmpty {
-            MBEmptyState.nothingFound(title: "No trade matches.", actionTitle: "Clear filters", action: { clearFilters() })
-        } else {
-            if !s.suggested.isEmpty && !filtering {
-                Text("Suggested for your cash").mbText(.cardTitle, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
-                LazyVGrid(columns: tradeColumns, spacing: MB.Space.gutter) {
-                    ForEach(s.suggested.compactMap { id in s.trades.first { $0.id == id } }) { t in tradeCard(t, s) }
-                }
-                Text("Every trade").mbText(.cardTitle, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
-            }
-            LazyVGrid(columns: tradeColumns, spacing: MB.Space.gutter) {
-                ForEach(list) { t in tradeCard(t, s) }
-            }
-        }
-    }
-
-    private func tradeCard(_ t: TradeChoice, _ s: FoundCompanySummary) -> some View {
-        TradeChoiceCard(choice: t, selected: t.id == draft.tradeID, currency: s.currency) { select(t) }
-            .equatable()
-            .animation(MBMotion.fade, value: t.payback)
-            .coachAnchor(.tradeList, enabled: t.id == s.trades.first(where: { $0.choosable })?.id)
-    }
-
-    func stockTitle(_ s: SetupChoices.Stock) -> String { s == .full ? "Full stock" : s == .half ? "Half" : "None" }
 
     private func makePick(_ plan: NewCompanyPlan, index: Int?, buy: Bool) -> NewCompanyPlan.Pick? {
         guard plan.premisesKind == .place else { return nil }
         let buying: Bool = buy && (plan.options.first { $0.index == (index ?? plan.standardIndex) }?.canBuy ?? false)
         if index == nil && !buying { return nil }
+        if let spot = draft.pick?.place, index == NewCompanyPlan.Pick.mapIndex { return .onMap(spot, buy: buying) }
         return NewCompanyPlan.Pick(listingIndex: index ?? plan.standardIndex, buy: buying)
     }
 
@@ -274,40 +245,32 @@ struct FoundCompanyScreen: View {
         Binding(get: { draft.pick?.buy ?? false }, set: { draft.pick = makePick(plan, index: draft.pick?.listingIndex, buy: $0) })
     }
 
-    private func apply(_ a: PlanAlternative) {
+    func apply(_ a: PlanAlternative) {
         if a.id == "lean" {
             draft.choices.optionalEquipment = false
             draft.choices.team = .minimum
             draft.choices.stock = draft.choices.stock == .full ? .half : .none
             draft.choices.putInto = nil
         } else if a.id == "rent", let p = draft.pick {
-            draft.pick = NewCompanyPlan.Pick(listingIndex: p.listingIndex, buy: false)
+            var rented: NewCompanyPlan.Pick = p
+            rented.buy = false
+            rented.financing = nil
+            draft.pick = rented
+        } else if a.id == "smaller", let size = a.size {
+            draft.sizeOverride = size
+            draft.pick = nil
         }
-    }
-
-    func card<C: View>(@ViewBuilder _ content: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s, content: content)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard()
     }
 
     func short(_ v: Double) -> String { currency?.amount(v) ?? "" }
 
-    func stockCard(_ plan: NewCompanyPlan) -> some View {
-        card {
-            Text("Opening goods").mbText(.cardTitle, color: MB.ink)
-            MBSegmented(selection: Binding(get: { draft.choices.stock }, set: { draft.choices.stock = $0 }), items: SetupChoices.Stock.allCases, title: stockTitle, style: .tabs, label: "Opening stock")
-            Text("A standard stock costs \(short(plan.estimate.stock)). It is bought when the last paper is approved.").mbText(.caption, color: MB.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
     @ViewBuilder private func detailsSheet(_ s: FoundCompanySummary) -> some View {
         if let plan = s.plan {
-            FoundingDetailsSheet(plan: plan, summary: s, customAmount: draft.choices.putInto != nil,
+            FoundingDetailsSheet(plan: plan, summary: s, keepingReserve: draft.choices.putInto == nil,
                                  useAll: { draft.choices.putInto = max(0, plan.available - plan.registrationAndCapital) },
                                  useReserve: { draft.choices.putInto = nil },
-                                 apply: { (a: PlanAlternative) in apply(a) })
+                                 apply: { (a: PlanAlternative) in apply(a) },
+                                 done: { showDetails = false })
         }
     }
 
@@ -328,6 +291,8 @@ struct FoundCompanyScreen: View {
         return summary?.placeBlocks == true ? summary?.placeRefusal : nil
     }
 
+    var picksPlace: Bool { summary?.plan?.premisesKind == .place }
+
     var selectedChoice: TradeChoice? {
         summary?.trades.first { $0.id == draft.tradeID && $0.choosable }
     }
@@ -338,22 +303,21 @@ struct FoundCompanyScreen: View {
                 if step != .about, let r = blockedReason {
                     Text(r).mbText(.caption, color: MB.caution)
                 }
-                if step == .sign, let refusal {
+                if step == .ready, let refusal {
                     Text(refusal).mbText(.caption, color: MB.loss)
                         .accessibilityIdentifier("register-refusal")
                 }
-                HStack(spacing: MB.Space.m) {
-                    Button("Back") { back() }.buttonStyle(MBQuietButtonStyle())
-                    primary
-                }
+                if step == .ready { FoundingSignStrip(signature: $signature) }
+                primary
             }
             .padding(.horizontal, MB.Space.page)
             .padding(.vertical, MB.Space.s)
             .frame(maxWidth: .infinity)
-            .background { MB.groundDeep.ignoresSafeArea(edges: .bottom) }
-            .overlay(alignment: .top) { MBHairline() }
+            .background { Rectangle().fill(MBInk(MB.ground)).ignoresSafeArea(edges: .bottom) }
         }
     }
+
+    private var needsPlacePick: Bool { picksPlace && draft.pick == nil }
 
     @ViewBuilder private var primary: some View {
         switch step {
@@ -366,13 +330,12 @@ struct FoundCompanyScreen: View {
                 .coachAnchor(.foundContinue, enabled: selectedChoice != nil)
                 .accessibilityIdentifier("new-company-start")
         case .place:
-            nextButton("Take this place", .look, blocked: summary?.plan == nil || (summary?.placeBlocks == true))
+            nextButton(needsPlacePick ? "Pick a place first" : picksPlace ? "Take this place" : "Next", .look,
+                       blocked: summary?.plan == nil || blockedReason != nil || needsPlacePick)
         case .look:
             nextButton("Next, get ready to open", .ready, blocked: false)
         case .ready:
-            nextButton("Next, money and signature", .sign, blocked: blockedReason != nil)
-        case .sign:
-            Button(signature.isReal ? "Found" : "Sign above first") { found() }
+            Button(signature.isReal ? "Open \(shownName)" : "Sign the paper first") { found() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(blockedReason != nil || founding || !signature.isReal)
                 .coachAnchor(.foundPay, enabled: signature.isReal && !founding)
@@ -384,21 +347,21 @@ struct FoundCompanyScreen: View {
         Button(title) { go(next) }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
             .disabled(blocked)
-            .coachAnchor(next == .look ? CoachStop.foundPlace : next == .ready ? CoachStop.foundLook : CoachStop.foundReady)
+            .coachAnchor(next == .look ? (picksPlace ? CoachStop.foundPlace : CoachStop.foundWork) : CoachStop.foundLook, enabled: !blocked)
             .accessibilityIdentifier("new-company-review")
     }
 
     private func found() {
         guard let e = store.engine, let s = summary, let plan = s.plan, !founding else { return }
         refusal = nil
-        let name: String = draft.name.trimmingCharacters(in: .whitespaces)
-        if NameFilter.isBlocked(name) {
+        if NameFilter.isBlocked(draft.name.trimmingCharacters(in: .whitespaces)) {
             refusal = "That name is not allowed."
             return
         }
+        let name: String = shownName
         if let pick = draft.pick, pick.buy {
             MBHaptics.play(.pressMain)
-            store.push(.contractDeal(.founding(FoundingOrder(tradeID: draft.tradeID, cityID: draft.cityID, size: draft.size(e), name: name.isEmpty ? nil : name,
+            store.push(.contractDeal(.founding(FoundingOrder(tradeID: draft.tradeID, cityID: draft.cityID, size: draft.size(e), name: name,
                                                             pick: pick, choices: draft.choices))))
             return
         }
@@ -408,7 +371,7 @@ struct FoundCompanyScreen: View {
         let request = FoundingRequest(tradeID: draft.tradeID, cityID: draft.cityID, size: draft.size(e), name: name, pick: draft.pick, choices: draft.choices)
         switch CompanyFounding.commit(request, store: store) {
         case .founded(let id, let note):
-            CompanyFounding.celebrate(companyID: id, tradeID: draft.tradeID, cityID: draft.cityID, cost: plan.payToday, cashBefore: cashBefore, first: first, store: store)
+            CompanyFounding.celebrate(companyID: id, tradeID: draft.tradeID, cityID: draft.cityID, cost: plan.price, funded: plan.firstRun != nil, cashBefore: cashBefore, first: first, store: store)
             if let note { store.tell("", note, tone: "warn") }
             Task {
                 await MBMotion.sleep(0.25)

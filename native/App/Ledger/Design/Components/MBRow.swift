@@ -5,6 +5,8 @@ struct MBRow<Leading: View, Trailing: View>: View {
     var subtitle: String? = nil
     var chevron = false
     var isNew = false
+    var subtitleMark: ClockMark? = nil
+    var leadingSize = CGSize(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
     private let leading: Leading
     private let trailing: Trailing
     @Environment(\.isEnabled) private var isEnabled
@@ -61,7 +63,7 @@ struct MBRow<Leading: View, Trailing: View>: View {
     }
 
     private var leadingSlot: some View {
-        leading.frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
+        leading.frame(width: leadingSize.width, height: leadingSize.height)
     }
 
     @ViewBuilder private var chevronMark: some View {
@@ -75,9 +77,26 @@ struct MBRow<Leading: View, Trailing: View>: View {
                 Text(title).mbText(.name, color: MB.ink).lineLimit(type.isAccessibilitySize ? nil : 2)
             }
             if let subtitle {
-                Text(subtitle).mbText(.caption, color: MB.inkSoft).lineLimit(type.isAccessibilitySize ? nil : 2)
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
+                    if let subtitleMark { ClockMarkView(mark: subtitleMark) }
+                    Text(subtitle).mbText(.caption, color: MB.inkSoft).lineLimit(type.isAccessibilitySize ? nil : 2)
+                }
             }
         }
+    }
+}
+
+extension MBRow {
+    func subtitleClock(_ mark: ClockMark?) -> MBRow {
+        var copy = self
+        copy.subtitleMark = mark
+        return copy
+    }
+
+    func leadingPicture(width: CGFloat = 56, height: CGFloat = 44) -> MBRow {
+        var copy = self
+        copy.leadingSize = CGSize(width: width, height: height)
+        return copy
     }
 }
 
@@ -111,6 +130,7 @@ struct MBRowButtonStyle: ButtonStyle {
             .modifier(MBRowPressFill(pressed: configuration.isPressed))
             .scaleEffect(configuration.isPressed ? 0.99 : 1)
             .animation(configuration.isPressed ? MBMotion.pressDown : MBMotion.release, value: configuration.isPressed)
+            .mbPressSource(configuration.isPressed)
     }
 }
 

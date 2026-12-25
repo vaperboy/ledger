@@ -61,9 +61,9 @@ extension Unlockable {
         case .pieceDef(let d): return d.name
         case .card(let d): return d.name
         case .box(let k): return k.title
-        case .gold(let n): return "+" + n.formatted() + " gold"
+        case .gold(let n): return "+" + n.whole + " gold"
         case .cash(let text): return text
-        case .xp(let n): return "+" + n.formatted() + " XP"
+        case .xp(let n): return "+" + n.whole + " XP"
         case .other(let text): return text
         }
     }
@@ -94,7 +94,7 @@ extension Unlockable {
         }
         switch self {
         case .reward(let r, _): return Unlockable.line(r)
-        case .piece, .pieceDef: return "Collection piece \u{00B7} shows on your trophy shelf"
+        case .piece, .pieceDef: return "Collection piece \u{00B7} shows under Cards and collectibles"
         case .card: return "Card"
         case .box: return "Box \u{00B7} open it in the Store"
         case .gold: return "Gold \u{00B7} spend it in the Store"
@@ -118,14 +118,14 @@ extension Unlockable {
         case .badge: return "Badge \u{00B7} shows on your profile"
         case .advisorLine: return "Advisor line \u{00B7} your advisor says it"
         case .bankCard: return "Bank card \u{00B7} skins your bank card"
-        case .screenBackground: return "Screen background \u{00B7} behind every screen"
+        case .screenBackground: return "Screen background \u{00B7} Home and your game pages"
         case .buildingStyle: return "Building style \u{00B7} a roof for one of your companies"
         case .box: return "Box \u{00B7} open it in the Store"
         case .gold: return "Gold \u{00B7} spend it in the Store"
         case .xp: return "XP \u{00B7} moves your pass forward"
         case .profileCard: return "Profile card \u{00B7} the look of your player card"
         case .companyCard: return "Company card \u{00B7} the look of one company"
-        case .artifact: return "Collection piece \u{00B7} shows on your trophy shelf"
+        case .artifact: return "Collection piece \u{00B7} shows under Cards and collectibles"
         }
     }
 
@@ -189,7 +189,8 @@ struct RewardPicture: View {
             } else if let d = item.asCard {
                 CardThumb(def: d, width: size)
             } else {
-                pictured(RewardPicture.catalogueSource(ItemArt.category(of: r), r.id), fill: r.kind == .backdrop) {
+                pictured(RewardPicture.catalogueSource(ItemArt.category(of: r), r.id), fill: r.kind == .backdrop || r.kind == .screenBackground,
+                         tall: r.kind == .screenBackground) {
                     let art: ItemArt = ItemArt(reward: r, rarity: rarity, size: size * 0.8)
                     if art.hasArt { art } else { symbol(.gift) }
                 }
@@ -228,12 +229,13 @@ struct RewardPicture: View {
     }
 
     private func fitted(_ p: Image) -> some View { p.resizable().scaledToFit().frame(width: size, height: size) }
-    private func filled(_ p: Image) -> some View { p.resizable().scaledToFill().frame(width: size, height: size).clipped() }
+    private func filled(_ p: Image, anchor: Alignment) -> some View { p.resizable().scaledToFill().frame(width: size, height: size, alignment: anchor).clipped() }
 
-    private func pictured<Fallback: View>(_ source: ArtSource?, fill: Bool = false, @ViewBuilder fallback: @escaping () -> Fallback) -> some View {
-        ArtLoaded(source: source, size: CGSize(width: size, height: size)) { phase in
+    private func pictured<Fallback: View>(_ source: ArtSource?, fill: Bool = false, tall: Bool = false, @ViewBuilder fallback: @escaping () -> Fallback) -> some View {
+        let shown = CGSize(width: size, height: size)
+        return ArtLoaded(source: source, size: tall ? PictureFill.tallDecodeSize(shown) : shown) { phase in
             switch phase {
-            case .image(let p): if fill { filled(p) } else { fitted(p) }
+            case .image(let p): if fill { filled(p, anchor: tall ? .top : .center) } else { fitted(p) }
             case .loading: ArtPlaceholder(shape: .rounded(0.22)).frame(width: size, height: size)
             case .missing: fallback()
             }
@@ -462,7 +464,7 @@ enum RewardUse {
             case .box: return .kept("Waits in the Store, free to open.", .wallet)
             case .xp: return .kept("Moves your pass forward.", .pass)
             case .profileCard, .companyCard, .bankCard, .screenBackground: return .kept("Goes to your wardrobe.", .wardrobe)
-            case .artifact: return .kept("Goes to your trophy shelf.", .shelf)
+            case .artifact: return .kept("Goes to Cards and collectibles.", .shelf)
             case .badge: return .kept("Shows on your profile.", nil)
             case .buildingStyle: return .kept("Choose it on a company's building.", nil)
             case .advisorLine: return .kept("Your advisor uses it from now on.", nil)
@@ -470,8 +472,8 @@ enum RewardUse {
         case .piece(let i):
             guard StoreSession.shared.state.cabinet.contains(i.id) else { return .kept("No longer on your shelf.", nil) }
             if let d = CardCatalog.def(forItem: i.id) { return d.kind == .profile ? .profileCard(i) : .companyCard(i) }
-            return .kept("On your trophy shelf.", .shelf)
-        case .pieceDef, .card: return .kept("Goes on your trophy shelf once you own it.", .shelf)
+            return .kept("Under Cards and collectibles.", .shelf)
+        case .pieceDef, .card: return .kept("Goes under Cards and collectibles once you own it.", .shelf)
         case .box: return .kept("Waits in the Store.", .wallet)
         case .gold: return .kept("Added to your gold.", .wallet)
         case .cash: return .kept("In your personal account.", .bank)
@@ -553,7 +555,7 @@ struct RewardUseBar: View {
         HStack(spacing: MB.Space.s) {
             Text(text).mbText(.caption, color: MB.gain).lineLimit(1).minimumScaleFactor(0.7)
             if let place, links {
-                Button { show(place) } label: { Text("Show me").mbText(.caption, color: MB.inkSoft).fontWeight(.semibold).frame(minHeight: 30).contentShape(Rectangle()) }
+                Button { show(place) } label: { Text("Show me").mbText(.caption, color: MB.inkSoft).fontWeight(.semibold).frame(minHeight: 30).padding(.vertical, MB.Space.s).contentShape(Rectangle()).padding(.vertical, -MB.Space.s) }
                     .buttonStyle(MBPressStyle())
                     .accessibilityIdentifier("reward-show-me")
             }
@@ -630,7 +632,7 @@ struct RewardUseBar: View {
 
     private func show(_ place: RewardPlace) {
         MBHaptics.play(.tick)
-        if let opener { opener(place); return }
+        if let opener { popupClose?(); opener(place); return }
         let s: GameStore = store
         popupClose?()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { s.open(place) }
@@ -663,6 +665,7 @@ struct RewardFacts: View {
 
 struct RewardRevealCard: View {
     var reveal: RewardReveal
+    @Environment(\.popupClose) private var popupClose
     @State private var index: Int = 0
     @State private var direction: CGFloat = 0
     @State private var landed: Bool = false
@@ -701,7 +704,7 @@ struct RewardRevealCard: View {
                 let lifted: Bool = !isClaim || landed
                 let tone: Color = item.rarity.map { (r: BoxRarity) -> Color in MBRarity(r).color } ?? item.tint
                 VStack(spacing: MB.Space.m) {
-                    RewardStage(item: item, size: CGSize(width: 236, height: 200))
+                    RewardStage(item: item, size: CGSize(width: 320, height: 300))
                         .background(
                             RadialGradient(colors: [(isClaim ? tone : item.tint).opacity(0.35), Color.clear], center: .center, startRadius: 4, endRadius: 150)
                                 .frame(width: 300, height: 300)
@@ -714,7 +717,13 @@ struct RewardRevealCard: View {
                     if !item.note.isEmpty {
                         Text(item.note).mbText(.caption).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     }
+                    if items.count > 1 { Text("\(at + 1) of \(items.count) rewards").mbText(.caption, color: MB.inkSoft) }
+                    Text("It stays yours if you close this.").mbText(.caption, color: MB.inkSoft)
                     RewardUseBar(item: item, links: reveal.links, lock: reveal.lock).frame(maxWidth: 320)
+                    Button("Not now") { popupClose?() }
+                        .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                        .frame(minHeight: MB.Space.touch)
+                        .accessibilityIdentifier("reward-not-now")
                 }
                 .id(at)
                 .transition(reduceMotion ? .opacity : .asymmetric(
@@ -744,7 +753,7 @@ struct RewardRevealCard: View {
 
 extension View {
     func rewardRevealPopup(_ store: GameStore) -> some View {
-        mbSheet(item: Binding<RewardReveal?>(get: { LaunchState.shared.menuOpen ? nil : store.rewardReveal }, set: { (v: RewardReveal?) -> Void in if v == nil { store.rewardClosed() } else { store.rewardReveal = v } }), detent: .card) { (r: RewardReveal) -> AnyView in
+        mbSheet(item: Binding<RewardReveal?>(get: { LaunchState.shared.menuOpen ? nil : store.rewardReveal }, set: { (v: RewardReveal?) -> Void in if v == nil { store.rewardClosed() } else { store.rewardReveal = v } }), detent: .page) { (r: RewardReveal) -> AnyView in
             AnyView(RewardRevealCard(reveal: r).environment(store))
         }
     }

@@ -500,6 +500,7 @@ final class ScreenShotsTests: FeatureTourCase {
         }
         screen("founding-3-setup") {
             guard tapEnabled("new-company-start", wait: 6) else { return "Continue stayed disabled: the trade could not be chosen" }
+            app.leaveFoundingMap()
             return ok(has("new-company-review", wait: 5), "the set-up step did not open")
         }
         act { _ = tapID("keyboard-done", wait: 1) }
@@ -522,11 +523,11 @@ final class ScreenShotsTests: FeatureTourCase {
         }
         screen("tutorial-price") {
             inCompany("no product row on Sales") {
-                tapInStrip("company-tab-sales", stripPrefix: "company-tab-") && tapPrefix("sales-item-", wait: 4) && has("item-price-done", wait: 5)
+                tapInStrip("company-tab-sales", stripPrefix: "company-tab-") && tapPrefix("sales-item-", wait: 4) && has("item-price-all", wait: 5)
             }
         }
         act {
-            _ = pressButton("item-price-done", wait: 1)
+            if !pressButton("item-price-done", wait: 1) { _ = tapBack() }
             pause(0.8)
         }
         screen("tutorial-hire") {
@@ -679,7 +680,7 @@ final class ScreenShotsTests: FeatureTourCase {
             look = seekID("company-customise") && buttonUp(prefix: "company-look-", wait: 4)
             return ok(look, "no company-customise button, or its page did not open")
         }
-        for part in ["colour", "icon", "banner", "name"] {
+        for part in ["logo", "banner", "name"] {
             screen("company-customise-" + part) {
                 when(look, off: "the company customise page did not open", "no company-look-\(part) segment") { tapInStrip("company-look-" + part, stripPrefix: "company-look-") }
             }
@@ -707,7 +708,7 @@ extension ScreenShotsTests {
             return true
         }
         screen("tutorial-light") { ok(route("tutorial") && (buttonUp(prefix: "company-card-", wait: 6) || has("coach-skip", wait: 6)), "the tutorial light did not show") }
-        screen("paywall") { ok(route("paywall") && popupUp(6), "the paywall did not open") }
+        screen("plans") { ok(route("plans") && has("store-pass-row", wait: 6), "Plans and pass did not open") }
         act { clearPopups() }
         screen("founder-card") {
             guard route("gallery:first"), has("gallery-first-founder", wait: 8) else { return "no founder card entry in the gallery" }
@@ -748,15 +749,14 @@ extension ScreenShotsTests {
 
     private func buildMap() -> Bool {
         guard openBuild() else { return false }
-        if has("build-show-map", wait: 1) { _ = tapID("build-show-map") }
-        if has("build-overview-open", wait: 3) { _ = tapID("build-overview-open") }
+        if has("city-more-back", wait: 1) { _ = tapID("city-more-back") }
+        if !has("build-buy-plot", wait: 1) { _ = tapID("build-overview-open", wait: 3) }
         return has("build-buy-plot", wait: 6)
     }
 
     private func buildList() -> Bool {
-        guard openBuild() else { return false }
-        if has("build-show-list", wait: 2) { _ = tapID("build-show-list") }
-        return has("build-show-map", wait: 6)
+        guard buildMap() else { return false }
+        return tapID("build-filter-Buildings", wait: 4, search: true)
     }
 
     private func buildRow(_ prefix: String) -> Bool {
@@ -788,7 +788,7 @@ extension ScreenShotsTests {
         screen("build-extend") {
             ok(buildRow("build-building-") && tapID("building-upgrade", wait: 3, search: true) && has("upgrade-continue", wait: 6), "the extend page did not open")
         }
-        screen("build-rent-place") { ok(buildMap() && tapID("build-rent-place", wait: 3, search: true) && has("back-button", wait: 6), "the places to rent did not open") }
+        screen("build-rent-place") { ok(buildMap() && tapID("build-rent-place", wait: 3, search: true) && has("stay-explore", wait: 6), "the places to rent did not open") }
     }
 
     func testR2_BuildLand() {
@@ -810,10 +810,10 @@ extension ScreenShotsTests {
             ok(tapID("plot-rent", wait: 3, search: true) && has("plot-let-apply", wait: 6), "the plot letting page did not open")
         }
         screen("build-design") {
-            ok(buildRow("build-plot-") && tapID("plot-build", wait: 4, search: true) && has("build-continue", wait: 8), "the design page did not open")
+            ok(buildRow("build-plot-") && tapID("plot-build", wait: 4, search: true) && has("build-next", wait: 8), "the design page did not open")
         }
-        screen("build-who-builds") { ok(tapID("build-continue", wait: 3, search: true) && has("contract-runner-myself", wait: 6), "the builder choice did not open") }
-        screen("build-site") { ok(tapID("contract-runner-myself", wait: 3, search: true) && has("project-status", wait: 8), "the site did not open") }
+        screen("build-who-builds") { ok(tapThroughBuildSteps() && has("build-continue", wait: 6), "the builder choice did not open") }
+        screen("build-site") { ok(tapID("build-continue", wait: 3, search: true) && has("project-status", wait: 8), "the site did not open") }
         screen("build-list-with-site") { ok(buildList(), "the property list did not open") }
     }
 }

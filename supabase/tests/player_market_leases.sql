@@ -34,6 +34,8 @@ begin
   return (pg_temp.pmc('buildingForRent', 'NO', null, jsonb_build_array(jsonb_build_object('kind', 'building', 'id', building)), 1, rent, term, null, rent) ->> 'id')::uuid;
 end $$;
 
+create or replace function private.rent_by_clock(uid uuid) returns boolean language sql stable set search_path = '' as $$ select true $$;
+
 do $$
 declare sid uuid := pg_temp.id('seller'); bid uuid := pg_temp.id('buyer'); oid uuid := pg_temp.id('other'); lid uuid; lease jsonb; again jsonb; req uuid := gen_random_uuid(); n numeric;
 begin

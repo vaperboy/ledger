@@ -44,6 +44,17 @@ public struct Currency: Sendable {
         return v < 0 ? -r : r
     }
 
+    public func shownDifference(_ total: Double, _ parts: [Double]) -> Double {
+        (jsRound(total / rate) - parts.reduce(0) { $0 + jsRound($1 / rate) }) * rate
+    }
+
+    public func shownParts(_ parts: [Double], total: Double) -> [Double] {
+        guard let biggest = parts.indices.max(by: { parts[$0] < parts[$1] }) else { return parts }
+        var out = parts
+        out[biggest] = shownDifference(total, parts.indices.filter { $0 != biggest }.map { parts[$0] })
+        return out
+    }
+
     public func tidy(_ v: Double) -> Double { Currency.nicePrice(v / rate) * rate }
 
     public func roundedStep(_ v: Double, about n: Double) -> Double {
@@ -81,6 +92,29 @@ public struct Currency: Sendable {
     public func amount(_ n: Double) -> String {
         let v = n / rate
         return place(numbers.grouped(abs(v)), negative: jsRound(v) < 0 && abs(v) >= 0.5, sign: "")
+    }
+
+    public static func typedNumber(_ text: String) -> Double? {
+        let kept: [Character] = text.filter { "0123456789.,".contains($0) }.map { $0 == "," ? "." : $0 }
+        guard kept.contains(where: { $0.isNumber }) else { return nil }
+        let parts = kept.split(separator: ".", omittingEmptySubsequences: false).map { String($0) }
+        var whole = parts.joined()
+        if parts.count > 1, let last = parts.last, (1...2).contains(last.count) { whole = parts.dropLast().joined() + "." + last }
+        guard let v = Double(whole), v.isFinite else { return nil }
+        return v
+    }
+
+    public func typed(_ text: String, upTo available: Double? = nil) -> Double? {
+        guard let number = Currency.typedNumber(text) else { return nil }
+        let value = number * rate
+        guard let available, value > available, value - available <= rate / 2 else { return value }
+        return available
+    }
+
+    public func fieldText(_ n: Double) -> String {
+        let v = n.isFinite ? n / rate : 0
+        let whole = Int64(min(max(jsRound(v), 0), 9.0e18))
+        return whole > 0 ? String(whole) : ""
     }
 
     public func change(_ n: Double, compact useCompact: Bool = false) -> String {
@@ -179,6 +213,12 @@ public struct NumberStyle: Equatable, Sendable {
         }
         return t.replacingOccurrences(of: ".", with: decimal)
     }
+
+    public var locale: Locale { Locale(identifier: group == "," ? "en_GB" : "en_NO") }
+
+    public func whole<T: BinaryInteger>(_ n: T) -> String { number(Double(n)) }
+
+    public func rating(_ r: Double) -> String { number(r, decimals: 1) }
 
     public func number(_ x: Double, decimals: Int = 0, signed: Bool = false) -> String {
         let v = x.isFinite ? x : 0

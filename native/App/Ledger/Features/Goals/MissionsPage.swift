@@ -10,15 +10,16 @@ struct MissionsPage: View {
     let flash: String?
     let folded: [String: FoldedClaim]
     let settle: (String, FoldedClaim, [String: CGRect]) -> Void
-    let openPass: () -> Void
     @State private var showLevels = false
+
+    private var onTop: String { NextUp.pick(summary, folded: folded).id }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
+            NextUpCard(summary: summary, folded: folded, settle: settle)
             level
-            GoalsPassStrip(pass: summary.pass, open: openPass)
-            MissionSection(title: "Today \u{00B7} " + summary.today.text, rows: summary.daily, period: "today", flash: flash, folded: folded, settle: settle)
-            MissionSection(title: "This week \u{00B7} " + summary.thisWeek.text, rows: summary.weekly, period: "this week", flash: flash, folded: folded, settle: settle)
+            MissionSection(title: "Today \u{00B7} " + summary.today.text, rows: summary.daily, onTop: onTop, period: "today", resets: .day, flash: flash, folded: folded, settle: settle)
+            MissionSection(title: "Weekly goals \u{00B7} " + summary.thisWeek.text, rows: summary.weekly, onTop: onTop, period: "this week", resets: .week, flash: flash, folded: folded, settle: settle)
             WeekPlanner(days: summary.weekDays, current: store.engine?.state.day ?? 0)
             StreakCard(streak: summary.streak)
             steps
@@ -36,7 +37,7 @@ struct MissionsPage: View {
             : AnyLayout(HStackLayout(alignment: .center, spacing: MB.Space.l))
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             layout {
-                MBRingGauge(value: info.progress, label: "Level progress", tone: .brass, size: .s64)
+                MBRingGauge(value: info.progress, label: "Level progress", tone: .brass, size: .s64, centre: "\(info.level)")
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Level \(info.level)").mbText(.cardTitle).monospacedDigit()
@@ -60,12 +61,11 @@ struct MissionsPage: View {
         if !summary.ladder.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.gutter) {
                 if !lines.isEmpty {
-                    MBCardSection("First steps \u{00B7} " + summary.firstSteps.text) {
-                        GoalCardList(ids: lines.map { (l: GoalLineSummary) -> String in l.id }) { (id: String) in
-                            if let l = lines.first(where: { (x: GoalLineSummary) -> Bool in x.id == id }) {
-                                LadderGoalRow(line: l, folded: folded[l.id], flash: flash == l.id, settle: settle)
-                            }
-                        }
+                    Text("Long-term \u{00B7} " + summary.firstSteps.text).mbText(.cardTitle).monospacedDigit().accessibilityAddTraits(.isHeader)
+                    ForEach(Array(lines.filter { (l: GoalLineSummary) -> Bool in l.id != onTop }.enumerated()), id: \.element.id) { (i: Int, l: GoalLineSummary) in
+                        LadderGoalRow(line: l, folded: folded[l.id], flash: flash == l.id, settle: settle)
+                            .mbStagger(i)
+                            .transition(.opacity.combined(with: .scale(scale: 0.9)))
                     }
                 }
                 if ready.count > 1 {

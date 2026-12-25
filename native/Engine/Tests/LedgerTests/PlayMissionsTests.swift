@@ -6,6 +6,9 @@ import Finance
 @testable import Simulation
 
 final class PlayMissionsTests: XCTestCase {
+
+    override func setUp() { SeasonStartForTests.runningNow() }
+    override func tearDown() { SeasonStartForTests.usual() }
     private func game(seed: Int = 77, ladder: Bool = true) throws -> (GameEngine, Int) {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
@@ -21,6 +24,26 @@ final class PlayMissionsTests: XCTestCase {
     }
 
     private let day0 = 740_000
+
+    func testAGoalNeverAsksForNextToNothing() throws {
+        let (base, id) = try game()
+        var e = base
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            s.companies[i].activity.total["rev"] = 0.01
+        }
+        for p in PlayMissions.Period.allCases {
+            for d in PlayMissions.available(p, e.state, e.data) where d.metric == "rev" {
+                let asked: Double = d.days * PlayMissions.dailyTakings(e.state, e.data, d.scope) * PlayMissions.headroom(d)
+                XCTAssertGreaterThanOrEqual(asked, PlayMissions.smallestAmount, d.id)
+            }
+            XCTAssertFalse(PlayMissions.available(p, e.state, e.data).isEmpty)
+        }
+        let nothing = try XCTUnwrap(PlayMissions.pool(.day).first { $0.metric == "rev" && $0.scope == "all" } ?? PlayMissions.pool(.day).first { $0.metric == "rev" })
+        var closed = e
+        closed.update { s, _, _ in s.companies.removeAll() }
+        XCTAssertFalse(PlayMissions.isWorthAsking(nothing, closed.state, closed.data))
+    }
 
     func testPoolsAreLongAndEveryEntryIsValid() throws {
         let (e, _) = try game()

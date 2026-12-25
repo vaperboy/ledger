@@ -36,7 +36,7 @@ struct ProjectScreen: View {
                 }
             }
         }
-        .buildPage(print: true)
+        .buildPage()
         .mbSheet(isPresented: $showingCrew, title: "Builder crew", detent: .page) { BuilderCrewSheet() }
     }
 
@@ -67,7 +67,7 @@ struct ProjectScreen: View {
             .overlay(alignment: .bottomTrailing) { percent(project) }
         headline(project)
         SiteSteps(stages: project.stages)
-        if project.wait != .none { BuildNote(text: "The dates hold only if the work does not stop again.") }
+        if project.wait != .none { BuildNote(text: project.wait == .permit ? "These dates hold if the work never stops." : "The dates hold only if the work does not stop again.") }
         ContractRowsCard(source: .project(projectID))
         if project.mode == .selfManaged {
             materialsCard(project)

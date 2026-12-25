@@ -3,7 +3,7 @@ import Simulation
 import StoreKit
 
 struct StoreAppStoreButton: View {
-    enum Style { case pill, onGold, regular }
+    enum Style { case pill, onGold, regular, gold }
 
     @Environment(PurchaseManager.self) private var purchases
     @Environment(\.popupClose) private var popupClose
@@ -45,6 +45,7 @@ private struct PurchaseButtonLook: ViewModifier {
         case .pill: content.buttonStyle(MBSecondaryButtonStyle(size: .regular))
         case .onGold: content.buttonStyle(MBSecondaryButtonStyle(size: .regular, onGold: true))
         case .regular: content.buttonStyle(MBPrimaryButtonStyle(size: .regular))
+        case .gold: content.buttonStyle(MBStoreGoldButtonStyle(wide: true))
         }
     }
 }

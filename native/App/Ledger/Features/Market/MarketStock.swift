@@ -39,11 +39,17 @@ struct MarketStockPage: View {
                     orders(s, row, cur)
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    Button("Buy or sell") { next = .order(.exchange(instrumentID: instrumentID)) }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                        .accessibilityIdentifier("ticket-open")
-                        .padding(.horizontal, MB.Space.page)
-                        .padding(.vertical, MB.Space.s)
+                    HStack(spacing: MB.Space.m) {
+                        Button("Buy") { next = .trade(instrumentID, .buy) }
+                            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                            .accessibilityIdentifier("ticket-open")
+                        Button("Sell") { next = .trade(instrumentID, .sell) }
+                            .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                            .disabled(row.mine <= 0)
+                            .accessibilityIdentifier("ticket-open-sell")
+                    }
+                    .padding(.horizontal, MB.Space.page)
+                    .padding(.vertical, MB.Space.s)
                 }
                 .mbScreen(title: row.name, subtitle: "Exchange", accent: PhoneApp.market.mbAccent)
                 .navigationDestination(item: $next) { (r: MarketRoute) in MarketDestination(route: r) }
@@ -77,8 +83,8 @@ struct MarketStockPage: View {
             figure("Value per share", MBMoneyFormat.price(row.nav, cur).text)
             figure("Price band", MBMoneyFormat.price(row.low, cur).text + " to " + MBMoneyFormat.price(row.high, cur).text)
             figure("Next close can land", MBMoneyFormat.price(row.dayLow, cur).text + " to " + MBMoneyFormat.price(row.dayHigh, cur).text)
-            figure("Traded at last close", row.volume.formatted() + " shares")
-            if row.mine > 0 { figure("Your shares", row.mine.formatted() + " \u{00B7} " + cur.compact(row.value)) }
+            figure("Traded at last close", row.volume.whole + " shares")
+            if row.mine > 0 { figure("Your shares", row.mine.whole + " \u{00B7} " + cur.compact(row.value)) }
             Text("The closing price moves at most \(Figures.percent(ExchangeRules.dayMoveShare, decimals: 0)) a day and stays within \(Figures.percent(ExchangeRules.bandShare, decimals: 0)) of the value per share.")
                 .mbText(.caption)
                 .fixedSize(horizontal: false, vertical: true)

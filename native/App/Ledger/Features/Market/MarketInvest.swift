@@ -91,7 +91,7 @@ struct InvestSummary: ScreenSummary {
                               countered: o.countered, own: fin.own, borrow: fin.borrow, ratesWarning: e.bigMeetingRatesWarning())
         }
         let offers: [FundOfferLine] = e.privateEquityOffersOnTable.map {
-            FundOfferLine(id: $0.id, name: $0.name, subtitle: "\(PrivateEquity.styles[$0.style]?.name ?? $0.style) \u{00B7} \($0.trackRecord)", minimum: $0.minimum)
+            FundOfferLine(id: $0.id, name: $0.name, subtitle: PrivateEquity.styles[$0.style]?.blurb ?? $0.style, minimum: $0.minimum)
         }
         return InvestSummary(value: p.value, pnl: p.pnl, pnlShare: p.pnlShare, series: e.priceSeries(PriceBook.portfolio), classes: classes,
                              positions: p.positions, fundManagerName: e.fundManager?.name,
@@ -142,7 +142,9 @@ struct MarketInvestPage: View {
                 PartnerSharesSection(part: .holdings, open: { (s: PartnerSheet) in open(.partner(s)) })
                 fundManager(s)
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { trade(s) }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if !s.positions.isEmpty || s.starter == nil { trade(s) }
+            }
             .task { await PartnerSharesModel.shared.refresh(online) }
         }
     }
@@ -188,19 +190,16 @@ struct MarketInvestPage: View {
     @ViewBuilder private func firstStep(_ s: InvestSummary, _ cur: Currency) -> some View {
         if let a = s.starter {
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                MarketValueRow(label: a.name, change: a.weekChange.map { MarketFormat.percent($0) + " this week" }, trend: a.weekChange ?? 0, detail: nil, detailTrend: 0) {
-                    MBMoney(amount: a.price, currency: cur, role: .dashFigure, priced: true)
-                }
-                let bars: [PriceBar] = MarketRange.year.bars(s.starterSeries)
-                if bars.count >= 2 {
-                    MarketCandles(bars: bars, labels: PriceWords.axis(bars, daily: false), title: a.name + " price chart")
-                        .accessibilityIdentifier("invest-market-chart")
-                }
                 Text("You own nothing yet. Your cash to invest is \(cur.compact(s.cash)).")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
+                starterFigure(a, s, cur)
+                if MarketRange.year.bars(s.starterSeries).count >= 2 {
+                    PriceChart(series: s.starterSeries, currency: cur, title: a.name + " price chart", range: $range, selection: $picked)
+                        .accessibilityIdentifier("invest-market-chart")
+                }
                 Button("Buy your first investment") { open(.order(.buyAsset(assetID: a.id))) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .accessibilityIdentifier("invest-first-buy")
             }
             .accessibilityElement(children: .contain)
@@ -209,6 +208,17 @@ struct MarketInvestPage: View {
             MBEmptyState(drawing: .emptyPortfolio, title: "Tap Buy to invest.")
                 .mbCard()
                 .accessibilityIdentifier("empty-portfolio")
+        }
+    }
+
+    private func starterFigure(_ a: MarketUI.Asset, _ s: InvestSummary, _ cur: Currency) -> some View {
+        let bars: [PriceBar] = range.bars(s.starterSeries)
+        let at: PriceBar? = picked.flatMap { (i: Int) -> PriceBar? in bars.indices.contains(i) ? bars[i] : nil }
+        let daily: Bool = range.daily
+        let change: String? = at == nil ? a.weekChange.map { MarketFormat.percent($0) + " this week" } : nil
+        return MarketValueRow(label: at.map { (b: PriceBar) -> String in PriceWords.date(b, daily: daily) } ?? a.name + ", one share costs",
+                              change: change, trend: a.weekChange ?? 0, detail: nil, detailTrend: 0) {
+            MBMoney(amount: at?.close ?? a.price, currency: cur, role: .dashFigure, priced: true)
         }
     }
 
@@ -233,7 +243,8 @@ struct MarketInvestPage: View {
         }
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.s)
-        .background(palette.ground)
+        .background(LinearGradient(colors: [palette.ground.opacity(0), palette.ground], startPoint: .top, endPoint: .center)
+            .padding(.top, -MB.Space.xl))
     }
 
     private func figures(_ s: InvestSummary, _ cur: Currency) -> some View {
@@ -309,12 +320,21 @@ struct MarketInvestPage: View {
 
 struct MarketSellPick: View {
     @Environment(GameStore.self) var store
+    @Environment(\.popupClose) private var leave
     @State private var chosen: MarketOrderKind?
 
     var body: some View {
-        if let kind = chosen {
-            MarketOrderTicket(kind: kind)
-        } else if let e = store.engine, let s = store.summary("market.invest", { InvestSummary.make($0) }) {
+        holdings
+            .navigationDestination(item: $chosen) { (kind: MarketOrderKind) in
+                MBTaskPage(title: kind.title) { MarketOrderTicket(kind: kind) }
+                    .environment(\.popupClose, leave)
+                    .environment(store)
+                    .mbPhoneStyle(PhoneApp.market.look)
+            }
+    }
+
+    @ViewBuilder private var holdings: some View {
+        if let e = store.engine, let s = store.summary("market.invest", { InvestSummary.make($0) }) {
             MBRowStack {
                 ForEach(s.sellable) { (p: MarketUI.Position) in
                     Button {

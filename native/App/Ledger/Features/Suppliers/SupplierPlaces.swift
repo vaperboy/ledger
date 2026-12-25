@@ -6,9 +6,18 @@ import Simulation
 
 struct SupplierPlacesSummary: ScreenSummary {
     var lines: [String: String] = [:]
+    var metres: [String: Int] = [:]
+    var towns: [String: String] = [:]
 
     static func make(_ e: GameEngine, companyID: Int, good: GoodID) -> SupplierPlacesSummary {
-        SupplierPlacesSummary(lines: e.supplierHauls(companyID: companyID, good: good).mapValues { (haul: SupplierHaul) -> String in line(haul) })
+        let hauls = e.supplierHauls(companyID: companyID, good: good)
+        return SupplierPlacesSummary(lines: hauls.mapValues { (haul: SupplierHaul) -> String in line(haul) },
+                                     metres: hauls.compactMapValues { (haul: SupplierHaul) -> Int? in sortMetres(haul) },
+                                     towns: hauls.mapValues { (haul: SupplierHaul) -> String in haul.from.cityName })
+    }
+
+    static func sortMetres(_ haul: SupplierHaul) -> Int? {
+        haul.metres ?? (haul.range == .sameCity ? 0 : nil)
     }
 
     static func line(_ haul: SupplierHaul) -> String {
@@ -20,7 +29,8 @@ struct SupplierPlacesSummary: ScreenSummary {
         } else {
             place = haul.from.cityName
         }
-        return [place, haul.metres.map(distance)].compactMap { $0 }.joined(separator: ", ")
+        let far: String? = haul.metres.map(distance) ?? (haul.range == .sameCity ? "in your city" : nil)
+        return [place, far].compactMap { $0 }.joined(separator: ", ")
     }
 
     static func distance(_ metres: Int) -> String {

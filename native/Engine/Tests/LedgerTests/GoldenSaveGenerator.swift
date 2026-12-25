@@ -14,7 +14,7 @@ enum GoldenSaveGenerator {
     static func play() throws -> GameEngine {
         var e = try ScenarioTests.engine("UK", seed: 11)
         _ = ScenarioTests.start(&e, "cafe", name: "Highlwell Ltd")
-        for _ in 0..<(weeksPlayed * 7) { _ = e.nextDay() }
+        for _ in 0..<(weeksPlayed * 7) { e.orderWhatIsShort(); _ = e.nextDay() }
         return e
     }
 

@@ -23,6 +23,7 @@ enum MBPlaceGround: Equatable {
     case picture(MBArtKey)
     case phone
     case plain(Color)
+    case room(CompanyFace)
 }
 
 private struct MBPlaceGroundKey: EnvironmentKey {
@@ -108,7 +109,9 @@ struct MBGround: View {
     }
 
     var body: some View {
-        if case .plain(let colour) = placeGround {
+        if case .room(let face) = placeGround {
+            CompanyHeaderGround(face: face, dimmed: false).allowsHitTesting(false)
+        } else if case .plain(let colour) = placeGround {
             colour.ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
         } else if !showsPicture && (palette.isPhone || placeGround == .phone) {
             phoneGround
@@ -147,18 +150,23 @@ struct MBGround: View {
                     BackdropPicture(reward: art, tall: true, crop: crop)
                         .frame(width: w, height: h)
                         .id(art.id)
-                    if usesCompanyBackdrop {
+                    if let player = palette.player, !usesCompanyBackdrop {
+                        player.panel
+                    } else if usesCompanyBackdrop {
                         LinearGradient(stops: [.init(color: MB.ground.opacity(0.18), location: 0), .init(color: MB.ground.opacity(0.34), location: 0.45),
                                                .init(color: MB.ground.opacity(0.62), location: 1)], startPoint: .top, endPoint: .bottom)
                     } else {
                         MB.ground.opacity(MBBackgroundDim.strength(for: screenItem.id))
                     }
                 }
-                if placeGround == nil { glow(phase.topGlow, width: 300, height: 190, x: w / 2, y: -30) }
-                if placeGround == nil, let bottom = phase.bottomGlow {
+                if placeGround == nil && palette.player == nil { glow(phase.topGlow, width: 300, height: 190, x: w / 2, y: -30) }
+                if placeGround == nil, palette.player == nil, let bottom = phase.bottomGlow {
                     glow(bottom, width: 260, height: 160, x: w / 2, y: h * 0.83)
                 }
                 if screenArt == nil && placeGround == nil {
+                    if let player = palette.player { player.ground }
+                }
+                if screenArt == nil && placeGround == nil && palette.player == nil {
                     Canvas { context, size in Self.drawSpecks(context, size) }
                         .frame(width: w, height: h)
                 }

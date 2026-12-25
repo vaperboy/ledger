@@ -3,9 +3,10 @@ import Foundation
 enum CoachStop: Hashable {
     case founderFace, founderName, founderCountry
     case nextDay, homeCompany
-    case startBusiness, tradeList, tradeOpen, foundContinue, foundPlace, foundLook, foundReady, foundSign, foundPay, dealNext, dealSign
+    case startBusiness, tradeList, tradeOpen, foundContinue, mapChoose, cityPicker, foundPlace, foundWork, foundLook, foundSign, foundPay, dealNext, dealSign
     case firstItemRow, itemPrice
-    case companyBar, manageGrid, managePrices, manageCustomers, manageStock, manageSuppliers, manageTeam, teamHire
+    case companyBar, manageGrid, managePrices, manageCustomers, manageStock, manageSuppliers, manageTeam, manageMarketing, teamHire
+    case marketingChoose, marketingAsk, marketingRunning
     case customersPage, supplierList, teamWall, results
     case hireRole, hireApplicant, hireActions, hireWait, hireTalk
     case phoneHome, phoneApp(String), homeBank, homeGoals
@@ -25,7 +26,7 @@ enum CoachStop: Hashable {
 
     var isArea: Bool {
         switch self {
-        case .customersPage, .supplierList, .teamWall, .results, .phoneHome, .bankAccount, .bankTax, .insuranceHome, .goalsPage, .manageGrid, .itemPrice, .hireWait: return true
+        case .customersPage, .supplierList, .teamWall, .results, .phoneHome, .bankAccount, .bankTax, .insuranceHome, .goalsPage, .manageGrid, .itemPrice, .hireWait, .cityPicker, .marketingRunning: return true
         default: return false
         }
     }

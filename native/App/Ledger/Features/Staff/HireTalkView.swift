@@ -8,7 +8,6 @@ import Simulation
 struct HireTalkInput: Equatable {
     var draft: HireDraft
     var offer: Double?
-    var tier: Int
     var acts: Int
 }
 
@@ -54,8 +53,12 @@ struct HireTalkSummary: ScreenSummary {
     var known: [KnownFact]
     var companyName: String
     var day: Int
+    var listedAsk: Double = 0
+    var chance: Double = 0
 
     static let hourFactor: Double = StaffModel.fullWeekHours * 52 / 12
+
+    static let simplePicks: [(tier: Int, title: String)] = [(-1, "Below usual"), (0, "The usual"), (1, "Above usual")]
 
     static func tierWage(market: Double, tier: Int, cur: Currency) -> Double {
         tier == 0 ? market : cur.roundedStep(market * (tier < 0 ? 0.9 : 1.1), about: 500)
@@ -99,7 +102,7 @@ struct HireTalkSummary: ScreenSummary {
         }
         var simple = false
         if let id = request.companyID { simple = !e.staffTermsUnlocked(companyID: id) }
-        let shown: Double = input.offer ?? (simple ? tierWage(market: market, tier: input.tier, cur: cur) : (yours > 0 ? yours : market))
+        let shown: Double = input.offer ?? (simple || yours <= 0 ? market : yours)
         let step: Double = cur.stepSize(about: 500)
         let askNow: Double = ask ?? market
         let low: Double = max(step, min(askNow, market) * 0.5)
@@ -121,6 +124,9 @@ struct HireTalkSummary: ScreenSummary {
                                lifted: talk?.liftedToMinimum ?? false, problem: problem, options: opts, known: known,
                                companyName: request.companyID.flatMap { (id: Int) -> String? in e.state.company(id)?.name } ?? "", day: e.state.day)
         if let cid = request.companyID { out.freeReplacement = e.freeReplacements(companyID: cid, role: person.role) > 0 }
+        let preview: Double? = worker ? request.companyID.flatMap { (cid: Int) -> Double? in e.applicantAskPreview(personID: request.personID, companyID: cid)?.ask } : nil
+        out.listedAsk = ask ?? preview ?? person.askingMonthlyWage
+        out.chance = e.hireYesChance(post: request.post, companyID: request.companyID, personID: request.personID, monthlyWage: shown, terms: terms) ?? 0
         return out
     }
 }
@@ -254,14 +260,9 @@ extension MBTalkRouter {
         messages.append(MBChatMessage(id: "\(id).figures", kind: .figures, figures: figures, day: s.day))
         let cv: [String] = s.known.filter { (f: KnownFact) -> Bool in f.label == "CV" || f.label == "First impression" }.map { (f: KnownFact) -> String in f.value }
         let rest: [String] = s.known.filter { (f: KnownFact) -> Bool in f.label != "CV" && f.label != "First impression" }.map { (f: KnownFact) -> String in "\(f.label): \(f.value)" }
-        if !cv.isEmpty { messages.append(theirs("known.0", "In their words: " + cv.joined(separator: ". "))) }
+        if !cv.isEmpty { messages.append(theirs("known.0", cv.joined(separator: ". "))) }
         if !rest.isEmpty { messages.append(theirs("known.1", "In their words: " + rest.joined(separator: ". "))) }
-        if !s.simple {
-            let track = MBPayTrackModel(theirAsk: (s.ask ?? s.market) / cur.rate, yourOffer: s.shownOffer / cur.rate,
-                                        range: (s.low / cur.rate)...(s.high / cur.rate),
-                                        marks: [MBPayTrackModel.Mark(label: "City", value: s.market / cur.rate)], currency: symbol)
-            messages.append(MBChatMessage(id: "\(id).track", kind: .payTrack, payTrack: track, day: s.day))
-        }
+        messages.append(MBChatMessage(id: "\(id).track", kind: .payTrack, payTrack: payTrack(s, theirAsk: s.ask ?? s.market), day: s.day))
         messages.append(theirs("offering", "What are you offering?"))
         for line in history {
             messages.append(MBChatMessage(id: "\(id).h.\(line.id.uuidString)", kind: line.mine ? .yours : .theirs, sender: line.mine ? nil : party, text: line.text, day: s.day))
@@ -269,27 +270,26 @@ extension MBTalkRouter {
         return MBTalk(id: id, kind: .hiring, party: party, title: "Hire \(s.firstName)", status: .needsAnswer, messages: messages, options: hireOptions(s))
     }
 
+    static func payTrack(_ s: HireTalkSummary, theirAsk: Double) -> MBPayTrackModel {
+        let cur: Currency = s.currency.value
+        return MBPayTrackModel(theirAsk: theirAsk / cur.rate, yourOffer: s.shownOffer / cur.rate,
+                               range: (s.low / cur.rate)...(s.high / cur.rate),
+                               marks: [MBPayTrackModel.Mark(label: "City", value: s.market / cur.rate)], currency: cur.country.currencySymbol)
+    }
+
     static func hireOptions(_ s: HireTalkSummary) -> [MBChatOption] {
         let cur: Currency = s.currency.value
         var out: [MBChatOption] = []
-        if s.simple {
-            let picks: [(Int, String)] = [(-1, "Below the rate"), (0, "The going rate"), (1, "Above the rate")]
-            for pick in picks {
-                let wage: Double = HireTalkSummary.tierWage(market: s.market, tier: pick.0, cur: cur)
-                out.append(MBChatOption(id: "tier.\(pick.0)", title: pick.1, consequence: "\(cur.compact(wage)) a month", role: .positive, blockedReason: s.problem))
-            }
-        } else {
-            var consequence: String = "Costs you \(cur.compact(s.monthlyCost)) a month in all, \(s.hourlyText) an hour"
-            if s.lifted { consequence += ". Lifted to the minimum wage." }
-            out.append(MBChatOption(id: "offer", title: "Offer \(cur.compact(s.shownOffer)) a month", consequence: consequence, role: .positive, blockedReason: s.problem))
-            if let ask = s.ask {
-                let middle: Double = ((ask + s.market) / 2).rounded()
-                out.append(MBChatOption(id: "middle", title: "Meet in the middle \u{00B7} \(cur.compact(middle))", consequence: "\(cur.compact(middle)) a month", role: .positive, blockedReason: s.problem))
-            }
-            out.append(MBChatOption(id: "market", title: "Offer the going rate \u{00B7} \(cur.compact(s.market))", consequence: "\(cur.compact(s.market)) a month", role: .positive, blockedReason: s.problem))
-            if s.ask == nil { out.append(MBChatOption(id: "ask", title: "Hear their ask", role: .neutral)) }
-            out.append(MBChatOption(id: "terms", title: "Change the terms", role: .neutral))
+        var consequence: String = "Costs you \(cur.compact(s.monthlyCost)) a month in all, \(s.hourlyText) an hour"
+        if s.lifted { consequence += ". Lifted to the minimum wage." }
+        out.append(MBChatOption(id: "offer", title: "Offer \(cur.compact(s.shownOffer)) a month", consequence: consequence, role: .positive, blockedReason: s.problem))
+        if let ask = s.ask {
+            let middle: Double = ((ask + s.market) / 2).rounded()
+            out.append(MBChatOption(id: "middle", title: "Meet in the middle \u{00B7} \(cur.compact(middle))", consequence: "\(cur.compact(middle)) a month", role: .positive, blockedReason: s.problem))
         }
+        out.append(MBChatOption(id: "market", title: "Offer the going rate \u{00B7} \(cur.compact(s.market))", consequence: "\(cur.compact(s.market)) a month", role: .positive, blockedReason: s.problem))
+        if s.ask == nil { out.append(MBChatOption(id: "ask", title: "Hear their ask", role: .neutral)) }
+        out.append(MBChatOption(id: "terms", title: "Change the terms", role: .neutral))
         out.append(MBChatOption(id: "walk", title: "Walk away", role: .refusal))
         return out
     }
@@ -342,6 +342,162 @@ extension MBTalkRouter {
     }
 }
 
+struct HireOfferPage: View {
+    var summary: HireTalkSummary
+    var outcome: HireOutcome?
+    var closed: Bool
+    var picks: Int
+    var flatTitle: String?
+    var pick: (Double) -> Void
+    var drag: (Double) -> Void
+    var send: () -> Void
+    var walk: () -> Void
+    var flat: () -> Void
+    var done: () -> Void
+    var terms: (() -> Void)? = nil
+    @Environment(\.dynamicTypeSize) private var type
+
+    private var cur: Currency { summary.currency.value }
+    private var pronoun: PeoplePronoun { PeoplePronoun.of(face: summary.face, name: summary.name) }
+
+    static func words(_ outcome: HireOutcome?, firstName: String, cur: Currency) -> String {
+        switch outcome {
+        case nil: return "What are you offering?"
+        case .hired?: return "Deal. \(firstName) will start straight away."
+        case .countered(let amount, let isFinal)?:
+            return isFinal ? "\(cur.amount(amount)) a month is as low as I will go." : "I would take it for \(cur.amount(amount)) a month."
+        case .refused?: return "That is not a serious offer. Come closer to what the job pays."
+        case .walkedAway?: return "\(firstName) has lost patience and taken another job."
+        case .taken?: return "\(firstName) has taken another job."
+        case .termsRefused(let why)?, .blocked(let why)?: return why
+        }
+    }
+
+    static func rule(_ p: PeoplePronoun) -> String {
+        "Pay what \(p.subject) asks or more, and \(p.subject) says yes. Pay less, and \(p.subject) may bargain or say no."
+    }
+
+    private var says: String {
+        outcome == nil ? "I ask for \(cur.amount(summary.listedAsk)) a month." : Self.words(outcome, firstName: summary.firstName, cur: cur)
+    }
+
+    var body: some View {
+        MBScroll(lazy: false) {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                PeopleCutout(face: summary.face, name: summary.name, height: 260)
+                    .overlay(alignment: .topTrailing) {
+                        PeopleSays(text: says, name: summary.firstName)
+                            .frame(maxWidth: 190)
+                            .padding(.top, MB.Space.xl)
+                            .accessibilityIdentifier("hire-talk-reply")
+                    }
+                if closed { closedPart } else { openPart }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, MB.Space.xl)
+        }
+        .mbScreen(title: "Your offer", subtitle: "to " + summary.name)
+    }
+
+    private var closedPart: some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            PeopleHeadline(title: Self.words(outcome, firstName: summary.firstName, cur: cur))
+            PeopleWideButton(title: "Done", id: "hire-talk-done", action: done)
+        }
+    }
+
+    private var openPart: some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            PeopleHeadline(title: "What will you pay \(summary.firstName)?", line: Self.rule(pronoun))
+            if let problem = summary.problem {
+                Text(problem).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true)
+            }
+            VStack(spacing: MB.Space.xxs) {
+                Text(cur.amount(summary.shownOffer)).mbText(.pageTitle).lineLimit(1).minimumScaleFactor(0.6)
+                    .accessibilityIdentifier("hire-talk-pay")
+                Text("a month").mbText(.caption, color: MB.inkSoft)
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .combine)
+            MBPayTalk(track: MBTalkRouter.payTrack(summary, theirAsk: summary.listedAsk)) { (v: Double) -> Void in drag(v) }
+                .id(picks)
+            Text("Average \(cur.amount(summary.market))").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity)
+            cards
+            VStack(spacing: MB.Space.xxs) {
+                Text("Costs you \(cur.amount(summary.monthlyCost)) a month in all").mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
+                if summary.recruits {
+                    Text(summary.freeReplacement ? "Free replacement, no hiring cost" : "Plus \(cur.amount(Hiring.recruitmentFee(monthlyWage: summary.shownOffer))) once to hire")
+                        .mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
+                }
+                if summary.lifted { Text("Lifted to the minimum wage.").mbText(.caption, color: MB.caution) }
+            }
+            .frame(maxWidth: .infinity)
+            HStack(spacing: MB.Space.s) {
+                if let flatTitle {
+                    Button(flatTitle, action: flat)
+                        .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                        .accessibilityIdentifier("hire-staff-flat")
+                }
+                if let terms {
+                    Button("Change the terms", action: terms)
+                        .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                        .accessibilityIdentifier("hire-talk-change-terms")
+                }
+            }
+            .frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                HStack {
+                    Text("Chance of a yes").mbText(.name)
+                    Spacer(minLength: MB.Space.s)
+                    Text(Figures.percent(summary.chance, decimals: 0)).mbText(.rowFigure)
+                }
+                MBProgressBar(fraction: summary.chance, tint: summary.chance < 0.34 ? MB.caution : MB.gain)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("hire-talk-chance")
+            if !summary.claims.isEmpty { Text(summary.claims).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+            PeopleWideButton(title: "Send the offer", disabled: summary.problem != nil, id: "hire-talk-send", action: send)
+            Button("Walk away", action: walk)
+                .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("hire-talk-walk")
+        }
+    }
+
+    private var cards: some View {
+        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: MB.Space.s)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
+        return layout {
+            ForEach(Array(HireTalkSummary.simplePicks.enumerated()), id: \.offset) { n, p in
+                card(n, p.tier, p.title)
+            }
+        }
+    }
+
+    private func card(_ n: Int, _ tier: Int, _ title: String) -> some View {
+        let wage: Double = HireTalkSummary.tierWage(market: summary.market, tier: tier, cur: cur)
+        let on: Bool = abs(wage - summary.shownOffer) < 0.5
+        return Button {
+            MBHaptics.play(.select)
+            pick(wage)
+        } label: {
+            VStack(spacing: MB.Space.xs) {
+                Text(title).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
+                Text(cur.amount(wage)).mbText(.rowFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
+            }
+            .padding(.vertical, MB.Space.m)
+            .padding(.horizontal, MB.Space.xs)
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.well))
+            .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(on ? MB.brass : MB.hair, lineWidth: MB.Stroke.hair))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityLabel("\(title). \(cur.amount(wage)) a month")
+        .accessibilityIdentifier("chat-answer-\(n)")
+    }
+}
+
 enum HireTalkMode: Equatable {
     case main
     case groups
@@ -351,24 +507,45 @@ enum HireTalkMode: Equatable {
 
 struct HireTalkHost: View {
     @Environment(GameStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
     var companyID: Int
     var personID: Int
     var onHired: ((Int) -> Void)?
     var request: HireRequest? = nil
 
     @State private var built: HireRequest?
-    @State private var input = HireTalkInput(draft: HireDraft(), offer: nil, tier: 0, acts: 0)
+    @State private var input = HireTalkInput(draft: HireDraft(), offer: nil, acts: 0)
     @State private var talk: MBTalk?
     @State private var live: MBTalk?
     @State private var latest: HireTalkSummary?
     @State private var mode = HireTalkMode.main
     @State private var offers: [MBChatMessage] = []
     @State private var showPromises = false
+    @State private var offeringFlat = false
     @State private var gone = false
+    @State private var offerPage = false
+    @State private var outcome: HireOutcome?
+    @State private var picks = 0
+
+    private var flats: CityHireFlats? {
+        guard let built, case .worker = built.post else { return nil }
+        let company: Int = companyID
+        let person: Int = personID
+        return store.summary("hire.flats.\(company).\(person)") { (e: GameEngine) -> HireFlatsSummary in
+            HireFlatsSummary(flats: e.cityHireFlats(companyID: company, personID: person))
+        }?.flats
+    }
 
     var body: some View {
         Group {
-            if let talk, let built {
+            if offerPage, let latest, let built {
+                HireOfferPage(summary: latest, outcome: outcome, closed: mode == .closed, picks: picks,
+                              flatTitle: flats?.offers.isEmpty == false ? (input.draft.staffFlat == nil ? "Offer a staff flat" : "Staff flat offered") : nil,
+                              pick: { (wage: Double) -> Void in choose(wage) }, drag: { (v: Double) -> Void in drag(v) },
+                              send: { offerNow(built) }, walk: { walkAway() }, flat: { offeringFlat = true }, done: { dismiss() },
+                              terms: latest.simple ? nil : { showTerms(built) })
+                    .peopleRoom(companyID)
+            } else if let talk, let built {
                 TalkScreen(talk: talk, branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in answer(o, built) },
                                                           trackMoved: { (_: String, v: Double) -> Void in drag(v) }), live: live)
             } else if gone {
@@ -377,8 +554,25 @@ struct HireTalkHost: View {
                 Color.clear
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !offerPage, let flats, !flats.offers.isEmpty {
+                Button(input.draft.staffFlat == nil ? "Offer a staff flat" : "Staff flat offered") { offeringFlat = true }
+                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                    .frame(minHeight: MB.Space.touch)
+                    .accessibilityIdentifier("hire-staff-flat")
+            }
+        }
+        .mbClearsTabBar { MBGround() }
         .coachAnchor(.hireTalk)
         .onAppear(perform: build)
+        .mbSheet(isPresented: $offeringFlat, title: "Your offer", detent: .page) {
+            StaffFlatOfferPage(companyID: companyID, personID: personID, chosen: input.draft.staffFlat) { (flat: String?, percent: Int) in
+                input.draft.staffFlat = flat
+                input.draft.flatPercent = percent
+                offeringFlat = false
+            }
+            .environment(store)
+        }
         .task(id: input) { await refresh() }
         .mbSheet(isPresented: $showPromises, title: "Promises", detent: .page) {
             if let o = latest?.options {
@@ -417,6 +611,7 @@ struct HireTalkHost: View {
         }
         built = req
         latest = s
+        offerPage = s.simple || req.post == .manager
         let t: MBTalk = MBTalkRouter.hireTalk(s, request: req, history: [])
         talk = t
         store.talks.upsert(t)
@@ -483,10 +678,8 @@ struct HireTalkHost: View {
         let party = MBTalkParty(name: s.name, role: req.roleTitle, face: s.face.map { (f: String) -> MBArtKey in MBArtKey.face(f) })
         switch o.id {
         case "walk":
-            mode = .closed
-            let said = MBChatMessage(id: "\(base).t", kind: .theirs, sender: party, text: "Understood. Thank you for your time.", day: s.day)
-            let line = MBChatMessage(id: "\(base).s", kind: .system, text: "\(s.firstName) is no longer available", day: s.day)
-            return settle(MBTalkStep(messages: [said, line], options: [], status: .closed))
+            walkAway()
+            return nil
         case "terms", "groups":
             mode = .groups
             return settle(MBTalkStep(messages: [], options: MBTalkRouter.hireGroupOptions(s, draft: input.draft), status: .needsAnswer))
@@ -531,12 +724,45 @@ struct HireTalkHost: View {
         var wage: Double = s.shownOffer
         if o.id == "middle", let ask = s.ask { wage = ((ask + s.market) / 2).rounded() }
         if o.id == "market" { wage = s.market }
-        if o.id.hasPrefix("tier.") {
-            let tier: Int = Int(o.id.dropFirst(5)) ?? 0
-            input.tier = tier
-            wage = HireTalkSummary.tierWage(market: s.market, tier: tier, cur: s.currency.value)
-        }
         return settle(send(wage, req, s, base, party))
+    }
+
+    private func showTerms(_ req: HireRequest) {
+        guard let e = store.engine else { return }
+        let s: HireTalkSummary = HireTalkSummary.make(e, request: req, input: input)
+        latest = s
+        mode = .groups
+        _ = settle(MBTalkStep(messages: [], options: MBTalkRouter.hireGroupOptions(s, draft: input.draft), status: .needsAnswer))
+        offerPage = false
+    }
+
+    private func walkAway() {
+        mode = .closed
+        if var t = talk {
+            t.options = []
+            t.status = .closed
+            store.talks.upsert(t)
+        }
+        dismiss()
+    }
+
+    private func choose(_ wage: Double) {
+        input.offer = wage
+        if let e = store.engine, let built { latest = HireTalkSummary.make(e, request: built, input: input) }
+        picks += 1
+    }
+
+    private func offerNow(_ req: HireRequest) {
+        guard let e = store.engine else {
+            store.show("No game is loaded.", tone: "warn")
+            return
+        }
+        let s: HireTalkSummary = HireTalkSummary.make(e, request: req, input: input)
+        latest = s
+        let base: String = "\(MBTalkRouter.hireTalkID(req)).r\(input.acts)"
+        let party = MBTalkParty(name: s.name, role: req.roleTitle, face: s.face.map { (f: String) -> MBArtKey in MBArtKey.face(f) })
+        _ = settle(send(s.shownOffer, req, s, base, party))
+        picks += 1
     }
 
     private func send(_ wage: Double, _ req: HireRequest, _ s: HireTalkSummary, _ base: String, _ party: MBTalkParty) -> MBTalkStep {
@@ -547,6 +773,7 @@ struct HireTalkHost: View {
             return MBTalkStep(messages: [], options: MBTalkRouter.hireOptions(s), status: .needsAnswer)
         }
         input.acts += 1
+        outcome = result
         let cur: Currency = s.currency.value
         let said = HireOutcomeWords.line(result, name: s.name, cur: cur, hourFactor: HireTalkSummary.hourFactor)
         store.outcome(chosen: "Offer \(cur.compact(wage)) a month", result: said.text)

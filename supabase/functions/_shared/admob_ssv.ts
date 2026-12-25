@@ -50,6 +50,10 @@ export function signedPart(rawQuery: string): { message: string; signature: stri
   return { message: query.slice(0, cut), signature, keyId };
 }
 
+export function ownAdUnit(adUnit: string, allowed: string): boolean {
+  return allowed.split(",").map((unit) => unit.trim()).filter((unit) => unit !== "").includes(adUnit);
+}
+
 export async function verifyAdMobReward(rawQuery: string, keys: AdMobKey[]): Promise<AdMobReward> {
   const { message, signature, keyId } = signedPart(rawQuery);
   const key = keys.find((k) => String(k.keyId) === keyId);

@@ -22,17 +22,17 @@ struct ApplicantCardSummary: Equatable, Sendable, Identifiable {
     var experienceYears: Double?
     var trialCost: Double
     var order: Int
+    var stars: Int = 0
+    var minutes: Int? = nil
 }
 
 struct ApplicantPerson: View {
     var people: [ApplicantCardSummary]
     var a: ApplicantCardSummary
     var currency: Currency
-    var open: Bool
+    var more: Bool
     var onPick: (Int) -> Void
-    var onToggle: () -> Void
     var onTrial: () -> Void
-    var onTalk: () -> Void
 
     private var experienceWords: String {
         guard let y = a.experienceYears else { return "Not given" }
@@ -40,16 +40,17 @@ struct ApplicantPerson: View {
         return "\(n) \(n == 1 ? "year" : "years")"
     }
 
-    private var firstName: String { a.name.split(separator: " ").first.map(String.init) ?? a.name }
+    private var figures: [PeopleFigure] {
+        var out: [PeopleFigure] = [PeopleFigure(id: "hire-figure-ask", value: currency.amount(a.ask),
+                                                caption: a.market > 0 ? "a month, average is \(currency.amount(a.market))" : "a month")]
+        if a.stars > 0 { out.append(PeopleFigure(id: "hire-figure-skill", value: "\(a.stars) of \(StaffProfile.topStars)", caption: "skill")) }
+        out.append(PeopleFigure(id: "hire-figure-start", value: "Today", caption: "can start"))
+        return out
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.l) {
-            if let face = a.face {
-                PersonCutout(key: .face(face), name: a.name)
-            } else {
-                MBPortrait(face: nil, name: a.name, mood: nil, size: .hero, label: a.name, ring: .none)
-                    .frame(maxWidth: .infinity)
-            }
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            PeopleCutout(face: a.face, name: a.name, height: 300)
             if people.count > 1 { strip }
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(a.name).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
@@ -59,21 +60,10 @@ struct ApplicantPerson: View {
                 }
                 if !a.trialLines.isEmpty { MBStatusPill(text: "Trial seen", state: .ok) }
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: MB.Space.xl) { figures }
-                VStack(alignment: .leading, spacing: MB.Space.m) { figures }
-            }
-            Button("Talk to \(firstName)") { onTalk() }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .coachAnchor(.hireApplicant)
-                .accessibilityIdentifier("hire-talk-terms")
-            Button(open ? "Hide the CV" : "CV and trial week") { onToggle() }
-                .buttonStyle(MBQuietButtonStyle())
-                .accessibilityIdentifier("hire-cv-\(a.id)")
-            if open { details.transition(.opacity.combined(with: .move(edge: .top))) }
+            PeopleFigures(figures: figures)
+            if more { details.transition(.opacity.combined(with: .move(edge: .top))) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .animation(MBMotion.enter, value: open)
         .animation(MBMotion.fade, value: a.id)
         .accessibilityElement(children: .contain)
     }
@@ -98,24 +88,15 @@ struct ApplicantPerson: View {
         .frame(height: MBPortrait.Size.m.rawValue + MB.Space.s)
     }
 
-    @ViewBuilder private var figures: some View {
-        figure(currency.compact(a.ask), a.market > 0 ? "a month, city \(currency.compact(a.market))" : "a month")
-        figure(experienceWords, "experience")
-        figure(a.referencesChecked ? "Checked" : "Unchecked", "references")
-    }
-
-    private func figure(_ value: String, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(value).mbText(.rowFigure)
-            Text(label).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
     private var details: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             MBRow(title: "CV") { Text(a.cvImpression).mbText(.caption, color: MB.inkSoft) }
             MBRow(title: "Seems") { Text(a.seems).mbText(.caption, color: MB.inkSoft) }
+            MBRow(title: "Experience") { Text(experienceWords).mbText(.caption, color: MB.inkSoft) }
+            MBRow(title: "References") { Text(a.referencesChecked ? "Checked" : "Unchecked").mbText(.caption, color: MB.inkSoft) }
+            if let minutes = a.minutes {
+                MBRow(title: "Travel") { Text("\(minutes) min away").mbText(.caption, color: MB.inkSoft) }
+            }
             ForEach(a.trialLines, id: \.self) { (line: String) in
                 HStack(alignment: .top, spacing: MB.Space.s) {
                     MBIconView(.check, size: MB.Icon.s, color: MB.gain)
@@ -123,8 +104,9 @@ struct ApplicantPerson: View {
                 }
             }
             if a.trialLines.isEmpty {
-                Button("Trial week \u{00B7} \(currency.compact(a.trialCost))") { onTrial() }
+                Button("Trial week \u{00B7} \(currency.amount(a.trialCost))") { onTrial() }
                     .buttonStyle(MBSecondaryButtonStyle(size: .small, onGold: false))
+                    .accessibilityIdentifier("hire-cv-\(a.id)")
             }
         }
     }
@@ -137,12 +119,12 @@ enum ApplicantTrial {
         let pid = a.id
         return PendingAction(
             title: "Pay for a trial week with \(a.name)?",
-            message: "Cost: \(cur.compact(cost)) paid now, whatever you decide. Benefit: you see how their work really goes. Risk: one week shows only part of the picture, and they may take another job. It does not hire them.",
-            button: "Pay \(cur.compact(cost))", amount: cost, currency: cur, tone: .info, icon: "calendar") {
+            message: "Cost: \(cur.amount(cost)) paid now, whatever you decide. Benefit: you see how their work really goes. Risk: one week shows only part of the picture, and they may take another job. It does not hire them.",
+            button: "Pay \(cur.amount(cost))", amount: cost, currency: cur, tone: .info, icon: "calendar") {
                 if let seen = store.act({ $0.startTrialWeek(personID: pid, companyID: companyID) }) ?? nil {
                     store.show(seen.first?.text ?? "The trial week is done.", tone: "n")
                 } else {
-                    store.show("Could not arrange a trial week: it was done already, or you need \(cur.compact(cost)) in cash.", tone: "warn")
+                    store.show("Could not arrange a trial week: it was done already, or you need \(cur.amount(cost)) in cash.", tone: "warn")
                 }
             }
     }

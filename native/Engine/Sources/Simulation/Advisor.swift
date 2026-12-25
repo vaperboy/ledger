@@ -12,6 +12,7 @@ public struct Suggestion: Identifiable, Equatable, Sendable {
         case openInvest
         case openTax
         case newCompany
+        case openGoal(String)
     }
     public enum Tone: String, Sendable { case good, warn, bad, neutral }
 

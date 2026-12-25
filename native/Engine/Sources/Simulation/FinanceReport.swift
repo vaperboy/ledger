@@ -56,9 +56,15 @@ public struct FinanceOverview: Equatable, Sendable {
 public extension GameEngine {
     static let costLabels: [(key: String, label: String)] = [
         ("cogs", "Materials and goods"), ("wages", "Wages and employer contributions"), ("rent", "Rent and premises"), ("mkt", "Marketing"),
-        ("ins", "Insurance"), ("oth", "Running costs and fees"), ("dep", "Depreciation of equipment"), ("int", "Interest"), ("fin", "Loan arrangement fees"), ("acc", "Accounting"),
+        ("ins", "Insurance"), ("oth", "Running costs and fees"), ("dep", "Wear on equipment and vehicles"), ("int", "Interest"), ("fin", "Loan arrangement fees"), ("acc", "Bookkeeping"),
         ("fine", "Fines"), ("loss", "Refunds and losses"), ("tax", "Back taxes"),
     ]
+
+    static func payRuns(ofCompany id: Int, after today: Int, through payday: Int) -> Int {
+        guard payday > today else { return 0 }
+        let first = Payday.dayNumber(week: 0, day: GameCalendar.slot(ofCompany: id))
+        return (today + 1...payday).filter { (($0 - first) % 7 + 7) % 7 == 0 }.count
+    }
 
     private func dateText(_ day: Int) -> String {
         let c = GameCalendar.civilFromDays(day)
@@ -117,8 +123,8 @@ public extension GameEngine {
             let cfg = Payday.config(co, today: today)
             if Payday.hasPayroll(state, co, bills: s.bills) {
                 let np = Payday.nextPay(co, config: cfg, today: today)
-                let est = s.bills.owed("wages", by: co.id) + context.weeklyPayroll(co, s) * Double(max(0, (np - today) / 7))
-                add("pay\(co.id)", "Payroll · \(co.name)", "Paid on the 15th", est, np, kind: .payroll, essential: true, company: co.id)
+                let est = s.bills.owed("wages", by: co.id) + context.weeklyPayroll(co, s) * Double(Self.payRuns(ofCompany: co.id, after: today, through: np))
+                add("pay\(co.id)", "Next pay run · \(co.name)", "Paid on the 15th", est, np, kind: .payroll, essential: true, company: co.id)
             }
             let bills = s.bills.owed("rent", by: co.id) + s.bills.owed("other", by: co.id)
             add("bills\(co.id)", "Rent and supplier bills · \(co.name)", "Paid on the last day of the month", bills, monthEnd, kind: .bills, essential: true, company: co.id)
@@ -128,7 +134,7 @@ public extension GameEngine {
             let inst = Banking.instalment(of: l, state: s, context: context)
             let amount = l.kind == "start" ? l.monthlyPayment : inst.total
             let when = settled ? Payday.billDate(year: c.month == 12 ? c.year + 1 : c.year, month: c.month % 12) : monthEnd
-            add(id, "Loan instalment · \(l.name)", settled ? "This month's is paid; the next is at month end" : "Interest and repayment, at month end", amount, when, kind: .loan, essential: true, company: 0)
+            add(id, "Loan payment · \(l.name)", settled ? "This month's is paid; the next is at month end" : "Interest and repayment, at month end", amount, when, kind: .loan, essential: true, company: 0)
         }
         if companyID == nil { for l in s.loans where l.kind != "start" && l.balance > 1 { loanRow(l, id: "loan\(l.id)") } }
         if companyID == nil, let start = s.loans.first(where: { $0.kind == "start" && $0.balance > 1 }) { loanRow(start, id: "loan\(start.id)") }

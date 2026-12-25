@@ -33,4 +33,8 @@ extension SupabaseOnlineService {
                                      "p_goal": brief.goal.rawValue, "p_crowd": brief.crowd.rawValue, "p_budget": brief.budget]
         return try decode(AgencyBriefWire.self, try await rpcData("agency_brief_post", params)).bids.compactMap(\.bid)
     }
+
+    func rateAgency(orderID: String, stars: Int) async throws {
+        _ = try await rpcData("agency_rate", ["p_order": orderID, "p_stars": stars])
+    }
 }

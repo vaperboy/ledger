@@ -34,10 +34,20 @@ create function pg_temp.firm(u uuid, k text, p_trade text) returns text language
 $$;
 create function pg_temp.bal(u uuid) returns numeric language sql as $$ select private.money_balance(u); $$;
 
+create function pg_temp.pay_month(u uuid) returns jsonb language plpgsql as $$
+declare was text := current_setting('request.jwt.claim.sub', true); r jsonb; m int; w int;
+begin
+  select month, week into m, w from private.rent_months where owner_id = u order by month desc limit 1;
+  perform set_config('request.jwt.claim.sub', u::text, true), set_config('request.jwt.claim.role', 'authenticated', true);
+  r := public.rent_month(coalesce(m + 1, 24321), coalesce(w + 5, 5));
+  perform set_config('request.jwt.claim.sub', coalesce(was, ''), true);
+  return r;
+end $$;
+
 do $$
 declare
   ann uuid := pg_temp.mk('Ann Together'); ben uuid := pg_temp.mk('Ben Together'); cat uuid := pg_temp.mk('Cat Together'); dan uuid := pg_temp.mk('Dan Together');
-  r jsonb; r2 jsonb; k uuid; mall text; plot text; corner text; shop text; a text; b text; vid uuid; loan bigint; before numeric; n bigint; w jsonb; g text; ref numeric; lot uuid;
+  r jsonb; r2 jsonb; ask bigint; k uuid; mall text; plot text; corner text; shop text; a text; b text; vid uuid; loan bigint; before numeric; n bigint; w jsonb; g text; ref numeric; lot uuid;
 begin
   update public.player_market_rules set value = 0 where key = 'holdings.enforce';
   perform pg_temp.as_user(ann);
@@ -56,6 +66,14 @@ begin
   r := public.centre_open(mall, 'North Mall', 5, (w ->> 'u')::bigint, (w ->> 'x')::bigint);
   if jsonb_array_length(r -> 'units') <> 5 or (r ->> 'anchored')::boolean then raise exception 'centre wrong %', r; end if;
   perform pg_temp.fails(format('select public.centre_rent(gen_random_uuid(), %L, 1, ''anncafe'')', mall), 'own_listing');
+  ask := (r -> 'units' -> 2 ->> 'suggested')::bigint;
+  if ask is null or ask <> (w ->> 'u')::bigint then raise exception 'no suggested rent %', r; end if;
+  perform pg_temp.fails(format('select public.centre_set_rent(%L, 2, %s)', mall, ask * 3), 'outside_band');
+  r := public.centre_set_rent(mall, 2, ask * 3 / 2);
+  if (r -> 'units' -> 2 ->> 'rent')::bigint <> ask * 3 / 2 or (r -> 'units' -> 3 ->> 'rent')::bigint <> ask then raise exception 'rent per shop %', r; end if;
+  perform pg_temp.as_user(ben);
+  perform pg_temp.fails(format('select public.centre_set_rent(%L, 2, %s)', mall, ask), 'not_held');
+  perform pg_temp.as_user(ann);
   perform pg_temp.as_user(cat);
   perform pg_temp.fails(format('select public.centre_rent(gen_random_uuid(), %L, 0, ''catcafe'')', mall), 'unsuitable_place');
   k := gen_random_uuid(); before := pg_temp.bal(cat);
@@ -66,9 +84,9 @@ begin
   perform pg_temp.fails(format('select public.centre_rent(gen_random_uuid(), %L, 1, ''benmart'')', mall), 'place_taken');
   r := public.centre_rent(gen_random_uuid(), mall, 0, 'benmart');
   if not (r ->> 'anchored')::boolean then raise exception 'anchor missing %', r; end if;
-  update private.city_centre_units set billed_until = now() - interval '1 minute' where tenant_id = cat;
+  perform pg_temp.pay_month(cat);
   before := pg_temp.bal(ann);
-  perform private.together_tick();
+  perform pg_temp.pay_month(cat);
   if pg_temp.bal(ann) <= before then raise exception 'rent not billed'; end if;
   delete from public.companies_public where owner_id = cat and company_key = 'catcafe';
   before := pg_temp.bal(cat);

@@ -21,6 +21,36 @@ enum BuildingLookText {
     static let stays = "If you leave, they stay in the building and you get no money back."
     static let onlyLooks = "Only looks. It never earns more than another roof."
     static let asBuilt = "As built"
+    static let noPlaceTitle = "Your place"
+    static let worksFromHome = "This business works from home. Rent a place to choose how it looks."
+    static let noPlaceYet = "This business has no place yet."
+    static let needsPlace = "Needs a rented place"
+    static let neverPlace = "No place"
+    static let findPlace = "Find a place"
+    static let onlyLookChanges = "Only the look changes."
+
+    static func wallsHeadline(trying: String?) -> String {
+        guard let trying else { return "These are your walls." }
+        return "You are trying \(trying.lowercased()) walls."
+    }
+
+    static func seasonHeadline(_ scene: PremisesScene, trade: String) -> String {
+        let when: String
+        switch scene {
+        case .day: when = "by day"
+        case .evening: when = "in the evening"
+        case .winter: when = "in winter"
+        case .holidays: when = "in the holidays"
+        }
+        return "This is your \(trade.isEmpty ? "place" : trade.lowercased()) \(when)."
+    }
+
+    static func emptyLine(_ summary: BuildingLookSummary?) -> String { summary?.atHome == true ? worksFromHome : noPlaceYet }
+
+    static func tileNote(_ e: GameEngine, companyID: Int) -> String {
+        if e.premisesLookRead(companyID: companyID) != nil { return "" }
+        return BuildingLookSummary.canRent(e, companyID: companyID) ? needsPlace : neverPlace
+    }
 
     static func slotTitle(_ slot: PremisesLookSlot) -> String {
         switch slot {
@@ -78,19 +108,29 @@ struct BuildingLookSummary: ScreenSummary {
     var base: PremisesArtBase?
     var cash: Double
     var currency: Currency
+    var atHome: Bool
+    var canRent: Bool
+
+    var offersPlace: Bool { read == nil && canRent }
+
+    static func canRent(_ e: GameEngine, companyID: Int) -> Bool {
+        guard let co = e.state.company(companyID), let bd = e.data.catalog[co.type] else { return false }
+        return PlaceMarket.placeKind(co, bd) != nil
+    }
 
     static func make(_ e: GameEngine, companyID: Int) -> BuildingLookSummary? {
         guard let co = e.state.company(companyID) else { return nil }
         let read: PremisesLookRead? = e.premisesLookRead(companyID: companyID)
         let base: PremisesArtBase? = read.flatMap { PremisesArt.base(e, companyID: companyID, building: $0.building, country: $0.country) }
-        return BuildingLookSummary(name: co.name, read: read, base: base, cash: e.state.cash, currency: e.currency(for: co))
+        return BuildingLookSummary(name: co.name, read: read, base: base, cash: e.state.cash, currency: e.currency(for: co),
+                                   atHome: e.isWorkingFromHome(companyID: companyID), canRent: canRent(e, companyID: companyID))
     }
 }
 
 struct CompanyBuildingLookPage: View {
     @Environment(GameStore.self) private var store
-    @Environment(\.dismiss) private var dismiss
     var companyID: Int
+    private let switcher: Bool
 
     @State private var part: BuildingLookPart
     @State private var outside: PremisesLookSlot = .roof
@@ -99,9 +139,13 @@ struct CompanyBuildingLookPage: View {
     @State private var autoLights: Bool?
     @State private var followSeason: Bool?
     @State private var pending: PendingAction?
+    @State private var shortOfGold = false
+    @State private var showPacks = false
+    @State private var shortNeed = 0
 
-    init(companyID: Int, part: BuildingLookPart = .walls) {
+    init(companyID: Int, part: BuildingLookPart = .walls, switcher: Bool = true) {
         self.companyID = companyID
+        self.switcher = switcher
         _part = State(initialValue: part)
     }
 
@@ -110,6 +154,10 @@ struct CompanyBuildingLookPage: View {
         content(summary)
             .modifier(CompanyColours(companyID: companyID))
             .mbConfirm($pending)
+            .goldPacksPage(isPresented: $showPacks)
+            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .page) {
+                ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; StorePurchase.afterPopup { showPacks = true } })
+            }
     }
 
     @ViewBuilder private func content(_ summary: BuildingLookSummary?) -> some View {
@@ -128,16 +176,16 @@ struct CompanyBuildingLookPage: View {
                 }
             }
             .mbScreen(title: shownPart.title, subtitle: s.name, pinned: {
-                MBSegmented(selection: $part, items: parts, title: { (p: BuildingLookPart) -> String in p.rawValue }, label: "Building",
-                            identifier: { (p: BuildingLookPart) -> String in "building-look-" + p.rawValue.lowercased() })
-                    .padding(.horizontal, MB.Space.page)
+                if switcher {
+                    MBSegmented(selection: $part, items: parts, title: { (p: BuildingLookPart) -> String in p.rawValue }, label: "Building",
+                                identifier: { (p: BuildingLookPart) -> String in "building-look-" + p.rawValue.lowercased() })
+                        .padding(.horizontal, MB.Space.page)
+                }
             }, trailing: { EmptyView() })
             .onChange(of: part) { _, _ in picked = nil }
             .onChange(of: outside) { _, _ in picked = nil }
         } else {
-            MBEmptyState.nothingFound(title: "This business has no building yet.", actionTitle: "Back") { dismiss() }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .mbScreen(title: "Building", subtitle: summary?.name ?? "")
+            BusinessPlacePage(companyID: companyID)
         }
     }
 
@@ -160,6 +208,19 @@ struct CompanyBuildingLookPage: View {
         }
     }
 
+    private var tradeName: String {
+        guard let e = store.engine, let co = e.state.company(companyID) else { return "" }
+        return e.data.catalog[co.type]?.name ?? ""
+    }
+
+    private func headline(_ title: String, _ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(title).mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            if !detail.isEmpty { Text(detail).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private var month: Int { GameCalendar.month(week: store.engine?.state.week ?? 0) }
 
     private func preview(_ base: PremisesArtBase, _ composer: BuildingComposer, _ shown: PremisesLookShown, scene: PremisesScene, height: CGFloat) -> some View {
@@ -171,10 +232,7 @@ struct CompanyBuildingLookPage: View {
             .overlay { if dim { PremisesGlow(art: art) } }
     }
 
-    private func gold(_ id: String) -> Int? {
-        guard let c = GoldCosmetics.cosmetic(id), c.source == .store else { return nil }
-        return StoreRotation.price(c)
-    }
+    private func gold(_ id: String) -> Int? { StorePrices().price(id) }
 
     private func owns(_ c: PremisesLookChoice) -> Bool { c.item.isSpecial ? SeasonModel.shared.owns(c.id) : c.owned }
 
@@ -210,6 +268,9 @@ struct CompanyBuildingLookPage: View {
         var shown: PremisesLookShown = standing(read)
         apply(choice?.item, slot: slot, to: &shown)
         return VStack(spacing: MB.Space.l) {
+            if slot == .wall {
+                headline(BuildingLookText.wallsHeadline(trying: selected == chosen ? nil : choice?.item.name), BuildingLookText.onlyLookChanges)
+            }
             preview(base, composer, shown, scene: .day, height: 300)
             tabs()
             if special, let choice {
@@ -258,7 +319,8 @@ struct CompanyBuildingLookPage: View {
             if read.rented {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Upgrades stay with the landlord").mbText(.bodyStrong, color: MB.caution)
-                    Text(BuildingLookText.stays).mbText(.caption, color: MB.ink)
+                    let spent: Double = store.engine?.state.buildingSpend(read.building) ?? 0
+                    Text(BuildingLookText.stays + (spent > 0 ? " Spent here so far: \(s.currency.compact(spent))." : "")).mbText(.caption, color: MB.ink)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(MB.Space.m)
@@ -308,8 +370,8 @@ struct CompanyBuildingLookPage: View {
         if choice.item.isSpecial {
             if owns(choice) {
                 use(itemID, styles: [itemID])
-            } else if let cosmetic = GoldCosmetics.cosmetic(itemID) {
-                StorePurchase.ask(.cosmetic(cosmetic), pending: $pending, onShort: { _ in store.openStoreGold() }, then: { (done: Bool) in
+            } else if let good = StorePrices().good(itemID) {
+                StorePurchase.ask(good, pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, then: { (done: Bool) in
                     if done { use(itemID, styles: [itemID]) }
                 })
             }
@@ -332,12 +394,13 @@ struct CompanyBuildingLookPage: View {
             next.followSeason = season && (shownScene == .day || shownScene == .evening)
             return next
         }()
+        headline(BuildingLookText.seasonHeadline(shownScene, trade: tradeName), "")
         preview(base, composer, shown, scene: shownScene, height: 300)
         MBSegmented(selection: Binding<PremisesScene>(get: { shownScene }, set: { (v: PremisesScene) in scene = v }), items: PremisesScene.allCases,
                     title: { (x: PremisesScene) -> String in BuildingLookText.sceneTitle(x) }, label: "Look at",
                     identifier: { (x: PremisesScene) -> String in "building-look-scene-" + x.rawValue })
         VStack(spacing: 0) {
-            MBRow(title: "Lights go on by themselves", subtitle: "In the evening", leading: {
+            MBRow(title: "Lights go on by themselves", subtitle: store.engine?.sunsetTime().map { (at: String) -> String in "At sunset in your city, about " + at } ?? "In the evening", leading: {
                 MBIconView(.sun, size: MB.Icon.m, color: MB.brass)
             }, trailing: {
                 MBSwitch(isOn: Binding<Bool>(get: { lights }, set: { (v: Bool) in autoLights = v }), label: "Lights go on by themselves")

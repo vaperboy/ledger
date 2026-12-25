@@ -152,7 +152,6 @@ enum TestHookRunner {
         case "abroad":
             guard let arg, let id = liveCompanyID(arg, store: store) else { return false }
             store.selectTab(.company)
-            store.openCompany(id)
             store.push(.abroad(id))
         case "hire":
             guard let arg, let id = liveCompanyID(arg, store: store) else { return false }
@@ -206,7 +205,7 @@ enum TestHookRunner {
         case "customise": store.push(.customise)
         case "seasonPass": store.openGoals(tab: .pass)
         case "galleryStates": store.push(.galleryStates)
-        case "paywall": ent.paywall = PaywallRequest(title: "Magnate Pro", feature: nil)
+        case "plans": store.push(.storePage(.plans), here: true)
         case "gallery":
             TestHooks.shared.gallerySection = arg
             store.selectTab(.phone)

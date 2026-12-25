@@ -92,6 +92,7 @@ public extension GameEngine {
         guard let home = home(key) else { return .failure(.notOwned) }
         guard !home.isLet else { return .failure(.isLet) }
         guard let car = cars().first(where: { $0.id == carID }) else { return .failure(.notOwned) }
+        if let until = lentUntil(carID) { return .failure(.refused("It is lent to a friend's museum until \(until).")) }
         let verdict = HomeParking.verdict(car.style, onDrive ? home.driveBay : home.garageBay)
         guard verdict == .fits else { return .failure(.doesNotFit(HomeParking.message(car.style, verdict, place: onDrive ? "drive" : "garage"))) }
         let others = parkedCars(in: key).filter { $0.id != carID }

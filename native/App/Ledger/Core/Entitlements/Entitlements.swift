@@ -5,17 +5,9 @@ import UIKit
 import Simulation
 import GameCore
 
-struct PaywallRequest: Identifiable, Equatable {
-    let id = UUID()
-    var title: String
-    var feature: LockedFeature?
-    var lead: String = ""
-}
-
 @MainActor @Observable
 final class Entitlements {
     private(set) var snapshot: EntitlementSnapshot = .free
-    var paywall: PaywallRequest?
     var plusEndedNotice = false
 
     enum DebugMode: String, CaseIterable { case off, free, pro, plus }
@@ -49,7 +41,7 @@ final class Entitlements {
         }
     }
 
-    private var now: Date { max(Date(), clockSeen) }
+    var now: Date { max(Date(), clockSeen) }
 
     private func noteClock() {
         clockSeen = now
@@ -73,29 +65,21 @@ final class Entitlements {
     var isFounder: Bool { effective.isFounder() }
     var showsFounderSeal: Bool { PlanPerks.showsFounderSeal(purchased: snapshot) }
     var ownsPro: Bool { effective.ownsPro() }
+    var hasPlusPerks: Bool { effective.hasPlusPerks(now: now) }
     var hasPass: Bool { effective.hasPass(now: now) }
     var planName: String { Self.planName(plus: isPlus, founder: isFounder, pro: ownsPro, pass: hasPass) }
 
     static func planName(plus: Bool, founder: Bool, pro: Bool, pass: Bool) -> String {
         if plus { return "Plus" }
         if founder { return "Founder" }
-        if pro { return "Pro" }
-        return pass ? "Pro for a day" : "Free"
+        if pro { return "Plus for life" }
+        return pass ? "No ads for a day" : "Free"
     }
     var plusRenews: Date? {
         guard effective.isPlus(now: now), let end = effective.plusExpires, end > now else { return nil }
         return end
     }
     var hasStorePurchase: Bool { !snapshot.owned.isEmpty || snapshot.plusExpires != nil || snapshot.plusGraceUntil != nil }
-
-    func isUnlocked(_ f: LockedFeature) -> Bool { effective.isUnlocked(f, now: now) }
-
-    @discardableResult
-    func require(_ f: LockedFeature, title: String? = nil) -> Bool {
-        if isUnlocked(f) { return true }
-        paywall = PaywallRequest(title: title ?? f.paywallTitle, feature: f)
-        return false
-    }
 
     func apply(_ fresh: EntitlementSnapshot, storeAnswered: Bool) {
         let out = EntitlementCache.resolve(fresh: fresh, cached: cache, storeAnswered: storeAnswered, now: Date())
@@ -116,7 +100,9 @@ final class Entitlements {
 
     func manageSubscription() async {
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
-        try? await AppStore.showManageSubscriptions(in: scene)
+        do { try await AppStore.showManageSubscriptions(in: scene) } catch {
+            if let page = URL(string: "https://apps.apple.com/account/subscriptions") { await UIApplication.shared.open(page) }
+        }
     }
 
     func grantPass(until end: Date) {

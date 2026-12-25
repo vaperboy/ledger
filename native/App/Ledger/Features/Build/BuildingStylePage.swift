@@ -9,7 +9,9 @@ struct BuildingStylePage: View {
     var placeID: String
     @Environment(GameStore.self) private var store
     @State private var chosen: String?
+    @State private var architectChosen: String?
     @State private var sending = false
+    @State private var pending: PendingAction?
 
     private let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: MB.Space.s, alignment: .top), count: 3)
 
@@ -24,6 +26,7 @@ struct BuildingStylePage: View {
             }
         }
         .mbScreen(title: "Style", subtitle: read.map { "\($0.address), \($0.floors) floors" } ?? "")
+        .mbConfirm($pending)
         .accessibilityIdentifier("building-style")
     }
 
@@ -45,7 +48,13 @@ struct BuildingStylePage: View {
                     ForEach(special) { (item: PremisesLookItem) in architect(read, item) }
                 }
             }
-            if let shown {
+            if let picked = special.first(where: { $0.id == architectChosen }) {
+                let state: ArchitectState = ArchitectState.of(owned: SeasonModel.shared.owns(picked.id), gold: GoldCosmetics.cosmetic(picked.id)?.price)
+                Button(state.button(picked.name)) { wear(read, picked) }
+                    .buttonStyle(BuildButtonStyle())
+                    .disabled(state == .locked)
+                    .accessibilityIdentifier("style-architect-use")
+            } else if let shown {
                 Button("Use \(shown.name)") { use(shown) }
                     .buttonStyle(BuildButtonStyle())
                     .disabled(sending || shown.id == now || (shown.floorsMax ?? 1000) < read.floors)
@@ -81,27 +90,57 @@ struct BuildingStylePage: View {
         .accessibilityIdentifier("style-\(s.id)")
     }
 
+    private func company(_ read: BuildingFloorsRead) -> Int? { store.engine?.state.holdings.record(read.ref)?.usedBy }
+
+    private func picture(_ read: BuildingFloorsRead, _ item: PremisesLookItem) -> ArtShape? {
+        guard let id = company(read), let e = store.engine, let composer = BuildingComposer.bundled,
+              let base = PremisesArt.base(e, companyID: id, building: read.ref, country: read.country),
+              let record = e.state.holdings.record(read.ref) else { return nil }
+        var look: PremisesLook = PremisesLooks.look(record)
+        look.chosen[item.slot.rawValue] = item.id
+        look.ready[item.id] = nil
+        return PremisesArt.shape(base, shown: PremisesLookShown(look: look, week: e.state.week), composer: composer, month: GameCalendar.month(week: e.state.week))
+    }
+
     private func architect(_ read: BuildingFloorsRead, _ item: PremisesLookItem) -> some View {
-        let company: Int? = store.engine?.state.holdings.record(read.ref)?.usedBy
-        let gold: Int? = GoldCosmetics.cosmetic(item.id)?.price
+        let state: ArchitectState = ArchitectState.of(owned: SeasonModel.shared.owns(item.id), gold: GoldCosmetics.cosmetic(item.id)?.price)
         return Button {
-            if let company {
-                store.push(.wardrobeBusiness(company))
+            if company(read) != nil {
+                architectChosen = item.id
             } else {
                 store.show("Architect styles go on a building one of your businesses uses.", tone: "n")
             }
         } label: {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
+                if let art = picture(read, item) { BuildingPicture(art: art, height: 80) }
                 Text(item.name).mbFace(12, 700, MB.ink).lineLimit(2).minimumScaleFactor(0.8)
-                Text(gold.map { "\($0) gold" } ?? "From boxes").mbFace(11, 600, MB.inkSoft).lineLimit(1)
+                Text(state.line).mbFace(11, 600, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
             }
             .padding(MB.Space.s)
             .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
             .mbCard()
+            .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.brass, lineWidth: architectChosen == item.id ? MB.Stroke.rim : 0))
+            .opacity(state == .locked ? 0.6 : 1)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
         .accessibilityIdentifier("style-architect-\(item.id)")
+    }
+
+    private func wear(_ read: BuildingFloorsRead, _ item: PremisesLookItem) {
+        guard let id = company(read) else { return }
+        let itemID: String = item.id
+        let put: () -> Void = {
+            _ = store.act { (e: inout GameEngine) -> SettingResult in e.usePremisesLook(companyID: id, itemID: itemID, styles: [itemID]) }
+            architectChosen = nil
+        }
+        if SeasonModel.shared.owns(itemID) {
+            put()
+        } else if let cosmetic = GoldCosmetics.cosmetic(itemID) {
+            StorePurchase.ask(.cosmetic(cosmetic), pending: $pending, onShort: { (price: Int) in store.show("You need \(price) gold.", tone: "warn") }, then: { (done: Bool) in
+                if done { put() }
+            })
+        }
     }
 
     private func use(_ style: CityTuning.Style) {
@@ -116,6 +155,31 @@ struct BuildingStylePage: View {
             } catch {
                 store.show(OwnBuildingWords.refusal(error), tone: "warn")
             }
+        }
+    }
+}
+
+enum ArchitectState: Equatable {
+    case yours, forGold(Int), locked
+
+    static func of(owned: Bool, gold: Int?) -> ArchitectState {
+        if owned { return .yours }
+        return gold.map { ArchitectState.forGold($0) } ?? .locked
+    }
+
+    var line: String {
+        switch self {
+        case .yours: return "Yours"
+        case .forGold(let price): return "\(price) gold"
+        case .locked: return "Locked, from boxes"
+        }
+    }
+
+    func button(_ name: String) -> String {
+        switch self {
+        case .yours: return "Use \(name)"
+        case .forGold(let price): return "Buy \(name), \(price) gold"
+        case .locked: return "Locked"
         }
     }
 }

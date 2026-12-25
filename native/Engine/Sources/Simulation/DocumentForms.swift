@@ -16,12 +16,24 @@ public struct DocumentForm: Equatable, Sendable {
     public var renewsWeek: Int? = nil
     public var renewalDue: Bool = false
     public var renewalFee: Double = 0
+    public var validUntilWeek: Int? = nil
+    public var weeksValid: Int? = nil
+    public var renewalSoon: Bool { !renewalDue && renewalFee > 0 && (weeksValid ?? .max) <= DocumentForm.noticeWeeks }
+    public static let noticeWeeks = 8
 }
 
 public struct LicenceLine: Equatable, Identifiable, Sendable {
     public var id: String
     public var form: DocumentForm
     public var unlocks: [String]
+    public var required: Bool = false
+    public var together: [String] = []
+}
+
+public struct LicenceCount: Equatable, Sendable {
+    public var held: Int
+    public var total: Int
+    public var words: String { "\(held) of \(total) held" }
 }
 
 public extension GameEngine {
@@ -37,6 +49,9 @@ public extension GameEngine {
             form.renewsWeek = bought + 52 * (max(0, state.week - bought) / 52 + 1)
             form.renewalDue = d["due"].double > 0
             form.renewalFee = Documents.renewalCost(documentID, company: co, w)
+            let until: Int = form.renewalDue ? state.week + max(0, 5 - Int(saturating: d["due"].double)) : form.renewsWeek ?? state.week
+            form.validUntilWeek = until
+            form.weeksValid = max(0, until - state.week)
         }
         return form
     }
@@ -47,13 +62,28 @@ public extension GameEngine {
         return r
     }
 
+    func licenceCount(companyID: Int) -> LicenceCount {
+        let lines = licences(companyID: companyID)
+        return LicenceCount(held: lines.filter { $0.form.status == "ok" }.count, total: lines.count)
+    }
+
     func licences(companyID: Int) -> [LicenceLine] {
         guard let co = state.company(companyID), co.status == .open, let bd = data.catalog[co.type] else { return [] }
         var byDoc: [String: [String]] = [:]
-        for knob in bd.knobs { for o in knob.options { for id in o.requiredDocs { byDoc[id, default: []].append(o.name) } } }
+        var sharing: [String: Set<String>] = [:]
+        for knob in bd.knobs {
+            for o in knob.options {
+                for id in o.requiredDocs {
+                    byDoc[id, default: []].append(o.name)
+                    sharing[id, default: []].formUnion(o.requiredDocs.filter { $0 != id })
+                }
+            }
+        }
+        let needed: Set<String> = Set(Documents.needed(co, bd, World(state: state, data: data)))
         return byDoc.keys.sorted().compactMap { id -> LicenceLine? in
             guard let f = documentForm(companyID: companyID, documentID: id) else { return nil }
-            return LicenceLine(id: id, form: f, unlocks: byDoc[id] ?? [])
+            let others: [String] = (sharing[id] ?? []).sorted().compactMap { documentForm(companyID: companyID, documentID: $0)?.name }
+            return LicenceLine(id: id, form: f, unlocks: byDoc[id] ?? [], required: needed.contains(id), together: others)
         }
     }
 }

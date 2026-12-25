@@ -1,12 +1,14 @@
 import Foundation
 import GameCore
 import Businesses
+import Countries
 import Property
 
 public struct CityHomeSeeker: Equatable, Sendable, Identifiable {
     public var stage: CityLifeStage
     public var share: Double
     public var note: String
+    public var outOfHundred = 0
 
     public var id: String { stage.rawValue }
 }
@@ -23,6 +25,7 @@ public struct CityTenantStatus: Equatable, Sendable {
 
 public extension GameEngine {
     static let tenantNoticeMonths = 6
+    private static var fewStudentsShare: Double { 0.05 }
 
     func cityWantsHome(placeID: String) -> [CityHomeSeeker] {
         guard let key = GameState.cityKey(ofPlace: placeID), let view = state.cityTownView(key, data: data, engine: self),
@@ -30,26 +33,37 @@ public extension GameEngine {
         let around = home.surroundings
         let rules = PeopleTuning.bundled.residents
         func nearest(_ wanted: (CityPlace) -> Bool) -> Int? {
-            view.read.places.map(\.place).filter(wanted).compactMap { view.map.distance(placeID, $0.id) }.min()
+            view.read.places.map(\.place).filter(wanted).compactMap { view.map.metres(placeID, $0.id) }.min()
         }
+        let base = rules.baseShares[around.area.rawValue]
+        func minutes(_ distance: Int) -> String { Figures.counted(CityStaffHomes.minutes(distance: distance), "minute", "minutes") }
         func note(_ stage: CityLifeStage) -> String {
             switch stage {
             case .family:
-                if let school = around.schoolDistance, school <= rules.schoolReach { return "Nursery or school \(CityStaffHomes.minutes(distance: school)) min away" }
-                return "No school close by"
+                if let school = around.schoolDistance, school <= rules.schoolReach {
+                    return "School or nursery \(minutes(school)) away, so " + (around.noisy ? "some still come" : "more families")
+                }
+                return around.noisy ? "Noisy neighbours, so fewer families" : "No school close by, so fewer families"
             case .worker:
-                if let office = nearest({ $0.kind == .office }) { return "\(CityStaffHomes.minutes(distance: office)) minutes to the offices" }
-                return "No offices close by"
+                guard let office = nearest({ $0.kind == .office }) else { return "No offices close by" }
+                let far = office > PeopleTuning.bundled.staff.walkLimit
+                return (far ? "Far from the offices: " : "Near the offices: ") + minutes(office)
             case .older:
-                if around.noisy { return "Noisy neighbours put them off" }
-                return around.busyness < rules.quietBelow ? "A quiet street" : "A busy street"
+                if around.noisy { return "Noisy neighbours, so fewer older people" }
+                return around.busyness < rules.quietBelow ? "A quiet street, so more older people" : "Not quiet enough to draw more of them"
             case .student:
-                if around.rentLevel < rules.cheapBelow { return "Rent here is cheap" }
-                return around.rentLevel > rules.dearAbove ? "Rent here is too high for most" : "Rent here is about average"
+                if (base[stage.rawValue] ?? 0) <= Self.fewStudentsShare { return "Few students live out here" }
+                if around.rentLevel < rules.cheapBelow { return "Rent here is cheap, so more students" }
+                return around.rentLevel > rules.dearAbove ? "Rent here is high, so fewer students" : "Rent here is about average"
             }
         }
-        return CityResidents.shares(around).map { CityHomeSeeker(stage: $0.key, share: $0.value, note: note($0.key)) }
+        var seekers = CityResidents.shares(around).map { CityHomeSeeker(stage: $0.key, share: $0.value, note: note($0.key)) }
             .sorted { ($0.share, $1.id) > ($1.share, $0.id) }
+        let whole = seekers.map { Int(($0.share * 100).rounded(.down)) }
+        let spare = max(0, 100 - whole.reduce(0, +))
+        let rounded = Set(seekers.indices.sorted { seekers[$0].share * 100 - Double(whole[$0]) > seekers[$1].share * 100 - Double(whole[$1]) }.prefix(spare))
+        for index in seekers.indices { seekers[index].outOfHundred = whole[index] + (rounded.contains(index) ? 1 : 0) }
+        return seekers
     }
 
     func cityTenantStatus(building ref: AssetRef) -> CityTenantStatus? {
@@ -62,7 +76,7 @@ public extension GameEngine {
             return total
         }
         let complaints = months == 0 ? 0 : (1...months).filter {
-            CityTenants.complains(kind, key: "\(building.id)|\(lodger.name)|\(lodger.sinceWeek)", monthsStayed: $0)
+            CityTenants.complains(kind, key: "\(building.id)|\(lodger.name)|\(lodger.sinceWeek)", monthsStayed: $0, talkedMonth: lodger.talkedMonth)
         }.count
         let full = BuildingCondition.fullUpkeepWeekly(kind: building.kind, floors: building.floors, luxury: building.luxury, tuning: rules.property)
         let restore = rules.property.condition.restorePerFullUpkeep
@@ -76,6 +90,16 @@ public extension GameEngine {
         guard let status = cityTenantStatus(building: ref), status.monthsLeft > Self.tenantNoticeMonths,
               var building = state.building(ref), case .rentedToTown(var tenancy) = building.use else { return false }
         tenancy.lodger?.stayMonths = status.monthsStayed + Self.tenantNoticeMonths
+        building.use = .rentedToTown(tenancy)
+        update { s, _, _ in s.writeBuilding(building, value: s.buildingValue(ref)) }
+        return true
+    }
+
+    @discardableResult
+    mutating func talkToCityTenant(building ref: AssetRef) -> Bool {
+        guard let status = cityTenantStatus(building: ref), var building = state.building(ref), case .rentedToTown(var tenancy) = building.use,
+              tenancy.lodger?.talkedMonth.map({ status.monthsStayed > $0 + CityTenants.calmMonths }) ?? true else { return false }
+        tenancy.lodger?.talkedMonth = status.monthsStayed
         building.use = .rentedToTown(tenancy)
         update { s, _, _ in s.writeBuilding(building, value: s.buildingValue(ref)) }
         return true

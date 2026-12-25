@@ -15,7 +15,7 @@ public struct GoldCosmetic: Equatable, Sendable, Identifiable {
     public var price: Int? {
         guard let p = listPrice else { return nil }
         if let own = ServerPriceBook.shared.value("items", id) { return own }
-        return source == .store ? (GoldPrices.item(id) ?? GoldCosmetics.storePrice(rarity) ?? p) : p
+        return source == .store ? (GoldCosmetics.storePrice(rarity) ?? p) : p
     }
 }
 
@@ -49,7 +49,10 @@ public enum GoldCosmetics {
         return GoldCosmetic(item: item, rarity: rarity, source: source, listPrice: price, value: e["value"].string)
     }
 
-    public static let everything: [GoldCosmetic] = GoldCosmetics.file["cosmetics"].array.map { (e: JSONValue) -> GoldCosmetic in parse(e) } + EventBoxes.cosmetics
+    public static let everything: [GoldCosmetic] = GoldCosmetics.file["cosmetics"].array.filter { (e: JSONValue) -> Bool in isReady(e) }
+        .map { (e: JSONValue) -> GoldCosmetic in parse(e) } + EventBoxes.cosmetics
+
+    static func isReady(_ e: JSONValue) -> Bool { e["artReady"].isNull || e["artReady"].bool }
 
     public static let retired: [GoldCosmetic] = GoldCosmetics.file["retired"].array.map { (e: JSONValue) -> GoldCosmetic in parse(e) }
 

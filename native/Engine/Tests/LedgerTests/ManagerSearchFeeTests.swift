@@ -48,4 +48,41 @@ final class ManagerSearchFeeTests: XCTestCase {
         let (e, _) = try game()
         XCTAssertEqual(ManagerModel.searchFee(currency: e.homeCurrency), e.homeCurrency.scaledPrice(15000))
     }
+
+    func testThePaidShortlistIsKeptOnTheCompany() throws {
+        var (e, id) = try game()
+        let found = try XCTUnwrap(e.searchManagers(companyID: id))
+        XCTAssertEqual(e.successorCandidates(companyID: id).map { $0.id }, found.map { $0.id })
+        XCTAssertTrue(e.hasManagerShortlist(companyID: id))
+    }
+
+    func testHiringFromTheShortlistClearsIt() throws {
+        var (e, id) = try game()
+        let found = try XCTUnwrap(e.searchManagers(companyID: id))
+        XCTAssertEqual(e.hireManager(personID: found[0].id, companyID: id, monthlyWage: found[0].askingMonthlyWage * 1.2), .ok)
+        XCTAssertTrue(e.successorCandidates(companyID: id).isEmpty)
+        XCTAssertFalse(e.hasManagerShortlist(companyID: id))
+    }
+
+    func testTheChanceOfAYesFollowsThePayAndTheAnswer() throws {
+        var (e, id) = try game()
+        let found = try XCTUnwrap(e.searchManagers(companyID: id))
+        let person = found[0]
+        let before = e.state
+        func chance(_ wage: Double) throws -> Double { try XCTUnwrap(e.hireYesChance(post: .manager, companyID: id, personID: person.id, monthlyWage: wage)) }
+        let ask = person.askingMonthlyWage
+        XCTAssertEqual(try chance(ask * 0.5), 0)
+        XCTAssertEqual(try chance(ask * 3), 1)
+        XCTAssertLessThanOrEqual(try chance(ask * 0.9), try chance(ask))
+        XCTAssertEqual(e.state.week, before.week)
+        XCTAssertEqual(e.state.people[person.id]?.value("neg").isNull, true)
+        XCTAssertEqual(e.hireOffer(post: .manager, companyID: id, personID: person.id, monthlyWage: ask * 3), .hired)
+        XCTAssertNil(e.hireYesChance(post: .manager, companyID: id, personID: person.id, monthlyWage: ask))
+    }
+
+    func testTheCvLineUsesPlainWords() {
+        XCTAssertEqual(GameEngine.cvImpression(claimed: 80, experience: 7), "Says: very good \u{00B7} 7 years")
+        XCTAssertEqual(GameEngine.cvImpression(claimed: 55, experience: 1), "Says: good \u{00B7} 1 year")
+        XCTAssertEqual(GameEngine.cvImpression(claimed: 10, experience: nil), "Says: a beginner")
+    }
 }

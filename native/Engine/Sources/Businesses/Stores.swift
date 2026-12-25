@@ -27,6 +27,19 @@ public enum Stores {
         var space: Double
         var staffed: Double
         var equipped: Double
+        var steps = Steps(rooms: true, team: true, equipment: true, role: nil, kit: [])
+        var ready: Int { steps.ready }
+    }
+
+    public static let readySteps = 3
+
+    public struct Steps: Equatable, Sendable {
+        public var rooms: Bool
+        public var team: Bool
+        public var equipment: Bool
+        public var role: String?
+        public var kit: [String]
+        public var ready: Int { (rooms ? 1 : 0) + (team ? 1 : 0) + (equipment ? 1 : 0) }
     }
 
     struct Plan {
@@ -112,6 +125,14 @@ public enum Stores {
             let space = bd.premisesM2 > 0 ? min(largestSize, m2 / bd.premisesM2) : size
             var store = Store(record: record, status: .trading, size: size, space: space, staffed: size, equipped: size)
             let left = readyWeek(record) - w.state.week
+            let lead = needsStaff ? staffNeed(bd, size: size).first : nil
+            let hasTeam: Bool = lead.map { need in
+                need.count == 0 || !(spareStaff[need.role] ?? []).isEmpty || everyone.contains { $0.role == need.role && $0.value(storeKey).int == record.ref.id }
+            } ?? true
+            let hasKit: Bool = countedEquipment(bd).allSatisfy { !$0.isRequired || equipmentNeed($0, size: size) == 0 || (spareEquipment[$0.id] ?? 0) > 0 }
+            store.steps = Steps(rooms: !(isMove(record) || left > 0), team: hasTeam, equipment: hasKit,
+                                role: lead.map { w.catalog.tables.roles[$0.role]?.name ?? $0.role },
+                                kit: countedEquipment(bd).filter { $0.isRequired && equipmentNeed($0, size: size) > 0 }.map(\.name))
             if isMove(record) || left > 0 {
                 store.status = .fittingOut(weeksLeft: max(0, left))
                 out.stores.append(store)
@@ -168,6 +189,16 @@ public enum Stores {
             out.stores.append(store)
         }
         return out
+    }
+
+    public static func readiness(_ s: GameState, businessID: Int, data: GameData) -> [(building: AssetRef, ready: Int)] {
+        guard let co = s.company(businessID), let bd = data.catalog[co.type] else { return [] }
+        return plan(co, bd, World(state: s, data: data)).stores.map { (building: $0.record.ref, ready: $0.ready) }
+    }
+
+    public static func steps(_ s: GameState, businessID: Int, building: AssetRef, data: GameData) -> Steps? {
+        guard let co = s.company(businessID), let bd = data.catalog[co.type] else { return nil }
+        return plan(co, bd, World(state: s, data: data)).stores.first { $0.record.ref == building }?.steps
     }
 
     public static func status(_ s: GameState, businessID: Int, building: AssetRef, data: GameData) -> Status {

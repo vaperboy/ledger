@@ -7,10 +7,6 @@ enum StoreOdds {
         BoxOdds.rarityPercent(kind).filter { (share: (rarity: BoxRarity, percent: Double)) -> Bool in share.percent > 0 }
     }
 
-    static func prizes(_ kind: BoxKind, cash: ((Int) -> String)? = nil) -> [(title: String, percent: Double)] {
-        BoxOdds.disclosure(kind, cash: cash).filter { (line: (title: String, percent: Double)) -> Bool in line.percent > 0 }
-    }
-
     static func percentText(_ percent: Double) -> String {
         let whole: Bool = abs(percent - percent.rounded()) < 0.001
         return Figures.percentPoints(percent, decimals: whole ? 0 : 2)
@@ -82,7 +78,7 @@ struct StoreCoinLabel: View {
         HStack(spacing: MB.Space.snug) {
             if !lead.isEmpty { Text(lead) }
             MBCoin(size: 18)
-            Text(amount.formatted()).monospacedDigit()
+            Text(amount.whole).monospacedDigit()
         }
     }
 }
@@ -106,7 +102,7 @@ struct StoreTierPicker: View {
         return Button { MBHaptics.play(.select); pick(kind) } label: {
             VStack(spacing: MB.Space.xxs) {
                 Text(StoreOdds.tierTitle(kind)).storeText(.name)
-                if kind.isPaid { Text(kind.price.formatted()).storeText(.name, MBStoreTone.gold).monospacedDigit() }
+                if kind.isPaid { Text(kind.price.whole).storeText(.name, MBStoreTone.gold).monospacedDigit() }
             }
             .frame(maxWidth: .infinity, minHeight: 54)
             .storeTile(fill: on ? MBStoreTone.gold.opacity(0.16) : MBStoreTone.ink.opacity(0.07),
@@ -114,7 +110,7 @@ struct StoreTierPicker: View {
             .background(MBStoreTone.navy, in: RoundedRectangle(cornerRadius: MBStoreTone.tileRadius, style: .continuous))
         }
         .buttonStyle(MBPressStyle())
-        .accessibilityLabel(StoreOdds.tierTitle(kind) + " box, " + StoreText.gold(kind.price))
+        .accessibilityLabel(StoreOdds.tierTitle(kind) + " box" + (kind.isPaid ? ", " + StoreText.gold(kind.price) : ""))
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier(identifier + kind.rawValue)
     }

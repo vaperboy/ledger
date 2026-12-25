@@ -9,6 +9,7 @@ begin
   insert into auth.users (id, aud, role) values (u, 'authenticated', 'authenticated');
   insert into public.profiles (id, display_name, adult_confirmed, country_code, created_at, last_seen_at) values (u, nm, true, 'NO', now() - interval '40 days', now());
   perform pg_temp.fund(u, 1000000000);
+  insert into public.device_tokens (token, user_id, environment, categories) values (replace(u::text, '-', '') || replace(u::text, '-', ''), u, 'production', array['auction', 'bid', 'property']);
   return u;
 end $$;
 
@@ -59,6 +60,10 @@ begin
   perform pg_temp.as_user(pip);
   perform pg_temp.fails(format('select public.city_service_bid(%L, ''own.1'', 2500)', j), 'price_outside_market');
   o := public.city_service_bid(j, 'own.1', 2400);
+  if not exists (select 1 from public.push_outbox where user_id = ann and title = 'Offer received' and page = 'city') then raise exception 'offer not told'; end if;
+  perform private.city_service_post(q, ann, (select min(kind) from public.city_service_kinds)) from public.city_places q where q.floors > 0 and not exists (select 1 from public.city_service_jobs x where x.place_id = q.id) order by q.id desc limit 1;
+  if not exists (select 1 from public.push_outbox where user_id = ann and title = 'Your building needs service') then raise exception 'job not told'; end if;
+  delete from public.city_service_jobs x where x.id = (select y.id from public.city_service_jobs y where y.owner_id = ann and y.id <> j order by y.opened_at desc, y.place_id desc limit 1);
   if (select status from public.city_service_offers where id = o) <> 'open' then raise exception 'accepted for an absent owner'; end if;
   perform pg_temp.fails(format('select public.city_service_answer(%L, true)', o), 'offer_gone');
   perform pg_temp.as_user(ann);
@@ -117,6 +122,14 @@ begin
   if (select count(*) from public.city_service_jobs where owner_id is null and stage = 'waiting') > 6 then raise exception 'government posted again'; end if;
   r := public.city_service_map('NO', 'oslo');
   if jsonb_array_length(r) < 1 then raise exception 'map empty'; end if;
+  j := pg_temp.job(ann, 'burstPipe');
+  update public.city_service_jobs set expires_at = now() - interval '1 day' where id = j;
+  perform private.city_service_tick();
+  perform pg_temp.as_user(ann);
+  r := public.city_service_inbox();
+  if not exists (select 1 from jsonb_array_elements(r -> 'lapsed') x where x ->> 'id' = j::text) then raise exception 'lapsed job missing'; end if;
+  if exists (select 1 from jsonb_array_elements(r -> 'jobs') x where x ->> 'id' = j::text) then raise exception 'lapsed job still open'; end if;
+  if r -> 'now' is null then raise exception 'server time missing'; end if;
   if has_function_privilege('anon', 'public.city_service_inbox()', 'execute') then raise exception 'anon can read'; end if;
   if has_table_privilege('authenticated', 'public.city_service_offers', 'select') then raise exception 'table open'; end if;
 end $$;

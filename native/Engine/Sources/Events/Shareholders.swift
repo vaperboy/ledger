@@ -101,9 +101,10 @@ public enum Shareholders {
             let amt = dividendDue(co, policy: pol)
             if amt > 0, JointVenture.isShared(co) {
                 let pay = min(amt, JointVenture.payoutRoom(s, co, fc))
-                if pay > 0, Payments.payDividend(&s, companyID: co.id, amount: pay) == .ok {
+                if pay > 0, Payments.payDividend(&s, companyID: co.id, amount: pay, serverPaidPercent: JointVenture.serverPaidPercent(co)) == .ok {
                     paid = pay
-                    s.note("\(co.name) paid a dividend of \(fc.currency(co.countryCode, s).amount(pay)) under the policy its owners voted for.", tone: "good", companyID: co.id)
+                    let rule = JointVenture.state(co).map { JointVenture.isRemote($0) } == true ? " " + JointVenture.partnerPayRule : ""
+                    s.note("\(co.name) paid a dividend of \(fc.currency(co.countryCode, s).amount(pay)) under the policy its owners voted for." + rule, tone: "good", companyID: co.id)
                 }
             } else if amt > 0 {
                 s.postEvent(kind: "ask", from: "Shareholders of \(co.name)", title: "Dividend for \(co.name) this quarter?",
@@ -112,6 +113,7 @@ public enum Shareholders {
                              data: .object(["co": .number(Double(co.id)), "kind": .string("divq"), "amt": .number(amt)]), expiresWeek: s.week + 4)
             }
         }
+        JointVenture.owePartners(&s, i, amount: paid)
         s.companies[i].set("dq27", .object(["w": .number(Double(s.week)), "paid": .number(paid), "pr": .number(pr)]))
         var list = s.companies[i].value(CompanyKey.shareholders).array
         let idx = list.indices.filter { list[$0]["pct"].double > 0 }

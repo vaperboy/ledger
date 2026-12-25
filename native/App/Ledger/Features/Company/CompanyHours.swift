@@ -1,5 +1,6 @@
 import SwiftUI
 import Businesses
+import Countries
 
 enum CompanyPlaceWords {
     static func filled(_ p: StaffingPlan.Places) -> String { "\(p.filled) of \(p.total) \(p.total == 1 ? "place" : "places")" }
@@ -29,15 +30,28 @@ enum CompanyHourWords {
     static func line(_ h: CustomerHours) -> String {
         var parts: [String] = []
         if let busiest = h.busiestHour { parts.append("Busiest at \(clock(busiest)).") }
-        if let away = h.turnedAway, away > 0 {
+        let away: Int = h.turnedAway ?? 0
+        if away > 0 {
             let who: String = away == 1 ? "1 customer was" : "\(away) customers were"
             parts.append(who + (h.theyWait ? " still waiting at closing." : " turned away."))
-        } else if h.served == 0 {
+        } else if h.served == 0 && h.soldOut == 0 {
             parts.append("No one came.")
-        } else if h.turnedAway == 0 {
+        } else if h.turnedAway == 0 && h.soldOut == 0 {
             parts.append("Everyone who came was served.")
         }
+        if h.soldOut > 0 { parts.append(soldOut(h.soldOut) + ".") }
         return parts.joined(separator: " ")
+    }
+
+    static func soldOut(_ count: Int) -> String { Figures.counted(count, "customer", "customers") + " found it sold out" }
+
+    static func staffDigits(_ count: Int, hour: Int, from: Int, columns: Int, limit: Int) -> String {
+        columns <= limit || (hour - from) % 3 == 0 ? "\(count)" : ""
+    }
+
+    static func row(_ hour: Int, customers: Int, staff: Int?) -> String {
+        let words: String = clock(hour) + ": " + Figures.counted(customers, "customer", "customers")
+        return staff.map { words + ", \($0) staff" } ?? words
     }
 
     static func average(_ days: Int) -> String { days == 1 ? "1 day average" : "\(days) day average" }
@@ -116,8 +130,9 @@ struct CompanyHoursCard: View {
                     .offset(y: MB.Space.xxs / 2 - Self.barHeight * CGFloat(mean / peak))
             }
             Text(label(h)).mbText(.micro, color: MB.inkSoft).lineLimit(1).fixedSize().frame(maxWidth: .infinity)
-            if open.count <= Self.staffColumns && hours.staffTotal > 0 {
-                Text("\(hours.staffByHour[h])").mbText(.micro, color: MB.ink).lineLimit(1).minimumScaleFactor(0.5)
+            if hours.staffTotal > 0 {
+                Text(CompanyHourWords.staffDigits(hours.staffByHour[h], hour: h, from: hours.openFrom, columns: open.count, limit: Self.staffColumns))
+                    .mbText(.caption, color: MB.ink).lineLimit(1).fixedSize()
             }
         }
         .frame(maxWidth: .infinity)
@@ -131,7 +146,7 @@ struct CompanyHoursCard: View {
     private var legend: some View {
         var words: String = "Line: " + CompanyHourWords.average(hours.daysAveraged) + "."
         if hours.staffTotal > 0 {
-            words += open.count <= Self.staffColumns ? " Bottom row: staff on shift." : " Up to \(hours.staffByHour.max() ?? 0) staff on shift at once."
+            words += " Bottom row: staff on shift."
         }
         return Text(words).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
     }
@@ -139,14 +154,8 @@ struct CompanyHoursCard: View {
     private var list: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             ForEach(open, id: \.self) { (h: Int) in
-                Text(row(h)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Text(CompanyHourWords.row(h, customers: hours.lastDay[h], staff: hours.staffTotal > 0 ? hours.staffByHour[h] : nil)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-
-    private func row(_ h: Int) -> String {
-        var words: String = CompanyHourWords.clock(h) + ": \(hours.lastDay[h]) customers"
-        if hours.staffTotal > 0 { words += ", \(hours.staffByHour[h]) staff" }
-        return words
     }
 }

@@ -60,8 +60,24 @@ public extension GameEngine {
     }
 
     static func cvImpression(claimed: Double, experience: Double?) -> String {
-        let level = claimed >= 70 ? "presents as highly capable" : claimed >= 50 ? "presents as capable" : claimed >= 30 ? "presents as still learning the work" : "presents as a beginner"
+        let level = claimed >= 70 ? "Says: very good" : claimed >= 50 ? "Says: good" : claimed >= 30 ? "Says: still learning" : "Says: a beginner"
         guard let e = experience, e > 0 else { return level }
-        return level + ", with \(String(format: "%g", e)) years on the CV"
+        return level + " \u{00B7} \(String(format: "%g", e)) \(e == 1 ? "year" : "years")"
+    }
+
+    func hireYesChance(post: HirePost, companyID: Int?, personID: Int, monthlyWage: Double, terms: Hiring.Terms = Hiring.Terms()) -> Double? {
+        guard let n = state.people[personID], n.employerID == 0, let ctx = postContext(post, companyID: companyID) else { return nil }
+        if hireTermsProblem(post: post, companyID: companyID, personID: personID, terms: terms) != nil { return 0 }
+        let wage = ctx.company.map { max(monthlyWage, World(state: state, data: data).minimumWage($0)) } ?? monthlyWage
+        let talk = Negotiation.State.resume(n, party: ctx.employer, week: state.week)
+        if talk.counter > 0 && wage >= talk.counter { return 1 }
+        let opening = Hiring.position(for: n, factor: hireTalkFactor(post, person: n, terms: terms, ctx: ctx)).opening
+        let range = Hiring.temperament(of: n).reservation
+        guard opening > 0 else { return 1 }
+        let floor = max(range.lowerBound, talk.lastOffer / opening)
+        let share = wage / opening
+        if share >= range.upperBound { return 1 }
+        guard share > floor, range.upperBound > floor else { return 0 }
+        return (share - floor) / (range.upperBound - floor)
     }
 }

@@ -3,6 +3,10 @@ public struct CityLodger: Codable, Equatable, Sendable {
     public var name: String
     public var sinceWeek: Int
     public var stayMonths: Int
+    public var talkedMonth: Int? = nil
+    public var recordedMonth: Int? = nil
+    public var lateMonths: Int? = nil
+    public var lastLate: Bool? = nil
 
     public init(kind: String, name: String, sinceWeek: Int, stayMonths: Int) {
         self.kind = kind

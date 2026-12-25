@@ -1,6 +1,7 @@
 import Countries
 import Foundation
 import Simulation
+import GameCore
 
 struct OfferSummary: Equatable, Sendable {
     enum Kind: Equatable, Sendable {
@@ -37,35 +38,10 @@ struct MoneySummary: Equatable, Sendable, Identifiable {
     var open: Bool
 }
 
-struct StoreSummary: ScreenSummary {
-    var offer = OfferSummary()
-    var stock: [BoxKind] = []
-    var boxes: [BoxKind] = []
-    var eventBoxes: [EventBox] = []
-    var bundles: [BundleSummary] = []
-    var money: [MoneySummary] = []
-    var cardPacks: [BoxKind] = []
-    var firstPurchaseOpen = false
-    var paidBoxesAllowed = false
-
+@MainActor
+enum StoreSummary {
     @MainActor
-    static func make(session: StoreSession, season: SeasonModel, purchases: PurchaseManager, ads: AdCoordinator, premium: Bool, paidBoxesAllowed: Bool) -> StoreSummary {
-        _ = purchases.catalogLoaded
-        var out = StoreSummary()
-        out.paidBoxesAllowed = paidBoxesAllowed
-        out.firstPurchaseOpen = !session.state.firstPurchaseDone
-        out.stock = BoxKind.allCases.filter { session.state.count($0) > 0 && (!$0.isPaid || paidBoxesAllowed) }
-        out.boxes = BoxKind.standard.filter { $0.isPaid }
-        out.cardPacks = BoxKind.cardPacks
-        out.eventBoxes = session.eventBoxes
-        out.offer = offer(session: session, season: season, premium: premium)
-        out.bundles = bundles(session: session)
-        out.money = money(session: session, ads: ads)
-        return out
-    }
-
-    @MainActor
-    private static func offer(session: StoreSession, season: SeasonModel, premium: Bool) -> OfferSummary {
+    static func offer(session: StoreSession, season: SeasonModel, premium: Bool) -> OfferSummary {
         let pass: SeasonPass = season.pass
         let left: Int = pass.daysLeft(today: season.today)
         let title: String = "Season \(pass.seasonNumber) Pass"
@@ -73,14 +49,14 @@ struct StoreSummary: ScreenSummary {
         if premium {
             let ready: Int = pass.claimableCount(isPlus: true)
             let progress: Double = pass.isComplete ? 1 : (Double(pass.tier) + pass.tierProgress) / Double(SeasonPass.tierCount)
-            let days: String = left == 1 ? "1 day left" : "\(left) days left"
+            let days: String = RealTimeWords.daysLeft(left)
             return OfferSummary(kind: .passOpen, title: title, fact: "Step \(pass.tier) of \(SeasonPass.tierCount). " + days, progress: progress, ready: ready)
         }
-        return OfferSummary(kind: .pass, title: title, fact: left == 1 ? "1 day left in this season" : "\(left) days left in this season")
+        return OfferSummary(kind: .pass, title: title, fact: RealTimeWords.daysLeft(left) + " in this season")
     }
 
     @MainActor
-    private static func bundles(session: StoreSession) -> [BundleSummary] {
+    static func bundles(session: StoreSession) -> [BundleSummary] {
         GoldStore.boxBundles.sorted { $0.price > $1.price }.map { (b: BoxBundle) -> BundleSummary in
             let limit: ServerStoreInfo.OfferLimit? = session.offerLimit("bundle", b.id)
             let closed: Bool = limit?.soldOut ?? false
@@ -91,7 +67,7 @@ struct StoreSummary: ScreenSummary {
     }
 
     @MainActor
-    private static func money(session: StoreSession, ads: AdCoordinator) -> [MoneySummary] {
+    static func money(session: StoreSession, ads: AdCoordinator) -> [MoneySummary] {
         let cash: Bool = session.canSellForCash
         var out: [MoneySummary] = []
         if ads.showsFreePack {

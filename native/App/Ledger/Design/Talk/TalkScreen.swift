@@ -1,5 +1,6 @@
 import SwiftUI
 import GameCore
+import OnlineLogic
 
 struct TalkScreen: View {
     let branch: TalkBranch
@@ -26,17 +27,45 @@ struct TalkScreen: View {
         return ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: currency)
     }
 
-    var body: some View {
-        VStack(spacing: 0) {
-            TalkHeader(model: model)
-            TalkReply(model: model)
-            TalkTray(model: model, limit: limit, optionsHeight: areaHeight > 0 ? TalkTray.cap(forScreen: areaHeight) : nil,
-                     canWalkAway: branch.walkAway != nil, composerText: branch.sendText == nil ? nil : $draft,
-                     onFocus: { (t: TalkTerm) -> Void in model.focus(term: t.id) },
-                     onChoose: { (t: TalkTerm, c: TalkChoice) -> Void in choose(t, c) },
-                     onSend: send, onWalkAway: { branch.walkAway?() }, onPick: pick,
-                     onText: sendText, onTrack: { (id: String, v: Double) -> Void in branch.trackMoved(id, v) })
+    private var onePage: Bool {
+        TalkTray.scrollsAsOnePage(hasTerms: model.hasTerms, hasComposer: branch.sendText != nil && model.allowsFreeText,
+                                  hasTrack: model.turn.track != nil)
+    }
+
+    private func tray(cap: CGFloat?) -> some View {
+        TalkTray(model: model, limit: limit, optionsHeight: cap,
+                 canWalkAway: branch.walkAway != nil, composerText: branch.sendText == nil ? nil : $draft,
+                 onFocus: { (t: TalkTerm) -> Void in model.focus(term: t.id) },
+                 onChoose: { (t: TalkTerm, c: TalkChoice) -> Void in choose(t, c) },
+                 onSend: send, onWalkAway: { branch.walkAway?() }, onPick: pick,
+                 onText: sendText, onTrack: { (id: String, v: Double) -> Void in branch.trackMoved(id, v) })
+    }
+
+    @ViewBuilder private var talk: some View {
+        if onePage {
+            ScrollView {
+                VStack(spacing: 0) {
+                    TalkHeader(model: model)
+                    TalkReply(model: model, scrolls: false, onRetry: branch.retry)
+                    Spacer(minLength: 0)
+                    tray(cap: nil)
+                }
+                .frame(minHeight: areaHeight)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+        } else {
+            VStack(spacing: 0) {
+                TalkHeader(model: model)
+                TalkReply(model: model, onRetry: branch.retry)
+                tray(cap: areaHeight > 0 ? TalkTray.cap(forScreen: areaHeight) : nil)
+            }
         }
+    }
+
+    var body: some View {
+        talk
+        .frame(maxHeight: .infinity)
         .onGeometryChange(for: CGFloat.self, of: { (g: GeometryProxy) -> CGFloat in g.size.height }) { (h: CGFloat) in
             if abs(h - areaHeight) > 0.5 { areaHeight = h }
         }
@@ -81,8 +110,9 @@ struct TalkScreen: View {
     }
 
     private func sendText(_ line: String) {
-        model.say(line)
-        branch.sendText?(line)
+        let id: String = RequestKey.make()
+        model.say(line, id: id, delivery: .sending)
+        branch.sendText?(line, id)
     }
 }
 

@@ -3,9 +3,9 @@ import XCTest
 final class AccessibilityAuditTests: XCTestCase {
     var app: XCUIApplication!
 
-    static let largestTextRoutes: [String] = ["home", "phone", "store", "app:bank", "app:luxury", "company:cafe", "seasonPass", "newCompany", "paywall"]
+    static let largestTextRoutes: [String] = ["home", "phone", "store", "app:bank", "app:luxury", "company:cafe", "seasonPass", "newCompany", "plans"]
 
-    static let routes: [String] = ["home", "group", "phone", "store", "app:bank", "stats", "app:market", "app:inbox", "app:news", "app:competition", "app:rankings", "world:overview", "app:airStay", "app:techPro", "app:atlas", "app:luxury", "app:marketplace", "app:auctions", "app:profile", "seasonPass", "company:cafe", "company:cafe:customers", "company:cardealer:salesMarket", "hire:cafe", "entity:0:boardroom", "suppliers", "newCompany", "paywall", "galleryStates"]
+    static let routes: [String] = ["home", "group", "phone", "store", "app:bank", "stats", "app:market", "app:inbox", "app:news", "app:competition", "app:rankings", "world:overview", "app:airStay", "app:techPro", "app:atlas", "app:luxury", "app:marketplace", "app:auctions", "app:profile", "seasonPass", "company:cafe", "company:cafe:customers", "company:cardealer:salesMarket", "hire:cafe", "entity:0:boardroom", "suppliers", "newCompany", "plans", "galleryStates"]
 
     static let auditTimedOut: Int = -56
 
@@ -224,5 +224,61 @@ final class AccessibilityAuditTests: XCTestCase {
     func testAuditLargestText() {
         launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         audit([.dynamicType, .textClipped], routes: Self.largestTextRoutes)
+    }
+
+    static let narrowWidth: CGFloat = 320
+
+    static let moreLargestTextRoutes: [String] = ["group", "app:market", "app:marketplace"]
+
+    func testAuditLargestTextMore() {
+        launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        audit([.dynamicType, .textClipped], routes: Self.moreLargestTextRoutes)
+    }
+
+    static func sideways(_ node: any XCUIElementSnapshot, screenHeight: CGFloat) -> Bool {
+        node.elementType == .scrollView && (node.identifier == "season-track" || node.frame.height < screenHeight * 0.4)
+    }
+
+    static func tooWide(_ node: any XCUIElementSnapshot, column: CGRect, screenHeight: CGFloat) -> [String] {
+        if sideways(node, screenHeight: screenHeight) { return [] }
+        var found: [String] = []
+        let frame: CGRect = node.frame
+        let read: [XCUIElement.ElementType] = [.staticText, .button, .textField, .switch]
+        if read.contains(node.elementType), frame.width > 1, frame.height > 1, frame.maxY > 0, frame.minY < screenHeight {
+            let crossesLeft: Bool = frame.minX < column.minX - 1 && frame.maxX > column.minX + 1
+            let crossesRight: Bool = frame.minX < column.maxX - 1 && frame.maxX > column.maxX + 1
+            if frame.width > column.width + 1 || crossesLeft || crossesRight {
+                found.append("\(node.identifier) \(node.label) \(NSCoder.string(for: frame))")
+            }
+        }
+        return found + node.children.flatMap { tooWide($0, column: column, screenHeight: screenHeight) }
+    }
+
+    func checkNarrow(_ routes: [String]) {
+        launch(["-ui-width", String(Int(Self.narrowWidth))])
+        let screen: CGRect = app.frame
+        let column = CGRect(x: screen.midX - Self.narrowWidth / 2, y: 0, width: Self.narrowWidth, height: screen.height)
+        for route in routes {
+            open(route)
+            keepScreen("narrow-" + route)
+            guard let tree = try? app.snapshot() else {
+                XCTFail(route + " gave no snapshot")
+                continue
+            }
+            let found: [String] = Self.tooWide(tree, column: column, screenHeight: screen.height)
+            XCTAssertEqual(found.count, 0, route + " is wider than 320 points | " + found.joined(separator: " | "))
+        }
+    }
+
+    func testNarrowWidthFirst() {
+        checkNarrow(Array(Self.routes.prefix(10)))
+    }
+
+    func testNarrowWidthSecond() {
+        checkNarrow(Array(Self.routes.dropFirst(10).prefix(10)))
+    }
+
+    func testNarrowWidthThird() {
+        checkNarrow(Array(Self.routes.dropFirst(20)))
     }
 }

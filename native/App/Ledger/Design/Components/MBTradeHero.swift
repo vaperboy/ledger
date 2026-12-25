@@ -193,10 +193,10 @@ struct MBTradeHero: View, Equatable {
                     Text(summary.gaugeCentre).mbText(.rowFigure).lineLimit(1)
                     Text(summary.gaugeLabel).mbText(.micro, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
                 }
-                .fixedSize()
+                .mbFixedUnlessLarge()
             }
         }
-        .frame(height: MB.Space.touch)
+        .frame(minHeight: MB.Space.touch)
         .mbCard(lift: .flat)
         .animation(MBMotion.fade, value: summary.statusText)
         .accessibilityElement(children: .ignore)

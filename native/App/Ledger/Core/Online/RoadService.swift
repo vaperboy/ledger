@@ -53,6 +53,7 @@ struct RoadFactsRead: Decodable, Equatable, Sendable {
     var busy: Bool
     var jobs: Bool
     var landmark: Bool
+    var footfall: Int? = nil
 }
 
 struct RoadPointsRead: Decodable, Equatable, Sendable {
@@ -168,12 +169,23 @@ extension SupabaseOnlineService {
     }
 }
 
+enum RoadTrouble: Equatable, Sendable { case signedOut, noAnswer }
+
 @MainActor @Observable final class RoadStore {
     static let shared = RoadStore()
 
     private(set) var states: [String: RoadStateRead] = [:]
     private(set) var revision = 0
-    private(set) var failed: Set<String> = []
+    private(set) var troubles: [String: RoadTrouble] = [:]
+
+    var failed: Set<String> { Set(troubles.keys) }
+
+    func trouble(_ key: CityKey) -> RoadTrouble? { troubles[key.text] }
+
+    func retry(_ key: CityKey, store: GameStore) async {
+        troubles[key.text] = nil
+        await load(key, store: store)
+    }
 
     func state(_ key: CityKey) -> RoadStateRead? { states[key.text] }
 
@@ -182,12 +194,12 @@ extension SupabaseOnlineService {
             states[key.text] = read
             revision += 1
         }
-        failed.remove(key.text)
+        troubles[key.text] = nil
     }
 
     func load(_ key: CityKey, store: GameStore) async {
         guard let service = ServerWorldStore.shared.service, !key.cityID.isEmpty else {
-            failed.insert(key.text)
+            troubles[key.text] = .signedOut
             return
         }
         do {
@@ -198,7 +210,7 @@ extension SupabaseOnlineService {
             let levels: [String: Int] = Dictionary(read.streets.map { ($0.street, $0.level) }, uniquingKeysWith: max)
             store.act { (e: inout GameEngine) in e.applyTraffic(countryCode: key.countryCode, cityID: key.cityID, streets: levels) }
         } catch {
-            failed.insert(key.text)
+            troubles[key.text] = .noAnswer
         }
     }
 
@@ -213,10 +225,13 @@ extension SupabaseOnlineService {
 
     func night(companyID: Int, on: Bool, store: GameStore) async {
         store.act { (e: inout GameEngine) in e.setNightDelivery(companyID: companyID, on) }
-        try? await ServerWorldStore.shared.service?.roadNight(companyKey: "own.\(companyID)", on: on)
+        do { try await ServerWorldStore.shared.service?.roadNight(companyKey: "own.\(companyID)", on: on) } catch {
+            store.show(RoadStore.refusal(error), tone: "warn")
+        }
     }
 
     static func refusal(_ error: Error) -> String {
+        if case OnlineError.notAvailable = error { return OnlineError.notAvailableLine }
         guard case OnlineError.rejected(let code) = error else { return "Not available right now. Try again soon." }
         switch code {
         case "insufficient_funds": return "Not enough money."
@@ -230,16 +245,25 @@ extension SupabaseOnlineService {
 }
 
 enum RoadText {
+    static func reason(_ trouble: RoadTrouble) -> String {
+        switch trouble {
+        case .signedOut: return "Sign in to see traffic."
+        case .noAnswer: return "Could not load traffic. Try again."
+        }
+    }
+
     static func street(_ key: String) -> String {
         let words: String = key.split(separator: ":", maxSplits: 1).last.map(String.init) ?? key
         return words.trimmingCharacters(in: .whitespaces)
     }
 
-    static func weeks(until: Double, now: Date = Date()) -> Int {
+    static func days(until: Double, now: Date = Date()) -> Int {
         max(0, Int(((until - now.timeIntervalSince1970) / 86_400).rounded(.up)))
     }
 
-    static func weekCount(_ n: Int) -> String { n == 1 ? "1 week" : "\(n) weeks" }
+    static func realDays(_ n: Int) -> String { RealTimeWords.days(n) }
+
+    static func wait(until: Double, now: Date = Date()) -> String { realDays(max(1, days(until: until, now: now))) }
 
     static func lose(more: Int, moved: Int) -> Int { max(0, 100 - more - moved) }
 

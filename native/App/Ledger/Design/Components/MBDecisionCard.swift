@@ -9,6 +9,7 @@ struct MBDecisionCard: View {
     let onOpenInbox: () -> Void
     let onOpenLink: (NavRoute) -> Void
     var answersFirst: Bool = false
+    var flat: Bool = false
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -29,8 +30,8 @@ struct MBDecisionCard: View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             if let band = summary.look.band {
                 MBPictureBand(art: .painting(band), kind: "", height: 84)
-                    .padding(.horizontal, -MB.Space.l)
-                    .padding(.top, -MB.Space.l)
+                    .padding(.horizontal, flat ? 0 : -MB.Space.card)
+                    .padding(.top, flat ? 0 : -MB.Space.card)
             }
             HStack(spacing: MB.Space.m) {
                 senderMark
@@ -40,12 +41,12 @@ struct MBDecisionCard: View {
                     if !summary.role.isEmpty { Text(summary.role).mbText(.caption, color: MB.inkSoft) }
                 }
                 Spacer(minLength: MB.Space.s)
-                if summary.hasSenderArt, let lead = summary.look.lead { leadView(lead) }
+                if let lead = summary.trailingMark { leadView(lead) }
             }
             if let caption = summary.look.caption {
                 Text(caption).mbText(.micro, color: MB.inkFaint)
             }
-            Text(summary.question).mbText(.body, color: MB.ink).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+            Text(summary.question).mbText(.body, color: MB.ink).lineLimit(answersFirst ? nil : 3).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("home-decision-question")
             if !answersFirst { factsLine }
             answers
@@ -67,9 +68,9 @@ struct MBDecisionCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
+        .modifier(MBDecisionSurface(flat: flat))
         .overlay {
-            if summary.look.goldEdge || summary.isStrategic {
+            if !flat && (summary.look.goldEdge || summary.isStrategic) {
                 RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MBEdge(MB.brassEdge), lineWidth: MB.Stroke.hair)
             }
         }
@@ -78,9 +79,14 @@ struct MBDecisionCard: View {
         .accessibilityAddTraits(.isHeader)
     }
 
+    static func sideMark(_ lead: MBEventLead?) -> MBEventLead? {
+        if case .glyph(let icon)? = lead, icon == MBEventFamily.decision.glyph { return nil }
+        return lead
+    }
+
     @ViewBuilder private var factsLine: some View {
         if !summary.facts.isEmpty {
-            Text(summary.facts).mbText(.caption, color: MB.inkSoft).lineLimit(answersFirst ? 4 : 3).fixedSize(horizontal: false, vertical: true)
+            Text(summary.facts).mbText(.caption, color: MB.inkSoft).lineLimit(answersFirst ? nil : 3).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("home-decision-facts")
         }
     }
@@ -109,7 +115,7 @@ struct MBDecisionCard: View {
                         Text(refusal).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("home-decision-refusal-\(o.id)")
                     } else if !o.effect.isEmpty {
-                        Text(o.effect).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+                        Text(o.effect).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Spacer(minLength: MB.Space.s)
@@ -181,5 +187,21 @@ struct MBDecisionCard: View {
 
     static func signed(_ v: Double, code: String) -> String {
         NumberStyle.home.number(v, signed: true) + "\u{00A0}" + (code.isEmpty ? "USD" : code)
+    }
+}
+
+extension DecisionCardSummary {
+    var trailingMark: MBEventLead? {
+        guard hasSenderArt, let lead = look.lead else { return nil }
+        if case .glyph = lead { return nil }
+        return lead
+    }
+}
+
+private struct MBDecisionSurface: ViewModifier {
+    let flat: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if flat { content } else { content.mbCard() }
     }
 }

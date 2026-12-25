@@ -101,7 +101,6 @@ struct CompanySalePage: View {
                     Text("Your \(Figures.percentPoints(s.ownership, decimals: 0)) is worth about \(cur.amount(s.yourPartWorth)).").mbText(.caption, color: MB.inkSoft)
                 }
             }
-            if let worth = s.worth { CompanyWorthRow(worth: worth, currency: cur) }
             if s.isListedPublic {
                 NavigationLink {
                     PublicCompanyPage(companyID: co.id).environment(store).modifier(CompanyColours(companyID: co.id))
@@ -110,17 +109,16 @@ struct CompanySalePage: View {
                 }
                 .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                 .accessibilityIdentifier("sell-page-exchange")
+                if let worth = s.worth { CompanyWorthRow(worth: worth, currency: cur) }
             } else if s.isListedInMarketplace {
                 Text("For sale in Marketplace. Bids arrive there.").mbText(.body, color: MB.inkSoft)
+                if let worth = s.worth { CompanyWorthRow(worth: worth, currency: cur) }
                 Button("Open Marketplace") { MBHaptics.play(.tick); store.openApp(.marketplace) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("sell-open-marketplace")
             } else {
                 TradeListingEditor(target: .business(co.id), listed: {}, heading: false)
-                MBRowStack {
-                    MBRow(title: "Your team is safe", subtitle: "They keep their jobs for 90 days", leading: { MBIconView(.team, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
-                    MBRow(title: "Money is held safely", subtitle: "Held from the buyer's bid until you sign or refuse", leading: { MBIconView(.lock, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
-                }
+                if let worth = s.worth { CompanyWorthRow(worth: worth, currency: cur) }
                 NavigationLink {
                     GoPublicPage(companyID: co.id).environment(store).modifier(CompanyColours(companyID: co.id))
                 } label: {
@@ -180,10 +178,11 @@ struct CompanyBidsView: View {
                 MBRowStack {
                     ForEach(listing.bids) { (row: ServerBid) in
                         Button { chosen = row.id } label: {
-                            MBRow(title: row.name, subtitle: "Level \(row.level), \(Figures.counted(row.daysLeft, "day", "days")) left",
+                            MBRow(title: row.name, subtitle: "Level \(row.level), " + RealTimeWords.daysLeft(row.daysLeft),
                                   leading: { MBIconWell(icon: row.id == bid?.id ? .signature : .people) }) {
                                 Text(store.amount(row.price)).mbText(.rowFigure).monospacedDigit()
                             }
+                            .subtitleClock(.real)
                         }
                         .buttonStyle(MBRowButtonStyle())
                         .accessibilityAddTraits(row.id == bid?.id ? .isSelected : [])
@@ -285,7 +284,7 @@ struct CompanyBidBar: View {
                 MBRoundButton(icon: .plus, label: "Raise bid", size: 44) { price = min(high, amount + step) }
             }
             if offer.isWhole {
-                MBRow(title: "Team stays 90 days", subtitle: "You cannot lay them off before then") { MBStatusPill(text: "Included", state: .ok) }
+                MBRow(title: "Team stays 90 of your days", subtitle: "You cannot lay them off before then") { MBStatusPill(text: "Included", state: .ok) }
                     .accessibilityIdentifier("mk-keep-team")
             }
             Text("Held until answered: \(store.amount(amount + tax)) with transfer tax.").mbText(.caption, color: MB.inkSoft)
@@ -302,15 +301,13 @@ struct CompanyBidBar: View {
                     .accessibilityIdentifier("mk-bid-withdraw")
             }
         }
-        .modifier(MBPopupModifier(key: "mk-counter-sign", priority: .confirm, active: signing,
-                                  draw: .drawer(title: "", detent: .fit, bleed: false, paper: false),
-                                  onClose: { signing = false }, onDismiss: nil, card: { signCard(offer) }))
+        .mbSheet(isPresented: $signing, detent: .page, paper: true) { signCard(offer) }
     }
 
     @ViewBuilder private func signCard(_ offer: ServerBusinessListing) -> some View {
         if let mine = offer.myBid, mine.counter > 0 {
             SignPopup(title: "Buy \(offer.name)", to: offer.sellerName,
-                      note: offer.isWhole ? "The team comes with it and cannot be laid off for 90 days. The sale is final." : "The sale is final once you sign.",
+                      note: offer.isWhole ? "The team comes with it and cannot be laid off for 90 days of your game. The sale is final." : "The sale is final once you sign.",
                       fee: store.amount(mine.counter * offer.transferTaxRate), wait: "at once", button: "Sign and buy", closesFirst: false,
                       onSend: { signing = false; Task { @MainActor in _ = await bid(mine.counter) } },
                       onClose: { signing = false })

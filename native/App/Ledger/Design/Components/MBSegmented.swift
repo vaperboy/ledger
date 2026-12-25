@@ -28,7 +28,7 @@ struct MBSegmented<T: Hashable>: View {
     }
 
     private var progress: MBPageProgress { MBPageProgress.channel(T.self) }
-    private var thumbInset: CGFloat { style == .range ? MB.Space.m - MB.Space.xxs : 0 }
+    private var thumbInset: CGFloat { MBSegmentMetrics.thumbInset(range: style == .range, stacked: type.isAccessibilitySize) }
 
     private var pillRect: CGRect? {
         guard !items.isEmpty else { return nil }
@@ -86,6 +86,7 @@ struct MBSegmented<T: Hashable>: View {
         }
         .coordinateSpace(name: "mbSegmentStrip")
         .background(alignment: .topLeading) { pill }
+        .geometryGroup()
     }
 
     @ViewBuilder private var pill: some View {
@@ -118,6 +119,7 @@ struct MBSegmented<T: Hashable>: View {
                 }
             }
             .padding(.horizontal, MB.Space.s)
+            .padding(.vertical, stacked ? MB.Space.xs : 0)
             .frame(maxWidth: fills ? .infinity : nil, minHeight: MB.Space.touch)
             .contentShape(Rectangle())
         }
@@ -130,4 +132,8 @@ struct MBSegmented<T: Hashable>: View {
         .accessibilityIdentifier(identifier?(item) ?? "")
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
+}
+
+enum MBSegmentMetrics {
+    static func thumbInset(range: Bool, stacked: Bool) -> CGFloat { range && !stacked ? MB.Space.m - MB.Space.xxs : 0 }
 }

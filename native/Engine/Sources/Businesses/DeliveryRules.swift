@@ -11,6 +11,7 @@ public enum DeliveryRules {
     static let speedKey = "dsp"
     static let ownWarehouseKey = "whc"
     static let rentedSpaceKey = "wsp"
+    static let rentedOutKey = "wro"
 
     public static let importSeller = "cp-market"
     public static let fastImportDays = 2
@@ -52,10 +53,15 @@ public enum DeliveryRules {
     }
 
     public static func importParts(_ good: GoodID, price: Double) -> (goods: Double, freight: Double, customs: Double) {
+        let table = TradeRoutes.table
         let volume = GoodsMarket.good(good)?.volume ?? 0
-        let priceClass = GoodsMarket.good(good).flatMap { GoodsMarket.rules.kinds[$0.kind.rawValue] } ?? ""
-        let freight = CentRounding.cents(min(TradeRoutes.table.freight(volume: volume, price: price, distance: "regional"), price / 2))
-        let customs = CentRounding.cents(min(TradeRoutes.table.customs(priceClass: priceClass, price: price, distance: "regional"), price - freight))
+        let priceClass = GoodsMarket.kindClass(of: good)
+        let distance = GoodsMarket.importDistance
+        let carried = table.freight(volume: volume, price: 0, distance: distance)
+        let perUnitOfPrice = 1 + table.freight(volume: 0, price: 1, distance: distance) + table.customs(priceClass: priceClass, price: 1, distance: distance)
+        let base = max(0, price - carried) / perUnitOfPrice
+        let freight = CentRounding.cents(min(table.freight(volume: volume, price: base, distance: distance), price))
+        let customs = CentRounding.cents(min(table.customs(priceClass: priceClass, price: base, distance: distance), price - freight))
         return (CentRounding.cents(price - freight - customs), freight, customs)
     }
 
@@ -73,6 +79,13 @@ public enum DeliveryRules {
     public static func setOwnWarehouses(_ s: inout GameState, _ countries: Set<String>) { store(&s, ownWarehouseKey, countries) }
 
     public static func setRentedSpace(_ s: inout GameState, _ countries: Set<String>) { store(&s, rentedSpaceKey, countries) }
+
+    public static func rentedOutM2(_ s: GameState, placeID: String) -> Double { s.rest[rentedOutKey]?[placeID].double ?? 0 }
+
+    public static func setRentedOut(_ s: inout GameState, _ squareMetres: [String: Double]) {
+        let kept = squareMetres.filter { $0.value > 0 }
+        s.rest[rentedOutKey] = kept.isEmpty ? nil : .object(kept.mapValues { .number($0) })
+    }
 
     public static func importFactor(_ s: GameState, countryCode: String) -> Double {
         warehouseCountries(s).contains(countryCode) ? 1 - GoodsMarket.rules.trade.warehouseSaving : 1

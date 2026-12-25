@@ -13,6 +13,7 @@ final class MBEventCenter {
     private(set) var heldToasts: [MBEvent] = []
     private(set) var heldCards: [MBEvent] = []
     private(set) var isHolding = false
+    private(set) var dayRunning = false
     private(set) var openTasks: Set<String> = []
     private(set) var coveredByStage = false
     private(set) var startCovers = false
@@ -38,6 +39,7 @@ final class MBEventCenter {
         var week: Int
     }
 
+    @ObservationIgnored var questionsPending: @MainActor () -> Bool = { false }
     @ObservationIgnored private(set) var stageTaps = DayTapGuard()
     @ObservationIgnored var heroFrame: CGRect = .zero
     @ObservationIgnored private(set) var postedAt: [String: Date] = [:]
@@ -49,7 +51,9 @@ final class MBEventCenter {
     private static let collapsedPrefix = "more."
 
     var taskOpen: Bool { !openTasks.isEmpty }
-    var alarmPending: Bool { stage?.level == .alarm || !waitingAlarms.isEmpty }
+    var alarmPending: Bool { stage?.level == .alarm || (!waitingAlarms.isEmpty && !questionsPending()) }
+
+    func questionsChanged() { pump() }
 
     func post(_ e: MBEvent) {
         if gameOverStarted != nil && e.row != .gameOver { return }
@@ -122,6 +126,11 @@ final class MBEventCenter {
         toasts.removeAll()
     }
 
+    func holdForDay() {
+        dayRunning = true
+        hold()
+    }
+
     func releaseCards() {
         let now = Date()
         for card in heldCards { postedAt[card.id] = now }
@@ -145,6 +154,7 @@ final class MBEventCenter {
             also.moment = MBMomentContent(headline: "Also today", figure: .none, closingList: folded.map { $0.title })
             waitingMoments = Array(waitingMoments.prefix(2)) + [also]
         }
+        dayRunning = false
         isHolding = false
         promote()
         pump()
@@ -166,7 +176,7 @@ final class MBEventCenter {
     }
 
     private func settleTasks() {
-        if openTasks.isEmpty { endHold() } else { pump() }
+        if openTasks.isEmpty && !dayRunning { endHold() } else { pump() }
     }
 
     func surfaceAlarm() {
@@ -201,6 +211,7 @@ final class MBEventCenter {
         waitingMoments = []
         stage = nil
         openTasks = []
+        dayRunning = false
         gameOverStarted = .now
         gridEffect = .powerDown(started: .now)
     }
@@ -213,6 +224,7 @@ final class MBEventCenter {
         heldToasts = []
         heldCards = []
         isHolding = false
+        dayRunning = false
         openTasks = []
         coveredByStage = false
         stage = nil
@@ -286,7 +298,7 @@ final class MBEventCenter {
 
     private func pump() {
         guard !startCovers, gameOverStarted == nil else { return }
-        if stage == nil, let a = waitingAlarms.first, (!isHolding && !taskOpen) || a.row == .gameOver {
+        if stage == nil, let a = waitingAlarms.first, (!isHolding && !taskOpen && !questionsPending()) || a.row == .gameOver {
             waitingAlarms.removeFirst()
             toasts = []
             gridEffect = .alarmStrike(companyID: a.companyID, started: .now)
@@ -294,7 +306,7 @@ final class MBEventCenter {
             return
         }
         guard !isHolding else { return }
-        if stage == nil, waitingAlarms.isEmpty, !taskOpen, !coveredByStage, !waitingMoments.isEmpty {
+        if stage == nil, waitingAlarms.isEmpty, !taskOpen, !coveredByStage, !questionsPending(), !waitingMoments.isEmpty {
             stage = waitingMoments.removeFirst()
             return
         }

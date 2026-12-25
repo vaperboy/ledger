@@ -36,6 +36,12 @@ enum MBTalkKind: String, Codable, CaseIterable {
     }
 }
 
+struct MBTalkPlayer: Equatable, Codable {
+    var colour: Int
+    var seed: String
+    var look: String? = nil
+}
+
 struct MBTalkParty: Equatable, Codable {
     var name: String
     var role: String
@@ -43,10 +49,11 @@ struct MBTalkParty: Equatable, Codable {
     var crest: MBArtKey? = nil
     var icon: MBIcon? = nil
     var mood: Double? = nil
+    var player: MBTalkPlayer? = nil
 
     var initial: String { name.first.map { String($0).uppercased() } ?? "" }
 
-    enum CodingKeys: String, CodingKey { case name, role, face, crest, icon, mood }
+    enum CodingKeys: String, CodingKey { case name, role, face, crest, icon, mood, player }
 }
 
 enum MBTalkStatus: String, Codable { case needsAnswer, waiting, resolved, closed }
@@ -191,6 +198,8 @@ extension NavRoute: Codable {
             guard let id = Int(parts[1]), let section = CompanySection(key: parts[2]) else { return nil }
             return .companyAt(id, section)
         case ("hire", 2): return Int(parts[1]).map { NavRoute.hire($0) }
+        case ("group", 2): return GroupPage(rawValue: parts[1]).map { NavRoute.groupPage($0) }
+        case ("entityOwners", 2): return .entityOwners(parts[1])
         case ("app", 2): return parts[1] == "homes" ? .house("") : PhoneLink(key: parts[1]).map { $0.route }
         case ("house", 1): return .house("")
         case ("house", 2): return .house(parts[1])

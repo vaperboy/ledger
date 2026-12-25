@@ -32,7 +32,9 @@ protocol SharedBuildService: Sendable {
     func centreMine() async throws -> [CityTenancy]
     func centreQuote(place: String, units: Int) async throws -> CityCentreQuote
     func centreOpen(place: String, name: String, units: Int, unitRent: Int, anchorRent: Int) async throws -> CityCentre
+    func centreSetRent(place: String, unit: Int, rent: Int) async throws -> CityCentre
     func centreLeave(place: String, unit: Int) async throws
+    func centreRemove(place: String, unit: Int) async throws -> CityCentre
     func centreClose(place: String) async throws
     func ventureQuote(place: String, kind: String, floors: Int, builder: Bool) async throws -> CityVentureQuote
     func ventureOffer(place: String, kind: String, floors: Int, builder: String, lender: String) async throws -> CityVenture
@@ -50,7 +52,9 @@ extension SharedBuildService {
     func centreMine() async throws -> [CityTenancy] { throw OnlineError.offline }
     func centreQuote(place: String, units: Int) async throws -> CityCentreQuote { throw OnlineError.offline }
     func centreOpen(place: String, name: String, units: Int, unitRent: Int, anchorRent: Int) async throws -> CityCentre { throw OnlineError.offline }
+    func centreSetRent(place: String, unit: Int, rent: Int) async throws -> CityCentre { throw OnlineError.offline }
     func centreLeave(place: String, unit: Int) async throws { throw OnlineError.offline }
+    func centreRemove(place: String, unit: Int) async throws -> CityCentre { throw OnlineError.offline }
     func centreClose(place: String) async throws { throw OnlineError.offline }
     func ventureQuote(place: String, kind: String, floors: Int, builder: Bool) async throws -> CityVentureQuote { throw OnlineError.offline }
     func ventureOffer(place: String, kind: String, floors: Int, builder: String, lender: String) async throws -> CityVenture { throw OnlineError.offline }
@@ -83,8 +87,16 @@ extension SupabaseOnlineService {
         try decode(CityCentre.self, try await rpcData("centre_open", ["p_place": place, "p_name": name, "p_units": units, "p_unit_rent": unitRent, "p_anchor_rent": anchorRent]))
     }
 
+    func centreSetRent(place: String, unit: Int, rent: Int) async throws -> CityCentre {
+        try decode(CityCentre.self, try await rpcData("centre_set_rent", ["p_place": place, "p_unit": unit, "p_rent": rent]))
+    }
+
     func centreLeave(place: String, unit: Int) async throws {
         _ = try await rpcData("centre_leave", ["p_place": place, "p_unit": unit])
+    }
+
+    func centreRemove(place: String, unit: Int) async throws -> CityCentre {
+        try decode(CityCentre.self, try await rpcData("centre_remove", ["p_place": place, "p_unit": unit]))
     }
 
     func centreClose(place: String) async throws {

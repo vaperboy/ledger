@@ -6,7 +6,7 @@ import Simulation
 
 struct SetupChecklistSummary: ScreenSummary {
     enum ActionKind: Equatable {
-        case sign(docID: String)
+        case papers(docIDs: [String], fee: Double)
         case review
         case rent
         case buy(equipmentID: String)
@@ -43,16 +43,10 @@ struct SetupChecklistSummary: ScreenSummary {
             guard let kind = e.tradeInfo(companyID: companyID)?.premisesKind else { return false }
             return kind != "none"
         }()
-        let items: [Item] = raw.map { (it: OpeningChecklist.Item) -> Item in
+        var items: [Item] = raw.filter { (it: OpeningChecklist.Item) -> Bool in !it.id.hasPrefix("doc:") }.map { (it: OpeningChecklist.Item) -> Item in
             var action: ActionKind = .none
-            var refused = false
             if !it.isDone {
-                if it.id.hasPrefix("doc:") {
-                    let docID = String(it.id.dropFirst(4))
-                    let st: String = co?.value("docs")[docID]["st"].string ?? ""
-                    refused = st == "rejected"
-                    action = ["", "rejected", "lapsed"].contains(st) ? .sign(docID: docID) : .review
-                } else if it.id == "prem" && needsPlace {
+                if it.id == "prem" && needsPlace {
                     action = .rent
                 } else if it.id.hasPrefix("eq:") {
                     action = .buy(equipmentID: String(it.id.dropFirst(3)))
@@ -67,7 +61,11 @@ struct SetupChecklistSummary: ScreenSummary {
                     action = gap > 0 ? .loan(amount: (gap / 100).rounded(.up) * 100) : .stock
                 }
             }
-            return Item(id: it.id, title: it.title, detail: it.detail, isDone: it.isDone, cost: it.cost, action: action, refused: refused)
+            return Item(id: it.id, title: it.title, detail: it.detail, isDone: it.isDone, cost: it.cost, action: action, refused: false)
+        }
+        if let first = raw.firstIndex(where: { (it: OpeningChecklist.Item) -> Bool in it.id.hasPrefix("doc:") }) {
+            let before: Int = raw[..<first].filter { (it: OpeningChecklist.Item) -> Bool in !it.id.hasPrefix("doc:") }.count
+            items.insert(papers(e, companyID: companyID, raw.filter { (it: OpeningChecklist.Item) -> Bool in it.id.hasPrefix("doc:") }), at: before)
         }
         let done: Int = items.filter { $0.isDone }.count
         let fresh: Bool = done == 0 && (co.map { e.state.week - $0.foundedWeek <= 1 } ?? false)
@@ -78,6 +76,26 @@ struct SetupChecklistSummary: ScreenSummary {
             openingDays: e.daysToOpeningCheck(companyID: companyID),
             isFresh: fresh)
     }
+
+    private static func papers(_ e: GameEngine, companyID: Int, _ docs: [OpeningChecklist.Item]) -> Item {
+        let held = e.state.company(companyID)?.value("docs")
+        let missing: [OpeningChecklist.Item] = docs.filter { (it: OpeningChecklist.Item) -> Bool in !it.isDone }
+        var toApply: [String] = []
+        var fee: Double = 0
+        var refused = false
+        for it in missing {
+            let docID = String(it.id.dropFirst(4))
+            let st: String = held?[docID]["st"].string ?? ""
+            guard ["", "rejected", "lapsed"].contains(st) else { continue }
+            refused = refused || st == "rejected"
+            toApply.append(docID)
+            fee += e.documentForm(companyID: companyID, documentID: docID)?.fee ?? it.cost
+        }
+        let action: ActionKind = missing.isEmpty ? .none : (toApply.isEmpty ? .review : .papers(docIDs: toApply, fee: fee))
+        let named: [OpeningChecklist.Item] = missing.isEmpty ? docs : missing
+        return Item(id: "papers", title: "Papers", detail: named.map { $0.title }.joined(separator: ", "), isDone: missing.isEmpty,
+                    cost: missing.reduce(0) { $0 + $1.cost }, action: action, refused: refused)
+    }
 }
 
 struct CompanySetupScreen: View {
@@ -86,7 +104,6 @@ struct CompanySetupScreen: View {
     var engine: GameEngine
     var company: Company
     @State private var summary: SetupChecklistSummary?
-    @State private var signing: String?
     @State private var sealShown = false
 
     var body: some View {
@@ -100,9 +117,6 @@ struct CompanySetupScreen: View {
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .task(id: tabActive ? store.revision : -1) { if tabActive { build() } }
-        .mbSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } }), detent: .page) {
-            if let id = signing { DocumentSignSheet(companyID: company.id, documentID: id) { signing = nil }.presentationBackground(.clear) }
-        }
     }
 
     private func build() {
@@ -174,7 +188,7 @@ struct CompanySetupScreen: View {
 
     private func icon(_ a: SetupChecklistSummary.ActionKind) -> MBIcon {
         switch a {
-        case .sign, .review: return .document
+        case .papers, .review: return .document
         case .rent: return .bed
         case .buy: return .laptop
         case .line: return .factory
@@ -199,37 +213,64 @@ struct CompanySetupScreen: View {
         MBRow(title: it.title, subtitle: it.detail.isEmpty ? nil : it.detail) {
             MBIconView(.check, size: MB.Icon.m, color: MB.gain)
         } trailing: {
-            EmptyView()
+            MBIconView(.check, size: MB.Icon.s, color: MB.gain).accessibilityHidden(true)
         }
         .accessibilityValue("Done")
     }
 
     @ViewBuilder private func actionChip(_ it: SetupChecklistSummary.Item) -> some View {
         switch it.action {
-        case .sign(let docID):
-            MBChip(title: it.refused ? "Apply again" : "Fill in") { signing = docID }
+        case .papers(let docIDs, let fee):
+            step(fee > 0 ? engine.currency(for: company).compact(fee) : it.refused ? "Apply again" : "Get") { getPapers(docIDs) }
+                .accessibilityLabel(fee > 0 ? "Apply for the papers, \(engine.currency(for: company).compact(fee))" : "Get the papers")
+                .accessibilityIdentifier("setup-papers")
         case .review:
             MBStatusPill(text: "Under review", state: .live)
         case .rent:
-            MBChip(title: "Rent in AirStay") { store.openAirStay(companyID: company.id) }
+            step("Rent in AirStay") { store.openAirStay(companyID: company.id) }
         case .buy(let equipmentID):
-            MBChip(title: "Buy") { store.openMachineMarket(companyID: company.id, equipmentID: equipmentID) }
+            step("Buy") { store.openMachineMarket(companyID: company.id, equipmentID: equipmentID) }
                 .accessibilityLabel("Buy in the Marketplace")
         case .line:
-            MBChip(title: "Set up") { setUpLines() }
+            step("Set up") { setUpLines() }
                 .accessibilityIdentifier("setup-production-line")
         case .hire:
-            MBChip(title: "Hire") { store.push(.hire(company.id)) }
+            step("Hire now") { store.push(.hire(company.id)) }
                 .accessibilityIdentifier("setup-hire")
         case .stock:
-            MBChip(title: "Order") { orderStock() }
+            step("Order") { orderStock() }
                 .accessibilityIdentifier("setup-stock")
         case .order:
-            MBChip(title: "Order") { store.push(.ops(company.id, OpsPart.equipment.rawValue)) }
+            step("Order") { store.push(.ops(company.id, OpsPart.equipment.rawValue)) }
         case .loan(let amount):
-            MBChip(title: "Get a loan") { store.openBank(tab: .loans, applyLoan: amount > 0 ? amount : nil) }
+            step("Get a loan") { store.openBank(tab: .loans, applyLoan: amount > 0 ? amount : nil) }
         case .none:
             EmptyView()
+        }
+    }
+
+    private func step(_ title: String, _ action: @escaping () -> Void) -> some View {
+        Button(title) { MBHaptics.play(.tick); action() }
+            .buttonStyle(MBPrimaryButtonStyle(size: .compact))
+            .mbFixedUnlessLarge()
+    }
+
+    private func getPapers(_ docIDs: [String]) {
+        let id: Int = company.id
+        var approved = 0
+        var short = false
+        for docID in docIDs {
+            switch store.act({ $0.applyForDocument(companyID: id, documentID: docID) }) {
+            case .ok?: approved += 1
+            case .notEnoughCash?: short = true
+            default: break
+            }
+        }
+        if short {
+            MBHaptics.play(.refuse)
+            store.show("Not enough cash in \(company.name) for every fee.", tone: "warn")
+        } else if approved > 0 {
+            store.show("The papers are approved.", tone: "good")
         }
     }
 

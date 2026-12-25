@@ -63,7 +63,7 @@ struct FriendPlayGroups: View {
     }
 
     private var raceGroup: some View {
-        OnlineGroup(title: "Weekly race", footer: "Friends race on net worth growth per game week played this week. The top three win gold.") {
+        OnlineGroup(title: "Weekly race", footer: FriendPlayWords.race) {
             if model.race.count < 2 {
                 Text("Add a friend to start a race.").mbText(.body)
             } else {
@@ -155,6 +155,7 @@ struct FriendPlayGroups: View {
         if let g = model.goal {
             let fraction: Double = min(1, g.total / max(1, g.target))
             let prize: String = GoldCosmetics.cosmetic(g.reward)?.item.title ?? ""
+            let picture: Unlockable? = FriendPlayWords.prizePicture(g.reward)
             OnlineGroup(title: "Shared goal", footer: prize.isEmpty ? "You already own every reward on offer." : "Everyone who plays adds the units they sell in a game week. Reach the target together for \(prize).") {
                 HStack(spacing: MB.Space.l) {
                     MBRingGauge(value: fraction, label: "Shared goal", tone: .brass, size: .s64, centre: "\(Figures.percent(fraction, decimals: 0))")
@@ -168,6 +169,7 @@ struct FriendPlayGroups: View {
                         }
                     }
                     Spacer(minLength: 0)
+                    if let picture { RewardPicture(item: picture, size: 56) }
                 }
             }
             .accessibilityIdentifier("friends-goal")
@@ -192,6 +194,18 @@ struct FriendPlayGroups: View {
     }
 }
 
+enum FriendPlayWords {
+    static let race = "Whose money grows the most this week? The top three win gold."
+
+    static func prizePicture(_ reward: String) -> Unlockable? {
+        GoldCosmetics.cosmetic(reward).map { (c: GoldCosmetic) -> Unlockable in Unlockable(c) }
+    }
+
+    static var raceRules: String {
+        "Whose money grows the most for each game week they play? Money bought with gold does not count. First place wins \(FriendRace.rewardGold[0]) gold, second \(FriendRace.rewardGold[1]) and third \(FriendRace.rewardGold[2]). A new race starts every week."
+    }
+}
+
 enum ChallengeText {
     static func score(_ value: Double, _ goal: ChallengeGoal) -> String {
         goal == .growth ? Figures.percentChange(value, decimals: 1) : "\(Int(saturating: value))"
@@ -206,7 +220,7 @@ enum ChallengeText {
         case .ahead: return "ahead: " + scores
         case .behind: return "behind: " + scores
         case .level: return "level: " + scores
-        case .deciding: return "result tomorrow"
+        case .deciding: return "result within \(RealTimeWords.days(1))"
         case .won: return "you won: " + scores
         case .lost: return "you lost: " + scores
         case .draw: return "draw: " + scores
@@ -232,7 +246,7 @@ struct RacePodium: View {
                     MBPill(text: Figures.percentChange(r.growth, decimals: 1), direction: r.growth > 0 ? .up : (r.growth < 0 ? .down : .flat))
                     Text("\(place)").mbText(.cardFigure, color: place == 1 ? MB.brassHi : nil)
                         .frame(maxWidth: .infinity)
-                        .frame(height: Self.heights[place] ?? 44)
+                        .frame(minHeight: Self.heights[place] ?? 44)
                         .mbFixedWell()
                 }
                 .frame(maxWidth: .infinity)

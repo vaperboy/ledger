@@ -17,6 +17,9 @@ public extension GameEngine {
         if let s = suggestions(limit: 8).first(where: { $0.tone != .neutral }) {
             return DayNextStep(title: s.title, detail: s.detail, buttonTitle: s.actionLabel, action: s.action)
         }
+        if let g = PlayerGoals.currentLadderGoal(state) {
+            return DayNextStep(title: g.title, detail: g.body, buttonTitle: g.button.isEmpty ? "See goals" : g.button, action: .openGoal(g.link))
+        }
         return nil
     }
 
@@ -26,7 +29,7 @@ public extension GameEngine {
             let n: Int = max(0, e - state.week)
             detail = n == 0 ? "Closes this week." : "Closes in \(n) week\(n == 1 ? "" : "s")."
         }
-        return DayNextStep(title: m.title, detail: detail, buttonTitle: "Open Inbox", action: .openMessage(m.id))
+        return DayNextStep(title: m.title, detail: detail, buttonTitle: m.options.isEmpty ? "Open Inbox" : "Decide", action: .openMessage(m.id))
     }
 
     static func firstSentence(_ text: String) -> String {

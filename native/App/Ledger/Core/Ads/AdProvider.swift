@@ -7,14 +7,17 @@ struct AdVerification: Equatable, Sendable {
     var claim: String
 }
 
+enum AdResult: Equatable, Sendable {
+    case earned, closedEarly, notLoaded
+}
+
 @MainActor
 protocol AdProvider: AnyObject {
     var isAvailable: Bool { get }
-    func askTracking() async -> Bool
     func gatherConsent() async -> Bool
     func start(nonPersonalised: Bool) async
     func showInterstitial() async -> Bool
-    func showRewarded(verification: AdVerification?) async -> Bool
+    func showRewarded(verification: AdVerification?) async -> AdResult
 }
 
 @MainActor
@@ -36,15 +39,14 @@ final class PlaceholderAdProvider: AdProvider {
         return false
         #endif
     }
-    func askTracking() async -> Bool { false }
     func gatherConsent() async -> Bool { false }
     func start(nonPersonalised: Bool) async {}
     func showInterstitial() async -> Bool { false }
-    func showRewarded(verification: AdVerification?) async -> Bool {
+    func showRewarded(verification: AdVerification?) async -> AdResult {
         #if DEBUG
-        return await TestAdScreen.present()
+        return await TestAdScreen.present() ? .earned : .notLoaded
         #else
-        return false
+        return .notLoaded
         #endif
     }
 }

@@ -115,6 +115,7 @@ private struct MBButtonFeel: ViewModifier {
             .padding(.vertical, touchInset)
             .contentShape(Rectangle())
             .padding(.vertical, -touchInset)
+            .mbPressSource(pressed, radius: MB.Radius.stage)
             .onChange(of: pressed) { old, new in
                 guard old, !new, isEnabled else { return }
                 feedback.play()
@@ -216,6 +217,7 @@ private struct OutlineBody: View {
             configuration.label
                 .mbText(size.role, color: color)
                 .lineLimit(wraps ? nil : 1)
+                .minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: wraps)
                 .opacity(loading ? 0 : 1)
@@ -265,6 +267,7 @@ private struct OutlineBody: View {
             configuration.label
                 .mbText(size.role, color: MB.paperOnButton)
                 .lineLimit(wraps ? nil : 1)
+                .minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: wraps)
                 .opacity(loading ? 0 : 1)
@@ -290,6 +293,7 @@ private struct OutlineBody: View {
                 .fontWeight(onGlass ? .bold : nil)
                 .shadow(color: MB.ground.opacity(onGlass ? 0.45 : 0), radius: 2, y: 1)
                 .lineLimit(wraps ? nil : 1)
+                .minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: wraps)
                 .opacity(loading ? 0 : 1)
@@ -411,7 +415,7 @@ private struct QuietLabel: View {
 
     var body: some View {
         ZStack {
-            label.mbText(.button, color: isEnabled ? color : MB.inkFaint).lineLimit(1).opacity(loading ? 0 : 1)
+            label.mbText(.button, color: isEnabled ? color : MB.inkFaint).lineLimit(1).minimumScaleFactor(0.7).opacity(loading ? 0 : 1)
             if loading { MBLoadingDots(color: color) }
         }
         .padding(.horizontal, 12)
@@ -434,6 +438,7 @@ private struct MBPressOnly: ViewModifier {
     func body(content: Content) -> some View {
         content
             .modifier(MBPressEffect(pressed: pressed))
+            .mbPressSource(pressed)
             .onChange(of: pressed) { old, new in
                 if old, !new, isEnabled { MBHaptics.play(.tick) }
             }
@@ -498,6 +503,7 @@ struct MBScalePressStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? scale : 1)
             .animation(configuration.isPressed ? MBMotion.pressDown : MBMotion.release, value: configuration.isPressed)
+            .mbPressSource(configuration.isPressed)
     }
 }
 
@@ -512,6 +518,7 @@ struct MBTouchPressStyle: ButtonStyle {
             .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
             .contentShape(Rectangle())
             .modifier(MBTouchFeedback(pressed: pressed))
+            .mbPressSource(pressed, radius: MB.Radius.control)
     }
 }
 

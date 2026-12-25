@@ -7,141 +7,16 @@ extension View {
 
 enum LookEditorMetrics {
     static let tabTextCap: DynamicTypeSize = .xxxLarge
-
-    static func previewHeight(room: CGFloat) -> CGFloat { min(232, max(104, room * 0.4)) }
-
-    static func previewScale(natural: CGFloat, height: CGFloat) -> CGFloat { natural > height && natural > 0 ? height / natural : 1 }
 }
 
-struct LookFit<Content: View>: View {
-    var height: CGFloat
-    @ViewBuilder var content: Content
-    @State private var natural: CGFloat = 0
-
+struct LookTick: View {
     var body: some View {
-        content
-            .fixedSize()
-            .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.height } action: { (h: CGFloat) in natural = h }
-            .scaleEffect(LookEditorMetrics.previewScale(natural: natural, height: height))
-            .frame(height: height)
-    }
-}
-
-struct LookEditor<Preview: View, Tabs: View, Choices: View>: View {
-    var item: WardrobeItem?
-    var heading: String = ""
-    var note: String = ""
-    var changed: Bool = false
-    var canTakeOff: Bool = false
-    var trying: Bool = false
-    var onUse: () -> Void = {}
-    var onBuy: () -> Void = {}
-    var onTakeOff: () -> Void = {}
-    var onStopTrying: () -> Void = {}
-    @ViewBuilder var preview: Preview
-    @ViewBuilder var tabs: Tabs
-    @ViewBuilder var choices: Choices
-
-    @Environment(\.dynamicTypeSize) private var type
-    @ScaledMetric(relativeTo: .body) private var barHeight: CGFloat = 46
-
-    var body: some View {
-        GeometryReader { (g: GeometryProxy) in
-            layout(room: g.size.height)
-                .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity)
+        ZStack {
+            Circle().fill(MB.ink)
+            MBIconView(.check, size: 12, color: MB.ground)
         }
-        .ignoresSafeArea(.keyboard, edges: .bottom)
-    }
-
-    @ViewBuilder private func layout(room: CGFloat) -> some View {
-        if type.isAccessibilitySize {
-            largeText
-        } else {
-            regular(room: room)
-        }
-    }
-
-    private var largeText: some View {
-        VStack(spacing: MB.Space.xs) {
-            pinnedTabs
-            MBScroll(lazy: false) {
-                preview.frame(maxWidth: .infinity)
-                nameBar
-                choices
-            }
-            .clipped()
-        }
-    }
-
-    private func regular(room: CGFloat) -> some View {
-        VStack(spacing: MB.Space.xs) {
-            LookFit(height: LookEditorMetrics.previewHeight(room: room)) { preview }
-                .frame(maxWidth: .infinity)
-                .padding(.top, MB.Space.xs)
-            nameBar
-                .frame(height: barHeight)
-                .padding(.horizontal, MB.Space.page)
-            pinnedTabs
-            MBScroll(lazy: false) { choices }
-        }
-    }
-
-    private var pinnedTabs: some View {
-        tabs
-            .editorTabSize()
-            .padding(.horizontal, MB.Space.page)
-    }
-
-    private var nameBar: some View {
-        let large: Bool = type.isAccessibilitySize
-        let layout: AnyLayout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
-        return layout {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(item?.title ?? heading).mbText(.momentTitle, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
-                if !subline.isEmpty {
-                    Text(subline).mbText(.caption, color: note.isEmpty ? MB.inkSoft : MB.brass).lineLimit(2).minimumScaleFactor(0.9)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            if trying {
-                Button("Stop trying") { MBHaptics.play(.tick); onStopTrying() }
-                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                    .accessibilityIdentifier("customise-stop-trying")
-            }
-            if let item { action(item) }
-        }
-    }
-
-    private var subline: String {
-        if !note.isEmpty { return note }
-        guard let item else { return "" }
-        if item.worn && !changed { return "In use" }
-        if item.owned { return "Yours" }
-        if let price = item.price { return "Costs " + StoreText.gold(price) }
-        return item.how
-    }
-
-    @ViewBuilder private func action(_ item: WardrobeItem) -> some View {
-        if item.owned && (!item.worn || changed) {
-            Button("Use it") { onUse() }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .fixedSize()
-                .accessibilityIdentifier("wardrobe-use")
-        } else if item.owned {
-            if canTakeOff {
-                Button("Take off") { onTakeOff() }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
-                    .fixedSize()
-                    .accessibilityIdentifier("wardrobe-take-off")
-            }
-        } else if let price = item.price {
-            Button("Buy \u{00B7} " + StoreText.gold(price)) { onBuy() }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .fixedSize()
-                .accessibilityIdentifier("wardrobe-buy")
-        }
+        .frame(width: 20, height: 20)
+        .accessibilityHidden(true)
     }
 }
 
@@ -150,6 +25,15 @@ struct LookChoiceRow: View {
     var pickedID: String?
     var tileWidth: CGFloat? = nil
     var onPick: (WardrobeItem) -> Void
+
+    static func ringedID(_ items: [WardrobeItem], pickedID: String?) -> String? {
+        pickedID ?? items.first { (item: WardrobeItem) -> Bool in item.worn }?.id
+    }
+
+    static func priceText(_ item: WardrobeItem) -> String {
+        guard !item.owned, let price = item.price else { return "" }
+        return StoreText.gold(price)
+    }
 
     private var cards: Bool {
         items.contains { (item: WardrobeItem) -> Bool in
@@ -160,15 +44,20 @@ struct LookChoiceRow: View {
 
     var body: some View {
         if let tileWidth {
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: MB.Space.s) {
-                    ForEach(items) { (item: WardrobeItem) in tile(item).frame(width: tileWidth) }
+            ScrollViewReader { (proxy: ScrollViewProxy) in
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: MB.Space.s) {
+                        ForEach(items) { (item: WardrobeItem) in tile(item).frame(width: tileWidth) }
+                    }
+                    .padding(.vertical, MB.Space.xxs)
                 }
-                .padding(.vertical, MB.Space.xxs)
+                .scrollIndicators(.hidden)
+                .contentMargins(.horizontal, MB.Space.page, for: .scrollContent)
+                .padding(.horizontal, -MB.Space.page)
+                .onAppear {
+                    if let id = Self.ringedID(items, pickedID: pickedID) { proxy.scrollTo(id, anchor: .center) }
+                }
             }
-            .scrollIndicators(.hidden)
-            .contentMargins(.horizontal, MB.Space.page, for: .scrollContent)
-            .padding(.horizontal, -MB.Space.page)
         } else {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: cards ? 132 : 76), spacing: MB.Space.s, alignment: .top)], spacing: MB.Space.s) {
                 ForEach(items) { (item: WardrobeItem) in tile(item) }
@@ -179,6 +68,8 @@ struct LookChoiceRow: View {
     private func tile(_ item: WardrobeItem) -> some View {
         let locked: Bool = !item.owned
         let picked: Bool = pickedID == item.id
+        let ringed: Bool = tileWidth == nil ? picked : Self.ringedID(items, pickedID: pickedID) == item.id
+        let price: String = Self.priceText(item)
         let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
         return Button {
             MBHaptics.play(.tick)
@@ -188,7 +79,7 @@ struct LookChoiceRow: View {
                 art(item)
                     .frame(maxWidth: .infinity)
                     .frame(height: cards || tileWidth != nil ? 84 : 68)
-                    .background(shape.fill(MB.well))
+                    .background(shape.fill(MBInk(MB.well)))
                     .clipShape(shape)
                     .overlay(alignment: .bottomTrailing) {
                         if locked { MBIconView(.lock, size: 14, color: MB.ink).padding(MB.Space.xs) }
@@ -196,9 +87,13 @@ struct LookChoiceRow: View {
                     .overlay(alignment: .bottomLeading) {
                         if let background = backgroundID(item) { LookDots(backgroundID: background).padding(MB.Space.xs) }
                     }
-                    .overlay(shape.strokeBorder(picked ? MB.brassHi : Color.clear, lineWidth: 3))
-                Text(item.title).mbText(.caption, color: MB.ink).lineLimit(2).multilineTextAlignment(.center)
-                Text(state(item)).mbText(.micro, color: item.worn ? MB.gain : MB.inkSoft).lineLimit(1).minimumScaleFactor(0.9)
+                    .overlay(shape.strokeBorder(ringed ? MB.brassHi : Color.clear, lineWidth: 3))
+                    .overlay(alignment: .topTrailing) {
+                        if item.worn { LookTick().padding(MB.Space.xxs) }
+                    }
+                if !price.isEmpty {
+                    Text(price).mbText(.micro, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.9)
+                }
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
@@ -221,13 +116,6 @@ struct LookChoiceRow: View {
         } else {
             WardrobeItemArt(item: item)
         }
-    }
-
-    private func state(_ item: WardrobeItem) -> String {
-        if item.worn { return "In use" }
-        if item.owned { return "Yours" }
-        if let price = item.price { return StoreText.gold(price) }
-        return "See how"
     }
 }
 
@@ -271,8 +159,6 @@ struct WardrobeItemArt: View {
         case .flair(let r): FlairMark(reward: r, size: 48)
         case .swatch(let hex): Circle().fill(MB.swatch(UInt32(truncatingIfNeeded: hex))).frame(width: 46, height: 46)
         case .skin(let s): skin(s)
-        case .emblem(let spec): EmblemView(spec: spec, size: 52)
-        case .logo(let id): LogoBadge(logoID: id, size: 52)
         }
     }
 

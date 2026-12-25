@@ -81,7 +81,7 @@ public enum CompanyCosts {
         guard rate > 0 else { return }
         let amount = jsRound(groupCostBase(s.companies[i]) * rate)
         guard amount > 0 else { return }
-        Payments.companyPays(&s, companyID: s.companies[i].id, amount: amount, category: "oth")
+        Payments.companyPays(&s, companyID: s.companies[i].id, amount: amount, category: "oth", note: "Share of head office costs")
         s.companies[i].set(groupCostKey, amount)
     }
 
@@ -94,12 +94,12 @@ public enum CompanyCosts {
         let id = s.companies[i].id
         for (_, monthly) in s.equipmentLeaseMonthly(of: s.companies[i].id).object.sorted(by: { $0.key < $1.key }) where monthly.double > 0 {
             let amount = LeaseTerms.weekly(monthly: monthly.double)
-            Payments.companyPays(&s, companyID: id, amount: amount, category: "oth")
+            Payments.companyPays(&s, companyID: id, amount: amount, category: "oth", note: "Leased equipment")
             Vat.input(&s, companyIndex: i, net: amount, data: data)
         }
         for v in s.vehicles(of: s.companies[i].id) where v["mode"].string == "lease" {
             let amount = LeaseTerms.weekly(monthly: v["lease"].double)
-            Payments.companyPays(&s, companyID: id, amount: amount, category: "oth")
+            Payments.companyPays(&s, companyID: id, amount: amount, category: "oth", note: "Leased vehicles")
             Vat.input(&s, companyIndex: i, net: amount, data: data)
         }
     }
@@ -169,7 +169,7 @@ public enum CompanyCosts {
         if fuel > 0 { Payments.companyPays(&s, companyID: co.id, amount: fuel, category: "oth", label: "Fuel"); Vat.input(&s, companyIndex: i, net: fuel, data: data) }
         if upkeep > 0 {
             let net = upkeep
-            Payments.companyPays(&s, companyID: co.id, amount: net, category: "oth", label: nil)
+            Payments.companyPays(&s, companyID: co.id, amount: net, category: "oth", label: nil, note: "Upkeep of equipment and vehicles")
             Vat.input(&s, companyIndex: i, net: net, data: data)
         }
     }
@@ -184,7 +184,7 @@ public enum CompanyCosts {
             s.setBuildingDetail(building, BuildingDetail.value, .number(value))
             s.setBuildingDetail(building, BuildingDetail.housing, .number(housing))
             let upkeep = value * 0.01 / 52
-            Payments.companyPays(&s, companyID: id, amount: upkeep, category: "oth")
+            Payments.companyPays(&s, companyID: id, amount: upkeep, category: "oth", note: "Upkeep of your building")
             Vat.input(&s, companyIndex: i, net: upkeep, data: data)
         }
     }

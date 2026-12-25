@@ -23,8 +23,8 @@ struct AvatarPickTile<Art: View>: View {
                 if !note.isEmpty { Text(note).mbText(.caption, color: MB.inkFaint).lineLimit(2).minimumScaleFactor(0.7) }
             }
             .frame(maxWidth: .infinity, minHeight: 88, alignment: .top)
-            .padding(.vertical, MB.Space.xs - MB.Space.l)
-            .padding(.horizontal, MB.Space.xs - MB.Space.l)
+            .padding(.vertical, MB.Space.xs - MB.Space.card)
+            .padding(.horizontal, MB.Space.xs - MB.Space.card)
             .mbCard(radius: MB.Radius.well, lift: .flat)
             .overlay(shape.strokeBorder(selected ? MB.brassHi : Color.clear, lineWidth: 1.5))
             .contentShape(Rectangle())
@@ -37,6 +37,7 @@ struct AvatarPickTile<Art: View>: View {
 }
 
 private let avatarColumns: [GridItem] = [GridItem(.adaptive(minimum: 76), spacing: MB.Space.s, alignment: .top)]
+private let swatchColumns: [GridItem] = [GridItem(.adaptive(minimum: 44), spacing: MB.Space.s)]
 
 struct AvatarPick {
     var title: String
@@ -52,7 +53,7 @@ private func pick(_ item: WardrobeItem) -> AvatarPick {
 
 @MainActor
 private func swatchRow(_ items: [WardrobeItem], look: AvatarLook, prefix: String, onPick: @escaping (AvatarPick) -> Void) -> some View {
-    HStack(spacing: MB.Space.s) {
+    LazyVGrid(columns: swatchColumns, alignment: .leading, spacing: MB.Space.s) {
         ForEach(items) { (s: WardrobeItem) in
             let on: Bool = look.applying(s) == look
             Button {
