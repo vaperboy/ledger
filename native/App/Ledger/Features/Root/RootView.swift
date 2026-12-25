@@ -85,6 +85,7 @@ struct RootView: View {
         .modifier(PurchaseHost())
         .overlay(alignment: .top) { LinkRewardBanner() }
         .modifier(AccountChoiceHost())
+        .accountPage()
         .modifier(NextDayCoverHost())
         .modifier(DayReportHost())
         .overlay { if !LaunchState.shared.menuOpen { PopupLayer() } }
@@ -304,7 +305,7 @@ struct SidebarShell: View {
                 }
                 .padding(MB.Space.s)
             }
-            .navigationTitle("Ledger")
+            .navigationTitle("Magnate")
             .background(MB.chromeTop)
         } detail: {
             ZStack {

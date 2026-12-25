@@ -73,6 +73,8 @@ struct CityMapView: View {
             if CityShared.shared.town(key) != nil {
                 await CityShared.shared.register(store)
                 await store.cityRelink(key)
+                await store.loadCityStreet(key)
+                await store.syncCentreTenancies()
             }
         }
         .onChange(of: focus) { _, new in
@@ -105,11 +107,10 @@ struct CityMapView: View {
             } else {
                 CityLayerRow(layer: $layer)
                 if let legend = layer.flatMap(CityMapText.legend) {
-                    Text(legend).mbFace(11, 700, CityMapGlass.ink).lineLimit(2)
-                        .padding(.horizontal, MB.Space.m).padding(.vertical, MB.Space.xs)
-                        .background(Capsule().fill(CityMapGlass.fill))
+                    CityLegendPill(text: legend)
+                        .padding(.vertical, MB.Space.xs)
+                        .background(Capsule().fill(CityMapGlass.card))
                         .padding(.horizontal, MB.Space.page)
-                        .accessibilityIdentifier("city-legend")
                 }
             }
         }
@@ -139,6 +140,10 @@ struct CityMapView: View {
 
     private func pick(_ id: String?) {
         if id != nil { MBHaptics.play(.tick) }
+        if let id, id.hasPrefix("site:") {
+            LandmarkShelf.shared.tapped = String(id.dropFirst(5))
+            return
+        }
         selection = id
         if choose == nil, let id, let place = store.cityMapSummary(key)?.read?.place(id), let request = store.cityListingRequest(place) {
             store.openApp(.airStay, request: request)
@@ -409,6 +414,7 @@ struct CityBottomPanel: View {
             .accessibilityLabel("Close")
             .accessibilityIdentifier("build-overview-close")
         }
+        CityAreaNotices(summary: summary, selection: $selection)
         if !summary.shared { BuildNote(text: "Other players appear when the city is online.") }
         header
     }

@@ -155,13 +155,14 @@ struct CityBuildPage: View {
     var showRentals: () -> Void
     @Environment(GameStore.self) private var store
     @State private var latePage: LatePage?
+    @State private var starterPlace: String?
 
     var body: some View {
         let city: PropertyCityView = summary.city(cityID)
-        CityMapView(key: store.cityKey(city.id), panelHeader: AnyView(panel), focus: cityFocus,
+        CityMapView(key: store.cityKey(city.id), panelHeader: AnyView(panel), focus: starterPlace ?? cityFocus,
                     title: CityMapTitle(city: city.name, day: store.summary("map.day") { (e: GameEngine) -> CityDayLine in CityDayLine.make(e) }?.text ?? "",
                                         pickCity: pickCity, showList: summary.isEmpty ? nil : showList))
-            .modifier(LateGameMapRoutes(key: store.cityKey(city.id), page: $latePage))
+            .modifier(LateGameMapRoutes(key: store.cityKey(city.id), page: $latePage, show: { (id: String) in starterPlace = id }))
     }
 
     private var cityFocus: String? {
@@ -190,6 +191,13 @@ struct CityBuildPage: View {
             }
             actions
             LateGameMapRow { (p: LatePage) in latePage = p }
+            Button("Built together") {
+                MBHaptics.play(.tick)
+                let key = store.cityKey(summary.city(cityID).id)
+                store.push(.sharedBuild(.city(countryCode: key.countryCode, cityID: key.cityID)))
+            }
+            .buttonStyle(BuildButtonStyle(kind: .outline))
+            .accessibilityIdentifier("build-together")
             Button("My home") {
                 MBHaptics.play(.tick)
                 store.openHouse()

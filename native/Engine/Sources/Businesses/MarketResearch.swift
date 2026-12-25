@@ -103,7 +103,7 @@ public enum MarketResearch {
         var sections = [InboxDocument.Section(heading: "Summary", lines: Array(lines.prefix(1)))]
         if lines.count > 1 { sections.append(InboxDocument.Section(heading: topic, lines: Array(lines.dropFirst()))) }
         sections.append(InboxDocument.Section(heading: "Recommendation", lines: [advice]))
-        return InboxDocument(title: "\(title): \(co.name)", issuer: "Ledger Market Research", date: GameCalendar.dateString(week: s.week, dayOffset: s.day),
+        return InboxDocument(title: "\(title): \(co.name)", issuer: "Magnate Market Research", date: GameCalendar.dateString(week: s.week, dayOffset: s.day),
                              reference: "LMR-\(String(format: "%05d", reportID))", sections: sections)
     }
 

@@ -34,11 +34,11 @@ struct CityMapLife: Equatable, Sendable {
 
     static func crowds(_ places: [CityPlaceRead], hour: Int) -> [CityMapCrowd] {
         var homes: [String: [String]] = [:]
-        var residents: [CityHomes] = []
+        var residents: [CityStreetHomes] = []
         for read in places where read.place.residents() > 0 {
             let street = "\(read.place.area.rawValue).\(read.place.block)"
             homes[street, default: []].append(read.id)
-            residents.append(CityHomes(street: street, residents: read.place.residents()))
+            residents.append(CityStreetHomes(street: street, residents: read.place.residents()))
         }
         let out: [String: Int] = CityStreetLife.walkers(residents, hour: hour)
         var found: [CityMapCrowd] = []

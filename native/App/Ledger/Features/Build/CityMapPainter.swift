@@ -39,6 +39,7 @@ struct CityMapPainter {
             case .person(let i): if detailed { drawPerson(scene.people[i], context) }
             }
         }
+        drawVerdicts(context)
         drawMarks(context)
         drawWords(context)
         drawPins(context)
@@ -477,13 +478,42 @@ struct CityMapPainter {
     }
 
     private func drawHeat(_ context: CGContext) {
-        guard let layer = scene.layer, layer != .free else { return }
-        let hex: UInt32 = layer == .customers ? CityMapTones.layerCustomers : layer == .prices ? CityMapTones.layerPrices : CityMapTones.layerNoise
+        guard scene.layer != nil else { return }
         let radius: CGFloat = 130
         let wide: CGRect = clip.insetBy(dx: -radius, dy: -radius)
         for cell in scene.heat where wide.contains(cell.at) {
-            blot(cell.at, radius: radius, CityMapTones.colour(hex, alpha: 0.08 + 0.5 * min(max(cell.value, 0), 1)), context)
+            let hex: UInt32 = cell.value < 0.34 ? CityMapTones.stop : cell.value < 0.67 ? CityMapTones.lineYellow : CityMapTones.go
+            blot(cell.at, radius: radius, CityMapTones.colour(hex, alpha: 0.3), context)
         }
+    }
+
+    private func drawVerdicts(_ context: CGContext) {
+        guard scene.layer != nil else { return }
+        let wide: CGRect = clip.insetBy(dx: -30, dy: -30)
+        for cell in scene.heat where wide.contains(cell.at) && (cell.value >= 0.67 || cell.value < 0.34) {
+            mark(cell.at, good: cell.value >= 0.67, context)
+        }
+    }
+
+    private func mark(_ at: CGPoint, good: Bool, _ context: CGContext) {
+        let size: CGFloat = 11 / max(zoom, 0.45)
+        context.setFillColor(CityMapTones.colour(good ? CityMapTones.go : CityMapTones.stop))
+        context.fillEllipse(in: CGRect(x: at.x - size, y: at.y - size, width: size * 2, height: size * 2))
+        context.setStrokeColor(UIColor.white.cgColor)
+        context.setLineWidth(size / 4)
+        context.setLineCap(.round)
+        let arm: CGFloat = size * 0.45
+        if good {
+            context.move(to: CGPoint(x: at.x - arm, y: at.y))
+            context.addLine(to: CGPoint(x: at.x - arm / 4, y: at.y + arm * 0.7))
+            context.addLine(to: CGPoint(x: at.x + arm, y: at.y - arm * 0.7))
+        } else {
+            context.move(to: CGPoint(x: at.x - arm, y: at.y - arm))
+            context.addLine(to: CGPoint(x: at.x + arm, y: at.y + arm))
+            context.move(to: CGPoint(x: at.x + arm, y: at.y - arm))
+            context.addLine(to: CGPoint(x: at.x - arm, y: at.y + arm))
+        }
+        context.strokePath()
     }
 
     private func drawPins(_ context: CGContext) {

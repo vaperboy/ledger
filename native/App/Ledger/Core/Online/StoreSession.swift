@@ -128,7 +128,9 @@ final class StoreSession {
         guard let data = try? await remote.online.storeTakeGrants(), let notices = try? remote.body([ServerGrantNotice].self, data) else { return }
         for n in notices {
             let boxes: [String: Int] = n.box.map { (b: String) -> [String: Int] in [b: n.boxes] } ?? [:]
-            grantHandler?(ServerGiftReward(gold: n.gold, items: n.item.map { (i: String) -> [String] in [i] } ?? [], boxes: boxes))
+            if n.gold != 0 || n.item != nil || !boxes.isEmpty {
+                grantHandler?(ServerGiftReward(gold: n.gold, items: n.item.map { (i: String) -> [String] in [i] } ?? [], boxes: boxes))
+            }
             if let note = n.note, !note.isEmpty { grantNoteHandler?(note) }
         }
     }
@@ -287,6 +289,7 @@ final class StoreSession {
 
     private func spend(_ good: GoldGood, paidBoxesAllowed: Bool) async -> Bool {
         problem = nil
+        if AccountGate.shared.stops(.spendGold) { return false }
         guard adminPowers || available >= good.price else { problem = StoreError.notEnoughGold(missing: good.price - available).errorDescription; return false }
         if let remote { return await buyOnServer(good, remote: remote, paidBoxesAllowed: paidBoxesAllowed) }
         do {
@@ -370,6 +373,7 @@ final class StoreSession {
     @discardableResult
     func claimFreeMoney() async -> Bool {
         problem = nil
+        if AccountGate.shared.stops(.claimGold) { return false }
         guard canSellForCash else { problem = "Open a game to get money."; return false }
         guard let remote else { return moneyPackHandler?(MoneyPacks.free.id, UUID().uuidString) != nil }
         let request: String = UUID().uuidString
@@ -382,6 +386,7 @@ final class StoreSession {
     }
 
     func openBoxes(_ kind: BoxKind, count: Int, paidBoxesAllowed: Bool) async -> BoxOpening? {
+        if AccountGate.shared.stops(.openBoxes) { return nil }
         guard !opening else { return nil }
         opening = true
         defer { opening = false }
@@ -443,6 +448,7 @@ final class StoreSession {
     @discardableResult
     func scan(_ kind: BoxKind) async -> XRayScan? {
         problem = nil
+        if AccountGate.shared.stops(.openBoxes) { return nil }
         guard kind.isPaid else { return nil }
         guard let remote else { problem = xrayOffline; return nil }
         guard let data = await run({ try await remote.online.storeXRayScan(kind: kind.rawValue) }),
@@ -453,6 +459,7 @@ final class StoreSession {
     }
 
     func buyScan(_ kind: BoxKind) async -> BoxOpening? {
+        if AccountGate.shared.stops(.openBoxes) { return nil }
         guard !opening else { return nil }
         opening = true
         defer { opening = false }
@@ -481,6 +488,7 @@ final class StoreSession {
     @discardableResult
     func quickSell(_ items: [ArtifactItem]) async -> Int? {
         problem = nil
+        if AccountGate.shared.stops(.spendGold) { return nil }
         guard canSellForCash else { problem = "Open a game to sell for cash."; return nil }
         if let remote {
             let request: String = UUID().uuidString

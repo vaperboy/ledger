@@ -220,7 +220,7 @@ final class CityMapScene: Sendable {
     init(places: [CityPlaceRead], filtering: Bool, matches: (CityPlaceRead) -> Bool, price: (CityPlaceRead) -> String,
          light: CityMapLight, serial: Int, art: (CityPlaceRead, ArtSlot) -> ArtShape? = { _, _ in nil },
          sign: (CityPlaceRead) -> String? = { _ in nil }, composer: BuildingComposer? = BuildingComposer.bundled, layer: CityLayer? = nil,
-         life: CityMapLife? = nil) {
+         life: CityMapLife? = nil, added: [CityAddition] = [], money: Double = .greatestFiniteMagnitude) {
         let named: [String] = places.first?.id.split(separator: ".").map(String.init) ?? []
         let plan = CityMapScene.plan(places)
         let country: String = named.first ?? ""
@@ -419,6 +419,15 @@ final class CityMapScene: Sendable {
                 }
             }
         }
+        for one in added {
+            guard let item = made.first(where: { $0.id == one.placeID }) else { continue }
+            if one.kind == "tram" {
+                add(shelter ?? bus, item.x + item.side + 0.3, item.y + item.side / 2)
+            } else {
+                for step in 0..<3 where !trees.isEmpty { add(trees[step % trees.count], item.x + item.side + 0.3, item.y + Double(step) * 0.5) }
+                add(bench, item.x + item.side + 0.3, item.y + item.side)
+            }
+        }
         let peaks: [ArtShape] = land.foothills.compactMap { cut($0) }
         for area in grounds {
             let xs: [Double] = area.outline.points.map { Double($0.x) }, ys: [Double] = area.outline.points.map { Double($0.y) }
@@ -478,8 +487,8 @@ final class CityMapScene: Sendable {
             found.append(CityMapPin(at: CGPoint(x: at.x, y: at.y - CGFloat(item.height * CityMapMetrics.unit)), text: item.label, kind: kind, rank: 2))
         }
         pins = CityMapPin.ranked(found.sorted { ($0.kind == .plot ? 0 : 1) < ($1.kind == .plot ? 0 : 1) })
-        if let layer, layer != .free {
-            let values: [String: Double] = CityInsight.heat(layer, places: places)
+        if let layer {
+            let values: [String: Double] = CityInsight.heat(layer, places: places, money: money)
             heat = CityMapHeat.cells(made.compactMap { (item: CityMapItem) -> (at: CGPoint, value: Double)? in
                 values[item.id].map { (at: ground3.project(item.x + item.side / 2, item.y + item.side / 2), value: $0) }
             })
@@ -627,7 +636,14 @@ final class CityMapScene: Sendable {
             let distance: CGFloat = hypot(middle.x - at.x, middle.y - at.y)
             if distance <= slack && distance < (best?.distance ?? .greatestFiniteMagnitude) { best = (distance, item.id) }
         }
-        return best?.id
+        if let found = best?.id { return found }
+        for site in sites {
+            guard let art = site.art else { continue }
+            if CityMapScene.frame(art, anchoredAt: point(site.x + site.width, site.y + site.depth)).contains(at) {
+                return "site:" + String(site.name.prefix { $0 != " " }).lowercased()
+            }
+        }
+        return nil
     }
 
     static func contains(_ polygon: [CGPoint], _ point: CGPoint) -> Bool {

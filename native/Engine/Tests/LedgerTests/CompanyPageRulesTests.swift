@@ -84,6 +84,38 @@ final class CompanyPageRulesTests: XCTestCase {
         XCTAssertEqual(e.openingChecklist(companyID: id).first { $0.id == "stock" }?.isDone, true)
     }
 
+    func testACompanyAlreadyInSetupInAnOldSaveOpensAsBefore() throws {
+        var (e, id) = try CompanyPageReadsTests.founded()
+        e.update { s, data, _ in
+            guard let i = s.companyIndex(id) else { return }
+            var flags: [String: JSONValue] = s.companies[i].value(CompanyKey.flags).object
+            flags["steps2"] = nil
+            s.companies[i].set(CompanyKey.flags, .object(flags))
+            _ = CompanySetup.quickSetupReport(&s, companyID: id, data: data, options: CompanySetup.SetupOptions(teamInPlace: true))
+        }
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            var docs = s.companies[i].value(CompanyKey.documents)
+            for key in docs.object.keys { docs[key]["st"] = "ok" }
+            s.companies[i].set(CompanyKey.documents, docs)
+        }
+        XCTAssertTrue(e.state.staff(of: try XCTUnwrap(e.state.company(id))).isEmpty)
+        XCTAssertEqual(e.openingChecklist(companyID: id).filter { !$0.isDone }.map { $0.id }, [])
+        XCTAssertEqual(e.openCompany(companyID: id), .ok)
+        XCTAssertGreaterThan(e.state.company(id)?.inventory ?? 0, 0)
+    }
+
+    func testAPromisedTeamCannotBeClosedDownForGood() throws {
+        var (e, id) = try shop()
+        e.update { s, _, _ in Dismissal.promiseTeam(&s, companyID: id) }
+        XCTAssertNotNil(e.windUpRefusal(companyID: id))
+        XCTAssertFalse(e.windUpCompany(companyID: id))
+        XCTAssertEqual(e.state.company(id)?.status, .open)
+        e.update { s, _, _ in s.week += 13 }
+        XCTAssertNil(e.windUpRefusal(companyID: id))
+        XCTAssertTrue(e.windUpCompany(companyID: id))
+    }
+
     func testABuyerCannotLayOffTheTeamForNinetyDays() throws {
         var (e, id) = try shop()
         e.update { s, _, _ in Dismissal.promiseTeam(&s, companyID: id) }
