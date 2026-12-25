@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 81 (tabs 6, phone apps 11, systems 61, screens 3).
 - Features with no files: 2.
-- Files read: app 997, engine 1044, tours 80, migrations 302, server functions 12, SQL tests 209.
+- Files read: app 997, engine 1044, tours 81, migrations 302, server functions 12, SQL tests 209.
 - Shared infrastructure files (design system, core, test kits; not a feature): 351.
 - Orphans (match no feature and no shared group): 0.
 
@@ -33,7 +33,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 25 | 0 | 9 | 1 |
 | Found a business, trades (72) | system | 18 | 275 | 11 | 10 |
-| Run a business (sales, prices, products, customers, marketing) | system | 99 | 293 | 4 | 10 |
+| Run a business (sales, prices, products, customers, marketing) | system | 99 | 293 | 4 | 11 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
 | City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
@@ -52,7 +52,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup) | system | 1 | 2 | 4 | 0 |
 | Traffic, jams, road money, road projects, taking a plot, lawsuits | system | 5 | 2 | 5 | 0 |
 | More businesses | system | 0 | 1 | 0 | 0 |
-| Chains (more locations) | system | 2 | 3 | 1 | 0 |
+| Chains (more locations) | system | 2 | 3 | 1 | 1 |
 | Group view, boardroom, owners | system | 0 | 3 | 3 | 0 |
 | Group chain (own farm, factory, shops supply each other; gaps and three ways to close them) | system | 0 | 1 | 0 | 0 |
 | Head office and directors (seats past 10 companies, own or rented office) | system | 0 | 2 | 0 | 0 |
@@ -296,7 +296,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
 - Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
 - Server SQL tests: agency_orders
-- Tours: FeatureToursCompany, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, FeatureToursTests, TutorialTour, FeatureToursNavHome, FilmTests7CF, ScreenShotsEmpty, CompanyBatchTourTests
+- Tours: FeatureToursCompany, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, FeatureToursNavCompany, FeatureToursTests, TutorialTour, FeatureToursNavHome, FilmTests7CF, ScreenShotsEmpty (+1 more)
 
 ### Set prices and marketing (system)
 - Screens and app logic:
@@ -450,6 +450,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Businesses/`: BusinessLocations, StorePlans, Stores
 - Server migrations: 0550_second_location_feature_level
+- Tours: FeatureToursNavCompany
 
 ### Group view, boardroom, owners (system)
 - Engine rules:

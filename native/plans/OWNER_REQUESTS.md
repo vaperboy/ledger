@@ -910,3 +910,15 @@ Seen on the simulator in the builds after 10b23d4c4 (candidate 1269ab0b0 and nex
 - Owner decisions: one headline with the cause on the day report and a button to the page that caused it; a short stamp when a choice from the last week paid off; a countdown to payback on the store's page and on Home.
 - Built in the engine with tests (DayPayoffTests); the screens are written but not compiled and not seen.
 - Not covered: opening hours (the game has none), stores and first places opened before this version (no opening cost was kept), stores opened by an event choice.
+
+## 25 Dec: no way back and wrong Back, area company
+Reported by the owner; fixed on branch `claude/w-o-nav-company`, not compiled or run on a Mac, not in a build.
+- Back and swipe on Team, Sales, Customers or Work went to Home: now one step back to the page that opened them, with its scroll position (NavCompanyBackTests).
+- Back on the Software page went to Home: the page now sits on top of the company (testSoftwareIsAPageOnTopOfTheCompany).
+- Renting on the map from Add a location asked behind the map: the map cover now hosts its own confirm and toast (testACoverThatAsksToConfirmHostsItsOwnPopups).
+- Customers fix buttons and Growth > Customers replaced the company page: now one step deeper with a way back (testAFixButtonIsOneStepDeeperAndBackLeavesOneLevelAtATime).
+- Worker profile: header Back and swipe on a step skipped the profile: they now return to it (testPagesWithStepsGiveTheHeaderAndTheSwipeTheSameStepBack).
+- Manager sub-pages: swipe closed the whole manager: it now steps like the Back button (testHireTalkGoesBackToThePageItWasOpenedFrom).
+- Item price: Back on parts or All prices closed the item: it now returns to the price (testPagesWithStepsGiveTheHeaderAndTheSwipeTheSameStepBack).
+- Marketing: Back on agency offers left Marketing: it now returns to the request (same test).
+- Closing a company for good left the player on its Settings: it now returns to the tab's first page (testClosingACompanyForGoodLeavesAllOfItsPages).
