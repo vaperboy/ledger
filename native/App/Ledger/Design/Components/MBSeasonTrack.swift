@@ -11,7 +11,12 @@ struct MBSeasonTrack: View {
     @State private var position: Int?
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.mbPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var type
 
+    private var columnWidth: CGFloat { type.isAccessibilitySize ? Self.largeColumn : Self.column }
+    private var cellLimit: CGFloat? { type.isAccessibilitySize ? nil : Self.cellHeight }
+
+    private static let largeColumn: CGFloat = 240
     private static let column: CGFloat = 168
     private static let picture: CGFloat = 112
     private static let cellHeight: CGFloat = 248
@@ -19,21 +24,17 @@ struct MBSeasonTrack: View {
 
     var body: some View {
         ScrollView(.horizontal) {
-            LazyHStack(alignment: .top, spacing: 0) {
-                ForEach(summary.nodes) { (n: TierNode) in
-                    tierColumn(n)
-                        .id(n.id)
-                        .scrollTransition(.interactive, axis: .horizontal) { [reduceMotion] view, phase in
-                            view.scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.92)
-                                .opacity(phase.isIdentity || reduceMotion ? 1 : 0.7)
-                        }
+            Group {
+                if type.isAccessibilitySize {
+                    HStack(alignment: .top, spacing: 0) { columns }
+                } else {
+                    LazyHStack(alignment: .top, spacing: 0) { columns }
                 }
             }
             .scrollTargetLayout()
         }
         .scrollPosition(id: $position, anchor: .center)
         .scrollIndicators(.hidden)
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .onAppear { position = min(summary.tierCount, max(1, focus ?? summary.tier)) }
         .onChange(of: focus) { _, target in
             guard let target else { return }
@@ -41,6 +42,17 @@ struct MBSeasonTrack: View {
             focus = nil
         }
         .accessibilityIdentifier("season-track")
+    }
+
+    private var columns: some View {
+        ForEach(summary.nodes) { (n: TierNode) in
+            tierColumn(n)
+                .id(n.id)
+                .scrollTransition(.interactive, axis: .horizontal) { [reduceMotion] view, phase in
+                    view.scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.92)
+                        .opacity(phase.isIdentity || reduceMotion ? 1 : 0.7)
+                }
+        }
     }
 
     private func tierColumn(_ n: TierNode) -> some View {
@@ -51,7 +63,7 @@ struct MBSeasonTrack: View {
             cell(n.free, tier: n.id, track: .free, here: here)
         }
         .padding(.horizontal, MB.Space.xs)
-        .frame(width: Self.column)
+        .frame(width: columnWidth)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("season-tier-\(n.id)")
     }
@@ -123,7 +135,7 @@ struct MBSeasonTrack: View {
                 stateLine(r, tier: tier, track: track)
             }
             .padding(MB.Space.s)
-            .frame(maxWidth: .infinity, minHeight: Self.cellHeight, maxHeight: Self.cellHeight, alignment: .top)
+            .frame(maxWidth: .infinity, minHeight: Self.cellHeight, maxHeight: cellLimit, alignment: .top)
             .background {
                 ZStack {
                     shape.fill(palette.surface)
@@ -140,7 +152,7 @@ struct MBSeasonTrack: View {
                 Spacer(minLength: 0)
             }
             .padding(MB.Space.s)
-            .frame(maxWidth: .infinity, minHeight: Self.cellHeight, maxHeight: Self.cellHeight, alignment: .top)
+            .frame(maxWidth: .infinity, minHeight: Self.cellHeight, maxHeight: cellLimit, alignment: .top)
             .background(shape.fill(palette.surface).opacity(0.5))
         }
     }

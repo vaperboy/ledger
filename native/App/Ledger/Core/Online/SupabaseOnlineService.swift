@@ -305,7 +305,7 @@ actor SupabaseOnlineService: OnlineService {
     }
 
     func decode<T: Decodable>(_ type: T.Type, _ data: Data) throws -> T {
-        do { return try decoder.decode(type, from: data) } catch { throw OnlineError.busy }
+        do { return try decoder.decode(type, from: data) } catch { throw SupabaseWire.isBlankReply(data) ? OnlineError.notAvailable : OnlineError.busy }
     }
 
     private func profileRPC(_ name: String, _ params: [String: Any]) async throws -> PlayerProfile {

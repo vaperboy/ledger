@@ -29,8 +29,8 @@ struct MBDecisionCard: View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             if let band = summary.look.band {
                 MBPictureBand(art: .painting(band), kind: "", height: 84)
-                    .padding(.horizontal, -MB.Space.l)
-                    .padding(.top, -MB.Space.l)
+                    .padding(.horizontal, -MB.Space.card)
+                    .padding(.top, -MB.Space.card)
             }
             HStack(spacing: MB.Space.m) {
                 senderMark

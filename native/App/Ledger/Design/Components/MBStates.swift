@@ -159,7 +159,7 @@ struct MBSkeletonCard: View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
         blocks
             .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: max(0, height - 2 * MB.Space.l))
+            .frame(height: max(0, height - 2 * MB.Space.card))
             .opacity(calm ? (pulse ? 1 : 0.6) : 1)
             .mbCard(lift: .flat)
             .overlay {

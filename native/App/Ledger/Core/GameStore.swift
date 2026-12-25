@@ -93,6 +93,7 @@ final class GameStore {
     @ObservationIgnored var keptSummaries: [String: Any] = [:]
     @ObservationIgnored var keptStamps: [String: String] = [:]
     @ObservationIgnored var preparing: [String: String] = [:]
+    @ObservationIgnored var preparingGame: Int = 0
     var preparedSummaries: Int = 0
     func seedMemo(_ key: String, _ value: Any) { memoBox[key] = value }
     nonisolated static func saveID(_ s: GameState) -> String { "seed" + String(s.seed) }
@@ -1229,6 +1230,7 @@ final class GameStore {
         keptSummaries = [:]
         keptStamps = [:]
         preparing = [:]
+        preparingGame &+= 1
         dayMemory = [:]
         appPages = [:]
         tab = .company
