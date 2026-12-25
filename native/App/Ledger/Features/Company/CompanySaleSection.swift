@@ -23,50 +23,6 @@ struct SaleSummary: ScreenSummary {
     }
 }
 
-struct CompanySaleSection: View {
-    @Environment(GameStore.self) var store
-    var engine: GameEngine
-    var company: Company
-
-    private var summary: SaleSummary? {
-        let id: Int = company.id
-        return (store.summary("sale.\(id)") { (e: GameEngine) -> SaleSummary? in SaleSummary.make(e, companyID: id) }) ?? nil
-    }
-
-    private var sellButton: some View {
-        NavigationLink {
-            CompanySalePage(companyID: company.id).environment(store)
-        } label: {
-            Text("Sell company")
-        }
-        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-        .accessibilityIdentifier("sell-open")
-    }
-
-    var body: some View {
-        if let s = summary {
-            let cur: Currency = engine.currency(for: company)
-            VStack(alignment: .leading, spacing: MB.Space.l) {
-                MBHeroFigure(label: "Your part is worth about", amount: s.yourPartWorth, currency: cur,
-                             deltaCaption: "\(Figures.percentPoints(s.ownership, decimals: 0)) of \(s.name)")
-                if let worth = s.worth { CompanyWorthRow(worth: worth, currency: cur) }
-                if s.isListedPublic {
-                    Text("Listed on the stock exchange.").mbText(.caption, color: MB.inkSoft)
-                } else if s.isListedInMarketplace {
-                    Text("For sale in Marketplace. Bids arrive there.").mbText(.caption, color: MB.inkSoft)
-                    Button("Open Marketplace") { MBHaptics.play(.tick); store.openApp(.marketplace) }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                        .accessibilityIdentifier("sell-open-marketplace")
-                } else {
-                    sellButton
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard()
-        }
-    }
-}
-
 struct CompanySalePage: View {
     @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var dismiss

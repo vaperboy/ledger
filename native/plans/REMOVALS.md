@@ -460,3 +460,52 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `test testL_GalleryAndPaywall`: owner, 25 Dec 2026 (D122, "Also make sure there aren't duplicates screen and two ways into same features in other entrances"; row in docs/qa/ONE_WAY_IN.md, "store"). The paywall is gone. Now testL_GalleryAndPlans.
 - owner, 25 Dec 2026 (D122, "Also make sure there aren't duplicates screen and two ways into same features in other entrances"; row in docs/qa/ONE_WAY_IN.md, "store"), second entrances and doubles inside the Store: buying in the try-on (now Features/Store/StoreLookPage.swift, for the Store, My look and box prizes; the try-on only shows); buying straight from Today only, Season picks and Collections (a tap opens the item page); the Gold door on the front (gold packs to buy stand there, the amount on top opens the Gold page); the link from the Season Pass page to the Battle Pass (a tap on a prize shows the prize); the link "Clothes and hair are in My look" (now words); the friends list inside Free gold (now Rankings > Friends, or the Friends page from Profile until Rankings opens); the Supporter club row on Plans (now on the Plus page); the chances link deeper from All the rules (now goes back); "See plans" in Settings (Store > Plans and pass). Dead code with them: ArtifactRow, BoxOddsTable, RarityTag, StoreRow and its unused targets.
 - `MBPrintGround` (the blue print behind building pages): owner, 25 Dec 2026 (D116, D122, "not two different ways and to different looks in for same feature"). Every building page is cream by day and dark by night.
+- The "Owners and sales" page (`GroupEntityOwnersScreen`): owner, D118 and D122 (one page, one way in). Saved links and messages open the Owners tab. The "Owners and sales" block on that tab is gone: Sell the company, Franchise, the share history, worth and hosting are under More on the tab; offers are a gold bar with Answer that opens the offer page; franchise applicants are on the Franchising page.
+- `CompanySaleSection` (the "Your part is worth" card): same order. The worth is in More ("Why it is worth"), selling is More, Sell the company.
+- `symbol BankCostsSummary` (the "This month / This year" switch on "Where the money goes"): confirmed fault 127 in docs/qa/screens34/bank-insurance-records.md. The list now follows the period of the statement on the page.
+- `native/App/Ledger/Features/Profile/YourCardView.swift`: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). "Where players see it", the badges and Share are on My look, Name, card and more (Features/Wardrobe/MyLookPages.swift).
+- `native/App/Ledger/Features/Profile/ProfileAccountCard.swift`: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). Every sign-in choice and what an account gives are in Settings, Account (Features/Account/AccountSettingsGroup.swift).
+- `screen Profile > Your card`, and Share in the Profile header: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). New home: Profile, My look, Name, card and more.
+- `screen Profile > rename by tapping the name`: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). New home: Profile, My look, Name and emblem; the "username is taken" warning opens that page.
+- `screen Profile > group name row`: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). New home: the name on Group. The row stays on the Profile until Group opens at level 7.
+- `screen Profile > Settings row`: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). New home: Phone, Settings.
+- `screen Profile > level map pop-up` (`levelLadderPopup`): owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). New home: Goals, Missions, level ladder. The level bar opens nothing.
+- `screen year trophy tiles as buttons`, on Profile and Group: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). Trophies shows how many years and the first date.
+- `screen Which company? > My look and Settings`: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). New homes: Profile, My look; Phone, Settings.
+- `screen My look > Company logos and pictures`: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). New home: the brush on the company's page, also while the company is being set up.
+- `screen Company Settings > Look`, for an open company or one being set up: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). New home: the brush on the company's page. A closed company has no brush and keeps the row.
+- `Store > Looks > Clothes and hair are in My look`, as a link: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). The line stays as words; New home: Profile, My look.
+- `screen Growth > Company look`: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). New home: the brush on the company's page.
+- `screen Place > Improve this place, own building look page with part tabs`: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). Upgrades of a rented place stay on Improve this place (Features/Company/PremisesUpgradePage.swift); its row "Walls, roof and season", and Improve on a place you own, open Company look.
+- `screen Company look > New name` (`CompanyNewNamePage`): owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). There were two pages for a new company name. New home: Features/Company/CompanyRename.swift, `CompanyNamePage`, opened from Name and sign.
+- `native/App/Ledger/Features/Marketplace/TradeMachinesSection.swift`: owner, 25 Dec 2026 (D118, sheet "phone-trade-selling" approved as drawn). Replaced by SellPages.swift (unused machine card, lease page) and TradeSellPicker.swift (machines page).
+- `Marketplace: Bargains tab`: owner, 25 Dec 2026 (D118, sheet "phone-trade-selling" approved as drawn). Now the shelf "Bargains this week" on Browse and its page behind "See all".
+- `Marketplace: category chips on Browse`: owner, 25 Dec 2026 (D118, sheets "phone-trade-player-deals" and "phone-trade-selling"). Kind is chosen in Filter; chosen filters show on Browse with a cross.
+- `Marketplace: "Deals this week" shelf of cheap listings`: owner, 25 Dec 2026 (D118). The shelf is now "Bargains this week"; cheap listings keep their mark in the list.
+- `Marketplace: press-and-hold bar to accept a price`: owner, 25 Dec 2026 (D118). One button "Buy it, pay more" and a receipt page.
+- `native/App/Ledger/Features/Rankings/CompetitionApp.swift`: owner, 25 Dec 2026 (D122, one page and one way in per feature): the Reviews tab in Rankings. New home: company > Customers; the old link "competition" opens the board.
+- `native/App/Ledger/Features/Rankings/CompetitionReviews.swift`: owner, 25 Dec 2026 (D122, one page and one way in per feature): same; all reviews, the new dot and the note for trades without reviews are in Features/Company/CompanyCustomers.swift.
+- `native/App/Ledger/Features/Rankings/ReviewsSummary.swift`: owner, 25 Dec 2026 (D122, one page and one way in per feature): same; the marks are in Features/Company/ReviewMarks.swift.
+- `native/App/Ledger/Features/Decisions/DecisionPanel.swift`: owner, 25 Dec 2026 (D122, one page and one way in per feature): second answer card in the Inbox (D123 Q6). New home: DecisionPopupCard, the page after the day report, opened by Answer in the Inbox and by every message link.
+- `native/App/Ledger/Design/Components/MBDecisionCard.swift`: owner, 25 Dec 2026 (D122, one page and one way in per feature): same; the Inbox shows InboxQuestionCard, which only opens the answer page.
+- Owner, 25 Dec 2026 (D122, one page and one way in per feature), phone part, inside files that stay:
+  - InboxAnswerBoxes, DecisionAnswerDock and Details in the Inbox: Answer on the card opens the one answer page. An open question has no message page any more, so it cannot be pinned; it already stands on top. Bills that are due keep their answers in the Inbox.
+  - Race on Friends (podium, claim, gift list): Phone > Rankings > Friends, with claim, live updates, too few racers and rules, open at every level.
+  - Gift and Race in the chat: Gift is on the friend's page; the race is in Rankings. DROPPED: the gift that flew across the chat.
+  - Invite friends on another player's page: Profile > Friends > Invite.
+  - Profile row in Settings: Home and Phone.
+  - Your country's economy in News (countryPageEntry): World economy and trade > Countries, own country first.
+  - "Open a company here" and the abroad chooser on a country page: the company's own Abroad page, where the country is chosen.
+  - See plans, Manage and Restore in Settings: Store > Plans and Store > More; Manage and Restore stay in Settings only until the Store opens (level 2) and in the start menu.
+  - What's new row in the start menu's Settings: Settings in the game.
+  - Phone money rows as links to Bank and Invest: icons of Bank and Invest. A bill that is due still opens the Bank.
+  - Finance and Lease buttons under a machine: the choice How to pay on the receipt of the same page.
+  - Hide beside every text of a player report: Hide text for the shown text; tap another text to show it.
+  - Dead code: PhoneTabBar, BrandPayerMenu, BrandPhotoCard, routes `.market` and `.dealChat`, ResolvedLine, DecisionCardState.
+- `test testADecisionCardNeverShowsABareQuestionMarkBesideItsSender`: the card is gone (D123 Q6).
+- `test testTheWholeEffectOfAnAnswerIsGivenItsHeight`: the answer boxes in the Inbox are gone (D123 Q6).
+- `test testF8A_16_ReviewStars`: the Reviews tab is gone (D122).
+- `feature Rankings, reviews`: owner, 25 Dec 2026 (D122). Now two places: "Rankings, friend race" on the Phone, and reviews under Customers in each company.
+- `test testAChosenTabLeavesTheHelpersBoard`: owner, 25 Dec 2026 (D122). Rankings has one tab, so no tab can be left.
+- `test testCardCarriesEveryAnswerAndOneWaitingCount`: owner, 25 Dec 2026 (D123 Q6). Now testCardCarriesEveryAnswer; the card with the waiting count is gone.
+- `test testMarketRouteBecomesTheMarketApp`: owner, 25 Dec 2026 (D122). The route is gone. Now testMarketOpensOnce.

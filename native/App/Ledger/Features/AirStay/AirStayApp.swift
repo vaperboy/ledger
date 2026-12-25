@@ -93,6 +93,15 @@ enum StayWords {
         return "This is a \(plain) in \(city). None of your companies can use it."
     }
 
+    static func shortDay(_ day: Int) -> String {
+        let date = GameCalendar.date(week: day / 7, dayOffset: day % 7)
+        return "\(date.day) \(GameCalendar.monthNames[date.month])"
+    }
+
+    static func monthYear(_ day: Int) -> String { GameCalendar.monthString(week: day / 7) }
+
+    static func leaseLabel(ends: Bool) -> String { ends ? "Lease ends" : "Lease renews" }
+
     static func rentHeadline(_ count: Int, company: String? = nil) -> String {
         let places: String = count == 1 ? "1 place" : "\(count) places"
         if let company { return places + " for " + company }
@@ -454,10 +463,11 @@ struct StayRented: Equatable, Identifiable, Sendable {
     var showsRent: Bool
     var currency: Currency
     var photo: ArtSource?
-    var size: String
-    var deposit: Double
     var owned: Bool
     var atHome: Bool
+    var nextPayment: String
+    var leaseLabel: String
+    var leaseDate: String
     var canMove: Bool
     var canGoHome: Bool
 }
@@ -478,10 +488,14 @@ struct AirStayRentedSummary: ScreenSummary {
             let cur: Currency = e.state.company(r.companyID).map { (co: Company) -> Currency in e.currency(for: co) } ?? e.homeCurrency
             let state: MBStatusPill.State = r.owned ? .ok : (r.atHome ? .closed : .live)
             let text: String = r.owned ? "Owned" : (r.atHome ? "At home" : "Rented")
+            let lease = PremisesLease.lease(e.state, businessID: r.companyID)
             return StayRented(id: r.companyID, company: r.companyName, place: r.atHome ? "Working from home" : r.placeName,
                               line: r.atHome ? r.companyName : "\(r.companyName), \(Int(r.squareMetres)) m\u{00B2}, \(r.cityName)",
                               statusText: text, statusState: state, rent: r.monthlyRent, showsRent: !r.atHome && !r.owned, currency: cur,
-                              photo: r.atHome ? nil : StayPhotos.source(r), size: "\(Int(r.squareMetres)) m\u{00B2}", deposit: r.deposit, owned: r.owned, atHome: r.atHome,
+                              photo: r.atHome ? nil : StayPhotos.source(r), owned: r.owned, atHome: r.atHome,
+                              nextPayment: Payday.nextRentDay(e.state, companyID: r.companyID).map { (d: Int) -> String in StayWords.shortDay(d) } ?? "",
+                              leaseLabel: StayWords.leaseLabel(ends: lease?.endsOnDay != nil),
+                              leaseDate: lease.map { StayWords.monthYear($0.endsOnDay ?? $0.termEndDay) } ?? "",
                               canMove: !r.atHome && !r.owned && !e.placeTargets(from: r.companyID).isEmpty,
                               canGoHome: !r.atHome && r.isHomeTrade)
         }
@@ -1192,8 +1206,8 @@ struct AirStayApp: View {
                 actionsButton(r)
             }
             MBFigureGrid(items: [MBFigureItem(label: "Rent a month", value: r.currency.compact(r.rent)),
-                                 MBFigureItem(label: "Size", value: r.size),
-                                 MBFigureItem(label: "Deposit", value: r.currency.compact(r.deposit))])
+                                 MBFigureItem(label: "Next payment", value: r.nextPayment),
+                                 MBFigureItem(label: r.leaseLabel, value: r.leaseDate)].filter { (item: MBFigureItem) -> Bool in !item.value.isEmpty })
         }
         .mbCard()
         .animation(MBMotion.fade, value: r)

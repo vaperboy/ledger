@@ -11,17 +11,6 @@ extension GameStore {
         var out: Set<String> = []
         for m in UpdateFeed.freshMessages(e, app, marks: base) { out.insert("m\(m.id)") }
         switch app {
-        case .rankings:
-            for co in e.state.companies where co.status == .open {
-                guard let known = base.texts["rv.\(co.id)"] else { continue }
-                let have: Set<String> = Set(known.split(separator: ",").map { (s: Substring) -> String in String(s) })
-                for id in e.competitorIDs(co) where !have.contains(String(id)) { out.insert("r\(co.id).\(id)") }
-            }
-            if let seen = base.ints["reviews"] {
-                for co in CompetitionApp.reviewCompanies(e) {
-                    for l in e.reviewSummary(co, limit: 30).lines where e.state.week - l.weeksAgo > seen { out.insert(CompetitionApp.lineKey(e, co, l)) }
-                }
-            }
         case .inbox:
             for n in UpdateFeed.freshNews(e, marks: base) { out.insert("n" + UpdateFeed.newsKey(n)) }
             let sig: String? = base.texts["weather"]
@@ -69,10 +58,6 @@ extension GameStore {
             ids.contains("m\(m.id)") && (companyID == nil || m.companyID == companyID!)
         }
         return hits.map { (m: Message) -> String in "m\(m.id)" }
-    }
-
-    func competitorIDList(_ e: GameEngine, _ co: Company) -> String {
-        e.competitorIDs(co).map { (id: Int) -> String in String(id) }.sorted().joined(separator: ",")
     }
 
     func loanMessageIDs() -> [String] {

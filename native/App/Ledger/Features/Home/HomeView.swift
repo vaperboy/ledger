@@ -116,7 +116,7 @@ struct HomeScreen: View {
         if waiting.onlyJobs && summary.dayOffer == nil {
             store.openHiring()
         } else if let id = waiting.messageID, waiting.count == 1, summary.dayOffer == nil {
-            store.ask(id)
+            store.openMessage(id)
         } else {
             store.openApp(.inbox, tab: .inbox)
         }

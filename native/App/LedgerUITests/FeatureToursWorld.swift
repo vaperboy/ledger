@@ -204,18 +204,8 @@ extension FeatureToursTests {
             pause(2.5)
             return health("board player profile")
         }
-        step("rankings reviews") {
-            if !tapBack() { swipeBackFromEdge() }
-            guard (tapID("rank-more", wait: 5) && tapID("phone-tab-Reviews", wait: 5)) else { return .fail("no Reviews tab") }
-            pause(2)
-            return health("rankings reviews")
-        }
-        step("rankings reviews: bottom of the page") {
-            _ = bringIn({ (h: Hit) -> Bool in h.label.localizedCaseInsensitiveContains("What customers say") }, wait: 2, search: true)
-            pause(1)
-            return health("rankings reviews bottom")
-        }
         step("rankings board: bottom of the page") {
+            if !tapBack() { swipeBackFromEdge() }
             guard chooseBoard("board-view-nearby") else { return .fail("no Board tab") }
             pause(1.5)
             _ = bringIn({ (h: Hit) -> Bool in h.id == "rankings-records" }, wait: 2, search: true)
@@ -237,7 +227,7 @@ extension FeatureToursTests {
 
     func testT60_OwnerBugs() {
         step("sheet at the bottom edge: Username") {
-            guard openPhoneApp("Profile"), let rename = seen("rename-", wait: 6).first, tapID(rename) else { return .skip("no username button") }
+            guard openPhoneApp("Profile"), tapID("profile-customise", wait: 6, search: true), tapID("wardrobe-more", wait: 4, search: true), tapID("wardrobe-name", wait: 4, search: true), tapID("wardrobe-username", wait: 4, search: true) else { return .skip("no username button") }
             pause(1.2)
             snap("sheet-username-bottom")
             let card: Hit? = find(wait: 2) { (h: Hit) -> Bool in h.id == "popup-card" }

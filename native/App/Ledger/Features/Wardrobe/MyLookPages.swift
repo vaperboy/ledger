@@ -2,6 +2,7 @@ import SwiftUI
 import GameCore
 import Simulation
 import Businesses
+import PlayerMarket
 
 enum LookSide: String, Hashable {
     case card = "Card", home = "Home", profile = "Profile"
@@ -27,6 +28,7 @@ enum LookSide: String, Hashable {
 
 struct MyCardPage: View {
     @Environment(GameStore.self) var store
+    @Environment(OnlineSession.self) private var online
     @ObservedObject private var season = SeasonModel.shared
     @ObservedObject private var local = ProfileLocal.shared
     @ObservedObject private var avatars = AvatarModel.shared
@@ -45,15 +47,14 @@ struct MyCardPage: View {
             switch r {
             case .name(let id): MyNamePage(picked: id)
             case .stage(let side, let id): LookStagePage(side: side, picked: id)
-            case .company(let id): CompanyLookPage(companyID: id)
             default: MyThingsPage()
             }
         }
+        .task(id: online.isSignedIn) { await PrivateOffersModel.shared.refresh(online, store: store) }
     }
 
     private func content(_ e: GameEngine) -> some View {
-        let data: PlayerCardData = PlayerCardData.mine(e, store: store)
-        let companies: [Company] = e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }
+        let data: PlayerCardData = PlayerCardData.mine(e, store: store, badges: ProfileBadge.ids(isAdmin: online.isAdmin, isBeta: online.isBetaTester))
         let summary = WardrobeSummary.make(local: local, season: season, avatars: avatars, cabinet: session.state.cabinet, look: local.avatar)
         let emblemItem: WardrobeItem? = summary.flairs.first(where: \.worn)
         let pictureItem: WardrobeItem? = (summary.backdrops + summary.cards).first(where: \.worn)
@@ -85,6 +86,7 @@ struct MyCardPage: View {
                     MyLookThumb(item: pictureItem)
                 }
             }
+            seen(e, data)
             Text("Around the game").mbText(.name, color: MB.ink).accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
                 row("Bank card", card, "wardrobe-bankcard", { route = .stage(.card, nil) }) {
@@ -96,12 +98,6 @@ struct MyCardPage: View {
                         .frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
                         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous))
                 }
-                if let first = companies.first {
-                    MBHairline()
-                    row("Company logos and pictures", companies.count == 1 ? "1 company" : "\(companies.count) companies", "wardrobe-companies", { route = .company(first.id) }) {
-                        LogoTile(logoID: e.companyLogoID(companyID: first.id), tradeID: first.type, hue: "", mark: "", size: MBRowMetrics.slot)
-                    }
-                }
                 MBHairline()
                 row("My things", "See or sell what you own", "wardrobe-things", { route = .things }) {
                     MyLookThumb(item: outfit)
@@ -109,6 +105,21 @@ struct MyCardPage: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.width } action: { (w: CGFloat) in room = w }
+    }
+
+    private func seen(_ e: GameEngine, _ data: PlayerCardData) -> some View {
+        let places: [CardSeenPlace] = CardSeenPlace.of(e, card: data, rank: BoardRankMemory.lastRank(.netWorth), offers: PrivateOffersModel.shared.offers)
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Where players see it").mbText(.name, color: MB.ink).accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                ForEach(places) { (p: CardSeenPlace) in
+                    if p.id != places.first?.id { MBHairline() }
+                    CardSeenRow(data: data, line: p.line, value: p.value)
+                        .accessibilityIdentifier("card-seen-" + p.id)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func row<Picture: View>(_ title: String, _ detail: String, _ identifier: String, _ open: @escaping () -> Void,
@@ -119,6 +130,52 @@ struct MyCardPage: View {
         }
         .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier(identifier)
+    }
+}
+
+struct CardSeenPlace: Identifiable, Equatable {
+    var id: String
+    var line: String
+    var value: String
+
+    static func of(_ e: GameEngine, card: PlayerCardData, rank: Int?, offers: [PrivateOffer]) -> [CardSeenPlace] {
+        let worth: String = card.figures.first { (f: PlayerCardFigure) -> Bool in f.title == "Net worth" }?.value ?? ""
+        let sales: [CardSeenPlace] = e.myMarketListings().filter { (r: MarketListingRow) -> Bool in r.kind == .wholeBusiness }
+            .map { (r: MarketListingRow) -> CardSeenPlace in
+                let name: String = r.businessCompanyID.flatMap { (id: Int) -> String? in e.state.company(id)?.name } ?? r.title
+                return CardSeenPlace(id: "sale-\(r.id)", line: "Sells " + name, value: e.homeCurrency.amount(r.totalPrice))
+            }
+        let sent: [CardSeenPlace] = offers.filter { (o: PrivateOffer) -> Bool in o.isLive && !o.selling }
+            .map { (o: PrivateOffer) -> CardSeenPlace in
+                CardSeenPlace(id: "offer-" + o.id, line: "Your offer to " + o.otherName, value: OfferMoney.text(o.amount, e))
+            }
+        let ranked: String = rank.map { (r: Int) -> String in "Rank #\(r) in Rankings" } ?? "In Rankings"
+        var places: [CardSeenPlace] = [CardSeenPlace(id: "rankings", line: ranked, value: worth)]
+        places.append(contentsOf: sales)
+        places.append(contentsOf: sent)
+        places.append(CardSeenPlace(id: "friends", line: ProfileWords.line(level: e.playerLevel.level, title: card.title, country: ""), value: "Friends"))
+        return places
+    }
+}
+
+struct LookSellRow: View {
+    var item: WardrobeItem
+    var before: String
+
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        if item.owned && LookTrade.trades(item.id) {
+            if item.worn {
+                Text(before).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Button("Sell it") { MBHaptics.play(.tick); store.openMarketLook(item.id) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("wardrobe-sell")
+            }
+        }
     }
 }
 
@@ -169,7 +226,10 @@ struct MyNamePage: View {
                 if flairs.isEmpty {
                     MBEmptyState.nothingYet(title: "Emblems come from the rich list and the Season Pass.")
                 } else {
-                    if let item = picked { action(item) }
+                    if let item = picked {
+                        action(item)
+                        LookSellRow(item: item, before: "Take it off first to sell it.")
+                    }
                     LookChoiceRow(items: flairs, pickedID: picked?.id, onPick: { (i: WardrobeItem) in pickedID = i.id })
                 }
             }
@@ -266,7 +326,10 @@ struct LookStagePage: View {
                         .editorTabSize()
                 }
                 stage(picked)
-                if let picked { named(picked) }
+                if let picked {
+                    named(picked)
+                    LookSellRow(item: picked, before: kind == .profile ? "Take it off first to sell it." : "Use another one first to sell it.")
+                }
                 LookChoiceRow(items: list, pickedID: picked?.id, tileWidth: 104, onPick: { (i: WardrobeItem) in pickedID = i.id })
             }
             .frame(maxWidth: .infinity)
@@ -390,16 +453,17 @@ struct MyThing: Identifiable, Equatable {
 }
 
 enum MyThings {
+    static let companyBrush = "The brush on a company's page changes it."
+
     static func rows(clothes: (String, Int), cards: (String, Int), backdrops: (String, Int), emblems: (String, Int), pictures: (String, Int),
-                     forCompanies: (String, Int), badges: Int, companyID: Int?) -> [MyThing] {
+                     forCompanies: (String, Int), badges: Int) -> [MyThing] {
         var out: [MyThing] = [
             MyThing(id: "clothes", title: "Clothes", using: clothes.0, count: clothes.1, route: .clothes),
             MyThing(id: "cards", title: "Bank cards", using: cards.0, count: cards.1, route: .stage(.card, nil)),
             MyThing(id: "backdrops", title: "Backdrops", using: backdrops.0, count: backdrops.1, route: .stage(.home, nil)),
             MyThing(id: "emblems", title: "Emblems", using: emblems.0, count: emblems.1, route: .name(nil)),
             MyThing(id: "pictures", title: "Card pictures", using: pictures.0, count: pictures.1, route: .stage(.profile, nil)),
-            MyThing(id: "companies", title: "For your companies", using: forCompanies.0, count: forCompanies.1,
-                    route: companyID.map { (id: Int) -> MyLookRoute in .company(id) }),
+            MyThing(id: "companies", title: "For your companies", using: forCompanies.0 + ". " + companyBrush, count: forCompanies.1, route: nil),
         ]
         if badges > 0 { out.append(MyThing(id: "badges", title: "Badges", using: "You earned these. Not for sale.", count: badges, route: nil)) }
         return out
@@ -436,7 +500,28 @@ struct MyThingsPage: View {
             emblems: (emblems.first(where: \.worn)?.title ?? "Nothing on", emblems.count),
             pictures: (pictures.first(where: \.worn)?.title ?? "Your own rooms", pictures.count),
             forCompanies: (worn + (company == nil ? "" : " logo"), logos.count),
-            badges: badges, companyID: company?.id)
+            badges: badges)
+    }
+
+    @ViewBuilder private func thumb(_ id: String, _ e: GameEngine) -> some View {
+        let summary = WardrobeSummary.make(local: local, season: season, avatars: avatars, cabinet: session.state.cabinet, look: local.avatar)
+        switch id {
+        case "clothes": MyLookThumb(item: summary.outfits.first(where: \.worn))
+        case "cards": BankCardFace(cardID: MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]).id, balance: "", digits: "", width: MBRowMetrics.slot)
+        case "backdrops":
+            LookBackdrop(backgroundID: PlayerLook.equippedBackgroundID())
+                .frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
+                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous))
+        case "emblems": MyLookThumb(item: summary.flairs.first(where: \.worn))
+        case "pictures": MyLookThumb(item: (summary.backdrops + summary.cards).first(where: \.worn))
+        case "companies":
+            if let company = e.state.companies.first(where: { (c: Company) -> Bool in c.status.isLive }) {
+                LogoTile(logoID: e.companyLogoID(companyID: company.id), tradeID: company.type, hue: "", mark: "", size: MBRowMetrics.slot)
+            } else {
+                MyLookThumb(item: nil)
+            }
+        default: MBIconView(.star, size: MB.Icon.m, color: MB.brass)
+        }
     }
 
     var body: some View {
@@ -445,7 +530,7 @@ struct MyThingsPage: View {
                 let list: [MyThing] = rows(e)
                 VStack(alignment: .leading, spacing: MB.Space.m) {
                     Text(MyThings.heading(list)).mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
-                    Text("The words show what you use now. Tap one to change it or sell it.").mbText(.body, color: MB.inkSoft)
+                    Text("The pictures show what you use now. Tap one to change it or sell it.").mbText(.body, color: MB.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                     VStack(spacing: 0) {
                         ForEach(list) { (thing: MyThing) in
@@ -454,11 +539,12 @@ struct MyThingsPage: View {
                                 MBHaptics.play(.tick)
                                 route = next
                             } label: {
-                                MBRow(title: thing.title, subtitle: thing.using, chevron: thing.route != nil) {
+                                MBRow(title: thing.title, subtitle: thing.using, chevron: thing.route != nil, leading: { thumb(thing.id, e) }, trailing: {
                                     Text("\(thing.count)").mbText(.bodyStrong, color: MB.inkSoft)
-                                }
+                                })
                             }
                             .buttonStyle(MBRowButtonStyle())
+                            .allowsHitTesting(thing.route != nil)
                             .accessibilityIdentifier("things-" + thing.id)
                             MBHairline()
                         }
@@ -471,7 +557,6 @@ struct MyThingsPage: View {
             switch r {
             case .stage(let side, let id): LookStagePage(side: side, picked: id)
             case .name(let id): MyNamePage(picked: id)
-            case .company(let id): CompanyLookPage(companyID: id)
             default: MyClothesPage()
             }
         }
@@ -497,7 +582,7 @@ struct MyClothesPage: View {
                 if let item = picked {
                     Text(item.title).mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
                     if item.worn {
-                        Text("You are wearing it. Take it off first to sell it.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                        Text(LookTrade.trades(item.id) ? "You are wearing it. Take it off first to sell it." : "You are wearing it.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                     } else {
                         HStack(spacing: MB.Space.s) {
                             Button("Wear it") { MBHaptics.play(.stamp); local.setAvatar(local.avatar.applying(item)) }

@@ -18,6 +18,16 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         }
     }
 
+    var icon: MBIcon {
+        switch self {
+        case .places: return .worldMap
+        case .players: return .team
+        case .towns: return .chartUp
+        case .rules: return .document
+        case .money: return .coin
+        }
+    }
+
     var detail: String {
         switch self {
         case .places: return "Buy, rent or build on the Map"
@@ -71,7 +81,7 @@ struct HelpScreen: View {
                     .accessibilityIdentifier("help-run-by-the-game")
                 Text("More help").mbFace(15, 650).accessibilityAddTraits(.isHeader)
                 VStack(spacing: 0) {
-                    NavigationLink { SettingsPageScreen(page: .account) } label: { CityPageRow(title: "Your account", detail: "Sign in, backups, delete", chevron: true) }
+                    NavigationLink { SettingsPageScreen(page: .account) } label: { CityPageRow(icon: .home, title: "Your account", detail: "Sign in, backups, delete", chevron: true) }
                         .buttonStyle(MBRowButtonStyle())
                         .accessibilityIdentifier("help-account")
                     MBHairline()
@@ -99,7 +109,7 @@ struct HelpScreen: View {
     }
 
     private func link(_ t: HelpTopic) -> some View {
-        NavigationLink { HelpTopicScreen(topic: t) } label: { CityPageRow(title: t.title, detail: t.detail, chevron: true) }
+        NavigationLink { HelpTopicScreen(topic: t) } label: { CityPageRow(icon: t.icon, title: t.title, detail: t.detail, chevron: true) }
             .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier("help-" + t.rawValue)
     }

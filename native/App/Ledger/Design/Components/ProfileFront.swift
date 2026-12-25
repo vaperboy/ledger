@@ -48,7 +48,6 @@ enum ProfileWords {
 struct ProfileFront<Buttons: View, Rest: View>: View {
     var data: PlayerCardData
     var line: String
-    var onName: (() -> Void)? = nil
     var founder: Bool = false
     var rankPosition: Int? = nil
     var companies: [ProfileCompanyTile] = []
@@ -91,18 +90,9 @@ struct ProfileFront<Buttons: View, Rest: View>: View {
         }
     }
 
-    @ViewBuilder private var plate: some View {
-        if let onName {
-            Button { MBHaptics.play(.tick); onName() } label: {
-                NamePlateFace(name: data.name, worn: data.worn, width: Self.plateWidth).contentShape(Rectangle())
-            }
-            .buttonStyle(MBPressStyle())
-            .accessibilityLabel(data.name + ", rename")
-            .accessibilityIdentifier("rename-" + data.name)
-        } else {
-            NamePlateFace(name: data.name, worn: data.worn, width: Self.plateWidth)
-                .accessibilityAddTraits(.isHeader)
-        }
+    private var plate: some View {
+        NamePlateFace(name: data.name, worn: data.worn, width: Self.plateWidth)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private var panel: some View {

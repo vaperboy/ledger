@@ -13,7 +13,7 @@ extension ScreenShotsTests {
     func testZ1_EmptyDaily() {
         letter = "Z"
         shotNumber = 100
-        shootEmpties([("app:inbox", "empty-inbox"), ("seasonPass", "empty-season"), ("shelf", "empty-shelf"), ("app:news", "empty-news"), ("app:competition", "empty-reviews")])
+        shootEmpties([("app:inbox", "empty-inbox"), ("seasonPass", "empty-season"), ("shelf", "empty-shelf"), ("app:news", "empty-news")])
         screen("empty-customers") {
             openFromHome("company:cafe:customers")
             guard pressButton("customers-business", wait: 4) else { return "no Business customers row" }

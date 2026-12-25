@@ -74,7 +74,7 @@ struct CompanySettings: View {
 
     private func rows(_ s: CompanySettingsSummary) -> some View {
         VStack(spacing: 0) {
-            if s.isLive || s.isClosed {
+            if s.isClosed {
                 MBPageRow(icon: .edit, title: "Look", detail: "Logo, banner and building", id: "settings-look") { store.push(.wardrobeBusiness(company.id)) }
             }
             if s.isLive {

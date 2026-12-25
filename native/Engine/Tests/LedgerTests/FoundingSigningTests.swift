@@ -78,3 +78,27 @@ final class FoundingSmallerStartTests: XCTestCase {
         }
     }
 }
+
+final class FranchiseNeedTests: XCTestCase {
+    func testOneTotalUnderABrandCoversEveryLineAndTheShortfallUsesIt() throws {
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5, story: .loan)
+        let city: String = e.state.player.cityID
+        var checked = 0
+        var covered = 0
+        for brand in e.franchiseBrands() where checked < 3 {
+            var trial = e
+            guard trial.applyToFranchiseBrand(brand.id) == .ok else { continue }
+            trial.signFranchiseTerms(brand.id, terms: FranchiseBrands.Terms(fee: trial.franchiseEntryFee(brand), royalty: brand.royalty, marketing: brand.marketingFund, cover: 1, rent: 0, vehicles: 0, building: 0, brandID: brand.id))
+            guard let fp = trial.franchiseStartPlan(brandID: brand.id, cityID: city) else { continue }
+            checked += 1
+            let need = trial.franchiseNeed(brandID: brand.id, cityID: city, plan: fp.plan, fee: fp.fee)
+            XCTAssertEqual(need.total, need.setup + need.fee + need.surprises + need.registering, accuracy: 0.5)
+            XCTAssertEqual(need.setup + need.registering, fp.plan.total + fp.plan.estimate.shareCapital, accuracy: 0.5)
+            XCTAssertEqual(need.missing(usable: need.total - 1000), 1000, accuracy: 0.5)
+            XCTAssertEqual(need.missing(usable: need.total), 0)
+            if need.cover > 0 { covered += 1 }
+        }
+        XCTAssertGreaterThan(checked, 0)
+        XCTAssertGreaterThan(covered, 0)
+    }
+}

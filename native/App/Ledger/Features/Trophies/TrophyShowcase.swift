@@ -27,6 +27,7 @@ struct TrophySummary: ScreenSummary {
         var need: String = ""
         var waiting: String? = nil
         var fraction: Double? = nil
+        var firstWon: String = ""
     }
 
     struct Group: Equatable, Sendable, Identifiable {
@@ -56,7 +57,8 @@ struct TrophySummary: ScreenSummary {
                     p.measured ? TrophySummary.words(p) { (v: Double) -> String in currency.compact(v) } : "To do"
                 }
                 return Niche(id: t.id, name: t.name, key: ArtLibrary.trophyKey(id: t.id, group: t.group), plate: plate, won: won, isNew: won && t.id == newest,
-                             need: step?.need ?? "", waiting: waiting, fraction: step.flatMap { (p: Trophies.Progress) -> Double? in p.measured ? p.fraction : nil })
+                             need: step?.need ?? "", waiting: waiting, fraction: step.flatMap { (p: Trophies.Progress) -> Double? in p.measured ? p.fraction : nil },
+                             firstWon: won && t.times > 1 ? "First " + date : "")
             }
             return Group(id: g.id, title: g.name, niches: list)
         }.filter { !$0.niches.isEmpty }
@@ -113,6 +115,11 @@ struct TrophyShowcase: View {
                                 if let fraction = n.fraction {
                                     MBProgressBar(fraction: fraction, tint: MB.brass, height: 4).accessibilityHidden(true)
                                 }
+                                if !n.firstWon.isEmpty {
+                                    Text(n.firstWon).mbText(.micro, color: MB.inkSoft).multilineTextAlignment(.center)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                        .accessibilityIdentifier("trophy-first-" + n.id)
+                                }
                                 if !n.need.isEmpty {
                                     Text(n.need).mbText(.micro, color: MB.inkSoft).multilineTextAlignment(.center)
                                         .fixedSize(horizontal: false, vertical: true)
@@ -138,12 +145,9 @@ struct YearTrophyStrip: View {
                 Text("Year trophies").mbText(.cardTitle, color: MB.ink)
                 LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
                     ForEach(won) { (t: Trophies.Entry) in
-                        Button { MBHaptics.play(.tick); store.push(.trophies) } label: {
-                            NicheCell(picture: .trophy(key: ArtLibrary.trophyKey(id: t.id, group: t.group)), name: t.name,
-                                      plate: t.times > 1 ? "Won \(t.times) years" : GameCalendar.dateString(week: t.reachedWeek ?? 0), rarity: nil, isNew: false, locked: false)
-                        }
-                        .buttonStyle(MBPressStyle())
-                        .accessibilityIdentifier("year-trophy-" + t.id)
+                        NicheCell(picture: .trophy(key: ArtLibrary.trophyKey(id: t.id, group: t.group)), name: t.name,
+                                  plate: t.times > 1 ? "Won \(t.times) years" : GameCalendar.dateString(week: t.reachedWeek ?? 0), rarity: nil, isNew: false, locked: false)
+                            .accessibilityIdentifier("year-trophy-" + t.id)
                     }
                 }
             }

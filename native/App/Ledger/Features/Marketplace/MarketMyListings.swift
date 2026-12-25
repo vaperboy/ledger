@@ -54,16 +54,18 @@ struct MarketMyListings: View {
         let items: [MarketItem] = MarketMineOrder.newestFirst((summary?.items ?? []) + players, daysListed: { (i: MarketItem) -> Int in i.daysListed }, number: { (i: MarketItem) -> Int in i.rowID ?? 0 })
         let deliveries: [MarketDeliveryRow] = summary?.deliveries ?? []
         MBScroll {
-            listingsCard(items)
+            MarketPageTitle(title: MarketMineOrder.headline(items.count), line: items.first { (i: MarketItem) -> Bool in i.daysListed == 0 }.map { (i: MarketItem) -> String in i.title + " was listed just now." } ?? "")
+            listingsList(items, deliveries: deliveries)
             heldGoodsCard
             MarketHomeListings(open: openHome)
             LookMineSection()
-            if !deliveries.isEmpty { deliveriesRow(deliveries) }
+        }
+        .refreshable { await model.refresh(online) }
+        .marketBottom {
             Button("List something") { sellSomething() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("trade-new-listing")
         }
-        .refreshable { await model.refresh(online) }
     }
 
     @ViewBuilder private var heldGoodsCard: some View {
@@ -94,47 +96,48 @@ struct MarketMyListings: View {
             MBHaptics.play(.tick)
             openDeliveries()
         } label: {
-            MBRow(title: MarketMineOrder.deliveriesTitle(rows.count), subtitle: MarketMineOrder.deliveriesNext(count: rows.count, when: GameDaysWords.after(max(1, next))), chevron: true,
-                  leading: { MBIconWell(icon: .truck) })
-                .subtitleClock(.game)
+            MBRow(title: "On the way to you", subtitle: MarketMineOrder.deliveriesNext(count: rows.count, when: GameDaysWords.after(max(1, next))), chevron: true,
+                  leading: { MBIconWell(icon: .truck) }) {
+                Text(rows.count.whole).mbText(.rowFigure)
+            }
+            .subtitleClock(.game)
+            .leadingPicture()
         }
         .buttonStyle(MBRowButtonStyle())
+        .accessibilityLabel(MarketMineOrder.deliveriesTitle(rows.count))
         .accessibilityIdentifier("mk-deliveries")
-        .padding(.vertical, -MB.Space.xs)
-        .mbCard()
     }
 
-    private func listingsCard(_ items: [MarketItem]) -> some View {
-        MBCardSection(title: "Your listings", trailing: {
-            Text("\(items.count)").mbText(.caption, color: MB.inkSoft)
-        }) {
-            if items.isEmpty {
-                MBEmptyState.nothingYet(title: "You have nothing for sale. List a machine, a vehicle, a building, a plot or a whole business.")
-            } else {
-                MBRowStack {
-                    ForEach(items) { (item: MarketItem) in
-                        Button { open(item) } label: {
-                            MBRow(title: item.title, subtitle: item.daysLeft > 0 ? TradeWords.listingLife(days: item.daysLeft, realDays: item.realDaysLeft, onServer: item.onServer).text : item.chip, chevron: true, isNew: MarketMineOrder.isNew(daysListed: item.daysListed),
-                                  leading: {
-                                      ArtImage(source: item.photo, size: CGSize(width: 56, height: 44), shape: .rounded(0.22)) {
-                                          MBIconWell(icon: MarketCard.icon(item.category))
-                                      }
-                                  }) {
-                                Text(store.unitPrice(item.amount)).mbText(.rowFigure)
-                            }
-                            .subtitleClock(item.daysLeft > 0 ? TradeWords.listingLife(days: item.daysLeft, realDays: item.realDaysLeft, onServer: item.onServer).mark : nil)
-                            .leadingPicture()
-                        }
-                        .buttonStyle(MBRowButtonStyle())
-                        .accessibilityValue(MarketMineOrder.isNew(daysListed: item.daysListed) ? "New" : "")
-                        .mbPending(item.playerListingID.map { (id: String) -> Bool in model.sending.contains(id) } ?? false)
-                        .accessibilityIdentifier("mk-mine-\(item.id)")
-                    }
-                }
-            }
+    private func listingsList(_ items: [MarketItem], deliveries: [MarketDeliveryRow]) -> some View {
+        MBRowStack(inset: 56 + MB.Space.m) {
+            ForEach(items) { (item: MarketItem) in listingRow(item) }
+            if !deliveries.isEmpty { deliveriesRow(deliveries) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("mk-my-listings")
+    }
+
+    private func listingRow(_ item: MarketItem) -> some View {
+        let life = item.daysLeft > 0 ? TradeWords.listingLife(days: item.daysLeft, realDays: item.realDaysLeft, onServer: item.onServer) : nil
+        let posted: Double? = item.playerListingID.flatMap { (id: String) -> Double? in model.state.listings.first { (l: PlayerListing) -> Bool in l.id == id }?.postedAt }
+        let playerLeft: String? = posted.map { (at: Double) -> String in RealTimeWords.daysLeft(PlayerDealClock.listingDaysLeft(postedAt: at, now: Date().timeIntervalSince1970)) }
+        let fresh: Bool = MarketMineOrder.isNew(daysListed: item.daysListed)
+        return Button { open(item) } label: {
+            MBRow(title: item.title, subtitle: life?.text ?? playerLeft ?? item.chip, chevron: true, isNew: fresh,
+                  leading: {
+                      ArtImage(source: item.photo, size: CGSize(width: 56, height: 44), shape: .rounded(0.22)) {
+                          MBIconWell(icon: MarketCard.icon(item.category))
+                      }
+                  }) {
+                Text(store.unitPrice(item.amount)).mbText(.rowFigure)
+            }
+            .subtitleClock(life?.mark ?? playerLeft.map { (_: String) -> ClockMark in .real })
+            .leadingPicture()
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityValue(fresh ? "New" : "")
+        .mbPending(item.playerListingID.map { (id: String) -> Bool in model.sending.contains(id) } ?? false)
+        .accessibilityIdentifier("mk-mine-\(item.id)")
     }
 }
 
@@ -201,18 +204,25 @@ struct MarketMineListing: View {
         if let summary, let row = summary.row {
             content(row, summary.canReprice)
         } else {
-            MBEmptyState.nothingFound(title: "This listing is gone.", actionTitle: "Back", action: onClose)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                MarketThingHead(source: item.photo, icon: MarketCard.icon(item.category), title: item.title)
+                MarketPageTitle(title: "This listing is gone", line: "It was sold, withdrawn, or its days ran out.")
+                Button("Back to My listings", action: onClose)
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, MB.Space.page)
         }
     }
 
-    @ViewBuilder private var listingLife: some View {
-        let life = TradeWords.listingLife(days: item.daysLeft, realDays: item.realDaysLeft, onServer: item.onServer)
-        if life.mark == .real {
-            RealTimeLabel(life.text, identifier: "mk-life")
-        } else {
-            GameDaysLabel(life.text, identifier: "mk-life")
-        }
+    private var lifeLine: String {
+        let listed: String = TradeWords.listed(daysAgo: item.daysListed, real: item.realDaysLeft != nil)
+        guard item.daysLeft > 0 else { return listed }
+        return listed + ", " + TradeWords.listingLife(days: item.daysLeft, realDays: item.realDaysLeft, onServer: item.onServer).text
+    }
+
+    private var lifeMark: ClockMark {
+        TradeWords.listingLife(days: item.daysLeft, realDays: item.realDaysLeft, onServer: item.onServer).mark
     }
 
     private func bounds(_ row: MarketListingRow) -> ClosedRange<Double> {
@@ -222,11 +232,12 @@ struct MarketMineListing: View {
     }
 
     private func standing(_ row: MarketListingRow, _ each: Double) -> (text: String, good: Bool) {
-        guard row.referencePrice > 0 else { return ("Seller's price", true) }
+        let span: String = "You can ask " + store.unitPrice(row.lowestPrice) + " to " + store.unitPrice(row.highestPrice) + "."
+        guard row.referencePrice > 0 else { return ("Your price. " + span, true) }
         let ratio: Double = each / row.referencePrice
-        if ratio > 1.1 { return ("Above the market price. Market range " + store.unitPrice(row.lowestPrice) + " to " + store.unitPrice(row.highestPrice), false) }
-        if ratio < 0.9 { return ("Below the market price. Market range " + store.unitPrice(row.lowestPrice) + " to " + store.unitPrice(row.highestPrice), true) }
-        return ("Fair: market range " + store.unitPrice(row.lowestPrice) + " to " + store.unitPrice(row.highestPrice), true)
+        if ratio > 1.1 { return ("Above the market price. " + span, false) }
+        if ratio < 0.9 { return ("Below the market price. " + span, true) }
+        return ("A fair price. " + span, true)
     }
 
     private func content(_ row: MarketListingRow, _ canReprice: Bool) -> some View {
@@ -235,50 +246,50 @@ struct MarketMineListing: View {
         let step: Double = max(0.01, (row.referencePrice * 0.01).rounded())
         let state = standing(row, each)
         let count: Int = max(1, item.groupIDs.count)
+        let held: String? = store.engine?.heldListingKey(forLocal: listingID)
+        let code: String = store.engine?.homeCurrencyCode ?? ""
         return MBScroll {
-            MarketHero(source: item.photo, fallbackIcon: MarketCard.icon(item.category), place: item.place)
-                .overlay(alignment: .topLeading) { MBPhotoTag(text: "Your listing").padding(MB.Space.m) }
-            VStack(alignment: .leading, spacing: MB.Space.l) {
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text(row.title).marketSerif(28).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                    Text(TradeWords.listed(daysAgo: item.daysListed, real: item.realDaysLeft != nil)).mbText(.caption, color: MB.inkSoft)
-                    listingLife
+            MarketThingHead(source: item.photo, icon: MarketCard.icon(item.category), place: item.place, title: row.title, lines: ["You ask " + store.unitPrice(row.unitPrice) + " now"])
+            MarketPageTitle(title: canReprice && item.daysLeft > 0 ? "For sale, " + TradeWords.listingLife(days: item.daysLeft, realDays: item.realDaysLeft, onServer: item.onServer).text
+                                : "For sale at " + store.unitPrice(row.unitPrice),
+                            line: lifeLine, mark: lifeMark)
+                .accessibilityIdentifier("mk-life")
+            if let held {
+                CompanyBidsView(key: held)
+            } else if canReprice {
+                MarketPriceStepper(text: store.unitPrice(each), typed: String(Int(saturating: (store.engine?.serverAmount(each, currency: code) ?? each).rounded())),
+                                   lower: { price = min(max(each - step, range.lowerBound), range.upperBound) },
+                                   raise: { price = min(max(each + step, range.lowerBound), range.upperBound) },
+                                   enter: { (v: Double) in price = min(max(store.engine?.internalAmount(v, currency: code) ?? v, range.lowerBound), range.upperBound) })
+                Text(state.text).marketType(13, 700, state.good ? MB.gain : MB.caution).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Save price") { savePrice(each) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .disabled(abs(each - row.unitPrice) < 0.005)
+                    .accessibilityIdentifier("mk-save-price")
+            } else {
+                Text("To change the price, withdraw this listing and list it again.").marketType(14, 400, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+            if let refusal { Text(refusal).mbText(.caption, color: MB.caution).accessibilityIdentifier("mk-refusal") }
+            if held == nil {
+                MarketLines {
+                    MarketLine(label: "Market price", value: store.unitPrice(row.referencePrice))
+                    MarketLine(label: "You get after the " + Figures.percent(store.engine?.marketFeeRate ?? 0, decimals: 0) + " fee",
+                               value: store.unitPrice(each - (store.engine?.marketSaleFee(on: each) ?? 0)), tint: MB.gain)
+                    if row.kind == .equipmentOrVehicle { MarketLine(label: "Age", value: TradeWords.age(row.ageYears)) }
+                    MarketLine(label: "For sale", value: count > 1 ? "\(count), each " + store.unitPrice(row.unitPrice) : "1")
                 }
-                if let key = store.engine?.heldListingKey(forLocal: listingID) {
-                    CompanyBidsView(key: key)
-                } else if canReprice {
-                    HStack(spacing: MB.Space.m) {
-                        MBRoundButton(icon: .minus, label: "Lower price", size: 48) { price = min(max(each - step, range.lowerBound), range.upperBound) }
-                            .accessibilityIdentifier("mk-price-down")
-                        Text(store.unitPrice(each)).mbText(.displayFigure, color: MB.inkBright).frame(maxWidth: .infinity).minimumScaleFactor(0.6)
-                        MBRoundButton(icon: .plus, label: "Raise price", size: 48) { price = min(max(each + step, range.lowerBound), range.upperBound) }
-                            .accessibilityIdentifier("mk-price-up")
-                    }
-                    Text(state.text).mbText(.caption, color: state.good ? MB.gain : MB.caution).multilineTextAlignment(.center).frame(maxWidth: .infinity)
-                    Button("Save price") { savePrice(each) }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                        .disabled(abs(each - row.unitPrice) < 0.005)
-                        .accessibilityIdentifier("mk-save-price")
-                } else {
-                    Text(store.unitPrice(row.unitPrice)).mbText(.displayFigure, color: MB.inkBright)
-                    Text("To change the price, withdraw this listing and list it again.").mbText(.caption, color: MB.inkSoft)
-                }
-                if let refusal { Text(refusal).mbText(.caption, color: MB.caution).accessibilityIdentifier("mk-refusal") }
-                MBConfirmButton(title: "Renew for " + (item.realDaysLeft != nil || item.onServer ? RealTimeWords.days(store.engine?.marketListingDays ?? 28) : GameDaysWords.count(store.engine?.marketListingDays ?? 28)), doneTitle: "Renewed", identifier: "mk-renew", awaits: true, action: { await renew() })
-                MBConfirmButton(title: "Withdraw listing", doneTitle: "Withdrawn", tone: .danger, identifier: "mk-withdraw", awaits: true, action: { await withdraw() })
-                if store.engine?.heldListingKey(forLocal: listingID) == nil { VStack(spacing: MB.Space.xs) {
-                    MBRow(title: "Listed") { Text(count > 1 ? "\(count), each " + store.unitPrice(row.unitPrice) : "1") .mbText(.rowFigure) }
-                    if row.kind == .equipmentOrVehicle { MBRow(title: "Condition") { Text(TradeWords.age(row.ageYears)).mbText(.rowFigure) } }
-                    MBRow(title: "Market price") { Text(store.unitPrice(row.referencePrice)).mbText(.rowFigure) }
-                    MBRow(title: "You get after the " + Figures.percent(store.engine?.marketFeeRate ?? 0, decimals: 0) + " fee") {
-                        Text(store.unitPrice(each - (store.engine?.marketSaleFee(on: each) ?? 0))).mbText(.rowFigure, color: MB.gain)
-                    }
-                }
-                .padding(.vertical, -MB.Space.xs)
-                .mbCard()
-                .accessibilityIdentifier("mk-prices") }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("mk-prices")
             }
         }
+        .marketBottom {
+            HStack(spacing: MB.Space.s) {
+                MBConfirmButton(title: "Renew for " + (item.realDaysLeft != nil || item.onServer ? RealTimeWords.days(store.engine?.marketListingDays ?? 28) : GameDaysWords.count(store.engine?.marketListingDays ?? 28)), doneTitle: "Renewed", identifier: "mk-renew", awaits: true, action: { await renew() })
+                MBConfirmButton(title: "Withdraw listing", doneTitle: "Withdrawn", tone: .danger, identifier: "mk-withdraw", awaits: true, action: { await withdraw() })
+            }
+        }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("mk-mine")
     }
 

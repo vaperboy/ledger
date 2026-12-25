@@ -14,4 +14,8 @@ enum MarketMineOrder {
     static func deliveriesTitle(_ count: Int) -> String { count == 1 ? "1 delivery on the way" : "\(count) deliveries on the way" }
 
     static func deliveriesNext(count: Int, when: String) -> String { (count == 1 ? "It arrives " : "Next one ") + when }
+
+    static func headline(_ count: Int) -> String {
+        count == 0 ? "Nothing for sale" : (count == 1 ? "1 thing for sale" : "\(count) things for sale")
+    }
 }

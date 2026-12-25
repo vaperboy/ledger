@@ -193,11 +193,6 @@ struct CountryPageSummary: ScreenSummary {
         var isOpen: Bool
     }
 
-    struct Expander: Equatable, Sendable, Identifiable {
-        var id: Int
-        var title: String
-    }
-
     struct City: Equatable, Sendable, Identifiable {
         var id: String
         var name: String
@@ -214,8 +209,6 @@ struct CountryPageSummary: ScreenSummary {
     var figures: [Figure]
     var here: [Here]
     var cities: [City]
-    var expanders: [Expander]
-    var isHome: Bool
     var outlook: Outlook?
 
     struct Outlook: Equatable, Sendable {
@@ -254,7 +247,7 @@ struct CountryPageSummary: ScreenSummary {
     static func make(_ e: GameEngine, code: String) -> CountryPageSummary {
         guard let c = e.data.countries[code] else {
             return CountryPageSummary(known: false, name: "", region: "", flag: "", population: "", currency: "", figures: [], here: [], cities: [],
-                                      expanders: [], isHome: false, outlook: nil)
+                                      outlook: nil)
         }
         let live: [Company] = e.state.companies.filter { (co: Company) -> Bool in co.status.isLive && co.countryCode == code }
         let here: [Here] = live.map { (co: Company) -> Here in
@@ -266,9 +259,6 @@ struct CountryPageSummary: ScreenSummary {
                  subtitle: "\(Int(saturating: city.population.rounded()).whole)k \u{00B7} \(MarketWords.level(city.tradeDemand ?? city.demand)) demand \u{00B7} \(MarketWords.cost(city.rentLevel)) rent",
                  value: city.yourCompanies > 0 ? city.yourCompanies.countText("company", plural: "companies") : "")
         }
-        let expanders: [Expander] = MarketData.expanders(e, country: code).map { (co: Company) -> Expander in
-            Expander(id: co.id, title: "\(co.name) \u{00B7} \(e.tradeName(co))")
-        }
         let pop: String = c.populationMillions >= 10 ? c.populationMillions.whole + " million" : c.populationMillions.oneDecimal + " million"
         let figures: [Figure] = [
             Figure(label: "Demand", value: MarketWords.level(c.marketStrength)),
@@ -279,7 +269,7 @@ struct CountryPageSummary: ScreenSummary {
             Figure(label: "Employer costs", value: Figures.percent(c.employerSocial, decimals: 0)),
         ]
         return CountryPageSummary(known: true, name: c.name, region: c.region, flag: c.flag, population: pop, currency: c.currencyCode, figures: figures,
-                                  here: here, cities: cities, expanders: expanders, isHome: code == e.state.homeCountryCode, outlook: outlook(e, c))
+                                  here: here, cities: cities, outlook: outlook(e, c))
     }
 
     private static func outlook(_ e: GameEngine, _ c: Country) -> Outlook? {
@@ -327,9 +317,7 @@ private struct FlagEntrance: ViewModifier {
 struct CountryPage: View {
     @Environment(GameStore.self) var store
     var countryCode: String
-    @State private var abroadFor: Int?
     @State private var next: MarketRoute?
-    @State private var choosing = false
     @State private var event: WorldNewsSummary.EventRead?
 
     var body: some View {
@@ -342,29 +330,9 @@ struct CountryPage: View {
                     yours(s)
                     cities(s)
                 }
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    openAction(s)
-                        .padding(.horizontal, MB.Space.page)
-                        .padding(.vertical, MB.Space.s)
-                }
                 .mbScreen(title: s.name, subtitle: "World", accent: MBAccent.civic)
-                .navigationDestination(item: $abroadFor) { (id: Int) in AbroadOptionsView(companyID: id, country: countryCode) }
                 .navigationDestination(item: $next) { (r: MarketRoute) in MarketDestination(route: r) }
                 .navigationDestination(item: $event) { (read: WorldNewsSummary.EventRead) in WorldEventPage(event: read) }
-                .mbSheet(isPresented: $choosing, title: "Open a company here", detent: .page) {
-                    VStack(spacing: 0) {
-                        ForEach(s.expanders) { (x: CountryPageSummary.Expander) in
-                            Button {
-                                MBHaptics.play(.tick)
-                                choosing = false
-                                abroadFor = x.id
-                            } label: {
-                                MBRow(title: x.title, chevron: true)
-                            }
-                            .buttonStyle(MBRowButtonStyle())
-                        }
-                    }
-                }
             } else {
                 MBEmptyState.nothingFound(title: "Unknown country")
                     .mbScreen(title: "Country", subtitle: "World \u{00B7} Countries", accent: MBAccent.civic)
@@ -513,31 +481,6 @@ struct CountryPage: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
-    }
-
-    @ViewBuilder private func openAction(_ s: CountryPageSummary) -> some View {
-        VStack(spacing: MB.Space.xs) {
-            if s.isHome {
-                Button("Open a company here") { store.push(.newCompany) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                    .accessibilityIdentifier("world-country-open-company")
-            } else if s.expanders.count > 1 {
-                Button("Open a company here") { choosing = true }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                    .accessibilityIdentifier("world-country-open-company")
-            } else if let only = s.expanders.first {
-                Button("Open a company here") { abroadFor = only.id }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                    .accessibilityIdentifier("world-country-open-company")
-            } else {
-                Button("Open a company here") {}
-                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                    .disabled(true)
-                    .accessibilityHint("No company of yours can start here yet")
-                    .accessibilityIdentifier("world-country-open-company")
-                Text("No company of yours can start here yet").mbText(.caption, color: MB.inkFaint)
-            }
-        }
     }
 }
 
@@ -781,11 +724,5 @@ struct WorldAroundView: View {
         return MBRow(title: title) {
             Text(text).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.trailing)
         }
-    }
-}
-
-extension View {
-    func countryPageEntry(isPresented: Binding<Bool>, countryCode: String) -> some View {
-        navigationDestination(isPresented: isPresented) { MarketDestination(route: .country(countryCode)) }
     }
 }

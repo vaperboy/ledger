@@ -142,7 +142,7 @@ enum PushPlanner {
 
 enum PushRoute: Equatable {
     case message(Int)
-    case inbox, buy, auctions, shares, suppliers, franchise, friends, rankings, home
+    case inbox, buy, auctions, shares, suppliers, franchise, friends, race, rankings, home
     case tax, trouble, insurance, map, goals, pass, homes, myListings, offers, groupGoals
 
     static let pages: [String: PushRoute] = [
@@ -163,7 +163,8 @@ enum PushRoute: Equatable {
         case .shares: return .shares
         case .supplier, .delivery: return .suppliers
         case .franchise: return .franchise
-        case .gift, .friends, .messages, .race: return .friends
+        case .gift, .friends, .messages: return .friends
+        case .race: return .race
         case .rank: return .rankings
         case .money: return .tax
         case .property: return .homes

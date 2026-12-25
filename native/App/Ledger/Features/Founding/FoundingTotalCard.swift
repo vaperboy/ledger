@@ -16,14 +16,18 @@ struct FoundingTotalCard: View {
     var onDetails: () -> Void
     var onPapers: () -> Void
 
+    static func plenty(_ plan: NewCompanyPlan) -> Bool {
+        (plan.firstRun?.cashAfter ?? plan.accountsAfter) >= max(1, plan.personalReserve) * 3
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.snug) {
             heading
             line("You pay now", plan.payToday)
             if let monthly { line("Costs each month about", monthly) }
-            line(plan.keepsReserve ? "Left in your account, plenty" : "Left in your account", plan.firstRun?.cashAfter ?? plan.accountsAfter)
+            FoundingFigure(label: "Left in your account", amount: plan.firstRun?.cashAfter ?? plan.accountsAfter, currency: currency, word: Self.plenty(plan) ? "plenty" : nil)
             warnings
-            row(plan.ownMoneyIn > 0 ? "\(currency.amount(plan.ownMoneyIn)) of it is still yours" : "All price details",
+            row(plan.estimate.shareCapital > 0 ? "\(currency.amount(plan.estimate.shareCapital)) of it is still yours" : "All price details",
                 "Profit is taxed once. Tap for all price details.", id: "founding-details", action: onDetails)
             if let first = papers.first {
                 row(papers.count == 1 ? "Free: \(first.name)" : "\(papers.count) free papers", "Sent together with your signature", id: "founding-papers", action: onPapers)

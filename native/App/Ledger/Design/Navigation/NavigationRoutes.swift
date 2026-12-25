@@ -6,7 +6,7 @@ import Property
 
 enum NavRoute: Hashable {
     case company(Int)
-    case newCompany, market
+    case newCompany
     case companyAt(Int, CompanySection)
     case companyPart(Int, CompanySection, String)
     case ops(Int, String)
@@ -29,7 +29,6 @@ enum NavRoute: Hashable {
     case tenderTalk(TenderBid)
     case contractTalk(Int, Int, ContractTalk.Topic?)
     case reviewTalk(Int, Int)
-    case dealChat(String, String)
     case loanTalk(Double?)
     case bankTransaction(String)
     case box(BoxKind)
@@ -86,7 +85,6 @@ enum NavRoute: Hashable {
         case .companySettings(let id): return "company.\(id).settings"
         case .newCompany: return "newCompany"
         case .hire(let id): return "hire.\(id)"
-        case .market: return "market"
         case .app(let app): return "app.\(app.rawValue)"
         case .appTab(let tab): return "app.\(tab.app.rawValue)"
         case .entity(let id, _): return "entity.\(id)"
@@ -145,7 +143,6 @@ enum NavRoute: Hashable {
         case .tenderTalk(let bid): return "tenderTalk.\(bid.id)"
         case .contractTalk(let c, let p, _): return "contractTalk.\(c).\(p)"
         case .reviewTalk(let c, let p): return "reviewTalk.\(c).\(p)"
-        case .dealChat(let id, _): return "dealChat.\(id)"
         case .loanTalk: return "loanTalk"
         case .bankTransaction(let id): return "bankTransaction.\(id)"
         }

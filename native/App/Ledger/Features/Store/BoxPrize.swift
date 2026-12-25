@@ -89,7 +89,7 @@ struct BoxPrizeBar: View {
     }
 
     @ViewBuilder private func keptLine(_ use: RewardUse) -> some View {
-        let line: (text: String, place: RewardPlace?) = keptText(use)
+        let line: (text: String, place: RewardPlace?) = Self.keptText(use, companies: companies.count)
         HStack(spacing: MB.Space.s) {
             Text(line.text).mbText(.caption, color: MB.gain).multilineTextAlignment(.center).lineLimit(2)
             if let place = line.place, let opener {
@@ -100,12 +100,16 @@ struct BoxPrizeBar: View {
         }
     }
 
-    private func keptText(_ use: RewardUse) -> (text: String, place: RewardPlace?) {
+    private static func keptForCompanies(_ companies: Int) -> (text: String, place: RewardPlace?) {
+        companies > 0 ? ("Kept for your companies.", .company) : ("Kept. Start a company to use it.", nil)
+    }
+
+    static func keptText(_ use: RewardUse, companies: Int) -> (text: String, place: RewardPlace?) {
         switch use {
-        case .wear(let r): return r.fitsPlayerCard || !companies.isEmpty ? ("Kept in your wardrobe.", .wardrobe) : ("Kept. Start a company to use it.", .wardrobe)
+        case .wear(let r): return r.fitsPlayerCard ? ("Kept in your wardrobe.", .wardrobe) : keptForCompanies(companies)
         case .character: return ("Kept in your wardrobe.", .wardrobe)
         case .profileCard: return ("Kept in your wardrobe.", .wardrobe)
-        case .companyCard: return companies.isEmpty ? ("Kept. Start a company to use it.", .wardrobe) : ("Kept in your wardrobe.", .wardrobe)
+        case .companyCard: return keptForCompanies(companies)
         case .kept(let text, let place): return (text, place)
         case .later(let text): return (text, nil)
         }

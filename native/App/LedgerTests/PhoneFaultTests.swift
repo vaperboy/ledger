@@ -31,18 +31,6 @@ final class PhoneFaultTests: XCTestCase {
         XCTAssertEqual(InboxRowSummary.category(m), .person)
         let card = DecisionCardSummary.make(m, in: e)
         XCTAssertTrue(card.hasSenderArt)
-        XCTAssertNil(card.trailingMark)
-    }
-
-    func testTheWholeEffectOfAnAnswerIsGivenItsHeight() {
-        func height(_ words: Int) -> CGFloat {
-            let effect = String(repeating: "costs a lot of money ", count: words)
-            let options = [DecisionOptionSummary(id: 0, title: "Yes", effect: effect, holds: false, refusal: nil),
-                           DecisionOptionSummary(id: 1, title: "No", effect: "Free", holds: false, refusal: nil)]
-            let boxes = InboxAnswerBoxes(options: options, stacked: false, onAnswer: { _ in })
-            return UIHostingController(rootView: boxes).sizeThatFits(in: CGSize(width: 340, height: 4000)).height
-        }
-        XCTAssertGreaterThan(height(24), height(8) + 40)
     }
 
     func testTheHomeSentenceCountsWhatWaits() {

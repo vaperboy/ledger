@@ -140,9 +140,3 @@ struct LevelLadderView: View {
         .accessibilityIdentifier("level-rung-\(level)")
     }
 }
-
-extension View {
-    func levelLadderPopup(isPresented: Binding<Bool>, engine: GameEngine) -> some View {
-        mbSheet(isPresented: isPresented, title: "Level map", detent: .page) { LevelLadderView(engine: engine) }
-    }
-}

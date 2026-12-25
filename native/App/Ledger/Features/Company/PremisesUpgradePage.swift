@@ -15,7 +15,7 @@ struct PremisesImprovePage: View {
         if let summary, let read = summary.read, read.rented {
             upgrades(summary, read: read)
         } else {
-            CompanyBuildingLookPage(companyID: companyID)
+            CompanyLookPage(companyID: companyID)
         }
     }
 
@@ -52,7 +52,7 @@ struct PremisesImprovePage: View {
         }
         .mbScreen(title: "Improve this place", subtitle: summary.name)
         .modifier(CompanyColours(companyID: companyID))
-        .navigationDestination(isPresented: $looks) { CompanyBuildingLookPage(companyID: companyID) }
+        .navigationDestination(isPresented: $looks) { CompanyLookPage(companyID: companyID) }
     }
 
     private func row(_ c: PremisesLookChoice, currency: Currency) -> some View {

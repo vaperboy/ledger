@@ -95,20 +95,6 @@ struct CompanyWhichPage: View {
                         .accessibilityIdentifier("company-which-\(c.id)")
                     }
                 }
-                Text("Looking for something else?").mbText(.name, color: MB.ink).accessibilityAddTraits(.isHeader)
-                VStack(spacing: 0) {
-                    Button { MBHaptics.play(.tick); store.push(.customise, here: true) } label: {
-                        MBRow(title: "My look", subtitle: "Clothes, name, bank card, background", chevron: true)
-                    }
-                    .buttonStyle(MBRowButtonStyle())
-                    .accessibilityIdentifier("company-which-mylook")
-                    MBHairline()
-                    Button { MBHaptics.play(.tick); store.openApp(.settings, above: true) } label: {
-                        MBRow(title: "Settings", subtitle: "Sound and vibration", chevron: true)
-                    }
-                    .buttonStyle(MBRowButtonStyle())
-                    .accessibilityIdentifier("company-which-settings")
-                }
             }
         }
         .mbScreen(title: "Which company?")
@@ -195,95 +181,6 @@ struct CompanyAllBannersPage: View {
                 }
             }
         }
-    }
-}
-
-struct CompanyNewNamePage: View {
-    var companyID: Int
-    var skip: Bool
-
-    @Environment(GameStore.self) var store
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var type
-    @State private var name = ""
-    @State private var pending: PendingAction?
-    @State private var shortOfGold = false
-    @State private var showPacks = false
-    @State private var shortNeed = 0
-
-    var body: some View {
-        MBScroll(lazy: false) {
-            if let e = store.engine, let co = e.state.company(companyID) {
-                content(e, co)
-            }
-        }
-        .mbScreen(title: "New name")
-        .modifier(CompanyColours(companyID: companyID))
-        .mbConfirm($pending)
-        .goldPacksPage(isPresented: $showPacks)
-        .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .page) {
-            ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; StorePurchase.afterPopup { showPacks = true } })
-        }
-    }
-
-    private func content(_ e: GameEngine, _ co: Company) -> some View {
-        let cur: Currency = e.currency(for: co)
-        let cost: String = cur.amount(e.renameCost(companyID: co.id))
-        let look: BusinessLook = BusinessLook.of(e, co)
-        let clean: String = name.trimmingCharacters(in: .whitespaces)
-        let wait: Int = e.renameCooldownLeft(companyID: co.id)
-        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s))
-                                                        : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.s))
-        return VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("Change the name?").mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
-            Text("You pay from your own money. You have \(cur.amount(e.state.cash)).").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            if wait > 0 {
-                Text(CompanyLookWords.wait(weeks: wait) + " Or skip the wait for \(StoreText.gold(CompanyRenameHost.skipPrice)).")
-                    .mbText(.body, color: MB.caution).fixedSize(horizontal: false, vertical: true)
-            }
-            CompanySign(name: clean.isEmpty ? co.name : clean, logoID: look.logo, tradeID: co.type, hue: look.banner, mark: "", style: look.sign, lettering: look.lettering)
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                MBField(text: $name, placeholder: "New name")
-                    .accessibilityIdentifier("company-name-field")
-                Text("now " + co.name).mbText(.caption, color: MB.inkSoft)
-                if NameFilter.isBlocked(clean) { Text("That name is not allowed.").mbText(.caption, color: MB.loss) }
-            }
-            layout {
-                figure(cost, "the price")
-                figure(CompanyLookWords.lost(keeps: e.data.balance.oneName.rebrandKeeps), "customers lose track of you")
-                figure("\(GameEngine.renameCooldownWeeks) weeks", "until you can change it again")
-            }
-            Button(CompanyLookWords.renameButton(cost: cost, skip: wait > 0)) { MBHaptics.play(.tick); pay(clean) }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .frame(maxWidth: .infinity)
-                .disabled(clean.count < 2 || clean == co.name || NameFilter.isBlocked(clean))
-                .accessibilityIdentifier("company-name-save")
-            Button("Keep the old name") { MBHaptics.play(.tick); dismiss() }
-                .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                .frame(maxWidth: .infinity)
-                .accessibilityIdentifier("company-name-keep")
-        }
-    }
-
-    private func figure(_ value: String, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(value).mbText(.name, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
-            Text(label).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func pay(_ newName: String) {
-        let id: Int = companyID
-        guard skip else {
-            if CompanyRenameHost.rename(store, id, to: newName, skip: false) { dismiss() }
-            return
-        }
-        StorePurchase.ask(.service("Skip the name wait", CompanyRenameHost.skipPrice), pending: $pending, priceShown: true,
-                          onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, then: { (done: Bool) in
-            if done, CompanyRenameHost.rename(store, id, to: newName, skip: true) { dismiss() }
-        })
     }
 }
 

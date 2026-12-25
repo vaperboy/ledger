@@ -197,6 +197,7 @@ final class GameStore {
 
     var gameOverShown = false
     var gameOverPreview = false
+    @ObservationIgnored var foundingTrade: String? = nil
     var tab: AppTab = AppTab.launch
     private(set) var previousTab: AppTab?
     @ObservationIgnored var holdsLeftPages = false
@@ -854,7 +855,6 @@ final class GameStore {
     static let appOpenSettle: TimeInterval = 0.6
 
     static func pushed(_ old: [NavRoute], _ route: NavRoute) -> [NavRoute] {
-        let route: NavRoute = route.canonical
         if case .companyPart(let id, let section, let part) = route, section == .operations, let ops = OpsPart(rawValue: part) {
             return collapse(collapse(old, pushing: .companyAt(id, .operations)), pushing: .ops(id, ops.rawValue))
         }
@@ -905,23 +905,21 @@ final class GameStore {
         }
         lastPush = LastPush(route: route, at: now)
         carriedSteps = nil
-        let resolved: NavRoute = route.canonical
-        if route == .market { appRequest = .market(companyID: 0) }
-        let natural: AppTab = resolved.homeTab
-        if natural != tab, !(here || hereWhenLocked || resolved.opensBeforePhone), let reason = tabLockReason(natural) {
+        let natural: AppTab = route.homeTab
+        if natural != tab, !(here || hereWhenLocked || route.opensBeforePhone), let reason = tabLockReason(natural) {
             MBHaptics.play(.refuse)
             tellTabLocked(natural, reason: reason)
             return
         }
         let old: [NavRoute] = path(for: tab)
         let covered: Bool = old.last?.companyID.map { (id: Int) -> Bool in coveredCompanies.contains(id) } ?? false
-        if !covered, let top = old.last, Self.switchesInPlace(top, to: resolved) {
-            segmentRequest = SegmentRequest(route: resolved, count: (segmentRequest?.count ?? 0) + 1)
+        if !covered, let top = old.last, Self.switchesInPlace(top, to: route) {
+            segmentRequest = SegmentRequest(route: route, count: (segmentRequest?.count ?? 0) + 1)
             return
         }
-        let next: [NavRoute] = above || Self.linksBackToACompanyUnder(old, resolved) ? Self.stacked(old, resolved) : (covered ? nil : Self.opsPage(over: old, resolved)) ?? Self.pushed(old, resolved)
+        let next: [NavRoute] = above || Self.linksBackToACompanyUnder(old, route) ? Self.stacked(old, route) : (covered ? nil : Self.opsPage(over: old, route)) ?? Self.pushed(old, route)
         if next != old {
-            ScreenOpenTimer.begin(resolved.key)
+            ScreenOpenTimer.begin(route.key)
             setStack(tab, next)
         }
     }
@@ -1164,7 +1162,13 @@ final class GameStore {
         openApp(.market, request: .marketTab(tab))
     }
 
-    func openMessage(_ id: Int) { openApp(.inbox, request: .message(id)) }
+    func openMessage(_ id: Int) {
+        if let m = engine?.state.messages.first(where: { (x: Message) -> Bool in x.id == id }), m.hasAnswerPage {
+            openAnswerPage(id)
+        } else {
+            openApp(.inbox, request: .message(id))
+        }
+    }
 
     func openFriends() {
         if path(for: tab).last == .app(.profile) { appRequest = .friends; return }
@@ -1181,6 +1185,7 @@ final class GameStore {
         appRequest = nil
         return true
     }
+
 
     func takeFriendsRequest() -> Bool {
         guard case .friends? = appRequest else { return false }
@@ -1206,6 +1211,7 @@ final class GameStore {
         case .auctions: openApp(.marketplace, tab: .auctions)
         case .shares: openVentures()
         case .friends: openFriends()
+        case .race: openFriendRace()
         case .rankings: openApp(.rankings, tab: .board)
         case .home: selectTab(.company, resetRoot: true)
         case .suppliers, .franchise:

@@ -227,7 +227,7 @@ extension FeatureToursTests {
     }
 
     func testT21b_InboxLook() {
-        step("inbox look: list, answer on the card, group, full message, News") {
+        step("inbox look: list, answer page, group, full message, News") {
             guard openPhoneApp("Inbox") else { return .skip("Inbox not reachable") }
             _ = inboxSegment("All")
             pause(1.0)
@@ -235,11 +235,10 @@ extension FeatureToursTests {
             _ = inboxSegment("Needs you")
             pause(1.0)
             snap("inbox-list-needs-you")
-            if let opt = bringIn({ $0.id.hasPrefix("home-decision-option-") && $0.type == .button }, wait: 3, search: true) {
+            if openInboxQuestion() {
                 pause(0.6)
-                snap("inbox-answer-on-card")
-                touch(opt)
-                if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
+                snap("inbox-answer-page")
+                _ = answerDecisionCard()
                 pause(1.0)
                 snap("inbox-after-answer")
             }
@@ -313,7 +312,7 @@ extension FeatureToursTests {
         var waitingBefore = 0
         step("events: the waiting events are listed in the Inbox") {
             guard let n = inboxWithDecision() else { return .fail("no event waiting in the Inbox although several are seeded") }
-            guard inboxSegment("Needs you"), bringIn({ $0.id == "decision-panel" }, wait: 4, search: true) != nil else { return .fail("no event card in Needs you: \(signature().text)") }
+            guard inboxSegment("Needs you"), bringIn({ $0.id == "inbox-question" }, wait: 4, search: true) != nil else { return .fail("no event card in Needs you: \(signature().text)") }
             waitingBefore = n
             backToTabs()
             return .pass("\(n) waiting")
@@ -422,15 +421,16 @@ extension FeatureToursTests {
             if after >= before { problems.append("waiting count \(before) -> \(after): the list did not update") }
             return problems.isEmpty ? .pass("waiting \(before) -> \(after)") : .fail(problems.prefix(3).joined(separator: "; "))
         }
-        step("inbox: answer on the decision card -> nothing shows afterwards, the card goes, the waiting count drops") {
+        step("inbox: Answer opens the one answer page -> nothing shows afterwards, the card goes, the waiting count drops") {
             guard let before = inboxWithDecision(), inboxSegment("Needs you") else { return .fail("no decision waiting although several are seeded") }
-            guard let question = bringIn({ $0.id == "home-decision-question" }, wait: 4, search: true) else { return .fail("no decision card in Needs you: \(signature().text)") }
+            guard let question = bringIn({ $0.id == "inbox-question-text" }, wait: 4, search: true) else { return .fail("no decision card in Needs you: \(signature().text)") }
             var problems: [String] = rawProblems("inbox decision card")
-            guard answerDecisionCard() else { return .fail("the decision card in the Inbox shows no answers: \(signature().text)") }
+            guard openInboxQuestion() else { return .fail("Answer does not open the answer page: \(signature().text)") }
+            guard answerDecisionCard() else { return .fail("the answer page shows no answers: \(signature().text)") }
             pause(1.5)
             if find(wait: 1, { $0.id == "decision-result" }) != nil { problems.append("a result line shows after answering") }
             if find(wait: 1, { $0.id == "event-toast" }) != nil { problems.append("a toast shows after answering") }
-            if find(wait: 1, { $0.id == "home-decision-question" && $0.label == question.label }) != nil { problems.append("the answered card is still listed: \(question.label.prefix(50))") }
+            if find(wait: 1, { $0.id == "inbox-question-text" && $0.label == question.label }) != nil { problems.append("the answered card is still listed: \(question.label.prefix(50))") }
             let after: Int = waitingNumber() ?? 0
             if after >= before { problems.append("waiting count \(before) -> \(after): the list did not update") }
             return problems.isEmpty ? .pass("waiting \(before) -> \(after)") : .fail(problems.prefix(3).joined(separator: "; "))
@@ -445,7 +445,13 @@ extension FeatureToursTests {
         }
     }
 
-    private func answerDecisionCard() -> Bool {
+    func openInboxQuestion() -> Bool {
+        guard let button = bringIn({ $0.id == "inbox-question-answer" && $0.type == .button }, wait: 4, search: true) else { return false }
+        touch(button)
+        return has("decision-panel", wait: 3)
+    }
+
+    func answerDecisionCard() -> Bool {
         guard let opt = find(wait: 3, { $0.id.hasPrefix("home-decision-option-") && $0.type == .button }) else { return false }
         touch(opt)
         if has("home-decision-confirm", wait: 1.5) { tapID("home-decision-confirm") }

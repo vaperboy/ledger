@@ -41,7 +41,7 @@ struct CompanyRouteDestination: View {
                  .hire, .franchising, .franchises, .abroad, .companyShows, .businessPlace, .productionPlan, .factory,
                  .homeResults, .moneyTrouble, .bankTransaction, .bankLoans, .customise:
                 CompanyRoutePage(route: route)
-            case .hireTalk, .tenderTalk, .contractTalk, .reviewTalk, .dealChat, .loanTalk, .contractDeal, .contract:
+            case .hireTalk, .tenderTalk, .contractTalk, .reviewTalk, .loanTalk, .contractDeal, .contract:
                 TalkRoutePage(route: route)
             case .plot, .buildProject, .building, .findLand, .landPlot, .rentPlot, .designBuilding, .extendBuilding,
                  .whoBuilds, .rentBuilding, .rentPlaces, .ownBuilding, .tenants, .sharedBuild, .funding:
@@ -49,8 +49,9 @@ struct CompanyRouteDestination: View {
             case .cityPlace, .cityResidents, .workerHome, .cityRecords, .cityLife, .cityStreet, .cityMeasures, .cityServices,
                  .house, .stayListing, .homeOffer, .homeDesigns:
                 CityRoutePage(route: route)
-            case .market, .app, .appTab, .entity, .entityOwners, .groupPage, .box, .trophies,
+            case .app, .appTab, .entity, .entityOwners, .groupPage, .box, .trophies,
                  .goldPacks, .storePage, .storeLook, .boxChances, .galleryEmpire, .gallery, .galleryStates:
+
                 AppRoutePage(route: route)
             }
         }
@@ -111,7 +112,6 @@ private struct TalkRoutePage: View {
             if bid.isVolume { TenderChatHost(bid: bid) } else { JobBidPage(bid: bid) }
         case .contractTalk(let c, let p, let t): ContractDiscussionHost(companyID: c, personID: p, startTopic: t)
         case .reviewTalk(let c, let p): OwnerReviewHost(companyID: c, personID: p)
-        case .dealChat(let id, let name): DealChatHost(deal: id, otherName: name)
         case .loanTalk(let prefill): BankLoanApplyFlow(prefill: prefill)
         case .contractDeal(let purchase): ContractDealScreen(purchase: purchase)
         case .contract(let id): ContractAgreementScreen(contractID: id)
@@ -172,11 +172,10 @@ private struct AppRoutePage: View {
 
     var body: some View {
         switch route {
-        case .market: MarketApp()
         case .app(let app): PhoneAppScreen(app: app)
         case .appTab(let tab): PhoneAppScreen(app: tab.app, tab: tab)
         case .entity(let id, let section): GroupEntityScreen(entityID: id, section: section)
-        case .entityOwners(let id): GroupEntityOwnersScreen(entityID: id)
+        case .entityOwners(let id): GroupEntityScreen(entityID: id, section: .owners)
         case .groupPage(let page): GroupPageScreen(page: page)
         #if DEBUG
         case .galleryEmpire(let id): GalleryEmpireStage(sampleID: id)

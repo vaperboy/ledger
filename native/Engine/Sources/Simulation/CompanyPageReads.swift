@@ -247,7 +247,7 @@ public extension GameEngine {
             let pace = item.recentUnits / 7
             let held = max(0, record.stock)
             rows.append(StockOutlookRow(id: item.id, kind: .item, name: item.name, onHand: held, perDay: pace,
-                                        daysLeft: pace > 0.001 ? Double(held) / pace : nil, onTheWay: record.onOrder))
+                                        daysLeft: pace > 0.001 && !ItemModels.isMadeFresh(record) ? Double(held) / pace : nil, onTheWay: record.onOrder))
         }
         if supplies {
             for good in supplierGoods(companyID: companyID) where good.weeklyUnits > 0 && !good.isService {

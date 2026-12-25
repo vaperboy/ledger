@@ -154,8 +154,8 @@ struct CompanySales: View {
         } else {
             let words: OfferWords = engine.offerWords(companyID: company.id)
             if s.items.isEmpty {
-                MBEmptyState(drawing: .emptyProducts, title: "Nothing on sale yet. Add a \(words.one) to start taking money.",
-                             actionTitle: "Add a \(words.one)", action: { sheet = .newItem(s.service) })
+                MBEmptyState(drawing: .emptyProducts, title: "Nothing on sale yet. Add \(SalesWords.withArticle(words.one)) to start taking money.",
+                             actionTitle: "Add \(SalesWords.withArticle(words.one))", action: { sheet = .newItem(s.service) })
                     .mbCard()
                     .accessibilityIdentifier("empty-products")
             } else {
@@ -167,7 +167,7 @@ struct CompanySales: View {
                 OfferedItemsSection(companyID: company.id, rows: s.items, cur: cur, onOpen: { (id: String) in sheet = .price(id) })
                 allPrices(words)
                 if company.status == .open {
-                    Button("Add a \(words.one)") { MBHaptics.play(.tick); sheet = .newItem(s.service) }
+                    Button("Add \(SalesWords.withArticle(words.one))") { MBHaptics.play(.tick); sheet = .newItem(s.service) }
                         .buttonStyle(MBPrimaryButtonStyle(size: .large))
                         .accessibilityIdentifier("sales-add-item")
                 }

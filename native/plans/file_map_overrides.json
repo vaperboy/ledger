@@ -389,7 +389,6 @@
     "Features/Reports/BusinessResultsSummary.swift",
     "Features/Reports/BusinessResultsView.swift",
     "Features/Decisions/DecisionCards.swift",
-    "Features/Decisions/DecisionPanel.swift",
     "Features/Decisions/DecisionPopup.swift",
     "Features/Home",
     "Features/NextDay",
@@ -577,7 +576,6 @@
     "Features/Profile/ProfileLocal.swift",
     "Features/Profile/ProfileSummary.swift",
     "Features/Profile/ProfileView.swift",
-    "Features/Profile/ProfileAccountCard.swift",
     "Features/Profile/ProfileSettingsCard.swift",
     "Features/Profile/PlayerCardData.swift",
     "Features/Profile/ProfileBento.swift",
@@ -585,7 +583,6 @@
     "Features/Profile/ProfileTile.swift",
     "Features/Profile/OwnPlayerCard.swift",
     "Features/Profile/PlayerCardShare.swift",
-    "Features/Profile/YourCardView.swift",
     "Features/Profile/RenameCard.swift",
     "Features/Profile/UsernameChange.swift",
     "Features/Profile/NicheCell.swift",
@@ -598,9 +595,7 @@
   "Rankings": {
    "app": [
     "Features/Rankings/Rank*",
-    "Features/Rankings/ReviewsSummary.swift",
     "Features/Rankings/RankingRecords.swift",
-    "Features/Rankings/Competition*",
     "Core/Online/SupabaseBoards.swift",
     "Core/Online/PlayerCompetitors.swift",
     "Features/Rankings/HelpfulRanking.swift"

@@ -40,6 +40,21 @@ final class WardrobeFocus {
     }
 }
 
+extension GameStore {
+    func openLook(for reward: SeasonReward?) {
+        let focus = WardrobeFocus.shared
+        focus.show(reward)
+        guard focus.part == .businesses else { push(.customise); return }
+        focus.clear()
+        openCompanyLook()
+    }
+
+    func openCompanyLook() {
+        let company: Company? = engine?.state.companies.first { (c: Company) -> Bool in c.status.isLive }
+        push(company.map { (c: Company) -> NavRoute in .wardrobeBusiness(c.id) } ?? .customise)
+    }
+}
+
 @MainActor
 struct LookTrial: Equatable {
     var kept: AvatarLook?
@@ -69,7 +84,6 @@ enum MyLookRoute: Hashable {
     case more
     case name(String?)
     case stage(LookSide, String?)
-    case company(Int)
     case things
     case clothes
 }
@@ -78,16 +92,15 @@ struct MyLookAsk {
     var tab: WardrobeTab
     var route: MyLookRoute?
 
-    static func make(part: WardrobePart?, youTab: WardrobeTab?, lookTab: AppLookTab?, companyID: Int?, pickedID: String? = nil) -> MyLookAsk {
+    static func make(part: WardrobePart?, youTab: WardrobeTab?, lookTab: AppLookTab?, pickedID: String? = nil) -> MyLookAsk {
         let look: [WardrobeTab] = [.outfit, .hair, .face]
         var ask = MyLookAsk(tab: youTab.flatMap { (t: WardrobeTab) -> WardrobeTab? in look.contains(t) ? t : nil } ?? .outfit, route: nil)
         switch part {
         case .appLook: ask.route = lookTab.map { (t: AppLookTab) -> MyLookRoute in .stage(t == .card ? .card : .home, pickedID) }
-        case .businesses: ask.route = companyID.map { (id: Int) -> MyLookRoute in .company(id) }
         case .you:
             if youTab == .backdrop { ask.route = .stage(.profile, pickedID) }
             if youTab == .flair || youTab == .name { ask.route = .name(pickedID) }
-        case nil: break
+        case .businesses, nil: break
         }
         return ask
     }
@@ -133,7 +146,7 @@ struct WardrobeView: View {
                 LookChoiceRow(items: items, pickedID: pickedID, tileWidth: 92, onPick: { (i: WardrobeItem) in pick(i) })
                     .id(tab)
                 Button { MBHaptics.play(.tick); route = .more } label: {
-                    MBRow(title: "Name, card and more", subtitle: "Emblem, backgrounds, company logos", chevron: true,
+                    MBRow(title: "Name, card and more", subtitle: "Name, emblem, bank card, backdrop", chevron: true,
                           leading: { MBIconView(.edit, size: MB.Icon.l, color: MB.brass) })
                 }
                 .buttonStyle(MBRowButtonStyle())
@@ -167,7 +180,6 @@ struct WardrobeView: View {
         let focus = WardrobeFocus.shared
         guard focus.part != nil else { return }
         let ask = MyLookAsk.make(part: focus.part, youTab: focus.youTab, lookTab: focus.lookTab,
-                                 companyID: store.engine?.state.companies.first { (c: Company) -> Bool in c.status.isLive }?.id,
                                  pickedID: focus.pickedID)
         tab = ask.tab
         wanted = ask.route == nil ? focus.pickedID : nil
@@ -252,7 +264,6 @@ struct WardrobeView: View {
         case .more: MyCardPage()
         case .name(let id): MyNamePage(picked: id)
         case .stage(let side, let id): LookStagePage(side: side, picked: id)
-        case .company(let id): CompanyLookPage(companyID: id)
         case .things: MyThingsPage()
         case .clothes: MyClothesPage()
         }

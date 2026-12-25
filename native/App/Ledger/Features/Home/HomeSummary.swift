@@ -392,7 +392,7 @@ struct HomeWaitingSummary: Equatable, Sendable {
         let listed: Set<Int> = Set(waiting.map { (m: Message) -> Int in m.id })
         let live: Set<Int> = Set(e.state.liveCompanies.map { (co: Company) -> Int in co.id })
         let offers: [Message] = e.state.messages.filter { (m: Message) -> Bool in
-            m.status == "open" && !listed.contains(m.id) && live.contains(m.companyID) && GroupEntityOwnership.isOwnerOffer(m)
+            m.status == "open" && !listed.contains(m.id) && live.contains(m.companyID) && GroupDealsSummary.isOwnerOffer(m)
         }
         let jobs: Int = e.teamOverview().vacancies.filter { (v: TeamOverview.Vacancy) -> Bool in v.needed && v.companyID != nil }.count
         let count: Int = e.pendingDecisionCount + offers.count + jobs

@@ -18,6 +18,10 @@ public enum ServerFeatureProblem: Equatable, Sendable {
 }
 
 public enum SalesWords {
+    public static func withArticle(_ word: String) -> String {
+        (word.first.map { "aeiou".contains($0.lowercased()) } == true ? "an " : "a ") + word
+    }
+
     public static func pace(weeklyUnits: Double, numbers: NumberStyle) -> String? {
         guard weeklyUnits > 0 else { return nil }
         let daily = weeklyUnits / 7

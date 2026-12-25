@@ -3,10 +3,9 @@ import Countries
 import GameCore
 import Simulation
 
-struct ProfileLevelButton: View {
+struct ProfileLevelLine: View {
     let summary: ProfileSummary
     let seal: Double
-    let onOpen: () -> Void
     @Environment(\.mbPalette) private var palette
 
     private var progressText: String {
@@ -14,19 +13,13 @@ struct ProfileLevelButton: View {
     }
 
     var body: some View {
-        Button {
-            MBHaptics.play(.tick)
-            onOpen()
-        } label: {
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                top
-                bar
-            }
-            .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
-            .contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            top
+            bar
         }
-        .buttonStyle(MBPressStyle())
-        .accessibilityLabel("Level \(summary.level.level), \(summary.rank). Shows every level and what it unlocks.")
+        .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Level \(summary.level.level), \(summary.rank). \(summary.xpLine)")
         .accessibilityIdentifier("profile-level")
     }
 
@@ -111,7 +104,12 @@ struct ProfileLinks: View {
             .accessibilityIdentifier("profile-add-friend")
             .task(id: online.accountID) { if let me = online.accountID { ChatUnreadCounts.shared.start(accountID: me) } }
         } else {
-            MBRow(title: "Friends", subtitle: "Shown once you are online", leading: { MBIconView(.team, size: 20, color: MB.brass) }, trailing: { EmptyView() })
+            NavigationLink { FriendsScreen() } label: {
+                MBRow(title: "Friends", subtitle: online.canLink || online.isGuest ? "Sign in to add friends" : "Shown once you are online", chevron: true,
+                      leading: { MBIconView(.team, size: 20, color: MB.brass) }, trailing: { EmptyView() })
+            }
+            .buttonStyle(MBRowButtonStyle())
+            .accessibilityIdentifier("profile-add-friend")
         }
     }
 

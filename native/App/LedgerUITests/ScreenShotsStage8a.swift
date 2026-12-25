@@ -72,10 +72,6 @@ extension ScreenShotsTests {
             openFromHome("app:rankings")
             return ok(has("rankings-app", wait: 6), "the Rankings did not open")
         }
-        screen("reviews") {
-            openFromHome("app:competition")
-            return nil
-        }
         screen("abroad") {
             openFromHome("abroad:cafe")
             return nil

@@ -8,12 +8,10 @@ struct FriendPlayGroups: View {
     @Environment(OnlineSession.self) private var online
     @Environment(MBEventCenter.self) private var events
     var friends: [PlayerProfile]
-    @State private var previousOrder: [String]?
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             if model.loaded {
-                raceGroup
                 challengeGroup
                 goalGroup
             } else {
@@ -23,7 +21,6 @@ struct FriendPlayGroups: View {
         }
         .task(id: friends.map { (p: PlayerProfile) -> String in p.id }) { await reload() }
         .task(id: online.accountID) { await watchLive() }
-        .onChange(of: model.race.map { (r: RaceEntry) -> String in r.id }) { (old: [String], _: [String]) in previousOrder = old }
     }
 
     private func reload() async {
@@ -44,55 +41,7 @@ struct FriendPlayGroups: View {
         }
     }
 
-    private var orderChanged: Bool { previousOrder != nil && previousOrder != model.race.map { (r: RaceEntry) -> String in r.id } }
-
     private var model: FriendPlayModel { FriendPlayModel.shared }
-
-    private func percent(_ g: Double) -> String { Figures.percentChange(g, decimals: 1) }
-
-    private func direction(_ g: Double) -> MBPill.Direction { g > 0 ? .up : (g < 0 ? .down : .flat) }
-
-    private func identity(_ r: RaceEntry, rank: Int? = nil) -> PlayerIdentity {
-        if r.isYou, let me = online.profile {
-            var own = PlayerIdentity(profile: me, rank: rank)
-            own.isYou = true
-            return own
-        }
-        if let p = friends.first(where: { (f: PlayerProfile) -> Bool in f.id == r.id }) { return PlayerIdentity(profile: p, rank: rank) }
-        return PlayerIdentity(id: r.id, name: r.name, isYou: r.isYou, face: .seeded(colour: 0, seed: String(r.name.prefix(1)).uppercased(), look: nil), rank: rank)
-    }
-
-    private var raceGroup: some View {
-        OnlineGroup(title: "Weekly race", footer: FriendPlayWords.race) {
-            if model.race.count < 2 {
-                Text("Add a friend to start a race.").mbText(.body)
-            } else {
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    RacePodium(entries: Array(model.race.prefix(3)), identity: { (r: RaceEntry) -> PlayerIdentity in identity(r) })
-                        .mbLivePulse(orderChanged)
-                    ForEach(Array(model.race.prefix(8).enumerated().dropFirst(3)), id: \.element.id) { (i: Int, r: RaceEntry) in
-                        PlayerRow(identity: identity(r, rank: i + 1)) {
-                            MBPill(text: percent(r.growth), direction: direction(r.growth))
-                        }
-                    }
-                }
-                .animation(MBMotion.enter, value: model.race.map { (r: RaceEntry) -> String in r.id })
-            }
-            if model.lastReward > 0, let place = model.lastPlace {
-                HStack {
-                    Text("Last week you came \(place).").mbText(.body)
-                    Spacer(minLength: MB.Space.s)
-                    Button("Claim \(model.lastReward) gold") { claimRace() }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .small))
-                        .accessibilityIdentifier("friends-race-claim")
-                }
-                .padding(.top, MB.Space.m)
-                .transition(.opacity)
-            }
-        }
-        .animation(MBMotion.exit, value: model.lastReward)
-        .accessibilityIdentifier("friends-race")
-    }
 
     @ViewBuilder private var challengeGroup: some View {
         if !model.challenges.isEmpty {
@@ -176,15 +125,6 @@ struct FriendPlayGroups: View {
         }
     }
 
-    private func claimRace() {
-        Task { @MainActor in
-            let gold: Int = await FriendPlayModel.shared.claimRace()
-            guard gold > 0 else { return }
-            events.post(MBEvent(id: "race.claim", level: .toast, family: .reward, title: "", text: "+\(gold) gold for last week's race.",
-                                feel: .rewardRise, sound: .reward))
-        }
-    }
-
     private func claimGoal() {
         Task { @MainActor in
             guard let name = await FriendPlayModel.shared.claimGoal(service: online.service) else { return }
@@ -225,42 +165,6 @@ enum ChallengeText {
         case .lost: return "you lost: " + scores
         case .draw: return "draw: " + scores
         case .closed: return "closed"
-        }
-    }
-}
-
-struct RacePodium: View {
-    var entries: [RaceEntry]
-    var identity: (RaceEntry) -> PlayerIdentity
-
-    private static let heights: [Int: CGFloat] = [1: 72, 2: 56, 3: 44]
-
-    var body: some View {
-        let order: [Int] = [2, 1, 3].filter { $0 <= entries.count }
-        HStack(alignment: .bottom, spacing: MB.Space.s) {
-            ForEach(order, id: \.self) { (place: Int) in
-                let r: RaceEntry = entries[place - 1]
-                VStack(spacing: MB.Space.xs) {
-                    PlayerFace(identity: identity(r), size: 44)
-                    Text(r.isYou ? "You" : r.name).mbText(.caption).lineLimit(1)
-                    MBPill(text: Figures.percentChange(r.growth, decimals: 1), direction: r.growth > 0 ? .up : (r.growth < 0 ? .down : .flat))
-                    Text("\(place)").mbText(.cardFigure, color: place == 1 ? MB.brassHi : nil)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: Self.heights[place] ?? 44)
-                        .mbFixedWell()
-                }
-                .frame(maxWidth: .infinity)
-                .accessibilityElement(children: .combine)
-            }
-        }
-        .animation(MBMotion.enter, value: entries.map { (r: RaceEntry) -> String in r.id })
-    }
-}
-
-enum GiftOptions {
-    static func options(from items: [ArtifactItem]) -> [MBChatOption] {
-        items.map { (item: ArtifactItem) -> MBChatOption in
-            MBChatOption(id: "gift:" + item.id, title: ArtifactCatalog.def(item.defID)?.name ?? "Piece", consequence: ArtifactCatalog.label(item))
         }
     }
 }
