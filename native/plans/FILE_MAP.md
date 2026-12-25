@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 79 (tabs 6, phone apps 11, systems 59, screens 3).
 - Features with no files: 2.
-- Files read: app 973, engine 1027, tours 78, migrations 231, server functions 12, SQL tests 141.
+- Files read: app 974, engine 1027, tours 78, migrations 231, server functions 12, SQL tests 141.
 - Shared infrastructure files (design system, core, test kits; not a feature): 346.
 - Orphans (match no feature and no shared group): 0.
 
@@ -18,7 +18,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Map | tab | 83 | 24 | 32 | 3 |
 | Map | tab | 83 | 24 | 32 | 3 |
 | Group | tab | 20 | 0 | 0 | 2 |
-| Home | tab | 43 | 0 | 2 | 27 |
+| Home | tab | 44 | 0 | 2 | 27 |
 | Phone | tab | 6 | 0 | 0 | 0 |
 | Store | tab | 46 | 0 | 6 | 7 |
 | Bank | phone app | 3 | 0 | 1 | 3 |
@@ -134,7 +134,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/`: DayCompute, DayMemory, FirstRunTutorial, GameStore+DayTurn, UnlockPrompt, UpdateBadges
   - `A:Features/Decisions/`: DecisionAnswerKit, DecisionCards, DecisionPanel, DecisionPopup
-  - `A:Features/Home/`: CoachTourHost, HomeCards, HomeDebtCard, HomeDebtSummary, HomeFirstSteps, HomeOfferCard, HomeSummary, HomeToday, HomeTurn, HomeView, NextDayBar, TabHomeState, TutorialTours, WelcomeBack
+  - `A:Features/Home/`: CoachTourHost, HomeAlive, HomeCards, HomeDebtCard, HomeDebtSummary, HomeFirstSteps, HomeOfferCard, HomeSummary, HomeToday, HomeTurn, HomeView, NextDayBar, TabHomeState, TutorialTours, WelcomeBack
   - `A:Features/NextDay/`: DayCover, NextDayCover, NextDayFilm
   - `A:Features/Reports/`: BusinessResultsSummary, BusinessResultsView, DayReportScreen, TaxViews
   - `A:Features/Root/`: CompanyRouteDestinations, CustomTabView, GameOverView, GamePopups, LaunchLine, LoadingBackdrop, PhoneStatusBar, RootView
