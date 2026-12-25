@@ -1,5 +1,9 @@
 import Foundation
 
+struct AdminToday: Decodable, Equatable, Sendable {
+    var trades: Int
+}
+
 struct AdminOverviewSummary: Equatable {
     var maintenance: Bool?
     var minBuild: Int?

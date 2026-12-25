@@ -1,10 +1,20 @@
 import SwiftUI
 import Simulation
 
-private struct StoreStep: Identifiable {
+struct StoreStep: Identifiable {
     var tier: Int
     var reward: SeasonReward
     var id: Int { tier }
+
+    static func upcoming(_ pass: SeasonPass, most: Int = 4) -> [StoreStep] {
+        var out: [StoreStep] = []
+        var tier: Int = pass.tier + 1
+        while out.count < most && tier <= SeasonPass.tierCount {
+            if let r = pass.reward(.premium, tier: tier) ?? pass.reward(.free, tier: tier) { out.append(StoreStep(tier: tier, reward: r)) }
+            tier += 1
+        }
+        return out
+    }
 }
 
 struct StorePassShelf: View {
@@ -89,16 +99,12 @@ struct StorePassShelf: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    private func priceText(_ item: PurchaseItem) -> String {
-        purchases.price(item) ?? (purchases.catalogLoaded ? "Unavailable" : "\u{2026}")
-    }
-
     @ViewBuilder private var pricePill: some View {
         if offer.kind == .pass {
-            Button { MBHaptics.play(.tick); purchases.request(.seasonBundle) } label: { Text(priceText(.seasonBundle)).fixedSize() }
+            Button { MBHaptics.play(.tick); purchases.request(.seasonBundle) } label: { Text(purchases.priceText(.seasonBundle)).fixedSize() }
                 .buttonStyle(MBStoreQuietButtonStyle(height: MB.Space.touch, fill: MBStoreTone.ink, ink: MBStoreTone.passStart))
                 .disabled(purchases.isBusy || purchases.price(.seasonBundle) == nil)
-                .accessibilityLabel("Buy the pass for " + priceText(.seasonBundle))
+                .accessibilityLabel("Buy the pass for " + purchases.priceText(.seasonBundle))
                 .accessibilityIdentifier("plan-season-bundle")
         }
     }
@@ -114,19 +120,8 @@ struct StorePassShelf: View {
         .accessibilityHidden(true)
     }
 
-    private var upcoming: [StoreStep] {
-        let pass: SeasonPass = season.pass
-        var out: [StoreStep] = []
-        var tier: Int = pass.tier + 1
-        while out.count < 4 && tier <= SeasonPass.tierCount {
-            if let r = pass.reward(.premium, tier: tier) ?? pass.reward(.free, tier: tier) { out.append(StoreStep(tier: tier, reward: r)) }
-            tier += 1
-        }
-        return out
-    }
-
     @ViewBuilder private var nextRewards: some View {
-        let next: [StoreStep] = upcoming
+        let next: [StoreStep] = StoreStep.upcoming(season.pass)
         if !next.isEmpty {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s, alignment: .top), count: type.isAccessibilitySize ? 2 : next.count), spacing: MB.Space.s) {
                 ForEach(next) { (step: StoreStep) in stepTile(step, first: step.tier == next.first?.tier) }
@@ -155,7 +150,7 @@ struct StorePassShelf: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             terms(GoldStore.seasonBundle)
             Button { MBHaptics.play(.tick); purchases.request(.seasonLevels) } label: {
-                Text(GoldStore.seasonLevels.name + ", " + priceText(.seasonLevels))
+                Text(GoldStore.seasonLevels.name + ", " + purchases.priceText(.seasonLevels))
             }
             .buttonStyle(MBStoreQuietButtonStyle(wide: true, height: MB.Space.touch, fill: MBStoreTone.ink, ink: MBStoreTone.passStart))
             .disabled(purchases.isBusy || purchases.price(.seasonLevels) == nil)

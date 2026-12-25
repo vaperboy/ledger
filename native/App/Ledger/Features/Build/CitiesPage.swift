@@ -6,6 +6,7 @@ import Simulation
 struct CitiesPage: View {
     var chosen: String
     var founding = false
+    var settle = false
     var extra: [BuildCityChoice] = []
     var rents: [CityChoice] = []
     var pick: (String) -> Void
@@ -29,14 +30,14 @@ struct CitiesPage: View {
                               sentence: plan.open.count == 1 ? "The other cities open one by one as it fills up." : "Pick the one to \(founding ? "start in" : "show on your map").")
                 ForEach(plan.open) { (row: CityTownRow) in card(row, selected: row.id == current && plan.open.count > 1, height: plan.open.count == 1 ? 220 : 150) }
                 if let row = plan.open.first(where: { $0.id == current }) {
-                    Button(founding ? "Choose \(row.name)" : "Open the map of \(row.name)") { choose(row.id) }
+                    Button(founding || settle ? "Choose \(row.name)" : "Open the map of \(row.name)") { choose(row.id) }
                         .buttonStyle(BuildButtonStyle())
                         .accessibilityIdentifier("cities-open")
                 }
             }
             VStack(spacing: 0) {
                 ForEach(plan.held + plan.home) { (row: CityTownRow) in
-                    line(row.name, row.mine ? CityTownText.held(row) : "Your home. Opens later", identifier: row.id, enabled: founding ? row.canSettle : true) { choose(row.id) }
+                    line(row.name, row.mine ? CityTownText.held(row) : "Your home. Opens later", identifier: row.id, enabled: founding || settle ? row.canSettle : true) { choose(row.id) }
                 }
                 if let next = plan.next {
                     line("\(next.name) opens next", CityTownText.next(next, reads: CityTowns.shared.reads, date: BuildCityChoice.date), identifier: next.id, enabled: false) {}

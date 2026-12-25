@@ -84,6 +84,7 @@ enum ForcedSale {
 
     private static func closeOut(_ s: inout GameState, companyIndex i: Int) {
         let id = s.companies[i].id
+        let end = CompanyEnd(s, s.companies[i], kind: .seizedByBank)
         s.endContracts(ofBusiness: id)
         EquipmentMarket.endAllLeases(&s, companyIndex: i)
         s.releaseEquipmentAndVehicles(of: id)
@@ -92,6 +93,7 @@ enum ForcedSale {
         s.endLeasedBuildings(of: id)
         s.bills.receivables.removeAll { $0.business == id }
         s.companies[i].status = .sold
+        s.companies[i].end = end
         s.stats.companiesSold += 1
     }
 

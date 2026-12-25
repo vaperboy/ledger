@@ -78,3 +78,33 @@ App not compiled, no screenshots, no UI tour. `SaleStageTests` (app, not run) co
 
 Likely compile errors: HomeSalePage.swift, HomeVisits.swift, HouseScreen.swift, PlaceSalePages.swift.
 
+## D120 to D122
+next-build (batch 39, which holds this branch's earlier work) was taken in first. Nothing here is compiled or run in the app.
+
+| Older picture | State |
+|---|---|
+| city-life: own buildings, building together, market prices, landmarks, funding | pages already built from these sheets before 25 Dec; not rebuilt and not compared picture by picture |
+| homes-listing-photos, homes-parking-rooms, homes-natural-plots | art sheets; the pictures are what the home pages already show |
+| buildings-that-grow | not looked at |
+| hiring-stores-buying-homes.html, the homes part | covered by the homes market; not compared picture by picture |
+
+D122, one way in:
+| Feature | State |
+|---|---|
+| homes market | one opener (`openHomesMarket`) for My home and Repairs. The page outside the phone only shows while Marketplace is still locked |
+| plot | two pages for land for sale remain: the map's plot and `LandPlotScreen` from Buy land (plots by district, another rule). Joining them changes how land is bought |
+| build together | Pay step, the plot's More page and the map panel. Both rows were asked for; needs the entrance table |
+| collect money | Pay step and the plot's More page, as drawn |
+| rent a place | `RentPlacesScreen` (the places builder's) lists what AirStay lists |
+
+## Older pictures: the gaps list (docs/qa/OLDER_MOCKUPS.md)
+| Picture | State |
+|---|---|
+| city-life/own-buildings.jpg 7, choose a style | done: architect tiles have a picture (on a building a business of yours uses), Yours / gold / Locked, chosen in place with one button. The line "bold styles only on the nightlife street" is left out: the game has no such rule. Test: OlderMockupGapTests (not run) |
+| company-pages-2.jpg 14, See on the map on a development | not done: a development has no place on the map; it needs a location rule first |
+| thirteen-screens.html 11, repair row | done: the building pages show the open job and open the existing job page. No test |
+| city-life/traffic.jpg 6, Admin road project | done: the planned road is drawn and the places it takes are labelled. No test, not seen on a phone |
+| phone-apps-eleven.jpg, Admin overview | done: Trades today (new server file 0595_admin_trades_today.sql, test admin_today.sql passes on a local database, not applied anywhere live) and Open reports |
+
+Maintenance mode keeps its switch on Launch, as the list says.
+

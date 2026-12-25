@@ -13,8 +13,10 @@ extension FilmTests {
         app.buttons["hire-talk-terms"].firstMatch.tap()
         hold(3)
         expect(app.buttons["chat-answer-0"])
-        if app.buttons["hire-talk-walk"].waitForExistence(timeout: 3) { app.buttons["chat-answer-0"].tap() }
-        if !app.buttons["hire-talk-walk"].waitForExistence(timeout: 3) {
+        if app.buttons["hire-talk-send"].waitForExistence(timeout: 3) {
+            app.buttons["chat-answer-2"].tap()
+            app.buttons["hire-talk-send"].tap()
+        } else {
             expect(app.buttons["chat-answer-0"])
             app.buttons["chat-answer-0"].tapConfirming(app)
         }

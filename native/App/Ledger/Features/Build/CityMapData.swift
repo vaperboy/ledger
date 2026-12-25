@@ -109,6 +109,7 @@ struct CitySceneJob: Sendable {
     var marks: [CityLandmarkMark] = []
     var added: [CityAddition] = []
     var traffic: [String: Int] = [:]
+    var taken: [String] = []
     var bare = false
 
     func build(serial: Int) -> CityMapScene {
@@ -121,7 +122,7 @@ struct CitySceneJob: Sendable {
         let renovated: [String: HomeFlip] = flips
         let quick: Bool = bare
         let asked: Bool = chosen != nil || wanted != nil
-        let priced: Bool = chosen == .rent || chosen == .buy
+        let priced: Bool = chosen == .rent || chosen == .buy || wanted != nil
         let wear: [String: Double] = renovated.mapValues { PlaceLooks.wear(HomeFlipStage.of($0)) }
         var scene = CityMapScene(places: stamp.read.places, filtering: asked,
                             matches: { (p: CityPlaceRead) -> Bool in CityMapText.keeps(p, show: chosen, seller: from, need: wanted) },
@@ -148,6 +149,7 @@ struct CitySceneJob: Sendable {
                     CityMapTag(at: scene.spot(item), text: tag.text, tone: tag.tone)
                 }
             }
+        scene.takenRoads = CityMapScene.roadsBy(taken.compactMap { scene.centre($0) }, roads: scene.roads) { scene.point($0.x, $0.y) }
         if shown == .traffic { scene.traffic = RoadLines.make(levels: traffic, places: stamp.read.places, items: scene.items, roads: scene.roads) }
         scene.overview = CityMapOverview.draw(scene)
         return scene
@@ -280,7 +282,7 @@ extension GameStore {
         let stamp = CitySceneStamp(name: added.reduce(name) { $0 + ".\($1.id)" }, week: engine.state.week, read: read)
         return CitySceneJob(stamp: stamp, engine: engine, show: show, seller: seller, need: need, hour: hour, month: held.month, currency: held.currency, layer: layer,
                             quiet: quiet, flips: flips, marks: LandmarkShelf.shared.marks(key), added: added,
-                            traffic: RoadStore.shared.levels(key))
+                            traffic: RoadStore.shared.levels(key), taken: RoadStore.shared.state(key)?.takings.filter(\.open).map(\.placeID) ?? [])
     }
 }
 

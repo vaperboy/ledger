@@ -130,7 +130,7 @@ struct BusinessPlacePage: View {
         .buildPage()
         .modifier(CompanyColours(companyID: companyID))
         .accessibilityIdentifier("business-place-page")
-        .navigationDestination(isPresented: $improving) { CompanyBuildingLookPage(companyID: companyID) }
+        .navigationDestination(isPresented: $improving) { PremisesImprovePage(companyID: companyID) }
         .navigationDestination(isPresented: $more) { BusinessPlaceMorePage(companyID: companyID, buildingID: buildingID) }
     }
 
@@ -261,9 +261,7 @@ struct BusinessPlaceMorePage: View {
                 if let summary, let line = summary.line {
                     VStack(alignment: .leading, spacing: MB.Space.l) {
                         goodAndBad(summary)
-                        MBFigureList(rows: contract(summary, line), identifier: "location-figures")
-                        FrozenNotice(asset: line.building)
-                        if !summary.isLast { closing(line.building) }
+                        PlaceContractSection(companyID: companyID, buildingID: line.building.id, closed: { dismiss() })
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
@@ -279,6 +277,27 @@ struct BusinessPlaceMorePage: View {
         if !s.placeID.isEmpty, let read = store.cityMapSummary(CityKey(countryCode: s.countryCode, cityID: s.cityID))?.read {
             let reasons: [CityReason] = store.cityWhy(read, placeID: s.placeID)
             if !reasons.isEmpty { CityReasonList(reasons: reasons) }
+        }
+    }
+}
+
+struct PlaceContractSection: View {
+    var companyID: Int
+    var buildingID: Int
+    var closed: () -> Void = {}
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        let towns: [String: CityTownState] = CityShared.shared.states
+        let summary: BusinessPlaceSummary? = store.summary("businessPlace.\(companyID).\(buildingID)", stamp: "\(CityShared.shared.revision)") { (e: GameEngine) -> BusinessPlaceSummary in
+            BusinessPlaceSummary.make(e, companyID: companyID, buildingID: buildingID, towns: towns)
+        }
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            if let summary, let line = summary.line {
+                MBFigureList(rows: contract(summary, line), identifier: "location-figures")
+                FrozenNotice(asset: line.building)
+                if !summary.isLast { closing(line.building) }
+            }
         }
     }
 
@@ -319,7 +338,7 @@ struct BusinessPlaceMorePage: View {
         switch store.act({ (e: inout GameEngine) in e.closeLocation(companyID: companyID, building: building) }) {
         case .success?:
             store.show("The location is closed.", tone: "good")
-            dismiss()
+            closed()
         default: MBHaptics.play(.refuse); store.show("This location cannot be closed.", tone: "warn")
         }
     }
