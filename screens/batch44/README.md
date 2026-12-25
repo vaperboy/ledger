@@ -24,3 +24,12 @@ One small picture per screen: area/NN-screen.jpg. Listed below as each area fini
 - [home/17-tab-store.jpg](home/17-tab-store.jpg)
 - [home/18-tab-phone.jpg](home/18-tab-phone.jpg)
 - not reached: B13-group-company-management: no group-tab-Management; 
+
+## map (testR_Build)
+
+- [map/01-build-overview.jpg](map/01-build-overview.jpg)
+- [map/02-build-list.jpg](map/02-build-list.jpg)
+- [map/03-build-finished-building.jpg](map/03-build-finished-building.jpg)
+- [map/04-build-rent-building.jpg](map/04-build-rent-building.jpg)
+- [map/05-build-extend.jpg](map/05-build-extend.jpg)
+- not reached: R06-build-rent-place: the places to rent did not open; 
