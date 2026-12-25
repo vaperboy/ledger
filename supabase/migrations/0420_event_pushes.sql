@@ -128,6 +128,15 @@ end $$;
 create trigger push_on_rent_missed after update on public.player_market_leases for each row
   when (new.missed_payments > old.missed_payments) execute function private.push_on_rent_missed();
 
+create function private.push_on_city_rent() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.push_event(new.owner_id, 'contracts', 'Rent not paid', 'You owe rent on a leased place. Open Map to see it.',
+    'cityrent:' || new.place_id || ':' || extract(epoch from new.since)::bigint || ':' || new.missed, 'map');
+  return new;
+end $$;
+create trigger push_on_city_rent after update of missed on public.city_holds for each row
+  when (new.missed > old.missed) execute function private.push_on_city_rent();
+
 create function private.push_on_opening() returns trigger language plpgsql security definer set search_path = '' as $$
 declare p public.city_places; who uuid;
 begin
@@ -155,4 +164,4 @@ create trigger push_on_road_verdict after update on private.road_takings for eac
 
 revoke all on function private.push_quiet(uuid, timestamptz), private.push_event(uuid, text, text, text, text, text), private.push_on_look_bid(), private.push_on_funded(),
   private.push_funding_invite(uuid, uuid, text), private.push_on_funding_invite(), private.push_on_floor(), private.push_on_centre_unit(),
-  private.push_on_rent_missed(), private.push_on_opening(), private.push_on_road_verdict() from public, anon, authenticated;
+  private.push_on_rent_missed(), private.push_on_city_rent(), private.push_on_opening(), private.push_on_road_verdict() from public, anon, authenticated;

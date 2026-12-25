@@ -75,6 +75,10 @@ begin
   update private.road_takings set status = 'paid' where project_id = fid;
   if pg_temp.got(ann) <> array['Your case is decided'] then raise exception 'verdict %', pg_temp.got(ann); end if;
 
+  delete from public.push_outbox;
+  update public.city_holds set missed = missed + 1 where place_id = spot.id;
+  if pg_temp.got(ann) <> array['Rent not paid'] then raise exception 'city rent %', pg_temp.got(ann); end if;
+
   if exists (select 1 from public.push_outbox where length(title) > 60 or page not in ('map', 'city')) then raise exception 'long title or no page'; end if;
 end $$;
 
