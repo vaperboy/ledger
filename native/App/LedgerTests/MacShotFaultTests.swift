@@ -70,4 +70,14 @@ final class MacShotFaultTests: XCTestCase {
         XCTAssertGreaterThan(first.page.unitCost, 0)
         XCTAssertNil(ItemPriceFirstLook.make(e, companyID: id, itemID: "no-such-item"))
     }
+
+    func testAHintAtTheBottomGivesTheTopBackAndDoesNotJump() {
+        let low = CGRect(x: 0, y: 760, width: 360, height: 50)
+        XCTAssertTrue(MBSpotlight.sitsLow(hole: low, room: 0, height: 840))
+        XCTAssertTrue(MBSpotlight.sitsLow(hole: low, room: 64, height: 840))
+        let middle = CGRect(x: 0, y: 580, width: 360, height: 50)
+        XCTAssertFalse(MBSpotlight.sitsLow(hole: middle, room: 0, height: 840))
+        XCTAssertFalse(MBSpotlight.sitsLow(hole: middle.offsetBy(dx: 0, dy: 64), room: 64, height: 840))
+        XCTAssertFalse(MBSpotlight.sitsLow(hole: nil, room: 0, height: 840))
+    }
 }
