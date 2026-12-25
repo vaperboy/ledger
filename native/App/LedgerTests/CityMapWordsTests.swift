@@ -69,4 +69,14 @@ final class CityMapWordsTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(CityBottomPanel.peek(screen: 844), 320)
         XCTAssertLessThanOrEqual(CityBottomPanel.peek(screen: 667), 300)
     }
+
+    func testAFreePlaceThatFitsACompanyComesBeforeOneThatFitsNone() {
+        XCTAssertLessThan(CityMapText.rank(.mine, suits: false), CityMapText.rank(.free, suits: true))
+        XCTAssertLessThan(CityMapText.rank(.free, suits: true), CityMapText.rank(.free, suits: false))
+        XCTAssertLessThan(CityMapText.rank(.free, suits: false), CityMapText.rank(.taken, suits: false))
+    }
+
+    func testTheCardHandleIsLargeEnoughToTap() {
+        XCTAssertGreaterThanOrEqual(CityBottomPanel.handle, 44)
+    }
 }

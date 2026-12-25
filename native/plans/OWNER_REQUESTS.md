@@ -1180,7 +1180,7 @@ Branch claude/w-p-map-calm. The rules behind the map were tested on Linux; the a
 - 35. Vans shows only vans and your own places (testTheVansViewKeepsOnlyYourOwnPlaces).
 - 36. 'No vans out now. Vans drive when a supplier delivers to you.' (testTheLineUnderTheCitySaysWhatTheChosenViewShows).
 - 37. As 4.
-- 38. Free: green you can pay, outline free, no colour taken. The outline itself is drawn by map-plots, not merged yet.
+- 38. Free: green you can pay, outline free, no colour taken. map-plots draws the outline in the free-building blue, and the legend uses the same blue.
 - 39. As 3.
 - 40. As 2; Free never has a cross or a red tint.
 - 41. As 16; none while a view is on.
@@ -1202,7 +1202,7 @@ Branch claude/w-p-map-calm. The rules behind the map were tested on Linux; the a
 - 57. As 3.
 - 58. As 4.
 - 59. As 30.
-- 60. No paving, squares or car parks far away. The near pattern is map-plots' part.
+- 60. No paving, squares or car parks far away. map-plots' lawns, now joined, are the near pattern.
 - 61. The property button moved into More; one list button is left in the header (UI tests open More first).
 - 62. As 9.
 - 63. As 2.
@@ -1227,6 +1227,8 @@ Branch claude/w-p-map-calm. The rules behind the map were tested on Linux; the a
 - 82. As 4.
 - 83. As 9.
 - 84. As 72; people are drawn only close.
+- Found by the city map tour, 25 Dec: a list of free buildings started with hundreds of places that fit none of your companies. Places that fit one now come first (testAFreePlaceThatFitsACompanyComesBeforeOneThatFitsNone).
+- Found by the city map tour, 25 Dec: the handle of the map card was 24 points high. It is 44 now (testTheCardHandleIsLargeEnoughToTap).
 
 ## 25 Dec: the owner's newest screenshots, package design-kit (branch claude/w-p-design-kit, not in a build; app not compiled)
 Numbers are IMG_39xx. Includes the merge of claude/w-o-design-shared.

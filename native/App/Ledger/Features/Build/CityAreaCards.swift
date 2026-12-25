@@ -337,7 +337,7 @@ struct CityLegendPill: View {
         case .good: Circle().fill(Color(cgColor: CityMapTones.colour(CityMapTones.go)))
         case .bad: Circle().fill(Color(cgColor: CityMapTones.colour(CityMapTones.stop)))
         case .plain: Circle().strokeBorder(CityMapGlass.ink.opacity(0.7), lineWidth: MB.Stroke.icon)
-        case .outline: Rectangle().strokeBorder(Color(cgColor: CityMapTones.colour(CityMapTones.plotLine)), lineWidth: MB.Stroke.rim)
+        case .outline: Rectangle().strokeBorder(Color(cgColor: CityMapTones.colour(CityMapTones.freeBuilding)), lineWidth: MB.Stroke.rim)
         }
     }
 }

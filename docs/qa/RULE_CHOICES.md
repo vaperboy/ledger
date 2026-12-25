@@ -63,6 +63,10 @@
 - **Traffic's icon is the hourglass** (waiting). There is no road or car icon and design files belong to design-kit.
 - **Dead street ends are left out of the drawing only.** The plan, the places and the server's city are the same.
 - **Main roads and the railway are not extended past the plan's edge.** They would run through mountains and water that are drawn there.
+- Branch claude/w-o-map was not merged, and neither was claude/w-p-place-pages, which contains it. It redraws the same tags, layers and map page in another way, takes out the More button and the city rentals popup, and changes the engine's price colours. This package may not remove anything or change the engine. Worth taking from it later: closing a card opened from the list returns to the list, identical free places share one row, your pin shows the trade picture, and Prices judged by rent per square metre.
+- claude/next-build at 9fb12bbd was not merged: its engine does not compile (DayReportLines.swift uses DayAccrual.oneOffBooks, which no file defines). claude/w-p-map-plots, which holds the build before it, was merged instead.
+- In a list of free places, those that fit one of your companies come first, then the cheapest.
+
 ## Package design-kit (25 Dec)
 
 - The bar's fade colour comes from `LookPanel`, not only `LookPage`: Home and Group draw the same panel and had the same white strip.

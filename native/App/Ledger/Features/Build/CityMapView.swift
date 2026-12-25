@@ -561,18 +561,23 @@ struct CityPlaceList: View {
         return out
     }
 
-    private var places: [CityPlaceRead] {
+    private func places(_ suits: [String: String]) -> [CityPlaceRead] {
         (summary.read?.places ?? []).filter { CityMapText.keeps($0, filter: filter, need: need) }
-            .sorted { (a: CityPlaceRead, b: CityPlaceRead) -> Bool in (rank(a), cost(a), a.id) < (rank(b), cost(b), b.id) }
+            .sorted { (a: CityPlaceRead, b: CityPlaceRead) -> Bool in
+                (CityMapText.rank(a.status, suits: suits[a.id] != nil), cost(a), a.id) < (CityMapText.rank(b.status, suits: suits[b.id] != nil), cost(b), b.id)
+            }
+    }
+
+    private func listing() -> (shown: [CityPlaceRead], suits: [String: String]) {
+        let suits: [String: String] = fits
+        return (places(suits), suits)
     }
 
     private var ordered: (shown: [CityPlaceRead], suits: [String: String]) {
         let needText: String = need.map { "\($0.companyID ?? 0).\($0.trade ?? "").\($0.use ?? "")" } ?? "-"
         let town: String = summary.read.map { $0.countryCode + "." + $0.cityID } ?? "-"
-        return store.memo("map.list.\(town).\(filter.rawValue).\(needText).\(CityShared.shared.revision)") { (_: GameEngine) in (places, fits) } ?? (places, fits)
+        return store.memo("map.list.\(town).\(filter.rawValue).\(needText).\(CityShared.shared.revision)") { (_: GameEngine) in listing() } ?? listing()
     }
-
-    private func rank(_ p: CityPlaceRead) -> Int { p.status == .mine ? 0 : p.status == .free ? 1 : 2 }
 
     private func cost(_ p: CityPlaceRead) -> Int { p.offer?.price ?? (p.place.floorM2 == 0 ? p.price : p.monthlyRent) }
 
@@ -655,6 +660,7 @@ struct CityBottomPanel: View {
     @State private var tall = false
     @State private var natural: CGFloat = 0
     static let leastPeek: CGFloat = 220
+    static let handle: CGFloat = MB.Space.touch
     static func peek(screen: CGFloat) -> CGFloat { min(max(screen * 0.42, leastPeek), 360) }
 
     var body: some View {
@@ -681,7 +687,7 @@ struct CityBottomPanel: View {
             Capsule()
                 .fill(MB.inkSoft.opacity(0.4))
                 .frame(width: 36, height: 5)
-                .frame(maxWidth: .infinity, minHeight: 24)
+                .frame(maxWidth: .infinity, minHeight: Self.handle)
                 .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
