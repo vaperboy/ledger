@@ -30,7 +30,7 @@ public enum GoodsFlow {
     }
 
     public static func tradePrice(_ good: GoodID, _ co: Company, _ w: World) -> Double {
-        GoodsUse.unitPrice(good, co, w) * (GoodsMarket.priceClass(of: good) == nil ? 1 : GoodsMarket.rules.importMarkupHigh)
+        GoodsMarket.landedPrice(good, GoodsUse.unitPrice(good, co, w))
     }
 
     public static func weeklyUnits(_ co: Company, _ bd: Trade, _ w: World) -> [(good: GoodID, quantity: Double)] {

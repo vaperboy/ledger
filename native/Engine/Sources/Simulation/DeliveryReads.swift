@@ -29,6 +29,7 @@ public struct LocalImportRead: Equatable, Sendable {
     public var freight: Double = 0
     public var customs: Double = 0
     public var qualityLoss: Double = 0
+    public var localExtraSales: Double = 0
 
     public var importExtra: Double? {
         guard let localPrice, let importPrice else { return nil }
@@ -158,8 +159,24 @@ public extension GameEngine {
             var fresh = Set(SupplierBook.contracts(state, companyID: companyID).filter { LocalGoods.pleasing.contains($0.good.rawValue) }.map(\.good))
             fresh.insert(good)
             read.qualityLoss = LocalGoods.importedMost / Double(fresh.count)
+            read.localExtraSales = localExtraSales(companyID: companyID, good: good, quality: read.qualityLoss)
         }
         return read
+    }
+
+    private func localExtraSales(companyID: Int, good: GoodID, quality: Double) -> Double {
+        guard let at = state.companyIndex(companyID), let bd = data.catalog[state.companies[at].type], CompanyWeek.sellsByDemand(bd) else { return 0 }
+        let importedNow = SupplierBook.contracts(state, companyID: companyID, good: good).first?.sellerID == DeliveryRules.importSeller
+        func sales(_ points: Double) -> Double {
+            var s = state
+            s.companies[at].quality = clamp(s.companies[at].quality + points, 5, 99)
+            s.companies[at].reputation = clamp(s.companies[at].reputation + points, 0, 100)
+            let w = World(state: s, data: data)
+            let co = s.companies[at]
+            return WeekEstimate.sold(co, bd, w) * Pricing.ticket(co, bd, w)
+        }
+        let local = importedNow ? quality : 0
+        return max(0, CentRounding.cents(sales(local) - sales(local - quality)))
     }
 
     func goodTitle(_ good: GoodID) -> String {
