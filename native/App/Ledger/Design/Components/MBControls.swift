@@ -54,7 +54,7 @@ struct MBSlider: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(text?(value) ?? value.spoken)
+        .accessibilityValue(value.spoken)
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: move(to: value + step)
@@ -176,7 +176,7 @@ struct MBStepper: View {
         .overlay(Capsule().strokeBorder(palette.isPhone ? Color.clear : palette.onPage(MB.hair), lineWidth: MB.Stroke.hair))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(value.spoken)
+        .accessibilityValue(text?(value) ?? value.spoken)
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: change(step)

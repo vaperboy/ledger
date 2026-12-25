@@ -91,8 +91,8 @@ final class PhoneStayWordsTests: XCTestCase {
 @MainActor
 final class PhonePageWordsTests: XCTestCase {
     func testAnOfferCountsRealDays() {
-        XCTAssertEqual(OfferWords.daysLeft(2), "2 real days left")
-        XCTAssertEqual(OfferWords.headline(waiting: 2, count: 3), "2 offers wait for you")
+        XCTAssertEqual(PrivateOfferWords.daysLeft(2), "2 real days left")
+        XCTAssertEqual(PrivateOfferWords.headline(waiting: 2, count: 3), "2 offers wait for you")
         XCTAssertEqual(InboxWords.group("Pay requests", count: 2), "2 people ask for more pay")
         XCTAssertEqual(MessageDetail.dueWords(0), "Due today")
     }

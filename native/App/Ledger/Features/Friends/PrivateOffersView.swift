@@ -88,7 +88,7 @@ struct MakeOfferSheet: View {
     }
 }
 
-enum OfferWords {
+enum PrivateOfferWords {
     static func daysLeft(_ days: Int) -> String {
         if days <= 0 { return "Ends today" }
         return days == 1 ? "1 real day left" : "\(days) real days left"
@@ -122,7 +122,7 @@ struct PrivateOffersList: View {
     @State private var chosen: String?
 
     private var model: PrivateOffersModel { PrivateOffersModel.shared }
-    private var live: [PrivateOffer] { model.offers.filter(\.isLive).sorted { OfferWords.waits($0) && !OfferWords.waits($1) } }
+    private var live: [PrivateOffer] { model.offers.filter(\.isLive).sorted { PrivateOfferWords.waits($0) && !PrivateOfferWords.waits($1) } }
     private var finished: [PrivateOffer] { model.offers.filter { (o: PrivateOffer) -> Bool in !o.isLive } }
 
     var body: some View {
@@ -141,7 +141,7 @@ struct PrivateOffersList: View {
     }
 
     @ViewBuilder private var list: some View {
-        Text(OfferWords.headline(waiting: model.waiting, count: live.count)).mbText(.pageTitle)
+        Text(PrivateOfferWords.headline(waiting: model.waiting, count: live.count)).mbText(.pageTitle)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
         if model.offers.isEmpty {
@@ -170,9 +170,9 @@ struct PrivateOffersList: View {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     Text(o.otherName).mbText(.name)
                     Spacer(minLength: MB.Space.s)
-                    if o.isLive { Text(o.status == "agreed" ? "Agreed" : OfferWords.daysLeft(o.daysLeft)).mbText(.caption, color: MB.brass) }
+                    if o.isLive { Text(o.status == "agreed" ? "Agreed" : PrivateOfferWords.daysLeft(o.daysLeft)).mbText(.caption, color: MB.brass) }
                 }
-                Text(OfferWords.title(o, amount: money(o.amount), counter: o.counter.map { money($0) }) + " for " + o.title + ".")
+                Text(PrivateOfferWords.title(o, amount: money(o.amount), counter: o.counter.map { money($0) }) + " for " + o.title + ".")
                     .mbText(.caption, color: MB.inkSoft)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -200,9 +200,9 @@ private struct PrivateOfferCard: View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(offer.otherName).mbText(.name)
-                if offer.isLive { Text(OfferWords.daysLeft(offer.daysLeft)).mbText(.caption, color: MB.brass) }
+                if offer.isLive { Text(PrivateOfferWords.daysLeft(offer.daysLeft)).mbText(.caption, color: MB.brass) }
             }
-            Text(OfferWords.title(offer, amount: money(offer.amount), counter: offer.counter.map { money($0) })).mbText(.pageTitle)
+            Text(PrivateOfferWords.title(offer, amount: money(offer.amount), counter: offer.counter.map { money($0) })).mbText(.pageTitle)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text(line).mbText(.body).fixedSize(horizontal: false, vertical: true)

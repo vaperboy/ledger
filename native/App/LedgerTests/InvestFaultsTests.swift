@@ -39,8 +39,8 @@ final class InvestFaultsTests: XCTestCase {
 
     func testAnAuctionHouseThatCouldNotBeReachedSaysSo() {
         XCTAssertEqual(AuctionWords.couldNotLoad, "The auctions could not load. Check your connection.")
-        XCTAssertEqual(AuctionCash.shown(cash: 2_721.6, locked: 0), 2_721.6)
-        XCTAssertEqual(AuctionCash.shown(cash: 100, locked: 300), 0)
+        XCTAssertEqual(AuctionPillCash.shown(cash: 2_721.6, locked: 0), 2_721.6)
+        XCTAssertEqual(AuctionPillCash.shown(cash: 100, locked: 300), 0)
     }
 
     func testTickerFiguresSayTheyAreForToday() throws {
