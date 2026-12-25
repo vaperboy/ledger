@@ -87,7 +87,7 @@ final class NavGroupHomeTests: XCTestCase {
         XCTAssertEqual(FoundingBack.from(.trade, seeingAll: true, hasFirstChoices: true), .firstChoices)
         XCTAssertEqual(FoundingBack.from(.trade, seeingAll: true, hasFirstChoices: false), .leave)
         XCTAssertEqual(FoundingBack.from(.about, seeingAll: true, hasFirstChoices: true), .step(.trade))
-        XCTAssertEqual(FoundingBack.from(.sign, seeingAll: false, hasFirstChoices: false), .step(.ready))
+        XCTAssertEqual(FoundingBack.from(.ready, seeingAll: false, hasFirstChoices: false), .step(.look))
         XCTAssertTrue((try? source("Features/Founding/FoundCompanyScreen.swift"))?.contains(".swipeBackEnabled(canStep:") == true)
     }
 
