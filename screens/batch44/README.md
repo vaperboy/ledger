@@ -203,3 +203,27 @@ Day pictures use the app clock in New York time (14:45).
 - [apps/03-app-airstay.jpg](apps/03-app-airstay.jpg)
 - [apps/04-app-rankings.jpg](apps/04-app-rankings.jpg)
 - [apps/05-app-rankings-second-board.jpg](apps/05-app-rankings-second-board.jpg)
+
+## store (testG_Store)
+
+- [store/01-store-1-top.jpg](store/01-store-1-top.jpg)
+- [store/02-store-shelf-cards.jpg](store/02-store-shelf-cards.jpg)
+- [store/03-store-shelf-looks.jpg](store/03-store-shelf-looks.jpg)
+- [store/04-store-shelf-offers.jpg](store/04-store-shelf-offers.jpg)
+- [store/06-store-shelf-gold.jpg](store/06-store-shelf-gold.jpg)
+- [store/07-store-shelf-plans.jpg](store/07-store-shelf-plans.jpg)
+- [store/08-store-2.jpg](store/08-store-2.jpg)
+- [store/09-store-3.jpg](store/09-store-3.jpg)
+- [store/10-store-4.jpg](store/10-store-4.jpg)
+- [store/11-store-odds.jpg](store/11-store-odds.jpg)
+- not reached: boxes shelf, one look item page, plan options
+
+## rest
+
+Inbox with a message open is daily/02; the day report is firstday/21; Marketplace front is apps/01.
+My home draws a large brick house; the building page of the same address (map/13) draws a small white one.
+
+- [rest/company-look.jpg](rest/company-look.jpg)
+- [rest/marketplace-item.jpg](rest/marketplace-item.jpg)
+- [rest/rankings-friends.jpg](rest/rankings-friends.jpg)
+- [rest/my-home.jpg](rest/my-home.jpg)
