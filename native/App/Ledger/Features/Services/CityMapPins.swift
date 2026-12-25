@@ -95,8 +95,11 @@ final class CityJobPinLayer: UIView {
         }
     }
 
-    func settle(zoom: CGFloat) {
+    func settle(zoom: CGFloat, shown visible: Set<String>) {
         let scale = 1 / max(zoom, 0.2)
-        for held in views { held.view.transform = CGAffineTransform(scaleX: scale, y: scale) }
+        for held in views {
+            held.view.isHidden = !visible.contains(held.placeID)
+            held.view.transform = CGAffineTransform(scaleX: scale, y: scale)
+        }
     }
 }

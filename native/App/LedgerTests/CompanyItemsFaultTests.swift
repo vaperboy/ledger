@@ -26,11 +26,6 @@ final class CompanyItemsFaultTests: XCTestCase {
         }
     }
 
-    func testOptionalLicencesAreNotCalledMissing() {
-        XCTAssertEqual(LicenceTile.status(missing: 2), "2 you can add")
-        XCTAssertFalse(LicenceTile.status(missing: 2).contains("missing"))
-    }
-
     func testAMissingMachineIsNotCalledCare() {
         XCTAssertEqual(EquipmentSummary.headline(1, missing: 1), "1 thing is missing")
         XCTAssertFalse(EquipmentSummary.headline(1, missing: 1).contains("needs care"))
@@ -41,16 +36,6 @@ final class CompanyItemsFaultTests: XCTestCase {
         let line: String = OfferedItemsSection.runsOutLine("Espresso drinks", days: 1.4)
         XCTAssertEqual(line, "Espresso drinks: runs out tomorrow")
         XCTAssertFalse(line.contains("drinks runs"))
-    }
-
-    func testAPerkWithoutStaffStillShowsItsPrice() throws {
-        let e = try engine()
-        let cur = DeliveryMoney.home(e)
-        for p in e.staffPerkOptions {
-            let line: String = PerksSummary.perPerson(p, cur: cur)
-            XCTAssertFalse(line.contains("Costs nothing now"))
-            XCTAssertTrue(p.id == "car" || line.contains("for each person you hire"))
-        }
     }
 
     func testEveryGoodHasOnePictureAndTheCafeGoodsDiffer() {

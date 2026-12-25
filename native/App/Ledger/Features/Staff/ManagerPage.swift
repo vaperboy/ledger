@@ -26,44 +26,44 @@ struct ManagerPage: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(GameStore.self) var store
     var companyID: Int
-    @Binding var candidates: [Int]
     @State private var page: Page = .main
 
     @State private var talkRequest: HireRequest?
-    @State private var talkFrom: Page = .main
+    @State private var payOpen = false
     @State private var explained: Int?
 
-    enum Page: Equatable { case main, talk, did, free, pay, staffing, meeting, report, candidate(Int), hireTalk(Int) }
+    enum Page: Equatable { case main, talk, did, free, staffing, meeting, report, candidate(Int) }
 
     var body: some View {
-        ZStack {
-            switch page {
-            case .pay: payPage.padding(.horizontal, MB.Space.page).mbScreen(title: "", showsBack: false)
-            case .hireTalk(let id): hireTalkPage(id).padding(.horizontal, MB.Space.page).mbScreen(title: "", showsBack: false)
-            default:
-                MBScroll(lazy: false) {
-                    scrolled.frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, MB.Space.xl)
-                }
-                .mbScreen(title: title, subtitle: summary?.companyName ?? "")
-                .mbBack(page == .main ? nil : { stepBack() })
-            }
+        MBScroll(lazy: false) {
+            scrolled.frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, MB.Space.xl)
         }
+        .mbScreen(title: title, subtitle: summary?.companyName ?? "", titleVisible: page != .main || summary?.managerID == nil)
+        .mbBack(page == .main ? nil : { stepBack() })
         .modifier(CompanyColours(companyID: companyID))
-        .environment(\.openHire, { (r: HireRequest) -> Void in
-            talkRequest = r
-            talkFrom = page
-            page = .hireTalk(r.personID)
-        })
+        .environment(\.openHire, { (r: HireRequest) -> Void in talkRequest = r })
         .animation(MBMotion.fade, value: page)
         .swipeBackEnabled(canStep: { page != .main }, step: { stepBack() })
+        .navigationDestination(item: $talkRequest) { (r: HireRequest) in
+            HireTalkHost(companyID: companyID, personID: r.personID, onHired: { (_: Int) -> Void in hired() }, request: r)
+                .modifier(CompanyColours(companyID: companyID))
+                .environment(store)
+        }
+        .navigationDestination(isPresented: $payOpen) {
+            if let mid = summary?.managerID {
+                ContractDiscussionHost(companyID: companyID, personID: mid, startTopic: nil)
+                    .modifier(CompanyColours(companyID: companyID))
+                    .environment(store)
+            }
+        }
     }
 
-    static func back(from page: Page, talkFrom: Page) -> Page {
-        if case .hireTalk = page, case .candidate = talkFrom { return talkFrom }
-        return .main
-    }
+    private func stepBack() { page = .main }
 
-    private func stepBack() { page = Self.back(from: page, talkFrom: talkFrom) }
+    private func hired() {
+        talkRequest = nil
+        page = .main
+    }
 
     @ViewBuilder private var scrolled: some View {
         switch page {
@@ -72,7 +72,7 @@ struct ManagerPage: View {
         case .free: deskPage { desk, co, cur in free(desk, co, cur) }
         case .staffing: StaffingPlanView(companyID: companyID)
         case .meeting: ManagerMeetingIdeas(companyID: companyID)
-        case .report: if let id = summary?.managerID { PersonReportBody(companyID: companyID, personID: id) }
+        case .report: reportPage
         case .candidate(let id): candidatePage(id)
         default: mainPage
         }
@@ -82,7 +82,7 @@ struct ManagerPage: View {
         switch page {
         case .talk: return summary?.firstName ?? "Manager"
         case .did: return "What \(summary?.firstName ?? "they") did"
-        case .free: return "How free \(summary?.firstName ?? "they") is"
+        case .free: return "Targets and budget"
         case .staffing: return "Staffing plan"
         case .meeting: return "Meeting with \(summary?.firstName ?? "them")"
         case .report: return "Report on \(summary?.firstName ?? "them")"
@@ -129,27 +129,6 @@ struct ManagerPage: View {
     }
 
 
-    @ViewBuilder private var payPage: some View {
-        if let mid = summary?.managerID {
-            subpage {
-                ContractDiscussionHost(companyID: companyID, personID: mid, startTopic: nil)
-                    .environment(\.popupClose, { page = .main })
-            }
-        } else {
-            Color.clear.frame(width: 0, height: 0).onAppear { page = .main }
-        }
-    }
-
-    private func subpage<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Button { stepBack() } label: { Text("\u{2039} Manager") }
-                .buttonStyle(MBQuietButtonStyle())
-                .accessibilityLabel("Back to the manager")
-            content().environment(\.mbHidesBack, true)
-        }
-        .transition(.opacity)
-    }
-
     @ViewBuilder private func manage(_ s: ManagerSheetSummary, _ desk: ManagerDesk, _ e: GameEngine, _ co: Company, _ cur: Currency) -> some View {
         header(s, desk, cur)
         if let w = s.notice {
@@ -160,6 +139,7 @@ struct ManagerPage: View {
                 SuccessorSection(engine: e, company: co)
             }
         }
+        let missed: ManagerDesk.Target? = desk.targets.first { (x: ManagerDesk.Target) -> Bool in !x.onTrack }
         VStack(spacing: MB.Space.xs) {
             Text(Self.headline(desk, questions: desk.asks.count)).mbText(.pageTitle).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -172,30 +152,44 @@ struct ManagerPage: View {
         }
         .frame(maxWidth: .infinity)
         week(desk, cur)
+        if let missed {
+            progressRow(title: missed.title, value: figure(missed, cur), goal: goalText(missed, cur), fraction: fraction(missed), good: false)
+                .accessibilityIdentifier("manager-missed-target")
+        }
         if !desk.onTrack { helpBlock(s, desk) }
         MBRowStack(inset: 0) {
             if !desk.asks.isEmpty {
                 row("Answer \(s.firstName)", desk.asks.count.countText("question"), id: "manager-answer") { page = .talk }
             }
             row("What \(s.firstName) did", desk.actions.isEmpty ? "Nothing yet" : desk.actions.count.countText("thing"), id: "manager-did") { page = .did }
-            row("How free \(s.firstName) is", desk.authority.title, id: "manager-free") { page = .free }
-            row("Pay and bonus", cur.compact(s.wage) + " a month", id: "manager-pay-talk") { page = .pay }
+            row("Targets and budget", desk.authority.title, id: "manager-free") { page = .free }
+            row("Pay and bonus", cur.compact(s.wage) + " a month", id: "manager-pay-talk") { payOpen = true }
             row("Meet \(s.firstName)", ManagerMeeting.detail(e, companyID), id: "manager-meet") { if ManagerMeeting.hold(store, companyID, s.firstName) { page = .meeting } }
             row("Report on \(s.firstName)", "Results and how they are doing", id: "manager-report") { page = .report }
         }
-        replaceControl(s, co, cur)
+    }
+
+    @ViewBuilder private var reportPage: some View {
+        if let s = summary, let id = s.managerID, let e = store.engine, let co = e.state.company(companyID) {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                PersonReportBody(companyID: companyID, personID: id)
+                replaceControl(s, co, e.currency(for: co))
+            }
+        } else {
+            Color.clear.frame(width: 0, height: 0).onAppear { page = .main }
+        }
     }
 
     private func week(_ desk: ManagerDesk, _ cur: Currency) -> some View {
         HStack(alignment: .top, spacing: MB.Space.xl) {
             if let profit = desk.targets.first(where: { $0.id == "profit" }) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(cur.amount(profit.now)).mbText(.cardFigure, color: profit.now < 0 ? MB.loss : MB.ink).lineLimit(1).minimumScaleFactor(0.6)
-                    Text("profit a week").mbText(.caption, color: MB.inkSoft)
+                    Text(cur.amount(abs(profit.now))).mbText(.cardFigure, color: profit.now < 0 ? MB.loss : MB.ink).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(Self.resultWords(profit.now)).mbText(.caption, color: MB.inkSoft)
                 }
             }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(Words.level(desk.mood, scale: .mood)).mbText(.cardFigure).lineLimit(1).minimumScaleFactor(0.6)
+                Text(Self.moodWords(Words.level(desk.mood, scale: .mood))).mbText(.cardFigure).lineLimit(1).minimumScaleFactor(0.6)
                 Text("likes the job").mbText(.caption, color: MB.inkSoft)
             }
         }
@@ -205,10 +199,30 @@ struct ManagerPage: View {
 
     static func headline(_ desk: ManagerDesk, questions: Int) -> String {
         let losing: Bool = desk.targets.contains { (t: ManagerDesk.Target) -> Bool in t.id == "profit" && t.now < 0 }
-        let week: String = !desk.onTrack ? "Behind target." : losing ? "On target, still losing money." : "Good week."
+        let week: String = !desk.onTrack ? missWords(desk) ?? "Behind target." : losing ? "On target, still losing money." : "Good week."
         let quiet: String = desk.onTrack ? "Nothing to ask you." : desk.timeUntilWeek != nil ? "You gave them more time." : "You can help."
         let ask: String = questions == 0 ? quiet : questions == 1 ? "One question for you." : "\(questions) questions for you."
         return week + " " + ask
+    }
+
+    static func resultWords(_ profit: Double) -> String { profit < 0 ? "lost a week" : "profit a week" }
+
+    static func moodWords(_ word: String) -> String { word == "Content" ? "Fine" : word }
+
+    static func skillLine(company: String, level: String) -> String {
+        let word: String = level.lowercased()
+        return "Runs \(company) \u{00B7} " + (word == "strong" ? "good at the job" : "\(word) at the job")
+    }
+
+    static func missWords(_ desk: ManagerDesk) -> String? {
+        guard let t = desk.targets.first(where: { (x: ManagerDesk.Target) -> Bool in !x.onTrack }) else {
+            return desk.budgetOnTrack ? nil : "Over budget."
+        }
+        switch t.id {
+        case "profit": return t.now < 0 ? "Losing money." : "Profit is low."
+        case "team": return "Team is \(max(1, Int(saturating: (t.target - t.now).rounded()))) short."
+        default: return "Rating is low."
+        }
     }
 
     private func helpBlock(_ s: ManagerSheetSummary, _ desk: ManagerDesk) -> some View {
@@ -233,9 +247,15 @@ struct ManagerPage: View {
                     Text(h.detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Button("Change targets and budget") { MBHaptics.play(.tick); page = .free }
-                .buttonStyle(MBQuietButtonStyle())
-                .accessibilityIdentifier("manager-help-plan")
+            if desk.help.isEmpty {
+                Button("Change the plan") { MBHaptics.play(.tick); page = .free }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("manager-change-plan")
+            } else {
+                Button("Change the plan") { MBHaptics.play(.tick); page = .free }
+                    .buttonStyle(MBQuietButtonStyle())
+                    .accessibilityIdentifier("manager-change-plan")
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -354,15 +374,12 @@ struct ManagerPage: View {
 
     private func header(_ s: ManagerSheetSummary, _ desk: ManagerDesk, _ cur: Currency) -> some View {
         VStack(spacing: MB.Space.xs) {
-            if let face = s.face, FaceKey(face) != nil {
-                PersonCutout(key: .face(face), name: s.managerName, leaving: s.notice != nil)
-            } else {
-                SeatPortrait(personID: s.managerID, face: s.face, mood: desk.mood, size: .hero)
-            }
+            MBPortrait(face: s.face.flatMap { (f: String) -> MBArtKey? in FaceKey(f) == nil ? nil : MBArtKey.face(f) }, name: s.managerName,
+                       mood: desk.mood, size: .hero, label: s.managerName, state: s.notice != nil ? .leaving : .rest)
             Text(s.managerName).mbText(.screenTitle).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            Text("\(s.role) at \(s.companyName)").mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
+            Text(Self.skillLine(company: s.companyName, level: Words.level(desk.skill, scale: .quality))).mbText(.caption, color: MB.inkSoft)
+                .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Skill \(Words.level(desk.skill, scale: .quality).lowercased())").mbText(.caption, color: MB.inkSoft)
             if s.wrongType { Text("Not the ideal type for this trade.").mbText(.caption, color: MB.caution) }
         }
         .frame(maxWidth: .infinity)
@@ -441,7 +458,7 @@ struct ManagerPage: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func ratingText(_ v: Double) -> String { String(format: "%.1f", v) }
+    private func ratingText(_ v: Double) -> String { v.oneDecimal }
 
     private func targetsBlock(_ desk: ManagerDesk, _ cid: Int, _ cur: Currency) -> some View {
         let profit: ManagerDesk.Target? = desk.targets.first { $0.id == "profit" }
@@ -624,34 +641,70 @@ struct ManagerPage: View {
 
     @ViewBuilder private func hire(_ s: ManagerSheetSummary, _ e: GameEngine, _ co: Company, _ cur: Currency) -> some View {
         let cid: Int = co.id
-        let fee: String = cur.compact(s.fee)
+        let fee: String = cur.amount(s.fee)
+        let people: [Person] = e.successorCandidates(companyID: cid)
+        let listed: Bool = e.hasManagerShortlist(companyID: cid)
         VStack(spacing: MB.Space.xs) {
             SeatPortrait(personID: nil, face: nil, mood: nil, size: .l)
-            Text("Hire a \(s.role.lowercased())").mbText(.screenTitle)
-            Text(s.companyName).mbText(.caption)
+            Text("Hire a \(s.role.lowercased())").mbText(.screenTitle).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
-        Text("Runs \(s.companyName) day to day: hires, prices and stock. You set direction and budget. Check in on them or they slip.").mbText(.caption)
+        hireFacts(e, co, cur)
+        Text("They hire, set prices and buy what is needed. You say how much they may spend. Meet them every 2 months or they do worse.")
+            .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         if let warning = e.managerWarning(companyID: cid) {
             Text(warning).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("manager-warning")
         }
-        Button(candidates.isEmpty ? "Search \u{00B7} \(fee)" : "Search again \u{00B7} \(fee)") {
-            if let list = store.act({ $0.searchManagers(companyID: cid) }) ?? nil {
-                candidates = list.map { $0.id }
-                store.show("\(list.count.countText("candidate")) found. Search paid: \(fee).", tone: "n")
+        if listed {
+            if people.isEmpty {
+                Text("Everyone on the shortlist has taken another job. Search again.").mbText(.body, color: MB.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
             } else {
-                MBHaptics.play(.refuse)
-                store.show("Not enough cash for the search (\(fee)).", tone: "warn")
+                CandidateHireList(people: people, emptyText: "") { p in
+                    let facts = candidateFacts(e, p, s, cid)
+                    ManagerCandidateCard(person: p, currency: cur, role: facts.role, presents: facts.presents, ask: facts.ask, request: facts.request, onOpen: { page = .candidate(p.id) })
+                }
             }
+            Button("Search again \u{00B7} \(fee)") { search(cid, fee) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("manager-search")
+        } else {
+            Button("Find 4 people \u{00B7} \(fee)") { search(cid, fee) }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("manager-search")
+            Text("You pay this even if you hire nobody.").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity)
         }
-        .buttonStyle(MBSecondaryButtonStyle(size: .small))
-        .accessibilityIdentifier("manager-search")
-        let people = candidates.compactMap { e.state.people[$0] }.filter { $0.employerID == 0 }
-        CandidateHireList(people: people, emptyText: candidates.isEmpty ? "Run a search to see candidates." : "Everyone on the shortlist has taken another job. Search again.") { p in
-            let facts = candidateFacts(e, p, s, cid)
-            ManagerCandidateCard(person: p, currency: cur, role: facts.role, presents: facts.presents, ask: facts.ask, request: facts.request, onOpen: { page = .candidate(p.id) })
+    }
+
+    private func search(_ cid: Int, _ fee: String) {
+        if let list = store.act({ $0.searchManagers(companyID: cid) }) ?? nil {
+            store.show("\(list.count.countText("candidate")) found. Search paid: \(fee).", tone: "n")
+        } else {
+            MBHaptics.play(.refuse)
+            store.show("Not enough cash for the search (\(fee)).", tone: "warn")
         }
+    }
+
+    private func hireFacts(_ e: GameEngine, _ co: Company, _ cur: Currency) -> some View {
+        let hours: Int = Int(saturating: co.ownerHours.rounded())
+        let weekly: Double = ManagerModel.weeklyProfit(co)
+        return HStack(alignment: .top, spacing: MB.Space.l) {
+            if hours > 0 { fact(hours.countText("hour"), "of your week here") }
+            fact(cur.compact(e.goingRate(for: .manager, companyID: co.id)), "usual pay a month")
+            fact(cur.compact(abs(weekly)), weekly < 0 ? "lost a week" : "profit a week")
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("manager-hire-facts")
+    }
+
+    private func fact(_ value: String, _ caption: String) -> some View {
+        VStack(spacing: MB.Space.xxs) {
+            Text(value).mbText(.cardFigure).lineLimit(1).minimumScaleFactor(0.6)
+            Text(caption).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private struct CandidateFacts {
@@ -664,20 +717,9 @@ struct ManagerPage: View {
     private func candidateFacts(_ e: GameEngine, _ p: Person, _ s: ManagerSheetSummary, _ cid: Int) -> CandidateFacts {
         let market: Double = e.goingRate(for: .manager, companyID: cid)
         let impression: String = GameEngine.cvImpression(claimed: p.claimedSkill, experience: e.claimedExperienceYears(personID: p.id))
-        let request = HireRequest(post: .manager, companyID: cid, personID: p.id, roleTitle: s.role, joinsInPlace: true, onHired: { candidates = []; page = .main })
+        let request = HireRequest(post: .manager, companyID: cid, personID: p.id, roleTitle: s.role, joinsInPlace: true, onHired: { hired() })
         return CandidateFacts(role: ManagerModel.typeTitles[p.str("mtype")] ?? s.role, presents: impression.prefix(1).uppercased() + String(impression.dropFirst()),
                               ask: p.value("ask").isNull ? market : p.num("ask"), request: request)
-    }
-
-    @ViewBuilder private func hireTalkPage(_ id: Int) -> some View {
-        if let r = talkRequest, r.personID == id {
-            subpage {
-                HireTalkHost(companyID: companyID, personID: id, onHired: { (_: Int) -> Void in candidates = []; page = .main }, request: r)
-                    .frame(minHeight: 520)
-            }
-        } else {
-            Color.clear.frame(width: 0, height: 0).onAppear { page = .main }
-        }
     }
 
     @ViewBuilder private func candidatePage(_ id: Int) -> some View {

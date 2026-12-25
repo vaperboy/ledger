@@ -113,7 +113,7 @@ struct WarehouseScreen: View {
                 ForEach(r.savers) { (s: WarehouseSaverRead) in
                     MBRow(title: s.name, subtitle: Self.goodsLine(s.goods), leading: { logo(s.companyID, e) }, trailing: {
                         VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                            Text(DeliveryMoney.total(s.weeklySaving * 52 / 12, DeliveryMoney.home(e))).mbText(.rowFigure, color: MB.gain)
+                            Text(DeliveryMoney.monthly(s.weeklySaving, DeliveryMoney.home(e))).mbText(.rowFigure, color: MB.gain)
                             Text("a month").mbText(.caption, color: MB.inkSoft)
                         }
                     })
@@ -329,7 +329,7 @@ struct WarehouseRentOutScreen: View {
                     MBConfirmButton(title: "Offer space", doneTitle: "Offered", identifier: "warehouse-offer") { offer(place ?? board.places.first?.placeID) }
                         .direct()
                 } else {
-                    DeliveryUnavailable(problem: deals.problem)
+                    DeliveryUnavailable(problem: deals.problem ?? .missing)
                 }
             }
             .padding(.bottom, MB.Space.l)

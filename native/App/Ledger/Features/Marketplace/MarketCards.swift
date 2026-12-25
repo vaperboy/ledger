@@ -29,7 +29,7 @@ enum MarketPhoto {
 
     private static let luxuryFallback: [String] = ["watches-1", "watches-2", "jewellery-1", "art-1", "yachtjet-1", "homes-2"]
 
-    static func player(kind: String, family: String, ref: String, seed: String) -> ArtSource? {
+    static func player(kind: String, family: String, ref: String, seed: String, title: String = "") -> ArtSource? {
         for id in [ref, family] where Luxury.item(id) != nil {
             if let found = ArtLibrary.luxurySource(itemID: id) { return found }
         }
@@ -39,6 +39,7 @@ enum MarketPhoto {
             }
             return ArtLibrary.cellSource(.luxury, luxuryFallback[Int(ArtLibrary.stableHash(seed) % UInt64(luxuryFallback.count))])
         }
+        if let model = MarketModelPictures.cell(kind: kind, title: title), let found = ArtLibrary.cellSource(.items, model) { return found }
         let group: String = ["car", "van", "plane", "boat"].contains(kind) ? "vehicle" : ""
         for name in [family, ref, family.lowercased()] where !name.isEmpty {
             let wholeKind: Bool = (kind == "boat" || kind == "plane") && name.lowercased() == kind
@@ -51,7 +52,8 @@ enum MarketPhoto {
         return ArtLibrary.cellSource(.items, pool[Int(ArtLibrary.stableHash(seed) % UInt64(pool.count))])
     }
 
-    static func engineEquipment(family: String, trade: String = "", isVehicle: Bool, seed: String) -> ArtSource? {
+    static func engineEquipment(family: String, trade: String = "", isVehicle: Bool, seed: String, title: String = "") -> ArtSource? {
+        if isVehicle, let model = MarketModelPictures.named(title), let found = ArtLibrary.cellSource(.items, model) { return found }
         if !trade.isEmpty, let own = ArtAsset.source(ArtAsset.equipment(family, trade: trade)) { return own }
         return source(family: family, art: "", seed: seed) ?? player(kind: isVehicle ? "van" : "equipment", family: "", ref: "", seed: seed)
     }

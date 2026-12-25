@@ -37,7 +37,15 @@ struct PerksSummary: ScreenSummary {
             let on = e.staffPerkIsOn(companyID: companyID, perk: p.id)
             let monthly = e.staffPerkMonthlyCost(companyID: companyID, perk: p.id)
             let cost = cur.compact(monthly)
-            let costLine = monthly < 0.5 ? PerksSummary.perPerson(p, cur: cur) : (on ? "Costs \(cost) a month while it is on" : "Would cost \(cost) a month")
+            let start: StaffPerkStart? = e.staffPerkStart(companyID: companyID, perk: p.id)
+            let costLine: String
+            if let start, start.coveredPeople == 0 {
+                costLine = PerkWords.startsWith(start, each: cur.compact(start.monthlyPerPerson))
+            } else if monthly < 0.5 {
+                costLine = "Costs nothing yet"
+            } else {
+                costLine = on ? "Costs \(cost) a month while it is on" : "Would cost \(cost) a month"
+            }
             let f = 1 - p.quitFactor
             let word = f >= 0.2 ? "much fewer" : f >= 0.1 ? "fewer" : "slightly fewer"
             return Row(id: p.id, name: p.name, detail: p.detail, isOn: on, monthly: monthly, costText: cost, costLine: costLine,
@@ -52,14 +60,6 @@ struct PerksSummary: ScreenSummary {
 }
 
 extension PerksSummary {
-    static func perPerson(_ p: StaffPerks.Perk, cur: Currency) -> String {
-        if p.id == "car" { return "The price is set when a manager or team lead gets a car" }
-        switch p.costBasis {
-        case .person: return "\(cur.compact(cur.scaledPrice(p.monthlyCost))) a month for each person you hire"
-        case .wage: return "\(Figures.percent(p.monthlyCost, decimals: 0)) of their pay for each person you hire"
-        }
-    }
-
     static func hero(_ e: GameEngine, _ co: Company) -> MBArtKey {
         let trade = e.tradeInfo(companyID: co.id)
         let premises = e.state.premises(of: co)
@@ -86,6 +86,12 @@ extension PerksSummary {
         let percent: Int = Int((change * 100).rounded())
         let size: String = Figures.percentPoints(Double(abs(percent)), decimals: 0)
         return percent < 0 ? "\u{2212}" + size : size
+    }
+}
+
+enum PerkWords {
+    static func startsWith(_ start: StaffPerkStart, each: String) -> String {
+        "Matters once you \(start.onlyManagersAndLeads ? "have a manager or a team lead" : "hire someone"), then about \(each) a month for each person"
     }
 }
 

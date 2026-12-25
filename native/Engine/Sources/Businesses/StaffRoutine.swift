@@ -111,9 +111,18 @@ public enum StaffRoutine {
         growSkills(&s, companyIndex: i)
     }
 
+    static func fairPay(market: Double, person n: Person) -> Double { market * (0.7 + n.skill / 160) }
+
+    static func earnedPay(_ m: StaffMember) -> Double {
+        m.monthlyWage + ((m.commissionMode != nil && m.commissionMode != "fix") ? m.num("commEma") * 52 / 12 : 0) + m.num("bnEma")
+    }
+
+    static func shortfall(market: Double, person n: Person, member m: StaffMember, perkWorth: Double) -> Double {
+        (fairPay(market: market, person: n) - (earnedPay(m) + perkWorth)) / max(1, market)
+    }
+
     static func payGap(market: Double, person n: Person, member m: StaffMember) -> Double {
-        let effectivePay = m.monthlyWage + ((m.commissionMode != nil && m.commissionMode != "fix") ? m.num("commEma") * 52 / 12 : 0) + m.num("bnEma")
-        return clamp((market * (0.7 + n.skill / 160) - effectivePay) / market, -0.2, 0.4)
+        clamp((fairPay(market: market, person: n) - earnedPay(m)) / market, -0.2, 0.4)
     }
 
     static func quitChance(odds: Double, company co: Company, member m: StaffMember) -> Double {

@@ -48,7 +48,7 @@ public struct CityPlaceNeed: Equatable, Hashable, Sendable {
 
     public func keeps(_ read: CityPlaceRead) -> Bool {
         guard read.status == .free, !read.place.isLandOnly || use == "yard" || use == "slope" else { return false }
-        if let use { return read.place.uses.contains(use) }
+        if let use { return read.place.uses.contains(use) && (trade.map { read.refusal(trade: $0) == nil } ?? true) }
         if let trade { return read.place.suits(trade: trade) && read.refusal(trade: trade) == nil }
         return true
     }

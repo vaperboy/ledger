@@ -88,6 +88,7 @@ extension ManagerModel {
         let co = s.companies[ci]
         var out = (0..<3).map { _ in generateCandidate(company: co, type: bd.managerType, state: &s, data: data) }
         out.append(generateCandidate(company: co, type: "gen", state: &s, data: data))
+        s.companies[ci].set(CompanyKey.successors, .array(out.map { .number(Double($0.id)) })); s.companies[ci].set("succW", s.week)
         return out
     }
 
@@ -100,7 +101,6 @@ extension ManagerModel {
             s.addMessage(kind: "info", from: "Your management", title: "No search at \(s.companies[ci].name)", body: "There is not enough cash to pay the executive search.", companyID: companyID, tone: "bad", status: "done")
             return nil
         }
-        s.companies[ci].set(CompanyKey.successors, .array(list.map { .number(Double($0.id)) })); s.companies[ci].set("succW", s.week)
         let cur = World(state: s, data: data).currency(s.companies[ci])
         let lines = list.map { "\($0.name), \($0.age), asks \(cur.amount($0.askingMonthlyWage)) a month" }.joined(separator: "; ")
         s.addMessage(kind: "info", from: "Your management", title: "Candidates to run \(s.companies[ci].name)",
@@ -110,6 +110,11 @@ extension ManagerModel {
     public static func successorCandidates(_ s: GameState, companyID: Int) -> [Person] {
         guard let co = s.company(companyID), s.week - co.int("succW") <= 26 else { return [] }
         return co.value(CompanyKey.successors).array.compactMap { s.people[$0.int] }.filter { $0.employerID == 0 }
+    }
+
+    public static func hasShortlist(_ s: GameState, companyID: Int) -> Bool {
+        guard let co = s.company(companyID), s.week - co.int("succW") <= 26 else { return false }
+        return !co.value(CompanyKey.successors).array.isEmpty
     }
 
     @discardableResult
@@ -154,6 +159,7 @@ extension ManagerModel {
         let prof = hist.isEmpty ? 0 : hist.reduce(0) { $0 + $1.profit } / Double(hist.count)
         co.set("mgrBase", .object(["roles": .object(roles), "rev": .number(rev), "prof": .number(prof), "w": .number(Double(s.week))]))
         co.set(CompanyKey.managerNotice, .null)
+        co.set(CompanyKey.successors, .null)
         co.set(CompanyKey.managerStartWeek, s.week)
         co.ownerHours = 0
         co.set(CompanyKey.mood, 60)
@@ -165,6 +171,7 @@ extension ManagerModel {
         s.companies[ci] = co
         s.appointManager(personID: n.id, ofBusiness: co.id, monthlyWage: wage)
         var p = n; p.employerID = co.id; s.people[n.id] = p
+        FaceBook.assign(personID: n.id, countryCode: co.countryCode, style: .suit, state: &s)
     }
 
     public static func bonusWorth(_ co: Company, _ share: Double) -> Double {
@@ -319,6 +326,7 @@ extension ManagerModel {
         guard var n = s.people[personID] else { return .refused }
         n.employerID = companyID
         s.people[personID] = n
+        FaceBook.assign(personID: personID, countryCode: s.companies[ci].countryCode, style: .suit, state: &s)
         s.companies[ci].set(CompanyKey.assistant, .object(["npc": .number(Double(personID)), "wage": .number(w), "duties": .array([]), "w0": .number(Double(s.week))]))
         return .ok
     }

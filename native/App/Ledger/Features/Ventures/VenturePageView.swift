@@ -75,7 +75,7 @@ struct VenturePageView: View {
                 if p.debts > 0 { MBRow(title: "Debts") { Text(c.compact(p.debts)).mbText(.rowFigure, color: MB.ink) } }
                 MBRow(title: "Worth in all") { Text(c.compact(p.worth)).mbText(.rowFigure, color: MB.ink) }
                 MBRow(title: "Price of a share", subtitle: priceRange(p, c)) { Text(VentureFormat.price(p.pricePerShare, c)).mbText(.rowFigure, color: MB.ink) }
-                MBRow(title: "Shares you hold") { Text("\(p.mineShares.formatted()) of \(p.totalShares.formatted())").mbText(.rowFigure, color: MB.ink) }
+                MBRow(title: "Shares you hold") { Text("\(p.mineShares.whole) of \(p.totalShares.whole)").mbText(.rowFigure, color: MB.ink) }
             }
             if let words = p.payoutWords { Text(words).mbText(.caption, color: MB.inkSoft).padding(.top, MB.Space.xs) }
         }
@@ -94,7 +94,7 @@ struct VenturePageView: View {
             Text("Owners").mbText(.cardTitle, color: MB.ink).padding(.bottom, MB.Space.xs)
             MBRowStack {
                 ForEach(p.owners) { (o: VentureOwnerLine) in
-                    MBRow(title: o.name, subtitle: o.isBoard ? "Board \u{00B7} \(o.shares.formatted()) shares" : "\(o.shares.formatted()) shares") {
+                    MBRow(title: o.name, subtitle: o.isBoard ? "Board \u{00B7} \(o.shares.whole) shares" : "\(o.shares.whole) shares") {
                         Text(Figures.percentPoints(o.percent, decimals: 1)).mbText(.rowFigure, color: MB.ink)
                     }
                 }

@@ -73,7 +73,7 @@ struct AdminPricesSection: View {
                 if open { editing = nil } else { editing = p.key; draft = p.current.map { (n: Int) -> String in String(n) } ?? "" }
             } label: {
                 AdminRow(title: name, detail: p.overridden ? "Catalogue " + catalogue + " \u{00B7} changed" : "Catalogue price",
-                         value: p.current.map { (n: Int) -> String in n.formatted() } ?? "\u{2013}", valueTint: p.overridden ? accent.color : MB.ink)
+                         value: p.current.map { (n: Int) -> String in n.whole } ?? "\u{2013}", valueTint: p.overridden ? accent.color : MB.ink)
             }
             .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier("admin-price-" + p.kind + "-" + p.id)

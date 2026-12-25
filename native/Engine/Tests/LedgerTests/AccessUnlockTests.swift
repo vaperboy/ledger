@@ -22,7 +22,7 @@ final class AccessUnlockTests: XCTestCase {
         let ten: GameEngine = try engine(level: 5)
         XCTAssertTrue(FeatureUnlocks.canStartCompany(ten.state))
         XCTAssertFalse(FeatureUnlocks.isUnlocked(.group, ten.state))
-        XCTAssertEqual(FeatureUnlocks.visibility(.group, ten.state), .locked("Unlocks at level 7"))
+        XCTAssertEqual(FeatureUnlocks.visibility(.chain, ten.state), .locked("Unlocks at level 6"))
     }
 
     func testTheLauncherShowsEveryLockedFeatureWithItsLevel() throws {

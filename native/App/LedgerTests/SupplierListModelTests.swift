@@ -146,11 +146,11 @@ final class SupplierPageFaultTests: XCTestCase {
         XCTAssertEqual(WarehouseScreen.goodsLine(["furniture", "paper", "office goods"]), "Furniture, paper and office goods")
     }
 
-    @MainActor
-    func testLoadFailuresSayWhy() {
+    func testOnlyASignedOutPlayerIsToldToSignIn() {
         XCTAssertEqual(GoodsDealsStore.problem(OnlineError.notSignedIn), .signIn)
         XCTAssertEqual(GoodsDealsStore.problem(OnlineError.notAvailable), .missing)
         XCTAssertEqual(GoodsDealsStore.problem(OnlineError.timedOut), .failed)
+        XCTAssertFalse(ServerFeatureProblem.failed.line.contains("Sign in"))
     }
 
     @MainActor func testAStandardWarehouseCanBeDrawnForAPlayerWithoutOne() {
@@ -158,8 +158,8 @@ final class SupplierPageFaultTests: XCTestCase {
     }
 
     @MainActor func testAHarbourSiteOpensItsCityOnTheMap() {
-        XCTAssertEqual(BuildTabView.placeCity("city:NO.oslo.1.4.0.2"), "oslo")
-        XCTAssertNil(BuildTabView.placeCity("412"))
+        XCTAssertEqual(BuildRootScreen.placeCity("city:NO.oslo.1.4.0.2"), "oslo")
+        XCTAssertNil(BuildRootScreen.placeCity("412"))
     }
 }
 

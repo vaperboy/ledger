@@ -26,6 +26,17 @@ private struct PriceRival: Equatable, Sendable, Identifiable {
 
 enum PriceSheetPage { case price, parts, menu }
 
+struct ItemPriceFirstLook {
+    var page: ItemPageData
+    var currency: Currency
+    var open: Bool
+
+    static func make(_ e: GameEngine, companyID: Int, itemID: String) -> ItemPriceFirstLook? {
+        guard let page = e.itemPage(companyID: companyID, itemID: itemID), let co = e.state.company(companyID) else { return nil }
+        return ItemPriceFirstLook(page: page, currency: e.currency(for: co), open: co.status == .open)
+    }
+}
+
 struct ItemPriceSheet: View {
     @Environment(GameStore.self) var store
     var companyID: Int
@@ -72,6 +83,7 @@ struct ItemPriceSheet: View {
                 MBSkeletonCard(kind: .wide)
             }
         }
+        .onAppear { showFirstLook() }
         .task(id: itemID) { await load() }
         .onChange(of: draft) { _, _ in scheduleExact() }
         .onDisappear { refine?.cancel() }
@@ -83,7 +95,7 @@ struct ItemPriceSheet: View {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 if let who = setBy {
                     HStack(alignment: .firstTextBaseline) {
-                        Text("Set by \(who)").mbText(.caption, color: MB.inkSoft)
+                        Text(pg.item.priceSetter == .advisor ? "Your market advisor does not move prices" : "Set by \(who)").mbText(.caption, color: MB.inkSoft)
                         Spacer(minLength: MB.Space.s)
                         Button("Change") { MBHaptics.play(.tick); overriding = true }
                             .buttonStyle(MBSecondaryButtonStyle(size: .small))
@@ -190,9 +202,10 @@ struct ItemPriceSheet: View {
             managerRow("Market price", itemAmount(pg.item.marketPrice, cur))
             managerRow("Cost each", itemAmount(pg.unitCost, cur))
         } else {
-            managerRow("Price", itemAmount(pg.item.price, cur))
+            managerRow("Your price", itemAmount(pg.item.price, cur))
+            managerRow("Market price", itemAmount(pg.item.marketPrice, cur))
             managerRow("Cost each", itemAmount(pg.unitCost, cur))
-            MBSkeletonCard(kind: .half)
+            MBSkeletonCard(kind: .wide)
         }
     }
 
@@ -281,6 +294,14 @@ struct ItemPriceSheet: View {
         }
     }
 
+    private func showFirstLook() {
+        guard page == nil, let e = store.engine, let first = ItemPriceFirstLook.make(e, companyID: companyID, itemID: itemID) else { return }
+        page = first.page
+        cur = first.currency
+        draft = first.page.item.price
+        open = first.open
+    }
+
     private func load() async {
         guard let e = store.engine else { loaded = true; return }
         let cid: Int = companyID
@@ -345,7 +366,7 @@ struct ItemPriceSheet: View {
 
     @ViewBuilder private func handBack() -> some View {
         if let who = handBackWho {
-            Button("Let \(who) set prices") {
+            Button(who == "your market advisor" ? "Leave prices to \(who)" : "Let \(who) set prices") {
                 let id: Int = companyID
                 let r = store.act { $0.handPricesBack(companyID: id) }
                 if r?.didChange == true { overriding = false; handBackWho = nil; store.saved("prices handed back") }
@@ -378,7 +399,8 @@ struct ItemPriceSheet: View {
             if r.prep > 0 { parts.append("preparation " + itemAmount(r.prep, cur)) }
         }
         let costWords: String = parts.isEmpty ? "" : " (" + parts.joined(separator: ", ") + ")"
-        let setter: String = pg.item.priceSetter.isOwner ? "You set this price." : "\(pg.item.priceSetter.label) sets this price."
+        let held: String = pg.item.priceSetter == .advisor ? "Your market advisor does not move this price." : "\(pg.item.priceSetter.label) sets this price."
+        let setter: String = pg.item.priceSetter.isOwner ? "You set this price." : held
         let each: Double = pg.live.cost - pg.live.price
         return "Each sale costs \(itemAmount(pg.live.cost, cur))\(costWords) but brings in \(itemAmount(pg.live.price, cur)): you lose \(itemAmount(each, cur)) each time. \(setter) Raise the price above the cost, or stop selling it."
     }
