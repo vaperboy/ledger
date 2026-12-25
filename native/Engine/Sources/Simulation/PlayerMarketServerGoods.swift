@@ -41,7 +41,7 @@ struct ServerGoodsMirror: Codable, Equatable {
     var places: [String: Int]?
     var realDaysLeft: [String: Int]?
 
-    static let neverOnTheOwnClock = 10_000
+    static let neverOnTheOwnClock = 52 * 7 * 30
 }
 
 extension GameState {
