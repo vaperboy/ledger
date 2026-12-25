@@ -248,7 +248,7 @@ private struct TeamHeadline: View {
                     .coachAnchor(.teamHire, enabled: summary.hireBlock == nil)
                     .accessibilityIdentifier("team-hire-workers")
             }
-            Text("\(summary.headcount) \(summary.headcount == 1 ? "person" : "people") \u{00B7} \(currency.compact(summary.monthlyCost)) a month")
+            Text(PayWords.team(summary.headcount, inAll: currency.compact(summary.monthlyCost)))
                 .mbText(.caption, color: MB.inkSoft)
                 .accessibilityIdentifier("people-cost-card")
             if let block = summary.hireBlock {
@@ -330,7 +330,7 @@ struct TeamPayPage: View {
             let pay: TeamPaySummary = store.summary("teamPay.\(id)") { (held: GameEngine) -> TeamPaySummary in TeamPaySummary.make(held, companyID: id) } ?? TeamPaySummary(people: [])
             VStack(alignment: .leading, spacing: MB.Space.xl) {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text("\(currency.compact(team.monthlyCost)) a month").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
+                    Text("\(currency.compact(team.monthlyCost)) a month with employer costs").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     if !team.wagesLine.isEmpty { Text(team.wagesLine).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
                     if !team.placesLine.isEmpty { Text(team.placesLine).mbText(.caption, color: MB.inkSoft) }

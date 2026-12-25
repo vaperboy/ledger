@@ -109,3 +109,18 @@ extension MacShotFaultTests {
         XCTAssertGreaterThan(seen, 0, "no day turned anyone away, so nothing was checked")
     }
 }
+
+extension MacShotFaultTests {
+    func testTheGroupAndTeamPayFiguresAreTheSameTwoNumbers() throws {
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 9, story: .heir)
+        let overview: TeamOverview = e.teamOverview()
+        let figures: PayFigures = e.payFigures(overview)
+        let pay: Double = overview.companies.reduce(0) { $0 + $1.monthlyWages } + overview.members.reduce(0) { $0 + $1.monthlyWage }
+        let inAll: Double = e.state.companies.reduce(0) { $0 + (e.teamMetrics(companyID: $1.id)?.totalMonthlyCost ?? 0) }
+        XCTAssertEqual(figures.pay, pay, accuracy: 0.5)
+        XCTAssertEqual(figures.withEmployerCosts, inAll, accuracy: 0.5)
+        if figures.pay > 0 { XCTAssertGreaterThan(figures.withEmployerCosts, figures.pay) }
+        _ = e.nextDay()
+        XCTAssertFalse(e.financeOverview().upcoming.contains { $0.title.hasPrefix("Payroll ·") })
+    }
+}
