@@ -45,6 +45,9 @@ On "More about this plot": survey, reputation, funding and plaques, neighbour ac
 ## Merging
 - `origin/claude/next-build` (batch 37) is merged. Where the calm map and place-pages both changed the map files, the calm map was kept whole, so the place-pages changes inside `CityMapView`, `CityMapScene`, `CityMapPainter`, `CityMapData`, `CityAreaCards` and their tests in `CityMapDetailTests` and `CityMapSceneTests` are not on this branch. The map's builder should check: ways back from the list and Buy land, the grouped list.
 
+## Broken in the shared next build
+`origin/claude/next-build` (batch 37) does not compile: `Sources/Simulation/DayReportLines.swift:115` uses `DayAccrual.oneOffBooks`, which is declared nowhere. It is not fixed on this branch. For the engine tests it was patched locally with the books named in `RULE_CHOICES.md` (`oth`, `acc`, `fin`).
+
 ## Where a compile error is most likely
 `BusinessPlacePage.swift`, `PlotScreen.swift`, `PlotMorePage.swift`, `CitiesPage.swift`, `CityPersonCard.swift`, the merged `BuildTabView.swift` and `FoundCompanyScreen.swift`, app tests that name removed map functions.
 
