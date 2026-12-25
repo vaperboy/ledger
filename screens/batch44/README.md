@@ -59,3 +59,11 @@ home/02, home/07 (after real trades show), home/18, map/03 to map/05 are from 36
 - [map/07-rent-a-place-5-seconds-later.jpg](map/07-rent-a-place-5-seconds-later.jpg)
 - [map/08-change-style.jpg](map/08-change-style.jpg)
 - [map/09-rebuild-bigger.jpg](map/09-rebuild-bigger.jpg)
+
+## mylook (testH_PlayerCustomise)
+
+- [mylook/01-customise-card.jpg](mylook/01-customise-card.jpg)
+- [mylook/02-customise-hair.jpg](mylook/02-customise-hair.jpg)
+- [mylook/03-customise-face.jpg](mylook/03-customise-face.jpg)
+- [mylook/04-customise-outfit.jpg](mylook/04-customise-outfit.jpg)
+- [mylook/05-customise-more.jpg](mylook/05-customise-more.jpg)
