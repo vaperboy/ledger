@@ -43,7 +43,7 @@ struct AdminCityMapSection: View {
         }
         return ZStack {
             if let scene = drawn ?? CitySceneKeep.scene(key) {
-                CityMapSurface(scene: scene, selection: selection, aim: CityMapAim()) { (id: String?) in selection = id }
+                CityMapSurface(scene: scene, selection: selection, aim: CityMapAim(), ring: tool == .tram ? CityReachRead.gridRadius : nil) { (id: String?) in selection = id }
                     .accessibilityLabel("City map")
             } else {
                 MBSkeletonCard(kind: .strip)

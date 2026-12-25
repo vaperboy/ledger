@@ -108,4 +108,15 @@ final class StoreForecastTests: XCTestCase {
         XCTAssertNil(empty.monthsToMoneyBack(.good))
         XCTAssertLessThan(empty.balance(.normal, month: 12), empty.balance(.normal, month: 1))
     }
+
+
+    func testTheSharedEconomyStillGivesABadANormalAndAGoodYear() throws {
+        var (e, id) = try running("cafe", seed: 1)
+        let code = try XCTUnwrap(e.state.company(id)).countryCode
+        e.update { s, _, _ in s.rest[SharedEconomy.key] = .object([code: .object(["demand": .number(1)])]) }
+        let site = try XCTUnwrap(sites(e, id).last)
+        let forecast = try XCTUnwrap(e.storeForecast(companyID: id, site: site, choices: StorePlans.Choices()))
+        XCTAssertLessThan(forecast.balance(.bad, month: 12), forecast.balance(.normal, month: 12))
+        XCTAssertLessThan(forecast.balance(.normal, month: 12), forecast.balance(.good, month: 12))
+    }
 }

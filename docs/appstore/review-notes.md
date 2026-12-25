@@ -2,6 +2,16 @@
 
 Paste into App Review Information. Put the support contact where `<contact email>` stands. Follow the steps on the submitted build before sending.
 
+## Before you press Submit: open the review purchase window
+
+App Review buys with sandbox accounts, which the server refuses outside this window. Open it just before submitting, and again if the review has not started within 72 hours. In the Supabase SQL editor:
+
+```sql
+update private.review_window set open_until = now() + interval '72 hours';
+```
+
+An administrator can also call `admin_set_review_window(true)`. Close it when the app is approved: `update private.review_window set open_until = null;`. While it is open anyone with a sandbox purchase (TestFlight included) gets it free; whatever an account gains from the first such purchase on can never be gifted, auctioned or sold.
+
 ```
 SIGN IN
 No account is needed to play. Tap Start, accept the terms, pick a face, name and country, and play as a guest. The guest's game stays on the phone.

@@ -9,6 +9,7 @@ begin
   insert into auth.users (id, aud, role) values (u, 'authenticated', 'authenticated');
   insert into public.profiles (id, display_name, adult_confirmed, country_code, created_at, last_seen_at) values (u, 'Placer ' || left(u::text, 8), true, cc, now() - interval '40 days', now());
   if money > 0 then perform pg_temp.fund(u, money); end if;
+  insert into public.device_tokens (token, user_id, environment, categories) values (replace(u::text, '-', '') || replace(u::text, '-', ''), u, 'production', array['auction', 'bid', 'property']);
   return u;
 end $$;
 
@@ -136,6 +137,7 @@ begin
   update private.sealed_lots set closes_at = now() - interval '1 second' where place_id = p;
   perform private.sealed_tick();
   perform private.sealed_tick();
+  if (select count(*) from public.push_outbox where title = 'Your sealed bid won') <> 1 or not exists (select 1 from public.push_outbox where title = 'Sealed bid not taken') then raise exception 'sealed result not told'; end if;
   if (select owner_id from public.city_holds where place_id = p) <> c then raise exception 'the highest valid bid did not win'; end if;
   perform pg_temp.eq(private.money_balance(a), 20000000000, 'sealed loser back');
   perform pg_temp.eq(private.money_balance(b), 20000000000, 'closed account back');
