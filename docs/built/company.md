@@ -52,3 +52,57 @@ One rule for the week's money: `GameEngine.companyWeek` reads the same last seve
 `CompanyToday.swift`, `ItemPriceSheet.swift`, `ItemPricePages.swift`, `CompanySales.swift`, `CompanySettingsScreen.swift`, `CompanyDetailView.swift`, `Design/Components/{MBMore,PriceSlip}.swift`, `LedgerTests/CompanyTodayPagesTests.swift`.
 
 UI tours that used the old header buttons, the Sales part switcher or the old price page will need new steps.
+
+
+## The 24 December pictures (D121, D122): Today, Manage, Results
+
+| Picture (company-pages-1) | State |
+|---|---|
+| 1 Today | built: banner and logo, month figure, one sentence, one action, customers by hour. The label says "Last 30 days", which is what the books give |
+| 2 Manage | built: manager row and tiles Team, Menu and prices, Stock, Suppliers, Equipment, Marketing, Customers, More. Trades with other tools keep their tiles before More |
+| 3 Results | built: profit of the last 30 days, its line, Sales, Pay, Goods, Rent and power, Other costs and tax (so it adds up), then the earlier results below |
+
+Test `CompanyTodayTests.testTheMonthAddsUpAndMatchesResults`.
+
+This replaces the Today and Manage rows of the first stage above: Today no longer has the "Came in / Went out" card, the price and supply rows, the manager row or a More line. Prices and supplies open from Manage; Today points at them only through its one action. Manage no longer has the sentence and Order card.
+
+The other pictures of the three sheets are in `company-24dec-pages.md` and `company-24dec-trades.md`.
+
+### OLDER_MOCKUPS "company"
+| Item | State |
+|---|---|
+| company-pages-1.jpg 1 Today | done |
+| company-pages-1.jpg 2 Manage | done |
+| company-pages-2.jpg 21 Settings, 23 Close for good | see company-24dec-pages.md |
+| group-strategy 2 and 6, hiring "Get it ready", thirteen-screens 12 Abroad | not done here; Abroad see company-24dec-pages.md |
+
+## Second stage (D118)
+`company-moments.md` and `company-places.md`.
+
+## Fault packages (company-overview-phone, trade-figures-team)
+| Faults | State |
+|---|---|
+| 31, 58 | done, `testAQuestionIsNotSignedByTheCompanyItself` |
+| 59, 264 | done, `testProfitBarsAreNamedByWeekday` |
+| 61 | done, `testTheTeamCountMatchesTheWorriedFaces` |
+| 76 | done, `testACompanyWithNoTradingDayDoesNotTalkAboutTheFirstWeek` (written after the fix) |
+| 77, 183, 243, 265 | the row, badge or headline they were about is gone |
+| 22, 26, 64, 131, 27, 28, 48, 43, 46, 229, 280, 56, 188, 263, 63, 130, 57, 65 | engine, `CountedOneWayTests`; `next-build` fixed several the same way and its version was kept |
+| 29, 30, 189, 270, 234, 33, 50, 52, 13, 43, 122 | app, `PlainCountsTests` (never seen failing; not run) |
+| 128 | done, no test |
+| 171 trade name plate | not done |
+| 188, day labels in `CompanyChrome.swift` | weekday labels done with fault 59; size not checked |
+| 25, 60, 66, 70, 78, 79, 80 | staff pages, not mine |
+
+Fault 57 changes an older rule (23 December): a one-off cost large enough to make the last 30 days a loss now reads "Tight". The owner has not been asked.
+
+## Walk through the game (mac-map CLICKER.md)
+| Finding | State |
+|---|---|
+| 4 edge swipe moves the slider | done, `ClickerCompanyTests` (joined with `next-build`'s edge rule) |
+| 9 Jobs and offers empty, white bar | signed out: says so, sign in buttons, company colours |
+| 10 American court, two "Beer and wine" | done, `LicenceFactsTests` |
+| 11 counts disagree | done, `LicenceFactsTests` |
+
+## Not compiled, not run
+No Swift in `native/App` was compiled and no app test or UI tour was run. Engine suites were run by name, not all of them. `ClockScanTests` fails on `Features/Homes/HomeSalePage.swift`, which is not a company file. Helpers reported other suites already failing before their changes: SaveVersionTests, SpecialModelMoneyTests, ReportsTests, GoldenSaveGeneratorTests, MoneyLiteralLintTests, DeterminismSavesDatesTests, StoreGrowthTests, GovernmentNamesTests, MissionPaceTests, StoreOldSaveTests.
