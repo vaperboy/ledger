@@ -24,18 +24,18 @@ extension FeatureToursTests {
             guard tapBack() else { return .fail("no Back on the new plot") }
             pause(1)
             if has("plot-read", wait: 1) || has("contract-continue", wait: 1) || has("plot-continue", wait: 1) { return .fail("Back walked into the sale: " + signature().text) }
-            return find(wait: 4, { (h: Hit) -> Bool in h.id == "build-buy-plot" || h.id == "city-more" }) != nil ? .pass() : .fail("Back did not land on the map: " + signature().text)
+            return find(wait: 4, { (h: Hit) -> Bool in h.id == "build-buy-plot" || h.id == "build-overview-open" }) != nil ? .pass() : .fail("Back did not land on the map: " + signature().text)
         }
         step("map: after starting a build Back returns to the plot, not the forms") {
             guard openMapRoot(), tapID("build-buy-plot", wait: 4, search: true) else { return .fail("Buy land did not open") }
             _ = tapID("plot-district-Outskirts", wait: 6, search: true)
             guard tapID("plot-continue", wait: 3, search: true), tapID("plot-read", wait: 6, search: true),
                   tapID("contract-pay-cash", wait: 6, search: true), tapID("contract-continue", wait: 3, search: true),
-                  tapID("plot-build", wait: 8, search: true), tapID("build-continue", wait: 6, search: true),
+                  tapID("plot-build", wait: 8, search: true), tapThroughBuildSteps(),
                   tapID("contract-runner-myself", wait: 6, search: true), has("project-status", wait: 8) else { return .skip("no build could be started: " + signature().text) }
             guard tapBack() else { return .fail("no Back on the project") }
             pause(1)
-            if has("contract-runner-myself", wait: 1) || has("build-continue", wait: 1) { return .fail("Back walked into the used forms: " + signature().text) }
+            if has("contract-runner-myself", wait: 1) || has("build-next", wait: 1) { return .fail("Back walked into the used forms: " + signature().text) }
             return .pass()
         }
         step("my home: a design list is one Back away from My home") {

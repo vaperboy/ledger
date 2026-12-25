@@ -33,7 +33,7 @@ struct RootView: View {
             MBErrorSheet(title: store.errorIsSave ? "Not saved" : "Could not open", text: store.errorText ?? "", canRetry: store.errorIsSave,
                          onRetry: { store.errorText = nil; store.saveNow() }, onClose: { store.errorText = nil })
         }
-        .mbSheet(isPresented: Binding(get: { store.reminderPromptOpen }, set: { store.reminderPromptOpen = $0 }), title: "Reminders", detent: .card) {
+        .fullScreenCover(isPresented: Binding(get: { store.reminderPromptOpen }, set: { store.reminderPromptOpen = $0 })) {
             ReminderPromptSheet(close: { store.reminderPromptOpen = false })
         }
         .onChange(of: popups.hasVisible, initial: true) { _, open in
@@ -325,6 +325,7 @@ struct SidebarShell: View {
             ZStack {
                 TabContent(tab: store.tab).id(store.tab).transition(.opacity)
             }
+            .mbZoomScope()
             .animation(MBMotion.fade, value: store.tab)
         }
     }

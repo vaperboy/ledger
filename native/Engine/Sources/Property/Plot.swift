@@ -15,6 +15,7 @@ public struct Plot: Codable, Equatable, Sendable, Identifiable {
     public var price: Double
     public var districtIndexAtPricing: Double
     public var zoned: Bool?
+    public var compact: Bool?
 
     public init(id: Int, country: String, city: String, district: String, sizeM2: Double, price: Double, districtIndexAtPricing: Double = 1) {
         self.id = id
@@ -30,6 +31,17 @@ public struct Plot: Codable, Equatable, Sendable, Identifiable {
 
     public func fits(_ kind: BuildingKind, tuning: PropertyTuning = .bundled) -> Bool {
         sizeM2 >= tuning.spec(for: kind).plotSizeM2
+    }
+
+    public func share(_ kind: BuildingKind, tuning: PropertyTuning = .bundled) -> Double {
+        let needed = tuning.spec(for: kind).plotSizeM2
+        guard compact == true, needed > 0 else { return 1 }
+        return min(1, max(0, sizeM2) / needed)
+    }
+
+    public func scaled(_ capacity: Int, _ kind: BuildingKind, tuning: PropertyTuning = .bundled) -> Int {
+        let part = share(kind, tuning: tuning)
+        return part < 1 ? max(1, Int((Double(capacity) * part).rounded())) : capacity
     }
 
     public func currentValue(districtIndex: Double) -> Double {

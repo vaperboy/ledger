@@ -271,7 +271,7 @@ extension BuildRules {
             rentPerUnit: rent, fairRentPerUnit: spec.rentable ? TownTenants.fairRentPerUnit(building, districtIndex: index, cityRentLevel: level, tuning: property) : 0,
             occupancy: occupancy, monthlyRent: rent * Double(units) * occupancy, insured: building.insured,
             monthlyPremium: value * property.insurance.monthlyPremiumShare * s.areaPremiumShare(building.assetRef),
-            weeklyUpkeep: BuildingCondition.fullUpkeepWeekly(kind: building.kind, floors: building.floors, luxury: building.luxury, tuning: property),
+            weeklyUpkeep: BuildingCondition.fullUpkeepWeekly(kind: building.kind, floors: building.floors, luxury: building.luxury, share: building.plot.share(building.kind, tuning: property), tuning: property),
             rentable: spec.rentable, upgradeProjectID: s.buildProject(upgrading: building.id)?.id, floorsMax: max(building.floors, s.floorRange(building.kind, plot: building.plot, of: building.assetRef, tuning: property).upperBound),
             canAddRooms: [.hotel, .apartments].contains(building.kind), isStorage: storage,
             isProduction: [.factory, .farm].contains(building.kind), isCold: s.isCold(building.assetRef),

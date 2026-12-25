@@ -17,36 +17,6 @@ enum LatePage: Hashable, Identifiable {
     var id: Self { self }
 }
 
-struct LateGameMapRow: View {
-    var showsWall = false
-    var open: (LatePage) -> Void
-
-    var body: some View {
-        HStack(spacing: MB.Space.s) {
-            Button("Landmarks") {
-                MBHaptics.play(.tick)
-                open(.landmarks)
-            }
-            .buttonStyle(BuildButtonStyle(kind: .outline))
-            .accessibilityIdentifier("build-landmarks")
-            Button("Events") {
-                MBHaptics.play(.tick)
-                open(.events)
-            }
-            .buttonStyle(BuildButtonStyle(kind: .outline))
-            .accessibilityIdentifier("build-events")
-            if showsWall {
-                Button("Founders' wall") {
-                    MBHaptics.play(.tick)
-                    open(.foundersWall)
-                }
-                .buttonStyle(BuildButtonStyle(kind: .outline))
-                .accessibilityIdentifier("build-founders-wall")
-            }
-        }
-    }
-}
-
 struct LateGameMapRoutes: ViewModifier {
     var key: CityKey
     @Binding var page: LatePage?

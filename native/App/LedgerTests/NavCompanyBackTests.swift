@@ -204,6 +204,6 @@ final class NavCompanyExitSourceTests: XCTestCase {
 
     func testFixButtonsDoNotReplaceTheCompanyPage() throws {
         XCTAssertFalse(try text("Features/Company/CustomersRegulars.swift").contains("openCompany("))
-        XCTAssertTrue(try text("Features/Company/CompanyDetailView.swift").contains("customers: { jump(to: .customers"))
+        XCTAssertTrue(try text("Features/Company/CompanyDetailView.swift").contains("CompanyCustomers(engine: e, company: co, jump: { (s: CompanySection) in jump(to: s, co, e) }"))
     }
 }

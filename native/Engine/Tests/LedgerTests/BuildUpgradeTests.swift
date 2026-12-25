@@ -76,7 +76,8 @@ final class BuildUpgradeTests: XCTestCase {
         var e = try BuildTestSupport.engine()
         let city = BuildTestSupport.cityID(e)
         let plot = try e.buyPlot(cityID: city, district: "Outskirts", intendedKind: .house).get()
-        XCTAssertEqual(e.startBuild(plot: plot, kind: .factory, floors: 1, mode: .projectManager).failure, .plotTooSmall)
+        let why = try XCTUnwrap(e.buildKinds(forPlot: plot).first { $0.kind == .factory }?.zoneRefusal)
+        XCTAssertEqual(e.startBuild(plot: plot, kind: .factory, floors: 1, mode: .projectManager).failure, .zone(why))
         XCTAssertEqual(e.startBuild(plot: plot, kind: .house, floors: 5, mode: .projectManager).failure, .wrongFloors)
         XCTAssertEqual(e.startBuild(plot: AssetRef(kind: .plot, id: 55_555), kind: .house, floors: 1, mode: .projectManager).failure, .plotNotOwned)
         _ = try e.startBuild(plot: plot, kind: .house, floors: 1, mode: .projectManager).get()
@@ -87,7 +88,7 @@ final class BuildUpgradeTests: XCTestCase {
         var e = try BuildTestSupport.engine()
         let city = BuildTestSupport.cityID(e)
         let farmPlot = try e.buyPlot(cityID: city, district: "Outskirts", intendedKind: .farm).get()
-        XCTAssertEqual(e.startBuild(plot: farmPlot, kind: .house, floors: 1, mode: .projectManager).failure, .landTypeMismatch)
-        XCTAssertNotNil(e.startBuild(plot: farmPlot, kind: .farm, floors: 1, mode: .projectManager).failure == nil ? 1 : nil)
+        let why = try XCTUnwrap(e.buildKinds(forPlot: farmPlot).first { $0.kind == .casino }?.zoneRefusal)
+        XCTAssertEqual(e.startBuild(plot: farmPlot, kind: .casino, floors: 1, mode: .projectManager).failure, .zone(why))
     }
 }

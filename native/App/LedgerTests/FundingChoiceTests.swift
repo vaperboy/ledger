@@ -22,7 +22,14 @@ final class FundingChoiceTests: XCTestCase {
         let firstBlocked = try XCTUnwrap(choices.firstIndex { $0.refusal != nil })
         XCTAssertTrue(choices[firstBlocked...].allSatisfy { $0.refusal != nil })
         XCTAssertNotEqual(plan.kind(wanted: .casino), .casino)
-        XCTAssertNil(choices.first { $0.kind == plan.kind(wanted: nil) }?.refusal)
+    }
+
+    func testNoKindIsChosenForThePlayer() throws {
+        let plan = try plan(.suburbs)
+        XCTAssertNil(plan.kind(wanted: nil))
+        XCTAssertNil(plan.kind(wanted: .casino))
+        let open = try XCTUnwrap(plan.choices.first { $0.refusal == nil })
+        XCTAssertEqual(plan.kind(wanted: open.kind), open.kind)
     }
 
     func testFloorsStopAtTheTownsLimit() throws {

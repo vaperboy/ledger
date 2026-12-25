@@ -86,9 +86,9 @@ final class NavigationMapBackTests: XCTestCase {
 
     func testTheMapPickerHasNoDoorsBehindItsCover() throws {
         let panel: String = try source("Features/Build/CityPlacePanel.swift")
-        XCTAssertTrue(panel.contains("place.status == .mine && choose == nil"))
-        XCTAssertTrue(panel.contains("residents() > 0 && choose == nil"))
-        XCTAssertTrue(panel.contains("select: choose == nil ? nil : show"))
+        XCTAssertTrue(panel.contains("if choose == nil, let read = summary.read"))
+        XCTAssertFalse(panel.contains(".cityResidents(placeID: place.id)) }\n            .buttonStyle(BuildButtonStyle(kind: .outline))\n            .accessibilityIdentifier(\"city-residents\")"))
+        XCTAssertTrue(panel.contains("select: show"))
         let map: String = try source("Features/Build/CityMapView.swift")
         XCTAssertTrue(map.contains("onOpenCompany: choose == nil ?"))
         XCTAssertTrue(map.contains("canOpen: choose == nil"))

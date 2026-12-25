@@ -292,7 +292,8 @@ final class TutorialTour: LoopTourCase {
         record(says() != "Tap Next day and see who buys.", "menu: the next step waits", says())
         shot("tutorial-menu-open")
         expectGuide(Self.goBack, "menu: the way out is shown", within: 12)
-        app.buttons["popup-close"].firstMatch.tap()
+        let close: XCUIElement = app.buttons["popup-close"].firstMatch
+        (close.exists ? close : app.buttons["back-button"].firstMatch).tap()
     }
 
     private func goElsewhere() {

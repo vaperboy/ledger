@@ -49,7 +49,7 @@ extension BuildRules {
         return BuildWorthRead(
             kind: kind, floors: count, luxury: finish, district: plot.district, landPrice: landPrice,
             buildPrice: cost + (project.plan.permit?.fee ?? 0), income: spec.rentable ? .townTenants : .wholeBuilding,
-            monthlyRent: rent, monthlyUpkeep: BuildingCondition.fullUpkeepWeekly(kind: kind, floors: count, luxury: finish, tuning: property) * Self.weeksPerMonth,
+            monthlyRent: rent, monthlyUpkeep: BuildingCondition.fullUpkeepWeekly(kind: kind, floors: count, luxury: finish, share: plot.share(kind, tuning: property), tuning: property) * Self.weeksPerMonth,
             monthlyInsurance: value * property.insurance.monthlyPremiumShare
         )
     }

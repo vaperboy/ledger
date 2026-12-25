@@ -11,17 +11,18 @@ struct SignPopup: View {
     var closesFirst: Bool = true
     var onSend: () -> Void
     var onClose: () -> Void
+    @Environment(\.mbPalette) private var palette
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(spacing: MB.Space.m) {
                 MBIconView(.licence, size: MB.Icon.l, color: MB.brass)
                     .frame(width: 44, height: 44)
-                    .background(Circle().fill(MB.well))
+                    .background(Circle().fill(palette.well))
                 Text("To: \(to)").mbText(.caption)
             }
             if !note.isEmpty { Text(note).mbText(.body, color: MB.inkSoft) }
-            VStack(spacing: 0) {
+            MBRowStack(inset: 0) {
                 MBRow(title: "Fee") { Text(fee).mbText(.bodyStrong) }
                 MBRow(title: "Answer expected") { Text(wait).mbText(.bodyStrong) }
             }
