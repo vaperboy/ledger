@@ -101,3 +101,18 @@ iPhone 18 Pro, stand-in server. Added area by area.
 
 - (a) Locked Store tab: the test did tap it. In the code (`RootView.tap`, `GameStore.selectTab`) a locked tab other than Group stays on the current page and posts "Store is locked"; only Group opens a page while locked. So firstrun-29 is expected. The notice itself was not captured.
 - (b) Results: the tab works (checked: from Manage > Sales it opens Results). company-15 and 16 were the test: after Marketing the page is scrolled and the Today / Manage / Results strip has scrolled off the top, so there is nothing to tap. The strip does not stay pinned.
+
+## Screens at `a8258de7b` (backdrop fix in), `screens/a8258de7b/`
+
+### home, money, apps
+- Home, Group and People: same findings as at `9a1ac1e0a`; painted backdrops now show, faint but readable.
+- Bank, statements and list: several rows of "£0" ("Sales at the till", "Marketplace purchase").
+- Invest, Luxury, Marketplace, AirStay, Auctions (empty state), Reviews: nothing wrong seen.
+
+### manager (a company run by a manager)
+- Team: "1 person · £7.1k a month" above a list of two people (manager £3.2k, barista £2,621).
+- The barista has initials "TB" instead of a photo.
+- "How free George is": new hires and purchases reads 30,881 a week, but the line under it says "£2,280 left". Profit target 880 a week there, £65 on "What George did".
+- Pay talk: "Pay now £43,342" while his pay is £3,200 a month; the line "Every change is agreed here" is cut in half by the offer panel.
+- Manager quote: "Covers is below where it should be."
+- The tour did not reach the manager talk, worker, hire, suppliers, equipment, sales, price or campaign pages of this company (C44, C48 to C60); they are listed in the sheets' README.
