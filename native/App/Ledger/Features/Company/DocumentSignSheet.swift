@@ -103,7 +103,7 @@ struct CompanyLicences: View {
         let shown: LicenceLine? = LicenceWords.card(lines)
         let formName = lines.first { $0.id == signing }?.form.name ?? ""
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            CompanyPageArt { MBArt(.file("moment.law")) }
+            CompanyPageArt { MBArt(.file("moment.contract")) }
             if lines.isEmpty {
                 MBEmptyState(drawing: .emptyLicences, title: "This business has no licences to add.")
                     .accessibilityIdentifier("empty-licences")

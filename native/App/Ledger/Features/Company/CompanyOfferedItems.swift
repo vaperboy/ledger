@@ -22,6 +22,9 @@ struct OfferedItemsSection: View {
         let firstOffered: String? = rows.first { (r: ItemRowSummary) -> Bool in r.isOffered }?.id
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             Text(service ? "Services" : "What you sell").mbText(.overline, color: MB.inkSoft).accessibilityIdentifier("offered-items")
+            if let due = orderDue {
+                Text(due).mbText(.cardTitle, color: MB.caution).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("stock-order-due")
+            }
             if let first = runsOutFirst {
                 Text(first).mbText(.cardTitle, color: MB.ink).accessibilityIdentifier("stock-first")
             }
@@ -43,6 +46,7 @@ struct OfferedItemsSection: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            CompanyAddOns(companyID: companyID, cur: cur)
             suppliesBlock
             if outsideHelp {
                 Button { MBHaptics.play(.tick); onOrder() } label: {
@@ -55,15 +59,22 @@ struct OfferedItemsSection: View {
         }
     }
 
+    private var orderDue: String? {
+        guard let outlook = store.engine?.supplyOutlook(companyID: companyID), !outlook.short.isEmpty else { return nil }
+        return SupplyWords.headline(outlook) + " " + SupplyWords.detail(outlook)
+    }
+
     private var runsOutFirst: String? {
         let items: [(String, Double)] = rows.compactMap { (r: ItemRowSummary) -> (String, Double)? in
             r.isOffered ? r.daysLeft.map { (r.name, $0) } : nil
         }
-        let goods: [(String, Double)] = supplies.compactMap { (g: StockOutlookRow) -> (String, Double)? in g.daysLeft.map { (g.name, $0) } }
+        let goods: [(String, Double)] = orderDue == nil ? supplies.compactMap { (g: StockOutlookRow) -> (String, Double)? in g.daysLeft.map { (g.name, $0) } } : []
         guard let first = (items + goods).min(by: { $0.1 < $1.1 }), first.1 < 4 else { return nil }
-        if first.1 < 1 { return first.0 + " runs out today" }
-        if first.1 < 2 { return first.0 + " runs out tomorrow" }
-        return first.0 + " runs out in \(Int(saturating: first.1.rounded(.down))) days"
+        return Self.runsOutLine(first.0, days: first.1)
+    }
+
+    static func runsOutLine(_ name: String, days: Double) -> String {
+        name + ": runs out " + SupplyWords.when(Int(saturating: max(0, days).rounded(.down)))
     }
 
     private func daysWords(_ d: Double) -> String {

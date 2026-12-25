@@ -1321,6 +1321,12 @@
   "good_boat": {
    "file": "products/good_boat.jpg"
   },
+  "good_cheese": {
+   "file": "products/good_cheese.jpg"
+  },
+  "good_chocolate": {
+   "file": "products/good_chocolate.jpg"
+  },
   "good_citrus": {
    "file": "products/good_citrus.jpg"
   },
@@ -1329,6 +1335,9 @@
   },
   "good_dates": {
    "file": "products/good_dates.jpg"
+  },
+  "good_flour": {
+   "file": "products/good_flour.jpg"
   },
   "good_fruit": {
    "file": "products/good_fruit.jpg"

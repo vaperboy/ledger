@@ -87,10 +87,10 @@ enum SalesSheet: Identifiable, Hashable {
         }
     }
 
-    var title: String {
+    func title(_ e: GameEngine?, companyID: Int) -> String {
         switch self {
         case .newItem(let s): return s ? "Add a service" : "Add a product"
-        case .price: return ""
+        case .price(let id): return e?.salesItems(companyID: companyID).first { $0.id == id }?.name ?? "Price"
         }
     }
 }
@@ -182,7 +182,7 @@ private struct SalesTaskPage: View {
     @State private var pricePage = PriceSheetPage.price
 
     var body: some View {
-        MBTaskPage(title: page.title, subtitle: company.name) {
+        MBTaskPage(title: page.title(store.engine, companyID: company.id), subtitle: company.name) {
             switch page {
             case .newItem(let service):
                 NewItemSheet(companyID: company.id, isService: service, onClose: { sheet = nil },

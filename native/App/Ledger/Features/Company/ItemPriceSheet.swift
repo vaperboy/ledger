@@ -190,7 +190,9 @@ struct ItemPriceSheet: View {
             managerRow("Market price", itemAmount(pg.item.marketPrice, cur))
             managerRow("Cost each", itemAmount(pg.unitCost, cur))
         } else {
-            MBSkeletonCard(kind: .wide)
+            managerRow("Price", itemAmount(pg.item.price, cur))
+            managerRow("Cost each", itemAmount(pg.unitCost, cur))
+            MBSkeletonCard(kind: .half)
         }
     }
 
@@ -283,6 +285,11 @@ struct ItemPriceSheet: View {
         guard let e = store.engine else { loaded = true; return }
         let cid: Int = companyID
         let iid: String = itemID
+        if page == nil, let quick = e.itemPage(companyID: cid, itemID: iid), let co = e.state.company(cid) {
+            cur = e.currency(for: co)
+            draft = quick.item.price
+            page = quick
+        }
         let result: PriceSheetLoad = await Task.detached(priority: .userInitiated) { () -> PriceSheetLoad in
             guard let pg = e.itemPage(companyID: cid, itemID: iid) else { return PriceSheetLoad(page: nil, curve: nil) }
             let range: ClosedRange<Double> = e.itemPriceRange(companyID: cid)

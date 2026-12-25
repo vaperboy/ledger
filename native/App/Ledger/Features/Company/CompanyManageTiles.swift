@@ -56,10 +56,15 @@ struct ManageTilesSummary: ScreenSummary {
 
     private static func items(_ e: GameEngine, _ co: Company, _ page: CompanyDashboardSummary) -> ManageTile {
         let count: Int = e.salesItems(companyID: co.id).count
-        let venue: Bool = e.tradeInfo(companyID: co.id)?.family == "venue"
-        let title: String = venue ? "Menu and prices" : page.sellsServices ? "Services and prices" : "Items and prices"
+        let title: String = salesTitle(tradeID: co.type, sellsServices: page.sellsServices)
         return ManageTile(id: "company-tab-sales", icon: .tag, title: title, state: count == 0 ? "Nothing on sale" : count == 1 ? "1 on sale" : "\(count) on sale",
                           warning: count == 0 && co.status == .open, target: .sales)
+    }
+
+    static let menuTrades: Set<String> = ["foodtruck", "cafe", "restaurant", "nightclub", "pub", "icecream"]
+
+    static func salesTitle(tradeID: String, sellsServices: Bool) -> String {
+        menuTrades.contains(tradeID) ? "Menu and prices" : sellsServices ? "Services and prices" : "Items and prices"
     }
 
     private static func stock(_ days: Double) -> ManageTile {

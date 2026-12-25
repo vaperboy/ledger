@@ -51,8 +51,8 @@ struct ManageSummary: ScreenSummary {
             let held: Int = licences.filter { $0.form.status == "ok" }.count
             let missing: Int = licences.count - held
             out.append(StationSummary(id: "manage-licences", picture: nil, icon: .licence, name: "Licences", detail: "\(held) of \(licences.count) held",
-                                      gauge: MBObjectGauge(value: Double(held) / Double(licences.count), label: "Held", tone: missing > 0 ? .caution : .brass),
-                                      statusText: missing > 0 ? "\(missing) missing" : "All held", statusState: missing > 0 ? .bad : .ok,
+                                      gauge: MBObjectGauge(value: Double(held) / Double(licences.count), label: "Held", tone: .brass),
+                                      statusText: LicenceTile.status(missing: missing), statusState: missing > 0 ? .closed : .ok,
                                       target: .licences, sheet: false, leaf: nil))
         }
         if family == "rent" {
@@ -122,5 +122,11 @@ struct ManageSummary: ScreenSummary {
                                       target: nil, sheet: false, leaf: .suppliers))
         }
         return ManageSummary(stations: out)
+    }
+}
+
+enum LicenceTile {
+    static func status(missing: Int) -> String {
+        missing > 0 ? "\(missing) you can add" : "All held"
     }
 }
