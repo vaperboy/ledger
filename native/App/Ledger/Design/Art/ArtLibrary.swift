@@ -6,7 +6,7 @@ import UIKit
 
 enum ArtLibrary {
     enum Sheet: String, CaseIterable {
-        case premises, luxury, cars, logos, trophies, items, products
+        case premises, luxury, logos, trophies, items, products
     }
 
     private final class Store {
@@ -55,8 +55,7 @@ enum ArtLibrary {
     }
 
     static let luxuryCells: [String: (sheet: Sheet, cell: String)] = [
-        "w2": (.luxury, "watches-1"), "w1": (.luxury, "watches-2"), "w5": (.luxury, "watches-3"), "w3": (.luxury, "jewellery-1"),
-        "w4": (.luxury, "watches-4"), "w6": (.luxury, "watches-5"), "w7": (.luxury, "watches-6"), "w8": (.luxury, "watches-3"),
+        "w2": (.luxury, "watches-1"), "w1": (.luxury, "watches-2"), "w3": (.luxury, "jewellery-1"),
         "a1": (.luxury, "art-1"), "a2": (.luxury, "art-4"), "a3": (.luxury, "art-5"), "a4": (.luxury, "art-2"), "a5": (.luxury, "art-1"),
         "h3": (.luxury, "homes-4"), "h4": (.luxury, "homes-2"), "h1": (.luxury, "homes-2"), "h2": (.luxury, "homes-2"),
         "e4": (.luxury, "homes-4"), "e3": (.luxury, "homes-5"), "e1": (.luxury, "homes-5"), "e5": (.luxury, "homes-5"), "e2": (.luxury, "homes-6"),

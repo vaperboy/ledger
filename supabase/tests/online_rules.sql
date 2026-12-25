@@ -739,7 +739,7 @@ begin
   perform pg_temp.as_user(e);
   perform public.reply_to_venture_buyback(oid, true);
   if private.is_partner(vid, e) or (select shares from public.venture_partners where venture_id = vid and member_id = d) <> chair + held then raise exception 'an accepted buyback did not move the shares'; end if;
-  if (select amount from public.settlements where recipient_id = e and kind = 'venture_exit') <> round(fair * private.market_fx('USD'), 2) or (select amount from public.settlements where recipient_id = d and kind = 'venture_buyback') <> -fair then
+  if (select amount from public.settlements where recipient_id = e and kind = 'venture_exit') <> round(fair * private.market_fx('USD'), 2) or (select amount from public.settlements where recipient_id = d and kind = 'venture_buyback' and applied) <> -round(fair * private.market_fx('USD'), 2) then
     raise exception 'an accepted buyback did not pay the agreed price';
   end if;
 
