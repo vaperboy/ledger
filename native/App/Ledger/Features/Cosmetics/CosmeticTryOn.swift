@@ -487,7 +487,7 @@ private struct TryOnPage: View {
     private func rankRow(rank: Int, name: String, you: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous)
         return HStack(spacing: MB.Space.m) {
-            Text("\(rank)").mbText(.rowFigure, color: you ? MB.brassHi : MB.inkSoft).frame(width: 30, alignment: .leading)
+            Text("\(rank)").mbText(.rowFigure, color: you ? MB.brassHi : MB.inkSoft).frame(minWidth: 30, alignment: .leading)
             if you {
                 ZStack(alignment: .bottom) {
                     if let backdrop { BackdropFill(reward: backdrop, scrim: 0.15) } else { MB.well }
