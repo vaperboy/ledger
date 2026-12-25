@@ -84,7 +84,7 @@ public enum Advisers {
         let co = s.companies[i]
         if !co.value(CompanyKey.lawyer).isNull {
             let f = co.value(CompanyKey.lawyer)["fee"].double * 12 / 52 * (s.hasHeadOffice("law") ? 0.85 : 1)
-            Payments.companyPays(&s, companyID: co.id, amount: f, category: "oth")
+            Payments.companyPays(&s, companyID: co.id, amount: f, category: "oth", note: "Adviser fees")
             if let o = ownerFirm(s, co.value(CompanyKey.lawyer)), f > 0 { Payments.companyReceives(&s, companyID: o, amount: f, category: "rev", label: "Legal fees from \(co.name)") }
         }
     }
