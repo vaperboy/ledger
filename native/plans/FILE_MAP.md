@@ -11,7 +11,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Features with no files: 2.
 - Files read: app 1000, engine 1047, tours 86, migrations 311, server functions 12, SQL tests 213.
 - Shared infrastructure files (design system, core, test kits; not a feature): 351.
-- Orphans (match no feature and no shared group): 1.
+- Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -20,7 +20,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Group | tab | 20 | 0 | 0 | 3 |
 | Home | tab | 44 | 0 | 2 | 30 |
 | Phone | tab | 6 | 0 | 0 | 1 |
-| Store | tab | 50 | 0 | 11 | 9 |
+| Store | tab | 50 | 0 | 14 | 9 |
 | Bank | phone app | 3 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
 | Invest (market) | phone app | 18 | 0 | 2 | 3 |
@@ -159,7 +159,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Auctions/`: AuctionCover, AuctionsApp
   - `A:Features/Paywall/`: AdOffers, PaywallView
   - `A:Features/Store/`: AdGoldBubble, BoxCinema, BoxFan, BoxFilmProfile, BoxHaul, BoxInfo, BoxOpenFilm, BoxPrize, BoxStage, BoxView, GoldPacksPage, LootReveal, PieceGrid, ProPlans, PurchasePage, PurchaseUI, ShortOfGold, SkinShelf, StoreAisles, StoreApp, StoreBeyond, StoreCelebration, StoreFreeGold, StoreFx, StoreGoldShelf, StoreHero, StoreLook, StoreLookShelf, StoreOdds, StoreOfferPage, StoreParts, StorePassShelf, StorePreviews, StorePrizeArt, StorePurchase, StoreSets, StoreShelves, StoreSummary
-- Server migrations: 0155_store_catalog, 0183_auctions_real_players, 0365_guest_plans, 0416_refund_frees_held_bids, 0438_recent_purchase_hold, 0439_plan_follows_recreated_account, 0440_refund_reversed, 0441_app_review_sandbox_window
+- Server migrations: 0155_store_catalog, 0183_auctions_real_players, 0365_guest_plans, 0416_refund_frees_held_bids, 0438_recent_purchase_hold, 0439_plan_follows_recreated_account, 0440_refund_reversed, 0441_app_review_sandbox_window, 0561_store_catalog, 0562_season_and_plans, 0563_store_purchases
 - Server functions: _shared/apple_jws.ts, store-notify/index.ts, store-purchase/index.ts
 - Server SQL tests: cheat_platform_refund_held_bids, guest_plans, plan_after_account_recreated, refund_reversed, review_window
 - Tours: FeatureToursWorld, FeatureToursStore, FeatureToursNavStore, FeatureToursTests, MotionFilmTests, PopupShotsTests, ScreenShotsApps, FilmTests, FeatureToursKit
@@ -631,7 +631,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Simulation/`: GoldDeals
   - `E:Simulation/Resources/Content/boxes/`: boxes.json, events.json
-- Server migrations: 0007_gold_auctions, 0032_server_wallet, 0035_store_admin, 0036_pass_50_tiers_catalog, 0037_gift_codes, 0038_store_ladder_events, 0039_store_limits, 0040_faces, 0041_event_tiers, 0044_admin_app, 0045_backdrop_use, 0063_xray_boxes, 0081_pass_rewards, 0084_server_trust, 0086_online_trust, 0087_supporter_ads, 0088_skin_catalogue, 0090_pass_bonus_track, 0127_store_deals, 0138_redeem_device_limit, 0140_redeem_gift_only, 0155_store_catalog, 0172_store_catalog, 0173_redeem_gift_device_limit, 0184_store_catalog, 0185_store_sells_skins_any_day, 0295_store_sets_club, 0296_store_catalog, 0297_store_catalog, 0417_xray_guarantee_once, 0466_storefront_rules, 0560_store_catalog, 0561_season_and_plans
+- Server migrations: 0007_gold_auctions, 0032_server_wallet, 0035_store_admin, 0036_pass_50_tiers_catalog, 0037_gift_codes, 0038_store_ladder_events, 0039_store_limits, 0040_faces, 0041_event_tiers, 0044_admin_app, 0045_backdrop_use, 0063_xray_boxes, 0081_pass_rewards, 0084_server_trust, 0086_online_trust, 0087_supporter_ads, 0088_skin_catalogue, 0090_pass_bonus_track, 0127_store_deals, 0138_redeem_device_limit, 0140_redeem_gift_only, 0155_store_catalog, 0172_store_catalog, 0173_redeem_gift_device_limit, 0184_store_catalog, 0185_store_sells_skins_any_day, 0295_store_sets_club, 0296_store_catalog, 0297_store_catalog, 0417_xray_guarantee_once, 0466_storefront_rules, 0561_store_catalog, 0562_season_and_plans
 - Server SQL tests: cheat_platform_xray_pity, gift_codes, redeem_gift_only, server_wallet, store_admin, store_backgrounds, store_deals, store_ladder_events, store_limits, store_products, store_sets_club
 
 ### What's new (system)
@@ -824,9 +824,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-
-**Server migrations (1)**
-- `S:./`: 0562_store_purchases.sql
+- None.
 
 ## Duplicates and dead code
 
