@@ -64,7 +64,7 @@ struct CompanyProductionCard: View {
     @State private var starting: ProductionSiteSheet?
 
     var body: some View {
-        let sites: [BuildBuildingRead] = store.engine?.productionSites(companyID: companyID) ?? []
+        let sites: [BuildBuildingRead] = store.memo("production.\(companyID)") { $0.productionSites(companyID: companyID) } ?? []
         VStack(alignment: .leading, spacing: MB.Space.m) {
             ForEach(sites) { (site: BuildBuildingRead) in
                 ProductionSection(building: site, open: { (_: BuildingSheet) in starting = ProductionSiteSheet(id: site.id) })
