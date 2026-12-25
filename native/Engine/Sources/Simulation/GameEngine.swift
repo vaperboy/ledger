@@ -305,6 +305,7 @@ public struct GameEngine: Sendable {
         let seen = self
         state.refreshCityFootfall(companies: due, data: data, engine: seen)
         if day == 0 { state.refreshAreaLife(data: data, engine: seen) }
+        for i in due { noteRegularVisits(companyID: state.companies[i].id) }
         for i in state.companies.indices {
             guard state.companies[i].status.isLive, GameCalendar.slot(ofCompany: state.companies[i].id) == day else { continue }
             let booked: [String: Double] = state.companies[i].activity.total

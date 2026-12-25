@@ -105,7 +105,7 @@ extension GameStore {
         dayTurn.reset()
         dayTurn.enter(.dusk)
         if let e = engine { dayCover = DayCover.make(e) }
-        events.hold()
+        events.holdForDay()
         ambient?.dayTurnBegan()
         MBHaptics.play(.dayTurn)
         MBSound.play(.dayTurn)

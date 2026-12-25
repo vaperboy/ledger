@@ -263,6 +263,12 @@ actor GoldVault {
         return snapshot()
     }
 
+    func setLimit(_ id: String, limit: Int, cash: Int) throws -> AuctionsSnapshot {
+        try book.setLimit(id, limit: limit, now: now(), cash: cash)
+        save()
+        return snapshot()
+    }
+
     func buyNow(_ id: String, cash: Int) throws -> AuctionsSnapshot {
         let t: Double = now()
         try book.buyNow(id, buyer: GoldVault.meID, now: t, cash: cash)

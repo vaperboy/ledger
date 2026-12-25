@@ -226,6 +226,18 @@ private struct DevelopmentPanel: View {
                 bar("Construction loan left", loan, d.loanShare, tint: MB.info)
                 Text("Repaid from 70% of each sale.").mbText(.caption)
             }
+            if let quick = store.engine?.developmentQuickPrice(companyID: companyID, projectID: d.projectID) {
+                Button("Sell one now") {
+                    if let paid = store.act({ $0.sellDevelopmentUnit(companyID: companyID, projectID: d.projectID) }), paid != nil {
+                        store.saved("one unit sold")
+                    }
+                }
+                .buttonStyle(MBPrimaryButtonStyle())
+                .accessibilityIdentifier("development-sell-one")
+                if let company = store.engine?.state.company(companyID), let currency = store.engine?.currency(for: company) {
+                    Text("A quick buyer pays \(currency.compact(quick)), 10% less. One a week.").mbText(.caption, color: MB.inkSoft)
+                }
+            }
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text("Price per unit").mbText(.name)
                 HStack(spacing: MB.Space.s) {

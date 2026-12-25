@@ -95,6 +95,7 @@ struct FundingFriend: Identifiable, Equatable {
     var player: PlayerProfile
     var invited: Bool
     var gave: Int
+    var town: String? = nil
     var id: String { player.id }
 }
 
@@ -127,9 +128,10 @@ struct FundingFriend: Identifiable, Equatable {
     func loadFriends(online: OnlineSession) async {
         let list: [PlayerProfile] = (try? await online.service.friends())?.friends ?? []
         let states: [CityFriendState] = (try? await service.fundingFriendStates(ref: ref)) ?? []
+        let towns: [String: String] = (try? await service.fundingFriendTowns()) ?? [:]
         friends = list.map { (p: PlayerProfile) -> FundingFriend in
             let state: CityFriendState? = states.first { (s: CityFriendState) -> Bool in s.playerID == p.id }
-            return FundingFriend(player: p, invited: state?.invited ?? false, gave: state?.gave ?? 0)
+            return FundingFriend(player: p, invited: state?.invited ?? false, gave: state?.gave ?? 0, town: towns[p.id.lowercased()] ?? towns[p.id])
         }
     }
 

@@ -13,6 +13,7 @@ final class MBEventCenter {
     private(set) var heldToasts: [MBEvent] = []
     private(set) var heldCards: [MBEvent] = []
     private(set) var isHolding = false
+    private(set) var dayRunning = false
     private(set) var openTasks: Set<String> = []
     private(set) var coveredByStage = false
     private(set) var startCovers = false
@@ -122,6 +123,11 @@ final class MBEventCenter {
         toasts.removeAll()
     }
 
+    func holdForDay() {
+        dayRunning = true
+        hold()
+    }
+
     func releaseCards() {
         let now = Date()
         for card in heldCards { postedAt[card.id] = now }
@@ -145,6 +151,7 @@ final class MBEventCenter {
             also.moment = MBMomentContent(headline: "Also today", figure: .none, closingList: folded.map { $0.title })
             waitingMoments = Array(waitingMoments.prefix(2)) + [also]
         }
+        dayRunning = false
         isHolding = false
         promote()
         pump()
@@ -166,7 +173,7 @@ final class MBEventCenter {
     }
 
     private func settleTasks() {
-        if openTasks.isEmpty { endHold() } else { pump() }
+        if openTasks.isEmpty && !dayRunning { endHold() } else { pump() }
     }
 
     func surfaceAlarm() {
@@ -201,6 +208,7 @@ final class MBEventCenter {
         waitingMoments = []
         stage = nil
         openTasks = []
+        dayRunning = false
         gameOverStarted = .now
         gridEffect = .powerDown(started: .now)
     }
@@ -213,6 +221,7 @@ final class MBEventCenter {
         heldToasts = []
         heldCards = []
         isHolding = false
+        dayRunning = false
         openTasks = []
         coveredByStage = false
         stage = nil

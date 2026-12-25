@@ -18,8 +18,9 @@ struct CityJobPin: Equatable {
                 pins.append(CityJobPin(placeID: c.mine, text: "Most guests", government: false, icon: .star))
             }
         }
-        for o in openings where !o.visited && o.gift == nil {
-            pins.append(CityJobPin(placeID: o.placeID, text: "Opening party", government: false, icon: .gift))
+        for o in openings {
+            let waiting: Bool = !o.visited && o.gift == nil
+            pins.append(CityJobPin(placeID: o.placeID, text: waiting ? "Opening party" : "New", government: false, icon: waiting ? .gift : .star))
         }
         return pins
     }
@@ -84,6 +85,7 @@ final class CityJobPinLayer: UIView {
             renderer.scale = UIScreen.main.scale
             guard let image = renderer.uiImage else { continue }
             let view = UIImageView(image: image)
+            view.layer.anchorPoint = CGPoint(x: 0.5, y: 0)
             view.center = centre
             view.isAccessibilityElement = true
             view.accessibilityLabel = pin.text

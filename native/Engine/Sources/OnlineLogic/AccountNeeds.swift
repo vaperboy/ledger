@@ -43,7 +43,7 @@ public enum AccountNeeds {
             (.playerMarket, ["player_market_create", "player_market_buy", "player_market_renew", "player_market_withdraw", "player_market_start_lease",
                              "player_market_lease_notice", "player_market_evict", "market_list", "market_cancel", "market_offer", "market_respond", "market_answer",
                              "market_withdraw", "market_buy"]),
-            (.auction, ["place_bid", "buy_now", "list_auction", "cancel_auction"]),
+            (.auction, ["place_bid", "set_auction_limit", "buy_now", "list_auction", "cancel_auction"]),
             (.homeDeal, ["home_buy", "home_list", "home_withdraw", "home_rent_publish", "home_like", "home_note", "home_flip_buy", "home_flip_start", "home_flip_sell",
                          "home_flip_inspect", "home_flip_finish", "home_flip_stop", "sale_bid", "sale_offer", "sale_answer", "sale_choose", "sale_pay", "sale_list_place",
                          "sealed_bid"]),

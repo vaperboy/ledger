@@ -6,6 +6,7 @@ public struct CityCentreUnit: Codable, Equatable, Sendable, Identifiable {
     public var company: String?
     public var trade: String?
     public var mine: Bool
+    public var suggested: Int? = nil
 
     public var id: Int { unit }
     public var free: Bool { company == nil }
@@ -23,6 +24,8 @@ public struct CityCentre: Codable, Equatable, Sendable {
     public static let neighbourCapMille = 160
     public static let anchorPullMille = 250
     public static let anchorOwnMille = 100
+
+    public static func rentRange(suggested: Int) -> ClosedRange<Int> { (suggested + 1) / 2...suggested * 2 }
 
     public var occupied: Int { units.count { !$0.free } }
     public var rentPerPeriod: Int { units.reduce(0) { $0 + ($1.free ? 0 : $1.rent) } }
