@@ -3,6 +3,7 @@ import GameCore
 import Countries
 import Employees
 import Finance
+import LateGame
 
 public enum Headquarters {
 
@@ -25,7 +26,7 @@ public enum Headquarters {
         data.catalog.tables.raw["OFFICE_T"].array.map { Tier(id: $0["id"].string, name: $0["n"].string, monthlyRent: $0["rentM"].double, desks: $0["desks"].int, rooms: $0["rooms"].int, note: $0["note"].string) }
     }
     public static func roles(_ data: GameData) -> [Role] {
-        let order = ["pa", "hr", "acc", "law", "ana", "perf", "mkt", "proc", "strat"]
+        let order = ["pa", "acc", "hr", "prop", "law", "ana", "perf", "mkt", "proc", "strat"]
         let r = data.catalog.tables.raw["HQ_ROLES"]
         return order.compactMap { k in r[k].isNull ? nil : Role(id: k, title: k == "pa" ? "Personal assistant" : r[k][0].string, monthlyPay: r[k][1].double, text: r[k][2].string) }
     }
@@ -44,7 +45,20 @@ public enum Headquarters {
 
     public static func monthlyCost(_ s: GameState, _ data: GameData) -> Double {
         guard let t = tier(s, data) else { return 0 }
-        return staff(s).reduce(rent(s, tier: t, cityID: office(s)["city"].string, data: data) * 1.02) { $0 + $1["wage"].double * 1.14 }
+        return staff(s).reduce(officeRentDue(s, tier: t, data: data) * 1.02) { $0 + $1["wage"].double * 1.14 }
+    }
+
+    public static let siteKey = "site"
+
+    public static func ownSite(_ s: GameState) -> AssetRef? {
+        let value = office(s)[siteKey]
+        guard !value.isNull else { return nil }
+        let ref = AssetRef(kind: .building, id: value.int)
+        return s.holdings.record(ref)?.owner == s.playerOwner ? ref : nil
+    }
+
+    public static func officeRentDue(_ s: GameState, tier t: Tier, data: GameData) -> Double {
+        ownSite(s) != nil ? 0 : rent(s, tier: t, cityID: office(s)["city"].string, data: data)
     }
 
     public static func employerName(_ s: GameState, _ data: GameData) -> String {
@@ -98,11 +112,11 @@ public enum Headquarters {
 
     public static func unlocked(_ s: GameState, _ role: String, _ data: GameData) -> Bool {
         let live = s.liveCompanies
-        let n = live.count, mgrs = live.filter { $0.managerID != nil }.count, staffN = live.reduce(0) { $0 + s.staff(of: $1).count }
+        let n = live.count, mgrs = live.filter { $0.managerID != nil }.count
         switch role {
         case "pa": return true
-        case "hr": return n >= 2 || staffN >= 8
-        case "acc", "proc": return n >= 2
+        case "acc", "hr", "prop": return n > LateTuning.bundled.directors.seatsAbove
+        case "proc": return n >= 2
         case "law", "ana", "mkt": return n >= 3
         case "perf": return mgrs >= 2
         case "strat": return n >= 4 && Valuation.netWorth(s, trades: data.catalog).total >= ManagerModel.playerCurrency(s, data).scaledPrice(2e7)
@@ -110,7 +124,7 @@ public enum Headquarters {
         }
     }
     public static func unlockText(_ role: String) -> String {
-        ["hr": "2 companies or 8 staff", "acc": "2 companies", "law": "3 companies", "ana": "3 companies", "proc": "2 companies", "perf": "2 managed companies",
+        ["hr": "more than 10 companies", "acc": "more than 10 companies", "prop": "more than 10 companies", "law": "3 companies", "ana": "3 companies", "proc": "2 companies", "perf": "2 managed companies",
          "mkt": "3 companies", "strat": "4 companies and a large net worth"][role] ?? ""
     }
 
@@ -132,6 +146,7 @@ public enum Headquarters {
         case "pa": return "Your right hand: every decision waits one more week, and they sit on every board."
         case "hr": return "Fewer quits and problem workers among \(cos.reduce(0) { $0 + s.staff(of: $1).count }) staff in \(cos.count) companies."
         case "acc": return "Accountant fees x0.8 in all companies."
+        case "prop": return "Lower rent on the premises your companies lease."
         case "law": return "Fines and legal fees x0.85 or less in all companies."
         case "ana": return "Detailed reports on sales, capacity and outlook."
         case "perf": return "Monthly scorecards for \(cos.filter { $0.managerID != nil }.count) managed companies."
@@ -209,8 +224,8 @@ public enum Headquarters {
     static func monthly(_ s: inout GameState, data: GameData) {
         guard let t = tier(s, data) else { return }
         let o = office(s)
-        var cost = rent(s, tier: t, cityID: o["city"].string, data: data) * 1.02
-        for x in staff(s) { cost += x["wage"].double * 1.14 }
+        var cost = officeRentDue(s, tier: t, data: data) * 1.02
+        for x in staff(s) where x["by"].string != "mm" { cost += x["wage"].double * 1.14 }
         if cost > 0 { payHeadOffice(&s, cost, label: "Main office and its staff") }
         if GameCalendar.monthIndex(week: s.week) % 3 == 2 && has(s, "strat") { strategyMemo(&s, data: data) }
         let auto = o["perfAuto"].isNull ? true : o["perfAuto"].bool

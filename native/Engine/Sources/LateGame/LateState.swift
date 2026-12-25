@@ -18,7 +18,7 @@ public extension GameState {
     }
 
     var groupCostRate: Double {
-        GroupCostRule.rate(companies: liveCompanyCount) * groupCostPhase
+        GroupCostRule.rate(companies: liveCompanyCount) * groupCostPhase * (1 - directorGroupCut)
     }
 
     mutating func sweepLateGame(level: Int) {

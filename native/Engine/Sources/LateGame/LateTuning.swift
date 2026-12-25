@@ -71,8 +71,16 @@ public struct LateTuning: Decodable, Equatable, Sendable {
         public var windowDays: Int
     }
 
+    public struct DirectorRules: Decodable, Equatable, Sendable {
+        public var seatsAbove: Int
+        public var groupCut: Double
+        public var feeShare: Double
+        public var rentCut: Double
+    }
+
     public var newPlayer: NewPlayer
     public var group: Group
+    public var directors: DirectorRules
     public var landmarks: Landmarks
     public var events: Events
     public var sponsor: Sponsor
