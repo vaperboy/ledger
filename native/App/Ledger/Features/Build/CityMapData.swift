@@ -23,6 +23,8 @@ struct CityKey: Hashable, Sendable {
 
     private(set) var towns: [CityKey: Town] = [:]
     private(set) var revision = 0
+    private(set) var trouble: [CityKey: String] = [:]
+    static let offline = "No internet: you only see your own places."
     private var registered = false
     var onBrowse: ((CityKey, [CityHolder]) -> Void)?
     var newsAt: Date?
@@ -35,12 +37,17 @@ struct CityKey: Hashable, Sendable {
             let browse = try await service.cityBrowse(country: key.countryCode, city: key.cityID)
             let records = try? await service.cityRecords(country: key.countryCode, city: key.cityID)
             let next = Town(browse: browse, records: records)
+            trouble[key] = nil
             if towns[key] != next {
                 towns[key] = next
                 revision &+= 1
             }
             onBrowse?(key, browse.cityHolders)
         } catch {
+            if !Task.isCancelled {
+                let why: OnlineError? = error as? OnlineError
+                trouble[key] = why == .notAvailable ? why?.errorDescription ?? Self.offline : Self.offline
+            }
             if towns.removeValue(forKey: key) != nil { revision &+= 1 }
         }
     }
@@ -292,7 +299,8 @@ enum CityMapText {
         case .customers: return "Who walks past, today"
         case .noise: return "Noise and smoke now"
         case .traffic: return "Traffic now"
-        case .prices, .free: return nil
+        case .prices: return "What places cost here"
+        case .free: return "What is free right now"
         }
     }
 
@@ -384,12 +392,7 @@ enum CityMapText {
     static func state(_ read: CityPlaceRead) -> String {
         switch read.status {
         case .mine: return read.holder?.tenure == .lease ? "Yours, rented" : "Yours"
-        case .free:
-            if read.place.floorM2 == 0 { return "Free plot" }
-            if read.place.kind != .house { return "Empty. Rent it from the city" }
-            let people: Int = read.place.residents()
-            if people == 0 { return "Free, the city sells it" }
-            return "The city owns it. " + (people == 1 ? "1 person rents here" : "\(people) people rent here")
+        case .free: return CityPlaceWords.freeState(read.place.kind, floorM2: read.place.floorM2, residents: read.place.residents())
         case .taken:
             if let offer = read.offer { return (offer.isSale ? "For sale by " : "For rent from ") + offer.landlord }
             let owner: String = read.holder?.name ?? "A player"
@@ -397,11 +400,13 @@ enum CityMapText {
         }
     }
 
-    static func figure(_ read: CityPlaceRead, currency: Currency) -> String {
+    static func figure(_ read: CityPlaceRead, currency: Currency, paid: Double? = nil) -> String {
         if let offer = read.offer { return currency.compact(Double(offer.price)) + (offer.isSale ? "" : " a month") }
         if let ask = read.holder?.askPrice, read.status == .taken { return currency.compact(Double(ask)) }
         switch read.status {
-        case .mine: return "Yours"
+        case .mine:
+            if read.holder?.tenure == .lease, let paid, paid > 0 { return currency.compact(paid) + " a month" }
+            return "Yours"
         case .taken: return "Taken"
         case .free:
             if read.place.floorM2 == 0 || read.place.kind == .house { return currency.compact(Double(read.price)) }

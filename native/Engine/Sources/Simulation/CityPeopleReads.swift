@@ -286,13 +286,25 @@ public extension GameEngine {
         guard parts.count == 2, let index = Int(parts[1]), let view = cityView(ofPlace: parts[0]), let home = view.home(parts[0]),
               index >= 0, index < home.residents else { return nil }
         let person = CityResidents.person(home: home, index: index, names: cityNames(ofPlace: parts[0]))
+        return days([person], of: home, in: view).first
+    }
+
+    func cityPeopleDays(homeID: String) -> [PeopleDay] {
+        guard let view = cityView(ofPlace: homeID), let home = view.home(homeID) else { return [] }
+        return days(CityResidents.residents(of: home, names: cityNames(ofPlace: homeID)), of: home, in: view)
+    }
+
+    private func days(_ people: [CityPerson], of home: PeopleHome, in view: CityTownView) -> [PeopleDay] {
         let workplaces = view.read.places.map(\.place).filter { $0.workers() > 0 }.compactMap { place in
             view.map.metres(home.placeID, place.id).map { PeopleWorkplace(placeID: place.id, kind: place.kind, jobs: place.workers(), distance: $0) }
         }
-        var day = CityShopping.day(person, workplaces: workplaces, shops: view.reachable(from: home.placeID, shops: view.shops(state: state, data: data)))
-        day.homeAddress = view.place(home.placeID)?.address ?? ""
-        day.workAddress = day.workplaceID.flatMap { view.place($0)?.address }
-        return day
+        let shops = view.reachable(from: home.placeID, shops: view.shops(state: state, data: data))
+        return people.map { person in
+            var day = CityShopping.day(person, workplaces: workplaces, shops: shops)
+            day.homeAddress = view.place(home.placeID)?.address ?? ""
+            day.workAddress = day.workplaceID.flatMap { view.place($0)?.address }
+            return day
+        }
     }
 
     private func shopCatchments(companyID: Int) -> (placeID: String, catchments: [PeopleCatchment])? {
