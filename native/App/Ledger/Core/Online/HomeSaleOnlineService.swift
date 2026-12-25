@@ -70,7 +70,6 @@ struct PlaceSaleRow: Codable, Hashable, Identifiable, Sendable {
     var method: String?
 
     var saleKind: String { kind == "plot" ? "plot" : "building" }
-    var isPlace: Bool { kind == "plot" || kind == "buildingForSale" }
     var name: String { title ?? (kind == "plot" ? "Plot" : "Building") }
 }
 

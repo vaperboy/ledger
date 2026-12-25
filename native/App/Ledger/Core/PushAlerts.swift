@@ -7,8 +7,6 @@ enum PushCategory: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
-    var isPlannedOnPhone: Bool { self == .events || self == .daily || self == .board || self == .money || self == .property || self == .rewards }
-
     var title: String {
         switch self {
         case .events: return "Decisions waiting"

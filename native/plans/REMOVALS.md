@@ -208,3 +208,7 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/App/Ledger/Design/Tokens/MBGloss.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (tabBarFill, orbFill, orbTrack, orbRim, orbFace).
 - `native/App/Ledger/Design/Tokens/MBPhonePalette.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (gridPhotoRatio, shortcutSize).
 - `native/App/Ledger/Design/Tokens/MBTabPalette.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (tabPalette).
+- `native/App/Ledger/Core/GameStore.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (peopleText).
+- `native/App/Ledger/Core/Online/HomeSaleOnlineService.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (isPlace).
+- `native/App/Ledger/Core/Online/StoreSession.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (eventsEnd).
+- `native/App/Ledger/Core/PushAlerts.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (isPlannedOnPhone).

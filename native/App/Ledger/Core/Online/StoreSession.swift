@@ -787,14 +787,6 @@ final class StoreSession {
         return EventBoxes.current()
     }
 
-    var eventsEnd: Date {
-        _ = priceVersion
-        let left: Int = max(0, EventBoxes.nextChangeDay() - EventBoxes.utcDay())
-        var cal: Calendar = Calendar(identifier: .gregorian)
-        cal.timeZone = TimeZone(identifier: "UTC") ?? cal.timeZone
-        return cal.date(byAdding: .day, value: left, to: cal.startOfDay(for: TrustedClock.now())) ?? TrustedClock.now()
-    }
-
     @discardableResult
     func setPrice(kind: String, id: String, price: Int?) async -> Bool {
         guard let remote, isAdmin else { return false }
