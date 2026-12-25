@@ -21,11 +21,17 @@ extension GameStore {
         let cityPlace: CityPlace? = engine.cityPlace(of: ref)
         let side: Int = cityPlace?.side ?? 2
         if kind == .house || kind == .mansion {
-            return composer.home(country: place.country, floorM2: cityPlace?.floorM2 ?? (kind == .mansion ? 400 : 120), side: side)
+            return composer.home(country: place.country, floorM2: homeArea(ref, kind: kind, floors: floors, city: cityPlace), side: side)
         }
         let request = BuildingRequest(country: place.country, style: style, floors: floors, floorM2: cityPlace?.floorM2 ?? 0, side: side,
                                       seed: seed, tenants: trade.map { [$0] } ?? [])
         return composer.company(trade: trade, request: request) ?? composer.building(request, look: composer.look(request, near: []))
+    }
+
+    func homeArea(_ ref: AssetRef, kind: BuildingKind, floors: Int, city: CityPlace?) -> Int {
+        if let built = city?.floorM2, built > 0 { return built }
+        guard let land = engine?.state.plot(ref) ?? engine?.state.building(ref)?.plot else { return kind == .mansion ? 400 : 120 }
+        return Int(BuildingSize.make(land, kind: kind, floors: floors).floorAreaM2)
     }
 }
 

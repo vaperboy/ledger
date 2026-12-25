@@ -83,4 +83,12 @@ final class BuildUpgradeTests: XCTestCase {
         _ = try e.startBuild(plot: plot, kind: .house, floors: 1, mode: .projectManager).get()
         XCTAssertEqual(e.startBuild(plot: plot, kind: .house, floors: 1, mode: .projectManager).failure, .plotBusy)
     }
+
+    func testALargeCheapPlotCannotBeUsedForAnExpensiveKindOfBuilding() throws {
+        var e = try BuildTestSupport.engine()
+        let city = BuildTestSupport.cityID(e)
+        let farmPlot = try e.buyPlot(cityID: city, district: "Outskirts", intendedKind: .farm).get()
+        let why = try XCTUnwrap(e.buildKinds(forPlot: farmPlot).first { $0.kind == .casino }?.zoneRefusal)
+        XCTAssertEqual(e.startBuild(plot: farmPlot, kind: .casino, floors: 1, mode: .projectManager).failure, .zone(why))
+    }
 }

@@ -89,6 +89,19 @@ final class LandScreensTests: XCTestCase {
         XCTAssertEqual(who.contractPrice, quote.cashPrice)
     }
 
+    func testTheBuildFlowChoosesNothingAndOffersEveryKindOnce() throws {
+        var e = try engine()
+        let ref = try e.buyPlot(cityID: e.homeBuildCityID, district: "Outskirts", intendedKind: .house).get()
+        let shown = BuildWhatSummary.make(e, plot: ref.id, placeID: nil)
+        XCTAssertNil(shown.wanted)
+        XCTAssertEqual(shown.cards.count + shown.refused.count, BuildingKind.allCases.count)
+        XCTAssertEqual(Set(BuildGroup.allCases.flatMap(\.kinds)), Set(BuildingKind.allCases))
+        let pay = BuildPaySummary.make(e, plot: ref.id, kind: .house, floors: 1, luxury: 1)
+        let once = try XCTUnwrap(pay.once)
+        let daily = try XCTUnwrap(pay.daily)
+        XCTAssertLessThan(once.contractPrice, daily.contractPrice)
+    }
+
     func testSiteStepsFollowThePermitAndProgress() throws {
         var e = try engine()
         let ref = try e.buyPlot(cityID: e.homeBuildCityID, district: "Outskirts", intendedKind: .house).get()
