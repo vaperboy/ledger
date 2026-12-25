@@ -37,6 +37,7 @@ declare
   k1 uuid := gen_random_uuid(); k2 uuid := gen_random_uuid(); k3 uuid := gen_random_uuid(); r jsonb; r2 jsonb; p1 uuid; p2 uuid; p3 uuid; n int; lid uuid; new_id bigint;
 begin
   update public.player_market_rules set value = 0 where key = 'holdings.enforce';
+  update public.player_market_rules set value = 1 where key = 'land.claims_open';
 
   if (select count(*) from public.land_countries) <> (select count(*) from public.player_market_countries) then raise exception 'a country has no land'; end if;
   if private.land_total(243610) <> 48722000 or private.land_total(385207) <> 77041400 or private.land_total(9833517) <> 1966703400 or private.land_total(734) <> 2000000 then raise exception 'totals wrong'; end if;

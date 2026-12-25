@@ -207,6 +207,8 @@ enum Repossessions {
                 store.act { (e: inout GameEngine) in e.noteRepossessionSent(waiting.buildingID) }
             } catch OnlineError.offline {
                 return
+            } catch OnlineError.rejected(let why) where why == "A bid at your price is binding." {
+                continue
             } catch {
                 store.act { (e: inout GameEngine) in e.sellRepossessionNow(waiting.buildingID) }
             }
