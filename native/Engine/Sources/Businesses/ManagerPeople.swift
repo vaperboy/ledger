@@ -165,6 +165,7 @@ extension ManagerModel {
         s.companies[ci] = co
         s.appointManager(personID: n.id, ofBusiness: co.id, monthlyWage: wage)
         var p = n; p.employerID = co.id; s.people[n.id] = p
+        FaceBook.assign(personID: n.id, countryCode: co.countryCode, style: .suit, state: &s)
     }
 
     public static func bonusWorth(_ co: Company, _ share: Double) -> Double {
@@ -319,6 +320,7 @@ extension ManagerModel {
         guard var n = s.people[personID] else { return .refused }
         n.employerID = companyID
         s.people[personID] = n
+        FaceBook.assign(personID: personID, countryCode: s.companies[ci].countryCode, style: .suit, state: &s)
         s.companies[ci].set(CompanyKey.assistant, .object(["npc": .number(Double(personID)), "wage": .number(w), "duties": .array([]), "w0": .number(Double(s.week))]))
         return .ok
     }
