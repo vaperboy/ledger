@@ -31,6 +31,38 @@ final class NavSecondRoundTests: XCTestCase {
         XCTAssertNil(store.takeCarriedSteps(for: 2))
     }
 
+    func testEscapeOnAPageOutsideTheTabPathLeavesOnlyThatPage() {
+        let store = GameStore()
+        store.tab = .company
+        store.tab = .build
+        var left = 0
+        store.escapeBack(shownPage: { left += 1; return true })
+        XCTAssertEqual(left, 1)
+        XCTAssertEqual(store.tab, .build)
+        store.setPath([.rentPlaces], for: .build)
+        store.escapeBack(shownPage: { true })
+        XCTAssertEqual(store.path(for: .build), [.rentPlaces])
+    }
+
+    func testEscapeTakesAnInPageStepBeforeItLeavesAPage() async {
+        let steps = SwipeBackSteps()
+        var popped = 0
+        var stepped = 0
+        let page = UUID()
+        steps.set(page, canStep: { stepped == 0 }, step: { stepped += 1 }, pop: { popped += 1; return true })
+        XCTAssertTrue(steps.leaveOne())
+        await Task.yield()
+        let ran = expectation(description: "step")
+        DispatchQueue.main.async { ran.fulfill() }
+        await fulfillment(of: [ran], timeout: 2)
+        XCTAssertEqual(stepped, 1)
+        XCTAssertEqual(popped, 0)
+        XCTAssertTrue(steps.leaveOne())
+        XCTAssertEqual(popped, 1)
+        steps.remove(page)
+        XCTAssertFalse(steps.leaveOne())
+    }
+
     func testEveryTapOnTheOpenTabCountsAsAReturnToItsFirstPage() {
         let store = GameStore()
         store.tab = .build

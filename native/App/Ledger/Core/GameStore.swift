@@ -909,7 +909,8 @@ final class GameStore {
         }
     }
 
-    func escapeBack() {
+    func escapeBack(shownPage: () -> Bool = { SwipeBackSteps.shared.leaveOne() }) {
+        if shownPage() { return }
         let open: [NavRoute] = path(for: tab)
         if open.isEmpty { returnToPreviousTab() } else { setPath(Array(open.dropLast()), for: tab) }
     }
