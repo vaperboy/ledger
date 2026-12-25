@@ -10,7 +10,7 @@ extension NavRoute {
             return .company
         case .entity, .reviewTalk, .franchises:
             return .group
-        case .plot, .buildProject, .building, .findLand, .landPlot, .rentPlot, .designBuilding, .extendBuilding, .whoBuilds, .rentBuilding, .rentPlaces, .cityPlace, .cityRecords, .cityLife, .cityStreet, .cityMeasures, .sharedBuild, .cityResidents, .ownBuilding, .tenants, .productionPlan, .factory, .house, .cityServices, .funding:
+        case .plot, .buildProject, .building, .findLand, .landPlot, .rentPlot, .designBuilding, .extendBuilding, .whoBuilds, .rentBuilding, .rentPlaces, .cityPlace, .cityRecords, .cityLife, .cityMeasures, .sharedBuild, .cityResidents, .ownBuilding, .tenants, .productionPlan, .factory, .house, .cityServices, .funding:
             return .build
         case .market, .gallery, .galleryStates, .galleryEmpire, .customise, .trophies,
              .loanTalk, .bankTransaction, .contract, .app, .appTab, .moneyTrouble:
@@ -92,7 +92,7 @@ extension NavRoute {
 
     var look: MBAppLook? {
         switch self {
-        case .plot: return .city
+        case .plot, .cityStreet: return .city
         case .findLand, .landPlot, .rentPlot, .rentPlaces, .cityPlace, .cityRecords, .cityLife, .cityStreet, .cityMeasures, .sharedBuild, .cityResidents, .ownBuilding, .tenants, .house, .cityServices: return .land
         case .designBuilding, .extendBuilding, .whoBuilds, .buildProject, .building, .rentBuilding, .productionPlan, .factory: return .blueprint
         case .contract, .contractDeal: return .contractPaper

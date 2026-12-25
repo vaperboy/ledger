@@ -105,6 +105,7 @@ struct CityPlacePanel: View {
                 }
             }
             if place.place.residents() > 0 { residents }
+            if place.status == .taken && choose == nil { FriendHomeDoor(placeID: place.id) }
             if place.status == .free, place.place.floorM2 > 0 { CityStaffingCard(placeID: place.id, town: summary.read?.cityName ?? "") }
             if choose != nil {
                 chooser
@@ -310,6 +311,7 @@ struct CityPlaceScreen: View {
     }
 
     @ViewBuilder private func actions(_ place: CityPlaceRead, held: CityMapSummary) -> some View {
+        if place.status == .taken { FriendHomeDoor(placeID: place.id) }
         if place.status == .mine {
             own(place)
         } else if let offer = place.offer {

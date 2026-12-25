@@ -80,7 +80,6 @@ struct CompanyInMarketPage: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .mbCard()
                 if s.history.count >= 2 {
                     MBGlowChart(points: s.history, range: .month, labels: [], valueLabels: [])
                 }
@@ -90,7 +89,6 @@ struct CompanyInMarketPage: View {
                     Text("It shows once this company has sold something.").mbText(.body, color: MB.ink)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .mbCard()
             }
         }
         .accessibilityIdentifier("market-company-hero")

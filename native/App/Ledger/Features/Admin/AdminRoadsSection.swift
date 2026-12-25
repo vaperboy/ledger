@@ -50,8 +50,16 @@ struct AdminRoadsSection: View {
     private func summary(_ plan: RoadPlanRead) -> some View {
         let short: Bool = plan.balance < plan.works + plan.purchases
         return VStack(alignment: .leading, spacing: MB.Space.s) {
+            if let scene = CitySceneKeep.scene(key), let first = plan.places.first {
+                CityMapSurface(scene: scene, selection: first.placeID, aim: CityMapAim(placeID: first.placeID, serial: 1)) { (_: String?) in }
+                    .frame(height: 180)
+                    .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+                    .allowsHitTesting(false)
+                    .accessibilityLabel("Map of the first place")
+            }
             AdminCard {
                 VStack(spacing: 0) {
+                    AdminRow(title: RoadText.street(plan.street))
                     AdminRow(title: "Trips a day now", value: "\(plan.trips)")
                     AdminRow(title: "Room after", value: "\(plan.roomAfter)")
                     AdminRow(title: "Work takes", value: "\(plan.weeks) game weeks")
