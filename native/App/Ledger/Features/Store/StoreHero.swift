@@ -14,9 +14,9 @@ struct StoreHero: View {
     var stock: [BoxKind] = []
     var openAll: () -> Void = {}
 
-    static let artHeight: CGFloat = 250
-    static let personWidth: CGFloat = 188
-    static let chestSize: CGFloat = 92
+    static let artHeight: CGFloat = 262
+    static let personWidth: CGFloat = 184
+    static let chestSize: CGFloat = 96
     static let orbSize: CGFloat = 60
     private static let bleed: CGFloat = 140
 
@@ -74,7 +74,11 @@ struct StoreHero: View {
                     LinearGradient(colors: [deep, MBStoreTone.navy], startPoint: .top, endPoint: .bottom)
                     if let ground {
                         BackdropPicture(reward: ground.item, tall: false, moving: false)
-                        LinearGradient(colors: [MBStoreTone.navy.opacity(0.6), deep.opacity(0.3), MBStoreTone.navy.opacity(0.55), MBStoreTone.navy],
+                        LinearGradient(stops: [.init(color: MBStoreTone.navy.opacity(0.94), location: 0),
+                                               .init(color: MBStoreTone.navy.opacity(0.9), location: 0.34),
+                                               .init(color: deep.opacity(0.3), location: 0.55),
+                                               .init(color: MBStoreTone.navy.opacity(0.55), location: 0.75),
+                                               .init(color: MBStoreTone.navy, location: 1)],
                                        startPoint: .top, endPoint: .bottom)
                     }
                     MBStoreRays(color: accent, size: 620, strength: 0.5)
@@ -94,10 +98,10 @@ struct StoreHero: View {
                 .mbDrop(0.5, radius: 12, y: 10)
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .accessibilityHidden(true)
-            orb(orbs, 0, .topLeading, side: MBStoreTone.side, top: 10)
-            orb(orbs, 1, .topTrailing, side: MBStoreTone.side, top: 28)
-            orb(orbs, 2, .topLeading, side: MB.Space.l, top: 104)
-            orb(orbs, 3, .topTrailing, side: MB.Space.l, top: 112)
+            orb(orbs, 0, .topLeading, side: MBStoreTone.side, top: 20)
+            orb(orbs, 1, .topTrailing, side: MBStoreTone.side, top: 36)
+            orb(orbs, 2, .topLeading, side: MB.Space.l, top: 112)
+            orb(orbs, 3, .topTrailing, side: MB.Space.l, top: 118)
         }
         .frame(height: Self.artHeight)
         .frame(maxWidth: .infinity)

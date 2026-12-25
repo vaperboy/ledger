@@ -127,8 +127,7 @@ extension FeatureToursTests {
     }
 
     private func pickFirstRole() -> Bool {
-        guard let head = find(wait: 3, { $0.label.localizedCaseInsensitiveCompare("Which role") == .orderedSame }) else { return false }
-        return tapWhere(wait: 1) { $0.type == .button && $0.frame.minY > head.frame.maxY && $0.frame.minY < head.frame.maxY + 160 && !$0.label.isEmpty }
+        tapWhere(wait: 3, search: true) { $0.type == .button && $0.id.hasPrefix("hire-role-") }
     }
 
     func advanceDays(_ days: Int, until: () -> Bool = { false }) -> Int {
@@ -156,9 +155,9 @@ extension FeatureToursTests {
         }
         step("hire: 'How to look' Agency segment switches the action to Engage the agency") {
             guard openHiring() else { return .skip("hiring screen not reachable") }
-            guard tapID("segment-Agency", wait: 3) || tapLabel("Agency") else { return .skip("no Agency segment") }
+            guard tapWhere(wait: 3, search: true, { $0.type == .button && $0.label.hasPrefix("Agency") }) else { return .skip("no Agency segment") }
             let ok: Bool = has("hire-engage-agency", wait: 2) || has("hire-engage-agency-blocked")
-            _ = tapID("segment-Job ad") || tapLabel("Job ad")
+            _ = tapWhere(wait: 3, search: true) { $0.type == .button && $0.label.hasPrefix("Job ad") }
             return ok ? .pass() : .fail("no hire-engage-agency after choosing Agency: " + tabState())
         }
         step("hire: Post the ad posts or asks first, and the hiring screen stays") {

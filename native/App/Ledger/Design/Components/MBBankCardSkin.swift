@@ -7,7 +7,7 @@ struct MBBankCardSkin: Equatable, Sendable, Identifiable {
     let art: MBArtKey?
     let tint: Color?
 
-    static let standard = MBBankCardSkin(id: "card.gold", title: "Ledger gold", rarity: .common,
+    static let standard = MBBankCardSkin(id: "card.gold", title: "Magnate gold", rarity: .common,
                                          art: ArtAsset.exists(standardArt) ? .file(standardArt) : nil, tint: nil)
     private static let standardArt = "artifact.card.gold"
 }

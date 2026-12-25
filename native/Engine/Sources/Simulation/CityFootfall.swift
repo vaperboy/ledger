@@ -99,12 +99,13 @@ final class CityTownCache: @unchecked Sendable {
 
 extension GameState {
     mutating func refreshCityFootfall(companies: [Int], data: GameData, engine: GameEngine) {
+        refreshStaffTravel(companies: companies, engine: engine)
         var wanted: [(index: Int, place: String, walkIn: Bool)] = []
         for i in companies {
             let company = self.companies[i]
             let premises = self.premises(of: company)
-            let walkIn = Competition.isFootTraffic(premises.kind ?? "")
-            let placeID = premisesRecord(ofBusiness: company.id).flatMap { cityPlaceID(of: $0.ref) }
+            let walkIn = Competition.isFootTraffic(premises.kind ?? "") || AreaTuning.bundled.crowd.earnShare[company.type] != nil
+            let placeID = premisesRecord(ofBusiness: company.id).flatMap { $0.detail[BuildingDetail.centre]?.string ?? cityPlaceID(of: $0.ref) }
             if let placeID { wanted.append((i, placeID, walkIn)) } else { clearCityStaffHomes(companyIndex: i) }
             if (placeID == nil || !walkIn) && !company.value(CompanyKey.cityFootfall).isNull {
                 self.companies[i].set(CompanyKey.cityFootfall, JSONValue.null)
@@ -118,10 +119,15 @@ extension GameState {
             if towns[key] == nil { towns[key] = cityTownView(key, data: data, engine: engine) }
             guard let held = towns[key] else { continue }
             refreshCityStaffHomes(companyIndex: index, placeID: placeID, view: held)
-            guard walkIn, let inputs = held.read.customerInputs(for: placeID, priceLevels: held.prices, in: held.map) else { continue }
+            guard walkIn, let inputs = held.read.customerInputs(for: placeID, transportStops: cityStops(key, map: held.map), priceLevels: held.prices, in: held.map) else { continue }
             let company = self.companies[index]
-            let found = CityFootfall.factor(inputs, trade: company.type, price: Pricing.priceIndex(company, world), people: held.town.people, passing: held.town.passing)
-            self.companies[index].set(CompanyKey.cityFootfall, .number((found * cityLandmarkLift(key) * 1000).rounded() / 1000))
+            let foot = !Competition.isFootTraffic(premisesKind(company)) ? 1 : cityParkLift(key, placeID: placeID, map: held.map,
+                                     on: CityFootfall.factor(inputs, trade: company.type, price: Pricing.priceIndex(company, world), people: held.town.people, passing: held.town.passing)) * cityLandmarkLift(key)
+            let area = CityAreaView(read: held.read, map: held.map, built: areaBuilt(), rise: areaRiseLevels(key), week: week).footfallPercent(placeID, trade: company.type)
+            let inCentre = premisesRecord(ofBusiness: company.id)?.detail[BuildingDetail.centre] != nil
+            let pull = inCentre && !company.value(CompanyKey.cityCentre).isNull ? company.value(CompanyKey.cityCentre).double / 1000 : 1
+            let total = min(CityFootfall.highest, max(CityFootfall.lowest, foot * pull * Double(area) / 100))
+            self.companies[index].set(CompanyKey.cityFootfall, .number((total * 1000).rounded() / 1000))
         }
     }
 
@@ -156,6 +162,8 @@ extension GameState {
         }
         return CityTownView(town: base, read: read, map: base.map, prices: prices)
     }
+
+    func premisesKind(_ company: Company) -> String { premises(of: company).kind ?? "" }
 
     public func cityNeighbours(_ key: String) -> [String: String] {
         var found: [String: String] = [:]

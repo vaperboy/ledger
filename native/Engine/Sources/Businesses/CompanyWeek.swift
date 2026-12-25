@@ -340,12 +340,13 @@ public enum CompanyWeek {
         if !ctx.goodsHandled, !ctx.cogsIsAccounting { CircleBuying.apply(&s, i, bd, &ctx, data: data) }
         var co = s.companies[i]
         let rev = jsRound(ctx.rev), cogs = jsRound(ctx.cogs)
+        let city = CityWork.displace(&co, takings: rev - jsRound(ctx.acct.reduce(0) { $0 + $1.rev }) - ctx.retentionHeld.values.reduce(0, +))
         var books = co.activity
-        books.add("rev", rev)
+        books.add("rev", rev - city)
         books.add("cogs", cogs - jsRound(ctx.stockChange))
         books.addUnits(ctx.units)
         books.addCustomers(ctx.D)
-        s.books.add("rev", rev)
+        s.books.add("rev", rev - city)
         s.books.add("cogs", cogs - jsRound(ctx.stockChange))
         if ctx.stockChange != 0 { co.inventory += jsRound(ctx.stockChange) }
         co.lastWeek = WeekResult(units: ctx.units, revenue: rev, accountRevenue: jsRound(ctx.acct.reduce(0) { $0 + $1.rev }), cogs: cogs, demand: ctx.D, capacity: ctx.cap, utilization: ctx.util, bottleneck: ctx.bottleneck)
@@ -355,7 +356,7 @@ public enum CompanyWeek {
         co.set(CompanyKey.weekHistory, .array(Array(hist.suffix(8))))
         let invoiced = CustomerMix.invoicedShare(bd)
         let cashShare = 1 - invoiced
-        let gross = rev
+        let gross = rev - city
         co.activity = books
         InvoiceBook.sendDrafts(&s.bills, business: co.id, week: s.week)
         s.companies[i] = co

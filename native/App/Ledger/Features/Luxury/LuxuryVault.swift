@@ -62,6 +62,7 @@ struct LuxuryVaultTab: View {
             ScrollView {
                 LazyVStack(spacing: MB.Space.xl) {
                 header(s, e.homeCurrency)
+                MuseumEntryRow()
                 if s.pieces.isEmpty {
                     MBEmptyState(drawing: .emptyVault, title: "What you buy in the showroom is kept here.",
                                  actionTitle: "Open the showroom", action: onShowroom)

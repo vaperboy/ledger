@@ -95,12 +95,33 @@ final class SpriteShelf: @unchecked Sendable {
     }
 
     func image(_ art: ArtShape, pixels: Int) -> CGImage? {
+        if art.wear > 0 {
+            var fresh = art
+            fresh.wear = 0
+            let key = "\(art.name)|wear\(art.wear)|\(Self.bucket(pixels))" as NSString
+            if let held = pictures.object(forKey: key) { return held.image }
+            return image(fresh, pixels: pixels).flatMap { worn($0, by: art.wear) }.map { keep($0, in: pictures, key: key) }
+        }
         if art.parts.isEmpty { return image(art.name, pixels: pixels) }
         let longest: Double = max(art.width, art.height, 1)
         let bucket = Self.bucket(pixels)
         let key = "\(art.name)|\(bucket)" as NSString
         if let held = pictures.object(forKey: key) { return held.image }
         return bake(art, share: min(1, Double(bucket) / longest)).map { keep($0, in: pictures, key: key) }
+    }
+
+    private func worn(_ image: CGImage, by amount: Double) -> CGImage? {
+        let box = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        guard let context = Self.canvas(width: Double(image.width), height: Double(image.height)) else { return nil }
+        context.draw(image, in: box)
+        context.clip(to: box, mask: image)
+        context.setBlendMode(.saturation)
+        context.setFillColor(CGColor(srgbRed: 0.5, green: 0.5, blue: 0.5, alpha: 0.85 * amount))
+        context.fill(box)
+        context.setBlendMode(.multiply)
+        context.setFillColor(CGColor(srgbRed: 0.62, green: 0.56, blue: 0.48, alpha: 0.6 * amount))
+        context.fill(box)
+        return context.makeImage()
     }
 
     private static func canvas(width: Double, height: Double) -> CGContext? {

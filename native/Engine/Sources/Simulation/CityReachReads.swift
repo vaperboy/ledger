@@ -223,12 +223,6 @@ extension GameEngine {
         }
         guard let from else { return nil }
         return SupplierHaul(sellerID: sellerID, from: from, to: buyer, port: port, range: range(from, buyer), metres: metres(from, buyer, view: view),
-                            mode: mode(from, buyer), days: state.supplierDays(sellerID: sellerID, good: good), shippingPerUnit: 0)
-    }
-}
-
-extension GameState {
-    func supplierDays(sellerID: String, good: GoodID) -> Int {
-        supplierIsFiller(sellerID) && GoodsMarket.priceClass(of: good) != nil ? GoodsMarket.rules.deliveryDays : DeliveryPlanner.domesticDays
+                            mode: mode(from, buyer), days: state.supplierShownDays(sellerID: sellerID, good: good), shippingPerUnit: 0)
     }
 }

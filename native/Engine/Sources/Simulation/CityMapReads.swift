@@ -37,11 +37,13 @@ public struct CityTownState: Equatable, Sendable {
     public var holders: [CityHolder]
     public var openBlocks: [CityArea: Int]
     public var taxPercent: [CityArea: Int]
+    public var demandMille: [CityArea: Int]
 
-    public init(holders: [CityHolder] = [], openBlocks: [CityArea: Int] = [:], taxPercent: [CityArea: Int] = [:]) {
+    public init(holders: [CityHolder] = [], openBlocks: [CityArea: Int] = [:], taxPercent: [CityArea: Int] = [:], demandMille: [CityArea: Int] = [:]) {
         self.holders = holders
         self.openBlocks = openBlocks
         self.taxPercent = taxPercent
+        self.demandMille = demandMille
     }
 }
 
@@ -66,6 +68,8 @@ public struct CityPlaceRead: Equatable, Sendable, Identifiable {
 
     public var civic: String? { place.civic }
     public var role: CityRole { place.role }
+
+    public func rules(trade: String? = nil) -> CityPlaceRules { CityZones.placeRules(trade: trade ?? holder?.trade, at: place, country: countryCode, city: cityID) }
 
     public func refusal(trade: String) -> String? { CityZones.refusal(trade: trade, at: place, country: countryCode, city: cityID) }
 
@@ -179,7 +183,7 @@ public extension GameEngine {
         return CityProfile(countryCode: code, city: city)
     }
 
-    func cityMap(cityID: String? = nil, countryCode: String? = nil, holders: [CityHolder] = [], openBlocks: [CityArea: Int] = [:], taxPercent: [CityArea: Int] = [:]) -> CityMapRead? {
+    func cityMap(cityID: String? = nil, countryCode: String? = nil, holders: [CityHolder] = [], openBlocks: [CityArea: Int] = [:], taxPercent: [CityArea: Int] = [:], demandMille: [CityArea: Int] = [:]) -> CityMapRead? {
         guard let profile = cityProfile(cityID: cityID, countryCode: countryCode), let country = data.countries[profile.countryCode] else { return nil }
         var placed = state
         placed.settleCityPlaces(data: data)
@@ -211,8 +215,8 @@ public extension GameEngine {
                     place: place,
                     status: mine ? .mine : holder == nil && offers[place.id] == nil && !place.role.heldByState ? .free : .taken,
                     holder: holder,
-                    price: CityHoldingRules.askingPrice(place, heldAlready: held, open: places.count),
-                    monthlyRent: CityHoldingRules.askingRent(place, heldAlready: held, open: places.count),
+                    price: CityHoldingRules.demanded(CityHoldingRules.askingPrice(place, heldAlready: held, open: places.count), mille: demandMille[area]),
+                    monthlyRent: CityHoldingRules.demanded(CityHoldingRules.askingRent(place, heldAlready: held, open: places.count), mille: demandMille[area]),
                     monthlyLandTax: CityHoldingRules.monthlyLandTax(value: place.basePrice, held: mine ? held : held + 1, open: places.count, areaTaxPercent: taxPercent[area] ?? 100),
                     landValue: place.landValue(in: profile),
                     buildingValue: place.buildingValue(in: profile),

@@ -219,7 +219,8 @@ struct CompanyLookPreview: View {
         let review: ReviewSummary = engine.reviewSummary(company, limit: 1)
         return CompanyFace(name: company.name, detail: engine.tradeName(company) + " \u{00B7} " + engine.cityName(company), tradeID: company.type,
                            logoID: look.logo, hue: look.hue, mark: look.mark, backdropID: look.banner,
-                           rating: review.enough ? NumberStyle.home.number(review.rating, decimals: 1) : "")
+                           rating: review.enough ? NumberStyle.home.number(review.rating, decimals: 1) : "",
+                           funder: FunderShared.shared.mine?.tier?.rawValue ?? "")
     }
 
     var body: some View {
@@ -355,7 +356,7 @@ struct CompanyHeroPicture: View {
         let made: ArtShape?? = store.memo("lookHero.\(id)") { (e: GameEngine) -> ArtShape? in
             guard let composer = BuildingComposer.bundled, let read = e.premisesLookRead(companyID: id),
                   let base = PremisesArt.base(e, companyID: id, building: read.building, country: read.country) else { return nil }
-            return PremisesArt.shape(base, shown: PremisesLookShown(look: read.look, week: e.state.week), composer: composer)
+            return PremisesArt.shape(base, shown: PremisesLookShown(look: read.look, week: e.state.week), composer: composer, month: GameCalendar.month(week: e.state.week))
         }
         return made ?? nil
     }

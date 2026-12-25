@@ -26,6 +26,7 @@ struct PlayerCardData {
     var shelf: [String] = []
     var trophyCount = 0
     var collection: [String] = []
+    var funder: String = ""
 }
 
 extension PlayerCardData {

@@ -90,7 +90,9 @@ jobs:
           FILTER: ${{ inputs.filter }}
           LEDGER_DEBUG_TOOLS: "1"
         run: |
-          BUNDLE=$(find "$B" -name "LedgerEnginePackageTests.xctest" -maxdepth 4 | head -n 1)
+          BUNDLE=$(find "$B" -name "LedgerEnginePackageTests.xctest" -maxdepth 8 | head -n 1)
+          [ -n "$BUNDLE" ] || BUNDLE=$(find "$B" -name "*.xctest" -maxdepth 8 | head -n 1)
+          [ -n "$BUNDLE" ] || find "$B" -maxdepth 5 | grep -vE "\.(o|d|swiftmodule|swiftdoc|json|dia|swiftdeps)$" | head -n 80
           X=$(xcrun -f xctest)
           [ -n "$BUNDLE" ] || { echo "no test bundle in $B"; exit 1; }
           C="$FILTER"

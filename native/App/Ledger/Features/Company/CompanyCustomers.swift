@@ -116,13 +116,13 @@ struct CompanyCustomers: View {
         let summary: CustomersSummary? = store.summary("customers.\(company.id)") { CustomersSummary.make($0, company: company) }
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             if let s = summary {
+                CustomersRegulars(company: company)
                 Text(s.headline).mbText(.screenTitle)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("customers-headline")
                 if let mix = s.mix { WhoBuysCard(mix: mix, salesADay: s.salesADay) }
                 WhyTheyLeftSection(leaving: s.leaving, lost: s.lost)
                 CustomersNearby(company: company)
-                CustomersRegulars(company: company)
                 MBRowStack {
                     reviewsRow(s)
                     businessRow(s)

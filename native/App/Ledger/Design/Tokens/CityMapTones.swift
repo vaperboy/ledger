@@ -12,10 +12,14 @@ enum CityMapTones {
     static let tuft: UInt32 = 0x4F7C38
     static let block: UInt32 = 0xE6E0D2
     static let bridge: UInt32 = 0xE9E1D0
-    static let mown: UInt32 = 0xA6C766
-    static let mownStripe: UInt32 = 0xB4D272
+    static let mown: UInt32 = 0x9FD15A
+    static let mownStripe: UInt32 = 0xB0DE69
     static let plotLine: UInt32 = 0xFFA51F
     static let paving: UInt32 = 0xCDC8BD
+    static let card: UInt32 = 0xFBF5E6
+    static let glass: UInt32 = 0x10291D
+    static let glassInk: UInt32 = 0xF2F6F0
+    static let glassLit: UInt32 = 0xF2C55C
     static let coats: [UInt32] = [0x2F5D8C, 0xA33D34, 0x2E6B45, 0x3A3A44]
     static let flat: UInt32 = 0xE9E6DD
     static let flatLine: UInt32 = 0xC5CDB9
@@ -44,14 +48,14 @@ enum CityMapTones {
         var g: Double = Double((hex >> 8) & 0xFF) * factor
         var b: Double = Double(hex & 0xFF) * factor
         if winter && g > r * 1.02 && g > b * 1.08 {
-            r += (246 - r) * 0.82
-            g += (250 - g) * 0.82
-            b += (253 - b) * 0.82
+            r += (232 - r) * 0.72
+            g += (237 - g) * 0.72
+            b += (240 - b) * 0.72
         }
         if evening {
-            r = r * 0.34 + 6
-            g = g * 0.38 + 14
-            b = b * 0.47 + 38
+            r = r * 0.76
+            g = g * 0.78 + 2
+            b = b * 0.82 + 10
         }
         return CGColor(srgbRed: min(max(r, 0), 255) / 255, green: min(max(g, 0), 255) / 255, blue: min(max(b, 0), 255) / 255, alpha: alpha)
     }

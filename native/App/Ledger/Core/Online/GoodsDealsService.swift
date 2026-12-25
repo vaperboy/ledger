@@ -1,0 +1,161 @@
+import Foundation
+import GameCore
+import Simulation
+
+struct GoodsDealWire: Decodable, Equatable, Sendable, Identifiable {
+    var id: String
+    var good: String
+    var quantity: Int
+    var unitPrice: Double
+    var currency: String
+    var status: String
+    var sellerName: String?
+    var buyerName: String?
+    var sellerID: String
+    var sellerCompany: String
+    var buyerCompany: String
+    var delivered: Int
+    var missed: Int
+    var nextDue: Double?
+    var answeredAt: Double?
+    var deliveries: Int
+    var missedTotal: Int
+    var ending: Bool
+    var buyerID: String
+    var sellerPlayer: String?
+    var buyerPlayer: String?
+    var sellerCity: String?
+}
+
+struct GoodsDealInbox: Decodable, Equatable, Sendable {
+    var toAnswer: [GoodsDealWire]
+    var sent: [GoodsDealWire]
+    var buying: [GoodsDealWire]
+    var selling: [GoodsDealWire]
+    var rentedCountries: [String]
+}
+
+struct GoodsDealProspect: Decodable, Equatable, Sendable, Identifiable {
+    var ownerID: String
+    var company: String
+    var name: String
+    var city: String
+    var trade: String
+    var id: String { ownerID + "|" + company }
+}
+
+struct WarehouseSpaceWire: Decodable, Equatable, Sendable, Identifiable {
+    var id: String
+    var placeID: String
+    var address: String
+    var countryCode: String
+    var cityID: String
+    var price: Int
+    var ownerName: String
+    var mine: Bool
+    var taken: Int
+    var slots: Int
+    var rented: Bool
+    var tenants: [String]?
+}
+
+struct WarehousePlaceWire: Decodable, Equatable, Sendable, Identifiable {
+    var placeID: String
+    var address: String
+    var id: String { placeID }
+}
+
+struct WarehouseBoardWire: Decodable, Equatable, Sendable {
+    var spaces: [WarehouseSpaceWire]
+    var places: [WarehousePlaceWire]
+    var priceMin: Int
+    var priceMax: Int
+}
+
+extension SupabaseOnlineService {
+    func goodsDealInbox() async throws -> GoodsDealInbox {
+        try decode(GoodsDealInbox.self, try await rpcData("goods_deal_inbox", [:], read: true))
+    }
+
+    func goodsDealProspects(listing: String) async throws -> [GoodsDealProspect] {
+        try decode([GoodsDealProspect].self, try await rpcData("goods_deal_prospects", ["p_listing": listing], read: true))
+    }
+
+    func goodsDealOffer(company: String, to owner: String, theirCompany: String, listing: String, quantity: Int) async throws {
+        _ = try await rpcData("goods_deal_offer", ["p_company": company, "p_to": owner, "p_to_company": theirCompany, "p_listing": listing, "p_quantity": quantity])
+    }
+
+    func goodsDealAnswer(_ deal: String, accept: Bool) async throws {
+        _ = try await rpcData("goods_deal_answer", ["p_deal": deal, "p_accept": accept])
+    }
+
+    func goodsDealStop(_ deal: String) async throws {
+        _ = try await rpcData("goods_deal_stop", ["p_deal": deal])
+    }
+
+    func warehouseSpaceBoard(country: String) async throws -> WarehouseBoardWire {
+        try decode(WarehouseBoardWire.self, try await rpcData("warehouse_space_board", ["p_country": country], read: true))
+    }
+
+    func warehouseSpaceOffer(place: String, price: Int) async throws {
+        _ = try await rpcData("warehouse_space_offer", ["p_place": place, "p_price": price])
+    }
+
+    func warehouseSpaceTake(_ space: String) async throws {
+        _ = try await rpcData("warehouse_space_take", ["p_space": space])
+    }
+
+    func warehouseSpaceLeave(_ space: String) async throws {
+        _ = try await rpcData("warehouse_space_leave", ["p_space": space])
+    }
+
+    func warehouseSpaceClose(_ space: String) async throws {
+        _ = try await rpcData("warehouse_space_close", ["p_space": space])
+    }
+}
+
+@MainActor
+final class GoodsDealsStore: ObservableObject {
+    static let shared = GoodsDealsStore()
+
+    @Published private(set) var inbox: GoodsDealInbox?
+    @Published private(set) var board: WarehouseBoardWire?
+    @Published private(set) var unavailable = false
+
+    func sync(store: GameStore, service: SupabaseOnlineService) async {
+        do {
+            let read: GoodsDealInbox = try await service.goodsDealInbox()
+            inbox = read
+            unavailable = false
+            let rented: Set<String> = Set(read.rentedCountries)
+            store.act { (e: inout GameEngine) in e.applyRentedWarehouseSpace(countryCodes: rented) }
+        } catch {
+            unavailable = true
+        }
+    }
+
+    func loadBoard(country: String, service: SupabaseOnlineService) async {
+        do {
+            board = try await service.warehouseSpaceBoard(country: country)
+            unavailable = false
+        } catch {
+            unavailable = true
+        }
+    }
+
+    static func refusal(_ error: Error) -> String {
+        guard case OnlineError.rejected(let code) = error else { return "Not available right now. Try again soon." }
+        switch code {
+        case "insufficient_funds": return "Not enough money."
+        case "offer_gone": return "That offer is no longer there."
+        case "cannot_deliver": return "They cannot deliver right now."
+        case "already_offered": return "You already have one with them."
+        case "offer_limit": return "No more offers today."
+        case "muted": return "They do not take your offers."
+        case "wrong_trade": return "Their trade does not use this good."
+        case "company_full": return "All space is taken."
+        case "price_outside_market": return "The price is outside the allowed range."
+        default: return "Not possible right now."
+        }
+    }
+}

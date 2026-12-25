@@ -20,6 +20,8 @@ struct HomeSaleSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             if let sale {
+                ListingMarketStrip(listingID: listingID, noun: kind == "home" ? "home" : kind, yours: sale.bid ?? sale.asking,
+                                   yoursWhat: sale.bid == nil ? "Asking" : "Bid now")
                 if sale.selling { seller(sale) } else { buyer(sale) }
             }
             HomeNotice(text: problem)
@@ -46,6 +48,7 @@ struct HomeSaleSection: View {
             }
         }
         bidding(sale)
+        if kind == "home" && sale.status == "open" { CityAgentRow(listingID: listingID) }
         ForEach(sale.offers) { (offer: HomeSaleOffer) in
             MBRow(title: offer.name ?? "A player", subtitle: offer.status == "countered" ? "You asked " + money(offer.counter ?? 0) : nil) {
                 Text(money(offer.amount)).mbText(.rowFigure, color: MB.ink)

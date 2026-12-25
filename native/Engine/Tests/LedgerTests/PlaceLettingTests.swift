@@ -29,7 +29,10 @@ final class PlaceLettingTests: XCTestCase {
         var (e, building) = try lettable()
         let rent = try fairRent(e, building)
         let id = try XCTUnwrap(e.letPlace(building: building, monthlyRent: rent * 0.8, termMonths: 12).listingID)
-        for _ in 0..<(70 * 7) where e.state.leases.isEmpty { e.nextDay() }
+        for _ in 0..<(70 * 7) where e.state.leases.isEmpty {
+            e.renewMarketListing(id)
+            e.nextDay()
+        }
         let lease = try XCTUnwrap(e.state.leases.first)
         XCTAssertEqual(lease.landlord, e.state.playerOwner)
         XCTAssertEqual(lease.monthlyRent, rent * 0.8, accuracy: 0.01)

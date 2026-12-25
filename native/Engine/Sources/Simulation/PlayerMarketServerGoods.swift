@@ -243,10 +243,17 @@ public enum PlayerMarketSettlements {
                                                               total: item.meta["price"].double, fromCountryCode: item.meta["fromCountryCode"].string,
                                                               toCountryCode: item.meta["toCountryCode"].string, transitDays: item.meta["transitDays"].int))
             }
+            if item.meta["kind"].string == "equipmentOrVehicle" {
+                for row in item.meta["assetIDs"].array {
+                    s.receiveMarketMachine(tradeID: item.meta["tradeID"].string, model: good, kind: row["kind"].string, serverID: row["newID"].int,
+                                           ageYears: item.meta["ageYears"].int, price: item.meta["price"].double)
+                }
+            }
             return true
         }
+        if item.kind == "pm_listing_expired" { s.dropMirroredPlaceListing(item.meta["listingID"].string) }
         guard item.kind == saleKind else { return true }
-        if let kind = ListingKind(rawValue: item.meta["kind"].string), kind == .plot || kind == .buildingForSale {
+        if let kind = ListingKind(rawValue: item.meta["kind"].string), kind == .plot || kind == .buildingForSale || kind == .equipmentOrVehicle {
             for row in item.meta["assets"].array {
                 guard let assetKind = AssetKind(rawValue: row["kind"].string) else { continue }
                 s.releasePlace(AssetRef(kind: assetKind, id: row["id"].int))

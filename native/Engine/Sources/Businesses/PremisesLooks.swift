@@ -4,11 +4,13 @@ import Countries
 import Finance
 
 public enum PremisesLookSlot: String, Codable, CaseIterable, Sendable {
-    case wall, roof, plants, lights
+    case wall, roof, tables, plants, lights, lawn, trees, fence, sign
+
+    public var isPlotOnly: Bool { self == .lawn || self == .trees || self == .fence || self == .sign }
 }
 
 public enum PremisesScene: String, Codable, CaseIterable, Sendable {
-    case day, evening, winter
+    case day, evening, winter, holidays
 }
 
 public struct PremisesLookItem: Codable, Equatable, Sendable, Identifiable {
@@ -23,10 +25,13 @@ public struct PremisesLookItem: Codable, Equatable, Sendable, Identifiable {
     public var seats: Int?
     public var powerCut: Double?
     public var special: Bool?
+    public var plot: Bool?
     public var countries: [String]?
 
     public var buildWeeks: Int { weeks ?? 0 }
     public var isSpecial: Bool { special ?? false }
+
+    public var fitsPlot: Bool { slot.isPlotOnly || (plot ?? false) }
 
     public func fits(country: String) -> Bool { countries?.contains(country) ?? true }
 }
@@ -49,6 +54,31 @@ public struct PremisesLook: Codable, Equatable, Sendable {
     }
 
     public func weeksLeft(_ id: String, week: Int) -> Int { max(0, (ready[id] ?? week) - week) }
+}
+
+public enum PremisesSeason {
+    public static let snow = ["look.season.snowpile", "look.season.snowman", "look.season.icicles"]
+
+    public static func isWinter(month: Int) -> Bool { month == 11 || month <= 1 }
+
+    public static func holiday(month: Int) -> [String] {
+        switch month {
+        case 11, 0: return ["look.season.fir", "look.season.garland", "look.season.wreath", "look.season.lights"]
+        case 1: return ["look.season.lanterns"]
+        case 2, 3, 4: return ["look.season.blossom"]
+        case 5, 6, 7: return ["look.season.bunting", "look.season.stall"]
+        default: return ["look.season.pumpkins"]
+        }
+    }
+
+    public static func decorations(scene: PremisesScene, followSeason: Bool, month: Int) -> [String] {
+        if followSeason { return (isWinter(month: month) ? snow : []) + holiday(month: month) }
+        switch scene {
+        case .winter: return snow
+        case .holidays: return holiday(month: month)
+        case .day, .evening: return []
+        }
+    }
 }
 
 public enum PremisesLooks {

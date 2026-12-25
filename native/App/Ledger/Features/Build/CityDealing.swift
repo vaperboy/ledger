@@ -30,7 +30,7 @@ extension CityKey {
 extension CityShared {
     var states: [String: CityTownState] {
         Dictionary(towns.map { (entry: (key: CityKey, value: Town)) -> (String, CityTownState) in
-            (entry.key.townKey, CityTownState(holders: entry.value.browse.cityHolders, openBlocks: entry.value.browse.openBlocks, taxPercent: entry.value.browse.taxPercent))
+            (entry.key.townKey, CityTownState(holders: entry.value.browse.cityHolders, openBlocks: entry.value.browse.openBlocks, taxPercent: entry.value.browse.taxPercent, demandMille: entry.value.browse.demandMille))
         }, uniquingKeysWith: { first, _ in first })
     }
 }
@@ -74,6 +74,7 @@ extension GameStore {
         var keys: Set<CityKey> = [CityKey(countryCode: state.homeCountryCode, cityID: state.player.cityID)]
         for company in state.companies { keys.insert(CityKey(countryCode: company.countryCode, cityID: company.cityID)) }
         for key in keys where !key.cityID.isEmpty { await CityShared.shared.load(key) }
+        await syncCentreTenancies()
     }
 
     func cityKey(of ref: AssetRef) -> (key: CityKey, placeID: String)? {
@@ -84,9 +85,17 @@ extension GameStore {
     }
 
     func cityDeal(_ order: CityDealOrder, at choice: CityPlaceChoice, online: OnlineSession?) async -> CityDealOutcome {
+        guard !cityNeedsAccount(order) else { return .refused("The city needs your account first.") }
         let key = CityKey(countryCode: choice.countryCode, cityID: choice.cityID)
         if await cityTown(key) != nil { return await cityDealOnline(order, at: choice, online: online) }
         return cityDealOffline(order, at: choice)
+    }
+
+    private func cityNeedsAccount(_ order: CityDealOrder) -> Bool {
+        let settled: Bool = order.company.flatMap { (id: Int) -> AssetRef? in engine?.state.premises(ofBusiness: id).building } != nil
+        var renting = false
+        if case .rent = order { renting = true }
+        return AccountGate.shared.stops(AccountNeeds.cityAction(hasPremises: settled, renting: renting))
     }
 
     private func cityDealOffline(_ order: CityDealOrder, at choice: CityPlaceChoice) -> CityDealOutcome {

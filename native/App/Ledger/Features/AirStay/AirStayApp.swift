@@ -229,7 +229,7 @@ struct AirStayListingSummary: ScreenSummary {
     var rentAsked: Double = 0
 
     static func make(_ e: GameEngine, offerID: String, payerID: Int, focus: Int, another wanted: Bool = false, towns: [String: CityTownState] = [:]) -> AirStayListingSummary {
-        guard let o = e.placeDirectory(towns: towns).first(where: { (x: PlaceMarket.Offer) -> Bool in x.id == offerID }) else {
+        guard let o = e.placeOffer(id: offerID, towns: towns) else {
             return AirStayListingSummary(currency: e.homeCurrency, available: false)
         }
         let cur: Currency = e.state.company(o.originCompanyID).map { (co: Company) -> Currency in e.currency(for: co) } ?? e.homeCurrency
@@ -603,7 +603,7 @@ struct AirStayApp: View {
     private func stayCard(_ c: StayCard) -> some View {
         Button { open(c.id) } label: {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                AirStayPhoto(source: c.photo, badge: c.fits)
+                AirStayPhoto(source: c.photo, badge: c.fits, place: .offer(c.id))
                     .padding(.bottom, MB.Space.s)
                 Text(c.title).stayType(16, 700).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 Text(c.line).stayType(14, 400, MB.inkSoft).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
@@ -658,7 +658,7 @@ struct AirStayApp: View {
 
     private func listingBody(_ s: AirStayListingSummary) -> some View {
         MBScroll {
-            AirStayPhoto(source: s.photo)
+            AirStayPhoto(source: s.photo, place: .offer(s.id))
             listingLines(s)
             Button("Show on map") {
                 MBHaptics.play(.tick)
@@ -688,6 +688,10 @@ struct AirStayApp: View {
             MBFigureGrid(items: s.figures.map { (f: StayFigure) -> MBFigureItem in MBFigureItem(label: f.label, value: f.value, tint: MB.ink) })
                 .mbCard()
                 .mbStagger(2)
+            if !s.cityPlaceID.isEmpty {
+                PlaceMarketStrip(placeID: s.cityPlaceID, countryCode: s.countryCode, rent: !s.isSale, land: false,
+                                 yours: s.isSale ? nil : s.rentAsked, yoursWhat: "This rent", sales: true)
+            }
             VStack(spacing: MB.Space.xs) {
                 ForEach(s.lines) { (l: StayLine) in
                     MBRow(title: l.name) { MBMoney(amount: l.amount, currency: s.currency, role: .rowFigure, kind: .cost) }
@@ -743,7 +747,7 @@ struct AirStayApp: View {
 
     private func rentFromCity(_ s: AirStayListingSummary) async -> BrandPayResult {
         let towns: [String: CityTownState] = CityShared.shared.states
-        guard let offer = store.engine?.placeDirectory(towns: towns).first(where: { (x: PlaceMarket.Offer) -> Bool in x.id == s.id }) else {
+        guard let offer = store.engine?.placeOffer(id: s.id, towns: towns) else {
             return .refused("This place has just been taken.")
         }
         let choice = CityPlaceChoice(placeID: s.cityPlaceID, countryCode: s.countryCode, cityID: s.cityID, address: s.title,
@@ -846,7 +850,7 @@ struct AirStayApp: View {
 
     private func featuredCard(_ r: StayRented) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            AirStayPhoto(source: r.photo, ratio: MBPhoneGlass.widePhotoRatio)
+            AirStayPhoto(source: r.photo, ratio: MBPhoneGlass.widePhotoRatio, place: r.atHome ? nil : .premises(r.id))
             HStack(alignment: .center, spacing: MB.Space.s) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(r.place).mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)

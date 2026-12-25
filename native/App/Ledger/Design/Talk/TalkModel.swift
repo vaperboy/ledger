@@ -208,4 +208,5 @@ struct TalkBranch {
     var trackMoved: (String, Double) -> Void = { (_: String, _: Double) -> Void in }
     var walkAway: (() -> Void)? = nil
     var onBack: (() -> Void)? = nil
+    var report: (() -> Void)? = nil
 }

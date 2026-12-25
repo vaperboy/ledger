@@ -6,7 +6,7 @@ import PlayerMarket
 import Simulation
 
 enum MarketCategory: String, CaseIterable, Hashable, Sendable {
-    case materials = "Materials", machines = "Machines", vehicles = "Vehicles", places = "Places", businesses = "Businesses", luxury = "Luxury", homes = "Homes"
+    case materials = "Materials", machines = "Machines", vehicles = "Vehicles", places = "Places", businesses = "Businesses", luxury = "Luxury", homes = "Homes", looks = "Looks"
 }
 
 enum MarketSort: String, CaseIterable, Hashable {
@@ -39,6 +39,7 @@ struct MarketItem: Equatable, Identifiable, Sendable {
     var family = ""
     var tradeID = ""
     var usual = 0.0
+    var place: PlacePictureKey? = nil
 
     var subline: String {
         var parts: [String] = [mine ? "You" : seller]
@@ -134,8 +135,20 @@ enum MarketBrowse {
         return MarketItem(id: "e\(row.id)", source: .engine(row.id), category: category(row), kind: kindWord(row), title: row.title, seller: row.sellerName,
                           amount: row.unitPrice, stock: row.kind == .equipmentOrVehicle ? row.buyableCount : 1,
                           inStock: row.isShopStock, chip: chip(row), mine: row.isMine, online: nil, daysListed: max(0, MarketCalendar.listingDurationDays - row.daysLeft),
-                          daysLeft: row.daysLeft, photo: TradePicture.source(row), groupIDs: row.groupIDs.isEmpty ? [row.id] : row.groupIDs, listingKind: row.kind,
-                          family: parsed.family, tradeID: parsed.tradeID, usual: row.referencePrice)
+                          daysLeft: row.daysLeft, photo: buildingPhoto(row, e) ?? TradePicture.source(row), groupIDs: row.groupIDs.isEmpty ? [row.id] : row.groupIDs, listingKind: row.kind,
+                          family: parsed.family, tradeID: parsed.tradeID, usual: row.referencePrice, place: placeKey(row))
+    }
+
+    static func placeKey(_ row: MarketListingRow) -> PlacePictureKey? {
+        switch row.kind {
+        case .buildingForSale, .buildingForRent, .plot, .plotForRent: return row.assets.first.map { PlacePictureKey.asset($0) }
+        default: return nil
+        }
+    }
+
+    static func buildingPhoto(_ row: MarketListingRow, _ e: GameEngine) -> ArtSource? {
+        guard row.kind == .buildingForSale || row.kind == .buildingForRent, let ref = row.assets.first, e.home(listed: row.assets) != nil else { return nil }
+        return MarketPictures.building(ref, title: row.title, e)
     }
 
     static func playerCategory(_ kind: String) -> MarketCategory {

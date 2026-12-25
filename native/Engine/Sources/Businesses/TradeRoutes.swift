@@ -1,6 +1,7 @@
 import Foundation
 import GameCore
 import Countries
+import PlayerMarket
 
 public struct TradeRules: Codable, Equatable, Sendable {
     public var freightPerCubicMetre: [String: Double]
@@ -10,6 +11,7 @@ public struct TradeRules: Codable, Equatable, Sendable {
     public var days: [String: Int]
     public var roomShare: Double
     public var worthSelling: Double
+    public var warehouseSaving: Double
 }
 
 public struct ExportQuote: Equatable, Sendable {
@@ -36,24 +38,56 @@ public struct ExportQuote: Equatable, Sendable {
     }
 }
 
+public struct ExportLine: Equatable, Sendable {
+    public var good: GoodID
+    public var from: String
+    public var to: String
+    public var units: Double
+    public var building: Int?
+
+    public init(good: GoodID, from: String, to: String, units: Double, building: Int? = nil) {
+        self.good = good
+        self.from = from
+        self.to = to
+        self.units = units
+        self.building = building
+    }
+
+    var json: JSONValue {
+        var row: [String: JSONValue] = ["good": .string(good.rawValue), "from": .string(from), "to": .string(to), "units": .number(units)]
+        if let building { row["building"] = .number(Double(building)) }
+        return .object(row)
+    }
+
+    public init(json j: JSONValue) {
+        self.init(good: GoodID(rawValue: j["good"].string), from: j["from"].string, to: j["to"].string, units: j["units"].double, building: j["building"] == .null ? nil : j["building"].int)
+    }
+}
+
+public struct ExportRequest: Equatable, Sendable {
+    public var id: String
+    public var lines: [ExportLine]
+
+    public init(id: String, lines: [ExportLine]) {
+        self.id = id
+        self.lines = lines
+    }
+}
+
 public enum TradeRoutes {
     public static var rules: TradeRules { GoodsMarket.rules.trade }
 
     static let serverKey = "exq"
     static let homeOnlyKey = "aho"
     static let soldKey = "exs"
-    static let reportKey = "exr"
+    static let pendingKey = "exp"
 
-    public static func freight(volume: Double, price: Double, distance: String) -> Double {
-        volume * (rules.freightPerCubicMetre[distance] ?? 0) + price * rules.handling
-    }
-
-    public static func duty(priceClass: String, price: Double, distance: String) -> Double {
-        price * (rules.duty[priceClass] ?? 0) * (distance == "near" ? rules.nearDutyFactor : 1)
+    public static var table: GoodsTariff {
+        GoodsTariff(goods: [:], freightPerCubicMetre: rules.freightPerCubicMetre, handling: rules.handling, duty: rules.duty, nearDutyFactor: rules.nearDutyFactor, days: rules.days)
     }
 
     public static func quote(to: String, price: Double, volume: Double, priceClass: String, distance: String, room: Double) -> ExportQuote {
-        ExportQuote(to: to, price: price, freight: freight(volume: volume, price: price, distance: distance), duty: duty(priceClass: priceClass, price: price, distance: distance),
+        ExportQuote(to: to, price: price, freight: table.freight(volume: volume, price: price, distance: distance), duty: table.customs(priceClass: priceClass, price: price, distance: distance),
                     days: rules.days[distance] ?? 5, room: room)
     }
 
@@ -81,26 +115,28 @@ public enum TradeRoutes {
         s.rest[soldKey]?[good.rawValue + "|" + to].double ?? 0
     }
 
-    public static func record(_ s: inout GameState, _ good: GoodID, from: String, to: String, units: Double) {
+    public static func record(_ s: inout GameState, _ good: GoodID, to: String, units: Double) {
         var store = s.rest[soldKey]?.object ?? [:]
         let name = good.rawValue + "|" + to
         store[name] = .number((store[name]?.double ?? 0) + units)
         s.rest[soldKey] = .object(store)
-        guard SharedEconomy.isShared(s) else { return }
-        var lines = s.rest[reportKey]?.object ?? [:]
-        let line = good.rawValue + "|" + from + "|" + to
-        lines[line] = .number((lines[line]?.double ?? 0) + units)
-        s.rest[reportKey] = .object(lines)
     }
 
     public static func newWeek(_ s: inout GameState) { s.rest[soldKey] = nil }
 
-    public static func unreported(_ s: GameState) -> [(good: String, from: String, to: String, units: Double)] {
-        (s.rest[reportKey]?.object ?? [:]).sorted { $0.key < $1.key }.compactMap { name, units in
-            let parts = name.split(separator: "|").map(String.init)
-            return parts.count == 3 ? (parts[0], parts[1], parts[2], units.double) : nil
-        }
+    public static func clearQuotes(_ s: inout GameState) { s.rest[serverKey] = nil }
+
+    public static func pending(_ s: GameState) -> ExportRequest? {
+        guard let store = s.rest[pendingKey], !store["request"].string.isEmpty else { return nil }
+        return ExportRequest(id: store["request"].string, lines: store["lines"].array.map { ExportLine(json: $0) })
     }
 
-    public static func markReported(_ s: inout GameState) { s.rest[reportKey] = nil }
+    public static func setPending(_ s: inout GameState, _ request: ExportRequest?) {
+        s.rest[pendingKey] = request.map { .object(["request": .string($0.id), "lines": .array($0.lines.map(\.json))]) }
+    }
+
+    public static func reserved(_ s: GameState, _ good: GoodID, from: String? = nil, building: Int? = nil) -> Double {
+        (pending(s)?.lines ?? []).filter { $0.good == good && (from == nil || $0.from == from) && (building == nil || $0.building == building) }
+            .reduce(0) { $0 + $1.units }
+    }
 }
