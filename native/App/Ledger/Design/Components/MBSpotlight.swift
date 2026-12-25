@@ -37,6 +37,14 @@ struct MBSpotlight: View {
         return max(top, hole.minY - gap - bubble)
     }
 
+    static func clipped(_ hole: CGRect, grow: CGFloat, to bounds: CGRect) -> CGRect? {
+        let edges: [CGFloat] = [hole.origin.x, hole.origin.y, hole.size.width, hole.size.height]
+        guard edges.allSatisfy(\.isFinite) else { return nil }
+        let shown: CGRect = hole.insetBy(dx: -grow, dy: -grow).intersection(bounds)
+        guard !shown.isNull, shown.width > 0, shown.height > 0 else { return nil }
+        return shown
+    }
+
     static func sitsLow(hole: CGRect?, room: CGFloat, height: CGFloat) -> Bool {
         hole.map { (r: CGRect) -> Bool in r.minY - room > height * 0.7 } ?? false
     }
@@ -50,7 +58,7 @@ struct MBSpotlight: View {
             let bounds: CGRect = CGRect(origin: .zero, size: geo.size).insetBy(dx: MB.Space.xs, dy: MB.Space.xs)
             let top: CGFloat = geo.safeAreaInsets.top > 0 ? MB.Space.s : MB.Space.xs
             let bottom: CGFloat = geo.size.height - MBTabBarMetrics.height - MB.Space.s
-            let wanted: CGRect? = hole.map { (r: CGRect) -> CGRect in r.insetBy(dx: -grow, dy: -grow).intersection(bounds) }
+            let wanted: CGRect? = hole.flatMap { (r: CGRect) -> CGRect? in Self.clipped(r, grow: grow, to: bounds) }
             let tallest: CGFloat = max(MB.Space.touch, (bottom - top) / 2)
             let low: Bool = Self.sitsLow(hole: wanted, room: given, height: geo.size.height)
             let band: CGFloat = Self.band(bubble: min(bubbleHeight, tallest), top: top, visible: visible && !low)
