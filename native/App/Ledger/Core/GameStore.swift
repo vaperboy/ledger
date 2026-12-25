@@ -204,7 +204,9 @@ final class GameStore {
     @ObservationIgnored private let stackBoxes: [AppTab: TabStack] = TabStack.everyTab()
     private(set) var rootTokens: [AppTab: Int] = [:]
     private(set) var topTaps: [AppTab: Int] = [:]
+    private(set) var tabRetaps: [AppTab: Int] = [:]
     private(set) var segmentRequest: SegmentRequest?
+    @ObservationIgnored private var carriedSteps: CarriedSteps?
     @ObservationIgnored var coveredCompanies: Set<Int> = []
     var dayMemory: [String: String] = [:]
     @ObservationIgnored private var appPages: [PhoneApp: [NavRoute]] = [:]
@@ -825,6 +827,7 @@ final class GameStore {
     func depth(_ tab: AppTab) -> Int { path(for: tab).count }
     func rootToken(_ tab: AppTab) -> Int { rootTokens[tab] ?? 0 }
     func topTap(_ tab: AppTab) -> Int { topTaps[tab] ?? 0 }
+    func retap(_ tab: AppTab) -> Int { tabRetaps[tab] ?? 0 }
 
     func setPath(_ new: [NavRoute], for tab: AppTab) {
         let old = path(for: tab)
@@ -860,6 +863,16 @@ final class GameStore {
         }
     }
 
+    static func linksBackToACompanyUnder(_ old: [NavRoute], _ route: NavRoute) -> Bool {
+        switch route {
+        case .companyAt(_, let section) where section.isCompanySegment: break
+        case .companyPart(_, let section, _) where section.isCompanySegment: break
+        default: return false
+        }
+        guard let found = old.lastIndex(where: { (r: NavRoute) -> Bool in r.key == route.key }) else { return false }
+        return found < old.count - 1
+    }
+
     static func opsPage(over old: [NavRoute], _ route: NavRoute) -> [NavRoute]? {
         guard case .companyPart(let id, .operations, let part) = route, let ops = OpsPart(rawValue: part),
               let top = old.last, top.isCompanyPage, top.companyID == id else { return nil }
@@ -884,6 +897,7 @@ final class GameStore {
             return
         }
         lastPush = LastPush(route: route, at: now)
+        carriedSteps = nil
         let resolved: NavRoute = route.canonical
         if route == .market { appRequest = .market(companyID: 0) }
         let natural: AppTab = resolved.homeTab
@@ -898,16 +912,30 @@ final class GameStore {
             segmentRequest = SegmentRequest(route: resolved, count: (segmentRequest?.count ?? 0) + 1)
             return
         }
-        let next: [NavRoute] = above ? Self.stacked(old, resolved) : (covered ? nil : Self.opsPage(over: old, resolved)) ?? Self.pushed(old, resolved)
+        let next: [NavRoute] = above || Self.linksBackToACompanyUnder(old, resolved) ? Self.stacked(old, resolved) : (covered ? nil : Self.opsPage(over: old, resolved)) ?? Self.pushed(old, resolved)
         if next != old {
             ScreenOpenTimer.begin(resolved.key)
             setStack(tab, next)
         }
     }
 
-    func escapeBack() {
+    func escapeBack(shownPage: () -> Bool = { SwipeBackSteps.shared.leaveOne() }) {
+        if shownPage() { return }
         let open: [NavRoute] = path(for: tab)
         if open.isEmpty { returnToPreviousTab() } else { setPath(Array(open.dropLast()), for: tab) }
+    }
+
+    private struct CarriedSteps { var companyID: Int; var steps: CompanyBackSteps }
+
+    func switchCompany(to route: NavRoute, carrying steps: CompanyBackSteps) {
+        replaceTop(with: route)
+        if let id = route.companyID { carriedSteps = CarriedSteps(companyID: id, steps: steps.fromTheTop) }
+    }
+
+    func takeCarriedSteps(for companyID: Int) -> CompanyBackSteps? {
+        guard let carried = carriedSteps, carried.companyID == companyID else { return nil }
+        carriedSteps = nil
+        return carried.steps
     }
 
     func replaceTop(with route: NavRoute) {
@@ -936,6 +964,8 @@ final class GameStore {
     }
 
     func isBehind(_ route: NavRoute) -> Bool { path(for: tab).dropLast().contains { $0.key == route.key } }
+
+    func openFromPlan(_ route: NavRoute) { push(route, above: isBehind(route)) }
 
     func openCompany(_ id: Int, section: CompanySection? = nil, part: String? = nil) {
         if section == .market { openMarket(companyID: id); return }
@@ -978,6 +1008,7 @@ final class GameStore {
     func selectTab(_ t: AppTab, resetRoot: Bool = false) {
         if t != .group, let reason = tabLockReason(t) { MBHaptics.play(.refuse); tellTabLocked(t, reason: reason); return }
         if t == tab {
+            tabRetaps[t] = retap(t) + 1
             if path(for: t).isEmpty { topTaps[t] = topTap(t) + 1 }
             popToRoot(t)
         } else {

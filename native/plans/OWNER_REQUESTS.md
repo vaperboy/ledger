@@ -2,6 +2,19 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 25 Dec: ways back, second round
+On claude/w-o-nav2 (app not compiled, tests not run on a Mac, in no build).
+- Item 1, tab tapped again on Map: every Map local page closes (head start, landmarks, garage, renovation, road). Test NavSecondRoundTests.
+- Item 2, company switcher: the new company page keeps the old page's in-company steps, so Back from Team or Sales goes to Manage. Test NavSecondRoundTests.
+- Item 3, VoiceOver escape: first the page's own step, then the shown page (path or local), then the path, then the previous tab. Test NavSecondRoundTests. Which handler VoiceOver reaches is not run.
+- Item 4, Production plan button: the building opens above the plan (Back returns to the plan) and the button says what it does again. Tests NavSecondRoundTests, NavigationMapBackTests (its old label assertion now checks the path).
+- Item 4, same shape on the plan's other buttons (factory, plot, project): the page behind the plan is no longer cut back to. Test NavSecondRoundTests.
+- Item 5, sign-in: the gate over the start menu is gone while the menu is up; over the game it has a close back to the menu. Playing still needs the sign-in (New game asks for it first). Tests LaunchRulesTests (run on Linux, pass), NavSecondRoundTests.
+- Item 6, Build a home from 'all homes': that list and the homes opened from it are pages of the tab; designs stay under Find land. Test NavSecondRoundTests.
+- Item 7, Homes for sale with Marketplace locked: 'Build a home' there already opens the designs as a page (first round's openHomesPage), now also never closes them; a bought listing closes before the house is pushed. Test NavSecondRoundTests.
+- Item 8, See all packs: the building look page, company rename and username change show Gold packs from their own page, so Back returns to the item. Test NavSecondRoundTests.
+- Same shapes found elsewhere and fixed: swipe in Off the books, a company section link from a page over the company, the franchise start form under its contract, a signed rental. List and what was left: docs/qa/WAY_BACK_CODE.md.
+
 ## Builds on TestFlight (contents checked)
 - 25 Dec 2026, owner: "no exploits no bugs no cheating". Server audit on claude/w-f-exploits (not on main, in no build, no server file applied live): migrations 0400 to 0419, tests supabase/tests/cheat_*. Closed: marketplace deals that paid the seller without charging the buyer, weekly money compounding, venture payouts creating money, city jobs and warehouse rent multiplied by currency, sold homes sold again, unbacked auction bids and many smaller ones. Server and app must ship together: an older build pays venture dividends twice once 0403 is applied. What an edited app can still do and its limits: docs/qa/SERVER_RESIDUAL_RISKS.md.
 - 25 Dec 2026, on claude/w-h-world (app not compiled, 0505 and 0506 not applied to the live server): signed papers are kept and reopen from Bank, the property, home and building pages; buy-abroad deals; event dates, progress, affected companies and actions; country page "What it means for you" and labelled charts; material chart values; factory "Offer a contract" (weekly deliveries to a computer buyer, signed).

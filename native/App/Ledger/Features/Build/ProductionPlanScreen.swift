@@ -106,8 +106,8 @@ struct ProductionPlanScreen: View {
         case .buyPlot: return "Next: buy a plot"
         case .build(_, let kind): return "Next: build a \(kind.title.lowercased())"
         case .waitForBuild: return "Next: finish the build"
-        case .openBuilding(let id): return store.isBehind(.building(id)) ? "Back to the building" : "Next: put a business in it"
-        case .startLine(let id, _): return store.isBehind(.building(id)) ? "Back to the building" : "Next: start the line"
+        case .openBuilding: return "Next: put a business in it"
+        case .startLine: return "Next: start the line"
         case .workLine: return "Next: machine and workers"
         }
     }
@@ -115,12 +115,12 @@ struct ProductionPlanScreen: View {
     private func follow(_ action: PlanAction) {
         MBHaptics.play(.tick)
         switch action {
-        case .buyPlot(let kind): store.push(.findLand(kind))
-        case .build(let plotID, _): store.push(.plot(plotID))
-        case .waitForBuild(let projectID): store.push(.buildProject(projectID))
-        case .openBuilding(let id): store.push(.building(id))
-        case .startLine(let buildingID, _): store.push(.building(buildingID))
-        case .workLine(_, let lineID): store.push(.factory(lineID))
+        case .buyPlot(let kind): store.openFromPlan(.findLand(kind))
+        case .build(let plotID, _): store.openFromPlan(.plot(plotID))
+        case .waitForBuild(let projectID): store.openFromPlan(.buildProject(projectID))
+        case .openBuilding(let id): store.openFromPlan(.building(id))
+        case .startLine(let buildingID, _): store.openFromPlan(.building(buildingID))
+        case .workLine(_, let lineID): store.openFromPlan(.factory(lineID))
         }
     }
 }
