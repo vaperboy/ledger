@@ -342,3 +342,22 @@ Not repaired or not fully repaired, needs a new drawing:
 | `rank.merchant` | Triangle under the scarf, x 244-276, y 432-484 | 1063 |
 | `ev.neon.glowstickvest` | Pink sticks cut out; the see-through parts are filled dark, the sticks are still missing | 248 |
 Repaired by filling from the neighbouring pixels: `astronaut` (39), `ev.alpine.retroskisuit` (119), `ev.garden.gardenpartyshirt` (11), `ev.harvest.stallholdersapron` (52), `ev.jungle.vinegreenutilityvest` (14), `ev.neon.lasertux` (730, thin piping lines), `ev.space.lunarwalkersuit` (63), `ev.winter.snowflakeknit` (5), `s1.clerkvest` (6), `s2.sprout` (73), `s3.finisher` (12), `sunlinen` (14).
+
+## Trade pictures with damaged cut-outs
+
+Seen on a coloured ground, 25 Dec. Files are in `native/App/Ledger/Resources/Content/art/`, 512 x 512, to be cut out again with real transparency (`trade.tutor.webp` is done).
+
+| File | Fault |
+|---|---|
+| `trade.physio.webp` | Large torn white patches, holes through the bench |
+| `trade.indoorski.webp` | Holes through the slope, white scraps |
+| `trade.realdev.webp` | White slab behind the building, torn lower edge |
+| `trade.estate.webp` | House body is see-through |
+| `trade.drivsk.webp` | Roof sign is broken off |
+| `trade.engcons.webp` | Holes in the roof of the model |
+| `trade.pets.webp` | Torn square background |
+| `trade.acctfirm.webp` | Torn square background |
+| `trade.carclean.webp` | Torn square background |
+| `trade.skires.webp` | Torn white background |
+| `trade.shipping.webp` | Torn white water, a stray line at the right edge |
+| `trade.boutique.webp`, `trade.bakery.webp`, `trade.construction.webp`, `trade.courier.webp`, `trade.gym.webp`, `trade.hardware.webp`, `trade.insbroker.webp`, `trade.insco.webp`, `trade.mktg.webp`, `trade.webshop.webp` | Ragged white patch under the object |
