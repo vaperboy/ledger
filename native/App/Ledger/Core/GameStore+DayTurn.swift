@@ -77,7 +77,8 @@ struct DayTurnPayload: Sendable {
 
 extension GameStore {
     func finishDayReport(ads: AdCoordinator? = nil) {
-        let closed: Bool = dayReport?.closedWeek == true
+        guard let report = dayReport else { return }
+        let closed: Bool = report.closedWeek
         dayReport = nil
         holdNextDay()
         events.setCovered(false)
@@ -102,7 +103,7 @@ extension GameStore {
     func beginDayTurn() {
         isDayTurning = true
         dayTurn.reset()
-        dayTurn.set(.dusk)
+        dayTurn.enter(.dusk)
         if let e = engine { dayCover = DayCover.make(e) }
         events.hold()
         ambient?.dayTurnBegan()
@@ -143,14 +144,13 @@ extension GameStore {
             watch.pass(MBMotion.elapsed(Date(), since: seen))
             seen = Date()
         }
-        guard !Task.isCancelled, turnPayload != nil else { return }
+        guard !Task.isCancelled, turnPayload != nil, dayTurn.phase == .dusk else { return }
         swapInDay()
-        dayTurn.set(.posting)
+        dayTurn.enter(.posting)
         if let cover = dayCover {
             await MBMotion.sleep(DayCoverTiming.remaining(shownFor: MBMotion.elapsed(Date(), since: cover.started), reduceMotion: reduced))
         }
-        guard !Task.isCancelled else { return }
-        dayTurn.set(.dawn)
+        guard !Task.isCancelled, dayTurn.enter(.dawn) else { return }
         ambient?.dawn()
         events.releaseCards()
         await MBMotion.sleep(reduced ? 0.1 : 0.2)
@@ -169,7 +169,7 @@ extension GameStore {
         pendingHome = nil
         idleWork = []
         events.endHold()
-        dayTurn.set(.idle)
+        dayTurn.enter(.idle)
         isAdvancing = false
         isDayTurning = false
     }
@@ -181,6 +181,7 @@ extension GameStore {
     }
 
     func arrive(_ p: DayTurnPayload) {
+        guard isDayTurning, turnPayload == nil, dayTurn.phase == .dusk else { return }
         turnPayload = p
     }
 
@@ -206,9 +207,10 @@ extension GameStore {
     }
 
     func finishDayTurn() {
+        guard isDayTurning else { return }
         forgetPageHistory()
         dayCover = nil
-        dayTurn.set(.idle)
+        dayTurn.enter(.idle)
         isAdvancing = false
         isDayTurning = false
         ambient?.dayTurned()
