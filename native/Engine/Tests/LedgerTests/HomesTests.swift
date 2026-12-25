@@ -388,6 +388,17 @@ final class HomesTests: XCTestCase {
     func testEverySpotAndFrameIsInsideThePicture() {
         for (key, plot) in HomeArt.data.homes { XCTAssertTrue(plot.spots.allSatisfy(unit), key) }
         for (key, car) in HomeArt.data.cars { XCTAssertTrue(unit(car.anchor), key) }
+        XCTAssertEqual(Set(HomeArt.data.photos.keys), Set(HomeArt.data.homes.keys.map { $0 + ".photo" }))
+        for (key, photo) in HomeArt.data.photos {
+            XCTAssertTrue(photo.spots.allSatisfy(unit), key)
+            XCTAssertEqual(photo.spots.count, HomeArt.data.homes[String(key.dropLast(6))]?.spots.count, key)
+        }
+        for region in HomeArt.regions {
+            for c in HomeCatalog.classes {
+                let design = HomeCatalog.design(region: region, c.id)
+                XCTAssertEqual(HomeArt.placeOnPhoto(Array(repeating: CarStyle.saloon, count: design.driveSpaces), design: design.id).count, design.driveSpaces, design.id)
+            }
+        }
         for (key, frames) in HomeArt.data.frames {
             XCTAssertTrue(frames.allSatisfy { $0.count == 4 && $0.allSatisfy(unit) }, key)
         }

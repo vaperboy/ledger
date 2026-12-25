@@ -407,3 +407,4 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testTheWardrobeHoldsTheChosenCompanyAndTabs`: D115 rebuild. Now testTheWardrobeAsksForThePageThatHoldsTheThing.
 - `CityPersonPage` (in CityPersonCard.swift): owner, 25 Dec 2026 (D121, D122). One card for a person, `CityPersonCard`, opened from the map, Customers and Who lives here.
 - `BuildCityPicker` (in BuildTabView.swift): owner, 25 Dec 2026 (D122). One city chooser, `CitiesPage`, also used by Buy land.
+- The second like button on a museum visit (likes for the gallery room): approved picture city-life/museum-fairness.jpg 3, one heart count (D120). The museum heart stays; room likes stay on the house visit page.

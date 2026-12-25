@@ -36,6 +36,16 @@ struct MuseumItem: Identifiable {
 struct MuseumScene: View {
     var things: [MuseumItem]
     var emptySpot = false
+    var cars: [CarStyle] = []
+    var carNames: [String] = []
+
+    private static let pointsPerMetre: Double = 14
+
+    private func car(_ style: CarStyle) -> some View {
+        let width: Double = (HomeArt.carMetresWide(style, angle: .sw) ?? 0) * Self.pointsPerMetre
+        let height: Double = width / (HomeArt.aspect(HomeArt.carKey(style, angle: .sw)) ?? 1.5)
+        return ArtImage(source: HomePictures.car(style), size: CGSize(width: width, height: height), contentMode: .fit, shape: .rounded(0)) { Color.clear }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -65,7 +75,18 @@ struct MuseumScene: View {
             .padding(MB.Space.page)
             .frame(maxWidth: .infinity, minHeight: 200)
             .background(LateGameTones.wall)
-            Rectangle().fill(LateGameTones.floor).frame(height: 28)
+            if cars.isEmpty {
+                Rectangle().fill(LateGameTones.floor).frame(height: 28)
+            } else {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: min(cars.count, 2)), spacing: MB.Space.xs) {
+                    ForEach(Array(cars.enumerated()), id: \.offset) { (_: Int, style: CarStyle) in car(style) }
+                }
+                .padding(MB.Space.s)
+                .frame(maxWidth: .infinity)
+                .background(LateGameTones.floor)
+                .accessibilityElement()
+                .accessibilityLabel(carNames.joined(separator: ", "))
+            }
         }
         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous))
     }
@@ -157,16 +178,17 @@ struct MuseumPage: View {
             MBSegmented(selection: $tab, items: MuseumRoomTab.allCases, title: { (t: MuseumRoomTab) -> String in t.title }, style: .tabs, label: "Room")
             MuseumLoansBlock(received: loans?.received ?? [], lent: store.engine?.lentThings ?? [], given: loans?.given ?? [])
             VStack(alignment: .leading, spacing: MB.Space.m) {
+                let parked: [HomeCar] = store.engine?.parkedCars(in: read.homeKey ?? "") ?? []
                 switch tab {
                 case .gallery:
-                    if read.pieces.isEmpty {
+                    if read.pieces.isEmpty && parked.isEmpty && (loans?.received ?? []).isEmpty {
                         MBEmptyState.nothingYet(title: "Nothing on the wall yet")
                     } else {
                         MuseumScene(things: read.pieces.map { (t: HomeThing) -> MuseumItem in
                             MuseumItem(id: t.id, title: t.title, source: HomePictures.thing(t), framed: t.kind == .art)
                         } + (loans?.received ?? []).map { (l: MuseumLoan) -> MuseumItem in
                             MuseumItem(id: l.id, title: l.title, source: MuseumArt.thing(kind: l.kind, artItemID: l.artItemID), framed: l.kind == "art")
-                        })
+                        }, cars: parked.map(\.style), carNames: parked.map(\.title))
                     }
                     ForEach(loans?.received ?? []) { (l: MuseumLoan) in
                         HStack(spacing: MB.Space.s) {
@@ -179,7 +201,8 @@ struct MuseumPage: View {
                     if read.cars.isEmpty {
                         MBEmptyState.nothingYet(title: "No cars parked at this home")
                     } else {
-                        ForEach(store.engine?.parkedCars(in: read.homeKey ?? "") ?? []) { (car: HomeCar) in
+                        MuseumScene(things: [], cars: parked.map(\.style), carNames: parked.map(\.title))
+                        ForEach(parked) { (car: HomeCar) in
                             Button { lending = store.engine?.museumLendable(car.id) } label: {
                                 MBRow(title: car.title, subtitle: "In the garage", chevron: store.engine?.museumLendable(car.id) != nil)
                             }
@@ -424,7 +447,6 @@ struct MuseumVisitPage: View {
     @State private var problem: String?
 
     private static let lines: [String] = ["Lovely room", "Great cars", "I will be back"]
-    private static let likeRoom = "gallery"
 
     var body: some View {
         MBTaskPage(title: listing.map { $0.mine ? "Your museum" : ($0.name ?? "A player") + "'s museum" } ?? "Museum", subtitle: listing?.visit.title ?? "") {
@@ -449,30 +471,34 @@ struct MuseumVisitPage: View {
             MuseumItem(id: "\(i)", title: t.title, source: MuseumArt.thing(kind: t.kind, artItemID: t.artItemID), framed: t.kind == "art")
         } + (m.loans ?? []).map { (l: MuseumLoan) -> MuseumItem in
             MuseumItem(id: l.id, title: l.title, source: MuseumArt.thing(kind: l.kind, artItemID: l.artItemID), framed: l.kind == "art")
-        })
+        }, cars: m.visit.cars.map { CarStyle(rawValue: $0.style) ?? .saloon }, carNames: m.visit.cars.map(\.title))
+        heart(m)
         ForEach(Array(m.visit.cars.enumerated()), id: \.offset) { (_: Int, car: HomeVisit.Car) in
-            HStack(spacing: MB.Space.s) {
-                HomeCarPicture(style: CarStyle(rawValue: car.style) ?? .saloon, onDrive: car.onDrive)
-                Text(car.title).mbText(.name)
-            }
+            MuseumLoanCard(title: car.title, line: car.onDrive ? "On the drive" : "In the garage")
         }
         ForEach(Array(m.visit.things.enumerated()), id: \.offset) { (_: Int, t: HomeVisit.Thing) in
             MuseumLoanCard(title: t.title, line: Self.about(t, owner: m.mine ? "You" : m.name ?? "They"))
         }
+        ForEach(m.loans ?? []) { (l: MuseumLoan) in
+            MuseumLoanCard(title: l.title, line: "On loan from \(l.name ?? "a player") until \(MuseumLoanWords.day(l.until))")
+            AuthorSafetyButton(author: ContentAuthor(kind: .loan, ref: l.id, name: l.name ?? "this player"))
+        }
+    }
+
+    @ViewBuilder private func heart(_ m: MuseumListing) -> some View {
         if !m.mine {
-            Button((m.liked ?? false) ? "Liked, \(m.likes ?? 1)" : "Like the museum, \(m.likes ?? 0)") {
+            let liked: Bool = m.liked ?? false
+            Button("\u{2665} \(m.likes ?? (liked ? 1 : 0))") {
                 attempt { try await online.service.likeMuseum(owner: owner) }
             }
             .buttonStyle(MBSecondaryButtonStyle(size: .small))
             .frame(minHeight: MB.Space.touch)
-            .disabled(m.liked ?? false)
+            .disabled(liked)
+            .accessibilityLabel((liked ? "Liked, " : "Like the museum, ") + "\(m.likes ?? (liked ? 1 : 0))")
             .accessibilityIdentifier("museum-like")
         } else if let likes = m.likes, likes > 0 {
-            Text("\(likes) \(likes == 1 ? "like" : "likes")").mbText(.caption, color: MB.inkSoft)
-        }
-        ForEach(m.loans ?? []) { (l: MuseumLoan) in
-            MuseumLoanCard(title: l.title, line: "On loan from \(l.name ?? "a player") until \(MuseumLoanWords.day(l.until))")
-            AuthorSafetyButton(author: ContentAuthor(kind: .loan, ref: l.id, name: l.name ?? "this player"))
+            Text("\u{2665} \(likes)").mbText(.caption, color: MB.inkSoft)
+                .accessibilityLabel("\(likes) \(likes == 1 ? "like" : "likes")")
         }
     }
 
@@ -483,14 +509,7 @@ struct MuseumVisitPage: View {
     }
 
     private func book(_ m: MuseumListing, home: FriendHome) -> some View {
-        let liked: Bool = home.liked.contains(Self.likeRoom)
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            Button(liked ? "Liked, \(home.likes[Self.likeRoom] ?? 1)" : "Like, \(home.likes[Self.likeRoom] ?? 0)") {
-                attempt { try await online.service.likeHomeRoom(ownerID: owner, key: m.key, room: Self.likeRoom) }
-            }
-            .buttonStyle(MBSecondaryButtonStyle(size: .small))
-            .frame(minHeight: MB.Space.touch)
-            .disabled(liked)
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack {
                 Text("Guest book").mbText(.name)
                 Spacer()
