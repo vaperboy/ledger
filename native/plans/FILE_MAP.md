@@ -7,9 +7,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 65 (tabs 5, phone apps 11, systems 46, screens 3).
+- Features mapped: 66 (tabs 5, phone apps 11, systems 47, screens 3).
 - Features with no files: 2.
-- Files read: app 872, engine 985, tours 77, migrations 200, server functions 12, SQL tests 113.
+- Files read: app 873, engine 987, tours 77, migrations 201, server functions 12, SQL tests 114.
 - Shared infrastructure files (design system, core, test kits; not a feature): 336.
 - Orphans (match no feature and no shared group): 0.
 
@@ -36,6 +36,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 5 | 6 | 7 | 1 |
 | Hiring, staff, wages | system | 4 | 11 | 0 | 3 |
+| Shared job market per town (roles wanted by many players cost more; a place far from homes and without a tram stop costs more to staff); owner's town tools (next town, new street, tram stop, park, town tax, all logged) | system | 1 | 2 | 1 | 0 |
 | Managers | system | 2 | 20 | 0 | 0 |
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
 | Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 2 |
@@ -91,7 +92,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:LateGame/`: EventRules, GroupCostRule, LandmarkRules, LateState, LateTuning, NewPlayerRule, SponsorRules
   - `E:LateGame/Resources/`: late_game.json
 - Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0360_late_game_pushes, 0361_late_game_app_reads
-- Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_noise, city_race, city_services, city_trades_new, city_zones, late_game, late_game_app_reads, late_game_pushes, shared_land, together
+- Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_noise, city_race, city_services, city_trades_new, city_work, city_zones, late_game, late_game_app_reads, late_game_pushes, shared_land, together
 - Tours: FeatureToursBuild, ScreenShotsTests, FeatureToursContracts
 
 ### Group (tab)
@@ -288,6 +289,14 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Businesses/`: Hiring, HiringAds, HiringAsk, HiringRebuild
   - `E:Employees/`: EmployerCost, FaceCatalog, FaceTraits, Labour, StaffModel, StaffWeek, Wages
 - Tours: HireScreenFilmTests, HireTalkFilmTests, TeamFilmTests
+
+### Shared job market per town (roles wanted by many players cost more; a place far from homes and without a tram stop costs more to staff); owner's town tools (next town, new street, tram stop, park, town tax, all logged) (system)
+- Screens and app logic:
+  - `A:Core/Online/`: CityWorkService
+- Engine rules:
+  - `E:Businesses/`: JobMarket
+  - `E:Simulation/`: CityJobs
+- Server migrations: 0355_city_work
 
 ### Managers (system)
 - Screens and app logic:

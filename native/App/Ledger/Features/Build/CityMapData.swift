@@ -90,6 +90,7 @@ struct CitySceneJob: Sendable {
     var quiet = false
     var flips: [String: HomeFlip] = [:]
     var marks: [CityLandmarkMark] = []
+    var added: [CityAddition] = []
 
     func build(serial: Int) -> CityMapScene {
         let e: GameEngine = engine
@@ -108,7 +109,7 @@ struct CitySceneJob: Sendable {
                             light: CityMapLight.at(hour: hour, month: month), serial: serial,
                             art: { (p: CityPlaceRead, slot: ArtSlot) -> ArtShape? in CityMapPictures.art(p, slot: slot, engine: e, flips: wear) },
                             sign: { (p: CityPlaceRead) -> String? in CityMapPictures.sign(p, engine: e) }, layer: shown,
-                            life: CityMapLife.make(e, places: stamp.read.places, hour: hour, quiet: quiet))
+                            life: CityMapLife.make(e, places: stamp.read.places, hour: hour, quiet: quiet), added: added)
         let built: [CityLandmarkMark] = marks
         scene.sites = scene.sites.map { (site: CityMapSite) -> CityMapSite in CityLandmarkDressing.dressed(site, built, composer: .bundled) }
         return scene
@@ -151,9 +152,10 @@ extension GameStore {
         let quiet: Bool = CityMapLife.underLoad
         let flips: [String: HomeFlip] = CityFlips.shared.placed(key: key, homeCity: engine.state.player.cityID, places: read.places)
         let name = "city.scene.\(key.text).\(CityShared.shared.revision).\(filter.rawValue).\(needText).\(hour).\(layer?.rawValue ?? "-").\(quiet).\(CityFlips.shared.revision).\(LandmarkShelf.shared.stamp(key))"
-        let stamp = CitySceneStamp(name: name, week: engine.state.week, read: read)
+        let added: [CityAddition] = engine.cityAdditions(key.text)
+        let stamp = CitySceneStamp(name: added.reduce(name) { $0 + ".\($1.id)" }, week: engine.state.week, read: read)
         return CitySceneJob(stamp: stamp, engine: engine, filter: filter, need: need, hour: hour, month: held.month, currency: held.currency, layer: layer,
-                            quiet: quiet, flips: flips, marks: LandmarkShelf.shared.marks(key))
+                            quiet: quiet, flips: flips, marks: LandmarkShelf.shared.marks(key), added: added)
     }
 }
 

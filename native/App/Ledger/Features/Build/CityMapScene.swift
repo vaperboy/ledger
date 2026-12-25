@@ -203,7 +203,7 @@ final class CityMapScene: Sendable {
     init(places: [CityPlaceRead], filtering: Bool, matches: (CityPlaceRead) -> Bool, price: (CityPlaceRead) -> String,
          light: CityMapLight, serial: Int, art: (CityPlaceRead, ArtSlot) -> ArtShape? = { _, _ in nil },
          sign: (CityPlaceRead) -> String? = { _ in nil }, composer: BuildingComposer? = BuildingComposer.bundled, layer: CityLayer? = nil,
-         life: CityMapLife? = nil) {
+         life: CityMapLife? = nil, added: [CityAddition] = []) {
         let named: [String] = places.first?.id.split(separator: ".").map(String.init) ?? []
         let plan = CityMapScene.plan(places)
         let country: String = named.first ?? ""
@@ -400,6 +400,15 @@ final class CityMapScene: Sendable {
                     add(composer.sprite(composer.set.cars[file], name: file, flipped: onY),
                         Double(lane.bend.x) + (onY ? 0.17 : 0), Double(lane.bend.y) + (onY ? 0 : 0.17))
                 }
+            }
+        }
+        for one in added {
+            guard let item = made.first(where: { $0.id == one.placeID }) else { continue }
+            if one.kind == "tram" {
+                add(shelter ?? bus, item.x + item.side + 0.3, item.y + item.side / 2)
+            } else {
+                for step in 0..<3 where !trees.isEmpty { add(trees[step % trees.count], item.x + item.side + 0.3, item.y + Double(step) * 0.5) }
+                add(bench, item.x + item.side + 0.3, item.y + item.side)
             }
         }
         let peaks: [ArtShape] = land.foothills.compactMap { cut($0) }
