@@ -19,3 +19,4 @@ Films and result bundles stay on the Mac in ~/ledger-live/night-1798238679.
 - pro map: passed 2, failed 0, skipped 0, 7 min, 17 pictures; not reached: SKIPPED R06-build-rent-place: the places to rent did not open; SKIPPED R14-build-design: the design page did not open; SKIPPED R08-build-land-plot: the plot for sale did not open; SKIPPED R15-build-who-builds: the builder choice did not open; SKIPPED R16-build-site: the site did not open
 - pro money: passed 1, failed 0, skipped 0, 2 min, 14 pictures
 - pro apps: passed 1, failed 0, skipped 0, 1 min, 5 pictures
+- pro phonebank: passed 2, failed 0, skipped 0, 4 min, 16 pictures; not reached: SKIPPED M10-fund-manager: no fund manager card
