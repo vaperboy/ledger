@@ -98,14 +98,19 @@ public extension GameEngine {
 
     func salesLimit(_ co: Company) -> SalesLimit {
         let reading: SalesLimit = weekLimit(co)
-        let away: Int = LivingWorld.turnedAwayLastDay(state, data, companyID: co.id)
-        guard away > 0, reading.kind != .stopped, reading.kind != .capacity else { return reading }
-        let who: String = "\(NumberStyle.home.whole(away)) \(away == 1 ? "customer was" : "customers were") turned away on the last day. "
-        return SalesLimit(kind: reading.kind == .unknown ? .held : reading.kind, name: "Busy hour", text: who + whatHelps(co))
+        let gone = LivingWorld.turnedAwayLastDay(state, data, companyID: co.id)
+        guard gone.away + gone.soldOut > 0, reading.kind != .stopped, reading.kind != .capacity else { return reading }
+        let kind: SalesLimit.Kind = reading.kind == .unknown ? .held : reading.kind
+        if gone.away == 0 {
+            let who: String = "\(NumberStyle.home.whole(gone.soldOut)) \(gone.soldOut == 1 ? "customer" : "customers") found it sold out on the last day. "
+            return SalesLimit(kind: kind, name: "Stock", text: who + "More stock would help.")
+        }
+        let who: String = "\(NumberStyle.home.whole(gone.away)) \(gone.away == 1 ? "customer was" : "customers were") turned away on the last day. "
+        let stock: String = gone.soldOut > 0 ? " Others found it sold out: more stock would help." : ""
+        return SalesLimit(kind: kind, name: "Busy hour", text: who + whatHelps(co) + stock)
     }
 
     private func whatHelps(_ co: Company) -> String {
-        if Int(saturating: co.value("dlast")["so"].double) > 0 { return "More stock would help." }
         if state.staff(of: co).isEmpty { return "Someone hired for the busy hour would help." }
         return "More staff at the busy hour or more equipment would help."
     }
@@ -160,7 +165,7 @@ public extension GameEngine {
             else if cap > 0, util < 0.5 {
                 let limit = salesLimit(co)
                 let used = "Only \(Figures.percent(util, decimals: 0)) of your room is used. "
-                if LivingWorld.turnedAwayLastDay(state, data, companyID: co.id) > 0 { out.append(Insight(id: "slack", symbol: "person.3", text: limit.text, tone: .warn)) }
+                if limit.text.contains("on the last day") { out.append(Insight(id: "slack", symbol: "person.3", text: limit.text, tone: .warn)) }
                 else if limit.kind == .held { out.append(Insight(id: "slack", symbol: "person.3", text: used + limit.text + ".", tone: .warn)) }
                 else { out.append(Insight(id: "slack", symbol: "person.3", text: used + "Room for more customers. Price and adverts matter more than hiring.", tone: .neutral)) }
             }

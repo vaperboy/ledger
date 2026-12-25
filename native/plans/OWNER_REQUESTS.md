@@ -1697,6 +1697,7 @@ Branch claude/w-q-firsthour (engine tests run on Linux, app not compiled, app an
 - 7 Whole numbers and ratings are written by the country's one style, not the phone's region.
 - 8 Required licences and machines are red and named on Today; optional extras are marked as optional.
 - 9 If people were turned away, the company card and Today say so and what helps, never "Room for more customers".
+- 9 again, after the join: the sentence counts the same people as the hours card; sold-out customers are named apart.
 - 10 Pay is named: "Pay", "with employer costs", "Next pay run". Group > People reads "3 people work for you".
 - 11 The price page of an item opens with its name, picture and figures; only the crowd curve comes after.
 - 12 A perk nobody gets yet says when it starts to matter and what each person costs.

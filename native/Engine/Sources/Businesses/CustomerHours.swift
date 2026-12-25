@@ -24,17 +24,22 @@ public struct CustomerHours: Equatable, Sendable {
 extension LivingWorld {
     public static let averagedDays = 7
 
-    public static func turnedAwayLastDay(_ s: GameState, _ data: GameData, companyID: Int) -> Int {
-        guard let co = s.company(companyID), co.status == .open, let bd = data.catalog[co.type], DailyTrade.tradesDaily(co, bd), DailyTrade.servesWalkIns(bd) else { return 0 }
+    public static func turnedAwayLastDay(_ s: GameState, _ data: GameData, companyID: Int) -> (away: Int, soldOut: Int) {
+        guard let co = s.company(companyID), co.status == .open, let bd = data.catalog[co.type], DailyTrade.tradesDaily(co, bd), DailyTrade.servesWalkIns(bd) else { return (0, 0) }
         let shape = DailyTrade.shape(bd)
         let now = s.week * 7 + s.day
         var stamp = now
         while stamp >= 0 && now - stamp < 2 * averagedDays {
             let row = DailyTrade.soldOn(co, week: stamp / 7, day: stamp % 7)
-            if !row.isNull && shape[DailyTrade.weekday(week: stamp / 7, day: stamp % 7)] > 0 { return max(0, row["x"].int) }
+            if !row.isNull && shape[DailyTrade.weekday(week: stamp / 7, day: stamp % 7)] > 0 { return split(row) }
             stamp -= 1
         }
-        return 0
+        return (0, 0)
+    }
+
+    static func split(_ row: JSONValue) -> (away: Int, soldOut: Int) {
+        let soldOut: Int = max(0, row["so"].int)
+        return (max(0, row["x"].int - soldOut), soldOut)
     }
 
     public static func customerHours(_ s: GameState, _ data: GameData, companyID: Int) -> CustomerHours? {
@@ -48,8 +53,8 @@ extension LivingWorld {
         while stamp >= 0 && now - stamp < 2 * averagedDays && rows.count < averagedDays {
             let row = DailyTrade.soldOn(co, week: stamp / 7, day: stamp % 7)
             if !row.isNull && shape[DailyTrade.weekday(week: stamp / 7, day: stamp % 7)] > 0 {
-                let soldOut = max(0, row["so"].int)
-                rows.append((stamp, Int(max(0, row["u"].double).rounded()), row["x"].isNull ? nil : max(0, row["x"].int - soldOut), soldOut))
+                let gone = split(row)
+                rows.append((stamp, Int(max(0, row["u"].double).rounded()), row["x"].isNull ? nil : gone.away, gone.soldOut))
             }
             stamp -= 1
         }

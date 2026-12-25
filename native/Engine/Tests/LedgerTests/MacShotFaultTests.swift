@@ -99,16 +99,21 @@ extension MacShotFaultTests {
             _ = e.nextDay()
             let co = try XCTUnwrap(e.state.companies.first { $0.id == out.companyID })
             let hours: CustomerHours? = e.customerHours(companyID: co.id)
-            let away: Int = (hours?.turnedAway ?? 0) + (hours?.soldOut ?? 0)
-            guard away > 0 else { continue }
+            let away: Int = hours?.turnedAway ?? 0
+            let empty: Int = hours?.soldOut ?? 0
+            guard away > 0 || empty > 0 else { continue }
             seen += 1
             let limit: SalesLimit = e.salesLimit(co)
             XCTAssertFalse(limit.text.contains("Room for more"), limit.text)
-            XCTAssertTrue(limit.text.contains("turned away"), limit.text)
+            if limit.kind != .capacity && limit.kind != .stopped {
+                let count: String = NumberStyle.home.whole(away > 0 ? away : empty)
+                XCTAssertTrue(limit.text.hasPrefix(count + " "), "\(limit.text) but the hours say \(away) turned away and \(empty) sold out")
+            }
             XCTAssertFalse(e.insights(for: co).contains { $0.text.contains("Room for more") })
         }
         XCTAssertGreaterThan(seen, 0, "no day turned anyone away, so nothing was checked")
     }
+
 }
 
 extension MacShotFaultTests {
@@ -136,6 +141,49 @@ extension MacShotFaultTests {
             XCTAssertEqual(start.coveredPeople, 0, perk.id)
             XCTAssertGreaterThan(start.monthlyPerPerson, 0, perk.id)
             XCTAssertEqual(start.onlyManagersAndLeads, perk.id == "car")
+        }
+    }
+}
+
+extension MacShotFaultTests {
+    func testTheCompanySentenceCountsTheSamePeopleAsTheHoursCardOnASoldOutDay() throws {
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 9, story: .fresh, tutorial: true)
+        let city: String = e.state.player.cityID
+        guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "cafe", cityID: city, size: nil, name: nil, pick: nil) else { return XCTFail("not founded") }
+        for _ in 0..<10 { _ = e.nextDay() }
+        XCTAssertNotNil(e.customerHours(companyID: out.companyID))
+        for (waiting, soldOut) in [(10, 4), (5, 5)] {
+            e.update { s, _, _ in Self.forceLastDay(&s, companyID: out.companyID, waiting: waiting, soldOut: soldOut) }
+            let co = try XCTUnwrap(e.state.companies.first { $0.id == out.companyID })
+            let hours: CustomerHours = try XCTUnwrap(e.customerHours(companyID: co.id))
+            XCTAssertEqual(hours.turnedAway, waiting - soldOut)
+            XCTAssertEqual(hours.soldOut, soldOut)
+            let limit: SalesLimit = e.salesLimit(co)
+            guard limit.kind != .capacity, limit.kind != .stopped else { continue }
+            let count: Int = waiting > soldOut ? waiting - soldOut : soldOut
+            XCTAssertTrue(limit.text.hasPrefix("\(count) "), "\(waiting) waiting, \(soldOut) sold out: \(limit.text)")
+            XCTAssertTrue(limit.text.contains("stock"), limit.text)
+        }
+    }
+
+    private static func forceLastDay(_ s: inout GameState, companyID: Int, waiting: Int, soldOut: Int) {
+        guard let i = s.companyIndex(companyID) else { return }
+        var stamp: Int = s.week * 7 + s.day
+        while stamp >= 0 {
+            let cycle = GameCalendar.cycle(companyID: companyID, week: stamp / 7, day: stamp % 7)
+            for key in [CompanyKey.dayLog, CompanyKey.lastDayLog] {
+                var log = s.companies[i].value(key)
+                var days = log["days"]
+                var row = days[String(stamp % 7)]
+                guard !log["w"].isNull, log["w"].int == cycle, !row.isNull, !row["x"].isNull else { continue }
+                row["x"] = .number(Double(waiting))
+                row["so"] = .number(Double(soldOut))
+                days[String(stamp % 7)] = row
+                log["days"] = days
+                s.companies[i].set(key, log)
+                return
+            }
+            stamp -= 1
         }
     }
 }
