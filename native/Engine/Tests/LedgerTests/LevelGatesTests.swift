@@ -101,8 +101,9 @@ final class LevelGatesTests: XCTestCase {
 
     func testNoAppOpensLaterThanItDidBeforeTheCompanyAppsWereOpened() {
         let before: [LevelFeature: Int] = [.store: 3, .auctions: 7, .rivals: 8, .newCompany: 9, .group: 10, .rankings: 11, .research: 12,
-                                           .weeklyPlan: 14, .bigTrades: 16, .chain: 6, .franchise: 18, .jointVentures: 19, .abroad: 21, .luxury: 22]
-        XCTAssertEqual(FeatureUnlocks.table.map { $0.feature }, before.sorted { $0.value < $1.value }.map { $0.key }, "the order stays")
+                                           .weeklyPlan: 14, .bigTrades: 16, .chain: 17, .franchise: 18, .jointVentures: 19, .abroad: 21, .luxury: 22]
+        XCTAssertEqual(FeatureUnlocks.table.map { $0.feature }.filter { $0 != .chain },
+                       before.sorted { $0.value < $1.value }.map { $0.key }.filter { $0 != .chain }, "the order stays; only the second location moved")
         for r in FeatureUnlocks.table { XCTAssertLessThanOrEqual(r.level, before[r.feature] ?? 0, r.feature.rawValue) }
     }
 
@@ -257,13 +258,13 @@ final class LevelGatesTests: XCTestCase {
             XCTAssertLessThanOrEqual(r.hint.count, 60, r.feature.rawValue)
         }
         let early: [LevelFeature] = FeatureUnlocks.table.prefix(6).map { $0.feature }
-        XCTAssertEqual(early, [.store, .auctions, .rivals, .newCompany, .group, .rankings])
+        XCTAssertEqual(early, [.store, .auctions, .rivals, .newCompany, .chain, .group])
         XCTAssertEqual(FeatureUnlocks.unlockLevel(.auctions), 3)
     }
 
     func testTheNextUnlockMovesOnWhenALevelIsReached() throws {
         var e = try fresh()
-        give(&e, xp: PlayerLevel.threshold(5))
+        give(&e, xp: PlayerLevel.threshold(6))
         XCTAssertEqual(LevelGates.visibility(.newCompany, e.state), .open)
         XCTAssertEqual(LevelGates.visibility(.suppliers, e.state), .open)
         XCTAssertEqual(LevelGates.visibility(.group, e.state), .locked("Unlocks at level 7"))

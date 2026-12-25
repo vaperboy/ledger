@@ -3,6 +3,11 @@ import GameCore
 import Finance
 import Businesses
 
+public struct StoreGrowth: Equatable, Sendable {
+    public var turnedAwayPerDay: Int
+    public var cost: Double
+}
+
 public extension GameEngine {
     func locationLines(companyID: Int) -> [BusinessLocations.Line] {
         BusinessLocations.lines(state, businessID: companyID, data: data)
@@ -44,6 +49,22 @@ public extension GameEngine {
 
 public extension GameEngine {
     func storeNeed(companyID: Int) -> StorePlans.Need? { StorePlans.need(state, companyID: companyID, data: data) }
+
+    func storeSigningCost(companyID: Int, site: StorePlans.Site, choices: StorePlans.Choices) -> Double? {
+        StorePlans.signingCost(state, companyID: companyID, site: site, choices: choices, data: data)
+    }
+
+    func readyToGrow(companyID: Int) -> StoreGrowth? {
+        guard canOpenLocations, let co = state.company(companyID), co.status == .open, let bd = data.catalog[co.type],
+              !SpecialFamilies.handles(bd), let kind = bd.premisesKind, kind != "home", kind != "none",
+              !Stores.isMoving(state, businessID: companyID),
+              locationLines(companyID: companyID).allSatisfy({ $0.status == .trading }) else { return nil }
+        let week = co.lastWeek
+        let turned = max(0, week.demand - week.units) / 7
+        guard turned >= 1, SalesLimit.reading(units: week.units, demand: week.demand, capacity: week.capacity) == .capacity,
+              let cost = StorePlans.openingCost(state, companyID: companyID, data: data), state.cash >= cost else { return nil }
+        return StoreGrowth(turnedAwayPerDay: Int(turned.rounded()), cost: cost)
+    }
 
     func storeSites(companyID: Int) -> [StorePlans.Site] { StorePlans.sites(state, companyID: companyID, data: data) }
 
