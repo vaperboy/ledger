@@ -27,7 +27,7 @@ struct JobMarketBlock: View {
                     HStack(alignment: .top, spacing: MB.Space.l) {
                         figure("\(count.wanted)", "wanted in the city")
                         figure("\(count.supply)", "people for the job")
-                        figure("+" + Figures.percentPoints(Double(market?.percent ?? 0), decimals: 0), "on the wage")
+                        figure(Self.signedPercent(market?.pricesPercent ?? 0), "prices and demand")
                     }
                 }
             }
@@ -36,6 +36,10 @@ struct JobMarketBlock: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("hire-going-wage")
         }
+    }
+
+    static func signedPercent(_ points: Int) -> String {
+        (points < 0 ? "-" : "+") + Figures.percentPoints(Double(abs(points)), decimals: 0)
     }
 
     @ViewBuilder private func history(_ points: [CityWagePoint]) -> some View {
