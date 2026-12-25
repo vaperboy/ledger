@@ -28,6 +28,7 @@ extension FeatureToursTests {
         step("suppliers: a row opens the profile") {
             guard opened else { return .skip("company not opened") }
             guard tapPrefix("supplier-row-", wait: 4) else { return .fail("no supplier row in the list") }
+            guard tapID("suppliers-see-seller", wait: 3) else { return .fail("no See the seller under the button") }
             guard has("supplier-profile", wait: 4), has("supplier-sign", wait: 2) else { return .fail("the profile or its Sign contract button is missing") }
             return health("supplier profile")
         }
@@ -36,7 +37,7 @@ extension FeatureToursTests {
             guard tapID("supplier-sign", wait: 3) else { return .fail("no Sign contract button") }
             pause(1.5)
             guard has("supplier-profile", wait: 1) == false else { return .fail("the profile stayed open after signing") }
-            guard find(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("supplier-cancel-") }) != nil else { return .fail("no Cancel contract on the signed supplier") }
+            guard find(wait: 3, { (h: Hit) -> Bool in h.id == "suppliers-yours" }) != nil else { return .fail("the signed supplier is not marked Yours") }
             return health("supplier signed")
         }
     }

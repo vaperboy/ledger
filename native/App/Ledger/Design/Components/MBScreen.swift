@@ -137,13 +137,14 @@ struct MBHeaderTools: View {
     let place: String
     @Binding var feedback: FeedbackModel?
     @Environment(\.mbHeaderHelp) private var help
+    @Environment(\.mbFeedbackBelow) private var below
     @Environment(OnlineSession.self) private var online: OnlineSession?
     private let access = FeedbackAccess.shared
 
     var body: some View {
         if let help {
             MBHeaderMenuButton(help: help, onFeedback: send)
-        } else {
+        } else if !below {
             FeedbackHeaderButton(place: place, model: $feedback)
         }
     }

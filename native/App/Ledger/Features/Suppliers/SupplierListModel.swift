@@ -3,18 +3,18 @@ import Countries
 import Simulation
 
 enum SupplierSort: Hashable, CaseIterable {
-    case reliability, price, closest
+    case reliability, price, fastest
 
     var title: String {
         switch self {
         case .reliability: return "Most reliable"
         case .price: return "Cheapest"
-        case .closest: return "Closest"
+        case .fastest: return "Fastest"
         }
     }
 
     static func offered(isService: Bool) -> [SupplierSort] {
-        isService ? allCases.filter { $0 != .closest } : allCases
+        isService ? allCases.filter { $0 != .fastest } : allCases
     }
 }
 
@@ -41,21 +41,8 @@ struct SupplierRowModel: Equatable, Identifiable {
 enum SupplierListModel {
     static func missingFirst(_ rows: [SupplierGoodRow]) -> [SupplierGoodRow] {
         rows.sorted { (a: SupplierGoodRow, b: SupplierGoodRow) -> Bool in
-            (a.isCovered ? 1 : 0, a.daysOfStock, a.name) < (b.isCovered ? 1 : 0, b.daysOfStock, b.name)
+            (a.isCovered ? 1 : 0, a.isService ? 1 : 0, a.daysOfStock, a.name) < (b.isCovered ? 1 : 0, b.isService ? 1 : 0, b.daysOfStock, b.name)
         }
-    }
-
-    static func headline(_ missing: [String]) -> String {
-        switch missing.count {
-        case 0: return "Every need has a supplier."
-        case 1: return "\(missing[0]) needs a supplier"
-        default: return "\(missing.count) needs have no supplier"
-        }
-    }
-
-    static func bar(_ row: SupplierGoodRow) -> Double {
-        if row.isService { return row.contracts.first?.coverage ?? 0 }
-        return min(1, max(0, Double(row.daysOfStock) / 7))
     }
 
     static func needLine(_ row: SupplierGoodRow) -> String {
@@ -67,16 +54,6 @@ enum SupplierListModel {
             else if c.coverage < 1 { seller = (seller ?? "") + ", covers \(Figures.percent(c.coverage, decimals: 0))" }
         }
         return [seller, stock].compactMap { $0 }.joined(separator: " \u{00B7} ")
-    }
-
-    static func contractLine(_ c: SupplierContractRow, weekly: String) -> String {
-        if c.isOwn { return "Your own production supplies this" }
-        if c.isService { return "\(c.sellerName) helps about \(c.amountText) a week, about \(weekly) a week, paid as you use it" }
-        return "\(c.sellerName) supplies \(c.amountText) a week, \(weekly) a week, paid when ordered"
-    }
-
-    static func cheaperLine(_ seller: String, amount: String) -> String {
-        "\(seller) would cost \(amount) less a week than the supplier you use."
     }
 
     static func perUnit(_ unit: String) -> String {
@@ -106,50 +83,14 @@ enum SupplierListModel {
         }
     }
 
-    static func usualLine(shownUnits: Int, unit: String) -> String {
-        "Usual price now for " + amountWords(shownUnits, unit: unit)
-    }
-
-    static func perShown(shownUnits: Int, unit: String) -> String {
-        shownUnits == 1 ? perUnit(unit) : "per " + amountWords(shownUnits, unit: unit)
-    }
-
-    static func detail(_ m: SupplierRowModel, sort: SupplierSort) -> String {
-        if sort == .reliability || m.isService { return reliabilityText(m.reliability) }
-        return m.place ?? reliabilityText(m.reliability)
-    }
-
-    static func weeklyLine(_ c: SupplierContractRow, unit: String, cur: Currency) -> String {
-        let amount: String = amountWords(c.unitsPerWeek, unit: unit) + " a week"
-        if c.isOwn { return amount + " from your own production, at cost" }
-        return amount + ", about " + SupplierWords.money(c.priceAfterGroup * Double(c.unitsPerWeek), cur)
-    }
-
     static func coverageLine(_ coverage: Double) -> String? {
         coverage >= 1 ? nil : "Covers \(Figures.percent(coverage, decimals: 0)) of the weekly need"
-    }
-
-    static func groupLine(_ rate: Double) -> String? {
-        rate > 0 ? "\(Figures.percent(rate, decimals: 0)) off for buying together" : nil
     }
 
     static func qualityLine(_ read: LocalImportRead?, sellerID: String?) -> String? {
         guard let read, read.qualityLoss > 0, let sellerID, sellerID == read.importSellerID else { return nil }
         let points: Int = max(1, Int(read.qualityLoss.rounded()))
         return "Imports lower your quality by \(points) \(points == 1 ? "point" : "points")"
-    }
-
-    static func cheaper(than current: SupplierContractRow, in offers: [SupplierOffer]) -> SupplierOffer? {
-        guard !current.isOwn, current.noticeWeeksLeft == nil else { return nil }
-        let paid: Double = offers.first { $0.sellerID == current.sellerID }?.priceAfterGroup ?? current.priceAfterGroup
-        return offers.filter { !$0.isFull && $0.listedPrice > 0 && $0.sellerID != current.sellerID && $0.priceAfterGroup < paid - 0.005 }
-            .min { $0.priceAfterGroup < $1.priceAfterGroup }
-    }
-
-    static func otherName(_ offer: SupplierOffer, current: String, town: String?) -> String {
-        if offer.sellerName != current { return offer.sellerName }
-        if offer.isService { return "Another supplier" }
-        return town.map { "The one in " + $0 } ?? "Another supplier"
     }
 
     static func comparison(_ price: Double, average: Double?) -> String? {
@@ -175,11 +116,11 @@ enum SupplierListModel {
                 let p: Double = price[x.id] ?? 0
                 let q: Double = price[y.id] ?? 0
                 if p != q { return p < q }
-            case .closest:
+            case .fastest:
+                if x.deliveryDays != y.deliveryDays { return x.deliveryDays < y.deliveryDays }
                 let p: Int = x.metres ?? Int.max
                 let q: Int = y.metres ?? Int.max
                 if p != q { return p < q }
-                if x.deliveryDays != y.deliveryDays { return x.deliveryDays < y.deliveryDays }
             }
             return a.offset < b.offset
         }.map { (p: (offset: Int, element: SupplierRowModel)) -> SupplierRowModel in p.element }
@@ -236,10 +177,6 @@ enum SupplierListModel {
     }
 
     static func currentLabel(onNotice: Bool) -> String { onNotice ? "Ending" : "Current supplier" }
-
-    static func signLabel(isCurrent: Bool, isFull: Bool) -> String {
-        isCurrent ? "Current supplier" : isFull ? "Full" : "Sign contract"
-    }
 
     static func ageText(establishedWeek: Int?, week: Int) -> String {
         guard let establishedWeek else { return "" }
