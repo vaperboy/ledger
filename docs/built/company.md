@@ -106,3 +106,10 @@ Fault 57 changes an older rule (23 December): a one-off cost large enough to mak
 
 ## Not compiled, not run
 No Swift in `native/App` was compiled and no app test or UI tour was run. Engine suites were run by name, not all of them. `ClockScanTests` fails on `Features/Homes/HomeSalePage.swift`, which is not a company file. Helpers reported other suites already failing before their changes: SaveVersionTests, SpecialModelMoneyTests, ReportsTests, GoldenSaveGeneratorTests, MoneyLiteralLintTests, DeterminismSavesDatesTests, StoreGrowthTests, GovernmentNamesTests, MissionPaceTests, StoreOldSaveTests.
+
+## Player walk (CLICKER.md and WAY_BACK.md), by number
+| Fault | State |
+|---|---|
+| 12 American court, two licences "Unlocks beer and wine" | fixed: the page shows a contract picture, not a court; licences needed together say so (`LicenceFactsTests`) |
+| 13 licence counts disagree | fixed: tile, Settings and page count with `GameEngine.licenceCount` (`LicenceFactsTests`) |
+| Way back: Manage, Customers goes to Home | fixed: `CompanyDetailView.stepTarget` (`testBackFromCustomersOpenedInManageReturnsToManage`, app test, not run; not reproduced on a simulator) |
