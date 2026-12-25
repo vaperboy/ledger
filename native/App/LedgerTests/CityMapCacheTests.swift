@@ -2,6 +2,7 @@ import XCTest
 import GameCore
 import Simulation
 import UIKit
+import SwiftUI
 @testable import Ledger
 
 private struct Held: ScreenSummary {
@@ -51,5 +52,13 @@ final class CityMapCacheTests: XCTestCase {
             XCTAssertNotNil(now)
         }
         XCTAssertEqual(now?.value, 2)
+    }
+}
+
+@MainActor
+final class PlaceArtSizeTests: XCTestCase {
+    func testARowPictureIsBakedForTheRowAndNotForTheBuilding() {
+        XCTAssertEqual(PlaceArtLayer<EmptyView>.pixels(width: 600, height: 600, box: CGSize(width: 44, height: 44), scale: 3), 132)
+        XCTAssertEqual(PlaceArtLayer<EmptyView>.pixels(width: 100, height: 100, box: CGSize(width: 180, height: 180), scale: 3), 200)
     }
 }

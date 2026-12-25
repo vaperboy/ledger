@@ -128,7 +128,7 @@ struct StoreLookShelf: View {
     }
 
     private func front(_ item: MBSkinItem) -> some View {
-        let figures: (balance: String, digits: String) = StoreLooks.homeFigures(store?.engine)
+        let figures: (balance: String, digits: String) = store?.homeCardFigures ?? StoreLooks.homeFigures(nil)
         return Button { open(item.id) } label: {
             BankCardFace(cardID: item.id, balance: figures.balance, digits: figures.digits, width: 240, holder: StorePlayer.name)
                 .mbDrop(0.45, radius: 16, y: 10)

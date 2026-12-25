@@ -536,7 +536,7 @@ private struct TryOnPage: View {
         }
     }
 
-    private var figures: (balance: String, digits: String) { StoreLooks.homeFigures(store.engine) }
+    private var figures: (balance: String, digits: String) { store.homeCardFigures }
 
     private func fittingCard(_ id: String, balance: String, digits: String) -> some View {
         ViewThatFits(in: .horizontal) {
