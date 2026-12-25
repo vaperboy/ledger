@@ -1,4 +1,5 @@
 import SwiftUI
+import Simulation
 
 struct MBLookRadii: Equatable, Sendable {
     var card: CGFloat
@@ -152,15 +153,7 @@ struct MBAppLook: Equatable, Sendable {
         radii: MBLookRadii(card: 18, control: 12, button: 12, segment: 10, photo: 12), shadow: 0.14, bordered: false,
         fonts: MBLookFonts(.overpass))
 
-    static let blueprint = MBAppLook(
-        id: "blueprint", isLight: false,
-        ground: Color(hex: 0x1B4B8A), surface: Color(hex: 0x1D4F90), raised: Color(hex: 0x17427B), well: Color(hex: 0x183F76),
-        hair: Color(hex: 0x4D73A8), edge: Color(hex: 0x8CA5C8), track: Color(hex: 0x5A7DAE),
-        ink: Color(hex: 0xFFFFFF), inkSoft: Color(hex: 0xC9DBF3), accent: Color(hex: 0xFFD84A), onAccent: Color(hex: 0x1A1500),
-        gain: Color(hex: 0xA8F0C6), loss: Color(hex: 0xFFC9C2), warn: Color(hex: 0xFFE08A), barTint: Color(hex: 0xFFD84A),
-        selected: Color(hex: 0x35619A),
-        radii: MBLookRadii(card: 8, control: 6, button: 6, segment: 4, photo: 6), shadow: 0, bordered: true,
-        fonts: MBLookFonts(title: .barlow, body: .barlowText, figure: .barlow))
+    static func place(at time: Date = Date()) -> MBAppLook { DayLight.isDay(time) ? .plotDay : .plotNight }
 
     static let contractPaper = MBAppLook(
         id: "contractPaper", isLight: true,
@@ -355,7 +348,7 @@ struct MBAppLook: Equatable, Sendable {
         return look
     }
 
-    static let all: [MBAppLook] = [.phoneHome, .goals, .bank, .bankSheet, .bankNotice, .atlas, .atlasCover, .market, .luxury, .marketplace, .airStay, .rankings, .inbox, .inboxAsk, .profile, .settings, .admin, .land, .blueprint, .contractPaper, .city, .events, .museum, .hiring]
+    static let all: [MBAppLook] = [.phoneHome, .goals, .bank, .bankSheet, .bankNotice, .atlas, .atlasCover, .market, .luxury, .marketplace, .airStay, .rankings, .inbox, .inboxAsk, .profile, .settings, .admin, .land, .contractPaper, .city, .events, .museum, .hiring]
 }
 
 extension PhoneApp {

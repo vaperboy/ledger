@@ -90,6 +90,9 @@ extension GameStore {
     }
 
     func ownBuildingArt(_ read: BuildingFloorsRead, floors: Int, style: String? = nil) -> ArtShape? {
+        if read.ref.kind == .building, let kind = buildBuildingNow(read.ref.id)?.kind, kind == .house || kind == .mansion {
+            return buildingPicture(read.ref, kind: kind, floors: floors, trying: style)
+        }
         guard let composer = BuildingComposer.bundled, let place = engine?.cityPlace(of: read.ref) else { return nil }
         let request = BuildingRequest(country: read.country, style: style ?? ownBuildingStyle(read), floors: floors, floorM2: read.floorM2, side: place.side,
                                       seed: CityHash.text(read.placeID), tenants: [])
@@ -183,6 +186,10 @@ struct OwnBuildingScreen: View {
     var page: OwnBuildingPage
 
     var body: some View {
+        content.mbDayNightLook()
+    }
+
+    @ViewBuilder private var content: some View {
         switch page {
         case .floors: BuildingFloorsPage(placeID: placeID)
         case .floor(let level, let part): BuildingFloorPage(placeID: placeID, level: level, part: part)

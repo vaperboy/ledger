@@ -37,6 +37,13 @@ final class OneFloorHouseTests: XCTestCase {
         }
     }
 
+    func testThePagesOfOneBuildingShareOneLook() {
+        let looks: [MBAppLook?] = [NavRoute.building(1).look, NavRoute.rentBuilding(1).look, NavRoute.extendBuilding(1).look, NavRoute.ownBuilding("a", .style).look]
+        XCTAssertTrue(looks.allSatisfy { $0?.id == MBAppLook.place().id })
+        XCTAssertEqual(MBAppLook.place(at: Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date()) ?? Date()).id, "plotDay")
+        XCTAssertEqual(MBAppLook.place(at: Calendar.current.date(bySettingHour: 23, minute: 0, second: 0, of: Date()) ?? Date()).id, "plotNight")
+    }
+
     func testEveryBuildingPageHasTheDayAndNightLook() throws {
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger/Features/Build/BuildKit.swift")
         let text: String = try String(contentsOf: folder, encoding: .utf8)

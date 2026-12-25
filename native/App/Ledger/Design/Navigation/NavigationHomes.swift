@@ -99,8 +99,8 @@ extension NavRoute {
         switch self {
         case .plot, .cityStreet: return .city
         case .cityServices(.company): return nil
-        case .findLand, .landPlot, .rentPlot, .rentPlaces, .cityPlace, .cityRecords, .cityLife, .cityStreet, .cityMeasures, .sharedBuild, .cityResidents, .ownBuilding, .tenants, .house, .cityServices, .homeOffer, .homeDesigns: return .land
-        case .designBuilding, .extendBuilding, .whoBuilds, .buildProject, .building, .rentBuilding, .productionPlan, .factory: return .blueprint
+        case .findLand, .rentPlaces: return .land
+        case .landPlot, .rentPlot, .cityPlace, .cityRecords, .cityLife, .cityStreet, .cityMeasures, .sharedBuild, .cityResidents, .ownBuilding, .tenants, .house, .cityServices, .homeOffer, .homeDesigns, .designBuilding, .extendBuilding, .whoBuilds, .buildProject, .building, .rentBuilding, .productionPlan, .factory: return .place()
         case .contract, .contractDeal: return .contractPaper
         default: return phoneApp?.look
         }
