@@ -227,8 +227,8 @@ struct ContractDealScreen: View {
             await MBMotion.sleep(MBMotion.medium)
             stamped = true
             await MBMotion.sleep(MBMotion.sweep)
-            if case .founding(let order) = target, let company = outcome.companyID {
-                CompanyFounding.celebrate(companyID: company, tradeID: order.tradeID, cityID: order.cityID, cost: nil, cashBefore: cashBefore, first: first, store: store)
+            if let company = outcome.companyID, let made = store.engine.flatMap({ (e: GameEngine) -> ContractPurchase.Founded? in target.founded(e) }) {
+                CompanyFounding.celebrate(companyID: company, tradeID: made.tradeID, cityID: made.cityID, cost: nil, cashBefore: cashBefore, first: first, store: store)
                 store.popToRoot(store.tab)
             } else {
                 store.replaceTop(with: .contract(outcome.contractID))
