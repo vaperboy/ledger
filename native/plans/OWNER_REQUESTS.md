@@ -1746,6 +1746,8 @@ Branch claude/w-q-firsthour (engine tests run on Linux, app not compiled, app an
 ## 25 Dec: decided by the owner: supplies by hand without a manager
 "You only find suppliers the stock is auto ordered if a manager is hired. If no manager you order a day or two before depending what shipping is chosen."
 On claude/w-m-supplies (engine tests run on Linux, app not compiled, app and UI tests not run, in no build). What was built and what was not: docs/built/supplies.md.
+## 25 Dec: approved people pages
+On claude/w-m-people (engine tests run on Linux, app not compiled, app and UI tests not run, in no build). Person, how they are doing, extra duty, course, contract, manager hiring, candidates, pay offer, talk to the manager and the manager page rebuilt to the approved pictures; talk, loan, chat and team faults. What was built and what was not: docs/built/people.md.
 
 ## Store rebuilt after the approved mockups (branch claude/w-m-store, not in a build)
 
@@ -1758,7 +1760,6 @@ On claude/w-m-supplies (engine tests run on Linux, app not compiled, app and UI 
 - D116: plot pages are cream by day and dark by night. Pay now says who builds, offers two friends, and warns when the daily payments empty the account. Land tax is on the contract for plots bought from the city.
 - D118 sheet map-property-homes-market built; what differs is in docs/built/build.md.
 ## 25 Dec: approved people pages
-On claude/w-m-people (engine tests run on Linux, app not compiled, app and UI tests not run, in no build). Person, how they are doing, extra duty, course, contract, manager hiring, candidates, pay offer, talk to the manager and the manager page rebuilt to the approved pictures; talk, loan, chat and team faults. What was built and what was not: docs/built/people.md.
 - 24 Dec 2026, auctions submenu: in the pictures of build 74 the header and submenu are at the same place on Browse and Auctions. The film test testF8bG_HeaderStaysPutOnEveryTab did not finish on a slow Mac (failed or over 15 minutes, twice) and must still pass.
 - 24 Dec 2026, world economy (branch v-economy, not merged): one economy per country on the server, phases announced ahead, events and wages. Not accepted yet: sales in a recession fall unevenly (cafe -72 percent in one game, gym 0), trade between countries is missing. Decided: players open a country's economy from the Map header and from Inbox > News > World; elections stay admin only; times are shown as real days.
 - 24 Dec 2026, 16:57 UTC: build 74 (main b19506a26) uploaded to TestFlight, Apple is processing it. Known small faults in it: tutorial says "Tap Tax" (button: Pay tax), October news mentions a new year, odd company names, permits still long. All fixed for build 75.

@@ -213,11 +213,37 @@ extension ManagerModel {
         if var n = s.people[c.n.id] { n.employerID = 0; s.people[n.id] = n }
     }
 
+    public struct Estimate: Equatable, Sendable, Identifiable {
+        public var id: String
+        public var low: Double
+        public var high: Double
+    }
+
+    public struct PersonFacts: Equatable, Sendable {
+        public var isManager = false
+        public var cost = 0.0
+        public var skill = 0.0
+        public var gain = 0.0
+        public var warnings = 0
+        public var late = 0
+        public var salesBefore: Double?
+        public var salesNow: Double?
+        public var profitBefore: Double?
+        public var profitNow: Double?
+        public var rating = 0.0
+        public var staffMood = ""
+        public var staff = 0
+        public var estimates: [Estimate] = []
+        public var potential: Estimate?
+        public var tier: Int?
+    }
+
     public struct PersonReport: Equatable, Sendable {
+        public var facts = PersonFacts()
         public var preparedByAnalyst: Bool
         public var sections: [(title: String, lines: [(label: String, value: String)])]
         public var verdict: String
-        public static func == (a: PersonReport, b: PersonReport) -> Bool { a.preparedByAnalyst == b.preparedByAnalyst && a.verdict == b.verdict && a.sections.count == b.sections.count }
+        public static func == (a: PersonReport, b: PersonReport) -> Bool { a.facts == b.facts && a.preparedByAnalyst == b.preparedByAnalyst && a.verdict == b.verdict && a.sections.count == b.sections.count }
     }
 
     public static func personReport(_ s: GameState, companyID: Int, personID: Int, data: GameData) -> PersonReport? {
@@ -226,6 +252,10 @@ extension ManagerModel {
         let co = c.co, cur = World(state: s, data: data).currency(co)
         var sections: [(String, [(String, String)])] = []
         var score = 0.0
+        var facts = PersonFacts()
+        facts.isManager = c.isManager
+        facts.cost = c.pay
+        facts.skill = c.skill
         if c.isManager {
             let h = co.activityHistory, mi = GameCalendar.monthIndex(week: co.int(CompanyKey.managerStartWeek))
             let bef = Array(h.filter { $0.monthIndex < mi }.suffix(3)), aft = Array(h.filter { $0.monthIndex >= mi }.suffix(3))
@@ -233,10 +263,20 @@ extension ManagerModel {
             let rb = av(bef) { $0.revenue }, ra = av(aft) { $0.revenue }, pb = av(bef) { $0.profit }, pa = av(aft) { $0.profit }
             sections.append(("Results", [("Revenue before", rb.map { cur.amount($0) } ?? "-"), ("Revenue now", ra.map { cur.amount($0) } ?? "-"), ("Profit before", pb.map { cur.amount($0) } ?? "-"), ("Profit now", pa.map { cur.amount($0) } ?? "-"),
                                           ("Customer rating", NumberStyle.home.number(Pricing.rating(co), decimals: 1)), ("Staff mood", mood(co) < 40 ? "Unhappy" : mood(co) < 60 ? "Uneasy" : mood(co) < 80 ? "Content" : "Happy"), ("Staff", "\(s.staff(of: co).count) people")]))
+            facts.salesBefore = rb
+            facts.salesNow = ra
+            facts.profitBefore = pb
+            facts.profitNow = pa
+            facts.rating = Pricing.rating(co)
+            facts.staffMood = mood(co) < 40 ? "Unhappy" : mood(co) < 60 ? "Uneasy" : mood(co) < 80 ? "Content" : "Happy"
+            facts.staff = s.staff(of: co).count
             score = c.skill + (h.suffix(3).allSatisfy { $0.profit > 0 } && !h.isEmpty ? 8 : -8)
         } else if let m = s.staff(of: co).first(where: { $0.id == personID }) {
             sections.append(("Work", [("Costs you", cur.amount(m.monthlyWage) + "/mo"), ("Performance now", StandingWords.reputation(c.skill)), ("Better since they started", m.skillGain >= 5 ? "Clearly better" : m.skillGain > 0.5 ? "A little better" : "No change"),
                                       ("Warnings", "\(m.int("warn"))"), ("Late this quarter", "\(m.int("late"))")]))
+            facts.gain = m.skillGain
+            facts.warnings = m.int("warn")
+            facts.late = m.int("late")
             score = c.skill * 0.6 + leadership(c.n) * 40
         }
         var verdict = ""
@@ -244,15 +284,22 @@ extension ManagerModel {
             var n = c.n
             if n.value("stats").isNull { ensureStats(&n, role: c.role) }
             let st = n.value("stats")
-            func range(_ v: Double, _ i: Int) -> String {
+            func estimate(_ key: String, _ v: Double, _ i: Int) -> Estimate {
                 let e = 10.0, r = HashedRandom.first("ar11:\(n.id):\(i):\(s.week / 13)")
                 let c0 = v + (r - 0.5) * e
-                return "\(Int(clamp(c0 - e / 2, 0, 100)))-\(Int(clamp(c0 + e / 2, 0, 100)))"
+                return Estimate(id: key, low: clamp(c0 - e / 2, 0, 100).rounded(.down), high: clamp(c0 + e / 2, 0, 100).rounded(.down))
             }
+            func range(_ v: Double, _ i: Int) -> String {
+                let found = estimate("", v, i)
+                return "\(Int(found.low))-\(Int(found.high))"
+            }
+            facts.estimates = ["ops", "people", "sales", "fin", "risk"].enumerated().map { estimate($0.element, st[$0.element].double, $0.offset) }
+            facts.potential = c.n.potential.map { estimate("potential", $0, 9) }
+            facts.tier = score >= 72 ? 0 : score >= 58 ? 1 : score >= 45 ? 2 : 3
             sections.append(("Leadership estimate", ["ops", "people", "sales", "fin", "risk"].enumerated().map { (teamStatNames[$0.element] ?? $0.element, range(st[$0.element].double, $0.offset)) }))
             if let pot = c.n.potential { sections[sections.count - 1].1.append(("Could reach", range(pot, 9))) }
             verdict = score >= 72 ? "Ready for a bigger job. Strong across the board." : score >= 58 ? "Could grow into a bigger job with support." : score >= 45 ? "Better kept where they are for now." : "Not ready. Results and skills point the other way."
         }
-        return PersonReport(preparedByAnalyst: ana, sections: sections.map { ($0.0, $0.1.map { (label: $0.0, value: $0.1) }) }, verdict: verdict)
+        return PersonReport(facts: facts, preparedByAnalyst: ana, sections: sections.map { ($0.0, $0.1.map { (label: $0.0, value: $0.1) }) }, verdict: verdict)
     }
 }
