@@ -4,7 +4,7 @@ import XCTest
 
 @MainActor
 final class MotionFlowTests: XCTestCase {
-    private let space: Namespace.ID = Namespace().wrappedValue
+    private lazy var space: Namespace.ID = Namespace().wrappedValue
 
     private func source() -> MBZoomID { MBZoomID(space: space, token: UUID()) }
 
