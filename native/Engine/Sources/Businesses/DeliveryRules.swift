@@ -11,6 +11,7 @@ public enum DeliveryRules {
     static let speedKey = "dsp"
     static let ownWarehouseKey = "whc"
     static let rentedSpaceKey = "wsp"
+    static let rentedOutKey = "wro"
 
     public static let importSeller = "cp-market"
     public static let fastImportDays = 2
@@ -78,6 +79,13 @@ public enum DeliveryRules {
     public static func setOwnWarehouses(_ s: inout GameState, _ countries: Set<String>) { store(&s, ownWarehouseKey, countries) }
 
     public static func setRentedSpace(_ s: inout GameState, _ countries: Set<String>) { store(&s, rentedSpaceKey, countries) }
+
+    public static func rentedOutM2(_ s: GameState, placeID: String) -> Double { s.rest[rentedOutKey]?[placeID].double ?? 0 }
+
+    public static func setRentedOut(_ s: inout GameState, _ squareMetres: [String: Double]) {
+        let kept = squareMetres.filter { $0.value > 0 }
+        s.rest[rentedOutKey] = kept.isEmpty ? nil : .object(kept.mapValues { .number($0) })
+    }
 
     public static func importFactor(_ s: GameState, countryCode: String) -> Double {
         warehouseCountries(s).contains(countryCode) ? 1 - GoodsMarket.rules.trade.warehouseSaving : 1

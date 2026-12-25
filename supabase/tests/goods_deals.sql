@@ -90,12 +90,22 @@ begin
   perform pg_temp.fails(format('select public.warehouse_space_offer(%L, 2000)', p.id), 'not_found');
   insert into public.city_holds (place_id, owner_id, tenure, source) values (p.id, pia, 'own', 'city');
   perform pg_temp.fails(format('select public.warehouse_space_offer(%L, 100000)', p.id), 'price_outside_market');
+  update public.city_places set floor_m2 = 200 where id = p.id;
+  if private.warehouse_slots(p.id) <> 0 then raise exception 'a 200 m2 warehouse has no space to rent out'; end if;
+  perform pg_temp.fails(format('select public.warehouse_space_offer(%L, 2000)', p.id), 'too_small');
+  update public.city_places set floor_m2 = 600 where id = p.id;
+  if private.warehouse_slots(p.id) <> 2 then raise exception '600 m2 holds two lettings: %', private.warehouse_slots(p.id); end if;
   w := public.warehouse_space_offer(p.id, 2000);
   perform pg_temp.fails(format('select public.warehouse_space_take(%L)', w), 'offer_gone');
 
   perform pg_temp.as_user(bea);
   bal := private.money_balance(bea); theirs := private.money_balance(pia);
   perform public.warehouse_space_take(w);
+  perform pg_temp.as_user(pia);
+  if (public.goods_deal_inbox() -> 'rentedOutM2' ->> p.id)::int <> 250 then raise exception 'rented out area: %', public.goods_deal_inbox() -> 'rentedOutM2'; end if;
+  r := public.warehouse_space_board('NO') -> 'spaces' -> 0;
+  if (r ->> 'slots')::int <> 2 or (r ->> 'floorM2')::int <> 600 or (r ->> 'spaceM2')::int <> 250 then raise exception 'area on the board: %', r; end if;
+  perform pg_temp.as_user(bea);
   if private.money_balance(bea) <> bal - 2000 or private.money_balance(pia) <> theirs + 2000 then raise exception 'space money'; end if;
   perform pg_temp.as_user(pia);
   if jsonb_array_length(public.warehouse_space_board('NO') -> 'spaces' -> 0 -> 'tenants') <> 1 then raise exception 'owner sees tenants'; end if;
