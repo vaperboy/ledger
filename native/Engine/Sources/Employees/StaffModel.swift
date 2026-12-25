@@ -18,6 +18,8 @@ public enum StaffModel {
         return r < 0.2 ? "never" : r < 0.8 ? "normal" : "quick"
     }
 
+    public static func outputFactor(skill: Double) -> Double { 0.75 + 0.5 * skill / 100 }
+
     public static func rampFactor(_ s: StaffMember, week: Int, person: Person?) -> Double {
         if s.raw["w0"] == nil || s.raw["w0"]!.isNull { return 1 }
         let tenure = Double(week - s.hiredWeek)
@@ -53,7 +55,7 @@ public enum StaffModel {
                 pay = s.commissionMode == "mix" ? 1.06 : s.commissionMode == "com" ? 1.12 : 1
             }
             let lazy = (s.str("flag") == "lazy" ? 0.82 : 1) * (s.value("dis").isNull ? 1 : 0.9)
-            t += rampFactor(s, week: week, person: people[s.id]) * tirednessFactor(s) * s.partTimeShare * 0.92 * (0.75 + 0.5 * skill / 100) * lazy * pay
+            t += rampFactor(s, week: week, person: people[s.id]) * tirednessFactor(s) * s.partTimeShare * 0.92 * outputFactor(skill: skill) * lazy * pay
         }
         return t
     }
