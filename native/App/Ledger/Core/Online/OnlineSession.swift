@@ -94,9 +94,16 @@ enum LeaseIssue: String, Identifiable {
     }
 }
 
+enum AccountGameArrival: Equatable, Sendable { case opened, nothingSaved, failed }
+
 enum AccountChoice: Equatable {
     case confirmSignIn(SignInProvider)
     case chooseGame(AccountSwitchOffer)
+
+    func twoGames(playsHere: Bool) -> AccountSwitchOffer? {
+        guard playsHere, case .chooseGame(let offer) = self, offer.savedGame != nil else { return nil }
+        return offer
+    }
 }
 
 @MainActor @Observable
@@ -371,6 +378,24 @@ final class OnlineSession {
         await StoreSession.shared.load()
     }
 
+    func openAccountGame(into store: GameStore) async -> AccountGameArrival {
+        problem = nil
+        isLinking = true
+        defer { isLinking = false }
+        do {
+            guard try await service.accountGame() != nil else { return .nothingSaved }
+        } catch {
+            problem = "Your saved game could not be reached. Try again."
+            return .failed
+        }
+        guard await loadAccountGame(into: store) else {
+            problem = problem ?? notice ?? "Your saved game could not be opened. Try again."
+            return .failed
+        }
+        lastSaveRev = try? await service.saveRevision(slot: 0)
+        return .opened
+    }
+
     private func loadAccountGame(into store: GameStore) async -> Bool {
         guard let text = try? await service.accountGame(), let json = AccountGameCodec.unpack(text) else {
             problem = "Signed in, but the account's game could not be loaded."
@@ -427,7 +452,8 @@ final class OnlineSession {
         if !force, let last = lastGameUpload, Date().timeIntervalSince(last) < 180 { return }
         guard let data = try? JSONEncoder().encode(e.state) else { return }
         let info = AccountGameInfo(updatedAt: Date(), week: e.state.week, title: e.state.companies.first?.name ?? e.state.player.name, day: e.state.day,
-                                   netWorth: e.state.netWorthHistory.last, countryCode: e.state.homeCountryCode, company: e.state.liveCompanies.first?.name, player: e.state.player.name)
+                                   netWorth: e.state.netWorthHistory.last, countryCode: e.state.homeCountryCode, company: e.state.liveCompanies.first?.name, player: e.state.player.name,
+                                   shops: KeptGame.shops(e.state.liveCompanies), shopCount: e.state.liveCompanies.count)
         guard let text = AccountGameCodec.pack(stateJSON: data, info: info) else { return }
         guard !leasePaused else { return }
         do {

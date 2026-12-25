@@ -181,7 +181,6 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testFirstLaunchSignsInAnonymouslyAndCreatesTheProfileWithoutARewardClaim`: owner, 25 Dec 2026, "Add a guest mode now". Now testFirstLaunchIsAGuestAndAsksTheServerForNothing.
 - `test testAnUnreachableServerLeavesTheGuestStateAndNoCrash`: owner, 25 Dec 2026, "Add a guest mode now". Now testAnUnreachableServerKeepsAnAccountHolderWaitingAndNoCrash.
 - `feature Sign in with Apple at first launch, device check`: owner, 25 Dec 2026, "Add a guest mode now". Nothing is lost: the row is now "Guest play, sign in with Apple, device check".
-||||||| acda57244
 - `native/Engine/Sources/Property/Resources/people.json:/reasons/best`: swarm manager, 25 Dec 2026, the person card uses the same rules that decide sales. An unreleased own weight, replaced by CityFootfall and Satisfaction.word.
 - `native/Engine/Sources/Property/Resources/people.json:/reasons/shortQueue`: swarm manager, 25 Dec 2026, the person card uses the same rules that decide sales. An unreleased own weight, replaced by CityFootfall and Satisfaction.word.
 - `native/Engine/Sources/Property/Resources/people.json:/regulars/distanceScale`: swarm manager, 25 Dec 2026, the person card uses the same rules that decide sales. An unreleased own weight, replaced by CityFootfall and Satisfaction.word.
@@ -197,3 +196,5 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/Engine/Sources/Property/Resources/people.json:/stages/student/qualityWeight`: swarm manager, 25 Dec 2026, the person card uses the same rules that decide sales. An unreleased own weight, replaced by CityFootfall and Satisfaction.word.
 - `native/Engine/Sources/Property/Resources/people.json:/stages/worker/priceWeight`: swarm manager, 25 Dec 2026, the person card uses the same rules that decide sales. An unreleased own weight, replaced by CityFootfall and Satisfaction.word.
 - `native/Engine/Sources/Property/Resources/people.json:/stages/worker/qualityWeight`: swarm manager, 25 Dec 2026, the person card uses the same rules that decide sales. An unreleased own weight, replaced by CityFootfall and Satisfaction.word.
+- `native/App/Ledger/Features/Start/StartView.swift` Settings button and intro line for a brand-new player: owner, 25 Dec 2026, sheet "guest-start" approved as drawn. Settings stays in the game and on the start menu of a player who has a game.
+- `native/App/Ledger/Features/Account/SignInButtons.swift` sheet to pick between two games: owner, 25 Dec 2026, replaced by the full page ChooseGamePage.

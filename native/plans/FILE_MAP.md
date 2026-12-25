@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 65 (tabs 5, phone apps 11, systems 46, screens 3).
 - Features with no files: 2.
-- Files read: app 866, engine 982, tours 77, migrations 198, server functions 12, SQL tests 112.
-- Shared infrastructure files (design system, core, test kits; not a feature): 335.
-- Orphans (match no feature and no shared group): 2.
+- Files read: app 873, engine 982, tours 77, migrations 198, server functions 12, SQL tests 112.
+- Shared infrastructure files (design system, core, test kits; not a feature): 336.
+- Orphans (match no feature and no shared group): 5.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -31,7 +31,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Profile | phone app | 19 | 0 | 0 | 1 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 18 | 0 | 4 | 1 |
-| Found a business, trades (72) | system | 17 | 272 | 9 | 9 |
+| Found a business, trades (72) | system | 18 | 272 | 9 | 9 |
 | Run a business (sales, prices, products, customers, marketing) | system | 83 | 276 | 4 | 9 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 5 | 6 | 7 | 1 |
@@ -65,13 +65,13 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | What's new | system | 4 | 0 | 0 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 19 | 1 | 8 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 3 | 2 |
-| Friends, player groups | system | 22 | 12 | 9 | 2 |
+| Friends, player groups | system | 23 | 12 | 9 | 2 |
 | Selling a company | system | 2 | 1 | 4 | 2 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
 | Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 | system | 1 | 1 | 2 | 0 |
 | Cloud backups, the one saved game | system | 1 | 10 | 5 | 0 |
 | Account, delete account, export | system | 6 | 1 | 11 | 0 |
-| Guest play, sign in with Apple, device check | system | 2 | 1 | 9 | 1 |
+| Guest play, sign in with Apple, device check | system | 3 | 1 | 9 | 2 |
 | Full-screen states: No connection, Update required, Back soon | system | 2 | 0 | 1 | 0 |
 | Crash and hang reports (MetricKit), Admin > Launch | system | 1 | 0 | 1 | 0 |
 | Game analytics (our own server) and timing reports | system | 3 | 0 | 2 | 0 |
@@ -227,7 +227,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Found a business, trades (72) (system)
 - Screens and app logic:
-  - `A:Features/Founding/`: CompanyFounding, FoundCompanyScreen, FoundCompanySteps, FoundCompanySummary, FoundingCenter, FoundingDetailsSheet, FoundingMoment, FoundingTotalCard, NewCompanyRoute, PremisesPicker, SalesChannelPicker, StartChoicesLoading, StartCompanyEstimator, TradeChoiceCard
+  - `A:Features/Founding/`: CompanyFounding, FirstTradePage, FoundCompanyScreen, FoundCompanySteps, FoundCompanySummary, FoundingCenter, FoundingDetailsSheet, FoundingMoment, FoundingTotalCard, NewCompanyRoute, PremisesPicker, SalesChannelPicker, StartChoicesLoading, StartCompanyEstimator, TradeChoiceCard
   - `A:Features/Start/`: FounderSetupScreen, StartMenu, StartView
 - Engine rules:
   - `E:Businesses/`: Academy, Advisers, AftermathQueue, Ambitions, AppointmentServices, Appointments, Authority, AutoHire, Balance, BrandPapers, BrandReach, BrandValue, BrandWeek, Brokers, BusinessLocationClose, BusinessRequests, Capacity, CarBrands, CarDealer, CarRepairJobs, CashWatch, CircleBuying, CityMarket, ClubSquad, CommodityMarket, CompanyCarPerk, CompanyCosts, CompanySetup, CompanyWeek, Competitors, Complaints, ComputerLandlords, CounterpartMeeting, CustomerHours, CustomerMix, CustomerPayments, DailyTrade, DayMods, DayOutlook, DealerAddons, Delegation, Demand, DeskNotices, Dismissal, Documents, EconomyPhases, EmployerCosts, EmploymentContract, EnergyMarket, EnergyModel, Engagement, EquipmentMarket, EquipmentOutage, EquipmentOwned, EquipmentUnits, EquipmentWarranty, ExternalSupply, FaceBook, FairRules, FarmFactory, FieldRules, FinanceItemBases, FinanceItems, FinanceManager, FinanceModel, FirstYear, FixedTerm, FleetGoods, FoodRecipes, GameData, Giving, GoodsFlow, GoodsMarket, GoodsUse, GroupPeople, GrowthPaths, Headquarters, IndustrialItems, InvoiceBook, ItemHooks, ItemMarket, ItemModels, ItemTradeGroups+Appointments, ItemTradeGroups+Brokered, ItemTradeGroups+Finance, ItemTradeGroups+Food, ItemTradeGroups+Industrial, ItemTradeGroups+Jobs, ItemTradeGroups+Professional, ItemTradeGroups+Rentals, ItemTradeGroups+Retail, ItemTradeGroups+Transport, ItemTradeGroups+Venues, ItemTradeGroups, KeyAccounts, KnobChange, KnobPreview, Knobs, Lawsuits, LivingWorld, LoanChecks, LocalFame, LocalGoods, LogoCatalogue, MarketEvents, MarketMap, MarketPressure, MarketPrices, MarketPurchasing, MarketSettlements, MarketStockLots, MarketWage, Marketing, NewItemOptions, OfficeChecks, OneName, OnlineSettlements, OpeningChecklist, OverheadShape, OwnListings, OwnerAttention, OwnerHours, OwnerMeetings, PayPlans, PersonalEquipment, Personas, PlaceNames, PlayerDeals, PlayerDealsOnline, PlayerDemand, PlayerInventory, PlayerNewsRules, PlayerRhythm, PlayerStakes, PremisesExtras, PremisesLease, PremisesListings, PremisesLooks, PremisesProposals, PremisesTake, Press, PriceInput, PriceMoves, Pricing, PrivateDeals, ProductArt, ProductNeeds, ProfessionalServices, ProjectDeveloper, ProjectModel, ProjectTenders, ProjectWeek, Providers, PublicExchange, PublicRules, QualityModel, RealPlayers, Receipts, RentalFinanceSetup, RentalHoldings, RentalModel, RentalUnits, RetailItems, Reviews, SaleListings, SalesItems, SalesItemsMix, SalesItemsOffer, SalesItemsRows, SalesItemsScale, SalesItemsSold, SalesWays, SalmonModel, Satisfaction, ServerValuationRules, ShareLog, SharedEconomy, ShareholderBoards, Shelf, SoftwareProducts, SpecialFamilies, SpecialRules, StaffBehaviour, StaffContracts, StaffExpenses, StaffExtras, StaffPerks, StaffProfile, StaffPromises, StaffRoutine, StaffTalks, StaffingPlan, StandingWords, StockHandling, StoreForecast, Stories, Threat, Trade, TradeAssociations, TradeCatalog, TradeRoutes, TradeTables, TradeTuning, TransportCost, TransportItems, Uniforms, Unlocks, UsedCarDealer, UsedCarWeek, UsedCarYard, Valuation, Vat, VehicleCatalog, VehicleRunning, VenueItems, VolumeContracts, VolumeTenders, WealthStatement, Weather, WeatherEvents, WeekEstimate, WholeUnits, WorkLog, WorkerBonus, World, WorldAround, WorldLabour
@@ -235,7 +235,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/`: StartChoices, TradeSupply
 - Server migrations: 0001_accounts_profiles, 0068_device_lease, 0083_audit_fixes, 0108_player_account_tables, 0131_server_holdings_and_account, 0136_security_hardening, 0137_online_only_money, 0190_server_money_is_game_money, 0232_start_city_supply
 - Server SQL tests: start_city_supply
-- Tours: DeviceCheckTour, ScreenShotsTests, FilmTests, LoopTourKit, TutorialTour, FeatureToursFlows, FilmTests+StartMenu, AppleGateTour, LicenceFilmTests
+- Tours: ScreenShotsTests, DeviceCheckTour, FilmTests, LoopTourKit, TutorialTour, FeatureToursFlows, AppleGateTour, FilmTests+StartMenu, LicenceFilmTests
 
 ### Run a business (sales, prices, products, customers, marketing) (system)
 - Screens and app logic:
@@ -508,7 +508,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Friends, player groups (system)
 - Screens and app logic:
   - `A:Core/Online/`: AssociationService, FriendPlayModel, FriendPlayService, MockAssociationService, OnlineSession+FriendPlay, SupabaseAssociations, SupabaseFriendPlay
-  - `A:Features/Account/`: AppleGate, DeviceLeaseSheet, LinkRewardBanner, SignInButtons
+  - `A:Features/Account/`: AppleGate, CityPageParts, DeviceLeaseSheet, LinkRewardBanner, SignInButtons
   - `A:Features/Friends/`: CompareCitiesView, FriendInviteSheet, FriendPlayViews, FriendsScreen, OnlineConfirm, OnlineKit, PeopleHeader, PlayerLookArt, PlayerProfileView
   - `A:Features/Online/`: OnlineScreenState, OnlineStates
 - Engine rules:
@@ -560,12 +560,12 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Guest play, sign in with Apple, device check (system)
 - Screens and app logic:
-  - `A:Features/Account/`: AccountPage, AppleStartGate
+  - `A:Features/Account/`: AccountPage, AppleStartGate, ChooseGamePage
 - Engine rules:
   - `E:OnlineLogic/`: AccountNeeds
 - Server migrations: 0001_accounts_profiles, 0068_device_lease, 0083_audit_fixes, 0119_secure_accounts, 0136_security_hardening
 - Server functions: _shared/app_attest.ts, _shared/app_attest_test.ts, _shared/apple_jws_test.ts, attest/index.ts
-- Tours: TutorialTour
+- Tours: TutorialTour, AppleGateTour
 
 ### Full-screen states: No connection, Update required, Back soon (system)
 - Screens and app logic:
@@ -623,7 +623,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: GameStore, ScreenSummary, TabStack
   - `A:Core/Coach/`: CoachDirector, CoachScript
   - `A:Core/Diagnostics/`: EventProbe, MainThreadWatchdog, NavMeter
-  - `A:Core/Online/`: ActivePlayerCache, AppAttestClient, CityService, HomesOnlineService, LateGameActions, LateGameService, MockOnlineService, OnlineActions, OnlineConfig, OnlineLink, OnlineLive, OnlineService, OnlineSession, OnlineWiring, PlayerBusinessMarketService, RealtimeSocket, ResilientTransport, SupabaseOnlineService, SupabasePlayerDealsService, SupabaseSocialTrade, SupabaseWire
+  - `A:Core/Online/`: ActivePlayerCache, AppAttestClient, CityService, HomesOnlineService, KeptGame, LateGameActions, LateGameService, MockOnlineService, OnlineActions, OnlineConfig, OnlineLink, OnlineLive, OnlineService, OnlineSession, OnlineWiring, PlayerBusinessMarketService, RealtimeSocket, ResilientTransport, SupabaseOnlineService, SupabasePlayerDealsService, SupabaseSocialTrade, SupabaseWire
 - Server and tours: 0084_server_trust.sql, 0086_online_trust.sql, 0130_money_ledger.sql, 0135_server_derived_trust.sql, 0174_ledger_updates_known.sql, 0182_remove_notebook_feature_level.sql, 0189_wallet_amounts_are_game_money.sql, 0194_fines_fees_boards_game_money.sql
 
 ### Design system
@@ -667,6 +667,10 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
+
+**App (3)**
+- `A:Core/`: GameName, HomeCurrency
+- `A:Features/Settings/`: CityHelp
 
 **Server migrations (1)**
 - `S:./`: 0320_city_services.sql

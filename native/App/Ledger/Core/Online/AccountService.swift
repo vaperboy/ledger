@@ -1,5 +1,6 @@
 import Foundation
 import CryptoKit
+import GameCore
 
 enum SignInRequest: Equatable, Sendable {
     case apple(idToken: String, nonce: String)
@@ -13,6 +14,13 @@ enum SignInRequest: Equatable, Sendable {
     }
 }
 
+struct AccountShop: Codable, Equatable, Sendable {
+    static let shown = 3
+
+    var name: String
+    var trade: String?
+}
+
 struct AccountGameInfo: Codable, Equatable, Sendable {
     var updatedAt: Date
     var week: Int?
@@ -22,6 +30,8 @@ struct AccountGameInfo: Codable, Equatable, Sendable {
     var countryCode: String?
     var company: String?
     var player: String?
+    var shops: [AccountShop]?
+    var shopCount: Int?
 }
 
 struct AccountSwitchOffer: Equatable, Sendable {
@@ -87,24 +97,33 @@ enum AccountGameCodec {
 
     static func described(_ text: String) -> AccountGameInfo {
         var info: AccountGameInfo = Self.info(of: text) ?? AccountGameInfo(updatedAt: Date())
-        guard info.netWorth == nil || info.day == nil, let json = unpack(text), let state = try? decoder().decode(StateHead.self, from: Data(json.utf8)) else { return info }
+        guard info.netWorth == nil || info.day == nil || info.shops == nil, let json = unpack(text), let state = try? decoder().decode(StateHead.self, from: Data(json.utf8)) else { return info }
         info.week = info.week ?? state.week
         info.day = info.day ?? state.day
         info.netWorth = info.netWorth ?? state.hist?.nw?.last
         info.countryCode = info.countryCode ?? state.country
-        info.company = info.company ?? state.cos?.first?.name
+        let live: [StateHead.Shop] = (state.cos ?? []).filter { (c: StateHead.Shop) -> Bool in !StateHead.gone.contains(c.status ?? "") }
+        info.shops = info.shops ?? live.prefix(AccountShop.shown).map { (c: StateHead.Shop) -> AccountShop in AccountShop(name: c.name ?? "", trade: c.type) }
+        info.shopCount = info.shopCount ?? live.count
+        info.company = info.company ?? live.first?.name
         info.player = info.player ?? state.player?.name
         return info
     }
 
     private struct StateHead: Decodable {
+        static let gone: Set<String> = [CompanyStatus.sold.rawValue, CompanyStatus.bust.rawValue]
         struct Named: Decodable { var name: String? }
+        struct Shop: Decodable {
+            var name: String?
+            var type: String?
+            var status: String?
+        }
         struct History: Decodable { var nw: [Double]? }
         var week: Int?
         var day: Int?
         var country: String?
         var player: Named?
-        var cos: [Named]?
+        var cos: [Shop]?
         var hist: History?
     }
 

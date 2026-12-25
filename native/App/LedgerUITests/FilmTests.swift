@@ -868,6 +868,7 @@ final class FilmTests: XCTestCase {
         let trade = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'trade-' AND NOT label CONTAINS 'not available'")).firstMatch
         XCTAssertTrue(trade.waitForExistence(timeout: 20))
         trade.tap()
+        tapWhenShown("first-trade-open")
         tapWhenShown("new-company-start")
         app.walkToFoundingSign()
         let pay = app.buttons["new-company-pay"]

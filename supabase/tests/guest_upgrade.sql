@@ -31,6 +31,7 @@ begin
   if not (r ->> 'limited')::boolean then raise exception 'invented cash must be cut: %', r; end if;
   if cash < 190000 or cash > 190000 + 4 * week + 1 then raise exception 'a guest of four weeks brings the start cash and at most four weeks: %', cash; end if;
   if cash <> pg_temp.worth(u) then raise exception 'the answer must be the server balance'; end if;
+  week := 20000 + 0.015 * cash;
   again := (pg_temp.sync(4, 9000000000000) ->> 'cash')::numeric;
   if exists (select 1 from information_schema.columns c where c.table_schema = 'public' and c.table_name = 'player_accounts' and c.column_name = 'week_room') then week := -1; end if;
   if again > cash + week + 1 then raise exception 'the same upload paid again: % then %', cash, again; end if;

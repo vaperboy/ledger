@@ -10,7 +10,7 @@ final class GuestAccountTests: XCTestCase {
     }
 
     private static func savedGame() -> String {
-        AccountGameCodec.pack(stateJSON: Data(#"{"week":40,"day":2,"country":"NO","player":{"name":"Ada"},"cos":[{"name":"Fjord Bakery"}],"hist":{"nw":[1,250000]}}"#.utf8),
+        AccountGameCodec.pack(stateJSON: Data(#"{"week":40,"day":2,"country":"NO","player":{"name":"Ada"},"cos":[{"name":"Old Inn","type":"hotel","status":"sold"},{"name":"Fjord Bakery","type":"bakery","status":"open"},{"name":"Ren","type":"cleaning"}],"hist":{"nw":[1,250000]}}"#.utf8),
                               info: AccountGameInfo(updatedAt: Date(timeIntervalSince1970: 1_800_000_000), week: 40, title: "Fjord Bakery"))!
     }
 
@@ -70,6 +70,10 @@ final class GuestAccountTests: XCTestCase {
         XCTAssertEqual(offer.savedGame?.netWorth, 250_000)
         XCTAssertEqual(offer.savedGame?.company, "Fjord Bakery")
         XCTAssertEqual(offer.savedGame?.player, "Ada")
+        XCTAssertEqual(offer.savedGame?.shops, [AccountShop(name: "Fjord Bakery", trade: "bakery"), AccountShop(name: "Ren", trade: "cleaning")])
+        XCTAssertEqual(offer.savedGame?.shopCount, 2)
+        XCTAssertEqual(online.accountChoice?.twoGames(playsHere: true), offer)
+        XCTAssertNil(online.accountChoice?.twoGames(playsHere: false))
         XCTAssertNil(store.load())
         XCTAssertFalse(online.isSignedIn)
         XCTAssertFalse(wire.paths.contains("/rest/v1/rpc/save_game"))
@@ -91,6 +95,33 @@ final class GuestAccountTests: XCTestCase {
     func testAnUnreadableSavedGameStillCountsAsAGame() {
         XCTAssertNotNil(AccountGameCodec.described("not a save"))
         XCTAssertNil(AccountGameCodec.described("not a save").week)
+    }
+
+    func testTheChoiceShowsNamesDayAndNetWorthOfBothGames() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let shops: [AccountShop] = ["cafe", "bakery", "cleaning"].map { (t: String) -> AccountShop in AccountShop(name: t, trade: t) }
+        let info = AccountGameInfo(updatedAt: now.addingTimeInterval(-3 * 86_400), week: 30, title: nil, day: 3, netWorth: 4_200_000, countryCode: "NO", shops: shops, shopCount: 5)
+        let account = KeptGame.account(info, now: now)
+        XCTAssertEqual(account.played, "Played 3 days ago")
+        XCTAssertEqual(account.day, 214)
+        XCTAssertEqual(account.shops, shops)
+        XCTAssertEqual(account.more, 2)
+        XCTAssertNotNil(account.worth)
+        let old = KeptGame.account(AccountGameInfo(updatedAt: now, week: nil, title: "Fjord", company: "Fjord"), now: now)
+        XCTAssertEqual(old.shops.map { (s: AccountShop) -> String in s.name }, ["Fjord"])
+        XCTAssertNil(old.day)
+        XCTAssertNil(old.worth)
+        let engine = try GameEngine.newGame(countryCode: "UK", playerName: "Gus", seed: 7, story: .fresh, tradeID: "cafe")
+        let phone = KeptGame.playing(engine)
+        XCTAssertEqual(phone.day, GameDay.number(week: engine.state.week, day: engine.state.day))
+        XCTAssertEqual(phone.shops.first?.trade, "cafe")
+        XCTAssertEqual(phone.shops.first?.name, engine.state.liveCompanies.first?.name)
+    }
+
+    func testTheFirstTradeButtonReadsAsASentence() {
+        XCTAssertEqual(FirstTradeWords.open("barber", noun: "hair salon"), "Open a hair salon")
+        XCTAssertEqual(FirstTradeWords.open("event", noun: "event agency"), "Open an event agency")
+        XCTAssertEqual(FirstTradeWords.open("photo", noun: "photographer"), "Open a photographer business")
     }
 
     func testTheGateStopsAGuestOnlyAtSharedThings() async {

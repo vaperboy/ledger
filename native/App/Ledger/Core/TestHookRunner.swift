@@ -106,7 +106,9 @@ enum TestHookRunner {
 
     private static func sampleAccountOffer() -> AccountSwitchOffer {
         AccountSwitchOffer(provider: .apple, playerID: "sample", name: "Alex",
-                           savedGame: AccountGameInfo(updatedAt: Date(), week: 12, title: "Harbour Cafe"))
+                           savedGame: AccountGameInfo(updatedAt: Date(), week: 30, title: "Harbour Cafe", day: 3, netWorth: 4_200_000, countryCode: "UK", company: "Harbour Cafe", player: "Alex",
+                                                      shops: [AccountShop(name: "Harbour Cafe", trade: "cafe"), AccountShop(name: "Lunde Bakery", trade: "bakery"), AccountShop(name: "Clear Homes", trade: "cleaning")],
+                                                      shopCount: 3))
     }
 
     static func open(_ route: String, store: GameStore, ent: Entitlements) -> Bool {

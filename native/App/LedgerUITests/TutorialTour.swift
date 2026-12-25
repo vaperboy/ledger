@@ -5,6 +5,7 @@ final class TutorialTour: LoopTourCase {
     private static let interruptions: [String] = ["founding-continue", "moment-continue", "alarm-choice-0", "alert-continue", "report-continue", "day-event-skip"]
     private static let taps: [String: String] = [
         "Tap here to start your first business.": "home-start-business",
+        "Now tap the button to go on.": "first-trade-open",
         "Tap Open my own to take this business.": "new-company-start",
         "Set it up, then go on at the bottom.": "new-company-review",
         "Go on at the bottom to see the price.": "new-company-review",
@@ -153,9 +154,12 @@ final class TutorialTour: LoopTourCase {
         record(element("account-page").waitForExistence(timeout: 10), "buying on the map asks for an account on a full page", "account-page")
         record(app.buttons["sign-in-apple"].waitForExistence(timeout: 10), "the page has Sign in with Apple", "sign-in-apple")
         shot("guest-account-page")
-        app.buttons["account-page-close"].tap()
+        record(element("account-page-kept").exists, "the page says the progress is kept", element("account-page-kept").label)
+        let later: XCUIElement = app.buttons["account-page-later"]
+        if !later.isHittable { app.swipeUp(velocity: .slow) }
+        later.tap()
         let back: Bool = waitFor("the page closes", within: 8, report: false) { !element("account-page").exists } != nil
-        record(back && buy.exists, "Back returns to the place and nothing is bought", "city-buy still there")
+        record(back && buy.exists, "Not now returns to the place and nothing is bought", "city-buy still there")
     }
 
     func testTheWholeTutorialWithWrongTurns() {
