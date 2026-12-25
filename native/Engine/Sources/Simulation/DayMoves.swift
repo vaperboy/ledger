@@ -109,7 +109,8 @@ public enum DayMove: String, CaseIterable, Sendable {
         if abs(money) >= 1 { parts.append(cur.change(money) + " profit") }
         if parts.isEmpty { parts.append("no change") }
         let costLine: String = c > 0 ? " Costs " + cur.amount(c) + "." : ""
-        return "About " + parts.joined(separator: ", ") + " today." + costLine + lastingLine
+        let when: String = o.daysAhead > 0 ? " in \(o.daysAhead + 1) days." : " on the next open day."
+        return "About " + parts.joined(separator: ", ") + when + costLine + lastingLine
     }
 }
 
@@ -280,25 +281,24 @@ public enum DayMoves {
         let expected: String = customers(Int(saturating: o.arrivals.rounded()))
         var title: String
         var body: String
-        let name: String = co.name
         switch situation {
         case .quiet:
-            title = h.pick(["Quiet day ahead at \(name)", "Slow start at \(name)", "Few customers due at \(name)"])
+            title = h.pick(["A quiet day is coming", "A slow day is coming", "Few customers are expected"])
             body = "About \(expected) expected, room for \(Int(saturating: (o.room ?? 0).rounded()))."
         case .busy:
-            title = h.pick(["Busy day ahead at \(name)", "Crowds due at \(name)", "Full house coming at \(name)"])
+            title = h.pick(["A busy day is coming", "Crowds are expected", "A full house is coming"])
             body = "About \(expected) expected, room for \(Int(saturating: (o.room ?? 0).rounded()))."
         case .full:
-            title = h.pick(["No room today at \(name)", "Doors full at \(name)"])
+            title = h.pick(["No room for customers", "The doors are full"])
             body = "About \(expected) expected, nobody can be served."
         case .lowStock:
-            title = h.pick(["Shelves running low at \(name)", "Stock is thin at \(name)", "Not much left to sell at \(name)"])
+            title = h.pick(["Shelves are running low", "Stock is thin", "Not much left to sell"])
             body = "About \(expected) expected, \(Int(saturating: (o.shelf ?? o.arrivals * o.stockFactor).rounded())) units ready."
         case .strong:
-            title = h.pick(["Strong demand at \(name)", "A good trading day due at \(name)", "Lots of interest at \(name)"])
+            title = h.pick(["Strong demand is coming", "A good day is coming", "Lots of interest ahead"])
             body = "About \(expected) expected, more than on a usual day."
         case .steady:
-            title = h.pick(["Steady day ahead at \(name)", "Normal trade expected at \(name)", "Calm day at \(name)"])
+            title = h.pick(["A steady day is coming", "Normal trade is expected", "A calm day is coming"])
             body = "About \(expected) expected."
         }
         if o.daysAhead > 0 { body += " Plays out in \(o.daysAhead + 1) days." }

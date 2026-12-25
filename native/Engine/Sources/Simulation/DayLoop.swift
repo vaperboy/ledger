@@ -354,7 +354,8 @@ public enum DayOffers {
             let weekly: Double = s.totalWeeklyRent(of: co)
             let fee: Double = max(1, jsRound(weekly))
             let saving: Double = jsRound(weekly * leaseCut * Double(leaseWeeks))
-            return DayOffer(kind: kind, companyID: id, title: "Cheaper lease at \(co.name)", detail: "Rent \(Figures.percent(leaseCut, decimals: 0)) lower for \(leaseWeeks) weeks. Fee \(cur.amount(fee)) now, saves \(cur.amount(saving)).",
+            let keep: String = cur.amount(GameEngine.roughly(max(0, saving - fee) / cur.rate) * cur.rate)
+            return DayOffer(kind: kind, companyID: id, title: "Cheaper rent at \(co.name)", detail: "\(co.name) pays \(cur.amount(fee)) now. Rent is a quarter lower for half a year. You keep about \(keep).",
                             revenue: 0, cost: 0, fee: fee, saving: saving)
         }
     }
@@ -395,7 +396,7 @@ public enum DayOffers {
             Payments.companyPays(&s, companyID: co.id, amount: o.cost, category: "cogs", label: "Bulk order stock")
             return "Bulk order filled: " + cur.change(o.gain)
         case .cheapLease:
-            Payments.companyPays(&s, companyID: co.id, amount: o.fee, category: "rent", label: "Lease change fee")
+            Payments.companyPays(&s, companyID: co.id, amount: o.fee, category: "rent", label: "Fee for cheaper rent")
             if let i = s.companyIndex(co.id) {
                 var flags: JSONValue = s.companies[i].value(CompanyKey.flags)
                 let held: JSONValue = flags["rent27"]
@@ -404,7 +405,7 @@ public enum DayOffers {
                     s.companies[i].set(CompanyKey.flags, flags)
                 }
             }
-            return "Lease signed: rent \(Figures.percent(leaseCut, decimals: 0)) lower for \(leaseWeeks) weeks"
+            return "Cheaper rent agreed: a quarter lower for half a year"
         case .pressStory:
             Payments.companyPays(&s, companyID: co.id, amount: o.fee, category: "mkt", label: "Press story")
             DayLoop.setPending(&s, companyID: co.id) { (p: inout JSONValue) -> Void in p["press"] = .bool(true) }
