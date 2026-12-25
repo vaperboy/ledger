@@ -185,6 +185,7 @@ final class SupplierPageSourceTests: XCTestCase {
     }
 }
 
+@MainActor
 final class SupplyWordsTests: XCTestCase {
     private func line(_ name: String, short: Bool, runsOut: Int, lead: Int) -> SupplyLine {
         SupplyLine(good: GoodID(rawValue: name.lowercased()), name: name, unitName: "", sellerID: "s", sellerName: "S", perWeek: 2, onHand: 0, onTheWay: 0,

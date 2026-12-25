@@ -5,6 +5,7 @@ import Businesses
 import Simulation
 @testable import Ledger
 
+@MainActor
 final class CompanyItemsFaultTests: XCTestCase {
     private func engine() throws -> GameEngine { try GameEngine.showcase(wealthy: true) }
 
