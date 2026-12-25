@@ -36,7 +36,7 @@
     "0033_account_delete.sql",
     "0075_username_owner.sql",
     "0095_username_own_accounts.sql",
-    "0430_apple_revocations.sql"
+    "0455_apple_revocations.sql"
    ],
    "sqltests": [
     "account_delete.sql",
@@ -187,7 +187,8 @@
     "0352_together_social_pushes.sql",
     "0395_funding_pages.sql",
     "0408_city_money_is_game_money.sql",
-    "045*_city_service*.sql"
+    "045*_city_service*.sql",
+    "0431_city_service_game_money.sql"
    ],
    "sqltests": [
     "city_*.sql",

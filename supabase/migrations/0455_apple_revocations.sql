@@ -1,5 +1,3 @@
--- A refresh token whose apple_tokens row goes away (the account was deleted while Apple could not be reached) is kept here
--- until the apple-revoke edge function has revoked it. No user id, and only the service role reads or writes it.
 create table if not exists public.apple_revocations (
   refresh_token text primary key,
   tried_at timestamptz not null default now()
