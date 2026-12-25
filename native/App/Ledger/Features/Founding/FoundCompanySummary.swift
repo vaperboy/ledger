@@ -120,7 +120,7 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
             made.crowding = e.tradeCrowding(tradeID: draft.tradeID, day: StartChoices.day(Date()))
         }
         made.placeRefusal = placeRefusal?.message
-        made.placeBlocks = draft.pick?.buy == true || (placeRefusal != nil && placeRefusal != .notEnoughCash)
+        made.placeBlocks = placeRefusal != nil && placeRefusal != .notEnoughCash
         return made
     }
 

@@ -225,10 +225,7 @@ private struct PlantPicture: View {
     let tradeID: String
 
     var body: some View {
-        MBArt(.file("trade." + tradeID), contentMode: .fit)
-            .frame(maxWidth: .infinity)
-            .frame(height: 210)
-            .accessibilityHidden(true)
+        CompanyTradeScene(tradeID: tradeID, fallback: .file("trade." + tradeID), height: 250)
     }
 }
 

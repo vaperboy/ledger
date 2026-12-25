@@ -79,6 +79,7 @@ struct CompanyProperties: View {
     @State private var loanToValue = 0.4
     @State private var pending: PendingAction? = nil
     @State private var detail: PropertyPick? = nil
+    @State private var paper: SalePaper?
 
     var body: some View {
         MBScroll(lazy: false) {
@@ -91,6 +92,10 @@ struct CompanyProperties: View {
             }
         }
         .mbConfirm($pending)
+        .fullScreenCover(item: $paper) { (p: SalePaper) in
+            SalePaperPage(paper: p) { paper = nil }
+                .environment(store)
+        }
         .navigationDestination(item: $detail) { (p: PropertyPick) in
             PropertyPage(companyID: company.id, snapshot: p.row)
                 .modifier(CompanyColours(companyID: company.id))
@@ -166,8 +171,8 @@ struct CompanyProperties: View {
 
     private func askToBuy(_ L: PropertyListing, _ cur: Currency) {
         let loan: String = loanToValue == 0 ? "No loan." : Figures.percent(loanToValue, decimals: 0) + " loan."
-        pending = PendingAction(title: "Buy this property?", message: "\(L.name)\nPlus 2.5% costs. \(loan)",
-                                button: "Buy for " + cur.compact(L.price), amount: L.price, currency: cur, tone: .investment, icon: "house") { buy(L) }
+        paper = SalePaper(title: "Buy this property", heading: L.name, message: "Plus 2.5% costs. \(loan)",
+                          button: "Sign and buy", amount: cur.compact(L.price)) { buy(L) }
     }
 
     private func buy(_ L: PropertyListing) {
