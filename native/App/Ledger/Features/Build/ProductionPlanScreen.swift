@@ -17,15 +17,19 @@ struct ProductionPlanScreen: View {
                 if let plan {
                     profitCard(plan)
                     if plan.canMakeInputs { sourceCard(plan) }
-                    ForEach(plan.stages) { (stage: PlanStageRead) in stageCard(stage) }
-                    if let next = plan.next {
-                        Button(title(of: next, plan)) { follow(next) }
-                            .buttonStyle(BuildButtonStyle())
-                            .accessibilityIdentifier("plan-next")
-                    }
+                    ForEach(plan.stages) { (stage: PlanStageRead) in stageCard(stage, plan) }
                 } else {
                     MBEmptyState.nothingYet(title: "This cannot be made here.")
                 }
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let plan, let next = plan.next {
+                Button(title(of: next, plan)) { follow(next) }
+                    .buttonStyle(BuildButtonStyle())
+                    .accessibilityIdentifier("plan-next")
+                    .padding(.horizontal, MB.Space.page)
+                    .padding(.vertical, MB.Space.s)
             }
         }
         .buildPage(print: true)
@@ -56,11 +60,26 @@ struct ProductionPlanScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func stageCard(_ stage: PlanStageRead) -> some View {
+    private func number(of step: PlanStepRead, in plan: ProductionPlanRead) -> Int {
+        (plan.stages.flatMap(\.steps).firstIndex { (s: PlanStepRead) -> Bool in s.id == step.id } ?? 0) + 1
+    }
+
+    private func mark(_ step: PlanStepRead, _ plan: ProductionPlanRead) -> some View {
+        Group {
+            if step.done {
+                MBIconView(.check, size: MB.Icon.s, color: MB.gain)
+            } else {
+                Text("\(number(of: step, in: plan))").mbFace(13, 700, MB.ink)
+            }
+        }
+        .mbSlotWell(radius: MBRowMetrics.slot / 2)
+    }
+
+    private func stageCard(_ stage: PlanStageRead, _ plan: ProductionPlanRead) -> some View {
         BuildSection(title: "\(stage.building.title): \(stage.name.lowercased())") {
             ForEach(stage.steps) { (step: PlanStepRead) in
                 HStack(spacing: MB.Space.m) {
-                    MBIconView(step.done ? .check : .chevron, size: MB.Icon.s, color: step.done ? MB.gain : MB.inkFaint)
+                    mark(step, plan)
                     Text(label(step)).mbFace(15, 700, step.done ? MB.inkSoft : MB.ink).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: MB.Space.s)
                     Text(store.compact(step.cost) + (step.weekly ? " a week" : "")).mbFace(15, 600)
