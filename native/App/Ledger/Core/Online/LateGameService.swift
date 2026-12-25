@@ -73,6 +73,7 @@ struct HelpfulRow: Decodable, Equatable, Identifiable, Sendable {
     var helped: Int
     var place: Int
     var mine: Bool
+    var was: Int? = nil
 
     var id: String { player }
 }
@@ -82,6 +83,7 @@ struct HelpfulRead: Decodable, Equatable, Sendable {
         var points: Int
         var helped: Int
         var place: Int
+        var was: Int? = nil
     }
 
     var rows: [HelpfulRow]
@@ -108,6 +110,8 @@ struct MuseumListing: Decodable, Equatable, Identifiable, Sendable {
     var mine: Bool
     var visits: Int
     var loans: [MuseumLoan]? = nil
+    var likes: Int? = nil
+    var liked: Bool? = nil
 
     var id: String { owner + "." + key }
 }
@@ -145,6 +149,10 @@ struct MuseumLendAnswer: Decodable, Equatable, Sendable {
     var until: String
 }
 
+struct SponsorCompanyCard: Decodable, Equatable, Sendable {
+    var day: Int
+}
+
 struct SponsorRoomRead: Decodable, Equatable, Sendable {
     var limit: Double
     var received: Double
@@ -178,6 +186,8 @@ protocol LateGameService: Sendable {
     func museumLendTargets() async throws -> [MuseumLendTarget]
     func lendToMuseum(borrower: String, thing: String, title: String, kind: String, artItemID: String, days: Int) async throws -> MuseumLendAnswer
     func museumLoans() async throws -> MuseumLoansRead
+    func likeMuseum(owner: String) async throws
+    func sponsorCompanyCard(owner: String, company: String) async throws -> SponsorCompanyCard
 }
 
 extension LateGameService {
@@ -194,6 +204,8 @@ extension LateGameService {
     func museumLendTargets() async throws -> [MuseumLendTarget] { throw OnlineError.offline }
     func lendToMuseum(borrower: String, thing: String, title: String, kind: String, artItemID: String, days: Int) async throws -> MuseumLendAnswer { throw OnlineError.offline }
     func museumLoans() async throws -> MuseumLoansRead { throw OnlineError.offline }
+    func likeMuseum(owner: String) async throws { throw OnlineError.offline }
+    func sponsorCompanyCard(owner: String, company: String) async throws -> SponsorCompanyCard { throw OnlineError.offline }
 }
 
 extension SupabaseOnlineService {
@@ -245,6 +257,14 @@ extension SupabaseOnlineService {
     func lendToMuseum(borrower: String, thing: String, title: String, kind: String, artItemID: String, days: Int) async throws -> MuseumLendAnswer {
         try decode(MuseumLendAnswer.self, try await rpcData("museum_lend", ["p_borrower": borrower, "p_thing": thing, "p_title": title, "p_kind": kind,
                                                                             "p_art": artItemID, "p_days": days]))
+    }
+
+    func likeMuseum(owner: String) async throws {
+        _ = try await rpcData("museum_like", ["p_owner": owner])
+    }
+
+    func sponsorCompanyCard(owner: String, company: String) async throws -> SponsorCompanyCard {
+        try decode(SponsorCompanyCard.self, try await rpcData("sponsor_company_card", ["p_owner": owner, "p_company": company], read: true))
     }
 
     func museumLoans() async throws -> MuseumLoansRead {

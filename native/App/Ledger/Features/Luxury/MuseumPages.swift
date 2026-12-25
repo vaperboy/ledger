@@ -185,6 +185,9 @@ struct MuseumPage: View {
                 MBFigureItem(label: "pieces shown", value: "\(read.shownCount)"),
                 MBFigureItem(label: read.theme.map { "for a \($0.word) theme" } ?? "for a theme", value: "\(read.theme?.count ?? 0) of \(read.theme?.needed ?? 3)")
             ])
+            if let tickets = store.engine?.museumTicketsLastWeek, tickets > 0 {
+                BuildLine(label: "Tickets last week", value: store.compact(tickets), ruled: false)
+            }
             if !read.isOpen {
                 Text("The museum opens to visitors at 3 pieces.").mbText(.caption, color: MB.inkSoft)
             }
@@ -437,11 +440,28 @@ struct MuseumVisitPage: View {
             }
         }
         ForEach(Array(m.visit.things.enumerated()), id: \.offset) { (_: Int, t: HomeVisit.Thing) in
-            BuildLine(label: t.title, value: t.kind.capitalized)
+            MuseumLoanCard(title: t.title, line: Self.about(t, owner: m.mine ? "You" : m.name ?? "They"))
+        }
+        if !m.mine {
+            Button((m.liked ?? false) ? "Liked, \(m.likes ?? 1)" : "Like the museum, \(m.likes ?? 0)") {
+                attempt { try await online.service.likeMuseum(owner: owner) }
+            }
+            .buttonStyle(MBSecondaryButtonStyle(size: .small))
+            .frame(minHeight: MB.Space.touch)
+            .disabled(m.liked ?? false)
+            .accessibilityIdentifier("museum-like")
+        } else if let likes = m.likes, likes > 0 {
+            Text("\(likes) \(likes == 1 ? "like" : "likes")").mbText(.caption, color: MB.inkSoft)
         }
         ForEach(m.loans ?? []) { (l: MuseumLoan) in
             MuseumLoanCard(title: l.title, line: "On loan from \(l.name ?? "a player") until \(MuseumLoanWords.day(l.until))")
         }
+    }
+
+    private static func about(_ t: HomeVisit.Thing, owner: String) -> String {
+        let what: String = t.note ?? t.kind.capitalized
+        guard let year = t.year else { return what }
+        return what + " \(owner) bought it in \(year)."
     }
 
     private func book(_ m: MuseumListing, home: FriendHome) -> some View {

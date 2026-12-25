@@ -42,7 +42,10 @@ struct HelpfulBoard: View {
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                 Text("\(mine.place)").mbFace(72, 800, MB.ink, .figure)
-                Text("You helped \(mine.helped) new \(mine.helped == 1 ? "player" : "players")").mbText(.name)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    if let moved = Self.moved(mine.was, mine.place) { Text(moved).mbText(.momentTitle) }
+                    Text("You helped \(mine.helped) new \(mine.helped == 1 ? "player" : "players")").mbText(.name)
+                }
             }
             if let above {
                 let gap: Int = above.points - mine.points + 1
@@ -51,6 +54,17 @@ struct HelpfulBoard: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    static func moved(_ was: Int?, _ place: Int) -> String? {
+        guard let was, was != place else { return nil }
+        let by: Int = abs(was - place)
+        return "\(was > place ? "Up" : "Down") \(by) \(by == 1 ? "place" : "places") this month"
+    }
+
+    static func arrow(_ was: Int?, _ place: Int) -> String {
+        guard let was, was != place else { return "\u{2013}" }
+        return (was > place ? "\u{25B2}" : "\u{25BC}") + "\(abs(was - place))"
     }
 
     private func row(_ r: HelpfulRow) -> some View {
@@ -63,6 +77,7 @@ struct HelpfulBoard: View {
                 }
                 Spacer(minLength: MB.Space.s)
                 Text("\(r.points)").mbText(.dashFigure, color: r.mine ? MB.ground : MB.ink)
+                Text(Self.arrow(r.was, r.place)).mbText(.rowFigure, color: r.mine ? MB.ground : MB.ink).frame(minWidth: 30, alignment: .trailing)
             }
             .padding(.vertical, MB.Space.s)
             .padding(.horizontal, MB.Space.s)
