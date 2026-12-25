@@ -437,13 +437,7 @@ struct WorkerProfileBody: View {
 
     @ViewBuilder private func face(_ s: WorkerProfileSummary) -> some View {
         if let key = s.face {
-            MBArt(key, contentMode: .fit)
-                .frame(height: 260)
-                .frame(maxWidth: .infinity)
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.75), .init(color: .clear, location: 1)],
-                                     startPoint: .top, endPoint: .bottom))
-                .saturation(s.onNotice ? 0 : 1)
-                .accessibilityLabel(s.name)
+            PersonCutout(key: key, name: s.name, height: 260, leaving: s.onNotice)
         } else {
             MBPortrait(face: nil, name: s.name, mood: nil, size: .hero, label: s.name, ring: .none, state: s.onNotice ? .leaving : .rest)
                 .frame(maxWidth: .infinity)

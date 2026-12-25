@@ -172,11 +172,7 @@ struct AbroadOptionsView: View {
         let selected: String? = chosen ?? ranked.first?.code
         let picked: AbroadSummary.OptionLine? = s.options.first { (o: AbroadSummary.OptionLine) -> Bool in o.code == selected }
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            MBArt(.file("ground.bank"))
-                .frame(maxWidth: .infinity)
-                .frame(height: 190)
-                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card))
-                .accessibilityHidden(true)
+            CompanyPageArt(height: 220) { MBArt(.file("ground.bank")) }
 
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(headline(ranked, complete: complete)).mbText(.pageTitle, color: MB.ink)

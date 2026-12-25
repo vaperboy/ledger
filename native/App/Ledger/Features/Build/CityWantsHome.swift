@@ -10,6 +10,8 @@ struct CityWantsSummary: ScreenSummary {
 
 struct CityWantsHome: View {
     var place: CityPlaceRead
+    var price = ""
+    var close: (() -> Void)? = nil
     var build: () -> Void
     @Environment(GameStore.self) private var store
 
@@ -20,8 +22,24 @@ struct CityWantsHome: View {
         let seekers: [CityHomeSeeker] = held?.seekers ?? []
         VStack(alignment: .leading, spacing: 0) {
             if !seekers.isEmpty {
-                Text("Who wants to live here").mbText(.pageTitle).accessibilityAddTraits(.isHeader)
-                Text("Free plot, \(place.place.address)").mbText(.body, color: MB.inkSoft).padding(.bottom, MB.Space.s)
+                HStack(alignment: .top, spacing: MB.Space.s) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Looking for a home here").mbText(.pageTitle).accessibilityAddTraits(.isHeader)
+                        Text("Free plot, \(place.place.address)" + (price.isEmpty ? "" : ", \(price)")).mbText(.body, color: MB.inkSoft)
+                    }
+                    Spacer(minLength: MB.Space.s)
+                    if let close {
+                        Button(action: close) {
+                            MBIconView(.close, size: MB.Icon.m, color: MB.ink)
+                                .frame(width: MB.Space.touch, height: MB.Space.touch)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(MBPressStyle())
+                        .accessibilityLabel("Close")
+                        .accessibilityIdentifier("city-place-close")
+                    }
+                }
+                .padding(.bottom, MB.Space.s)
                 ForEach(Array(seekers.enumerated()), id: \.element.id) { (index: Int, seeker: CityHomeSeeker) in
                     VStack(spacing: 0) {
                         Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)

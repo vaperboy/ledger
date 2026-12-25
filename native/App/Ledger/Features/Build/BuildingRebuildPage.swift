@@ -37,7 +37,7 @@ struct BuildingRebuildPage: View {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 HStack(spacing: MB.Space.s) {
                     picture(read, floors: read.floors, label: "Now, \(read.floors) floors")
-                    Text("\u{203A}").mbFace(28, 700, MB.brass)
+                    Text("\u{203A}").mbFace(24, 800, MB.brassInk).frame(width: 36, height: 36).background(Circle().fill(MB.brass)).accessibilityHidden(true)
                     picture(read, floors: option.floors, label: "New, \(option.floors) floors")
                 }
                 MBSegmented(selection: Binding(get: { option.floors }, set: { (n: Int) in floors = n }), items: read.rebuild.map(\.floors),
@@ -74,11 +74,11 @@ struct BuildingRebuildPage: View {
         let materials: String = option.materials.sorted { $0.value > $1.value }.prefix(4).map { "\($0.value) \($0.key.rawValue)" }.joined(separator: ", ")
         return VStack(spacing: 0) {
             OwnBuildingRow(title: count == 0 ? "No tenants to tell" : count == 1 ? "Notice to 1 tenant" : "Notice to \(count) tenants",
-                           detail: count == 0 ? "Work can start now" : "They move out, then work starts", value: count == 0 ? "" : "\(FloorRules.noticeWeeks) weeks")
+                           detail: count == 0 ? "Work can start now" : "They move out, then work starts", value: count == 0 ? "" : "\(FloorRules.noticeWeeks) weeks", icon: .group)
             MBHairline()
-            OwnBuildingRow(title: "Building time", detail: "20 weeks, plus 5 a floor", value: "\(option.weeks) weeks")
+            OwnBuildingRow(title: "Building time", detail: "20 weeks, plus 5 a floor", value: "\(option.weeks) weeks", icon: .wrench)
             MBHairline()
-            OwnBuildingRow(title: "Knock down and build", detail: materials, value: store.buildingMoney(Double(option.cost)))
+            OwnBuildingRow(title: "Knock down and build", detail: materials, value: store.buildingMoney(Double(option.cost)), icon: .tag)
         }
     }
 

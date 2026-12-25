@@ -374,15 +374,15 @@ struct FranchisingBody: View {
     }
 
     private func pictures(_ s: FranchisingSummary) -> some View {
-        HStack(spacing: MB.Space.xs) {
-            ForEach(s.pictures.indices, id: \.self) { (i: Int) in
-                MBArt(s.pictures[i])
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 120)
-                    .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card))
+        CompanyPageArt(height: 170) {
+            HStack(spacing: MB.Space.xs) {
+                ForEach(s.pictures.indices, id: \.self) { (i: Int) in
+                    MBArt(s.pictures[i], contentMode: .fit)
+                        .frame(maxWidth: .infinity)
+                }
             }
+            .padding(.horizontal, MB.Space.page)
         }
-        .accessibilityHidden(true)
     }
 
     private func headline(_ s: FranchisingSummary, _ cur: Currency) -> some View {
