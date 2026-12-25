@@ -119,6 +119,7 @@ extension FeatureToursTests {
                 snap("boxes-reveal-\(frames)")
                 frames += 1
             }
+            if find(wait: 20, { (h: Hit) -> Bool in h.id == "box-skip-end" || h.id == "box-done" })?.id == "box-skip-end" { _ = tapID("box-skip-end", wait: 3) }
             guard let done = find(wait: 20, { (h: Hit) -> Bool in h.id == "box-done" }) else { return .fail("the box stage never reached its summary with a Done button: \(signature().text)") }
             snap("boxes-summary")
             if has("box-again", wait: 1) { return .fail("Open another is offered after every box was opened") }

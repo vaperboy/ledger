@@ -255,6 +255,7 @@ final class MotionFilmTests: XCTestCase {
         dump("opening")
         pause(6)
         dump("revealed")
+        if app.buttons["box-skip-end"].firstMatch.exists { tap("box-skip-end", settle: 1) }
         if app.buttons["box-done"].firstMatch.exists { tap("box-done", settle: 2) } else if app.buttons["box-keep"].firstMatch.exists { tap("box-keep", settle: 2) }
         end()
     }

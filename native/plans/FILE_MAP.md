@@ -146,7 +146,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Server migrations: 0155_store_catalog, 0183_auctions_real_players, 0365_guest_plans, 0416_refund_frees_held_bids, 0438_recent_purchase_hold, 0439_plan_follows_recreated_account, 0440_refund_reversed, 0441_app_review_sandbox_window, 0568_purchases
 - Server functions: _shared/apple_jws.ts, store-notify/index.ts, store-purchase/index.ts
 - Server SQL tests: cheat_platform_refund_held_bids, guest_plans, plan_after_account_recreated, refund_reversed, review_window
-- Tours: FeatureToursWorld, FeatureToursStore, FeatureToursNavStore, FeatureToursTests, MotionFilmTests, PopupShotsTests, FilmTests, ScreenShotsApps, FeatureToursKit
+- Tours: FeatureToursWorld, FeatureToursStore, MotionFilmTests, FeatureToursNavStore, FeatureToursTests, PopupShotsTests, FilmTests, ScreenShotsApps, FeatureToursKit
 
 ### Bank (phone app)
 - Screens and app logic:
