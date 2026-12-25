@@ -30,7 +30,7 @@ enum PushCategory: String, CaseIterable, Identifiable, Sendable {
         case .money: return "Tax, debt and insurance"
         case .property: return "Homes and building"
         case .rewards: return "Rewards"
-        case .city: return "City auctions and towns"
+        case .city: return "City, contests and projects"
         }
     }
 
@@ -80,7 +80,7 @@ enum PushCategory: String, CaseIterable, Identifiable, Sendable {
         case .money: return "Tax due, money trouble, claims paid and cover renewals"
         case .property: return "Permits, finished buildings, home sales and visits"
         case .rewards: return "When a mission or Battle Pass reward is ready"
-        case .city: return "When you are outbid, win a place or a town opens"
+        case .city: return "Auctions, towns, invitations, openings and contests"
         }
     }
 }
