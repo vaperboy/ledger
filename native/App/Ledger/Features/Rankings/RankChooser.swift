@@ -1,4 +1,5 @@
 import SwiftUI
+import GameCore
 import Simulation
 import Countries
 
@@ -19,7 +20,7 @@ enum RankChoice {
 
     static func line(_ p: RankPick) -> String {
         switch p {
-        case .weekProfit: return "Profit in one game week. Counts after \(RankCount.weeks) game weeks and \(RankCount.days) real days."
+        case .weekProfit: return "Profit in one game week. Counts after \(RankCount.weeks) game weeks and \(RealTimeWords.days(RankCount.days))."
         case .netWorth: return "Everything you own, minus what you owe. Counts from day one."
         case .tradingResult: return "What you made on shares, fees included."
         case .helpful: return "Who helps new players the most."
