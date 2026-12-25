@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Countries
+import Property
 import Simulation
 
 struct CompanyVansCard: View {
