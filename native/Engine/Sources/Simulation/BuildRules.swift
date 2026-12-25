@@ -12,6 +12,7 @@ struct BuildRules {
     let scale: Double
     private let state: GameState
     private let countries: CountryBook
+    let data: GameData
     let marketPrices: [GoodID: Double]
     let autoSell: Set<GoodID>
 
@@ -27,6 +28,7 @@ struct BuildRules {
         production = Self.bundledProduction.scaled(by: scale)
         self.state = state
         countries = data.countries
+        self.data = data
         var tuning = PropertyTuning.bundled.scaled(by: scale)
         for good in production.constructionGoods {
             let list = good.basePrice * state.economy.inflationIndex

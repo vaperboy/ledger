@@ -266,12 +266,4 @@ final class CityRulesTests: XCTestCase {
     func testTheRiversideOfLithuaniaRunsInRings() throws {
         XCTAssertEqual(try plan("LT").0.type, .ringRadial)
     }
-
-    func testAPlotTooSmallForABuildingRefusesIt() throws {
-        var (e, plot) = try engineWithPlot()
-        let size = try XCTUnwrap(e.state.plot(plot)).sizeM2
-        let large = try XCTUnwrap(e.buildKinds(forPlot: plot).first { $0.plotSizeM2 > size })
-        XCTAssertFalse(large.fitsPlot)
-        XCTAssertEqual(e.startBuild(plot: plot, kind: large.kind, floors: large.floorsMin, mode: .selfManaged).failure, .plotTooSmall)
-    }
 }

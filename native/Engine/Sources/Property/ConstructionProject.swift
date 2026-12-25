@@ -37,7 +37,7 @@ public struct ConstructionProject: Codable, Equatable, Sendable, Identifiable {
         self.luxury = min(max(luxury, 1), 3)
         self.mode = mode
         self.state = .planned
-        self.plan = ConstructionPlanner.plan(kind: kind, scope: scope, luxury: self.luxury, country: plot.country, existingFloors: existingFloors, tuning: tuning)
+        self.plan = ConstructionPlanner.plan(kind: kind, scope: scope, luxury: self.luxury, country: plot.country, existingFloors: existingFloors, share: plot.share(kind, tuning: tuning), tuning: tuning)
         self.permitWeeksLeft = 0
         self.delivered = [:]
         self.crewAssigned = 0

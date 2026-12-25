@@ -9,13 +9,21 @@ extension BuildRules {
         guard !s.isFrozen(plotRef) else { return .failure(.assetFrozen) }
         guard s.buildProject(onPlot: plot) == nil else { return .failure(.plotBusy) }
         guard !s.isPlotLetOrOffered(plotRef, world: s.marketWorld) else { return .failure(.plotLet) }
-        guard plot.fits(kind, tuning: property) else { return .failure(.plotTooSmall) }
-        if let why = s.zoneRefusal(kind, plot: plot, of: plotRef, floors: floors) { return .failure(.zone(why)) }
+        if plot.zoned == true {
+            if let why = fitRefusal(s, kind: kind, plot: plot, of: plotRef) { return .failure(.zone(why)) }
+            if let why = s.flatsRefusal(kind, plot: plot, of: plotRef, floors: floors) { return .failure(.zone(why)) }
+        } else {
+            guard plot.fits(kind, tuning: property) else { return .failure(.plotTooSmall) }
+        }
         let range = s.floorRange(kind, plot: plot, of: plotRef, tuning: property(in: plot.country))
         guard range.contains(floors), (1...3).contains(luxury) else { return .failure(.wrongFloors) }
-        let intended = s.intendedKind(ofPlot: plotRef) ?? kind
-        guard property.spec(for: kind).landPriceFactor <= property.spec(for: intended).landPriceFactor else { return .failure(.landTypeMismatch) }
-        guard let project = ConstructionCompletion.newProject(id: s.makeID(), owner: s.playerOwner, plot: plot, kind: kind, floors: floors, luxury: luxury, mode: mode, floorRange: range, tuning: property(in: plot.country)) else { return .failure(.notAllowedHere) }
+        if plot.zoned != true {
+            let intended = s.intendedKind(ofPlot: plotRef) ?? kind
+            guard property.spec(for: kind).landPriceFactor <= property.spec(for: intended).landPriceFactor else { return .failure(.landTypeMismatch) }
+        }
+        var site = plot
+        site.compact = plot.fits(kind, tuning: property) ? nil : true
+        guard let project = ConstructionCompletion.newProject(id: s.makeID(), owner: s.playerOwner, plot: site, kind: kind, floors: floors, luxury: luxury, mode: mode, floorRange: range, tuning: property(in: plot.country)) else { return .failure(.notAllowedHere) }
         return .success(project)
     }
 
@@ -147,6 +155,10 @@ extension GameState {
         let area = plotZoneSpot(plot, of: ref, kind: kind).area
         return BuildRules.zoneRefusal(kind, area: area, sizeM2: plot.sizeM2, country: plot.country, city: plot.city)
             ?? CityZones.flatsRefusal(kind, floors: floors, area: area, country: plot.country, city: plot.city)
+    }
+
+    func flatsRefusal(_ kind: BuildingKind, plot: Plot, of ref: AssetRef, floors: Int) -> String? {
+        CityZones.flatsRefusal(kind, floors: floors, area: plotZoneSpot(plot, of: ref, kind: kind).area, country: plot.country, city: plot.city)
     }
 
     func floorRange(_ kind: BuildingKind, plot: Plot, of ref: AssetRef, tuning: PropertyTuning) -> ClosedRange<Int> {
