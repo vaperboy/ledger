@@ -213,6 +213,10 @@ begin
    where to_regclass(t) is null;
   if missing is not null then raise exception 'reset stopped: the lists name tables that do not exist: %', missing; end if;
   if exists (select 1 from public.auctions where status = 'live') then raise exception 'reset stopped: auctions are still running; wait until they end'; end if;
+  if to_regclass('public.race_stakes') is not null and exists (select 1 from public.race_stakes r
+       where not exists (select 1 from public.race_pots p where p.week = r.week and p.host_id = r.host_id)) then
+    raise exception 'reset stopped: race stakes are not settled; settle them or hand the gold back first';
+  end if;
 end $$;
 
 -- PREVIEW: what goes and what stays
