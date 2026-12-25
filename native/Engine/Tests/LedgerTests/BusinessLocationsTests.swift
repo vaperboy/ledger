@@ -45,6 +45,28 @@ final class BusinessLocationsTests: XCTestCase {
         XCTAssertEqual(e.state.totalSquareMetres(ofBusiness: id), lines[0].squareMetres + lines[1].squareMetres, accuracy: 0.001)
     }
 
+    func testEveryPlaceHasItsOwnProfitAndTheyAddUpToTheCompany() throws {
+        XCTAssertEqual(PlaceFigures.split(profit: 1000, places: [(weight: 3, rent: 100), (weight: 1, rent: 100)]), [800, 200])
+        XCTAssertEqual(PlaceFigures.split(profit: -500, places: [(weight: 1, rent: 0), (weight: 0, rent: 300)]).reduce(0, +), -500, accuracy: 0.001)
+        var (e, id) = try threeLocations()
+        for _ in 0..<70 { _ = e.nextDay() }
+        let profit = try XCTUnwrap(e.state.company(id)?.activityHistory.last?.profit)
+        let figures = e.placeFigures(companyID: id)
+        XCTAssertEqual(figures.count, e.locationLines(companyID: id).count)
+        XCTAssertEqual(figures.values.compactMap(\.profit).reduce(0, +), profit, accuracy: 0.01)
+    }
+
+    func testAVenueSaysHowManySeatsAndANewPlaceHowReadyItIs() throws {
+        let (e, id) = try threeLocations()
+        let lines = e.locationLines(companyID: id)
+        let figures = e.placeFigures(companyID: id)
+        for line in lines { XCTAssertEqual(figures[line.id]?.seats, Int((line.squareMetres * 0.5 / 1.5).rounded(.down))) }
+        XCTAssertEqual(figures[lines[0].id]?.ready, 3)
+        for line in lines.dropFirst() where line.status != .trading {
+            XCTAssertLessThan(try XCTUnwrap(figures[line.id]).ready, 3)
+        }
+    }
+
     func testTheLastLocationCannotBeClosed() throws {
         var e = try ScenarioTests.engine()
         let id = ScenarioTests.start(&e, "cafe")
