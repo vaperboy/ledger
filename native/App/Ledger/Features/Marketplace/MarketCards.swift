@@ -55,9 +55,10 @@ enum MarketPhoto {
             }
             return ArtLibrary.cellSource(.luxury, luxuryFallback[Int(ArtLibrary.stableHash(seed) % UInt64(luxuryFallback.count))])
         }
+        let group: String = ["car", "van", "plane", "boat"].contains(kind) ? "vehicle" : ""
         for name in [family, ref, family.lowercased()] where !name.isEmpty {
             if let found = ArtAsset.source(ArtAsset.equipment(name)) { return found }
-            if let key = ArtLibrary.itemKey(group: "", familyKey: name, seed: seed), let found = ArtLibrary.cellSource(.items, key) { return found }
+            if let key = ArtLibrary.itemKey(group: group, familyKey: name, seed: seed), let found = ArtLibrary.cellSource(.items, key) { return found }
             if let direct = ArtLibrary.cellSource(.items, name) { return direct }
         }
         let pool: [String] = fallbackCells[kind] ?? fallbackCells["equipment"] ?? []
