@@ -86,7 +86,7 @@ public enum ProjectModel {
         let t = specs[bd.id]!
         let tk = Knobs.effect(co, bd, "t", w)
         let pl = Pricing.ticketMultiplier(co, bd, w) / max(0.01, Pricing.jobScale(co) * tk)
-        return t.hv * pl * (1 + (co.reputation - 50) / 500) * (t.premium[segment(co, bd)] ?? 1) * t.priceFactor * SalesItems.averageMultiplier(co)
+        return t.hv * pl * (1 + (co.reputation - 50) / 500) * (t.premium[segment(co, bd)] ?? 1) * t.priceFactor
     }
 
     static func hoursPerWeek(_ bd: Trade, capacity: Double) -> Double {

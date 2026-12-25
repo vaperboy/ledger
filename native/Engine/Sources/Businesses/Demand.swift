@@ -50,7 +50,7 @@ public enum DemandModel {
         let places = Stores.demandFactors(co, bd, w)
         let spread = places.home + places.stores.reduce(0, +)
         if spread != 1 { apply("locations", spread) }
-        apply("choices", Knobs.effect(co, bd, "d", w) * placeFit(co, bd, w))
+        apply("choices", Knobs.effect(co, bd, "d", w))
         let channel = SalesChannel.demandFactor(co, week: w.week, seed: w.state.seed)
         if channel != 1 { apply("channel", channel) }
         apply("economy", 1 + (SharedEconomy.demand(w.state, countryCode: co.countryCode) - 1) * w.balance.sensitivity(trade: bd.id, family: bd.family))
@@ -81,15 +81,6 @@ public enum DemandModel {
         r.storeShares = places.stores.map { $0 / spread }
         applySteps(&r, co, bd, w)
         return r
-    }
-
-    static let placeFitStrength = 4.0
-
-    static func placeFit(_ co: Company, _ bd: Trade, _ w: World) -> Double {
-        let spot = SalesItems.spotStanding(co, w)
-        let standing = Knobs.effect(co, bd, "t", w)
-        guard spot != 1, standing > 0, standing != 1 else { return 1 }
-        return clamp(pow(standing, (spot - 1) * placeFitStrength), 0.75, 1.3)
     }
 
     static let rateSensitivity: [String: Double] = ["estate": 0.8, "realdev": 1.0, "construction": 0.7, "cardealer": 0.9, "carrental": 0.3,

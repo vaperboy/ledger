@@ -39,8 +39,6 @@ public enum StaffModel {
         return false
     }
 
-    public static let moraleKey = "mor"
-
     public static func skill(_ s: StaffMember, person: Person?, salesRoles: Set<String>) -> Double {
         guard let p = person else { return 40 }
         var v = p.skill + s.skillGain - (s.num("nr") > 0 ? 10 : 0)
@@ -57,8 +55,7 @@ public enum StaffModel {
                 pay = s.commissionMode == "mix" ? 1.06 : s.commissionMode == "com" ? 1.12 : 1
             }
             let lazy = (s.str("flag") == "lazy" ? 0.82 : 1) * (s.value("dis").isNull ? 1 : 0.9)
-            let morale = s.value(moraleKey).isNull ? 1 : s.num(moraleKey)
-            t += rampFactor(s, week: week, person: people[s.id]) * tirednessFactor(s) * s.partTimeShare * 0.92 * outputFactor(skill: skill) * lazy * pay * morale
+            t += rampFactor(s, week: week, person: people[s.id]) * tirednessFactor(s) * s.partTimeShare * 0.92 * outputFactor(skill: skill) * lazy * pay
         }
         return t
     }

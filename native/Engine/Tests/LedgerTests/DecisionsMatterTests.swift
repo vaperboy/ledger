@@ -44,22 +44,6 @@ final class DecisionsMatterTests: XCTestCase {
         LeverResult.mean(try Self.seeds.map { try DecisionsProbe.play(bd, seed: $0, choices).profit })
     }
 
-    func testPremiumAtAPremiumPriceSuitsThePrimeSpotAndNotThePoorOne() throws {
-        let bd = try XCTUnwrap(DecisionsProbe.trades().first { $0.id == "barber" })
-        let knob = try XCTUnwrap(DecisionsProbe.qualityKnob(bd))
-        let ladder = DecisionsProbe.ladder(knob)
-        func choices(premium: Bool, prime: Bool) -> Choices {
-            var c = Choices()
-            c.knob = premium ? ladder.last : ladder.first
-            c.price = premium ? 1.25 : 0.8
-            c.location = prime ? 2 : 0
-            return c
-        }
-        let premiumPrime = try meanProfit(bd, choices(premium: true, prime: true)), cheapPrime = try meanProfit(bd, choices(premium: false, prime: true))
-        let premiumPoor = try meanProfit(bd, choices(premium: true, prime: false)), cheapPoor = try meanProfit(bd, choices(premium: false, prime: false))
-        XCTAssertGreaterThan(premiumPrime - cheapPrime, premiumPoor - cheapPoor, "premium gains more from a prime spot than cheap does")
-    }
-
     func testRivalsNextDoorChangeWhatAPriceEarns() throws {
         let bd = try XCTUnwrap(DecisionsProbe.trades().first { $0.id == "cafe" })
         func gainFromHighPrice(rivals: Int, rivalPrice: Double) throws -> Double {
@@ -72,31 +56,6 @@ final class DecisionsMatterTests: XCTestCase {
         let alone = try gainFromHighPrice(rivals: 0, rivalPrice: 1)
         let crowded = try gainFromHighPrice(rivals: 8, rivalPrice: 0.85)
         XCTAssertGreaterThan(alone, crowded, "a high price pays better with no rivals than beside eight cheap ones")
-    }
-
-    func testAJobIsPricedAtThePriceTheOwnerSets() throws {
-        let bd = try XCTUnwrap(DecisionsProbe.trades().first { $0.id == "electrician" })
-        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 101)
-        let id = DecisionsProbe.found(&e, bd, Choices())
-        func hourValue(_ price: Double) throws -> Double {
-            var choice = Choices()
-            choice.price = price
-            var value = 0.0
-            e.update { s, data, _ in
-                DecisionsProbe.prices(&s, id, bd, choice, data: data)
-                if let co = s.company(id) { value = ProjectModel.hourValue(co, bd, World(state: s, data: data)) }
-            }
-            return value
-        }
-        let fair = try hourValue(1)
-        XCTAssertGreaterThan(fair, 0)
-        XCTAssertEqual(try hourValue(1.25) / fair, 1.25, accuracy: 0.001)
-    }
-
-    func testUnderpaidStaffGetLessDone() {
-        XCTAssertEqual(StaffRoutine.morale(gap: 0), 1)
-        XCTAssertLessThan(StaffRoutine.morale(gap: 0.15), 0.92)
-        XCTAssertEqual(StaffRoutine.morale(gap: -0.15), 1)
     }
 
     func testPrintDecisionTable() throws {

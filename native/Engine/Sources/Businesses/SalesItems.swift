@@ -272,9 +272,7 @@ public enum SalesItems {
         let size = members.reduce(0.0) { $0 + max(0.05, $1.size) }
         let avg = size > 0 ? members.reduce(0.0) { $0 + max(0.05, $1.size) * $1.priceFactor } / size : 1
         let quality = 1 + 0.2 * clamp((co.quality - 50) / 50, -1, 1)
-        let spot = spotStanding(co, w)
-        return DemandShape(elasticity: max(0.8, bd.elasticity) * clamp(1 - (spot - 1) * 1.5, 0.8, 1.15),
-                           reference: clamp(pow(max(0.1, avg), 0.6) * quality * spot, 0.75, 1.4), brand: Pricing.brandPull(co))
+        return DemandShape(elasticity: max(0.8, bd.elasticity), reference: clamp(pow(max(0.1, avg), 0.6) * quality, 0.8, 1.3), brand: Pricing.brandPull(co))
     }
 
     static func spotStanding(_ co: Company, _ w: World) -> Double {
