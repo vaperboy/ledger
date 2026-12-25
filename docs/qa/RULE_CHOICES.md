@@ -167,3 +167,4 @@
 - What fits a plot is what the town allows there; size no longer refuses a kind. A building larger than its plot is built smaller (homes, materials, crew cost and upkeep by the same share).
 - A plot bought under the zone rules may hold a kind that would have needed dearer land: the zone rules decide, as they already do for collected money.
 - Paying for a building at once costs the price without the 4% of paying over time, with nothing owed afterwards.
+- "Bought-in help" costs a month: the week's hours at the contract price, the rest at 1.5 times the list price, times 52/12. It sits under More on the Sales page and opens the list where each kind of help has its own choice of supplier.

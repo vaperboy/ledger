@@ -73,6 +73,8 @@ On claude/w-r-services-suppliers (engine tests run, app not compiled, in no buil
 14. Warehouse promised cheaper accounting hours: only goods count.
 15. Warehouse total too high: service hours are no longer in it.
 16. Decimals on monthly totals: whole money.
+17. Widened the same day: for every trade, bought hours are never stock, never run out and never stop a sale; one "Bought-in help" line says what it costs a month and who does it.
+
 ## 25 Dec: the owner's newest screenshots, package staff-facts
 On claude/w-p-staff-facts (not on main, engine tests run on Linux, app not compiled, in no build). Fault numbers as in the package brief.
 - 1. No face: faces given at hiring and on load.
