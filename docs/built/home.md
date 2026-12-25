@@ -9,7 +9,7 @@ Not compiled and not seen on a screen: there is no Mac here. No screenshot was c
 | more | second row opens in place; now holds only Records and Feedback |
 | home-today | built; Today sits under the companies with tighter spacing |
 | results | built (new page, `Features/Home/HomeResultsPage.swift`) |
-| day-report | built |
+| day-report | reshaped to thirteen-screens 1 (D121), see below |
 | whole-day | built |
 | choice | built |
 | offer | built |
@@ -37,6 +37,11 @@ The earlier "Today a little higher, first row without scrolling" no longer holds
 One way in: see native/plans/REMOVALS.md. Under More: Records, Feedback (when it can be sent). "N things need you" is the bell number. The day offer row is the bell and the Inbox. Rivals, your moves, cash changes and tax are on The whole day.
 
 Left for the coordinator: Results (from the profit line) and Records (Profile) both show results over time; merging them needs the Records page's builder. The gold amount and the bell are shortcuts to the Store's gold page and the Inbox, both drawn, so kept. docs/qa/ONE_WAY_IN.md did not exist when this was built.
+
+## Day report first page (thirteen-screens.html, screen 1)
+- [x] Back arrow and date on top, reason headline, figure with its word, seven bars, plain rows with the amount, one button at the bottom. Not compiled, not seen.
+- Kept: paid-off stamp (green line on the company's row), bank line under the figure, "Next day" line, The whole day (lines open there, D107), the day animation and what follows (unchanged).
+- Differs: colours stay the app's own, not the cream of that sheet; rows are one per company (name, reason, that company's result) because the game does not price each reason; the button is the report's next step, with Continue on the arrow; with no next step the button is Continue and there is no arrow; bars appear from three days.
 
 ## Faults (docs/qa/screens34/home-goals-pass.md)
 Fixed with a test: 5/232, 6/248, 15/245, 132/149, 158, 244, 7/157 (word "step"; SeasonPassTests, MBSkinCatalogTests). 8, 9, 10, 235, 275/281 have source checks in HomeInboxFaultTests, not measured layouts.
