@@ -238,7 +238,7 @@ struct CompanySoftwareSection: View {
                   trailing: { Text(cur.compact(p.spent)).mbText(.rowFigure, color: MB.ink) })
             MBFigureGrid(items: [
                 MBFigureItem(label: p.phase == .beta ? "Want to try it" : "Customers", value: "\(p.customers)"),
-                MBFigureItem(label: "Sales last week", value: cur.compact(p.weeklyRevenue)),
+                MBFigureItem(label: "Sales, last 7 days", value: cur.compact(p.weeklyRevenue)),
                 MBFigureItem(label: "Team a month", value: cur.compact(Double(p.coders) * coder)),
             ])
             .mbCard()

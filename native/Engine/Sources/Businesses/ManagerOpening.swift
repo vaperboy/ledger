@@ -30,6 +30,9 @@ public enum ManagerOpening {
                 ManagerModel.recordAction(&s, companyIndex: ci, kind: "equipment", title: "Set up the production line", amount: cost, reason: "Nothing can be made without it")
                 return true
             }
+            if ManagerModel.asksFirst(co, kind: "equipment") {
+                ManagerModel.askOwner(&s, companyIndex: ci, kind: "lines", cost: cost, title: "Set up the production line at \(co.name)", reason: "Nothing can be made without it", data: data)
+            }
         }
         let w = World(state: s, data: data)
         let share = expectedShare(co, week: s.week)

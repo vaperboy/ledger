@@ -30,7 +30,7 @@ struct SupplierListScreen: View {
             let places: SupplierPlacesSummary? = store.summary("supplierPlaces.\(companyID).\(need.good)") { (engine: GameEngine) -> SupplierPlacesSummary in
                 SupplierPlacesSummary.make(engine, companyID: companyID, good: good)
             }
-            let models: [SupplierRowModel] = SupplierListModel.sorted(SupplierListModel.rows(offers: offers, current: current, cur: cur, places: places?.lines ?? [:]), by: sort, offers: offers)
+            let models: [SupplierRowModel] = SupplierListModel.sorted(SupplierListModel.rows(offers: offers, current: current, cur: cur, places: places?.lines ?? [:], metres: places?.metres ?? [:]), by: sort, offers: offers)
             MBScroll {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     header(row?.name ?? need.good, offers: offers, cur: cur, change: SupplierListModel.changeLine(e.goodWeeklyChange(good, companyID: companyID)))

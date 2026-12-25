@@ -246,6 +246,11 @@ struct CompanyTileFace: View {
         .frame(maxWidth: .infinity, minHeight: 96, maxHeight: .infinity, alignment: .topLeading)
         .background(shape.fill(palette.surface))
         .overlay(shape.strokeBorder(warning ? palette.look.loss : Color.clear, lineWidth: 2))
+        .overlay(alignment: .topTrailing) {
+            if warning {
+                Circle().fill(palette.look.loss).frame(width: MB.Space.s, height: MB.Space.s).padding(MB.Space.m).accessibilityHidden(true)
+            }
+        }
         .contentShape(shape)
     }
 }

@@ -213,7 +213,7 @@ struct CompanyProjects: View {
                 Text("\(Int(saturating: board.bookedHours.rounded())) of \(Int(saturating: board.hoursPerWeek.rounded())) h a week").mbText(.caption, color: MB.ink)
             }
             MBHairline()
-            MBRow(title: "Requests taken last week") {
+            MBRow(title: "Requests taken in the last 7 days") {
                 Text("\(board.lastWeekTaken) of \(board.lastWeekRequests)").mbText(.caption, color: MB.ink)
             }
         }

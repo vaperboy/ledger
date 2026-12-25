@@ -275,6 +275,9 @@ struct HomePage: View {
                 .accessibilityIdentifier("home-end-lease")
         }
         if read.noticeGiven { Text("Notice given. The lease ends after next month.").mbText(.caption, color: MB.inkSoft) }
+        if h.isLet && !read.playerLet, let building = store.engine?.home(homeKey)?.buildingRef?.id {
+            HomeLetAgentRow(buildingID: building)
+        }
         if h.isLet && !read.playerLet {
             Button("End the letting") { run { $0.stopLettingHome(homeKey) } }.buttonStyle(MBSecondaryButtonStyle())
         } else if !h.isMain && !h.isLet && !h.isRented {

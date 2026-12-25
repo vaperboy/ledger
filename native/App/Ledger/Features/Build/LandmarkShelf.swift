@@ -113,7 +113,8 @@ final class LandmarkShelf {
             failed[key.text] = nil
             let open: [CityLandmarkOpen] = found.filter { $0.status == "open" }.map { CityLandmarkOpen(kind: $0.kind, upkeepPaid: $0.upkeepPaid) }
             let busy: Bool = held.contains { abs(EventDays.ahead($0.day)) <= 3 }
-            store.act { (e: inout GameEngine) in e.noteCityLandmarks(key.text, open: open, eventThisWeek: busy) }
+            let days: [Int] = held.compactMap { SeasonCatalog.eraDay($0.day) }
+            store.whenIdle { store.act { (e: inout GameEngine) in e.noteCityLandmarks(key.text, open: open, eventThisWeek: busy, events: days) } }
         } catch {
             failed[key.text] = (error as? OnlineError)?.errorDescription ?? "Not available right now."
         }
