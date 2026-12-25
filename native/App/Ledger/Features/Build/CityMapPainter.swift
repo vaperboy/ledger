@@ -26,22 +26,51 @@ struct CityMapPainter {
         lay(wild.patches, context)
         lay(scene.ground, context)
         if zoom >= 0.3 { lay(scene.streetGround, context) }
+        drawGroundColour(context)
         lay(scene.waterways, context)
         lay(scene.terrain.ripples(in: clip, zoom: Double(zoom)), context)
         for one in wild.props { _ = picture(one.art, in: one.box, alpha: 1, context) }
         drawRoads(bridges: false, context)
         drawJunctions(context)
         drawRoads(bridges: true, context)
+        drawStreetColour(context)
         drawTraffic(context)
         drawCars(context)
         drawSites(context)
         for what in scene.order {
             switch what {
-            case .item(let i): if scene.items[i].box.intersects(reach) { drawItem(scene.items[i], context) }
+            case .item(let i): if onScreen(scene.items[i]) { drawItem(scene.items[i], context) }
             case .prop(let i): if zoom >= CityMapScene.picturedFrom && scene.props[i].box.intersects(clip) { drawProp(scene.props[i], context) }
             case .person(let i): if close { drawPerson(scene.people[i], context) }
             }
         }
+    }
+
+    func onScreen(_ item: CityMapItem) -> Bool { item.box.intersects(reach) }
+
+    private var tones: [UInt32] { [CityMapTones.go, CityMapTones.lineYellow, CityMapTones.stop] }
+
+    private func drawGroundColour(_ context: CGContext) {
+        if scene.layer == nil || scene.layer == .traffic { return }
+        let radius: CGFloat = CGFloat(calm.washRadius)
+        let wide: CGRect = clip.insetBy(dx: -radius, dy: -radius)
+        for cell in scene.heat where wide.contains(cell.at) {
+            blot(cell.at, radius: radius, CityMapTones.colour(tones[CityMapHeat.tone(cell.value)], alpha: calm.washAlpha), context)
+        }
+    }
+
+    private func drawStreetColour(_ context: CGContext) {
+        if scene.layer == nil || scene.layer == .traffic || scene.roadTones.count != scene.roads.count { return }
+        let seen: [(road: CityMapRoad, tone: Int)] = zip(scene.roads, scene.roadTones).compactMap { (road: CityMapRoad, tone: Int) -> (road: CityMapRoad, tone: Int)? in
+            tone >= 0 && (!far || road.main) && near(road) ? (road: road, tone: tone) : nil
+        }
+        for (tone, hex) in tones.enumerated() {
+            pave(seen.filter { $0.tone == tone }.map(\.road), CityMapTones.colour(hex, alpha: calm.streetWashAlpha), width: 0.46 * CityMapMetrics.unit * 1.2, context)
+        }
+    }
+
+    private func near(_ road: CityMapRoad) -> Bool {
+        bounds([scene.point(road.from.x, road.from.y), scene.point(road.to.x, road.to.y)]).insetBy(dx: -12, dy: -12).intersects(reach)
     }
 
     private func quad(_ x: Double, _ y: Double, _ width: Double, _ depth: Double, _ z: Double = 0) -> [CGPoint] {
@@ -190,9 +219,7 @@ struct CityMapPainter {
 
     private func drawRoads(bridges: Bool, _ context: CGContext) {
         let tile: Double = CityMapMetrics.unit * 1.2
-        let seen: [CityMapRoad] = scene.roads.filter { (r: CityMapRoad) -> Bool in
-            r.bridge == bridges && bounds([scene.point(r.from.x, r.from.y), scene.point(r.to.x, r.to.y)]).insetBy(dx: -12, dy: -12).intersects(reach)
-        }
+        let seen: [CityMapRoad] = scene.roads.filter { (r: CityMapRoad) -> Bool in r.bridge == bridges && near(r) }
         let main: [CityMapRoad] = seen.filter(\.main)
         let minor: [CityMapRoad] = far ? [] : seen.filter { !$0.main }
         if bridges {
@@ -362,8 +389,8 @@ struct CityMapPainter {
 
     private func standing(_ item: CityMapItem, art: ArtShape, built: CityBuiltLot, _ context: CGContext) -> Bool {
         let ground: [CGPoint] = scene.lot(item), base: CityLotBox = built.base
-        let x: Double = base.x, y: Double = base.farY - base.width, side: Double = base.width
-        fill(ground, colour(CityLandTones.lawn, alpha: 0.7), context)
+        let x: Double = base.x, side: Double = base.width, y: Double = base.farY - base.width
+        fill(ground, glow(item).map { CityMapTones.colour($0, alpha: 0.75) } ?? colour(CityLandTones.lawn, alpha: 0.7), context)
         if art.name.hasPrefix("b|") {
             let kerb: CityLotBox = base.grown(CityLots.leastYard)
             fill(quad(kerb.x, kerb.y, kerb.width, kerb.depth), colour(CityMapTones.paving), context)
@@ -372,21 +399,19 @@ struct CityMapPainter {
         if !item.faded { shadow(x: base.x, y: base.y, wide: base.width, deep: base.depth, height: item.height, context) }
         let front: CityLotPoint = CityMapScene.front(item, art)
         guard picture(art, in: CityMapScene.frame(art, anchoredAt: scene.point(front.x, front.y)), alpha: 1, context) else { return false }
-        if item.shade == .mine && close { flag(at: scene.point(x + side / 2, y + side / 2, item.height), context) }
         if let sign = item.sign, close, !item.faded { word(String(sign.prefix(18)), at: scene.point(x + side * 0.75, y + side, 0.28), size: 7, context) }
         return true
     }
 
+    private func glow(_ item: CityMapItem) -> UInt32? {
+        if item.shade == .mine { return CityMapTones.glassLit }
+        return scene.filtering && item.lifted && (item.free || item.shade == .offer) ? CityMapTones.go : nil
+    }
+
     private func rim(_ item: CityMapItem, _ ground: [CGPoint], _ context: CGContext) {
-        let hex: UInt32
-        switch item.shade {
-        case .mine: hex = CityMapTones.mine
-        case .offer: hex = CityMapTones.offer
-        default:
-            guard item.free && item.lifted && scene.filtering else { return }
-            hex = CityMapTones.freeBuilding
-        }
-        stroke(ground, CityMapTones.colour(hex), width: min(max(1.6, 1.4 / max(zoom, 0.05)), 6), context)
+        let width: CGFloat = min(max(1.6, 1.4 / max(zoom, 0.05)), 6)
+        if let hex = glow(item) { stroke(ground, CityMapTones.colour(hex), width: width, context) }
+        else if item.free && !far { stroke(ground, colour(CityMapTones.paper, alpha: 0.6), width: 1.2, context) }
     }
 
     private func plot(_ item: CityMapItem, _ context: CGContext) {
@@ -397,15 +422,13 @@ struct CityMapPainter {
             if meadow { fill(ground, colour(CityLandTones.meadow[0]), context) } else { stripes(item, ground, context) }
         }
         if item.lawn == "lawn.flowering" && detailed { flowers(item, ground, context) }
-        let asked: Bool = scene.filtering && item.lifted
-        if item.shade == .mine || item.shade == .offer || asked { rim(item, ground, context) }
-        else if item.free && !far { stroke(ground, colour(CityMapTones.paper), width: 2.2, context) }
+        if let hex = glow(item) { fill(ground, CityMapTones.colour(hex, alpha: 0.6), context) }
+        rim(item, ground, context)
         if detailed && !item.works { for prop in item.dressing { _ = picture(prop.art, in: prop.box, alpha: 1, context) } }
         if item.works, let art = item.art {
             let front: CityLotPoint = CityMapScene.front(item, art)
             _ = picture(art, in: CityMapScene.frame(art, anchoredAt: scene.point(front.x, front.y)), alpha: 1, context)
         }
-        if item.shade == .mine && close { flag(at: scene.point(item.middle.x, item.middle.y), context) }
     }
 
     private func flowers(_ item: CityMapItem, _ ground: [CGPoint], _ context: CGContext) {
@@ -455,15 +478,9 @@ struct CityMapPainter {
         context.fillPath()
     }
 
-    private func flag(at: CGPoint, _ context: CGContext) {
-        context.setFillColor(CityMapTones.colour(CityMapTones.ink))
-        context.fill(CGRect(x: at.x - 1, y: at.y - 18, width: 2, height: 18))
-        fill([CGPoint(x: at.x + 1, y: at.y - 18), CGPoint(x: at.x + 13, y: at.y - 14), CGPoint(x: at.x + 1, y: at.y - 10)], CityMapTones.colour(CityMapTones.mine), context)
-    }
-
     private func drawTraffic(_ context: CGContext) {
         guard scene.layer == .traffic else { return }
-        for line in scene.traffic {
+        for line in scene.traffic where near(line.road) {
             let tone: UInt32 = line.level == 0 ? CityMapTones.go : line.level == 1 ? CityMapTones.lineYellow : CityMapTones.stop
             pave([line.road], CityMapTones.colour(tone), width: 0.3 * CityMapMetrics.unit * 1.2, context)
         }

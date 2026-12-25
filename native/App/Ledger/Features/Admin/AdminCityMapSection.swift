@@ -39,7 +39,7 @@ struct AdminCityMapSection: View {
     private var map: some View {
         let hour: Int = Calendar.current.component(.hour, from: Date())
         let job: CitySceneJob? = store.cityMapSummary(key).flatMap {
-            store.citySceneJob(key, summary: $0, filter: .all, need: nil, hour: hour, layer: nil)
+            store.citySceneJob(key, summary: $0, hour: hour)
         }
         return ZStack {
             if let scene = drawn ?? CitySceneKeep.scene(key) {

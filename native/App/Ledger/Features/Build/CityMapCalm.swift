@@ -21,8 +21,8 @@ struct CityMapCalm: Equatable, Sendable {
     var namesFar = 12
     var namesMiddle = 8
     var tagsShown = 8
-    var matchesShown = 12
-    var verdictsShown = 12
+    var matchesShown = 6
+    var streetsShown = 6
     var notesShown = 6
     var gap = CGSize(width: 6, height: 5)
     var tagGap = CGSize(width: 26, height: 22)
@@ -31,39 +31,65 @@ struct CityMapCalm: Equatable, Sendable {
     var good: Double = 0.67
     var bad: Double = 0.34
     var washRadius: Double = 84
-    var washAlpha: Double = 0.34
-    var washFar: Float = 0.6
-    var washSelected: Float = 0.3
+    var washAlpha: Double = 0.3
+    var streetWashAlpha: Double = 0.62
     var forestFar: Double = 0.5
-    var dot: Double = 3.4
     var streetReach: Double = 3
 }
 
 struct CityMapChoice: Equatable, Sendable {
     enum Mode: Equatable, Sendable { case plain, vans, jobs }
+    enum Places: String, Equatable, Sendable, CaseIterable { case rent, buy, mine, jobs }
 
+    private(set) var places: Places?
     private(set) var layer: CityLayer?
-    private(set) var mode: Mode = .plain
+    private(set) var vans = false
+    var seller: CitySeller = .anyone
+
+    var mode: Mode { places == .jobs ? .jobs : vans && places == nil && layer == nil ? .vans : .plain }
+
+    var show: CityShow? {
+        switch places {
+        case .rent: return .rent
+        case .buy: return .buy
+        case .mine: return .mine
+        case .jobs, nil: return nil
+        }
+    }
+
+    var searching: Bool { places == .rent || places == .buy }
+    var hasList: Bool { places != nil }
+    var isEmpty: Bool { places == nil && layer == nil && !vans }
 
     mutating func pick(_ next: CityLayer) {
         layer = layer == next ? nil : next
-        mode = .plain
+        if places == .jobs { places = nil }
     }
 
-    mutating func pickVans() {
-        layer = nil
-        mode = mode == .vans ? .plain : .vans
+    mutating func pick(_ next: Places) {
+        places = places == next ? nil : next
+        seller = .anyone
+        if places == .jobs { layer = nil }
     }
+
+    mutating func pickVans() { vans.toggle() }
 
     mutating func pickJobs() {
+        places = .jobs
         layer = nil
-        mode = .jobs
+        seller = .anyone
     }
 
-    mutating func clear() {
-        layer = nil
-        mode = .plain
+    mutating func dropPlaces() {
+        places = nil
+        seller = .anyone
     }
+
+    mutating func dropLayer() { layer = nil }
+
+    mutating func dropVans() { vans = false }
+
+    mutating func clear() { self = CityMapChoice() }
 }
 
 struct CityMapAsk: Equatable, Sendable {
@@ -86,15 +112,10 @@ struct CityMapStep: Equatable, Sendable {
     }
 }
 
-struct CityMapVerdict: Equatable, Sendable {
-    var placeID: String
+struct CityMapStreetName: Equatable, Sendable {
+    var name: String
     var at: CGPoint
-    var good: Bool
-}
-
-struct CityMapDot: Equatable, Sendable {
-    var at: CGPoint
-    var offer: Bool
+    var angle: Double
 }
 
 struct CityMapJobSpot: Equatable, Sendable {
@@ -106,10 +127,10 @@ struct CityMapJobSpot: Equatable, Sendable {
 struct CityMapCallout: Equatable, Sendable {
     enum Kind: Equatable, Sendable {
         case name
-        case price(plot: Bool)
+        case street(angle: Double)
+        case price(able: Bool, chosen: Bool)
         case own(CityMapOwn)
         case ownDot
-        case verdict(good: Bool)
         case note(CityMapTagRead.Tone)
         case jam
         case job
@@ -124,11 +145,14 @@ struct CityMapCallout: Equatable, Sendable {
     var box: CGRect {
         let words: CGFloat = CGFloat(text.count) * 8.4
         switch kind {
-        case .name: return CGRect(x: -words / 2 - 5, y: -9, width: words + 10, height: 18)
-        case .price: return CGRect(x: -words / 2 - 17, y: -30, width: words + 34, height: 27)
-        case .own: return CGRect(x: -19, y: -44, width: 38, height: 44)
+        case .name: return CGRect(x: -words / 2 - 9, y: -11, width: words + 18, height: 22)
+        case .street(let angle):
+            let wide: CGFloat = words * abs(cos(CGFloat(angle))) + 16 * abs(sin(CGFloat(angle)))
+            let tall: CGFloat = words * abs(sin(CGFloat(angle))) + 16 * abs(cos(CGFloat(angle)))
+            return CGRect(x: -wide / 2, y: -tall / 2, width: wide, height: tall)
+        case .price: return CGRect(x: -words / 2 - 14, y: -40, width: words + 28, height: 40)
+        case .own: return CGRect(x: -words / 2 - 28, y: -44, width: words + 56, height: 44)
         case .ownDot: return CGRect(x: -6, y: -6, width: 12, height: 12)
-        case .verdict: return CGRect(x: -10, y: -10, width: 20, height: 20)
         case .note(.plaque): return CGRect(x: -max(words / 2 + 12, 74), y: -74, width: max(words + 24, 148), height: 74)
         case .note: return CGRect(x: -words / 2 - 10, y: -58, width: words + 20, height: 27)
         case .jam: return CGRect(x: -words / 2 - 10, y: -30, width: words + 20, height: 27)
@@ -141,7 +165,7 @@ struct CityMapCallout: Equatable, Sendable {
     }
 
     var isPrice: Bool { if case .price = kind { return true } else { return false } }
-    var isVerdict: Bool { if case .verdict = kind { return true } else { return false } }
+    var isStreet: Bool { if case .street = kind { return true } else { return false } }
     var isNote: Bool { if case .note = kind { return true } else { return false } }
 }
 
@@ -166,8 +190,9 @@ struct CityMapRoom {
 
 struct CityMapContent: Sendable {
     var labels: [CityMapAreaLabel] = []
+    var streets: [CityMapStreetName] = []
+    var counts: [String: Int] = [:]
     var pins: [CityMapPin] = []
-    var verdicts: [CityMapVerdict] = []
     var notes: [CityMapTag] = []
     var jams: [CGPoint] = []
     var jobs: [CityMapJobSpot] = []
@@ -185,7 +210,7 @@ struct CityMapContent: Sendable {
             kept.append(one)
             return true
         }
-        let plain: Bool = ask.mode == .plain && layer == nil
+        let plain: Bool = ask.mode == .plain
         let close: Bool = step.detail == .street
         var mine: Set<String> = []
         for pin in pins {
@@ -193,27 +218,28 @@ struct CityMapContent: Sendable {
             mine.insert(pin.placeID)
             if !add(Self.bubble(pin, own), gap: .zero) { _ = add(CityMapCallout(id: "own." + pin.placeID, kind: .ownDot, at: pin.at, placeID: pin.placeID), gap: .zero) }
         }
-        if ask.mode == .jobs || plain && !searching && step.detail != .city {
+        if ask.mode == .jobs || plain && !searching && layer == nil && step.detail != .city {
             for job in jobs where ask.mode == .jobs || close || mine.contains(job.placeID) { _ = add(Self.job(job), gap: calm.gap) }
         }
-        let priced: Bool = ask.mode == .plain && (layer == nil || layer == .prices || layer == .free)
-        if priced && (searching || close) {
-            for pin in pins where pin.own == nil && pin.rank <= step.rank && !pin.text.isEmpty { _ = add(Self.price(pin), gap: calm.tagGap) }
+        if plain && (searching || close && layer == nil) {
+            for pin in pins where pin.own == nil && pin.rank <= step.rank && !pin.text.isEmpty { _ = add(Self.price(pin, chosen: false), gap: calm.tagGap) }
         }
-        if ask.mode == .plain && layer != nil && searching {
-            for verdict in verdicts where verdict.good || close && layer != .prices && layer != .free {
-                _ = add(CityMapCallout(id: "verdict." + verdict.placeID, kind: .verdict(good: verdict.good), at: verdict.at, placeID: verdict.placeID), gap: calm.tagGap)
-            }
-        }
-        if ask.mode == .plain && (layer != nil ? step.detail != .city : close && !searching) {
+        if plain && layer == nil && close && !searching {
             for (number, note) in notes.enumerated() { _ = add(CityMapCallout(id: "note.\(number)." + note.text, kind: .note(note.tone), at: note.at, text: note.text), gap: calm.gap) }
         }
-        if ask.mode == .plain && layer == .traffic {
+        if plain && layer == .traffic {
             for (number, jam) in jams.enumerated() { _ = add(CityMapCallout(id: "jam.\(number)", kind: .jam, at: jam, text: "Jam"), gap: calm.gap) }
         }
-        if plain && !searching && step.names {
+        if plain && (!searching || step.detail == .city) && (step.names || searching) {
             let gap: CGSize = step.detail == .city ? calm.nameGapFar : calm.nameGapMiddle
-            for label in labels { _ = add(CityMapCallout(id: "name." + label.name, kind: .name, at: label.at, text: label.name), gap: gap) }
+            for label in labels {
+                let count: Int? = searching ? counts[label.name] : nil
+                let text: String = count.map { label.name + " " + String($0) } ?? label.name
+                _ = add(CityMapCallout(id: "name." + label.name, kind: .name, at: label.at, text: text), gap: gap)
+            }
+        }
+        if plain && !searching && step.detail != .city {
+            for street in streets { _ = add(CityMapCallout(id: "street." + street.name, kind: .street(angle: street.angle), at: street.at, text: street.name), gap: calm.nameGapMiddle) }
         }
         return kept
     }
@@ -221,18 +247,18 @@ struct CityMapContent: Sendable {
     private func only(_ placeID: String) -> [CityMapCallout] {
         var found: [CityMapCallout] = []
         if let pin = pins.first(where: { $0.placeID == placeID }) {
-            if let own = pin.own { found.append(Self.bubble(pin, own)) } else if !pin.text.isEmpty { found.append(Self.price(pin)) }
+            if let own = pin.own { found.append(Self.bubble(pin, own)) } else if !pin.text.isEmpty { found.append(Self.price(pin, chosen: true)) }
         }
         if let job = jobs.first(where: { $0.placeID == placeID }) { found.append(Self.job(job)) }
         return found
     }
 
     private static func bubble(_ pin: CityMapPin, _ own: CityMapOwn) -> CityMapCallout {
-        CityMapCallout(id: "own." + pin.placeID, kind: .own(own), at: pin.at, placeID: pin.placeID)
+        CityMapCallout(id: "own." + pin.placeID, kind: .own(own), at: pin.at, text: pin.name, placeID: pin.placeID)
     }
 
-    private static func price(_ pin: CityMapPin) -> CityMapCallout {
-        CityMapCallout(id: "price." + pin.placeID, kind: .price(plot: pin.kind == .plot), at: pin.at, text: pin.text, placeID: pin.placeID)
+    private static func price(_ pin: CityMapPin, chosen: Bool) -> CityMapCallout {
+        CityMapCallout(id: "price." + pin.placeID, kind: .price(able: pin.able, chosen: chosen), at: pin.at, text: pin.text, placeID: pin.placeID)
     }
 
     private static func job(_ job: CityMapJobSpot) -> CityMapCallout {
@@ -240,7 +266,7 @@ struct CityMapContent: Sendable {
     }
 
     func seen(_ callouts: [CityMapCallout], in window: CGRect, zoom: CGFloat, step: CityMapStep, calm: CityMapCalm = .bundled) -> [CityMapCallout] {
-        var names = 0, prices = 0, verdicts = 0, notes = 0
+        var names = 0, streets = 0, prices = 0, notes = 0
         let mostNames: Int = step.detail == .city ? calm.namesFar : calm.namesMiddle
         let mostPrices: Int = searching ? calm.matchesShown : calm.tagsShown
         return callouts.filter { (one: CityMapCallout) -> Bool in
@@ -250,13 +276,13 @@ struct CityMapContent: Sendable {
                 names += 1
                 return names <= mostNames
             }
+            if one.isStreet {
+                streets += 1
+                return streets <= calm.streetsShown
+            }
             if one.isPrice {
                 prices += 1
                 return prices <= mostPrices
-            }
-            if one.isVerdict {
-                verdicts += 1
-                return verdicts <= calm.verdictsShown
             }
             if one.isNote {
                 notes += 1
@@ -269,7 +295,7 @@ struct CityMapContent: Sendable {
 
 extension CityMapScene {
     var content: CityMapContent {
-        CityMapContent(labels: labels, pins: pins, verdicts: verdicts, notes: tags,
+        CityMapContent(labels: labels, streets: streetNames, counts: matchCounts, pins: pins, notes: tags,
                        jams: traffic.filter { $0.level == 2 }.map { point(Double($0.road.bend.x), Double($0.road.bend.y)) },
                        layer: layer, searching: searching)
     }

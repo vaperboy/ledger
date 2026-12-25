@@ -47,13 +47,20 @@ struct CityLifeScreen: View {
     private(set) var contests: [CityRivalry] = []
     private var asked: Set<CityKey> = []
     var closedParties: Set<String> = []
+    private(set) var awayClosed: Set<CityKey> = []
 
-    func away(_ town: CityKey) -> [CityChange] {
+    func away(_ town: CityKey) -> [CityChange] { awayClosed.contains(town) ? [] : news(town) }
+
+    func news(_ town: CityKey) -> [CityChange] {
         let pick: ([CityChange], Int) -> [CityChange] = CityChange.short
         return pick(changes[town] ?? [], 5)
     }
 
-    func dismissAway(_ town: CityKey) { changes[town] = nil }
+    func dismissAway(_ town: CityKey) { awayClosed.insert(town) }
+
+    func newsCount(_ town: CityKey) -> Int {
+        news(town).count + (parties[town]?.near.filter { !$0.visited && $0.gift == nil }.count ?? 0) + contests.count
+    }
 
     func openParty(_ town: CityKey) -> CityOpeningNear? {
         parties[town]?.near.first { !$0.visited && $0.gift == nil && !closedParties.contains($0.placeID) }

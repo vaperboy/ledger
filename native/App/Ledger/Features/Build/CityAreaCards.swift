@@ -311,37 +311,6 @@ enum CityLandText {
     }
 }
 
-struct CityLegendPill: View {
-    var text: String
-    var words: [CityLegendWord]
-
-    var body: some View {
-        HStack(spacing: MB.Space.m) {
-            ForEach(words, id: \.text) { (word: CityLegendWord) in
-                HStack(spacing: MB.Space.xs) {
-                    swatch(word.look).frame(width: MB.Space.m, height: MB.Space.m)
-                    Text(word.text).mbFace(13, 700, CityMapGlass.ink).lineLimit(1).minimumScaleFactor(0.7)
-                }
-            }
-        }
-        .padding(.horizontal, MB.Space.m)
-        .padding(.vertical, MB.Space.s)
-        .background(Capsule().fill(CityMapGlass.fill))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(text)
-        .accessibilityIdentifier("city-legend")
-    }
-
-    @ViewBuilder private func swatch(_ look: CityLegendWord.Look) -> some View {
-        switch look {
-        case .good: Circle().fill(Color(cgColor: CityMapTones.colour(CityMapTones.go)))
-        case .bad: Circle().fill(Color(cgColor: CityMapTones.colour(CityMapTones.stop)))
-        case .plain: Circle().strokeBorder(CityMapGlass.ink.opacity(0.7), lineWidth: MB.Stroke.icon)
-        case .outline: Rectangle().strokeBorder(Color(cgColor: CityMapTones.colour(CityMapTones.plotLine)), lineWidth: MB.Stroke.rim)
-        }
-    }
-}
-
 enum CityAreaText {
     static func percent(_ points: Int) -> String { Figures.percent(Double(points) / 100, decimals: 0) }
 

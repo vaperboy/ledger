@@ -28,6 +28,10 @@ enum CityMapTones {
     static let freeBuilding: UInt32 = 0x2F7FD1
     static let offer: UInt32 = 0xF0B429
     static let sign: UInt32 = 0x1C6B40
+    static let quiet: UInt32 = 0x6B7568
+    static let well: UInt32 = 0xEAE5D6
+    static let soft: UInt32 = 0xE2EEDF
+    static let listTop: UInt32 = 0x16372A
     static let ink: UInt32 = 0x17261D
     static let paper: UInt32 = 0xFFFFFF
     static let window: UInt32 = 0x54748A

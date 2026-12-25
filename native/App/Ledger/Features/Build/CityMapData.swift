@@ -97,8 +97,9 @@ struct CitySceneStamp: Equatable, Sendable {
 struct CitySceneJob: Sendable {
     var stamp: CitySceneStamp
     var engine: GameEngine
-    var filter: CityMapFilter
-    var need: CityPlaceNeed?
+    var show: CityShow? = nil
+    var seller: CitySeller = .anyone
+    var need: CityPlaceNeed? = nil
     var hour: Int
     var month: Int
     var currency: Currency
@@ -113,18 +114,20 @@ struct CitySceneJob: Sendable {
     func build(serial: Int) -> CityMapScene {
         let e: GameEngine = engine
         let money: Currency = currency
-        let chosen: CityMapFilter = filter
+        let chosen: CityShow? = show
+        let from: CitySeller = seller
         let wanted: CityPlaceNeed? = need
         let shown: CityLayer? = layer
         let renovated: [String: HomeFlip] = flips
         let quick: Bool = bare
-        let asked: Bool = chosen != .all || wanted != nil
+        let asked: Bool = chosen != nil || wanted != nil
+        let priced: Bool = chosen == .rent || chosen == .buy
         let wear: [String: Double] = renovated.mapValues { PlaceLooks.wear(HomeFlipStage.of($0)) }
-        var scene = CityMapScene(places: stamp.read.places, filtering: asked || shown == .free,
-                            matches: { (p: CityPlaceRead) -> Bool in CityMapText.keeps(p, filter: chosen, need: wanted) && (shown != .free || p.status == .free) },
+        var scene = CityMapScene(places: stamp.read.places, filtering: asked,
+                            matches: { (p: CityPlaceRead) -> Bool in CityMapText.keeps(p, show: chosen, seller: from, need: wanted) },
                             price: { (p: CityPlaceRead) -> String in
                                 renovated[p.id].map { (flip: HomeFlip) -> String in "Your house, " + HomeFlipStage.of(flip).rawValue.lowercased() }
-                                    ?? CityMapText.tag(p, currency: money)
+                                    ?? (priced ? money.compact(Double(p.asked)) : CityMapText.tag(p, currency: money))
                             },
                             light: CityMapLight.at(hour: hour, month: month), serial: serial,
                             art: { (p: CityPlaceRead, slot: ArtSlot) -> ArtShape? in quick ? nil : CityMapPictures.art(p, slot: slot, engine: e, flips: wear) },
@@ -134,7 +137,7 @@ struct CitySceneJob: Sendable {
                                 if quick { return nil }
                                 let pieces: [PremisesLookItem] = e.plotDressing(placeID: p.id, area: p.place.area)
                                 return CityLotDress(lawn: pieces.first { $0.slot == .lawn }?.id ?? "", pieces: pieces)
-                            }, searching: asked, owns: CityMapOwn.places(e, in: stamp.read))
+                            }, searching: priced, owns: CityMapOwn.places(e, in: stamp.read), names: CityMapOwn.names(e))
         scene.bare = quick
         let built: [CityLandmarkMark] = marks
         scene.sites = scene.sites.map { (site: CityMapSite) -> CityMapSite in CityLandmarkDressing.dressed(site, built, composer: .bundled) }
@@ -147,12 +150,21 @@ struct CitySceneJob: Sendable {
             }
         if shown == .traffic { scene.traffic = RoadLines.make(levels: traffic, places: stamp.read.places, items: scene.items, roads: scene.roads) }
         scene.overview = CityMapOverview.draw(scene)
-        scene.wash = CityMapWash.picture(scene)
         return scene
     }
 }
 
 extension CityMapOwn {
+    static func names(_ e: GameEngine) -> [String: String] {
+        var found: [String: String] = [:]
+        let home: String? = e.homes().first { $0.isMain }?.buildingRef.flatMap { e.state.cityPlaceID(of: $0) }
+        for company in e.state.companies where company.status.isLive {
+            guard let record = e.state.premisesRecord(ofBusiness: company.id), let placeID = e.state.cityPlaceID(of: record.ref), placeID != home else { continue }
+            found[placeID] = company.name
+        }
+        return found
+    }
+
     static func places(_ e: GameEngine, in read: CityMapRead) -> [String: CityMapOwn] {
         let shops: [String: CityVanMark] = CityVanTrips.marks(e)
         let home: String? = e.homes().first { $0.isMain }?.buildingRef.flatMap { e.state.cityPlaceID(of: $0) }
@@ -257,22 +269,23 @@ extension GameStore {
         prepare("city.map.\(key.text)", stamp: stamp) { (held: GameEngine) -> CityMapSummary in CityMapSummary.make(held, key: key, town: town) }
     }
 
-    func citySceneJob(_ key: CityKey, summary held: CityMapSummary, filter: CityMapFilter, need: CityPlaceNeed?, hour: Int, layer: CityLayer? = nil) -> CitySceneJob? {
+    func citySceneJob(_ key: CityKey, summary held: CityMapSummary, show: CityShow? = nil, seller: CitySeller = .anyone,
+                      need: CityPlaceNeed? = nil, hour: Int, layer: CityLayer? = nil) -> CitySceneJob? {
         guard let engine, let read = held.read else { return nil }
         let needText: String = need.map { "\($0.companyID ?? 0).\($0.trade ?? "").\($0.use ?? "")" } ?? "-"
         let quiet: Bool = CityMapLife.underLoad
         let flips: [String: HomeFlip] = CityFlips.shared.placed(key: key, homeCity: engine.state.player.cityID, places: read.places)
-        let name = "city.scene.\(key.text).\(CityShared.shared.revision).\(filter.rawValue).\(needText).\(hour).\(layer?.rawValue ?? "-").\(quiet).\(CityFlips.shared.revision).\(LandmarkShelf.shared.stamp(key)).\(RoadStore.shared.revision)"
+        let name = "city.scene.\(key.text).\(CityShared.shared.revision).\(show?.rawValue ?? "-").\(seller.rawValue).\(needText).\(hour).\(layer?.rawValue ?? "-").\(quiet).\(CityFlips.shared.revision).\(LandmarkShelf.shared.stamp(key)).\(RoadStore.shared.revision)"
         let added: [CityAddition] = engine.cityAdditions(key.text)
         let stamp = CitySceneStamp(name: added.reduce(name) { $0 + ".\($1.id)" }, week: engine.state.week, read: read)
-        return CitySceneJob(stamp: stamp, engine: engine, filter: filter, need: need, hour: hour, month: held.month, currency: held.currency, layer: layer,
+        return CitySceneJob(stamp: stamp, engine: engine, show: show, seller: seller, need: need, hour: hour, month: held.month, currency: held.currency, layer: layer,
                             quiet: quiet, flips: flips, marks: LandmarkShelf.shared.marks(key), added: added,
                             traffic: RoadStore.shared.levels(key))
     }
 }
 
 struct CityLegendWord: Equatable, Sendable {
-    enum Look: Equatable, Sendable { case good, plain, bad, outline }
+    enum Look: Equatable, Sendable { case good, middle, bad }
 
     var look: Look
     var text: String
@@ -284,6 +297,16 @@ struct CityLegendWord: Equatable, Sendable {
 }
 
 enum CityMapText {
+    static func icon(_ layer: CityLayer) -> MBIcon {
+        switch layer {
+        case .customers: return .team
+        case .prices: return .tag
+        case .traffic: return .hourglass
+        case .noise: return .sound
+        case .free: return .flag
+        }
+    }
+
     static func layer(_ layer: CityLayer) -> String {
         switch layer {
         case .customers: return "Customers"
@@ -294,34 +317,66 @@ enum CityMapText {
         }
     }
 
-    static func headline(_ layer: CityLayer) -> String? {
+    static func headline(_ layer: CityLayer) -> String {
         switch layer {
-        case .customers: return "Who walks past, today"
-        case .noise: return "Noise and smoke now"
-        case .traffic: return "Traffic now"
-        case .prices: return "What places cost here"
-        case .free: return "What is free right now"
-        }
-    }
-
-    static func legend(_ layer: CityLayer) -> String? {
-        switch layer {
-        case .customers: return "Green: many pass by. No colour: some. Red: few."
-        case .prices: return "Green: cheap for this city. No colour: usual. Red: dear."
-        case .noise: return "Green: quiet. No colour: some noise. Red: loud."
-        case .traffic: return nil
-        case .free: return "Green: free and you can pay. Outline: free. No colour: taken."
+        case .customers: return "Customers: how many walk past"
+        case .prices: return "Prices: what places cost"
+        case .noise: return "Noise: how loud it is"
+        case .traffic: return "Traffic: how the roads move"
+        case .free: return "Free: what you can get"
         }
     }
 
     static func key(_ layer: CityLayer) -> [CityLegendWord] {
+        let words: (String, String, String)
         switch layer {
-        case .customers: return [CityLegendWord(.good, "Many pass by"), CityLegendWord(.plain, "Some"), CityLegendWord(.bad, "Few")]
-        case .prices: return [CityLegendWord(.good, "Cheap"), CityLegendWord(.plain, "Usual"), CityLegendWord(.bad, "Dear")]
-        case .noise: return [CityLegendWord(.good, "Quiet"), CityLegendWord(.plain, "Some noise"), CityLegendWord(.bad, "Loud")]
-        case .traffic: return []
-        case .free: return [CityLegendWord(.good, "You can pay"), CityLegendWord(.outline, "Free"), CityLegendWord(.plain, "Taken")]
+        case .customers: words = ("Few", "Some", "Many")
+        case .prices: words = ("Expensive", "Usual", "Cheap")
+        case .noise: words = ("Loud", "Some noise", "Quiet")
+        case .traffic: words = ("Stuck", "Slow", "Moves well")
+        case .free: words = ("Taken", "Yours, or too expensive", "You can pay")
         }
+        return [CityLegendWord(.bad, words.0), CityLegendWord(.middle, words.1), CityLegendWord(.good, words.2)]
+    }
+
+    static func legend(_ layer: CityLayer) -> String {
+        "Red: " + key(layer)[0].text + ". Yellow: " + key(layer)[1].text + ". Green: " + key(layer)[2].text + "."
+    }
+
+    static func best(_ layer: CityLayer, area: String) -> String {
+        switch layer {
+        case .customers: return "Busiest in \(area)."
+        case .prices: return "Cheapest in \(area)."
+        case .noise: return "Quietest in \(area)."
+        case .free: return "Most free places in \(area)."
+        case .traffic: return ""
+        }
+    }
+
+    static func count(_ value: Int) -> String {
+        let words: [String] = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"]
+        return words.indices.contains(value) ? words[value] : String(value)
+    }
+
+    static func yours(_ value: Int) -> String {
+        value == 0 ? "Nothing here is yours yet." : value == 1 ? "One place is yours." : "\(count(value)) places are yours."
+    }
+
+    static func line(_ choice: CityMapChoice, mine: Int, seen: CityMapSeen?, best area: String?) -> String {
+        if let layer = choice.layer { return area.map { best(layer, area: $0) } ?? "" }
+        if choice.searching {
+            let word: String = choice.places == .rent ? "to rent" : "to buy"
+            return seen.map { "\($0.shown) \(word) here." } ?? ""
+        }
+        if choice.places == nil && !choice.vans, let seen, seen.close, seen.shown > 0 {
+            return seen.shown == 1 ? "1 free place here." : "\(seen.shown) free places here."
+        }
+        return yours(mine)
+    }
+
+    static func dayLine(_ day: String, _ rest: String) -> String {
+        if day.isEmpty { return rest }
+        return rest.isEmpty ? day + "." : day + ". " + rest
     }
 
     static func vans(_ out: Int, week: Int) -> String {
@@ -331,35 +386,16 @@ enum CityMapText {
         return out == 0 ? "No vans out now. " + said : said + ", \(out) on the road now"
     }
 
-    static func line(_ choice: CityMapChoice, day: String, vans: Int, week: Int = 0, traffic: Bool) -> String {
-        if choice.mode == .vans { return CityMapText.vans(vans, week: week) }
-        if choice.layer == .traffic && !traffic { return day }
-        return choice.layer.flatMap(headline) ?? day
+    static func keeps(_ read: CityPlaceRead, show: CityShow?, seller: CitySeller = .anyone, need: CityPlaceNeed?) -> Bool {
+        (show.map { read.shows($0, from: seller) } ?? true) && (need?.keeps(read) ?? true)
     }
 
-    static func keeps(_ read: CityPlaceRead, filter: CityMapFilter, need: CityPlaceNeed?) -> Bool {
-        filter.keeps(read) && (need?.keeps(read) ?? true)
-    }
-
-    static func title(_ filter: CityMapFilter) -> String {
-        switch filter {
-        case .all: return "All"
-        case .freePlots: return "Free plots"
-        case .freeBuildings: return "Free buildings"
+    static func title(_ places: CityMapChoice.Places) -> String {
+        switch places {
+        case .rent: return "To rent"
+        case .buy: return "To buy"
         case .mine: return "Mine"
-        case .forRent: return "For rent"
-        case .forSale: return "For sale"
-        }
-    }
-
-    static func empty(_ filter: CityMapFilter) -> String {
-        switch filter {
-        case .all: return "There are no places here."
-        case .freePlots: return "No plot is free here right now."
-        case .freeBuildings: return "No building is free here right now."
-        case .mine: return "You hold nothing in this city yet."
-        case .forRent: return "Nothing is for rent here right now."
-        case .forSale: return "No one is selling here right now. Free places can be bought from the city."
+        case .jobs: return "Jobs"
         }
     }
 
@@ -381,12 +417,9 @@ enum CityMapText {
 
     static func bought(_ read: CityPlaceRead) -> Bool { read.offer?.isSale ?? (read.place.floorM2 == 0 || read.place.kind == .house) }
 
-    static func cost(_ read: CityPlaceRead) -> Double { Double(read.offer?.price ?? (bought(read) ? read.price : read.monthlyRent)) }
-
     static func tag(_ read: CityPlaceRead, currency: Currency) -> String {
         if read.offer == nil && read.status != .free { return "" }
-        let money: String = currency.compact(cost(read))
-        return bought(read) ? "Buy " + money : "Rent " + money + " a month"
+        return (bought(read) ? "Buy " : "Rent ") + currency.compact(Double(read.asked))
     }
 
     static func state(_ read: CityPlaceRead) -> String {

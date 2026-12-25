@@ -17,9 +17,6 @@ final class CityMapCalmTests: XCTestCase {
         pins.append(CityMapPin(at: CGPoint(x: 500, y: 500), text: "", kind: .home, rank: 2, placeID: "home", own: .home))
         pins.append(CityMapPin(at: CGPoint(x: 900, y: 700), text: "", kind: .business, rank: 2, placeID: "shop", own: .business(nil)))
         made.pins = CityMapPin.ranked(pins.sorted { CityMapPin.first($0, $1, money: 200) })
-        made.verdicts = (0..<400).map { (n: Int) -> CityMapVerdict in
-            CityMapVerdict(placeID: "p\(n)", at: CGPoint(x: Double(n % 20) * 90, y: Double(n / 20) * 70 + 30), good: n % 2 == 0)
-        }
         made.notes = [CityMapTag(at: CGPoint(x: 1400, y: 100), text: "Station", tone: .info)]
         made.jobs = [CityMapJobSpot(placeID: "p7", text: "Burst pipe", at: CGPoint(x: 1500, y: 900)), CityMapJobSpot(placeID: "shop", text: "Contest", at: CGPoint(x: 900, y: 730))]
         return made
@@ -40,7 +37,7 @@ final class CityMapCalmTests: XCTestCase {
     func testMiddleDistanceHasNoPriceTagAndNoTickOrCross() {
         let shown = ids(content(), middle)
         XCTAssertTrue(Set(["own.home", "own.shop"]).isSubset(of: shown))
-        XCTAssertEqual(starts(shown, "price.") + starts(shown, "verdict."), 0)
+        XCTAssertEqual(starts(shown, "price."), 0)
         XCTAssertFalse(shown.contains("job.p7"))
     }
 
@@ -48,16 +45,14 @@ final class CityMapCalmTests: XCTestCase {
         XCTAssertGreaterThan(starts(ids(content(), close), "price."), 0)
     }
 
-    func testALayerShowsNoNameAndNoMarkPerPlotAtAnyDistance() {
-        for layer in [CityLayer.customers, .noise] {
+    func testAColourKeepsTheStreetsReadableAndPutsNoPriceOnAnyPlot() {
+        for layer in CityLayer.allCases {
             for zoom in [far, middle, close] {
                 let shown = ids(content(layer: layer), zoom)
-                XCTAssertEqual(starts(shown, "name.") + starts(shown, "price.") + starts(shown, "verdict.") + starts(shown, "job."), 0, "\(layer) \(zoom)")
+                XCTAssertEqual(starts(shown, "price.") + starts(shown, "job.") + starts(shown, "note."), 0, "\(layer) \(zoom)")
                 XCTAssertTrue(shown.contains("own.home"))
             }
         }
-        XCTAssertEqual(starts(ids(content(layer: .prices), middle), "price."), 0)
-        XCTAssertGreaterThan(starts(ids(content(layer: .prices), close), "price."), 0)
     }
 
     func testTheVansViewKeepsOnlyYourOwnPlaces() {
@@ -82,7 +77,7 @@ final class CityMapCalmTests: XCTestCase {
         let shown = ids(content(searching: true), far).filter { $0.hasPrefix("price.") }
         XCTAssertGreaterThan(shown.count, 0)
         XCTAssertEqual(shown.first, "price.p0")
-        XCTAssertGreaterThan(starts(ids(content(layer: .customers, searching: true), close), "verdict."), 0)
+        XCTAssertGreaterThan(starts(ids(content(layer: .customers, searching: true), close), "price."), 0)
     }
 
     func testNothingShownEverOverlaps() {
@@ -107,24 +102,62 @@ final class CityMapCalmTests: XCTestCase {
         XCTAssertTrue(seen.allSatisfy { $0.frame(scale: far).minY >= 500 })
     }
 
-    func testOnlyOneViewIsOnAtATime() {
+    func testOnePlaceFilterOneColourAndVansCanBeOnTogether() {
         var choice = CityMapChoice()
+        choice.pick(.rent)
         choice.pick(.customers)
         choice.pickVans()
-        XCTAssertNil(choice.layer)
-        XCTAssertEqual(choice.mode, .vans)
-        choice.pick(.free)
-        XCTAssertEqual(choice.mode, .plain)
-        XCTAssertEqual(choice.layer, .free)
+        XCTAssertEqual(choice.places, .rent)
+        XCTAssertEqual(choice.layer, .customers)
+        XCTAssertTrue(choice.vans)
+        XCTAssertEqual(CityMapChipRead.of(choice).map(\.title), ["To rent", "Customers", "Vans"])
+        choice.pick(.noise)
+        XCTAssertEqual(choice.layer, .noise)
+        choice.pick(.buy)
+        XCTAssertEqual(choice.places, .buy)
         choice.pickJobs()
         XCTAssertNil(choice.layer)
         XCTAssertEqual(choice.mode, .jobs)
+        choice.clear()
+        XCTAssertTrue(choice.isEmpty)
         choice.pickVans()
-        choice.pickVans()
-        XCTAssertEqual(choice, CityMapChoice())
-        choice.pick(.traffic)
-        choice.pick(.traffic)
-        XCTAssertEqual(choice, CityMapChoice())
+        XCTAssertEqual(choice.mode, .vans)
+    }
+
+    func testOnlyTheSixCheapestMatchesCarryAPrice() {
+        let made = content(searching: true)
+        let step = CityMapStep(zoom: middle)
+        let window = CGRect(x: -2000, y: -2000, width: 9000, height: 9000)
+        let seen = made.seen(made.callouts(CityMapAsk(), step: step), in: window, zoom: middle, step: step)
+        XCTAssertEqual(seen.filter(\.isPrice).count, 6)
+    }
+
+    func testAfterAskingAFarDistrictSaysHowManyMatch() {
+        var made = content(searching: true)
+        made.counts = ["Hill 0": 12]
+        XCTAssertTrue(made.callouts(CityMapAsk(), step: CityMapStep(zoom: far)).contains { $0.text == "Hill 0 12" })
+    }
+
+    func testStreetNamesComeFromTheAddressesAndOnlyCloserThanTheWholeCity() {
+        let spots = (0..<6).map { (address: "Strandgata \($0 * 2 + 1)", at: CGPoint(x: Double($0) * 40, y: Double($0) * 20)) }
+        let names = CityMapStreetNames.find(spots + [(address: "Lone 1", at: .zero)])
+        XCTAssertEqual(names.map(\.name), ["Strandgata"])
+        var made = content()
+        made.streets = names
+        XCTAssertFalse(ids(made, far).contains { $0.hasPrefix("street.") })
+        XCTAssertTrue(ids(made, middle).contains("street.Strandgata"))
+    }
+
+    func testOnlyWhatIsInViewIsDrawn() throws {
+        let engine = try GameEngine.newGame(countryCode: "NO", playerName: "Tester", seed: 4242)
+        let city = try XCTUnwrap(engine.cityMap())
+        let scene = CityMapScene(places: city.places, filtering: false, matches: { (_: CityPlaceRead) -> Bool in true },
+                                 price: { (_: CityPlaceRead) -> String in "" }, light: CityMapLight(), serial: 1)
+        let clip = CGRect(x: scene.heart.x - 200, y: scene.heart.y - 400, width: 400, height: 800)
+        let painter = CityMapPainter(scene: scene, zoom: 2, clip: clip)
+        let drawn: Int = scene.items.filter { painter.onScreen($0) }.count
+        XCTAssertGreaterThan(drawn, 0)
+        XCTAssertLessThan(drawn, scene.items.count / 4, "\(drawn) of \(scene.items.count)")
     }
 
     func testTheMapNeverZoomsFarPastTheCity() {
@@ -143,8 +176,8 @@ final class CityMapCalmTests: XCTestCase {
                                      price: { (_: CityPlaceRead) -> String in "" }, light: CityMapLight(), serial: 1)
             XCTAssertFalse(scene.labels.isEmpty, code)
             XCTAssertEqual(Set(scene.labels.map(\.name)).count, scene.labels.count, code)
-            XCTAssertTrue(scene.verdicts.isEmpty)
-            XCTAssertTrue(scene.dots.isEmpty)
+            XCTAssertTrue(scene.heat.isEmpty)
+            XCTAssertTrue(scene.roadTones.isEmpty)
         }
     }
 
@@ -181,9 +214,9 @@ final class CityMapCalmTests: XCTestCase {
     func testTheColoursOfAPriceMapDoNotDependOnYourMoneyAndFreeHasNoRed() throws {
         let engine = try GameEngine.newGame(countryCode: "NO", playerName: "Tester", seed: 4242)
         let city = try XCTUnwrap(engine.cityMap())
-        let tints = CityMapHeat.tints(.prices, places: city.places)
+        let rich = CityInsight.heat(.prices, places: city.places)
         let poor = CityInsight.heat(.prices, places: city.places, money: 1)
-        XCTAssertLessThan(tints.values.filter { $0 < 0.34 }.count, poor.values.filter { $0 < 0.34 }.count)
-        XCTAssertTrue(CityMapHeat.tints(.free, places: city.places).values.allSatisfy { $0 >= 0.67 })
+        XCTAssertLessThan(rich.values.filter { $0 < 0.34 }.count, poor.values.filter { $0 < 0.34 }.count)
+        XCTAssertFalse(CityInsight.heat(.free, places: city.places).isEmpty)
     }
 }

@@ -37,6 +37,25 @@ enum CityPlaceWords {
         return "\(place.status == .free ? free : kind), \(place.place.address)"
     }
 
+    static func offered(_ place: CityPlaceRead) -> String {
+        let word: String
+        switch place.place.kind {
+        case .shopBuilding: word = "Shop"
+        case .office: word = "Office"
+        case .warehouse: word = "Warehouse"
+        case .farm: word = "Farm"
+        case .forest: word = "Forest"
+        case .house: word = "House"
+        case .emptyPlot: word = "Plot"
+        }
+        let plot: Bool = place.place.floorM2 == 0
+        return "\(plot ? "Plot" : word) to \(place.forBuying ? "buy" : "rent"), \(place.place.address)"
+    }
+
+    static func offer(_ place: CityPlaceRead) -> String {
+        place.forBuying ? "Free now. The city sells it." : "Empty now. The city rents it out."
+    }
+
     static func size(_ place: CityPlaceRead, currency: Currency) -> String {
         var parts: [String] = [place.place.floorM2 > 0 ? "\(place.place.floorM2) m\u{00B2}" : "\(place.place.landM2) m\u{00B2} of land"]
         if place.place.floorM2 > 0 { parts.append(place.place.floors == 1 ? "1 floor" : "\(place.place.floors) floors") }
@@ -111,6 +130,11 @@ struct CityPlacePanel: View {
     private var standard: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             if !seekersShown { title }
+            if !seekersShown && place.status == .free {
+                MBHairline()
+                stats
+                MBHairline()
+            }
             if let read = summary.read, place.status == .taken { CityPlaceStory(read: read, place: place, currency: summary.currency) }
             if let read = summary.read {
                 if let noise = store.memo(held("noise"), { $0.cityNoise(place.id, in: read) }) ?? nil {
@@ -174,12 +198,45 @@ struct CityPlacePanel: View {
             .accessibilityIdentifier("city-residents")
     }
 
+    private var cheapness: (text: String, good: Bool) {
+        let value: Double? = summary.read.flatMap { read in
+            store.memo(held("cheap")) { (e: GameEngine) -> Double? in CityInsight.heat(.prices, places: read.places, money: e.state.cash)[place.id] } ?? nil
+        }
+        return CityListRead.verdict(value, buying: place.forBuying, able: Double(place.asked) <= (store.engine?.state.cash ?? 0))
+    }
+
+    private var stats: some View {
+        let verdict = cheapness
+        let floor: Bool = place.place.floorM2 > 0
+        return HStack(alignment: .top, spacing: MB.Space.s) {
+            stat(summary.currency.compact(Double(place.asked)), place.forBuying ? verdict.text : "a month, " + verdict.text, good: verdict.good)
+            stat(floor ? "\(place.place.floorM2) m\u{00B2}" : "\(place.place.landM2) m\u{00B2}", floor ? "floor space" : "of land")
+            if floor { stat(place.place.floors == 1 ? "1 floor" : "\(place.place.floors) floors", "all yours") }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("city-stats")
+    }
+
+    private func stat(_ value: String, _ words: String, good: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(value).mbFace(17, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
+            Text(words).mbFace(12, good ? 700 : 500, good ? MB.gain : MB.inkSoft).lineLimit(2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private var title: some View {
         HStack(alignment: .top, spacing: MB.Space.s) {
+            if place.status == .free { CityPlaceThumb(place: place) }
             VStack(alignment: .leading, spacing: 0) {
-                Text(CityPlaceWords.heading(place)).mbFace(17, 800, MB.ink, .title).lineLimit(2)
-                Text(CityPlaceWords.size(place, currency: summary.currency)).mbFace(12, 500, MB.inkSoft).lineLimit(2)
-                Text(CityMapText.state(place)).mbFace(12, 700, place.status == .mine ? MB.gain : MB.ink).lineLimit(2)
+                if place.status == .free {
+                    Text(CityPlaceWords.offered(place)).mbFace(17, 800, MB.ink, .title).lineLimit(3)
+                    Text(CityPlaceWords.offer(place)).mbFace(12, 500, MB.inkSoft).lineLimit(2)
+                } else {
+                    Text(CityPlaceWords.heading(place)).mbFace(17, 800, MB.ink, .title).lineLimit(2)
+                    Text(CityPlaceWords.size(place, currency: summary.currency)).mbFace(12, 500, MB.inkSoft).lineLimit(2)
+                    Text(CityMapText.state(place)).mbFace(12, 700, place.status == .mine ? MB.gain : MB.ink).lineLimit(2)
+                }
                 if place.place.starter && place.status != .taken {
                     Text(CityPlaceWords.reserved).mbFace(12, 700, MB.brass).lineLimit(2).accessibilityIdentifier("city-reserved")
                 }
