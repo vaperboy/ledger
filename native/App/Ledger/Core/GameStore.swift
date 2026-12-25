@@ -931,6 +931,15 @@ final class GameStore {
         if let id = route.companyID { carriedSteps = CarriedSteps(companyID: id, steps: steps.fromTheTop) }
     }
 
+    func switchFromMore(to companyID: Int) {
+        let t = tab
+        var base = path(for: t)
+        if case .companySettings? = base.last { base.removeLast() }
+        if base.last?.companyID != nil { base.removeLast() }
+        MBHaptics.play(.select)
+        setStack(t, base + [.company(companyID)])
+    }
+
     func takeCarriedSteps(for companyID: Int) -> CompanyBackSteps? {
         guard let carried = carriedSteps, carried.companyID == companyID else { return nil }
         carriedSteps = nil

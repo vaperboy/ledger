@@ -70,7 +70,6 @@ struct CompanySettings: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            CompanyPageArt(height: 210) { CompanyBackdrop(backdropID: engine.companyBackdrop(companyID: company.id), tradeID: company.type) }
             if let s = summary { rows(s) }
         }
         .companyRename(companyID: company.id, isPresented: $renaming)
@@ -79,7 +78,6 @@ struct CompanySettings: View {
     private func rows(_ s: CompanySettingsSummary) -> some View {
         let cur: Currency = engine.currency(for: company)
         return MBRowStack {
-            row(.edit, "Look", "Colour, logo, building", "settings-look") { store.push(.wardrobeBusiness(company.id)) }
             row(.tag, "Name", s.name, "settings-name") { renaming = true }
             row(.document, "Papers and licences", s.papersLine, "settings-papers") { open(.documents) }
             row(.team, "Owners and dividends", "You own \(Figures.percentPoints(s.ownership, decimals: 0))", "settings-owners") { open(.owners) }

@@ -98,6 +98,7 @@ struct MBTabBar: View {
     let onTap: (AppTab) -> Void
     let onNextDay: () -> Void
     let onRelease: () -> Void
+    var seat: AppTab? = nil
 
     @GestureState private var touching = false
     @Environment(\.mbMotion) private var motion
@@ -115,7 +116,8 @@ struct MBTabBar: View {
 
     private func content(width: CGFloat) -> some View {
         let shades: TabShades = travel.blendedShades
-        let position: Double = travel.position
+        let homeIndex: Int = tabs.firstIndex(of: .company) ?? 0
+        let position: Double = MBTabBar.shown(travel.position, seat: travel.dragging ? nil : seat, home: homeIndex, tabs: tabs)
         let centers: [Double] = tabs.map { (t: AppTab) -> Double in Double(MBTabBarMetrics.center(of: t, width: width)) }
         let homeAt: Int = tabs.firstIndex(of: .company) ?? 0
         let near: Double = min(max(1 - abs(position - Double(homeAt)), 0), 1)
@@ -141,6 +143,12 @@ struct MBTabBar: View {
             if !now && travel.dragging { onRelease() }
         }
         .animation(MBMotion.pill, value: home.rootHome)
+        .animation(MBMotion.pill, value: seat)
+    }
+
+    static func shown(_ position: Double, seat: AppTab?, home: Int, tabs: [AppTab]) -> Double {
+        guard let seat, let at = tabs.firstIndex(of: seat), abs(position - Double(home)) < 0.01 else { return position }
+        return Double(at)
     }
 
     private func fade(_ shades: TabShades) -> some View {
@@ -197,7 +205,7 @@ struct MBTabBar: View {
         .accessibilityValue(count > 0 ? "\(count) new" : "")
         .accessibilityHint(isLocked ? "Locked." : "")
         .accessibilityIdentifier("tab-\(tab.title)")
-        .accessibilityAddTraits(tab == selection ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(tab == (seat ?? selection) ? [.isButton, .isSelected] : .isButton)
         .position(x: MBTabBarMetrics.center(of: tab, width: width), y: MBTabBarMetrics.midline)
     }
 
@@ -249,7 +257,7 @@ struct MBTabBar: View {
         .accessibilityLabel(name)
         .accessibilityValue(home.atHome ? home.detail : (count > 0 ? "\(count) new" : ""))
         .accessibilityIdentifier(home.atHome ? "next-day" : "tab-\(AppTab.company.title)")
-        .accessibilityAddTraits(!home.atHome && selection == .company ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(!home.atHome && (seat ?? selection) == .company ? [.isButton, .isSelected] : .isButton)
         .position(x: MBTabBarMetrics.center(of: .company, width: width), y: MBTabBarMetrics.midline - lift)
     }
 
