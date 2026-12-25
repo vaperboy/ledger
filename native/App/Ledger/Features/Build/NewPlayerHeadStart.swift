@@ -38,8 +38,8 @@ struct NewPlayerHeadStart: View {
                 .accessibilityLabel("Close")
             }
             MBProgressBar(fraction: Double(day) / Double(max(1, days)), tint: MB.gain, height: 7)
-            MBRow(title: "Starter plots only new players can buy")
-            MBRow(title: "Some local customers are kept for you")
+            CityAreaRow(icon: .check, tint: MB.gain, title: "Starter plots only new players can buy")
+            CityAreaRow(icon: .check, tint: MB.gain, title: "Some local customers are kept for you")
             BuildLine(label: "Starter plots you may buy", value: "1")
             BuildLine(label: "Keep it before you can sell", value: "90 days")
             BuildLine(label: "Protection ends", value: "Day \(days) or level \(p.endsAtLevel)")

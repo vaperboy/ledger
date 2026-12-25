@@ -222,6 +222,45 @@ struct MBAppLook: Equatable, Sendable {
         radii: MBLookRadii(card: 22, control: 18, button: 25, segment: 14, photo: 16), shadow: 0, bordered: false,
         fonts: MBLookFonts(.game))
 
+    static let events: MBAppLook = {
+        var look: MBAppLook = .city
+        look.id = "events"
+        look.ground = Color(hex: 0x2A170F)
+        look.raised = Color(hex: 0x3A2418)
+        look.inkSoft = Color(hex: 0xE6CFC0)
+        look.accent = Color(hex: 0xFFC27A)
+        look.onAccent = Color(hex: 0x2A170F)
+        look.barTint = Color(hex: 0xFFC27A)
+        look.selected = Color(hex: 0xFFC27A, opacity: 0.18)
+        return look
+    }()
+
+    static let museum: MBAppLook = {
+        var look: MBAppLook = .city
+        look.id = "museum"
+        look.ground = Color(hex: 0x33152A)
+        look.raised = Color(hex: 0x45213A)
+        look.inkSoft = Color(hex: 0xE3CBDB)
+        look.accent = Color(hex: 0xE8C27C)
+        look.onAccent = Color(hex: 0x2E1324)
+        look.barTint = Color(hex: 0xE8C27C)
+        look.selected = Color(hex: 0xE8C27C, opacity: 0.18)
+        return look
+    }()
+
+    static let hiring: MBAppLook = {
+        var look: MBAppLook = .city
+        look.id = "hiring"
+        look.ground = Color(hex: 0x2A1710)
+        look.raised = Color(hex: 0x3A2319)
+        look.inkSoft = Color(hex: 0xE5CCC0)
+        look.accent = Color(hex: 0xFFB184)
+        look.onAccent = Color(hex: 0x2A1710)
+        look.barTint = Color(hex: 0xFFB184)
+        look.selected = Color(hex: 0xFFB184, opacity: 0.18)
+        return look
+    }()
+
     static let bankNotice: MBAppLook = {
         var look: MBAppLook = .bankSheet
         look.id = "bankNotice"
@@ -296,7 +335,7 @@ struct MBAppLook: Equatable, Sendable {
         return look
     }
 
-    static let all: [MBAppLook] = [.phoneHome, .goals, .bank, .bankSheet, .bankNotice, .atlas, .atlasCover, .market, .luxury, .marketplace, .airStay, .rankings, .inbox, .inboxAsk, .profile, .settings, .admin, .land, .blueprint, .contractPaper, .city]
+    static let all: [MBAppLook] = [.phoneHome, .goals, .bank, .bankSheet, .bankNotice, .atlas, .atlasCover, .market, .luxury, .marketplace, .airStay, .rankings, .inbox, .inboxAsk, .profile, .settings, .admin, .land, .blueprint, .contractPaper, .city, .events, .museum, .hiring]
 }
 
 extension PhoneApp {
