@@ -980,3 +980,12 @@ Branch claude/w-o-nav-store (parse check and guards only; app not compiled, test
 - "Show me" on a reward card in a box opening closes the card and the box, then opens the place.
 - An ad that does not load or finish now says so, and one that did not load no longer counts as a decline.
 - The wardrobe keeps the chosen business and sub-tabs while you look at another part.
+
+## 25 Dec: the six red app tests from the Mac
+Branch claude/w-q-redtests (not on main, app not compiled, the six tests not run again on a Mac, in no build).
+- `testAManageTileStaysCompact`: the tile's minimum height had been raised to 96; it is 92, padding and text unchanged.
+- `testSetupSummaryCountsWhatIsStillNeeded`: the test was wrong (a fresh start opens its first business at once); it now founds one that is still being set up.
+- `testAPlayersVehicleShowsAVehicleOfItsKind`: a listed boat or plane with no model showed the equipment photo; it shows a ship, ferry or plane cell.
+- `testEveryTradeGoodAndMaterialHasAPicture`: the goods' own pictures were already in the app; the list the test and the market read now includes them. No new art needed.
+- `testEveryLibraryEventHasAFamilyIcon`: the 57 events of the newer trades have a family icon.
+- `testHomeFits`: where the Home header does not fit (320 points), the change-background button is left out; "Change your look" in the profile still opens it.
