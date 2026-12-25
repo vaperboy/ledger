@@ -87,7 +87,7 @@ struct AtlasCoverSheet: View {
             fact("Insured for up to", cur.amount(option(row, chosen)?.amount ?? row.insuredAmount))
             fact("Price a week", cur.unitPrice(weekly(row, chosen)))
             fact("You pay the first", cur.amount(row.ownShare))
-            if let day = row.renewalDay { fact("Renews", AtlasSummary.dayText(day) + " " + String(GameCalendar.year(week: day / 7))) }
+            if let day = row.renewalDay { fact("Renews", AtlasSummary.dayText(day) + " " + String(GameCalendar.year(week: day / 7))) } else { fact("Renews", "A year after you buy it") }
             if let day = row.sinceDay {
                 fact("In force since", AtlasSummary.dayText(day) + " " + String(GameCalendar.year(week: day / 7)))
                     .accessibilityIdentifier("atlas-since")

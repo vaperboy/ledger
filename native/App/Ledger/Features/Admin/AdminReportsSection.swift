@@ -28,6 +28,7 @@ struct AdminReport: Decodable, Equatable, Identifiable, Sendable {
             case "brand": return "Brand name"
             case "office": return "Office name"
             case "centre": return "Shopping centre name"
+            case "loan": return "Lent piece"
             case "supply": return "Supplier name"
             default: return "Text"
             }

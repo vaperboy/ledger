@@ -739,6 +739,7 @@ final class OnlineSession {
         await syncFriendPlay(store: store)
         await PrivateOffersModel.shared.refresh(self, store: store)
         await CityServicesModel.shared.refresh(self, store: store)
+        await store.refreshCityNews(online: self)
     }
 
     private func syncSharedCompanies(store: GameStore) async {

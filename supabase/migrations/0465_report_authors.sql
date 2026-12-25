@@ -21,6 +21,7 @@ AS $function$
     union all (select 13, 'office', o.id::text, o.name from public.accountant_offices o where o.owner_id = uid limit 5)
     union all (select 14, 'centre', c.place_id, c.name from private.city_centres c join public.city_holds o on o.place_id = c.place_id where o.owner_id = uid limit 12)
     union all (select 16, 'supply', y.id::text, y.company_name from public.supply_listings y where y.owner_id = uid order by y.id limit 12)
+    union all (select 17, 'loan', l.id::text, l.title from public.museum_loans l where l.lender_id = uid order by l.id limit 12)
   ) w;
 $function$;
 
@@ -52,6 +53,7 @@ begin
     when 'centre' then update private.city_centres c set name = 'Centre' where c.place_id = p_ref
       and exists (select 1 from public.city_holds o where o.place_id = c.place_id and o.owner_id = uid);
     when 'supply' then update public.supply_listings set company_name = 'Company' where owner_id = uid and id::text = p_ref;
+    when 'loan' then update public.museum_loans set title = 'Piece' where lender_id = uid and id::text = p_ref;
     else raise exception 'invalid_input' using errcode = 'P0001';
   end case;
   if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
@@ -75,6 +77,7 @@ begin
       union all select x.seller_id, '' from public.player_market_listings x where x.id::text = p_ref) y limit 1;
     when 'warehouse' then select x.owner_id, '' into author, body from public.warehouse_spaces x where x.id::text = p_ref;
     when 'venture' then select x.chair_id, x.name into author, body from public.ventures x where x.id::text = p_ref;
+    when 'loan' then select x.lender_id, x.title into author, body from public.museum_loans x where x.id::text = p_ref;
     when 'group' then select x.owner_id, x.name into author, body from public.association_clubs x where x.id = p_ref;
     else raise exception 'invalid_input' using errcode = 'P0001';
   end case;
@@ -104,3 +107,11 @@ end $$;
 revoke all on function private.author_of(text, text), private.written_by(uuid, uuid), private.hide_written(uuid, text, text) from public, anon, authenticated;
 revoke execute on function public.report_author(text, text, text, text), public.block_author(text, text) from public, anon;
 grant execute on function public.report_author(text, text, text, text), public.block_author(text, text) to authenticated;
+
+create function private.check_loan_title() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if private.bad_text(new.title) then raise exception 'text_not_allowed' using errcode = 'P0001'; end if;
+  return new;
+end $$;
+revoke all on function private.check_loan_title() from public, anon, authenticated;
+create trigger check_loan_title before insert on public.museum_loans for each row execute function private.check_loan_title();

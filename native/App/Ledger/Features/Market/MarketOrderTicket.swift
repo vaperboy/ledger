@@ -77,8 +77,11 @@ struct OrderPreview: Equatable {
     var phase: Phase = .editing
     var seeded: Bool = false
 
-    init(kind: MarketOrderKind) {
+    private var presetSide: ExchangeSide?
+
+    init(kind: MarketOrderKind, side preset: ExchangeSide? = nil) {
         self.kind = kind
+        presetSide = preset
         if case .buyAsset(let id) = kind { assetID = id }
     }
 
@@ -117,7 +120,7 @@ struct OrderPreview: Equatable {
         case .exchange(let id):
             if let row = e.exchangeMarket.first(where: { (r: ExchangeRow) -> Bool in r.id == id }) {
                 limitText = Self.plain(row.close, cur, .toNearestOrEven)
-                if row.kind == "own" { side = .sell }
+                if let presetSide { side = presetSide } else if row.kind == "own" { side = .sell }
             }
         case .live(let id):
             if let l = live?.board.first(where: { (x: LiveListing) -> Bool in x.id == id }) {
@@ -362,10 +365,10 @@ struct MarketOrderTicket: View {
     var kind: MarketOrderKind
     var live: ExchangeLiveModel?
 
-    init(kind: MarketOrderKind, live: ExchangeLiveModel? = nil) {
+    init(kind: MarketOrderKind, live: ExchangeLiveModel? = nil, side: ExchangeSide? = nil) {
         self.kind = kind
         self.live = live
-        _model = State(initialValue: MarketOrderModel(kind: kind))
+        _model = State(initialValue: MarketOrderModel(kind: kind, side: side))
     }
 
     private var inputsKey: String {

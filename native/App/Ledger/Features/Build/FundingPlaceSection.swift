@@ -12,6 +12,7 @@ struct FundingPlaceSection: View {
     @State private var round: CityFunding?
     @State private var plaque: CityPlaque?
     @State private var owner: CityFunderBadge?
+    @State private var card: CityCompanyCard?
     @Environment(GameStore.self) private var store
 
     var body: some View {
@@ -40,7 +41,11 @@ struct FundingPlaceSection: View {
                 .buttonStyle(MBRowButtonStyle())
                 .accessibilityIdentifier("place-fund-start")
             }
-            if !mine, let owner { FunderCompanyBlock(badge: owner) }
+            if !mine, let card {
+                OtherCompanyCard(countryCode: countryCode, cityID: cityID, placeID: placeID, card: card, badge: owner)
+            } else if !mine, let owner {
+                FunderCompanyBlock(badge: owner)
+            }
         }
         .task(id: placeID) { await load() }
     }
@@ -51,6 +56,65 @@ struct FundingPlaceSection: View {
         round = all.first { (f: CityFunding) -> Bool in f.placeID == placeID && f.status != .cancelled && f.status != .expired }
         plaque = (try? await service.fundingPlaque(place: placeID)) ?? nil
         owner = (try? await service.fundingOwner(place: placeID)) ?? nil
+        card = mine ? nil : ((try? await service.companyCard(place: placeID)) ?? nil)
+    }
+}
+
+struct OtherCompanyCard: View {
+    var countryCode: String
+    var cityID: String
+    var placeID: String
+    var card: CityCompanyCard
+    var badge: CityFunderBadge?
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            CityPlacePicture(read: store.cityMapSummary(CityKey(countryCode: countryCode, cityID: cityID))?.read?.place(placeID), height: 140)
+                .frame(maxWidth: .infinity)
+                .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
+                .accessibilityHidden(true)
+            LogoTile(logoID: "", tradeID: card.trade, hue: "", mark: "", size: 64)
+                .padding(.top, -MB.Space.xl - MB.Space.m)
+                .padding(.leading, MB.Space.m)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(card.name).mbText(.screenTitle, color: MB.ink).lineLimit(2).accessibilityAddTraits(.isHeader)
+                Text([store.engine?.cityServiceTradeName(card.trade), card.address, card.city].compactMap { $0 }.joined(separator: ", "))
+                    .mbText(.caption, color: MB.inkSoft).lineLimit(2)
+            }
+            if let badge { FunderCompanyBlock(badge: badge) }
+            AuthorSafetyButton(author: .player(card.ownerID, card.owner ?? "this player", about: card.name))
+            HStack(alignment: .top, spacing: MB.Space.m) {
+                if let rating = card.rating, let count = card.ratings, count > 0 {
+                    CityServiceFigure(value: "\(rating.formatted(.number.precision(.fractionLength(1)))) of 5", label: count == 1 ? "1 review" : "\(count) reviews")
+                }
+                CityServiceFigure(value: "\(card.staff)", label: card.staff == 1 ? "person works here" : "people work here")
+                CityServiceFigure(value: age, label: "open")
+            }
+            HStack(spacing: MB.Space.s) {
+                NavigationLink { PlayerProfileView(playerID: card.ownerID, knownName: card.owner ?? card.name) } label: { Text("Visit").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("company-card-visit")
+                if let mine = store.engine?.state.companies.first(where: { $0.status == .open && $0.countryCode == countryCode }) {
+                    Button("Send offer") {
+                        CityServicesModel.shared.wanted = card.ownerID + "/" + card.company
+                        store.push(.cityServices(.offer(mine.id)))
+                    }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("company-card-offer")
+                }
+            }
+        }
+        .padding(MB.Space.l)
+        .mbCard(lift: .flat)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("company-card")
+    }
+
+    private var age: String {
+        let weeks: Int = max(0, card.openDays)
+        if weeks >= 52 { return weeks / 52 == 1 ? "1 year" : "\(weeks / 52) years" }
+        return weeks == 1 ? "1 week" : "\(weeks) weeks"
     }
 }
 

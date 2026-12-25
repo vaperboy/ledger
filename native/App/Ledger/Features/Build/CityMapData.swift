@@ -24,6 +24,8 @@ struct CityKey: Hashable, Sendable {
     private(set) var towns: [CityKey: Town] = [:]
     private(set) var revision = 0
     private var registered = false
+    var onBrowse: ((CityKey, [CityHolder]) -> Void)?
+    var newsAt: Date?
     var service: any CityService = OnlineBackend.shared
 
     func town(_ key: CityKey) -> Town? { towns[key] }
@@ -37,6 +39,7 @@ struct CityKey: Hashable, Sendable {
                 towns[key] = next
                 revision &+= 1
             }
+            onBrowse?(key, browse.cityHolders)
         } catch {
             if towns.removeValue(forKey: key) != nil { revision &+= 1 }
         }
@@ -93,6 +96,7 @@ struct CitySceneJob: Sendable {
     var marks: [CityLandmarkMark] = []
     var added: [CityAddition] = []
     var traffic: [String: Int] = [:]
+    var bare = false
 
     func build(serial: Int) -> CityMapScene {
         let e: GameEngine = engine
@@ -101,6 +105,7 @@ struct CitySceneJob: Sendable {
         let wanted: CityPlaceNeed? = need
         let shown: CityLayer? = layer
         let renovated: [String: HomeFlip] = flips
+        let quick: Bool = bare
         let wear: [String: Double] = renovated.mapValues { PlaceLooks.wear(HomeFlipStage.of($0)) }
         var scene = CityMapScene(places: stamp.read.places, filtering: chosen != .all || wanted != nil || shown == .free,
                             matches: { (p: CityPlaceRead) -> Bool in CityMapText.keeps(p, filter: chosen, need: wanted) && (shown != .free || p.status == .free) },
@@ -109,13 +114,15 @@ struct CitySceneJob: Sendable {
                                     ?? CityMapText.tag(p, currency: money)
                             },
                             light: CityMapLight.at(hour: hour, month: month), serial: serial,
-                            art: { (p: CityPlaceRead, slot: ArtSlot) -> ArtShape? in CityMapPictures.art(p, slot: slot, engine: e, flips: wear) },
+                            art: { (p: CityPlaceRead, slot: ArtSlot) -> ArtShape? in quick ? nil : CityMapPictures.art(p, slot: slot, engine: e, flips: wear) },
                             sign: { (p: CityPlaceRead) -> String? in CityMapPictures.sign(p, engine: e) }, layer: shown,
-                            life: CityMapLife.make(e, places: stamp.read.places, hour: hour, quiet: quiet), added: added, money: e.state.cash,
+                            life: quick ? nil : CityMapLife.make(e, places: stamp.read.places, hour: hour, quiet: quiet), added: added, money: e.state.cash,
                             dress: { (p: CityPlaceRead) -> CityLotDress? in
+                                if quick { return nil }
                                 let pieces: [PremisesLookItem] = e.plotDressing(placeID: p.id, area: p.place.area)
                                 return CityLotDress(lawn: pieces.first { $0.slot == .lawn }?.id ?? "", pieces: pieces)
                             })
+        scene.bare = quick
         let built: [CityLandmarkMark] = marks
         scene.sites = scene.sites.map { (site: CityMapSite) -> CityMapSite in CityLandmarkDressing.dressed(site, built, composer: .bundled) }
         let items: [String: CityMapItem] = Dictionary(scene.items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -135,13 +142,26 @@ struct CitySceneJob: Sendable {
 
     static func scene(_ key: CityKey) -> CityMapScene? { held[key.text]?.scene }
 
+    private static var running: [String: Task<CityMapScene, Never>] = [:]
+
+    static func early(_ key: CityKey, job: CitySceneJob) async -> CityMapScene? {
+        if let first = running[key.text] { return await first.value }
+        var quick: CitySceneJob = job
+        quick.bare = true
+        let serial: Int = CitySceneSerial.next()
+        return await Task.detached(priority: .userInitiated) { quick.build(serial: serial) }.value
+    }
+
     static func refresh(_ key: CityKey, job: CitySceneJob) async -> CityMapScene? {
         if let last = held[key.text], last.stamp == job.stamp { return last.scene }
-        let serial: Int = CitySceneSerial.next()
-        let made: CityMapScene = await Task.detached(priority: .userInitiated) { job.build(serial: serial) }.value
         if Task.isCancelled { return nil }
-        held = [key.text: (stamp: job.stamp, scene: made)]
-        return made
+        let serial: Int = CitySceneSerial.next()
+        let work: Task<CityMapScene, Never> = Task.detached(priority: .userInitiated) { job.build(serial: serial) }
+        running[key.text] = work
+        let made: CityMapScene = await work.value
+        if running[key.text] == work { running[key.text] = nil }
+        if (held[key.text]?.scene.serial ?? 0) < serial { held = [key.text: (stamp: job.stamp, scene: made)] }
+        return Task.isCancelled ? nil : made
     }
 }
 

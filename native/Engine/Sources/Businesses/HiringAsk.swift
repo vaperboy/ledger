@@ -69,7 +69,8 @@ public extension Hiring {
     static func talkFactor(person n: Person, terms: Terms, company co: Company?, state s: GameState, data: GameData) -> Double {
         let (_, basis) = payBasis(n, terms: terms, fixedSalaryRoles: fixedSalaryNorm)
         let reading = askReading(person: n, terms: terms, company: co, state: s, data: data)
-        return basis / reading.factor
+        let flat = Double(max(0, min(90, terms.flatPercent)))
+        return basis / reading.factor * 100 / (100 - flat)
     }
 
     static func askInThisTalk(_ n: Person, terms: Terms = Terms(), company co: Company?, state s: GameState, data: GameData) -> Double {
@@ -83,6 +84,7 @@ public extension Hiring {
         for c in (t.bonusPlan ?? "").unicodeScalars { v = v &* 31 &+ Int(c.value) }
         for k in t.promises { for c in k.kind.rawValue.unicodeScalars { v = v &* 31 &+ Int(c.value) } }
         for e in t.expectations + t.expenseItems { for c in e.unicodeScalars { v = v &* 31 &+ Int(c.value) } }
+        if let flat = t.staffFlat { for c in flat.unicodeScalars { v = v &* 31 &+ Int(c.value) }; v = v &* 31 &+ t.flatPercent }
         v &= 0x3fffffff
         return v == 0 ? 1 : v
     }

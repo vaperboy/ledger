@@ -9,7 +9,7 @@ import Simulation
 
 enum MarketUI {
     enum Tab: String, CaseIterable, Hashable {
-        case invest = "Invest", exchange = "Exchange", prices = "Prices", players = "Players", overview = "Overview"
+        case invest = "Invest", overview = "Overview", exchange = "Exchange", prices = "Prices", players = "Players", orders = "Orders"
     }
 
     typealias Owner = PortfolioOwner

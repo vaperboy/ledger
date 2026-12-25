@@ -184,6 +184,7 @@ enum SupabaseWire {
         case "has_bids": return .rejected("Someone has bid, so the listing cannot be taken back.")
         case "already_listed": return .rejected("This is already on offer.")
         case "gift_limit": return .rejected("You have already sent a gift today.")
+        case "item_held": return .rejected("Items from a recent App Store purchase can be sent or sold after a week.")
         case "link_account": return .linkAccount
         case "apple_required": return .appleRequired
         case "attest_required", "attest_unknown_key", "attest_replay": return .deviceNotVerified

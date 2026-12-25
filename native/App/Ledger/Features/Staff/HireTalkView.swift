@@ -364,7 +364,17 @@ struct HireTalkHost: View {
     @State private var mode = HireTalkMode.main
     @State private var offers: [MBChatMessage] = []
     @State private var showPromises = false
+    @State private var offeringFlat = false
     @State private var gone = false
+
+    private var flats: CityHireFlats? {
+        guard let built, case .worker = built.post else { return nil }
+        let company: Int = companyID
+        let person: Int = personID
+        return store.summary("hire.flats.\(company).\(person)") { (e: GameEngine) -> HireFlatsSummary in
+            HireFlatsSummary(flats: e.cityHireFlats(companyID: company, personID: person))
+        }?.flats
+    }
 
     var body: some View {
         Group {
@@ -377,8 +387,24 @@ struct HireTalkHost: View {
                 Color.clear
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let flats, !flats.offers.isEmpty {
+                Button(input.draft.staffFlat == nil ? "Offer a staff flat" : "Staff flat offered") { offeringFlat = true }
+                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                    .frame(minHeight: MB.Space.touch)
+                    .accessibilityIdentifier("hire-staff-flat")
+            }
+        }
         .coachAnchor(.hireTalk)
         .onAppear(perform: build)
+        .mbSheet(isPresented: $offeringFlat, title: "Your offer", detent: .page) {
+            StaffFlatOfferPage(companyID: companyID, personID: personID, chosen: input.draft.staffFlat) { (flat: String?, percent: Int) in
+                input.draft.staffFlat = flat
+                input.draft.flatPercent = percent
+                offeringFlat = false
+            }
+            .environment(store)
+        }
         .task(id: input) { await refresh() }
         .mbSheet(isPresented: $showPromises, title: "Promises", detent: .page) {
             if let o = latest?.options {

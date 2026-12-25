@@ -38,6 +38,11 @@ begin
   perform pg_temp.fails('select public.report_author(''planet'', ''x'', ''spam'')', 'invalid_input');
   perform pg_temp.fails('select public.block_author(''centre'', ''nowhere'')', 'not_found');
 
+  perform pg_temp.fails(format('insert into public.museum_loans (lender_id, borrower_id, thing_id, title, kind, art_item, until) values (%L, %L, ''t1'', ''shit'', ''art'', ''a'', current_date + 7)', quin, pia), 'text_not_allowed');
+  insert into public.museum_loans (lender_id, borrower_id, thing_id, title, kind, art_item, until) values (quin, pia, 't1', 'Vase', 'art', 'a', current_date + 7);
+  perform public.report_author('loan', (select id::text from public.museum_loans), 'offensiveName', '');
+  if not exists (select 1 from public.reports where target_id = quin and note = '[loan] Vase: ') then raise exception 'loan report'; end if;
+
   perform pg_temp.as_user(ada);
   select id into rep from public.reports where note like '[venture]%';
   got := public.admin_reports();

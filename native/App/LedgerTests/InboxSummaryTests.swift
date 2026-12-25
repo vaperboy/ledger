@@ -71,6 +71,17 @@ final class InboxSummaryTests: XCTestCase {
         XCTAssertTrue(pinned.sections.flatMap { $0.rows }.contains { $0.id == 901 })
     }
 
+    func testAPinnedQuestionStaysOnTopAndOtherPinsGoBelow() throws {
+        var e = try GameEngine.showcase(wealthy: false)
+        var handled = question(id: 902)
+        handled.status = "done"
+        let messages: [Message] = [question(id: 901), handled]
+        e.update { s, _, _ in s.messages = messages }
+        let s = summary(e, pinned: [901, 902])
+        XCTAssertEqual(s.pinnedAsking.map { $0.id }, [901])
+        XCTAssertEqual(s.pinnedOther.map { $0.id }, [902])
+    }
+
     func testHeaderAndHeroAgree() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let messages: [Message] = [question(id: 901)]

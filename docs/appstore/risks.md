@@ -28,3 +28,4 @@ Not legal advice.
 7. Compile the build, then walk the review notes on a phone with the app freshly installed, including guest play, a sandbox purchase, restore and account deletion.
 8. Record a short video of the late features for the review notes.
 9. The site, the link scheme and the product ids still say "ledger". Players see the site in invite and legal links: move it to a Magnate domain or keep it.
+10. Right before Submit, open the 72 hour review purchase window (first section of [review-notes.md](review-notes.md)); close it after approval.

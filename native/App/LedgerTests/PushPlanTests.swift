@@ -102,6 +102,8 @@ final class PushPlanTests: XCTestCase {
         XCTAssertEqual(PushRoute.from(category: "city", message: nil, page: "map"), .map)
         XCTAssertEqual(PushRoute.from(category: "property", message: nil, page: "nowhere"), .homes)
         XCTAssertEqual(PushRoute.from(category: "summary", message: nil, page: "map"), .inbox)
+        XCTAssertEqual(PushRoute.from(category: "rewards", message: nil, page: "group"), .groupGoals)
+        XCTAssertEqual(PushRoute.from(category: "events", message: nil, page: "inbox"), .inbox)
     }
 
     func testDeliveredNewsIsRememberedAndCancelledNewsIsNot() throws {

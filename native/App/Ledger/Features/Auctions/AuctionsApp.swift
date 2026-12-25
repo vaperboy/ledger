@@ -632,6 +632,7 @@ struct AuctionPopup: View {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(a.bids.isEmpty && pendingBid == nil ? "Starting bid" : "Current bid").mbText(.caption, color: MB.inkSoft)
                     AuctionFigure(value: Double(max(a.currentPrice, pendingBid ?? 0)) * rate, currency: currency, role: .heroFigure)
+                    Text(Figures.counted(Set(a.bids.map(\.bidder)).count, "bidder", "bidders")).mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer(minLength: MB.Space.s)
                 if live { AuctionClock(endsAt: a.endsAt, role: .cardFigure) } else { Text(statusText(a)).mbText(.name) }

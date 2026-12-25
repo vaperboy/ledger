@@ -106,7 +106,7 @@ struct FriendsOverview: Codable, Equatable, Sendable {
 }
 
 struct ContentAuthor: Equatable, Sendable {
-    enum Kind: String, Sendable { case player, place, centre, unit, popup, funding, home, warehouse, venture, group }
+    enum Kind: String, Sendable { case player, place, centre, unit, popup, funding, home, warehouse, venture, group, loan }
     var kind: Kind
     var ref: String
     var name: String

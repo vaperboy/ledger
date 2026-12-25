@@ -49,10 +49,18 @@ public struct ManagerAction: Equatable, Identifiable, Sendable {
     public var digested: Bool
     public var weekly: Double = 0
     public var weeklyGain: Double?
+    public var verdict: ManagerVerdict?
+    public var teachable: Bool { ManagerModel.teachableKinds.contains(kind) }
     public var spendsBudget: Bool { ManagerModel.budgetKinds.contains(kind) }
 }
 
+public enum ManagerVerdict: Int, Equatable, Sendable {
+    case goodCall = 1, askNextTime = 2
+}
+
 extension ManagerModel {
+    public static let teachableKinds: Set<String> = ["hire", "equipment", "service", "price", "ads"]
+    static let askRulesKey = "mgrMust"
     public static let priceLimit = 0.10
     public static let guardWeeks = 4.0
     static let budgetKinds: Set<String> = ["hire", "equipment", "service"]
@@ -107,8 +115,28 @@ extension ManagerModel {
 
     public static func actions(_ co: Company) -> [ManagerAction] {
         co.value(actionsKey).array.enumerated().map { i, j in
-            ManagerAction(id: i, week: j["w"].int, kind: j["k"].string, title: j["t"].string, amount: j["a"].double, reason: j["r"].string, digested: j["d"].bool, weekly: j["s"].double, weeklyGain: j["v"].isNull ? nil : j["v"].double)
+            ManagerAction(id: i, week: j["w"].int, kind: j["k"].string, title: j["t"].string, amount: j["a"].double, reason: j["r"].string, digested: j["d"].bool, weekly: j["s"].double, weeklyGain: j["v"].isNull ? nil : j["v"].double, verdict: ManagerVerdict(rawValue: j["g"].int))
         }
+    }
+
+    public static func asksFirst(_ co: Company, kind: String) -> Bool {
+        co.value(askRulesKey).array.contains { $0.string == kind }
+    }
+
+    public static func judge(_ s: inout GameState, companyID: Int, actionID: Int, verdict: ManagerVerdict) -> Bool {
+        guard let ci = s.companyIndex(companyID) else { return false }
+        var log = s.companies[ci].value(actionsKey).array
+        guard log.indices.contains(actionID) else { return false }
+        let kind: String = log[actionID]["k"].string
+        guard teachableKinds.contains(kind) else { return false }
+        var entry = log[actionID].object
+        entry["g"] = .number(Double(verdict.rawValue))
+        log[actionID] = .object(entry)
+        s.companies[ci].set(actionsKey, .array(log))
+        var rules: [String] = s.companies[ci].value(askRulesKey).array.map { $0.string }.filter { $0 != kind }
+        if verdict == .askNextTime { rules.append(kind) }
+        s.companies[ci].set(askRulesKey, .array(rules.map { .string($0) }))
+        return true
     }
 
     public static func spentThisWeek(_ co: Company, week: Int) -> Double {
@@ -125,13 +153,14 @@ extension ManagerModel {
         case .dismiss: return .ask
         case .suppliers: return a == .fullTrust ? .go : .ask
         case .prices:
+            if asksFirst(co, kind: "price") { return .ask }
             switch a {
             case .asksFirst: return .ask
             case .withinBudget: return priceChange <= priceLimit + 1e-9 ? .go : .ask
             case .fullTrust: return .go
             }
         case .hire, .equipment:
-            if a == .asksFirst { return .ask }
+            if a == .asksFirst || asksFirst(co, kind: power == .hire ? "hire" : "equipment") { return .ask }
             if a == .withinBudget && amount > budgetLeft(of: co, s, data: data) + 1e-9 { return .ask }
             return s.cash - amount - max(0, TaxBills.owed(s) - TaxBills.billDue(s)) >= GoodsFlow.committedCash(s, data: data, weeks: guardWeeks) ? .go : .hold
         }
