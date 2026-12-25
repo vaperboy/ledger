@@ -99,7 +99,7 @@ struct CompanyDetailView: View {
         let style = e.companyStyle(companyID: co.id)
         let detail: String = [identity.trade, identity.city].filter { (t: String) -> Bool in !t.isEmpty }.joined(separator: " in ")
         return CompanyFace(name: co.name, detail: detail, tradeID: co.type, logoID: e.companyLogoID(companyID: co.id), hue: style.theme,
-                           mark: style.badge, backdropID: e.companyBackdrop(companyID: co.id), rating: "")
+                           mark: style.badge, backdropID: e.companyBackdrop(companyID: co.id), rating: "", funder: FunderShared.shared.mine?.tier?.rawValue ?? "")
     }
 
     private func page(_ summary: CompanyPageSummary, _ co: Company, _ e: GameEngine) -> some View {

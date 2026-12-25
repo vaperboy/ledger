@@ -1,4 +1,5 @@
 import SwiftUI
+import Property
 import Simulation
 
 struct CompanyFace: Equatable {
@@ -10,6 +11,7 @@ struct CompanyFace: Equatable {
     var mark: String
     var backdropID: String
     var rating: String
+    var funder: String = ""
 }
 
 struct CompanyBackdrop: View {
@@ -75,6 +77,11 @@ struct CompanyCardFace: View {
             LogoTile(logoID: face.logoID, tradeID: face.tradeID, hue: face.hue, mark: face.mark, size: width * 0.25, still: still)
                 .padding(edge)
             words
+            if let tier = CityFunderBadge.Tier(rawValue: face.funder) {
+                FunderMedal(tier: tier, size: width * 0.11)
+                    .padding(edge)
+                    .frame(width: width, height: height, alignment: .topTrailing)
+            }
         }
         .frame(width: width, height: height)
         .clipShape(RoundedRectangle(cornerRadius: width * 0.068, style: .continuous))

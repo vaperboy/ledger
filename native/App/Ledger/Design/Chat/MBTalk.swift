@@ -194,6 +194,7 @@ extension NavRoute: Codable {
         case ("app", 2): return parts[1] == "homes" ? .house("") : PhoneLink(key: parts[1]).map { $0.route }
         case ("house", 1): return .house("")
         case ("house", 2): return .house(parts[1])
+        case ("funding", 2...): return .funding(parts.dropFirst().joined(separator: "."))
         default: return nil
         }
     }

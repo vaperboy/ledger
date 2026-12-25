@@ -128,6 +128,7 @@ struct CityPlaceScreen: View {
                         facts(place, currency: held.currency)
                         CityReasonList(reasons: store.cityWhy(read, placeID: placeID))
                         actions(place, held: held)
+                        FundingPlaceSection(countryCode: countryCode, cityID: cityID, placeID: placeID, emptyPlot: place.status == .mine && place.place.floorM2 == 0 && place.holder?.tenure == .own && place.holder?.companyKey == nil, mine: place.status == .mine)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, MB.Space.page)

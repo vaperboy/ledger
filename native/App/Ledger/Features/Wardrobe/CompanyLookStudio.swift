@@ -219,7 +219,8 @@ struct CompanyLookPreview: View {
         let review: ReviewSummary = engine.reviewSummary(company, limit: 1)
         return CompanyFace(name: company.name, detail: engine.tradeName(company) + " \u{00B7} " + engine.cityName(company), tradeID: company.type,
                            logoID: look.logo, hue: look.hue, mark: look.mark, backdropID: look.banner,
-                           rating: review.enough ? NumberStyle.home.number(review.rating, decimals: 1) : "")
+                           rating: review.enough ? NumberStyle.home.number(review.rating, decimals: 1) : "",
+                           funder: FunderShared.shared.mine?.tier?.rawValue ?? "")
     }
 
     var body: some View {

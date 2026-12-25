@@ -44,7 +44,7 @@ struct LedgerApp: App {
                 .task { await store.loadInitialSave() }
                 .task { purchases.start() }
                 .task { await TourWorld.seed(store) }
-                .task { OnlineWiring.install(events: store.events); await online.start(); await OnlineDirectoryCache.refresh(from: online.service); store.syncPlayerCompanies() }
+                .task { OnlineWiring.install(events: store.events); await online.start(); await OnlineDirectoryCache.refresh(from: online.service); store.syncPlayerCompanies(); await FunderShared.shared.load() }
                 .task(id: online.isSignedIn && scenePhase == .active) {
                     await online.runPresence(store: store)
                 }
@@ -54,7 +54,7 @@ struct LedgerApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: PushAlerts.tokenArrived)) { (_: Notification) in
                     Task { await PushAlerts.sync(service: online.service, signedIn: online.isSignedIn) }
                 }
-                .onOpenURL { url in if TestHookRunner.handle(url, store: store, ent: entitlements) { return }; if online.receive(url: url) { LaunchState.shared.note(.deepLink); store.openApp(.profile) } }
+                .onOpenURL { url in if TestHookRunner.handle(url, store: store, ent: entitlements) { return }; if let ref = FundingLink.ref(url) { store.push(.funding(ref)); return }; if online.receive(url: url) { LaunchState.shared.note(.deepLink); store.openApp(.profile) } }
                 .tint(MB.brass)
                 .onChange(of: scenePhase) { _, phase in
                     OnlineLive.shared.setScene(phase)

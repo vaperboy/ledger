@@ -11,7 +11,10 @@ var STORE = "";
 var q = new URLSearchParams(location.search);
 var t = (q.get("t") || "").toLowerCase();
 var c = (q.get("c") || "").toUpperCase();
-var link = /^[0-9a-f]{20}$/.test(t) ? "ledger://invite/" + t : /^[A-Z0-9]{3}-?[A-Z0-9]{4}$/.test(c) ? "ledger://friend/" + c : "";
+var f = q.get("f") || "";
+var fund = /^[A-Za-z0-9.-]{1,80}$/.test(f) ? "ledger://fund/" + f : "";
+if (fund) { document.querySelector("h1").textContent = "A friend asks you to fund a project"; document.getElementById("have").textContent = "Have the game? Open it to see the project."; }
+var link = fund ? fund : /^[0-9a-f]{20}$/.test(t) ? "ledger://invite/" + t : /^[A-Z0-9]{3}-?[A-Z0-9]{4}$/.test(c) ? "ledger://friend/" + c : "";
 var open = document.getElementById("open");
 if (link) { open.href = link; open.hidden = false; } else { document.getElementById("have").textContent = "This invite link is not complete. Ask your friend to send it again."; }
 if (STORE) { var s = document.getElementById("store"); s.href = STORE; s.hidden = false; document.getElementById("soon").textContent = "No game yet? Install it, then open this link again."; }
