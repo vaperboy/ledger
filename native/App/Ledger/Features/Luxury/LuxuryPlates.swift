@@ -172,9 +172,9 @@ struct LuxuryCover: View {
     private var foot: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: MB.Space.l) {
-                Text(price).mbText(.heroFigure).fixedSize()
+                Text(price).mbText(.heroFigure).mbFixedUnlessLarge()
                 Spacer(minLength: MB.Space.s)
-                call.fixedSize()
+                call.mbFixedUnlessLarge()
             }
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 Text(price).mbText(.heroFigure)
