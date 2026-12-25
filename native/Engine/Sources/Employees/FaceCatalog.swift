@@ -103,6 +103,11 @@ public enum FaceCatalog {
     static let workerTags: [Tag] = parse(workerRows)
     static let managerTags: [Tag] = parse(managerRows)
 
+    public static func gender(face: String?, name: String) -> Character {
+        if let key = FaceKey(face), tags(key.sheet).indices.contains(key.cell) { return tags(key.sheet)[key.cell].gender }
+        return FaceTraits.gender(firstName: FaceTraits.firstName(name), seed: 0)
+    }
+
     public static func tags(_ sheet: FaceSheetID) -> [Tag] {
         switch sheet {
         case .casual: return casualTags

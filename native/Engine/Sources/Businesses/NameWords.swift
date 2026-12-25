@@ -21,7 +21,10 @@ public enum NameWords {
         return consultingTrades.contains(trade) || family == "fin"
     }
 
-    static func endings(_ own: [String], country: String, family: String, trade: String) -> (list: [String], wordFirst: Bool) {
+    public static let buildingWords: Set<String> = ["Bau", "Bouw", "Bud", "Builders", "Building", "Byg", "Bygg", "Construcciones", "Construction", "Constructora", "Construções", "Contracting", "Costruzioni", "Engineering", "Entreprenør", "Kensetsu", "Rakennus", "Statyba"]
+
+    static func endings(_ all: [String], country: String, family: String, trade: String) -> (list: [String], wordFirst: Bool) {
+        let own: [String] = family == "project" ? all : all.filter { !buildingWords.contains($0) }
         if allowsConsulting(family: family, trade: trade) { return (own, false) }
         let language: String = file["languages"][country].string
         let words: JSONValue = file["words"][language]

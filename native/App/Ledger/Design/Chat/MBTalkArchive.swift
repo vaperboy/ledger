@@ -30,9 +30,15 @@ final class MBTalkArchive {
     func load(from folder: URL) {
         let url: URL = folder.appendingPathComponent("talks.json")
         guard let data = try? Data(contentsOf: url), let stored = try? JSONDecoder().decode(Stored.self, from: data) else { return }
-        talks = Dictionary(stored.talks.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+        talks = Dictionary(stored.talks.map { ($0.id, Self.settled($0)) }, uniquingKeysWith: { _, last in last })
         order = stored.talks.map { $0.id }
         seenLines = stored.seen
+    }
+
+    private static func settled(_ talk: MBTalk) -> MBTalk {
+        var talk: MBTalk = talk
+        for i in talk.messages.indices where talk.messages[i].delivery == .local { talk.messages[i].delivery = .sent }
+        return talk
     }
 
     @discardableResult

@@ -31,11 +31,19 @@ enum CompanyAssembly {
         return result
     }
 
+    static func signFreePapers(_ s: inout GameState, data: GameData, companyID id: Int) {
+        guard let co = s.company(id), let bd = data.catalog[co.type] else { return }
+        let w = World(state: s, data: data)
+        let free: [String] = Documents.needed(co, bd, w).filter { Documents.cost($0, company: co, bd, w) <= 0 }
+        for doc in free { _ = Documents.applySigned(doc, companyID: id, state: &s, data: data) }
+    }
+
     static func assemble(_ s: inout GameState, data: GameData, companyID id: Int, pick: NewCompanyPlan.Pick?, choices: SetupChoices, mode: Mode) -> Built {
         if let channel = choices.channel { SalesChannel.choose(&s, companyID: id, channel: channel) }
         if let i = s.companyIndex(id) {
             if !choices.colour.isEmpty { s.companies[i].set("hue", choices.colour) }
             if !choices.sign.isEmpty { s.companies[i].set("sign", choices.sign) }
+            if !choices.backdrop.isEmpty { s.companies[i].set("backdrop", choices.backdrop) }
         }
         let premises = takePickedPremises(&s, data: data, companyID: id, pick: pick)
         if let i = s.companyIndex(id) {
@@ -49,6 +57,7 @@ enum CompanyAssembly {
             options.equipmentInPlace = !opensAtOnce
             options.teamInPlace = !opensAtOnce
             options.applyDocuments = false
+            signFreePapers(&s, data: data, companyID: id)
             options.autoPremises = opensAtOnce && pick == nil
             options.buyProperty = false
         case .firstRun:

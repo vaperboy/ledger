@@ -222,7 +222,7 @@ struct PresidentSeatCard: View, Equatable {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             if let vacant = seat.vacantLine {
                 HStack(spacing: MB.Space.m) {
-                    medallion
+                    emptySeat
                     Text(vacant).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
             } else {
@@ -251,6 +251,13 @@ struct PresidentSeatCard: View, Equatable {
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
         .accessibilityElement(children: .combine)
+    }
+
+    private var emptySeat: some View {
+        PictureFill(source: ArtAsset.source("premises.office-medium.1"), still: true)
+            .frame(width: 56, height: 56)
+            .clipShape(Circle())
+            .accessibilityHidden(true)
     }
 
     private var medallion: some View {

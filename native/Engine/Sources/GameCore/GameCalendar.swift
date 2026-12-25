@@ -12,6 +12,8 @@ public enum GameCalendar {
         public var weekday: Int
     }
 
+    public static func weekNumber(_ index: Int) -> Int { index + 1 }
+
     public static func date(week: Int, dayOffset: Int = 0) -> Date {
         let d = startDay + week * 7 + dayOffset
         let c = civilFromDays(d)

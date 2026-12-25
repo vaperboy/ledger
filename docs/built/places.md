@@ -55,11 +55,38 @@ On the plot page: contract payments, open the build, see the letting, stop selli
 - Conflicts I decided, for their builders to check: the `PlotScreen` first page is mine; `BuildingPicture` uses the build builder's `homeArea` with the map's house chooser; in `FundingPlaceSection` the collect-money screen of `w-m-build` replaced next-build's version of the same blocks; `BuildPropertyData` and `BuildDrawings` take the build builder's fixes (faults 205 and 213 are theirs now).
 - `keep-guard` reports three removals that come from `w-m-build` and have no line in `REMOVALS.md`: `CityWantsHome.swift`, `DesignBuildingScreen.swift` and the test `testAPlotTooSmallForABuildingRefusesIt`. The first two are replaced by the approved pages (D115, D116); the test goes with the rule that a large building is built smaller. I did not add the lines.
 
+## Second stage (D118)
+### map-city-your-place-and-theirs
+| Picture | State | Where |
+|---|---|---|
+| 1a to 1k your own place, one page | built, with More about this place | `CityPlacePanel.swift` (`CityPlaceScreen`) |
+| 1m to 1o your land | the plot pages of the first stage | `PlotScreen.swift` |
+| 2a to 2i another player's place | built on the same page | `CityPlacePanel.swift` |
+| 3a to 3c Protect | built | `CityAreaPages.swift` |
+| 4a to 4e Change use | built | `CityUseChangePage.swift` |
+
+Differs: the picture at the top is the building, not the street; no company logo or face beside the headline; "Contests" and "Change use" rows come from the existing neighbour actions; no price comparison line under Buy and no two-mark slider (the average is online only, shown as before under More); "Go inside", "Let it out" and "Stop selling" stay as buttons rather than rows. On Protect, the old value reads "was X". Change use: see the other block reasons in my own wording; the no-answer page no longer shows the server's error text.
+
+### map-property-your-places
+| Picture | State | Where |
+|---|---|---|
+| 1a to 1d My home | built, with Repairs and collections | `HouseScreen.swift`, `HomeRepairsPage.swift` |
+| 2a to 2e a building you own | built only for city-bought places without a building record; buildings you built keep their page | `BuildingScreen.swift` |
+| 3a to 3c Rent a place | built | `RentPlacesScreen.swift` |
+| 4a Let it out, 5a to 5c Sell it | built | `PlaceListingPage.swift` |
+| 6a to 6d Use in a business | built; 6c shows in the same sheet | `BuildingUseSheets.swift` |
+
+Differs: with one home the Map still opens it directly; Rent a place shows up to six photos with price tags on a plain ground, not the city map; 5c has no paid and got figures (not kept by the game); 4a and 5a show the building, not the street.
+
+## Not done
+- `BuildingScreen` for buildings you built yourself does not follow sheet 2 yet.
+
 ## Where a compile error is most likely
+`PlaceListingPage.swift`, `TradeListingEditor.swift` (members no longer private), `RentPlacesScreen.swift`, `HomeRepairsPage.swift`, the `@ViewBuilder` switches in `CityUseChangePage.swift`, and
 `CityPlacePanel.swift`, `FundingPlaceSection.swift`, `PlotScreen.swift`, `CityPersonCard.swift`, `BusinessPlacePage.swift`, `CitiesPage.swift`, app tests that name removed functions.
 
 ## Checked
-Engine builds; 96 tests passed: PlaceSentences, PlotPageReads, CityTownsPage, CityOpenTowns, CityPlacePages, PlotFit, BuildReadModel, PaymentContract, CityRules, PlotLetting, CityInsight. design-guard passes, changed Swift files parse.
+Engine builds; 98 tests passed: TogetherPhone, PlaceSentences, PlotPageReads, CityTownsPage, CityOpenTowns, CityPlacePages, PlotFit, BuildReadModel, PaymentContract, CityRules, PlotLetting, CityInsight. design-guard passes, changed Swift files parse.
 
 ## Not checked
 No Mac build, no app tests, no UI tests, no pictures, large text and narrow phones. The full engine suite was not run.

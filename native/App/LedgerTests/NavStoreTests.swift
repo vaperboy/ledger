@@ -108,7 +108,7 @@ final class NavStoreTests: XCTestCase {
     }
 
     func testAFailedAdSaysSo() throws {
-        XCTAssertTrue(try source("Features/Store/StoreApp.swift").contains("AdCoordinator.missedLine"))
+        XCTAssertTrue(try source("Features/Store/StorePages.swift").contains("AdCoordinator.missedLine"))
         XCTAssertTrue(try source("Features/Paywall/PaywallView.swift").contains("AdCoordinator.missedLine"))
         XCTAssertTrue(try source("Features/Store/AdGoldBubble.swift").contains("Ad did not finish"))
     }

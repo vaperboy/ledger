@@ -91,6 +91,12 @@ struct WorldCountriesPage: View {
         .mbCard()
     }
 
+    static func earning(_ wages: Double) -> String {
+        if wages >= 1.2 { return "High pay" }
+        if wages <= 0.7 { return "Low pay" }
+        return "Middle pay"
+    }
+
     private func countryRow(_ c: MarketUI.CountryLine, _ mood: CountriesSummary.Mood?) -> some View {
         let pop: String = c.population >= 10 ? c.population.whole + " m" : c.population.oneDecimal + " m"
         let tax: String = "tax " + Figures.percent(c.profitTax, decimals: 0)
@@ -99,14 +105,14 @@ struct WorldCountriesPage: View {
         let value: String = c.yourCompanies > 0 ? c.yourCompanies.countText("company", plural: "companies") : (c.isHome ? "Home" : "")
         return Button { open(.country(c.id)) } label: {
             MBRow(title: c.name, subtitle: reason.isEmpty ? facts : reason) {
-                Text(c.id).mbText(.bodyStrong, color: MB.ink)
+                Text(c.flag).mbText(.cardTitle)
                     .mbSlotWell(radius: MBRowMetrics.slot / 2)
             } trailing: {
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     if let mood {
                         Text(mood.word).mbText(.bodyStrong, color: EconomyColours.colour(mood.tone))
                     } else {
-                        Text(MarketWords.level(c.demand) + " demand").mbText(.caption, color: MB.inkSoft)
+                        Text(Self.earning(c.wages)).mbText(.caption, color: MB.inkSoft)
                     }
                     if !value.isEmpty { Text(value).mbText(.caption, color: MB.inkSoft) }
                 }

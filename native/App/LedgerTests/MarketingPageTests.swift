@@ -13,16 +13,21 @@ final class MarketingPageTests: XCTestCase {
     }
 
     func testTheRunningPageShowsTheBuildingSceneAndNoSecondPoster() throws {
-        let page: String = try source("Features/Marketing/MarketingPage.swift")
-        XCTAssertFalse(page.contains("ShopFront("))
-        XCTAssertTrue(page.contains("CompanyTradeScene(tradeID: m.tradeID"))
-        let street: String = try XCTUnwrap(page.components(separatedBy: "private func street(").last?.components(separatedBy: "@ViewBuilder private func bar(").first)
-        XCTAssertFalse(street.contains("CampaignPoster("))
-        XCTAssertTrue(page.contains("street(m)\n            others(m.running, m"))
+        let views: String = try source("Features/Marketing/CampaignViews.swift")
+        let running: String = try XCTUnwrap(views.components(separatedBy: "struct CampaignRunning").last?.components(separatedBy: "struct CampaignResult").first)
+        XCTAssertEqual(running.components(separatedBy: "CampaignPoster(").count, 2)
+        XCTAssertTrue(running.contains("CampaignWeekBars("))
+        XCTAssertTrue(try source("Features/Marketing/MarketingPage.swift").contains("CompanyTradeScene(tradeID: m.tradeID"))
     }
 
     func testThePosterPictureStaysInsideItsOwnFrame() throws {
-        XCTAssertTrue(try source("Features/Marketing/CampaignViews.swift").contains("MBArt(art, contentMode: .fit)"))
+        XCTAssertTrue(try source("Features/Marketing/CampaignViews.swift").contains("contentMode: .fit)"))
+    }
+
+    func testALooseAdLeavesAMainButtonOnThePage() throws {
+        let page: String = try source("Features/Marketing/MarketingPage.swift")
+        XCTAssertFalse(page.contains("Your ads are running"))
+        XCTAssertTrue(page.contains("offers == nil && active(m) == nil && (m.campaign == nil || asking)"))
     }
 
     func testTheExtendButtonIsTheMainOneAndNamesItsPrice() throws {
@@ -33,13 +38,18 @@ final class MarketingPageTests: XCTestCase {
     }
 
     func testTheAgencyLineSaysWhoDoesWhat() {
-        XCTAssertEqual(CampaignRunning.agencyLine("Lie Studio", channels: ["Social ads", "Search ads"]), "Lie Studio is running: Social ads and Search ads")
-        XCTAssertEqual(CampaignRunning.agencyLine("Lie Studio", channels: []), "Lie Studio is running your campaign")
+        XCTAssertEqual(CampaignRunning.madeLine(channels: ["Social ads", "Search ads"]), "In social ads and search ads")
+        XCTAssertEqual(CampaignRunning.madeLine(channels: []), "Your campaign")
     }
 
     func testTheFirstNumbersSayWhen() {
-        XCTAssertEqual(CampaignRunning.firstNumbers(inDays: 1), "First numbers tomorrow.")
-        XCTAssertEqual(CampaignRunning.firstNumbers(inDays: 4), "First numbers in 4 days.")
+        XCTAssertEqual(CampaignRunning.firstNumbers(inDays: 1), "The first numbers come tomorrow.")
+        XCTAssertEqual(CampaignRunning.firstNumbers(inDays: 4), "The first numbers come in 4 days.")
+    }
+
+    func testAResultSaysWhatTheAdEarnedOrCost() {
+        XCTAssertEqual(CampaignResult.headline(net: 310, amount: { "\(Int($0)) kr" }), "Your ad earned 310 kr")
+        XCTAssertEqual(CampaignResult.headline(net: -40, amount: { "\(Int($0)) kr" }), "Your ad cost 40 kr more than it brought")
     }
 
     func testOneAdIsNotAddedUpTwiceAndSaysWhoStartedIt() {

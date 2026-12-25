@@ -7,6 +7,7 @@ struct CitiesPage: View {
     var chosen: String
     var founding = false
     var extra: [BuildCityChoice] = []
+    var rents: [CityChoice] = []
     var pick: (String) -> Void
     @Environment(GameStore.self) private var store
     @Environment(\.popupClose) private var popupClose
@@ -76,6 +77,9 @@ struct CitiesPage: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(row.name).mbFace(24, 800, MB.ink, .title).lineLimit(1).minimumScaleFactor(0.6)
                         Text(CityTownText.card(row)).mbFace(13, 500, MB.ink).fixedSize(horizontal: false, vertical: true)
+                        if let rent = rents.first(where: { $0.id == row.id }), !rent.rentWord.isEmpty {
+                            Text(rent.rentWord).mbFace(13, 600, rent.rentTone)
+                        }
                     }
                     .padding(MB.Space.m)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -87,7 +91,7 @@ struct CitiesPage: View {
         }
         .buttonStyle(MBPressStyle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(row.name), \(CityTownText.card(row))")
+        .accessibilityLabel([row.name, CityTownText.card(row), rents.first { $0.id == row.id }?.rentWord ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("\(founding ? "found" : "build")-city-\(row.id)")
     }

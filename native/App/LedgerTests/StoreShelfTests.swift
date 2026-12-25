@@ -78,14 +78,14 @@ final class StoreShelfTests: XCTestCase {
         }
     }
 
-    func testTheShelfLeadsWithWhatIsNotOwnedAndKeepsEveryBackground() throws {
+    func testTheShelfLeadsWithWhatIsOwnedAndKeepsEveryBackground() throws {
         let all = StoreLooks.backgrounds
         let mine: Set<String> = Set(all.prefix(3).map(\.id))
         let row = StoreLooks.shelf(all, owned: mine)
         XCTAssertEqual(row.count, all.count)
         XCTAssertEqual(Set(row.map(\.id)), Set(all.map(\.id)))
-        let firstOwned = try XCTUnwrap(row.firstIndex { StoreLooks.isOwned($0.id, mine) })
-        XCTAssertFalse(row[firstOwned...].contains { !StoreLooks.isOwned($0.id, mine) })
+        let firstMissing = try XCTUnwrap(row.firstIndex { !StoreLooks.isOwned($0.id, mine) })
+        XCTAssertFalse(row[firstMissing...].contains { StoreLooks.isOwned($0.id, mine) })
         XCTAssertEqual(StoreLooks.backgroundsHeading, "Home backgrounds")
     }
 

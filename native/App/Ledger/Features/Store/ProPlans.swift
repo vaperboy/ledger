@@ -6,7 +6,6 @@ struct ProPlansView: View {
     @Environment(PurchaseManager.self) private var purchases
     @ObservedObject private var season = SeasonModel.shared
     private let session = StoreSession.shared
-    @Environment(\.dynamicTypeSize) private var type
 
     typealias Plan = StorePlan
 
@@ -14,12 +13,9 @@ struct ProPlansView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            StoreShelfTitle(title: "Magnate plans")
-            row(.founder, art: 148)
-            (type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: MB.Space.s)) : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.s))) {
-                row(.plus, art: 112)
-                row(.pro, art: 112)
-            }
+            row(.plus)
+            row(.pro)
+            row(.founder)
             if let club { clubRow(club) }
         }
     }
@@ -57,9 +53,9 @@ struct ProPlansView: View {
 
     private func fact(_ p: Plan) -> String {
         switch p {
-        case .plus: return "Premium pass and " + GoldPrices.plusMonthlyGold.whole + " gold a month"
-        case .pro: return "For life, +" + GoldPrices.proBundleGold.whole + " gold"
-        case .founder: return founderOnSale ? "Season 1 only" : "No longer on sale"
+        case .plus: return "No ads, " + GoldPrices.plusMonthlyGold.whole + " gold a month"
+        case .pro: return "Plus for life and " + GoldPrices.proBundleGold.whole + " gold"
+        case .founder: return founderOnSale ? "Season 1 only, " + GoldPrices.founderBundleGold.whole + " gold" : "No longer on sale"
         }
     }
 
@@ -73,48 +69,63 @@ struct ProPlansView: View {
 
     private var founderOnSale: Bool { PlanPerks.founderOnSale(season: season.pass.seasonNumber) }
 
-    private func bar(_ p: Plan) -> String {
-        if let owned = owned(p) { return owned }
+    private func price(_ p: Plan) -> (value: String, per: String) {
+        if let owned = owned(p) { return (owned, "") }
         switch p {
-        case .plus:
-            if purchases.trialEligible, let price = purchases.price(.plan(.plusYearly)) { return "Try free, then " + price + " a year" }
-            if purchases.trialEligible { return "Try free" }
-            return purchases.price(.plan(.plusYearly)).map { (x: String) -> String in x + " a year" } ?? "See options"
-        case .pro: return purchases.price(.plan(.pro)) ?? "See options"
-        case .founder: return founderOnSale ? (purchases.price(.plan(.founder)) ?? "See options") : "Ended"
+        case .plus: return purchases.price(.plan(.plusMonthly)).map { (x: String) -> (value: String, per: String) in (x, "a month") } ?? ("See options", "")
+        case .pro: return purchases.price(.plan(.pro)).map { (x: String) -> (value: String, per: String) in (x, "once") } ?? ("See options", "")
+        case .founder:
+            guard founderOnSale else { return ("Ended", "") }
+            return purchases.price(.plan(.founder)).map { (x: String) -> (value: String, per: String) in (x, "once") } ?? ("See options", "")
         }
     }
 
-    private func art(_ p: Plan) -> String { "offer." + p.rawValue }
+    private func row(_ p: Plan) -> some View {
+        let shown: (value: String, per: String) = price(p)
+        return StorePlanRow(art: p.art, title: title(p), fact: fact(p), price: shown.value, per: shown.per, identifier: "plan-" + p.rawValue) {
+            purchases.page = .plan(p)
+        }
+    }
+}
 
-    private func row(_ p: Plan, art height: CGFloat) -> some View {
-        Button { MBHaptics.play(.tick); purchases.page = .plan(p) } label: {
-            VStack(alignment: .leading, spacing: 0) {
+struct StorePlanRow: View {
+    var art: String
+    var title: String
+    var fact: String
+    var price: String
+    var per: String
+    var identifier: String
+    var action: () -> Void
+
+    var body: some View {
+        Button { MBHaptics.play(.tick); action() } label: {
+            HStack(spacing: MB.Space.m) {
                 Color.clear
-                    .frame(maxWidth: .infinity)
-                    .frame(height: height)
-                    .overlay { MBArt(.file(art(p)), contentMode: .fill) }
-                    .clipped()
-                    .mbSheen(cornerRadius: .zero)
+                    .frame(width: 56, height: 56)
+                    .overlay { MBArt(.file(art), contentMode: .fill) }
+                    .clipShape(RoundedRectangle(cornerRadius: MBStoreTone.tileRadius, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(title(p)).storeText(.name)
-                    Text(fact(p)).storeText(.note, MBStoreTone.soft)
-                    Text(bar(p)).storeText(.name, MBStoreTone.gold)
+                    Text(title).storeText(.name)
+                    Text(fact).storeText(.note, MBStoreTone.soft)
                 }
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(MB.Space.m)
-                Spacer(minLength: 0)
+                Spacer(minLength: MB.Space.xs)
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(price).storeText(.name).lineLimit(1).minimumScaleFactor(0.7)
+                    if !per.isEmpty { Text(per).storeText(.note, MBStoreTone.soft) }
+                }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .storeTile(edge: MBStoreTone.planRay.opacity(0.45))
+            .padding(.vertical, MB.Space.xs)
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title(p) + ", " + fact(p) + ", " + bar(p))
+        .accessibilityLabel([title, fact, price, per].filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier("plan-" + p.rawValue)
+        .accessibilityIdentifier(identifier)
     }
 }
 
@@ -136,9 +147,12 @@ extension StorePlan {
 
 struct PlanOptions: View {
     var plan: StorePlan
+    var full = false
     @Environment(Entitlements.self) private var ent
     @Environment(PurchaseManager.self) private var purchases
+    @Environment(\.openURL) private var openURL
     @ObservedObject private var season = SeasonModel.shared
+    @State private var yearly = true
 
     private typealias Plan = StorePlan
     private var founderOnSale: Bool { PlanPerks.founderOnSale(season: season.pass.seasonNumber) }
@@ -198,11 +212,23 @@ struct PlanOptions: View {
             } else if ent.ownsPro {
                 Text("Included in your Plus for life.").mbText(.caption)
             } else {
-                optionRow("Yearly", plusYearlyNote) {
-                    StoreAppStoreButton(item: .plan(.plusYearly), title: plusYearlyButton, identifier: "plan-" + LedgerProduct.plusYearly.rawValue, style: .regular, buysNow: true)
-                }
-                optionRow("Monthly", plusMonthlyNote) {
-                    StoreAppStoreButton(item: .plan(.plusMonthly), title: purchases.price(.plan(.plusMonthly)).map { (x: String) -> String in "Subscribe \u{00B7} " + x + " a month" } ?? "Subscribe", identifier: "plan-" + LedgerProduct.plusMonthly.rawValue, style: .regular, buysNow: true)
+                if full { freeHeadline }
+                MBSegmented(selection: $yearly, items: [true, false], title: periodTitle, style: .tabs, label: "How often you pay", identifier: { (y: Bool) -> String in y ? "plan-period-yearly" : "plan-period-monthly" })
+                if full {
+                    VStack(alignment: .leading, spacing: MB.Space.s) {
+                        ForEach(Self.checks, id: \.self) { (line: String) in PurchaseGain(text: line) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    StoreAppStoreButton(item: .plan(yearly ? .plusYearly : .plusMonthly), title: startTitle,
+                                        identifier: "plan-" + (yearly ? LedgerProduct.plusYearly : LedgerProduct.plusMonthly).rawValue, style: .gold, buysNow: true)
+                } else if yearly {
+                    optionRow("Yearly", plusYearlyNote) {
+                        StoreAppStoreButton(item: .plan(.plusYearly), title: plusYearlyButton, identifier: "plan-" + LedgerProduct.plusYearly.rawValue, style: .regular, buysNow: true)
+                    }
+                } else {
+                    optionRow("Monthly", plusMonthlyNote) {
+                        StoreAppStoreButton(item: .plan(.plusMonthly), title: purchases.price(.plan(.plusMonthly)).map { (x: String) -> String in "Subscribe \u{00B7} " + x + " a month" } ?? "Subscribe", identifier: "plan-" + LedgerProduct.plusMonthly.rawValue, style: .regular, buysNow: true)
+                    }
                 }
                 subscriptionTerms
             }
@@ -228,10 +254,42 @@ struct PlanOptions: View {
         }
     }
 
+    static var checks: [String] {
+        ["No ads", StoreText.gold(GoldPrices.plusMonthlyGold) + " every month", "Every reward in the pass, each season",
+         "A club flair each month, yours to keep", "The Plus flair and a profile icon", "An early look at next month's flair",
+         "Once a week, double your weekly grant without an ad"]
+    }
+
+    private var trialWords: String? {
+        guard purchases.trialEligible, let length = purchases.trialLength(yearly ? .plusYearly : .plusMonthly) else { return nil }
+        return length.hasPrefix("1 ") ? String(length.dropFirst(2)) : length
+    }
+
+    private var startTitle: String { trialWords.map { "Start the free " + $0 } ?? "Subscribe" }
+
+    private var freeHeadline: some View {
+        let price: String? = purchases.price(.plan(yearly ? .plusYearly : .plusMonthly))
+        let per: String = yearly ? " a year" : " a month"
+        let line: String = price.map { (x: String) -> String in (trialWords == nil ? x : "Then " + x) + per + ". Stop whenever you like." } ?? ""
+        return StoreHeadline(title: trialWords.map { "The first " + $0 + " is free" } ?? "Magnate Plus", line: line)
+    }
+
+    private func periodTitle(_ y: Bool) -> String {
+        let name: String = y ? "Yearly" : "Monthly"
+        guard let price = purchases.price(.plan(y ? .plusYearly : .plusMonthly)) else { return name }
+        return name + " " + price
+    }
+
     private var subscriptionTerms: some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text("Renews automatically at the price shown unless cancelled at least 24 hours before the period ends. Your Apple ID is charged within 24 hours before renewal. To cancel, open Settings on your iPhone, tap your name, then Subscriptions.")
                 .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            if full {
+                HStack(spacing: MB.Space.m) {
+                    Button("Terms") { openURL(LedgerLinks.terms) }.buttonStyle(MBQuietButtonStyle(textOnly: true))
+                    Button("Privacy") { openURL(LedgerLinks.privacy) }.buttonStyle(MBQuietButtonStyle(textOnly: true))
+                }
+            }
         }
         .accessibilityIdentifier("plans-disclosure")
     }

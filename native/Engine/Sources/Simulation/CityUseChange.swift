@@ -4,6 +4,16 @@ import Businesses
 import Countries
 import Property
 
+public enum CityUseHold: Equatable, Sendable {
+    case notOwned
+    case business(Int)
+    case leased
+    case inUse
+    case listed
+    case contract
+    case underWay
+}
+
 public struct CityUseWork: Equatable, Sendable {
     public var placeID: String
     public var kind: BuildingKind
@@ -65,17 +75,28 @@ public extension GameEngine {
 
     func cityUseKind(placeID: String) -> BuildingKind? { state.cityRecord(placeID: placeID).flatMap { state.currentCityKind(of: $0) } }
 
-    func cityUseBlock(placeID: String) -> String? {
-        guard let record = state.cityRecord(placeID: placeID), record.ref.kind == .building, record.owner == state.playerOwner else {
-            return "You need to own a building here."
-        }
-        if let company = record.usedBy { return "\(state.company(company)?.name ?? "A business") is using it. Move it out first." }
-        if state.lease(on: record.ref) != nil { return "It is let. End the lease first." }
-        if let building = state.building(record), !building.isEmpty { return "Someone is using it. Empty it first." }
-        if state.marketWorld.market.isListed(record.ref) { return "Take it off the market first." }
-        if state.isUnderContract(record.ref) { return "Work is under contract here." }
-        if state.cityUseWork(of: record) != nil { return "The work is already under way." }
+    func cityUseHold(placeID: String) -> CityUseHold? {
+        guard let record = state.cityRecord(placeID: placeID), record.ref.kind == .building, record.owner == state.playerOwner else { return .notOwned }
+        if let company = record.usedBy { return .business(company) }
+        if state.lease(on: record.ref) != nil { return .leased }
+        if let building = state.building(record), !building.isEmpty { return .inUse }
+        if state.marketWorld.market.isListed(record.ref) { return .listed }
+        if state.isUnderContract(record.ref) { return .contract }
+        if state.cityUseWork(of: record) != nil { return .underWay }
         return nil
+    }
+
+    func cityUseBlock(placeID: String) -> String? {
+        guard let hold = cityUseHold(placeID: placeID) else { return nil }
+        switch hold {
+        case .notOwned: return "You need to own a building here."
+        case .business(let id): return "\(state.company(id)?.name ?? "A business") is using it. Move it out first."
+        case .leased: return "It is let. End the lease first."
+        case .inUse: return "Someone is using it. Empty it first."
+        case .listed: return "Take it off the market first."
+        case .contract: return "Work is under contract here."
+        case .underWay: return "The work is already under way."
+        }
     }
 
     @discardableResult
