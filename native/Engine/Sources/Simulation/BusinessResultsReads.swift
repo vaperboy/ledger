@@ -22,8 +22,8 @@ public extension GameEngine {
         return BusinessResults(
             lastSevenDays: lastSevenDays(co),
             lastThirtyDays: lastThirtyDays(co),
-            month: BusinessResultFigures(sales: co.activity.sales(.month) + unbooked, estimatedProfit: co.activity.estimatedProfit(.month) + unbooked),
-            year: BusinessResultFigures(sales: co.activity.sales(.year) + unbooked, estimatedProfit: co.activity.estimatedProfit(.year) + unbooked),
+            month: BusinessResultFigures(sales: co.activity.sales(.month) + unbooked, estimatedProfit: PeriodTotals.profitAfterTax(co.activity.month) + unbooked),
+            year: BusinessResultFigures(sales: co.activity.sales(.year) + unbooked, estimatedProfit: PeriodTotals.profitAfterTax(co.activity.year) + unbooked),
             staffCount: state.staff(ofBusiness: companyID).count,
             isOpen: co.status == .open)
     }
@@ -35,7 +35,7 @@ public extension GameEngine {
     func lastThirtyDays(_ co: Company) -> BusinessResultFigures {
         guard let start = DayAccrual.store(co).monthEnds.first else {
             let takings: Double = unbookedTakings(co)
-            return BusinessResultFigures(sales: co.activity.sales(.month) + takings, estimatedProfit: co.activity.estimatedProfit(.month) + takings)
+            return BusinessResultFigures(sales: co.activity.sales(.month) + takings, estimatedProfit: PeriodTotals.profitAfterTax(co.activity.month) + takings)
         }
         let now: [String: Double] = DayAccrual.point(co, week: state.week, day: state.day)
         return BusinessResultFigures(sales: max(0, (now[DayAccrual.pointSales] ?? 0) - (start[DayAccrual.pointSales] ?? 0)),
@@ -46,7 +46,7 @@ public extension GameEngine {
         guard let start = DayAccrual.store(co).monthEnds.first else { return co.activity.month }
         let now: [String: Double] = DayAccrual.point(co, week: state.week, day: state.day)
         var out: [String: Double] = [:]
-        for key in PeriodTotals.expenseCategories { out[key] = (now[key] ?? 0) - (start[key] ?? 0) }
+        for key in PeriodTotals.expenseCategories + ["tax"] { out[key] = (now[key] ?? 0) - (start[key] ?? 0) }
         out["rev"] = lastThirtyDays(co).sales - unbookedTakings(co)
         return out
     }
@@ -65,5 +65,9 @@ public extension GameEngine {
         }
     }
 
-    var playerMonthProfit: Double { state.books.profit(.month) }
+    var playerMonthProfit: Double { PeriodTotals.profitAfterTax(state.books.month) }
+
+    var playerYearProfit: Double { PeriodTotals.profitAfterTax(state.books.year) }
+
+    func closedProfits(_ kind: ReportKind, count: Int) -> [Double] { reports(kind).suffix(count).map(\.group.pnl.netProfit) }
 }
