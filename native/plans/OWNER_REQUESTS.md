@@ -893,3 +893,4 @@ Seen on the simulator in the builds after 10b23d4c4 (candidate 1269ab0b0 and nex
 - Not checked: opening an auction (the test game has none).
 - Open: the first Map open is plain green for about 2 s, then the city appears in tiles.
 - Open: closing the confirm box and the alarm card together prints both over each other for about 0.3 s.
+- 25 Dec 2026, claude/w-h-motion after the Mac films (not compiled on a Mac here, tests not run): Home date now takes its words from the game itself, so a late Home summary cannot leave an old day once the report is closed (the roll fix and HomeDateTests from claude/mac-map are kept); closing a sheet while a day runs no longer releases held cards over the day film (DayTurnTests); claude/mac-films joined (tab slide no longer cut at the top and bottom, date and report transitions). Open: the reported cut-off between Group and Marketplace sub-tabs has no code change yet.
