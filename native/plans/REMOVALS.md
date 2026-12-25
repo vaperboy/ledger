@@ -414,3 +414,4 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `CityPersonPage` (in CityPersonCard.swift): owner, 25 Dec 2026 (D121, D122). One card for a person, `CityPersonCard`, opened from the map, Customers and Who lives here.
 - `BuildCityPicker` (in BuildTabView.swift): owner, 25 Dec 2026 (D122). One city chooser, `CitiesPage`, also used by Buy land.
 - `test testPriceTagsComeWhenYouAreClose`: owner, 25 Dec 2026 (D121, the Map opens close with no price tags until a search or a tap). Now testNoPriceTagUntilYouAsk.
+- 25 Dec 2026, owner (D122, "Also make sure there aren't duplicates screen and two ways into same features in other entrances"), Store: the event card on the Boxes page (`StoreEventCard`) is now the event scene on the Store's front, "More free gold" on the Gold page is now "Free gold" at the top of the Store, and the wardrobe door at the bottom of Store, More is the row "Clothes and hair are in My look" on the Looks page.

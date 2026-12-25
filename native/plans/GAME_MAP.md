@@ -25,7 +25,7 @@ The round middle button is Home on inner screens and Next day only on Home.
 | Group | 7 | Your businesses as one group: Overview, Work, People tabs; Boardroom and Owners per entity; plus button "Add to group": New company, Buy a company (a franchise is chosen while starting a company) (`A:Features/Group/Group*`). |
 | Home | 1 | See below. |
 | Phone | 1 | The app launcher (`A:Features/Phone/PhoneHome.swift`) and every phone app. |
-| Store | 2 | Parts: Featured, Boxes, Gold, Cosmetics, Plans (`StorePart`, `A:Features/Store/StoreApp.swift`). Under the header a shelf row jumps to Cards, Outfits, Backdrops, Boxes, Gold, Season, Plans (`StoreAisle`). |
+| Store | 2 | Front (`A:Features/Store/StoreApp.swift`, `StoreHero.swift`, `StoreFront.swift`): event scene or quiet day, boxes row, cards, home backgrounds, today only, gold, season pass, More, Free gold. Each opens one calm page (`StorePage`, `A:Features/Store/StorePages.swift`); only a box can be opened from the front. |
 
 Locked tabs show a lock screen with "Unlocks at level N". There is no Companies tab any more: Map (raw value `build`) replaced it; businesses live on Home.
 

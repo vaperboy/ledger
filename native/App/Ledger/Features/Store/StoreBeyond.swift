@@ -24,7 +24,6 @@ private struct StoreBrandCar: Identifiable {
 
 struct StoreBeyondShelf: View {
     @Environment(GameStore.self) private var store
-    @ObservedObject private var local = ProfileLocal.shared
     @State private var cars: [StoreBrandCar] = []
 
     private static let carWidth: CGFloat = 200
@@ -44,11 +43,6 @@ struct StoreBeyondShelf: View {
                         .rotationEffect(.degrees(-10))
                     BoxPicture(kind: .elite, size: 90)
                 }
-            }
-            door(title: "Your wardrobe", line: "Put on what you own.", identifier: "store-beyond-wardrobe", action: { store.push(.customise) }) {
-                HalfBodyAvatar(look: local.avatar, width: 120)
-                    .frame(height: 118, alignment: .top)
-                    .clipped()
             }
         }
         .task { if let engine = store.engine { cars = StoreBrandCar.all(engine) } }
