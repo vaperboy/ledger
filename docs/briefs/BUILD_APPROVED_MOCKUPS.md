@@ -29,3 +29,21 @@ You are one of twelve builders working at the same time. Each owns one part of t
   `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`
 - Your work is read from your branch. Write `docs/built/<part>.md`: per screen built or not, per fault fixed (test name) or not and why, what differs from the picture and why, places where a compile error is most likely. Say plainly what you did not check.
 - Do not wait for answers. When a choice is yours, take the simplest one that fits the pictures and note it.
+
+## Second stage: the eighteen further sheets (D118)
+Pictures and notes: `docs/mockups/approved-2026-12-25-more/<sheet>/`. Same rules as above. Start a sheet when your first part is pushed and noted in `docs/built/<part>.md`; add the sheet's screens to the same file. Before you build, look the screen up in FILE_MAP.md: most exist and are rebuilt in place, never beside the old one.
+
+| Builder | Sheets |
+|---|---|
+| home | home-first-days, home-day-turn (not the harbour film: today's date animation stays; everything after it as drawn) |
+| company | company-page-moments, company-people-places |
+| people | staff-supply-person-more, staff-supply-team-money |
+| start | group-start-a-company |
+| map | map-city-tapping-places |
+| places | map-city-your-place-and-theirs, map-property-your-places |
+| build | map-property-homes-market |
+| phone | phone-money-inbox-pages |
+| money | phone-money-bank-loan, group-small-group-and-board |
+| supplies | phone-trade-selling, phone-trade-player-deals |
+| store | store-opening-boxes, store-popups |
+| motion | the shared moves on all of them, after the builders have pushed |
