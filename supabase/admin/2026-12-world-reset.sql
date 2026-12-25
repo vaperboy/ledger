@@ -185,6 +185,7 @@ insert into reset_wiped select t from unnest(array['private.late_requests', 'pub
 
 insert into reset_wiped select t from unnest(array['private.city_deals', 'private.listing_worths', 'private.company_deals']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['private.auction_holds']) t where to_regclass(t) is not null;
+insert into reset_wiped select t from unnest(array['private.auction_limits', 'private.city_centre_rents', 'public.race_stakes', 'public.race_pots', 'public.city_shop_tax_paid']) t where to_regclass(t) is not null;
 
 insert into reset_kept select t from unnest(array['public.road_trips', 'public.road_rooms']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['private.road_night', 'private.road_ledger', 'private.road_paid', 'private.road_bonus', 'private.road_jams', 'private.road_projects', 'private.road_takings', 'private.road_taken']) t where to_regclass(t) is not null;
@@ -208,6 +209,10 @@ begin
    where to_regclass(t) is null;
   if missing is not null then raise exception 'reset stopped: the lists name tables that do not exist: %', missing; end if;
   if exists (select 1 from public.auctions where status = 'live') then raise exception 'reset stopped: auctions are still running; wait until they end'; end if;
+  if to_regclass('public.race_stakes') is not null and exists (select 1 from public.race_stakes r
+       where not exists (select 1 from public.race_pots p where p.week = r.week and p.host_id = r.host_id)) then
+    raise exception 'reset stopped: race stakes are not settled; settle them or hand the gold back first';
+  end if;
 end $$;
 
 -- PREVIEW: what goes and what stays
