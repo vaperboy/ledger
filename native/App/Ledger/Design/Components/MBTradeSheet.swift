@@ -38,7 +38,7 @@ struct TradeSentence: View {
     }
 }
 
-struct TradeRow<Trailing: View>: View {
+struct TradeSheetRow<Trailing: View>: View {
     var icon: MBIcon
     var title: String
     var subtitle: String = ""

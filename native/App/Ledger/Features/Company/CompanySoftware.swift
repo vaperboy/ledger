@@ -202,7 +202,7 @@ struct CompanySoftwareSection: View {
             TradeMeter(title: "Finished \(Figures.percent(p.progress, decimals: 0))",
                        value: SoftwareWords.readiness(live: p.phase == .live, weeksLeft: outlook?.weeksLeft), fraction: p.progress)
             VStack(spacing: 0) {
-                TradeRow(icon: .team, title: SoftwareWords.builders(coders: p.coders, selfHours: p.selfHours), subtitle: p.coders > 0 ? saving + " \u{00B7} " + team : saving) {
+                TradeSheetRow(icon: .team, title: SoftwareWords.builders(coders: p.coders, selfHours: p.selfHours), subtitle: p.coders > 0 ? saving + " \u{00B7} " + team : saving) {
                     HStack(spacing: MB.Space.s) {
                         if p.coders > 0 {
                             Button { setCoders(co, p.coders - 1) } label: { MBIconView(.minus, size: MB.Icon.m, color: MB.ink) }
@@ -217,7 +217,7 @@ struct CompanySoftwareSection: View {
                     }
                     .mbFixedUnlessLarge()
                 }
-                TradeRow(icon: .bank, title: "Customers pay", subtitle: p.modelName) {
+                TradeSheetRow(icon: .bank, title: "Customers pay", subtitle: p.modelName) {
                     Text("\(cur.compact(p.price)) \(SoftwareWords.priceUnit(model: p.model))").mbText(.rowFigure, color: MB.ink)
                 }
                 MBSegmented(selection: Binding<String>(get: { p.model }, set: { (id: String) in
@@ -225,7 +225,7 @@ struct CompanySoftwareSection: View {
                     store.settle(store.act { $0.setSoftwareModel(companyID: co.id, model: id) }, "Customers now pay: \(name.lowercased()).", same: "Customers already pay that way.")
                 }), items: SoftwareProducts.models.map(\.id),
                             title: { (id: String) -> String in SoftwareProducts.models.first { $0.id == id }?.name ?? id }, label: "Customers pay")
-                TradeRow(icon: .group, title: SoftwareWords.ownTitle(companies: outlook?.ownCompanies ?? 0),
+                TradeSheetRow(icon: .group, title: SoftwareWords.ownTitle(companies: outlook?.ownCompanies ?? 0),
                          subtitle: "They pay \(Figures.percentPoints(Double(p.internalPercent), decimals: 0)) of the price") {
                     if ownMonthly > 0 { Text("+\(cur.compact(ownMonthly)) a month").mbText(.rowFigure, color: MB.gain) }
                 }

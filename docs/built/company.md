@@ -120,3 +120,4 @@ No Swift in `native/App` was compiled and no app test or UI tour was run. Engine
 - Expand abroad: no head-office country desk can be set up.
 - The second-stage places screens stay with `next-build`'s page.
 - Nothing was compiled on a Mac.
+- Jobs, Bid and Development (24 December pictures 12 to 14) are not reworked. The other trade pages are in `company-24dec-trades.md`.

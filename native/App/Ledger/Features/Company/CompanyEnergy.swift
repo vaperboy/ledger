@@ -318,7 +318,7 @@ struct CompanyEnergy: View {
                 FactBox(items: plantFacts(s, cur), boxed: false)
             }
             VStack(spacing: 0) {
-                TradeRow(icon: .chartUp, title: "Build more", subtitle: "\(Int(mw)) MW, ready in \(Figures.counted(s.buildWeeks, "week", "weeks"))") {
+                TradeSheetRow(icon: .chartUp, title: "Build more", subtitle: "\(Int(mw)) MW, ready in \(Figures.counted(s.buildWeeks, "week", "weeks"))") {
                     PlantButton(title: cur.compact(cost), spoken: "Order \(Int(mw)) MW for \(cur.compact(cost))") {
                         pending = PendingAction(title: "Order \(Int(mw)) MW", message: "Ready in \(Figures.counted(s.buildWeeks, "week", "weeks")).",
                                                 button: "Order \(Int(mw)) MW", alwaysAsk: true, amount: cost, currency: cur, run: { order(mw, cost: cost, cur) })
@@ -331,12 +331,12 @@ struct CompanyEnergy: View {
                 }
                 .padding(.bottom, MB.Space.m)
                 if let left = s.fixedWeeksLeft {
-                    TradeRow(icon: .lock, title: s.hedge == 1 ? "Half the price is fixed" : "The price is fixed", subtitle: "\(Figures.counted(left, "week", "weeks")) left") {
+                    TradeSheetRow(icon: .lock, title: s.hedge == 1 ? "Half the price is fixed" : "The price is fixed", subtitle: "\(Figures.counted(left, "week", "weeks")) left") {
                         Text(cur.amount(s.priceNow)).mbText(.rowFigure, color: MB.inkBright).monospacedDigit()
                     }
                 } else {
                     let price: String = cur.amount(s.fixedPrice)
-                    TradeRow(icon: .lock, title: "Fix the price for a year", subtitle: "Safe, but no upside") {
+                    TradeSheetRow(icon: .lock, title: "Fix the price for a year", subtitle: "Safe, but no upside") {
                         PlantButton(title: price, spoken: "Fix the price for a year, \(price) per MWh") {
                             pending = switchStrategy(store, companyID: id, knob: "hedge", option: 2, title: "Fix the price", currency: cur)
                         }
@@ -362,7 +362,7 @@ struct CompanyEnergy: View {
         let note: String = f.state == "dev" ? "Developing, \(Figures.counted(f.weeksToProduction, "week", "weeks")) to go" : f.state == "prod" ? time : "Used up"
         let title: String = f.share.map { "\(f.name), your part \(Figures.percent($0, decimals: 0))" } ?? f.name
         let isNew = knownFields.map { !$0.contains(f.id) } ?? false
-        return TradeRow(icon: .factory, title: title, subtitle: [left, note].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")) {
+        return TradeSheetRow(icon: .factory, title: title, subtitle: [left, note].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")) {
             if let money {
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     Text(cur.change(money, compact: true)).mbText(.rowFigure, color: money < 0 ? MB.loss : MB.inkBright).monospacedDigit()
@@ -425,13 +425,13 @@ struct CompanyEnergy: View {
                 } else {
                     ForEach(s.fields) { (f: EnergyModel.FieldInfo) in fieldRow(f, money: s.money[f.id], cur) }
                 }
-                TradeRow(icon: .pin, title: "Drill a test well", subtitle: s.oddsText) {
+                TradeSheetRow(icon: .pin, title: "Drill a test well", subtitle: s.oddsText) {
                     PlantButton(title: cur.compact(s.drillCost), spoken: "Drill a test well for \(cur.compact(s.drillCost))") {
                         pending = PendingAction(title: "Drill a test well", message: "Most wells find nothing.", button: "Drill",
                                                 alwaysAsk: true, amount: s.drillCost, currency: cur, run: { drill() })
                     }
                 }
-                TradeRow(icon: .plus, title: "Buy a stake", subtitle: "\(Int(stake / 1000)) M bbl, income right away") {
+                TradeSheetRow(icon: .plus, title: "Buy a stake", subtitle: "\(Int(stake / 1000)) M bbl, income right away") {
                     PlantButton(title: cur.compact(stakeCost), spoken: "Buy a stake for \(cur.compact(stakeCost))") {
                         pending = PendingAction(title: "Buy a stake", message: "The barrels run out over time.", button: "Buy a stake",
                                                 alwaysAsk: true, amount: stakeCost, currency: cur, run: { buyStake(stake, cost: stakeCost, cur) })
@@ -448,7 +448,7 @@ struct CompanyEnergy: View {
                 let title: String = s.onContract ? "Sell at the market price" : "Sell on term contracts"
                 let note: String = s.onContract ? "Every price swing is yours" : "Steadier, less upside"
                 let price: String = cur.amount(s.onContract ? s.marketPrice : s.contractPrice)
-                TradeRow(icon: .lock, title: title, subtitle: note) {
+                TradeSheetRow(icon: .lock, title: title, subtitle: note) {
                     PlantButton(title: price, spoken: "\(title), \(price) a barrel") {
                         pending = switchStrategy(store, companyID: id, knob: "sell", option: option, title: title, currency: cur)
                     }
