@@ -863,3 +863,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 ## 25 Dec: clean up the code and file sizes, all images high quality (branch claude/w-f-pictures, in no build)
 - Done: white edge strips cut from 80 pictures; logos PNG to WebP; identical map tiles merged; 9 pictures no code or data names removed. Art and films 133.7 MB to 130.7 MB.
 - Open: real brand marks on vehicle and watch photos, and pictures too small for where they show, need new pictures.
+- 25 Dec 2026, branch claude/w-f-tutorial (not compiled on a Mac, not on main): tutorial rewritten to the new start pages (one step per page, down to signing and Found), Go back with an arrow on deeper pages and page sheets, pulse after 8 seconds, skip on every bubble including the founder pages, new Map step before the last one (17 steps). No marketing step.

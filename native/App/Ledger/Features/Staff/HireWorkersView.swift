@@ -167,7 +167,7 @@ struct HireWorkersView: View {
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .top, spacing: 0) { topBar(style) }
-        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(s, cur, pick, style.ground).coachAnchor(.hireActions, enabled: s.applicants.isEmpty) }
+        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(s, cur, pick, style.ground).coachAnchor(.hireActions, enabled: s.applicants.isEmpty && s.runs.isEmpty && pick != nil) }
         .mbClearsTabBar { CompanyHeaderGround(face: look, dimmed: false) }
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
@@ -214,6 +214,7 @@ struct HireWorkersView: View {
                 MBEmptyState(drawing: .emptyApplicants, title: "Your search is out. Replies arrive over the next days.")
                     .mbCard()
                     .accessibilityIdentifier("empty-applicants")
+                    .coachAnchor(.hireWait)
             }
             MBHairline()
             methodBlock()
@@ -303,7 +304,6 @@ struct HireWorkersView: View {
                                 onToggle: { openID = openID == a.id ? nil : a.id },
                                 onTrial: { pending = ApplicantTrial.ask(store, a, companyID: companyID, cur) },
                                 onTalk: { talk = WorkerRef(id: a.id) })
-                    .coachAnchor(.hireApplicant)
             }
         }
     }
@@ -316,6 +316,7 @@ struct HireWorkersView: View {
             LazyVGrid(columns: type.isAccessibilitySize ? [one] : [small], spacing: MB.Space.s) {
                 ForEach(s.roles) { (r: HireScreenSummary.Role) in
                     roleCard(r, cur, isOn: !typing && r.id == activeRole)
+                        .coachAnchor(.hireRole, enabled: r.id == s.roles.first?.id && picked == nil && !typing && s.applicants.isEmpty && s.runs.isEmpty)
                 }
             }
             if let picked, !picked.effect.isEmpty { Text(picked.effect).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }

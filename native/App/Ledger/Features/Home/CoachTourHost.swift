@@ -49,12 +49,13 @@ private struct CoachTourLayer: View {
     @State private var keyboardUp = false
     @State private var putOff = false
     @State private var markIndex: Int = 0
+    @State private var introSkipped = FirstRunFlags.seen(FirstRunFlags.skipTutorial)
 
     private var script: CoachScript {
         CoachScript(names: CoachNames(home: AppTab.company.title, phone: AppTab.phone.title, bank: PhoneApp.bank.title,
                                       insurance: PhoneApp.atlas.title, goals: PhoneApp.goals.title, tax: BankTab.tax.rawValue,
                                       homeTab: AppTab.company.rawValue, phoneTab: AppTab.phone.rawValue,
-                                      phoneOpen: store.tabLockReason(.phone) == nil))
+                                      phoneOpen: store.tabLockReason(.phone) == nil, map: AppTab.build.title, mapTab: AppTab.build.rawValue))
     }
 
     private var blockers: Set<CoachBlocker> {
@@ -92,7 +93,7 @@ private struct CoachTourLayer: View {
         var tour: CoachTour? = nil
         let cue: CoachCue?
         if store.engine == nil {
-            cue = CoachDirector.cue(marks: script.intro, scene: scene, words: words, guides: false)
+            cue = introSkipped ? nil : CoachDirector.cue(marks: script.intro, scene: scene, words: words, guides: false)
         } else if let step = store.tutorialStep {
             cue = CoachDirector.cue(marks: script.marks(step), scene: scene, words: words, done: doneText)
         } else if doneText == nil, let t = pick(seenNow), !sheet {
@@ -169,6 +170,7 @@ private struct CoachTourLayer: View {
         .task(id: "\(touches)|\(store.tutorialStep?.rawValue ?? "")|\(blocked.subtracting([.sheet]).isEmpty)") { await countIdle() }
         .task(id: doneText) { await clearDone() }
         .onAppear { store.tutorialSettle() }
+        .onChange(of: store.engine == nil) { _, _ in store.tutorialSettle() }
         .onChange(of: store.revision) { _, _ in store.tutorialSettle() }
         .onChange(of: store.tutorialStep, initial: true) { old, new in stepChanged(old, new) }
         .onDisappear { CoachFocus.shared.guiding = false }
@@ -194,7 +196,8 @@ private struct CoachTourLayer: View {
 
     private func skip(_ cue: CoachCue, tour: CoachTour?) -> MBSpotlightStep? {
         if let tour { return tourIsLast ? nil : MBSpotlightStep(title: "Skip", action: { finish(tour) }) }
-        guard store.tutorialStep != nil, cue.kind != .done else { return nil }
+        if store.engine == nil { return MBSpotlightStep(title: "Skip", action: skipIntro) }
+        guard store.tutorialStep != nil else { return nil }
         return MBSpotlightStep(title: "Skip", action: skipTutorial)
     }
 
@@ -269,6 +272,12 @@ private struct CoachTourLayer: View {
     private func skipTutorial() {
         store.tutorialFinish(quiet: true)
         store.tell("", "Tutorial skipped. Replay it in Settings.", tone: "n")
+    }
+
+    private func skipIntro() {
+        FirstRunFlags.mark(FirstRunFlags.skipTutorial)
+        introSkipped = true
+        shown = nil
     }
 
     private func advance(_ t: CoachTour) {

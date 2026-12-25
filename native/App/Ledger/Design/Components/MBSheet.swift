@@ -187,7 +187,7 @@ struct MBSheet<Content: View>: View {
             HStack {
                 if detent != .page { Spacer(minLength: 0) }
                 MBRoundButton(icon: detent == .page ? .back : .close, label: detent == .page ? "Back" : "Close") { onClose() }
-                    .coachAnchor(.sheetClose)
+                    .coachAnchor(detent == .page ? CoachStop.sheetBack : CoachStop.sheetClose)
                     .accessibilityIdentifier("popup-close")
                 if detent == .page { Spacer(minLength: 0) }
             }

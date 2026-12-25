@@ -89,7 +89,7 @@ struct ItemPriceSheet: View {
                     handBack()
                 }
             }
-            .coachAnchor(.itemPrice)
+            .coachAnchor(.itemPrice, enabled: !(setBy == nil && store.tutorialStep == .setPrice))
             pageLinks(cur, price: setBy == nil ? draft : pg.item.price)
             moreSection(pg)
             lossBlock(pg, cur)
