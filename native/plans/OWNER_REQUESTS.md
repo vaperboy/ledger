@@ -1140,3 +1140,4 @@ Branch claude/w-o-phone-apps (parse check, guards and the board server test; app
 - 272: the order is place, rule, picker, rows, Hall of Fame.
 - 274: the Hall of Fame line names your title and what gets you in.
 - 276: a top tab leaves the Helpers board.
+- 25 Dec 2026, on claude/w-a-backdrops2 (app not compiled, in no build): the 14 screen backgrounds that were stretched from small pictures have tall pictures of their own, used full screen and, top part, in small previews; veil, button tints and picture readings recomputed. Contrast of backdrops and buttons passes in tools/ci/background-contrast.py. Test: PictureLoadTests.testEveryScreenBackgroundHasATallPictureOfItsOwn. Still wide only: Velvet strongroom and Aurora sky.
