@@ -73,6 +73,7 @@ struct CityMapView: View {
         let job: CitySceneJob? = prepares ? held.flatMap { store.citySceneJob(key, summary: $0, filter: filter, need: need, hour: hour, layer: layer) } : nil
         let vans: [CityVan] = showsVans && !listed ? onTheRoad(hour: hour) : []
         ZStack(alignment: .top) {
+            CityMapGlass.ground.ignoresSafeArea()
             if let scene = drawn ?? CitySceneKeep.scene(key) {
                 if listed, let held {
                     CityPlaceList(summary: held, filter: filter, need: need, top: headerHeight) { (id: String) in show(id) }
@@ -102,7 +103,7 @@ struct CityMapView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background { CityMapGlass.ground.ignoresSafeArea() }
+        .background { Color(cgColor: CityMapTones.colour(CityMapTones.ground)).ignoresSafeArea() }
         .mbPhoneStyle(MBAppLook.land)
         .mbLive(topics: [.city(key.text)], screen: .other) { await CityShared.shared.load(key) }
         .task(id: job?.stamp) {
