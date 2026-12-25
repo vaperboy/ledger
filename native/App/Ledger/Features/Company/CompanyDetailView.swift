@@ -337,8 +337,10 @@ struct CompanyDetailView: View {
         if CompanyManagement.showsRoster(co) {
             ManagerHomeRow(companyID: co.id).mbCard(lift: .flat)
         }
-        let line: String = CompanyRunner.of(co, e).line
-        if !line.isEmpty {
+        let reading: CompanyRunner.Reading = CompanyRunner.of(co, e)
+        let line: String = reading.line
+        let inRow: Bool = CompanyManagement.showsRoster(co) && (co.managerID != nil || reading.short == "Run by you")
+        if !line.isEmpty && !inRow {
             Text(line).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
     }

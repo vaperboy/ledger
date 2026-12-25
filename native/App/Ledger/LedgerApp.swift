@@ -39,6 +39,7 @@ struct LedgerApp: App {
                 .environment(online)
                 .task {
                     store.onNewGame = { await online.resetCloudSave(from: store.engine) }
+                    CityShared.shared.onBrowse = { (key: CityKey, holders: [CityHolder]) in store.keepCityNeighbours(key, holders) }
                     AccountSyncCoordinator.shared.cashCorrection = { (difference: Double, booked: Double, sync: Int?) in store.act { (e: inout GameEngine) in e.adoptServerCash(difference, settling: booked, sync: sync) } }
                 }
                 .task { Analytics.shared.start(sender: OnlineBackend.analyticsSender(online.service)); Analytics.shared.sessionBegan() }

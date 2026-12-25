@@ -1,6 +1,7 @@
 import Foundation
 import GameCore
 import Events
+import LateGame
 
 public struct MuseumTrophy: Identifiable, Equatable, Sendable {
     public var id: String
@@ -27,7 +28,7 @@ public struct MuseumRead: Equatable, Sendable {
 
 public extension GameEngine {
     static let museumTrophyLimit = 24
-    static let museumPiecesToOpen = 3
+    static var museumPiecesToOpen: Int { LateTuning.bundled.museum.minPieces }
 
     var museumShownCount: Int {
         guard let key = museumHome else { return 0 }
@@ -35,8 +36,8 @@ public extension GameEngine {
     }
 
     var museumIsOpen: Bool {
-        guard let key = museumHome, let place = home(key), place.rooms.contains(.gallery) else { return false }
-        return museumShownCount >= Self.museumPiecesToOpen
+        guard let key = museumHome, let place = home(key), !place.isLet else { return false }
+        return MuseumRules.canOpen(hasGallery: place.rooms.contains(.gallery), pieces: museumShownCount)
     }
 
     func museumShows(_ thingID: String) -> Bool {

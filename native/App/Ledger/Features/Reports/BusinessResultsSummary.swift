@@ -4,8 +4,8 @@ import Countries
 import Simulation
 
 enum CompanyStatsPeriod: String, CaseIterable, Hashable {
-    case month = "This month", year = "This year"
-    var kind: ReportPeriodKind { self == .month ? .month : .year }
+    case month = "Last 30 days", year = "This year"
+    var kind: ReportPeriodKind { self == .month ? .lastThirtyDays : .year }
 }
 
 struct BusinessResultsSummary: ScreenSummary {
@@ -37,7 +37,7 @@ struct BusinessResultsSummary: ScreenSummary {
         }
         return BusinessResultsSummary(
             currency: currency, results: results, stats: e.companyOverviewStats(companyID: companyID, period: period.kind),
-            warnings: warnings, days: e.companyDayProfits(companyID: companyID))
+            warnings: warnings, days: e.companyThirtyDayProfits(companyID: companyID))
     }
 }
 
