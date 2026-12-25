@@ -115,3 +115,17 @@ home/02, home/07 (after real trades show), home/18, map/03 to map/05 are from 36
 - [daily/08-app-profile.jpg](daily/08-app-profile.jpg)
 - [daily/09-app-profile-lower.jpg](daily/09-app-profile-lower.jpg)
 - [daily/10-app-profile-trophies.jpg](daily/10-app-profile-trophies.jpg)
+
+## Style pages and day look (game with 379 Jones Road)
+
+08 and 09 replaced: the first ones showed the map. The house picture did NOT change: Victorian, Georgian and Tudor draw the same white house, on the style page and on the building page. The stand-in server refuses the save (offline), so a saved change could not be shown here.
+Day pictures use the app clock in New York time (14:45).
+
+- [map/08-change-style.jpg](map/08-change-style.jpg)
+- [map/09-rebuild-bigger.jpg](map/09-rebuild-bigger.jpg)
+- [map/10-style-building-before.jpg](map/10-style-building-before.jpg)
+- [map/11-georgian-picked.jpg](map/11-georgian-picked.jpg)
+- [map/12-after-tapping-use.jpg](map/12-after-tapping-use.jpg)
+- [map/13-style-building-after.jpg](map/13-style-building-after.jpg)
+- [map/14-day-building.jpg](map/14-day-building.jpg)
+- [map/15-day-extend.jpg](map/15-day-extend.jpg)
