@@ -32,13 +32,13 @@ struct AirStayFloors: View {
         HStack(spacing: MB.Space.s) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text("\(f.address), \(OwnBuildingWords.floor(f.level))").mbText(.bodyStrong)
-                Text("\(store.buildingMoney(Double(f.rent))) a month, \(f.landlord)\(f.m2.map { ", \($0) m\u{00B2}" } ?? "")").mbText(.caption, color: MB.inkSoft)
+                Text("\(store.buildingMoney(Double(f.rent))) a game month, \(f.landlord)\(f.m2.map { ", \($0) m\u{00B2}" } ?? "")").mbText(.caption, color: MB.inkSoft)
                 if let owed = f.arrears, owed > 0 { Text("You owe \(store.buildingMoney(Double(owed)))").mbText(.caption, color: MB.loss) }
             }
             Spacer(minLength: MB.Space.s)
             Button(rented ? "Move out" : "Rent") {
                 pending = PendingAction(title: rented ? "Move out" : "Rent this floor",
-                                        message: rented ? "Your deposit comes back, less what you owe." : "Deposit \(store.buildingMoney(Double(f.deposit))). Rent is paid every month. After 3 missed payments you lose the floor and the deposit pays the debt.",
+                                        message: rented ? "Your deposit comes back, less what you owe." : "Deposit \(store.buildingMoney(Double(f.deposit))). Rent is paid when your game reaches month end. After 3 missed months you lose the floor and the deposit pays the debt.",
                                         button: rented ? "Move out" : "Pay \(store.buildingMoney(Double(f.deposit + f.rent)))", alwaysAsk: true,
                                         amount: rented ? nil : Double(f.deposit + f.rent), currency: store.engine?.homeCurrency, run: { take(f, rented: rented) })
             }

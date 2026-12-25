@@ -15,6 +15,10 @@ enum AreaDetail {
     static let surveyDue = "asw"
 }
 
+enum AreaRentBook {
+    static let shared = try? CountryBook.bundled()
+}
+
 public struct AreaBuildingStatus: Equatable, Sendable {
     public struct Measure: Equatable, Sendable, Identifiable {
         public var measure: AreaMeasure
@@ -190,7 +194,7 @@ extension GameState {
 
     func areaRentShare(_ buildings: [Building]) -> (fair: Int, units: Int)? {
         let data = PropertyTuning.bundled
-        let book = try? CountryBook.bundled()
+        let book = AreaRentBook.shared
         var fair = 0, units = 0
         for building in buildings {
             guard case .rentedToTown(let tenancy) = building.use else { continue }

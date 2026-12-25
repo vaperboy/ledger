@@ -43,11 +43,11 @@ struct FriendRaceBoard: View {
                 Text("\(at + 1)").mbFace(72, 800, MB.ink, .figure)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("You are \(ordinal(at + 1)) of \(race.count)").mbText(.momentTitle)
-                    Text(left == 1 ? "Ends tonight" : "\(left) days left").mbText(.caption)
+                    RealTimeLabel(left == 1 ? "Less than \(RealTimeWords.days(1)) left" : RealTimeWords.daysLeft(left), identifier: "friend-race-left")
                 }
             }
             .accessibilityElement(children: .combine)
-            Text("Average growth per game week you play. Pressing Next day more does not help.")
+            Text("Average growth per game week you play, counting at least \(FriendRace.fewestRaceWeeks) weeks. Pressing Next day more does not help.")
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
             if at > 0 {
@@ -96,7 +96,7 @@ struct FriendRaceBoard: View {
                     .accessibilityIdentifier("board-race-rules")
             }
             if rules {
-                Text("Friends race on net worth growth per game week played this week. First place wins \(FriendRace.rewardGold[0]) gold, second \(FriendRace.rewardGold[1]) and third \(FriendRace.rewardGold[2]). A new race starts every week.")
+                Text("Friends race on net worth growth per game week played this week, leaving out money bought with gold. First place wins \(FriendRace.rewardGold[0]) gold, second \(FriendRace.rewardGold[1]) and third \(FriendRace.rewardGold[2]). A new race starts every week.")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }

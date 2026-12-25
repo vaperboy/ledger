@@ -13,6 +13,8 @@ struct StoreFreeGoldSection: View {
             choice("Season Pass rewards", "Gold on some steps", identifier: "free-gold-pass", action: openPass)
             choice("Level up", "Many levels pay gold", identifier: "free-gold-levels", action: openLevels)
             choice("Friends' weekly race", "The top three win gold", identifier: "free-gold-friends", action: openFriends)
+            line("Daily reward", "Gold on some days of your streak", identifier: "free-gold-daily")
+            line("Missions", "Gold on some missions, up to a daily and weekly limit", identifier: "free-gold-missions")
             supporter
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -37,6 +39,13 @@ struct StoreFreeGoldSection: View {
             Text(note).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func line(_ title: String, _ note: String, identifier: String) -> some View {
+        words(title, note)
+            .frame(minHeight: MB.Space.touch)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(identifier)
     }
 
     private func choice(_ title: String, _ note: String, identifier: String, action: @escaping () -> Void) -> some View {

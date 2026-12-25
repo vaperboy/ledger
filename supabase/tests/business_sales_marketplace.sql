@@ -279,6 +279,7 @@ begin
   perform pg_temp.as_user(t);
   insert into public.player_holdings (owner_id, kind, item_id, quantity, value) values (t, 'equipment', 1101, 1, 100), (t, 'employmentContract', 1102, 1, 0);
   perform private.company_records_apply(t, '[{"id":11,"value":40000,"assets":20000,"debts":10000,"earnings":90000000,"worth":900000000,"first_week":0,"ask":900000000}]', 30, 'NOK');
+  update public.company_profit_records set first_seen = now() - interval '8 days' where owner_id = t;
   select * into r from public.company_profit_records where owner_id = t and company_id = 11;
   if (r.yearly_profit_nok, r.assets, r.debts, r.earnings, r.first_week) is distinct from (40000::numeric, 20000::numeric, 10000::numeric, 90000000::numeric, 30) then
     raise exception 'only id, value, assets, debts and earnings count from the phone: %', r;

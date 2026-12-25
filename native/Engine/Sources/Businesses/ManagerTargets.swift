@@ -191,13 +191,14 @@ public enum ManagerTargets {
         let A: [String: Double] = ["rev": h.revenue, "profit": h.profit, k3: now3(co, k3)]
         let hit: [String: Bool] = ["rev": h.revenue >= T["rev"].double, "profit": h.profit >= T["profit"].double, k3: now3(co, k3) >= T[k3].double - 1e-9]
         let n = hit.values.filter { $0 }.count
-        if co.managerID != nil { s.companies[ci].set(CompanyKey.mood, clamp(ManagerModel.mood(co) + [-4, -1, 2, 4][n], 0, 100)) }
+        let forgiven = ManagerModel.timeUntil(co, week: s.week) != nil
+        if co.managerID != nil { s.companies[ci].set(CompanyKey.mood, clamp(ManagerModel.mood(co) + (forgiven ? max(0, [-4, -1, 2, 4][n]) : [-4, -1, 2, 4][n]), 0, 100)) }
         let r: JSONValue = .object(["mi": m["mi"], "n": .number(Double(n)), "of": .number(3), "hit": .object(hit.mapValues { .bool($0) }), "A": .object(A.mapValues { .number($0) }),
                                     "T": T, "k3": .string(k3), "by": m["by"]])
         var log = t["log"].array; log.append(r)
         if log.count > 24 { log.removeFirst(log.count - 24) }
         t["log"] = .array(log)
-        t["bad"] = .number(n <= 1 ? t["bad"].double + 1 : 0)
+        t["bad"] = .number(n > 1 ? 0 : t["bad"].double + (forgiven ? 0 : 1))
         put(&s, ci, t)
         return r
     }
@@ -249,7 +250,7 @@ public enum ManagerTargets {
             hitsByCompany[s.companies[ci].id] = r["n"].int
             guard s.companies[ci].managerID != nil else { continue }
             res.append((s.companies[ci].name, r))
-            if r["n"].int <= 1 { let line = talk(&s, ci, r, data: data); if !line.isEmpty { talks.append(line) } }
+            if r["n"].int <= 1 && ManagerModel.timeUntil(s.companies[ci], week: s.week) == nil { let line = talk(&s, ci, r, data: data); if !line.isEmpty { talks.append(line) } }
         }
         if GameCalendar.isYearEnd(week: s.week) {
             for ci in live {

@@ -343,10 +343,11 @@ final class FriendPlayModel {
         var claimedGoalWeek = 0
         var baseWeek: Int? = nil
         var span: Int? = nil
+        var boughtBase: Double? = nil
         var pendingSpan: Int? = nil
 
-        var average: Double { FriendRace.perWeek(growth, weeks: span ?? 1) }
-        var pendingAverage: Double { FriendRace.perWeek(pendingGrowth, weeks: pendingSpan ?? 1) }
+        var average: Double { FriendRace.raceAverage(growth, weeks: span ?? 1) }
+        var pendingAverage: Double { FriendRace.raceAverage(pendingGrowth, weeks: pendingSpan ?? 1) }
         var mineAverage: Double {
             let weeks: Int = (counted.last ?? 0) - (counted.first ?? 0) + 1
             return FriendRace.perWeek(mine, weeks: weeks).rounded()
@@ -388,16 +389,20 @@ final class FriendPlayModel {
                 if saved.raceWeek != 0 { saved.pendingWeek = saved.raceWeek; saved.pendingGrowth = saved.growth; saved.pendingSpan = saved.span }
                 saved.raceWeek = week
                 saved.base = nw
+                saved.boughtBase = MoneyPacks.bought(e.state)
                 saved.growth = 0
                 saved.baseWeek = e.state.week
                 saved.span = 0
                 changed = true
             } else if saved.base <= 0, nw > 0 {
                 saved.base = nw
+                saved.boughtBase = MoneyPacks.bought(e.state)
                 saved.baseWeek = e.state.week
                 changed = true
             } else {
-                let g: Double = FriendRace.growth(base: saved.base, now: nw)
+                if saved.boughtBase == nil { saved.boughtBase = MoneyPacks.bought(e.state); changed = true }
+                let bought: Double = MoneyPacks.bought(e.state) - (saved.boughtBase ?? 0)
+                let g: Double = FriendRace.growth(base: saved.base, now: nw, bought: bought)
                 if g != saved.growth { saved.growth = g; changed = true }
                 if saved.baseWeek == nil { saved.baseWeek = e.state.week; changed = true }
                 let played: Int = e.state.week - (saved.baseWeek ?? e.state.week)

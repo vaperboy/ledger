@@ -43,6 +43,7 @@ struct HomeFirstGoalCard: View {
             Text(line.step.why).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             MBProgressBar(fraction: summary.fraction, tint: MB.brass, height: 8)
             Text(summary.progressText).mbText(.caption, color: MB.inkSoft).monospacedDigit()
+            if let ready = summary.lines.first(where: { (l: FirstSteps.Line) -> Bool in l.ready }) { claimRow(ready) }
             Button(line.step.action) { store.runFirstStep(line.step) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(line.step.link == nil && (store.isDayTurning || store.isAdvancing))
@@ -54,6 +55,27 @@ struct HomeFirstGoalCard: View {
         .mbGlassPanel()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home-first-goal")
+    }
+
+    private func claimRow(_ ready: FirstSteps.Line) -> some View {
+        HStack(spacing: MB.Space.m) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text("Done: " + ready.title).mbText(.name, color: MB.gain).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: MB.Space.m) {
+                    RewardChip(item: .xp(ready.xp), text: "+\(ready.xp) XP", size: 22, opensPreview: false)
+                    if ready.gold > 0 { RewardChip(item: .gold(ready.gold), text: "+\(ready.gold)", size: 22, opensPreview: false) }
+                }
+            }
+            Spacer(minLength: MB.Space.s)
+            Button("Claim") {
+                guard store.claimFirstStep(ready.step) != nil else { return }
+                MBHaptics.play(.rewardRise)
+                MBSound.play(.reward)
+            }
+            .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+            .accessibilityLabel("Claim " + ready.title)
+            .accessibilityIdentifier("home-first-goal-claim")
+        }
     }
 }
 

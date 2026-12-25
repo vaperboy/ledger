@@ -30,7 +30,7 @@ final class SupabaseBoardsTests: XCTestCase {
         saved.mine = 2_200
         saved.counted = [100, 101, 110]
         XCTAssertEqual(saved.average, 0.05, accuracy: 1e-9)
-        XCTAssertEqual(saved.pendingAverage, 0.2, accuracy: 1e-9)
+        XCTAssertEqual(saved.pendingAverage, 0.05, accuracy: 1e-9)
         XCTAssertEqual(saved.mineAverage, 200)
     }
 

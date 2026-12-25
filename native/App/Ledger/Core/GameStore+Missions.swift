@@ -53,7 +53,7 @@ extension GameStore {
         let prize: Unlockable = Unlockable.goalReward(reward)
         var item: Unlockable?
         if case .reward = prize { item = prize }
-        return RewardClaim(id: "ladder:" + id, title: title, xp: 0, gold: 0, item: item)
+        return RewardClaim(id: "ladder:" + id, title: title, xp: PlayerLevel.ladderXP, gold: 0, item: item)
     }
 
     @discardableResult

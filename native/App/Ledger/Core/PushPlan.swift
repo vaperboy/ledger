@@ -85,7 +85,7 @@ enum PushPlanner {
         for w in input.waiting {
             switch w.id {
             case "ledger.expiry" where input.serious == nil:
-                add(1, w.id, .events, w.title, "A decision is about to expire.", input.now.addingTimeInterval(20 * 3600), w.message)
+                add(1, w.id, .events, w.title, "A decision is waiting for you.", input.now.addingTimeInterval(20 * 3600), w.message)
             case "ledger.jv.urgent":
                 add(0, w.id, .board, w.title, "An emergency board meeting waits for your vote.", input.now.addingTimeInterval(3 * 3600))
             case "ledger.jv.planned":

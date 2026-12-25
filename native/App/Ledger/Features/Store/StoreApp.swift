@@ -47,7 +47,7 @@ struct StoreApp: View {
         h.combine(purchases.catalogLoaded)
         h.combine(season.pass.owned.count)
         h.combine(season.pass.tier)
-        h.combine(session.state.firstPurchaseDone)
+        h.combine(session.state.doubledPacks)
         h.combine(session.state.boxes)
         h.combine(ads.freeMoneyLeft)
         return h.finalize()
@@ -335,7 +335,7 @@ struct StoreApp: View {
 
     private func refresh() {
         let next = StoreSummary.make(session: session, season: season, purchases: purchases, ads: ads,
-                                     premium: season.premiumOpen(plus: ent.isPlus, founder: ent.isFounder), paidBoxesAllowed: paidBoxesAllowed)
+                                     premium: season.premiumOpen(plus: ent.hasPlusPerks, founder: ent.isFounder), paidBoxesAllowed: paidBoxesAllowed)
         if next != summary { summary = next }
     }
 

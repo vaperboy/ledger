@@ -2,6 +2,9 @@ import XCTest
 @testable import Simulation
 
 final class BoxOpeningKeepTests: XCTestCase {
+
+    override func setUp() { SeasonStartForTests.runningNow() }
+    override func tearDown() { SeasonStartForTests.usual() }
     private var wearable: [GoldCosmetic] {
         BoxRarity.allCases.flatMap { GoldCosmetics.boxPool($0, owned: []) }.filter { $0.item.kind.isEquippable && $0.item.fitsPlayerCard }
     }

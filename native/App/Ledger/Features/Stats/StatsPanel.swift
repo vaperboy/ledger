@@ -5,7 +5,6 @@ import Simulation
 
 struct StatsPanel: View {
     @Environment(GameStore.self) var store
-    @Environment(Entitlements.self) private var ent
 
     var body: some View {
         Group {
@@ -25,7 +24,7 @@ struct StatsPanel: View {
             weeklyProfit(s)
             companies(s)
             VStack(spacing: MB.Space.gutter) {
-                StatsInsightsCards(summary: s.insights, isPro: ent.isPro)
+                StatsInsightsCards(summary: s.insights)
                 totals(s)
                 statementsLink
             }

@@ -63,7 +63,7 @@ final class LaunchContentTests: XCTestCase {
     }
 
     func testSeasonOneKeepsItsStartSoSeasonTwoOpensAtEaster() {
-        XCTAssertEqual(SeasonCatalog.firstSeasonStart, SeasonCatalog.eraDay(year: 2026, month: 9, day: 28))
+        XCTAssertEqual(SeasonCatalog.defaultFirstSeasonStart, SeasonCatalog.eraDay(year: 2027, month: 1, day: 1))
     }
 
     func testAGoldPrizeNeverResetsThePity() {

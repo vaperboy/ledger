@@ -110,7 +110,8 @@ struct PlayerNewsSection: View {
     private func age(_ day: Int) -> String {
         let today: Int = Int(Date().timeIntervalSince1970 / 86_400)
         let d: Int = max(0, today - day)
-        return d == 0 ? "Today" : d == 1 ? "Yesterday" : "\(d) days ago"
+        let date: String = RealTimeWords.day(Date(timeIntervalSince1970: Double(day) * 86_400), timeZone: .gmt)
+        return d == 0 ? "Today, " + date : date
     }
 
     @ViewBuilder private var worthALook: some View {

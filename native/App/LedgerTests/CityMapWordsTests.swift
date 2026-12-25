@@ -40,7 +40,8 @@ final class CityMapWordsTests: XCTestCase {
         XCTAssertEqual(CityMapText.line(choice, day: "Wed 4 Feb", vans: 3, traffic: true), "Who walks past, today")
         choice.pickVans()
         XCTAssertEqual(CityMapText.line(choice, day: "", vans: 0, traffic: true), "No vans out now. Vans drive when a supplier delivers to you.")
-        XCTAssertEqual(CityMapText.line(choice, day: "", vans: 1, traffic: true), "1 delivery on the road")
+        XCTAssertEqual(CityMapText.line(choice, day: "", vans: 1, week: 3, traffic: true), "3 deliveries this game week, 1 on the road now")
+        XCTAssertEqual(CityMapText.line(choice, day: "", vans: 0, week: 1, traffic: true), "No vans out now. 1 delivery this game week")
     }
 
     func testEveryColourLayerHasThreeWordsAndASpokenSentence() {

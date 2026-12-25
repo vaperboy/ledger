@@ -27,7 +27,7 @@ struct ManagerHomeSummary: ScreenSummary {
         }
         let desk: ManagerDesk? = e.managerDesk(companyID: companyID)
         let waiting: Int = desk?.asks.count ?? 0
-        let said: String = desk.map { ManagerPage.headline(onTrack: $0.onTrack, questions: waiting) } ?? "Runs it day to day."
+        let said: String = desk.map { ManagerPage.headline($0, questions: waiting) } ?? "Runs it day to day."
         let monthly: Double = e.state.managerWage(ofBusiness: co.id)
         return ManagerHomeSummary(name: person.name, face: person.faceKey, sentence: said, caution: waiting > 0,
                                   wage: monthly > 0 ? e.currency(for: co).compact(monthly) : nil)
