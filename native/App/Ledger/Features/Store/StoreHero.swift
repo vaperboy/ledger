@@ -1,5 +1,6 @@
 import SwiftUI
 import Simulation
+import GameCore
 
 struct StoreHero: View {
     var boxes: [EventBox]
@@ -141,7 +142,7 @@ struct StoreHero: View {
 
     private func subtitle(_ count: Int) -> String {
         let left: Int = max(0, EventBoxes.nextChangeDay() - EventBoxes.utcDay())
-        let time: String = left <= 1 ? "Ends today" : "\(left) days left"
+        let time: String = left <= 1 ? "Less than \(RealTimeWords.days(1)) left" : RealTimeWords.daysLeft(left)
         return "\(count) prizes you can only win here. " + time
     }
 

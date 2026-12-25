@@ -17,7 +17,7 @@ enum FundingWords {
         case _ where why.contains("own_listing"): return "You cannot fund this project yourself."
         case _ where why.contains("friends_only"): return "Only friends can be invited."
         case _ where why.contains("already_invited"): return "You have already invited this friend."
-        case _ where why.contains("in_grace"): return "New players cannot pledge this much yet."
+        case _ where why.contains("in_grace"): return GraceWords.blocked
         case _ where why.contains("too_small"): return "This build is too small to collect money for."
         case _ where why.contains("venture_open"): return "This place already has a plan."
         case _ where why.contains("unsuitable_place"): return "Only an empty plot you own can be funded."

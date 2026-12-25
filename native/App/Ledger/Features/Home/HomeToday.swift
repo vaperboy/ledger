@@ -284,6 +284,7 @@ private struct HomeRewardRow<Picture: View>: View {
     let look: PlayerLook
     let title: String
     let detail: String
+    var mark: ClockMark? = nil
     let fraction: Double
     let action: () -> Void
     @ViewBuilder let picture: () -> Picture
@@ -298,7 +299,10 @@ private struct HomeRewardRow<Picture: View>: View {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text(title).mbText(.name, color: look.ink).lineLimit(3)
                     MBProgressBar(fraction: fraction, tint: look.accent, height: 6)
-                    Text(detail).mbText(.caption, color: look.soft).lineLimit(3)
+                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
+                        if let mark { ClockMarkView(mark: mark, color: look.soft) }
+                        Text(detail).mbText(.caption, color: look.soft).lineLimit(3)
+                    }
                 }
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -337,13 +341,13 @@ struct HomeSeasonCard: View {
     @Environment(GameStore.self) private var store
 
     private var detail: String {
-        let days: String = summary.daysLeft == 1 ? "1 day left" : "\(summary.daysLeft) days left"
+        let days: String = RealTimeWords.daysLeft(summary.daysLeft)
         guard !summary.nextTitle.isEmpty else { return days }
         return "Step \(summary.nextTier): \(summary.nextTitle). " + days
     }
 
     var body: some View {
-        HomeRewardRow(look: look, title: "Season \(summary.number), step \(summary.tier) of \(summary.tiers)", detail: detail,
+        HomeRewardRow(look: look, title: "Season \(summary.number), step \(summary.tier) of \(summary.tiers)", detail: detail, mark: .real,
                       fraction: summary.fraction, action: { store.openGoals(tab: .pass) }) {
             if let reward = LookKit.item(summary.nextID) {
                 RewardThumb(item: Unlockable(reward), size: 56, opensPreview: false)

@@ -28,8 +28,7 @@ struct CityInboxSection: View {
                 CityServiceIcon(icon: .wrench)
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Your building should be serviced").mbText(.name, color: MB.ink)
-                    Text("\(r.name) at \(r.job.address). \(CityServiceText.left(r.hoursLeft)) left.").mbText(.caption, color: MB.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
+                    RealTimeLabel("\(r.name) at \(r.job.address). \(CityServiceText.left(r.hoursLeft)) left.")
                 }
                 Spacer(minLength: MB.Space.s)
                 MBIconView(.chevron, size: MB.Icon.s, color: MB.inkSoft)
@@ -69,7 +68,7 @@ struct CityInboxSection: View {
                 if let rating = o.offer.rating, let count = o.offer.ratings, count > 0 {
                     CityServiceFigure(value: "\(rating.formatted(.number.precision(.fractionLength(1)))) of 5", label: count == 1 ? "1 review" : "\(count) reviews")
                 }
-                CityServiceFigure(value: CityServiceText.left(o.hoursLeft), label: "to answer")
+                CityServiceFigure(value: CityServiceText.left(o.hoursLeft), label: "to answer", clock: .real)
             }
             HStack(spacing: MB.Space.s) {
                 Button("Decline") { run(.answer(offer: o.offer.id, accept: false), "Declined.") }

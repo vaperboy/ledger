@@ -30,7 +30,7 @@ struct ClosingSaleScreen: View {
     var body: some View {
         MBScroll {
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                Text("Sell what the closed business left, at 50 to 70% of the usual price. It stays up for \(ClosingSaleRules.days) days.")
+                Text("Sell what the closed business left, at 50 to 70% of the usual price. It stays up for \(RealTimeWords.days(ClosingSaleRules.days)).")
                     .mbFace(14, 500, MB.inkSoft)
                 if machines.isEmpty && stock.isEmpty {
                     MBEmptyState.nothingYet(title: "Nothing left from a closed business to sell.")
@@ -117,7 +117,7 @@ struct ClosingSaleScreen: View {
                 try? await online.service.cityBargainName(listingID: serverID, company: company)
                 problem = nil
                 MBHaptics.play(.outcomeGood)
-                store.show("Listed in Bargains for \(ClosingSaleRules.days) days")
+                store.show("Listed in Bargains for \(RealTimeWords.days(ClosingSaleRules.days))")
             } catch {
                 problem = CityNeighbourWords.refusal(error)
                 MBHaptics.play(.refuse)
@@ -166,7 +166,8 @@ struct MarketBargainsPage: View {
                     Button {
                         store.push(.cityLife(.closingSale), here: true)
                     } label: {
-                        MBRow(title: "Sell what your closed business left", subtitle: "50 to 70% of usual, for \(ClosingSaleRules.days) days", chevron: true) { EmptyView() }
+                        MBRow(title: "Sell what your closed business left", subtitle: "50 to 70% of usual, for \(RealTimeWords.days(ClosingSaleRules.days))", chevron: true) { EmptyView() }
+                            .subtitleClock(.real)
                     }
                     .buttonStyle(MBRowButtonStyle())
                     .accessibilityIdentifier("bargains-mine")
@@ -213,16 +214,13 @@ struct MarketBargainsPage: View {
         return "\(e.marketGoodName(good)), \(item.quantity) left"
     }
 
-    private func left(_ epoch: Double) -> String {
-        let hours: Int = max(0, Int((epoch - Date().timeIntervalSince1970) / 3600))
-        return hours >= 24 ? "\(hours / 24) days, \(hours % 24) hours" : "\(hours) hours"
-    }
+    private func left(_ epoch: Double) -> String { RealTimeWords.wait(max(0, epoch - Date().timeIntervalSince1970)) }
 
     private func section(_ seller: Seller) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(seller.title).mbFace(15, 800, MB.ink)
-                Text("Everything must go in \(left(seller.ends))").mbFace(12, 500, MB.inkSoft)
+                RealTimeLabel("Everything must go in \(left(seller.ends))")
             }
             .accessibilityElement(children: .combine)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.s), GridItem(.flexible())], alignment: .leading, spacing: MB.Space.s) {
