@@ -31,3 +31,14 @@ Files go in `native/App/Ledger/Resources/`. Until then the screen draws what is 
 | `art/cells/premises/shop-divide-before.jpg` | Street floor with one shop, for "Change the shop" | 640 x 360 | Text card |
 | `art/cells/premises/shop-divide-after.jpg` | The same street floor as two shops | 640 x 360 | Text card |
 | `art/cells/premises/architect-<item id>.jpg` | One per architect style item, the building in that style | 512 x 512 | Name and price card |
+
+## Group
+
+Files go in `native/App/Ledger/Resources/Content/art/`. Year goals give good name, a trophy and a logo today; the trophies use existing cups, and these rewards in the approved mockup have no picture:
+
+| File | Shows | Pixels |
+|---|---|---|
+| `group.sign.chain.webp` | Gold chain sign for the cafe and shop fronts, cut out, transparent | 512 x 512 |
+| `group.flag.headoffice.webp` | Flag pole for the head office roof, plain cloth to take the new country's colours, transparent | 512 x 512 |
+| `group.boardroom.gold.jpg` | Board room look for a reached profit goal | 1170 x 600 |
+| `trophy.yeargoal.<kind>.webp` | One cup per goal: chain, country, profit, noLosers, directors, grow, cut out, transparent | 512 x 512 |
