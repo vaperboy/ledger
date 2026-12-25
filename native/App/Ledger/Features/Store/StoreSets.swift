@@ -31,7 +31,34 @@ struct StoreSetPicture: View {
         .accessibilityHidden(true)
     }
 
+    private var mixed: Bool { Set(items.map { (c: GoldCosmetic) -> String in c.item.kind.rawValue }).count > 1 }
+
     @ViewBuilder private func row(_ size: CGSize) -> some View {
+        if mixed {
+            pieces(size)
+        } else {
+            alike(size)
+        }
+    }
+
+    private func pieces(_ size: CGSize) -> some View {
+        let part: CGFloat = size.width / CGFloat(max(1, items.count))
+        return HStack(spacing: 0) {
+            ForEach(items) { (c: GoldCosmetic) in
+                Group {
+                    if c.item.kind == .richListFlair {
+                        FlairMark(reward: c.item, size: min(part * 0.82, 76))
+                    } else {
+                        StorePrizeArt(reward: c.item, width: max(1, part - MB.Space.xxs),
+                                      height: c.item.kind == .bankCard ? max(1, part - MB.Space.xxs) * 0.63 : size.height * 0.82)
+                    }
+                }
+                .frame(width: part, height: size.height)
+            }
+        }
+    }
+
+    @ViewBuilder private func alike(_ size: CGSize) -> some View {
         let shown: [GoldCosmetic] = Array(items.prefix(4))
         let part: CGFloat = size.width / CGFloat(max(1, shown.count))
         switch shown.first?.item.kind {
@@ -226,7 +253,7 @@ struct StoreBundleShelf: View {
     }
 
     private func setCard(_ b: ItemBundle) -> some View {
-        let count: String = b.items.count == GoldDeals.bundleSize ? "\(b.items.count) items" : "\(b.items.count) items you do not have"
+        let count: String = b.items.count == b.full ? "\(b.items.count) items" : "\(b.items.count) items you do not have"
         return StoreSetCard(set: b, fact: count + ". " + off(b.percent, was: b.singlesPrice), action: { ask(.itemSet(b)) })
             .accessibilityIdentifier("store-set-" + b.id)
     }
@@ -236,5 +263,35 @@ struct StoreBundleShelf: View {
         return StoreBoxOffer(name: s.title, fact: s.fact + " than single boxes", counter: s.counter, odds: [StoreOdds.line(b.kind)],
                              kinds: Array(repeating: b.kind, count: min(3, b.count)), picture: 76, price: b.price, back: s.back, action: { ask(.boxBundle(b)) })
             .accessibilityIdentifier("store-bundle-" + b.id)
+    }
+}
+
+struct StoreCollectionShelves: View {
+    var owned: Set<String>
+    var ask: (GoldGood) -> Void
+
+    var body: some View {
+        let pool: [GoldCosmetic] = StoreRotation.eligible()
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            ForEach(StoreCollection.allCases, id: \.self) { (collection: StoreCollection) in
+                shelf(collection, StoreCollection.items(kind: collection.kind, pool: pool, owned: owned))
+            }
+        }
+    }
+
+    @ViewBuilder private func shelf(_ collection: StoreCollection, _ items: [GoldCosmetic]) -> some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                StoreShelfTitle(title: collection.title)
+                StoreTileGrid(columns: StoreGrid.columns(count: items.count, most: 3)) {
+                    ForEach(items) { (c: GoldCosmetic) in
+                        StoreItemTile(reward: c.item, rarity: MBRarity(c.rarity), price: StoreRotation.price(c) ?? 0) { ask(.cosmetic(c)) }
+                            .accessibilityIdentifier("store-collection-" + c.id)
+                    }
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("store-shelf-" + collection.rawValue)
+        }
     }
 }

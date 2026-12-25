@@ -135,7 +135,7 @@ final class GameStore {
     func scheduleReminders() -> [LocalAlert] {
         guard let e = engine else { return [] }
         let name: (Int) -> String = { (id: Int) -> String in
-            e.state.companies.first(where: { $0.id == id })?.name ?? e.state.companies.first?.name ?? "Ledger"
+            e.state.companies.first(where: { $0.id == id })?.name ?? e.state.companies.first?.name ?? "Magnate"
         }
         let serious: PushPlanner.Waiting? = e.queuedEvents
             .first { $0.severity == .serious && $0.message.status == "open" && $0.message.isOwnerAddressed }
@@ -149,7 +149,7 @@ final class GameStore {
         }
         let input = PushPlanner.Input(now: Date(), calendar: .current, reminderHour: PushAlerts.reminderHour,
                                       enabled: Set(PushAlerts.enabledCategories), sentToday: PushAlerts.sentToday(),
-                                      companyName: e.state.companies.first?.name ?? "Ledger", serious: serious,
+                                      companyName: e.state.companies.first?.name ?? "Magnate", serious: serious,
                                       waiting: SessionHooks.reminders(e.state).map { PushPlanner.Waiting(id: $0.id, title: $0.title) },
                                       news: news, delivered: PushAlerts.newsDelivered())
         let alerts: [LocalAlert] = PushPlanner.plan(input)
@@ -393,9 +393,9 @@ final class GameStore {
 
     nonisolated static func describe(_ error: Error) -> String {
         switch error {
-        case SaveError.notAGameSave: return "The file is not a Ledger save."
-        case SaveError.newerThanThisApp(let v): return "It was saved by a newer version of Ledger (save format \(v)). Update the app to open it."
-        case SaveError.olderThanThisApp: return "This save is from an older version of Ledger and cannot be opened. Start a new game."
+        case SaveError.notAGameSave: return "The file is not a Magnate save."
+        case SaveError.newerThanThisApp(let v): return "It was saved by a newer version of Magnate (save format \(v)). Update the app to open it."
+        case SaveError.olderThanThisApp: return "This save is from an older version of Magnate and cannot be opened. Start a new game."
         case SaveError.unreadable(let why): return "The file is damaged: \(why)."
         case is DecodingError: return "The file is damaged and its contents could not be read."
         default: return error.localizedDescription
@@ -517,6 +517,20 @@ final class GameStore {
         }
     }
 
+    func keepThisGameAside() -> Bool {
+        guard let saves else { return false }
+        saveNow()
+        do {
+            _ = try saves.keepCurrentAside(tag: "phone")
+            return true
+        } catch { return false }
+    }
+
+    func keepAside(accountGame text: String) -> Bool {
+        guard let saves else { return false }
+        return (try? saves.keepAside(text: text, tag: "account")) != nil
+    }
+
     func quitToMenu() async {
         abandonDayTurn()
         save()
@@ -582,7 +596,9 @@ final class GameStore {
         drainJournal(.day, netWorthBefore: r.nwBefore ?? 0)
         postUnlocks()
         if UIApplication.shared.applicationState == .background { saveForBackground() } else if r.outcome.completedWeek { save(backup: r.engine.state.week % 4 == 0) } else { save() }
-        postCelebrations(r.celebrations)
+        let split = DayReportSummary.split(r.celebrations)
+        postCelebrations(split.featured)
+        split.listed.forEach { settleCelebration($0) }
         postWeatherWarnings()
         refreshCashStage(posting: true)
         Task { @MainActor in

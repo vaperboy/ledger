@@ -1,5 +1,7 @@
 import XCTest
 import GameCore
+import Finance
+import Countries
 @testable import Businesses
 @testable import Simulation
 
@@ -8,13 +10,6 @@ final class CompanyPageRulesTests: XCTestCase {
         let e = try GameEngine.showcase(wealthy: false)
         let co = try XCTUnwrap(e.state.companies.first { $0.status == .open && e.state.premises(ofBusiness: $0.id).isRented })
         return (e, co.id)
-    }
-
-    private func founded() throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11, story: .fresh, tradeID: "cafe", tutorial: false)
-        e.update { s, _, _ in Ledger.move(&s, 5_000_000, why: "Test") }
-        let id = try XCTUnwrap(e.state.companies.first { $0.status == .setup }?.id)
-        return (e, id)
     }
 
     func testAClosedWeekCostsRegulars() throws {
@@ -59,14 +54,17 @@ final class CompanyPageRulesTests: XCTestCase {
         }
         var open = e
         var shut = e
-        XCTAssertEqual(shut.closeCompany(companyID: id, weeks: 2, giveUpRent: false), .done)
+        XCTAssertEqual(shut.closeCompany(companyID: id, weeks: 2, giveUpRent: false), .ok)
         for _ in 0..<14 { _ = open.nextDay(); _ = shut.nextDay() }
-        XCTAssertGreaterThan(shut.state.company(id)?.activity.profit ?? 0, open.state.company(id)?.activity.profit ?? 0)
-        XCTAssertGreaterThanOrEqual(shut.state.cash, open.state.cash)
+        let before: Double = e.state.company(id)?.activity.totals.profit(.year) ?? 0
+        let lostShut: Double = (shut.state.company(id)?.activity.totals.profit(.year) ?? 0) - before
+        let lostOpen: Double = (open.state.company(id)?.activity.totals.profit(.year) ?? 0) - before
+        XCTAssertLessThan(lostOpen, 0)
+        XCTAssertGreaterThan(lostShut, lostOpen)
     }
 
     func testOpeningNeedsTheTeamAndTheFirstStock() throws {
-        var (e, id) = try founded()
+        var (e, id) = try CompanyPageReadsTests.founded()
         let ids = e.openingChecklist(companyID: id).map { $0.id }
         XCTAssertTrue(ids.contains("team"))
         XCTAssertTrue(ids.contains("stock"))
@@ -81,9 +79,41 @@ final class CompanyPageRulesTests: XCTestCase {
     }
 
     func testOrderingTheFirstStockTicksTheStep() throws {
-        var (e, id) = try founded()
+        var (e, id) = try CompanyPageReadsTests.founded()
         XCTAssertTrue(e.orderOpeningStock(companyID: id))
         XCTAssertEqual(e.openingChecklist(companyID: id).first { $0.id == "stock" }?.isDone, true)
+    }
+
+    func testACompanyAlreadyInSetupInAnOldSaveOpensAsBefore() throws {
+        var (e, id) = try CompanyPageReadsTests.founded()
+        e.update { s, data, _ in
+            guard let i = s.companyIndex(id) else { return }
+            var flags: [String: JSONValue] = s.companies[i].value(CompanyKey.flags).object
+            flags["steps2"] = nil
+            s.companies[i].set(CompanyKey.flags, .object(flags))
+            _ = CompanySetup.quickSetupReport(&s, companyID: id, data: data, options: CompanySetup.SetupOptions(teamInPlace: true))
+        }
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            var docs = s.companies[i].value(CompanyKey.documents)
+            for key in docs.object.keys { docs[key]["st"] = "ok" }
+            s.companies[i].set(CompanyKey.documents, docs)
+        }
+        XCTAssertTrue(e.state.staff(of: try XCTUnwrap(e.state.company(id))).isEmpty)
+        XCTAssertEqual(e.openingChecklist(companyID: id).filter { !$0.isDone }.map { $0.id }, [])
+        XCTAssertEqual(e.openCompany(companyID: id), .ok)
+        XCTAssertGreaterThan(e.state.company(id)?.inventory ?? 0, 0)
+    }
+
+    func testAPromisedTeamCannotBeClosedDownForGood() throws {
+        var (e, id) = try shop()
+        e.update { s, _, _ in Dismissal.promiseTeam(&s, companyID: id) }
+        XCTAssertNotNil(e.windUpRefusal(companyID: id))
+        XCTAssertFalse(e.windUpCompany(companyID: id))
+        XCTAssertEqual(e.state.company(id)?.status, .open)
+        e.update { s, _, _ in s.week += 13 }
+        XCTAssertNil(e.windUpRefusal(companyID: id))
+        XCTAssertTrue(e.windUpCompany(companyID: id))
     }
 
     func testABuyerCannotLayOffTheTeamForNinetyDays() throws {

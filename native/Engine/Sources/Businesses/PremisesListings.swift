@@ -14,6 +14,7 @@ extension CompanySetup {
         public var building: AssetRef
         public var title: String
         public var photoSlot: Int
+        public var loanShare: Double = 1
 
         public init(index: Int, name: String, squareMetres: Double, rentFactor: Double, location: Double, landlord: String, building: AssetRef, title: String = "", photoSlot: Int = 0) {
             self.index = index; self.name = name; self.squareMetres = squareMetres; self.rentFactor = rentFactor; self.location = location
@@ -25,10 +26,12 @@ extension CompanySetup {
 
     public static func listing(_ record: HoldingRecord, index: Int, countries: CountryBook) -> Listing {
         let d = record.detail
-        return Listing(index: index, name: d[BuildingDetail.tierName]?.string ?? "", squareMetres: d[BuildingDetail.squareMetres]?.double ?? 0,
+        var found = Listing(index: index, name: d[BuildingDetail.tierName]?.string ?? "", squareMetres: d[BuildingDetail.squareMetres]?.double ?? 0,
                        rentFactor: d["rf"]?.double ?? 1, location: d[BuildingDetail.location]?.double ?? 1,
                        landlord: ComputerLandlords.shownName(record.owner, role: .land, countries: countries), building: record.ref,
                        title: d[BuildingDetail.title]?.string ?? "", photoSlot: d[BuildingDetail.photoSlot]?.int ?? 0)
+        found.loanShare = d["aloan"]?.double ?? 1
+        return found
     }
 
     public static func offeredBuildings(for co: Company, _ bd: Trade, _ w: World) -> [HoldingRecord] {

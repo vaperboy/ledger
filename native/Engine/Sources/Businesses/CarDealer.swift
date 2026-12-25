@@ -54,6 +54,7 @@ public enum CarDealer {
     static let holding = 0.0012
     static let depreciation = 0.003
     static let looks = 3
+    static let onOrderTake = 0.8
     static let monthWeeks = 4
     static let recentSales = 3
 
@@ -195,6 +196,32 @@ public enum CarDealer {
 
     static func accept(_ ratio: Double) -> Double { 1 / (1 + exp((ratio - 1.03) / 0.05)) }
 
+    static func ask(_ c: JSONValue) -> Double { c["ask"].isNull ? c["list"].double : c["ask"].double }
+
+    static func priceRatio(_ c: JSONValue) -> Double {
+        let fair = c["fair"].isNull ? c["list"].double : c["fair"].double
+        return ask(c) / max(1, fair * (0.92 + brandStrength(c["b"].string) / 100 * 0.16))
+    }
+
+    public static func shoppers(_ s: GameState, _ co: Company, data: GameData) -> Double {
+        guard co.status == .open, let bd = data.catalog[tradeID] else { return 0 }
+        return DemandModel.compute(co, bd, World(state: s, data: data)).customers
+    }
+
+    public static func looking(_ s: GameState, _ co: Company, data: GameData) -> [Int: Double] {
+        let demand = shoppers(s, co, data: data)
+        let cd = co.value(CompanyKey.carDealer)
+        let cars = cd["cars"].array
+        let open = cd["orders"].array.filter { !$0["res"].bool }
+        let pool = cars.count + open.count
+        guard demand > 0, pool > 0 else { return [:] }
+        let seen = demand * min(1, Double(looks) / Double(pool))
+        var out: [Int: Double] = [:]
+        for c in cars where !c["rsv"].bool { out[c["id"].int] = seen * accept(priceRatio(c)) }
+        for o in open { out[o["id"].int] = seen * accept(priceRatio(o)) * onOrderTake }
+        return out
+    }
+
     static func week(_ s: inout GameState, _ i: Int, _ bd: Trade, _ data: GameData) -> CompanyWeek.WeekContext {
         let w = World(state: s, data: data)
         var co = s.companies[i]
@@ -213,11 +240,6 @@ public enum CarDealer {
         var units = 0.0, rev = 0.0, cogs = 0.0
         var sold: [CarDealerSale] = []
         let room = Int(saturating: cap.rounded(.down)) + (rnd.next() < cap - cap.rounded(.down) ? 1 : 0)
-        func ask(_ c: JSONValue) -> Double { c["ask"].isNull ? c["list"].double : c["ask"].double }
-        func ratio(_ c: JSONValue) -> Double {
-            let fair = c["fair"].isNull ? c["list"].double : c["fair"].double
-            return ask(c) / max(1, fair * (0.92 + brandStrength(c["b"].string) / 100 * 0.16))
-        }
         @discardableResult
         func sell(_ k: Int) -> Bool {
             let c = list[k]
@@ -233,7 +255,7 @@ public enum CarDealer {
             return true
         }
         for k in list.indices.reversed() where list[k]["rsv"].bool && Int(units) < room {
-            if rnd.next() < accept(ratio(list[k])) { if !sell(k) { list[k] = JSONValue.object(list[k].object.filter { $0.key != "rsv" }) } } else { list[k] = JSONValue.object(list[k].object.filter { $0.key != "rsv" }) }
+            if rnd.next() < accept(priceRatio(list[k])) { if !sell(k) { list[k] = JSONValue.object(list[k].object.filter { $0.key != "rsv" }) } } else { list[k] = JSONValue.object(list[k].object.filter { $0.key != "rsv" }) }
         }
         var orders = dd["orders"].array
         for _ in 0..<shoppers where Int(units) < room {
@@ -244,10 +266,10 @@ public enum CarDealer {
             for _ in 0..<min(looks, pool) {
                 let n = min(pool - 1, Int(rnd.next() * Double(pool)))
                 let c = n < list.count ? list[n] : orders[open[n - list.count]]
-                let r = ratio(c)
+                let r = priceRatio(c)
                 if r < bestRatio { bestRatio = r; best = n }
             }
-            guard best >= 0, rnd.next() < accept(bestRatio) * (best < list.count ? 1 : 0.8) else { continue }
+            guard best >= 0, rnd.next() < accept(bestRatio) * (best < list.count ? 1 : onOrderTake) else { continue }
             if best < list.count { _ = sell(best) } else { orders[open[best - list.count]]["res"] = .bool(true) }
         }
         for k in list.indices where s.week - list[k]["wk"].int > 13 { list[k]["fair"] = .number(list[k]["fair"].double * (1 - depreciation)) }

@@ -21,7 +21,8 @@ public enum PersonalEquipment {
                 "plumber:vans": r(["plumb"], 1, 0.2), "plumber:tools": r(["plumb"], 1, 0),
                 "event:van": r(["event", "av"], 3, 0.4), "taxi:car": r(["driver"], 1, 0), "courier:van": r(["courier"], 1, 0),
                 "trucking:truck": r(["truckd"], 1, 0), "trucking:trail": r(["truckd"], 1, 0),
-                "barber:chair": r(["barber"], 1, 0), "physio:bench": r(["physio"], 1, 0), "pets:groom": r(["groom"], 1, 0), "photo:cam": r(["photog"], 1, 0)]
+                "barber:chair": r(["barber"], 1, 0), "physio:bench": r(["physio"], 1, 0), "pets:groom": r(["groom"], 1, 0), "photo:cam": r(["photog"], 1, 0),
+                "optician:eyetest": r(["optician"], 1, 0), "vet:exam": r(["vet"], 1, 0), "solar:van": r(["elec"], 2, 0.2), "moving:van": r(["mover"], 3, 0.2)]
     }()
 
     public static func rule(_ bd: Trade, _ e: EquipmentSpec, tables: TradeTables) -> Rule? {

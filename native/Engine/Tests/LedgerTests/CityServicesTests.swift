@@ -146,7 +146,7 @@ final class CityServicesTests: XCTestCase {
     }
 
     func testResidentsWalkByTimeOfDay() {
-        let homes = [CityHomes(street: "a", residents: 50), CityHomes(street: "a", residents: 50), CityHomes(street: "b", residents: 0)]
+        let homes = [CityStreetHomes(street: "a", residents: 50), CityStreetHomes(street: "a", residents: 50), CityStreetHomes(street: "b", residents: 0)]
         XCTAssertEqual(tuning.streets.walkPercentByHour.count, 24)
         XCTAssertEqual(CityStreetLife.walkers(homes, hour: 8), ["a": 12])
         XCTAssertEqual(CityStreetLife.walkers(homes, hour: 6), ["a": 4])

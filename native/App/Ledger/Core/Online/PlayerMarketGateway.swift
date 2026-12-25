@@ -41,6 +41,7 @@ final class PlayerMarketGateway {
         defer { refreshing = false }
         await syncPrices(store: store)
         guard isOnline, let service = ServerWorldStore.shared.service else { return }
+        await GoodsDealsStore.shared.sync(store: store, service: service)
         guard let rows = try? await service.playerMarketBrowse(country: nil, kind: "goods") else { return }
         let now: Date = clock()
         let listings: [ServerGoodsListing] = rows.compactMap { (r: ServerListingWire) -> ServerGoodsListing? in r.goodsListing(now: now) }
@@ -55,7 +56,10 @@ final class PlayerMarketGateway {
             feed.unread = true
             return
         }
+        let economy: WorldEconomyBoard? = try? await service.worldEconomy()
+        store.act { (e: inout GameEngine) in e.useSharedEconomy(economy) }
         await sendWeek(store: store, service: service)
+        await syncExports(store: store, service: service)
         var quotes: [GoodsMarketQuote] = []
         for country in countries {
             guard let board = try? await service.goodsMarket(country: country) else {
@@ -67,6 +71,16 @@ final class PlayerMarketGateway {
         store.act { (e: inout GameEngine) in e.applyGoodsMarketQuotes(quotes) }
         feed.unread = false
         await readItemPrices(store: store, service: service)
+    }
+
+    private func syncExports(store: GameStore, service: PlayerMarketService) async {
+        guard let engine = store.engine else { return }
+        let lines: [[String: Any]] = engine.unreportedExports.map { ["good": $0.good, "from": $0.from, "to": $0.to, "units": $0.units] }
+        if !lines.isEmpty, (try? await service.reportExports(lines)) != nil {
+            store.act { (e: inout GameEngine) in e.markExportsReported() }
+        }
+        guard let quotes = try? await service.exportQuotes(from: engine.state.homeCountryCode) else { return }
+        store.act { (e: inout GameEngine) in e.useExportQuotes(quotes) }
     }
 
     private func readItemPrices(store: GameStore, service: PlayerMarketService) async {
@@ -150,6 +164,15 @@ final class PlayerMarketGateway {
 
     func withdrawBid(store: GameStore, offerID: String) async -> String? {
         await companyDeal(store: store, op: "withdraw_company_bid", args: ["offer": .string(offerID)], label: "Withdraw bid", scope: "pm.bidOff." + offerID)
+    }
+
+    func agencyBids(companyID: Int, companyName: String, brief: Agencies.Brief) async -> [Agencies.Bid] {
+        guard isOnline, let service = ServerWorldStore.shared.service else { return [] }
+        return (try? await service.postAgencyBrief(companyID: companyID, companyName: companyName, brief: brief)) ?? []
+    }
+
+    func acceptAgencyBid(store: GameStore, orderID: String) async -> String? {
+        await companyDeal(store: store, op: "agency_accept", args: ["order": .string(orderID)], label: "Book a campaign", scope: "agency." + orderID)
     }
 
     func counterBid(store: GameStore, offerID: String, price: Double, keepsTeam: Bool) async -> String? {

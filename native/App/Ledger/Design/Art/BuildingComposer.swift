@@ -44,6 +44,7 @@ struct ArtShape: Equatable, Sendable {
     var scale: Double = BuildingComposer.pointsPerPixel
     var parts: [ArtPart] = []
     var look: BuildingLook? = nil
+    var wear: Double = 0
 }
 
 struct BuildingRequest: Equatable, Sendable {

@@ -49,6 +49,11 @@ struct CarDealerSummary {
         }
     }
 
+    static func lookingText(_ v: Double) -> String {
+        if v >= 0.5 { return "\(Int(saturating: v.rounded())) looking" }
+        return v > 0 ? "Few looking" : "Nobody looking"
+    }
+
     static func soldWhen(weeksAgo: Int) -> String {
         weeksAgo <= 1 ? "Sold this week" : "Sold \(weeksAgo) weeks ago"
     }
@@ -59,18 +64,20 @@ struct CarDealerSummary {
         let sp = e.carDealerSpaces(companyID: co.id)
         let con = e.carBrandContract(companyID: co.id)
         let month: CarDealerMonth = e.carDealerMonth(companyID: co.id)
+        let looking: [Int: Double] = e.carDealerLooking(companyID: co.id)
         let entries: [Entry] = rows.map { (r: CarDealerRow) -> Entry in
-            Entry(row: r, photo: VehiclePhotos.car(family: r.body), subtitle: held(r),
+            let interest: String = r.status == .reserved ? "" : " \u{00B7} " + lookingText(looking[r.id] ?? 0)
+            return Entry(row: r, photo: VehiclePhotos.car(family: r.body), subtitle: held(r) + interest,
                   value: cur.compact(r.status == .inStock ? r.askingPrice : r.listPrice), note: "cost " + cur.compact(r.cost))
         }
         let sold: [Sold] = month.recent.enumerated().map { (i: Int, c: CarDealerSale) -> Sold in
             Sold(id: i, title: c.title, photo: VehiclePhotos.car(family: c.body), subtitle: soldWhen(weeksAgo: e.state.week - c.week),
                  value: (c.profit >= 0 ? "+" : "-") + usedCarMoney(c.profit, cur), note: c.profit >= 0 ? "you keep" : "you lose", profit: c.profit)
         }
-        let reserved: Int = rows.filter { (r: CarDealerRow) -> Bool in r.status == .reserved }.count
+        let people: Int = Int(saturating: e.carDealerShoppers(companyID: co.id).rounded())
         let facts: [MBFigureItem] = [
             MBFigureItem(label: "sold this month", value: "\(month.sold)"),
-            MBFigureItem(label: "reserved", value: "\(reserved)"),
+            MBFigureItem(label: "people looking", value: "\(people)"),
             MBFigureItem(label: month.profit >= 0 ? "profit" : "loss", value: usedCarMoney(month.profit, cur), tint: month.profit >= 0 ? MB.ink : MB.loss),
         ]
         return CarDealerSummary(currency: cur, picture: CompanyPictures.premises(e, co), entries: entries, sold: sold, facts: facts, used: sp.used, total: sp.total,
@@ -96,7 +103,7 @@ struct CarDealerSection: View {
             showroom(s)
             supplierBlock(s)
         }
-        .mbSheet(item: $carSheet, title: { _ in "Car" }, detent: .fit) { (c: CarSheetID) in
+        .mbSheet(item: $carSheet, title: { _ in "Car" }, detent: .page) { (c: CarSheetID) in
             if let entry = s.entries.first(where: { $0.id == c.id && $0.row.status == .inStock }) {
                 CarPriceSheet(companyID: company.id, car: entry.row, currency: s.currency, step: s.priceStep).environment(store)
             } else {
@@ -107,7 +114,10 @@ struct CarDealerSection: View {
             MBTaskPage(title: "Order cars", subtitle: company.name) { CarOrderPage(companyID: company.id) }
                 .modifier(CompanyColours(companyID: company.id))
         }
-        .mbSheet(isPresented: $brandScreen, title: "Brand contract", detent: .full, bleed: true) { CarBrandScreen(companyID: company.id).environment(store) }
+        .navigationDestination(isPresented: $brandScreen) {
+            CarBrandScreen(companyID: company.id).environment(store)
+                .modifier(CompanyColours(companyID: company.id))
+        }
     }
 
     private func showroom(_ s: CarDealerSummary) -> some View {

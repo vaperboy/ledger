@@ -11,13 +11,16 @@ extension Wages {
         let cityWage = co.flatMap { w.city($0) }?.wage ?? 1
         let currency = Currency(country: country, rates: w.rates)
         let economy = s.economy
-        let raw = roundTo(base * cityWage * economy.inflationIndex * (1 + 0.03 * max(0, economy.demand - 1) * 4), step: 100)
+        let demand = SharedEconomy.demand(s, countryCode: country.code)
+        let scarcity = SharedEconomy.wageIndex(s, countryCode: country.code)
+        let raw = roundTo(base * cityWage * economy.inflationIndex * scarcity * (1 + 0.03 * max(0, demand - 1) * 4), step: 100)
         var v = Currency.nicePrice(raw / currency.rate) * currency.rate
         let f = paySpread(baseMonthlyWage: base, country: country)
         if f != 1 {
             let r2 = roundTo(v * f, step: 100)
             v = Currency.nicePrice(r2 / currency.rate) * currency.rate
         }
-        return v
+        let pressure = co.map { JobMarket.factor(role: role, company: $0, state: s) } ?? 1
+        return pressure > 1 ? roundTo(v * pressure, step: 100) : v
     }
 }

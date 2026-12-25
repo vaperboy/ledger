@@ -50,7 +50,8 @@ extension CompanySale {
         let table = CapTable.table(s.companies[i])
         let moved: Int
         if let holder {
-            moved = CapTable.holderSells(&s, i, holder: holder, shares: shares, to: buyer, extra: ["in": .number(price)])
+            moved = CapTable.holderSells(&s, i, holder: holder, shares: shares, to: buyer, extra: ["in": .number(price)], logged: false)
+            if moved > 0 { ShareLog.add(&s, i, .youSold, name: buyer, percent: Double(moved) / Double(max(1, table.total)) * 100, amount: price) }
         } else {
             moved = CapTable.sellFromYou(&s, i, shares: shares, to: buyer, paid: price)
         }

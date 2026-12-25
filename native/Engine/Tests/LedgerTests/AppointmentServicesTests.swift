@@ -10,7 +10,7 @@ private extension GameEngine {
 }
 
 final class AppointmentServicesTests: XCTestCase {
-    let trades = ["barber", "drivsk", "physio", "dental", "carclean", "cleaning"]
+    let trades = ["barber", "drivsk", "physio", "dental", "carclean", "cleaning", "vet", "optician"]
 
     func start(_ trade: String, weeks: Int = 2, seed: Int = 7, setup: Bool = false) throws -> (GameEngine, Int) {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)

@@ -17,14 +17,46 @@ final class AppleGateTour: XCTestCase {
         return app.descendants(matching: .any)[id].waitForExistence(timeout: 12)
     }
 
-    func testFirstLaunchStopsAtSignIn() {
+    func testFirstLaunchStartsAsAGuest() {
         launch(signedIn: false)
-        XCTAssertTrue(through(to: "apple-start-gate"), "no sign-in screen at first launch")
-        XCTAssertTrue(app.buttons["sign-in-apple"].waitForExistence(timeout: 8) || app.descendants(matching: .any)["apple-start-connecting"].exists, "the gate shows no way to sign in")
-        XCTAssertFalse(app.buttons["avatar-continue"].exists, "the game setup opened without signing in")
-        XCTAssertFalse(app.buttons["start-continue"].exists, "a saved game opened without signing in")
-        XCTAssertFalse(app.buttons["sign-in-google"].exists)
+        XCTAssertTrue(through(to: "avatar-continue"), "a new player was stopped before the game setup")
+        XCTAssertFalse(app.descendants(matching: .any)["apple-start-gate"].exists, "a new player was asked to sign in first")
         add(XCTAttachment(screenshot: app.screenshot()))
+    }
+
+    func testAReturningPlayerSignsInFromTheStart() {
+        launch(signedIn: false)
+        let have = app.buttons["start-have-account"]
+        XCTAssertTrue(app.buttons["start-new"].waitForExistence(timeout: 20), "no Play button")
+        XCTAssertTrue(have.isHittable, "no way in for a player who has an account")
+        add(XCTAttachment(screenshot: app.screenshot()))
+        have.tap()
+        let accept = app.buttons["terms-accept"]
+        if accept.waitForExistence(timeout: 4) { accept.tap() }
+        XCTAssertTrue(app.descendants(matching: .any)["apple-start-gate"].waitForExistence(timeout: 12), "the sign-in page did not open")
+        add(XCTAttachment(screenshot: app.screenshot()))
+        app.buttons["apple-start-close"].tap()
+        XCTAssertTrue(app.buttons["start-new"].waitForExistence(timeout: 8), "Back did not return to the start")
+    }
+
+    func testTwoGamesAskWhichToKeep() {
+        app = XCUIApplication()
+        app.launchArguments = ["-showcase", "-ui-signed-in", "-ui-calm", "-ui-no-tracking", "-ui-coach-off"]
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["next-day"].waitForExistence(timeout: 40), "the game did not open")
+        app.open(URL(string: "ledger://test/open?route=accountChoice")!)
+        XCTAssertTrue(app.descendants(matching: .any)["choose-game"].waitForExistence(timeout: 12), "no page to choose a game")
+        let account = app.buttons["choose-game-account"]
+        let phone = app.buttons["choose-game-phone"]
+        XCTAssertTrue(account.isSelected, "the account game is not chosen first")
+        XCTAssertFalse(phone.isSelected)
+        XCTAssertEqual(app.buttons["choose-game-keep"].label, "Keep the account game")
+        add(XCTAttachment(screenshot: app.screenshot()))
+        phone.tap()
+        XCTAssertTrue(phone.isSelected, "this phone's game cannot be chosen")
+        XCTAssertEqual(app.buttons["choose-game-keep"].label, "Keep this phone's game")
+        app.buttons["choose-game-back"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["choose-game"].waitForNonExistence(timeout: 8), "Back did not close the page")
     }
 
     func testSignedInPlayerPassesTheGate() {

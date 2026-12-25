@@ -24,7 +24,7 @@ struct CompanyManagement: View {
 
     var body: some View {
         thinList
-        .mbSheet(item: $sheet, detent: .fit) { s in
+        .mbSheet(item: $sheet, detent: .page) { s in
             Group {
                 switch s {
                 case .assistant: AssistantSheet(companyID: company.id, candidates: $assistantCands)

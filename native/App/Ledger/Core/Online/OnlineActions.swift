@@ -69,6 +69,7 @@ final class OnlineActions {
     func isPending(scope: String) -> Bool { ledger.isPending(scope: scope) }
 
     func perform(_ spec: WriteSpec, apply: (() -> Void)? = nil, undo: (() -> Void)? = nil) async -> WriteResult {
+        if AccountGate.shared.stops(AccountNeeds.action(op: spec.op)) { return .rolledBack(ConflictVoice.transport(.signedOut)) }
         let reused: String? = unknown[spec.scope]
         let key: String = reused ?? spec.key ?? RequestKey.make()
         if reused == nil {

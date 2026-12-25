@@ -15,7 +15,7 @@ struct SellPartPage: View {
 
     var body: some View {
         let co: Company? = store.engine?.state.company(companyID)
-        LookPage(title: "Sell a part", detail: co?.name ?? "") {
+        LookPage(title: "Sell a part", detail: co?.name ?? "", sky: 180) {
             if let e = store.engine, let co {
                 content(e, co)
             } else {
@@ -46,7 +46,7 @@ struct SellPartPage: View {
         let gets: Double? = price.flatMap { (p: Double) -> Double? in e.businessSaleQuote(companyID: companyID, percent: pct, price: p)?.youKeepAfterTax }
         let after: Double = max(0, co.ownership - Double(pct))
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text(headline(after: after, gets: most > 0 ? gets : nil, cur: cur)).mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            Text(headline(after: after, gets: most > 0 ? gets : nil, cur: cur)).mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             Text(after > PublicRules.controlAbove ? "You still decide. At \(Figures.percentPoints(PublicRules.controlAbove, decimals: 0)) or less others could outvote you." : "Others could outvote you.")
                 .mbText(.body, color: after > PublicRules.controlAbove ? MB.inkSoft : MB.caution)
                 .fixedSize(horizontal: false, vertical: true)
@@ -63,7 +63,7 @@ struct SellPartPage: View {
                     Spacer(minLength: MB.Space.s)
                     Text(Figures.percentPoints(Double(most), decimals: 0)).mbText(.caption, color: MB.inkSoft)
                 }
-                OwnershipBar(segments: segments(e, co, sold: Double(pct)), highlight: "new")
+                OwnershipBar(segments: segments(e, co, sold: Double(pct)), highlight: "new", labelled: true)
             }
             if let block { Text(block).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
             MBRowStack {
@@ -88,11 +88,11 @@ struct SellPartPage: View {
     }
 
     private func segments(_ e: GameEngine, _ co: Company, sold: Double) -> [OwnershipBar.Segment] {
-        var out: [OwnershipBar.Segment] = [OwnershipBar.Segment(id: "you", label: "You", percent: max(0, co.ownership - sold), isYou: true)]
+        var out: [OwnershipBar.Segment] = [OwnershipBar.Segment(id: "you", label: "You", percent: max(0, co.ownership - sold), isYou: true, text: "You \(Figures.percentPoints(max(0, co.ownership - sold), decimals: 0))")]
         for h in e.owners(companyID: co.id).sorted(by: { $0.pct > $1.pct }) {
             out.append(OwnershipBar.Segment(id: h.name, label: h.name, percent: h.pct, isYou: false))
         }
-        out.append(OwnershipBar.Segment(id: "new", label: "New", percent: sold, isYou: false))
+        out.append(OwnershipBar.Segment(id: "new", label: "New", percent: sold, isYou: false, color: MB.gain))
         return out
     }
 

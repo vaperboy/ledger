@@ -10,7 +10,7 @@ private extension GameEngine {
 }
 
 final class FoodRecipesTests: XCTestCase {
-    static let all = ["bakery", "cafe", "restaurant", "foodtruck", "brewery", "vineyard", "farm"]
+    static let all = ["bakery", "cafe", "restaurant", "foodtruck", "brewery", "vineyard", "farm", "pub", "icecream"]
 
     func engine(_ trade: String, weeks: Int = 6) throws -> (GameEngine, Int) {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7)
