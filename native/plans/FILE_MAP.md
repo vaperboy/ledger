@@ -9,14 +9,14 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 76 (tabs 6, phone apps 11, systems 56, screens 3).
 - Features with no files: 2.
-- Files read: app 948, engine 1014, tours 77, migrations 225, server functions 12, SQL tests 137.
-- Shared infrastructure files (design system, core, test kits; not a feature): 343.
-- Orphans (match no feature and no shared group): 0.
+- Files read: app 957, engine 1014, tours 77, migrations 226, server functions 12, SQL tests 138.
+- Shared infrastructure files (design system, core, test kits; not a feature): 344.
+- Orphans (match no feature and no shared group): 1.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Map | tab | 73 | 21 | 32 | 3 |
-| Map | tab | 73 | 21 | 32 | 3 |
+| Map | tab | 80 | 21 | 32 | 3 |
+| Map | tab | 80 | 21 | 32 | 3 |
 | Group | tab | 17 | 0 | 0 | 2 |
 | Home | tab | 43 | 0 | 2 | 26 |
 | Phone | tab | 6 | 0 | 0 | 0 |
@@ -25,7 +25,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
 | Invest (market) | phone app | 18 | 0 | 1 | 3 |
 | Luxury | phone app | 5 | 2 | 0 | 2 |
-| Marketplace | phone app | 32 | 33 | 33 | 3 |
+| Marketplace | phone app | 33 | 33 | 34 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
 | Rankings | phone app | 15 | 0 | 7 | 0 |
 | Inbox | phone app | 16 | 0 | 1 | 3 |
@@ -96,7 +96,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Map (tab)
 - Screens and app logic:
-  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingFloorPage, BuildingFloorsPage, BuildingPicture, BuildingRebuildPage, BuildingScreen, BuildingShopPage, BuildingStylePage, BuildingUseSheets, BuyLandScreen, CentrePages, CityAreaCards, CityAreaPages, CityDealing, CityFlips, CityGroundTexture, CityLand, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRecordsSheet, CityStreetscape, CityTerrain, CityWantsHome, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, FundingInviteScreen, FundingKit, FundingListScreen, FundingModel, FundingPlaceSection, FundingPlaqueScreen, FundingPledgeScreen, FundingScreens, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlacePictures, PlotLook, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, TownTenantChoice, WhoBuildsScreen
+  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingFloorPage, BuildingFloorsPage, BuildingPicture, BuildingRebuildPage, BuildingScreen, BuildingShopPage, BuildingStylePage, BuildingUseSheets, BuyLandScreen, CentrePages, CityAreaCards, CityAreaPages, CityAwayPanel, CityContestPages, CityDealing, CityFlips, CityGroundTexture, CityLand, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityNeighbourActions, CityNeighbourShared, CityPartyPages, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRareBidPage, CityRecordsSheet, CityStreetscape, CityTerrain, CityUseChangePage, CityWantsHome, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, FundingInviteScreen, FundingKit, FundingListScreen, FundingModel, FundingPlaceSection, FundingPlaqueScreen, FundingPledgeScreen, FundingScreens, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlacePictures, PlotLook, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, TownTenantChoice, WhoBuildsScreen
   - `A:Features/Luxury/`: MuseumPages
   - `A:Features/Settings/`: CityHelp
 - Engine rules:
@@ -110,7 +110,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Map (tab)
 - Screens and app logic:
-  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingFloorPage, BuildingFloorsPage, BuildingPicture, BuildingRebuildPage, BuildingScreen, BuildingShopPage, BuildingStylePage, BuildingUseSheets, BuyLandScreen, CentrePages, CityAreaCards, CityAreaPages, CityDealing, CityFlips, CityGroundTexture, CityLand, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRecordsSheet, CityStreetscape, CityTerrain, CityWantsHome, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, FundingInviteScreen, FundingKit, FundingListScreen, FundingModel, FundingPlaceSection, FundingPlaqueScreen, FundingPledgeScreen, FundingScreens, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlacePictures, PlotLook, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, TownTenantChoice, WhoBuildsScreen
+  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingFloorPage, BuildingFloorsPage, BuildingPicture, BuildingRebuildPage, BuildingScreen, BuildingShopPage, BuildingStylePage, BuildingUseSheets, BuyLandScreen, CentrePages, CityAreaCards, CityAreaPages, CityAwayPanel, CityContestPages, CityDealing, CityFlips, CityGroundTexture, CityLand, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityNeighbourActions, CityNeighbourShared, CityPartyPages, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRareBidPage, CityRecordsSheet, CityStreetscape, CityTerrain, CityUseChangePage, CityWantsHome, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, FundingInviteScreen, FundingKit, FundingListScreen, FundingModel, FundingPlaceSection, FundingPlaqueScreen, FundingPledgeScreen, FundingScreens, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlacePictures, PlotLook, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, TownTenantChoice, WhoBuildsScreen
   - `A:Features/Luxury/`: MuseumPages
   - `A:Features/Settings/`: CityHelp
 - Engine rules:
@@ -193,11 +193,11 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: MarketPayments, MarketplaceBridge
   - `A:Core/Online/`: MarketplaceService, MockMarketplace, PlayerDealsService, PlayerMarketGateway, PlayerMarketService, SupabaseMarketplace
   - `A:Core/Online/Sim/`: FakeSupabase, NetSim, SimTokens
-  - `A:Features/Marketplace/`: MarketCards, MarketChrome, MarketFilterSheet, MarketItems, MarketListingPage, MarketMyListings, MarketShop, MarketStripLoader, MarketStripPlaces, MarketStripReads, MarketThumbs, MarketplaceApp, MarketplaceMoves, MarketplacePlayers, MaterialsViews, TradeKit, TradeListingEditor, TradeMachinesSection, TradeSellPicker, TradeSummaries
+  - `A:Features/Marketplace/`: ClosingSalePages, MarketCards, MarketChrome, MarketFilterSheet, MarketItems, MarketListingPage, MarketMyListings, MarketShop, MarketStripLoader, MarketStripPlaces, MarketStripReads, MarketThumbs, MarketplaceApp, MarketplaceMoves, MarketplacePlayers, MaterialsViews, TradeKit, TradeListingEditor, TradeMachinesSection, TradeSellPicker, TradeSummaries
   - `A:Features/Phone/`: BrandKit
 - Engine rules:
   - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketSearch, MarketState, ModelKey, MoneyMove, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice
-- Server migrations: 0003_supply_market, 0019_supply_settlements_progress, 0023_fake_players_supply_notices, 0031_supply_players, 0043_supply_open, 0064_player_company_sales, 0073_sales_desk, 0077_supply_offers, 0093_supply_open_ended, 0096_desk_personas, 0097_supply_ask_parties, 0098_player_market_tables, 0099_player_market_numbers, 0100_player_market_helpers, 0101_player_market_listings, 0102_player_market_buy, 0103_player_market_leases, 0104_player_market_base_prices, 0105_player_market_server_reference, 0106_player_market_used_numbers, 0107_player_market_used_reference, 0109_market_listing_needs_holdings, 0117_player_market_reads, 0118_player_market_write_ops, 0132_market_wallet_holdings, 0134_server_rent_clock, 0176_player_business_sales_in_marketplace, 0189_wallet_amounts_are_game_money, 0205_market_item_prices, 0250_homes, 0256_place_sales, 0257_forced_and_sealed_sales, 0304_together_social
+- Server migrations: 0003_supply_market, 0019_supply_settlements_progress, 0023_fake_players_supply_notices, 0031_supply_players, 0043_supply_open, 0064_player_company_sales, 0073_sales_desk, 0077_supply_offers, 0093_supply_open_ended, 0096_desk_personas, 0097_supply_ask_parties, 0098_player_market_tables, 0099_player_market_numbers, 0100_player_market_helpers, 0101_player_market_listings, 0102_player_market_buy, 0103_player_market_leases, 0104_player_market_base_prices, 0105_player_market_server_reference, 0106_player_market_used_numbers, 0107_player_market_used_reference, 0109_market_listing_needs_holdings, 0117_player_market_reads, 0118_player_market_write_ops, 0132_market_wallet_holdings, 0134_server_rent_clock, 0176_player_business_sales_in_marketplace, 0189_wallet_amounts_are_game_money, 0205_market_item_prices, 0250_homes, 0256_place_sales, 0257_forced_and_sealed_sales, 0304_together_social, 0354_together_phone_reads
 - Server SQL tests: business_sales_marketplace, desk_personas, market_averages, market_holdings_guard, market_item_prices, player_market_app_ops, player_market_base_prices, player_market_buy, player_market_leases, player_market_listings, player_market_security, player_market_used, sales_desk, supply_ask_parties, supply_offers, supply_open_ended, wallet_game_money
 - Tours: FeatureToursMarket, FeatureToursTests, FeatureToursFlows
 
@@ -739,7 +739,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: GameStore, ScreenSummary, TabStack
   - `A:Core/Coach/`: CoachDirector, CoachScript
   - `A:Core/Diagnostics/`: EventProbe, MainThreadWatchdog, NavMeter
-  - `A:Core/Online/`: ActivePlayerCache, AppAttestClient, AveragesOnlineService, BuildingOnlineService, CityService, CityStreetService, FundingService, HomesOnlineService, KeptGame, LateGameActions, LateGameService, MockOnlineService, OnlineActions, OnlineConfig, OnlineLink, OnlineLive, OnlineService, OnlineSession, OnlineWiring, PlayerBusinessMarketService, RealtimeSocket, ResilientTransport, SupabaseOnlineService, SupabasePlayerDealsService, SupabaseSocialTrade, SupabaseWire
+  - `A:Core/Online/`: ActivePlayerCache, AppAttestClient, AveragesOnlineService, BuildingOnlineService, CityNeighboursService, CityService, CityStreetService, FundingService, HomesOnlineService, KeptGame, LateGameActions, LateGameService, MockOnlineService, OnlineActions, OnlineConfig, OnlineLink, OnlineLive, OnlineService, OnlineSession, OnlineWiring, PlayerBusinessMarketService, RealtimeSocket, ResilientTransport, SupabaseOnlineService, SupabasePlayerDealsService, SupabaseSocialTrade, SupabaseWire
 - Server and tours: 0084_server_trust.sql, 0086_online_trust.sql, 0130_money_ledger.sql, 0135_server_derived_trust.sql, 0174_ledger_updates_known.sql, 0182_remove_notebook_feature_level.sql, 0189_wallet_amounts_are_game_money.sql, 0194_fines_fees_boards_game_money.sql
 
 ### Design system
@@ -783,7 +783,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-- None.
+
+**Server SQL tests (1)**
+- `supabase/tests/./`: together_phone_reads.sql
 
 ## Duplicates and dead code
 

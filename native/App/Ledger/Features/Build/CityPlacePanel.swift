@@ -68,6 +68,7 @@ struct CityPlacePanel: View {
             } else {
                 standard
             }
+            if choose == nil, let read = summary.read { CityNeighbourActions(town: CityKey(countryCode: read.countryCode, cityID: read.cityID), place: place) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("city-place")
@@ -176,6 +177,7 @@ struct CityPlaceScreen: View {
                         }
                         land(place, read: read)
                         actions(place, held: held)
+                        CityNeighbourActions(town: key, place: place)
                         FundingPlaceSection(countryCode: countryCode, cityID: cityID, placeID: placeID, emptyPlot: place.status == .mine && place.place.floorM2 == 0 && place.holder?.tenure == .own && place.holder?.companyKey == nil, mine: place.status == .mine)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

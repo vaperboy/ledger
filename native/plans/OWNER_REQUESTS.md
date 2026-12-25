@@ -828,3 +828,10 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 24 Dec, v-economy, not merged and not in a build: the server now decides export money (sell_exports, 0281); without the server goods sell at home only; buying goods from another country pays the same freight and duty. Arrival delay not built: paid at once.
 
 - 25 Dec 2026 (b-traffic, mockup approved; rules, server and screens written on claude/w-b-traffic, app not compiled on a Mac yet, no server file applied, in no build): real traffic from companies' vans and customers, jam notice with what to do (night deliveries or switch supplier), jam = +40% delivery time, +5% cost, -4% drive-in; city road money from 30% of land tax, 3,600 kr a year per company vehicle and 35 kr per van trip into the Centre; road projects started in Admin; sell at market value +15% plus moving costs or sue (three outcomes, chance shown, player law firms).
+## 25 Dec: together, the small things (branch b-together2, not compiled, in no build)
+- While you were away: a card on the Map with what happened near your places, closest first.
+- Opening party: visit free or send a gift; the gift money is taken by the server.
+- Friendly contest: ask from the other shop's place; the server counts each day's guests; invitation, score and result pages; pushes. The sticker is shown only to the winner (the map does not draw it yet).
+- Closing a business: you can keep its machines and list them and its stock at 50 to 70% of usual for 3 days; Marketplace has a Bargains tab. A closed company's premises appear there when they are up for auction.
+- Rare places: sealed bids page (cinema, main-square corner, lighthouse).
+- Change use: an empty building you own becomes another kind after a permit and works; the server takes the money.

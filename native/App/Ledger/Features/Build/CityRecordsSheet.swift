@@ -18,6 +18,7 @@ struct CityRecordsSheet: View {
             ForEach(held?.read?.areas ?? []) { (area: CityAreaRead) in
                 BuildLine(label: area.name, value: "\(area.free) of \(area.places) free")
             }
+            CityNeighbourLinks(town: key)
         }
         .accessibilityIdentifier("city-records")
         .task(id: key) { await CityShared.shared.load(key) }
