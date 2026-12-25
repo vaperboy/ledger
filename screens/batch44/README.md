@@ -67,3 +67,21 @@ home/02, home/07 (after real trades show), home/18, map/03 to map/05 are from 36
 - [mylook/03-customise-face.jpg](mylook/03-customise-face.jpg)
 - [mylook/04-customise-outfit.jpg](mylook/04-customise-outfit.jpg)
 - [mylook/05-customise-more.jpg](mylook/05-customise-more.jpg)
+
+## phonebank (testM_PhoneAndBank)
+
+- [phonebank/01-phone-home.jpg](phonebank/01-phone-home.jpg)
+- [phonebank/03-bank.jpg](phonebank/03-bank.jpg)
+- [phonebank/04-bank-statements.jpg](phonebank/04-bank-statements.jpg)
+- [phonebank/05-bank-loans.jpg](phonebank/05-bank-loans.jpg)
+- [phonebank/06-loan-sheet.jpg](phonebank/06-loan-sheet.jpg)
+- [phonebank/07-loan-apply.jpg](phonebank/07-loan-apply.jpg)
+- [phonebank/08-loan-choose.jpg](phonebank/08-loan-choose.jpg)
+- [phonebank/09-loan-continue.jpg](phonebank/09-loan-continue.jpg)
+- [phonebank/11-news.jpg](phonebank/11-news.jpg)
+- [phonebank/12-news-players.jpg](phonebank/12-news-players.jpg)
+- [phonebank/13-news-paper.jpg](phonebank/13-news-paper.jpg)
+- [phonebank/14-news-weather.jpg](phonebank/14-news-weather.jpg)
+- [phonebank/15-rankings.jpg](phonebank/15-rankings.jpg)
+- [phonebank/16-abroad.jpg](phonebank/16-abroad.jpg)
+- not reached: M10-fund-manager: no fund manager card; 
