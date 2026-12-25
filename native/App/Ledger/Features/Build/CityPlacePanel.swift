@@ -58,9 +58,9 @@ struct CityPlacePanel: View {
 
     var body: some View {
         Group {
-            if choose == nil, place.status == .mine, store.engine?.homeKey(cityPlaceID: place.id) != nil {
+            if choose == nil, place.status == .mine, isHome {
                 home
-            } else if choose == nil, place.status == .mine, let own = store.engine?.buildingFloors(placeID: place.id) {
+            } else if choose == nil, place.status == .mine, let own = floorsRead {
                 OwnBuildingCard(read: own, areaName: place.zoneName.isEmpty ? place.place.area.name() : place.zoneName,
                                 open: { store.push(.ownBuilding(place.id, .floors)) },
                                 details: { store.push(.cityPlace(countryCode: summary.read?.countryCode ?? "", cityID: summary.read?.cityID ?? "", placeID: place.id)) },
@@ -76,10 +76,16 @@ struct CityPlacePanel: View {
         .accessibilityIdentifier("city-place")
     }
 
-    private var hardToStaff: Bool { store.engine?.cityStaffing(placeID: place.id)?.hard ?? false }
+    private func held(_ name: String) -> String { "panel.\(name).\(place.id).\(CityShared.shared.revision)" }
+
+    private var isHome: Bool { store.memo(held("home")) { $0.homeKey(cityPlaceID: place.id) != nil } ?? false }
+
+    private var floorsRead: BuildingFloorsRead? { store.memo(held("floors")) { $0.buildingFloors(placeID: place.id) } ?? nil }
+
+    private var hardToStaff: Bool { store.memo(held("staffing")) { $0.cityStaffing(placeID: place.id)?.hard ?? false } ?? false }
 
     private var seekersShown: Bool {
-        choose == nil && place.status == .free && place.place.floorM2 == 0 && !(store.engine?.cityWantsHome(placeID: place.id).isEmpty ?? true)
+        choose == nil && place.status == .free && place.place.floorM2 == 0 && (store.memo(held("seekers")) { !$0.cityWantsHome(placeID: place.id).isEmpty } ?? false)
     }
 
     private var standard: some View {
@@ -87,7 +93,7 @@ struct CityPlacePanel: View {
             if !seekersShown { title }
             if let read = summary.read, place.status == .taken { CityPlaceStory(read: read, place: place, currency: summary.currency) }
             if let read = summary.read {
-                if let noise = store.engine?.cityNoise(place.id, in: read) {
+                if let noise = store.memo(held("noise"), { $0.cityNoise(place.id, in: read) }) ?? nil {
                     CityNoiseRows(note: noise)
                     if place.status == .mine {
                         Button("See what a filter costs") { store.push(.cityMeasures(placeID: place.id)) }
@@ -116,7 +122,7 @@ struct CityPlacePanel: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             title
             HomeEntry.mapCard(cityPlaceID: place.id)
-            if store.engine?.buildingFloors(placeID: place.id) != nil {
+            if floorsRead != nil {
                 Button("Open the building") { store.push(.ownBuilding(place.id, .floors)) }
                     .buttonStyle(BuildButtonStyle(kind: .outline))
                     .accessibilityIdentifier("city-open-building")
@@ -287,7 +293,7 @@ struct CityPlaceScreen: View {
     }
 
     @ViewBuilder private func land(_ place: CityPlaceRead, read: CityMapRead) -> some View {
-        let rows: [CityLandRow] = store.engine?.cityLand(place.id, in: read) ?? []
+        let rows: [CityLandRow] = store.memo("panel.land.\(place.id).\(CityShared.shared.revision)") { $0.cityLand(place.id, in: read) } ?? []
         if !rows.isEmpty { CityLandRows(rows: rows) }
         if place.status == .mine, let ref = store.engine?.areaRef(placeID: place.id), let status = store.engine?.areaStatus(ref) {
             if status.canSurvey {

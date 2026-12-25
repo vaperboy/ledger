@@ -40,3 +40,12 @@ final class ScreenSummaryTests: XCTestCase {
         XCTAssertEqual(now?.value, 2)
     }
 }
+
+@MainActor
+final class BuildingPictureSizeTests: XCTestCase {
+    func testAThumbnailIsNotBakedAtTheSizeOfTheArt() {
+        XCTAssertEqual(BuildingPicture.pixels(width: 900, height: 1200, shown: 64, scale: 3), 192)
+        XCTAssertEqual(BuildingPicture.pixels(width: 1200, height: 600, shown: 64, scale: 3), 384)
+        XCTAssertEqual(BuildingPicture.pixels(width: 300, height: 300, shown: 260, scale: 3), 300)
+    }
+}

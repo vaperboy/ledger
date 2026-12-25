@@ -47,20 +47,39 @@ enum BuildingArtKind {
 struct BuildingPicture: View {
     var art: ArtShape
     var height: CGFloat = 180
-    @State private var image: CGImage?
+    @Environment(\.displayScale) private var scale
+    @State private var loaded: (key: String, image: CGImage)?
+
+    static func pixels(width: Double, height: Double, shown: CGFloat, scale: CGFloat) -> Int {
+        let natural: Double = max(width, height)
+        let aspect: Double = height > 0 ? max(1, width / height) : 1
+        let needed: Double = (Double(shown * scale) * aspect).rounded(.up)
+        return Int(min(natural, needed))
+    }
+
+    private var wanted: Int { Self.pixels(width: art.width, height: art.height, shown: height, scale: scale) }
+
+    private var key: String { "\(art.name)|\(art.wear)|\(wanted)" }
+
+    private var shown: CGImage? {
+        if let loaded, loaded.key == key { return loaded.image }
+        return SpriteShelf.shared.held(art, pixels: wanted) ?? loaded?.image
+    }
 
     var body: some View {
         ZStack {
-            if let image {
+            if let image = shown {
                 Image(decorative: image, scale: 1).resizable().scaledToFit()
             }
         }
         .frame(maxWidth: .infinity)
         .frame(height: height)
-        .task(id: art.name) {
-            let wanted: ArtShape = art
-            let pixels: Int = Int(max(art.width, art.height))
-            image = await Task.detached { SpriteShelf.shared.image(wanted, pixels: pixels) }.value
+        .task(id: key) {
+            let asked: ArtShape = art
+            let pixels: Int = wanted
+            let name: String = key
+            let made: CGImage? = await Task.detached { SpriteShelf.shared.image(asked, pixels: pixels) }.value
+            loaded = made.map { (name, $0) }
         }
         .accessibilityHidden(true)
     }

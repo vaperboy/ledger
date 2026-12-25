@@ -469,7 +469,7 @@ struct CityPlaceList: View {
     }
 
     private func picture(_ p: CityPlaceRead) -> ArtShape? {
-        store.engine.flatMap { CityMapPictures.art(p, slot: ArtSlot(side: CityPlan.footprint(p.place.side)), engine: $0) }
+        store.memo("map.art.\(p.id).\(CityShared.shared.revision)") { CityMapPictures.art(p, slot: ArtSlot(side: CityPlan.footprint(p.place.side)), engine: $0) } ?? nil
     }
 
     private func row(_ p: CityPlaceRead, fit: String?) -> some View {
