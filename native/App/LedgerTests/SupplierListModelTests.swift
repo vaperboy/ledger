@@ -167,10 +167,16 @@ final class SupplierPageFaultTests: XCTestCase {
         }
         var c = try XCTUnwrap(found)
         c.isOwn = false
+        c.isService = false
         c.unitsPerWeek = 2
         c.priceAfterGroup = 580
         let cur = DeliveryMoney.home(e)
         XCTAssertEqual(SupplierListModel.weeklyLine(c, unit: "h", cur: cur), "2 hours a week, about " + SupplierWords.money(1160, cur))
+        var help = c
+        help.isService = true
+        help.amountText = "1 hour"
+        help.weeklyCost = 290
+        XCTAssertEqual(SupplierListModel.weeklyLine(help, unit: "h", cur: cur), "About 1 hour a week, about " + SupplierWords.money(290, cur) + ", paid as you use it")
         XCTAssertNil(SupplierListModel.coverageLine(1))
         XCTAssertEqual(SupplierListModel.coverageLine(0.5), "Covers 50% of the weekly need")
         XCTAssertEqual(SupplierListModel.groupLine(0.01), "1% off for buying together")

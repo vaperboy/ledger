@@ -111,6 +111,7 @@ enum SupplierListModel {
     static func weeklyLine(_ c: SupplierContractRow, unit: String, cur: Currency) -> String {
         let amount: String = amountWords(c.unitsPerWeek, unit: unit) + " a week"
         if c.isOwn { return amount + " from your own production, at cost" }
+        if c.isService { return "About " + c.amountText + " a week, about " + SupplierWords.money(c.weeklyCost, cur) + ", paid as you use it" }
         return amount + ", about " + SupplierWords.money(c.priceAfterGroup * Double(c.unitsPerWeek), cur)
     }
 
