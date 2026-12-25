@@ -1067,3 +1067,27 @@ Branch claude/w-r-day-moves-offers: engine tests run on Linux, app not compiled 
 - 255: no disc at Home while another tab is chosen.
 - 266: no disc at Home while another tab is chosen.
 - 277: no disc at Home while another tab is chosen.
+## 25 Dec: the owner's screenshots of build 75, package phone-apps
+Branch claude/w-o-phone-apps (parse check, guards and the board server test; app not compiled, app tests not run, in no build).
+- 235, 236, 237: a MAISON picture too small for the cover is shown small and whole, never stretched past 1.5 times; portrait covers are listed in ART_NEEDED.md (pictures still to be made).
+- 238: the jet picture still shows a small jet; the new drawing is listed in ART_NEEDED.md (not done).
+- 239: category tabs read All, Watches, Cars, Art, Homes, Yachts, Jets, Estates.
+- 240: cover lower, the net worth notice sits below the first pieces, the count and sort sit under the pieces.
+- 241: MAISON is centred.
+- 242: the three dots are gone from the MAISON header; help and feedback are in the Vault header.
+- 245, 246: AirStay cards and listings show the premises photo; "Show on map" stays.
+- 248: the Explore, Rented, Let out capsule hides while scrolling down and returns on the way up.
+- 249, 250: only the search pill stays on top; categories and the results line scroll away.
+- 252 (results line): the lowest rent is written in full.
+- 253: the card reads "Shop, 48 m2, busy street" (city added only when the list spans several).
+- 254: the three dots left the search pill; help and feedback are on Rented and Let out.
+- 256, 257, 263, 264: Rankings loading is a flat shape like the page.
+- 258: the last board stays while the next one loads.
+- 259, 261, 265, 271, 275: one compact picker: Profit, Richest, Shares, Helpers.
+- 260, 269, 270: one row of tabs sets the place: Nearby (your city), Country, World, Friends; the second row is gone.
+- 262, 273: back arrow and tabs on one row; the three dots are on the caption line.
+- 267: an empty board says so and offers Find friends.
+- 268: "You join this board in N game weeks" once migration 0566 is live; until then the old caption.
+- 272: the order is place, rule, picker, rows, Hall of Fame.
+- 274: the Hall of Fame line names your title and what gets you in.
+- 276: a top tab leaves the Helpers board.
