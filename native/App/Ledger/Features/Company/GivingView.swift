@@ -110,14 +110,18 @@ struct GivingView: View {
     private func summary(_ e: GameEngine, _ place: Giving.Place?) -> some View {
         let cur: Currency = e.homeCurrency
         let marks = e.givingMarks
+        let given: Double = e.givingGiven
         var items: [MBFigureItem] = [
-            MBFigureItem(label: "Your cash", value: cur.compact(e.state.cash)),
+            given > 0 ? MBFigureItem(label: "Given so far", value: cur.compact(given)) : MBFigureItem(label: "Your cash", value: cur.compact(e.state.cash)),
             MBFigureItem(label: "Places with your name", value: "\(marks.count)", note: "\(marks.filter { $0.yearly }.count) renew each year"),
         ]
         if let place, let lift = GivingWords.demandLift(e, place: place) {
             items.append(MBFigureItem(label: "More demand here", value: "+" + Figures.percentPoints(lift, decimals: 1)))
         }
-        return MBFigureGrid(items: items, columns: items.count).mbCard()
+        if let place, e.givingHireEase(place) > 0 {
+            items.append(MBFigureItem(label: "Easier to hire", value: "+" + Figures.percentPoints(e.givingHireEase(place) * 100, decimals: 0), note: "new applicants ask less"))
+        }
+        return MBFigureGrid(items: items, columns: min(3, items.count)).mbCard()
     }
 
     private func foundationFigures(_ e: GameEngine, capital: Double, given: Double) -> some View {
@@ -126,7 +130,7 @@ struct GivingView: View {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 FlatRow(label: "Endowment", value: cur.compact(capital), rule: false)
                 FlatRow(label: "Given so far", value: cur.compact(given))
-                FlatRow(label: "Next yearly grant", value: cur.compact(capital * 0.04), sub: "about 4% of the endowment, spread over the cities you work in")
+                FlatRow(label: "Next yearly grant", value: cur.compact(capital * (store.engine?.givingGrantShare ?? 0)), sub: "about \(Figures.percentPoints((store.engine?.givingGrantShare ?? 0) * 100, decimals: 0)) of the endowment, spread over the cities you work in")
                 Text("The capital stays; only the yearly grant is given. It adds legacy and goodwill every year and cannot be withdrawn.")
                     .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
             }
@@ -247,7 +251,7 @@ struct GivingFoundationPage: View {
             MBInfoLine("Give once; about 4% of it goes out every year, for good.", title: "Endowment",
                        full: "Put money in once and it gives about 4% of the endowment every year, for good. Your name goes on it, and your legacy and image grow. The money is gone from your cash for good.", tint: MB.inkSoft)
             MBSegmented(selection: $endowment, items: Array(steps.indices), title: { cur.compact(steps[$0]) }, label: "Endowment")
-            Text("Yearly grant: about \(cur.compact(amount * 0.04)).").mbText(.caption, color: MB.inkFaint)
+            Text("Yearly grant: about \(cur.compact(amount * (store.engine?.givingGrantShare ?? 0))).").mbText(.caption, color: MB.inkFaint)
             if e.state.cash < amount { Text("Short by \(cur.compact(amount - e.state.cash)).").mbText(.caption, color: MB.inkFaint) }
         }
         .mbSheetFooter {
@@ -261,7 +265,7 @@ struct GivingFoundationPage: View {
     private func start(_ cur: Currency, _ amount: Double) {
         pending = PendingAction(
             title: "Endow a foundation with \(cur.compact(amount))?",
-            message: "\(cur.amount(amount)) leaves your cash for good. It then gives about \(cur.amount(amount * 0.04)) a year to schools, clubs and people in need in the cities you work in. It adds legacy and improves your public image. You cannot take the money back or add to it later.",
+            message: "\(cur.amount(amount)) leaves your cash for good. It then gives about \(cur.amount(amount * (store.engine?.givingGrantShare ?? 0))) a year to schools, clubs and people in need in the cities you work in. It adds legacy and improves your public image. You cannot take the money back or add to it later.",
             button: "Start the foundation", destructive: true) {
             switch store.act({ $0.startFoundation(amount: amount) }) {
             case .ok?:

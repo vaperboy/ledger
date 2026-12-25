@@ -835,3 +835,5 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - Closing a business: you can keep its machines and list them and its stock at 50 to 70% of usual for 3 days; Marketplace has a Bargains tab. A closed company's premises appear there when they are up for auction.
 - Rare places: sealed bids page (cinema, main-square corner, lighthouse).
 - Change use: an empty building you own becomes another kind after a permit and works; the server takes the money.
+## Giving back figures (branch b-small-join)
+- "Given so far" (gifts, renewals and foundation grants from now on) and "Easier to hire" (new applicants ask up to 6% less in a town that knows your name) on Giving back (mockup 64). Test GivingStandingTests. Not yet in a build.
