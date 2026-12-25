@@ -187,3 +187,11 @@ Day pictures use the app clock in New York time (14:45).
 - [firstday/29-fresh-tab-store.jpg](firstday/29-fresh-tab-store.jpg)
 - [firstday/30-fresh-phone-grid.jpg](firstday/30-fresh-phone-grid.jpg)
 - not reached: A16-tutorial-price: no product row on Sales; A18-tutorial-equipment: no Equipment card on Manage; A19-tutorial-suppliers: no Suppliers card on Manage; 
+
+## pass (testG2_SeasonAndBox)
+
+- [pass/13-app-goals.jpg](pass/13-app-goals.jpg)
+- [pass/14-app-season.jpg](pass/14-app-season.jpg)
+- [pass/15-season-collection.jpg](pass/15-season-collection.jpg)
+- [pass/22-profile-shelf.jpg](pass/22-profile-shelf.jpg)
+- not reached: G16-season-claimed: no reward ready to claim in this game; G17-loot-box: no box in stock and no paid boxes offered here; G18-loot-box-confirm: the box page did not open; G19-loot-box-opening: no box was opened; G20-loot-box-opened: no box was opened; G21-loot-box-not-enough-gold: not shown: gold was enough, or no box could be tried; 
