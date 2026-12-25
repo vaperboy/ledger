@@ -235,8 +235,8 @@ public extension GameEngine {
         let amount = found.amount * moved.rate
         let words = DayWords.cause(found.group, up: found.amount > 0, today: moved.sample, normal: moved.past,
                                    weekday: GameCalendar.date(week: state.week, dayOffset: state.day).weekday)
-        let place = rows.count > 1 ? " at \(moved.name)" : ""
-        return DayWhy(text: "\(mood): \(money), because \(words)\(place) (\(home.change(amount))).", companyID: moved.id,
+        let place = rows.count > 1 ? " That was at \(moved.name)." : ""
+        return DayWhy(text: "\(mood): \(money), because \(words) (\(home.change(amount))).\(place)", companyID: moved.id,
                       section: found.group.section, amount: amount)
     }
 }

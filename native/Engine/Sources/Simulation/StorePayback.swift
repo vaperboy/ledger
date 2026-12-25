@@ -48,6 +48,8 @@ public struct StorePayback: Equatable, Sendable {
             guard !mine.isEmpty else { continue }
             var shares = PlaceFigures.day(s, companyID: co.id, made: facts.made, data: data)
             if shares.isEmpty { shares = [(building: home, profit: facts.made)] }
+            let standing = Set(shares.map { id(co.id, $0.building) })
+            for gone in mine where !standing.contains(gone) { all[gone] = nil }
             for share in shares {
                 let key = id(co.id, share.building)
                 guard var record = all[key]?.object else { continue }
@@ -76,7 +78,7 @@ public struct StorePayback: Equatable, Sendable {
             out.text = head + ", too soon to say how long."
             return out
         }
-        let month = days.reduce(0, +) / Double(days.count) * DayAccrualDays.perMonth
+        let month = days.reduce(0, +) / Double(days.count) * PlaceFigures.daysPerMonth
         guard month > 0 else {
             out.text = head + ". It is losing money right now."
             return out

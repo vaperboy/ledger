@@ -212,4 +212,13 @@ final class DayPayoffTests: XCTestCase {
         XCTAssertGreaterThan(kept?["d"].array.count ?? 0, 0)
         XCTAssertEqual(p.earned, kept?["d"].array.reduce(0) { $0 + $1.double } ?? .nan, accuracy: 0.01)
     }
+
+    func testAClosedStoreLeavesTheCountdown() throws {
+        var (e, id) = try cafe()
+        for _ in 0..<3 { _ = e.nextDay() }
+        e.update { s, _, _ in StorePayback.open(&s, companyID: id, building: 987_654, cost: 1_000) }
+        _ = e.nextDay()
+        XCTAssertNil(e.storePayback(companyID: id, building: 987_654))
+        XCTAssertFalse(e.companyStorePaybacks(companyID: id).isEmpty)
+    }
 }
