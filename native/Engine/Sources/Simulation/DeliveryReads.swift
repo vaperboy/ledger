@@ -231,7 +231,8 @@ public extension GameEngine {
             }
             guard let from, from.hasPrefix(prefix), from != to else { return nil }
             return CityTrip(id: "supply-\(contract.id)", companyID: sender, purpose: .delivery, fromPlaceID: from, toPlaceID: to,
-                            startMinute: 360 + (contract.id * 97) % 720, minutes: 30 + contract.id % 30)
+                            startMinute: 360 + (contract.id * 97) % 720,
+                            minutes: TrafficRules.minutes(30 + contract.id % 30, level: TrafficRules.deliveryLevel(state, companyID: contract.companyID, sellerID: contract.sellerID ?? "")))
         }.sorted { $0.id < $1.id }
     }
 

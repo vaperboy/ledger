@@ -707,6 +707,11 @@
    "sqltests": [
     "world_reset*.sql"
    ]
+  },
+  "Traffic, jams, road money, road projects, taking a plot, lawsuits": {
+   "sqltests": [
+    "roads.sql"
+   ]
   }
  },
  "ignore": [],

@@ -7,9 +7,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 77 (tabs 6, phone apps 11, systems 57, screens 3).
+- Features mapped: 76 (tabs 6, phone apps 11, systems 56, screens 3).
 - Features with no files: 2.
-- Files read: app 942, engine 1012, tours 77, migrations 223, server functions 12, SQL tests 135.
+- Files read: app 948, engine 1014, tours 77, migrations 225, server functions 12, SQL tests 136.
 - Shared infrastructure files (design system, core, test kits; not a feature): 343.
 - Orphans (match no feature and no shared group): 0.
 
@@ -31,12 +31,10 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Inbox | phone app | 16 | 0 | 1 | 3 |
 | Profile | phone app | 20 | 0 | 0 | 1 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
-| Admin | phone app | 19 | 0 | 7 | 1 |
+| Admin | phone app | 20 | 0 | 7 | 1 |
 | Found a business, trades (72) | system | 18 | 272 | 10 | 9 |
 | Run a business (sales, prices, products, customers, marketing) | system | 89 | 280 | 4 | 9 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
-| City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
-| City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
 | City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 5 | 6 | 8 | 1 |
@@ -52,6 +50,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Building together: shopping centre with anchor, joint build (land, builder, lender), old landmarks, pop-up places | system | 1 | 6 | 0 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
 | Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup) | system | 1 | 2 | 1 | 0 |
+| Traffic, jams, road money, road projects, taking a plot, lawsuits | system | 5 | 2 | 2 | 0 |
 | More businesses | system | 0 | 1 | 0 | 0 |
 | Chains (more locations) | system | 2 | 3 | 0 | 0 |
 | Group view, boardroom, owners | system | 0 | 3 | 3 | 0 |
@@ -251,7 +250,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/`: GameStore+Admin
   - `A:Core/Online/`: AdminService, MockAdmin, SupabaseAdmin
-  - `A:Features/Admin/`: AdminAccessView, AdminApp, AdminComputersSection, AdminFeedbackSection, AdminGiftSections, AdminGrantSection, AdminLaunchSection, AdminModel, AdminOtherSections, AdminOverviewSection, AdminOverviewSummary, AdminReportsSection, AdminStoreSections, AdminUsageSection, AdminWorldSections
+  - `A:Features/Admin/`: AdminAccessView, AdminApp, AdminComputersSection, AdminFeedbackSection, AdminGiftSections, AdminGrantSection, AdminLaunchSection, AdminModel, AdminOtherSections, AdminOverviewSection, AdminOverviewSummary, AdminReportsSection, AdminRoadsSection, AdminStoreSections, AdminUsageSection, AdminWorldSections
 - Server migrations: 0013_accounts_admin_rules, 0015_admin_code_hash, 0044_admin_app, 0049_grant_notices, 0390_text_filter, 0391_moderation, 0392_game_name
 - Server SQL tests: admin_app, admin_reset, feature_usage, game_name, moderation, store_admin, text_filter
 - Tours: FeatureToursFeedback
@@ -300,24 +299,6 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Businesses/`: Agencies
   - `E:Simulation/`: AgencyActions, PriceCrowd
 - Server names in GAME_MAP found in no migration: none, none
-
-### City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents (system)
-- Screens and app logic:
-  - `A:Core/Online/`: CityServicesOnline
-  - `A:Features/Services/`: CityAgentPages, CityDealsPage, CityInboxSection, CityJobReminderPage, CityJobsNearbyPage, CityMapPins, CityNewOfferPage, CityServiceReads, CityServicesModel, CityServicesPage
-- Engine rules:
-  - `E:Businesses/`: CityWork
-  - `E:Property/City/Life/`: PeopleResidents, PeopleShopping, PeopleStaff, PeopleTenants, PeopleTuning, ServicesAgents, ServicesAreas, ServicesJobs, ServicesStreets, ServicesTuning
-  - `E:Simulation/`: CityServicesReads
-
-### City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents (system)
-- Screens and app logic:
-  - `A:Core/Online/`: CityServicesOnline
-  - `A:Features/Services/`: CityAgentPages, CityDealsPage, CityInboxSection, CityJobReminderPage, CityJobsNearbyPage, CityMapPins, CityNewOfferPage, CityServiceReads, CityServicesModel, CityServicesPage
-- Engine rules:
-  - `E:Businesses/`: CityWork
-  - `E:Property/City/Life/`: PeopleResidents, PeopleShopping, PeopleStaff, PeopleTenants, PeopleTuning, ServicesAgents, ServicesAreas, ServicesJobs, ServicesStreets, ServicesTuning
-  - `E:Simulation/`: CityServicesReads
 
 ### City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents (system)
 - Screens and app logic:
@@ -441,6 +422,16 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/`: DeliveryReads
 - Server migrations: 0353_standing_deals
 - Server SQL tests: goods_deals
+
+### Traffic, jams, road money, road projects, taking a plot, lawsuits (system)
+- Screens and app logic:
+  - `A:Core/Online/`: RoadService
+  - `A:Features/Roads/`: CityRoadsPage, JamPage, RoadMap, TakingPage
+- Engine rules:
+  - `E:Businesses/`: TrafficRules
+  - `E:Simulation/`: TrafficReads
+- Server migrations: 0385_road_traffic, 0386_road_projects
+- Server SQL tests: roads
 
 ### More businesses (system)
 - Engine rules:

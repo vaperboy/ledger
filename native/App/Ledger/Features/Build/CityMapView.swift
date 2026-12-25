@@ -27,6 +27,7 @@ struct CityMapView: View {
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var filter: CityMapFilter = .all
     @State private var layer: CityLayer?
+    @State private var roadPage: RoadPage?
     @State private var listed = false
     @State private var selection: String?
     @State private var aim = CityMapAim()
@@ -62,6 +63,8 @@ struct CityMapView: View {
             drawn = made
         }
         .onChange(of: key) { drawn = nil }
+        .navigationDestination(item: $roadPage) { (page: RoadPage) in RoadPageView(page: page, key: key) }
+        .task(id: "roads." + key.text) { await RoadStore.shared.load(key, store: store) }
         .task(id: "flips." + key.text) {
             guard let online, online.isSignedIn else { return }
             await CityFlips.shared.load(country: key.countryCode, service: online.service)
@@ -114,6 +117,10 @@ struct CityMapView: View {
                     CityGlassChip(title: "Jobs \(jobCount)", icon: nil, selected: jobsOnly, identifier: "city-filter-jobs") { nextJob() }
                         .padding(.horizontal, MB.Space.page)
                 }
+                if let taking = RoadStore.shared.openTaking(key) {
+                    BuildChip(title: "The city needs your place", selected: true, identifier: "road-taking-chip") { roadPage = .taking(taking.id) }
+                        .padding(.horizontal, MB.Space.page)
+                }
                 if let legend = layer.flatMap(CityMapText.legend) {
                     CityLegendPill(text: legend)
                         .padding(.vertical, MB.Space.xs)
@@ -132,7 +139,9 @@ struct CityMapView: View {
     }
 
     @ViewBuilder private func bottom(_ held: CityMapSummary) -> some View {
-        if selection != nil || opened {
+        if layer == .traffic && selection == nil && !opened && choose == nil {
+            RoadMapPanel(key: key) { roadPage = $0 }
+        } else if selection != nil || opened {
             CityBottomPanel(summary: held, selection: $selection, opened: $opened, header: panelHeader, choose: choose)
                 .padding(.horizontal, MB.Space.s)
                 .padding(.bottom, MB.Space.s)
@@ -303,6 +312,7 @@ struct CityLayerRow: View {
         switch layer {
         case .customers: return .group
         case .prices: return .chartUp
+        case .traffic: return .truck
         case .noise: return .sound
         case .free: return .flag
         }

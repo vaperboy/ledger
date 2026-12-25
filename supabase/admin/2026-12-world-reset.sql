@@ -184,6 +184,9 @@ insert into reset_wiped select t from unnest(array['private.late_requests', 'pub
 
 insert into reset_wiped select t from unnest(array['private.city_deals', 'private.listing_worths', 'private.company_deals']) t where to_regclass(t) is not null;
 
+insert into reset_kept select t from unnest(array['public.road_trips', 'public.road_rooms']) t where to_regclass(t) is not null;
+insert into reset_wiped select t from unnest(array['private.road_night', 'private.road_ledger', 'private.road_paid', 'private.road_bonus', 'private.road_jams', 'private.road_projects', 'private.road_takings', 'private.road_taken']) t where to_regclass(t) is not null;
+
 create temp table reset_together(t text primary key) on commit drop;
 insert into reset_together select t from unnest(array['private.city_centre_units', 'private.city_centres', 'private.city_ventures', 'private.city_party', 'private.city_rivalries',
   'private.city_popups', 'private.city_landmarks', 'private.city_pledges', 'private.city_funding', 'private.funding_invites', 'private.use_changes', 'private.together_events', 'private.together_seen']) t where to_regclass(t) is not null;
