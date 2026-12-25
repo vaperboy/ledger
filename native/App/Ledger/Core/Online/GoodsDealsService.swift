@@ -135,7 +135,7 @@ final class GoodsDealsStore: ObservableObject {
             let rented: Set<String> = Set(read.rentedCountries)
             store.act { (e: inout GameEngine) in e.applyRentedWarehouseSpace(countryCodes: rented, rentedOutM2: read.rentedOutM2 ?? [:]) }
         } catch {
-            problem = Self.problem(error)
+            problem = Self.classify(error)
         }
     }
 
@@ -144,11 +144,11 @@ final class GoodsDealsStore: ObservableObject {
             board = try await service.warehouseSpaceBoard(country: country)
             problem = nil
         } catch {
-            problem = Self.problem(error)
+            problem = Self.classify(error)
         }
     }
 
-    static func problem(_ error: Error) -> ServerFeatureProblem {
+    static func classify(_ error: Error) -> ServerFeatureProblem {
         switch error {
         case OnlineError.notSignedIn: return .signIn
         case OnlineError.notAvailable: return .missing
