@@ -475,13 +475,7 @@ struct BoxStage: View {
         }
         .mbPopupHost()
         .environment(\.rewardPlaceOpener, { (place: RewardPlace) in
-            leave {
-                switch place {
-                case .shelf: store.openProfile()
-                case .wardrobe: store.push(.customise)
-                case .wallet, .bank, .pass: store.open(place)
-                }
-            }
+            leave { store.open(place) }
         })
     }
 

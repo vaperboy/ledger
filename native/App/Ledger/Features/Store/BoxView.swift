@@ -322,11 +322,7 @@ struct BoxView: View {
         withTransaction(t) { stageRequest = nil }
         let s: GameStore = store
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-            switch place {
-            case .shelf: s.openProfile()
-            case .wardrobe: s.push(.customise)
-            case .wallet, .bank, .pass: s.open(place)
-            }
+            s.open(place)
         }
     }
 

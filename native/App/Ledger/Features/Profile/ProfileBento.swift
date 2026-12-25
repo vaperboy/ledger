@@ -105,7 +105,7 @@ struct ProfileLinks: View {
             .task(id: online.accountID) { if let me = online.accountID { ChatUnreadCounts.shared.start(accountID: me) } }
         } else {
             NavigationLink { FriendsScreen() } label: {
-                MBRow(title: "Friends", subtitle: "Sign in to add friends", chevron: true,
+                MBRow(title: "Friends", subtitle: online.canLink || online.isGuest ? "Sign in to add friends" : "Shown once you are online", chevron: true,
                       leading: { MBIconView(.team, size: 20, color: MB.brass) }, trailing: { EmptyView() })
             }
             .buttonStyle(MBRowButtonStyle())

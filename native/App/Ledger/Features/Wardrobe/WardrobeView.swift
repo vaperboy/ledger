@@ -44,13 +44,14 @@ extension GameStore {
     func openLook(for reward: SeasonReward?) {
         let focus = WardrobeFocus.shared
         focus.show(reward)
+        guard focus.part == .businesses else { push(.customise); return }
+        focus.clear()
+        openCompanyLook()
+    }
+
+    func openCompanyLook() {
         let company: Company? = engine?.state.companies.first { (c: Company) -> Bool in c.status.isLive }
-        if focus.part == .businesses, let company {
-            focus.clear()
-            push(.wardrobeBusiness(company.id))
-        } else {
-            push(.customise)
-        }
+        push(company.map { (c: Company) -> NavRoute in .wardrobeBusiness(c.id) } ?? .customise)
     }
 }
 

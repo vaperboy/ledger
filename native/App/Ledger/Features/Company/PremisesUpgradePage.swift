@@ -8,6 +8,7 @@ struct PremisesImprovePage: View {
     var companyID: Int
     @Environment(GameStore.self) private var store
     @State private var picked: Set<String> = []
+    @State private var looks = false
 
     var body: some View {
         let summary: BuildingLookSummary? = store.summary("buildingLook.\(companyID)") { BuildingLookSummary.make($0, companyID: companyID) } ?? nil
@@ -45,12 +46,13 @@ struct PremisesImprovePage: View {
                         .accessibilityIdentifier("premises-upgrade")
                     if total > summary.cash { Text("Not enough cash.").mbText(.caption, color: MB.caution) }
                 }
-                PlaceLinkRow(icon: .edit, title: "Walls, roof and season", detail: "The rest of the look", identifier: "premises-looks") { store.push(.wardrobeBusiness(companyID)) }
+                PlaceLinkRow(icon: .edit, title: "Walls, roof and season", detail: "The rest of the look", identifier: "premises-looks") { looks = true }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .mbScreen(title: "Improve this place", subtitle: summary.name)
         .modifier(CompanyColours(companyID: companyID))
+        .navigationDestination(isPresented: $looks) { CompanyLookPage(companyID: companyID) }
     }
 
     private func row(_ c: PremisesLookChoice, currency: Currency) -> some View {

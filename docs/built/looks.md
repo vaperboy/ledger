@@ -43,6 +43,13 @@ Second stage: no sheets for this part.
 
 Also removed, because they were second ways in: the Company look row on Growth, and the building look with part tabs behind "Improve this place" (its row "Walls, roof and season", and Improve on a place you own, open Company look), and the second page for a new company name. "Use it now" on something for a company opens that company's look.
 
+Second reader, nothing-lost check:
+- "Show me" on a company backdrop or company card from a box or a reward opened My look, which holds nothing for a company any more. It opens Company look now; without a company there is no button, only "Start a company to use it."
+- "Walls, roof and season" on Improve this place opens Company look on top of that page itself, not through the tab's route, because the place page is reached outside that route.
+- The Friends row of somebody who is offline or still connecting says "Shown once you are online" again; "Sign in to add friends" shows only to who can sign in.
+- Open, money part: Group, More has a "Year trophies" row to the same Trophies page as the row on the Profile. The Group sheet of 25 December draws it.
+- Architect styles can also be put on from the Style page of a building you own (Map). That is its own page, not a link to Company look.
+
 Joined with next-build batch 42:
 - "Change look" on Home is gone (home part).
 - The Store's line about clothes and hair is words now, not a link.

@@ -149,8 +149,12 @@ struct CardSeenPlace: Identifiable, Equatable {
             .map { (o: PrivateOffer) -> CardSeenPlace in
                 CardSeenPlace(id: "offer-" + o.id, line: "Your offer to " + o.otherName, value: OfferMoney.text(o.amount, e))
             }
-        return [CardSeenPlace(id: "rankings", line: rank.map { (r: Int) -> String in "Rank #\(r) in Rankings" } ?? "In Rankings", value: worth)] + sales + sent
-            + [CardSeenPlace(id: "friends", line: ProfileWords.line(level: e.playerLevel.level, title: card.title, country: ""), value: "Friends")]
+        let ranked: String = rank.map { (r: Int) -> String in "Rank #\(r) in Rankings" } ?? "In Rankings"
+        var places: [CardSeenPlace] = [CardSeenPlace(id: "rankings", line: ranked, value: worth)]
+        places.append(contentsOf: sales)
+        places.append(contentsOf: sent)
+        places.append(CardSeenPlace(id: "friends", line: ProfileWords.line(level: e.playerLevel.level, title: card.title, country: ""), value: "Friends"))
+        return places
     }
 }
 

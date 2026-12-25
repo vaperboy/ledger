@@ -22,7 +22,7 @@ final class OneWayLookTests: XCTestCase {
     }
 
     func testMyLookOpensFromTheProfileOnly() throws {
-        let rewards: Set<String> = ["RewardThumb.swift", "BoxStage.swift", "BoxView.swift", "WardrobeView.swift"]
+        let rewards: Set<String> = ["RewardThumb.swift", "WardrobeView.swift"]
         XCTAssertEqual(try files(containing: "push(.customise").subtracting(rewards), ["ProfileView.swift", "TestHookRunner.swift"])
         let profile = try source("Features/Profile/ProfileView.swift")
         XCTAssertEqual(profile.components(separatedBy: "push(.customise").count, 2)
@@ -30,11 +30,20 @@ final class OneWayLookTests: XCTestCase {
     }
 
     func testCompanyLookOpensFromTheBrushOnly() throws {
-        let pointers: Set<String> = ["BuildingStylePage.swift", "PremisesUpgradePage.swift", "WardrobeView.swift", "CompanySettings.swift"]
+        let pointers: Set<String> = ["WardrobeView.swift", "CompanySettings.swift"]
         XCTAssertEqual(try files(containing: "push(.wardrobeBusiness(").subtracting(pointers), ["CompanyDetailView.swift"])
         XCTAssertEqual(try files(containing: " CompanyLookPage("), ["CompanyRouteDestinations.swift", "PremisesUpgradePage.swift"])
         XCTAssertEqual(try files(containing: " CompanyBuildingLookPage("), ["CompanyLookPage.swift"])
         XCTAssertEqual(try source("Features/Company/CompanyDetailView.swift").components(separatedBy: "push(.wardrobeBusiness(").count, 2)
+    }
+
+    func testAThingForACompanyIsShownInCompanyLook() throws {
+        let all: [SeasonReward] = SeasonRewards.all + GoldCosmetics.all.map { (g: GoldCosmetic) -> SeasonReward in g.item }
+        let banner = try XCTUnwrap(all.first { (r: SeasonReward) -> Bool in r.kind == .backdrop && !r.fitsPlayerCard })
+        XCTAssertEqual(BoxPrizeBar.keptText(.wear(banner), companies: 1).place, .company)
+        XCTAssertNil(BoxPrizeBar.keptText(.wear(banner), companies: 0).place)
+        XCTAssertTrue(try source("Design/RewardThumb.swift").contains("case .company: openCompanyLook()"))
+        XCTAssertTrue(try source("Features/Wardrobe/WardrobeView.swift").contains("in .wardrobeBusiness(c.id) }"))
     }
 
     func testCompanySettingsLeadsToTheLookOnlyWhenTheBrushIsGone() throws {
