@@ -1,6 +1,7 @@
 import XCTest
 import SwiftUI
 import Employees
+import Simulation
 @testable import Ledger
 
 @MainActor
@@ -20,5 +21,16 @@ final class DesignKitTests: XCTestCase {
         let ringed = MBPortrait(face: nil, mood: 0.5, size: .s, label: "")
         XCTAssertLessThan(ringed.faceDiameter, MBPortrait.Size.s.rawValue)
         XCTAssertLessThanOrEqual(MBPortrait.faceLift, 0.05)
+    }
+
+    func testTheStoreWordsSayWhatALookReallyChanges() throws {
+        let card = try XCTUnwrap(SeasonRewards.item("card.navy"))
+        XCTAssertEqual(card.effectLine, "The picture on your money card on Home")
+        let screen = try XCTUnwrap(SeasonRewards.item("screen.fog"))
+        XCTAssertFalse(screen.effectLine.contains("every screen"))
+        for item in MBSkinCatalog.backgrounds {
+            let reward = SeasonRewards.item(item.id)
+            XCTAssertFalse(reward?.detail.contains("every screen") ?? false, item.id)
+        }
     }
 }

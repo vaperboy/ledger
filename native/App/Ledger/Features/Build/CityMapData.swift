@@ -165,6 +165,15 @@ extension CityMapOwn {
 
     static func scene(_ key: CityKey) -> CityMapScene? { held[key.text]?.scene }
 
+    static func drawn(_ read: CityPlaceRead) -> ArtShape? {
+        guard let made = scene(CityKey(countryCode: read.countryCode, cityID: read.cityID)), let at = made.index[read.id] else { return nil }
+        return made.items[at].art
+    }
+
+    static func art(_ read: CityPlaceRead, engine: GameEngine) -> ArtShape? {
+        drawn(read) ?? CityMapPictures.art(read, slot: ArtSlot(side: CityPlan.footprint(read.place.side)), engine: engine)
+    }
+
     private static var running: [String: Task<CityMapScene, Never>] = [:]
     static let citiesKept = 2
 
@@ -307,16 +316,15 @@ enum CityMapText {
         }
     }
 
-    static func vans(_ count: Int) -> String {
-        switch count {
-        case 0: return "No vans out now. Vans drive when a supplier delivers to you."
-        case 1: return "1 delivery on the road"
-        default: return "\(count) deliveries on the road"
-        }
+    static func vans(_ out: Int, week: Int) -> String {
+        if week == 0 && out == 0 { return "No vans out now. Vans drive when a supplier delivers to you." }
+        let trips: Int = max(week, out)
+        let said: String = trips == 1 ? "1 delivery this game week" : "\(trips) deliveries this game week"
+        return out == 0 ? "No vans out now. " + said : said + ", \(out) on the road now"
     }
 
-    static func line(_ choice: CityMapChoice, day: String, vans: Int, traffic: Bool) -> String {
-        if choice.mode == .vans { return CityMapText.vans(vans) }
+    static func line(_ choice: CityMapChoice, day: String, vans: Int, week: Int = 0, traffic: Bool) -> String {
+        if choice.mode == .vans { return CityMapText.vans(vans, week: week) }
         if choice.layer == .traffic && !traffic { return day }
         return choice.layer.flatMap(headline) ?? day
     }

@@ -31,7 +31,7 @@ struct BankAccountScreen: View {
         }
         .accessibilityIdentifier("bank-app")
         .mbScreen(title: store.engine?.homeCountry.bankName ?? "Bank", accent: PhoneApp.bank.mbAccent, showsBack: true, pinned: {
-            if tab != .account { backToAccount }
+            if BankApp.showsAccountChip(tab, linked: linked) { backToAccount }
         }, trailing: {
             if tab == .account, let s, s.isOpen {
                 Text("Credit " + s.creditWord.lowercased()).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)

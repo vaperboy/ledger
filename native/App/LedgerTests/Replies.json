@@ -1,0 +1,2906 @@
+{
+"account_deletion_preview": {
+"items": [
+"4920 gold on your account is removed."
+]
+},
+"account_status": {
+"adultConfirmed": true,
+"fakePlayersRemoved": false,
+"hasProfile": true,
+"isAdmin": false,
+"isBetaTester": false,
+"linkRewardClaimed": false,
+"linkRewardGold": 20
+},
+"admin_activity": {
+"from": "2026-11-26",
+"rows": [
+{
+"group": "Looks",
+"title": "Listed",
+"value": 0
+},
+{
+"group": "Looks",
+"title": "Sold",
+"value": 0
+},
+{
+"group": "Looks",
+"title": "Gold paid",
+"value": 0
+}
+]
+},
+"admin_analytics_funnel": {
+"from": "2026-11-26",
+"quitPoints": [
+{
+"players": 1,
+"step": "funnel_start"
+},
+{
+"players": 1,
+"step": "tutorial_setPrice"
+}
+],
+"rows": [
+{
+"day": "2026-12-24",
+"key": "funnel_company",
+"metric": "funnel",
+"value": 1
+},
+{
+"day": "2026-12-24",
+"key": "funnel_face",
+"metric": "funnel",
+"value": 1
+},
+{
+"day": "2026-12-24",
+"key": "funnel_start",
+"metric": "funnel",
+"value": 1
+}
+],
+"steps": [
+{
+"players": 2,
+"step": "funnel_start"
+},
+{
+"players": 1,
+"step": "funnel_company"
+},
+{
+"players": 1,
+"step": "funnel_face"
+}
+]
+},
+"admin_analytics_retention": {
+"cohorts": [
+{
+"d1": 1,
+"d30": null,
+"d7": null,
+"day": "2026-12-24",
+"size": 1
+},
+{
+"d1": null,
+"d30": null,
+"d7": null,
+"day": "2026-12-25",
+"size": 1
+}
+],
+"from": "2026-10-27"
+},
+"admin_computer_players": {
+"count": 0,
+"paused": 0,
+"players": []
+},
+"admin_console": {
+"audit": [],
+"events": {
+"current": "winter",
+"forced": null,
+"next": "newyear",
+"nextAt": 1798416000,
+"sets": [
+{
+"id": "neon",
+"title": "Neon Nights"
+},
+{
+"id": "harvest",
+"title": "Harvest Market"
+},
+{
+"id": "heist",
+"title": "Grand Heist"
+}
+]
+},
+"gifts": [],
+"offers": [
+{
+"cap": 1,
+"featured": true,
+"id": "cabinetx10",
+"kind": "bundle",
+"period": "week",
+"price": 200
+},
+{
+"cap": 3,
+"featured": false,
+"id": "cabinetx5",
+"kind": "bundle",
+"period": "week",
+"price": 110
+},
+{
+"cap": 3,
+"featured": false,
+"id": "elitex3",
+"kind": "bundle",
+"period": "week",
+"price": 540
+}
+],
+"prices": [
+{
+"catalogue": 25,
+"current": 25,
+"id": "cabinet",
+"kind": "box",
+"overridden": false
+},
+{
+"catalogue": 15,
+"current": 15,
+"id": "cardBasic",
+"kind": "box",
+"overridden": false
+},
+{
+"catalogue": 150,
+"current": 150,
+"id": "cardElite",
+"kind": "box",
+"overridden": false
+}
+]
+},
+"admin_crash_list": [
+{
+"build": 70,
+"count": 1,
+"lastAt": 1798203158.829527,
+"signatures": [
+{
+"count": 1,
+"device": "iPhone16,1",
+"kind": "crash",
+"os": "iOS 18.2",
+"signature": "boom",
+"summary": ""
+}
+],
+"version": "1.0"
+}
+],
+"admin_growth_ceiling": {
+"rows": []
+},
+"admin_health": {
+"days": [
+{
+"active": 0,
+"day": "2026-11-26",
+"new": 0,
+"sessions": 0
+},
+{
+"active": 0,
+"day": "2026-11-27",
+"new": 0,
+"sessions": 0
+},
+{
+"active": 0,
+"day": "2026-11-28",
+"new": 0,
+"sessions": 0
+}
+],
+"economy": {
+"askPrice": null,
+"gold": 0,
+"money": 0,
+"places": 0,
+"rentPrice": null,
+"salePrice": null,
+"sales": 0,
+"vacant": 0
+},
+"from": "2026-11-26",
+"items": [],
+"purchases": [],
+"stability": {
+"build": 70,
+"crashes": 1,
+"sessions": 2
+},
+"weeks": [
+{
+"active": 0,
+"week": "2026-10-05"
+},
+{
+"active": 0,
+"week": "2026-10-12"
+},
+{
+"active": 0,
+"week": "2026-10-19"
+}
+]
+},
+"admin_launch_config": {
+"maintenance": false,
+"message": "",
+"minBuild": 0,
+"storeUrl": ""
+},
+"admin_overview": {
+"audit": [],
+"confirmations": [],
+"rules": [
+{
+"default": 0.75,
+"group": "bands",
+"key": "band.exchange_low",
+"label": "Exchange price, lowest vs value",
+"max": 0.95,
+"min": 0.5,
+"unit": "factor",
+"value": 0.75
+},
+{
+"default": 1.25,
+"group": "bands",
+"key": "band.exchange_high",
+"label": "Exchange price, highest vs value",
+"max": 2.0,
+"min": 1.05,
+"unit": "factor",
+"value": 1.25
+},
+{
+"default": 0.8,
+"group": "bands",
+"key": "band.startup_low",
+"label": "Startup resale, lowest vs value",
+"max": 0.95,
+"min": 0.5,
+"unit": "factor",
+"value": 0.8
+}
+]
+},
+"admin_reports": {
+"open": 0,
+"rows": []
+},
+"admin_reward_tester": {
+"gold": 500,
+"item": "gold.flair.tester",
+"ok": true,
+"player": {
+"code": "TXC-33A6",
+"id": "6c0ed78a-2a04-4744-af9a-7d2eb1853d8c",
+"name": "Ben Player"
+}
+},
+"admin_usage": {
+"from": "2026-10-05",
+"rows": [
+{
+"key": "",
+"metric": "agency_campaigns",
+"value": 0,
+"week": "2026-12-21"
+},
+{
+"key": "",
+"metric": "homes_owned",
+"value": 0,
+"week": "2026-12-21"
+},
+{
+"key": "",
+"metric": "places_owned",
+"value": 0,
+"week": "2026-12-21"
+}
+]
+},
+"auctions_snapshot": {
+"auctions": [],
+"me": "a926075b-2e09-46b4-8271-596e270f58dd",
+"names": {},
+"now": 1798205830.24884,
+"settled": [],
+"state": {
+"account": "a926075b-2e09-46b4-8271-596e270f58dd",
+"ads": {
+"baseCooldown": 300,
+"baseGold": 1,
+"cooldown": 300,
+"gold": 1,
+"nextAt": null,
+"perDay": 10,
+"supporterAds": 50,
+"supporterCooldown": 180,
+"supporterGold": 1,
+"used": 0,
+"watched": 0
+},
+"betaRedeemed": false,
+"boxes": {},
+"boxesOpened": 0,
+"cabinet": {
+"items": [],
+"rewarded": []
+},
+"cosmetics": [
+"advisor.horizon",
+"advisor.patience",
+"advisor.s2.market"
+],
+"deals": {
+"day": 739975,
+"endsAt": 1798243200,
+"items": [
+{
+"base": 20,
+"id": "card.forest",
+"percent": 25,
+"price": 15
+},
+{
+"base": 60,
+"id": "outfit.captain",
+"percent": 40,
+"price": 36
+},
+{
+"base": 20,
+"id": "screen.clayarches",
+"percent": 30,
+"price": 14
+}
+]
+},
+"debt": 0,
+"events": {
+"boxes": [
+{
+"id": "ev.winter.basic",
+"kind": "eventBasic",
+"slot": 1,
+"tier": "basic",
+"title": "Basic"
+},
+{
+"id": "ev.winter.premium",
+"kind": "eventPremium",
+"slot": 2,
+"tier": "premium",
+"title": "Premium"
+},
+{
+"id": "ev.winter.elite",
+"kind": "eventElite",
+"slot": 3,
+"tier": "elite",
+"title": "Elite"
+}
+],
+"forced": false,
+"nextDay": 739978,
+"rotation": 3,
+"set": "winter",
+"title": "Winter Gala"
+},
+"firstPurchaseDone": false,
+"freeMoneyLeft": 2,
+"imported": false,
+"importsGold": true,
+"isAdmin": true,
+"itemSets": [
+{
+"id": "outfit",
+"items": [
+"outfit.baker",
+"outfit.cavalry",
+"outfit.dinnerrose"
+],
+"percent": 25,
+"price": 600,
+"singles": 800
+},
+{
+"id": "backdrop",
+"items": [
+"gold.backdrop.fog",
+"gold.backdrop.library",
+"gold.backdrop.marketsquare"
+],
+"percent": 25,
+"price": 120,
+"singles": 160
+},
+{
+"id": "richListFlair",
+"items": [
+"gold.flair.bull",
+"gold.flair.ember",
+"gold.flair.signet"
+],
+"percent": 25,
+"price": 480,
+"singles": 640
+}
+],
+"levelGoldPaid": 0,
+"limited": {
+"daysLeft": 94,
+"endsAt": 1806278400,
+"items": [
+{
+"id": "gold.backdrop.citynight",
+"price": 60
+},
+{
+"id": "gold.backdrop.harbourdusk",
+"price": 20
+},
+{
+"id": "outfit.flannel",
+"price": 60
+}
+],
+"season": 1
+},
+"limits": [
+{
+"cap": 1,
+"featured": true,
+"id": "cabinetx10",
+"kind": "bundle",
+"left": 1,
+"period": "week",
+"resetsAt": 1798329600
+},
+{
+"cap": 3,
+"featured": false,
+"id": "cabinetx5",
+"kind": "bundle",
+"left": 3,
+"period": "week",
+"resetsAt": 1798329600
+},
+{
+"cap": 3,
+"featured": false,
+"id": "elitex3",
+"kind": "bundle",
+"left": 3,
+"period": "week",
+"resetsAt": 1798329600
+}
+],
+"listedLooks": [],
+"moneyWeek": {
+"cap": 1000000000,
+"used": 0
+},
+"passBonusClaimed": 0,
+"passBonusTiers": 0,
+"passClaims": [],
+"pity": {
+"sinceRare": 0
+},
+"premium": true,
+"prices": {
+"boxes": {
+"cabinet": 25,
+"cardBasic": 15,
+"cardElite": 150,
+"cardPremium": 50,
+"elite": 200,
+"eventBasic": 40,
+"eventElite": 260,
+"eventPremium": 110,
+"free": 0,
+"grand": 75
+},
+"bundles": {
+"cabinetx10": 200,
+"cabinetx5": 110,
+"elitex3": 540,
+"grandx3": 200
+},
+"items": {},
+"rarity": {
+"common": 20,
+"epic": 260,
+"legendary": 600,
+"rare": 60
+},
+"services": {
+"companyNameSkip": 15,
+"usernameChange": 20
+}
+},
+"season": 1,
+"serverDay": 739975,
+"serverTime": 1798205830.24884,
+"shelf": {
+"day": 739975,
+"items": [
+{
+"id": "style.eastern",
+"price": 60
+},
+{
+"id": "gold.flair.pennant",
+"price": 60
+},
+{
+"id": "outfit.skijacket",
+"price": 60
+}
+]
+},
+"soldLooks": [],
+"starter": {
+"bought": false,
+"boxes": {
+"cabinet": 3,
+"grand": 1
+},
+"percent": 34,
+"price": 99,
+"singles": 150
+},
+"streak": {
+"best": 0,
+"count": 0,
+"openedToday": false
+},
+"supporter": false,
+"unpaidMoney": [],
+"wallet": {
+"balance": 0
+}
+}
+},
+"bargain_list": {
+"items": [],
+"places": []
+},
+"building_get": {
+"address": "Hansens gate 1",
+"cap": 7,
+"depositMonths": 3,
+"divideFee": 441450,
+"divided": [],
+"floorM2": 981,
+"floors": 7,
+"joined": null,
+"joinedAddress": null,
+"missedLimit": 3,
+"neighbours": [],
+"owned": false,
+"periodDays": 4,
+"placeID": "NO.oslo.1.0.0.0",
+"rebuild": [],
+"rentHighPercent": 150,
+"rentLowPercent": 50,
+"style": "nordic",
+"units": [
+{
+"arrears": null,
+"askRent": null,
+"fair": 29608,
+"level": 0,
+"m2": 141,
+"mine": false,
+"missed": null,
+"noticeAt": null,
+"paidAt": null,
+"part": 0,
+"rent": null,
+"tenant": null,
+"unpaid": false
+},
+{
+"arrears": null,
+"askRent": null,
+"fair": 24499,
+"level": 1,
+"m2": 140,
+"mine": false,
+"missed": null,
+"noticeAt": null,
+"paidAt": null,
+"part": 0,
+"rent": null,
+"tenant": null,
+"unpaid": false
+},
+{
+"arrears": null,
+"askRent": null,
+"fair": 24499,
+"level": 2,
+"m2": 140,
+"mine": false,
+"missed": null,
+"noticeAt": null,
+"paidAt": null,
+"part": 0,
+"rent": null,
+"tenant": null,
+"unpaid": false
+}
+],
+"works": null
+},
+"building_rebuild_done": {
+"done": false
+},
+"city_additions": {
+"additions": []
+},
+"city_admin_state": {
+"busyPercent": 85,
+"candidate": {
+"city": "lon",
+"name": "London",
+"places": 3800,
+"population": 8900
+},
+"cities": [],
+"newest": null,
+"next": null,
+"noticeDays": 7
+},
+"city_browse": {
+"areas": [
+{
+"area": 0,
+"border": 196,
+"demandMille": 1000,
+"free": 447,
+"growsAt": null,
+"landTaxPpm": 10107,
+"mine": 1,
+"openBlocks": 140,
+"places": 560,
+"priceMultiplier": 1000,
+"taxPercent": 100,
+"zone": "Commercial zone"
+},
+{
+"area": 1,
+"border": 112,
+"demandMille": 1000,
+"free": 256,
+"growsAt": null,
+"landTaxPpm": 10000,
+"mine": 0,
+"openBlocks": 80,
+"places": 320,
+"priceMultiplier": 1000,
+"taxPercent": 100,
+"zone": "Old town"
+},
+{
+"area": 2,
+"border": 140,
+"demandMille": 1000,
+"free": 320,
+"growsAt": null,
+"landTaxPpm": 10000,
+"mine": 0,
+"openBlocks": 100,
+"places": 400,
+"priceMultiplier": 1000,
+"taxPercent": 100,
+"zone": "Riverside"
+}
+],
+"city": "oslo",
+"country": "NO",
+"holders": [
+{
+"askPrice": null,
+"company": null,
+"companyKey": null,
+"floorM2": 992,
+"floors": 4,
+"joined": null,
+"look": null,
+"mine": true,
+"name": "Ann Builds",
+"placeID": "NO.oslo.1.0.0.2",
+"style": null,
+"tenure": "own",
+"trade": null
+},
+{
+"askPrice": null,
+"company": null,
+"companyKey": null,
+"floorM2": 0,
+"floors": 0,
+"joined": null,
+"look": null,
+"mine": true,
+"name": "Ann Builds",
+"placeID": "NO.oslo.1.4.0.3",
+"style": null,
+"tenure": "own",
+"trade": null
+}
+],
+"layoutVersion": 1
+},
+"city_changes": {
+"changes": [],
+"since": 1797600371.370041
+},
+"city_job_market": {
+"roles": {},
+"shopTax": 0
+},
+"city_mine": {
+"holds": [
+{
+"area": 0,
+"arrears": 0,
+"askPrice": null,
+"billedUntil": 1798548852.041357,
+"city": "oslo",
+"companyKey": null,
+"country": "NO",
+"deposit": 0,
+"emptySince": 1798203252.041357,
+"itemID": 3,
+"kind": "building",
+"missed": 0,
+"monthlyRent": 0,
+"placeID": "NO.oslo.1.0.0.2",
+"returnsAt": null,
+"source": "city",
+"taxRisesAt": null,
+"tenure": "own"
+},
+{
+"area": 4,
+"arrears": 0,
+"askPrice": null,
+"billedUntil": 1798548852.041357,
+"city": "oslo",
+"companyKey": null,
+"country": "NO",
+"deposit": 0,
+"emptySince": 1798203252.041357,
+"itemID": 2,
+"kind": "building",
+"missed": 0,
+"monthlyRent": 0,
+"placeID": "NO.oslo.1.4.0.3",
+"returnsAt": null,
+"source": "city",
+"taxRisesAt": null,
+"tenure": "own"
+}
+],
+"registered": false
+},
+"city_records": {
+"busiestStreet": null,
+"fastestGrowth": null,
+"longestRunning": [],
+"oldestBuilding": {
+"address": "Hansens gate 3",
+"placeID": "NO.oslo.1.0.0.2",
+"since": 1798203252.041357
+}
+},
+"city_service_inbox": {
+"authority": {},
+"jobs": [],
+"lapsed": [],
+"muted": [],
+"now": 1798205171.423855,
+"sent": [],
+"toAnswer": []
+},
+"city_service_map": [
+{
+"address": "Hansens gate 1",
+"area": 0,
+"expiresAt": 1798462469.61819,
+"government": true,
+"id": "19dc6c63-7d51-4efc-971f-a26be0507dbd",
+"kind": "burstPipe",
+"market": 2100,
+"nobody": null,
+"openedAt": 1798203269.61819,
+"placeID": "NO.oslo.1.0.0.0",
+"poster": null,
+"stage": "waiting",
+"tradeMarkets": {
+"plumber": 2100
+},
+"trades": [
+"plumber"
+],
+"x": 0,
+"y": 0
+}
+],
+"city_service_more": {
+"deals": [],
+"muted": [],
+"repeatable": []
+},
+"city_specials": {
+"landmarks": [
+{
+"address": "Bakkens gate 39",
+"floorM2": 5200,
+"kind": "mill",
+"placeID": "NO.oslo.1.3.47.2",
+"readyAt": null,
+"restored": false
+},
+{
+"address": "Moenveien 50",
+"floorM2": 2728,
+"kind": "station",
+"placeID": "NO.oslo.1.0.105.1",
+"readyAt": null,
+"restored": false
+},
+{
+"address": "Pedersengata 26",
+"floorM2": 2860,
+"kind": "theatre",
+"placeID": "NO.oslo.1.0.45.1",
+"readyAt": null,
+"restored": false
+}
+],
+"popups": [],
+"rare": [
+{
+"address": "Halvorsens gate 49",
+"kind": "cinema",
+"placeID": "NO.oslo.1.0.101.0",
+"taken": false
+},
+{
+"address": "Hansens gate 4",
+"kind": "corner",
+"placeID": "NO.oslo.1.0.0.3",
+"taken": false
+},
+{
+"address": "Andreassengata 40",
+"kind": "lighthouse",
+"placeID": "NO.oslo.1.3.77.3",
+"taken": false
+}
+]
+},
+"city_street": {
+"canVote": false,
+"mine": null,
+"podium": [],
+"tally": [],
+"winner": null
+},
+"city_surveys_read": {
+"places": []
+},
+"company_market": {
+"listings": [],
+"mine": [
+{
+"ask": 100000.0,
+"assets": 0.0,
+"bids": [],
+"debts": 0.0,
+"earnings": 0.0,
+"feeRate": 0.03,
+"id": "02481620-6625-42bc-a163-b2fc244efcea",
+"key": "own.F2",
+"name": "Corner Cafe",
+"share": 1.0,
+"soldFor": 0,
+"status": "open",
+"trade": "cafe",
+"transferTaxRate": 0.02,
+"value": 100000.0
+}
+]
+},
+"country_overview": {
+"country": "NO",
+"entries": [],
+"gainsTax": 0.2,
+"isPresident": null,
+"president": null,
+"transferTax": 0.02,
+"treasury": 0
+},
+"election_state": {
+"country": "NO",
+"election": {
+"canStand": false,
+"canVote": false,
+"candidates": [],
+"iVoted": false,
+"id": "504cd97d-cb50-4c4a-9eb6-a4c0e6728ea0",
+"nominateUntil": "2027-01-01T12:52:38.829527+00:00",
+"office": "president",
+"status": "nomination",
+"turnout": null,
+"votingUntil": "2027-01-08T12:52:38.829527+00:00",
+"winnerID": null,
+"winnerName": null
+},
+"president": null
+},
+"ensure_profile": {
+"about": null,
+"avatarColour": 0,
+"avatarIcon": null,
+"avatarLook": null,
+"badges": [
+"Supporter"
+],
+"code": "FYV-XPEA",
+"companies": [],
+"companyCount": 0,
+"countryCode": "NO",
+"displayName": "Rev Ersed",
+"gameWeek": 0,
+"id": "2c87639d-6fc4-4dec-ac1e-61ad358ebd8f",
+"lastSeen": 1798203714.967186,
+"level": 1,
+"placesHeld": 0,
+"privacy": "everyone",
+"relation": "you",
+"tradesCompleted": 0
+},
+"exchange_board": [
+{
+"bestAsk": 40.0,
+"bestBid": 40.0,
+"change": 0.0,
+"closesAt": null,
+"companyKey": "own.7",
+"country": "US",
+"currency": "USD",
+"dayHigh": 40.0,
+"dayLow": 40.0,
+"id": "9b0c32e8-0be5-45a3-9f07-07cee354cefb",
+"isOpen": false,
+"lastTradeAt": "2026-12-25T13:01:35.715989+00:00",
+"limitHigh": 44.0,
+"limitLow": 36.0,
+"listedAt": "2026-10-26T13:01:35.715989+00:00",
+"marketCap": 40000000.0,
+"mine": false,
+"myShares": 0,
+"name": "Cole Foods",
+"navPerShare": 40.0,
+"opensAt": "2026-12-28T14:30:00+00:00",
+"ownerID": "e66bf53b-9da1-44c6-95d7-805f3a8f55ea",
+"ownerName": "Cora Cole",
+"prevClose": 40.0,
+"price": 40.0,
+"totalShares": 1000000,
+"tz": "America/New_York",
+"volume": 3500
+}
+],
+"exchange_me": {
+"holdings": [],
+"orders": []
+},
+"feedback_access": {
+"read": false,
+"send": true
+},
+"friend_activity": {
+"activity": [],
+"presence": []
+},
+"friends_presence": {
+"friends": [],
+"now": 1798205171.584176
+},
+"funding_badge": {
+"bronze": 10000,
+"given": 0,
+"gold": 5000000,
+"helped": [],
+"name": "Ada Lindqvist",
+"playerID": "a926075b-2e09-46b4-8271-596e270f58dd",
+"projects": 0,
+"silver": 500000,
+"tier": null
+},
+"funding_read": [
+{
+"audience": "open",
+"expiresAt": null,
+"funders": [],
+"id": null,
+"kind": "airport",
+"label": "Airport",
+"minPledge": 10000,
+"mine": false,
+"owned": false,
+"owner": null,
+"placeID": null,
+"raised": 0,
+"readyAt": null,
+"stateShare": 45000000000,
+"status": "none",
+"target": 90000000000,
+"ventureID": null
+},
+{
+"audience": "open",
+"expiresAt": null,
+"funders": [],
+"id": null,
+"kind": "bridge",
+"label": "Bridge",
+"minPledge": 10000,
+"mine": false,
+"owned": false,
+"owner": null,
+"placeID": null,
+"raised": 0,
+"readyAt": null,
+"stateShare": 9000000000,
+"status": "none",
+"target": 18000000000,
+"ventureID": null
+},
+{
+"audience": "open",
+"expiresAt": null,
+"funders": [],
+"id": null,
+"kind": "mill",
+"label": "Old mill",
+"minPledge": 10000,
+"mine": false,
+"owned": false,
+"owner": null,
+"placeID": "NO.oslo.1.3.47.2",
+"raised": 0,
+"readyAt": null,
+"stateShare": 42400000,
+"status": "none",
+"target": 84800000,
+"ventureID": null
+}
+],
+"goods_deal_inbox": {
+"buying": [],
+"rentedCountries": [],
+"rentedOutM2": {},
+"selling": [],
+"sent": [],
+"toAnswer": []
+},
+"goods_market": {
+"classes": {
+"collectible": {
+"dailyLimit": 0.03,
+"high": 3,
+"low": 0.5,
+"sensitivity": 0.5
+},
+"durable": {
+"dailyLimit": 0.015,
+"high": 1.5,
+"low": 0.7,
+"sensitivity": 0.4
+},
+"finished": {
+"dailyLimit": 0.02,
+"high": 1.4,
+"low": 0.75,
+"sensitivity": 0.35
+},
+"processed": {
+"dailyLimit": 0.03,
+"high": 2.0,
+"low": 0.6,
+"sensitivity": 0.5
+},
+"raw": {
+"dailyLimit": 0.04,
+"high": 2.5,
+"low": 0.5,
+"sensitivity": 0.6
+}
+},
+"country": "UK",
+"currency": "GBP",
+"goods": [
+{
+"base": 37.2,
+"change7d": 0.0,
+"class": "raw",
+"demand": 64693.29,
+"good": "avocados",
+"importPrice": 40.404,
+"importShare": 0.9844,
+"price": 37.2,
+"supply": 64693.29
+},
+{
+"base": 11.16,
+"change7d": 0.0,
+"class": "finished",
+"demand": 215643.66,
+"good": "beer",
+"importPrice": 12.576,
+"importShare": 0.9844,
+"price": 11.16,
+"supply": 215643.66
+},
+{
+"base": 167400.0,
+"change7d": 0.0,
+"class": "finished",
+"demand": 14.27,
+"good": "boat",
+"importPrice": 193140.0,
+"importShare": 0.9844,
+"price": 167400.0,
+"supply": 14.27
+}
+],
+"imports": {
+"high": 1.5,
+"low": 1.25
+},
+"updatedAt": 1798204022
+},
+"heartbeat": {
+"activeByCountry": {
+"AE": 2,
+"AU": 2,
+"BR": 2,
+"CA": 2,
+"CH": 2,
+"DE": 2,
+"DK": 2,
+"ES": 2,
+"FI": 2,
+"FR": 2,
+"IE": 2,
+"IN": 1,
+"IT": 2,
+"JP": 2,
+"KR": 2,
+"LT": 2,
+"MX": 2,
+"NL": 2,
+"NO": 4,
+"PL": 2,
+"SE": 2,
+"SG": 2,
+"UK": 2,
+"US": 2
+},
+"now": 1798205355.002843,
+"online": 1,
+"players": 49
+},
+"helpful_ranking": {
+"mine": null,
+"rows": [
+{
+"helped": 1,
+"mine": false,
+"moved": null,
+"name": "Ben Player",
+"place": 1,
+"player": "a6208081-b491-44c7-9502-f87faf987f78",
+"points": 5
+}
+]
+},
+"home_flips": {
+"mine": [],
+"offers": [
+{
+"ceiling": 4180350.0,
+"condition": 33,
+"contractor": null,
+"countryCode": "UK",
+"design": "europe.4",
+"district": "Old town",
+"extraDue": 0.0,
+"faults": [],
+"id": "b339ac5f-9f8d-4cfd-8dad-c5e0b8e5b5d8",
+"inspectFee": 17298,
+"inspected": false,
+"level": null,
+"plans": [
+{
+"after": 3227230,
+"faultCost": 0,
+"labour": 103788,
+"level": 1,
+"materials": [
+{
+"cost": 43524,
+"good": "glass",
+"quantity": 3
+},
+{
+"cost": 35340,
+"good": "timber",
+"quantity": 2
+}
+],
+"materialsCost": 78864,
+"total": 182652,
+"weeks": 1
+},
+{
+"after": 4021497,
+"faultCost": 0,
+"labour": 294066,
+"level": 2,
+"materials": [
+{
+"cost": 73656,
+"good": "pipes",
+"quantity": 11
+},
+{
+"cost": 88350,
+"good": "timber",
+"quantity": 5
+},
+{
+"cost": 53568,
+"good": "wiring",
+"quantity": 6
+}
+],
+"materialsCost": 215574,
+"total": 509640,
+"weeks": 3
+},
+{
+"after": 4180350.0,
+"faultCost": 0,
+"labour": 657324,
+"level": 3,
+"materials": [
+{
+"cost": 114576,
+"good": "cement",
+"quantity": 22
+},
+{
+"cost": 72540,
+"good": "glass",
+"quantity": 5
+},
+{
+"cost": 66960,
+"good": "pipes",
+"quantity": 10
+}
+],
+"materialsCost": 472626,
+"total": 1129950,
+"weeks": 7
+}
+],
+"price": 2641981.0,
+"sale": null,
+"secondsLeft": null,
+"sellFor": null,
+"spent": 0.0,
+"status": "offered",
+"title": "Georgian house"
+},
+{
+"ceiling": 4180350.0,
+"condition": 25,
+"contractor": null,
+"countryCode": "UK",
+"design": "europe.4",
+"district": "Old town",
+"extraDue": 0.0,
+"faults": [],
+"id": "aeb16536-16e5-4375-80b2-dcaf3db36142",
+"inspectFee": 17298,
+"inspected": false,
+"level": null,
+"plans": [
+{
+"after": 3093459,
+"faultCost": 0,
+"labour": 103788,
+"level": 1,
+"materials": [
+{
+"cost": 43524,
+"good": "glass",
+"quantity": 3
+},
+{
+"cost": 35340,
+"good": "timber",
+"quantity": 2
+}
+],
+"materialsCost": 78864,
+"total": 182652,
+"weeks": 1
+},
+{
+"after": 3887726,
+"faultCost": 0,
+"labour": 294066,
+"level": 2,
+"materials": [
+{
+"cost": 73656,
+"good": "pipes",
+"quantity": 11
+},
+{
+"cost": 88350,
+"good": "timber",
+"quantity": 5
+},
+{
+"cost": 53568,
+"good": "wiring",
+"quantity": 6
+}
+],
+"materialsCost": 215574,
+"total": 509640,
+"weeks": 3
+},
+{
+"after": 4180350.0,
+"faultCost": 0,
+"labour": 657324,
+"level": 3,
+"materials": [
+{
+"cost": 114576,
+"good": "cement",
+"quantity": 22
+},
+{
+"cost": 72540,
+"good": "glass",
+"quantity": 5
+},
+{
+"cost": 66960,
+"good": "pipes",
+"quantity": 10
+}
+],
+"materialsCost": 472626,
+"total": 1129950,
+"weeks": 7
+}
+],
+"price": 2508210.0,
+"sale": null,
+"secondsLeft": null,
+"sellFor": null,
+"spent": 0.0,
+"status": "offered",
+"title": "Georgian house"
+},
+{
+"ceiling": 3747900.0,
+"condition": 50,
+"contractor": null,
+"countryCode": "UK",
+"design": "europe.4",
+"district": "Centre",
+"extraDue": 0.0,
+"faults": [],
+"id": "fe047d27-ed16-4d66-aa75-ca7527bab53a",
+"inspectFee": 17298,
+"inspected": false,
+"level": null,
+"plans": [
+{
+"after": 3148236,
+"faultCost": 0,
+"labour": 103788,
+"level": 1,
+"materials": [
+{
+"cost": 43524,
+"good": "glass",
+"quantity": 3
+},
+{
+"cost": 35340,
+"good": "timber",
+"quantity": 2
+}
+],
+"materialsCost": 78864,
+"total": 182652,
+"weeks": 1
+},
+{
+"after": 3747900.0,
+"faultCost": 0,
+"labour": 294066,
+"level": 2,
+"materials": [
+{
+"cost": 73656,
+"good": "pipes",
+"quantity": 11
+},
+{
+"cost": 88350,
+"good": "timber",
+"quantity": 5
+},
+{
+"cost": 53568,
+"good": "wiring",
+"quantity": 6
+}
+],
+"materialsCost": 215574,
+"total": 509640,
+"weeks": 3
+},
+{
+"after": 3747900.0,
+"faultCost": 0,
+"labour": 657324,
+"level": 3,
+"materials": [
+{
+"cost": 114576,
+"good": "cement",
+"quantity": 22
+},
+{
+"cost": 72540,
+"good": "glass",
+"quantity": 5
+},
+{
+"cost": 66960,
+"good": "pipes",
+"quantity": 10
+}
+],
+"materialsCost": 472626,
+"total": 1129950,
+"weeks": 7
+}
+],
+"price": 2623530.0,
+"sale": null,
+"secondsLeft": null,
+"sellFor": null,
+"spent": 0.0,
+"status": "offered",
+"title": "Georgian house"
+}
+]
+},
+"launch_status": {
+"maintenance": false,
+"message": "",
+"minBuild": 0,
+"storeUrl": "",
+"updateRequired": false
+},
+"listing_market": {
+"asking": null,
+"bandHigh": null,
+"bandLow": null,
+"change": null,
+"country": "NO",
+"days": 90,
+"deals": 1,
+"high": null,
+"low": null,
+"mille": 1000,
+"price": null,
+"scope": "none",
+"value": 1000000.0
+},
+"look_market": {
+"days": 14,
+"feePercent": 5.0,
+"freeGold": 0,
+"holdDays": 7,
+"listings": [],
+"me": "a926075b-2e09-46b4-8271-596e270f58dd",
+"names": {},
+"now": 1798205829.807403,
+"own": [],
+"state": {
+"account": "a926075b-2e09-46b4-8271-596e270f58dd",
+"ads": {
+"baseCooldown": 300,
+"baseGold": 1,
+"cooldown": 300,
+"gold": 1,
+"nextAt": null,
+"perDay": 10,
+"supporterAds": 50,
+"supporterCooldown": 180,
+"supporterGold": 1,
+"used": 0,
+"watched": 0
+},
+"betaRedeemed": false,
+"boxes": {},
+"boxesOpened": 0,
+"cabinet": {
+"items": [],
+"rewarded": []
+},
+"cosmetics": [
+"advisor.horizon",
+"advisor.patience",
+"advisor.s2.market"
+],
+"deals": {
+"day": 739975,
+"endsAt": 1798243200,
+"items": [
+{
+"base": 20,
+"id": "card.forest",
+"percent": 25,
+"price": 15
+},
+{
+"base": 60,
+"id": "outfit.captain",
+"percent": 40,
+"price": 36
+},
+{
+"base": 20,
+"id": "screen.clayarches",
+"percent": 30,
+"price": 14
+}
+]
+},
+"debt": 0,
+"events": {
+"boxes": [
+{
+"id": "ev.winter.basic",
+"kind": "eventBasic",
+"slot": 1,
+"tier": "basic",
+"title": "Basic"
+},
+{
+"id": "ev.winter.premium",
+"kind": "eventPremium",
+"slot": 2,
+"tier": "premium",
+"title": "Premium"
+},
+{
+"id": "ev.winter.elite",
+"kind": "eventElite",
+"slot": 3,
+"tier": "elite",
+"title": "Elite"
+}
+],
+"forced": false,
+"nextDay": 739978,
+"rotation": 3,
+"set": "winter",
+"title": "Winter Gala"
+},
+"firstPurchaseDone": false,
+"freeMoneyLeft": 2,
+"imported": false,
+"importsGold": true,
+"isAdmin": true,
+"itemSets": [
+{
+"id": "outfit",
+"items": [
+"outfit.baker",
+"outfit.cavalry",
+"outfit.dinnerrose"
+],
+"percent": 25,
+"price": 600,
+"singles": 800
+},
+{
+"id": "backdrop",
+"items": [
+"gold.backdrop.fog",
+"gold.backdrop.library",
+"gold.backdrop.marketsquare"
+],
+"percent": 25,
+"price": 120,
+"singles": 160
+},
+{
+"id": "richListFlair",
+"items": [
+"gold.flair.bull",
+"gold.flair.ember",
+"gold.flair.signet"
+],
+"percent": 25,
+"price": 480,
+"singles": 640
+}
+],
+"levelGoldPaid": 0,
+"limited": {
+"daysLeft": 94,
+"endsAt": 1806278400,
+"items": [
+{
+"id": "gold.backdrop.citynight",
+"price": 60
+},
+{
+"id": "gold.backdrop.harbourdusk",
+"price": 20
+},
+{
+"id": "outfit.flannel",
+"price": 60
+}
+],
+"season": 1
+},
+"limits": [
+{
+"cap": 1,
+"featured": true,
+"id": "cabinetx10",
+"kind": "bundle",
+"left": 1,
+"period": "week",
+"resetsAt": 1798329600
+},
+{
+"cap": 3,
+"featured": false,
+"id": "cabinetx5",
+"kind": "bundle",
+"left": 3,
+"period": "week",
+"resetsAt": 1798329600
+},
+{
+"cap": 3,
+"featured": false,
+"id": "elitex3",
+"kind": "bundle",
+"left": 3,
+"period": "week",
+"resetsAt": 1798329600
+}
+],
+"listedLooks": [],
+"moneyWeek": {
+"cap": 1000000000,
+"used": 0
+},
+"passBonusClaimed": 0,
+"passBonusTiers": 0,
+"passClaims": [],
+"pity": {
+"sinceRare": 0
+},
+"premium": true,
+"prices": {
+"boxes": {
+"cabinet": 25,
+"cardBasic": 15,
+"cardElite": 150,
+"cardPremium": 50,
+"elite": 200,
+"eventBasic": 40,
+"eventElite": 260,
+"eventPremium": 110,
+"free": 0,
+"grand": 75
+},
+"bundles": {
+"cabinetx10": 200,
+"cabinetx5": 110,
+"elitex3": 540,
+"grandx3": 200
+},
+"items": {},
+"rarity": {
+"common": 20,
+"epic": 260,
+"legendary": 600,
+"rare": 60
+},
+"services": {
+"companyNameSkip": 15,
+"usernameChange": 20
+}
+},
+"season": 1,
+"serverDay": 739975,
+"serverTime": 1798205829.807403,
+"shelf": {
+"day": 739975,
+"items": [
+{
+"id": "style.eastern",
+"price": 60
+},
+{
+"id": "gold.flair.pennant",
+"price": 60
+},
+{
+"id": "outfit.skijacket",
+"price": 60
+}
+]
+},
+"soldLooks": [],
+"starter": {
+"bought": false,
+"boxes": {
+"cabinet": 3,
+"grand": 1
+},
+"percent": 34,
+"price": 99,
+"singles": 150
+},
+"streak": {
+"best": 0,
+"count": 0,
+"openedToday": false
+},
+"supporter": false,
+"unpaidMoney": [],
+"wallet": {
+"balance": 0
+}
+}
+},
+"market_browse": [
+{
+"avatarColour": 0,
+"avatarIcon": null,
+"currency": "NOK",
+"id": "f8f93f9a-5131-4a46-87be-3c809f21f01a",
+"item": {
+"age": 4,
+"base": 83215.0,
+"cond": 0.78,
+"family": "lift",
+"id": "mc6766c95af1277",
+"kind": "equipment",
+"km": 0,
+"lux": false,
+"ref": "lift",
+"seen": 0.73,
+"title": "Two-post car lift"
+},
+"kind": "equipment",
+"mine": false,
+"myDeal": null,
+"offerUsed": false,
+"postedAt": 1798203215.715989,
+"price": 74802.63,
+"rev": 0,
+"sellerCode": "ET7-QFFH",
+"sellerCountry": "NO",
+"sellerID": "e66d59af-2b37-47df-bcbe-abce7c577280",
+"sellerLastSeen": null,
+"sellerLevel": 1,
+"sellerName": "Market Seller 6",
+"sellerOnline": false,
+"status": "active",
+"title": "Two-post car lift"
+},
+{
+"avatarColour": 0,
+"avatarIcon": null,
+"currency": "NOK",
+"id": "3f64ca32-3713-4f3b-9e36-da88aae298ca",
+"item": {
+"age": 1,
+"base": 387600000.0,
+"cond": 0.65,
+"family": "j4",
+"id": "m330a96de1abd5e",
+"kind": "plane",
+"km": 0,
+"lux": true,
+"ref": "j4",
+"seen": 0.88,
+"title": "Aerion Long Range 650"
+},
+"kind": "plane",
+"mine": false,
+"myDeal": null,
+"offerUsed": false,
+"postedAt": 1798203095.715989,
+"price": 347214405.6,
+"rev": 0,
+"sellerCode": "KBG-2RBM",
+"sellerCountry": "NO",
+"sellerID": "d9752726-1740-4ec1-8410-be680544c0a8",
+"sellerLastSeen": null,
+"sellerLevel": 1,
+"sellerName": "Market Seller 0",
+"sellerOnline": false,
+"status": "active",
+"title": "Aerion Long Range 650"
+},
+{
+"avatarColour": 0,
+"avatarIcon": null,
+"currency": "NOK",
+"id": "853e7884-d98d-4acd-8c6e-30f4685fdd2c",
+"item": {
+"age": 7,
+"base": 650240.0,
+"cond": 0.5,
+"family": "taxi_cmf",
+"id": "m2835fbb5164abb",
+"kind": "car",
+"km": 133000,
+"lux": false,
+"ref": "taxi_cmf",
+"seen": 0.46,
+"title": "Karo Comfort Hybrid"
+},
+"kind": "car",
+"mine": false,
+"myDeal": null,
+"offerUsed": false,
+"postedAt": 1798203095.715989,
+"price": 511472.93,
+"rev": 0,
+"sellerCode": "C8D-HBTW",
+"sellerCountry": "NO",
+"sellerID": "224c9c94-5f9f-487a-876f-03d208d85a40",
+"sellerLastSeen": null,
+"sellerLevel": 1,
+"sellerName": "Market Seller 2",
+"sellerOnline": false,
+"status": "active",
+"title": "Karo Comfort Hybrid"
+}
+],
+"my_friends": {
+"friends": [],
+"incoming": [
+{
+"player": {
+"about": null,
+"avatarColour": 0,
+"avatarIcon": null,
+"avatarLook": null,
+"badges": [],
+"code": "CY4-76JQ",
+"companies": null,
+"companyCount": 0,
+"countryCode": "US",
+"displayName": "Cora Cole",
+"gameWeek": 0,
+"id": "e66bf53b-9da1-44c6-95d7-805f3a8f55ea",
+"lastSeen": null,
+"level": 25,
+"placesHeld": 0,
+"privacy": "everyone",
+"relation": "requestReceived",
+"tradesCompleted": 0
+},
+"sentAt": "2026-12-25T13:01:35.715989+00:00"
+}
+],
+"outgoing": []
+},
+"my_museum_loans": {
+"given": [],
+"received": []
+},
+"my_museum_visits": {
+"count": 0,
+"people": []
+},
+"my_sponsorships": {
+"given": [],
+"received": []
+},
+"my_venture_buybacks": {
+"incoming": [],
+"outgoing": []
+},
+"news_feed": [
+{
+"audience": "everyone",
+"city": null,
+"club": "NO Cafe Association",
+"company": null,
+"count": null,
+"countryCode": "NO",
+"day": 20812,
+"id": "d7ae5bd5-4c59-4386-8756-3f4eda6638d6",
+"isFriend": false,
+"kind": "newAssociation",
+"namesVisible": true,
+"otherName": null,
+"playerID": "ed4db092-4498-4b0c-b125-42a8101258c3",
+"playerName": "Ann Owner",
+"trade": null
+}
+],
+"offer_targets": {
+"currency": "PLN",
+"targets": []
+},
+"online_access": {
+"appleLinked": false,
+"appleRequired": false,
+"attestRequired": false,
+"attested": false,
+"attestedUntil": null
+},
+"party_list": {
+"gifts": [
+{
+"gift": "flowers",
+"price": 500
+},
+{
+"gift": "balloons",
+"price": 800
+},
+{
+"gift": "cake",
+"price": 1200
+}
+],
+"mine": [],
+"near": []
+},
+"pending_settlements": [
+{
+"accountAmount": -1000000.0,
+"amount": 0,
+"createdAt": "2026-12-25T13:01:55.643327+00:00",
+"currency": "NOK",
+"id": "20a1afaf-e930-4384-ba9b-d50985b5f0fc",
+"kind": "pm_rent_paid",
+"label": "Rent paid: 1,000,000 NOK.",
+"meta": {
+"leaseID": "64cebdbf-c760-4a62-87d8-d36419b73fe2",
+"paid": 1000000.0,
+"period": 5,
+"title": "Rent paid",
+"tone": "n"
+},
+"ref": "64cebdbf-c760-4a62-87d8-d36419b73fe2:rentpaid:5"
+},
+{
+"accountAmount": -1000000.0,
+"amount": 0,
+"createdAt": "2026-12-25T13:01:55.643327+00:00",
+"currency": "NOK",
+"id": "2adf01b3-cdca-4811-ab24-96e9293569b7",
+"kind": "pm_rent_paid",
+"label": "Rent paid: 1,000,000 NOK.",
+"meta": {
+"leaseID": "64cebdbf-c760-4a62-87d8-d36419b73fe2",
+"paid": 1000000.0,
+"period": 2,
+"title": "Rent paid",
+"tone": "n"
+},
+"ref": "64cebdbf-c760-4a62-87d8-d36419b73fe2:rentpaid:2"
+},
+{
+"accountAmount": -1000000.0,
+"amount": 0,
+"createdAt": "2026-12-25T13:01:55.643327+00:00",
+"currency": "NOK",
+"id": "565a865f-9a0f-4771-812a-965148d827ab",
+"kind": "pm_rent_paid",
+"label": "Rent paid: 1,000,000 NOK.",
+"meta": {
+"leaseID": "64cebdbf-c760-4a62-87d8-d36419b73fe2",
+"paid": 1000000.0,
+"period": 1,
+"title": "Rent paid",
+"tone": "n"
+},
+"ref": "64cebdbf-c760-4a62-87d8-d36419b73fe2:rentpaid:1"
+}
+],
+"player_market_browse": [
+{
+"ageYears": 0.0,
+"assets": [],
+"bargain": false,
+"bundle": null,
+"closedCompany": null,
+"computer": true,
+"countryCode": "NO",
+"createdAt": 1798203403.524998,
+"currency": "NOK",
+"design": null,
+"expiresAt": 1800622603.524998,
+"forced": false,
+"good": "sugarcane",
+"home": null,
+"id": "f475e564-65ab-4c31-ab54-10326fa164f3",
+"kind": "goods",
+"leaseTermMonths": null,
+"method": "offers",
+"mine": false,
+"quantity": 660000,
+"quantityListed": 660000,
+"sellerID": "eb69aa45-bf5c-4c8a-b90f-5b8a8d2f92fa",
+"sellerName": "ihagen",
+"status": "live",
+"title": null,
+"unitPrice": 1.92,
+"usual": null
+},
+{
+"ageYears": 0.0,
+"assets": [],
+"bargain": false,
+"bundle": null,
+"closedCompany": null,
+"computer": true,
+"countryCode": "NO",
+"createdAt": 1798203403.524998,
+"currency": "NOK",
+"design": null,
+"expiresAt": 1800622603.524998,
+"forced": false,
+"good": "sugarcane",
+"home": null,
+"id": "509a8338-510e-4fd7-af17-5442a0931edf",
+"kind": "goods",
+"leaseTermMonths": null,
+"method": "offers",
+"mine": false,
+"quantity": 330000,
+"quantityListed": 330000,
+"sellerID": "a8b1bd3a-46ab-4557-8057-83e5ce1c15c0",
+"sellerName": "Player 0266",
+"status": "live",
+"title": null,
+"unitPrice": 2.06,
+"usual": null
+},
+{
+"ageYears": 0.0,
+"assets": [],
+"bargain": false,
+"bundle": null,
+"closedCompany": null,
+"computer": true,
+"countryCode": "NO",
+"createdAt": 1798203403.524998,
+"currency": "NOK",
+"design": null,
+"expiresAt": 1800622603.524998,
+"forced": false,
+"good": "potatoes",
+"home": null,
+"id": "196d1df0-4fa8-46d4-953f-88f8b7e96e9e",
+"kind": "goods",
+"leaseTermMonths": null,
+"method": "offers",
+"mine": false,
+"quantity": 330000,
+"quantityListed": 330000,
+"sellerID": "eb69aa45-bf5c-4c8a-b90f-5b8a8d2f92fa",
+"sellerName": "ihagen",
+"status": "live",
+"title": null,
+"unitPrice": 3.88,
+"usual": null
+}
+],
+"player_market_mine": {
+"leases": [],
+"listings": [
+{
+"ageYears": 0.0,
+"assets": [],
+"bargain": false,
+"bundle": null,
+"closedCompany": null,
+"countryCode": "MX",
+"createdAt": 1798203403.524998,
+"currency": "MXN",
+"design": null,
+"expiresAt": 1800622603.524998,
+"forced": false,
+"good": "glass",
+"home": null,
+"id": "00cd5ecd-c1c6-4475-a619-0c2d21059575",
+"kind": "goods",
+"leaseTermMonths": null,
+"method": "offers",
+"quantity": 1675,
+"quantityListed": 1675,
+"sellerID": "9df4ec62-323a-4034-bdfb-a4797a01eeba",
+"status": "live",
+"title": null,
+"unitPrice": 11284.72,
+"usual": null
+},
+{
+"ageYears": 0.0,
+"assets": [],
+"bargain": false,
+"bundle": null,
+"closedCompany": null,
+"countryCode": "MX",
+"createdAt": 1798203403.524998,
+"currency": "MXN",
+"design": null,
+"expiresAt": 1800622603.524998,
+"forced": false,
+"good": "cheese",
+"home": null,
+"id": "01738b9a-55bb-438f-a22d-ea6fb32fab7b",
+"kind": "goods",
+"leaseTermMonths": null,
+"method": "offers",
+"quantity": 145555,
+"quantityListed": 145555,
+"sellerID": "9df4ec62-323a-4034-bdfb-a4797a01eeba",
+"status": "live",
+"title": null,
+"unitPrice": 128.96,
+"usual": null
+},
+{
+"ageYears": 0.0,
+"assets": [
+{
+"id": 9,
+"kind": "building"
+}
+],
+"bargain": false,
+"bundle": null,
+"closedCompany": null,
+"countryCode": "MX",
+"createdAt": 1798203403.524998,
+"currency": "MXN",
+"design": null,
+"expiresAt": 1800622603.524998,
+"forced": false,
+"good": null,
+"home": null,
+"id": "02740620-8258-4065-b101-f1b1f0c24ec4",
+"kind": "buildingForRent",
+"leaseTermMonths": 6,
+"method": "offers",
+"quantity": 1,
+"quantityListed": 1,
+"sellerID": "9df4ec62-323a-4034-bdfb-a4797a01eeba",
+"status": "live",
+"title": null,
+"unitPrice": 1254.97,
+"usual": null
+}
+]
+},
+"player_profile_extras": {
+"looks": [],
+"netWorth": 155356188.26
+},
+"popup_quote": [
+{
+"kind": "christmas",
+"maxWeeks": 4,
+"refusal": "Small shops: not allowed in Harbour and industry. Try Commercial zone.",
+"weekly": 100
+},
+{
+"kind": "foodtruck",
+"maxWeeks": 4,
+"refusal": null,
+"weekly": 100
+},
+{
+"kind": "stall",
+"maxWeeks": 4,
+"refusal": "Small shops: not allowed in Harbour and industry. Try Commercial zone.",
+"weekly": 100
+}
+],
+"profile_by_code": {
+"about": null,
+"avatarColour": 0,
+"avatarIcon": null,
+"avatarLook": null,
+"badges": [
+"Supporter"
+],
+"code": "FYV-XPEA",
+"companies": [],
+"companyCount": 0,
+"countryCode": "NO",
+"displayName": "Rev Ersed",
+"gameWeek": 0,
+"id": "2c87639d-6fc4-4dec-ac1e-61ad358ebd8f",
+"lastSeen": 1798203714.967186,
+"level": 1,
+"placesHeld": 0,
+"privacy": "everyone",
+"relation": "you",
+"tradesCompleted": 0
+},
+"property_market": {
+"asking": null,
+"bandHigh": null,
+"bandLow": null,
+"change": null,
+"days": 90,
+"deals": 0,
+"high": null,
+"low": null,
+"mille": 1000,
+"price": null,
+"scope": "none"
+},
+"read_board_changes": {
+"mine": null,
+"netWorth": {},
+"tradingResult": {},
+"weekProfit": {}
+},
+"read_leaderboards": [
+{
+"name": "tiger_7",
+"netWorth": 1000000100.0,
+"playerID": "dd13f3e5-65ee-4018-a2dc-db33cc365946",
+"tradingResult": 1000000100.0,
+"week": 61,
+"weekProfit": null
+},
+{
+"name": "Player B74E",
+"netWorth": 843225826.08,
+"playerID": "4b263085-9d89-4eb9-92dc-f196aaae4333",
+"tradingResult": 0.0,
+"week": 9,
+"weekProfit": null
+},
+{
+"name": "LimD",
+"netWorth": 369037941.78,
+"playerID": "90f0d798-264a-4868-8a41-ec610670f4d3",
+"tradingResult": 0.0,
+"week": 10,
+"weekProfit": null
+}
+],
+"read_race_stake": {
+"entrants": 0,
+"gold": 0,
+"joined": false,
+"me": "febfb757-2d22-4a55-8eeb-db5babaa5792",
+"names": [],
+"open": false,
+"paid": false,
+"stake": 10,
+"week": 105710,
+"winner": null
+},
+"road_state": {
+"balance": 0,
+"income": {},
+"mine": {},
+"projects": [],
+"streets": [],
+"takings": [],
+"tollPerTrip": 35
+},
+"sealed_read": [
+{
+"address": "Kristiansenveien 48",
+"city": "oslo",
+"country": "NO",
+"landM2": 510,
+"maximum": 213000,
+"minimum": 71000,
+"myBid": null,
+"placeID": "NO.oslo.1.5.54.3",
+"secondsLeft": null
+},
+{
+"address": "Andreassengata 24",
+"city": "oslo",
+"country": "NO",
+"landM2": 528,
+"maximum": 219000,
+"minimum": 73000,
+"myBid": null,
+"placeID": "NO.oslo.1.5.24.3",
+"secondsLeft": null
+},
+{
+"address": "Brekkegata 24",
+"city": "oslo",
+"country": "NO",
+"landM2": 528,
+"maximum": 219000,
+"minimum": 73000,
+"myBid": null,
+"placeID": "NO.oslo.1.5.39.3",
+"secondsLeft": null
+}
+],
+"search_players": [
+{
+"about": null,
+"avatarColour": 3,
+"avatarIcon": null,
+"avatarLook": "13,3,3,bomber",
+"badges": [],
+"code": "962-GD62",
+"companies": null,
+"companyCount": 0,
+"countryCode": "AU",
+"displayName": "iwilson",
+"gameWeek": 282,
+"id": "ec2dfd64-fce5-4885-8829-7b1f1692590f",
+"lastSeen": null,
+"level": 21,
+"placesHeld": 0,
+"privacy": "everyone",
+"relation": "none",
+"tradesCompleted": 188
+},
+{
+"about": null,
+"avatarColour": 1,
+"avatarIcon": null,
+"avatarLook": "11,4,5,bomber",
+"badges": [],
+"code": "UHD-P644",
+"companies": null,
+"companyCount": 0,
+"countryCode": "AU",
+"displayName": "Amelia52",
+"gameWeek": 327,
+"id": "63386d40-008e-4594-9f82-67ee5514b33c",
+"lastSeen": null,
+"level": 24,
+"placesHeld": 0,
+"privacy": "everyone",
+"relation": "none",
+"tradesCompleted": 218
+},
+{
+"about": null,
+"avatarColour": 4,
+"avatarIcon": null,
+"avatarLook": "9,1,3,chalkstripe",
+"badges": [],
+"code": "694-E28Y",
+"companies": null,
+"companyCount": 0,
+"countryCode": "BR",
+"displayName": "Player 5282",
+"gameWeek": 393,
+"id": "3b35acf4-3f0a-49c3-98bc-189de4ebb10c",
+"lastSeen": null,
+"level": 29,
+"placesHeld": 0,
+"privacy": "everyone",
+"relation": "none",
+"tradesCompleted": 262
+}
+],
+"sponsor_room": {
+"isNew": false,
+"limit": 20000000,
+"pairLeft": 5000000,
+"points": 10,
+"received": 0,
+"sponsors": []
+},
+"store_state": {
+"account": "a926075b-2e09-46b4-8271-596e270f58dd",
+"ads": {
+"baseCooldown": 300,
+"baseGold": 1,
+"cooldown": 300,
+"gold": 1,
+"nextAt": null,
+"perDay": 10,
+"supporterAds": 50,
+"supporterCooldown": 180,
+"supporterGold": 1,
+"used": 0,
+"watched": 0
+},
+"betaRedeemed": false,
+"boxes": {},
+"boxesOpened": 0,
+"cabinet": {
+"items": [],
+"rewarded": []
+},
+"cosmetics": [
+"advisor.horizon",
+"advisor.patience",
+"advisor.s2.market"
+],
+"deals": {
+"day": 739975,
+"endsAt": 1798243200,
+"items": [
+{
+"base": 20,
+"id": "card.forest",
+"percent": 25,
+"price": 15
+},
+{
+"base": 60,
+"id": "outfit.captain",
+"percent": 40,
+"price": 36
+},
+{
+"base": 20,
+"id": "screen.clayarches",
+"percent": 30,
+"price": 14
+}
+]
+},
+"debt": 0,
+"events": {
+"boxes": [
+{
+"id": "ev.winter.basic",
+"kind": "eventBasic",
+"slot": 1,
+"tier": "basic",
+"title": "Basic"
+},
+{
+"id": "ev.winter.premium",
+"kind": "eventPremium",
+"slot": 2,
+"tier": "premium",
+"title": "Premium"
+},
+{
+"id": "ev.winter.elite",
+"kind": "eventElite",
+"slot": 3,
+"tier": "elite",
+"title": "Elite"
+}
+],
+"forced": false,
+"nextDay": 739978,
+"rotation": 3,
+"set": "winter",
+"title": "Winter Gala"
+},
+"firstPurchaseDone": false,
+"freeMoneyLeft": 2,
+"imported": false,
+"importsGold": true,
+"isAdmin": true,
+"itemSets": [
+{
+"id": "outfit",
+"items": [
+"outfit.baker",
+"outfit.cavalry",
+"outfit.dinnerrose"
+],
+"percent": 25,
+"price": 600,
+"singles": 800
+},
+{
+"id": "backdrop",
+"items": [
+"gold.backdrop.fog",
+"gold.backdrop.library",
+"gold.backdrop.marketsquare"
+],
+"percent": 25,
+"price": 120,
+"singles": 160
+},
+{
+"id": "richListFlair",
+"items": [
+"gold.flair.bull",
+"gold.flair.ember",
+"gold.flair.signet"
+],
+"percent": 25,
+"price": 480,
+"singles": 640
+}
+],
+"levelGoldPaid": 0,
+"limited": {
+"daysLeft": 94,
+"endsAt": 1806278400,
+"items": [
+{
+"id": "gold.backdrop.citynight",
+"price": 60
+},
+{
+"id": "gold.backdrop.harbourdusk",
+"price": 20
+},
+{
+"id": "outfit.flannel",
+"price": 60
+}
+],
+"season": 1
+},
+"limits": [
+{
+"cap": 1,
+"featured": true,
+"id": "cabinetx10",
+"kind": "bundle",
+"left": 1,
+"period": "week",
+"resetsAt": 1798329600
+},
+{
+"cap": 3,
+"featured": false,
+"id": "cabinetx5",
+"kind": "bundle",
+"left": 3,
+"period": "week",
+"resetsAt": 1798329600
+},
+{
+"cap": 3,
+"featured": false,
+"id": "elitex3",
+"kind": "bundle",
+"left": 3,
+"period": "week",
+"resetsAt": 1798329600
+}
+],
+"listedLooks": [],
+"moneyWeek": {
+"cap": 1000000000,
+"used": 0
+},
+"passBonusClaimed": 0,
+"passBonusTiers": 0,
+"passClaims": [],
+"pity": {
+"sinceRare": 0
+},
+"premium": true,
+"prices": {
+"boxes": {
+"cabinet": 25,
+"cardBasic": 15,
+"cardElite": 150,
+"cardPremium": 50,
+"elite": 200,
+"eventBasic": 40,
+"eventElite": 260,
+"eventPremium": 110,
+"free": 0,
+"grand": 75
+},
+"bundles": {
+"cabinetx10": 200,
+"cabinetx5": 110,
+"elitex3": 540,
+"grandx3": 200
+},
+"items": {},
+"rarity": {
+"common": 20,
+"epic": 260,
+"legendary": 600,
+"rare": 60
+},
+"services": {
+"companyNameSkip": 15,
+"usernameChange": 20
+}
+},
+"season": 1,
+"serverDay": 739975,
+"serverTime": 1798205829.439765,
+"shelf": {
+"day": 739975,
+"items": [
+{
+"id": "style.eastern",
+"price": 60
+},
+{
+"id": "gold.flair.pennant",
+"price": 60
+},
+{
+"id": "outfit.skijacket",
+"price": 60
+}
+]
+},
+"soldLooks": [],
+"starter": {
+"bought": false,
+"boxes": {
+"cabinet": 3,
+"grand": 1
+},
+"percent": 34,
+"price": 99,
+"singles": 150
+},
+"streak": {
+"best": 0,
+"count": 0,
+"openedToday": false
+},
+"supporter": false,
+"unpaidMoney": [],
+"wallet": {
+"balance": 0
+}
+},
+"storefront_rules": [
+{
+"lookTrade": false,
+"paidBoxes": false,
+"storefront": "BEL"
+},
+{
+"lookTrade": false,
+"paidBoxes": false,
+"storefront": "NLD"
+}
+],
+"use_quote": [
+{
+"cost": 15664000,
+"days": 21,
+"kind": "apartments",
+"permit": 40000,
+"refusal": null
+},
+{
+"cost": 18788800,
+"days": 21,
+"kind": "casino",
+"permit": 40000,
+"refusal": null
+},
+{
+"cost": 10456000,
+"days": 21,
+"kind": "dataCentre",
+"permit": 40000,
+"refusal": "Factories: not allowed in Commercial zone. Try Harbour and industry."
+}
+],
+"view_profile": {
+"about": null,
+"avatarColour": 0,
+"avatarIcon": null,
+"avatarLook": null,
+"badges": [
+"Supporter"
+],
+"code": "FYV-XPEA",
+"companies": [],
+"companyCount": 0,
+"countryCode": "NO",
+"displayName": "Rev Ersed",
+"gameWeek": 0,
+"id": "2c87639d-6fc4-4dec-ac1e-61ad358ebd8f",
+"lastSeen": 1798203714.967186,
+"level": 1,
+"placesHeld": 0,
+"privacy": "everyone",
+"relation": "you",
+"tradesCompleted": 0
+},
+"warehouse_space_board": {
+"places": [],
+"priceMax": 20000,
+"priceMin": 500,
+"spaces": []
+},
+"world_economy": {
+"countries": [
+{
+"country": "AE",
+"demand": 1.01,
+"events": [],
+"fuel": 1.0,
+"fx": 1.0,
+"growth": 0.01,
+"history": [
+1.0,
+1.0,
+1.0
+],
+"inflation": 0.02508,
+"moves": [],
+"nextPhase": null,
+"phase": "boom",
+"policyRate": 0.044,
+"previousRate": 0.044,
+"step": 32,
+"stepsLeft": 30,
+"unemployment": 0.04948,
+"wageIndex": 1.00078
+},
+{
+"country": "AU",
+"demand": 1.0,
+"events": [],
+"fuel": 1.0,
+"fx": 1.0,
+"growth": 0.0,
+"history": [
+1.0,
+1.0,
+1.0
+],
+"inflation": 0.025,
+"moves": [],
+"nextPhase": "steady",
+"phase": "steady",
+"policyRate": 0.0385,
+"previousRate": 0.0385,
+"step": 32,
+"stepsLeft": 10,
+"unemployment": 0.05,
+"wageIndex": 1.0
+},
+{
+"country": "BR",
+"demand": 1.0,
+"events": [],
+"fuel": 1.0,
+"fx": 1.0,
+"growth": 0.0,
+"history": [
+1.0,
+1.0,
+1.0
+],
+"inflation": 0.025,
+"moves": [],
+"nextPhase": null,
+"phase": "steady",
+"policyRate": 0.105,
+"previousRate": 0.105,
+"step": 32,
+"stepsLeft": 20,
+"unemployment": 0.05,
+"wageIndex": 1.0
+}
+]
+},
+"world_rules_read": {
+"exchange": {
+"bandHigh": 1.25,
+"bandLow": 0.75,
+"blackoutAfter": 1,
+"blackoutBefore": 7,
+"dayMoveShare": 0.1,
+"holderCapShare": 0.2,
+"lockUpDays": 28,
+"ownerFloorShare": 0.51,
+"quarterDays": 91,
+"valueStepShare": 0.1
+},
+"rules": {
+"band.exchange_high": 1.25,
+"band.exchange_low": 0.75,
+"band.startup_high": 1.25,
+"band.startup_low": 0.8,
+"band.venture_high": 1.5,
+"band.venture_low": 0.7,
+"power.band_high": 1.8,
+"power.band_low": 0.6,
+"print.single_limit": 0.05,
+"print.window_limit": 0.15,
+"print.window_weeks": 12,
+"support.account_share": 0.25,
+"support.budget_share": 0.05,
+"support.max_open": 2,
+"support.percent_max": 0.1,
+"support.weeks_max": 8,
+"tax.gains_max": 0.4,
+"tax.gains_min": 0.05,
+"tax.gap_weeks": 7,
+"tax.step": 0.01,
+"tax.transfer_max": 0.05
+},
+"updatedAt": "2026-12-25T12:52:07.260474+00:00"
+}
+}

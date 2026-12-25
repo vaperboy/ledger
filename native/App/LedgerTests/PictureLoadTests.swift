@@ -24,8 +24,7 @@ final class PictureLoadTests: XCTestCase {
             let reward = try XCTUnwrap(SeasonRewards.item(id), id)
             let source = try XCTUnwrap(tall ? CosmeticArt.tallSource(reward) ?? CosmeticArt.source(reward) : CosmeticArt.source(reward), id)
             let size = CGSize(width: 337, height: 701)
-            let decoded = reward.kind == .screenBackground ? PictureFill.tallDecodeSize(size) : BackdropPicture.decodeSize(size)
-            let pixels = ArtLoader.bucket(points: decoded, scale: 3)
+            let pixels = ArtLoader.bucket(points: BackdropPicture.decodeSize(size), scale: 3)
             let window = UIWindow(frame: CGRect(origin: .zero, size: size))
             window.rootViewController = UIHostingController(rootView: BackdropPicture(reward: reward, tall: tall, moving: false)
                 .frame(width: size.width, height: size.height).ignoresSafeArea().environment(\.displayScale, 3))
@@ -45,11 +44,10 @@ final class PictureLoadTests: XCTestCase {
     }
 
     func testEveryScreenBackgroundHasATallPictureOfItsOwn() {
-        let wideOnly: Set<String> = ["screen.velvetvault", "screen.aurorapeaks"]
         let grounds: [SeasonReward] = MBSkinCatalog.backgrounds
-            .filter { $0.id != MBSkinCatalog.defaultBackground.id && !wideOnly.contains($0.id) }
+            .filter { $0.id != MBSkinCatalog.defaultBackground.id }
             .compactMap { SeasonRewards.item($0.id) }
-        XCTAssertEqual(grounds.count, MBSkinCatalog.backgrounds.count - wideOnly.count - 1)
+        XCTAssertEqual(grounds.count, MBSkinCatalog.backgrounds.count - 1)
         XCTAssertEqual(grounds.filter { CosmeticArt.tallSource($0) == nil }.map(\.id), [])
         XCTAssertEqual(Set(grounds.compactMap { CosmeticArt.tallStem($0) }).count, grounds.count)
         XCTAssertEqual(grounds.filter { CosmeticArt.source($0) != CosmeticArt.tallSource($0) }.map(\.id), [])

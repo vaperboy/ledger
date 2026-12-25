@@ -222,6 +222,8 @@ begin
   perform pg_temp.company(other, 'own.7', cafe.name);
   perform private.city_snapshot_companies();
   perform pg_temp.company(old, 'own.9', cafe.name);
+  perform private.city_is_open('NO', 'oslo');
+  insert into public.city_opened (country_code, city_id) values ('NO', 'bergen') on conflict do nothing;
 
   perform pg_temp.as_user(old);
   bal := private.money_balance(old);

@@ -356,7 +356,10 @@ final class FeatureToursTests: FeatureTourCase {
             let after: TourSig = signature()
             if after.same(inner) { return .fail("the swipe did nothing on \(inner.text)") }
             if gridUp() { return .fail("the swipe left the whole app: \(inner.text) -> grid") }
-            return has("bank-balance", wait: 2) ? .pass("\(inner.text) -> account") : .fail("not back on the account: \(after.text)")
+            guard has("bank-apply-loan", wait: 3), !has("bank-balance") else { return .fail("not back on Loans, one level up: \(after.text)") }
+            if has("bank-tab-Account") { return .fail("Loans shows an Account chip beside the back arrow") }
+            swipeBackFromEdge()
+            return has("bank-balance", wait: 3) && !gridUp() ? .pass("\(inner.text) -> loans -> account") : .fail("not back on the account: \(signature().text)")
         }
         step("swipe back: hiring screen returns to the Team section") {
             guard openCompany("Caf"), tapID("company-tab-team"), tapID("team-hire-workers", wait: 4) else { return .skip("hiring screen not reachable") }

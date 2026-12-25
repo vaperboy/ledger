@@ -145,6 +145,8 @@ final class CityMapScrollView: UIScrollView {
     private let reach = CAShapeLayer()
     var ring: Double?
     private let rim = CAShapeLayer()
+    private let standing = CALayer()
+    private var stood = ""
     private let wash = CALayer()
     private let tags = CityMapTagLayer()
     private let jobPins = CityJobPinLayer()
@@ -182,6 +184,7 @@ final class CityMapScrollView: UIScrollView {
         canvas.layer.addSublayer(reach)
         canvas.layer.addSublayer(rim)
         canvas.layer.addSublayer(marker)
+        canvas.layer.addSublayer(standing)
         tags.isUserInteractionEnabled = false
         canvas.addSubview(tags)
         jobPins.isUserInteractionEnabled = false
@@ -384,6 +387,7 @@ final class CityMapScrollView: UIScrollView {
         guard !points.isEmpty else {
             marker.path = nil
             rim.path = nil
+            stand([], key: "")
             return
         }
         let path = CGMutablePath()
@@ -393,5 +397,26 @@ final class CityMapScrollView: UIScrollView {
         rim.path = path
         marker.lineWidth = 2.5 / max(zoomScale, 0.2)
         marker.path = path
+        let sharp = Int((log2(max(zoomScale, 0.02)) * 2).rounded(.up))
+        let shown: Bool = zoomScale >= CityMapScene.picturedFrom
+        let key: String = shown ? "\(scene?.serial ?? 0).\(selection ?? "").\(sharp)" : ""
+        if key != stood { stand(shown ? scene.flatMap { made in selection.map { made.standing(on: $0) } } ?? [] : [], key: key) }
+    }
+
+    private func stand(_ pictures: [CityMapStanding], key: String) {
+        if stood == key && pictures.isEmpty { return }
+        stood = key
+        let density: CGFloat = max(traitCollection.displayScale, 1) * max(zoomScale, 0.1)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        standing.sublayers = pictures.compactMap { (one: CityMapStanding) -> CALayer? in
+            guard let image = SpriteShelf.shared.image(one.art, pixels: Int((max(one.frame.width, one.frame.height) * density).rounded(.up))) else { return nil }
+            let layer = CALayer()
+            layer.frame = one.frame
+            layer.contents = image
+            layer.contentsGravity = .resize
+            return layer
+        }
+        CATransaction.commit()
     }
 }

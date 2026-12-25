@@ -228,9 +228,7 @@ struct CityMapView: View {
 
     private func titled(_ title: CityMapTitle, vans: Int) -> CityMapTitle {
         var out: CityMapTitle = title
-        let line: String = CityMapText.line(choice, day: title.day, vans: vans, traffic: RoadStore.shared.state(key) != nil)
-        let weekly: Bool = choice.mode == .vans && weekTrips > 0
-        out.day = listed ? title.day : weekly ? (weekTrips == 1 ? "1 delivery" : "\(weekTrips) deliveries") + " this game week, \(vans) on the road now" : line
+        out.day = listed ? title.day : CityMapText.line(choice, day: title.day, vans: vans, week: choice.mode == .vans ? weekTrips : 0, traffic: RoadStore.shared.state(key) != nil)
         return out
     }
 
@@ -607,7 +605,8 @@ struct CityPlaceList: View {
     }
 
     private func picture(_ p: CityPlaceRead) -> ArtShape? {
-        store.memo("map.art.\(p.id).\(CityShared.shared.revision)") { CityMapPictures.art(p, slot: ArtSlot(side: CityPlan.footprint(p.place.side)), engine: $0) } ?? nil
+        if let drawn = CitySceneKeep.drawn(p) { return drawn }
+        return store.memo("map.art.\(p.id).\(CityShared.shared.revision)") { CitySceneKeep.art(p, engine: $0) } ?? nil
     }
 
     private func row(_ p: CityPlaceRead, fit: String?) -> some View {

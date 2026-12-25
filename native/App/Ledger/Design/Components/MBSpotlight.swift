@@ -20,6 +20,7 @@ struct MBSpotlight: View {
     var skip: MBSpotlightStep?
     var help: CoachHelp
     var arrow: MBSpotlightArrow?
+    var room: (CGFloat) -> Void = { _ in }
 
     @Environment(\.mbMotion) private var motion
     @Environment(\.dynamicTypeSize) private var type
@@ -30,25 +31,31 @@ struct MBSpotlight: View {
     private let halo: CGFloat = 16
     private let pointer: CGFloat = 36
 
+    static func band(bubble: CGFloat, top: CGFloat, visible: Bool) -> CGFloat {
+        visible ? top + bubble + MB.Space.s : 0
+    }
+
     var body: some View {
         GeometryReader { (geo: GeometryProxy) in
             let bounds: CGRect = CGRect(origin: .zero, size: geo.size).insetBy(dx: MB.Space.xs, dy: MB.Space.xs)
             let top: CGFloat = geo.safeAreaInsets.top > 0 ? MB.Space.s : MB.Space.xs
             let bottom: CGFloat = geo.size.height - MBTabBarMetrics.height - MB.Space.s
             let wanted: CGRect? = hole.map { (r: CGRect) -> CGRect in r.insetBy(dx: -grow, dy: -grow).intersection(bounds) }
-            let room: CGFloat = help == .arrow && wanted != nil ? pointer : 0
-            let place: CoachPlacement = CoachPlacement.fit(hole: wanted, bubble: bubbleHeight, top: top, bottom: bottom, gap: halo + room)
+            let tallest: CGFloat = max(MB.Space.touch, (bottom - top) / 2)
+            let band: CGFloat = Self.band(bubble: min(bubbleHeight, tallest), top: top, visible: visible)
+            let place: CoachPlacement = CoachPlacement.fit(hole: wanted, bubble: help == .arrow ? pointer : 0, top: band, bottom: bottom, gap: halo)
             let lit: CGRect? = place.hole
             ZStack {
                 if let lit { ZStack { light(lit, atBottom: place.atBottom) }.accessibilityHidden(true) }
-                bubble(maxHeight: max(MB.Space.touch, place.maxHeight))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: place.atBottom ? .bottom : .top)
-                    .padding(place.atBottom ? .bottom : .top, place.atBottom ? geo.size.height - bottom : top)
+                bubble(maxHeight: tallest)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .padding(.top, top)
             }
             .opacity(visible ? 1 : 0)
-            .offset(y: visible || motion.reduceMotion ? 0 : MB.Space.s)
+            .offset(y: visible || motion.reduceMotion ? 0 : -MB.Space.s)
             .animation(MBMotion.fade, value: visible)
             .animation(motion.reduceMotion ? nil : MBMotion.enter, value: lit)
+            .onChange(of: band, initial: true) { _, new in room(new) }
         }
         .allowsHitTesting(visible)
         .accessibilityHidden(true, isEnabled: !visible)

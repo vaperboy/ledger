@@ -54,7 +54,7 @@ struct BackdropPicture: View {
 
     @ViewBuilder private func picture(_ size: CGSize) -> some View {
         #if canImport(UIKit)
-        ArtLoaded(source: source, size: shownDecodeSize(size)) { phase in
+        ArtLoaded(source: source, size: Self.decodeSize(size)) { phase in
             switch phase {
             case .image(let img):
                 BackdropDrift(running: drifts) {
@@ -95,10 +95,6 @@ struct BackdropPicture: View {
     private var isScreen: Bool { reward.kind == .screenBackground }
 
     private var anchor: Alignment { isScreen ? .top : crop }
-
-    private func shownDecodeSize(_ shown: CGSize) -> CGSize {
-        isScreen ? PictureFill.tallDecodeSize(shown) : Self.decodeSize(shown)
-    }
     #endif
 }
 

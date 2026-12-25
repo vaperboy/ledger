@@ -132,7 +132,7 @@ struct CityPlacePicture: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
-        if let read, let engine = store.engine, let art = CityMapPictures.art(read, slot: ArtSlot(), engine: engine) {
+        if let read, let engine = store.engine, let art = CitySceneKeep.art(read, engine: engine) {
             BuildingPicture(art: art, height: height)
         } else {
             MBIconView(.storefront, size: MB.Icon.l, color: MB.inkSoft)

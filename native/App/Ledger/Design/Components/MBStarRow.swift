@@ -19,7 +19,7 @@ struct MBStarRow: View {
         }
         .task(id: rating) { await reveal() }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(format: "%.1f out of 5 stars", rating))
+        .accessibilityLabel(rating.oneDecimal + " out of 5 stars")
     }
 
     private func fraction(_ i: Int) -> Double { min(1, max(0, rating - Double(i))) }

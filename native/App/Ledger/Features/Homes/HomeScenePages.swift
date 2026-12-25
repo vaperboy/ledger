@@ -171,7 +171,7 @@ struct HomeGarageSceneSummary: ScreenSummary {
         let bay: ParkingBay = h.garageBay
         return HomeGarageSceneSummary(read: HomeGarageRead(
             title: h.title, countryCode: h.countryCode, tier: h.tier, spaces: h.garageSpaces, drive: h.driveSpaces,
-            bayText: h.garageSpaces == 0 ? "" : (h.garageSpaces == 1 ? "1 bay" : "\(h.garageSpaces) bays") + ", up to " + String(format: "%.1f m", bay.length),
+            bayText: h.garageSpaces == 0 ? "" : (h.garageSpaces == 1 ? "1 bay" : "\(h.garageSpaces) bays") + ", up to " + bay.length.oneDecimal + " m",
             look: e.garageLook(key), rows: rows, inside: here.filter { !$0.onDrive }, prices: prices,
             extensionPrice: e.garageExtensionCost(key).map { cur.compact($0) }, weeksLeft: e.garageExtensionWeeksLeft(key), locked: h.isLet))
     }

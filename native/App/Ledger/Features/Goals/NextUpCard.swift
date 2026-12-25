@@ -104,7 +104,7 @@ struct NextUpCard: View {
 
     private func words(_ m: MissionCardSummary) -> String {
         MissionCardSummary.words(progress: m.progress, target: m.target, money: m.entry.money) { (v: Double) -> String in
-            store.engine?.homeCurrency.amount(v) ?? Int(v).formatted()
+            store.engine?.homeCurrency.amount(v) ?? Int(v).whole
         }
     }
 

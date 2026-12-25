@@ -191,6 +191,7 @@ struct CityPlacePanel: View {
                                         address: place.place.address, monthlyRent: place.monthlyRent, price: place.price))
             }
             .buttonStyle(BuildButtonStyle())
+            .coachAnchor(.mapChoose)
             .disabled(store.engine.flatMap { CityPlaceWords.reservedRefusal($0, place) } != nil)
             .accessibilityIdentifier("city-choose")
         } else {
