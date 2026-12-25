@@ -9,13 +9,13 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 65 (tabs 5, phone apps 11, systems 46, screens 3).
 - Features with no files: 2.
-- Files read: app 864, engine 981, tours 77, migrations 198, server functions 12, SQL tests 111.
+- Files read: app 865, engine 981, tours 77, migrations 198, server functions 12, SQL tests 111.
 - Shared infrastructure files (design system, core, test kits; not a feature): 335.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Map | tab | 47 | 8 | 25 | 3 |
+| Map | tab | 48 | 8 | 25 | 3 |
 | Group | tab | 16 | 0 | 0 | 2 |
 | Home | tab | 43 | 0 | 2 | 26 |
 | Phone | tab | 6 | 0 | 0 | 0 |
@@ -85,7 +85,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Map (tab)
 - Screens and app logic:
-  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingPicture, BuildingScreen, BuildingUseSheets, BuyLandScreen, CityDealing, CityFlips, CityLand, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRecordsSheet, CityStreetscape, CityTerrain, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, PlacePictures, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, TownTenantChoice, WhoBuildsScreen
+  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingPicture, BuildingScreen, BuildingUseSheets, BuyLandScreen, CityDealing, CityFlips, CityGroundTexture, CityLand, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRecordsSheet, CityStreetscape, CityTerrain, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, PlacePictures, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, TownTenantChoice, WhoBuildsScreen
 - Engine rules:
   - `E:LateGame/`: EventRules, GroupCostRule, LandmarkRules, LateState, LateTuning, NewPlayerRule, SponsorRules
   - `E:LateGame/Resources/`: late_game.json
