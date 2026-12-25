@@ -10,23 +10,7 @@ begin
   execute def;
 end $$;
 
-select private.rewrite('private.city_service_close', array[
-  'round(o.price / private.market_fx(private.wallet_currency(provider)))', 'o.price',
-  'round(o.price / private.market_fx(private.wallet_currency(payer)))', 'o.price']);
-select private.rewrite('public.city_service_advertise', array['/ 100 / private.market_fx(private.wallet_currency(uid))', '/ 100']);
-select private.rewrite('public.city_service_approach', array[
-  'round(private.city_num(''serviceOfferFee'') / private.market_fx(private.wallet_currency(uid)))', 'round(private.city_num(''serviceOfferFee''))']);
-select private.rewrite('private.city_service_deal_tick', array[
-  'round(d.price / private.market_fx(private.wallet_currency(d.payer_id)))', 'd.price',
-  'round(d.price / private.market_fx(private.wallet_currency(d.provider_id)))', 'd.price']);
-select private.rewrite('private.city_agent_sold', array[
-  'base := l.price * private.market_fx(l.currency) * m.fee_mille / 1000;', 'base := l.price * m.fee_mille / 1000;',
-  'floor(base / private.market_fx(private.wallet_currency(l.seller_id)))', 'floor(base)',
-  'floor(base / private.market_fx(private.wallet_currency(m.agent_id)))', 'floor(base)']);
 select private.rewrite('public.goods_deal_offer', array[
   'round(private.city_num(''serviceOfferFee'') / private.market_fx(private.wallet_currency(uid)))', 'round(private.city_num(''serviceOfferFee''))']);
-select private.rewrite('private.warehouse_space_charge', array[
-  'round(p_space.price / private.market_fx(private.wallet_currency(p_tenant)))', 'p_space.price',
-  'round(p_space.price / private.market_fx(private.wallet_currency(p_space.owner_id)))', 'p_space.price']);
 
 drop function private.rewrite(text, text[]);
