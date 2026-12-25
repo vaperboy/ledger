@@ -40,13 +40,21 @@ enum TradeWords {
     static func arrival(days: Int) -> String {
         switch days {
         case ...0: return "Handed over at once"
-        case 1: return "Arrives tomorrow"
-        default: return "Arrives in \(Figures.counted(days, "day", "days"))"
+        default: return "Arrives " + GameDaysWords.after(days)
         }
     }
 
-    static func daysLeft(_ days: Int) -> String {
-        days == 1 ? "1 day left" : "\(days) days left"
+    static func daysLeft(_ days: Int) -> String { GameDaysWords.count(days) + " left" }
+
+    static func listingLife(days: Int, realDays: Int?, onServer: Bool) -> (mark: ClockMark, text: String) {
+        if let realDays { return (.real, RealTimeWords.daysLeft(realDays)) }
+        if onServer { return (.real, "Up for \(RealTimeWords.days(MarketCalendar.listingDurationDays)) from listing") }
+        return (.game, daysLeft(days))
+    }
+
+    static func listed(daysAgo: Int, real: Bool) -> String {
+        if daysAgo <= 0 { return "Just listed" }
+        return "Listed " + (real ? RealTimeWords.days(daysAgo) : GameDaysWords.count(daysAgo)) + " ago"
     }
 
     static func age(_ years: Int) -> String {

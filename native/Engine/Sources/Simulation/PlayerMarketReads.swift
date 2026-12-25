@@ -34,6 +34,7 @@ public struct MarketListingRow: Equatable, Sendable, Identifiable {
     public var sharePercent: Int?
     public var groupIDs: [Int] = []
     public var isShopStock = false
+    public var realDaysLeft: Int? = nil
 
     public var buyableCount: Int { isShopStock ? GovernmentMachineShop.maxPerOrder : max(1, groupIDs.count) }
 
@@ -142,11 +143,11 @@ extension GameState {
         return MarketListingRow(id: listing.id, kind: listing.kind, countryCode: listing.countryCode, title: marketTitle(listing, world: world, catalog: catalog), isMine: listing.seller == playerOwner,
                                 sellerName: marketSellerName(listing.seller, role: listing.kind.governmentRole, catalog: catalog),
                                 sellerKind: sellerKind(listing.seller), quantity: listing.quantity, unitPrice: listing.unitPrice, totalPrice: listing.totalPrice,
-                                referencePrice: reference, lowestPrice: range.lowerBound, highestPrice: range.upperBound, daysLeft: max(0, listing.expiresOnDay - marketToday),
+                                referencePrice: reference, lowestPrice: range.lowerBound, highestPrice: range.upperBound, daysLeft: serverGoodsMirror.realDaysLeft?[String(listing.id)] ?? max(0, listing.expiresOnDay - marketToday),
                                 leaseTermMonths: listing.leaseTermMonths, ageYears: listing.ageYears,
                                 good: listing.good, unitName: listing.kind == .goods ? listing.good.flatMap { catalog.production.good($0) }.map { $0.unit.marketName } ?? "" : "",
                                 assets: listing.assets, deliveryDays: quote?.days ?? 0, shippingPerUnit: quote?.shippingCost ?? 0, businessCompanyID: world.businessListings[listing.id] ?? listing.bundle?.share?.companyID, sharePercent: listing.bundle?.share?.percent,
-                                groupIDs: [listing.id], isShopStock: listing.kind == .equipmentOrVehicle && listing.seller == MarketFiller.owner)
+                                groupIDs: [listing.id], isShopStock: listing.kind == .equipmentOrVehicle && listing.seller == MarketFiller.owner, realDaysLeft: serverGoodsMirror.realDaysLeft?[String(listing.id)])
     }
 
     func marketTitle(_ listing: Listing, world: MarketWorld, catalog: MarketCatalog) -> String {
