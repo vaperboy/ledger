@@ -45,7 +45,7 @@ final class StoreOffersTests: XCTestCase {
         let owned: Set<String> = [set.items[0].id]
         let expected: ItemBundle = try XCTUnwrap(GoldDeals.itemBundle(set.kind, day: day, owned: owned))
         let before: Int = await v.state().wallet.available
-        let after: StoreState = try await v.buyOffer(.itemSet(kind: set.kind), owned: owned, paidBoxesAllowed: true)
+        let after: StoreState = try await v.buyOffer(.itemSet(id: set.id), owned: owned, paidBoxesAllowed: true)
         XCTAssertEqual(before - after.wallet.available, expected.price)
         XCTAssertLessThan(expected.price, set.price)
     }

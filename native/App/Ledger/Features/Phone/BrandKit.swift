@@ -128,7 +128,7 @@ struct BrandPayerMenu: View {
                     .accessibilityLabel("\(prefix): \(current.name)")
                     .accessibilityHint("Choose a company")
                     .accessibilityIdentifier("brand-payer-menu")
-                    .mbSheet(isPresented: $open, title: prefix, detent: .fit) { list }
+                    .mbSheet(isPresented: $open, title: prefix, detent: .page) { list }
             } else {
                 pill(current, chevron: false)
             }

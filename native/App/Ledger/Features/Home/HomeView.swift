@@ -13,7 +13,6 @@ struct HomeScreen: View {
     @ObservedObject private var season = SeasonModel.shared
     @State private var summary = HomeSummary.placeholder
     @State private var flashes: [Int: HomeCompanyTile.Flash] = [:]
-    @State private var showAll = false
     @State private var scrolled = false
     @State private var pageWidth: CGFloat = 390
     @DayKept("home.range") private var range: HomeProfitRange = .month
@@ -46,16 +45,6 @@ struct HomeScreen: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
         .onPreferenceChange(MBScrolledKey.self) { scrolled = $0 }
         .mbClearsTabBar { LookBackdrop(backgroundID: backgroundID) }
-        .mbSheet(isPresented: $showAll, title: "All businesses", detent: .full, bleed: true) {
-            AllCompaniesList(companies: summary.companies, canStart: summary.canStartCompany, open: { (id: Int) in
-                showAll = false
-                store.push(.company(id))
-            }, start: {
-                showAll = false
-                store.push(.newCompany)
-            })
-            .environment(store)
-        }
         .environment(\.mbSheetLook, look)
         .task(id: store.revision) { refresh() }
         .onChange(of: store.isDayTurning) { _, turning in if !turning { refresh() } }
@@ -121,7 +110,7 @@ struct HomeScreen: View {
 
     private func businesses(_ look: PlayerLook) -> some View {
         HomeCompaniesSection(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,
-                             canStart: summary.canStartCompany, look: look, flashes: flashes, groupName: summary.groupName, showAll: { showAll = true })
+                             canStart: summary.canStartCompany, look: look, flashes: flashes, groupName: summary.groupName, showAll: { store.push(.allCompanies) })
             .equatable()
     }
 

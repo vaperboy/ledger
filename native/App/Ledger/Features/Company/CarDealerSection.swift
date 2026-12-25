@@ -10,16 +10,30 @@ struct CarDealerSummary {
     struct Entry: Identifiable {
         var row: CarDealerRow
         var id: Int { row.id }
-        var photo: String
-        var detail: String
-        var statusText: String
-        var statusState: MBStatusPill.State
+        var photo: MBArtKey
+        var subtitle: String
+        var value: String
+        var note: String
+    }
+
+    struct Sold: Identifiable {
+        var id: Int
+        var title: String
+        var photo: MBArtKey
+        var subtitle: String
+        var value: String
+        var note: String
+        var profit: Double
     }
 
     var currency: Currency
+    var picture: MBArtKey
     var entries: [Entry]
+    var sold: [Sold]
+    var facts: [MBFigureItem]
     var used: Int
     var total: Int
+    var headline: String
     var supplier: String
     var hasBuyer: Bool
     var offers: [CarDealerOffer]
@@ -27,28 +41,48 @@ struct CarDealerSummary {
     var hasContract: Bool
     var priceStep: Double
 
+    static func held(_ r: CarDealerRow) -> String {
+        switch r.status {
+        case .inStock: return r.weeks == 0 ? "Arrived this week" : Figures.counted(r.weeks, "week", "weeks") + " here"
+        case .reserved: return "Reserved, arrives in " + Figures.counted(r.weeks, "week", "weeks")
+        case .onOrder: return "On order, arrives in " + Figures.counted(r.weeks, "week", "weeks")
+        }
+    }
+
+    static func lookingText(_ v: Double) -> String {
+        if v >= 0.5 { return "\(Int(saturating: v.rounded())) looking" }
+        return v > 0 ? "Few looking" : "Nobody looking"
+    }
+
+    static func soldWhen(weeksAgo: Int) -> String {
+        weeksAgo <= 1 ? "Sold this week" : "Sold \(weeksAgo) weeks ago"
+    }
+
     static func make(_ e: GameEngine, _ co: Company) -> CarDealerSummary {
         let cur: Currency = e.currency(for: co)
         let rows: [CarDealerRow] = e.carDealerRows(companyID: co.id)
         let sp = e.carDealerSpaces(companyID: co.id)
         let con = e.carBrandContract(companyID: co.id)
+        let month: CarDealerMonth = e.carDealerMonth(companyID: co.id)
+        let looking: [Int: Double] = e.carDealerLooking(companyID: co.id)
         let entries: [Entry] = rows.map { (r: CarDealerRow) -> Entry in
-            let word: String
-            let state: MBStatusPill.State
-            switch r.status {
-            case .inStock: word = "In stock"; state = .ok
-            case .reserved: word = "Reserved"; state = .live
-            case .onOrder: word = "On order"; state = .closed
-            }
-            let figure: String = r.status == .inStock
-                ? cur.compact(r.askingPrice) + " \u{00B7} " + (r.profit >= 0 ? "+" : "-") + usedCarMoney(r.profit, cur)
-                : "List " + cur.compact(r.listPrice)
-            return Entry(row: r, photo: UsedCarPhotos.name(family: r.body, title: r.title),
-                         detail: word + " \u{00B7} " + (r.body.isEmpty ? "car" : r.body) + "\n" + figure, statusText: word, statusState: state)
+            let interest: String = r.status == .reserved ? "" : " \u{00B7} " + lookingText(looking[r.id] ?? 0)
+            return Entry(row: r, photo: VehiclePhotos.car(family: r.body), subtitle: held(r) + interest,
+                  value: cur.compact(r.status == .inStock ? r.askingPrice : r.listPrice), note: "cost " + cur.compact(r.cost))
         }
-        return CarDealerSummary(currency: cur, entries: entries, used: sp.used, total: sp.total,
-                                supplier: e.carDealerSupplier(companyID: co.id), hasBuyer: e.carDealerHasBuyer(companyID: co.id),
-                                offers: e.carDealerOffers(companyID: co.id),
+        let sold: [Sold] = month.recent.enumerated().map { (i: Int, c: CarDealerSale) -> Sold in
+            Sold(id: i, title: c.title, photo: VehiclePhotos.car(family: c.body), subtitle: soldWhen(weeksAgo: e.state.week - c.week),
+                 value: (c.profit >= 0 ? "+" : "-") + usedCarMoney(c.profit, cur), note: c.profit >= 0 ? "you keep" : "you lose", profit: c.profit)
+        }
+        let people: Int = Int(saturating: e.carDealerShoppers(companyID: co.id).rounded())
+        let facts: [MBFigureItem] = [
+            MBFigureItem(label: "sold this month", value: "\(month.sold)"),
+            MBFigureItem(label: "people looking", value: "\(people)"),
+            MBFigureItem(label: month.profit >= 0 ? "profit" : "loss", value: usedCarMoney(month.profit, cur), tint: month.profit >= 0 ? MB.ink : MB.loss),
+        ]
+        return CarDealerSummary(currency: cur, picture: CompanyPictures.premises(e, co), entries: entries, sold: sold, facts: facts, used: sp.used, total: sp.total,
+                                headline: "\(sp.used) of \(sp.total) places full", supplier: e.carDealerSupplier(companyID: co.id),
+                                hasBuyer: e.carDealerHasBuyer(companyID: co.id), offers: e.carDealerOffers(companyID: co.id),
                                 margin: Figures.percent(con?.margin ?? CarBrands.distributorMargin, decimals: 1),
                                 hasContract: con != nil, priceStep: max(1, cur.scaledPrice(50)))
     }
@@ -65,55 +99,71 @@ struct CarDealerSection: View {
     var body: some View {
         let s: CarDealerSummary = store.memo("cardealer-\(company.id)") { (e: GameEngine) -> CarDealerSummary in CarDealerSummary.make(e, company) }
             ?? CarDealerSummary.make(engine, company)
-        VStack(alignment: .leading, spacing: MB.Space.xl) {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
             showroom(s)
             supplierBlock(s)
         }
-        .mbSheet(item: $carSheet, title: { _ in "Car" }, detent: .fit) { (c: CarSheetID) in
+        .mbSheet(item: $carSheet, title: { _ in "Car" }, detent: .page) { (c: CarSheetID) in
             if let entry = s.entries.first(where: { $0.id == c.id && $0.row.status == .inStock }) {
                 CarPriceSheet(companyID: company.id, car: entry.row, currency: s.currency, step: s.priceStep).environment(store)
             } else {
                 Text("This car has been sold.").mbText(.body, color: MB.inkSoft)
             }
         }
-        .mbSheet(isPresented: $ordering, title: "Order cars", detent: .half) {
-            CarOrderSheet(companyID: company.id, offers: s.offers, supplier: s.supplier, free: max(0, s.total - s.used), currency: s.currency).environment(store)
+        .navigationDestination(isPresented: $ordering) {
+            MBTaskPage(title: "Order cars", subtitle: company.name) { CarOrderPage(companyID: company.id) }
+                .modifier(CompanyColours(companyID: company.id))
         }
-        .mbSheet(isPresented: $brandScreen, title: "Brand contract", detent: .full, bleed: true) { CarBrandScreen(companyID: company.id).environment(store) }
+        .navigationDestination(isPresented: $brandScreen) {
+            CarBrandScreen(companyID: company.id).environment(store)
+                .modifier(CompanyColours(companyID: company.id))
+        }
     }
 
     private func showroom(_ s: CarDealerSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            HStack {
-                Text("Showroom and orders").mbText(.cardTitle)
-                Spacer(minLength: MB.Space.s)
-                Text("\(s.used) of \(s.total) spaces").mbText(.caption, color: MB.inkFaint)
-            }
+            PagePicture(art: s.picture)
+            Text(s.headline).mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
             if s.entries.isEmpty {
                 MBEmptyState(drawing: .emptyShowroom, title: "The showroom is empty. Order cars and they arrive on the lot.", actionTitle: "Order cars", action: { ordering = true })
                     .mbCard()
                     .accessibilityIdentifier("empty-showroom")
-            } else {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible())], spacing: MB.Space.gutter) {
-                    ForEach(s.entries) { (entry: Entry) in
-                        card(entry)
+            }
+            if !s.entries.isEmpty || !s.sold.isEmpty {
+                LazyVStack(spacing: 0) {
+                    ForEach(s.entries) { (entry: CarDealerSummary.Entry) in
+                        MBHairline()
+                        carRow(entry)
+                    }
+                    ForEach(s.sold) { (x: CarDealerSummary.Sold) in
+                        MBHairline()
+                        PictureRow(art: x.photo, title: x.title, subtitle: x.subtitle, value: x.value, note: x.note, tint: x.profit >= 0 ? MB.gain : MB.loss)
                     }
                 }
-                Button { ordering = true } label: { Text("Order cars").frame(maxWidth: .infinity) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("dealer-order-cars")
+            }
+            FactBox(items: s.facts)
+            HStack(spacing: MB.Space.m) {
+                Button { MBHaptics.play(.tick); store.push(.dealerAddons(company.id)) } label: { Text("Sale extras").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("sales-addons")
+                if !s.entries.isEmpty {
+                    Button { ordering = true } label: { Text("Order cars").frame(maxWidth: .infinity) }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                        .accessibilityIdentifier("dealer-order-cars")
+                }
             }
         }
     }
 
-    private typealias Entry = CarDealerSummary.Entry
-
-    private func card(_ entry: Entry) -> some View {
-        let tappable: Bool = entry.row.status == .inStock
-        let open: (() -> Void)? = tappable ? { carSheet = CarSheetID(id: entry.id) } : nil
-        return MBObjectCard(picture: .file(entry.photo), name: entry.row.title, detail: entry.detail, gauge: nil,
-                            statusText: entry.statusText, statusState: entry.statusState, action: open)
-            .accessibilityIdentifier("dealer-car-\(entry.id)")
+    @ViewBuilder private func carRow(_ entry: CarDealerSummary.Entry) -> some View {
+        let row = PictureRow(art: entry.photo, title: entry.row.title, subtitle: entry.subtitle, value: entry.value, note: entry.note)
+        if entry.row.status == .inStock {
+            Button { carSheet = CarSheetID(id: entry.id) } label: { row }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityIdentifier("dealer-car-\(entry.id)")
+        } else {
+            row.accessibilityIdentifier("dealer-car-\(entry.id)")
+        }
     }
 
     private func supplierBlock(_ s: CarDealerSummary) -> some View {
@@ -126,6 +176,7 @@ struct CarDealerSection: View {
             }
             .buttonStyle(MBPressStyle())
             .accessibilityIdentifier("dealer-brand")
+            MBHairline()
             MBRow(title: s.hasBuyer ? "A buyer or manager orders" : "You order by hand",
                   subtitle: s.hasBuyer ? nil : "Hire a buyer to keep the showroom stocked",
                   leading: { MBIconView(.team, size: 20, color: s.hasBuyer ? MB.inkSoft : MB.caution) })
@@ -202,47 +253,41 @@ struct CarPriceSheet: View {
     }
 }
 
-struct CarOrderSheet: View {
+struct CarOrderPage: View {
     @Environment(GameStore.self) var store
     var companyID: Int
-    var offers: [CarDealerOffer]
-    var supplier: String
-    var free: Int
-    var currency: Currency
     @State private var pending: PendingAction?
 
     var body: some View {
+        let summary: CarDealerSummary? = store.memo("cardealer-order-\(companyID)") { (e: GameEngine) -> CarDealerSummary? in
+            e.state.company(companyID).map { (co: Company) -> CarDealerSummary in CarDealerSummary.make(e, co) }
+        } ?? nil
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("\(supplier). Paid on delivery. \(free) free \(free == 1 ? "space" : "spaces").").mbText(.caption, color: MB.inkSoft)
-            VStack(spacing: 0) {
-                ForEach(offers) { (o: CarDealerOffer) in
-                    Button { ask(o) } label: { offerRow(o) }
-                        .buttonStyle(MBPressStyle())
-                        .accessibilityIdentifier("dealer-offer-\(o.id)")
+            if let s = summary {
+                let free: Int = max(0, s.total - s.used)
+                Text("\(s.supplier). Paid on delivery. \(free) free \(free == 1 ? "space" : "spaces").").mbText(.caption, color: MB.inkSoft)
+                LazyVStack(spacing: 0) {
+                    ForEach(s.offers) { (o: CarDealerOffer) in
+                        MBHairline()
+                        Button { ask(o, s.currency) } label: { offerRow(o, s.currency) }
+                            .buttonStyle(MBRowButtonStyle())
+                            .accessibilityIdentifier("dealer-offer-\(o.id)")
+                    }
                 }
             }
         }
         .mbConfirm($pending)
     }
 
-    private func offerRow(_ o: CarDealerOffer) -> some View {
-        MBRow(title: o.brandName + " " + o.modelName,
-              subtitle: "\(o.body.capitalized) \u{00B7} \(o.fuel) \u{00B7} in about \(Figures.counted(o.leadWeeks, "week", "weeks"))",
-              leading: {
-                  MBArt(.file(UsedCarPhotos.name(family: o.body, title: o.modelName)), contentMode: .fill)
-                      .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
-              },
-              trailing: {
-                  VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                      Text(currency.compact(o.cost)).mbText(.rowFigure)
-                      Text("list " + currency.compact(o.listPrice)).mbText(.caption, color: MB.inkFaint)
-                  }
-              })
+    private func offerRow(_ o: CarDealerOffer, _ cur: Currency) -> some View {
+        PictureRow(art: VehiclePhotos.car(family: o.body), title: o.brandName + " " + o.modelName,
+                   subtitle: "\(o.body.capitalized) \u{00B7} \(o.fuel) \u{00B7} in about \(Figures.counted(o.leadWeeks, "week", "weeks"))",
+                   value: cur.compact(o.cost), note: "list " + cur.compact(o.listPrice))
     }
 
-    private func ask(_ o: CarDealerOffer) {
+    private func ask(_ o: CarDealerOffer, _ cur: Currency) {
         pending = PendingAction(title: "Order \(o.modelName)?", message: "Paid on delivery; it takes one space in the showroom", button: "Order",
-                                alwaysAsk: true, amount: o.cost, currency: currency, tone: .investment, icon: "cart") { order(o) }
+                                alwaysAsk: true, amount: o.cost, currency: cur, tone: .investment, icon: "cart") { order(o) }
     }
 
     private func order(_ o: CarDealerOffer) {

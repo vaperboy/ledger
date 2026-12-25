@@ -5,7 +5,11 @@ import Employees
 import Finance
 
 public enum StaffProfile {
-    public static func band(_ v: Double) -> String { v >= 80 ? "Outstanding" : v >= 65 ? "Strong" : v >= 45 ? "Capable" : v >= 28 ? "Developing" : "Entry level" }
+    static let bandNames = ["Entry level", "Developing", "Capable", "Strong", "Outstanding"]
+    static let bandFloors: [Double] = [28, 45, 65, 80]
+    public static let topStars = 5
+    public static func stars(_ v: Double) -> Int { 1 + bandFloors.filter { v >= $0 }.count }
+    public static func band(_ v: Double) -> String { bandNames[stars(v) - 1] }
 
     public static let problemText: [String: String] = [
         "late": "is often late", "lazy": "is under-performing", "conflict": "is causing conflict", "sick": "has high sick leave", "theft": "is suspected of stealing"]
@@ -187,26 +191,72 @@ public enum StaffProfile {
         return DismissResult(severance: o.paid, claimedUnfairDismissal: o.claimedUnfairDismissal, compensation: o.compensation)
     }
 
+    public static let layoffMoodDrop = 6.0
+    static let usualTeamMood = 60.0
+
+    static func teamMood(_ co: Company) -> Double { co.value(CompanyKey.mood).isNull ? usualTeamMood : co.num(CompanyKey.mood) }
+
+    public static func layoffPick(_ s: GameState, companyID: Int, count n: Int, data: GameData) -> [Int] {
+        guard let co = s.company(companyID) else { return [] }
+        let t = data.catalog.tables
+        let ranked = s.staff(of: co).filter { Dismissal.promisedDays(s, personID: $0.id) == 0 }.sorted { StaffModel.skill($0, person: s.people[$0.id], salesRoles: t.salesRoles) < StaffModel.skill($1, person: s.people[$1.id], salesRoles: t.salesRoles) }
+        return ranked.prefix(max(0, n)).map { $0.id }
+    }
+
     @discardableResult
     public static func layOff(_ s: inout GameState, companyID: Int, count n: Int, data: GameData) -> [Int] {
         guard let i = s.companyIndex(companyID), !s[staffAt: i].isEmpty else { return [] }
-        let t = data.catalog.tables
-        let ranked = s[staffAt: i].filter { Dismissal.promisedDays(s, personID: $0.id) == 0 }.sorted { StaffModel.skill($0, person: s.people[$0.id], salesRoles: t.salesRoles) < StaffModel.skill($1, person: s.people[$1.id], salesRoles: t.salesRoles) }
-        let gone = ranked.prefix(max(0, n)).map { $0.id }
+        let gone = layoffPick(s, companyID: companyID, count: n, data: data)
         for id in gone { Dismissal.dismiss(&s, companyID: companyID, staffID: id, reason: .redundancy, data: data) }
-        s.companies[i].set(CompanyKey.mood, max(0, (s.companies[i].value(CompanyKey.mood).isNull ? 60 : s.companies[i].num(CompanyKey.mood)) - 6))
+        s.companies[i].set(CompanyKey.mood, max(0, teamMood(s.companies[i]) - layoffMoodDrop))
         s.note("\(s.companies[i].name) laid off \(gone.count) \(gone.count == 1 ? "person" : "people").", companyID: companyID)
         return gone
     }
 
     public static func layoffPreview(_ s: GameState, companyID: Int, count n: Int, data: GameData) -> (names: [String], savesPerMonth: Double, severance: Double) {
         guard let co = s.company(companyID) else { return ([], 0, 0) }
-        let t = data.catalog.tables
         let k = World(state: s, data: data).country(co)
-        let pick = s.staff(of: co).filter { Dismissal.promisedDays(s, personID: $0.id) == 0 }.sorted { StaffModel.skill($0, person: s.people[$0.id], salesRoles: t.salesRoles) < StaffModel.skill($1, person: s.people[$1.id], salesRoles: t.salesRoles) }.prefix(max(0, n))
+        let ids = layoffPick(s, companyID: companyID, count: n, data: data)
+        let pick = ids.compactMap { id in s.staff(of: co).first { $0.id == id } }
         let saves = pick.reduce(0) { $0 + EmployerCost.monthly($1, country: k).totalMonthly }
-        let sev = Dismissal.quote(s, companyID: companyID, staffIDs: pick.map { $0.id }, reason: .redundancy, data: data)
-        return (pick.map { $0.id }.compactMap { s.people[$0]?.name }, saves, sev)
+        let sev = Dismissal.quote(s, companyID: companyID, staffIDs: ids, reason: .redundancy, data: data)
+        return (ids.compactMap { s.people[$0]?.name }, saves, sev)
+    }
+
+    public struct LayoffPerson: Equatable, Sendable, Identifiable {
+        public var id: Int
+        public var name: String
+        public var faceKey: String?
+        public var skillStars: Int
+        public var weeksHere: Int
+        public var savesPerMonth: Double
+    }
+
+    public struct LayoffEffect: Equatable, Sendable {
+        public var people: [LayoffPerson] = []
+        public var savesPerMonth = 0.0
+        public var severance = 0.0
+        public var moodDrop = 0.0
+        public var placesShort = 0
+    }
+
+    public static func layoffEffect(_ s: GameState, companyID: Int, count n: Int, data: GameData) -> LayoffEffect {
+        guard let co = s.company(companyID) else { return LayoffEffect() }
+        let world = World(state: s, data: data)
+        let k = world.country(co)
+        let t = data.catalog.tables
+        let ids = layoffPick(s, companyID: companyID, count: n, data: data)
+        let pick = ids.compactMap { id in s.staff(of: co).first { $0.id == id } }
+        var r = LayoffEffect()
+        r.people = pick.map { m in
+            LayoffPerson(id: m.id, name: s.people[m.id]?.name ?? "", faceKey: s.people[m.id]?.faceKey,
+                         skillStars: stars(StaffModel.skill(m, person: s.people[m.id], salesRoles: t.salesRoles)),
+                         weeksHere: max(0, s.week - m.hiredWeek), savesPerMonth: EmployerCost.monthly(m, country: k).totalMonthly)
+        }
+        r.savesPerMonth = r.people.reduce(0) { $0 + $1.savesPerMonth }
+        r.severance = Dismissal.quote(s, companyID: companyID, staffIDs: ids, reason: .redundancy, data: data)
+        r.moodDrop = ids.isEmpty ? 0 : min(layoffMoodDrop, max(0, teamMood(co)))
+        return r
     }
 
     public enum PayResult: Equatable, Sendable { case changed, resigned, notSales, unknown }

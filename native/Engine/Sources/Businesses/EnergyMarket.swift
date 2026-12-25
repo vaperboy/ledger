@@ -27,7 +27,7 @@ public enum EnergyMarket {
         guard co.status == .open, share > 0 else { return 0 }
         let util = co.lastWeek.reportedUtilization ?? 0.6
         let spend = CompanyCosts.fixedOverhead(co, bd, w) / max(0.01, w.inflationIndex) * share * OverheadShape.powerActivity(util: util)
-        return max(0, spend / basePrice)
+        return max(0, spend * PremisesLooks.powerFactor(w.state, businessID: co.id) / basePrice)
     }
 
     static func plantCapacity(_ co: Company, _ bd: Trade) -> Double {
@@ -84,6 +84,11 @@ public enum EnergyMarket {
         }
         m["x"] = .object(x)
         s.rest["emkt"] = m
+    }
+
+    public static func history(_ s: GameState, id: String) -> [Double] {
+        let m = s.rest["emkt"] ?? .object([:])
+        return (id == "power" ? m["h"] : m["x"][id]).array.map { $0.double }
     }
 
     static func goods(_ e: Economy) -> [(String, Double)] { [("oil", e.oil), ("fuel", e.fuel), ("materials", e.materials), ("freight", e.freight)] }

@@ -240,26 +240,26 @@ struct CompanyDocumentsPage: View {
 struct CompanyOwnersPage: View {
     @Environment(GameStore.self) var store
     var companyID: Int
-    @State private var policyOpen = false
+    @State private var page: OwnerPage?
 
     var body: some View {
         MBTaskPage(title: "Owners and dividends", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
             if let e = store.engine, let co = e.state.company(companyID) {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
-                    CompanyOwnershipSection(engine: e, company: co)
+                    CompanyOwnershipSection(engine: e, company: co) { (p: OwnerPage) in page = p }
                     if e.isListed(companyID: co.id) || co.ownership < 99.99 { dividends(e, co) }
                 }
             }
         }
         .modifier(CompanyColours(companyID: companyID))
-        .mbSheet(isPresented: $policyOpen, detent: .fit) { DividendPolicySheet(companyID: companyID).environment(store) }
+        .navigationDestination(item: $page) { (p: OwnerPage) in OwnerPageView(page: p).environment(store) }
     }
 
     private func dividends(_ e: GameEngine, _ co: Company) -> some View {
         let policy: String = e.dividendPolicy(companyID: co.id)
         return Button {
             MBHaptics.play(.tick)
-            policyOpen = true
+            page = .pay(co.id)
         } label: {
             MBRow(title: "Dividends", subtitle: Shareholders.policyNames[policy] ?? policy, chevron: true, leading: { MBIconView(.coin, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
         }
@@ -300,7 +300,7 @@ struct CompanyClosingPage: View {
         let back: String = GameCalendar.dateString(week: e.state.week + weeks)
         return VStack(alignment: .leading, spacing: MB.Space.l) {
             CompanyPageHero(engine: e, company: co, dimmed: true)
-            Text("Closed for \(weeks.weeksText)").mbText(.momentTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+            Text("Closed for \(weeks.weeksText)").mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
             MBSegmented(selection: $closeWeeks, items: Self.choices, title: { (w: Int) -> String in w == 26 ? "26 weeks" : "\(w)" }, style: .tabs, label: "Weeks closed")
             MBRowStack {
                 if let quote {
@@ -322,11 +322,13 @@ struct CompanyClosingPage: View {
             Text("It opens again by itself around \(back).").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         .mbSheetFooter {
-            Button("Close for \(weeks) weeks") { confirmClose(co, notice, cur) }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .accessibilityIdentifier("settings-close-go")
-            Button("Keep it open") { dismiss() }
-                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+            HStack(spacing: MB.Space.m) {
+                Button("Keep it open") { dismiss() }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                Button("Close for \(weeks) weeks") { confirmClose(co, notice, cur) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("settings-close-go")
+            }
         }
     }
 

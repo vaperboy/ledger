@@ -22,8 +22,10 @@ public enum ComputerLandlords {
         }
     }
 
+    public static let cityOwner = OwnerRef.player("city")
+
     public static func shownName(_ owner: OwnerRef, role: GovernmentRole, countries: CountryBook) -> String {
-        isComputerPlayer(owner) ? governmentName(for: role) : displayName(owner, countries: countries)
+        owner == cityOwner ? "The city" : isComputerPlayer(owner) ? governmentName(for: role) : displayName(owner, countries: countries)
     }
 
     public static func owners(countryCode: String, seed: Int) -> [OwnerRef] {

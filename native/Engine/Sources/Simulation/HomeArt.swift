@@ -13,7 +13,13 @@ public struct HomeArtData: Decodable, Sendable {
     public struct Car: Decodable, Sendable {
         public var size: [Double]
         public var anchor: [Double]
+        public var body: Double
+    }
+
+    public struct Garage: Decodable, Sendable {
+        public var size: [Double]
         public var metresWide: Double
+        public var bays: [[Double]]
     }
 
     public struct Shelf: Decodable, Sendable {
@@ -32,6 +38,8 @@ public struct HomeArtData: Decodable, Sendable {
     public var frames: [String: [[[Double]]]] = [:]
     public var shelves: [String: Shelf] = [:]
     public var bottle = Bottle(top: 0, bottom: 1)
+    public var tags: [String: [String: [Double]]] = [:]
+    public var garage = Garage(size: [1, 1], metresWide: 1, bays: [])
 
     public init() {}
 }
@@ -43,6 +51,8 @@ public struct HomeCarBox: Identifiable, Equatable, Sendable {
     public var width: Double
     public var height: Double
     public var spotY: Double
+    public var shadow: [[Double]] = []
+    public var shadowBlur: Double = 0
     public var id: Int { index }
 }
 
@@ -106,7 +116,7 @@ public enum HomeArt {
     public static func driveSpaces(countryCode: String, tier: Int) -> Int { data.homes[homeKey(countryCode: countryCode, tier: tier)]?.spots.count ?? 1 }
 
     public static func aspect(_ key: String) -> Double? {
-        let size = data.homes[key]?.size ?? data.cars[key]?.size ?? data.rooms[key]
+        let size = data.homes[key]?.size ?? data.cars[key]?.size ?? data.rooms[key] ?? (key.hasPrefix("garage.") ? data.garage.size : nil)
         guard let size, size.count == 2, size[1] > 0 else { return nil }
         return size[0] / size[1]
     }
@@ -117,12 +127,38 @@ public enum HomeArt {
 
     public static func place(_ styles: [CarStyle], on homeKey: String, angle: CarAngle = .sw) -> [HomeCarBox] {
         guard let plot = data.homes[homeKey], let plotAspect = aspect(homeKey) else { return [] }
-        return zip(styles, plot.spots).enumerated().compactMap { index, pair -> HomeCarBox? in
+        return place(styles, at: plot.spots, sceneMetres: plot.metresWide, sceneAspect: plotAspect, angle: angle)
+    }
+
+    public static func placeInGarage(_ styles: [CarStyle]) -> [HomeCarBox] {
+        guard let sceneAspect = aspect("garage.simple") else { return [] }
+        let metres = data.garage.metresWide
+        return place(styles, at: data.garage.bays, sceneMetres: metres, sceneAspect: sceneAspect, angle: .sw).map { box in
+            var out = box
+            let size = styles[box.index].size
+            let spot = data.garage.bays[box.index]
+            let along = size.length * 0.46, across = size.width * 0.55
+            out.shadow = [(1.0, 1.0), (1.0, -1.0), (-1.0, -1.0), (-1.0, 1.0)].map { a, b in
+                let dx = (a * along + b * across) * cos(Double.pi / 6)
+                let dy = (b * across - a * along) * sin(Double.pi / 6)
+                return [spot[0] + dx / metres, spot[1] + dy / metres * sceneAspect]
+            }
+            out.shadowBlur = 0.22 / metres
+            return out
+        }
+    }
+
+    public static func carMetresWide(_ style: CarStyle, angle: CarAngle) -> Double? {
+        data.cars[carKey(style, angle: angle)].map { style.projectedMetres / $0.body }
+    }
+
+    private static func place(_ styles: [CarStyle], at spots: [[Double]], sceneMetres: Double, sceneAspect: Double, angle: CarAngle) -> [HomeCarBox] {
+        zip(styles, spots).enumerated().compactMap { index, pair -> HomeCarBox? in
             let (style, spot) = pair
             let key = carKey(style, angle: angle)
-            guard let car = data.cars[key], let carAspect = aspect(key) else { return nil }
-            let width = car.metresWide / plot.metresWide
-            let height = width * plotAspect / carAspect
+            guard let car = data.cars[key], let carAspect = aspect(key), let metres = carMetresWide(style, angle: angle) else { return nil }
+            let width = metres / sceneMetres
+            let height = width * sceneAspect / carAspect
             return HomeCarBox(index: index, x: spot[0] - car.anchor[0] * width, y: spot[1] - car.anchor[1] * height, width: width, height: height, spotY: spot[1])
         }.sorted { ($0.spotY, $0.index) < ($1.spotY, $1.index) }
     }

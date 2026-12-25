@@ -62,8 +62,6 @@ struct HostingSummary: ScreenSummary {
 struct HostingSection: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
-    @State private var pending: PendingAction?
-    @State private var hostingGuest: HostingGuestLine?
 
     var body: some View {
         let summary: HostingSummary? = store.summary("stay.hosting") { HostingSummary.build($0) }
@@ -73,19 +71,36 @@ struct HostingSection: View {
                     Text("Host a deal").mbText(.cardTitle)
                     ForEach(summary.guests) { g in
                         MBRow(title: g.title, subtitle: g.detail, leading: { iconWell(.team) }, trailing: {
-                            Button("Host") { hostingGuest = g }
+                            NavigationLink {
+                                HostingVenuePage(engine: engine, guest: g)
+                                    .environment(store)
+                            } label: {
+                                Text("Host")
+                            }
                                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
                                 .accessibilityIdentifier("host-\(g.id)")
                         })
                     }
                 }
                 .mbCard()
-                .mbSheet(item: $hostingGuest, title: { _ in "Where to host" }, detent: .fit) { (g: HostingGuestLine) in
-                    venueList(g, summary.venues, summary.currency)
-                }
-                .mbConfirm($pending)
             }
         }
+    }
+}
+
+struct HostingVenuePage: View {
+    var engine: GameEngine
+    var guest: HostingGuestLine
+    @Environment(GameStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var pending: PendingAction?
+
+    var body: some View {
+        let summary: HostingSummary? = store.summary("stay.hosting") { HostingSummary.build($0) }
+        MBTaskPage(title: "Where to host", subtitle: guest.title) {
+            if let summary { venueList(guest, summary.venues, summary.currency) }
+        }
+        .mbConfirm($pending)
     }
 
     private func venueList(_ g: HostingGuestLine, _ venues: [HostingVenueLine], _ cur: Currency) -> some View {
@@ -110,7 +125,6 @@ struct HostingSection: View {
     }
 
     private func choose(_ v: HostingVenueLine, _ g: HostingGuestLine) {
-        hostingGuest = nil
         askToHost(v, g)
     }
 
@@ -120,7 +134,9 @@ struct HostingSection: View {
         pending = PendingAction(title: "Host \(g.title) on \(v.name)?", message: effect, button: "Host for \(cur.compact(v.cost))",
                                 amount: v.cost, currency: cur, risk: "It does not guarantee a deal, and the effect fades.") {
             switch store.act({ $0.hostDeal(pieceID: v.id, guest: g.guest) }) {
-            case .ok(let title, _)?: store.show(title, tone: "good")
+            case .ok(let title, _)?:
+                store.show(title, tone: "good")
+                dismiss()
             case .away?: store.show("That piece is away.", tone: "warn")
             case .wait?: store.show("You hosted on it a few weeks ago.", tone: "warn")
             case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash for the evening.", tone: "warn")
@@ -179,7 +195,7 @@ struct LendPieceSection: View {
             }
         }
         .animation(MBMotion.timed(.easeInOut, MBMotion.quick), value: summary.lentTo)
-        .mbSheet(isPresented: $choosing, title: "Lend to", detent: .fit) {
+        .mbSheet(isPresented: $choosing, title: "Lend to", detent: .page) {
             VStack(spacing: 0) {
                 ForEach(summary.people) { r in
                     Button { choosing = false; lend(r) } label: { MBRow(title: r.name, subtitle: r.detail) }

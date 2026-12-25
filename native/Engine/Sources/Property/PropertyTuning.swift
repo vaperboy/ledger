@@ -18,6 +18,11 @@ public struct PropertyTuning: Codable, Equatable, Sendable {
         public var countryMultiplier: [String: Double]
     }
 
+    public struct HeightRules: Codable, Equatable, Sendable {
+        public var freeFloors: Int
+        public var sharePerFloor: Double
+    }
+
     public struct UpgradeRules: Codable, Equatable, Sendable {
         public var roomFloorEquivalent: Double
         public var luxuryStepFloorShare: Double
@@ -100,6 +105,7 @@ public struct PropertyTuning: Codable, Equatable, Sendable {
     public var plot: PlotRules
     public var projectManager: ProjectManagerRules
     public var permits: PermitRules
+    public var height: HeightRules
     public var upgrades: UpgradeRules
     public var district: DistrictRules
     public var condition: ConditionRules
@@ -110,7 +116,7 @@ public struct PropertyTuning: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case crewWeeklyWage, floorHeightM, townRentLevel, stages, luxuryCostMultiplier, luxuryWeeksMultiplier, luxuryRentMultiplier, luxuryValuePremium
-        case plot, projectManager, permits, upgrades, district, condition, valuation, insurance, tenants, kinds
+        case plot, projectManager, permits, height, upgrades, district, condition, valuation, insurance, tenants, kinds
     }
 
     public func spec(for kind: BuildingKind) -> BuildingSpec { kinds[kind.rawValue]! }

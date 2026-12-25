@@ -55,7 +55,31 @@ extension ManagerModel {
         public var passes: Bool { verdict.passes }
     }
 
+    public struct Decided: Identifiable, Equatable, Sendable {
+        public var id: Int
+        public var title: String
+        public var week: Int
+        public var carried: Bool
+        public var yesShare: Double
+        public var voters: Int
+    }
+
     public static let agendaLimit = 4
+    public static let keptDecisions = 12
+
+    public static func decided(_ s: GameState, key: String) -> [Decided] {
+        board(s, key: key)["log"].array.map {
+            Decided(id: $0["id"].int, title: $0["t"].string, week: $0["w"].int, carried: $0["ok"].bool, yesShare: $0["y"].double, voters: $0["n"].int)
+        }.reversed()
+    }
+
+    public static func recordDecided(_ s: inout GameState, _ d: BoardDecision, ballot b: MeetingBallot, carried: Bool) {
+        var record = board(s, key: d.key)
+        let entry: [String: JSONValue] = ["id": .number(Double((record["log"].array.last?["id"].int ?? 0) + 1)), "t": .string(d.title), "w": .number(Double(s.week)), "ok": .bool(carried),
+                                          "y": .number(shareOfVote(b.verdict)), "n": .number(Double(b.attendees.filter { $0.present }.count))]
+        record["log"] = .array(Array((record["log"].array + [.object(entry)]).suffix(keptDecisions)))
+        writeBoard(&s, key: d.key, record)
+    }
 
     public static func joinChance(percent: Double, activity: Double) -> Double {
         let stake = min(1, max(0, percent) / 30)

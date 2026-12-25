@@ -55,6 +55,16 @@ final class UsedCarDealerTests: XCTestCase {
         XCTAssertTrue(e.state.staff(ofBusiness: id).contains { $0.role == "cardealer" }, "the yard has a salesperson")
     }
 
+    func testPeopleLookingFallsAsThePriceRises() throws {
+        var (e, id) = try game()
+        XCTAssertEqual(buy(&e, id, cars(e, id)[0]), .applied)
+        let car = try XCTUnwrap(e.usedCarStock(companyID: id).first)
+        let cheap = try XCTUnwrap(e.usedCarQuote(companyID: id, carID: car.id, price: 150_000))
+        let dear = try XCTUnwrap(e.usedCarQuote(companyID: id, carID: car.id, price: 260_000))
+        XCTAssertGreaterThan(cheap.looking, dear.looking)
+        XCTAssertGreaterThan(cheap.looking, 0)
+    }
+
     func testNothingAppearsByItself() throws {
         var (e, id) = try game()
         XCTAssertEqual(stock(e, id).count, 0)
@@ -141,6 +151,7 @@ final class UsedCarDealerTests: XCTestCase {
             if d.status == "ready" { XCTAssertEqual(d.repairs, c.repairs + c.repairQuote, accuracy: 1) }
         } else {
             let sale = try XCTUnwrap(e.usedCarSales(companyID: id).first { $0.title == c.title })
+            XCTAssertEqual(sale.family, c.family)
             XCTAssertEqual(sale.repairs, c.repairs + c.repairQuote, accuracy: 1, "the repaired car sold with the garage bill in its cost")
         }
         balanced(e, "external repair")

@@ -66,11 +66,12 @@ public enum OverheadShape {
         let busy = activity(util: util)
         let bought = lines(bd.id)
         let boughtPower = bought.contains { $0.good == powerGood }
+        let saving = PremisesLooks.powerFactor(s, businessID: s.companies[i].id)
         var total = base * flatShare(bd.id) + base * shares.variable * busy
-        if !boughtPower { total += base * shares.power * busy * EnergyMarket.costFactor(s) }
+        if !boughtPower { total += base * shares.power * busy * saving * EnergyMarket.costFactor(s) }
         var goodsCost = 0.0
         for line in lines(bd.id) {
-            let activityFactor = line.good == powerGood ? busy : 1
+            let activityFactor = line.good == powerGood ? busy * saving : 1
             let value = base * line.share * activityFactor
             let used = GoodsFlow.consumeLine(&s, companyIndex: i, good: line.good, valueAtReference: value, priceFactor: line.good == powerGood ? EnergyMarket.costFactor(s) : 1, w)
             total += used.open

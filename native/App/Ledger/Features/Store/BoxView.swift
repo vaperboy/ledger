@@ -99,8 +99,8 @@ struct BoxView: View {
         }
         .boxStage($stageRequest)
         .mbConfirm($pending)
-        .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .full) { LootBoxInfoSheet(kind: current) }
-        .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) {
+        .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .page) { LootBoxInfoSheet(kind: current) }
+        .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .card) {
             ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; StorePurchase.afterPopup { store.openStoreGold() } })
         }
         .environment(\.rewardPlaceOpener, { (place: RewardPlace) in show(place) })

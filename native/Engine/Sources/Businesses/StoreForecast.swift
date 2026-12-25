@@ -1,0 +1,86 @@
+import Foundation
+import GameCore
+import Countries
+import Employees
+import Finance
+
+public struct StoreForecast: Equatable, Sendable {
+    public enum Year: String, CaseIterable, Sendable {
+        case bad, normal, good
+        var phase: String { self == .bad ? "recession" : self == .good ? "boom" : "steady" }
+    }
+
+    public struct Purchase: Equatable, Sendable {
+        public var downPayment: Double
+        public var monthly: Double
+        public init(downPayment: Double, monthly: Double) {
+            self.downPayment = downPayment
+            self.monthly = monthly
+        }
+    }
+
+    public static let months = 24
+    static let weeksPerMonth = 52.0 / 12
+
+    public var paidToOpen: Double
+    public var fitOutWeeks: Int
+    public var money: [Year: [Double]]
+
+    public func balance(_ year: Year, month: Int) -> Double {
+        guard let line = money[year], !line.isEmpty else { return -paidToOpen }
+        return line[max(0, min(month, line.count - 1))]
+    }
+
+    public func monthsToMoneyBack(_ year: Year) -> Int? { money[year]?.indices.dropFirst().first { (money[year]?[$0] ?? -1) >= 0 } }
+
+    public static func make(_ s: GameState, companyID: Int, site: StorePlans.Site, choices: StorePlans.Choices, purchase: Purchase? = nil, data: GameData) -> StoreForecast? {
+        guard let co = s.company(companyID), let bd = data.catalog[co.type], CompanyWeek.sellsByDemand(bd), co.status == .open else { return nil }
+        let costs = WeekEstimate.costs(s, companyID: companyID, data: data)
+        var with = s
+        let need = site.terms.deposit + site.terms.fitOut * 2 + (StorePlans.preparation(s, companyID: companyID, site: site, pace: choices.pace, data: data)?.machineCost ?? 0) * 2
+        Payments.playerReceives(&with, need * 2, label: "Forecast", companyID: companyID)
+        let cash = with.cash
+        guard StorePlans.open(&with, companyID: companyID, site: site, choices: choices, data: data) == .ok else { return nil }
+        let machines = cash - with.cash - site.terms.deposit
+        let paid = machines + (purchase?.downPayment ?? site.terms.deposit)
+        let place = purchase.map { ($0.monthly - site.terms.monthlyRent) * 12 / 52 } ?? 0
+        let added = with.equipmentValue(of: companyID) - s.equipmentValue(of: companyID)
+        let standing = place + max(0, added) * RentalUnits.upkeepRate / 52
+        let weeks = Int((Double(months) * weeksPerMonth).rounded(.up))
+        var money: [Year: [Double]] = [:]
+        for year in Year.allCases {
+            var a = s, b = with
+            var total = -paid
+            var line = [total]
+            for k in 1...weeks {
+                step(&a, companyID: companyID, year: year)
+                step(&b, companyID: companyID, year: year)
+                guard let base = WeekEstimate.result(a, companyID: companyID, costs: costs, data: data),
+                      let more = WeekEstimate.result(b, companyID: companyID, costs: costs, data: data) else { return nil }
+                total += more - base - standing
+                if line.count <= months, k == Int((Double(line.count) * weeksPerMonth).rounded()) { line.append(total) }
+            }
+            money[year] = line
+        }
+        let fitOut = Stores.branches(with, businessID: companyID).first { $0.ref == site.listing.building }.map { Stores.readyWeek($0) - s.week } ?? 0
+        return StoreForecast(paidToOpen: paid, fitOutWeeks: max(0, fitOut), money: money)
+    }
+
+    private static func step(_ s: inout GameState, companyID: Int, year: Year) {
+        s.week += 1
+        s.economy.demand = EconomyPhases.step(s.economy.demand, phase: year.phase)
+        guard let i = s.companyIndex(companyID) else { return }
+        s.companies[i].set(CompanyKey.modifiers, .array(s.companies[i].value(CompanyKey.modifiers).array.compactMap {
+            var m = $0
+            m["w"] = .number($0["w"].double - 1)
+            return m["w"].double > 0 ? m : nil
+        }))
+        OwnerAttention.stamp(&s, companyID: companyID)
+    }
+}
+
+private extension GameState {
+    func equipmentValue(of companyID: Int) -> Double {
+        equipmentRecords(of: companyID).object.filter { $0.key != "fit" }.values.reduce(0) { $0 + $1["cost"].double }
+    }
+}

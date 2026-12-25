@@ -59,25 +59,25 @@ struct PlayerProfileView: View {
             await prepareReward()
         }
         .mbConfirm($pending)
-        .mbSheet(isPresented: $showAbout, title: "Adding a friend", detent: .fit) {
+        .mbSheet(isPresented: $showAbout, title: "Adding a friend", detent: .card) {
             Text("If you add \(profile?.displayName ?? fallback?.displayName ?? "this player"), they get a request. Friends see the companies you run (as your privacy setting allows) and can be invited into a joint venture. You can remove them any time.")
                 .mbText(.body, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
         }
-        .mbSheet(isPresented: $challenging, title: "Challenge for a week", detent: .fit) {
+        .mbSheet(isPresented: $challenging, title: "Challenge for a week", detent: .page) {
             ChallengePickSheet { (goal: ChallengeGoal) in challenge(goal) }
         }
-        .mbSheet(isPresented: $gifting, title: "Send a gift", detent: .fit) {
+        .mbSheet(isPresented: $gifting, title: "Send a gift", detent: .page) {
             if let friend = shownProfile { GiftPickSheet(friend: friend) { gifting = false } }
         }
-        .mbSheet(isPresented: $inviting, title: "Invite a friend", detent: .fit) { FriendInviteSheet(service: online.service) }
-        .mbSheet(item: $reporting, title: { _ in "Report player" }, detent: .fit) { (t: ReportTarget) in
+        .mbSheet(isPresented: $inviting, title: "Invite a friend", detent: .page) { FriendInviteSheet(service: online.service) }
+        .mbSheet(item: $reporting, title: { _ in "Report player" }, detent: .page) { (t: ReportTarget) in
             ReportSheet(target: t, onSend: send)
         }
-        .mbSheet(item: $offering, title: { _ in "Make an offer" }, detent: .full) { (r: OfferRequest) in
+        .mbSheet(item: $offering, title: { _ in "Make an offer" }, detent: .page) { (r: OfferRequest) in
             if let targets { MakeOfferSheet(seller: playerID, targets: targets, preselected: r.preselected, onSent: { offering = nil }).environment(store).environment(online) }
         }
         .navigationDestination(isPresented: $showCompanies) {
-            if let shownProfile { FriendCompaniesView(player: shownProfile) }
+            if let shownProfile { FriendCompaniesView(player: shownProfile, looks: extras?.looks ?? []) }
         }
     }
 
@@ -186,9 +186,9 @@ struct PlayerProfileView: View {
         ProfileShelfStrip(defIDs: data.shelf, trophies: data.trophyCount)
         if let list = p.companies, !list.isEmpty {
             OnlineGroup(title: "Companies and how they are doing") {
-                OnlineCompanyList(companies: Array(list.prefix(3)))
+                OnlineCompanyList(companies: Array(list.prefix(3)), looks: extras?.looks ?? [])
                 if list.count > 3 {
-                    NavigationLink { FriendCompaniesView(player: p) } label: {
+                    NavigationLink { FriendCompaniesView(player: p, looks: extras?.looks ?? []) } label: {
                         MBRow(title: "All \(Figures.counted(list.count, "company", "companies"))", chevron: true, leading: { EmptyView() }, trailing: { EmptyView() })
                     }
                     .buttonStyle(MBRowButtonStyle())
@@ -306,7 +306,7 @@ struct PlayerProfileView: View {
             Text(open.kind.title + " \u{00B7} " + ChallengeText.line(open)).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center)
         }
         if let note = raceNote(p) { Text(note).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center) }
-        NavigationLink { FriendHomesPage(ownerID: p.id, name: p.displayName) } label: { Text("See their homes") }
+        NavigationLink { HomeEntry.screen("", visit: HouseVisit(ownerID: p.id, name: p.displayName)) } label: { Text("See their homes") }
             .buttonStyle(MBQuietButtonStyle())
             .accessibilityIdentifier("profile-homes")
         Button("Invite friends") { inviting = true }
@@ -475,11 +475,12 @@ struct ChallengePickSheet: View {
 
 struct FriendCompaniesView: View {
     var player: PlayerProfile
+    var looks: [CompanyLookShare] = []
 
     var body: some View {
         MBScroll {
             OnlineGroup(title: "Companies", footer: "How a company is doing is shown in words. Figures stay private.") {
-                OnlineCompanyList(companies: player.companies ?? [])
+                OnlineCompanyList(companies: player.companies ?? [], looks: looks)
             }
         }
         .peoplePage(title: player.displayName) { PeopleHeader(title: player.displayName, subtitle: "Companies") }

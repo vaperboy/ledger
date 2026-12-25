@@ -91,7 +91,9 @@ public extension GameEngine {
     mutating func parkCar(_ carID: String, in key: String, onDrive: Bool) -> Result<Void, HomeRefusal> {
         guard let home = home(key) else { return .failure(.notOwned) }
         guard !home.isLet else { return .failure(.isLet) }
-        guard cars().contains(where: { $0.id == carID }) else { return .failure(.notOwned) }
+        guard let car = cars().first(where: { $0.id == carID }) else { return .failure(.notOwned) }
+        let verdict = HomeParking.verdict(car.style, onDrive ? home.driveBay : home.garageBay)
+        guard verdict == .fits else { return .failure(.doesNotFit(HomeParking.message(car.style, verdict, place: onDrive ? "drive" : "garage"))) }
         let others = parkedCars(in: key).filter { $0.id != carID }
         guard others.filter({ $0.onDrive == onDrive }).count < (onDrive ? home.driveSpaces : home.garageSpaces) else { return .failure(.noSpace) }
         let valid = Set(cars().map(\.id))

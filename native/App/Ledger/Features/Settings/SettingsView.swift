@@ -19,19 +19,22 @@ struct SettingsView: View {
             if embedded { sheetPages } else { screen }
         }
         .navigationDestination(isPresented: $showAdmin) { AdminAccessView() }
-        .mbSheet(isPresented: $showWhatsNew, title: "What's new", detent: .full) { WhatsNewHistory() }
+        .mbSheet(isPresented: $showWhatsNew, title: "What's new", detent: .page) { WhatsNewHistory() }
         .onAppear { askStep = ConfirmThreshold.step }
     }
 
     private var screen: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MB.Space.xl) {
-                HStack(spacing: MB.Space.s) {
-                    MBAppBack(color: MB.brass)
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    HStack(spacing: MB.Space.s) {
+                        MBAppBack(color: MB.brass)
+                        Spacer(minLength: 0)
+                        MBAppTools(place: "Settings")
+                    }
+                    .mbHeaderRow(inset: 0)
                     SettingsTitle(title: "Settings")
-                    MBAppTools(place: "Settings")
                 }
-                .mbHeaderRow(inset: 0)
                 root
             }
             .padding(.horizontal, MB.Space.page)

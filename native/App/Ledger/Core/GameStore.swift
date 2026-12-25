@@ -47,7 +47,7 @@ enum AppRequest: Equatable {
     case goals(tab: GoalsTab, focus: String?)
     case world(WorldSection)
     case stats
-    case home(String)
+    case marketHomes
     case marketMode(MarketMode)
     case privateOffers
 
@@ -582,7 +582,9 @@ final class GameStore {
         drainJournal(.day, netWorthBefore: r.nwBefore ?? 0)
         postUnlocks()
         if UIApplication.shared.applicationState == .background { saveForBackground() } else if r.outcome.completedWeek { save(backup: r.engine.state.week % 4 == 0) } else { save() }
-        postCelebrations(r.celebrations)
+        let split = DayReportSummary.split(r.celebrations)
+        postCelebrations(split.featured)
+        split.listed.forEach { settleCelebration($0) }
         postWeatherWarnings()
         refreshCashStage(posting: true)
         Task { @MainActor in
@@ -1047,7 +1049,7 @@ final class GameStore {
         case .map: selectTab(.build, resetRoot: true)
         case .goals: openGoals(tab: .missions)
         case .pass: openGoals(tab: .pass)
-        case .homes: openApp(.homes)
+        case .homes: openHouse()
         case .auctions: openApp(.marketplace, tab: .auctions)
         case .shares: openVentures()
         case .friends: openFriends()
@@ -1111,12 +1113,28 @@ final class GameStore {
     }
     func openHome(buildingID: Int) {
         guard engine?.home(buildingID: buildingID) != nil else { return }
-        openApp(.homes, request: .home(HomeKey.building(buildingID)))
+        openHouse(HomeKey.building(buildingID))
     }
 
     func openRentedHome(_ key: String) {
         guard engine?.homeTenancyKeys().contains(key) == true else { return }
-        openApp(.homes, request: .home(key))
+        openHouse(key)
+    }
+
+    func houseRoute(_ key: String? = nil) -> NavRoute {
+        let owned: [Home] = engine?.homes() ?? []
+        if let key, owned.contains(where: { $0.id == key }) { return .house(key) }
+        return .house(owned.count == 1 ? owned[0].id : "")
+    }
+
+    func openHouse(_ key: String? = nil) { push(houseRoute(key), hereWhenLocked: true) }
+
+    func openMarketHomes() { openApp(.marketplace, tab: .buy, request: .marketHomes) }
+
+    func takeMarketHomesRequest() -> Bool {
+        guard case .marketHomes? = appRequest else { return false }
+        appRequest = nil
+        return true
     }
 
     func buildHome(_ classID: HomeClassID, plot: BuildingKind) {
@@ -1124,11 +1142,6 @@ final class GameStore {
         push(.findLand(plot))
     }
 
-    func takeHomeRequest() -> String? {
-        guard case .home(let key)? = appRequest else { return nil }
-        appRequest = nil
-        return key
-    }
     func takeAirStayRequest() -> Int? {
         guard case .airStay(let id)? = appRequest else { return nil }
         appRequest = nil

@@ -42,6 +42,11 @@ struct CityWish {
     var kinds: [CityPlaceKind]
     var squareMetres: Double
     var monthlyRent = 0.0
+    var trade: String? = nil
+
+    func welcome(_ place: CityPlace) -> Bool {
+        trade.map { CityZones.refusal(trade: $0, at: place, country: profile.countryCode, city: profile.cityID) == nil } ?? true
+    }
 
     func distance(to place: CityPlace) -> Double {
         let size = squareMetres > 0 ? abs(Double(place.usableM2) - squareMetres) / squareMetres : 0
@@ -69,7 +74,7 @@ extension GameState {
         cityRecords().compactMap { record in
             guard let id = record.detail[BuildingDetail.cityPlace]?.string else { return nil }
             return CityHolder(placeID: id, name: player.name, mine: true, tenure: record.owner == playerOwner ? .own : .lease,
-                              companyKey: record.usedBy.map { "own.\($0)" })
+                              companyKey: record.usedBy.map { "own.\($0)" }, trade: record.usedBy.flatMap { company($0)?.type })
         }
     }
 
@@ -126,7 +131,7 @@ extension GameState {
                 area = .countryside
             default: kinds = [.shopBuilding]
             }
-            return CityWish(profile: profile, area: area, kinds: kinds, squareMetres: squareMetres, monthlyRent: self.premises(of: record).monthlyRent)
+            return CityWish(profile: profile, area: area, kinds: kinds, squareMetres: squareMetres, monthlyRent: self.premises(of: record).monthlyRent, trade: company?.type)
         }
         let commercial = detail["kind"]?.string == "com"
         return CityWish(profile: profile, area: commercial ? .oldTown : .suburbs, kinds: [commercial ? .office : .house], squareMetres: 0)
@@ -162,22 +167,27 @@ extension GameState {
     static func freePlace(_ wish: CityWish, taken: Set<String>, layouts: inout [String: [CityPlace]]) -> CityPlace? {
         guard wish.monthlyRent > 0 else { return freePlace(wish, in: wish.area, taken: taken, layouts: &layouts) }
         var best: (score: Double, place: CityPlace)?
-        for area in CityArea.allCases where area == wish.area || CityTuning.bundled.area(area).mix.contains(where: { wish.kinds.contains($0.kind) }) {
+        for area in CityArea.allCases where area == wish.area || offers(wish.kinds, in: area) {
             guard let place = freePlace(wish, in: area, taken: taken, layouts: &layouts) else { continue }
-            let score = wish.distance(to: place) + (area == wish.area ? 0 : 0.1)
+            let score = wish.distance(to: place) + (area == wish.area ? 0 : 0.1) + (wish.welcome(place) ? 0 : 1000)
             if score < (best?.score ?? .infinity) { best = (score, place) }
         }
         return best?.place
     }
 
+    static func offers(_ kinds: [CityPlaceKind], in area: CityArea) -> Bool {
+        CityTuning.bundled.area(area).mix.contains { !$0.role.heldByState && kinds.contains($0.kind) }
+    }
+
     static func freePlace(_ wish: CityWish, in area: CityArea, taken: Set<String>, layouts: inout [String: [CityPlace]]) -> CityPlace? {
         let profile = wish.profile
         let key = "\(profile.countryCode).\(profile.cityID).\(area.rawValue)"
-        let offersKind = CityTuning.bundled.area(area).mix.contains { wish.kinds.contains($0.kind) }
+        let offersKind = offers(wish.kinds, in: area)
         var places = layouts[key] ?? CityLayout.places(profile, area, blocks: 0..<CityLayout.initialBlocks(profile, area))
         var blocks = max(CityLayout.initialBlocks(profile, area), (places.last?.block ?? 0) + 1)
         while true {
-            let free = places.filter { !taken.contains($0.id) && (!offersKind || wish.kinds.contains($0.kind)) }
+            var free = places.filter { !$0.role.heldByState && !taken.contains($0.id) && (!offersKind || wish.kinds.contains($0.kind)) }
+            if free.contains(where: wish.welcome) { free = free.filter(wish.welcome) }
             if let best = free.min(by: { (wish.distance(to: $0), $0.block, $0.lot) < (wish.distance(to: $1), $1.block, $1.lot) }) {
                 layouts[key] = places
                 return best
@@ -248,12 +258,13 @@ extension GameState {
         let price = Double(deed.price > 0 ? deed.price : place.basePrice)
         let id = makeID()
         let company = deed.companyID.flatMap { self.company($0) }
-        let plot = Plot(id: id, country: deed.countryCode, city: deed.cityID, district: district, sizeM2: Double(place.landM2), price: price, districtIndexAtPricing: index)
+        var plot = Plot(id: id, country: deed.countryCode, city: deed.cityID, district: district, sizeM2: Double(place.landM2), price: price, districtIndexAtPricing: index)
+        plot.zoned = true
         let ref: AssetRef
 
         if owned && place.isLandOnly && company == nil {
             ref = plot.assetRef
-            addPlot(plot, intendedKind: .house, value: price)
+            addPlot(plot, intendedKind: CityTuning.bundled.area(place.area).landKind, value: price)
         } else if owned && place.kind == .house {
             let kind: BuildingKind = place.floorM2 >= 600 ? .apartments : place.floorM2 >= 240 ? .mansion : .house
             let building = Building(id: id, owner: playerOwner, kind: kind, plot: plot, floors: max(1, place.floors), buildCost: price, use: .empty)

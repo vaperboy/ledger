@@ -4,7 +4,7 @@ import Countries
 import Businesses
 import Simulation
 
-struct AtlasCoverPick: Identifiable, Equatable {
+struct AtlasCoverPick: Identifiable, Hashable {
     let companyID: Int
     let product: String
     var id: String { "\(companyID).\(product)" }

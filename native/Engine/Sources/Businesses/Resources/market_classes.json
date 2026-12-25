@@ -34,6 +34,10 @@
   "photo": { "need": 1.1, "lean": 0.4 },
   "dental": { "need": 1.0, "lean": 0.3 },
   "fun": { "need": 0.9, "lean": 0.3 },
-  "carrental": { "need": 1.0, "lean": 0.3 }
+  "carrental": { "need": 1.0, "lean": 0.3 },
+  "optician": {"need": 0.6, "lean": 0.3},
+  "vet": {"need": 0.8, "lean": 0.2},
+  "jeweller": {"need": 1.5, "lean": 1.0},
+  "theatre": {"need": 1.1, "lean": 0.5}
  }
 }

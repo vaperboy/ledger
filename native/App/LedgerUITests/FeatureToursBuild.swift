@@ -7,9 +7,17 @@ extension FeatureToursTests {
         return find(wait: 6, { (h: Hit) -> Bool in h.id == "build-buy-plot" }) != nil
     }
 
+    private func openBuildList() -> Bool {
+        guard openBuildTab() else { return false }
+        if has("build-show-map", wait: 1) { return true }
+        return tapID("build-show-list", wait: 4) && has("build-show-map", wait: 4)
+    }
+
     func testT25_Build() {
-        step("build: the tab lists the property and offers Buy a plot") {
-            guard openBuildTab() else { return .fail("the Map tab did not open on its list: " + tabState()) }
+        step("build: the tab opens on the map and lists the property") {
+            guard openBuildTab() else { return .fail("the Build tab did not open on its map: " + tabState()) }
+            guard has("city-counts", wait: 4) else { return .fail("the map shows no counts: " + signature().text) }
+            guard openBuildList() else { return .fail("the property list did not open: " + signature().text) }
             guard find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("build-building-") }) != nil else { return .fail("no finished building in the list: " + signature().text) }
             return health("build tab")
         }
@@ -36,7 +44,7 @@ extension FeatureToursTests {
             return health("plot page")
         }
         step("build: running the build yourself starts a project") {
-            guard has("plot-build", wait: 2) || (openBuildTab() && tapWhere(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("build-plot-") }) && has("plot-build", wait: 4)) else { return .fail("no plot to build on") }
+            guard has("plot-build", wait: 2) || (openBuildList() && tapWhere(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("build-plot-") }) && has("plot-build", wait: 4)) else { return .fail("no plot to build on") }
             guard tapID("plot-build", search: true) else { return .fail("the design screen did not open") }
             guard tapID("build-continue", wait: 6, search: true) else { return .fail("no Choose who builds it button") }
             guard tapID("contract-runner-myself", wait: 6, search: true) else { return .fail("no Run it myself choice: " + signature().text) }
@@ -45,11 +53,11 @@ extension FeatureToursTests {
             return health("project page")
         }
         step("build: the project appears under construction in the list") {
-            guard openBuildTab() else { return .fail("no Build list") }
+            guard openBuildList() else { return .fail("no Build list") }
             return find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("build-project-") }) != nil ? .pass() : .fail("no project row in the Build list")
         }
         step("build: a building opens with its use, rent, insurance and upgrade") {
-            guard openBuildTab(), tapWhere(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("build-building-") }) else { return .fail("no building row to open") }
+            guard openBuildList(), tapWhere(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("build-building-") }) else { return .fail("no building row to open") }
             guard find(wait: 5, { (h: Hit) -> Bool in h.id == "building-overview" }) != nil else { return .fail("the building page did not open: " + signature().text) }
             for id in ["building-usage", "building-insured", "building-upgrade"] where find(wait: 2, { (h: Hit) -> Bool in h.id == id }) == nil && bringIn({ (h: Hit) -> Bool in h.id == id }, wait: 2, search: true) == nil {
                 return .fail("missing \(id) on the building page")
@@ -74,7 +82,7 @@ extension FeatureToursTests {
         }
         step("build: Back returns to the Build list") {
             guard tapBack() else { return .fail("no Back button") }
-            return find(wait: 4, { (h: Hit) -> Bool in h.id == "build-buy-plot" }) != nil ? .pass() : .fail("Back did not land on Build: " + signature().text)
+            return find(wait: 4, { (h: Hit) -> Bool in h.id == "build-show-map" || h.id == "build-buy-plot" }) != nil ? .pass() : .fail("Back did not land on Build: " + signature().text)
         }
     }
 
@@ -84,6 +92,31 @@ extension FeatureToursTests {
             guard find(wait: 6, { (h: Hit) -> Bool in h.id == "build-empty" }) != nil else { return .fail("no empty state on the Map tab: " + signature().text) }
             guard tapID("build-buy-plot", wait: 3), find(wait: 6, { (h: Hit) -> Bool in h.id == "plot-continue" }) != nil else { return .fail("Buy land did not open") }
             return health("buy land", clip: false)
+        }
+    }
+
+    func testT27_CityMap() {
+        step("map: the free buildings filter lists places that fit a business") {
+            guard openBuildTab(), tapID("city-filter-freeBuildings", wait: 4), tapID("city-list", wait: 3) else { return .fail("no map filter or list: " + signature().text) }
+            guard tapWhere(wait: 6, search: true, { (h: Hit) -> Bool in h.id.hasPrefix("city-row-free-") && h.label.contains("Fits ") }) else { return .fail("no free building fits any business: " + signature().text) }
+            guard has("city-place", wait: 5) else { return .fail("the place did not open: " + signature().text) }
+            snap("city-place")
+            return health("city map", clip: false)
+        }
+        var address = ""
+        step("map: renting the place makes it mine") {
+            guard has("city-place", wait: 3) else { return .skip("no place is open") }
+            guard tapPrefix("city-rent-", wait: 4) else { return .skip("no business can rent this place") }
+            guard tapID("city-filter-mine", wait: 4), tapID("city-list", wait: 3) else { return .fail("no Mine filter: " + signature().text) }
+            guard let row = find(wait: 6, { (h: Hit) -> Bool in h.id.hasPrefix("city-row-mine-") }) else { return .fail("the rented place is not listed as mine: " + signature().text) }
+            address = String(row.label.prefix(while: { $0 != "," }))
+            return address.isEmpty ? .fail("the row has no address") : .pass()
+        }
+        step("map: the rented place is in AirStay") {
+            guard !address.isEmpty else { return .skip("nothing was rented") }
+            guard openPhoneApp("AirStay") else { return .fail("AirStay did not open: " + lastOpenWhy) }
+            _ = tapWhere(wait: 4, { (h: Hit) -> Bool in h.label == "Rented" })
+            return onScreenText(address) || bringIn({ (h: Hit) -> Bool in h.label.contains(address) }, wait: 4, search: true) != nil ? .pass() : .fail("AirStay does not show " + address + ": " + signature().text)
         }
     }
 }

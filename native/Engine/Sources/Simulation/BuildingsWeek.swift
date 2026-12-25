@@ -27,6 +27,7 @@ extension BuildRules {
             let name = "the \(building.kind.rawValue) in \(building.plot.district)"
             let value = s.buildingValue(building.assetRef)
             BuildEffects.apply(PropertyInsurance.monthly(building, value: value, tuning: property) + TownTenants.monthlyRent(building, tuning: property), to: &s, name: name)
+            runLodger(&s, building: building, name: name)
         }
     }
 

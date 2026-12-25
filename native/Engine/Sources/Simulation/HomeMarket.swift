@@ -8,9 +8,11 @@ import Property
 public enum HomeRefusal: Error, Equatable, Sendable {
     case unknownPlace, gone, notEnoughCash, graceHold, notOwned, underContract, frozen, isLet, isMain, notPossible, noSpace, noStock, inventoryFull, noRoom, rented
     case refused(String)
+    case doesNotFit(String)
 
     public var message: String {
         switch self {
+        case .doesNotFit(let why): return why
         case .unknownPlace: return "That city has no homes for sale."
         case .gone: return "That home is no longer for sale."
         case .notEnoughCash: return "You do not have the cash for this."

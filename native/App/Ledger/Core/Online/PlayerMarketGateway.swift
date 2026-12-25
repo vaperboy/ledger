@@ -55,7 +55,10 @@ final class PlayerMarketGateway {
             feed.unread = true
             return
         }
+        let economy: WorldEconomyBoard? = try? await service.worldEconomy()
+        store.act { (e: inout GameEngine) in e.useSharedEconomy(economy) }
         await sendWeek(store: store, service: service)
+        await syncExports(store: store, service: service)
         var quotes: [GoodsMarketQuote] = []
         for country in countries {
             guard let board = try? await service.goodsMarket(country: country) else {
@@ -67,6 +70,16 @@ final class PlayerMarketGateway {
         store.act { (e: inout GameEngine) in e.applyGoodsMarketQuotes(quotes) }
         feed.unread = false
         await readItemPrices(store: store, service: service)
+    }
+
+    private func syncExports(store: GameStore, service: PlayerMarketService) async {
+        guard let engine = store.engine else { return }
+        let lines: [[String: Any]] = engine.unreportedExports.map { ["good": $0.good, "from": $0.from, "to": $0.to, "units": $0.units] }
+        if !lines.isEmpty, (try? await service.reportExports(lines)) != nil {
+            store.act { (e: inout GameEngine) in e.markExportsReported() }
+        }
+        guard let quotes = try? await service.exportQuotes(from: engine.state.homeCountryCode) else { return }
+        store.act { (e: inout GameEngine) in e.useExportQuotes(quotes) }
     }
 
     private func readItemPrices(store: GameStore, service: PlayerMarketService) async {
@@ -152,6 +165,15 @@ final class PlayerMarketGateway {
         await companyDeal(store: store, op: "withdraw_company_bid", args: ["offer": .string(offerID)], label: "Withdraw bid", scope: "pm.bidOff." + offerID)
     }
 
+    func agencyBids(companyID: Int, companyName: String, brief: Agencies.Brief) async -> [Agencies.Bid] {
+        guard isOnline, let service = ServerWorldStore.shared.service else { return [] }
+        return (try? await service.postAgencyBrief(companyID: companyID, companyName: companyName, brief: brief)) ?? []
+    }
+
+    func acceptAgencyBid(store: GameStore, orderID: String) async -> String? {
+        await companyDeal(store: store, op: "agency_accept", args: ["order": .string(orderID)], label: "Book a campaign", scope: "agency." + orderID)
+    }
+
     func counterBid(store: GameStore, offerID: String, price: Double, keepsTeam: Bool) async -> String? {
         await companyDeal(store: store, op: "counter_company_bid", args: ["offer": .string(offerID), "price": .number(price), "keep": .bool(keepsTeam)], label: "Send price",
                           scope: "pm.counter." + offerID)
@@ -203,6 +225,26 @@ final class PlayerMarketGateway {
         case .pending:
             return .refused("The server has not answered yet. Check My listings in a minute.")
         }
+    }
+
+    func listPlace(store: GameStore, ref: AssetRef, price: Double) async -> MarketActionResult {
+        guard var trial = store.engine else { return .refused("The game is not loaded.") }
+        let trialResult: MarketActionResult = ref.kind == .plot ? trial.listPlotForSale(plot: ref, price: price) : trial.listBuildingForSale(building: ref, price: price)
+        if trialResult.isRefused { return trialResult }
+        let list = { (e: inout GameEngine) -> MarketActionResult in ref.kind == .plot ? e.listPlotForSale(plot: ref, price: price) : e.listBuildingForSale(building: ref, price: price) }
+        guard isOnline, let session, let engine = store.engine, var package = engine.placePackage(ref)?.object else { return store.act(list) ?? .refused("The game is not loaded.") }
+        let country: String = engine.placeCountryCode(ref)
+        package["title"] = .string((ref.kind == .plot ? "Plot in " : "Building in ") + engine.placeCountryName(ref))
+        await session.syncValue(from: engine)
+        let serverID: String
+        do {
+            serverID = try await session.service.listPlace(requestID: UUID().uuidString, kind: ref.kind.rawValue, itemID: ref.id, country: country, price: price, package: .object(package))
+        } catch {
+            return .refused((error as? OnlineError)?.errorDescription ?? "The server has not answered yet. Check My listings in a minute.")
+        }
+        let local: MarketActionResult = store.act(list) ?? .refused("The game is not loaded.")
+        if let localID = local.listingID { store.act { (e: inout GameEngine) in e.attachServerPlace(localID: localID, serverID: serverID) } }
+        return local
     }
 
     func buy(store: GameStore, listingID: Int, quantity: Int?) async -> MarketActionResult {

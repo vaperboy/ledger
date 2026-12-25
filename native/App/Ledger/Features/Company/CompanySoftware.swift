@@ -31,6 +31,86 @@ private struct SoftwareLaunchWatch: ViewModifier {
     }
 }
 
+enum SoftwareWords {
+    static func readiness(live: Bool, weeksLeft: Int?) -> String {
+        if live { return "On sale" }
+        guard let weeks = weeksLeft else { return "Nobody is building it" }
+        return "Ready in " + BuildText.weeks(weeks)
+    }
+
+    static func builders(coders: Int, selfHours: Double) -> String {
+        let team: String = coders == 1 ? "1 person building" : "\(coders) people building"
+        return selfHours > 0 ? team + " and you" : team
+    }
+
+    static func saving(weeks: Int?) -> String {
+        guard let saved = weeks else { return "Coders in this company" }
+        return saved > 0 ? "One more saves " + BuildText.weeks(saved) : "One more saves no time"
+    }
+
+    static func priceUnit(model: String) -> String { model == "once" ? "once" : "a month" }
+
+    static func testers(type: String) -> String {
+        switch type {
+        case "crm": return "estate agents"
+        case "book": return "barbers"
+        case "acct": return "accountants"
+        case "shop": return "caf\u{00E9}s"
+        case "job": return "builders"
+        case "fleet": return "couriers"
+        case "cad": return "engineers"
+        case "health": return "dentists"
+        case "ticket": return "event companies"
+        default: return "wholesalers"
+        }
+    }
+
+    static func testSplit(own: Int, others: Int) -> String {
+        if own == 0 { return "All outside companies" }
+        if others == 0 { return "All your own companies" }
+        return "\(own) of yours, \(others) outside"
+    }
+
+    static func ownTitle(companies: Int) -> String {
+        if companies == 0 { return "Your own companies" }
+        return companies == 1 ? "1 of your companies uses it" : "\(companies) of your companies use it"
+    }
+}
+
+struct CompanySoftwareRow: View {
+    @Environment(GameStore.self) var store
+    var engine: GameEngine
+    var company: Company
+
+    var body: some View {
+        let product: SoftwareProducts.Product? = engine.softwareProduct(companyID: company.id)
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Software").mbText(.overline, color: MB.inkFaint)
+            Button {
+                MBHaptics.play(.tick)
+                store.openCompany(company.id, section: .software)
+            } label: {
+                MBRow(title: product?.name ?? "Build a product", subtitle: subtitle(product), chevron: true)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityIdentifier("company-software")
+            .mbCard()
+            if let product {
+                Color.clear.frame(height: 0)
+                    .modifier(SoftwareLaunchWatch(companyID: company.id, phase: product.phase, name: product.name, store: store))
+            }
+        }
+    }
+
+    private func subtitle(_ p: SoftwareProducts.Product?) -> String {
+        guard let p else { return "Nothing built yet" }
+        if p.phase == .live { return "On sale" }
+        let phase: String = p.phase == .beta ? "Test version" : "Being built"
+        return "\(phase), \(Figures.percent(p.progress, decimals: 0))"
+    }
+}
+
 struct CompanySoftwareSection: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
@@ -45,9 +125,15 @@ struct CompanySoftwareSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Software").mbText(.overline, color: MB.inkFaint)
-            if let p = engine.softwareProduct(companyID: company.id) { product(company, p) } else { start(company) }
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            MBPictureBand(art: TradeArt.hero(tradeID: company.type, premisesKind: "office", squareMetres: 120, companyID: company.id), kind: "", height: 220)
+            if let p = engine.softwareProduct(companyID: company.id) {
+                product(company, p)
+            } else if SoftwareProducts.canBuild(company) {
+                start(company)
+            } else {
+                Text("The company must be open to build software.").mbText(.body, color: MB.inkSoft)
+            }
         }
         .mbConfirm($pending)
     }
@@ -57,11 +143,11 @@ struct CompanySoftwareSection: View {
         let coder = cur.scaledPrice(65000) / 12
         let kindName = SoftwareProducts.types.first { $0.id == type }?.name ?? type
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text(co.name).mbText(.cardTitle, color: MB.ink)
+            Text("Build your first product").mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             if SoftwareProducts.types.count > 5 {
                 MBRow(title: "Kind", subtitle: kindName, chevron: true)
                     .onTapGesture { choosingKind = true }
-                    .mbSheet(isPresented: $choosingKind, title: "Kind of software", detent: .fit) {
+                    .mbSheet(isPresented: $choosingKind, title: "Kind of software", detent: .page) {
                         VStack(spacing: 0) {
                             ForEach(SoftwareProducts.types, id: \.id) { t in
                                 MBRow(title: t.name) {
@@ -80,9 +166,11 @@ struct CompanySoftwareSection: View {
             }
             MBSegmented(selection: $model, items: SoftwareProducts.models.map(\.id),
                         title: { (id: String) -> String in SoftwareProducts.models.first { $0.id == id }?.name ?? id }, label: "Customers pay")
-            Text("List price \(cur.compact(SoftwareProducts.listPrice(model, scale: cur.scaledPrice)))\(model == "once" ? " once" : " a year") · one coder, about \(cur.compact(coder)) a month. A test version comes at half way; your companies can try it from the equipment shop.")
-                .mbText(.caption, color: MB.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
+            MBFigureGrid(items: [
+                MBFigureItem(label: "List price \(SoftwareWords.priceUnit(model: model))", value: cur.compact(SoftwareProducts.listPrice(model, scale: cur.scaledPrice))),
+                MBFigureItem(label: "One coder a month", value: cur.compact(coder)),
+            ], columns: 2)
+            .mbCard()
             Button("Start building") {
                 pending = PendingAction(title: "Build \(kindName) software in \(co.name)?", message: "It starts with one coder at about \(cur.compact(coder)) a month from your account, until you change the team. Nothing sells until it is published.", button: "Start", amount: coder, currency: cur, tone: .investment, icon: "chevron.left.forwardslash.chevron.right") {
                     let ok = store.act { $0.startSoftware(companyID: co.id, type: type, model: model) } ?? false
@@ -96,15 +184,7 @@ struct CompanySoftwareSection: View {
                 }
             }
             .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-    }
-
-    private func figure(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(value).mbText(.cardFigure, color: MB.inkBright).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-            Text(label).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+            .accessibilityIdentifier("software-start")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -112,53 +192,88 @@ struct CompanySoftwareSection: View {
     private func product(_ co: Company, _ p: SoftwareProducts.Product) -> some View {
         let cur = engine.currency(for: co)
         let coder = cur.scaledPrice(65000) / 12
-        let phase = p.phase == .live ? "On sale" : p.phase == .beta ? "Test version" : "Being built"
+        let outlook: SoftwareOutlook? = engine.softwareOutlook(companyID: co.id)
+        let phase: String = p.phase == .live ? "On sale" : p.phase == .beta ? "Test version" : "Being built"
+        let ownMonthly: Double = outlook?.ownMonthly ?? 0
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            HStack(spacing: MB.Space.l) {
-                MBRingGauge(value: p.progress, label: "Build progress", tone: .brass, size: .s96, style: .segments(10),
-                            centre: "\(Figures.percent(p.progress, decimals: 0))")
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(p.name).mbText(.cardTitle, color: MB.ink)
-                    Text(phase).mbText(.caption, color: MB.inkSoft)
-                    Text(co.name).mbText(.caption, color: MB.inkFaint)
-                }
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(p.name).mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                Text("\(p.typeName), \(phase.lowercased())").mbText(.caption, color: MB.inkSoft)
             }
-            HStack(alignment: .top, spacing: MB.Space.m) {
-                figure("Customers", "\(p.customers)")
-                figure("Sales last week", cur.compact(p.weeklyRevenue))
-                figure("Team cost a month", cur.compact(Double(p.coders) * coder))
-            }
-            HStack {
-                Text("Coders").mbText(.caption, color: MB.inkSoft)
-                Spacer()
-                MBStepper(value: Binding<Double>(get: { Double(p.coders) }, set: { (v: Double) in
-                    let n = Int(v)
-                    if n != p.coders { store.settle(store.act { $0.setSoftwareCoders(companyID: co.id, coders: n) }, "Team: \(n) coders.") }
-                }), range: 0...20, label: "Coders")
-            }
-            Button(p.selfHours > 0 ? "Stop coding" : "Code yourself") {
-                store.act { $0.setSoftwareSelfCoding(companyID: co.id, on: p.selfHours == 0) }
-                store.show(p.selfHours > 0 ? "You stopped coding on it." : "You code 20 hours a week on it.", tone: "n")
-            }
-            .buttonStyle(MBSecondaryButtonStyle(size: .small))
-            Text("Customers pay").mbText(.caption, color: MB.inkSoft)
+            .accessibilityElement(children: .combine)
+            MBMeterRow(title: "Finished \(Figures.percent(p.progress, decimals: 0))",
+                       value: SoftwareWords.readiness(live: p.phase == .live, weeksLeft: outlook?.weeksLeft), fraction: p.progress)
+            MBHairline()
+            MBRow(title: SoftwareWords.builders(coders: p.coders, selfHours: p.selfHours),
+                  subtitle: p.phase == .live ? "Coders in this company" : SoftwareWords.saving(weeks: outlook?.weeksSavedByOneMore),
+                  leading: { MBIconView(.team, size: MB.Icon.m, color: MB.brass) },
+                  trailing: {
+                      MBStepper(value: Binding<Double>(get: { Double(p.coders) }, set: { (v: Double) in
+                          let n = Int(v)
+                          if n != p.coders { store.settle(store.act { $0.setSoftwareCoders(companyID: co.id, coders: n) }, "Team: \(n) coders.") }
+                      }), range: 0...10, label: "Coders")
+                  })
+            MBHairline()
+            MBRow(title: "Customers pay", subtitle: p.modelName,
+                  leading: { MBIconView(.bank, size: MB.Icon.m, color: MB.brass) },
+                  trailing: { Text("\(cur.compact(p.price)) \(SoftwareWords.priceUnit(model: p.model))").mbText(.rowFigure, color: MB.ink) })
             MBSegmented(selection: Binding<String>(get: { p.model }, set: { (id: String) in
                 let name = SoftwareProducts.models.first { $0.id == id }?.name ?? id
                 store.settle(store.act { $0.setSoftwareModel(companyID: co.id, model: id) }, "Customers now pay: \(name.lowercased()).", same: "Customers already pay that way.")
             }), items: SoftwareProducts.models.map(\.id),
                         title: { (id: String) -> String in SoftwareProducts.models.first { $0.id == id }?.name ?? id }, label: "Customers pay")
-            HStack(spacing: MB.Space.m) {
-                Text("Your companies pay").mbText(.caption, color: MB.inkSoft)
-                Spacer(minLength: MB.Space.s)
-                MBSegmented(selection: Binding<Int>(get: { p.internalPercent }, set: { (pct: Int) in
-                    store.act { $0.setSoftwareInternalPercent(companyID: co.id, percent: pct) }
-                    store.saved("\(Figures.percentPoints(Double(pct), decimals: 0)) of the product's capacity goes to your own companies.")
-                }), items: [0, 50, 100], title: { (pct: Int) -> String in "\(Figures.percentPoints(Double(pct), decimals: 0))" }, style: .range, label: "Your companies pay")
-                .frame(maxWidth: 200)
+            MBHairline()
+            MBRow(title: SoftwareWords.ownTitle(companies: outlook?.ownCompanies ?? 0),
+                  subtitle: "They pay \(Figures.percentPoints(Double(p.internalPercent), decimals: 0)) of the price",
+                  leading: { MBIconView(.group, size: MB.Icon.m, color: MB.brass) },
+                  trailing: {
+                      if ownMonthly > 0 { Text("+\(cur.compact(ownMonthly)) a month").mbText(.rowFigure, color: MB.gain) }
+                  })
+            MBSegmented(selection: Binding<Int>(get: { p.internalPercent }, set: { (pct: Int) in
+                store.act { $0.setSoftwareInternalPercent(companyID: co.id, percent: pct) }
+                store.saved("\(Figures.percentPoints(Double(pct), decimals: 0)) of the product's capacity goes to your own companies.")
+            }), items: [0, 50, 100], title: { (pct: Int) -> String in "\(Figures.percentPoints(Double(pct), decimals: 0))" }, style: .range, label: "Your companies pay")
+            testing(co, p, outlook: outlook, cur: cur)
+            MBRow(title: "Spent so far", leading: { MBIconView(.bank, size: MB.Icon.m, color: MB.brass) },
+                  trailing: { Text(cur.compact(p.spent)).mbText(.rowFigure, color: MB.ink) })
+            MBFigureGrid(items: [
+                MBFigureItem(label: p.phase == .beta ? "Want to try it" : "Customers", value: "\(p.customers)"),
+                MBFigureItem(label: "Sales last week", value: cur.compact(p.weeklyRevenue)),
+                MBFigureItem(label: "Team a month", value: cur.compact(Double(p.coders) * coder)),
+            ])
+            .mbCard()
+            Button(p.selfHours > 0 ? "Stop coding" : "Code yourself") {
+                store.act { $0.setSoftwareSelfCoding(companyID: co.id, on: p.selfHours == 0) }
+                store.show(p.selfHours > 0 ? "You stopped coding on it." : "You code 20 hours a week on it.", tone: "n")
             }
+            .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+            .accessibilityIdentifier("software-code")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
         .modifier(SoftwareLaunchWatch(companyID: co.id, phase: p.phase, name: p.name, store: store))
+    }
+
+    @ViewBuilder private func testing(_ co: Company, _ p: SoftwareProducts.Product, outlook: SoftwareOutlook?, cur: Currency) -> some View {
+        let group: String = "\(SoftwareProducts.testers) \(SoftwareWords.testers(type: p.type))"
+        if let left = p.trialWeeksLeft {
+            MBRow(title: "Testing with \(group)", subtitle: "\(BuildText.weeks(left)) left",
+                  leading: { MBIconView(.check, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
+        } else if p.trialBoost > 0 {
+            MBRow(title: "Tested with \(group)", subtitle: "It sells better for it",
+                  leading: { MBIconView(.check, size: MB.Icon.m, color: MB.gain) }, trailing: { EmptyView() })
+        } else if SoftwareProducts.canTrial(p), let outlook {
+            let cost: String = outlook.testCost > 0 ? ", \(cur.compact(outlook.testCost))" : ""
+            MBRow(title: "Test with \(group)", subtitle: SoftwareWords.testSplit(own: outlook.testOwn, others: outlook.testOthers) + cost,
+                  leading: { MBIconView(.team, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
+            MBConfirmButton(title: "Start testing", doneTitle: "Started") {
+                if store.act({ (e: inout GameEngine) -> Bool in e.startSoftwareTrial(companyID: co.id) }) == true {
+                    MBHaptics.play(.outcomeGood)
+                } else {
+                    MBHaptics.play(.refuse)
+                    store.show("There is not enough cash for the test.", tone: "warn")
+                }
+            }
+            .accessibilityIdentifier("software-test")
+        }
     }
 }

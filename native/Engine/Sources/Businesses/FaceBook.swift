@@ -8,9 +8,10 @@ public enum FaceBook {
     static let locksKey = "faceLocks"
 
     static let suitFamilies: Set<String> = ["fin", "rent"]
-    static let suitTrades: Set<String> = ["cons", "webdev", "mktg", "law", "acctfirm", "staffing", "estate", "hotel", "realdev", "engcons", "event", "cardealer", "gamestudio"]
+    static let suitTrades: Set<String> = ["cons", "webdev", "mktg", "law", "acctfirm", "staffing", "estate", "hotel", "realdev", "engcons", "event", "cardealer", "gamestudio", "jeweller", "optician", "theatre"]
     static let handsOnRoles: Set<String> = ["cleaner", "helper", "caretaker", "guard", "driver", "handy", "labour", "housek", "cook", "chef", "chefP", "baker", "butcher",
-                                            "whw", "mech", "carwash", "groom", "driverB", "truckd", "courier"]
+                                            "whw", "mech", "carwash", "groom", "driverB", "truckd", "courier",
+                                            "vetnurse", "childcare", "careassist", "florist", "goldsmith", "mover"]
     static let hotelSuitRoles: Set<String> = ["recept", "hm", "pm", "sales", "acct", "hr", "buyer", "consult", "projc", "dispatch", "compl"]
 
     public static func suitTrade(_ trade: Trade?) -> Bool {
@@ -37,6 +38,11 @@ public enum FaceBook {
     }
 
     public static func key(of personID: Int, in s: GameState) -> FaceKey? { FaceKey(s.people[personID]?.faceKey) }
+
+    public static func portrait(id: Int, name: String, age: Int, countryCode: String?, state s: GameState) -> FaceKey? {
+        let used = taken(s)
+        return FaceCatalog.pick(FaceTraits.of(id: id, name: name, age: age, countryCode: countryCode), style: .suit, isTaken: { used.contains($0.string) })
+    }
 
     @discardableResult
     public static func assign(personID: Int, countryCode: String?, style: FaceStyle, state s: inout GameState) -> FaceKey? {

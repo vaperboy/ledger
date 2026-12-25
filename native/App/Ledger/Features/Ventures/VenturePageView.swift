@@ -36,11 +36,17 @@ struct VenturePageView: View {
                     if !page.votes.isEmpty { votes(page) }
                 }
                 .mbScreen(title: page.name, subtitle: page.closing ? "Closing" : "Venture", accent: PhoneApp.market.mbAccent)
-                .mbSheet(item: $trade, title: { (side: VentureTradeSide) -> String in side.title }) { (side: VentureTradeSide) in
-                    VentureTradeSheet(page: page, currency: s.currency, side: side) { trade = nil }
+                .navigationDestination(item: $trade) { (side: VentureTradeSide) in
+                    MBTaskPage(title: side.title, subtitle: page.name) {
+                        VentureTradeSheet(page: page, currency: s.currency, side: side) { trade = nil }
+                    }
+                    .mbPhoneStyle(PhoneApp.market.look)
                 }
-                .mbSheet(isPresented: $dividendOpen, title: "Pay a dividend") {
-                    VentureDividendSheet(page: page, currency: s.currency) { dividendOpen = false }
+                .navigationDestination(isPresented: $dividendOpen) {
+                    MBTaskPage(title: "Pay a dividend", subtitle: page.name) {
+                        VentureDividendSheet(page: page, currency: s.currency) { dividendOpen = false }
+                    }
+                    .mbPhoneStyle(PhoneApp.market.look)
                 }
             } else {
                 MBEmptyState(drawing: .home, title: "This venture has closed")

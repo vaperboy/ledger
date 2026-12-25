@@ -169,8 +169,8 @@ struct StartView: View {
             if left && launch.menuOpen && loadedGame { close(.deepLink) }
         }
         .mbConfirm($pending)
-        .mbSheet(isPresented: $showSettings, title: "Settings", detent: .full) { SettingsView(embedded: true) }
-        .mbSheet(isPresented: $showWhatsNew, title: "What's new", detent: .full) { WhatsNewHistory() }
+        .mbSheet(isPresented: $showSettings, title: "Settings", detent: .page) { SettingsView(embedded: true) }
+        .mbSheet(isPresented: $showWhatsNew, title: "What's new", detent: .page) { WhatsNewHistory() }
     }
 
     private func flowPage<Page: View>(@ViewBuilder _ page: () -> Page) -> some View {
