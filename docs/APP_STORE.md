@@ -32,7 +32,7 @@ Name
 - Rename the app in App Store Connect, the AdMob console and the consent message.
 
 Server
-4. Apply the new migrations to the live server, including `0360_text_filter.sql` and `0361_moderation.sql`. Without them there is no server text filter and no Reports page.
+4. Apply the new migrations to the live server, including `0390_text_filter.sql` and `0391_moderation.sql`. Without them there is no server text filter and no Reports page.
 5. Check that your Apple account is listed as an administrator (Phone > Admin shows Reports).
 6. Set App Store server notifications and purchase checking to work in Apple's sandbox.
 7. Keep the Google sign-in provider switched off in Supabase.
