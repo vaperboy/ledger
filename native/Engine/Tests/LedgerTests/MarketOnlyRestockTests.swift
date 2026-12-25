@@ -6,6 +6,14 @@ import PlayerMarket
 @testable import Simulation
 
 final class MarketOnlyRestockTests: XCTestCase {
+    private static func keepAManager(_ s: inout GameState, _ id: Int, _ data: GameData) {
+        guard let co = s.company(id), co.status == .open, co.managerID == nil, let bd = data.catalog[co.type] else { return }
+        for _ in 0..<4 {
+            let c = ManagerModel.generateCandidate(company: co, type: bd.managerType, state: &s, data: data)
+            if ManagerModel.hire(&s, personID: c.id, companyID: id, monthlyWage: c.askingMonthlyWage * 1.4, data: data) == .ok { return }
+        }
+    }
+
     func testACafeABakeryAndAFactoryRestockOnlyFromSupplierContractsOnTheMarketForTwoYears() throws {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 61, computerPlayers: .full)
         e.update { s, _, _ in Ledger.move(&s, 2_000_000_000, why: "Test funds"); s.rest["ldr"] = nil }
@@ -20,6 +28,7 @@ final class MarketOnlyRestockTests: XCTestCase {
         var shortWeeks: [String: Int] = [:]
         var soldOutWeeks: [String: Int] = [:]
         for week in 0..<104 {
+            e.update { s, data, _ in for id in ids.values { Self.keepAManager(&s, id, data) } }
             for id in ids.values { _ = e.supplierPickCheapest(companyID: id) }
             e.update { s, data, _ in
                 guard let id = ids["factory"], let co = s.company(id) else { return }

@@ -71,6 +71,8 @@ public struct HarbourSiteRead: Equatable, Sendable {
     public var countryCode: String
     public var address: String
     public var price: Int
+    public var buildPrice: Double = 0
+    public var monthlyUpkeep: Double = 0
 }
 
 public struct DeliveryCardRead: Equatable, Sendable, Identifiable {
@@ -102,6 +104,10 @@ extension GameState {
 
     mutating func refreshImportWarehouses(data: GameData) {
         DeliveryRules.setOwnWarehouses(&self, Set(harbourWarehouses(data: data).map(\.plot.country)))
+    }
+
+    func supplierDays(_ co: Company, sellerID: String, good: GoodID) -> Int {
+        SupplyOrders.byHand(co) ? SupplyOrders.leadDays(self, sellerID: sellerID, good: good) : supplierShownDays(sellerID: sellerID, good: good)
     }
 
     func supplierShownDays(sellerID: String, good: GoodID) -> Int {
@@ -241,8 +247,10 @@ public extension GameEngine {
                 && $0.refusal(building: .warehouse) == nil && starterRefusal($0.place, profile: profile) == nil
                 && BuildRules.zoneRefusal(.warehouse, area: .harbour, sizeM2: Double($0.place.landM2), country: read.countryCode, city: read.cityID) == nil
         }
+        let worth = buildWorth(cityID: read.cityID, district: "Riverside", kind: .warehouse, floors: 1, countryCode: read.countryCode)
         return open.min { ($0.price, $0.id) < ($1.price, $1.id) }.map {
-            HarbourSiteRead(placeID: $0.id, cityID: read.cityID, countryCode: read.countryCode, address: $0.place.address, price: $0.price)
+            HarbourSiteRead(placeID: $0.id, cityID: read.cityID, countryCode: read.countryCode, address: $0.place.address, price: $0.price,
+                            buildPrice: worth?.buildPrice ?? 0, monthlyUpkeep: worth?.monthlyUpkeep ?? 0)
         }
     }
 

@@ -62,12 +62,10 @@ enum NavRoute: Hashable {
     case ownBuilding(String, OwnBuildingPage)
     case moneyTrouble
     case bankLoans
-    case allCompanies
     case house(String)
     case cityServices(CityServicesRoute)
     case funding(String)
     case stayListing(String)
-    case homesForSale
     case homeOffer(String)
     case homeDesigns
     case companyShows(Int)
@@ -129,7 +127,6 @@ enum NavRoute: Hashable {
         case .bankLoans: return "money.loans"
         case .funding(let ref): return "funding.\(ref)"
         case .stayListing(let id): return "airStay.listing.\(id)"
-        case .homesForSale: return "homes.forSale"
         case .homeOffer(let id): return "homes.offer.\(id)"
         case .homeDesigns: return "homes.designs"
         case .companyShows(let id): return "company.\(id).shows"
@@ -137,7 +134,6 @@ enum NavRoute: Hashable {
         case .goldPacks: return "store.gold"
         case .storePage(let page): return "store." + page.rawValue
         case .homeResults: return "home.results"
-        case .allCompanies: return "companies.all"
         case .house(let key): return key.isEmpty ? "house" : "house.\(key)"
         case .cityServices(let page): return "services.\(page.key)"
         case .abroad(let id): return "abroad.\(id)"

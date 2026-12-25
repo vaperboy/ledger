@@ -48,7 +48,7 @@ extension FeatureToursTests {
             guard openCompanyLook() else { return .skip("no company look") }
             dragPage(-900)
             dragPage(-900)
-            return clearOfBar(["company-more"])
+            return clearOfBar(["company-card-share"])
         }
         step("profile: exactly one row opens the trophies page") {
             guard openProfile() else { return .skip("no Profile app") }
@@ -114,7 +114,7 @@ extension FeatureToursTests {
         }
         step("company look: change the logo and banner of a business") {
             guard openCompanyLook() else { return .skip("no company look") }
-            guard has("wardrobe-business-preview", wait: 4) else { return .fail("no business preview: \(signature().text)") }
+            guard tapID("company-look-logo", wait: 3, search: true), has("wardrobe-business-preview", wait: 4) else { return .fail("no business preview: \(signature().text)") }
             guard tapID("company-look-banner", wait: 3, search: true), has("company-all-banners", wait: 3) else { return .fail("no Banner part: \(signature().text)") }
             guard tapID("company-look-logo", wait: 3), has("company-all-logos", wait: 3) else { return .fail("no Logo part: \(signature().text)") }
             return health("company look")

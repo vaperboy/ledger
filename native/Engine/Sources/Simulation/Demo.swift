@@ -32,6 +32,7 @@ public extension GameEngine {
         e.resetHistory()
         for day in 0..<days {
             if day % 7 == 0 { for company in e.state.companies { e.markOwnerAction(company.id) } }
+            for outlook in e.supplyAlerts() { e.orderShortSupplies(companyID: outlook.companyID) }
             e.nextDay()
             e.payTaxBillIfAffordable()
             for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
@@ -115,6 +116,7 @@ public extension GameEngine {
             }
         }
         for _ in 0..<14 {
+            for outlook in supplyAlerts() { orderShortSupplies(companyID: outlook.companyID) }
             nextDay()
             for m in openDecisions where m.actionID.hasPrefix("pay29") { answer(messageID: m.id, option: 0) }
         }

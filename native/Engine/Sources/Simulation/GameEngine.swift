@@ -229,6 +229,7 @@ public struct GameEngine: Sendable {
         state.dayMode = true
         var completed = false
         if state.isGameOver { return DayOutcome(newMessages: [], completedWeek: false, gameOver: true) }
+        startHistoryFromToday()
         let accrual: DayAccrualMark = DayAccrual.mark(state)
         DayAccrual.lift(&state)
         if state.day < 6 {

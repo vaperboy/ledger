@@ -144,8 +144,6 @@ struct CompanyToday: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
-    var openSales: () -> Void
-    var openResults: () -> Void
     var openStock: () -> Void
     var run: (CompanyDashboardSummary.Target) -> Void
     var openMore: () -> Void
@@ -161,25 +159,19 @@ struct CompanyToday: View {
             if s.status == .sold || s.status == .bust || s.status == .closed {
                 CompanyStoppedToday(engine: engine, company: company, others: s.others, openMore: openMore)
             } else {
-                headline(s, cur)
+                CompanyMonthFigure(label: "Last 30 days", value: s.traded ? engine.companyMonth(companyID: id)?.profit : nil, currency: cur, line: s.line)
+                    .accessibilityIdentifier("company-month")
                 mainCard(s.main)
-                if let week = s.week, s.traded { weekCard(week, page, cur) }
-                if company.managerID != nil && s.status == .open { ManagerHomeRow(companyID: id) }
-                rows(s)
+                if let hours = page.hours {
+                    CompanyHoursCard(hours: hours)
+                } else if let chart = page.chart {
+                    CompanyDayBars(chart: chart, currency: cur)
+                }
             }
         }
         .onChange(of: page.issues.first?.id) { (old: String?, new: String?) in
             if old != nil && new == nil && s.status == .open { MBHaptics.play(.outcomeGood) }
         }
-    }
-
-    private func money(_ v: Double, _ cur: Currency) -> String {
-        MBMoneyFormat.parts(abs(v), currency: cur, signed: false, short: false).text
-    }
-
-    private func headline(_ s: CompanyTodaySummary, _ cur: Currency) -> some View {
-        let left: Double = s.week?.left ?? 0
-        return CompanyHeadline(text: CompanyTodayWords.headline(left: left, traded: s.traded), money: money(left, cur), good: left >= 0, line: s.line)
     }
 
     @ViewBuilder private func mainCard(_ main: CompanyTodaySummary.Main) -> some View {
@@ -214,85 +206,6 @@ struct CompanyToday: View {
                 .accessibilityIdentifier(id)
         }
     }
-
-    private func weekCard(_ week: CompanyWeekMoney, _ page: CompanyDashboardSummary, _ cur: Currency) -> some View {
-        let peak: Double = max(week.cameIn, week.wentOut, 1)
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Last 7 days").mbText(.name, color: MB.ink)
-                Spacer(minLength: MB.Space.s)
-                Button { MBHaptics.play(.select); openResults() } label: {
-                    HStack(spacing: MB.Space.xs) {
-                        Text("Day by day").mbText(.caption, color: MB.inkSoft)
-                        MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
-                    }
-                    .frame(minHeight: MB.Space.touch)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(MBPressStyle())
-                .accessibilityIdentifier("company-day-by-day")
-            }
-            moneyBar("Came in", week.cameIn, peak, MB.gain, cur)
-            moneyBar("Went out", week.wentOut, peak, MB.loss, cur)
-            if let now = page.today {
-                Text("Today so far " + (now < 0 ? "\u{2212}" : "+") + money(now, cur)).mbText(.caption, color: MB.inkSoft)
-                    .accessibilityIdentifier("company-made-today")
-            }
-            if let live = page.live, live.hasData {
-                Text(live.label + ": " + live.centre + " " + live.caption).mbText(.caption, color: MB.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("company-live")
-            }
-        }
-        .mbCard()
-        .accessibilityIdentifier("company-week")
-    }
-
-    private func moneyBar(_ label: String, _ value: Double, _ peak: Double, _ color: Color, _ cur: Currency) -> some View {
-        HStack(spacing: MB.Space.s) {
-            Text(label).mbText(.caption, color: MB.inkSoft).frame(width: 72, alignment: .leading)
-            GeometryReader { (proxy: GeometryProxy) in
-                Capsule().fill(color)
-                    .frame(width: max(6, proxy.size.width * CGFloat(max(0, value) / peak)), height: MB.Space.s)
-                    .frame(maxHeight: .infinity, alignment: .center)
-            }
-            .frame(height: MB.Space.l)
-            Text(money(value, cur)).mbText(.rowFigure, color: MB.ink).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder private func rows(_ s: CompanyTodaySummary) -> some View {
-        VStack(spacing: 0) {
-            if let offers = s.offers {
-                CompanyRowLink(title: offers.title, detail: offers.detail, id: "company-row-prices", leading: {
-                    ProductPicture(keys: offers.artKeys, name: offers.best.isEmpty ? offers.title : offers.best)
-                }, action: openSales)
-                MBHairline()
-            } else if FarmFactory.handles(company.type) {
-                CompanyRowLink(title: "What you grow", detail: "", id: "company-row-prices", leading: {
-                    CompanySlot { MBIconView(.tag, size: MB.Icon.s, color: MB.ink) }
-                }, action: openSales)
-                MBHairline()
-            }
-            if s.suppliesShown {
-                CompanyRowLink(title: "Supplies", detail: supplyWords(s.shortage), warning: s.shortage != nil, id: "company-row-supplies", leading: {
-                    CompanySlot { MBIconView(.cart, size: MB.Icon.s, color: MB.ink) }
-                }, action: openStock)
-                MBHairline()
-            }
-            if s.others > 0 {
-                CompanyRowLink(title: s.others == 1 ? "1 more thing needs you" : "\(s.others) more things need you", detail: "", id: "company-more-needs", leading: {
-                    CompanySlot { MBIconView(.inbox, size: MB.Icon.s, color: MB.caution) }
-                }, action: openMore)
-            }
-        }
-    }
-
-    private func supplyWords(_ shortage: SupplyShortage?) -> String {
-        guard let shortage else { return "Enough for now" }
-        return CompanyTodayWords.list(shortage.names) + (shortage.names.count == 1 ? " runs out " : " run out ") + (shortage.days < 1 ? "today" : "tomorrow")
-    }
 }
 
 struct CompanyDayByDay: View {
@@ -307,7 +220,7 @@ struct CompanyDayByDay: View {
             CompanyDashboardSummary.make(e, companyID: id)
         } ?? CompanyDashboardSummary.make(engine, companyID: id)
         let cur: Currency = engine.currency(for: company)
-        if let chart = s.chart { bars(chart, cur) }
+        if let chart = s.chart { CompanyDayBars(chart: chart, currency: cur) }
         if let hours = s.hours { CompanyHoursCard(hours: hours) }
         if let live = s.live, s.trading {
             MBRow(title: live.label, subtitle: live.caption, leading: { EmptyView() }, trailing: {
@@ -317,44 +230,74 @@ struct CompanyDayByDay: View {
             .accessibilityIdentifier("company-kpis")
         }
     }
+}
 
-    private func bars(_ chart: CompanyDashboardSummary.Chart, _ cur: Currency) -> some View {
-        let words: (title: String, total: String) = CompanyDashboardSummary.chartWords(chart, currency: cur)
-        return CompanyBars(title: words.title, total: words.total, values: chart.values, labels: chart.labels, spoken: words.title + ", " + words.total)
+struct CompanyMonthFigure: View {
+    var label: String
+    var value: Double?
+    var currency: Currency
+    var line: String = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(label).mbText(.body, color: MB.inkSoft)
+            if let value {
+                MBRollingFigure(value: value, currency: currency, role: .bigFigure, kind: .change, tint: value < -0.5 ? MB.loss : MB.gain, feedback: false)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+            } else {
+                Text("No full day yet").mbText(.pageTitle, color: MB.ink)
+            }
+            if !line.isEmpty { Text(line).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct CompanyDayBars: View {
+    var chart: CompanyDashboardSummary.Chart
+    var currency: Currency
+
+    var body: some View {
+        let words: (title: String, total: String) = CompanyDashboardSummary.chartWords(chart, currency: currency)
+        CompanyBars(title: words.title, total: words.total, values: chart.values, labels: chart.labels, spoken: words.title + ", " + words.total)
             .accessibilityIdentifier("company-week-profit")
     }
 }
 
-struct CompanyManageHeadline: View {
-    @Environment(\.mbTabActive) var tabActive
-    @Environment(GameStore.self) var store
+struct CompanyMonthResults: View {
     var engine: GameEngine
     var company: Company
-    var run: (CompanyDashboardSummary.Target) -> Void
-    var order: () -> Void
 
     var body: some View {
-        let id: Int = company.id
-        let page: CompanyDashboardSummary = store.refreshedSummary("coDashboard\(id)", live: tabActive) { (e: GameEngine) -> CompanyDashboardSummary in
-            CompanyDashboardSummary.make(e, companyID: id)
-        } ?? CompanyDashboardSummary.make(engine, companyID: id)
-        let s: CompanyTodaySummary = CompanyTodaySummary.make(engine, companyID: id, page: page)
-        if let shortage = s.shortage {
-            CompanyHeadline(text: (shortage.names.count == 1 ? "1 supply runs out " : "\(shortage.names.count) supplies run out ") + (shortage.days < 1 ? "today." : "tomorrow."))
-            CompanyAlertCard(text: CompanyTodayWords.list(shortage.names)) {
-                Button("Order") { MBHaptics.play(.tick); order() }
-                    .buttonStyle(CompanyAlertButtonStyle())
-                    .accessibilityIdentifier("company-order")
+        if let month = engine.companyMonth(companyID: company.id) {
+            let cur: Currency = engine.currency(for: company)
+            let peak: Double = max(month.sales, month.pay, month.goods, month.rent, month.other, 1)
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                CompanyMonthFigure(label: "Profit, last 30 days", value: month.profit, currency: cur)
+                if month.days.count > 1 {
+                    MBSparkline(points: month.days, tone: month.profit < 0 ? .loss : .gain, height: 72, tinted: true)
+                }
+                row("Sales", month.sales, peak, cur)
+                row("Pay", month.pay, peak, cur)
+                row("Goods", month.goods, peak, cur)
+                row("Rent and power", month.rent, peak, cur)
+                if abs(month.other) >= 0.5 { row("Other costs and tax", month.other, peak, cur) }
             }
-        } else if let issue = page.issues.first {
-            CompanyHeadline(text: issue.title + ".")
-            CompanyAlertCard(text: issue.sub) {
-                Button(issue.action) { MBHaptics.play(.tick); run(issue.target) }
-                    .buttonStyle(CompanyAlertButtonStyle())
-                    .accessibilityIdentifier("company-needs-" + issue.id)
-            }
-        } else {
-            CompanyHeadline(text: page.verdict.isEmpty ? "Everything is running." : page.verdict)
+            .accessibilityIdentifier("company-month-results")
         }
+    }
+
+    private func row(_ label: String, _ value: Double, _ peak: Double, _ cur: Currency) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(label).mbText(.body, color: MB.ink)
+                Spacer(minLength: MB.Space.s)
+                Text(MBMoneyFormat.parts(value, currency: cur, signed: false, short: false).text).mbText(.rowFigure, color: MB.ink).monospacedDigit()
+            }
+            MBProgressBar(fraction: min(1, max(0, value) / peak), height: 6)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

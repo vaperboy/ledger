@@ -118,6 +118,19 @@ public extension GameEngine {
         return out
     }
 
+    mutating func appointAssistant(companyID: Int, personID: Int) -> Bool {
+        var ok = false
+        update { s, d, _ in ok = Appointments.appoint(&s, companyID: companyID, personID: personID, data: d) }
+        if ok { markOwnerAction(companyID) }
+        return ok
+    }
+
+    func assistantWage(companyID: Int) -> Double {
+        state.company(companyID).map { ManagerModel.assistantWage(company: $0, state: state, data: data) } ?? 0
+    }
+
+    func assistantExit(companyID: Int) -> ManagerModel.AssistantExit? { ManagerModel.assistantExit(state, companyID: companyID, data: data) }
+
     mutating func hireAssistant(personID: Int, companyID: Int, monthlyWage: Double) -> ManagerModel.OfferResult {
         var r = ManagerModel.OfferResult.refused
         update { s, d, _ in r = ManagerModel.hireAssistant(&s, personID: personID, companyID: companyID, monthlyWage: monthlyWage, data: d) }

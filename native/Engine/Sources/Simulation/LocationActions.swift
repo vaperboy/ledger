@@ -2,6 +2,7 @@ import Foundation
 import GameCore
 import Finance
 import Businesses
+import Property
 
 public struct StoreGrowth: Equatable, Sendable {
     public var turnedAwayPerDay: Int
@@ -37,6 +38,30 @@ public extension GameEngine {
             if r == .ok { StorePayback.open(&s, companyID: companyID, building: listing.building.id, cost: had - s.cash) }
         }
         return r
+    }
+
+    func placeSteps(companyID: Int, building: AssetRef) -> Stores.Steps? {
+        Stores.steps(state, businessID: companyID, building: building, data: data)
+    }
+
+    func placeReasons(building: AssetRef) -> [AreaReason] {
+        guard let id = state.cityPlaceID(of: building) else { return [] }
+        let parts = id.split(separator: ".").map(String.init)
+        guard parts.count > 2 else { return [] }
+        return state.areaView(countryCode: parts[0], cityID: parts[1], engine: self)?.reasons(id) ?? []
+    }
+
+    func landlordName(building: AssetRef) -> String? {
+        guard let lease = PremisesLease.lease(state, building: building), case .player(let id) = lease.landlord, id.hasPrefix("cp-") else { return nil }
+        let name = ComputerLandlords.displayName(lease.landlord, countries: data.countries)
+        return name.isEmpty ? nil : name
+    }
+
+    func smallestRentToRent(companyID: Int) -> Double? {
+        guard let co = state.company(companyID) else { return nil }
+        return locationListings(companyID: companyID, cityID: co.cityID)
+            .compactMap { locationTerms(companyID: companyID, cityID: co.cityID, listing: $0)?.monthlyRent }
+            .filter { $0 > 0 }.min()
     }
 
     func locationClosurePlan(companyID: Int, building: AssetRef) -> Result<BusinessLocations.ClosurePlan, BusinessLocations.CloseRefusal> {

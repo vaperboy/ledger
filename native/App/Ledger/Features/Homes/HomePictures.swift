@@ -92,8 +92,14 @@ struct HomeCarPicture: View {
     let style: CarStyle
     let onDrive: Bool
 
+    static let pointsPerMetre: Double = 8.5
+
     var body: some View {
-        ArtImage(source: HomePictures.car(style, angle: onDrive ? .sw : .ne), size: CGSize(width: 88, height: 60), contentMode: .fit, shape: .rounded(0)) { Color.clear }
+        let angle: CarAngle = onDrive ? .sw : .ne
+        let width: Double = (HomeArt.carMetresWide(style, angle: angle) ?? 0) * Self.pointsPerMetre
+        let height: Double = width / (HomeArt.aspect(HomeArt.carKey(style, angle: angle)) ?? 1.5)
+        ArtImage(source: HomePictures.car(style, angle: angle), size: CGSize(width: width, height: height), contentMode: .fit, shape: .rounded(0)) { Color.clear }
+            .frame(width: 92, height: 64)
             .accessibilityHidden(true)
     }
 }

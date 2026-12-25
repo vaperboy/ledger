@@ -26,6 +26,10 @@ enum CityPlaceWords {
         e.cityProfile(cityID: place.cityID, countryCode: place.countryCode).flatMap { e.starterRefusal(place.place, profile: $0) }
     }
 
+    static func starter(mine: Bool) -> String {
+        mine ? "Starter place for new players. It can be sold \(LateTuning.bundled.newPlayer.starterResaleDays) days after you take it." : reserved + "."
+    }
+
     static func taxRules() -> String {
         let rules = CityTuning.bundled.rules
         return "Land tax goes up \(Figures.percentPoints(Double(rules.emptyPlotStepPercent), decimals: 0)) for every month a plot stays empty, up to \(rules.emptyPlotCapPercent / 100) times as much. Holding more than \(Figures.percent(rules.hoardFreeShare, decimals: 0)) of an area raises the tax and adds a one-time city fee when you buy."
@@ -283,11 +287,30 @@ struct CityOwnedFacts {
     var protection = ""
 }
 
+struct PlotPlaceRecords: View {
+    var key: CityKey
+    var placeID: String
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        if let read = store.cityMapSummary(key)?.read, let place = read.place(placeID) {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                CityNeighbourActions(town: key, place: place)
+                if !place.allowed.isEmpty { BuildNote(text: "Allowed here: \(place.allowed.joined(separator: ", ")).") }
+                if let reputation = store.engine?.state.areaReputationRead(cityID: key.cityID, countryCode: key.countryCode) {
+                    CityReputationRows(read: reputation)
+                }
+                PlaceLandSection(place: place, read: read, protect: false)
+                if place.place.starter { BuildNote(text: CityPlaceWords.starter(mine: true)) }
+            }
+        }
+    }
+}
+
 struct CityPlaceScreen: View {
     var countryCode: String
     var cityID: String
     var placeID: String
-    var full = false
     @State private var showsMore = false
     @State private var improving: Int?
     @State private var selling: PlotToDress?
@@ -305,15 +328,15 @@ struct CityPlaceScreen: View {
     var body: some View {
         let held: CityMapSummary? = store.cityMapSummary(key)
         let plot: BuildPlotRead? = held?.read?.place(placeID).flatMap { ownPlot($0) }
-        if let plot, !full {
+        if let plot {
             PlotScreen(plotID: plot.id)
                 .task { await CityShared.shared.load(key) }
         } else {
-            page(held, plot: plot)
+            page(held)
         }
     }
 
-    private func page(_ held: CityMapSummary?, plot: BuildPlotRead?) -> some View {
+    private func page(_ held: CityMapSummary?) -> some View {
         let place: CityPlaceRead? = held?.read?.place(placeID)
         let mine: CityOwnedFacts? = place.flatMap { facts(of: $0) }
         return VStack(spacing: 0) {
@@ -327,7 +350,7 @@ struct CityPlaceScreen: View {
                     VStack(alignment: .leading, spacing: MB.Space.m) {
                         if showsMore {
                             more(place, read: read, held: held, mine: mine)
-                        } else if plot == nil && isCityLand(place) {
+                        } else if isCityLand(place) {
                             plotDetails(place, shared: held.shared)
                             moreRow
                         } else {
@@ -446,7 +469,7 @@ struct CityPlaceScreen: View {
         marketStrips(place)
         PlaceLandSection(place: place, read: read, protect: false)
         if place.place.starter && place.status != .taken {
-            BuildNote(text: place.status == .mine ? "Starter place for new players. It can be sold \(LateTuning.bundled.newPlayer.starterResaleDays) days after you take it." : CityPlaceWords.reserved + ".")
+            BuildNote(text: CityPlaceWords.starter(mine: place.status == .mine))
         }
         if place.status == .free && place.hoardingFee > 0 {
             BuildNote(text: "City fee for holding much of this area: \(held.currency.amount(Double(place.hoardingFee))), included in the price.")

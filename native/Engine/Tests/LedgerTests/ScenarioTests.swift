@@ -38,6 +38,7 @@ final class ScenarioTests: XCTestCase {
     }
     static func play(_ e: inout GameEngine, days: Int) {
         for _ in 0..<days {
+            e.orderWhatIsShort()
             e.nextDay()
             for m in e.openDecisions where m.actionID.hasPrefix("pay29") || Franchising.handlesAnswer(m.actionID) { e.answer(messageID: m.id, option: 0) }
         }

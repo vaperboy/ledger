@@ -221,4 +221,11 @@ final class DeliveryTests: XCTestCase {
         XCTAssertEqual(fast.days, DeliveryRules.days(.fast, imported: true))
         XCTAssertEqual(cheap.days, DeliveryRules.days(.cheap, imported: true))
     }
+
+    func testAFreeHarbourSiteSaysWhatTheWarehouseCostsToBuildAndKeep() throws {
+        let e = try BuildTestSupport.engine()
+        let site = try XCTUnwrap(e.freeHarbourSite())
+        XCTAssertGreaterThan(site.buildPrice, 0)
+        XCTAssertGreaterThan(site.monthlyUpkeep, 0)
+    }
 }

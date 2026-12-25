@@ -163,7 +163,7 @@ struct CompanyDetailView: View {
                     content(current, co, e, summary)
                 }
                 .mbSectionSlide(current, in: tabs, spacing: MB.Space.gutter)
-                if current == .dashboard || current == .manage || current == .results {
+                if current == .dashboard && !tabs.contains(.manage) {
                     MBMoreLine(hint: co.status.isLive ? "Switch company, settings, feedback" : "Switch company, papers, feedback", id: "company-settings") { openMore() }
                 }
             }
@@ -346,8 +346,7 @@ struct CompanyDetailView: View {
     @ViewBuilder private func content(_ tab: CompanyTab, _ co: Company, _ e: GameEngine, _ summary: CompanyPageSummary) -> some View {
         switch tab {
         case .dashboard:
-            CompanyToday(engine: e, company: co, openSales: { salesPart = .sales; show(.sales) }, openResults: { show(.results) },
-                         openStock: { openStock() }, run: { (t: CompanyDashboardSummary.Target) in run(t, co, e) },
+            CompanyToday(engine: e, company: co, openStock: { openStock() }, run: { (t: CompanyDashboardSummary.Target) in run(t, co, e) },
                          openMore: { openMore() })
         case .team:
             CompanyTeam(engine: e, company: co)
@@ -356,6 +355,7 @@ struct CompanyDetailView: View {
         case .sales:
             salesContent(co, e, summary)
         case .results:
+            CompanyMonthResults(engine: e, company: co)
             CompanyDayByDay(engine: e, company: co)
             BusinessResultsView(engine: e, company: co)
                 .coachAnchor(.results)
@@ -366,12 +366,11 @@ struct CompanyDetailView: View {
         if co.status == .closed && Self.availableSections(co, e).contains(.operations) {
             CompanyClosedManage(engine: e, company: co, open: { (t: ManageTile.Target) in open(t) })
         } else if Self.availableSections(co, e).contains(.operations) {
-            CompanyManageHeadline(engine: e, company: co, run: { (t: CompanyDashboardSummary.Target) in run(t, co, e) }, order: { openStock() })
             runner(co, e)
             tiles(co, e)
         } else {
             if Self.availableSections(co, e).contains(.staff) {
-                CompanyManageGrid(tiles: [ManageTile(id: "company-tab-team", icon: .team, title: "Team", state: "", warning: false, target: .team)],
+                CompanyManageGrid(tiles: [ManageTile(id: "company-tab-team", icon: .team, title: "Team", state: "", warning: false, target: .team), ManageTile.more],
                                   open: { (t: ManageTile.Target) in open(t) })
             }
             CompanyClub(engine: e, company: co)
@@ -407,6 +406,7 @@ struct CompanyDetailView: View {
         case .customers: salesPart = .customers; show(.sales)
         case .work: salesPart = .work; show(.sales)
         case .stock: openStock()
+        case .more: openMore()
         case .marketing: store.openCompany(companyID, section: .marketing)
         case .station(let st): openStation(st)
         case .growth: store.openCompany(companyID, section: .growth)

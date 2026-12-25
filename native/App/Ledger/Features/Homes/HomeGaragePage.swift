@@ -50,8 +50,19 @@ struct HomeGaragePage: View {
                             Button { picked = car } label: {
                                 HStack(spacing: MB.Space.s) {
                                     HomeCarPicture(style: car.style, onDrive: car.onDrive)
-                                    MBRow(title: car.title, subtitle: s.places[car.id] ?? "Not parked", chevron: true)
+                                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                                        Text(car.title).mbText(.name, color: MB.ink)
+                                        Text(s.places[car.id] ?? "Not parked").mbText(.caption, color: MB.inkSoft)
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    Text("Move")
+                                        .mbText(.caption, color: MB.gain)
+                                        .padding(.horizontal, MB.Space.m)
+                                        .padding(.vertical, MB.Space.xs)
+                                        .background(Capsule().fill(MB.gain.opacity(0.12)))
                                 }
+                                .padding(.vertical, MB.Space.xs)
+                                .contentShape(Rectangle())
                             }
                             .buttonStyle(MBRowButtonStyle())
                             .accessibilityIdentifier("garage-car")

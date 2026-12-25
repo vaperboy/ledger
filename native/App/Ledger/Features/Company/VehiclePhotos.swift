@@ -99,25 +99,3 @@ struct PictureRow: View {
         }
     }
 }
-
-struct FactBox: View {
-    var items: [MBFigureItem]
-    @Environment(\.dynamicTypeSize) private var type
-
-    var body: some View {
-        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.m))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.m))
-        layout {
-            ForEach(items) { (it: MBFigureItem) in
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(it.value).mbText(.bigFigure, color: it.tint).lineLimit(1).minimumScaleFactor(0.6)
-                    Text(it.label).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-    }
-}

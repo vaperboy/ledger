@@ -161,7 +161,16 @@ enum SupplyOrders {
             } else if let sellerID = contract.sellerID {
                 got = buy(&s, data: data, company: co, sellerID: sellerID, good: good, quantity: missing, price: contract.unitPrice, lead: lead, world: &world, catalog: catalog, short: &short)
             }
-            guard let got else { continue }
+            guard let got else {
+                if !contract.isOwn, short == nil {
+                    SupplierRestock.noteMiss(&s, contract)
+                    s.marketWorld = world
+                    if SupplierFailure.ask(&s, data: data, company: co, contract: contract, missing: missing) {
+                        return SupplyOrderResult(refusal: "\(contract.sellerName) could not deliver. Choose what to do.")
+                    }
+                }
+                continue
+            }
             SupplierRestock.record(&s, co.id, contract, got)
             missing -= got.units
             result.units += got.units
