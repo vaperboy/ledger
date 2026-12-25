@@ -9,9 +9,9 @@ struct WorthCard: View {
     var recordsFrame: (CGRect) -> Void = { (_: CGRect) in }
     @Environment(\.dynamicTypeSize) private var type
 
-    static let ratio: CGFloat = 2.32
-    static let lowest: CGFloat = 148
-    static let highest: CGFloat = 165
+    static let ratio: CGFloat = 2.75
+    static let lowest: CGFloat = 124
+    static let highest: CGFloat = 138
 
     static func height(width: CGFloat) -> CGFloat { min(highest, max(lowest, width / ratio)) }
 
@@ -29,11 +29,13 @@ struct WorthCard: View {
             .foregroundStyle(Color.white)
             .mbPictureText()
             .padding(.horizontal, MB.Space.page)
-            .padding(.vertical, MB.Space.l)
+            .padding(.vertical, MB.Space.s)
             .frame(width: width, alignment: .topLeading)
             .frame(minHeight: height, alignment: .topLeading)
             .background { backdrop }
+            .overlay(alignment: .topTrailing) { chip }
             .clipShape(shape)
+            .mbSheen(cornerRadius: MB.Radius.stage, period: 7)
             .overlay(shape.strokeBorder(Color.white.opacity(0.3), lineWidth: 1).allowsHitTesting(false))
             .background { shape.fill(LookTone.scrimColour.color).shadow(color: .black.opacity(0.35), radius: 10, x: 0, y: 6) }
             .accessibilityElement(children: .contain)
@@ -41,11 +43,6 @@ struct WorthCard: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MBCardChip()
-                .frame(width: 30, height: 22)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            Spacer(minLength: MB.Space.xs)
             records
             Text(bank)
                 .mbText(.bodyStrong, color: .white)
@@ -68,6 +65,14 @@ struct WorthCard: View {
         }
     }
 
+    private var chip: some View {
+        MBCardChip()
+            .frame(width: 30, height: 22)
+            .padding(MB.Space.m)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
     private var records: some View {
         Button(action: openRecords) {
             VStack(alignment: .leading, spacing: 0) {
@@ -78,6 +83,7 @@ struct WorthCard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.4)
             }
+            .padding(.trailing, MB.Space.touch)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
