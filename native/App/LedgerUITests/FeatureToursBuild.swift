@@ -48,11 +48,11 @@ extension FeatureToursTests {
             guard tapID("plot-read", wait: 6, search: true) else { return .fail("no Read the contract button: " + signature().text) }
             guard tapID("contract-pay-cash", wait: 6, search: true) else { return .fail("no pay at once choice on the contract: " + signature().text) }
             guard tapID("contract-continue", wait: 3, search: true) else { return .fail("no button to buy at once") }
-            guard find(wait: 8, { (h: Hit) -> Bool in h.id == "plot-ways" }) != nil else { return .fail("the plot page did not open after buying: " + signature().text) }
+            guard find(wait: 8, { (h: Hit) -> Bool in h.id == "plot-more" }) != nil else { return .fail("the plot page did not open after buying: " + signature().text) }
             return health("plot page")
         }
         step("build: running the build yourself starts a project") {
-            guard has("plot-ways", wait: 2) || (openBuildList() && tapWhere(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("build-plot-") }) && has("plot-ways", wait: 4)) else { return .fail("no plot to build on") }
+            guard has("plot-more", wait: 2) || (openBuildList() && tapWhere(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("build-plot-") }) && has("plot-more", wait: 4)) else { return .fail("no plot to build on") }
             guard tapID("plot-build", search: true) else { return .fail("the design screen did not open") }
             guard tapID("build-continue", wait: 6, search: true) else { return .fail("no Choose who builds it button") }
             guard tapID("contract-runner-myself", wait: 6, search: true) else { return .fail("no Run it myself choice: " + signature().text) }

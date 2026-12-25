@@ -20,7 +20,7 @@ extension FeatureToursTests {
             _ = tapID("plot-district-Outskirts", wait: 6, search: true)
             guard tapID("plot-continue", wait: 3, search: true), tapID("plot-read", wait: 6, search: true),
                   tapID("contract-pay-cash", wait: 6, search: true), tapID("contract-continue", wait: 3, search: true),
-                  has("plot-ways", wait: 8) else { return .skip("the plot could not be bought: " + signature().text) }
+                  has("plot-more", wait: 8) else { return .skip("the plot could not be bought: " + signature().text) }
             guard tapBack() else { return .fail("no Back on the new plot") }
             pause(1)
             if has("plot-read", wait: 1) || has("contract-continue", wait: 1) || has("plot-continue", wait: 1) { return .fail("Back walked into the sale: " + signature().text) }
