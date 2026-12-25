@@ -53,7 +53,7 @@ Zero supply gives the top of the range. Zero demand gives the bottom.
 - Without the server goods sell in the home market only.
 - Paid at once. The quoted days are not waited for yet.
 - Home comes first for automatic selling: what the home market does not take this week is offered abroad at the next price sync.
-- One table of freight and duty in the game and on the server. Buying goods from a seller in another country pays the same freight and duty. The wholesale import keeps its import markup.
+- One table of freight and duty in the game and on the server. Buying goods from a seller in another country pays the same freight and duty. Since 25 Dec 2026 the wholesale import pays the same table (claude/w-x-lint); before, it kept an import markup of 25 to 50%.
 
 ## Open points
 - Small countries buy little. Norway takes about 11 timber a week and one sawmill line makes 15; it takes 4 steel and one furnace line makes 8; 244 furniture against 280 from one workshop line; 1 car against 2. Trade between countries is the outlet: see below. There is no floor buyer.

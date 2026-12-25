@@ -34,6 +34,7 @@ public struct LateTuning: Decodable, Equatable, Sendable {
         public var newPlayerShare: Double
         public var oneSupplierShare: Double
         public var unpaidEffect: Double
+        public var bridgeCustomers: Double
         public var kinds: [String: LandmarkKind]
     }
 
@@ -81,6 +82,8 @@ public struct LateTuning: Decodable, Equatable, Sendable {
 
     public struct Museum: Decodable, Equatable, Sendable {
         public var minPieces: Int
+        public var ticket: Int
+        public var ticketPieces: Int
         public var themeSize: Int
     }
 

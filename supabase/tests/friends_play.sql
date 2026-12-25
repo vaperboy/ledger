@@ -39,6 +39,7 @@ begin
   if goal = 'growth' then
     if sa is not null then insert into public.friend_race_scores (user_id, week, growth) values (a, wk, sa) on conflict (user_id, week) do update set growth = excluded.growth; end if;
     if sb is not null then insert into public.friend_race_scores (user_id, week, growth) values (b, wk, sb) on conflict (user_id, week) do update set growth = excluded.growth; end if;
+    update public.friend_race_scores set start_week = 0, end_week = 1 where week = wk and user_id in (a, b);
   else
     if sa is not null then insert into public.friend_goal_units (user_id, week, units) values (a, wk, sa) on conflict (user_id, week) do update set units = excluded.units; end if;
     if sb is not null then insert into public.friend_goal_units (user_id, week, units) values (b, wk, sb) on conflict (user_id, week) do update set units = excluded.units; end if;
@@ -129,7 +130,7 @@ begin
   update public.friend_race_scores set growth = 5 where user_id = b and week = wk;
   perform pg_temp.as_user(b);
   x := public.read_friend_challenges();
-  if x -> 0 ->> 'result' <> 'lost' or (x -> 0 ->> 'gold')::int <> 0 or (x -> 0 ->> 'theirs')::numeric <> 0.5 then raise exception 'result moved after settling: %', x; end if;
+  if x -> 0 ->> 'result' <> 'lost' or (x -> 0 ->> 'gold')::int <> 0 or (x -> 0 ->> 'theirs')::numeric <> 0.125 then raise exception 'result moved after settling: %', x; end if;
   perform pg_temp.fails(format('select public.claim_challenge_gold(%L)', one), 'no_reward');
   perform pg_temp.as_user(a);
   select id into one from public.friend_challenges where winner_id = a and gold = 2 order by id limit 1;

@@ -86,6 +86,7 @@ struct MBSegmented<T: Hashable>: View {
         }
         .coordinateSpace(name: "mbSegmentStrip")
         .background(alignment: .topLeading) { pill }
+        .geometryGroup()
     }
 
     @ViewBuilder private var pill: some View {

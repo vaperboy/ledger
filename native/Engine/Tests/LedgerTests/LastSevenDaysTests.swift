@@ -14,7 +14,7 @@ final class LastSevenDaysTests: XCTestCase {
     }
 
     private func soFar(_ e: GameEngine, _ co: Company) -> Totals {
-        Totals(profit: PeriodTotals.profit(co.activity.total) + DayAccrual.unbooked(co), sales: (co.activity.total["rev"] ?? 0) + e.unbookedTakings(co))
+        Totals(profit: PeriodTotals.profit(co.activity.total), sales: (co.activity.total["rev"] ?? 0) + e.unbookedTakings(co))
     }
 
     private func cards(_ e: GameEngine) -> BusinessResultFigures {

@@ -41,14 +41,14 @@ struct CityJobsNearbyPage: View {
             let jobs: [CityServiceJob] = Array(CityServiceReads.nearby(model.jobs[key] ?? [], trade: company.type, inbox: model.inbox).prefix(12))
             let streets: [CityServiceStreetRead] = CityServiceReads.streets(companyID: company.id, trade: company.type, rows: rows)
             let map: CityNeighbourhood? = store.cityMapSummary(key)?.read?.neighbourhood()
-            if !jobs.isEmpty { CityJobSketch(jobs: jobs, map: map, streets: streets) }
+            if !jobs.isEmpty || streets.contains(where: \.mine) { CityJobSketch(jobs: jobs, map: map, streets: streets) }
             areas(company, streets)
             CityServiceHeading(title: "Jobs near you", trailing: engine.cityServiceTradeName(company.type))
             if jobs.isEmpty { CityServiceNote(text: "No open jobs for you right now. New ones appear as buildings need service.") }
             VStack(spacing: 0) {
                 ForEach(Array(jobs.enumerated()), id: \.element.id) { (index: Int, job: CityServiceJob) in
-                    let minutes: Int? = map.flatMap { CityServiceReads.minutesAway(placeID: job.placeID, company: company, engine: engine, map: $0) }
-                    row(index + 1, job, streets: streets, minutes: minutes, engine: engine)
+                    let metres: Int? = map.flatMap { CityServiceReads.metresAway(placeID: job.placeID, company: company, engine: engine, map: $0) }
+                    row(index + 1, job, trade: company.type, streets: streets, metres: metres, engine: engine)
                     if open == job.id { CityJobBid(job: job, onSent: { open = nil }) }
                     MBHairline()
                 }
@@ -88,7 +88,7 @@ struct CityJobsNearbyPage: View {
         }
     }
 
-    private func row(_ number: Int, _ job: CityServiceJob, streets: [CityServiceStreetRead], minutes: Int?, engine: GameEngine) -> some View {
+    private func row(_ number: Int, _ job: CityServiceJob, trade: String, streets: [CityServiceStreetRead], metres: Int?, engine: GameEngine) -> some View {
         let yours: Bool = streets.contains { $0.mine && $0.street == CityServiceText.street(job.address) }
         let area: String = CityArea(rawValue: job.area)?.name() ?? ""
         return Button {
@@ -100,13 +100,17 @@ struct CityJobsNearbyPage: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(job.address).mbText(.name, color: MB.ink).lineLimit(2)
                     let place: String = job.government ? "Town hall, first offer wins" : yours ? "Your street" : area
-                    Text(minutes.map { "\(place), \($0) min away" } ?? place).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Text(metres.map { "\(place), \($0.formatted()) m, \(CityStaffHomes.minutes(distance: $0)) min away" } ?? place)
+                        .mbText(.caption, color: MB.inkSoft).lineLimit(2)
                 }
                 Spacer(minLength: MB.Space.s)
                 VStack(alignment: .trailing, spacing: 0) {
-                    Text(CityServiceText.money(job.market, engine)).mbText(.rowFigure, color: job.government ? MB.gain : MB.ink)
-                    Text(job.government ? "at most" : CityServiceText.left(CityServiceReads.hoursLeft(job.expiresAt, now: Date())) + " left")
-                        .mbText(.micro, color: MB.inkSoft)
+                    Text(CityServiceText.money(job.market(for: trade), engine)).mbText(.rowFigure, color: job.government ? MB.gain : MB.ink)
+                    if job.government {
+                        Text("you get").mbText(.micro, color: MB.inkSoft)
+                    } else {
+                        RealTimeLabel(CityServiceText.left(CityServiceReads.hoursLeft(job.expiresAt, now: Date())) + " left", role: .micro)
+                    }
                 }
             }
             .frame(minHeight: MB.Space.touch)
@@ -144,7 +148,7 @@ struct CityJobSketch: View {
     var body: some View {
         GeometryReader { (g: GeometryProxy) in
             let spots: [CGPoint] = jobs.map { point($0) }
-            let fit = CityJobFit(spots: spots, size: g.size)
+            let fit = CityJobFit(spots: spots.isEmpty ? ownSpots : spots, size: g.size)
             let shown: [CGPoint] = spots.map { fit.place($0) }
             let names: [String] = jobs.map { CityServiceText.street($0.address) }
             ZStack {
@@ -183,6 +187,12 @@ struct CityJobSketch: View {
             for edge in street.places.compactMap({ nearest(map.plan.spots[$0], edges) }) {
                 context.stroke(line(edge, fit), with: .color(MB.gain), style: StrokeStyle(lineWidth: 7, lineCap: .round))
             }
+        }
+    }
+
+    private var ownSpots: [CGPoint] {
+        streets.filter(\.mine).flatMap(\.places).compactMap { id in
+            map?.plan.spots[id].map { CGPoint(x: $0.x + $0.side * CityPlan.cell / 2, y: $0.y + $0.side * CityPlan.cell / 2) }
         }
     }
 
@@ -246,10 +256,12 @@ struct CityJobBid: View {
 
     var body: some View {
         if let engine = store.engine {
-            let able: Company? = engine.state.companies.first { $0.status == .open && job.trades.contains($0.type) }
-            let top: Int = CityServiceText.highest(job.market, percent: job.government ? 100 : 115)
-            let range: ClosedRange<Int> = CityServiceText.lowest(job.market)...top
-            let asked: Int = price ?? min(job.market, top)
+            let able: Company? = engine.state.companies.filter { $0.status == .open && job.trades.contains($0.type) }
+                .max { job.market(for: $0.type) < job.market(for: $1.type) }
+            let usual: Int = job.market(for: able?.type)
+            let top: Int = CityServiceText.highest(usual, percent: job.government ? 100 : 115)
+            let range: ClosedRange<Int> = CityServiceText.lowest(usual)...top
+            let asked: Int = job.government ? usual : price ?? usual
             let sent: Bool = model.inbox?.sent.contains { $0.jobID == job.id && $0.status == "open" } ?? false
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 if sent {
@@ -259,12 +271,14 @@ struct CityJobBid: View {
                         MBIconView(.check, size: MB.Icon.s, color: MB.gain)
                         Text("\(able.name) can do it").mbText(.caption, color: MB.ink)
                     }
-                    CityServicePriceStepper(price: Binding(get: { asked }, set: { price = $0 }), range: range,
-                                            text: CityServiceText.money(asked, engine), caption: "your price")
-                    CityServiceNote(text: job.government
-                        ? "Town job. The first offer at or under \(CityServiceText.money(top, engine)) wins."
-                        : "You may ask \(CityServiceText.money(range.lowerBound, engine)) to \(CityServiceText.money(top, engine)). The owner picks one offer.")
-                    Button("Send offer") { send(able, asked) }
+                    if job.government {
+                        CityServiceNote(text: "Town job for \(CityServiceText.money(asked, engine)). The first to take it wins.")
+                    } else {
+                        CityServicePriceStepper(price: Binding(get: { asked }, set: { price = $0 }), range: range,
+                                                text: CityServiceText.money(asked, engine), caption: "your price")
+                        CityServiceNote(text: "You may ask \(CityServiceText.money(range.lowerBound, engine)) to \(CityServiceText.money(top, engine)). The owner picks one offer.")
+                    }
+                    Button(job.government ? "Take the job" : "Send offer") { send(able, asked) }
                         .buttonStyle(MBPrimaryButtonStyle(size: .large))
                         .disabled(model.sending)
                         .accessibilityIdentifier("service-bid-send")
@@ -279,7 +293,7 @@ struct CityJobBid: View {
     private func send(_ company: Company, _ asked: Int) {
         guard let online else { return }
         Task {
-            if await model.send(.bid(job: job.id, company: CityServiceReads.key(company.id), price: asked), done: "Offer sent.", online: online, store: store) {
+            if await model.send(.bid(job: job.id, company: CityServiceReads.key(company.id), price: asked), done: job.government ? "The job is yours." : "Offer sent.", online: online, store: store) {
                 onSent()
             }
         }
@@ -299,7 +313,7 @@ struct CityJobMapCard: View {
                 CityServiceIcon(icon: .wrench)
                 VStack(alignment: .leading, spacing: 0) {
                     Text("\(CityServiceReads.jobName(job.kind)), \(job.address)").mbText(.cardTitle, color: MB.ink).lineLimit(2)
-                    Text(job.government ? "Town job" : mine ? "Your building" : "Posted by the owner").mbText(.caption, color: MB.inkSoft)
+                    Text(job.government ? "Town job" : mine ? "Your building" : posted).mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer(minLength: MB.Space.s)
                 Button(action: close) {
@@ -313,10 +327,11 @@ struct CityJobMapCard: View {
             }
             if let engine = store.engine {
                 HStack(alignment: .top, spacing: MB.Space.m) {
-                    CityServiceFigure(value: CityServiceText.money(job.market, engine), label: "price offered")
-                    CityServiceFigure(value: CityServiceText.left(CityServiceReads.hoursLeft(job.expiresAt, now: Date())), label: "left of 3 days")
-                    if !mine, let minutes = minutesAway(engine) {
-                        CityServiceFigure(value: "\(minutes) min", label: "away from you")
+                    let trade: String? = engine.state.companies.first { $0.status == .open && job.trades.contains($0.type) }?.type
+                    CityServiceFigure(value: CityServiceText.money(job.market(for: trade), engine), label: "price offered")
+                    CityServiceFigure(value: CityServiceText.left(CityServiceReads.hoursLeft(job.expiresAt, now: Date())), label: "left of " + RealTimeWords.days(3), clock: .real)
+                    if !mine, let near = nearest(engine) {
+                        CityServiceFigure(value: "\(near.formatted()) m", label: "\(CityStaffHomes.minutes(distance: near)) min away")
                     }
                 }
             }
@@ -332,8 +347,16 @@ struct CityJobMapCard: View {
         .accessibilityIdentifier("city-job-card")
     }
 
-    private func minutesAway(_ engine: GameEngine) -> Int? {
+    private var posted: String {
+        let hours: Int = max(0, Int((Date().timeIntervalSince1970 - job.openedAt) / 3600))
+        let ago: String = hours < 1 ? "just now" : hours < 24 ? (hours == 1 ? "1 hour ago" : "\(hours) hours ago") : (hours < 48 ? "1 day ago" : "\(hours / 24) days ago")
+        return "Posted by \(job.poster ?? "the owner") \(ago)"
+    }
+
+    private func nearest(_ engine: GameEngine) -> Int? {
         let able: [Company] = engine.state.companies.filter { $0.status == .open && job.trades.contains($0.type) }
-        return able.compactMap { CityServiceReads.minutesAway(placeID: job.placeID, company: $0, engine: engine, map: map) }.min()
+        return able.compactMap { (company: Company) -> Int? in
+            CityServiceReads.metresAway(placeID: job.placeID, company: company, engine: engine, map: map)
+        }.min()
     }
 }

@@ -27,11 +27,12 @@ struct CityStreetScreen: View {
                     Text("Which street is best in \(CityStreetMonth.names[Calendar.current.component(.month, from: Date()) - 1])?")
                         .mbFace(24, 800, MB.ink, .title)
                         .fixedSize(horizontal: false, vertical: true)
+                    RealTimeLabel("The vote is for the real month, \(CityStreetMonth.names[Calendar.current.component(.month, from: Date()) - 1]).")
                     BuildNote(text: "The winner gets a plaque on the street.")
                     if loading {
                         BuildNote(text: "Fetching the votes.")
                     } else if read == nil {
-                        BuildNote(text: "Voting opens when the city is online.")
+                        MBEmptyState.error(title: "Voting opens when the city is online.", retry: { Task { read = await store.loadCityStreet(key); chosen = read?.mine } })
                     } else if streets.isEmpty {
                         BuildNote(text: "No street to vote for yet.")
                     }
@@ -63,19 +64,27 @@ struct CityStreetScreen: View {
             chosen = street.street
         } label: {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                if let art { BuildingPicture(art: art, height: 110) }
-                HStack(spacing: MB.Space.s) {
+                if let art { BuildingPicture(art: art, height: 110).frame(maxWidth: .infinity) }
+                HStack(alignment: .bottom, spacing: MB.Space.s) {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(street.street).mbFace(17, 800, MB.ink, .title).lineLimit(1).minimumScaleFactor(0.7)
                         Text(street.line).mbFace(12, 500, MB.inkSoft).lineLimit(2)
                     }
                     Spacer(minLength: MB.Space.s)
-                    if picked { MBIconView(.check, size: MB.Icon.m, color: MB.gain) }
+                    ZStack {
+                        Circle().strokeBorder(MBInk(picked ? MB.brass : MB.ink), lineWidth: 2)
+                        if picked {
+                            Circle().fill(MBInk(MB.brass))
+                            MBIconView(.check, size: MB.Icon.s, color: MB.brassInk)
+                        }
+                    }
+                    .frame(width: 26, height: 26)
                 }
             }
             .padding(MB.Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(shape.strokeBorder(picked ? MB.ink : MB.inkSoft.opacity(0.3), lineWidth: picked ? 2 : 1))
+            .background(shape.fill(MBInk(MB.well)))
+            .overlay(shape.strokeBorder(picked ? MB.brass : MB.inkSoft.opacity(0.3), lineWidth: picked ? 2 : 1))
             .contentShape(shape)
         }
         .buttonStyle(MBPressStyle())

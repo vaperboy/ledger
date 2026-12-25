@@ -79,6 +79,9 @@ final class PageWidthTests: XCTestCase {
             let preview = LookEditorMetrics.previewHeight(room: room)
             XCTAssertLessThanOrEqual(preview + 46 + 44 + 80, room, "rows and choices fit in \(room)")
         }
+        XCTAssertTrue(LookEditorMetrics.scrollsEverything(room: 250, largeText: false))
+        XCTAssertTrue(LookEditorMetrics.scrollsEverything(room: 700, largeText: true))
+        XCTAssertFalse(LookEditorMetrics.scrollsEverything(room: 500, largeText: false))
         XCTAssertEqual(LookEditorMetrics.previewScale(natural: 372, height: 186), 0.5)
         XCTAssertEqual(LookEditorMetrics.previewScale(natural: 120, height: 232), 1)
     }
@@ -116,7 +119,7 @@ final class PageWidthTests: XCTestCase {
         card.amount = 9_876_543_210
         card.cash = 9_876_543_210
         card.change = 9_876_543_210
-        assertFits(hosted(HomeTopBar(header: summary.header, unread: 99, showsGold: true), store), "home header")
+        assertFits(hosted(HomeTopBar(header: summary.header, unread: 99), store), "home header")
         for width in widths {
             let worth = WorthCard(cardID: MBSkinCatalog.skin(nil).id, summary: card, width: HomeScreen.cardWidth(page: width), openRecords: {}, openBank: {})
             let size = UIHostingController(rootView: hosted(page(worth), store)).sizeThatFits(in: CGSize(width: width, height: 10_000))
@@ -125,6 +128,16 @@ final class PageWidthTests: XCTestCase {
         assertFits(hosted(page(HomeShortcuts(goals: summary.goalsTile, look: look)), store), "home shortcuts")
         assertFits(hosted(page(HomeProfitCard(summary: summary.profit, look: look, range: .constant(.month))), store), "home profit")
         assertFits(hosted(page(HomeCompaniesSection(rows: summary.companies, total: 20, canStart: true, look: look, flashes: [:], showAll: {})), store), "home businesses")
+    }
+
+    func testTheHomeHeaderFitsTheTwoCommonPhones() throws {
+        let store = try game()
+        let header = HomeHeaderSummary(name: long, level: 100, levelProgress: 0.5, dateText: "30 Sep", avatar: nil)
+        for width: CGFloat in [375, 402] {
+            let size = UIHostingController(rootView: hosted(HomeTopBar(header: header, unread: 99), store)).sizeThatFits(in: CGSize(width: width, height: 10_000))
+            XCTAssertLessThanOrEqual(size.width, width + 0.5, "home header at \(width)")
+            XCTAssertLessThanOrEqual(size.height, 64, "home header is one row at \(width)")
+        }
     }
 
     func testHomeGroupAndStoreRowsFitAtTheLargestText() throws {

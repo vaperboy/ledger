@@ -28,6 +28,7 @@ struct PlayerGroupPage: View {
         VStack(spacing: 0) {
             MBSegmented(selection: $tab, items: tabs, title: { $0.rawValue }, style: .tabs, label: "Group", badges: [.applications: pending])
                 .padding(.horizontal, MB.Space.page).padding(.bottom, MB.Space.s)
+            if let owner = c.ownerID, owner != hub.service.meID { AuthorSafetyButton(author: ContentAuthor(kind: .group, ref: c.id, name: c.ownerName ?? "the leader")) }
             MBPager(items: tabs, selection: $tab) { (t: Tab) in
                 MBScroll {
                     if let p = problem { Text(p).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
@@ -38,7 +39,7 @@ struct PlayerGroupPage: View {
         }
         .task { await reload() }
         .mbScreen(title: c.name, subtitle: c.ownerName.map { "Led by \($0)" } ?? "Founding group")
-        .mbSheet(item: $consequence, title: { _ in "" }, detent: .card) { (ch: AssociationChoice) in
+        .mbSheet(item: $consequence, title: { _ in "" }, detent: .page) { (ch: AssociationChoice) in
             AssociationConsequencePopup(choice: ch) { (why: String?) in
                 consequence = nil
                 problem = why

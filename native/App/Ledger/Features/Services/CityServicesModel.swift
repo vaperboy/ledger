@@ -8,11 +8,15 @@ import Simulation
 @MainActor @Observable final class CityServicesModel {
     static let shared = CityServicesModel()
 
+    @ObservationIgnored var wanted: String?
+
     private(set) var inbox: CityServiceInbox?
     private(set) var more: CityServiceMore?
+    private(set) var readAt: Date?
     private(set) var jobs: [CityKey: [CityServiceJob]] = [:]
     private(set) var agentJobs: [CityAgentJob] = []
     private(set) var unavailable = false
+    private(set) var problem: String?
     private(set) var sending = false
     @ObservationIgnored private var owner: String?
     @ObservationIgnored private var tried: Set<String> = []
@@ -35,6 +39,7 @@ import Simulation
             owner = online.accountID
             inbox = nil
             more = nil
+            readAt = nil
             jobs = [:]
             agentJobs = []
             tried = []
@@ -44,13 +49,16 @@ import Simulation
         let held: CityServiceInbox
         do {
             held = try await server.cityServiceInbox()
-        } catch OnlineError.notFound {
+        } catch OnlineError.notFound, OnlineError.notAvailable {
             unavailable = true
             return
         } catch {
+            problem = CityServiceAction.words(error)
             return
         }
+        problem = nil
         inbox = held
+        readAt = Date()
         more = try? await server.cityServiceMore()
         agentJobs = (try? await server.cityAgentJobs()) ?? agentJobs
         guard !store.isAdvancing, store.engine != nil else { return }

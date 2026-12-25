@@ -41,10 +41,12 @@ struct PlayerPlaceCards: View {
     let open: (HomesRoute) -> Void
     @Environment(OnlineSession.self) private var online
     @State private var rows: [PlaceSaleRow] = []
+    @State private var failure: String?
 
     var body: some View {
         let found: [PlaceSaleRow] = rows.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
         VStack(alignment: .leading, spacing: MB.Space.s) {
+            if let failure { MBEmptyState.error(title: failure, retry: { Task { await load() } }) }
             if !found.isEmpty {
                 HomeHeading(text: title)
                 HomeCardGrid(items: found.map(\.card)) { (id: String) in
@@ -52,9 +54,16 @@ struct PlayerPlaceCards: View {
                 }
             }
         }
-        .task(id: country) {
-            guard online.isSignedIn else { return }
-            rows = (try? await online.service.placesForSale(country: country, kind: kind)) ?? []
+        .task(id: country) { await load() }
+    }
+
+    private func load() async {
+        guard online.isSignedIn else { return }
+        do {
+            rows = try await online.service.placesForSale(country: country, kind: kind)
+            failure = nil
+        } catch {
+            failure = OnlineWords.friendly(error)
         }
     }
 }
@@ -101,9 +110,11 @@ struct StateLandList: View {
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
     @State private var rows: [StateLandRow] = []
+    @State private var failure: String?
 
     var body: some View {
         VStack(spacing: MB.Space.s) {
+            if let failure { MBEmptyState.error(title: failure, retry: { Task { await load() } }) }
             if !rows.isEmpty {
                 HomeHeading(text: "State land, sealed bids")
                 ForEach(rows) { (l: StateLandRow) in
@@ -117,9 +128,16 @@ struct StateLandList: View {
                 }
             }
         }
-        .task(id: country) {
-            guard online.isSignedIn else { return }
-            rows = (try? await online.service.stateLand(country: country)) ?? []
+        .task(id: country) { await load() }
+    }
+
+    private func load() async {
+        guard online.isSignedIn else { return }
+        do {
+            rows = try await online.service.stateLand(country: country)
+            failure = nil
+        } catch {
+            failure = OnlineWords.friendly(error)
         }
     }
 }

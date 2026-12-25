@@ -2,6 +2,20 @@ import Foundation
 import Property
 import Simulation
 
+struct CityCompanyCard: Codable, Equatable, Sendable {
+    var ownerID: String
+    var company: String
+    var owner: String?
+    var name: String
+    var trade: String
+    var city: String
+    var address: String?
+    var staff: Int
+    var openDays: Int
+    var rating: Double?
+    var ratings: Int?
+}
+
 protocol FundingService: Sendable {
     func fundingList(country: String, city: String) async throws -> [CityFunding]
     func fundingFriends() async throws -> [CityFunding]
@@ -9,7 +23,9 @@ protocol FundingService: Sendable {
     func fundingPlaque(place: String) async throws -> CityPlaque?
     func fundingBadge(player: String?) async throws -> CityFunderBadge
     func fundingOwner(place: String) async throws -> CityFunderBadge?
+    func companyCard(place: String) async throws -> CityCompanyCard?
     func fundingFriendStates(ref: String) async throws -> [CityFriendState]
+    func fundingFriendTowns() async throws -> [String: String]
     func fundingTell(ref: String, friend: String) async throws
     func fundingStart(place: String, kind: String, floors: Int, audience: String) async throws
     func fundingCancel(venture: String) async throws
@@ -22,7 +38,9 @@ extension FundingService {
     func fundingPlaque(place: String) async throws -> CityPlaque? { throw OnlineError.offline }
     func fundingBadge(player: String?) async throws -> CityFunderBadge { throw OnlineError.offline }
     func fundingOwner(place: String) async throws -> CityFunderBadge? { throw OnlineError.offline }
+    func companyCard(place: String) async throws -> CityCompanyCard? { throw OnlineError.offline }
     func fundingFriendStates(ref: String) async throws -> [CityFriendState] { throw OnlineError.offline }
+    func fundingFriendTowns() async throws -> [String: String] { throw OnlineError.offline }
     func fundingTell(ref: String, friend: String) async throws { throw OnlineError.offline }
     func fundingStart(place: String, kind: String, floors: Int, audience: String) async throws { throw OnlineError.offline }
     func fundingCancel(venture: String) async throws { throw OnlineError.offline }
@@ -59,6 +77,14 @@ extension SupabaseOnlineService {
 
     func fundingOwner(place: String) async throws -> CityFunderBadge? {
         try decode(CityFunderBadge?.self, try await rpcData("funding_owner", ["p_place": place], read: true))
+    }
+
+    func fundingFriendTowns() async throws -> [String: String] {
+        try decode([String: String].self, try await rpcData("funding_friend_towns", read: true))
+    }
+
+    func companyCard(place: String) async throws -> CityCompanyCard? {
+        try decode(CityCompanyCard?.self, try await rpcData("city_company_card", ["p_place": place], read: true))
     }
 
     func fundingFriendStates(ref: String) async throws -> [CityFriendState] {

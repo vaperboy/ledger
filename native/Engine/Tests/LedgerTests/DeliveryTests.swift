@@ -82,6 +82,74 @@ final class DeliveryTests: XCTestCase {
         }
     }
 
+    func testAWholesaleImportPaysTheFreightAndDutyTableAndNoMarkup() throws {
+        let table = TradeRoutes.table
+        for good in [GoodID(rawValue: "flour"), GoodID(rawValue: "cement"), GoodID(rawValue: "furniture")] {
+            let volume = try XCTUnwrap(GoodsMarket.good(good)).volume
+            let kind = try XCTUnwrap(GoodsMarket.rules.kinds[try XCTUnwrap(GoodsMarket.good(good)).kind.rawValue])
+            let expected = 1_000 + table.freight(volume: volume, price: 1_000, distance: "regional") + table.customs(priceClass: kind, price: 1_000, distance: "regional")
+            XCTAssertEqual(GoodsMarket.importPrice(record: .null, good, countryCode: "NO", listPrice: 1_000), expected, accuracy: 0.001, good.rawValue)
+            let parts = DeliveryRules.importParts(good, price: expected)
+            XCTAssertEqual(parts.goods, 1_000, accuracy: 0.02, good.rawValue)
+            XCTAssertEqual(parts.goods + parts.freight + parts.customs, expected, accuracy: 0.02, good.rawValue)
+        }
+        XCTAssertEqual(GoodsMarket.landedPrice(GoodID(rawValue: "power"), 100), 100, "a service is not carried or taxed at the border")
+    }
+
+    func testLocalFreshGoodsBringExtraSalesAndImportsPleaseLess() throws {
+        var e = try BuildTestSupport.engine()
+        let id = ScenarioTests.start(&e, "cafe")
+        e.update { s, _, _ in SupplierBook.removeAll(&s, companyID: id) }
+        let coffee = GoodID(rawValue: "coffee")
+        let read = try XCTUnwrap(e.localImport(companyID: id, good: coffee))
+        XCTAssertGreaterThan(read.qualityLoss, 0)
+        XCTAssertGreaterThan(read.localExtraSales, 0)
+        let price = try XCTUnwrap(e.localImport(companyID: id, good: GoodID(rawValue: "paper")))
+        XCTAssertEqual(price.qualityLoss, 0, "paper is not fresh food or a craft")
+        XCTAssertEqual(price.localExtraSales, 0)
+    }
+
+    func testTheFloorAreaLimitsWhatAWarehouseHoldsAndRentedOutSpaceComesOffIt() throws {
+        var e = try BuildTestSupport.engine()
+        let setup = try ProductionTestSupport.setup(&e)
+        let building = try XCTUnwrap(e.state.storageBuilding(setup.farm))
+        let ref = building.assetRef
+        let area = e.state.floorArea(of: building, tuning: .bundled)
+        XCTAssertGreaterThan(area.total, 0)
+        XCTAssertEqual(area.rentedOut, 0)
+        let catalogue = try XCTUnwrap(GoodsUse.catalogue)
+        let open = e.state.warehouse(of: building, tuning: .bundled).capacity
+        XCTAssertEqual(open, area.total * GameState.storageVolumePerSquareMetre, accuracy: 0.001)
+        let placeID = "NO.oslo.quay"
+        e.update { s, _, _ in s.setBuildingDetail(ref, BuildingDetail.cityPlace, .string(placeID)) }
+        e.update { s, _, _ in DeliveryRules.setRentedOut(&s, [placeID: 250]) }
+        XCTAssertEqual(e.state.warehouse(of: building, tuning: .bundled).capacity, (area.total - 250) * GameState.storageVolumePerSquareMetre, accuracy: 0.001)
+        e.update { s, _, _ in DeliveryRules.setRentedOut(&s, [placeID: area.total + 1_000]) }
+        let full = e.state.warehouse(of: building, tuning: .bundled)
+        XCTAssertEqual(full.capacity, 0, "nobody can rent out more floor than there is")
+        XCTAssertEqual(full.freeSpace(catalogue), 0)
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+    }
+
+    func testADeliveryFromAbroadCarriesItsOriginAndTheExchangeRateUsed() throws {
+        var e = try BuildTestSupport.engine()
+        let home = try XCTUnwrap(e.data.countries[e.state.homeCountryCode])
+        let abroad = try XCTUnwrap(e.data.countries[home.code == "DE" ? "US" : "DE"])
+        e.update { s, _, _ in
+            var world = s.marketWorld
+            var delivery = Delivery(buyer: s.playerOwner, good: GoodID(rawValue: "flour"), quantity: 10, fromCountryCode: abroad.code, toCountryCode: home.code, unitCost: 10, arrivesOnDay: s.marketToday + 3)
+            delivery.exchangeRate = s.exchangeRate(from: abroad.code)
+            world.deliveries = [delivery]
+            s.marketWorld = world
+        }
+        let row = try XCTUnwrap(e.marketDeliveries().first)
+        XCTAssertEqual(row.fromCountryCode, abroad.code)
+        XCTAssertEqual(row.originCurrency, abroad.currencyCode)
+        XCTAssertEqual(row.homeCurrency, home.currencyCode)
+        XCTAssertEqual(try XCTUnwrap(row.exchangeRate), abroad.fx / home.fx, accuracy: 0.001)
+        XCTAssertNil(e.state.exchangeRate(from: home.code), "a home delivery uses no exchange rate")
+    }
+
     func testImportPriceSplitsIntoGoodsFreightAndCustoms() throws {
         let parts = DeliveryRules.importParts(GoodID(rawValue: "flour"), price: 1000)
         XCTAssertEqual(parts.goods + parts.freight + parts.customs, 1000, accuracy: 0.02)

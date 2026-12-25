@@ -3,6 +3,9 @@ import GameCore
 @testable import Simulation
 
 final class SeasonTwoAndAccountTests: XCTestCase {
+
+    override func setUp() { SeasonStartForTests.runningNow() }
+    override func tearDown() { SeasonStartForTests.usual() }
     private let t0: Double = 1_000_000
     private let me = "me"
 
@@ -60,6 +63,7 @@ final class SeasonTwoAndAccountTests: XCTestCase {
     }
 
     func testSeasonTwoStartsHalfAYearAfterSeasonOneAroundEaster() throws {
+        SeasonStartForTests.usual()
         XCTAssertNotNil(SeasonCatalog.firstSeasonStart)
         XCTAssertEqual(SeasonCatalog.startDay(of: 2), start1 + SeasonPass.seasonDays)
         let s2: Int = try XCTUnwrap(SeasonCatalog.startDay(of: 2))

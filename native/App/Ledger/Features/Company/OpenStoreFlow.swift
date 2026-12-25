@@ -28,6 +28,7 @@ struct OpenStoreFlow: View {
     @State private var year: StoreForecast.Year = .normal
     @State private var onMap = false
     @State private var mapPending: PendingAction?
+    @State private var cityRetry: (() -> Void)?
     @Environment(OnlineSession.self) private var online: OnlineSession?
 
     private var pace: Stores.FitOutPace { quick ? .quick : .standard }
@@ -95,7 +96,7 @@ struct OpenStoreFlow: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 0) {
-                check("Money", cur.compact(n.cash) + " in the bank", ok: n.cash > 0)
+                check("Money", moneyLine(n, cur, growing), ok: n.canPay(growingThisOne: growing))
                 check("Someone to run it", n.manager ?? "No manager yet", ok: n.manager != nil)
                 check("Stock", n.suppliesShare >= 0.99 ? "Enough" : "Short", ok: n.suppliesShare >= 0.99)
             }
@@ -137,6 +138,11 @@ struct OpenStoreFlow: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier(id)
+    }
+
+    private func moneyLine(_ n: StorePlans.Need, _ cur: Currency, _ growing: Bool) -> String {
+        guard !n.canPay(growingThisOne: growing), let cost = growing ? n.biggerCost : n.openCost, cost > n.cash else { return cur.compact(n.cash) + " in the bank" }
+        return "You are \(cur.compact(cost - n.cash)) short"
     }
 
     private func check(_ title: String, _ value: String, ok: Bool) -> some View {
@@ -222,24 +228,35 @@ struct OpenStoreFlow: View {
                             ToolbarItem(placement: .cancellationAction) { Button("Close") { onMap = false } }
                         }
                 }
+                .safeAreaInset(edge: .bottom) {
+                    if let cityRetry { MBEmptyState.error(title: CityWords.unreachable, retry: cityRetry) }
+                }
                 .mbConfirm($mapPending)
+                .overlay(alignment: .bottom) { MBToastHost().environment(store.events) }
+                .mbPopupHost()
+                .environment(\.mbPopupHost, nil)
             }
     }
 
     private func confirmMap(_ choice: CityPlaceChoice, _ cur: Currency) {
         let replacing: Bool = grow
         mapPending = PendingAction(title: "Rent \(choice.address)?", message: "\(cur.compact(Double(choice.monthlyRent))) a month.",
-                                   button: "Rent it", alwaysAsk: true) {
-            Task { @MainActor in
-                switch await store.cityDeal(.rent(company: companyID, replacing: replacing), at: choice, online: online) {
-                case .done:
-                    onMap = false
-                    store.show("Signed. It opens when it is fitted out.", tone: "good")
-                    done()
-                case .refused(let why):
-                    MBHaptics.play(.refuse)
-                    store.show(why, tone: "warn")
-                }
+                                   button: "Rent it", alwaysAsk: true) { rentOnMap(choice, replacing: replacing) }
+    }
+
+    private func rentOnMap(_ choice: CityPlaceChoice, replacing: Bool) {
+        cityRetry = nil
+        Task { @MainActor in
+            switch await store.cityDeal(.rent(company: companyID, replacing: replacing), at: choice, online: online) {
+            case .done:
+                onMap = false
+                store.show("Signed. It opens when it is fitted out.", tone: "good")
+                done()
+            case .refused(let why) where why == CityWords.unreachable:
+                cityRetry = { rentOnMap(choice, replacing: replacing) }
+            case .refused(let why):
+                MBHaptics.play(.refuse)
+                store.show(why, tone: "warn")
             }
         }
     }
@@ -311,7 +328,7 @@ struct OpenStoreFlow: View {
     @ViewBuilder private func ready(_ e: GameEngine, _ co: Company) -> some View {
         if let site = pickedSite(e), let p = e.storePreparation(companyID: companyID, site: site, pace: pace) {
             let cur: Currency = e.currency(for: co)
-            let now: Double = p.deposit + p.fitOutCost + (buyMachines ? p.machineCost : 0)
+            let now: Double = e.storeSigningCost(companyID: companyID, site: site, choices: choices) ?? p.deposit + p.fitOutCost + (buyMachines ? p.machineCost : 0)
             heading("Get it ready", 2)
             Color.clear
                 .frame(maxWidth: .infinity)
@@ -368,7 +385,8 @@ struct OpenStoreFlow: View {
     @ViewBuilder private func money(_ e: GameEngine, _ co: Company) -> some View {
         if let site = pickedSite(e), let p = e.storePreparation(companyID: companyID, site: site, pace: pace) {
             let cur: Currency = e.currency(for: co)
-            let opening: Double = (buyBuilding ? site.terms.downPayment : p.deposit) + p.fitOutCost + (buyMachines ? p.machineCost : 0)
+            let listed: Double = (buyBuilding ? site.terms.downPayment : p.deposit) + p.fitOutCost + (buyMachines ? p.machineCost : 0)
+            let opening: Double = buyBuilding ? listed : e.storeSigningCost(companyID: companyID, site: site, choices: choices) ?? listed
             heading("Will it pay off?", 3)
             if let forecast {
                 StoreForecastPanel(forecast: forecast, cur: cur, month: $month, year: $year)

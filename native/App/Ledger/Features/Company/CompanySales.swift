@@ -29,6 +29,8 @@ struct SalesSummary: ScreenSummary {
     var service: Bool
     var items: [ItemRowSummary]
     var supplies: [StockOutlookRow] = []
+    var revenueNote: String? = nil
+    var outsideHelp = false
 
     static func make(_ e: GameEngine, companyID: Int) -> SalesSummary {
         guard let co = e.state.company(companyID) else {
@@ -36,7 +38,7 @@ struct SalesSummary: ScreenSummary {
         }
         let cur: Currency = e.currency(for: co)
         let sales: [SalesItem] = e.salesItems(companyID: companyID)
-        let health: CompanyHealth = e.companyHealth(co)
+        let history: SalesHistoryRead = e.salesHistory(companyID: companyID)
         let best: SalesItem? = sales.max { (a: SalesItem, b: SalesItem) -> Bool in a.recentRevenue < b.recentRevenue }
         let noCap: Bool = e.operationsFigures(companyID: companyID)?.weeks.last.map { $0.capacity <= 0 && $0.demand > 0 } ?? false
         let brand: String = "Brand " + BrandWords.label(score: e.brandValue(companyID: companyID)).lowercased()
@@ -54,20 +56,23 @@ struct SalesSummary: ScreenSummary {
                 case .breakEven: return ("break-even", .neutral)
                 }
             } ?? ("", .neutral)
-            let off: String = it.discountPercent > 0 ? " \u{00B7} \(Figures.percentPoints(it.discountPercent, decimals: 0)) off" : ""
-            let sold: String = it.recentUnits > 0 ? " \u{00B7} " + ItemPriceWords.units(it.recentUnits / 7) + " a day" : ""
-            return ItemRowSummary(id: it.id, name: it.name, isService: it.isService, artKeys: ProductArt.keys(co, name: it.name), subtitle: (page?.statusWord ?? "On sale") + off + sold,
+            let off: String = it.discountPercent > 0 ? "\(Figures.percentPoints(it.discountPercent, decimals: 0)) off" : ""
+            let words: String = [SalesWords.status(page?.statusWord ?? "On sale", isService: it.isService), SalesWords.pace(weeklyUnits: it.recentUnits, numbers: NumberStyle.home)]
+                .compactMap { $0 }.joined(separator: " \u{00B7} ")
+            return ItemRowSummary(id: it.id, name: it.name, isService: it.isService, artKeys: ProductArt.keys(co, name: it.name), subtitle: [words, off].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "),
                                   price: it.price, note: reading.text, tone: reading.tone, perDay: it.recentUnits / 7, daysLeft: stock[it.id]?.daysLeft)
         }
         let rows: [ItemRowSummary] = choices.isEmpty ? offeredRows : choices.map { (c: SalesItemChoice) -> ItemRowSummary in
             offeredRows.first { (r: ItemRowSummary) -> Bool in r.id == c.id }
                 ?? ItemRowSummary(id: c.id, name: c.name, isService: c.isService, artKeys: ProductArt.keys(co, name: c.name), subtitle: c.reason ?? "Not on sale", price: 0, note: "", tone: .neutral, isOffered: false)
         }
-        return SalesSummary(week: e.lastSevenDays(co).sales, revenue: Array(health.revenueSeries.suffix(12)), caption: caption, marketing: spend,
+        return SalesSummary(week: e.lastSevenDays(co).sales, revenue: history.points, caption: caption, marketing: spend,
                             supportsAddons: DealerAddons.supports(co),
                             service: !rows.isEmpty && rows.allSatisfy { (i: ItemRowSummary) -> Bool in i.isService },
                             items: rows,
-                            supplies: e.levelOpen(.suppliers) ? e.stockOutlook(companyID: companyID, supplies: true).filter { $0.kind == .supply } : [])
+                            supplies: e.levelOpen(.suppliers) ? e.stockOutlook(companyID: companyID, supplies: true).filter { $0.kind == .supply } : [],
+                            revenueNote: history.note,
+                            outsideHelp: e.levelOpen(.suppliers) && e.buysOutsideHelp(companyID: companyID))
     }
 }
 
@@ -107,25 +112,13 @@ struct CompanySales: View {
             productsArea(s, cur)
             shortcutRow("Marketing", detail: s.marketing > 0 ? cur.compact(s.marketing) + " a week" : "No campaigns", icon: .bell,
                         trailing: s.marketing > 0 ? "" : "Start one", id: "sales-marketing") { store.openCompany(company.id, section: .marketing) }
+            if let discount = engine.discountRead(companyID: company.id) { CompanyDiscountCard(companyID: company.id, read: discount) }
             if s.supportsAddons && company.type != CarDealer.tradeID {
                 shortcutRow("Sale extras", detail: "", icon: .shield, trailing: "", id: "sales-addons") { store.push(.dealerAddons(company.id)) }
             }
         }
         .navigationDestination(item: $sheet) { (p: SalesSheet) in
-            MBTaskPage(title: p.title, subtitle: company.name) {
-                switch p {
-                case .newItem(let service):
-                    NewItemSheet(companyID: company.id, isService: service, onClose: { sheet = nil },
-                                 onHireAdvisor: { sheet = nil; showHire = true },
-                                 onAdded: { (name: String) in
-                                     let id: String? = store.engine?.salesItems(companyID: company.id).first(where: { (i: SalesItem) -> Bool in i.name == name })?.id
-                                     if let id { sheet = .price(id) }
-                                 })
-                case .price(let id):
-                    ItemPriceSheet(companyID: company.id, itemID: id, onClose: { sheet = nil })
-                }
-            }
-            .modifier(CompanyColours(companyID: company.id))
+            SalesTaskPage(page: p, company: company, sheet: $sheet, showHire: $showHire)
         }
         .navigationDestination(isPresented: $showHire) { HireWorkersView(companyID: company.id, startRole: "advisor") }
     }
@@ -148,8 +141,11 @@ struct CompanySales: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Sales, last 7 days").mbText(.overline, color: MB.inkSoft)
             MBRollingFigure(value: s.week, currency: cur, role: .bigFigure, kind: .amount)
-            MBSparkline(points: s.revenue)
-                .frame(height: 40)
+            if !s.revenue.isEmpty {
+                MBSparkline(points: s.revenue)
+                    .frame(height: 40)
+                if let note = s.revenueNote { Text(note).mbText(.micro, color: MB.inkSoft) }
+            }
             if !s.caption.isEmpty { Text(s.caption).mbText(.caption, color: MB.inkSoft) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -169,10 +165,38 @@ struct CompanySales: View {
                     .mbCard()
                     .accessibilityIdentifier("empty-products")
             } else {
-                OfferedItemsSection(companyID: company.id, rows: s.items, supplies: s.supplies, service: s.service, cur: cur, canAdd: company.status == .open,
+                OfferedItemsSection(companyID: company.id, rows: s.items, supplies: s.supplies, outsideHelp: s.outsideHelp, service: s.service, cur: cur, canAdd: company.status == .open,
                                     onOrder: { store.openCompany(company.id, section: .suppliers) }, onOpen: { (id: String) in sheet = .price(id) }, onAdd: { sheet = .newItem(s.service) })
                 if company.type == "carrepair" { CompanyInventorySection(companyID: company.id, tradeID: company.type) }
             }
         }
+    }
+}
+
+private struct SalesTaskPage: View {
+    @Environment(GameStore.self) var store
+    var page: SalesSheet
+    var company: Company
+    @Binding var sheet: SalesSheet?
+    @Binding var showHire: Bool
+    @State private var pricePage = PriceSheetPage.price
+
+    var body: some View {
+        MBTaskPage(title: page.title, subtitle: company.name) {
+            switch page {
+            case .newItem(let service):
+                NewItemSheet(companyID: company.id, isService: service, onClose: { sheet = nil },
+                             onHireAdvisor: { sheet = nil; showHire = true },
+                             onAdded: { (name: String) in
+                                 let id: String? = store.engine?.salesItems(companyID: company.id).first(where: { (i: SalesItem) -> Bool in i.name == name })?.id
+                                 if let id { sheet = .price(id) }
+                             })
+            case .price(let id):
+                ItemPriceSheet(companyID: company.id, itemID: id, onClose: { sheet = nil }, sheetPage: $pricePage)
+            }
+        }
+        .mbBack(pricePage == .price ? nil : { pricePage = .price })
+        .swipeBackEnabled(canStep: { pricePage != .price }, step: { pricePage = .price })
+        .modifier(CompanyColours(companyID: company.id))
     }
 }

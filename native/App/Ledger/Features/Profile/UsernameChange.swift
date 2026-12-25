@@ -9,6 +9,7 @@ private struct UsernameChange: ViewModifier {
     @State private var draft = ""
     @State private var pending: PendingAction?
     @State private var shortOfGold = false
+    @State private var showPacks = false
     @State private var shortNeed = 0
 
     private var hasUsername: Bool { ProfileRules.problem(with: local.name) == nil }
@@ -17,8 +18,9 @@ private struct UsernameChange: ViewModifier {
     func body(content: Content) -> some View {
         content
             .mbConfirm($pending)
+            .goldPacksPage(isPresented: $showPacks)
             .mbSheet(isPresented: $isPresented, title: "Username", detent: .page) { card }
-            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .card) { ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; StorePurchase.afterPopup { store.openStoreGold() } }) }
+            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .page) { ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; StorePurchase.afterPopup { showPacks = true } }) }
             .onChange(of: isPresented) { _, open in
                 if open { draft = hasUsername ? local.name : ""; checker.reset() }
             }

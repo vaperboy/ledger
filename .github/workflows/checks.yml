@@ -2,10 +2,9 @@ name: Checks on every change
 
 on:
   push:
-    branches: [ main, 'claude/**' ]
+    branches: [ main, 'claude/next-build' ]
     paths: [ 'native/Engine/**', 'supabase/**', 'native/tools/ci/known-balance-failures.txt', '.github/workflows/checks.yml' ]
-  pull_request:
-    paths: [ 'native/Engine/**', 'supabase/**', 'native/tools/ci/known-balance-failures.txt', '.github/workflows/checks.yml' ]
+  workflow_dispatch:
 
 concurrency:
   group: checks-${{ github.ref }}

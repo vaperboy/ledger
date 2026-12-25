@@ -523,7 +523,7 @@ final class ScreenShotsTests: FeatureTourCase {
         }
         screen("tutorial-price") {
             inCompany("no product row on Sales") {
-                tapInStrip("company-tab-sales", stripPrefix: "company-tab-") && tapPrefix("sales-item-", wait: 4) && has("item-price-done", wait: 5)
+                tapInStrip("company-tab-sales", stripPrefix: "company-tab-") && tapPrefix("sales-item-", wait: 4) && has("item-price-all", wait: 5)
             }
         }
         act {
@@ -756,6 +756,7 @@ extension ScreenShotsTests {
 
     private func buildList() -> Bool {
         guard openBuild() else { return false }
+        if !has("build-show-list", wait: 1) { _ = tapID("city-more", wait: 3) }
         if has("build-show-list", wait: 2) { _ = tapID("build-show-list") }
         return has("build-show-map", wait: 6)
     }

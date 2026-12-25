@@ -177,7 +177,7 @@ struct WorkerProfileSummary: ScreenSummary {
         r.skillText = skillText(p.skillStars)
         r.skillWord = StaffProfile.band(p.performance)
         r.hours = Int(saturating: (p.lastWeekHours ?? p.hoursPerWeek).rounded())
-        r.hoursLabel = p.lastWeekHours == nil ? "a week" : "last week"
+        r.hoursLabel = p.lastWeekHours == nil ? "a week" : "last 7 days"
         r.contractLine = contractLine(type: p.contract?.typeLabel ?? "Permanent", warnings: s?.warnings ?? 0)
         r.duties = [Duty(id: nil, name: "No extra duty", effect: "")] + roles.filter { !$0.isCore }.map { Duty(id: $0.id, name: $0.name, effect: $0.effect) }
         r.contractRows = contractRows(p, s)
@@ -237,14 +237,14 @@ struct WorkerProfileSummary: ScreenSummary {
 }
 
 struct WorkerProfileSheet: View {
-    enum Step: Hashable { case profile, course, duty, record, doing }
+    enum Step: Hashable { case profile, course, duty, record, doing, report }
 
     @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     var companyID: Int
     var employeeID: Int
-    @State private var step = Step.profile
+    @Binding var step: Step
 
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
 
@@ -288,6 +288,8 @@ struct WorkerProfileSheet: View {
                 stepPage { WorkerRecordStep(companyID: companyID, employeeID: employeeID, onGone: dismiss) }
             case .doing:
                 stepPage { WorkerDoingStep(companyID: companyID, employeeID: employeeID) }
+            case .report:
+                stepPage { PersonReportBody(companyID: companyID, personID: employeeID) }
             }
         }
         .animation(MBMotion.fade, value: step)
@@ -513,6 +515,7 @@ struct WorkerProfileBody: View {
                 if s.duties.count > 1 { row(.list, "Give an extra duty", s.dutyName ?? "No extra duty now", id: "worker-duty") { onStep(.duty) } }
                 row(.document, "Contract and warnings", s.contractLine, id: "worker-details") { onStep(.record) }
                 row(.stats, "How they are doing", s.meets ? "Meets what the pay asks" : "Below what the pay asks", id: "worker-doing") { onStep(.doing) }
+                row(.document, "Full report", "Work, warnings and what comes next", id: "worker-report") { onStep(.report) }
             }
         }
         .accessibilityElement(children: .contain)

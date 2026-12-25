@@ -44,7 +44,6 @@ struct CloseReceipt: Equatable {
 
 struct CompanyCloseForGoodPage: View {
     @Environment(GameStore.self) var store
-    @Environment(\.dismiss) private var dismiss
     var companyID: Int
     @State private var ask: CloseAsk?
     @State private var keepMachines = false
@@ -56,8 +55,8 @@ struct CompanyCloseForGoodPage: View {
             }
         }
         .modifier(CompanyColours(companyID: companyID))
-        .modifier(MBPopupModifier(key: "close-for-good", priority: .confirm, active: ask != nil,
-                                  draw: .drawer(title: "", detent: .fit, bleed: false, paper: false),
+        .modifier(MBPopupModifier(key: "close-for-good", priority: .panel, active: ask != nil,
+                                  draw: .drawer(title: "", detent: .page, bleed: false, paper: false),
                                   onClose: { ask = nil }, onDismiss: nil, card: { closeCard() }))
     }
 
@@ -141,9 +140,13 @@ struct CompanyCloseForGoodPage: View {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(80))
             store.show("\(a.name) is closed down, its things sold and its debts paid." + (a.alone ? " The other owners did not want this." : ""), tone: "n")
-            dismiss()
-            if keepMachines { store.push(.cityLife(.closingSale)) }
+            Self.leaveClosedCompany(store, keepMachines: keepMachines)
         }
+    }
+
+    static func leaveClosedCompany(_ store: GameStore, keepMachines: Bool) {
+        store.popToRoot(store.tab)
+        if keepMachines { store.push(.cityLife(.closingSale)) }
     }
 }
 

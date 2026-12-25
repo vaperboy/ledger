@@ -9,6 +9,19 @@ enum GoalWords {
         return "From \(money(option.from)) to \(money(option.target)) in the year"
     }
 
+    static func running(_ kind: YearGoalKind, _ p: YearGoalProgress, money: (Double) -> String) -> String {
+        let now: Int = Int(p.now)
+        let target: Int = Int(p.target)
+        switch kind {
+        case .chain: return p.fraction >= 1 ? "A gap is closed now" : "No gap closed yet"
+        case .profit: return money(p.now) + " of " + money(p.target) + " this year"
+        case .noLosers: return "\(now) of \(target) companies are making money"
+        case .country: return p.fraction >= 1 ? "You are in a new country" : "No new country yet"
+        case .grow: return "You run \(now) of \(target) companies"
+        case .directors: return "\(now) of \(target) seats filled"
+        }
+    }
+
     static func ended(_ goal: YearGoalRecord, money: (Double) -> String) -> String {
         guard let got = goal.got else { return goal.done ? "Good name +\(goal.kind.points)" : "Cost nothing" }
         let count: Int = Int(got)
@@ -82,7 +95,8 @@ struct GroupGoalsPage: View {
     private func card(_ option: YearGoalOption, _ look: PlayerLook) -> some View {
         let on: Bool = picked.contains(option.kind)
         let words: String = GoalWords.detail(option) { (v: Double) -> String in engine.homeCurrency.compact(v) }
-        let reward: String = "Good name +\(option.kind.points)" + (option.unlockName.map { (n: String) -> String in ", \(n) logo" } ?? "")
+        let reward: String = "Good name +\(option.kind.points)" + (option.trophyWon ? "" : ", a trophy")
+            + (option.unlockName.map { (n: String) -> String in ", \(n) logo" } ?? "")
         return Button {
             MBHaptics.play(.select)
             if on {
@@ -103,7 +117,7 @@ struct GroupGoalsPage: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(MB.Space.l)
+            .padding(MB.Space.card)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.tile))
             .overlay(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).strokeBorder(on ? look.accent : Color.clear, lineWidth: 1.5))
@@ -125,11 +139,29 @@ struct GroupGoalsPage: View {
     private func running(_ read: GroupYearGoalsRead, _ look: PlayerLook) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Set for \(String(read.year)). Goals you miss cost nothing.").mbText(.body, color: look.soft).padding(.bottom, MB.Space.s)
+            GameDaysLabel(GameDaysWords.count(read.daysLeft) + " left", color: look.soft, identifier: "goals-year-days-left")
+                .padding(.bottom, MB.Space.s)
             ForEach(read.picked) { (goal: YearGoalRecord) in
-                line(goal.title, "Good name +\(goal.kind.points)", "Open", look.soft, look)
+                runningLine(goal, read.progress[goal.id], look)
                     .accessibilityIdentifier("goal-running-" + goal.kind.rawValue)
             }
         }
+    }
+
+    private func runningLine(_ goal: YearGoalRecord, _ progress: YearGoalProgress?, _ look: PlayerLook) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(goal.title).mbText(.name, color: look.ink).multilineTextAlignment(.leading)
+            if let progress {
+                Text(GoalWords.running(goal.kind, progress) { (v: Double) -> String in engine.homeCurrency.compact(v) })
+                    .mbText(.caption, color: look.ink).monospacedDigit().fixedSize(horizontal: false, vertical: true)
+                MBProgressBar(fraction: progress.fraction, tint: look.accent, height: 8)
+            }
+            Text("Good name +\(goal.kind.points)").mbText(.caption, color: look.soft)
+        }
+        .padding(.vertical, MB.Space.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .bottom) { Rectangle().fill(look.line).frame(height: 1) }
+        .accessibilityElement(children: .combine)
     }
 
     private func over(_ result: YearGoalResult, _ read: GroupYearGoalsRead, _ look: PlayerLook) -> some View {
@@ -146,9 +178,13 @@ struct GroupGoalsPage: View {
                          goal.done ? "Done" : "Missed", goal.done ? look.gain : look.loss, look, mark: goal.done ? .check : .cross)
                 }
             }
-            if !result.unlocked.isEmpty {
+            if result.reached > 0 || !result.unlocked.isEmpty {
                 Text("You unlocked").mbText(.name, color: look.ink)
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.s, alignment: .top), GridItem(.flexible(), alignment: .top)], alignment: .leading, spacing: MB.Space.s) {
+                    ForEach(result.goals.filter(\.done)) { (goal: YearGoalRecord) in
+                        NicheCell(picture: .trophy(key: ArtLibrary.trophyKey(id: goal.kind.trophyID, group: "legacy")), name: "Trophy",
+                                  plate: String(result.year), rarity: nil, isNew: true, locked: false)
+                    }
                     ForEach(result.unlocked, id: \.self) { (id: String) in
                         VStack(alignment: .leading, spacing: MB.Space.xs) {
                             if let art = TradeArt.logo(id) {

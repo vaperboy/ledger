@@ -44,6 +44,7 @@ struct GivingView: View {
     @State private var placeKey = ""
     @State private var foundationOpen = false
     @State private var sponsorships: SponsorshipsRead?
+    @State private var sponsorshipsFailure: String?
     @Environment(OnlineSession.self) private var online: OnlineSession?
 
     var body: some View {
@@ -63,10 +64,16 @@ struct GivingView: View {
 
     private func loadSponsorships() async {
         guard let online, online.isSignedIn else { return }
-        sponsorships = try? await online.service.sponsorships()
+        do {
+            sponsorships = try await online.service.sponsorships()
+            sponsorshipsFailure = nil
+        } catch {
+            sponsorshipsFailure = OnlineWords.friendly(error)
+        }
     }
 
     @ViewBuilder private var sponsorshipSection: some View {
+        if let sponsorshipsFailure { MBEmptyState.error(title: sponsorshipsFailure, retry: { Task { await loadSponsorships() } }) }
         if let s = sponsorships, !s.given.isEmpty || !s.received.isEmpty {
             MBCardSection("Sponsorships") {
                 VStack(alignment: .leading, spacing: 0) {
@@ -91,6 +98,7 @@ struct GivingView: View {
     @ViewBuilder private func page(_ places: [Giving.Place], _ place: Giving.Place?) -> some View {
         if let e = store.engine {
             VStack(alignment: .leading, spacing: MB.Space.l) {
+                if !inGroup { GivingCityHero() }
                 if let place {
                     standing(e, place, places)
                     VStack(alignment: .leading, spacing: 0) {
@@ -306,6 +314,22 @@ struct GivingFoundationPage: View {
             case .alreadyDone?: store.show("You already have a foundation.", tone: "warn")
             default: store.show("It could not be started.", tone: "warn")
             }
+        }
+    }
+}
+
+private struct GivingCityHero: View {
+    var body: some View {
+        if let reward = SeasonRewards.item("screen.citynight") {
+            GeometryReader { (g: GeometryProxy) in
+                BackdropPicture(reward: reward, tall: true, moving: false)
+                    .frame(width: g.size.width, height: g.size.height)
+            }
+            .frame(height: 260)
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.65), .init(color: .clear, location: 1)],
+                                 startPoint: .top, endPoint: .bottom))
+            .padding(.horizontal, -MB.Space.page)
+            .accessibilityHidden(true)
         }
     }
 }

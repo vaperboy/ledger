@@ -141,21 +141,28 @@ extension FeatureToursTests {
         step("rankings: World, City and Country each list rows") {
             guard openBoard() else { return .skip("Rankings board not reachable") }
             var problems: [String] = []
-            for scope in ["global", "city", "country"] {
-                guard tapID("board-scope-\(scope)", wait: 3) else { problems.append("no \(scope) scope"); continue }
+            for scope in ["world", "nearby", "country"] {
+                guard tapID("board-view-\(scope)", wait: 3) else { problems.append("no \(scope) tab"); continue }
                 if seen("board-row-", wait: 5).isEmpty { problems.append("\(scope) lists nobody") }
             }
             return problems.isEmpty ? health("rankings scopes") : .fail(problems.joined(separator: "; "))
         }
         step("rankings: Net worth and Trading result both list the bots") {
             guard openBoard() else { return .skip("Rankings board not reachable") }
-            let kinds: [String] = ids(prefix: "board-kind-", wait: 3)
+            let kinds: [String] = ids(prefix: "board-kind-", wait: 3).filter { (k: String) -> Bool in k != "board-kind-helpful" }
             guard kinds.count >= 2 else { return .fail("the board has \(kinds.count) boards to choose from") }
             for k in kinds {
                 guard tapID(k, wait: 3) else { return .fail("cannot pick \(k)") }
                 if seen("board-row-", wait: 5).isEmpty { return .fail("\(k) lists nobody") }
             }
             return .pass(kinds.joined(separator: ","))
+        }
+        step("rankings: a top tab leaves the Helpers board") {
+            guard openBoard(), tapID("board-kind-helpful", wait: 3) else { return .fail("no Helpers choice") }
+            guard has("rankings-helpful", wait: 5) else { return .fail("the Helpers board did not open") }
+            guard tapID("board-view-world", wait: 3) else { return .fail("no World tab") }
+            if has("rankings-helpful", wait: 1.5) { return .fail("the page stays on Helpers after World") }
+            return seen("board-row-", wait: 5).isEmpty ? .fail("World lists nobody") : health("rankings after helpers")
         }
         step("rankings: a bot row opens its profile and Back returns to the board") {
             guard openBoard(), let rowID = seen("board-row-", wait: 3).first, tapID(rowID) else { return .skip("no bot row") }
@@ -182,7 +189,7 @@ extension FeatureToursTests {
             return health("rankings trading result")
         }
         step("rankings board: country") {
-            guard tapID("board-scope-country", wait: 3) else { return .fail("no country chip") }
+            guard tapID("board-view-country", wait: 3) else { return .fail("no Country tab") }
             pause(2)
             return health("rankings country")
         }

@@ -58,6 +58,8 @@ struct MarketingPage: View {
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { bar(m) }
             .mbScreen(title: "Marketing", subtitle: m.companyName)
+            .mbBack(offers == nil ? nil : { backToRequest() })
+            .swipeBackEnabled(canStep: { offers != nil }, step: { backToRequest() })
             .mbConfirm($pending)
             .modifier(CompanyColours(companyID: companyID))
         } else {
@@ -117,7 +119,7 @@ struct MarketingPage: View {
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .coachAnchor(.marketingChoose)
                     .accessibilityIdentifier("marketing-offer-\(o.id)")
-                Button("Change what you asked for") { MBHaptics.play(.tick); self.offers = nil; asking = true }
+                Button("Change what you asked for") { MBHaptics.play(.tick); backToRequest() }
                     .buttonStyle(MBQuietButtonStyle(role: .cancel))
                     .accessibilityIdentifier("marketing-back")
             }
@@ -179,6 +181,11 @@ struct MarketingPage: View {
                 }
             }
         }
+    }
+
+    private func backToRequest() {
+        offers = nil
+        asking = true
     }
 
     private func ask(_ budget: Double) {
@@ -265,7 +272,7 @@ struct MarketingPage: View {
                             Text("\(m.currency.amount(r.weekly)) a week. \(r.note)").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: MB.Space.s)
-                        Button("Stop") { stopChannel(r) }
+                        Button("Stop") { askStop(r) }
                             .buttonStyle(MBSecondaryButtonStyle(size: .small))
                             .accessibilityLabel("Stop " + r.name)
                             .accessibilityIdentifier("marketing-stop-" + r.id)
@@ -365,6 +372,15 @@ struct MarketingPage: View {
     private func keepRating(_ stars: Int) {
         let id: Int = companyID
         if store.act({ (e: inout GameEngine) -> Bool in e.rateCampaign(companyID: id, stars: stars) }) == true { store.saved("agency rated") }
+    }
+
+    private func askStop(_ r: MarketingLoad.Row) {
+        guard let q = store.engine?.channelStopQuestion(companyID: companyID, channel: r.id) else {
+            stopChannel(r)
+            return
+        }
+        MBHaptics.play(.tick)
+        pending = PendingAction(title: q.title, message: q.message, button: "Stop it", alwaysAsk: true, tone: .warning, icon: "megaphone") { stopChannel(r) }
     }
 
     private func stopChannel(_ r: MarketingLoad.Row) {

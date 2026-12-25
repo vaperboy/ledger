@@ -10,6 +10,8 @@ struct FundProjectScreen: View {
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var pending: PendingAction?
     @State private var lend = 0
+    @State private var ventureFailure: String?
+    @State private var venture: CityVenture?
 
     init(ref: String) { _model = State(initialValue: FundingModel(ref: ref)) }
 
@@ -34,7 +36,53 @@ struct FundProjectScreen: View {
         }
         .accessibilityIdentifier("funding-page")
         .mbConfirm($pending)
-        .task { await model.load() }
+        .task {
+            await model.load()
+            await loadVenture()
+        }
+    }
+
+    private func loadVenture() async {
+        guard let f = model.funding, f.mine, f.status == .funded, let id = f.ventureID else { return }
+        do {
+            venture = try await OnlineBackend.shared.ventureMine().first { $0.id == id }
+            ventureFailure = nil
+        } catch {
+            ventureFailure = FundingWords.refusal(error)
+        }
+    }
+
+    @ViewBuilder private var ownerDeals: some View {
+        if let ventureFailure { MBEmptyState.error(title: ventureFailure, retry: { Task { await loadVenture() } }) }
+        if let venture, venture.role == .owner, venture.status == .built {
+            if venture.canBuyOut, let price = venture.buyOut {
+                FundingButton(label: "Buy the others out, \(money(price))", id: "funding-buy-out") {
+                    pending = PendingAction(title: "Buy the others out?", message: "The building becomes yours alone.", button: "Buy", amount: Double(price),
+                                            currency: store.engine?.homeCurrency) {
+                        finish { await store.buyOutVenture(venture.id, online: online) }
+                    }
+                }
+            }
+            if venture.canSellToCity(now: now) {
+                FundingButton(label: "Sell to the city", filled: false, id: "funding-sell-city") {
+                    pending = PendingAction(title: "Sell to the city?", message: "The city pays less than a buyer would. The money is split between you.", button: "Sell") {
+                        finish { await store.sellVentureToCity(venture.id, online: online) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func finish(_ work: @escaping @MainActor () async -> String?) {
+        Task { @MainActor in
+            if let why = await work() {
+                store.show(why, tone: "warn")
+            } else {
+                MBHaptics.play(.outcomeGood)
+                await model.load()
+                await loadVenture()
+            }
+        }
     }
 
     private var title: String {
@@ -47,8 +95,8 @@ struct FundProjectScreen: View {
     private func money(_ v: Int) -> String { store.amount(Double(v)) }
     private func short(_ v: Int) -> String { store.compact(Double(v)) }
 
-    private func raisedLine(_ f: CityFunding, unit: Int, word: String) -> String {
-        let left: String = FundingWords.daysLeft(f.expiresAt, now: now).map { ", \($0 / unit) \(word) left" } ?? ""
+    private func raisedLine(_ f: CityFunding) -> String {
+        let left: String = FundingWords.daysLeft(f.expiresAt, now: now).map { ", " + RealTimeWords.daysLeft($0) } ?? ""
         return "of \(money(f.target))\(left)"
     }
 
@@ -61,7 +109,7 @@ struct FundProjectScreen: View {
         FundingHeading(title: f.label, detail: FundingWords.line(f))
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text(money(shown)).mbText(.bigFigure, color: look.ink)
-            Text(raisedLine(f, unit: 1, word: "days")).mbText(.caption, color: look.soft)
+            RealTimeLabel(raisedLine(f), color: look.soft)
             FundingBar(first: share(f.stateShare, f), second: share(players, f), firstColour: FundingColours.government, secondColour: look.accent)
             HStack(spacing: MB.Space.m) {
                 legend("Government \(short(f.stateShare))", FundingColours.government)
@@ -105,7 +153,11 @@ struct FundProjectScreen: View {
 
     @ViewBuilder private func actions(_ f: CityFunding) -> some View {
         if f.status == .funded {
-            BuildNote(text: f.readyAt.map { "It is paid for. Ready \(Date(timeIntervalSince1970: $0).formatted(.dateTime.day().month(.wide)))." } ?? "It is paid for.")
+            if let ready = f.readyAt {
+                RealTimeLabel("It is paid for. Ready \(RealTimeWords.when(Date(timeIntervalSince1970: ready))).", role: .body)
+            } else {
+                BuildNote(text: "It is paid for.")
+            }
         }
         if f.takesPledges {
             NavigationLink { FundingPledgeScreen(model: model) } label: { FundingFace(label: "Fund this project") }
@@ -122,6 +174,7 @@ struct FundProjectScreen: View {
                 .buttonStyle(MBScalePressStyle(scale: 0.97))
                 .accessibilityIdentifier("funding-plaque")
         }
+        ownerDeals
         if f.canWithdraw {
             FundingButton(label: "Take mine back", filled: false, id: "funding-withdraw") { askWithdraw(f) }
                 .disabled(model.busy)
@@ -145,7 +198,7 @@ struct FundProjectScreen: View {
             HStack {
                 Text("\(short(max(f.raised, f.stateShare))) of \(short(f.target))").mbText(.bodyStrong, color: look.ink)
                 Spacer(minLength: MB.Space.s)
-                if let days = FundingWords.daysLeft(f.expiresAt, now: now) { Text("\(days) weeks left").mbText(.caption, color: look.soft) }
+                if let days = FundingWords.daysLeft(f.expiresAt, now: now) { RealTimeLabel(RealTimeWords.daysLeft(days), color: look.soft) }
             }
         }
         plaqueCard(f)
@@ -186,7 +239,7 @@ struct FundProjectScreen: View {
 
     private func oldWords(_ f: CityFunding) -> String {
         var words: [String] = ["Nobody owns it."]
-        if let days = f.workDays { words.append("It opens \(days / 7) weeks after it is paid for.") }
+        if let days = f.workDays { words.append("It opens \(RealTimeWords.days(max(1, days / 7))) after it is paid for.") }
         if let lift = f.liftPercent { words.append("Shops nearby get \(Figures.percentPoints(Double(lift), decimals: 0)) more passers-by.") }
         words.append("Not enough in time: everyone is paid back.")
         return words.joined(separator: " ")
@@ -228,10 +281,11 @@ struct FundProjectScreen: View {
     @ViewBuilder private func privateProject(_ f: CityFunding) -> some View {
         FundingPicture(kind: f.kind, height: 120)
         FundingHeading(title: f.label, detail: FundingWords.line(f))
+        if !f.mine, let fundingID = f.fundingID { AuthorSafetyButton(author: ContentAuthor(kind: .funding, ref: fundingID, name: f.owner ?? "this player")) }
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                 Text(money(f.raised)).mbText(.bigFigure, color: look.ink)
-                Text(raisedLine(f, unit: 1, word: "days")).mbText(.caption, color: look.soft)
+                RealTimeLabel(raisedLine(f), color: look.soft)
             }
             FundingBar(first: share(f.raised, f), firstColour: look.accent, secondColour: look.accent)
         }
@@ -255,6 +309,7 @@ struct FundProjectScreen: View {
             .disabled(model.busy || Double(amount) > (store.engine?.state.cash ?? 0))
         }
         if f.status == .funded { BuildNote(text: "The money is raised and the work has started.") }
+        ownerDeals
         if f.mine && f.status == .open {
             NavigationLink { FundingInviteScreen(model: model) } label: { FundingFace(label: "Invite friends") }
                 .buttonStyle(MBScalePressStyle(scale: 0.97))

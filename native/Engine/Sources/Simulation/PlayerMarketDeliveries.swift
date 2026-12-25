@@ -1,8 +1,20 @@
 import Foundation
 import GameCore
+import Businesses
+import Countries
 import PlayerMarket
 
+private enum DeliveryCurrencies {
+    static let book = try? CountryBook.bundled()
+}
+
 extension GameState {
+    func exchangeRate(from: String) -> Double? {
+        guard from != homeCountryCode, let origin = DeliveryCurrencies.book?[from], let home = DeliveryCurrencies.book?[homeCountryCode], origin.currencyCode != home.currencyCode else { return nil }
+        let rates = ExchangeRates(drift: exchangeRates.values)
+        return rates.rate(origin) / rates.rate(home)
+    }
+
     mutating func arriveMarketDeliveries(world: inout MarketWorld) {
         let today = marketToday
         let due = world.deliveries.filter { $0.arrivesOnDay <= today }

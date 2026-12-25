@@ -70,6 +70,13 @@ final class CardFacesTests: XCTestCase {
         }
     }
 
+    func testNewTradesNeverBorrowAnotherTradesPicture() {
+        for trade in ["theatre", "cinema", "pharmacy", "vet", "butcher", "printer", "wholesale", "solar"] {
+            XCTAssertEqual(CompanyBackdrop.fallbackStem(tradeID: trade), "trade." + trade)
+            XCTAssertEqual(TradeArt.hero(tradeID: trade, premisesKind: "shop", squareMetres: 100, companyID: 1), .file("trade." + trade))
+        }
+    }
+
     func testEveryTradeHasAFallbackBackdropPicture() {
         for trade in trades {
             XCTAssertNotNil(ArtAsset.source(CompanyBackdrop.fallbackStem(tradeID: trade)), trade)

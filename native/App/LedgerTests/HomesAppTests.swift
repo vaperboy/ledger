@@ -48,6 +48,8 @@ private final class HomeShareFake: HomesOnlineService, @unchecked Sendable {
     var steps: [HomeFlipStep] = []
     func homeFlips(country: String) async throws -> HomeFlipBoard { flips }
     func homeFlip(_ id: String, step: HomeFlipStep) async throws { steps.append(step) }
+    func homeFlipPlans(_ id: String, contractor: HomeFlipContractor) async throws -> [HomeFlipPlan] { [] }
+    func homeAtPlace(_ placeID: String) async throws -> HomeAtPlace? { nil }
     func homeFlipContractors(country: String) async throws -> [HomeFlipContractor] { [] }
 
     func browseHomes(country: String) async throws -> [HomeListingRow] { forSale }

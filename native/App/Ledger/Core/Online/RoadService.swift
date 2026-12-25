@@ -213,10 +213,13 @@ extension SupabaseOnlineService {
 
     func night(companyID: Int, on: Bool, store: GameStore) async {
         store.act { (e: inout GameEngine) in e.setNightDelivery(companyID: companyID, on) }
-        try? await ServerWorldStore.shared.service?.roadNight(companyKey: "own.\(companyID)", on: on)
+        do { try await ServerWorldStore.shared.service?.roadNight(companyKey: "own.\(companyID)", on: on) } catch {
+            store.show(RoadStore.refusal(error), tone: "warn")
+        }
     }
 
     static func refusal(_ error: Error) -> String {
+        if case OnlineError.notAvailable = error { return OnlineError.notAvailableLine }
         guard case OnlineError.rejected(let code) = error else { return "Not available right now. Try again soon." }
         switch code {
         case "insufficient_funds": return "Not enough money."
@@ -235,11 +238,13 @@ enum RoadText {
         return words.trimmingCharacters(in: .whitespaces)
     }
 
-    static func weeks(until: Double, now: Date = Date()) -> Int {
+    static func days(until: Double, now: Date = Date()) -> Int {
         max(0, Int(((until - now.timeIntervalSince1970) / 86_400).rounded(.up)))
     }
 
-    static func weekCount(_ n: Int) -> String { n == 1 ? "1 week" : "\(n) weeks" }
+    static func realDays(_ n: Int) -> String { RealTimeWords.days(n) }
+
+    static func wait(until: Double, now: Date = Date()) -> String { realDays(max(1, days(until: until, now: now))) }
 
     static func lose(more: Int, moved: Int) -> Int { max(0, 100 - more - moved) }
 

@@ -105,6 +105,7 @@ struct PartnersPage: View {
         var button: String
         var identifier: String
         var route: PartnersRoute
+        var real: Bool = false
     }
 
     var body: some View {
@@ -129,7 +130,7 @@ struct PartnersPage: View {
     }
 
     static var rules: String {
-        "A proposal passes only with yes votes from more than half of all shares; an owner who does not vote abstains. The dividend policy, group rules, payouts and a sale all go to the board. A new partner cannot sell or leave for \(JVRules.lockUpWeeks) weeks; after that you can offer to buy their shares, and they accept or decline."
+        "A proposal passes only with yes votes from more than half of all shares; an owner who does not vote abstains. The dividend policy, group rules, payouts and a sale all go to the board. A new partner cannot sell or leave for \(RealTimeWords.days(JVRules.lockUpWeeks)) with a friend, or \(JVRules.lockUpWeeks) of your game weeks with a practice partner; after that you can offer to buy their shares, and they accept or decline."
     }
 
     private func page(_ e: GameEngine, _ sum: PartnersSummary) -> some View {
@@ -205,6 +206,7 @@ struct PartnersPage: View {
                       .buttonStyle(MBPrimaryButtonStyle(size: .small))
                       .accessibilityIdentifier(a.identifier)
               })
+            .subtitleClock(a.real ? .real : nil)
     }
 
     private func weekday(_ d: Date) -> String { d.formatted(.dateTime.weekday(.wide)) }
@@ -241,19 +243,19 @@ struct PartnersPage: View {
             out.append(Ask(id: "b" + b.id, icon: .team,
                            title: selling ? "\(b.buyerName ?? "The owner") wants to buy your part" : "\(b.sellerName ?? "A partner") wants to sell their part",
                            subtitle: "\(b.companyName), \(PartnerShareText.money(b.price, b.currency)) · worth \(PartnerShareText.money(b.fair, b.currency)) · until \(JVClock.text(b.expiresAt))",
-                           button: "Look", identifier: "partner-buyback", route: .detail(.buyback(b.id))))
+                           button: "Look", identifier: "partner-buyback", route: .detail(.buyback(b.id)), real: true))
         }
         for o in model.offers {
             out.append(Ask(id: "o" + o.id, icon: .handshake, title: "\(o.chairName ?? "A player") invites you",
                            subtitle: "\(o.companyName), \(PartnerShareText.percent(o.pct)) for \(PartnerShareText.money(o.price, o.currency)) · worth \(PartnerShareText.money(o.fair, o.currency)) · until \(JVClock.text(o.expiresAt))",
-                           button: "Read", identifier: "partner-offer", route: .detail(.offer(o.id))))
+                           button: "Read", identifier: "partner-offer", route: .detail(.offer(o.id)), real: true))
         }
         for m in model.meetings {
             let name: String = model.venture(m.ventureID)?.name ?? "the company"
             let open: Bool = m.items.contains { (i: VentureMeetingItem) -> Bool in i.myVote == nil }
-            out.append(Ask(id: "m" + m.id, icon: .calendar, title: m.planned ? "Board meeting of \(name)" : "Emergency vote at \(name)",
+            out.append(Ask(id: "m" + m.id, icon: .team, title: m.planned ? "Board meeting of \(name)" : "Emergency vote at \(name)",
                            subtitle: "\(m.items.count == 1 ? "1 item" : "\(m.items.count) items") · \(PartnerShareText.countdown(to: m.deadline))",
-                           button: open ? "Vote" : "Look", identifier: "partner-meeting", route: .detail(.meeting(m.id))))
+                           button: open ? "Vote" : "Look", identifier: "partner-meeting", route: .detail(.meeting(m.id)), real: true))
         }
         for c in sum.shared {
             if c.waitingVotes > 0 {

@@ -6,12 +6,14 @@ import Simulation
 struct FoundingTotalCard: View {
     var plan: NewCompanyPlan
     var currency: Currency
+    var toOpen: Double?
     var onDetails: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Total price").mbText(.cardTitle, color: MB.ink)
+            Text("You pay now").mbText(.cardTitle, color: MB.ink)
             MBMoney(amount: plan.payToday, currency: currency, role: .displayFigure, kind: .cost, countsUp: true)
+            FoundingOpenCost(toOpen: toOpen, payNow: plan.payToday, staysWithYou: plan.firstRun == nil, currency: currency)
             if let quote = plan.firstRun {
                 firstRunRows(quote)
             } else {
@@ -54,6 +56,22 @@ struct FoundingTotalCard: View {
         }
         if let refusal = quote.refusal {
             Text(refusal).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+struct FoundingOpenCost: View {
+    var toOpen: Double?
+    var payNow: Double
+    var staysWithYou: Bool
+    var currency: Currency
+
+    var body: some View {
+        if let toOpen {
+            let kept: Double = staysWithYou ? max(0, toOpen - payNow) : 0
+            Text(kept >= 1 ? "To open: \(currency.amount(toOpen)). \(currency.amount(kept)) of it stays in your account." : "To open: \(currency.amount(toOpen)).")
+                .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("founding-to-open")
         }
     }
 }

@@ -27,7 +27,12 @@ struct CompanyManagement: View {
         .mbSheet(item: $sheet, detent: .page) { s in
             Group {
                 switch s {
-                case .assistant: AssistantSheet(companyID: company.id, candidates: $assistantCands)
+                case .assistant:
+                    AssistantSheet(companyID: company.id, candidates: $assistantCands)
+                        .environment(\.openHire, { (r: HireRequest) in
+                            sheet = nil
+                            store.push(.hireTalk(r))
+                        })
                 }
             }
             .environment(store)

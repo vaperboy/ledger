@@ -3,7 +3,7 @@
   "group": { "freeCompanies": 10, "midCompanies": 20, "midRate": 0.02, "topCompanies": 60, "topRate": 0.06, "phaseDays": 30 },
   "directors": { "seatsAbove": 10, "groupCut": 0.3333, "feeShare": 0.8, "rentCut": 0.05 },
   "landmarks": {
-    "materialShare": 0.5, "stageDays": 7, "supplierWindowDays": 14, "largeGroupCompanies": 10, "largeGroupShare": 0.6, "newPlayerShare": 0.1, "oneSupplierShare": 0.5, "unpaidEffect": 0.25,
+    "materialShare": 0.5, "stageDays": 7, "supplierWindowDays": 14, "largeGroupCompanies": 10, "largeGroupShare": 0.6, "newPlayerShare": 0.1, "oneSupplierShare": 0.5, "unpaidEffect": 0.25, "bridgeCustomers": 0.06,
     "kinds": {
       "stadium": { "price": 12500000000, "stages": 6, "upkeepMonth": 8000000, "effect": 0.06 },
       "bridge": { "price": 18000000000, "stages": 8, "upkeepMonth": 10000000, "effect": 0.25 },
@@ -18,7 +18,7 @@
       "gala": { "cost": 3000000, "stands": 20 }
     }
   },
-  "museum": { "minPieces": 3, "themeSize": 3 },
+  "museum": { "minPieces": 3, "themeSize": 3, "ticket": 150, "ticketPieces": 12 },
   "sponsor": { "min": 10000, "max": 5000000, "pairMonth": 5000000, "receiveMonth": 20000000, "newReceiveMonth": 2000000, "returnDays": 30 },
   "help": { "sponsorPoints": 10, "standPoints": 15, "buyPoints": 5, "buyMinimum": 1000, "pairMonth": 30, "windowDays": 30 }
 }

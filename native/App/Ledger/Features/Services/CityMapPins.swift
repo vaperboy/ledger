@@ -18,8 +18,9 @@ struct CityJobPin: Equatable {
                 pins.append(CityJobPin(placeID: c.mine, text: "Most guests", government: false, icon: .star))
             }
         }
-        for o in openings where !o.visited && o.gift == nil {
-            pins.append(CityJobPin(placeID: o.placeID, text: "Opening party", government: false, icon: .gift))
+        for o in openings {
+            let waiting: Bool = !o.visited && o.gift == nil
+            pins.append(CityJobPin(placeID: o.placeID, text: waiting ? "Opening party" : "New", government: false, icon: waiting ? .gift : .star))
         }
         return pins
     }
@@ -32,8 +33,23 @@ struct CityJobPin: Equatable {
 
     static func pins(_ jobs: [CityServiceJob]) -> [CityJobPin] {
         jobs.map { (j: CityServiceJob) -> CityJobPin in
-            CityJobPin(placeID: j.placeID, text: j.government ? "Town job" : CityServiceReads.jobName(j.kind), government: j.government)
+            CityJobPin(placeID: j.placeID, text: j.government ? "Town job" : CityServiceReads.jobName(j.kind), government: j.government, icon: icon(j.kind))
         }
+    }
+
+    static func icon(_ kind: String?) -> MBIcon {
+        switch kind {
+        case "burstPipe": return .rain
+        case "deadLights": return .sun
+        case "brokenLift": return .warning
+        case "brokenDoor": return .lock
+        case "alarm": return .bell
+        default: return .wrench
+        }
+    }
+
+    static func runDownPins(_ placeIDs: [String]) -> [CityJobPin] {
+        placeIDs.sorted().map { (id: String) -> CityJobPin in CityJobPin(placeID: id, text: "Run-down", government: false) }
     }
 }
 
@@ -69,6 +85,7 @@ final class CityJobPinLayer: UIView {
             renderer.scale = UIScreen.main.scale
             guard let image = renderer.uiImage else { continue }
             let view = UIImageView(image: image)
+            view.layer.anchorPoint = CGPoint(x: 0.5, y: 0)
             view.center = centre
             view.isAccessibilityElement = true
             view.accessibilityLabel = pin.text

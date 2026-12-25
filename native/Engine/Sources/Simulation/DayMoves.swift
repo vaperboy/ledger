@@ -29,9 +29,9 @@ public enum DayMove: String, CaseIterable, Sendable {
 
     func mods(_ o: DayOutlook) -> DayMods {
         switch self {
-        case .priceCut: return DayMods(arrivals: 0.1, minArrivals: 1, priceFactor: 0.95)
+        case .priceCut: return DayMods(arrivals: 0.1, priceFactor: 0.95)
         case .priceRise: return DayMods(arrivals: -0.06, priceFactor: 1.04)
-        case .flyers: return DayMods(arrivals: 0.08, minArrivals: 1)
+        case .flyers: return DayMods(arrivals: 0.08)
         case .extraStock: return o.shelf != nil ? DayMods(shelfAdd: shelfUnits(o)) : DayMods(fillStock: true)
         case .extraShift: return DayMods(roomFactor: 1.15)
         case .openLate: return DayMods(roomFactor: 1.3)
@@ -81,7 +81,7 @@ public enum DayMove: String, CaseIterable, Sendable {
     func cost(_ o: DayOutlook) -> Double {
         let raw: Double
         switch self {
-        case .flyers: raw = 0.05 * o.expectedRevenue
+        case .flyers: raw = max(o.printFloor, 0.05 * o.expectedRevenue)
         case .extraShift: raw = 0.06 * o.expectedRevenue
         case .openLate: raw = 0.15 * o.expectedRevenue
         case .extraStock: raw = (o.shelf != nil ? shelfUnits(o) : o.arrivals * (1 - o.stockFactor)) * o.unitCost
@@ -100,16 +100,20 @@ public enum DayMove: String, CaseIterable, Sendable {
 
     func detail(_ o: DayOutlook, _ cur: Currency) -> String {
         let c: Double = cost(o)
-        let f = DayMoves.forecast(mods(o), cost: c, o)
+        let shift: DayMods = mods(o)
+        let f = DayMoves.forecast(shift, cost: c, o)
         let idle = DayMoves.forecast(.none, cost: 0, o)
         let customers: Int = Int(saturating: (f.units - idle.units).rounded())
         let money: Double = jsRound(f.net - idle.net)
         var parts: [String] = []
         if customers != 0 { parts.append(DayMoves.customers(abs(customers), more: customers > 0)) }
+        else if shift.arrivals != 0 { parts.append(DayMoves.share(shift.arrivals)) }
         if abs(money) >= 1 { parts.append(cur.change(money) + " profit") }
         if parts.isEmpty { parts.append("no change") }
+        let priceLine: String = shift.priceFactor == 1 ? ""
+            : " Prices \(Figures.percent(abs(shift.priceFactor - 1), decimals: 0)) " + (shift.priceFactor > 1 ? "higher." : "lower.")
         let costLine: String = c > 0 ? " Costs " + cur.amount(c) + "." : ""
-        return "About " + parts.joined(separator: ", ") + " today." + costLine + lastingLine
+        return "About " + parts.joined(separator: ", ") + " today." + priceLine + costLine + lastingLine
     }
 }
 
@@ -160,6 +164,10 @@ public enum DayMoves {
 
     static func ownerRun(_ s: GameState, _ co: Company, data: GameData) -> Bool { Delegation.topRank(s, co, data: data) == .owner }
 
+    static func ownerDecides(_ s: GameState, _ co: Company, data: GameData) -> Bool {
+        ownerRun(s, co, data: data) || (co.managerID != nil && ManagerModel.authority(of: co) == .asksFirst)
+    }
+
     static func eligible(_ s: GameState, data: GameData) -> [(company: Company, trade: Trade, outlook: DayOutlook)] {
         var out: [(company: Company, trade: Trade, outlook: DayOutlook)] = []
         for co in s.companies where co.status == .open {
@@ -175,7 +183,7 @@ public enum DayMoves {
         var extra: Double = o.arrivals * mods.arrivals
         if mods.arrivals > 0 && o.arrivals > 0 { extra = max(extra, mods.minArrivals) }
         if mods.fillStock && !shelfOn { extra += o.arrivals * (1 - o.stockFactor) }
-        let arrivals: Double = max(0, base + extra.rounded())
+        let arrivals: Double = max(0, base + extra)
         let limit: Double = min(o.room(factor: mods.roomFactor) ?? .infinity, o.shelf.map { $0 + mods.shelfAdd } ?? .infinity)
         let units: Double = expectedServed(arrivals: arrivals, carried: o.carried, limit: limit)
         return (units, units * (o.price * mods.priceFactor - o.unitCost) - cost)
@@ -216,6 +224,10 @@ public enum DayMoves {
         "\(n) " + (more ? "more" : "fewer") + (n == 1 ? " customer" : " customers")
     }
 
+    static func share(_ change: Double) -> String {
+        "\(Int(saturating: (abs(change) * 100).rounded())) in 100 " + (change > 0 ? "more" : "fewer") + " customers"
+    }
+
     public static func customers(_ n: Int) -> String { n == 1 ? "1 customer" : "\(n) customers" }
 
     public static func usable(_ o: DayOutlook, cash: Double) -> [DayMove] {
@@ -223,9 +235,18 @@ public enum DayMoves {
         return ranked(o).filter { (m: DayMove) -> Bool in max(value(m, o), gain(m, o)) > floor && m.cost(o) <= max(0, cash) }
     }
 
+    public static func servesSomeone(_ o: DayOutlook) -> Bool {
+        let due: Double = forecast(.none, cost: 0, o).units
+        return (o.typical > 0 ? min(o.typical, due) : due) >= 1
+    }
+
+    static func moneyAtStake(_ m: DayMove, _ o: DayOutlook) -> Double { max(abs(gain(m, o)), abs(value(m, o)), m.cost(o)) }
+
     public static func worthAsking(_ o: DayOutlook, cash: Double = .infinity) -> Bool {
+        guard servesSomeone(o) else { return false }
         let list: [DayMove] = usable(o, cash: cash)
         guard list.count >= 2, let best = list.first else { return false }
+        guard list.contains(where: { (m: DayMove) -> Bool in moneyAtStake(m, o) >= o.minStake }) else { return false }
         return value(best, o) >= quietShare * max(1, o.expectedRevenue)
     }
 
@@ -236,7 +257,7 @@ public enum DayMoves {
         let lead: [DayMove] = situation.leads.filter { list.contains($0) }
         let order: [DayMove] = lead + list.filter { !lead.contains($0) }
         var pairs: [[DayMove]] = []
-        for i in order.indices { for j in order.indices where j > i { pairs.append([order[i], order[j]]) } }
+        for i in order.indices { for j in order.indices where j > i && max(moneyAtStake(order[i], o), moneyAtStake(order[j], o)) >= o.minStake { pairs.append([order[i], order[j]]) } }
         let fresh: [[DayMove]] = pairs.filter { Set($0) != last }
         if situation == .steady {
             return fresh.min { (a: [DayMove], b: [DayMove]) -> Bool in Set(a).intersection(last).count < Set(b).intersection(last).count } ?? []
@@ -260,11 +281,12 @@ public enum DayMoves {
         let last: Int? = s.rest[cadenceKey]?.int
         if let last, today - last < minGap { return }
         let mine = eligible(s, data: data).filter { (e: (company: Company, trade: Trade, outlook: DayOutlook)) -> Bool in
-            ownerRun(s, e.company, data: data) && worthAsking(e.outlook, cash: s.cash)
+            ownerDecides(s, e.company, data: data) && worthAsking(e.outlook, cash: s.cash)
         }
         guard !mine.isEmpty else { return }
         let pick = mine[today % mine.count]
         let co: Company = pick.company
+        let managed: Bool = !ownerRun(s, co, data: data)
         let o: DayOutlook = pick.outlook
         let situation: DaySituation = DaySituation.of(o)
         var h = HashedRandom("\(s.seed):dmove:\(s.week):\(s.day)")
@@ -303,6 +325,7 @@ public enum DayMoves {
         s.postEvent(kind: "ask", from: co.name, title: title, body: body, companyID: co.id, tone: "n", status: "open", options: options,
                      action: action, data: data, expiresWeek: nil)
         s.rest[cadenceKey] = .number(Double(today))
+        if managed { DayLoop.clearPending(&s, companyID: co.id, keepPress: true) }
         DayLoop.edit(&s) { (v: inout JSONValue) -> Void in v["pair"] = .array(chosen.map { (m: DayMove) -> JSONValue in .string(m.rawValue) }) }
     }
 

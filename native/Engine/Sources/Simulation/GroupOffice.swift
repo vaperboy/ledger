@@ -84,6 +84,7 @@ enum GroupOfficeRules {
     }
 
     static func savings(_ s: GameState, role: String, skill: Double, data: GameData) -> Double {
+        guard Directors.roles.contains(role) else { return 0 }
         let rules = LateTuning.bundled.directors
         let open = s.companies.filter { $0.status == .open }
         let base = open.reduce(0) { $0 + CompanyCosts.groupCostBase($1) }
@@ -105,6 +106,13 @@ enum GroupOfficeRules {
 }
 
 public extension GameEngine {
+    func headOfficePlaceID() -> String? {
+        guard let tier = Headquarters.tier(state, data), tier.id != "home" else { return nil }
+        if let site = Headquarters.ownSite(state) { return state.holdings.record(site)?.detail[BuildingDetail.cityPlace]?.string }
+        let cityID = state.rest[StateKey.headOffice]?["city"].string ?? state.player.cityID
+        return cityProfile(cityID: cityID, countryCode: state.homeCountryCode).flatMap { GroupOfficeRules.spot($0)?.id }
+    }
+
     func groupOffice() -> GroupOfficeRead {
         let tier = Headquarters.tier(state, data)
         var office: OfficeSiteRead?
@@ -115,7 +123,7 @@ public extension GameEngine {
             let cityID = building?.plot.city ?? state.rest[StateKey.headOffice]?["city"].string ?? state.player.cityID
             let code = building?.plot.country ?? state.homeCountryCode
             let profile = cityProfile(cityID: cityID, countryCode: code)
-            let placeID = site == nil ? profile.flatMap { GroupOfficeRules.spot($0)?.id } : record?.detail[BuildingDetail.cityPlace]?.string
+            let placeID = headOfficePlaceID()
             let address = profile.flatMap { p in placeID.flatMap { CityLayout.place(id: $0, city: p)?.address } } ?? ""
             office = OfficeSiteRead(tierID: tier.id, tierName: site == nil ? tier.name : "Your own building", desks: tier.desks, desksUsed: Headquarters.desksUsed(state),
                                     address: address, cityName: data.countries[code]?.city(cityID)?.name ?? cityID, countryCode: code, cityID: cityID, placeID: placeID,

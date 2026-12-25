@@ -83,7 +83,7 @@ public extension GameEngine {
               let place = CityLayout.place(id: spot.placeID, city: profile) else { return "This place cannot be used." }
         if place.role.heldByState { return "This place is not for rent." }
         if !place.uses.contains(use) { return "This business cannot use this place. Pick another one." }
-        return CityZones.refusal(trade: tradeID, at: place, country: profile.countryCode, city: profile.cityID)
+        return CityZones.refusal(trade: tradeID, at: place, country: profile.countryCode, city: profile.cityID) ?? starterRefusal(place, profile: profile)
     }
 
     func foundingPlace(placeID: String, cityID: String, countryCode: String, address: String, monthlyRent: Int, price: Int) -> FoundingPlace {

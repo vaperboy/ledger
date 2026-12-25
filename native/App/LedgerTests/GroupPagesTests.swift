@@ -73,4 +73,10 @@ final class GroupPagesTests: XCTestCase {
         XCTAssertEqual(GoalWords.ended(try goal(#"{"kind":"directors","title":"","target":3,"done":false,"got":2}"#), money: money), "2 of 3 seats filled")
         XCTAssertEqual(GoalWords.ended(try goal(#"{"kind":"noLosers","title":"","target":0,"done":false}"#), money: money), "Cost nothing")
     }
+
+    func testTheGapBoxStaysWhenThereAreManyMakers() {
+        let makers = (1...4).map { ChainDrawing.Box(id: "co-\($0)", title: "", detail: "", tradeID: "factory", gap: false) }
+        let gap = ChainDrawing.Box(id: "gap-cheese", title: "", detail: "", tradeID: "", gap: true)
+        XCTAssertEqual(ChainDrawing.shownMakers(makers + [gap]).map { $0.id }, ["co-1", "co-2", "gap-cheese"])
+    }
 }

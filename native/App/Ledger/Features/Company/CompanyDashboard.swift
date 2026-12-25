@@ -82,6 +82,7 @@ struct CompanyDashboardSummary: ScreenSummary {
     struct Offer: Equatable, Sendable {
         var title: String
         var detail: String
+        var accept: String
     }
 
     struct Live: Equatable, Sendable {
@@ -125,6 +126,7 @@ struct CompanyDashboardSummary: ScreenSummary {
     var chart: Chart? = nil
     var hours: CustomerHours? = nil
     var places: StaffingPlan.Places? = nil
+    var growth: StoreGrowth? = nil
 
     var today: Double? { dayProfits.last }
     var yesterday: Double? { dayProfits.count >= 2 ? dayProfits[dayProfits.count - 2] : nil }
@@ -157,7 +159,7 @@ struct CompanyDashboardSummary: ScreenSummary {
                        status: ItemModels.statusWord(ItemModels.record(co, itemID: it.id), it))
             }
         let offer: Offer? = e.dayOffer.flatMap { (o: DayOffer) -> Offer? in
-            o.companyID == co.id ? Offer(title: o.title, detail: o.detail) : nil
+            o.companyID == co.id ? Offer(title: o.title, detail: [o.detail, e.dayOfferDaysLeft.map { (days: Int) -> String in DayOffer.endWords(daysLeft: days) + "." } ?? ""].joined(separator: " "), accept: o.acceptWords(e.currency(for: co))) : nil
         }
         return CompanyDashboardSummary(
             status: co.status,
@@ -173,11 +175,12 @@ struct CompanyDashboardSummary: ScreenSummary {
             offer: offer,
             sellers: sellers,
             sellsServices: !items.isEmpty && items.allSatisfy { (i: SalesItem) -> Bool in i.isService },
-            month: e.businessResults(companyID: co.id)?.month.estimatedProfit,
+            month: e.businessResults(companyID: co.id)?.lastThirtyDays.estimatedProfit,
             reason: reason(co, h, ops),
             chart: chart(e, co, ops),
             hours: e.customerHours(companyID: co.id),
-            places: e.staffPlaces(companyID: co.id))
+            places: e.staffPlaces(companyID: co.id),
+            growth: e.readyToGrow(companyID: co.id))
     }
 
     private static let weekdays: [String] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -240,7 +243,7 @@ struct CompanyDashboardSummary: ScreenSummary {
             let limit: String = label.isEmpty ? "Staff or equipment is missing: nothing comes in"
                 : machine ? "\(label) stopped the work" : "No \(label.lowercased()) to serve them: hire one or work the role yourself"
             let target: Target = machine ? .ops(.equipment) : (label.isEmpty ? .page(.run) : .tab(.team))
-            out.append(Issue(id: "nocap", icon: machine ? .wrench : .warning, tone: .loss, title: "Served no one last week",
+            out.append(Issue(id: "nocap", icon: machine ? .wrench : .warning, tone: .loss, title: "Served no one in the last 7 days",
                              sub: "\(Int(saturating: w.demand.rounded())) customers wanted to buy. " + limit,
                              action: machine ? "Equipment" : (label.isEmpty ? "Manage" : "Team"), target: target))
         }
@@ -298,6 +301,7 @@ struct CompanyDashboard: View {
                 }
                 strip(s, cur)
                 urgent(s)
+                if let growth = s.growth { grow(growth) }
                 facts(s)
                 needs(s)
                 if s.status == .open { CompanyComplaints(engine: engine, company: co) }
@@ -331,7 +335,7 @@ struct CompanyDashboard: View {
 
     private func monthFigure(_ s: CompanyDashboardSummary, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("This month").mbText(.body, color: MB.inkSoft)
+            Text("Last 30 days").mbText(.body, color: MB.inkSoft)
             Text(s.month.map { (v: Double) -> String in shown(v, cur) } ?? "\u{2013}")
                 .mbText(.dashFigure, color: s.month.map { (v: Double) -> Color in tone(v) } ?? MB.inkSoft)
                 .lineLimit(1)
@@ -345,10 +349,10 @@ struct CompanyDashboard: View {
         if let offer = s.offer {
             CompanyAlertCard(text: offer.title, detail: offer.detail) {
                 HStack(spacing: MB.Space.s) {
-                    Button("Take it") { MBHaptics.play(.tick); store.settleDayOffer(take: true) }
+                    Button(offer.accept) { MBHaptics.play(.tick); store.settleDayOffer(take: true) }
                         .buttonStyle(CompanyAlertButtonStyle())
                         .accessibilityIdentifier("company-offer-take")
-                    Button("Pass") { MBHaptics.play(.tick); store.settleDayOffer(take: false) }
+                    Button("No thanks") { MBHaptics.play(.tick); store.settleDayOffer(take: false) }
                         .buttonStyle(CompanyAlertButtonStyle(filled: false))
                         .accessibilityIdentifier("company-offer-pass")
                 }
@@ -360,6 +364,17 @@ struct CompanyDashboard: View {
                     .accessibilityIdentifier("company-needs-" + issue.id)
             }
         }
+    }
+
+    private func grow(_ growth: StoreGrowth) -> some View {
+        Button { MBHaptics.play(.tick); run(.ops(.premises)) } label: {
+            MBRow(title: "Ready to grow", subtitle: "\(growth.turnedAwayPerDay) people a day are turned away. You can pay for a second place.", chevron: true, leading: {
+                CompanySlot { MBIconView(.check, size: MB.Icon.s, color: MB.gain) }
+            }, trailing: { EmptyView() })
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .mbCard()
+        .accessibilityIdentifier("company-ready-to-grow")
     }
 
     private func chartCard(_ chart: CompanyDashboardSummary.Chart, _ cur: Currency) -> some View {
@@ -375,7 +390,7 @@ struct CompanyDashboard: View {
             total = shown(sum, cur)
         case .served:
             title = "Served each week"
-            total = ItemPriceWords.units(chart.values.last ?? 0) + " last week"
+            total = ItemPriceWords.units(chart.values.last ?? 0) + " in the last 7 days"
         }
         return CompanyBars(title: title, total: total, values: chart.values, labels: chart.labels, spoken: title + ", " + total)
             .accessibilityIdentifier("company-week-profit")

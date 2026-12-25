@@ -1,6 +1,7 @@
 import Countries
 import Foundation
 import GameCore
+import Property
 import Businesses
 import PlayerMarket
 import Production
@@ -141,14 +142,21 @@ extension GameState {
 }
 
 public extension GameEngine {
-    func supplierProfile(sellerID: String) -> SupplierProfile? {
+    func supplierProfile(sellerID: String, good asked: GoodID? = nil) -> SupplierProfile? {
         let catalog = MarketCatalog(state: state, data: data)
         guard state.supplierIsExternal(sellerID), let id = Int(sellerID.dropFirst(GameState.externalPrefix.count)), let co = state.company(id) else {
-            let government = !sellerID.isEmpty
-            return government ? SupplierProfile(sellerID: sellerID, name: ComputerLandlords.governmentImportsName, source: .government, companyID: nil, backdropID: "", logoID: "",
-                                                tradeName: "", ownerName: "", cityName: "", countryName: "", establishedDate: "", establishedWeek: nil, staffCount: 0, locationCount: 0,
+            guard !sellerID.isEmpty else { return nil }
+            let owner = OwnerRef.player(sellerID)
+            let government = sellerID == DeliveryRules.importSeller
+            let code = ComputerLandlords.countryCode(of: owner)
+            let city = government ? nil : CityPorts.firmPlace(seller: sellerID, among: profiles(code))?.city.cityID
+            return SupplierProfile(sellerID: sellerID, name: ComputerLandlords.supplierName(owner, good: asked, countries: data.countries), source: government ? .government : .otherPlayer,
+                                                companyID: nil, backdropID: "", logoID: "",
+                                                tradeName: government ? "" : ComputerLandlords.wholesalerCharacter(owner), ownerName: "",
+                                                cityName: city.flatMap { data.countries[code]?.city($0)?.name } ?? "", countryName: government ? "" : data.countries[code]?.name ?? "",
+                                                establishedDate: "", establishedWeek: nil, staffCount: 0, locationCount: 0,
                                                 milestones: [], track: SupplierTrackRecord(deliveryReliability: nil, qualityScore: 1, clientCount: 0, clientLimit: nil, rating: nil, reviewCount: 0,
-                                                                                           missFreeWeeks: 0, unitsDelivered: 0, cheapestWeeks: 0), funFacts: []) : nil
+                                                                                           missFreeWeeks: 0, unitsDelivered: 0, cheapestWeeks: 0), funFacts: [])
         }
         let standing = SupplierBook.standing(state, sellerID: sellerID)
         let good = ExternalSupply.good(of: co.type)
@@ -169,7 +177,7 @@ public extension GameEngine {
             let rc = SupplierBook.clients(state, sellerID: GameState.externalPrefix + String(r.id))
             return state.supplierBaseQuality(r) * SupplierRules.overbookedShare(limit: limit, clients: rc)
         }
-        let governmentPrice = good.flatMap { g in state.supplierOfferListings(good: g, countryCode: co.countryCode, world: state.marketWorld).first { state.sellerKind($0.seller) == .government }?.unitPrice }
+        let governmentPrice = good.flatMap { g in state.supplierOfferListings(good: g, countryCode: co.countryCode, world: state.marketWorld).first { $0.seller == MarketFiller.owner }?.unitPrice }
         let big = contracts.compactMap { c in state.company(c.companyID) }.first { client in
             let mates = state.companies.filter { $0.id != client.id && $0.status == .open && $0.type == client.type && $0.cityID == client.cityID }
             return !mates.isEmpty && client.lastWeekRevenue > 0 && mates.allSatisfy { $0.lastWeekRevenue < client.lastWeekRevenue }

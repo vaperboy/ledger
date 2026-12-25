@@ -45,7 +45,7 @@ struct BuildRootScreen: View {
 
     var body: some View {
         let towns: [String: CityTownState] = CityShared.shared.states
-        let summary: BuildRootSummary = store.refreshedSummary("build.root", stamp: "\(CityShared.shared.revision)", live: tabActive) { (e: GameEngine) -> BuildRootSummary in BuildRootSummary.make(e, towns: towns) } ?? BuildRootSummary()
+        let summary: BuildRootSummary = store.laterSummary("build.root", stamp: "\(CityShared.shared.revision)", live: tabActive) { (e: GameEngine) -> BuildRootSummary in BuildRootSummary.make(e, towns: towns) } ?? BuildRootSummary()
         Group {
             if listed && !summary.isEmpty {
                 BuildPropertyList(summary: summary, filter: $filter, showMap: { listed = false }, crew: { sheet = .crew })
@@ -66,6 +66,7 @@ struct BuildRootScreen: View {
             takeBuilt()
         }
         .modifier(BuiltHomeWatch(built: takeBuilt))
+        .onChange(of: summary.places.count) { _, _ in takeFocus(summary) }
         .onChange(of: store.mapFocus) { _, _ in takeFocus(summary) }
         .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: .page) { (s: BuildRootSheet) in
             if s == .rentals {
@@ -187,6 +188,16 @@ struct CityBuildPage: View {
         summary.places.filter { $0.cityID == city && ($0.rentedByCity || $0.id == focus) }
     }
 
+    private var isFirstCity: Bool {
+        guard let e = store.engine else { return false }
+        let key: CityKey = store.cityKey(summary.city(cityID).id)
+        return e.data.countries.resolve(key.countryCode, orHome: e.state.homeCountryCode).cities.first?.id == key.cityID
+    }
+
+    private var held: Int {
+        store.cityMapSummary(store.cityKey(summary.city(cityID).id))?.read?.places.filter { $0.status == .mine }.count ?? 0
+    }
+
     private var panel: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             let shown: [OfferedPlace] = marked(summary.city(cityID).id)
@@ -197,13 +208,15 @@ struct CityBuildPage: View {
                     .buttonStyle(BuildButtonStyle(kind: .outline))
                     .accessibilityIdentifier("build-city-rentals")
             }
-            if summary.isEmpty {
+            if !summary.isEmpty {
+                worth
+            } else if held == 0 {
                 empty
             } else {
-                worth
+                BuildNote(text: held == 1 ? "You rent 1 place here." : "You rent \(held) places here.")
             }
             actions
-            LateGameMapRow { (p: LatePage) in latePage = p }
+            LateGameMapRow(showsWall: isFirstCity) { (p: LatePage) in latePage = p }
             Button("Built together") {
                 MBHaptics.play(.tick)
                 let key = store.cityKey(summary.city(cityID).id)

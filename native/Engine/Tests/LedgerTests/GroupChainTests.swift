@@ -1,6 +1,7 @@
 import XCTest
 import GameCore
 import Finance
+import PlayerMarket
 import Production
 import Property
 @testable import Businesses
@@ -92,15 +93,30 @@ final class GroupChainTests: XCTestCase {
         XCTAssertEqual(e.groupChain().node(cafe)?.needs.first { $0.good == flour }?.state, .flows)
     }
 
-    func testADealOfferedOnAGapIsARealPlayerOfferWithItsSaving() throws {
-        let (e, _, _, cafe) = try world()
-        let gap = try XCTUnwrap(e.chainGap(companyID: cafe, good: flour))
-        let players = e.supplierOffers(companyID: cafe, good: flour).filter { $0.source == .otherPlayer && !$0.isFull && $0.freeCapacity > 0 }
-        XCTAssertEqual(gap.deal == nil, players.isEmpty)
-        if let deal = gap.deal {
-            XCTAssertEqual(deal.sellerID, players.min { ($0.priceAfterGroup, $0.sellerID) < ($1.priceAfterGroup, $1.sellerID) }?.sellerID)
-            XCTAssertGreaterThan(deal.weeklyUnits, 0)
+    func testSigningTheDealOfferedOnAGapGivesTheTermsOnThePaper() throws {
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 61, computerPlayers: .full)
+        let cafe = ScenarioTests.start(&e, "cafe")
+        _ = e.openCompany(companyID: cafe)
+        e.update { s, _, _ in for i in s.companies.indices { s.companies[i].status = .open } }
+        let needs = e.groupChain().node(cafe)?.needs.filter { $0.state == .gap } ?? []
+        let good = try XCTUnwrap(needs.first { $0.good == flour }?.good)
+        XCTAssertNil(e.chainGap(companyID: cafe, good: good)?.deal)
+        e.update { s, data, _ in
+            let code = GroupChain.country(s, s.company(cafe)!)
+            s.addHolding(.stockLot, owner: .player("seller-1"), detail: [
+                MarketStockDetail.good: .string(good.rawValue), MarketStockDetail.quantity: .number(100_000), MarketStockDetail.unitCost: .number(1),
+                MarketStockDetail.value: .number(100_000), MarketStockDetail.week: .number(Double(s.week)), MarketStockDetail.warehouse: .number(0),
+                MarketStockDetail.country: .string(code),
+            ])
+            var market = s.marketWorld
+            _ = s.supplierOpenListing(sellerID: "seller-1", good: good, countryCode: code, quantity: 100_000, price: 1, world: &market, catalog: MarketCatalog(state: s, data: data))
+            s.marketWorld = market
         }
+        let pick = (good, try XCTUnwrap(e.chainGap(companyID: cafe, good: good)?.deal))
+        guard case .signed(let row) = e.supplierChoose(companyID: cafe, good: pick.0, sellerID: pick.1.sellerID) else { return XCTFail("the deal on the paper should sign") }
+        XCTAssertEqual(row.unitsPerWeek, pick.1.weeklyUnits)
+        XCTAssertEqual(row.sellerName, pick.1.sellerName)
+        XCTAssertNotEqual(e.chainGap(companyID: cafe, good: pick.0)?.deal?.sellerID, pick.1.sellerID)
     }
 
     func testTheFactoryDrawsItsFarmsGrainBeforeImporting() throws {

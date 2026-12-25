@@ -112,7 +112,7 @@ struct LoanDetailSheet: View {
                             .scaleEffect(1 + hold * 0.02)
                     }
                 }
-                MBRollingFigure(value: paidOff ? 0 : s.balance, currency: s.currency, role: .heroFigure, kind: .cost)
+                BankBigFigure(amount: paidOff ? 0 : s.balance, currency: s.currency)
                 Text(s.principal > 0 ? "left to pay of " + s.currency.amount(s.principal) : "left to pay").mbText(.caption)
             }
             .frame(maxWidth: .infinity)
@@ -129,17 +129,18 @@ struct LoanDetailSheet: View {
         }
         .mbSheetFooter {
             if !s.thisMonthSettled {
-                Button("Pay this month's instalment") { go(.instalment) }
+                Button("Pay this month's payment") { go(.instalment) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("loan-pay-instalment")
             } else {
-                Text("This month's instalment is paid. It is not taken again on the due date.").mbText(.caption)
+                Text("This month's payment is made. It is not taken again on the due date.").mbText(.caption)
             }
         }
     }
 
     private func term(_ title: String, _ value: String, subtitle: String? = nil, color: Color = MB.ink) -> some View {
         MBRow(title: title, subtitle: subtitle) { Text(value).mbText(.body, color: color) }
+            .frame(minHeight: BankMetrics.rowHeight)
     }
 
     private func terms(_ s: LoanDetailSummary) -> some View {
@@ -181,7 +182,7 @@ struct LoanDetailSheet: View {
                             .mbStagger(n < 12 ? n : 0)
                         }
                     }
-                    Text("At today's rate. The bank re-works the instalment each month at that month's rate.").mbText(.caption)
+                    Text("At today's rate. The bank re-works the payment each month at that month's rate.").mbText(.caption)
                 }
             }
         }
@@ -198,7 +199,7 @@ struct LoanDetailSheet: View {
 
     private func instalmentStep(_ s: LoanDetailSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
-            Text("Pay this month's instalment now").mbText(.cardTitle)
+            Text("Pay this month's payment now").mbText(.cardTitle)
             HStack(spacing: MB.Space.s) {
                 BankMoneyTile(title: "Your account", value: s.accountBalance, currency: s.currency, kind: .amount, feedback: true)
                 BankMoneyTile(title: "Left to pay", value: s.balance, currency: s.currency, kind: .cost)
@@ -220,7 +221,7 @@ struct LoanDetailSheet: View {
     }
 
     private func payPartStep(_ s: LoanDetailSummary) -> some View {
-        BankPartPay(choices: [BankPartChoice(title: "One instalment", amount: min(s.balance, s.instalment)),
+        BankPartPay(choices: [BankPartChoice(title: "One month's payment", amount: min(s.balance, s.instalment)),
                               BankPartChoice(title: "Half", amount: (s.balance / 2).rounded()),
                               BankPartChoice(title: "All", amount: s.balance)],
                     total: s.balance, accountBalance: s.accountBalance, currency: s.currency, verb: "Pay back",
@@ -307,9 +308,9 @@ enum BankPay {
             store.show("\(cur.compact(amount)) paid on \(l.name). It is not taken again at month end.", tone: "good")
             return true
         case .alreadySettled?:
-            store.show("This month's instalment of \(l.name) is already paid.", tone: "n")
+            store.show("This month's payment on \(l.name) is already made.", tone: "n")
         case .notEnoughMoney?:
-            store.show("Not enough money to pay that instalment now.", tone: "warn")
+            store.show("Not enough money to make that payment now.", tone: "warn")
         case .noLoan?:
             store.show("That loan is already paid off.", tone: "n")
         case nil:

@@ -113,7 +113,7 @@ final class StartChoicesTests: XCTestCase {
             for seed in 1...3 {
                 let fresh = try newcomer(country.code, seed: seed)
                 let four = fresh.startChoices(day: Self.day)
-                XCTAssertFalse(four.isEmpty, "\(country.code): a new player is offered nothing")
+                XCTAssertGreaterThanOrEqual(four.count, 2, "\(country.code): a new player needs at least two trades to choose from")
                 let savings: Double = fresh.state.cash
                 for id in four {
                     var trial = fresh

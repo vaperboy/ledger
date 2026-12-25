@@ -35,6 +35,9 @@ public struct PeopleTuning: Codable, Equatable, Sendable {
     public struct Shopping: Codable, Equatable, Sendable {
         public var errands: Int
         public var standoutLead: Double
+        public var visits: [String: [Int]]
+
+        public func visits(_ trade: String) -> [Int] { visits[trade] ?? visits["default"] ?? [1, 3] }
     }
 
     public struct Regulars: Codable, Equatable, Sendable {
@@ -61,6 +64,7 @@ public struct PeopleTuning: Codable, Equatable, Sendable {
         public var mostPercent: Int
         public var lookElsewherePercent: Int
         public var lookElsewhereChance: Double
+        public var flatPerkPercent: Int
     }
 
     public struct TenantKind: Codable, Equatable, Sendable, Identifiable {
@@ -70,6 +74,8 @@ public struct PeopleTuning: Codable, Equatable, Sendable {
         public var rentPercent: Int
         public var wearPerWeek: Double
         public var complaintsPerYear: Double
+        public var latePerYear: Double
+        public var complaintWords: String
         public var stayMonths: [Int]
         public var weight: Double
     }

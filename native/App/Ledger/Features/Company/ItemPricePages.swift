@@ -109,7 +109,7 @@ struct PricePartsPage: View {
                                       PriceCup.Part(id: "Tax", value: p.tax, fill: .tax)]
             .filter { p.hasWeek || $0.id == "You keep" || $0.id == "Materials" }
         PriceCup(parts: lines, words: { (v: Double) -> String in itemAmount(v, cur) }, handle: NewItemChoice.menuTrades.contains(store.engine?.state.company(companyID)?.type ?? ""))
-        Text(p.hasWeek ? "Shared out from last week's costs." : "Staff, rent and tax show after the first week.")
+        Text(p.hasWeek ? "Shared out from the costs of the last 7 days." : "Staff, rent and tax show after the first week.")
             .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -125,6 +125,7 @@ struct PriceMenuPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
+            premisesPicture
             MBSegmented(selection: $tier, items: PriceTier.allCases.map(\.rawValue), title: { (t: String) -> String in PriceTier(rawValue: t)?.title ?? t },
                         style: .tabs, label: "All prices", identifier: { (t: String) -> String in "price-menu-" + t })
             LazyVStack(spacing: 0) {
@@ -143,7 +144,7 @@ struct PriceMenuPage: View {
                 }
             }
             HStack {
-                Text("Profit a day before other costs").mbText(.caption, color: MB.inkSoft)
+                Text("A day after materials").mbText(.caption, color: MB.inkSoft)
                 Spacer(minLength: MB.Space.s)
                 MBRollingFigure(value: rows.reduce(0) { $0 + $1.profit } / 7, currency: cur, role: .rowFigure, kind: .change, feedback: false)
             }
@@ -160,6 +161,16 @@ struct PriceMenuPage: View {
                 .accessibilityIdentifier("price-menu-save")
         }
         .task(id: tier) { await load() }
+    }
+
+    @ViewBuilder private var premisesPicture: some View {
+        if let e = store.engine, let co = e.state.company(companyID) {
+            let squareMetres: Double = e.state.premises(of: co).squareMetres
+            if squareMetres > 0 {
+                MBPictureBand(art: TradeArt.hero(tradeID: co.type, premisesKind: e.tradeInfo(companyID: companyID)?.premisesKind, squareMetres: squareMetres, companyID: companyID),
+                              kind: "", height: 140)
+            }
+        }
     }
 
     private func load() async {

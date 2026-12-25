@@ -33,7 +33,7 @@ final class GoodsMarketServerPriceTests: XCTestCase {
         var game = try state()
         GoodsMarket.apply(&game, quotes: board.quotes)
         XCTAssertEqual(GoodsMarket.price(game, timber, countryCode: "NO", listPrice: 19_000), 21_000)
-        XCTAssertEqual(GoodsMarket.importPrice(game, timber, countryCode: "NO", listPrice: 19_000), 21_000 * GoodsMarket.rules.importMarkupHigh, accuracy: 0.001)
+        XCTAssertEqual(GoodsMarket.importPrice(game, timber, countryCode: "NO", listPrice: 19_000), GoodsMarket.landedPrice(timber, 21_000), accuracy: 0.001)
         GoodsMarket.apply(&game, quotes: [])
         XCTAssertEqual(GoodsMarket.price(game, timber, countryCode: "NO", listPrice: 19_000), 19_000)
     }

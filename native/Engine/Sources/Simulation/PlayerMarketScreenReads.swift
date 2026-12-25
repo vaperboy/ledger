@@ -34,6 +34,9 @@ public struct MarketDeliveryRow: Equatable, Sendable, Identifiable {
     public var fromCountryCode: String
     public var daysLeft: Int
     public var shipping: Double
+    public var originCurrency: String
+    public var homeCurrency: String
+    public var exchangeRate: Double?
 }
 
 public struct MarketLeaseRow: Equatable, Sendable, Identifiable {
@@ -134,7 +137,9 @@ public extension GameEngine {
             } else {
                 title = "Delivery"
             }
-            return MarketDeliveryRow(id: index, title: title, quantity: delivery.quantity, fromCountryCode: delivery.fromCountryCode, daysLeft: max(0, delivery.arrivesOnDay - today), shipping: delivery.shippingCost)
+            return MarketDeliveryRow(id: index, title: title, quantity: delivery.quantity, fromCountryCode: delivery.fromCountryCode, daysLeft: max(0, delivery.arrivesOnDay - today), shipping: delivery.shippingCost,
+                                     originCurrency: data.countries[delivery.fromCountryCode]?.currencyCode ?? "", homeCurrency: data.countries[state.homeCountryCode]?.currencyCode ?? "",
+                                     exchangeRate: delivery.exchangeRate)
         }.sorted { ($0.daysLeft, $0.id) < ($1.daysLeft, $1.id) }
     }
 
@@ -142,7 +147,7 @@ public extension GameEngine {
         let catalog = MarketCatalog(state: state, data: data)
         let today = state.marketToday
         let me = state.playerOwner
-        return state.leases.filter { $0.tenant == me || $0.landlord == me }.map { lease in
+        return state.leases.filter { ($0.tenant == me || $0.landlord == me) && !HomeLeases.isPlayerTenant($0.tenant) }.map { lease in
             let tenant = lease.tenant == me
             let other = tenant ? lease.landlord : lease.tenant
             let title = state.holdings.record(lease.building).map(state.marketPropertyTitle) ?? "Property"

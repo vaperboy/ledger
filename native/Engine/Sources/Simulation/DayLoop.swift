@@ -122,6 +122,7 @@ public enum DayLoop {
     }
 
     static func play(_ s: inout GameState, day d: Int, data: GameData, context: FinanceContext) -> [Int: Double] {
+        DayOffers.expire(&s)
         let pend: [Int: DayMoves.Pending] = pending(s)
         var plans: [Int: DayPlan] = [:]
         var applied: [Int: Applied] = [:]
@@ -319,13 +320,13 @@ public enum DayOffers {
     static func json(_ o: DayOffer) -> JSONValue {
         .object(["k": .string(o.kind.rawValue), "co": .number(Double(o.companyID)), "t": .string(o.title), "d": .string(o.detail), "r": .number(o.revenue),
                  "c": .number(o.cost), "f": .number(o.fee), "sv": .number(o.saving),
-                 "it": .string(o.itemID), "pn": .string(o.product), "qn": .number(Double(o.quantity)), "up": .number(o.unitPrice)])
+                 "it": .string(o.itemID), "pn": .string(o.product), "qn": .number(Double(o.quantity)), "up": .number(o.unitPrice), "u": .number(Double(o.until))])
     }
 
     static func parse(_ v: JSONValue) -> DayOffer? {
         guard let kind = DayOffer.Kind(rawValue: v["k"].string) else { return nil }
         return DayOffer(kind: kind, companyID: v["co"].int, title: v["t"].string, detail: v["d"].string, revenue: v["r"].double, cost: v["c"].double,
-                        fee: v["f"].double, saving: v["sv"].double, itemID: v["it"].string, product: v["pn"].string, quantity: v["qn"].int, unitPrice: v["up"].double)
+                        fee: v["f"].double, saving: v["sv"].double, itemID: v["it"].string, product: v["pn"].string, quantity: v["qn"].int, unitPrice: v["up"].double, until: v["u"].int)
     }
 
     static func rented(_ s: GameState, _ co: Company) -> Bool {
@@ -333,30 +334,72 @@ public enum DayOffers {
         return prem.isRented && prem.monthlyRent > 0
     }
 
+    static let openDays = 7
+
+    static func today(_ s: GameState) -> Int { s.week * 7 + s.day }
+
+    static func leaseRunning(_ s: GameState, _ co: Company) -> Bool {
+        let held: JSONValue = co.value(CompanyKey.flags)["rent27"]
+        return !held.isNull && held["until"].int > s.week && held["m"].double < 1
+    }
+
+    static func stillStands(_ s: GameState, _ o: DayOffer) -> Bool {
+        guard let co = s.company(o.companyID), co.status == .open else { return false }
+        switch o.kind {
+        case .bulkOrder: return true
+        case .cheapLease: return rented(s, co) && !leaseRunning(s, co)
+        case .pressStory: return DayLoop.pending(s)[co.id]?.press != true
+        }
+    }
+
+    static func expire(_ s: inout GameState) {
+        guard let o = DayLoop.offer(s), o.until > 0, today(s) > o.until || !stillStands(s, o) else { return }
+        skip(&s)
+        s.note("\(o.title) ran out. Nothing was paid.", tone: "n", companyID: o.companyID)
+    }
+
     static func make(_ s: inout GameState, data: GameData, figures: [Int: DayFigures], random r: inout HashedRandom) -> DayOffer? {
         let ids: [Int] = figures.keys.sorted()
         guard !ids.isEmpty else { return nil }
         let id: Int = ids[Int(r.next() * Double(ids.count)) % ids.count]
-        guard let co = s.company(id), data.catalog[co.type] != nil else { return nil }
+        guard let co = s.company(id), let bd = data.catalog[co.type] else { return nil }
         let cur: Currency = World(state: s, data: data).currency(co)
+        let stake: Double = cur.scaledPrice(DailyTrade.smallestStake)
         let dayRevenue: Double = max(figures[id]?.revenue ?? 0, co.lastWeekRevenue / 7)
-        let roll: Double = r.next() * (rented(s, co) ? 100 : 70)
+        let leaseOpen: Bool = rented(s, co) && !leaseRunning(s, co)
+        let roll: Double = r.next() * (leaseOpen ? 100 : 70)
         let kind: DayOffer.Kind
         if roll < 45 { kind = .bulkOrder } else if roll < 70 { kind = .pressStory } else { kind = .cheapLease }
+        var made: DayOffer?
         switch kind {
         case .bulkOrder:
-            return bulkOrder(s, data: data, company: co, dayRevenue: dayRevenue, random: &r)
+            made = bulkOrder(s, data: data, company: co, dayRevenue: dayRevenue, random: &r)
         case .pressStory:
-            let fee: Double = max(1, jsRound(dayRevenue * 0.15))
-            return DayOffer(kind: kind, companyID: id, title: "Press story at \(co.name)", detail: "A reporter wants a story. Pay \(cur.amount(fee)) for more customers on the next trading day.",
-                            revenue: 0, cost: 0, fee: fee, saving: 0)
+            made = pressStory(s, data: data, company: co, trade: bd, dayRevenue: dayRevenue)
         case .cheapLease:
             let weekly: Double = s.totalWeeklyRent(of: co)
             let fee: Double = max(1, jsRound(weekly))
-            let saving: Double = jsRound(weekly * leaseCut * Double(leaseWeeks))
-            return DayOffer(kind: kind, companyID: id, title: "Cheaper lease at \(co.name)", detail: "Rent \(Figures.percent(leaseCut, decimals: 0)) lower for \(leaseWeeks) weeks. Fee \(cur.amount(fee)) now, saves \(cur.amount(saving)).",
+            let saving: Double = jsRound(weekly * (1 - s.directorRentCut) * leaseCut * Double(leaseWeeks))
+            made = DayOffer(kind: kind, companyID: id, title: "Cheaper lease at \(co.name)", detail: "Rent \(Figures.percent(leaseCut, decimals: 0)) lower for \(leaseWeeks) weeks. Fee \(cur.amount(fee)) now, saves \(cur.amount(saving)).",
                             revenue: 0, cost: 0, fee: fee, saving: saving)
         }
+        guard var offer = made, offer.kind == .pressStory ? offer.fee >= stake : offer.gain >= stake else { return nil }
+        offer.until = today(s) + openDays - 1
+        return offer
+    }
+
+    static func pressStory(_ s: GameState, data: GameData, company co: Company, trade bd: Trade, dayRevenue: Double) -> DayOffer? {
+        guard DayLoop.pending(s)[co.id]?.press != true, let o = DailyTrade.outlook(s, co, bd, data: data, fromToday: false), DayMoves.servesSomeone(o) else { return nil }
+        let cur: Currency = World(state: s, data: data).currency(co)
+        let fee: Double = max(1, jsRound(dayRevenue * 0.15))
+        let with = DayMoves.forecast(DayVisitKind.press.mods, cost: 0, o)
+        let idle = DayMoves.forecast(.none, cost: 0, o)
+        let more: Int = Int(saturating: (with.units - idle.units).rounded())
+        let worth: Double = jsRound(with.net - idle.net)
+        guard more >= 1, worth > fee else { return nil }
+        let detail: String = "A reporter wants a story. Pay \(cur.amount(fee)). About \(DayMoves.customers(more, more: true)) on the next trading day, "
+            + "about \(cur.change(worth - fee)) after the fee. A quiet day brings less."
+        return DayOffer(kind: .pressStory, companyID: co.id, title: "Press story at \(co.name)", detail: detail, revenue: 0, cost: 0, fee: fee, saving: 0)
     }
 
     static let bulkDays = 2.5
@@ -386,6 +429,7 @@ public enum DayOffers {
         DayLoop.edit(&s) { (v: inout JSONValue) -> Void in v["offer"] = .null }
         guard let co = s.company(o.companyID), co.status == .open else { return nil }
         let cur: Currency = World(state: s, data: data).currency(co)
+        guard stillStands(s, o) else { return "\(o.title) is no longer on the table. Nothing was paid." }
         switch o.kind {
         case .bulkOrder:
             guard SalesItems.listed(s, companyID: co.id, data: data).contains(where: { (it: SalesItem) -> Bool in it.id == o.itemID }) else {
@@ -398,11 +442,8 @@ public enum DayOffers {
             Payments.companyPays(&s, companyID: co.id, amount: o.fee, category: "rent", label: "Lease change fee")
             if let i = s.companyIndex(co.id) {
                 var flags: JSONValue = s.companies[i].value(CompanyKey.flags)
-                let held: JSONValue = flags["rent27"]
-                if held.isNull || held["until"].int <= s.week || held["m"].double > 1 - leaseCut {
-                    flags["rent27"] = .object(["m": .number(1 - leaseCut), "until": .number(Double(s.week + leaseWeeks))])
-                    s.companies[i].set(CompanyKey.flags, flags)
-                }
+                flags["rent27"] = .object(["m": .number(1 - leaseCut), "until": .number(Double(s.week + leaseWeeks))])
+                s.companies[i].set(CompanyKey.flags, flags)
             }
             return "Lease signed: rent \(Figures.percent(leaseCut, decimals: 0)) lower for \(leaseWeeks) weeks"
         case .pressStory:
@@ -423,6 +464,9 @@ public extension GameEngine {
     var dayResult: DayLoopResult? { DayLoop.result(state) }
     var dayOffer: DayOffer? { DayLoop.offer(state) }
     var daysPlayed: Int { DayLoop.daysPlayed(state) }
+    var dayOfferDaysLeft: Int? { dayOffer.flatMap { (o: DayOffer) -> Int? in o.until > 0 ? max(1, o.until - DayOffers.today(state) + 1) : nil } }
+    func offerCurrency(_ o: DayOffer) -> Currency { state.company(o.companyID).map { (co: Company) -> Currency in currency(for: co) } ?? homeCurrency }
+    var dayOfferArrivedToday: Bool { dayOfferDaysLeft.map { (left: Int) -> Bool in left == DayOffers.openDays } ?? (dayOffer != nil) }
 
     @discardableResult
     mutating func answerDayOffer(take: Bool) -> String? {

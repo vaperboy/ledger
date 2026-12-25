@@ -17,7 +17,7 @@ private struct InboxKey: Hashable {
 struct InboxView: View {
     @Environment(GameStore.self) var store
     @Environment(\.mbTabActive) private var tabActive
-    @DayKept("inbox") private var tab: InboxFilter = .all
+    @DayKept("inbox") private var tab: InboxFilter = InboxView.opening
     @State private var query = ""
     @State private var companyFilter: Int? = nil
     @State private var kind: InboxKind? = nil
@@ -35,6 +35,7 @@ struct InboxView: View {
     @AppStorage("inboxPinned") private var pinnedText = ""
 
     static let page = 40
+    static let opening: InboxFilter = .needsYou
 
     private var pinned: Set<Int> { Set(pinnedText.split(separator: ",").compactMap { Int($0) }) }
 
@@ -139,6 +140,11 @@ struct InboxView: View {
             .peoplePage(title: PhoneApp.inbox.title) { header }
     }
 
+    private func closeSheet() {
+        detailID = nil
+        groupKey = nil
+    }
+
     private var sheetShown: Binding<Bool> {
         Binding(get: { detailID != nil || groupKey != nil }, set: { (shown: Bool) in
             if !shown {
@@ -233,7 +239,7 @@ struct InboxView: View {
             InboxDocumentView(doc: d, close: { detailID = nil })
                 .onAppear { store.markRead(m.id) }
         } else if let id = detailID, let r = row(id) {
-            MessageDetail(row: r, onPin: { togglePin(r.id) })
+            MessageDetail(row: r, onPin: { togglePin(r.id) }, leave: closeSheet)
         } else {
             Color.clear.onAppear { detailID = nil }
         }

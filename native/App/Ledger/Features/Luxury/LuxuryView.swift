@@ -67,6 +67,7 @@ struct LuxuryView: View {
                 Button { show(.showroom) } label: { switchLabel("Showroom") }
                     .buttonStyle(MBPressStyle())
                     .accessibilityIdentifier("luxury-tab-showroom")
+                MBAppTools(place: "Luxury")
             }
         }
     }
@@ -106,19 +107,22 @@ struct LuxuryHeader<Switch: View>: View {
     @Environment(\.mbPalette) private var palette
 
     var body: some View {
-        HStack(spacing: MB.Space.xs) {
-            MBAppBack()
+        ZStack {
             Text(title)
                 .font(MBFont.custom(size: 20, weight: 500, figure: false, relativeTo: .title2, type: type, family: .bodoni))
                 .tracking(MB.Space.xs)
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
                 .foregroundStyle(palette.look.ink)
+                .padding(.horizontal, MB.Space.touch * 2 + MB.Space.l)
+                .frame(maxWidth: .infinity)
                 .accessibilityLabel(title == "MAISON" ? "Luxury" : "My vault")
                 .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 0)
-            switcher()
-            MBAppTools(place: "Luxury")
+            HStack(spacing: MB.Space.xs) {
+                MBAppBack()
+                Spacer(minLength: 0)
+                switcher()
+            }
         }
         .mbHeaderRow(inset: MB.Space.s)
         .background {

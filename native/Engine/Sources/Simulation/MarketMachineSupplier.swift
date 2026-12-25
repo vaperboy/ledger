@@ -25,7 +25,7 @@ extension GameState {
         let unit = ItemMarket.newPrice(self, model: key, countryCode: company.countryCode, catalogue: UsedPrice.fromBase(base, ageYears: 0),
                                        otherwise: world.market.referencePrice(countryCode: company.countryCode, subject: .model(key), basePrice: base, ageYears: 0))
         let fleetGood = FleetGoods.good(tradeID: trade.id, equipmentID: spec.id)
-        guard cash >= unit * Double(quantity) * (fleetGood == nil ? 1 : GoodsMarket.rules.importMarkupHigh) else { return 0 }
+        guard cash >= (fleetGood.map { GoodsMarket.landedPrice($0, unit) } ?? unit) * Double(quantity) else { return 0 }
         var bought = 0
         for _ in 0..<quantity {
             guard let ref = buyOneMachine(spec: spec, key: key, unitPrice: unit, company: company, world: &world, catalog: catalog, data: data) else { break }

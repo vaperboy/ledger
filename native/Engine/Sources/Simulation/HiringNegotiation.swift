@@ -215,10 +215,22 @@ public extension GameEngine {
         if n0.employerID != 0 { return .taken }
         if case .worker(let role) = post, let id = companyID, let co = state.company(id), let why = Workplaces.hireBlock(state, co, role: role, data: data) { return .termsRefused(why) }
         if let why = hireTermsProblem(post: post, companyID: companyID, personID: personID, terms: terms) { return .termsRefused(why) }
+        if let flat = terms.staffFlat, let id = companyID, !cityStaffFlats(companyID: id).contains(where: { $0.placeID == flat && $0.taken < $0.room }) {
+            return .termsRefused("That flat is full.")
+        }
         let tf = hireTalkFactor(post, person: n0, terms: terms, ctx: ctx)
         let sig = Hiring.termsSignature(terms)
         var outcome = HireOutcome.refused
-        defer { if outcome == .hired, let id = companyID { markOwnerAction(id) } }
+        defer {
+            if outcome == .hired, let id = companyID {
+                markOwnerAction(id)
+                if case .worker = post { notePayoff(.hire, companyID: id, wage: monthlyWage) }
+                if terms.staffFlat != nil, let index = state.companyIndex(id) {
+                    let seen = self
+                    update { s, d, _ in s.refreshCityFootfall(companies: [index], data: d, engine: seen) }
+                }
+            }
+        }
         update { s, d, _ in
             func done(_ okay: Bool) -> Bool { okay }
             func counter(_ c: Negotiation.Counter) -> HireOutcome { .countered(amount: c.amount, isFinal: c.isFinal) }

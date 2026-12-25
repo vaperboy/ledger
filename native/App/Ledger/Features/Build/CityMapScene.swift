@@ -132,7 +132,7 @@ struct CityMapPin: Equatable, Sendable {
     var rank: Int
 
     static func ranked(_ found: [CityMapPin]) -> [CityMapPin] {
-        let spacing: [CGSize] = [CGSize(width: 260, height: 150), CGSize(width: 130, height: 70), CGSize(width: 90, height: 40)]
+        let spacing: [CGSize] = [CGSize(width: 300, height: 180), CGSize(width: 170, height: 95), CGSize(width: 110, height: 55)]
         var held: [[Int: [CGPoint]]] = [[:], [:], [:]]
         func key(_ column: Int, _ row: Int) -> Int { column &+ row &* 100_000 }
         func free(_ at: CGPoint, _ level: Int) -> Bool {
@@ -238,7 +238,9 @@ final class CityMapScene: Sendable {
     let heat: [CityMapHeat]
     let layer: CityLayer?
     var traffic: [CityMapTrafficLine] = []
+    var bare = false
     var tags: [CityMapTag] = []
+    var overview: CGImage?
 
     init(places: [CityPlaceRead], filtering: Bool, matches: (CityPlaceRead) -> Bool, price: (CityPlaceRead) -> String,
          light: CityMapLight, serial: Int, art: (CityPlaceRead, ArtSlot) -> ArtShape? = { _, _ in nil },
@@ -505,7 +507,7 @@ final class CityMapScene: Sendable {
         props = furniture
         people = walkers
         houses = Set(places.filter { $0.place.residents() > 0 }.map(\.id))
-        order = drawn.enumerated().sorted { ($0.element.depth, $0.offset) < ($1.element.depth, $1.offset) }.map(\.element.what)
+        self.order = drawn.enumerated().sorted { ($0.element.depth, $0.offset) < ($1.element.depth, $1.offset) }.map(\.element.what)
         index = Dictionary(made.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { first, _ in first })
         roads = lanes
         junctions = crossings
@@ -529,7 +531,8 @@ final class CityMapScene: Sendable {
             let kind: CityMapPinKind = item.shade == .mine ? (item.sign == nil ? .home : .business) : item.landOnly ? .plot : .place
             found.append(CityMapPin(at: CGPoint(x: at.x, y: at.y - CGFloat(item.height * CityMapMetrics.unit)), text: item.label, kind: kind, rank: 2))
         }
-        pins = CityMapPin.ranked(found.sorted { ($0.kind == .plot ? 0 : 1) < ($1.kind == .plot ? 0 : 1) })
+        func order(_ pin: CityMapPin) -> Int { pin.kind == .home || pin.kind == .business ? 0 : pin.kind == .plot ? 1 : 2 }
+        pins = CityMapPin.ranked(found.sorted { order($0) < order($1) })
         if let layer {
             let values: [String: Double] = CityInsight.heat(layer, places: places, money: money)
             heat = CityMapHeat.cells(made.compactMap { (item: CityMapItem) -> (at: CGPoint, value: Double)? in
@@ -589,7 +592,7 @@ final class CityMapScene: Sendable {
     static func fitted(_ art: ArtShape, side: Double) -> ArtShape {
         let wide: Double = max(art.anchorX, art.width - art.anchorX) * art.scale
         let room: Double = side * CityMapMetrics.unit
-        guard wide > room else { return art }
+        guard wide > room, !art.name.hasPrefix("f|") else { return art }
         var out: ArtShape = art
         out.scale = art.scale * room / wide
         return out
@@ -650,8 +653,23 @@ final class CityMapScene: Sendable {
     }
 
     func footprint(_ id: String) -> [CGPoint] {
+        let walker: [Substring] = id.split(separator: "|")
+        if walker.count == 3 && walker[0] == "walker", let number = Int(walker[1]), people.indices.contains(number) {
+            let feet: CGPoint = point(people[number].x, people[number].y)
+            return (0..<24).map { (turn: Int) -> CGPoint in
+                let angle: Double = Double(turn) / 24 * 2 * Double.pi
+                return CGPoint(x: Double(feet.x) + 6 * cos(angle), y: Double(feet.y) - 4 + 9 * sin(angle))
+            }
+        }
         guard let at = index[id] else { return [] }
         return lot(items[at])
+    }
+
+    func ring(_ id: String, radius: Double) -> CGRect? {
+        guard let at = index[id] else { return nil }
+        let middle: CGPoint = point(items[at].x + items[at].side / 2, items[at].y + items[at].side / 2)
+        let wide: Double = radius * CityMapMetrics.unit * 2.0.squareRoot()
+        return CGRect(x: Double(middle.x) - wide, y: Double(middle.y) - wide / 2, width: wide * 2, height: wide)
     }
 
     func outline(_ id: String) -> [CGPoint] {

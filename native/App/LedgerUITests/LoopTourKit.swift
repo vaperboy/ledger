@@ -337,8 +337,9 @@ extension XCUIApplication {
 
     func signFounding() {
         let pad: XCUIElement = descendants(matching: .any).matching(identifier: "signature-pad").firstMatch
-        for _ in 0..<5 {
-            if pad.exists && pad.isHittable { break }
+        let screenHeight: CGFloat = windows.firstMatch.frame.height
+        for _ in 0..<8 {
+            if pad.exists && pad.isHittable && pad.frame.maxY < screenHeight - 190 && pad.frame.minY > 110 { break }
             swipeUp(velocity: .slow)
         }
         guard pad.exists else { return }

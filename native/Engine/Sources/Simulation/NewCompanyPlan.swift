@@ -222,18 +222,17 @@ public extension GameEngine {
         let cur = homeCurrency
         var risks: [String] = []
         if available < total + outlay {
-            risks.append("Below the recommended start-up investment (\(cur.amount(total + outlay)), you have \(cur.amount(available))). Only what the paperwork and place need is taken now; buy equipment and hire as the money comes in.")
+            risks.append("You have \(cur.amount(available)), less than the \(cur.amount(total + outlay)) this business should start with. Only the papers and the place are paid now. Buy the rest as money comes in.")
         }
         if est.wait > 0 {
-            risks.append("A long licence is needed. Wages and rent while you wait (\(cur.amount(est.wait))) are already in the cost, and the company earns nothing until it is approved.")
+            risks.append("You have to wait for a licence. The price already has the pay and rent for that time (\(cur.amount(est.wait))), and no money comes in until you get it.")
         }
-        risks.append("Share capital of \(cur.amount(est.shareCapital)) is locked into the limited company. Profit is taxed in the company and again when you take it out.")
-        if kind == .home { risks.append("It starts at home with no rent. From four people on the team, morale and quality slip every week until you move into a place of its own.") }
+        if kind == .home { risks.append("It starts at home, so there is no rent. With four or more people, they work worse each week until you move to a place of its own.") }
         if chosen?.buy ?? false {
-            let owed = chosen?.financing == .sellerContract ? "a year of daily payments to the seller, or a 15-year mortgage if you pick the bank when you sign" : "a 15-year mortgage"
-            risks.append("Buying ties up the deposit and leaves \(owed); selling later takes the market's price, not what you paid.")
+            let owed = chosen?.financing == .sellerContract ? "pay the seller every day for a year, or pay off a 15-year mortgage if you pick the bank when you sign" : "pay off a 15-year mortgage"
+            risks.append("Buying costs a deposit now, and then you \(owed). If you sell later, you get what the place is worth then.")
         }
-        risks.append("It earns nothing until it is set up and open; most new businesses need months to break even.")
+        risks.append("It earns nothing until it is open. Most new businesses need a few months before they make money.")
         var plan = NewCompanyPlan(tradeID: tradeID, estimate: est, premisesKind: kind, options: options, standardIndex: standard, pick: chosen, total: total,
                                   premisesCost: premisesCost, registrationAndCapital: outlay, intoCompany: into, available: available,
                                   personalLeft: max(0, available - outlay - into), shortfall: shortfall,

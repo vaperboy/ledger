@@ -26,6 +26,7 @@ struct VenturePage: View {
     @State private var loading = true
     @State private var sending = false
     @State private var pending: PendingAction?
+    @State private var paper: SalePaper?
 
     private var now: Double { Date().timeIntervalSince1970 }
 
@@ -38,11 +39,17 @@ struct VenturePage: View {
                 SharedProblem(why: problem) { Task { await load() } }
             } else if let venture {
                 content(venture)
+                SignedDeedList(key: "venture.\(id)")
             } else {
                 BuildNote(text: "This offer has ended.")
+                SignedDeedList(key: "venture.\(id)")
             }
         }
         .mbConfirm($pending)
+        .fullScreenCover(item: $paper) { (p: SalePaper) in
+            SalePaperPage(paper: p) { paper = nil }
+                .environment(store)
+        }
         .task { await load() }
     }
 
@@ -235,9 +242,17 @@ struct VenturePage: View {
     }
 
     private func askBuyOut(_ venture: CityVenture, price: Int) {
-        pending = PendingAction(title: "Buy the others out?", message: "The building becomes yours alone.", button: "Buy", amount: Double(price),
-                                currency: store.sharedCurrency()) {
-            run { await store.buyOutVenture(venture.id, online: online) }
+        paper = SalePaper(title: "Buy the others out", heading: "Buy the others out", message: "The building becomes yours alone.",
+                          button: "Sign and buy", amount: store.sharedCurrency()?.amount(Double(price)) ?? "") { (signature: String) in
+            run {
+                let why: String? = await store.buyOutVenture(venture.id, online: online)
+                if why == nil {
+                    store.act { (e: inout GameEngine) in
+                        e.keepSignedDeed(title: "Contract of sale", heading: "The others' share", party: "Your partners", amount: Double(price), key: "venture.\(venture.id)", signature: signature)
+                    }
+                }
+                return why
+            }
         }
     }
 
@@ -277,6 +292,7 @@ struct VentureStartPage: View {
     @State private var problem: String?
     @State private var sending = false
     @State private var raising: String?
+    @State private var friendsFailure: String?
 
     private static let kinds: [BuildingKind] = [.house, .apartments, .shop, .office, .warehouse]
 
@@ -351,7 +367,9 @@ struct VentureStartPage: View {
     }
 
     @ViewBuilder private var people: some View {
-        if let friends {
+        if let friendsFailure, friends == nil {
+            MBEmptyState.error(title: friendsFailure, retry: { Task { await loadFriends() } })
+        } else if let friends {
             if friends.count < 2 {
                 BuildNote(text: "You need two friends: one to build and one to lend.")
                 Button("Friends") { store.openFriends() }
@@ -392,7 +410,12 @@ struct VentureStartPage: View {
     }
 
     private func loadFriends() async {
-        friends = (try? await online?.service.friends().friends) ?? []
+        do {
+            friends = try await online?.service.friends().friends ?? []
+            friendsFailure = nil
+        } catch {
+            friendsFailure = OnlineWords.friendly(error)
+        }
     }
 
     private func send() {

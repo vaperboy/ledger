@@ -10,7 +10,7 @@ final class NavigationRoutingTests: XCTestCase {
             .wardrobeBusiness(1), .dealerAddons(1), .companySettings(1), .hire(1), .app(.bank), .appTab(.news), .app(.profile),
             .entity("co1", .overview), .franchising(1),
             .galleryEmpire("e"), .customise, .gallery, .galleryStates,
-            .abroad(1), .loanTalk(nil), .dealChat("d1", "Ada"), .box(.cabinet), .trophies, .franchises, .plot(1), .buildProject(1), .building(1)
+            .abroad(1), .loanTalk(nil), .dealChat("d1", "Ada"), .box(.cabinet), .trophies, .franchises, .plot(1), .buildProject(1), .building(1), .companyShows(1), .goldPacks
         ]
     }
 
@@ -176,7 +176,8 @@ final class NavigationRoutingTests: XCTestCase {
         store.tab = .custom
         store.push(.box(.cabinet))
         XCTAssertEqual(store.path(for: .custom), [.box(.cabinet)])
-        store.openStoreGold()
+        StoreFocus.shared.target = "store-gold"
+        store.openStore()
         XCTAssertEqual(store.tab, .custom)
         XCTAssertTrue(store.path(for: .custom).isEmpty)
         XCTAssertEqual(StoreFocus.shared.target, "store-gold")

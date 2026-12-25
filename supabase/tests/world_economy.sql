@@ -59,6 +59,7 @@ end $$;
 do $$
 declare i int; u uuid; before numeric; a uuid := pg_temp.mk('Rich One', 'SE');
 begin
+  update private.economy set phase = 'steady', phase_left = 1000, next_phase = null where country_code = 'SE';
   perform pg_temp.hire(a, 900000000);
   perform private.economy_update();
   if (pg_temp.row('SE')).wages_usual is not null or (pg_temp.row('SE')).wages_ratio <> 1 then raise exception 'one account must not move the economy'; end if;

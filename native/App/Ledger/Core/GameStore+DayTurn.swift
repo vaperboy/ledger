@@ -85,6 +85,7 @@ extension GameStore {
         postSeriousEvents()
         if tab != .company || depth(.company) > 0 { selectTab(.company, resetRoot: true) }
         if closed { weekClosed(ads: ads) }
+        noteFirstDays()
         requestRatingIfDue()
     }
 
@@ -105,7 +106,7 @@ extension GameStore {
         dayTurn.reset()
         dayTurn.enter(.dusk)
         if let e = engine { dayCover = DayCover.make(e) }
-        events.hold()
+        events.holdForDay()
         ambient?.dayTurnBegan()
         MBHaptics.play(.dayTurn)
         MBSound.play(.dayTurn)
@@ -251,11 +252,6 @@ extension GameStore {
         guard let offer = engine?.dayOffer else { return }
         let line: String? = act { (e: inout GameEngine) -> String? in e.answerDayOffer(take: take) } ?? nil
         if let line { postSource(.notice(title: offer.title, text: line, tone: "good", link: nil)) }
-    }
-
-    func settleOpenOffer() {
-        guard engine?.dayOffer != nil else { return }
-        settleDayOffer(take: false)
     }
 
     func seasonRewardsReady() -> Int {

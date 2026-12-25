@@ -23,6 +23,7 @@ public extension GameEngine {
                 s.books.add("oth", cost)
             }
         }
+        runMuseumTickets()
         ageWine()
         settleGarages()
         refreshHomeCollections()

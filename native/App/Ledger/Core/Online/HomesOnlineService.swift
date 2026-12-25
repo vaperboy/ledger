@@ -56,6 +56,13 @@ struct HomeGuestNote: Codable, Equatable, Identifiable, Sendable {
     var mine: Bool
 }
 
+struct HomeAtPlace: Codable, Equatable, Sendable {
+    var ownerID: String
+    var name: String?
+    var key: String
+    var title: String?
+}
+
 struct FriendHome: Codable, Equatable, Identifiable, Sendable {
     var key: String
     var visit: HomeVisit
@@ -82,6 +89,7 @@ protocol HomesOnlineService: HomeFlipOnlineService, HomeSaleOnlineService, Avera
     func confirmPlayerHome(_ listingID: String, buildingID: Int) async throws
     func shareHome(key: String, visit: HomeVisit?) async throws
     func friendHomes(ownerID: String) async throws -> [FriendHome]
+    func homeAtPlace(_ placeID: String) async throws -> HomeAtPlace?
     func likeHomeRoom(ownerID: String, key: String, room: String) async throws
     func writeHomeNote(requestID: String, ownerID: String, key: String, body: String) async throws
     func removeHomeNote(_ noteID: String) async throws
@@ -153,6 +161,10 @@ extension SupabaseOnlineService {
         try decode([FriendHome].self, try await rpcData("home_visit", ["p_owner": ownerID], read: true))
     }
 
+    func homeAtPlace(_ placeID: String) async throws -> HomeAtPlace? {
+        try decode(HomeAtPlace?.self, try await rpcData("home_at_place", ["p_place": placeID], read: true))
+    }
+
     func likeHomeRoom(ownerID: String, key: String, room: String) async throws {
         _ = try await rpcData("home_like", ["p_owner": ownerID, "p_key": key, "p_room": room])
     }
@@ -183,6 +195,7 @@ extension MockOnlineService {
     func confirmPlayerHome(_ listingID: String, buildingID: Int) async throws {}
     func shareHome(key: String, visit: HomeVisit?) async throws {}
     func friendHomes(ownerID: String) async throws -> [FriendHome] { [] }
+    func homeAtPlace(_ placeID: String) async throws -> HomeAtPlace? { nil }
     func likeHomeRoom(ownerID: String, key: String, room: String) async throws {}
     func writeHomeNote(requestID: String, ownerID: String, key: String, body: String) async throws { throw OnlineError.offline }
     func removeHomeNote(_ noteID: String) async throws {}

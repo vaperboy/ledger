@@ -26,7 +26,7 @@ final class PurchaseCatalogTests: XCTestCase {
         let ids: [String] = PurchaseCatalog.allProductIDs
         XCTAssertEqual(Set(ids).count, ids.count)
         for id in ids { XCTAssertTrue(id.hasPrefix(PurchaseCatalog.productPrefix), id) }
-        XCTAssertEqual(ids.count, LedgerProduct.allCases.count + GoldStore.packs.count + 2)
+        XCTAssertEqual(ids.count, LedgerProduct.sold.count + GoldStore.packs.count + 3)
     }
 
     func testTheStoreKitFileHoldsExactlyTheProductsTheCodeSells() throws {
@@ -36,6 +36,7 @@ final class PurchaseCatalogTests: XCTestCase {
             let type: String = try XCTUnwrap(file[PurchaseCatalog.productID(item)])
             switch item {
             case .plan(let p): XCTAssertEqual(type, p.isSubscription ? "RecurringSubscription" : "NonConsumable", p.rawValue)
+            case .starterPack: XCTAssertEqual(type, "NonConsumable", PurchaseCatalog.productID(item))
             case .goldPack, .seasonBundle, .seasonLevels: XCTAssertEqual(type, "Consumable", PurchaseCatalog.productID(item))
             case .perk: XCTFail("a perk is not a store product")
             }
@@ -53,6 +54,7 @@ final class PurchaseCatalogTests: XCTestCase {
         for pack in GoldStore.packs { XCTAssertEqual(try cents(PurchaseCatalog.productID(.goldPack(pack.id))), pack.priceCents, pack.id) }
         XCTAssertEqual(try cents(PurchaseCatalog.seasonBundleID), GoldStore.seasonBundle.priceCents)
         XCTAssertEqual(try cents(PurchaseCatalog.seasonLevelsID), GoldStore.seasonLevels.priceCents)
+        XCTAssertEqual(try cents(PurchaseCatalog.starterPackID), GoldPrices.starterPackCents)
     }
 
     func testOnlyPacksAndTheBundleAreConsumable() {
@@ -61,7 +63,7 @@ final class PurchaseCatalogTests: XCTestCase {
         XCTAssertTrue(PurchaseCatalog.isConsumable(.seasonBundle))
         XCTAssertTrue(PurchaseCatalog.isConsumable(.seasonLevels))
         for p in GoldStore.packs { XCTAssertTrue(PurchaseCatalog.isConsumable(.goldPack(p.id))) }
-        XCTAssertEqual(PurchaseCatalog.consumableProductIDs.count, GoldStore.packs.count + 2)
+        XCTAssertEqual(PurchaseCatalog.consumableProductIDs.count, GoldStore.packs.count + 3)
     }
 
     func testProductIDsRoundTripToTheirItem() {

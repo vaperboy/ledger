@@ -2,9 +2,12 @@ import Foundation
 import GameCore
 import Businesses
 import LateGame
+import Events
 
 public enum YearGoalKind: String, Codable, CaseIterable, Sendable {
     case chain, country, profit, noLosers, directors, grow
+
+    public var trophyID: String { "yg_" + rawValue }
 
     public var points: Int {
         switch self {
@@ -25,6 +28,7 @@ public struct YearGoalOption: Equatable, Sendable, Identifiable {
     public var boardAsks: Bool
     public var from: Double = 0
     public var target: Double = 0
+    public var trophyWon: Bool = false
 }
 
 public struct YearGoalRecord: Codable, Equatable, Sendable, Identifiable {
@@ -34,6 +38,7 @@ public struct YearGoalRecord: Codable, Equatable, Sendable, Identifiable {
     public var target: Double
     public var done = false
     public var got: Double? = nil
+    public var logo: String? = nil
 }
 
 public struct YearGoalResult: Codable, Equatable, Sendable {
@@ -57,7 +62,15 @@ public struct GroupYearGoalsRead: Equatable, Sendable {
     public var picked: [YearGoalRecord]
     public var options: [YearGoalOption]
     public var result: YearGoalResult?
+    public var progress: [String: YearGoalProgress] = [:]
+    public var daysLeft: Int = 0
     public var canPick: Bool { picked.isEmpty && companies >= GroupYearGoals.minimumCompanies && options.count >= GroupYearGoals.fewest }
+}
+
+public struct YearGoalProgress: Equatable, Sendable {
+    public var now: Double
+    public var target: Double
+    public var fraction: Double
 }
 
 public enum GroupYearGoals {
@@ -133,6 +146,32 @@ public enum GroupYearGoals {
         }
     }
 
+    static func progress(_ goal: YearGoalRecord, _ s: GameState, gaps: Int) -> YearGoalProgress {
+        let got: Double = measure(goal.kind, s, gaps: gaps)
+        func made(_ now: Double, _ target: Double) -> YearGoalProgress {
+            YearGoalProgress(now: now, target: target, fraction: target > 0 ? min(1, max(0, now / target)) : 0)
+        }
+        switch goal.kind {
+        case .chain: return made(max(0, goal.target - got), 1)
+        case .profit, .grow, .directors: return made(got, goal.target)
+        case .noLosers: return made(Double(open(s).count) - got, Double(open(s).count))
+        case .country: return made(max(0, got - goal.target), 1)
+        }
+    }
+
+    static func daysLeft(_ s: GameState) -> Int {
+        let now: Int = year(s)
+        var week: Int = s.week
+        var day: Int = s.day
+        var left: Int = 0
+        while left < 800, GameCalendar.date(week: week, dayOffset: day).year == now {
+            left += 1
+            day += 1
+            if day > 6 { day = 0; week += 1 }
+        }
+        return left
+    }
+
     static func lockedLogos(_ s: GameState) -> [LogoCatalogue.Logo] {
         let owned = Set((s.rest["logos"] ?? .null).array.map(\.string))
         return LogoCatalogue.all.filter { logo in
@@ -155,11 +194,22 @@ public enum GroupYearGoals {
         for index in s.companies.indices where s.companies[index].status == .open && points > 0 {
             s.companies[index].reputation = min(100, s.companies[index].reputation + Double(points))
         }
-        let unlocked = lockedLogos(s).prefix(done.count).map(\.id)
+        let locked: [String] = lockedLogos(s).map(\.id)
+        var unlocked: [String] = []
+        if done.allSatisfy({ $0.logo == nil }) {
+            unlocked = Array(locked.prefix(done.count))
+        } else {
+            for goal in done {
+                guard let named = goal.logo else { continue }
+                if locked.contains(named), !unlocked.contains(named) { unlocked.append(named) }
+                else if let spare = locked.first(where: { !unlocked.contains($0) && !done.compactMap(\.logo).contains($0) }) { unlocked.append(spare) }
+            }
+        }
         if !unlocked.isEmpty {
             s.rest["logos"] = .array((s.rest["logos"] ?? .null).array + unlocked.map { .string($0) })
         }
-        value.result = YearGoalResult(year: year(s), goals: goals, points: points, unlocked: Array(unlocked))
+        for goal in done { Trophies.grant(&s, id: goal.kind.trophyID, text: "\(goal.title), \(year(s)).") }
+        value.result = YearGoalResult(year: year(s), goals: goals, points: points, unlocked: unlocked)
         value.year = nil
         value.picked = []
         save(&s, value)
@@ -170,12 +220,12 @@ public enum GroupYearGoals {
 }
 
 public extension GameEngine {
-    private var chainGapNames: [String] {
+    internal var chainGapNames: [String] {
         var seen = Set<GoodID>()
         return groupChain().nodes.flatMap(\.needs).filter { $0.state == .gap && seen.insert($0.good).inserted }.map(\.name)
     }
 
-    private var chainGapCount: Int { chainGapNames.count }
+    internal var chainGapCount: Int { chainGapNames.count }
 
     func groupYearGoals() -> GroupYearGoalsRead {
         let value = GroupYearGoals.load(state)
@@ -186,14 +236,22 @@ public extension GameEngine {
             let gaps = chainGapNames
             let offered = GroupYearGoals.offered(state, gaps: gaps.count, data: data)
             let logos = GroupYearGoals.lockedLogos(state)
+            let won = Set(Trophies.entries(state).filter { $0.reachedWeek != nil }.map(\.id))
             options = offered.enumerated().map { index, goal in
                 let logo = index < logos.count ? logos[index] : nil
                 return YearGoalOption(kind: goal.kind, title: goal.title, detail: GroupYearGoals.detail(goal, state, gaps: gaps),
                                       unlockName: logo?.name, unlockID: logo?.id, boardAsks: index == 0,
-                                      from: goal.kind == .profit ? GroupYearGoals.lastYearProfit(state).rounded() : 0, target: goal.target)
+                                      from: goal.kind == .profit ? GroupYearGoals.lastYearProfit(state).rounded() : 0, target: goal.target,
+                                      trophyWon: won.contains(goal.kind.trophyID))
             }
         }
-        return GroupYearGoalsRead(year: year, companies: GroupYearGoals.open(state).count, picked: picked, options: options, result: value.result)
+        var progress: [String: YearGoalProgress] = [:]
+        if !picked.isEmpty {
+            let gaps = chainGapCount
+            for goal in picked { progress[goal.id] = GroupYearGoals.progress(goal, state, gaps: gaps) }
+        }
+        return GroupYearGoalsRead(year: year, companies: GroupYearGoals.open(state).count, picked: picked, options: options, result: value.result,
+                                  progress: progress, daysLeft: picked.isEmpty ? 0 : GroupYearGoals.daysLeft(state))
     }
 
     @discardableResult
@@ -204,7 +262,12 @@ public extension GameEngine {
             var value = GroupYearGoals.load(s)
             let year = GroupYearGoals.year(s)
             guard value.year != year || value.picked.isEmpty else { return }
-            let picked = GroupYearGoals.offered(s, gaps: gaps, data: data).filter { kinds.contains($0.kind) }
+            let logos = GroupYearGoals.lockedLogos(s)
+            let picked = GroupYearGoals.offered(s, gaps: gaps, data: data).enumerated().map { index, goal -> YearGoalRecord in
+                var named = goal
+                named.logo = index < logos.count ? logos[index].id : nil
+                return named
+            }.filter { kinds.contains($0.kind) }
             guard picked.count == kinds.count, picked.count >= GroupYearGoals.fewest, picked.count <= GroupYearGoals.most else { return }
             value.year = year
             value.picked = picked

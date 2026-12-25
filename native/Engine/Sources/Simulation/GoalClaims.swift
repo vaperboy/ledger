@@ -3,6 +3,7 @@ import GameCore
 import Countries
 import Finance
 import Businesses
+import Events
 
 public enum GoalClaims {
     public struct Claimable: Equatable, Sendable, Identifiable {
@@ -49,4 +50,8 @@ public extension GameEngine {
         }
         return r
     }
+}
+
+public extension GameEngine {
+    var trophyProgress: [String: Trophies.Progress] { Trophies.progress(state, data: data, context: context) }
 }

@@ -20,6 +20,7 @@ final class PlayerMarketGateway {
     private weak var session: OnlineSession?
     private var refreshing = false
     private var sendingExport = false
+    private var creatingListing = false
     private var businesses: PlayerBusinessMarketService?
     private let actions: OnlineActions
     private let clock: @MainActor () -> Date
@@ -49,6 +50,27 @@ final class PlayerMarketGateway {
         let listings: [ServerGoodsListing] = rows.compactMap { (r: ServerListingWire) -> ServerGoodsListing? in r.goodsListing(now: now) }
         store.act { (e: inout GameEngine) in e.mirrorServerGoods(listings) }
         await refreshBusinesses(store: store)
+        await syncListedGoods(store: store, service: service)
+    }
+
+    private func syncListedGoods(store: GameStore, service: PlayerMarketService) async {
+        guard !creatingListing else { return }
+        let known: Set<String> = store.engine?.serverListedGoodsIDs ?? []
+        guard let mine = try? await service.playerMarketMine(), !creatingListing else { return }
+        let live: [ServerOwnGoods] = mine.listings.compactMap { (r: ServerMineWire.Row) -> ServerOwnGoods? in r.ownGoods }
+        store.act { (e: inout GameEngine) in e.keepListedGoods(known: known, live: live) }
+    }
+
+    func takeBackListedGoods(store: GameStore, serverID: String) async -> Bool {
+        guard isOnline else { return false }
+        let spec = WriteSpec(op: "player_market_withdraw", args: ["listing": .string(serverID)], label: "Change listing", scope: "pm.change." + serverID, overlay: nil, expect: nil)
+        guard case .done = await actions.perform(spec) else {
+            await refresh(store: store)
+            return false
+        }
+        store.act { (e: inout GameEngine) in e.releaseServerListedGoods(serverID: serverID) }
+        await refresh(store: store)
+        return true
     }
 
     func syncPrices(store: GameStore) async {
@@ -85,6 +107,9 @@ final class PlayerMarketGateway {
             return
         }
         store.act { (e: inout GameEngine) in e.useExportQuotes(quotes) }
+        if let imports = try? await service.importQuotes(to: home) {
+            store.act { (e: inout GameEngine) in e.useImportQuotes(imports) }
+        }
     }
 
     func sellAbroad(_ good: GoodID, quantity: Double, building: AssetRef, store: GameStore) async -> Double {
@@ -246,12 +271,15 @@ final class PlayerMarketGateway {
         if trialResult.isRefused { return trialResult }
         guard isOnline else { return .refused("No connection. Connect and try again.") }
         let parts = (good: good.rawValue, countryCode: countryCode, quantity: quantity, unitPrice: unitPrice)
+        creatingListing = true
+        defer { creatingListing = false }
         let result: WriteResult = await actions.perform(createSpec(parts: parts, scope: "pm.create.new", key: nil))
         switch result {
         case .done(let done):
             let serverID: String = done.raw["id"].string
             let local: MarketActionResult = store.act { (e: inout GameEngine) -> MarketActionResult in e.listGoodsForSale(good: good, quantity: quantity, unitPrice: unitPrice, countryCode: countryCode) } ?? .refused("The game is not loaded.")
             if let localID = local.listingID, !serverID.isEmpty { store.act { (e: inout GameEngine) in e.attachServerListing(localID: localID, serverID: serverID) } }
+            creatingListing = false
             await refresh(store: store)
             return local
         case .rolledBack(let voice):

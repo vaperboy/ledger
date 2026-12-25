@@ -98,7 +98,7 @@ public extension GameEngine {
     func walkingCircle(placeID: String, trade: String? = nil, price: Double = 1) -> CityWalkingCircle? {
         let parts = placeID.split(separator: ".").map(String.init)
         guard parts.count > 2 else { return nil }
-        guard let live = state.cityTownView(parts[0] + "." + parts[1], data: data, engine: self, holding: placeID),
+        guard let live = state.cityTownView(parts[0] + "." + parts[1], data: data, engine: self, holding: [placeID]),
               let here = live.read.place(placeID)?.place,
               let inputs = live.read.customerInputs(for: placeID, priceLevels: live.prices, in: live.map) else { return nil }
         let map = live.map
@@ -148,6 +148,7 @@ public extension GameEngine {
     func supplierHauls(companyID: Int, good: GoodID, offers: [SupplierOffer]? = nil) -> [String: SupplierHaul] {
         guard let company = state.company(companyID), let buyer = companySite(companyID) else { return [:] }
         var found: [String: SupplierHaul] = [:]
+        guard !ServiceHelp.isService(good) else { return found }
         let view = cityView(of: buyer)
         for offer in offers ?? supplierOffers(companyID: companyID, good: good) {
             found[offer.sellerID] = haul(company: company, buyer: buyer, good: good, sellerID: offer.sellerID, view: view)
@@ -157,6 +158,7 @@ public extension GameEngine {
 
     func marketHaul(listingID: Int, companyID: Int) -> SupplierHaul? {
         guard let listing = state.marketWorld.market.listing(listingID), let buyer = companySite(companyID),
+              listing.good.map({ !ServiceHelp.isService($0) }) ?? true,
               let row = marketListingRow(listingID), let country = data.countries[listing.countryCode], let start = country.startCity else { return nil }
         let abroad = listing.countryCode != buyer.countryCode
         guard let from = citySite(country: listing.countryCode, city: abroad ? start.id : buyer.cityID, placeID: nil) else { return nil }
@@ -172,7 +174,7 @@ extension GameEngine {
         return CitySite(countryCode: country, cityID: city, cityName: found.name, placeID: place?.id, address: place?.address, area: place?.area)
     }
 
-    private func profiles(_ country: String) -> [CityProfile] {
+    func profiles(_ country: String) -> [CityProfile] {
         data.countries[country].map { found in found.coreCities.filter { CityPoints.point(country: found.code, city: $0.id) != nil }.map { CityProfile(countryCode: found.code, city: $0) } } ?? []
     }
 
@@ -189,13 +191,18 @@ extension GameEngine {
         guard range(from, to) == .sameCity else {
             return CityPoints.kilometres(country: from.countryCode, city: from.cityID, toCountry: to.countryCode, toCity: to.cityID).map { Int(($0 * 1000).rounded()) }
         }
-        guard let first = from.placeID, let second = to.placeID else { return nil }
+        let middle = from.placeID == nil || to.placeID == nil ? centrePlaceID(from) : nil
+        guard let first = from.placeID ?? middle, let second = to.placeID ?? middle else { return nil }
         if let found = view?.map.metres(first, second) { return found }
         guard let profile = cityProfile(cityID: from.cityID, countryCode: from.countryCode) else { return nil }
         let places = [first, second].compactMap { CityLayout.place(id: $0, city: profile) }
         var blocks: [CityArea: Int] = [:]
         for place in places { blocks[place.area] = max(blocks[place.area] ?? 0, place.block + 1) }
         return cityMap(cityID: from.cityID, countryCode: from.countryCode, openBlocks: blocks)?.neighbourhood().metres(first, second)
+    }
+
+    private func centrePlaceID(_ site: CitySite) -> String? {
+        cityProfile(cityID: site.cityID, countryCode: site.countryCode).flatMap { CityPorts.place($0, .centre, tuning: .bundled)?.id }
     }
 
     private func mode(_ from: CitySite, _ to: CitySite) -> TransportCost.Mode {

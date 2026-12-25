@@ -509,4 +509,25 @@ final class JointVentureTests: XCTestCase {
         XCTAssertTrue(try meeting(e, id, mid).closed, "with their shares the owner now holds over half")
         XCTAssertEqual(e.dividendPolicy(companyID: id), "low")
     }
+
+    func testOnlyAPracticeInviteRunsOutOnTheOwnGameClock() throws {
+        var (practiceGame, practiceID) = try makeCompany(seed: 91)
+        var (realGame, realID) = try makeCompany(seed: 92)
+        guard case .sent(let practice) = practiceGame.jvInvite(companyID: practiceID, playerID: friendA.id, name: friendA.name, linkKey: friendA.key, pct: 10, price: practiceGame.jvFairPrice(companyID: practiceID, pct: 10), myLinkKeys: ["me-1"], now: t0),
+              case .sent(let real) = realGame.jvInvite(companyID: realID, playerID: friendB.id, name: friendB.name, linkKey: friendB.key, mock: false, pct: 10, price: realGame.jvFairPrice(companyID: realID, pct: 10), myLinkKeys: ["me-1"], now: t0) else {
+            return XCTFail("invites not sent")
+        }
+        realGame.jvLinkInvite(companyID: realID, inviteID: real, remoteID: "r1", endsAt: 1_900_000_000)
+        tick(&practiceGame, weeks: JVRules.inviteWeeks + 2)
+        tick(&realGame, weeks: JVRules.inviteWeeks + 2)
+        XCTAssertEqual(practiceGame.jointVenture(companyID: practiceID)?.invites.first { $0.id == practice }?.status, "expired")
+        let held = realGame.jointVenture(companyID: realID)?.invites.first { $0.id == real }
+        XCTAssertEqual(held?.status, "sent")
+        XCTAssertEqual(held?.endsAt, 1_900_000_000)
+    }
+
+    func testAnInviteSavedWithoutAnEndDateStillLoads() throws {
+        let old = Data(#"{"id":1,"playerID":"p","name":"N","linkKey":"k","role":"partner","mock":false,"pct":10,"price":5,"sent":1,"expires":5,"status":"sent"}"#.utf8)
+        XCTAssertNil(try JSONDecoder().decode(JointVenture.Invite.self, from: old).endsAt)
+    }
 }

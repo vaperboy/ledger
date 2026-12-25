@@ -1,6 +1,7 @@
 import Countries
 import Foundation
 import Simulation
+import GameCore
 
 struct OfferSummary: Equatable, Sendable {
     enum Kind: Equatable, Sendable {
@@ -53,7 +54,7 @@ struct StoreSummary: ScreenSummary {
         _ = purchases.catalogLoaded
         var out = StoreSummary()
         out.paidBoxesAllowed = paidBoxesAllowed
-        out.firstPurchaseOpen = !session.state.firstPurchaseDone
+        out.firstPurchaseOpen = GoldStore.packs.contains { (p: GoldPack) -> Bool in session.state.isFirst(p) }
         out.stock = BoxKind.allCases.filter { session.state.count($0) > 0 && (!$0.isPaid || paidBoxesAllowed) }
         out.boxes = BoxKind.standard.filter { $0.isPaid }
         out.cardPacks = BoxKind.cardPacks
@@ -73,10 +74,10 @@ struct StoreSummary: ScreenSummary {
         if premium {
             let ready: Int = pass.claimableCount(isPlus: true)
             let progress: Double = pass.isComplete ? 1 : (Double(pass.tier) + pass.tierProgress) / Double(SeasonPass.tierCount)
-            let days: String = left == 1 ? "1 day left" : "\(left) days left"
+            let days: String = RealTimeWords.daysLeft(left)
             return OfferSummary(kind: .passOpen, title: title, fact: "Step \(pass.tier) of \(SeasonPass.tierCount). " + days, progress: progress, ready: ready)
         }
-        return OfferSummary(kind: .pass, title: title, fact: left == 1 ? "1 day left in this season" : "\(left) days left in this season")
+        return OfferSummary(kind: .pass, title: title, fact: RealTimeWords.daysLeft(left) + " in this season")
     }
 
     @MainActor

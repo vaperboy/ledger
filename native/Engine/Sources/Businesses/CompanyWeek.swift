@@ -18,7 +18,7 @@ public enum CompanyWeek {
         s.companies[i] = co
     }
 
-    static func sellsByDemand(_ bd: Trade) -> Bool {
+    package static func sellsByDemand(_ bd: Trade) -> Bool {
         isSupported(bd) && !["project", "energy", "club"].contains(bd.family) && !FarmFactory.handles(bd.id) && !RentalFinance.handles(bd) && !Brokers.handles(bd)
             && !SpecialFamilies.handles(bd) && bd.id != UsedCarDealer.tradeID && bd.id != CarDealer.tradeID
     }
@@ -110,7 +110,7 @@ public enum CompanyWeek {
         adviserFees(&s, i, data: data)
         Satisfaction.regularsDrift(&s, i, bd, data.balance.closure)
         let fixed = bd.fixedWeekly * pow(s.companies[i].size, 0.6) * 0.5
-        Payments.companyPays(&s, companyID: s.companies[i].id, amount: fixed, category: "oth")
+        Payments.companyPays(&s, companyID: s.companies[i].id, amount: fixed, category: "oth", note: "Looking after the closed business")
         CompanyCosts.leaseInstalments(&s, companyIndex: i, data: data)
         if !s.companies[i].value("subPause").bool {
             for (_, rec) in s.equipmentRecords(of: s.companies[i].id).object.sorted(by: { $0.key < $1.key }) where !rec["sub"].isNull {

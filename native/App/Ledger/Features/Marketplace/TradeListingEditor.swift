@@ -120,15 +120,19 @@ struct TradeListingEditor: View {
         let count: Int = spec.maxQuantity > 1 ? min(Int(quantity ?? Double(spec.maxQuantity)), spec.maxQuantity) : 1
         let total: Double = (each * Double(count) * 100).rounded() / 100
         let fee: Double = spec.isRent ? 0 : (store.engine?.marketSaleFee(on: total) ?? 0)
-        let reason: String? = refusal ?? spec.block
+        let unreached: Bool = refusal == CityWords.unreachable
+        let reason: String? = unreached ? spec.block : refusal ?? spec.block
         return VStack(alignment: .leading, spacing: MB.Space.l) {
+            if unreached { MBEmptyState.error(title: CityWords.unreachable, retry: { refusal = nil; submit(spec, each: each, count: count) }) }
             if heading {
-                HStack(spacing: MB.Space.m) {
-                    MarketThumb(source: photo, icon: .cart, width: 96, height: 72)
-                    VStack(alignment: .leading, spacing: MB.Space.xs) {
-                        Text(spec.title).mbText(.cardTitle)
-                        Text(spec.detail).mbText(.caption, color: MB.inkSoft)
-                    }
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Color.clear
+                        .frame(height: 140)
+                        .overlay { GeometryReader { (geo: GeometryProxy) in BrandPhoto(source: photo, size: geo.size, icon: .cart) } }
+                        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+                        .accessibilityHidden(true)
+                    Text(spec.title).mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
+                    Text(spec.detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
             }
             VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -281,8 +285,17 @@ struct TradeListingEditor: View {
             }
             if tax > 0 { TradeFigure(label: "Capital gains tax", value: "\u{2212}" + store.unitPrice(tax)) }
             TradeFigure(label: spec.paidTo != nil ? "The company gets each month" : (spec.isRent ? "You get each month" : "You get"), value: store.unitPrice(total - fee - tax), tint: MB.gain)
-            Text("The listing stays up for \(store.engine?.marketListingDays ?? 28) days. " + (spec.isRent ? "Change or withdraw it \(store.appOpen(.airStay) ? "in AirStay" : "from the Map")." : "Renew it or withdraw it from My listings.")).mbText(.caption, color: MB.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
+            listingLength(spec)
+        }
+    }
+
+    @ViewBuilder private func listingLength(_ spec: TradeEditorSpec) -> some View {
+        let days: Int = store.engine?.marketListingDays ?? 28
+        let after: String = spec.isRent ? "Change or withdraw it \(store.appOpen(.airStay) ? "in AirStay" : "from the Map")." : "Renew it or withdraw it from My listings."
+        if case .machine = target {
+            GameDaysLabel("The listing stays up for \(GameDaysWords.count(days)). " + after)
+        } else {
+            RealTimeLabel("The listing stays up for \(RealTimeWords.days(days)). " + after)
         }
     }
 
@@ -344,6 +357,10 @@ struct TradeListingEditor: View {
                 popupClose?()
                 listed()
             })
+            return
+        }
+        if case .place(let ref) = chosen, await !store.cityReachable(for: ref) {
+            refusal = CityWords.unreachable
             return
         }
         refusal = store.tradeAct("Listed.", { (e: inout GameEngine) -> MarketActionResult in

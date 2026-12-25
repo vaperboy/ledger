@@ -13,8 +13,10 @@ final class RoadTextTests: XCTestCase {
 
     func testOneRealDayIsOneGameWeek() {
         let now = Date(timeIntervalSince1970: 0)
-        XCTAssertEqual(RoadText.weeks(until: 4 * 86_400, now: now), 4)
-        XCTAssertEqual(RoadText.weeks(until: -10, now: now), 0)
-        XCTAssertEqual(RoadText.weekCount(1), "1 week")
+        XCTAssertEqual(RoadText.days(until: 4 * 86_400, now: now), 4)
+        XCTAssertEqual(RoadText.days(until: -10, now: now), 0)
+        XCTAssertEqual(RoadText.realDays(1), "1 real day")
+        XCTAssertEqual(RoadText.wait(until: 4 * 86_400, now: now), "4 real days")
+        XCTAssertEqual(RoadText.wait(until: -10, now: now), "1 real day")
     }
 }
