@@ -374,3 +374,28 @@ Files go in `native/App/Ledger/Resources/Content/art/`, replacing the file of th
 | File | Shows | Pixels | Today |
 |---|---|---|---|
 | `premises.<kind>-<band>.<n>.jpg` (all 92) | The same room or unit, sharper | 1200 x 760 | 512 x 288, about 2.3 times stretched on a card |
+## Start a company
+The screens draw today's pictures. The first row is shown larger than 1.5 times its size on a phone.
+| File | Shows | Pixels | Drawn now |
+| `art/cells/premises/<kind>-<size>.jpg` | The premises pictures of "Start a company", steps 1, 3 and 4 | 1170 x 660 | 640 x 360 pictures |
+| `art/cells/contracts/desk.jpg` | Wooden desk seen from above, under the contract of step 5 | 1170 x 2000 | The page colour |
+## Trade pictures with damaged cut-outs
+Seen on a coloured ground, 25 Dec. Files are in `native/App/Ledger/Resources/Content/art/`, 512 x 512, to be cut out again with real transparency (`trade.tutor.webp` is done).
+| File | Fault |
+|---|---|
+| `trade.physio.webp` | Large torn white patches, holes through the bench |
+| `trade.indoorski.webp` | Holes through the slope, white scraps |
+| `trade.realdev.webp` | White slab behind the building, torn lower edge |
+| `trade.estate.webp` | House body is see-through |
+| `trade.drivsk.webp` | Roof sign is broken off |
+| `trade.engcons.webp` | Holes in the roof of the model |
+| `trade.pets.webp` | Torn square background |
+| `trade.acctfirm.webp` | Torn square background |
+| `trade.carclean.webp` | Torn square background |
+| `trade.skires.webp` | Torn white background |
+| `trade.shipping.webp` | Torn white water, a stray line at the right edge |
+| `trade.boutique.webp`, `trade.bakery.webp`, `trade.construction.webp`, `trade.courier.webp`, `trade.gym.webp`, `trade.hardware.webp`, `trade.insbroker.webp`, `trade.insco.webp`, `trade.mktg.webp`, `trade.webshop.webp` | Ragged white patch under the object |
+## Manager and hiring portraits
+The approved pictures show a large person across the top of 'Your manager', 'Hire someone' and 'Your offer'. The face sheets are about 148 px and opaque, so these pages draw a small round portrait.
+| one cut-out per face in the face sheets | head and shoulders, transparent background | 900 x 900 |
+|---|---|---|---|

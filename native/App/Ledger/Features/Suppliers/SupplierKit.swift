@@ -37,8 +37,16 @@ enum SupplierArt {
 }
 
 enum SupplierWords {
-    static func perPack(_ unitPrice: Double, packUnits: Int, packName: String, _ cur: Currency) -> String {
-        "\(MBMoneyFormat.price(unitPrice * Double(max(1, packUnits)), cur).text) per \(packName)"
+    static func money(_ value: Double, _ cur: Currency) -> String {
+        abs(value / cur.rate) < 10 ? MBMoneyFormat.price(value, cur).text : MBMoneyFormat.parts(value, currency: cur, signed: false, short: false).text
+    }
+
+    static func perPack(_ unitPrice: Double, weeklyOrder: Int, packUnits: Int, packName: String, _ cur: Currency) -> String {
+        if weeklyOrder < packUnits {
+            let unit: String = packName.split(separator: " ").last.map(String.init) ?? ""
+            return "\(money(unitPrice, cur)) \(SupplierListModel.perUnit(unit))"
+        }
+        return "\(money(unitPrice * Double(max(1, packUnits)), cur)) per \(packName)"
     }
 
     static func coverage(_ o: SupplierOffer) -> String {

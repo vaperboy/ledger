@@ -145,6 +145,10 @@ extension FeatureToursTests {
                 while n < 3 && popupUp(2) { closePopup(prefer: ["confirm-go"]); n += 1 }
             }
             guard tapID("hire-talk-terms", wait: 5) else { return .skip("no applicant after the agency") }
+            if has("hire-talk-send", wait: 4) {
+                attachSettledScreen("ux3-hiring-offer")
+                return .pass("offer page")
+            }
             return answerCardsAreCompact("ux3-hiring-talk")
         }
         step("discussion: the loan talk stays in the Bank with compact answers") {
@@ -187,7 +191,9 @@ extension FeatureToursTests {
             if gridUp() || !has("back-button", wait: 1) { return .fail("a diagonal drag left the page: \(signature().text)") }
             attachSettledScreen("ux3-after-drag")
             swipeBackFromEdge()
-            return has("bank-balance", wait: 3) && !gridUp() ? .pass() : .fail("the edge swipe did not go back one level: \(signature().text)")
+            guard has("bank-apply-loan", wait: 3), !has("bank-balance") else { return .fail("the edge swipe did not go back one level: \(signature().text)") }
+            swipeBackFromEdge()
+            return has("bank-balance", wait: 3) && !gridUp() ? .pass() : .fail("the second edge swipe did not reach the account: \(signature().text)")
         }
     }
 }

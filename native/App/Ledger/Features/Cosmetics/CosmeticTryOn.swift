@@ -22,6 +22,16 @@ struct TryOnRequest: Identifiable, Equatable {
 enum TryOnSurface: String, CaseIterable, Hashable {
     case home = "Home", profile = "Profile", rankings = "Rankings", company = "Company", item = "Item"
 
+    func title(for r: SeasonReward) -> String {
+        switch self {
+        case .item: return r.isWearable ? "Try on" : "Close up"
+        case .home: return "On Home"
+        case .profile: return "On Profile"
+        case .rankings: return "In Rankings"
+        case .company: return "On company"
+        }
+    }
+
     static func list(_ r: SeasonReward) -> [TryOnSurface] {
         [.item] + places(r)
     }
@@ -35,6 +45,46 @@ enum TryOnSurface: String, CaseIterable, Hashable {
         case .bankCard: return [.home]
         default: return []
         }
+    }
+}
+
+enum TryOnStage {
+    static func hasRays(_ kind: SeasonReward.Kind, _ rarity: MBRarity) -> Bool {
+        rarity >= .rare && kind != .backdrop && kind != .screenBackground
+    }
+
+    static func sceneRatio(_ kind: SeasonReward.Kind) -> CGFloat { kind == .screenBackground ? 9.0 / 16.0 : 1 }
+
+    static func relatedArtWidth(_ kind: SeasonReward.Kind, tile: CGFloat) -> CGFloat {
+        kind == .bankCard ? max(0, min(68, tile - 10)) : 82
+    }
+
+    static func useTitle(_ r: SeasonReward) -> String {
+        if r.isWearable { return "Wear it" }
+        return r.kind == .bankCard ? "Use this card" : "Use it"
+    }
+
+    static func wornTitle(_ r: SeasonReward) -> String { r.isWearable ? "Wearing" : "In use" }
+
+    static func rarityLine(_ kind: SeasonReward.Kind, _ rarity: MBRarity) -> String {
+        switch kind {
+        case .bankCard: return rarity.title + " card"
+        case .screenBackground: return rarity.title + " background"
+        case .backdrop: return rarity.title + " backdrop"
+        case .richListFlair: return rarity.title + " emblem"
+        default: return rarity.title + " look"
+        }
+    }
+
+    static var pickerPalette: MBPalette {
+        var look = PlayerLook(tone: LookTone.fallback)
+        look.ink = MBStoreTone.ink
+        look.soft = MBStoreTone.soft
+        look.tile = MBStoreTone.shelf
+        look.solid = MBStoreTone.navy
+        look.line = MBStoreTone.well
+        look.accent = MBStoreTone.gold
+        return MBPalette.dressed(look)
     }
 }
 
@@ -122,11 +172,11 @@ struct CosmeticTryOn: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            TryOnBackground(reward: r, surface: surface)
+            TryOnBackground(reward: r, rarity: request.rarity, surface: surface)
             VStack(spacing: MB.Space.s) {
                 topBar
                 MBPager(items: surfaces, selection: $surface) { (s: TryOnSurface) in
-                    TryOnPage(reward: r, surface: s, look: r.isWearable ? dressed : local.avatar)
+                    TryOnPage(reward: r, rarity: request.rarity, surface: s, look: r.isWearable ? dressed : local.avatar)
                 }
                 if surfaces.count > 1 { surfacePicker }
                 panel
@@ -138,8 +188,9 @@ struct CosmeticTryOn: View {
     }
 
     private var surfacePicker: some View {
-        MBSegmented(selection: $surface, items: surfaces, title: { (s: TryOnSurface) -> String in s == .item ? "Try on" : s.rawValue }, style: .tabs, label: "Preview on",
+        MBSegmented(selection: $surface, items: surfaces, title: { (s: TryOnSurface) -> String in s.title(for: r) }, style: .tabs, label: "Preview on",
                     identifier: { (s: TryOnSurface) -> String in "tryon-surface-" + s.rawValue.lowercased() })
+            .environment(\.mbPalette, TryOnStage.pickerPalette)
             .padding(.horizontal, MB.Space.page)
     }
 
@@ -205,13 +256,14 @@ struct CosmeticTryOn: View {
     }
 
     private var sourceLine: String {
-        guard let set = EventBoxes.currentSet(), set.items.contains(r.id) else { return request.rarity.title }
-        return request.rarity.title + ", from " + set.title + " boxes"
+        let line: String = TryOnStage.rarityLine(r.kind, request.rarity)
+        guard let set = EventBoxes.currentSet(), set.items.contains(r.id) else { return line }
+        return line + ", from " + set.title + " boxes"
     }
 
     @ViewBuilder private func button(wide: Bool) -> some View {
         if owned {
-            Button(r.isWearable ? "Wear it" : "Equip") { equip() }
+            Button(TryOnStage.useTitle(r)) { equip() }
                 .buttonStyle(MBStoreGoldButtonStyle(wide: wide))
                 .accessibilityIdentifier("tryon-equip")
         } else if let price {
@@ -235,8 +287,8 @@ struct CosmeticTryOn: View {
                 }
             }
             .padding(.vertical, MB.Space.xs)
-            .padding(.horizontal, MB.Space.xxs)
         }
+        .contentMargins(.horizontal, MB.Space.xxs, for: .scrollContent)
         .scrollIndicators(.hidden)
     }
 
@@ -245,7 +297,12 @@ struct CosmeticTryOn: View {
         return Button(action: action) {
             MBStoreTone.well
                 .frame(height: 92)
-                .overlay(alignment: .top) { StorePrizeArt(reward: reward, width: 82, height: 92) }
+                .overlay(alignment: .top) {
+                    GeometryReader { (g: GeometryProxy) in
+                        StorePrizeArt(reward: reward, width: TryOnStage.relatedArtWidth(reward.kind, tile: g.size.width), height: 92)
+                            .frame(width: g.size.width, alignment: .top)
+                    }
+                }
                 .clipShape(shape)
                 .overlay(shape.strokeBorder(selected ? MBStoreTone.gold : rarity.vivid.opacity(0.4), lineWidth: selected ? 3 : 1))
         }
@@ -284,7 +341,7 @@ struct CosmeticTryOn: View {
         if owned {
             if worn {
                 HStack(spacing: MB.Space.m) {
-                    MBSeal(text: r.isWearable ? "Wearing" : "Equipped").mbSealLand(true)
+                    MBSeal(text: TryOnStage.wornTitle(r)).mbSealLand(true)
                     Spacer(minLength: 0)
                     Button("Done") { close() }.buttonStyle(MBStoreQuietButtonStyle()).accessibilityIdentifier("tryon-done")
                 }
@@ -341,31 +398,36 @@ struct CosmeticTryOn: View {
 
 private struct TryOnBackground: View {
     var reward: SeasonReward
+    var rarity: MBRarity
     var surface: TryOnSurface
     @ObservedObject private var season = SeasonModel.shared
 
-    private var event: EventSet? { EventBoxes.currentSet().flatMap { (set: EventSet) -> EventSet? in set.items.contains(reward.id) ? set : nil } }
-
-    private var tone: Color {
-        if let colour = event?.colors.first { return MB.swatch(colour) }
-        return MBRarity(reward.rarity ?? .rare).vivid
-    }
+    private var event: EventSet? { TryOnEvent.set(reward) }
 
     private var hall: SeasonReward? {
         event?.items.compactMap { (id: String) -> GoldCosmetic? in GoldCosmetics.cosmetic(id) }
             .first { (c: GoldCosmetic) -> Bool in c.item.kind == .backdrop && c.id != reward.id }?.item
     }
 
+    private var picture: SeasonReward? {
+        if let hall { return hall }
+        let own: SeasonReward? = LookKit.item(season.pass.equipped[SeasonReward.Kind.backdrop.rawValue] ?? "")
+        return own?.id == reward.id ? nil : own
+    }
+
     private var stage: some View {
         ZStack {
             MBStoreTone.navy
-            if let hall {
-                BackdropPicture(reward: hall, tall: true, moving: false)
-                LinearGradient(colors: [MBStoreTone.navy.opacity(0.4), MBStoreTone.navy.opacity(0.1), MBStoreTone.navy.opacity(0.1), MBStoreTone.navy],
-                               startPoint: .top, endPoint: .bottom)
+            if let picture {
+                BackdropPicture(reward: picture, tall: true, moving: false, crop: picture.previewCrop)
+            } else {
+                MBGround(background: screen)
             }
-            RadialGradient(colors: [tone.opacity(0.4), .clear], center: UnitPoint(x: 0.5, y: 0.35), startRadius: 0, endRadius: 320)
-            MBStoreRays(color: tone, size: 640, strength: 0.4)
+            LinearGradient(colors: [MBStoreTone.navy.opacity(0.4), MBStoreTone.navy.opacity(0.1), MBStoreTone.navy.opacity(0.1), MBStoreTone.navy],
+                           startPoint: .top, endPoint: .bottom)
+            if TryOnStage.hasRays(reward.kind, rarity) {
+                RadialGradient(colors: [TryOnEvent.tone(reward, rarity).opacity(0.4), .clear], center: UnitPoint(x: 0.5, y: 0.35), startRadius: 0, endRadius: 320)
+            }
         }
     }
 
@@ -389,8 +451,21 @@ private struct TryOnBackground: View {
     }
 }
 
+@MainActor
+private enum TryOnEvent {
+    static func set(_ reward: SeasonReward) -> EventSet? {
+        EventBoxes.currentSet().flatMap { (set: EventSet) -> EventSet? in set.items.contains(reward.id) ? set : nil }
+    }
+
+    static func tone(_ reward: SeasonReward, _ rarity: MBRarity) -> Color {
+        if let colour = set(reward)?.colors.first { return MB.swatch(colour) }
+        return rarity.vivid
+    }
+}
+
 private struct TryOnPage: View {
     var reward: SeasonReward
+    var rarity: MBRarity
     var surface: TryOnSurface
     var look: AvatarLook
 
@@ -446,9 +521,28 @@ private struct TryOnPage: View {
             .background(LookBackdrop(backgroundID: homeBackground))
             .padding(.horizontal, -MB.Space.page)
             .allowsHitTesting(false)
-        fittingCard(homeCard, balance: figures.balance, digits: figures.digits)
+        homeWorthCard
             .allowsHitTesting(false)
         LookMiniPanel(backgroundID: homeBackground, height: 228)
+    }
+
+    private var homeCardSummary: MBGlossCardSummary {
+        store.memo("tryon.homeCard") { (e: GameEngine) -> MBGlossCardSummary in HomeSummary.make(e, cards: [], seasonReady: 0).card }
+            ?? HomeSummary.placeholder.card
+    }
+
+    private var homeWorthCard: some View {
+        let summary: MBGlossCardSummary = homeCardSummary
+        return ViewThatFits(in: .horizontal) {
+            worthCard(summary, width: 408)
+            worthCard(summary, width: 370)
+            worthCard(summary, width: 343)
+            worthCard(summary, width: 288)
+        }
+    }
+
+    private func worthCard(_ summary: MBGlossCardSummary, width: CGFloat) -> WorthCard {
+        WorthCard(cardID: homeCard, summary: summary, width: width, openRecords: {}, openBank: {})
     }
 
     @ViewBuilder private var profile: some View {
@@ -519,21 +613,28 @@ private struct TryOnPage: View {
             GeometryReader { (g: GeometryProxy) in
                 HalfBodyAvatar(look: look, width: max(120, min(380, g.size.width, g.size.height / AvatarArt.aspect)))
                     .mbGlow(MBStoreTone.ink.opacity(0.35), radius: 20)
+                    .background { rays }
                     .frame(width: g.size.width, height: g.size.height, alignment: .bottom)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Your character wearing " + reward.title)
         } else if reward.kind == .bankCard {
             fittingCard(reward.id, balance: figures.balance, digits: figures.digits)
+                .background { rays }
                 .frame(maxHeight: .infinity)
                 .accessibilityLabel(reward.title + " bank card")
         } else {
             CosmeticScene(reward: reward)
-                .aspectRatio(1, contentMode: .fit)
+                .aspectRatio(TryOnStage.sceneRatio(reward.kind), contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
                 .mbRarityFrame(MBRarity(reward.rarity ?? .common))
+                .background { rays }
                 .frame(maxHeight: .infinity)
         }
+    }
+
+    @ViewBuilder private var rays: some View {
+        if TryOnStage.hasRays(reward.kind, rarity) { MBStoreRays(color: TryOnEvent.tone(reward, rarity), size: 520, strength: 0.4) }
     }
 
     private var figures: (balance: String, digits: String) { store.homeCardFigures }

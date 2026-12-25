@@ -271,10 +271,10 @@ struct CityTerrain: Sendable {
         return found
     }
 
-    private func field(_ i: Int, _ j: Int, step: Double, x0: Double, y0: Double, wide: Double, deep: Double, detail: Bool) -> [CityMapPatch] {
+    private func field(_ i: Int, _ j: Int, step: Double, x0: Double, y0: Double, wide: Double, deep: Double, detail: Bool, sway: Double = 0.9) -> [CityMapPatch] {
         let kind: Int = roll(i, j, 31) % CityLandTones.crops.count
         func lean(_ a: Int, _ b: Int) -> (Double, Double) {
-            ((part(a, b, 32) - 0.5) * 0.9, (part(a, b, 33) - 0.5) * 0.9)
+            ((part(a, b, 32) - 0.5) * sway, (part(a, b, 33) - 0.5) * sway)
         }
         let a = lean(i, j), b = lean(i + 1, j), c = lean(i + 1, j + 1), d = lean(i, j + 1)
         let corner: [(Double, Double)] = [(x0 + a.0, y0 + a.1), (x0 + wide + b.0, y0 + b.1), (x0 + wide + c.0, y0 + deep + c.1), (x0 + d.0, y0 + deep + d.1)]
@@ -296,7 +296,26 @@ struct CityTerrain: Sendable {
         return found
     }
 
-    func fields(in x0: Double, _ y0: Double, _ wide: Double, _ deep: Double) -> [CityMapPatch] {
+    static let leastField: Double = 1.6
+    static let fieldSway: Double = 0.24
+
+    private func cleared(_ box: CityMapRect, _ blocked: (CityMapRect) -> Bool) -> [CityMapRect] {
+        if box.width < Self.leastField || box.depth < Self.leastField { return [] }
+        if !blocked(box) { return [box] }
+        var first = box, second = box
+        if box.width >= box.depth {
+            first.width = box.width / 2
+            second.x += first.width
+            second.width = first.width
+        } else {
+            first.depth = box.depth / 2
+            second.y += first.depth
+            second.depth = first.depth
+        }
+        return cleared(first, blocked) + cleared(second, blocked)
+    }
+
+    func fields(in x0: Double, _ y0: Double, _ wide: Double, _ deep: Double, blocked: (CityMapRect) -> Bool = { _ in false }) -> [CityMapPatch] {
         var found: [CityMapPatch] = []
         var x: Double = x0
         var i: Int = 0
@@ -306,7 +325,9 @@ struct CityTerrain: Sendable {
             var j: Int = 0
             while y < y0 + deep - 1 {
                 let down: Double = min(3 + Double(roll(i, j, 42) % 6), y0 + deep - y)
-                found += field(i + 700, j, step: 1, x0: x + 0.15, y0: y + 0.15, wide: across - 0.3, deep: down - 0.3, detail: true)
+                for (strip, box) in cleared(CityMapRect(x: x, y: y, width: across, depth: down), blocked).enumerated() {
+                    found += field(i + 700 + strip * 50, j, step: 1, x0: box.x + 0.2, y0: box.y + 0.2, wide: box.width - 0.4, deep: box.depth - 0.4, detail: true, sway: Self.fieldSway)
+                }
                 y += down
                 j += 1
             }

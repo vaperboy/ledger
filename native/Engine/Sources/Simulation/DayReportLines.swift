@@ -5,9 +5,9 @@ import Businesses
 
 extension GameEngine {
     static let dayLineOrder: [(id: String, label: String)] = [
-        ("revenue", "Revenue"), ("wages", "Wages"), ("rent", "Rent"), ("supplies", "Supplies"), ("marketing", "Marketing"),
-        ("equipment", "Equipment"), ("insurance", "Insurance"), ("interest", "Loan interest"), ("other", "Running costs"),
-        ("oneoff", "One-off costs"), ("fines", "Fines"), ("losses", "Refunds and losses"), ("settled", "Last week's final count")
+        ("revenue", "Sales"), ("wages", "Wages"), ("rent", "Rent"), ("supplies", "Supplies"), ("marketing", "Marketing"),
+        ("equipment", "Equipment wear"), ("insurance", "Insurance"), ("interest", "Loan interest"), ("other", "Running costs"),
+        ("oneoff", "One-off payments"), ("fines", "Fines"), ("losses", "Refunds and losses"), ("settled", "Last week's final count")
     ]
 
     static let dayLineOfBook: [String: String] = [
@@ -19,6 +19,14 @@ extension GameEngine {
         "rev": "Other sales", "cogs": "Supplies used", "wages": "Pay", "rent": "Rent for your premises", "mkt": "Advertising", "ins": "Insurance premiums",
         "oth": "Other running costs", "acc": "Accounting", "fin": "Finance fees", "dep": "Wear on equipment and vehicles", "int": "Interest",
         "fine": "Fines", "loss": "Money lost or written off"
+    ]
+
+    static let dayLineNotes: [String: String] = [
+        "rent": "One day\u{2019}s share of the rent.",
+        "equipment": "Wear on equipment you already own. No money left today.",
+        "interest": "Today\u{2019}s share of the interest on your loans.",
+        "other": "One day\u{2019}s share of what it costs each week to keep going.",
+        "oneoff": "Paid once. It does not come back every day."
     ]
 
     static let weekdayNames: [String] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
@@ -98,6 +106,24 @@ extension GameEngine {
             parts[line]?[0].amount += remainder
         }
         return parts
+    }
+
+    private func paidToday(_ id: String, company co: Company, amount: Double) -> [DayReportItem] {
+        let paid: [StatementLine] = state.statement.filter { (l: StatementLine) -> Bool in
+            guard l.week == state.week, l.day == state.day, l.companyID == co.id, l.isBusinessFlow, l.amount < 0 else { return false }
+            let book: String = l.value("cat").string
+            if id == "oneoff" { return DayAccrual.oneOffBooks.contains(book) }
+            return Self.dayLineOfBook[book] == id
+        }
+        let named: Double = paid.reduce(0) { $0 + $1.amount }
+        guard !paid.isEmpty, amount < 0, named >= amount - 0.005 else { return [] }
+        var items: [DayReportItem] = paid.enumerated().map { DayReportItem(id: "\(id)-\($0.offset)", label: $0.element.baseLabel, quantity: 1, amount: $0.element.amount) }
+        if amount - named < -0.5 {
+            items.append(DayReportItem(id: "\(id)-share", label: "A day\u{2019}s share of the weekly bill", quantity: 1, amount: amount - named))
+        } else if let last = items.indices.last {
+            items[last].amount += amount - named
+        }
+        return items
     }
 
     static func split(_ total: Double, weights: [Double]) -> [Double] {

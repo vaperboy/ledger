@@ -19,7 +19,7 @@ extension FeatureToursTests {
             return health("marketplace browse")
         }
         step("market: the Materials chip lists every material with its price") {
-            guard openSection("Browse", marker: "mk-search"), tapID("mk-chip-Materials", wait: 3, search: true) else { return .fail("no Materials chip: \(signature().text)") }
+            guard openSection("Browse", marker: "mk-search"), tapID("mk-cat-materials", wait: 3, search: true) else { return .fail("no Materials chip: \(signature().text)") }
             guard find(wait: 5, { (h: Hit) -> Bool in h.id.hasPrefix("material-row-") }) != nil else { return .fail("no material rows: \(signature().text)") }
             snap("market-materials")
             return health("materials list")

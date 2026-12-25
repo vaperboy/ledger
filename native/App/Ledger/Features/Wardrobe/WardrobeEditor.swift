@@ -156,6 +156,17 @@ struct LookChoiceRow: View {
     var tileWidth: CGFloat? = nil
     var onPick: (WardrobeItem) -> Void
 
+    static func ringedID(_ items: [WardrobeItem], pickedID: String?) -> String? {
+        pickedID ?? items.first { (item: WardrobeItem) -> Bool in item.worn }?.id
+    }
+
+    static func stateText(_ item: WardrobeItem, allOwned: Bool) -> String {
+        if item.worn { return "In use" }
+        if item.owned { return allOwned ? "" : "Yours" }
+        if let price = item.price { return StoreText.gold(price) }
+        return "See how"
+    }
+
     private var cards: Bool {
         items.contains { (item: WardrobeItem) -> Bool in
             if case .skin(let s) = item.art { return s.kind == .bankCard }
@@ -165,15 +176,20 @@ struct LookChoiceRow: View {
 
     var body: some View {
         if let tileWidth {
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: MB.Space.s) {
-                    ForEach(items) { (item: WardrobeItem) in tile(item).frame(width: tileWidth) }
+            ScrollViewReader { (proxy: ScrollViewProxy) in
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: MB.Space.s) {
+                        ForEach(items) { (item: WardrobeItem) in tile(item).frame(width: tileWidth) }
+                    }
+                    .padding(.vertical, MB.Space.xxs)
                 }
-                .padding(.vertical, MB.Space.xxs)
+                .scrollIndicators(.hidden)
+                .contentMargins(.horizontal, MB.Space.page, for: .scrollContent)
+                .padding(.horizontal, -MB.Space.page)
+                .onAppear {
+                    if let id = Self.ringedID(items, pickedID: pickedID) { proxy.scrollTo(id, anchor: .center) }
+                }
             }
-            .scrollIndicators(.hidden)
-            .contentMargins(.horizontal, MB.Space.page, for: .scrollContent)
-            .padding(.horizontal, -MB.Space.page)
         } else {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: cards ? 132 : 76), spacing: MB.Space.s, alignment: .top)], spacing: MB.Space.s) {
                 ForEach(items) { (item: WardrobeItem) in tile(item) }
@@ -184,6 +200,8 @@ struct LookChoiceRow: View {
     private func tile(_ item: WardrobeItem) -> some View {
         let locked: Bool = !item.owned
         let picked: Bool = pickedID == item.id
+        let ringed: Bool = tileWidth == nil ? picked : Self.ringedID(items, pickedID: pickedID) == item.id
+        let state: String = Self.stateText(item, allOwned: items.allSatisfy { (i: WardrobeItem) -> Bool in i.owned })
         let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
         return Button {
             MBHaptics.play(.tick)
@@ -193,7 +211,7 @@ struct LookChoiceRow: View {
                 art(item)
                     .frame(maxWidth: .infinity)
                     .frame(height: cards || tileWidth != nil ? 84 : 68)
-                    .background(shape.fill(MB.well))
+                    .background(shape.fill(MBInk(MB.well)))
                     .clipShape(shape)
                     .overlay(alignment: .bottomTrailing) {
                         if locked { MBIconView(.lock, size: 14, color: MB.ink).padding(MB.Space.xs) }
@@ -201,9 +219,11 @@ struct LookChoiceRow: View {
                     .overlay(alignment: .bottomLeading) {
                         if let background = backgroundID(item) { LookDots(backgroundID: background).padding(MB.Space.xs) }
                     }
-                    .overlay(shape.strokeBorder(picked ? MB.brassHi : Color.clear, lineWidth: 3))
+                    .overlay(shape.strokeBorder(ringed ? MB.brassHi : Color.clear, lineWidth: 3))
                 Text(item.title).mbText(.caption, color: MB.ink).lineLimit(2).multilineTextAlignment(.center)
-                Text(state(item)).mbText(.micro, color: item.worn ? MB.gain : MB.inkSoft).lineLimit(1).minimumScaleFactor(0.9)
+                if !state.isEmpty {
+                    Text(state).mbText(.micro, color: item.worn ? MB.gain : MB.inkSoft).lineLimit(1).minimumScaleFactor(0.9)
+                }
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
@@ -226,13 +246,6 @@ struct LookChoiceRow: View {
         } else {
             WardrobeItemArt(item: item)
         }
-    }
-
-    private func state(_ item: WardrobeItem) -> String {
-        if item.worn { return "In use" }
-        if item.owned { return "Yours" }
-        if let price = item.price { return StoreText.gold(price) }
-        return "See how"
     }
 }
 
@@ -278,6 +291,7 @@ struct WardrobeItemArt: View {
         case .skin(let s): skin(s)
         case .emblem(let spec): EmblemView(spec: spec, size: 52)
         case .logo(let id): LogoBadge(logoID: id, size: 52)
+        case .painting(let banner, let trade, let hue): LookPaintingArt(banner: banner, trade: trade, hue: hue)
         }
     }
 
@@ -288,6 +302,26 @@ struct WardrobeItemArt: View {
             MBArt(art)
         } else {
             Rectangle().fill(MB.ground)
+        }
+    }
+}
+
+struct LookPaintingArt: View {
+    var banner: String
+    var trade: String
+    var hue: String?
+
+    var body: some View {
+        if let hue {
+            let p: CompanyPalette = CompanyPalette.of(hue: hue, tradeID: trade)
+            ZStack {
+                MB.swatch(p.bottom)
+                CompanyBackdrop(backdropID: banner, tradeID: trade)
+                LinearGradient(stops: [.init(color: MB.swatch(p.bottom), location: 0.14), .init(color: MB.swatch(p.top).opacity(0.69), location: 0.52),
+                                       .init(color: MB.swatch(p.top).opacity(0), location: 0.9)], startPoint: .leading, endPoint: .trailing)
+            }
+        } else {
+            CompanyBackdrop(backdropID: banner, tradeID: trade)
         }
     }
 }

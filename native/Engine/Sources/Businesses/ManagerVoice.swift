@@ -50,7 +50,7 @@ public enum ManagerVoice {
 
     struct Vocab { var kpi: String; var close: String }
     static let vocab: [Family: Vocab] = [
-        .general: Vocab(kpi: "turnover", close: "Your call."),
+        .general: Vocab(kpi: "sales", close: "Your call."),
         .ops: Vocab(kpi: "throughput", close: "I would like a yes by Friday."),
         .kitchen: Vocab(kpi: "covers", close: "Chef's view: do it."),
         .store: Vocab(kpi: "footfall", close: "I can have it on the floor by Monday."),
@@ -274,15 +274,22 @@ public enum ManagerVoice {
         rows.append(("Pay against the market", ratio < 0.85 ? "underpaid" : ratio < 1.1 ? "fair" : "generous"))
         let mood = co.value(CompanyKey.mood).isNull ? 60 : co.num(CompanyKey.mood)
         rows.append(("Morale", mood < 30 ? "ready to leave" : mood < 50 ? "restless" : mood < 75 ? "content" : "keen"))
-        let q = co.value("mgrQ").isNull ? 0.5 : co.num("mgrQ")
+        let q = data.catalog[co.type].map { ManagerModel.quality(co, $0, people: s.people) } ?? 0.5
         rows.append(("Results", word(q * 100)))
-        let v = vocab[familyOf(n, data.catalog[co.type])] ?? vocab[.general]!
-        let k = v.kpi.prefix(1).uppercased() + v.kpi.dropFirst()
-        let verdict: String
-        if mood < 35 || ratio < 0.8 { verdict = "I keep \(v.kpi) on track, but I do not feel I am paid for it. Talk to me before a rival does." }
-        else if q > 0.7 { verdict = "\(k) is where it should be. Leave it with me." }
-        else if q > 0.45 { verdict = "\(k) is acceptable, not great. I am working on it." }
-        else { verdict = "\(k) is below where it should be. I need support or time." }
-        return Scorecard(rows: rows, traits: traits(n).label, verdict: verdict)
+        return Scorecard(rows: rows, traits: traits(n).label, verdict: verdict(s, co, data: data, mood: mood, payRatio: ratio, quality: q))
+    }
+
+    static func verdict(_ s: GameState, _ co: Company, data: GameData, mood: Double, payRatio: Double, quality q: Double) -> String {
+        if mood < 35 || payRatio < 0.8 { return "I do not feel I am paid for this work. Talk to me before a rival does." }
+        if !co.value(CompanyKey.managerStartWeek).isNull && s.week - co.int(CompanyKey.managerStartWeek) < 1 { return "I have just started. Give me a week to settle in." }
+        if let missed = ManagerModel.deskTargets(co, s, data: data).first(where: { !$0.onTrack }) {
+            switch missed.id {
+            case "profit": return missed.now < 0 ? "We are losing money. Change the plan or give me time." : "Profit is under the target. I am working on it."
+            case "team": return "The team is short. I need more people."
+            default: return "Customers rate us under the target. I am working on it."
+            }
+        }
+        if ManagerModel.spentThisWeek(co, week: s.week) > ManagerModel.weeklyBudget(of: co, s, data: data) + 1e-9 { return "I spent more than the weekly budget." }
+        return q > 0.7 ? "Things are where they should be. Leave it with me." : "We are on target. I am still learning the job."
     }
 }

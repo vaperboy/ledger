@@ -122,7 +122,7 @@ struct TeamWallSummary: ScreenSummary {
         }
         var wages = ""
         if let t = metrics, t.workers > 0 {
-            wages = "Wages \(cur.compact(t.grossMonthlyWages)) plus employer tax and insurance \u{00B7} \(Int(saturating: t.totalHoursPerWeek.rounded())) h a week"
+            wages = "Wages \(cur.compact(t.grossMonthlyWages)) plus employer tax and insurance \u{00B7} \(HireWords.hours(t.totalHoursPerWeek))"
         }
         var places = ""
         if let w = e.workplaces(companyID: companyID), let cap = w.capacity, let free = w.free {
@@ -379,7 +379,7 @@ struct LayoffPage: View {
 
     static func timeHere(_ weeks: Int) -> String {
         let months: Int = weeks * 12 / 52
-        return months < 2 ? "\(weeks.weeksText) here" : "\(months) months here"
+        return months < 2 ? HireWords.tenure(weeks) : "\(months) months here"
     }
 
     static func letGoTitle(_ n: Int) -> String {

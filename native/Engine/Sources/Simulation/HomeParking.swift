@@ -100,7 +100,7 @@ public enum HomeParking {
     }
 
     public static func message(_ style: CarStyle, _ verdict: ParkVerdict, place: String = "garage") -> String {
-        let metres = { (v: Double) in String(format: "%.1f m", v) }
+        let metres = { (v: Double) in NumberStyle.home.rating(v) + " m" }
         switch verdict {
         case .fits: return ""
         case .tooLong(let car, let limit): return "The \(style.word) is \(metres(car)) long. This \(place) takes cars up to \(metres(limit))."

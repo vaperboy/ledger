@@ -235,6 +235,7 @@ struct LookPanel<Content: View>: View {
                     .shadow(color: .black.opacity(0.22), radius: 12, x: 0, y: -6)
                     .padding(.bottom, -700)
             }
+            .preference(key: MBBarBackingKey.self, value: look.ground)
     }
 }
 
