@@ -42,7 +42,7 @@ struct CityLifeScreen: View {
 
     private(set) var changes: [CityKey: [CityChange]] = [:]
     private(set) var parties: [CityKey: CityPartyRead] = [:]
-    private(set) var rare: [CityKey: [CityRareRead]] = [:]
+    private(set) var rare: [CityKey: [CityRarePlace]] = [:]
     private(set) var contests: [CityRivalry] = []
     private var asked: Set<CityKey> = []
     var closedParties: Set<String> = []
@@ -60,13 +60,13 @@ struct CityLifeScreen: View {
 
     func party(_ town: CityKey, placeID: String) -> CityOpeningNear? { parties[town]?.near.first { $0.placeID == placeID } }
 
-    func load(_ town: CityKey, service: any CityNeighbourService) async {
+    func load(_ town: CityKey, service: any OnlineService) async {
         if !asked.contains(town), let read = try? await service.cityChanges(country: town.countryCode, city: town.cityID, mark: true) {
             asked.insert(town)
             if !read.changes.isEmpty { changes[town] = read.changes }
         }
         await loadParties(town, service: service)
-        if let list = try? await service.cityRarePlaces(country: town.countryCode, city: town.cityID) { rare[town] = list }
+        if let found = try? await service.citySpecials(country: town.countryCode, city: town.cityID) { rare[town] = found.rare }
         await loadContests(service: service)
     }
 
@@ -163,5 +163,23 @@ struct CityNeighbourFacts: View {
         }
         .frame(minHeight: MB.Space.touch)
         .accessibilityElement(children: .combine)
+    }
+}
+
+extension CityRarePlace {
+    var title: String {
+        switch kind {
+        case .cinema: return "The old cinema"
+        case .corner: return "Corner on the main square"
+        case .lighthouse: return "The lighthouse"
+        }
+    }
+
+    var short: String {
+        switch kind {
+        case .cinema: return "Old cinema"
+        case .corner: return "Square corner"
+        case .lighthouse: return "Lighthouse"
+        }
     }
 }

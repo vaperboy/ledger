@@ -32,54 +32,6 @@ struct CityPartyRead: Decodable, Equatable, Sendable {
     var gifts: [Price]?
 }
 
-struct CityRareRead: Decodable, Equatable, Sendable, Identifiable {
-    var placeID: String
-    var kind: String
-    var address: String
-    var taken: Bool
-
-    var id: String { placeID }
-
-    var title: String {
-        switch kind {
-        case "cinema": return "The old cinema"
-        case "corner": return "Corner on the main square"
-        case "lighthouse": return "The lighthouse"
-        default: return address
-        }
-    }
-
-    var short: String {
-        switch kind {
-        case "cinema": return "Old cinema"
-        case "corner": return "Square corner"
-        case "lighthouse": return "Lighthouse"
-        default: return address
-        }
-    }
-}
-
-struct CitySpecialsRead: Decodable, Equatable, Sendable {
-    var rare: [CityRareRead]
-}
-
-struct CityUseQuote: Decodable, Equatable, Sendable, Identifiable {
-    var kind: String
-    var cost: Double
-    var days: Int
-    var permit: Double?
-    var refusal: String?
-
-    var id: String { kind }
-}
-
-struct CityUseDone: Decodable, Equatable, Sendable {
-    var placeID: String
-    var kind: String
-    var charged: Double
-    var readyAt: Double
-}
-
 struct CityBargainRead: Decodable, Equatable, Sendable {
     struct Asset: Decodable, Equatable, Sendable {
         var kind: String
@@ -126,7 +78,6 @@ protocol CityNeighbourService: Sendable {
     func cityContests() async throws -> [CityRivalry]
     func cityContestAsk(mine: String, theirs: String) async throws -> CityRivalry
     func cityContestAnswer(id: String, accept: Bool) async throws -> CityRivalry
-    func cityRarePlaces(country: String, city: String) async throws -> [CityRareRead]
     func cityUseQuotes(placeID: String) async throws -> [CityUseQuote]
     func cityBargains(country: String) async throws -> CityBargainRead
     func cityBargainSell(companyKey: String, kind: String, country: String, good: String, asset: AssetRef?, quantity: Int, price: Double, ageYears: Int) async throws -> String
@@ -141,7 +92,6 @@ extension CityNeighbourService {
     func cityContests() async throws -> [CityRivalry] { throw OnlineError.offline }
     func cityContestAsk(mine: String, theirs: String) async throws -> CityRivalry { throw OnlineError.offline }
     func cityContestAnswer(id: String, accept: Bool) async throws -> CityRivalry { throw OnlineError.offline }
-    func cityRarePlaces(country: String, city: String) async throws -> [CityRareRead] { throw OnlineError.offline }
     func cityUseQuotes(placeID: String) async throws -> [CityUseQuote] { throw OnlineError.offline }
     func cityBargains(country: String) async throws -> CityBargainRead { throw OnlineError.offline }
     func cityBargainSell(companyKey: String, kind: String, country: String, good: String, asset: AssetRef?, quantity: Int, price: Double, ageYears: Int) async throws -> String { throw OnlineError.offline }
@@ -168,10 +118,6 @@ extension SupabaseOnlineService {
 
     func cityContestAnswer(id: String, accept: Bool) async throws -> CityRivalry {
         try decode(CityRivalry.self, try await rpcData("rivalry_answer", ["p_id": id, "p_accept": accept]))
-    }
-
-    func cityRarePlaces(country: String, city: String) async throws -> [CityRareRead] {
-        try decode(CitySpecialsRead.self, try await rpcData("city_specials", ["p_country": country, "p_city": city])).rare
     }
 
     func cityUseQuotes(placeID: String) async throws -> [CityUseQuote] {

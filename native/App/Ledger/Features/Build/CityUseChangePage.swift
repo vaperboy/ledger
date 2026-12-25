@@ -12,7 +12,7 @@ struct CityUseChangeScreen: View {
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var quotes: [CityUseQuote] = []
     @State private var state: LoadState = .loading
-    @State private var chosen: String?
+    @State private var chosen: BuildingKind?
     @State private var problem: String?
     @State private var sending = false
     @State private var pending: PendingAction?
@@ -73,7 +73,8 @@ struct CityUseChangeScreen: View {
 
     @ViewBuilder private var choices: some View {
         let now: BuildingKind? = store.engine?.cityUseKind(placeID: placeID)
-        if let quote, let kind = BuildingKind(rawValue: quote.kind) {
+        if let quote {
+            let kind: BuildingKind = quote.kind
             hero(kind)
             Text("\(now?.title ?? "Building") to \(kind.title.lowercased())").mbFace(24, 800, MB.ink, .title)
         }
@@ -87,8 +88,8 @@ struct CityUseChangeScreen: View {
         if let quote {
             HStack(alignment: .top) {
                 if let permit = quote.permit {
-                    figure(money(permit), "permit")
-                    figure(money(max(0, quote.cost - permit)), "building work")
+                    figure(money(Double(permit)), "permit")
+                    figure(money(Double(max(0, quote.cost - permit))), "building work")
                 }
                 figure("\(max(1, quote.days / 7)) days", "real time")
             }
@@ -109,24 +110,24 @@ struct CityUseChangeScreen: View {
     }
 
     private func row(_ q: CityUseQuote) -> some View {
-        let kind: BuildingKind? = BuildingKind(rawValue: q.kind)
+        let kind: BuildingKind = q.kind
         let selected: Bool = q.kind == quote?.kind
         return Button {
             MBHaptics.play(.tick)
             chosen = q.kind
         } label: {
             HStack(spacing: MB.Space.s) {
-                if let kind, let art = art(kind) {
+                if let art = art(kind) {
                     BuildingPicture(art: art, height: MB.Space.touch).frame(width: MB.Space.touch)
                 } else {
-                    MBIconView(kind?.icon ?? .building, size: MB.Icon.l, color: MB.inkSoft).frame(width: MB.Space.touch)
+                    MBIconView(kind.icon, size: MB.Icon.l, color: MB.inkSoft).frame(width: MB.Space.touch)
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(kind?.title ?? q.kind.capitalized).mbFace(14, 800, MB.ink)
+                    Text(kind.title).mbFace(14, 800, MB.ink)
                     Text(q.refusal == nil ? readyText(q.days) : "Not allowed in this area").mbFace(12, 500, MB.inkSoft)
                 }
                 Spacer(minLength: MB.Space.s)
-                if q.refusal == nil { Text(money(q.cost)).mbFace(14, 800, MB.ink, .figure) }
+                if q.refusal == nil { Text(money(Double(q.cost))).mbFace(14, 800, MB.ink, .figure) }
             }
             .padding(MB.Space.s)
             .frame(minHeight: MB.Space.touch)
@@ -137,22 +138,23 @@ struct CityUseChangeScreen: View {
         .disabled(q.refusal != nil)
         .opacity(q.refusal == nil ? 1 : 0.5)
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier("city-use-\(q.kind)")
+        .accessibilityIdentifier("city-use-\(q.kind.rawValue)")
     }
 
     private func ask(_ q: CityUseQuote) {
-        pending = PendingAction(title: "Start work for " + money(q.cost), message: "The building cannot be used until the work is done.", button: "Start work", alwaysAsk: true) {
+        pending = PendingAction(title: "Start work for " + money(Double(q.cost)), message: "The building cannot be used until the work is done.", button: "Start work", alwaysAsk: true) {
             apply(q)
         }
     }
 
     private func apply(_ q: CityUseQuote) {
-        guard let online, let kind = BuildingKind(rawValue: q.kind), store.engine?.cityUseBlock(placeID: placeID) == nil else { return }
+        guard let online, store.engine?.cityUseBlock(placeID: placeID) == nil else { return }
+        let kind: BuildingKind = q.kind
         sending = true
         Task {
             do {
                 let done = try await OnlineBackend.shared.runOnce(key: RequestKey.make(), op: "use_change",
-                                                                  args: ["place": .string(placeID), "kind": .string(q.kind), "atMost": .number(q.cost)], device: DeviceIdentity.current)
+                                                                  args: ["place": .string(placeID), "kind": .string(kind.rawValue), "atMost": .number(Double(q.cost))], device: DeviceIdentity.current)
                 await online.bookSettlements(store: store)
                 let charged: Double = done.raw["charged"].double
                 let ready: Double = done.raw["readyAt"].double

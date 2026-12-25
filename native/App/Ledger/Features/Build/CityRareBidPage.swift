@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Countries
+import Property
 import Simulation
 
 struct CitySealedScreen: View {
@@ -19,8 +20,8 @@ struct CitySealedScreen: View {
 
     private enum LoadState { case loading, ready, unavailable }
 
-    private var rare: [CityRareRead] { CityNeighbours.shared.rare[town] ?? [] }
-    private var current: CityRareRead? { rare.first { $0.placeID == (chosen ?? placeID) } ?? rare.first }
+    private var rare: [CityRarePlace] { CityNeighbours.shared.rare[town] ?? [] }
+    private var current: CityRarePlace? { rare.first { $0.placeID == (chosen ?? placeID) } ?? rare.first }
     private func row(_ id: String) -> StateLandRow? { rows.first { $0.placeID == id } }
 
     var body: some View {
@@ -60,10 +61,10 @@ struct CitySealedScreen: View {
 
     private func money(_ value: Double) -> String { store.engine?.homeCurrency.amount(value) ?? "" }
 
-    private func tabs(_ current: CityRareRead) -> some View {
+    private func tabs(_ current: CityRarePlace) -> some View {
         let read: CityMapRead? = store.cityMapSummary(town)?.read
         return HStack(alignment: .top, spacing: MB.Space.s) {
-            ForEach(rare) { (place: CityRareRead) in
+            ForEach(rare) { (place: CityRarePlace) in
                 Button {
                     MBHaptics.play(.tick)
                     chosen = place.placeID
@@ -82,18 +83,18 @@ struct CitySealedScreen: View {
                 }
                 .buttonStyle(MBPressStyle())
                 .accessibilityAddTraits(place.placeID == current.placeID ? .isSelected : [])
-                .accessibilityIdentifier("city-rare-\(place.kind)")
+                .accessibilityIdentifier("city-rare-\(place.kind.rawValue)")
             }
         }
     }
 
-    private func status(_ place: CityRareRead) -> String {
+    private func status(_ place: CityRarePlace) -> String {
         if place.taken { return "sold" }
         guard let left = row(place.placeID)?.secondsLeft, left > 0 else { return "open" }
         return "closes " + CityNeighbourWords.when(Date().timeIntervalSince1970 + left).components(separatedBy: " at ")[0]
     }
 
-    @ViewBuilder private func detail(_ place: CityRareRead) -> some View {
+    @ViewBuilder private func detail(_ place: CityRarePlace) -> some View {
         Text(place.title).mbFace(24, 800, MB.ink, .title)
         Text("Highest bid wins. Nobody sees your bid. One bid each, and you cannot change it.").mbFace(14, 500, MB.inkSoft)
         if place.taken {
