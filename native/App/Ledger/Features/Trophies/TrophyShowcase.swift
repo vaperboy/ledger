@@ -53,7 +53,7 @@ struct TrophySummary: ScreenSummary {
                 let plate: String = !won ? "" : (t.times > 1 ? "Won \(t.times) years" : date)
                 let step: Trophies.Progress? = progress[t.id]
                 let waiting: String? = step.map { (p: Trophies.Progress) -> String in
-                    p.measured ? words(p) { (v: Double) -> String in currency.compact(v) } : "To do"
+                    p.measured ? TrophySummary.words(p) { (v: Double) -> String in currency.compact(v) } : "To do"
                 }
                 return Niche(id: t.id, name: t.name, key: ArtLibrary.trophyKey(id: t.id, group: t.group), plate: plate, won: won, isNew: won && t.id == newest,
                              need: step?.need ?? "", waiting: waiting, fraction: step.flatMap { (p: Trophies.Progress) -> Double? in p.measured ? p.fraction : nil })
