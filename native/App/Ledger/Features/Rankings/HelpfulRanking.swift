@@ -21,7 +21,8 @@ struct HelpfulBoard: View {
                 }
                 rules
             } else {
-                MBSkeletonCard(kind: .hero)
+                RankRowsSkeleton()
+                    .padding(.horizontal, -MB.Space.stageSide)
             }
         }
         .task { await load() }

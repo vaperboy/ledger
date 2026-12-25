@@ -90,6 +90,7 @@ public enum LegacyImporter {
             var state = try JSONDecoder().decode(GameState.self, from: patched)
             Authority.migrate(&state)
             OldPolicies.close(&state)
+            ServiceHelp.cashOutStock(&state)
             return state
         } catch { throw SaveError.unreadable("\(error)") }
     }

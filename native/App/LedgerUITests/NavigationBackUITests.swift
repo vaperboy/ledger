@@ -38,6 +38,17 @@ final class NavigationBackUITests: TourCase {
         press(button("home-company-"), "a company on Home")
     }
 
+    func testBackFromNewsReturnsToTheInbox() {
+        XCTAssertTrue(waitForHome())
+        tap("home-bell")
+        tap("phone-tab-News")
+        back()
+        shows("inbox-filter-Needs you", "Back from News left the Inbox")
+        tap("phone-tab-News")
+        swipeBack()
+        shows("inbox-filter-Needs you", "swipe back from News left the Inbox")
+    }
+
     func testBackFromTeamReturnsToManage() {
         openFirstCompany()
         tap("company-tab-manage")

@@ -60,8 +60,8 @@ begin
   r := pg_temp.month(ten, 24320, 3);
   if (r ->> 'accepted')::boolean or private.money_balance(ten) <> bal - 1000 then raise exception 'an earlier month went through %', r; end if;
   perform pg_temp.as_user(ten);
-  perform pg_temp.fails('select public.rent_month(24322, 4)', 'implausible_week');
-  perform pg_temp.fails('select public.rent_month(24330, 8)', 'implausible_week');
+  perform pg_temp.fails('select public.rent_month(24322, 4)', 'implausible_rent_month');
+  perform pg_temp.fails('select public.rent_month(24330, 8)', 'implausible_rent_month');
   perform pg_temp.month(ten, 24322, 9);
   if private.money_balance(ten) <> bal - 2000 then raise exception 'the next month was not taken once'; end if;
 

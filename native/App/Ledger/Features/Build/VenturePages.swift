@@ -292,6 +292,7 @@ struct VentureStartPage: View {
     @State private var problem: String?
     @State private var sending = false
     @State private var raising: String?
+    @State private var friendsFailure: String?
 
     private static let kinds: [BuildingKind] = [.house, .apartments, .shop, .office, .warehouse]
 
@@ -366,7 +367,9 @@ struct VentureStartPage: View {
     }
 
     @ViewBuilder private var people: some View {
-        if let friends {
+        if let friendsFailure, friends == nil {
+            MBEmptyState.error(title: friendsFailure, retry: { Task { await loadFriends() } })
+        } else if let friends {
             if friends.count < 2 {
                 BuildNote(text: "You need two friends: one to build and one to lend.")
                 Button("Friends") { store.openFriends() }
@@ -407,7 +410,12 @@ struct VentureStartPage: View {
     }
 
     private func loadFriends() async {
-        friends = (try? await online?.service.friends().friends) ?? []
+        do {
+            friends = try await online?.service.friends().friends ?? []
+            friendsFailure = nil
+        } catch {
+            friendsFailure = OnlineWords.friendly(error)
+        }
     }
 
     private func send() {

@@ -235,11 +235,5 @@ public enum Ambitions {
 
     public static func weekly(_ s: inout GameState, data: GameData) {
         if s.week % 4 == 0 { check(&s, data: data) }
-        let a = state(s)
-        if a["path"].isNull && a["ask"].int == 0 && s.companies.contains(where: { $0.status == .open }) && s.week > 4 {
-            var n = a; n["ask"] = .number(Double(s.week)); s.rest["amb27"] = n
-            s.addMessage(kind: "info", from: "Ambition", title: "What do you want to build?",
-                         body: "Pick an ambition: an industrial group, a family dynasty, the market leader, a hidden champion, a financier or a global group. Each rewards a different way to play and gives a perk.", tone: "n")
-        }
     }
 }

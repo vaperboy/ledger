@@ -95,6 +95,8 @@ public extension GameEngine {
         h.append(netWorth, cash: state.cash, newWeek: state.day == 0, companyValues: values)
         let json = h.json
         update { s, data, _ in
+            s.transient.cashOfDay = s.transient.cashSinceDayEnd
+            s.transient.cashSinceDayEnd = []
             s.rest["dayHist"] = json
             PriceBook.record(&s, data: data)
         }

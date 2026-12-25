@@ -54,8 +54,8 @@ struct CityContestScreen: View {
     private var subtitle: String {
         guard let contest else { return "" }
         switch contest.status {
-        case .asked: return contest.askedAt.map { "Answer within \(CityNeighbourWords.daysLeft($0 + 3 * 86_400)) days" } ?? ""
-        case .running: return contest.myDays.map { "Day \(min(7, $0.count + 1)) of 7" } ?? ""
+        case .asked: return contest.askedAt.map { "Answer within " + RealTimeWords.days(CityNeighbourWords.daysLeft($0 + 3 * 86_400)) } ?? ""
+        case .running: return contest.myDays.map { "Part \(min(7, $0.count + 1)) of 7" } ?? ""
         case .done: return contest.myCompany ?? ""
         case .declined: return ""
         }
@@ -133,7 +133,7 @@ struct CityContestScreen: View {
         }
         sides(c, mine: c.myCompany ?? "Your shop", theirs: c.theirCompany ?? "Their shop")
         Text("Who gets most guests?").mbFace(24, 800, MB.ink, .title).multilineTextAlignment(.center)
-        Text(c.asked ? "\(c.them ?? "A player") asks you to a contest of one game week, about a real day."
+        Text(c.asked ? "\(c.them ?? "A player") asks you to a contest that lasts \(RealTimeWords.days(1))."
                      : "Waiting for \(c.them ?? "the other player") to answer.")
             .mbFace(14, 500, MB.inkSoft).multilineTextAlignment(.center)
         VStack(spacing: 0) {
@@ -141,7 +141,7 @@ struct CityContestScreen: View {
             MBHairline()
             CityNeighbourFacts(icon: .tag, title: "Your price matters", detail: "Cheap brings 15% more, dear 15% fewer")
             MBHairline()
-            CityNeighbourFacts(icon: .star, title: "Winner gets a window sticker", detail: "It stays up for 4 weeks. No money changes hands")
+            CityNeighbourFacts(icon: .star, title: "Winner gets a window sticker", detail: "It stays up for \(RealTimeWords.days(4)). No money changes hands")
         }
         if c.asked {
             HStack(spacing: MB.Space.s) {
@@ -161,7 +161,9 @@ struct CityContestScreen: View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             let gap: Int = c.myGuests - c.theirGuests
             Text(gap == 0 ? "You are level" : gap > 0 ? "You lead by \(gap.whole) guests" : "You are \((-gap).whole) guests behind").mbFace(15, 800, MB.ink)
-            Text("\(max(0, 7 - (c.myDays?.count ?? 0))) of 7 days left." + (c.endsAt.map { " Ends \(CityNeighbourWords.when($0))." } ?? "")).mbFace(12, 500, MB.inkSoft)
+            if let ends = c.endsAt {
+                RealTimeLabel("Ends \(CityNeighbourWords.when(ends)). The guests are counted in 7 parts.")
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -182,7 +184,7 @@ struct CityContestScreen: View {
         if won { CitySticker() }
         Text(won ? "You won" : level ? "It ended level" : "They had more guests").mbFace(30, 800, MB.ink, .title).multilineTextAlignment(.center)
         if won, let until = c.stickerUntil {
-            Text("The sticker is in your window until \(CityNeighbourWords.when(until)). Everyone who passes can see it.").mbFace(14, 500, MB.inkSoft).multilineTextAlignment(.center)
+            RealTimeLabel("The sticker is in your window until \(CityNeighbourWords.when(until)). Everyone who passes can see it.")
         }
         HStack(alignment: .top) {
             figure(c.myGuests.whole, "your guests")

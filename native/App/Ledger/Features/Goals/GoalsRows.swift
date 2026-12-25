@@ -242,10 +242,15 @@ struct LadderGoalRow: View {
                 RewardPicture(item: Unlockable.goalReward(line.reward), size: 46)
             }
         } rewards: {
-            if !line.reward.isEmpty {
-                Text(line.reward).mbText(.caption, color: MB.brass).fixedSize(horizontal: false, vertical: true)
-                    .reportsGoalFrame(line.id)
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                if !finished {
+                    RewardChip(item: .xp(PlayerLevel.ladderXP), text: "+\(PlayerLevel.ladderXP) XP", size: 22, opensPreview: false)
+                }
+                if !line.reward.isEmpty {
+                    Text(line.reward).mbText(.caption, color: MB.brass).fixedSize(horizontal: false, vertical: true)
+                }
             }
+            .reportsGoalFrame(line.id)
         } action: {
             if let c = line.claim {
                 Button("Claim") { claim(c) }

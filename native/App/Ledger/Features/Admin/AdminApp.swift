@@ -171,6 +171,7 @@ struct AdminApp: View {
         case .launch:
             AdminLaunchSection(model: model, pending: $pending)
             AdminStorefrontSection(pending: $pending)
+            AdminSeasonSection(pending: $pending)
         case .prices: AdminPricesSection(model: model, pending: $pending)
         case .limits: AdminLimitsSection(model: model, pending: $pending)
         case .gifts: AdminGiftsSection(model: model, pending: $pending)

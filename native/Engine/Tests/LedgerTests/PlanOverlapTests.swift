@@ -21,7 +21,7 @@ final class PlanOverlapTests: XCTestCase {
         let both = EntitlementSnapshot(owned: [.proYearly], plusExpires: later)
         XCTAssertTrue(both.isPlus(now: now))
         XCTAssertTrue(both.isAdFree(now: now))
-        XCTAssertEqual(PlanPerk.perk(for: .pro)?.claimID(season: 1), PlanPerk.perk(for: .proYearly)?.claimID(season: 1))
+        XCTAssertNil(PlanPerk.perk(for: .proYearly))
         XCTAssertNil(PlanPerk.perk(for: .plusYearly))
     }
 }

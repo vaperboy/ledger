@@ -119,7 +119,7 @@ struct ItemPriceSheet: View {
         .mbConfirm($pending)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbSheetTitle(pg.item.name)
-        .mbSheetFooter { footer(owner: setBy == nil, current: pg.item.price, cur: cur) }
+        .mbSheetFooter(when: showsUsePrice(owner: setBy == nil, current: pg.item.price, cur: cur)) { footer(owner: setBy == nil, current: pg.item.price, cur: cur) }
     }
 
     @ViewBuilder private func priceHero(_ pg: ItemPageData) -> some View {
@@ -378,6 +378,12 @@ struct ItemPriceSheet: View {
                 Text(lossWords(pg, cur)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityIdentifier("item-loss-reason")
+        } else if let reason = store.engine?.priceLossReason(companyID: companyID, price: pg.live.price, unitCost: pg.live.cost) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Why it loses money").mbText(.name)
+                Text(reason).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityIdentifier("item-loss-reason")
         }
     }
 
@@ -436,6 +442,11 @@ struct ItemPriceSheet: View {
         }
     }
 
+    private func showsUsePrice(owner: Bool, current: Double, cur: Currency) -> Bool {
+        guard owner, let c = curve else { return false }
+        return store.tutorialStep == .setPrice || PriceDraft.changed(draft, from: current, range: c.lo...c.hi, cent: 0.01 * cur.rate)
+    }
+
     private func footer(owner: Bool, current: Double, cur: Currency) -> some View {
         Button("Use this price") { finish(owner: owner, current: current, cur: cur) }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
@@ -446,7 +457,7 @@ struct ItemPriceSheet: View {
     private func finish(owner: Bool, current: Double, cur: Currency) {
         if owner, let c = curve {
             let v: Double = roundedToCent(draft, cur, c.lo, c.hi)
-            if abs(v - current) > 1e-9 || store.tutorialStep == .setPrice { commitPrice(v, cur) }
+            if PriceDraft.changed(draft, from: current, range: c.lo...c.hi, cent: 0.01 * cur.rate) || store.tutorialStep == .setPrice { commitPrice(v, cur) }
         }
         onClose()
     }

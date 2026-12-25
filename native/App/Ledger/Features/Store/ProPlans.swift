@@ -25,8 +25,8 @@ struct ProPlansView: View {
     }
 
     private func clubRow(_ piece: ClubPiece) -> some View {
-        let next: ClubPiece? = ent.isPlus ? SupporterClub.next() : nil
-        let fact: String = ent.isPlus ? "Yours to keep." : "Yours to keep with Magnate Plus."
+        let next: ClubPiece? = ent.hasPlusPerks ? SupporterClub.next() : nil
+        let fact: String = ent.hasPlusPerks ? "Yours to keep." : "Yours to keep with Magnate Plus."
         let early: String? = next.map { (p: ClubPiece) -> String in "Next month: " + p.item.item.title }
         return Button { MBHaptics.play(.tick); purchases.page = .plan(.plus) } label: {
             HStack(spacing: MB.Space.m) {
@@ -57,15 +57,15 @@ struct ProPlansView: View {
 
     private func fact(_ p: Plan) -> String {
         switch p {
-        case .plus: return "Premium pass every season"
-        case .pro: return "+" + GoldPrices.proBundleGold.whole + " gold"
+        case .plus: return "Premium pass and " + GoldPrices.plusMonthlyGold.whole + " gold a month"
+        case .pro: return "For life, +" + GoldPrices.proBundleGold.whole + " gold"
         case .founder: return founderOnSale ? "Season 1 only" : "No longer on sale"
         }
     }
 
     private func owned(_ p: Plan) -> String? {
         switch p {
-        case .plus: return ent.isPlus ? "Active" : nil
+        case .plus: return ent.isPlus ? "Active" : (ent.ownsPro ? "Included" : nil)
         case .pro: return ent.ownsPro ? "Owned" : nil
         case .founder: return ent.isFounder ? "Owned" : nil
         }
@@ -122,7 +122,7 @@ extension StorePlan {
     var title: String {
         switch self {
         case .plus: return "Magnate Plus"
-        case .pro: return "Magnate Pro"
+        case .pro: return "Plus for life"
         case .founder: return "Founder's Edition"
         }
     }
@@ -170,10 +170,23 @@ struct PlanOptions: View {
     }
 
     static func perks(_ p: StorePlan) -> [String] {
+        let monthly: String = StoreText.gold(GoldPrices.plusMonthlyGold) + " every month"
         switch p {
-        case .plus: return ["The Season Pass premium track every season", "A small profile flair and a profile icon", "A new club flair every month, yours to keep", "An early look at next month's flair", "No ads"]
-        case .pro: return [StoreText.gold(GoldPrices.proBundleGold), "An exclusive profile icon that cannot be traded", "No ads"]
-        case .founder: return [StoreText.gold(GoldPrices.founderBundleGold), "A Founder flair", "An exclusive pack of profile pictures and company logos", "The Season 1 pass with \(GoldPrices.founderPassTiers) tiers unlocked", "Season 1 only, bought once"]
+        case .plus:
+            return ["No ads", "The Season Pass premium track every season", monthly, "A Plus flair and a profile icon",
+                    "A new club flair every month, yours to keep", "An early look at next month's flair", "Once a week, double your weekly grant without an ad"]
+        case .pro:
+            return ["Everything Magnate Plus gives, for good: no ads, the premium pass every season, " + monthly + ", the Plus flair and a new club flair every month",
+                    StoreText.gold(GoldPrices.proBundleGold) + " at once", "The gilded profile icon"]
+        case .founder:
+            var out: [String] = ["Plus for life: no ads, the premium pass every season, " + monthly + " and a new club flair every month",
+                                 StoreText.gold(GoldPrices.founderBundleGold) + " at once", "A Founder flair and the Plus flair", "Your name on the Founders' wall on the map",
+                                 "An exclusive pack of profile pictures and company logos", "The gilded profile icon",
+                                 "The Season 1 pass with \(GoldPrices.founderPassTiers) tiers unlocked"]
+            if GoldCosmetics.cosmetic(PlanPerks.founderStyle) != nil { out.append("A building style only Founders have") }
+            if GoldCosmetics.cosmetic(PlanPerks.founderCard) != nil { out.append("A bank card only Founders have") }
+            out.append("Season 1 only, bought once")
+            return out
         }
     }
 
@@ -182,27 +195,24 @@ struct PlanOptions: View {
         case .plus:
             if ent.isPlus {
                 plusManage
+            } else if ent.ownsPro {
+                Text("Included in your Plus for life.").mbText(.caption)
             } else {
                 optionRow("Yearly", plusYearlyNote) {
                     StoreAppStoreButton(item: .plan(.plusYearly), title: plusYearlyButton, identifier: "plan-" + LedgerProduct.plusYearly.rawValue, style: .regular, buysNow: true)
                 }
-                optionRow("Monthly", "") {
+                optionRow("Monthly", plusMonthlyNote) {
                     StoreAppStoreButton(item: .plan(.plusMonthly), title: purchases.price(.plan(.plusMonthly)).map { (x: String) -> String in "Subscribe \u{00B7} " + x + " a month" } ?? "Subscribe", identifier: "plan-" + LedgerProduct.plusMonthly.rawValue, style: .regular, buysNow: true)
                 }
                 subscriptionTerms
             }
         case .pro:
             if ent.ownsPro {
-                Text("You own Magnate Pro.").mbText(.caption)
+                Text("You have Plus for life.").mbText(.caption)
+                if ent.isPlus { plusManage }
             } else {
                 optionRow("One-time purchase", "Pay once, yours for good") {
                     StoreAppStoreButton(item: .plan(.pro), title: purchases.price(.plan(.pro)).map { (x: String) -> String in "Buy \u{00B7} " + x } ?? "Buy", identifier: "plan-" + LedgerProduct.pro.rawValue, style: .regular, buysNow: true)
-                }
-                if !ent.isPlus {
-                    optionRow("Subscription", "Renews every year until you cancel") {
-                        StoreAppStoreButton(item: .plan(.proYearly), title: purchases.price(.plan(.proYearly)).map { (x: String) -> String in "Subscribe \u{00B7} " + x + " a year" } ?? "Subscribe", identifier: "plan-" + LedgerProduct.proYearly.rawValue, style: .regular, buysNow: true)
-                    }
-                    subscriptionTerms
                 }
             }
         case .founder:
@@ -220,7 +230,7 @@ struct PlanOptions: View {
 
     private var subscriptionTerms: some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text("Renews automatically at the price shown unless cancelled at least 24 hours before the period ends. Your Apple ID is charged within 24 hours before renewal. Manage or cancel in your App Store account settings.")
+            Text("Renews automatically at the price shown unless cancelled at least 24 hours before the period ends. Your Apple ID is charged within 24 hours before renewal. To cancel, open Settings on your iPhone, tap your name, then Subscriptions.")
                 .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityIdentifier("plans-disclosure")
@@ -244,6 +254,13 @@ struct PlanOptions: View {
         }
         .buttonStyle(MBPressStyle())
         .accessibilityIdentifier("plans-manage")
+    }
+
+    private var plusMonthlyNote: String {
+        let price: String = purchases.price(.plan(.plusMonthly)) ?? ""
+        if price.isEmpty { return "" }
+        if purchases.trialEligible, let trial = purchases.trialLength(.plusMonthly) { return "\(trial) free, then \(price) a month" }
+        return price + " a month"
     }
 
     private var plusYearlyButton: String {

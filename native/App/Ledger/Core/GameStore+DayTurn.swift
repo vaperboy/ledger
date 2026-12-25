@@ -254,11 +254,6 @@ extension GameStore {
         if let line { postSource(.notice(title: offer.title, text: line, tone: "good", link: nil)) }
     }
 
-    func settleOpenOffer() {
-        guard engine?.dayOffer != nil else { return }
-        settleDayOffer(take: false)
-    }
-
     func seasonRewardsReady() -> Int {
         SeasonModel.shared.pass.claimableCount(isPlus: premiumOpen)
     }

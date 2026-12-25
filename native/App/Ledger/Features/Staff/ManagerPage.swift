@@ -161,7 +161,7 @@ struct ManagerPage: View {
             }
         }
         VStack(spacing: MB.Space.xs) {
-            Text(Self.headline(onTrack: desk.onTrack, questions: desk.asks.count)).mbText(.pageTitle).multilineTextAlignment(.center)
+            Text(Self.headline(desk, questions: desk.asks.count)).mbText(.pageTitle).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("manager-headline")
             if !desk.managerLine.isEmpty {
@@ -172,6 +172,7 @@ struct ManagerPage: View {
         }
         .frame(maxWidth: .infinity)
         week(desk, cur)
+        if !desk.onTrack { helpBlock(s, desk) }
         MBRowStack(inset: 0) {
             if !desk.asks.isEmpty {
                 row("Answer \(s.firstName)", desk.asks.count.countText("question"), id: "manager-answer") { page = .talk }
@@ -202,10 +203,51 @@ struct ManagerPage: View {
         .accessibilityElement(children: .combine)
     }
 
-    static func headline(onTrack: Bool, questions: Int) -> String {
-        let week: String = onTrack ? "Good week." : "Behind target."
-        let ask: String = questions == 0 ? "Nothing to ask you." : questions == 1 ? "One question for you." : "\(questions) questions for you."
+    static func headline(_ desk: ManagerDesk, questions: Int) -> String {
+        let losing: Bool = desk.targets.contains { (t: ManagerDesk.Target) -> Bool in t.id == "profit" && t.now < 0 }
+        let week: String = !desk.onTrack ? "Behind target." : losing ? "On target, still losing money." : "Good week."
+        let quiet: String = desk.onTrack ? "Nothing to ask you." : desk.timeUntilWeek != nil ? "You gave them more time." : "You can help."
+        let ask: String = questions == 0 ? quiet : questions == 1 ? "One question for you." : "\(questions) questions for you."
         return week + " " + ask
+    }
+
+    private func helpBlock(_ s: ManagerSheetSummary, _ desk: ManagerDesk) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("What you can do").mbText(.overline, color: MB.inkFaint)
+            if let until = desk.timeUntilWeek {
+                Text("\(s.firstName) has until \(GameCalendar.dateString(week: until, dayOffset: 0)). That month end does not count against them.")
+                    .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("manager-time-given")
+            }
+            ForEach(desk.help) { (h: ManagerHelp) in
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    if h.id == desk.help.first?.id {
+                        Button(h.title) { give(h) }
+                            .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                            .accessibilityIdentifier("manager-help-" + h.id)
+                    } else {
+                        Button(h.title) { give(h) }
+                            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                            .accessibilityIdentifier("manager-help-" + h.id)
+                    }
+                    Text(h.detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Button("Change targets and budget") { MBHaptics.play(.tick); page = .free }
+                .buttonStyle(MBQuietButtonStyle())
+                .accessibilityIdentifier("manager-help-plan")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func give(_ h: ManagerHelp) {
+        let id: Int = companyID
+        MBHaptics.play(.tick)
+        withAnimation(MBMotion.enter) {
+            if store.act({ (e: inout GameEngine) -> Bool in e.giveManagerHelp(companyID: id, kind: h.kind) }) == true {
+                store.show(h.done, tone: "good")
+            }
+        }
     }
 
     private func row(_ title: String, _ detail: String, id: String, _ open: @escaping () -> Void) -> some View {
@@ -409,7 +451,7 @@ struct ManagerPage: View {
             if let t = profit {
                 MBRow(title: "Profit", subtitle: "a week") {
                     MBStepper(value: Binding<Double>(get: { t.target }, set: { (v: Double) in store.change { $0.setProfitTarget(companyID: cid, amount: v) } }),
-                              range: 0...max(t.target * 10, desk.budgetStep * 100), step: desk.budgetStep, label: "Profit target")
+                              range: min(0, t.target * 2)...max(t.target * 10, desk.budgetStep * 100), step: desk.budgetStep, label: "Profit target")
                 }
                 .accessibilityIdentifier("manager-target-profit")
             }
@@ -450,7 +492,7 @@ struct ManagerPage: View {
 
     private func fraction(_ t: ManagerDesk.Target) -> Double {
         guard t.known else { return 1 }
-        return t.target > 0 ? max(0, t.now) / t.target : 1
+        return t.target > 0 ? max(0, t.now) / t.target : t.onTrack ? 1 : 0
     }
 
     private func progressRow(title: String, value: String, goal: String, fraction: Double, good: Bool) -> some View {

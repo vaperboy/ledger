@@ -199,7 +199,7 @@ struct HomeReadSummary: ScreenSummary {
 }
 
 enum HousePart: String, Hashable, Identifiable {
-    case garage, all, visitors
+    case garage, visitors
     var id: String { rawValue }
 }
 
@@ -212,6 +212,7 @@ struct HomePage: View {
     @State private var pending: PendingAction?
     @State private var room: HomeRoomID?
     @State private var part: HousePart?
+    @State private var unreachedRent: Double?
 
     var body: some View {
         let key: String = homeKey
@@ -267,7 +268,10 @@ struct HomePage: View {
             .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier("home-garage")
             MBHairline()
-            link("All homes, renovations and new builds", id: "home-all", to: .all)
+            Button { store.openAllHomes() } label: { MBRow(title: "All homes, renovations and new builds", chevron: true) }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityIdentifier("home-all")
+            MBHairline()
             if online.isSignedIn && store.engine?.isHomeShown(homeKey) == true { link("Visitors and guest book", id: "home-visitors", to: .visitors) }
             if let building = HomeKey.buildingID(homeKey), !h.isRented {
                 Button { store.push(.building(building)) } label: { MBRow(title: "Building, repairs and extensions", chevron: true) }
@@ -302,9 +306,10 @@ struct HomePage: View {
         if h.isLet && !read.playerLet {
             Button("End the letting") { run { $0.stopLettingHome(homeKey) } }.buttonStyle(MBSecondaryButtonStyle())
         } else if !h.isMain && !h.isLet && !h.isRented {
-            Button(h.isLuxury ? "Let it on AirStay" : read.rentText) { run { $0.letHome(homeKey, monthlyRent: read.rent) } }
+            Button(h.isLuxury ? "Let it on AirStay" : read.rentText) { letOut(rent: read.rent) }
                 .buttonStyle(MBSecondaryButtonStyle())
                 .accessibilityIdentifier("home-let")
+            if unreachedRent != nil { MBEmptyState.error(title: CityWords.unreachable, retry: { letOut(rent: read.rent) }) }
         }
         if online.isSignedIn {
             HomeShowControl(homeKey: homeKey)
@@ -325,7 +330,6 @@ struct HomePage: View {
     @ViewBuilder private func destination(_ target: HousePart) -> some View {
         switch target {
         case .garage: HomeGarageScenePage(homeKey: homeKey)
-        case .all: HouseListPage(insideAHomePage: true)
         case .visitors: FriendHomesPage(ownerID: online.profile?.id ?? "", name: "", only: homeKey, mine: true)
         }
     }
@@ -337,6 +341,17 @@ struct HomePage: View {
             .accessibilityIdentifier("home-sell")
         if let why = read.saleBlocked {
             Text(why).mbText(.caption, color: MB.inkSoft)
+        }
+    }
+
+    private func letOut(rent: Double) {
+        unreachedRent = nil
+        Task { @MainActor in
+            if let ref = store.engine?.home(homeKey)?.buildingRef, await !store.cityReachable(for: ref) {
+                unreachedRent = rent
+                return
+            }
+            run { $0.letHome(homeKey, monthlyRent: rent) }
         }
     }
 
@@ -367,7 +382,7 @@ struct HomePage: View {
     }
 
     private func endLease(_ leaseID: String) {
-        pending = PendingAction(title: "End the lease", message: "One month of notice. You pay that month and then move out.", button: "End it", destructive: true, alwaysAsk: true) {
+        pending = PendingAction(title: "End the lease", message: "One game month of notice. You pay that month and then move out.", button: "End it", destructive: true, alwaysAsk: true) {
             Task {
                 do {
                     try await online.service.endHomeLease(leaseID)

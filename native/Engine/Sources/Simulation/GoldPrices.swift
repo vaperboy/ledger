@@ -61,6 +61,14 @@ public enum GoldPrices {
 
     public static let seasonLevels: SeasonBundle = bundle("seasonLevels")
 
+    public static var starterPackGold: Int { table["realMoney"]["starterPack"]["gold"].int }
+
+    public static var starterPackCents: Int { table["realMoney"]["starterPack"]["usdCents"].int }
+
+    public static var plusMonthlyGold: Int { table["realMoney"]["plusGold"]["gold"].int }
+
+    public static var plusGoldDays: Int { table["realMoney"]["plusGold"]["days"].int }
+
     public static var proBundleGold: Int { table["realMoney"]["bundles"]["pro"]["gold"].int }
 
     public static var founderBundleGold: Int { table["realMoney"]["bundles"]["founder"]["gold"].int }

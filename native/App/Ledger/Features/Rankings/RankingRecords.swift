@@ -17,6 +17,12 @@ struct RankingRecordsSummary: ScreenSummary {
     var inHall: Bool
     var retired: [Retired]
 
+    static func hallLine(title: String, inHall: Bool) -> String {
+        if inHall { return "Your title: \(title). You are in the Hall of Fame." }
+        let needed: PlayerRanks.Rank = PlayerRanks.all[PlayerRanks.hallOfFameIndex]
+        return "Your title: \(title). Reach \(needed.title) (level \(needed.level)) to get in."
+    }
+
     static func make(_ e: GameEngine) -> RankingRecordsSummary {
         let list: [(name: String, text: String, week: Int)] = Array(e.retirementHall.suffix(3).reversed())
         return RankingRecordsSummary(
@@ -55,14 +61,12 @@ struct RankingRecords: View {
     private func career(_ s: RankingRecordsSummary) -> some View {
         let isNew: Bool = s.rankTitle != UserDefaults.standard.string(forKey: Self.titleKey)
         return VStack(spacing: 0) {
-            RankRule().padding(.top, MB.Space.page)
             RankHeading(title: "Hall of Fame")
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: MB.Space.xs) {
-                    if isNew { MBNewDot() }
-                    Text(s.rankTitle).mbText(.momentTitle)
-                }
-                Text(s.inHall ? "You are in the Hall of Fame" : "Not in the Hall of Fame yet").mbText(.caption, color: MB.inkSoft)
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
+                if isNew { MBNewDot() }
+                Text(RankingRecordsSummary.hallLine(title: s.rankTitle, inHall: s.inHall))
+                    .mbText(.bodyStrong)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, MB.Space.stageSide)
