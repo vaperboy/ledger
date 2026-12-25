@@ -3,6 +3,7 @@
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
 ## Builds on TestFlight (contents checked)
+- 25 Dec 2026, owner: company management screens still do not match the mockups, too zoomed in. Set A pass on claude/w-f-company-a (not on main, app not compiled): cup of costs and daily figures on prices, agency star rating, large person on applicant and manager, Team named in the top bar without the company card.
 - 40 = 8319ec8e: UI patch 3, Wardrobe, animations, balance part 1
 - 41 = a27cb444: + text visibility
 - 42 = f154d237: + approved part 1 (level gold, one Confirm in hiring, mood words), regressions, Luxury/AirStay/Marketplace/Insurance, leftovers (gift codes, machine finance and lease, Admin Computers)

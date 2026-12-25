@@ -86,7 +86,7 @@ struct MarketingPage: View {
             others(m.running, m)
         } else {
             if let c = m.campaign, !asking {
-                CampaignResult(campaign: c, week: m.week, currency: m.currency, companyName: m.companyName, art: m.art) {
+                CampaignResult(campaign: c, week: m.week, currency: m.currency, companyName: m.companyName, art: m.art, onRate: { stars in rate(stars) }) {
                     goal = c.goal
                     crowd = c.crowd
                     asking = true
@@ -331,6 +331,11 @@ struct MarketingPage: View {
             store.act { $0.stopCampaign(companyID: id) }
             store.show("The campaign is stopped.")
         }
+    }
+
+    private func rate(_ stars: Int) {
+        let id: Int = companyID
+        if store.act({ (e: inout GameEngine) -> Bool in e.rateCampaign(companyID: id, stars: stars) }) == true { store.saved("agency rated") }
     }
 
     private func stopChannel(_ r: MarketingLoad.Row) {
