@@ -45,6 +45,10 @@ enum CompanyHourWords {
 
     static func soldOut(_ count: Int) -> String { Figures.counted(count, "customer", "customers") + " found it sold out" }
 
+    static func staffDigits(_ count: Int, hour: Int, from: Int, columns: Int, limit: Int) -> String {
+        columns <= limit || (hour - from) % 3 == 0 ? "\(count)" : ""
+    }
+
     static func row(_ hour: Int, customers: Int, staff: Int?) -> String {
         let words: String = clock(hour) + ": " + Figures.counted(customers, "customer", "customers")
         return staff.map { words + ", \($0) staff" } ?? words
@@ -126,8 +130,9 @@ struct CompanyHoursCard: View {
                     .offset(y: MB.Space.xxs / 2 - Self.barHeight * CGFloat(mean / peak))
             }
             Text(label(h)).mbText(.micro, color: MB.inkSoft).lineLimit(1).fixedSize().frame(maxWidth: .infinity)
-            if open.count <= Self.staffColumns && hours.staffTotal > 0 {
-                Text("\(hours.staffByHour[h])").mbText(.caption, color: MB.ink).lineLimit(1).fixedSize()
+            if hours.staffTotal > 0 {
+                Text(CompanyHourWords.staffDigits(hours.staffByHour[h], hour: h, from: hours.openFrom, columns: open.count, limit: Self.staffColumns))
+                    .mbText(.caption, color: MB.ink).lineLimit(1).fixedSize()
             }
         }
         .frame(maxWidth: .infinity)

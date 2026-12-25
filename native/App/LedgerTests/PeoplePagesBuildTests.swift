@@ -1,4 +1,5 @@
 import XCTest
+@testable import Businesses
 @testable import Ledger
 
 @MainActor
@@ -24,6 +25,12 @@ final class PeoplePagesBuildTests: XCTestCase {
         let with: String = WorkerProfileSummary.letGoLine(cost: "25", after: 26, range: "1 to 2", documented: false, .he)
         XCTAssertTrue(with.contains("After 26 weeks"))
         XCTAssertEqual(WorkerProfileSummary.letGoLine(cost: "25", after: nil, range: "1 to 2", documented: false, .he), "Costs 25.")
+    }
+
+    func testEveryExtraDutyShowsItsFigure() {
+        for (id, duty) in RoleEffects.table where id != "advisor" {
+            XCTAssertNotNil(duty.effect.rangeOfCharacter(from: .decimalDigits), id)
+        }
     }
 
     func testHowSomeoneIsDoingLeadsToOneButton() {
