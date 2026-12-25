@@ -108,8 +108,8 @@ extension GameState {
             left -= units
             guard let from = entry.lot.countryCode, from != countryCode else { continue }
             let distance = regions.distance(from: from, to: countryCode).rawValue
-            cost += units * (TradeRoutes.freight(volume: volume, price: entry.lot.unitCost, distance: distance)
-                             + TradeRoutes.duty(priceClass: priceClass, price: entry.lot.unitCost, distance: distance))
+            cost += units * (TradeRoutes.table.freight(volume: volume, price: entry.lot.unitCost, distance: distance)
+                             + TradeRoutes.table.customs(priceClass: priceClass, price: entry.lot.unitCost, distance: distance))
         }
         return CentRounding.cents(cost)
     }

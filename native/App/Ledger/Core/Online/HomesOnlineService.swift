@@ -65,7 +65,7 @@ struct FriendHome: Codable, Equatable, Identifiable, Sendable {
     var id: String { key }
 }
 
-protocol HomesOnlineService: HomeFlipOnlineService, HomeSaleOnlineService {
+protocol HomesOnlineService: HomeFlipOnlineService, HomeSaleOnlineService, AveragesOnlineService {
     func browseHomes(country: String) async throws -> [HomeListingRow]
     func myHomeListings() async throws -> [HomeListingRow]
     func homeTerms(buildingID: Int, design: String, country: String) async throws -> HomeTerms

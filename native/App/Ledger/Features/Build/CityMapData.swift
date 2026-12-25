@@ -59,7 +59,7 @@ struct CityMapSummary: ScreenSummary {
 
     static func make(_ e: GameEngine, key: CityKey, town: CityShared.Town?) -> CityMapSummary {
         let read: CityMapRead? = e.cityMap(cityID: key.cityID, countryCode: key.countryCode, holders: town?.browse.cityHolders ?? [],
-                                           openBlocks: town?.browse.openBlocks ?? [:], taxPercent: town?.browse.taxPercent ?? [:])
+                                           openBlocks: town?.browse.openBlocks ?? [:], taxPercent: town?.browse.taxPercent ?? [:], demandMille: town?.browse.demandMille ?? [:])
         return CityMapSummary(read: read, currency: e.homeCurrency, month: GameCalendar.month(week: e.state.week), shared: town != nil)
     }
 }

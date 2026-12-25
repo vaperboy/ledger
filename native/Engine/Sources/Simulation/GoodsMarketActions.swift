@@ -16,10 +16,12 @@ public struct ImportQuote: Equatable, Sendable {
 public struct AveragePriceRead: Equatable, Sendable {
     public var price: Double
     public var estimated: Bool
+    public var asking: Double?
 
-    public init(price: Double, estimated: Bool) {
+    public init(price: Double, estimated: Bool, asking: Double? = nil) {
         self.price = price
         self.estimated = estimated
+        self.asking = asking
     }
 }
 

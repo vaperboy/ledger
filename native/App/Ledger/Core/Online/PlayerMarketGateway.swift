@@ -19,6 +19,7 @@ final class PlayerMarketGateway {
 
     private weak var session: OnlineSession?
     private var refreshing = false
+    private var sendingExport = false
     private var businesses: PlayerBusinessMarketService?
     private let actions: OnlineActions
     private let clock: @MainActor () -> Date
@@ -75,13 +76,44 @@ final class PlayerMarketGateway {
     }
 
     private func syncExports(store: GameStore, service: PlayerMarketService) async {
-        guard let engine = store.engine else { return }
-        let lines: [[String: Any]] = engine.unreportedExports.map { ["good": $0.good, "from": $0.from, "to": $0.to, "units": $0.units] }
-        if !lines.isEmpty, (try? await service.reportExports(lines)) != nil {
-            store.act { (e: inout GameEngine) in e.markExportsReported() }
+        _ = await sendExport(store: store, service: service)
+        store.act { (e: inout GameEngine) in e.requestLeftoverExports(id: UUID().uuidString) }
+        _ = await sendExport(store: store, service: service)
+        guard let home = store.engine?.state.homeCountryCode else { return }
+        guard let quotes = try? await service.exportQuotes(from: home) else {
+            store.act { (e: inout GameEngine) in e.clearExportQuotes() }
+            return
         }
-        guard let quotes = try? await service.exportQuotes(from: engine.state.homeCountryCode) else { return }
         store.act { (e: inout GameEngine) in e.useExportQuotes(quotes) }
+    }
+
+    func sellAbroad(_ good: GoodID, quantity: Double, building: AssetRef, store: GameStore) async -> Double {
+        guard isOnline, let service = ServerWorldStore.shared.service else {
+            store.act { (e: inout GameEngine) in e.clearExportQuotes() }
+            return 0
+        }
+        _ = await sendExport(store: store, service: service)
+        store.act { (e: inout GameEngine) in e.requestExport(id: UUID().uuidString, good: good, quantity: quantity, building: building, aboveHomePrice: true) }
+        return await sendExport(store: store, service: service)
+    }
+
+    private func sendExport(store: GameStore, service: PlayerMarketService) async -> Double {
+        guard !sendingExport, let pending = store.engine?.pendingExport else { return 0 }
+        sendingExport = true
+        defer { sendingExport = false }
+        await session?.shareProgress(from: store.engine, trigger: .weekPlayed)
+        let lines: [[String: Any]] = pending.lines.map { (line: ExportLine) -> [String: Any] in
+            ["good": line.good.rawValue, "from": line.from, "to": line.to, "units": line.units]
+        }
+        do {
+            let answer = try await service.sellExports(request: pending.id, lines: lines)
+            return store.act { (e: inout GameEngine) in e.bookExports(answer).units } ?? 0
+        } catch OnlineError.rejected(_) {
+            store.act { (e: inout GameEngine) in e.dropExportRequest() }
+        } catch {
+            store.act { (e: inout GameEngine) in e.clearExportQuotes() }
+        }
+        return 0
     }
 
     private func readItemPrices(store: GameStore, service: PlayerMarketService) async {
