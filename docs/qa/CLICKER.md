@@ -352,3 +352,7 @@ Done: Home, Group and its More, a company from Group, Map lists, buy a plot, dre
    Saw: As named.  
    Expected: Percent up to 100, own pictures, "1 is yours".  
    Code: `native/App/Ledger/Features/Map/`
+
+### Batch 41 on the iPhone 18 Pro Max (several companies)
+
+Seen: Home, Group, Phone, Map, Store. Nothing cut off or overlapping. On the loaded Mac the Map showed only roads and plots for several seconds before the buildings appeared ([w03-map](clicker/b41-w03-map.jpg), [w05-map](clicker/b41-w05-map.jpg)); not judged as a fault. Company pages were not walked on the Pro Max.
