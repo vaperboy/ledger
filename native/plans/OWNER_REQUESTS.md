@@ -3,6 +3,7 @@
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
 ## Builds on TestFlight (contents checked)
+- 25 Dec 2026, on claude/w-h-world (not on main, app not compiled, in no build): screen pass against the approved mockups. World page reachable from News (Countries, Trade, News): best deals abroad from server export quotes, what the home country is short of, customs, exchange rates, real events and rate changes; material page and production plan closer to the mockup; buying a home now goes through the contract paper; Business Tycoon under the name on the start menu. Still open: buying from another player's shop country (no price there), "What it means for you" in money, cash purchases without signature, player-to-player home and place sales without the paper.
 - 25 Dec 2026, owner: company management screens still do not match the mockups, too zoomed in. Set A pass on claude/w-f-company-a (not on main, app not compiled): cup of costs and daily figures on prices, agency star rating, large person on applicant and manager, Team named in the top bar without the company card.
 - 40 = 8319ec8e: UI patch 3, Wardrobe, animations, balance part 1
 - 41 = a27cb444: + text visibility

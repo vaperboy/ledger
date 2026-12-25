@@ -337,8 +337,18 @@ struct MarketplaceApp: View {
                 EmptyView()
             }
         }
-        .marketScreen(title: r.title, subtitle: "Marketplace")
+        .marketScreen(title: heading(r), subtitle: subheading(r))
         .mbPhoneStyle(PhoneApp.marketplace.look)
+    }
+
+    private func heading(_ r: MarketplaceRoute) -> String {
+        if case .material(let good) = r { return MarketWords.good(good) }
+        return r.title
+    }
+
+    private func subheading(_ r: MarketplaceRoute) -> String {
+        guard case .material = r, let name = store.engine?.marketCountryName(browsedCountry) else { return "Marketplace" }
+        return "Marketplace, " + name
     }
 
     private func current(_ id: String) -> MarketItem? {

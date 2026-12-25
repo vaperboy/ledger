@@ -64,10 +64,8 @@ struct HomeOfferRead: Equatable, Sendable {
 
 struct HomeOfferPage: View {
     let offerID: String
-    let bought: (String) -> Void
+    let sign: () -> Void
     @Environment(GameStore.self) private var store
-    @State private var problem: String?
-    @State private var pending: PendingAction?
 
     var body: some View {
         let id: String = offerID
@@ -79,12 +77,11 @@ struct HomeOfferPage: View {
                     ForEach(o.figures, id: \.self) { (f: [String]) in HomeFigure(label: f[0], value: f[1]) }
                 }
                 Text(o.rooms).mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
-                HomeNotice(text: problem)
-                Button(o.buy) { confirm(o, contract: false) }
+                Button(o.buy) { open() }
                     .buttonStyle(MBPrimaryButtonStyle())
                     .accessibilityIdentifier("home-buy")
                 if o.canContract {
-                    Button("Pay day by day") { confirm(o, contract: true) }
+                    Button("Pay day by day") { open() }
                         .buttonStyle(MBQuietButtonStyle())
                         .accessibilityIdentifier("home-contract")
                 }
@@ -93,24 +90,11 @@ struct HomeOfferPage: View {
             }
         }
         .mbScreen(title: s?.offer?.title ?? "Home", subtitle: s?.offer?.district ?? "")
-        .mbConfirm($pending)
     }
 
-    private func confirm(_ o: HomeOfferRead, contract: Bool) {
-        pending = PendingAction(title: contract ? "Pay day by day" : o.buy, message: o.title, button: contract ? "Sign" : "Buy", alwaysAsk: true) {
-            let result: Result<String, HomeRefusal>? = store.act { (e: inout GameEngine) -> Result<String, HomeRefusal> in
-                contract ? e.signHomeContract(offerID: offerID) : e.buyHome(offerID: offerID)
-            }
-            switch result {
-            case .success(let key)?:
-                MBHaptics.play(.sealThud)
-                bought(key)
-            case .failure(let refusal)?:
-                problem = refusal.message
-            case nil:
-                break
-            }
-        }
+    private func open() {
+        MBHaptics.play(.pressMain)
+        sign()
     }
 }
 

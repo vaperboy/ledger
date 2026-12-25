@@ -9,7 +9,7 @@ enum WorldSection: Hashable {
 }
 
 enum WorldTab: String, CaseIterable, Hashable {
-    case government = "Government", countries = "Countries", people = "People"
+    case government = "Government", countries = "Countries", trade = "Trade", news = "News", people = "People"
 }
 
 struct WorldPanel: View {
@@ -57,6 +57,10 @@ struct WorldPanel: View {
             }
         case .countries:
             WorldCountriesPage(open: { (r: MarketRoute) in route = r })
+        case .trade:
+            WorldTradePage()
+        case .news:
+            WorldNewsPage()
         case .people:
             WorldPeoplePage()
         }

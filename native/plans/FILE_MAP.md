@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 79 (tabs 6, phone apps 11, systems 59, screens 3).
 - Features with no files: 2.
-- Files read: app 977, engine 1027, tours 78, migrations 231, server functions 12, SQL tests 141.
+- Files read: app 979, engine 1027, tours 78, migrations 231, server functions 12, SQL tests 141.
 - Shared infrastructure files (design system, core, test kits; not a feature): 346.
 - Orphans (match no feature and no shared group): 0.
 
@@ -90,7 +90,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Crash and hang reports (MetricKit), Admin > Launch | system | 1 | 0 | 1 | 0 |
 | Game analytics (our own server) and timing reports | system | 3 | 0 | 2 | 0 |
 | Ads (rewarded, one a week) | system | 5 | 0 | 4 | 0 |
-| World: elections, president | system | 12 | 0 | 3 | 0 |
+| World: elections, president | system | 14 | 0 | 3 | 0 |
 | Company look | screen | 1 | 0 | 0 | 0 |
 | Country economy page | screen | 0 | 0 | 0 | 0 |
 | Trade between countries | screen | 0 | 0 | 0 | 0 |
@@ -729,7 +729,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### World: elections, president (system)
 - Screens and app logic:
   - `A:Core/Online/`: ServerWorldStore, SupabaseWorld
-  - `A:Features/World/`: CivicModels, DonateScreen, ElectionScreen, OnlineWorldScreens, PresidentScreen, RecordScreen, ShadowScreen, WorldApp, WorldCountries, WorldKit
+  - `A:Features/World/`: CivicModels, DonateScreen, ElectionScreen, OnlineWorldScreens, PresidentScreen, RecordScreen, ShadowScreen, WorldApp, WorldCountries, WorldKit, WorldNews, WorldTrade
 - Server migrations: 0011_elections, 0012_convictions, 0059_world_auto
 - Server SQL tests: world_reset, world_reset_rollback
 
