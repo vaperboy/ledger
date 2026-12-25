@@ -86,6 +86,7 @@ struct FactoryScreen: View {
         .accessibilityIdentifier("factory-status")
         if !farm { makes(factory, lines: lines) }
         facts(factory, outlook: outlook)
+        if let company { power(company) }
         if farm { resting(factory) }
         selling(factory)
         ahead(factory, company: company)
@@ -186,6 +187,26 @@ struct FactoryScreen: View {
             }
         }
         .mbCard()
+    }
+
+    @ViewBuilder private func power(_ company: Company) -> some View {
+        if let read = store.engine?.companyAreaPower(company.id) {
+            VStack(alignment: .leading, spacing: 0) {
+                CityAreaRow(icon: .factory, tint: read.savedPercent > 0 ? MB.gain : MB.ink, title: "Power",
+                            detail: read.savedPercent > 0 ? "Lower with \(sources(read))" : "Solar, filters and a park nearby lower it",
+                            value: read.savedPercent > 0 ? CityAreaText.signed(-read.savedPercent) : "Full")
+                if read.homeDropPercent > 0 {
+                    CityAreaRow(icon: .cross, tint: MB.loss, title: "Homes next door", detail: "Worth less for the noise and smoke",
+                                value: CityAreaText.signed(-read.homeDropPercent))
+                }
+            }
+            .mbCard()
+            .accessibilityIdentifier("factory-power")
+        }
+    }
+
+    private func sources(_ read: CompanyAreaPowerRead) -> String {
+        [read.solar ? "solar" : nil, read.filters ? "filters" : nil, read.park ? "a park nearby" : nil].compactMap { $0 }.joined(separator: ", ")
     }
 
     private func selling(_ factory: FactoryLineRead) -> some View {

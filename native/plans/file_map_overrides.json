@@ -169,6 +169,7 @@
     "0204_city_replaces_land_claims.sql",
     "0207_city_zones_rules.sql",
     "0208_city_live.sql",
+    "0516_city_raw_goods_land.sql",
     "0300_together_base.sql",
     "0301_together_centres.sql",
     "0302_together_joint_building.sql",
