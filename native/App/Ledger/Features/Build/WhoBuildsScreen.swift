@@ -168,16 +168,18 @@ struct WhoBuildsScreen: View {
         asking = true
         Task { @MainActor in
             defer { asking = false }
-            if case .construction(let plot, let kind, let floors, _, _) = target, let why = await store.cityPermit(plot: plot, kind: kind, floors: floors) {
-                store.show(why, tone: "warn")
-                return
-            }
-            build(target)
+            await store.startOwnSite(target)
         }
     }
+}
 
-    private func build(_ target: ContractPurchase) {
-        store.buildAction("The work has started.", { (e: inout GameEngine) -> Result<Int, BuildRefusal> in
+extension GameStore {
+    func startOwnSite(_ target: ContractPurchase) async {
+        if case .construction(let plot, let kind, let floors, _, _) = target, let why = await cityPermit(plot: plot, kind: kind, floors: floors) {
+            show(why, tone: "warn")
+            return
+        }
+        buildAction("The work has started.", { (e: inout GameEngine) -> Result<Int, BuildRefusal> in
             switch target {
             case .construction(let plot, let kind, let floors, let luxury, _):
                 return e.startBuild(plot: AssetRef(kind: .plot, id: plot), kind: kind, floors: floors, luxury: luxury, mode: .selfManaged)
@@ -186,7 +188,7 @@ struct WhoBuildsScreen: View {
             default:
                 return .failure(.notAllowedHere)
             }
-        }, then: { (projectID: Int) in store.replaceFlow(with: .buildProject(projectID)) })
+        }, then: { (projectID: Int) in replaceFlow(with: .buildProject(projectID)) })
     }
 }
 

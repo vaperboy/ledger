@@ -343,10 +343,16 @@ struct ContractDealSummary: ScreenSummary {
         s.pay = chosen
         s.paper = paper(e, quote, heading: "Contract of sale", about: choice.address, noun: "place",
                         use: ContractClause(lead: "It is yours to use", text: "from the day you sign."))
+        let taxed: CityPlaceRead? = e.cityMap(cityID: choice.cityID, countryCode: choice.countryCode)?.place(choice.placeID)
+        let tax: [ContractRowLine] = taxed.flatMap { (read: CityPlaceRead) -> ContractRowLine? in
+            read.place.floorM2 == 0 && read.monthlyLandTax > 0 ? ContractRowLine("Land tax a month after that", cur.amount(Double(read.monthlyLandTax))) : nil
+        }.map { [$0] } ?? []
         if chosen == .contract {
+            s.paper.rows += tax
+            s.paper.signRows += tax
             s.blocked = contractWhy
         } else {
-            s.paper.rows = [ContractRowLine("Price", cur.amount(quote.cashPrice))]
+            s.paper.rows = [ContractRowLine("Price", cur.amount(quote.cashPrice))] + tax
             s.paper.clauses = [ContractClause(lead: "Today", text: "you pay \(cur.amount(quote.cashPrice)) and the place is yours.")]
             s.action = .buyNow
             s.actionTitle = "Buy for \(cur.amount(quote.cashPrice))"

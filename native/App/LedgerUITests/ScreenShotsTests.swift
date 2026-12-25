@@ -815,8 +815,8 @@ extension ScreenShotsTests {
         screen("build-design") {
             ok(buildRow("build-plot-") && tapID("plot-build", wait: 4, search: true) && has("build-next", wait: 8), "the design page did not open")
         }
-        screen("build-who-builds") { ok(tapThroughBuildSteps() && has("contract-runner-myself", wait: 6), "the builder choice did not open") }
-        screen("build-site") { ok(tapID("contract-runner-myself", wait: 3, search: true) && has("project-status", wait: 8), "the site did not open") }
+        screen("build-who-builds") { ok(tapThroughBuildSteps() && has("build-continue", wait: 6), "the builder choice did not open") }
+        screen("build-site") { ok(tapID("build-continue", wait: 3, search: true) && has("project-status", wait: 8), "the site did not open") }
         screen("build-list-with-site") { ok(buildList(), "the property list did not open") }
     }
 }

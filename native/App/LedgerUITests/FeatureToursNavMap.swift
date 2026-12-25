@@ -32,10 +32,10 @@ extension FeatureToursTests {
             guard tapID("plot-continue", wait: 3, search: true), tapID("plot-read", wait: 6, search: true),
                   tapID("contract-pay-cash", wait: 6, search: true), tapID("contract-continue", wait: 3, search: true),
                   tapID("plot-build", wait: 8, search: true), tapThroughBuildSteps(),
-                  tapID("contract-runner-myself", wait: 6, search: true), has("project-status", wait: 8) else { return .skip("no build could be started: " + signature().text) }
+                  tapID("build-continue", wait: 6, search: true), has("project-status", wait: 8) else { return .skip("no build could be started: " + signature().text) }
             guard tapBack() else { return .fail("no Back on the project") }
             pause(1)
-            if has("contract-runner-myself", wait: 1) || has("build-next", wait: 1) { return .fail("Back walked into the used forms: " + signature().text) }
+            if has("build-runner-you", wait: 1) || has("build-next", wait: 1) { return .fail("Back walked into the used forms: " + signature().text) }
             return .pass()
         }
         step("my home: a design list is one Back away from My home") {

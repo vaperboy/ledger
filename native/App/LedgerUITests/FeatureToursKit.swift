@@ -632,7 +632,7 @@ class FeatureTourCase: XCTestCase {
     }
     func tapThroughBuildSteps() -> Bool {
         tapID("build-kind-house", wait: 6, search: true) && tapID("build-next", search: true) && tapID("build-next", wait: 6, search: true)
-            && tapID("build-company", wait: 6, search: true)
+            && tapID("build-runner-you", wait: 6, search: true)
     }
 
     @discardableResult func tapText(_ text: String, wait: TimeInterval = 3) -> Bool {
