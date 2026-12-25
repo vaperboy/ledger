@@ -144,6 +144,7 @@ struct NewsView: View {
     @DayKept("news") private var section: NewsSection = .world
     @State private var story: NewsReadItem?
     @State private var showCountry = false
+    @State private var showWorld = false
 
     enum NewsSection: String, CaseIterable, Identifiable {
         case world, players, weather
@@ -174,6 +175,7 @@ struct NewsView: View {
             .peoplePage(title: "News") { NewsHeader(sections: shownSections, section: $section) }
             .navigationDestination(isPresented: $showPaper) { NewsPaperPage() }
             .countryPageEntry(isPresented: $showCountry, countryCode: store.engine?.state.homeCountryCode ?? "")
+            .navigationDestination(isPresented: $showWorld) { WorldEconomyScreen() }
             .mbSheet(item: $story, title: { (_: NewsReadItem) -> String in "Story" }, detent: .page) { (n: NewsReadItem) in storySheet(n) }
             .onAppear { take() }
             .onChange(of: store.appRequest) { _, _ in take() }
@@ -212,6 +214,7 @@ struct NewsView: View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             masthead(s)
             countryLink
+            worldLink
             if let lead = s.lead {
                 newsGroup(title: "Top story", items: [leadItem(lead)])
                 if !s.week.isEmpty { newsGroup(title: "This week", items: s.week.map { readItem($0) }) }
@@ -295,6 +298,15 @@ struct NewsView: View {
         }
         .buttonStyle(MBPressStyle())
         .accessibilityIdentifier("news-country-link")
+        .mbCard(lift: .flat)
+    }
+
+    private var worldLink: some View {
+        Button { showWorld = true } label: {
+            MBRow(title: "World economy and trade", chevron: true) { EmptyView() }
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("news-world-link")
         .mbCard(lift: .flat)
     }
 

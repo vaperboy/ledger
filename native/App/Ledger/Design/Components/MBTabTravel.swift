@@ -92,8 +92,8 @@ private final class TabTicker: NSObject {
 
 @MainActor @Observable
 final class TabTravel {
-    static let stiffness: Double = 400
-    static let damping: Double = 40
+    static let stiffness: Double = MBMotion.tabStiffness
+    static let damping: Double = MBMotion.tabDamping
     static let longestStep: Double = 1.0 / 32
     static let restDistance: Double = 0.0026
     static let restSpeed: Double = 0.06
