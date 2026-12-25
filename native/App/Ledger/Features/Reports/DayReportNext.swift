@@ -11,16 +11,17 @@ struct DayReportNext: View {
         if promise != nil || real != nil {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 if let promise {
-                    GameDaysLabel("Next day: " + promise.text, role: .name, color: MB.ink, identifier: "day-report-next-day")
+                    GameDaysLabel(Self.line(promise), role: .name, color: MB.ink, identifier: "day-report-next-day")
                 }
                 if let real {
                     RealTimeLabel(real, role: .name, color: MB.ink, identifier: "day-report-next-real")
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard(lift: .flat)
         }
     }
+
+    static func line(_ promise: NextDayPromise) -> String { "Next day: " + promise.text }
 
     @MainActor static func deadlines() -> [ServerDeadline] {
         auctions() + cityServices() + contests() + goals()

@@ -31,14 +31,15 @@ struct BankLoansSummary: ScreenSummary {
     static func make(_ e: GameEngine) -> BankLoansSummary {
         let s = e.state
         let open: [Loan] = s.loans.filter { $0.balance > 0 }
+        let bought: [Int: String] = Dictionary(e.loanRecords().compactMap { (r: LoanRecord) -> (Int, String)? in r.boughtName.map { (r.id, $0) } }, uniquingKeysWith: { (a: String, _: String) -> String in a })
         let cards: [LoanCardSummary] = open.map { (l: Loan) -> LoanCardSummary in
             let cur: Currency = e.homeCurrency
             let p: LoanPayoff? = e.loanPayoff(loanID: l.id)
             let rate: String = Figures.percent(p?.yearlyRate ?? Banking.rate(of: l, state: s), decimals: 2)
-            let months: String = p?.monthsLeft.map { " · \($0) months to go" } ?? ""
+            let months: String = e.loanMonthsLeft(loanID: l.id).map { " · \($0.countText("month")) to go" } ?? ""
             let interest: String = (p?.interestLeft ?? 0) > 0 ? "About \(cur.compact(p?.interestLeft ?? 0)) interest still to come" : ""
             let repaid: Double = l.originalAmount > 0 ? max(0, min(1, 1 - l.balance / l.originalAmount)) : 0
-            return LoanCardSummary(id: l.id, name: l.name, balance: l.balance, repaid: repaid,
+            return LoanCardSummary(id: l.id, name: LoanWords.title(name: l.name, bought: bought[l.id]), balance: l.balance, repaid: repaid,
                                    line: "\(rate) · \(cur.compact(l.monthlyPayment)) a month" + months,
                                    securityText: l.security != nil || l.kind == "lomb" ? "Secured" : "Unsecured",
                                    interestLine: interest, missed: l.int("miss"), currency: cur)
@@ -77,7 +78,7 @@ struct BankLoansTab: View {
             if let s { sheet(s) }
         }
         .navigationDestination(item: $openLoan) { (item: LoanSheetItem) in
-            MBTaskPage(title: "Loan") { LoanDetailSheet(loanID: item.id) }
+            LoanDetailSheet(loanID: item.id)
                 .environment(\.popupClose, { openLoan = nil })
                 .mbPhoneStyle(PhoneApp.bank.look)
         }

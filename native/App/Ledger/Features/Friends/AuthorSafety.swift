@@ -31,23 +31,42 @@ enum AuthorReports {
     }
 }
 
+struct AuthorSafetySheets: ViewModifier {
+    var author: ContentAuthor?
+    @Binding var reporting: ReportTarget?
+    @Environment(OnlineSession.self) private var online: OnlineSession?
+    @Environment(GameStore.self) private var store
+    @State private var pending: PendingAction?
+
+    func body(content: Content) -> some View {
+        content
+            .mbSheet(item: $reporting, title: { _ in "Report or block" }, detent: .page) { (t: ReportTarget) in
+                ReportSheet(target: t, onSend: { (_: ReportTarget, reason: ReportReason, note: String) in
+                    guard let author, let online else { return }
+                    Task { _ = await AuthorReports.send(author, reason: reason, note: note, service: online.service, store: store) }
+                }, title: "Report or block", onBlock: { askBlock() })
+            }
+            .mbConfirm($pending)
+    }
+
+    private func askBlock() {
+        guard let author, let online else { return }
+        pending = PendingAction.online(title: "Block \(author.name)?", effect: "they are removed from your friends and requests, and cannot find you in search or send you requests.",
+                                       button: "Block", destructive: true, tone: .danger, icon: "hand.raised") {
+            Task { await AuthorReports.block(author, service: online.service, store: store) }
+        }
+    }
+}
+
 struct AuthorSafetyButton: View {
     var author: ContentAuthor
     var compact = false
     @Environment(OnlineSession.self) private var online: OnlineSession?
-    @Environment(GameStore.self) private var store
     @State private var reporting: ReportTarget?
-    @State private var pending: PendingAction?
 
     var body: some View {
         if let online, online.isSignedIn, !(author.isPlayer && (author.ref.isEmpty || author.ref == online.accountID)) {
-            label
-                .mbSheet(item: $reporting, title: { _ in "Report or block" }, detent: .page) { (t: ReportTarget) in
-                    ReportSheet(target: t, onSend: { (_: ReportTarget, reason: ReportReason, note: String) in
-                        Task { _ = await AuthorReports.send(author, reason: reason, note: note, service: online.service, store: store) }
-                    }, title: "Report or block", onBlock: { askBlock(online) })
-                }
-                .mbConfirm($pending)
+            label.modifier(AuthorSafetySheets(author: author, reporting: $reporting))
         }
     }
 
@@ -64,12 +83,5 @@ struct AuthorSafetyButton: View {
 
     private func open() {
         reporting = ReportTarget(id: author.ref, name: author.name)
-    }
-
-    private func askBlock(_ online: OnlineSession) {
-        pending = PendingAction.online(title: "Block \(author.name)?", effect: "they are removed from your friends and requests, and cannot find you in search or send you requests.",
-                                       button: "Block", destructive: true, tone: .danger, icon: "hand.raised") {
-            Task { await AuthorReports.block(author, service: online.service, store: store) }
-        }
     }
 }

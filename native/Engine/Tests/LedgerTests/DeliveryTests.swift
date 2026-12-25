@@ -9,6 +9,39 @@ import PlayerMarket
 @testable import Simulation
 
 final class DeliveryTests: XCTestCase {
+    func testServiceHoursFromAbroadAreNotSavedByAHarbourWarehouse() throws {
+        var e = try BuildTestSupport.engine()
+        let id = ScenarioTests.start(&e, "cafe")
+        e.update { s, _, _ in SupplierBook.removeAll(&s, companyID: id) }
+        func sign(_ good: String, price: Double) {
+            e.update { s, _, _ in
+                SupplierBook.put(&s, SupplierContract(id: s.makeID(), companyID: id, good: GoodID(rawValue: good), source: .seller(DeliveryRules.importSeller),
+                                                      sellerName: "Import", unitPrice: price, unitsPerWeek: 10, startWeek: s.week, endWeek: s.week + 13))
+            }
+        }
+        let code = try XCTUnwrap(e.state.company(id)).countryCode
+        sign("accounting", price: 500)
+        XCTAssertNil(e.warehouseReads().first { $0.countryCode == code }?.savers.first, "hours do not pass through a harbour")
+        XCTAssertEqual(e.warehouseReads().first { $0.countryCode == code }?.weeklySaving, 0)
+        sign("flour", price: 10)
+        let read = try XCTUnwrap(e.warehouseReads().first { $0.countryCode == code })
+        XCTAssertEqual(read.weeklyImports, 100, accuracy: 0.001)
+        XCTAssertEqual(read.savers.map(\.goods.count), [1])
+    }
+
+    func testAFreeHarbourSiteCanTakeAWarehouseAndHasAPrice() throws {
+        let e = try BuildTestSupport.engine()
+        let site = try XCTUnwrap(e.freeHarbourSite())
+        let place = try XCTUnwrap(e.cityMap()?.places.first { $0.id == site.placeID })
+        XCTAssertEqual(place.place.area, .harbour)
+        XCTAssertEqual(place.status, .free)
+        XCTAssertTrue(place.place.isLandOnly)
+        XCTAssertNil(place.refusal(building: .warehouse))
+        XCTAssertEqual(site.price, place.price)
+        XCTAssertGreaterThan(site.price, 0)
+        XCTAssertEqual(site.countryCode, e.state.homeCountryCode)
+    }
+
     func testSpeedIsKeptPerSupplierAndNormalIsNotStored() throws {
         var e = try BuildTestSupport.engine()
         XCTAssertEqual(DeliveryRules.speed(e.state, sellerID: "a"), .normal)
@@ -165,7 +198,7 @@ final class DeliveryTests: XCTestCase {
     func testTheChosenDeliverySpeedSetsThePricePaidAndTheDayItArrives() throws {
         var e = try BuildTestSupport.engine()
         let id = ScenarioTests.start(&e, "cafe")
-        e.update { s, _, _ in SupplierBook.removeAll(&s, companyID: id) }
+        e.update { s, _, _ in SupplierBook.removeAll(&s, companyID: id); s.appointManager(personID: 999_999, ofBusiness: id, monthlyWage: 0) }
         let good = GoodID(rawValue: "flour")
         let seller = MarketFiller.owner.computerID
         func buy(_ speed: DeliverySpeed) -> (paid: Double, days: Int) {
@@ -187,5 +220,12 @@ final class DeliveryTests: XCTestCase {
         XCTAssertEqual(normal.days, DeliveryRules.days(.normal, imported: true))
         XCTAssertEqual(fast.days, DeliveryRules.days(.fast, imported: true))
         XCTAssertEqual(cheap.days, DeliveryRules.days(.cheap, imported: true))
+    }
+
+    func testAFreeHarbourSiteSaysWhatTheWarehouseCostsToBuildAndKeep() throws {
+        let e = try BuildTestSupport.engine()
+        let site = try XCTUnwrap(e.freeHarbourSite())
+        XCTAssertGreaterThan(site.buildPrice, 0)
+        XCTAssertGreaterThan(site.monthlyUpkeep, 0)
     }
 }

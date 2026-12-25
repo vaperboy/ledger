@@ -36,7 +36,7 @@ extension FeatureToursTests {
             guard tapID("supplier-sign", wait: 3) else { return .fail("no Sign contract button") }
             pause(1.5)
             guard has("supplier-profile", wait: 1) == false else { return .fail("the profile stayed open after signing") }
-            guard find(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("supplier-cancel-") }) != nil else { return .fail("no Cancel contract on the signed supplier") }
+            guard find(wait: 3, { (h: Hit) -> Bool in h.id == "suppliers-yours" }) != nil else { return .fail("the signed supplier is not marked Yours") }
             return health("supplier signed")
         }
     }
@@ -159,7 +159,7 @@ extension FeatureToursTests {
             return primaryInView("hire-post-ad")
         }
         step("hire: 'How to look' Agency segment switches the action to Engage the agency") {
-            guard openHiring() else { return .skip("hiring screen not reachable") }
+            guard openHiring(), pickFirstRole() else { return .skip("hiring screen not reachable") }
             guard tapWhere(wait: 3, search: true, { $0.type == .button && $0.label.hasPrefix("Agency") }) else { return .skip("no Agency segment") }
             let ok: Bool = has("hire-engage-agency", wait: 2) || has("hire-engage-agency-blocked")
             _ = tapWhere(wait: 3, search: true) { $0.type == .button && $0.label.hasPrefix("Job ad") }
@@ -170,7 +170,7 @@ extension FeatureToursTests {
             guard tapEnabled("hire-post-ad") else { return .fail("Post the ad is not tappable after picking a role") }
             var n = 0
             while n < 3 && popupUp(2) { closePopup(prefer: ["confirm-go"]); n += 1 }
-            return has("back-button", wait: 3) && onScreenText("Hire") ? .pass(n > 0 ? "asked first" : "posted at once") : .fail("posting left the hiring screen: \(signature().text)")
+            return has("back-button", wait: 3) && (has("hire-post-ad", wait: 3) || has("hire-post-ad-blocked")) ? .pass(n > 0 ? "asked first" : "posted at once") : .fail("posting left the hiring screen: \(signature().text)")
         }
         step("hire: the agency brings people to talk to at once") {
             guard openHiring() else { return .skip("hiring screen not reachable") }
@@ -180,10 +180,11 @@ extension FeatureToursTests {
             guard openHiring(), tapID("hire-talk-terms", wait: 4, search: true) else { return .waiting("no applicant waiting") }
             guard find(wait: 12, { $0.id.hasPrefix("chat-answer-") }) != nil else { return .fail("the talk showed no answers: \(signature().text)") }
             var problems: [String] = []
-            if bringIn(answerCard("The going rate"), wait: 4) != nil {
-                for title in ["Below the rate", "Above the rate", "Walk away"] where bringIn(answerCard(title), wait: 2) == nil { problems.append("no '\(title)' answer") }
+            if has("hire-talk-walk", wait: 2) {
+                for title in ["Below usual", "The usual", "Above usual"] where bringIn(answerCard(title), wait: 2) == nil { problems.append("no '\(title)' answer") }
+                if bringIn({ (h: Hit) -> Bool in h.id == "hire-talk-walk" }, wait: 2) == nil { problems.append("no Walk away") }
                 if case .fail(let m) = health("hire talk", clip: false) { problems.append(m) }
-                return problems.isEmpty ? .pass("set terms: three wage tiers") : .fail(problems.joined(separator: "; "))
+                return problems.isEmpty ? .pass("offer page: three wage picks") : .fail(problems.joined(separator: "; "))
             }
             for title in ["Offer the going rate", "Change the terms", "Walk away"] where bringIn(answerCard(title), wait: 4) == nil { problems.append("no '\(title)' answer") }
             if case .fail(let m) = health("hire talk", clip: false) { problems.append(m) }
@@ -194,7 +195,7 @@ extension FeatureToursTests {
         }
         step("hire: Offer the going rate with a tap and the talk answers") {
             guard openHiring(), tapID("hire-talk-terms", wait: 4, search: true) else { return .waiting("no applicant waiting") }
-            guard tapWhere(wait: 4, answerCard("Offer the going rate")) || tapWhere(wait: 2, answerCard("The going rate")) else { return .fail("no going-rate answer") }
+            guard tapWhere(wait: 4, answerCard("Offer the going rate")) || (tapWhere(wait: 2, answerCard("The usual")) && tapID("hire-talk-send", wait: 3)) else { return .fail("no going-rate answer") }
             if find(wait: 1, { $0.id.hasPrefix("chat-hold-") }) != nil { return .fail("the answer still asks for a hold") }
             var n = 0
             while n < 2 && popupUp(1) { closePopup(); n += 1 }

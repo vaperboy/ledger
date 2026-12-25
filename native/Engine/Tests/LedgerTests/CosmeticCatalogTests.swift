@@ -381,8 +381,8 @@ final class CosmeticCatalogTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(all.count, 140)
         for r in all {
             XCTAssertNotNil(r.use, r.id)
-            XCTAssertNotEqual(r.fitsPlayerCard, r.fitsCompany, "\(r.id) fits exactly one place")
-            XCTAssertEqual(r.kindLabel, r.use == .company ? "Company backdrop" : "Profile backdrop", r.id)
+            XCTAssertEqual(r.fitsPlayerCard && r.fitsCompany, r.use == .both, "\(r.id) fits one place unless it is shared")
+            if r.use != .both { XCTAssertEqual(r.kindLabel, r.use == .company ? "Company backdrop" : "Profile backdrop", r.id) }
         }
         XCTAssertGreaterThanOrEqual(all.filter { $0.use == .profile }.count, 60)
         XCTAssertGreaterThanOrEqual(all.filter { $0.use == .company }.count, 60)
@@ -418,5 +418,14 @@ final class CosmeticCatalogTests: XCTestCase {
         XCTAssertEqual(refused, .notOwned)
         p.grantOwned("gold.backdrop.fog")
         XCTAssertEqual(p.equipped["backdrop"], "gold.backdrop.fog")
+    }
+
+    func testAnItemInAnEventBoxSaysItsOwnChanceAndNotOnlyItsRarity() throws {
+        let box = try XCTUnwrap(EventBoxes.box(.eventElite))
+        let legendary = try XCTUnwrap(box.items.compactMap { GoldCosmetics.cosmetic($0) }.first { $0.rarity == .legendary })
+        let odds = try XCTUnwrap(EventBoxes.odds(of: legendary.id, in: .eventElite))
+        XCTAssertEqual(odds.percent, 15)
+        XCTAssertEqual(odds.among, box.items.compactMap { GoldCosmetics.cosmetic($0) }.filter { $0.rarity == .legendary }.count)
+        XCTAssertNil(EventBoxes.odds(of: "nothing", in: .eventElite))
     }
 }

@@ -56,7 +56,7 @@ struct CityStreetScreen: View {
     private func card(_ street: CityStreetCandidate, map: CityMapRead?) -> some View {
         let picked: Bool = chosen == street.street
         let art: ArtShape? = map?.place(street.placeID).flatMap { (place: CityPlaceRead) -> ArtShape? in
-            store.engine.flatMap { CityMapPictures.art(place, slot: ArtSlot(), engine: $0) }
+            store.engine.flatMap { CitySceneKeep.art(place, engine: $0) }
         }
         let shape = RoundedRectangle(cornerRadius: MB.Space.l, style: .continuous)
         return Button {
@@ -122,52 +122,147 @@ struct CityStreetScreen: View {
 struct CityMeasuresScreen: View {
     var placeID: String
     @Environment(GameStore.self) private var store
+    @State private var before: AreaBuildingStatus?
+
+    private static let groups: [(title: String, measures: [AreaMeasure])] = [
+        ("Fewer break-ins", [.alarm, .locks, .cameras]),
+        ("Much less flood damage", [.floodBarrier]),
+        ("Less noise and smoke", [.filters, .solarRoof])
+    ]
 
     var body: some View {
         let ref: AssetRef? = store.engine?.areaRef(placeID: placeID)
         let status: AreaBuildingStatus? = ref.flatMap { store.engine?.areaStatus($0) }
-        VStack(spacing: 0) {
-            BuildHeader(title: "Protect the place")
-            MBScroll(lazy: false) {
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    if let ref, let status {
-                        BuildNote(text: "Insurance here is \(CityAreaText.percent(status.premiumPercent)) of the usual price. Break-in risk \(status.risk.breakIn) of 100, flood risk \(status.risk.flood) of 100.")
-                        ForEach(status.measures) { (option: AreaBuildingStatus.Measure) in measure(option, ref: ref) }
-                    } else {
-                        BuildNote(text: "This place is not yours.")
-                    }
+        MBScroll(lazy: false) {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                hero(ref.flatMap { store.engine?.cityPlace(of: $0)?.address } ?? "")
+                if let ref, let status {
+                    owned(ref, status: status)
+                } else {
+                    PlaceHeadline(title: "This place is not yours.", sentence: "You can protect the places you own.")
+                    Button("See my places") { store.selectTab(.build, resetRoot: true) }
+                        .buttonStyle(BuildButtonStyle())
+                        .accessibilityIdentifier("city-measures-places")
                 }
-                .padding(.horizontal, MB.Space.page)
-                .padding(.bottom, MB.Space.page)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buildPage()
         .accessibilityIdentifier("city-measures-page")
     }
 
-    @ViewBuilder private func measure(_ option: AreaBuildingStatus.Measure, ref: AssetRef) -> some View {
-        let words = Self.words(option.measure)
-        CityAreaRow(icon: option.fitted ? .check : .shield, tint: option.fitted ? MB.gain : MB.ink, title: words.title, detail: words.detail,
-                    value: option.fitted ? "Fitted" : store.engine?.homeCurrency.amount(option.cost) ?? "")
-        if !option.fitted {
-            Button("Fit \(words.title.lowercased())") {
-                if store.act({ (e: inout GameEngine) in e.fitAreaMeasure(option.measure, on: ref) }) != true {
-                    store.show("Not enough cash for this.", tone: "warn")
-                }
+    private func hero(_ address: String) -> some View {
+        PlaceHero(title: "Protect the place", subtitle: address) {
+            PlaceArtLayer(key: .city(placeID)) {
+                MBIconView(.building, size: MB.Icon.l, color: MB.inkSoft).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .buttonStyle(BuildButtonStyle(kind: .outline))
-            .accessibilityIdentifier("city-measure-\(option.measure.rawValue)")
         }
     }
 
-    static func words(_ measure: AreaMeasure) -> (title: String, detail: String) {
+    @ViewBuilder private func owned(_ ref: AssetRef, status: AreaBuildingStatus) -> some View {
+        let cash: Double = store.engine?.state.cash ?? 0
+        PlaceHeadline(title: headline(status), sentence: "You have \(store.buildMoney(cash)) \(before == nil ? "in cash" : "left").")
+        PlaceFacts(facts: facts(status))
+            .padding(.vertical, MB.Space.s)
+            .overlay(alignment: .top) { MBHairline() }
+        ForEach(Self.groups.indices, id: \.self) { (index: Int) in
+            let group: (title: String, measures: [AreaMeasure]) = Self.groups[index]
+            VStack(alignment: .leading, spacing: 0) {
+                Text(group.title).mbFace(15, 700, MB.gain).accessibilityAddTraits(.isHeader)
+                let options: [AreaBuildingStatus.Measure] = status.measures.filter { group.measures.contains($0.measure) }
+                ForEach(options) { (option: AreaBuildingStatus.Measure) in
+                    if option.id != options.first?.id { MBHairline() }
+                    measure(option, ref: ref, cash: cash)
+                }
+            }
+        }
+    }
+
+    private func headline(_ status: AreaBuildingStatus) -> String {
+        if let before, status.premiumPercent < before.premiumPercent { return "Insurance just got cheaper." }
+        if status.premiumPercent > 100 { return "Insurance costs more here." }
+        return status.premiumPercent < 100 ? "Insurance costs less here." : "Insurance costs the usual price here."
+    }
+
+    private func facts(_ status: AreaBuildingStatus) -> [PlaceFact] {
+        let premium: String = CityAreaText.percent(status.premiumPercent)
+        let oldPremium: String? = before.flatMap { $0.premiumPercent == status.premiumPercent ? nil : CityAreaText.percent($0.premiumPercent) }
+        let oldBreakIn: Int? = before.flatMap { $0.risk.breakIn == status.risk.breakIn ? nil : $0.risk.breakIn }
+        let oldFlood: Int? = before.flatMap { $0.risk.flood == status.risk.flood ? nil : $0.risk.flood }
+        return [
+            PlaceFact(value: premium, label: "of the usual price", note: oldPremium.map { "was \($0)" } ?? ""),
+            PlaceFact(value: "\(status.risk.breakIn) of 100", label: "break-in risk", note: oldBreakIn.map { "was \($0)" } ?? ""),
+            PlaceFact(value: "\(status.risk.flood) of 100", label: "flood risk", note: oldFlood.map { "was \($0)" } ?? "")
+        ]
+    }
+
+    private func measure(_ option: AreaBuildingStatus.Measure, ref: AssetRef, cash: Double) -> some View {
+        let title: String = Self.title(option.measure)
+        let short: Bool = !option.fitted && cash < option.cost
+        return HStack(spacing: MB.Space.m) {
+            MBIconView(Self.icon(option.measure), size: MB.Icon.m, color: MB.gain)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(title).mbFace(16, 700, MB.ink)
+                if !option.fitted {
+                    Text(store.buildMoney(option.cost) + Self.extra(option.measure)).mbFace(13, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+                if short { Text("Not enough cash for this.").mbFace(13, 500, MB.loss).fixedSize(horizontal: false, vertical: true) }
+            }
+            Spacer(minLength: MB.Space.s)
+            if option.fitted {
+                HStack(spacing: MB.Space.xs) {
+                    MBIconView(.check, size: MB.Icon.s, color: MB.gain)
+                    Text("Fitted").mbFace(14, 700, MB.gain)
+                }
+            } else {
+                Button("Fit") { fit(option.measure, on: ref) }
+                    .buttonStyle(BuildButtonStyle())
+                    .fixedSize()
+                    .disabled(short)
+                    .accessibilityLabel("Fit \(title.lowercased())")
+                    .accessibilityIdentifier("city-measure-\(option.measure.rawValue)")
+            }
+        }
+        .padding(.vertical, MB.Space.s)
+        .frame(minHeight: MB.Space.touch)
+    }
+
+    private func fit(_ measure: AreaMeasure, on ref: AssetRef) {
+        let held: AreaBuildingStatus? = store.engine?.areaStatus(ref)
+        if store.act({ (e: inout GameEngine) in e.fitAreaMeasure(measure, on: ref) }) != true {
+            store.show("Not enough cash for this.", tone: "warn")
+        } else if before == nil {
+            before = held
+        }
+    }
+
+    static func title(_ measure: AreaMeasure) -> String {
         switch measure {
-        case .alarm: return ("Alarm", "Fewer break-ins")
-        case .locks: return ("Locks", "Fewer break-ins")
-        case .cameras: return ("Cameras", "Fewer break-ins")
-        case .floodBarrier: return ("Flood barrier", "Much less flood damage")
-        case .filters: return ("Filter", "Less noise and smoke for the neighbours")
-        case .solarRoof: return ("Solar roof", "Less smoke from power use")
+        case .alarm: return "Alarm"
+        case .locks: return "Locks"
+        case .cameras: return "Cameras"
+        case .floodBarrier: return "Flood barrier"
+        case .filters: return "Filter"
+        case .solarRoof: return "Solar roof"
+        }
+    }
+
+    private static func extra(_ measure: AreaMeasure) -> String {
+        switch measure {
+        case .filters: return ", kinder to the neighbours"
+        case .solarRoof: return ", less smoke only"
+        default: return ""
+        }
+    }
+
+    private static func icon(_ measure: AreaMeasure) -> MBIcon {
+        switch measure {
+        case .alarm: return .bell
+        case .locks: return .lock
+        case .cameras: return .eye
+        case .floodBarrier: return .rain
+        case .filters: return .filter
+        case .solarRoof: return .sun
         }
     }
 }

@@ -62,10 +62,36 @@ final class NavStoreTests: XCTestCase {
         XCTAssertEqual(store.phonePath, [.app(.profile), .customise, .goldPacks])
     }
 
-    func testOtherWaysInTheStoreOpensTheStoreFront() throws {
-        let page = try source("Features/Season/PremiumPassPage.swift")
-        XCTAssertTrue(page.contains("store.openStore()"))
-        XCTAssertFalse(page.contains("store.selectTab(.custom)"))
+    func testAPrizeAndItsChancesOpenOverTheBoxAndBackReturnsToIt() {
+        for page in [NavRoute.storeLook("card.navy"), .boxChances(.cabinet)] {
+            let store = GameStore()
+            store.tab = .custom
+            store.push(.box(.cabinet))
+            store.push(page)
+            XCTAssertEqual(store.path(for: .custom), [.box(.cabinet), page])
+        }
+    }
+
+    func testBoxOddsAndPremiumOpenOverTheBattlePass() {
+        for page in [NavRoute.boxChances(.free), .storePage(.pass)] {
+            let store = GameStore()
+            store.tab = .company
+            store.setPath([.app(.goals)], for: .company)
+            store.push(page, hereWhenLocked: true)
+            XCTAssertEqual(store.tab, .company)
+            XCTAssertEqual(store.path(for: .company), [.app(.goals), page])
+        }
+    }
+
+    func testTheFreeGoldRaceRowAsksRankingsForTheFriendsRace() throws {
+        let store = GameStore()
+        store.tab = .custom
+        store.setPath([.storePage(.freeGold)], for: .custom)
+        store.openFriendRace()
+        XCTAssertEqual(store.path(for: .custom), [.storePage(.freeGold), .appTab(.board)])
+        XCTAssertTrue(store.takeFriendRaceRequest())
+        XCTAssertFalse(store.takeFriendRaceRequest())
+        XCTAssertTrue(try source("Features/Rankings/RankingsBoards.swift").contains("takeFriendRaceRequest()"))
     }
 
     func testUseNowAsksTheWardrobeForTheThingBought() throws {
@@ -108,16 +134,22 @@ final class NavStoreTests: XCTestCase {
     }
 
     func testAFailedAdSaysSo() throws {
-        XCTAssertTrue(try source("Features/Store/StoreApp.swift").contains("AdCoordinator.missedLine"))
-        XCTAssertTrue(try source("Features/Paywall/PaywallView.swift").contains("AdCoordinator.missedLine"))
+        XCTAssertTrue(try source("Features/Store/StorePages.swift").contains("AdCoordinator.missedLine"))
         XCTAssertTrue(try source("Features/Store/AdGoldBubble.swift").contains("Ad did not finish"))
     }
 
-    func testTheWardrobeHoldsTheChosenCompanyAndTabs() throws {
-        let view = try source("Features/Wardrobe/WardrobeView.swift")
-        XCTAssertTrue(view.contains("WardrobeBusinessPart(companyID: $companyID)"))
-        XCTAssertTrue(view.contains("tab: $youTab"))
-        XCTAssertTrue(view.contains("tab: $lookTab"))
+    func testTheWardrobeAsksForThePageThatHoldsTheThing() {
+        XCTAssertEqual(MyLookAsk.make(part: .appLook, youTab: nil, lookTab: .card).route, .stage(.card, nil))
+        XCTAssertEqual(MyLookAsk.make(part: .appLook, youTab: nil, lookTab: .background).route, .stage(.home, nil))
+        XCTAssertNil(MyLookAsk.make(part: .businesses, youTab: nil, lookTab: nil).route)
+        XCTAssertEqual(MyLookAsk.make(part: .you, youTab: .backdrop, lookTab: nil).route, .stage(.profile, nil))
+        XCTAssertEqual(MyLookAsk.make(part: .you, youTab: .flair, lookTab: nil).route, .name(nil))
+        XCTAssertEqual(MyLookAsk.make(part: .appLook, youTab: nil, lookTab: .card, pickedID: "card.x").route, .stage(.card, "card.x"))
+        XCTAssertEqual(MyLookAsk.make(part: .you, youTab: .flair, lookTab: nil, pickedID: "flair.x").route, .name("flair.x"))
+        XCTAssertNil(MyLookAsk.make(part: .appLook, youTab: nil, lookTab: nil).route)
+        let hair = MyLookAsk.make(part: .you, youTab: .hair, lookTab: nil)
+        XCTAssertEqual(hair.tab, .hair)
+        XCTAssertNil(hair.route)
     }
 
     func testEveryStorePageHasASharedWayOut() throws {
@@ -127,11 +159,13 @@ final class NavStoreTests: XCTestCase {
             ("Features/Store/BoxStage.swift", "MBRoundButton(icon: .close"),
             ("Features/Store/StoreOfferPage.swift", "MBRoundButton(icon: .back"),
             ("Features/Store/PurchasePage.swift", "MBRoundButton(icon: .back"),
-            ("Features/Paywall/PaywallView.swift", "PurchasePageShell(close:"),
+            ("Features/Store/StoreLookPage.swift", ".mbScreen("),
+            ("Features/Store/StorePages.swift", ".mbScreen("),
             ("Features/Cosmetics/CosmeticTryOn.swift", "MBRoundButton(icon: .back"),
             ("Features/Wardrobe/WardrobeView.swift", ".mbScreen("),
-            ("Features/Wardrobe/WardrobeBusinessPart.swift", ".mbScreen("),
-            ("Features/Wardrobe/CompanyLookStudio.swift", ".mbScreen(")
+            ("Features/Wardrobe/MyLookPages.swift", ".mbScreen("),
+            ("Features/Wardrobe/CompanyLookPage.swift", ".mbScreen("),
+            ("Features/Wardrobe/CompanyLookPages.swift", ".mbScreen(")
         ]
         for (path, control) in pages {
             XCTAssertTrue(try source(path).contains(control), path)

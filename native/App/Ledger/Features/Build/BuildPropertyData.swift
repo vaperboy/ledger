@@ -22,14 +22,14 @@ enum PropertyGroup: String, CaseIterable, Sendable {
 }
 
 enum PropertyFilter: String, CaseIterable, Sendable {
-    case all = "All", land = "Land", building = "Building", rentedOut = "Rented out"
+    case all = "All", land = "Land", building = "Being built", buildings = "Buildings", rentedOut = "Rented out"
 
     func keeps(_ thing: PropertyThing) -> Bool {
-        switch self {
-        case .all: return true
-        case .land: return thing.isLand
-        case .building: return thing.isSite
-        case .rentedOut: return thing.group == .rentedOut
+        switch thing.status {
+        case .emptyPlot: return self == .all || self == .land
+        case .building: return self == .all || self == .building
+        case .plotLet, .rentedOut: return self == .all || self == .rentedOut
+        case .business, .livedIn, .empty: return self == .all || self == .buildings
         }
     }
 }
@@ -155,6 +155,8 @@ struct BuildRootSummary: ScreenSummary {
     var homeCityID: String = ""
     var homeCityName: String = ""
     var places: [OfferedPlace] = []
+    var towns: [CityTownFact] = []
+    var homeCountryCode: String = ""
 
     var things: [PropertyThing] { cities.flatMap { $0.things } }
     var isEmpty: Bool { things.isEmpty }
@@ -162,6 +164,7 @@ struct BuildRootSummary: ScreenSummary {
     func city(_ id: String) -> PropertyCityView {
         if let found = cities.first(where: { $0.id == id }) { return found }
         if let place = places.first(where: { $0.cityID == id }) { return PropertyCityView(id: id, name: place.cityName, things: []) }
+        if let town = towns.first(where: { $0.id == id }) { return PropertyCityView(id: id, name: town.name, things: []) }
         if let home = cities.first(where: { $0.id == homeCityID }), !home.things.isEmpty { return home }
         if let first = cities.first(where: { !$0.things.isEmpty }) { return first }
         return PropertyCityView(id: homeCityID, name: homeCityName, things: [])
@@ -190,6 +193,8 @@ struct BuildRootSummary: ScreenSummary {
         s.places = OfferedPlace.all(e, towns: towns)
         s.homeCityID = e.homeBuildCityID
         s.homeCityName = e.buildCities().first { $0.id == e.homeBuildCityID }?.name ?? ""
+        s.homeCountryCode = e.state.homeCountryCode
+        s.towns = e.cityTownFacts(map: map)
         return s
     }
 }

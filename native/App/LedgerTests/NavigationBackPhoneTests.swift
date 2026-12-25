@@ -29,6 +29,21 @@ final class NavigationBackPhoneTests: XCTestCase {
         XCTAssertTrue(BankApp.backGoesToAccount(.tax, linked: BankApp.linkedTab(.tax, alreadyShown: true)))
     }
 
+    func testBackFromACompanyPickedInAtlasReturnsToTheCompanyList() throws {
+        XCTAssertTrue(AtlasApp.stepsBackToCompanies(pickedFromList: true, companies: 2))
+        XCTAssertFalse(AtlasApp.stepsBackToCompanies(pickedFromList: false, companies: 2))
+        XCTAssertFalse(AtlasApp.stepsBackToCompanies(pickedFromList: true, companies: 1))
+        let atlas = try source("Features/Insurance/AtlasApp.swift")
+        XCTAssertTrue(atlas.contains(".mbBack(stepsToCompanies"), "the back button")
+        XCTAssertTrue(atlas.contains("step: { reopenCompanies() }"), "the edge swipe")
+    }
+
+    func testTheBankTaxTabStepsBackByButtonAndBySwipe() throws {
+        let account = try source("Features/Bank/BankAccountView.swift")
+        XCTAssertTrue(account.contains(".mbBack(stepsToAccount"), "the back button")
+        XCTAssertTrue(account.contains(".swipeBackEnabled(canStep: { tabActive && stepsToAccount }"), "the edge swipe")
+    }
+
     func testNewsChosenInTheInboxStepsBackToTheMessages() {
         let selection = PhoneTabSelection(app: .inbox, tab: nil, memory: [:])
         selection.tab = .news
@@ -74,7 +89,6 @@ final class NavigationBackPhoneTests: XCTestCase {
             ("Features/Bank/MoneyTroublePage.swift", "struct BankLoansPage", ".mbScreen("),
             ("Features/Bank/MoneyTroublePage.swift", "struct MoneyTroublePage", ".mbScreen("),
             ("Features/Bank/BankAccountView.swift", "struct BankAccountScreen", ".mbScreen("),
-            ("Features/Homes/HouseScreen.swift", "struct HomesForSalePage", ".mbScreen("),
             ("Features/Homes/HouseScreen.swift", "struct HouseListPage", ".mbScreen("),
             ("Features/Homes/HomePages.swift", "struct HomeOfferPage", ".mbScreen("),
             ("Features/Homes/HomeDesigns.swift", "struct HomeDesignsPage", ".mbScreen("),
@@ -97,7 +111,7 @@ final class NavigationBackPhoneTests: XCTestCase {
     }
 
     func testTheStepsInsideAPageAreWiredToTheHeaderBack() throws {
-        XCTAssertTrue(try source("Features/Homes/HouseScreen.swift").contains(".mbBack(choosing ?"))
+        XCTAssertTrue(try source("Features/Marketplace/MarketplaceApp.swift").contains("chooseCountry: { open(.trade(.country)) }"))
         XCTAssertTrue(try source("Features/Market/MarketApp.swift").contains(".mbBack(trade == nil ?"))
         XCTAssertTrue(try source("Features/Bank/BankAccountView.swift").contains(".mbBack(stepsToAccount ?"))
         XCTAssertTrue(try source("Features/News/NewsView.swift").contains(".mbBack(selection.stepsBackToInbox ?"))

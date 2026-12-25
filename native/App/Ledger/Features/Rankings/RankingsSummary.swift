@@ -26,6 +26,7 @@ struct RankBoardSummary: Equatable {
     var around: [RankRowLine]
     var you: RankRowLine?
     var next: RankNext?
+    var best: [RankRowLine] = []
 }
 
 struct RankNext: Equatable {

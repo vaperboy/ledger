@@ -95,11 +95,6 @@ struct ContractDealScreen: View {
         HStack(spacing: MB.Space.s) {
             Text("Draw your signature").mbFace(14, 600, MB.ink, .title)
             Spacer(minLength: MB.Space.s)
-            Button("Start over") { signing.ink = SignatureInk() }
-                .mbFace(13, 600, MB.brass)
-                .frame(minHeight: MB.Space.touch)
-                .disabled(sealed != nil)
-                .accessibilityIdentifier("contract-sign-clear")
         }
         if sealed == nil {
             MBSignaturePad(ink: $signing.ink)
@@ -149,7 +144,7 @@ struct ContractDealScreen: View {
     }
 
     private func permitThenSign() {
-        guard case .construction(let plot, let kind, let floors, _) = purchase else {
+        guard case .construction(let plot, let kind, let floors, _, _) = purchase else {
             signingSheet = true
             return
         }
@@ -248,7 +243,7 @@ struct ContractDealScreen: View {
             stamped = true
             await MBMotion.sleep(MBMotion.sweep)
             if let company = outcome.companyID, let made = store.engine.flatMap({ (e: GameEngine) -> ContractPurchase.Founded? in target.founded(e) }) {
-                CompanyFounding.celebrate(companyID: company, tradeID: made.tradeID, cityID: made.cityID, cost: nil, cashBefore: cashBefore, first: first, store: store)
+                CompanyFounding.celebrate(companyID: company, tradeID: made.tradeID, cityID: made.cityID, cost: nil, funded: first, cashBefore: cashBefore, first: first, store: store)
                 store.popToRoot(store.tab)
             } else {
                 land(.contract(outcome.contractID))

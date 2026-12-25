@@ -50,6 +50,7 @@ struct NextUpCard: View {
                 .fill(LinearGradient(colors: [glow.opacity(0.35), glow.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing))
         }
         .animation(MBMotion.enter, value: next.id)
+        .reportsGoalFrame(next.id)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("goals-next-up")
     }
@@ -104,7 +105,7 @@ struct NextUpCard: View {
 
     private func words(_ m: MissionCardSummary) -> String {
         MissionCardSummary.words(progress: m.progress, target: m.target, money: m.entry.money) { (v: Double) -> String in
-            store.engine?.homeCurrency.amount(v) ?? Int(v).formatted()
+            store.engine?.homeCurrency.amount(v) ?? Int(v).whole
         }
     }
 

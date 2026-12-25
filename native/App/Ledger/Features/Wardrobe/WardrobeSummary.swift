@@ -12,8 +12,6 @@ enum WardrobeArt: Equatable, Sendable {
     case flair(SeasonReward)
     case swatch(Int)
     case skin(MBSkinItem)
-    case emblem(EmblemSpec)
-    case logo(String)
 }
 
 struct WardrobeItem: Equatable, Identifiable, Sendable {
@@ -49,12 +47,7 @@ private enum WardrobeHow {
         return out
     }
 
-    static func price(_ id: String) -> Int? {
-        guard let c = GoldCosmetics.cosmetic(id), c.source == .store else { return nil }
-        return StoreRotation.price(c)
-    }
-
-    static func passText(_ s: SeasonReward) -> String { "Season Pass tier \(s.tier)" + (s.premium ? ", premium track" : "") }
+    static func passText(_ s: SeasonReward) -> String { "Season Pass step \(s.tier)" + (s.premium ? ", premium track" : "") }
 
     private static func entry(_ g: GoldCosmetic) -> Entry {
         switch g.source {
@@ -114,6 +107,7 @@ struct WardrobeSummary: ScreenSummary {
     @MainActor
     static func make(local: ProfileLocal, season: SeasonModel, avatars: AvatarModel, cabinet: Cabinet, look: AvatarLook) -> WardrobeSummary {
         let own: AvatarOwnership = AvatarOwnership()
+        let prices = StorePrices()
         let shown: Set<String> = AvatarParts.shown()
         let worn: AvatarLook = local.avatar
         let pass: SeasonPass = season.pass
@@ -127,7 +121,7 @@ struct WardrobeSummary: ScreenSummary {
             let owned: Bool = own.owns(itemID)
             let source: WardrobeSource = WardrobeHow.table[itemID]?.source ?? .other
             return WardrobeItem(id: itemID, title: title, owned: owned, worn: isWorn && owned, how: owned ? "" : own.how(itemID), source: source,
-                                rarity: MBRarity(box), art: art, price: owned ? nil : WardrobeHow.price(itemID))
+                                rarity: MBRarity(box), art: art, price: owned ? nil : prices.price(itemID))
         }
 
         func sorted(_ list: [WardrobeItem]) -> [WardrobeItem] {
@@ -169,7 +163,7 @@ struct WardrobeSummary: ScreenSummary {
                 let entry: WardrobeHow.Entry? = WardrobeHow.table[r.id]
                 return WardrobeItem(id: r.id, title: r.title, owned: isOwned, worn: equipped == r.id, how: isOwned ? "" : entry?.how ?? "Not available yet",
                                     source: entry?.source ?? .other, rarity: rarity(r), art: kind == .backdrop ? .backdrop(r) : .flair(r),
-                                    price: isOwned ? nil : WardrobeHow.price(r.id))
+                                    price: isOwned ? nil : prices.price(r.id))
             })
         }
 

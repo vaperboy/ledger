@@ -60,6 +60,10 @@ public struct LoanRecord: Equatable, Sendable, Identifiable {
     public var thisMonthSettled: Bool
     public var arrangementFee: Double
     public var payoutAccount: String
+    public var toLoan: Double = 0
+    public var toInterest: Double = 0
+    public var boughtName: String? = nil
+    public var usedAt: String? = nil
 }
 
 public extension GameEngine {
@@ -87,7 +91,7 @@ public extension GameEngine {
             return LoanExample(termMonths: t, monthlyPayment: q.monthlyPayment, totalInterest: q.totalInterest)
         } : []
         var conditions = [
-            "The loan owed is the full amount you choose; the arrangement fee of \(Figures.percent(probe.feeRate, decimals: 2)) is taken when the money is paid out.",
+            "The loan owed is the full amount you choose; the arrangement fee of \(Figures.percent(probe.feeRate, decimals: 3)) is taken when the money is paid out.",
             "Interest follows the central bank rate plus the bank's margin for credit band \(offer.creditBand). The instalment is re-worked every month at that month's rate.",
             "Instalments are taken on the last day of each month. A payment the account cannot cover lowers the credit score.",
         ]
@@ -126,7 +130,7 @@ public extension GameEngine {
         var cursor = Self.monthEndDate(fromWeek: week)
         var balance = l.balance
         var rows: [LoanScheduleRow] = []
-        let n = max(1, inst.monthsLeft)
+        let n = max(1, loanMonthsLeft(loanID: loanID) ?? inst.monthsLeft)
         for k in 1...n {
             if k > 1 { cursor = Self.monthEndDate(fromWeek: cursor.week + 1) }
             let interest = balance * inst.yearlyRate / 12
@@ -137,6 +141,15 @@ public extension GameEngine {
             if balance < 1 { break }
         }
         return rows
+    }
+
+    static func machineName(of loanName: String) -> String? {
+        let prefix = "Machine finance: "
+        return loanName.hasPrefix(prefix) ? String(loanName.dropFirst(prefix.count)) : nil
+    }
+
+    func paymentShortfall() -> Double {
+        loanRecords().filter { !$0.thisMonthSettled }.map { jsRound($0.instalment) - state.cash }.max().map { max(0, $0) } ?? 0
     }
 
     func loanRecords() -> [LoanRecord] {
@@ -150,10 +163,12 @@ public extension GameEngine {
             let app = l.value("app")
             return LoanRecord(id: l.id, number: "LN-\(String(format: "%05d", l.id))", name: l.name, kind: l.kind, lender: "Bank",
                               borrowerName: state.player.name, security: l.security,
-                              principal: l.originalAmount, balance: l.balance, yearlyRate: inst.yearlyRate, termMonths: l.termMonths, monthsLeft: inst.monthsLeft,
+                              principal: l.originalAmount, balance: l.balance, yearlyRate: inst.yearlyRate, termMonths: l.termMonths, monthsLeft: loanMonthsLeft(loanID: l.id) ?? inst.monthsLeft,
                               startWeek: l.startWeek, startDateText: GameCalendar.dateString(week: l.startWeek), instalment: inst.total,
                               nextInstalmentText: GameCalendar.dateString(week: next.week, dayOffset: next.day), thisMonthSettled: settled,
-                              arrangementFee: app["fee"].double, payoutAccount: app["into"].isNull ? "current" : app["into"].string)
+                              arrangementFee: app["fee"].double, payoutAccount: app["into"].isNull ? "current" : app["into"].string,
+                              toLoan: inst.principal, toInterest: inst.interest,
+                              boughtName: Self.machineName(of: l.name), usedAt: l.security.flatMap { state.holdings.record($0)?.usedBy }.flatMap { state.company($0)?.name })
         }
     }
 }

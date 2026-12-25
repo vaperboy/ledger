@@ -38,11 +38,7 @@ struct BrandBlock: View {
 
 struct BrandPage: View {
     @Environment(GameStore.self) var store
-    @Environment(\.dismiss) private var dismiss
     var brandID: String
-    @State private var comparison: FranchiseComparison?
-    @State private var tried = false
-    @State private var years: Double = 3
     @State private var signing = false
 
     var body: some View {
@@ -51,25 +47,64 @@ struct BrandPage: View {
                let shelf = store.memo("summary.franchiseShelf", { (g: GameEngine) -> FranchiseShelfSummary in FranchiseShelfSummary.make(g) }),
                let line = shelf.lines.first(where: { $0.id == brandID }) {
                 BrandBlock(line: line, hero: true)
-                compare(b, e.homeCurrency)
-                if let rules = e.franchiseRules(brandID: brandID) { decides(b, rules) }
-                FranchiseBrandRow(line: line) { _ in signing = true }
-                Button("Open my own instead") { MBHaptics.play(.tick); dismiss() }
-                    .buttonStyle(MBQuietButtonStyle(role: .cancel))
-                    .accessibilityIdentifier("franchise-own")
+                Text("\(b.tierDescription), \(b.units) \(b.units == 1 ? "shop" : "shops")").mbText(.caption, color: MB.inkSoft)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                CityPageHeading(title: "Open a \((e.data.catalog[b.tradeID]?.name ?? "business").lowercased()) people know",
+                                text: "You run the shop. \(b.name) lends you its name, for a price.")
+                HStack(alignment: .top, spacing: MB.Space.m) {
+                    FranchiseHalfTile(label: "to join, paid once", value: line.entryText)
+                    FranchiseHalfTile(label: "of all you sell", value: Figures.percent(b.royalty + b.marketingFund, decimals: 1))
+                    FranchiseHalfTile(label: "you promise to stay", value: "\(b.termYears) \(b.termYears == 1 ? "year" : "years")")
+                }
+                door("Brand or your own name?", "See the money side by side", id: "franchise-compare") { BrandComparePage(brandID: brandID) }
+                door("What \(b.name) decides", "You run it. The brand sets the look.", id: "franchise-decides") { BrandDecidesPage(brandID: brandID) }
+                FranchiseBrandRow(line: line, onApply: { _ in signing = true }, onOwn: { openOwn(b.tradeID) })
             } else {
                 MBEmptyState.nothingFound(title: "This brand no longer takes people on")
             }
         }
         .navigationDestination(isPresented: $signing) {
             if let b = store.engine?.franchiseBrand(brandID) {
-                PaperSignPage(title: "Franchise application", heading: "Application to \(b.name)") {
+                PaperSignPage(title: "Franchise application", heading: "Ask to join \(b.name)") {
                     FranchiseApplySheet(draft: FranchiseApplyDraft(id: b.id, name: b.name)) { signing = false }
                 }
                 .environment(store)
             }
         }
         .mbScreen(title: store.engine?.franchiseBrand(brandID)?.name ?? "Brand", showsBack: true)
+    }
+
+    private func openOwn(_ tradeID: String) {
+        MBHaptics.play(.tick)
+        store.foundingTrade = tradeID
+        store.popToRoot(store.tab)
+        store.push(.newCompany)
+    }
+
+    private func door<D: View>(_ title: String, _ detail: String, id: String, @ViewBuilder to: () -> D) -> some View {
+        NavigationLink(destination: to()) {
+            MBRow(title: title, subtitle: detail, chevron: true)
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier(id)
+    }
+}
+
+struct BrandComparePage: View {
+    @Environment(GameStore.self) var store
+    @Environment(\.dismiss) private var dismiss
+    var brandID: String
+    @State private var comparison: FranchiseComparison?
+    @State private var tried = false
+    @State private var years = 3
+
+    var body: some View {
+        MBScroll {
+            if let e = store.engine, let b = e.franchiseBrand(brandID) {
+                compare(b, e.homeCurrency)
+            }
+        }
+        .mbScreen(title: "Brand or own name?", showsBack: true)
         .task(id: brandID) { await load() }
     }
 
@@ -85,9 +120,9 @@ struct BrandPage: View {
 
     @ViewBuilder private func compare(_ b: FranchiseBrands.Brand, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Brand or own name?").mbText(.cardTitle)
             if let c = comparison {
-                let week: Int = min(c.weeks - 1, Int(years) * 52)
+                let week: Int = min(c.weeks - 1, years * 52)
+                CityPageHeading(title: verdictTitle(b, c, week, cur))
                 Chart {
                     ForEach(Array(stride(from: 0, through: week, by: 4)), id: \.self) { (w: Int) in
                         LineMark(x: .value("Week", w), y: .value("Money", c.money(brandSide: true, week: w)), series: .value("Side", b.name))
@@ -100,20 +135,18 @@ struct BrandPage: View {
                 .chartYAxis(.hidden)
                 .chartXAxis(.hidden)
                 .frame(height: 120)
-                .accessibilityLabel("Money made over \(Int(years)) years, brand against own name")
-                HStack(spacing: MB.Space.s) {
-                    Text("Years: \(Int(years))").mbText(.caption, color: MB.inkSoft)
-                    Spacer(minLength: MB.Space.s)
-                    MBStepper(value: $years, range: 1...Double(FranchiseTrial.years), label: "Years")
-                }
+                .accessibilityLabel("Money made over \(years) years, brand against own name")
+                MBSegmented(selection: $years, items: Array(1...FranchiseTrial.years), title: { "\($0) \($0 == 1 ? "year" : "years")" }, label: "Years",
+                            identifier: { "franchise-years-\($0)" })
                 total(b.name, c, true, week, cur, MB.brass)
                 total("Own name", c, false, week, cur, MB.inkSoft)
-                Text(verdict(b, c, week, cur)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Text("A test run with nobody steering it. Not a promise.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             } else if tried {
                 Text("This trade cannot be tried out ahead here.").mbText(.caption, color: MB.inkSoft)
             } else {
                 MBSkeletonCard(kind: .wide)
             }
+            back(b)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -131,27 +164,57 @@ struct BrandPage: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func verdict(_ b: FranchiseBrands.Brand, _ c: FranchiseComparison, _ week: Int, _ cur: Currency) -> String {
+    private func verdictTitle(_ b: FranchiseBrands.Brand, _ c: FranchiseComparison, _ week: Int, _ cur: Currency) -> String {
         let gap: Double = c.money(brandSide: true, week: week) - c.money(brandSide: false, week: week)
         let lead: String = gap >= 0 ? "\(b.name) ends \(cur.compact(gap)) ahead" : "Your own name ends \(cur.compact(-gap)) ahead"
-        return lead + " after \(week / 52) \(week / 52 == 1 ? "year" : "years"). A trial run left alone, not a promise."
+        return lead + " after \(week / 52) \(week / 52 == 1 ? "year" : "years")"
+    }
+
+    private func back(_ b: FranchiseBrands.Brand) -> some View {
+        Button("Back to \(b.name)") { dismiss() }
+            .buttonStyle(MBSecondaryButtonStyle(size: .large))
+            .accessibilityIdentifier("franchise-back")
+    }
+}
+
+struct BrandDecidesPage: View {
+    @Environment(GameStore.self) var store
+    @Environment(\.dismiss) private var dismiss
+    var brandID: String
+
+    var body: some View {
+        MBScroll {
+            if let e = store.engine, let b = e.franchiseBrand(brandID), let rules = e.franchiseRules(brandID: brandID) {
+                CityPageHeading(title: "You run it. \(b.name) sets the look.", text: "This holds for \(b.termYears) \(b.termYears == 1 ? "year" : "years").")
+                decides(b, rules)
+                Button("Back to \(b.name)") { dismiss() }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("franchise-back")
+            }
+        }
+        .mbScreen(title: "Who decides", showsBack: true)
     }
 
     private func decides(_ b: FranchiseBrands.Brand, _ rules: FranchiseRules) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("What \(b.name) decides").mbText(.cardTitle)
-                .padding(.bottom, MB.Space.xs)
-            row("Name on the sign", "Theirs")
-            ForEach(rules.ways, id: \.self) { (w: String) in row(w, "Theirs") }
+            group("\(b.name) decides")
+            row("Name on the sign", b.name)
+            ForEach(rules.ways, id: \.self) { (w: String) in row(w, b.name) }
             if let channels = rules.channels {
-                row("Adverts", channels.isEmpty ? "Theirs" : "Only " + channels.joined(separator: ", "))
+                row("Adverts", channels.isEmpty ? b.name : "Only " + channels.joined(separator: ", "))
             }
-            row("Fee on sales", Figures.percent(b.royalty, decimals: 1))
+            group("You pay")
+            row("Fee on sales", Figures.percent(b.royalty, decimals: 1) + " of sales")
             row("Shared marketing fund", Figures.percent(b.marketingFund, decimals: 1) + " of sales")
+            group("You decide")
             row("Place, team and hours", "Yours")
             row("Prices", "Yours")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func group(_ title: String) -> some View {
+        Text(title).mbText(.cardTitle).padding(.top, MB.Space.m).padding(.bottom, MB.Space.xs)
     }
 
     private func row(_ title: String, _ value: String) -> some View {

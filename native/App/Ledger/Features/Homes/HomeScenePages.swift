@@ -72,28 +72,31 @@ struct HomeTag: Identifiable, Equatable {
 struct HomeTaggedPhoto: View {
     let design: String
     let tags: [HomeTag]
-    let open: (String) -> Void
+    var cars: [HomeCar] = []
     @Environment(\.mbPalette) private var palette
 
     var body: some View {
-        HomePhoto(source: HomePictures.photo(design: design), ratio: 1, fills: true)
+        HomePhoto(source: HomePictures.photo(design: design), ratio: HomeArt.photoAspect(design: design) ?? 1, fills: true)
+            .overlay {
+                HomeCarsOverlay(styles: cars.map(\.style), boxes: HomeArt.placeOnPhoto(cars.map(\.style), design: design))
+                    .accessibilityElement()
+                    .accessibilityLabel(cars.isEmpty ? "The drive is empty" : "On the drive: " + cars.map(\.title).joined(separator: ", "))
+                    .allowsHitTesting(false)
+            }
             .overlay {
                 GeometryReader { (geo: GeometryProxy) in
                     ForEach(tags) { (tag: HomeTag) in
-                        Button { open(tag.id) } label: {
-                            Text(tag.title)
-                                .mbText(.micro, color: MB.ink)
-                                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                                .padding(.horizontal, MB.Space.s)
-                                .padding(.vertical, MB.Space.xs)
-                                .background(Capsule().fill(palette.ground))
-                                .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
-                        }
-                        .buttonStyle(MBPressStyle())
-                        .position(x: min(max(geo.size.width * tag.x, MB.Space.touch), geo.size.width - MB.Space.touch), y: geo.size.height * tag.y)
-                        .accessibilityIdentifier("house-tag-" + tag.id)
+                        Text(tag.title)
+                            .mbText(.micro, color: MB.ink)
+                            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                            .padding(.horizontal, MB.Space.s)
+                            .padding(.vertical, MB.Space.xs)
+                            .background(Capsule().fill(palette.ground))
+                            .position(x: min(max(geo.size.width * tag.x, MB.Space.touch), geo.size.width - MB.Space.touch), y: geo.size.height * tag.y)
+                            .accessibilityIdentifier("house-tag-" + tag.id)
                     }
                 }
+                .allowsHitTesting(false)
             }
     }
 }
@@ -171,7 +174,7 @@ struct HomeGarageSceneSummary: ScreenSummary {
         let bay: ParkingBay = h.garageBay
         return HomeGarageSceneSummary(read: HomeGarageRead(
             title: h.title, countryCode: h.countryCode, tier: h.tier, spaces: h.garageSpaces, drive: h.driveSpaces,
-            bayText: h.garageSpaces == 0 ? "" : (h.garageSpaces == 1 ? "1 bay" : "\(h.garageSpaces) bays") + ", up to " + String(format: "%.1f m", bay.length),
+            bayText: h.garageSpaces == 0 ? "" : (h.garageSpaces == 1 ? "1 bay" : "\(h.garageSpaces) bays") + ", up to " + bay.length.oneDecimal + " m",
             look: e.garageLook(key), rows: rows, inside: here.filter { !$0.onDrive }, prices: prices,
             extensionPrice: e.garageExtensionCost(key).map { cur.compact($0) }, weeksLeft: e.garageExtensionWeeksLeft(key), locked: h.isLet))
     }

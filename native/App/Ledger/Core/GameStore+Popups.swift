@@ -14,7 +14,21 @@ enum DecisionPopupItem: Hashable, Sendable {
 
 extension GameStore {
 
+    var hasOpenQuestion: Bool {
+        guard let e = engine else { return false }
+        if decisionAnswered != nil { return true }
+        return decisionQueue.contains { (item: DecisionPopupItem) -> Bool in isOpen(item, in: e) }
+    }
+
+    func isOpen(_ item: DecisionPopupItem, in e: GameEngine) -> Bool {
+        switch item {
+        case .offer: return e.dayOffer != nil
+        case .message(let id): return e.state.messages.contains { (m: Message) -> Bool in m.id == id && m.status == "open" }
+        }
+    }
+
     func queueDayDecisions() {
+        events.questionsPending = { [weak self] in self?.hasOpenQuestion ?? false }
         guard let e = engine, tutorialStep == nil else {
             decisionQueue = []
             return
@@ -27,22 +41,33 @@ extension GameStore {
         }
         if let seeded = TourWorld.dayEventID(e), !ids.contains(seeded) { ids.append(seeded) }
         decisionQueue = ids.map { (id: Int) -> DecisionPopupItem in .message(id) } + (e.dayOfferArrivedToday ? [.offer] : [])
+        decisionTotal = decisionQueue.count
+        decisionAnswered = nil
     }
 
     var shownDecision: DecisionPopupItem? {
         guard !isAdvancing, !isDayTurning, dayReport == nil, awayReport == nil, events.stage == nil, !WhatsNewCenter.shared.isShown, let e = engine else { return nil }
-        return decisionQueue.first { (item: DecisionPopupItem) -> Bool in
-            switch item {
-            case .offer: return e.dayOffer != nil
-            case .message(let id): return e.state.messages.contains { (m: Message) -> Bool in m.id == id && m.status == "open" }
-            }
-        }
+        if let done = decisionAnswered, decisionQueue.contains(.message(done.id)) { return .message(done.id) }
+        return decisionQueue.first { (item: DecisionPopupItem) -> Bool in isOpen(item, in: e) }
+    }
+
+    func openAnswerPage(_ id: Int) {
+        decisionQueue.removeAll { (x: DecisionPopupItem) -> Bool in x == .message(id) }
+        decisionQueue.insert(.message(id), at: 0)
+        decisionTotal = decisionQueue.count
+        decisionAnswered = nil
     }
 
     func reopenOffer() {
         guard engine?.dayOffer != nil else { return }
         decisionQueue.removeAll { (x: DecisionPopupItem) -> Bool in x == .offer }
         decisionQueue.insert(.offer, at: 0)
+        decisionTotal = decisionQueue.count
+    }
+
+    func finishDecision(_ item: DecisionPopupItem) {
+        decisionAnswered = nil
+        postponeDecision(item)
     }
 
     func postponeDecision(_ item: DecisionPopupItem) {

@@ -21,6 +21,36 @@ enum BuildingLookText {
     static let stays = "If you leave, they stay in the building and you get no money back."
     static let onlyLooks = "Only looks. It never earns more than another roof."
     static let asBuilt = "As built"
+    static let noPlaceTitle = "Your place"
+    static let worksFromHome = "This business works from home. Rent a place to choose how it looks."
+    static let noPlaceYet = "This business has no place yet."
+    static let needsPlace = "Needs a rented place"
+    static let neverPlace = "No place"
+    static let findPlace = "Find a place"
+    static let onlyLookChanges = "Only the look changes."
+
+    static func wallsHeadline(trying: String?) -> String {
+        guard let trying else { return "These are the walls as built." }
+        return "You are trying \(trying.lowercased()) walls."
+    }
+
+    static func seasonHeadline(_ scene: PremisesScene, trade: String) -> String {
+        let when: String
+        switch scene {
+        case .day: when = "by day"
+        case .evening: when = "in the evening"
+        case .winter: when = "in winter"
+        case .holidays: when = "in the holidays"
+        }
+        return "This is your \(trade.isEmpty ? "place" : trade.lowercased()) \(when)."
+    }
+
+    static func emptyLine(_ summary: BuildingLookSummary?) -> String { summary?.atHome == true ? worksFromHome : noPlaceYet }
+
+    static func tileNote(_ e: GameEngine, companyID: Int) -> String {
+        if e.premisesLookRead(companyID: companyID) != nil { return "" }
+        return BuildingLookSummary.canRent(e, companyID: companyID) ? needsPlace : neverPlace
+    }
 
     static func slotTitle(_ slot: PremisesLookSlot) -> String {
         switch slot {
@@ -78,21 +108,30 @@ struct BuildingLookSummary: ScreenSummary {
     var base: PremisesArtBase?
     var cash: Double
     var currency: Currency
+    var atHome: Bool
+    var canRent: Bool
+
+    var offersPlace: Bool { read == nil && canRent }
+
+    static func canRent(_ e: GameEngine, companyID: Int) -> Bool {
+        guard let co = e.state.company(companyID), let bd = e.data.catalog[co.type] else { return false }
+        return PlaceMarket.placeKind(co, bd) != nil
+    }
 
     static func make(_ e: GameEngine, companyID: Int) -> BuildingLookSummary? {
         guard let co = e.state.company(companyID) else { return nil }
         let read: PremisesLookRead? = e.premisesLookRead(companyID: companyID)
         let base: PremisesArtBase? = read.flatMap { PremisesArt.base(e, companyID: companyID, building: $0.building, country: $0.country) }
-        return BuildingLookSummary(name: co.name, read: read, base: base, cash: e.state.cash, currency: e.currency(for: co))
+        return BuildingLookSummary(name: co.name, read: read, base: base, cash: e.state.cash, currency: e.currency(for: co),
+                                   atHome: e.isWorkingFromHome(companyID: companyID), canRent: canRent(e, companyID: companyID))
     }
 }
 
 struct CompanyBuildingLookPage: View {
     @Environment(GameStore.self) private var store
-    @Environment(\.dismiss) private var dismiss
     var companyID: Int
 
-    @State private var part: BuildingLookPart
+    private let part: BuildingLookPart
     @State private var outside: PremisesLookSlot = .roof
     @State private var picked: String?
     @State private var scene: PremisesScene?
@@ -103,9 +142,9 @@ struct CompanyBuildingLookPage: View {
     @State private var showPacks = false
     @State private var shortNeed = 0
 
-    init(companyID: Int, part: BuildingLookPart = .walls) {
+    init(companyID: Int, part: BuildingLookPart) {
         self.companyID = companyID
-        _part = State(initialValue: part)
+        self.part = part
     }
 
     var body: some View {
@@ -134,18 +173,58 @@ struct CompanyBuildingLookPage: View {
                     }
                 }
             }
-            .mbScreen(title: shownPart.title, subtitle: s.name, pinned: {
-                MBSegmented(selection: $part, items: parts, title: { (p: BuildingLookPart) -> String in p.rawValue }, label: "Building",
-                            identifier: { (p: BuildingLookPart) -> String in "building-look-" + p.rawValue.lowercased() })
-                    .padding(.horizontal, MB.Space.page)
-            }, trailing: { EmptyView() })
-            .onChange(of: part) { _, _ in picked = nil }
+            .mbScreen(title: shownPart.title, subtitle: s.name, trailing: {
+                if let use = readyToUse(read, base, composer, part: shownPart, oneDesign: oneDesign) {
+                    Button("Use it", action: use)
+                        .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                        .accessibilityIdentifier("building-look-use")
+                }
+            })
             .onChange(of: outside) { _, _ in picked = nil }
         } else {
-            MBEmptyState.nothingFound(title: "This business has no building yet.", actionTitle: "Back") { dismiss() }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .mbScreen(title: "Building", subtitle: summary?.name ?? "")
+            BusinessPlacePage(companyID: companyID)
         }
+    }
+
+    private static func outsideSlots(oneDesign: Bool) -> [PremisesLookSlot] { oneDesign ? [.tables, .plants, .lights] : [.roof, .tables, .plants, .lights] }
+
+    private func shownSlot(_ part: BuildingLookPart, oneDesign: Bool) -> PremisesLookSlot {
+        switch part {
+        case .walls: return .wall
+        case .outside:
+            let slots: [PremisesLookSlot] = Self.outsideSlots(oneDesign: oneDesign)
+            return slots.contains(outside) ? outside : slots[0]
+        case .season, .styles: return .roof
+        }
+    }
+
+    private func readyToUse(_ read: PremisesLookRead, _ base: PremisesArtBase, _ composer: BuildingComposer, part: BuildingLookPart, oneDesign: Bool) -> (() -> Void)? {
+        if part == .season { return seasonChanged(read) ? { keepSeason(read) } : nil }
+        let slot: PremisesLookSlot = shownSlot(part, oneDesign: oneDesign)
+        guard let picked, picked != read.look.chosen[slot.rawValue] ?? "" else { return nil }
+        guard !picked.isEmpty else { return { clear(slot) } }
+        guard let choice = options(read, base, composer, slot: slot, special: part == .styles).first(where: { (c: PremisesLookChoice) -> Bool in c.id == picked }),
+              owns(choice) else { return nil }
+        return { use(choice.id, styles: choice.item.isSpecial ? [choice.id] : []) }
+    }
+
+    private func clear(_ slot: PremisesLookSlot) {
+        let id: Int = companyID
+        _ = store.act { (e: inout GameEngine) -> SettingResult in e.clearPremisesLook(companyID: id, slot: slot) }
+        picked = nil
+    }
+
+    private func seasonChanged(_ read: PremisesLookRead) -> Bool {
+        (scene ?? read.look.scene) != read.look.scene || (autoLights ?? read.look.autoLights) != read.look.autoLights
+            || (followSeason ?? read.look.followSeason) != read.look.followSeason
+    }
+
+    private func keepSeason(_ read: PremisesLookRead) {
+        let id: Int = companyID
+        let shownScene: PremisesScene = scene ?? read.look.scene
+        let lights: Bool = autoLights ?? read.look.autoLights
+        let season: Bool = followSeason ?? read.look.followSeason
+        _ = store.act { (e: inout GameEngine) -> SettingResult in e.setPremisesScene(companyID: id, scene: shownScene, autoLights: lights, followSeason: season) }
     }
 
     private func standing(_ read: PremisesLookRead) -> PremisesLookShown {
@@ -167,6 +246,19 @@ struct CompanyBuildingLookPage: View {
         }
     }
 
+    private var tradeName: String {
+        guard let e = store.engine, let co = e.state.company(companyID) else { return "" }
+        return e.data.catalog[co.type]?.name ?? ""
+    }
+
+    private func headline(_ title: String, _ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(title).mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            if !detail.isEmpty { Text(detail).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private var month: Int { GameCalendar.month(week: store.engine?.state.week ?? 0) }
 
     private func preview(_ base: PremisesArtBase, _ composer: BuildingComposer, _ shown: PremisesLookShown, scene: PremisesScene, height: CGFloat) -> some View {
@@ -178,10 +270,7 @@ struct CompanyBuildingLookPage: View {
             .overlay { if dim { PremisesGlow(art: art) } }
     }
 
-    private func gold(_ id: String) -> Int? {
-        guard let c = GoldCosmetics.cosmetic(id), c.source == .store else { return nil }
-        return StoreRotation.price(c)
-    }
+    private func gold(_ id: String) -> Int? { StorePrices().price(id) }
 
     private func owns(_ c: PremisesLookChoice) -> Bool { c.item.isSpecial ? SeasonModel.shared.owns(c.id) : c.owned }
 
@@ -195,8 +284,8 @@ struct CompanyBuildingLookPage: View {
     }
 
     @ViewBuilder private func outsidePart(_ s: BuildingLookSummary, _ read: PremisesLookRead, _ base: PremisesArtBase, _ composer: BuildingComposer, oneDesign: Bool) -> some View {
-        let slots: [PremisesLookSlot] = oneDesign ? [.tables, .plants, .lights] : [.roof, .tables, .plants, .lights]
-        let slot: PremisesLookSlot = slots.contains(outside) ? outside : slots[0]
+        let slots: [PremisesLookSlot] = Self.outsideSlots(oneDesign: oneDesign)
+        let slot: PremisesLookSlot = shownSlot(.outside, oneDesign: oneDesign)
         shop(s, read, base, composer, slot: slot, special: false) {
             MBSegmented(selection: $outside, items: slots, title: { (x: PremisesLookSlot) -> String in BuildingLookText.slotTitle(x) }, label: "Outside",
                         identifier: { (x: PremisesLookSlot) -> String in "building-look-slot-" + x.rawValue })
@@ -217,6 +306,9 @@ struct CompanyBuildingLookPage: View {
         var shown: PremisesLookShown = standing(read)
         apply(choice?.item, slot: slot, to: &shown)
         return VStack(spacing: MB.Space.l) {
+            if slot == .wall && selected != chosen {
+                headline(BuildingLookText.wallsHeadline(trying: choice?.item.name), BuildingLookText.onlyLookChanges)
+            }
             preview(base, composer, shown, scene: .day, height: 300)
             tabs()
             if special, let choice {
@@ -306,18 +398,16 @@ struct CompanyBuildingLookPage: View {
     }
 
     private func take(_ s: BuildingLookSummary, _ read: PremisesLookRead, slot: PremisesLookSlot, choice: PremisesLookChoice?) {
-        let id: Int = companyID
         guard let choice else {
-            _ = store.act { (e: inout GameEngine) -> SettingResult in e.clearPremisesLook(companyID: id, slot: slot) }
-            picked = nil
+            clear(slot)
             return
         }
         let itemID: String = choice.id
         if choice.item.isSpecial {
             if owns(choice) {
                 use(itemID, styles: [itemID])
-            } else if let cosmetic = GoldCosmetics.cosmetic(itemID) {
-                StorePurchase.ask(.cosmetic(cosmetic), pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, then: { (done: Bool) in
+            } else if let good = StorePrices().good(itemID) {
+                StorePurchase.ask(good, pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, then: { (done: Bool) in
                     if done { use(itemID, styles: [itemID]) }
                 })
             }
@@ -333,13 +423,13 @@ struct CompanyBuildingLookPage: View {
         let shownScene: PremisesScene = scene ?? read.look.scene
         let lights: Bool = autoLights ?? read.look.autoLights
         let season: Bool = followSeason ?? read.look.followSeason
-        let changed: Bool = shownScene != read.look.scene || lights != read.look.autoLights || season != read.look.followSeason
         let shown: PremisesLookShown = {
             var next: PremisesLookShown = standing(read)
             next.scene = shownScene
             next.followSeason = season && (shownScene == .day || shownScene == .evening)
             return next
         }()
+        if shownScene != read.look.scene { headline(BuildingLookText.seasonHeadline(shownScene, trade: tradeName), "") }
         preview(base, composer, shown, scene: shownScene, height: 300)
         MBSegmented(selection: Binding<PremisesScene>(get: { shownScene }, set: { (v: PremisesScene) in scene = v }), items: PremisesScene.allCases,
                     title: { (x: PremisesScene) -> String in BuildingLookText.sceneTitle(x) }, label: "Look at",
@@ -357,12 +447,9 @@ struct CompanyBuildingLookPage: View {
                 MBSwitch(isOn: Binding<Bool>(get: { season }, set: { (v: Bool) in followSeason = v }), label: "Follow the season")
             })
         }
-        Button("Keep it like this") {
-            let id: Int = companyID
-            _ = store.act { (e: inout GameEngine) -> SettingResult in e.setPremisesScene(companyID: id, scene: shownScene, autoLights: lights, followSeason: season) }
-        }
+        Button("Keep it like this") { keepSeason(read) }
         .buttonStyle(MBPrimaryButtonStyle())
-        .disabled(!changed)
+        .disabled(!seasonChanged(read))
         .accessibilityIdentifier("building-look-keep")
     }
 }

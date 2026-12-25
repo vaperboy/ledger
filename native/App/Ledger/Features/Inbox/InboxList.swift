@@ -7,30 +7,27 @@ struct InboxList<Below: View>: View {
     let tab: InboxFilter
     let searching: Bool
     @Binding var query: String
-    @Binding var kind: InboxKind?
-    @Binding var companyFilter: Int?
+    let kind: InboxKind?
     let onOpen: (InboxRowSummary) -> Void
     let onAnswer: (InboxRowSummary, InboxAnswer) -> Void
     let onGroup: (String) -> Void
     let onMore: () -> Void
+    let onEndSearch: () -> Void
     @ViewBuilder var below: () -> Below
-    @Environment(GameStore.self) private var store
 
     var body: some View {
         if searching {
-            MBField(text: $query, placeholder: "Search inbox")
-                .accessibilityIdentifier("inbox-search")
+            HStack(spacing: MB.Space.s) {
+                MBField(text: $query, placeholder: "Search inbox")
+                    .accessibilityIdentifier("inbox-search")
+                InboxTextButton(title: "Done", icon: .close, action: onEndSearch)
+            }
         }
-        if let k = kind { filterLine(k.rawValue) { kind = nil } }
-        if let f = companyFilter { filterLine(summary.companies.first { $0.id == f }?.name ?? "A former company") { companyFilter = nil } }
         if !summary.pinnedAsking.isEmpty { group(title: "Pinned", rows: summary.pinnedAsking, index: 0) }
         ForEach(summary.askingSections) { (sec: InboxRowSection) in
             group(title: sec.title, rows: sec.rows, index: 0)
         }
         below()
-        if let o = store.summary("inbox.overview", { (e: GameEngine) -> InboxOverview in InboxOverview.make(e) }) {
-            InboxOverviewLine(overview: o)
-        }
         if summary.isEmpty { InboxEmpty(tab: tab, kind: kind, query: query) }
         ForEach(Array(summary.payroll.enumerated()), id: \.offset) { (p: (offset: Int, element: String)) in payrollCard(p.element) }
         if !summary.pinnedOther.isEmpty { group(title: "Pinned", rows: summary.pinnedOther, index: 1) }
@@ -41,7 +38,7 @@ struct InboxList<Below: View>: View {
     }
 
     private func group(title: String, rows: [InboxRowSummary], index: Int) -> some View {
-        InboxSectionView(title: title, entries: InboxEntry.build(rows), onOpen: onOpen, onAnswer: onAnswer, onGroup: onGroup)
+        InboxSectionView(title: title, entries: InboxEntry.build(rows), featured: summary.featuredCardID, onOpen: onOpen, onAnswer: onAnswer, onGroup: onGroup)
             .inboxArrive(index)
     }
 
@@ -54,13 +51,6 @@ struct InboxList<Below: View>: View {
         .mbCard()
     }
 
-    private func filterLine(_ name: String, clear: @escaping () -> Void) -> some View {
-        HStack {
-            Text("Only " + name).mbText(.caption, color: MB.inkSoft)
-            Spacer()
-            InboxTextButton(title: "Show all", action: clear)
-        }
-    }
 }
 
 private enum InboxChunk: Identifiable {
@@ -74,11 +64,11 @@ private enum InboxChunk: Identifiable {
         }
     }
 
-    static func split(_ entries: [InboxEntry]) -> [InboxChunk] {
+    static func split(_ entries: [InboxEntry], featured: Int?) -> [InboxChunk] {
         var out: [InboxChunk] = []
         var run: [InboxEntry] = []
         for entry in entries {
-            if case .row(let r) = entry, r.isDecisionCard {
+            if case .row(let r) = entry, r.id == featured {
                 if !run.isEmpty { out.append(.list(run)) }
                 run = []
                 out.append(.card(r))
@@ -94,6 +84,7 @@ private enum InboxChunk: Identifiable {
 private struct InboxSectionView: View {
     let title: String
     let entries: [InboxEntry]
+    let featured: Int?
     let onOpen: (InboxRowSummary) -> Void
     let onAnswer: (InboxRowSummary, InboxAnswer) -> Void
     let onGroup: (String) -> Void
@@ -104,7 +95,7 @@ private struct InboxSectionView: View {
                 Text(title).mbText(.cardTitle).padding(.top, MB.Space.s)
                     .accessibilityAddTraits(.isHeader)
             }
-            ForEach(InboxChunk.split(entries)) { (chunk: InboxChunk) in chunkView(chunk) }
+            ForEach(InboxChunk.split(entries, featured: featured)) { (chunk: InboxChunk) in chunkView(chunk) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -128,7 +119,7 @@ private struct InboxSectionView: View {
     }
 
     private func message(_ r: InboxRowSummary) -> some View {
-        InboxMessageView(row: r, onOpen: { onOpen(r) }, onAnswer: { (a: InboxAnswer) in onAnswer(r, a) })
+        InboxMessageView(row: r, asCard: r.id == featured, onOpen: { onOpen(r) }, onAnswer: { (a: InboxAnswer) in onAnswer(r, a) })
     }
 }
 

@@ -143,6 +143,10 @@ struct MarketPriceFigure: View {
 enum ExchangeMoves {
     static let shown = 4
 
+    static func shares(_ rows: [ExchangeRow]) -> [ExchangeRow] { rows.filter { $0.kind != "com" } }
+
+    static func materials(_ rows: [ExchangeRow]) -> [ExchangeRow] { rows.filter { $0.kind == "com" } }
+
     static func ranked(_ rows: [ExchangeRow]) -> [ExchangeRow] {
         rows.enumerated().sorted { (a: (offset: Int, element: ExchangeRow), b: (offset: Int, element: ExchangeRow)) -> Bool in
             let x: Double = abs(a.element.change), y: Double = abs(b.element.change)
@@ -176,9 +180,11 @@ struct MarketExchangePage: View {
             }
             VentureExchangeSection(open: open)
             if !(bell?.fills ?? []).isEmpty { fills }
-            if ranked.count > ExchangeMoves.shown {
-                board("Other shares", rows: Array(ranked.dropFirst(ExchangeMoves.shown)), from: ExchangeMoves.shown, s)
-            }
+            let rest: [ExchangeRow] = Array(ranked.dropFirst(ExchangeMoves.shown))
+            let shareRows: [ExchangeRow] = ExchangeMoves.shares(rest)
+            let goodRows: [ExchangeRow] = ExchangeMoves.materials(rest)
+            if !shareRows.isEmpty { board("Other shares", rows: shareRows, from: ExchangeMoves.shown, s) }
+            if !goodRows.isEmpty { board("Raw materials", rows: goodRows, from: ExchangeMoves.shown + shareRows.count, s) }
             if let idx = s.index, s.indexHistory.count >= 2 { indexCard(s, idx) }
             if !s.positions.isEmpty || !s.listed.isEmpty { shares(s) }
         }
@@ -193,7 +199,7 @@ struct MarketExchangePage: View {
     private func hero(_ s: ExchangeBoardSummary) -> some View {
         let waiting: String = s.orders.isEmpty ? "No orders waiting." : (s.orders.count == 1 ? "1 order waiting." : "\(s.orders.count) orders waiting.")
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text("Exchange").mbText(.caption, color: MB.inkSoft)
+            Text("Exchange list").mbText(.caption, color: MB.inkSoft)
             Text("\(s.rows.count) listed").mbText(.dashFigure)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
@@ -275,7 +281,7 @@ struct MarketExchangePage: View {
             MBStatusPill(text: f.side == "buy" ? "Buy" : "Sell", state: f.side == "buy" ? .ok : .bad)
             Text(f.name).mbText(.name, color: MB.ink)
             Spacer(minLength: MB.Space.s)
-            Text(f.shares.formatted()).mbText(.rowFigure, color: MB.inkBright)
+            Text(f.shares.whole).mbText(.rowFigure, color: MB.inkBright)
             MBSeal(text: "Filled")
         }
         .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
@@ -292,7 +298,7 @@ struct MarketExchangePage: View {
                 }
             }
             ForEach(s.listed) { (r: ExchangeRow) in
-                MBRow(title: r.name, subtitle: "\(r.mine.formatted()) shares \u{00B7} worth " + s.currency.compact(r.value))
+                MBRow(title: r.name, subtitle: "\(r.mine.whole) shares \u{00B7} worth " + s.currency.compact(r.value))
             }
         }
     }
@@ -462,7 +468,7 @@ struct ExchangeShareCard: View {
                 }
                 Spacer(minLength: MB.Space.xs)
                 if history.count >= 2, !type.isAccessibilitySize {
-                    MBSparkline(points: history, tone: marketTone(row.change >= 0)).frame(width: 52, height: 24)
+                    MBSparkline(points: history, tone: marketTone(row.change >= 0), tinted: true).frame(width: 52, height: 24)
                 }
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     MarketPriceFigure(value: shownClose, currency: currency, role: .rowFigure)
@@ -489,7 +495,7 @@ struct ExchangeShareCard: View {
         } else if let b = row.blocked {
             MBStatusPill(text: b, state: .tight)
         } else if row.mine > 0 {
-            Text("You hold \(row.mine.formatted())").mbText(.caption, color: MB.brass)
+            Text("You hold \(row.mine.whole)").mbText(.caption, color: MB.brass)
         } else if row.openOrders > 0 {
             Text(row.openOrders == 1 ? "1 open order" : "\(row.openOrders) open orders").mbText(.caption, color: MB.inkSoft)
         }
@@ -516,7 +522,7 @@ struct ExchangeOrderCard: View {
                 MBStatusPill(text: buy ? "Buy" : "Sell", state: buy ? .ok : .bad)
                 Text(name).mbText(.name, color: MB.ink)
                 Spacer(minLength: MB.Space.s)
-                Text("\(order.shares.formatted()) at " + MBMoneyFormat.price(order.limit, cur).text).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
+                Text("\(order.shares.whole) at " + MBMoneyFormat.price(order.limit, cur).text).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
             }
             HStack(alignment: .top, spacing: MB.Space.s) {
                 Text(meaning).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -552,7 +558,7 @@ struct ExchangePositionCard: View {
                     MBMoney(amount: line.value, currency: currency, role: .rowFigure)
                 }
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    Text("\(line.shares.formatted()) shares \u{00B7} paid " + currency.compact(line.cost)).mbText(.caption, color: MB.inkSoft)
+                    Text("\(line.shares.whole) shares \u{00B7} paid " + currency.compact(line.cost)).mbText(.caption, color: MB.inkSoft)
                     Spacer(minLength: MB.Space.s)
                     MBMoney(amount: line.result, currency: currency, role: .caption, kind: .change)
                     if let share { Text("(" + MarketFormat.percent(share) + ")").mbText(.caption, color: MB.change(line.result)) }

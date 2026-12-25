@@ -36,6 +36,7 @@ public struct GameState: Codable, Equatable, Sendable {
 
     public struct Transient: Equatable, Sendable {
         public var simulatingWeek = false
+        public var accrualLifted = false
         public var dayNetWorth: DayNetWorth?
         public var ladderSweeps = 0
         public var worlds = StoredWorldCache()

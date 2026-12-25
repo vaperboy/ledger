@@ -266,7 +266,7 @@ public enum JointVentureSettlements {
         case "venture_capital_call":
             let name = tail(item.label, after: "Capital call: ")
             let paidIn: Double = holdings(s).first { (h: Holding) -> Bool in h.id == venture }?.paid ?? 0
-            guard money <= jsRound(max(0, paidIn) * capitalCallShare) else {
+            guard item.accountAmount != 0 || money <= jsRound(max(0, paidIn) * capitalCallShare) else {
                 skip(&s, item, money: money, name: name)
                 return true
             }
@@ -284,7 +284,7 @@ public enum JointVentureSettlements {
         case "venture_exit", "venture_dissolved":
             let held: Holding? = holdings(s).first { $0.id == venture }
             if money > 0 { Payments.playerReceives(&s, money, label: item.label.isEmpty ? "Sold partner shares" : item.label) }
-            if let held, money > held.paid { s.tax.gains += money - held.paid }
+            if let held, held.paid > 0, money > held.paid { s.tax.gains += money - held.paid }
             write(&s, holdings(s).filter { $0.id != venture })
             tell(&s, title: item.kind == "venture_exit" ? "Your shares are sold" : "The company was closed", body: item.label.isEmpty ? "The money for your shares is in your account." : item.label + ". The money is in your account.", tone: "good")
         case "venture_decision":

@@ -2,6 +2,7 @@ import Foundation
 import GameCore
 import Businesses
 import Countries
+import Employees
 import PlayerMarket
 import Property
 
@@ -39,6 +40,18 @@ public struct CityHolder: Codable, Equatable, Sendable {
         self.floorM2 = floorM2
         self.joined = joined
         self.look = look
+    }
+}
+
+public enum CityPeopleFaces {
+    public static func keys(_ people: [CityPerson]) -> [String: String] {
+        let traits: [FaceTraits] = people.map { person in
+            let seed = person.id.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 1_000_003 }
+            return FaceTraits.of(id: seed, name: person.name, age: person.age, countryCode: String(person.id.prefix { $0 != "." }))
+        }
+        var found: [String: String] = [:]
+        for (person, key) in zip(people, FaceCatalog.together(traits, style: .casual)) { found[person.id] = key?.string }
+        return found
     }
 }
 

@@ -65,6 +65,16 @@ public struct WarehouseSaverRead: Equatable, Sendable, Identifiable {
     public var goods: [String]
 }
 
+public struct HarbourSiteRead: Equatable, Sendable {
+    public var placeID: String
+    public var cityID: String
+    public var countryCode: String
+    public var address: String
+    public var price: Int
+    public var buildPrice: Double = 0
+    public var monthlyUpkeep: Double = 0
+}
+
 public struct DeliveryCardRead: Equatable, Sendable, Identifiable {
     public var id: String { tripID }
     public var tripID: String
@@ -94,6 +104,10 @@ extension GameState {
 
     mutating func refreshImportWarehouses(data: GameData) {
         DeliveryRules.setOwnWarehouses(&self, Set(harbourWarehouses(data: data).map(\.plot.country)))
+    }
+
+    func supplierDays(_ co: Company, sellerID: String, good: GoodID) -> Int {
+        SupplyOrders.byHand(co) ? SupplyOrders.leadDays(self, sellerID: sellerID, good: good) : supplierShownDays(sellerID: sellerID, good: good)
     }
 
     func supplierShownDays(sellerID: String, good: GoodID) -> Int {
@@ -128,9 +142,10 @@ public extension GameEngine {
         let contract = SupplierBook.contracts(state, companyID: companyID, good: good).first
         let units = Double(contract?.sellerID == sellerID ? contract?.unitsPerWeek ?? offer.weeklyOrder : offer.weeklyOrder)
         let chosen = DeliveryRules.speed(state, sellerID: sellerID)
+        let byHand = state.company(companyID).map(SupplyOrders.byHand) ?? false
         return DeliveryRules.choices(imported: imported).map { speed in
             let change = DeliveryRules.feePerUnit(good, price: offer.priceAfterGroup, speed: speed, imported: imported)
-            let days = speed == .normal && !imported ? DeliveryPlanner.domesticDays : max(DeliveryPlanner.domesticDays, DeliveryRules.days(speed, imported: imported))
+            let days = byHand ? SupplyOrders.leadDays(speed: speed, imported: imported) : speed == .normal && !imported ? DeliveryPlanner.domesticDays : max(DeliveryPlanner.domesticDays, DeliveryRules.days(speed, imported: imported))
             let carriage = DeliveryRules.carriagePerUnit(good, price: offer.priceAfterGroup, speed: speed, imported: imported)
             return DeliveryOptionRead(speed: speed, days: days, unitChange: change, weeklyChange: CentRounding.cents(change * units), chosen: speed == chosen,
                                       perDelivery: CentRounding.cents(carriage * units))
@@ -222,6 +237,20 @@ public extension GameEngine {
             return WarehouseCountryRead(countryCode: code, countryName: data.countries[code]?.name ?? code, ownBuildingIDs: buildings.map(\.id), rented: rented.contains(code),
                                         weeklyImports: CentRounding.cents(imports), weeklySaving: CentRounding.cents(imports * share),
                                         companies: here.count, savers: savers, weeklyUpkeep: CentRounding.cents(upkeep), floorM2: floor, rentedOutM2: out, goodsM2: held.rounded(.up))
+        }
+    }
+
+    func freeHarbourSite() -> HarbourSiteRead? {
+        guard let read = cityMap(), let profile = cityProfile(cityID: read.cityID, countryCode: read.countryCode) else { return nil }
+        let open = read.places.filter {
+            $0.status == .free && $0.place.area == .harbour && $0.place.isLandOnly && $0.place.kind != .forest
+                && $0.refusal(building: .warehouse) == nil && starterRefusal($0.place, profile: profile) == nil
+                && BuildRules.zoneRefusal(.warehouse, area: .harbour, sizeM2: Double($0.place.landM2), country: read.countryCode, city: read.cityID) == nil
+        }
+        let worth = buildWorth(cityID: read.cityID, district: "Riverside", kind: .warehouse, floors: 1, countryCode: read.countryCode)
+        return open.min { ($0.price, $0.id) < ($1.price, $1.id) }.map {
+            HarbourSiteRead(placeID: $0.id, cityID: read.cityID, countryCode: read.countryCode, address: $0.place.address, price: $0.price,
+                            buildPrice: worth?.buildPrice ?? 0, monthlyUpkeep: worth?.monthlyUpkeep ?? 0)
         }
     }
 

@@ -34,10 +34,10 @@ final class SweepFaultTests: XCTestCase {
     }
 
     func testALeasedMachineCanBeBoughtOutOrGivenBackFromAScreen() throws {
-        let section: String = try source("Features/Marketplace/TradeMachinesSection.swift")
+        let section: String = try source("Features/Marketplace/SellPages.swift")
         XCTAssertTrue(section.contains("buyOutLeasedMachine"))
         XCTAssertTrue(section.contains("giveBackLeasedMachine"))
-        XCTAssertTrue(try source("Features/Marketplace/MarketplacePlayers.swift").contains("TradeLeasedMachinesSection()"))
+        XCTAssertTrue(try source("Features/Marketplace/MarketplaceApp.swift").contains("MarketLeasePage()"))
     }
 
     func testTheDayReportStillOffersTheDoubledGrant() throws {

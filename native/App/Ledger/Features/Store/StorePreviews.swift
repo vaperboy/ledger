@@ -22,7 +22,7 @@ struct StoreLookGround: View {
             if let reward = SeasonRewards.item(id) {
                 Color.clear
                     .frame(height: Self.pictureHeight)
-                    .overlay { BackdropPicture(reward: reward, tall: true, moving: false) }
+                    .overlay { BackdropPicture(reward: reward, tall: true, moving: false, crop: reward.previewCrop) }
                     .clipped()
                     .overlay(LinearGradient(colors: [ground.opacity(0.35), ground.opacity(0.7), ground], startPoint: .top, endPoint: .bottom))
             }
@@ -35,7 +35,9 @@ struct StoreLookGround: View {
 }
 
 enum StorePlayer {
-    @MainActor static var name: String { ProfileLocal.shared.shown("You") }
+    @MainActor static var gameName = ""
+
+    @MainActor static var name: String { ProfileLocal.shared.shown(gameName.isEmpty ? "You" : gameName) }
 
     @MainActor static var cardID: String {
         MBSkinCatalog.skin(SeasonModel.shared.pass.equipped[SeasonReward.Kind.bankCard.rawValue]).id
@@ -70,6 +72,10 @@ struct StoreSetStage: View {
 
     static let height: CGFloat = 232
 
+    static func showsHomePanel(_ items: [GoldCosmetic]) -> Bool { items.contains { $0.item.kind == .screenBackground } }
+
+    static func showsCard(_ items: [GoldCosmetic]) -> Bool { items.contains { $0.item.kind == .bankCard } }
+
     private func first(_ kind: SeasonReward.Kind) -> SeasonReward? {
         items.first { (c: GoldCosmetic) -> Bool in c.item.kind == kind }?.item
     }
@@ -86,9 +92,13 @@ struct StoreSetStage: View {
                 LinearGradient(colors: [MBStoreTone.navy.opacity(0.15), MBStoreTone.navy.opacity(0.55)], startPoint: .top, endPoint: .bottom)
                 HStack(alignment: .top, spacing: MB.Space.m) {
                     VStack(spacing: MB.Space.s) {
-                        BankCardFace(cardID: card, balance: "", digits: "", width: g.size.width * 0.5, holder: StorePlayer.name)
+                        if Self.showsCard(items) {
+                            BankCardFace(cardID: card, balance: "", digits: "", width: g.size.width * 0.5, holder: StorePlayer.name)
+                        }
                         StoreNameTag(flair: first(.richListFlair))
-                        LookMiniPanel(backgroundID: groundID, height: g.size.height * 0.36)
+                        if Self.showsHomePanel(items) {
+                            LookMiniPanel(backgroundID: groundID, height: g.size.height * 0.36)
+                        }
                     }
                     .frame(width: g.size.width * 0.52)
                     VStack(spacing: MB.Space.s) {

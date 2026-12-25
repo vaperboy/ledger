@@ -15,14 +15,17 @@ extension Banking {
     public static func instalment(of l: Loan, state s: GameState, context: FinanceContext) -> Instalment {
         let r = rate(of: l, state: s, modifiers: context.lending)
         var payment = l.monthlyPayment
-        let elapsedMonths = ((Double(s.week - l.startWeek)) / 4.33).rounded(.down)
-        let remaining = max(1, Double(l.termMonths == 0 ? 120 : l.termMonths) - elapsedMonths)
+        let remaining = max(1, Double((l.termMonths == 0 ? 120 : l.termMonths) - monthsElapsed(l, state: s)))
         if l.monthlyPayment > 0 && l.kind != "start" {
             payment = max(Loans.annuity(principal: l.balance, yearlyRate: r, months: remaining), l.balance * r / 12 * 1.02)
         }
         let interest = l.balance * r / 12
         let principal: Double = (l.graceUntilWeek > 0 && s.week < l.graceUntilWeek) ? 0 : min(l.balance, max(0, payment - interest))
         return Instalment(payment: payment, interest: interest, principal: principal, yearlyRate: r, monthsLeft: Int(saturating: remaining))
+    }
+
+    public static func monthsElapsed(_ l: Loan, state s: GameState) -> Int {
+        max(0, GameCalendar.monthIndex(week: s.week) - GameCalendar.monthIndex(week: l.startWeek) + (instalmentSettled(l, state: s) ? 1 : 0))
     }
 
     public static func paidThroughMonth(_ l: Loan) -> Int? { l.raw["ptm"].map { $0.int } }

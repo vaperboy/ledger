@@ -9,37 +9,30 @@ extension FeatureToursTests {
 
     func openMapPanel() -> Bool {
         if has("build-buy-plot", wait: 1) { return true }
+        if has("city-more-back", wait: 1) { _ = tapID("city-more-back") }
         _ = tapID("build-overview-open", wait: 6)
-        _ = tapID("city-panel-grab", wait: 3)
         return find(wait: 6, { (h: Hit) -> Bool in h.id == "build-buy-plot" }) != nil
     }
 
     private func openBuildList() -> Bool {
-        guard openBuildTab() else { return false }
-        if has("build-show-map", wait: 1) { return true }
-        if !has("build-show-list", wait: 1) { _ = tapID("city-more", wait: 3) }
-        return tapID("build-show-list", wait: 4) && has("build-show-map", wait: 4)
+        guard openBuildTab(), openMapPanel() else { return false }
+        return tapID("build-filter-Buildings", wait: 4, search: true)
     }
 
     func testT25_Build() {
         step("build: the tab opens on the map and lists the property") {
             guard openBuildTab() else { return .fail("the Build tab did not open on its map: " + tabState()) }
-            guard has("city-counts", wait: 4) else { return .fail("the map shows no counts: " + signature().text) }
+            guard tapID("city-more", wait: 4, search: true), has("city-counts", wait: 4) else { return .fail("More shows no counts: " + signature().text) }
+            guard tapID("city-more-back", wait: 3) else { return .fail("no way back from More: " + signature().text) }
             guard openBuildList() else { return .fail("the property list did not open: " + signature().text) }
             guard find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("build-building-") }) != nil else { return .fail("no finished building in the list: " + signature().text) }
             return health("build tab")
         }
-        step("build: the list button shows every property and the pin goes back to the map") {
-            guard openBuildTab() else { return .fail("the Map tab did not open") }
-            if !has("build-show-list", wait: 1) { _ = tapID("city-more", wait: 3) }
-            guard let list = find(wait: 3, { (h: Hit) -> Bool in h.id == "build-show-list" }) else { return .fail("no list button: " + tabState()) }
-            let real: XCUIElement = app.buttons["build-show-list"].firstMatch
-            guard tapID("build-show-list") else { return .fail("the list button could not be tapped at \(list.frame), shown \(list.shown)") }
-            guard has("build-show-map", wait: 5) else {
-                return .fail("the list did not open after a tap at \(list.frame), hittable \(real.isHittable), now: " + tabState())
-            }
-            guard tapID("build-show-map"), openMapPanel() else { return .fail("the map did not come back") }
-            return health("property list")
+        step("build: My places holds every property and its filters") {
+            guard openBuildTab(), openMapPanel() else { return .fail("My places did not open: " + tabState()) }
+            guard has("city-property-worth", wait: 4) else { return .fail("My places shows no worth: " + signature().text) }
+            guard tapID("build-filter-Buildings", wait: 4, search: true), tapID("build-filter-All", wait: 4, search: true) else { return .fail("the filters do not work: " + signature().text) }
+            return health("my places")
         }
         step("build: Buy land shows the districts and buys the plot for cash") {
             guard openBuildTab(), tapID("build-buy-plot", wait: 4) else { return .fail("Buy land did not open") }
@@ -55,8 +48,8 @@ extension FeatureToursTests {
         step("build: running the build yourself starts a project") {
             guard has("plot-ways", wait: 2) || (openBuildList() && tapWhere(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("build-plot-") }) && has("plot-ways", wait: 4)) else { return .fail("no plot to build on") }
             guard tapID("plot-build", search: true) else { return .fail("the design screen did not open") }
-            guard tapID("build-continue", wait: 6, search: true) else { return .fail("no Choose who builds it button") }
-            guard tapID("contract-runner-myself", wait: 6, search: true) else { return .fail("no Run it myself choice: " + signature().text) }
+            guard tapThroughBuildSteps() else { return .fail("the build steps did not lead to who builds it") }
+            guard tapID("build-continue", wait: 6, search: true) else { return .fail("no Run it myself choice: " + signature().text) }
             guard let status = find(wait: 8, { (h: Hit) -> Bool in h.id == "project-status" }) else { return .fail("the project page did not open after starting: " + signature().text) }
             if !status.label.localizedCaseInsensitiveContains("permit") { return .fail("the project does not say it waits for the permit: " + status.label) }
             return health("project page")
@@ -91,7 +84,7 @@ extension FeatureToursTests {
         }
         step("build: Back returns to the Build list") {
             guard tapBack() else { return .fail("no Back button") }
-            return find(wait: 4, { (h: Hit) -> Bool in h.id == "build-show-map" || h.id == "build-overview-open" || h.id == "build-buy-plot" }) != nil ? .pass() : .fail("Back did not land on Build: " + signature().text)
+            return find(wait: 4, { (h: Hit) -> Bool in h.id == "city-more" || h.id == "build-buy-plot" }) != nil ? .pass() : .fail("Back did not land on Build: " + signature().text)
         }
     }
 
@@ -107,17 +100,31 @@ extension FeatureToursTests {
 
     func testT27_CityMap() {
         step("map: the free buildings filter lists places that fit a business") {
-            guard openBuildTab(), tapID("city-list", wait: 4), tapID("city-filter-freeBuildings", wait: 3) else { return .fail("no map filter or list: " + signature().text) }
-            guard tapWhere(wait: 6, search: true, { (h: Hit) -> Bool in h.id.hasPrefix("city-row-free-") && h.label.contains("Fits ") }) else { return .fail("no free building fits any business: " + signature().text) }
+            guard goTab("Map"), tapID("city-search", wait: 6), tapID("city-filter-forRent", wait: 3), tapID("city-list", wait: 4) else { return .fail("no map filter or list: " + signature().text) }
+            guard tapWhere(wait: 6, search: true, { (h: Hit) -> Bool in h.id.hasPrefix("city-row-free-") }) else { return .fail("no free building to rent: " + signature().text) }
             guard has("city-place", wait: 5) else { return .fail("the place did not open: " + signature().text) }
             snap("city-place")
             return health("city map", clip: false)
+        }
+        step("map: closing a place opened from the list returns to the list") {
+            guard goTab("Map") else { return .fail("no Map tab") }
+            if has("city-place-close", wait: 1) { _ = tapID("city-place-close") }
+            if has("build-overview-close", wait: 1) { _ = tapID("build-overview-close") }
+            guard tapID("city-list", wait: 4), tapPrefix("city-row-free-", wait: 6) else { return .fail("no free place in the list: " + signature().text) }
+            guard tapID("city-place-close", wait: 6) else { return .fail("the place card did not open: " + signature().text) }
+            guard has("city-filter-all", wait: 5) else { return .fail("closing the card did not return to the list: " + signature().text) }
+            return tapID("city-list", wait: 4) && has("city-layer-customers", wait: 4) ? .pass() : .fail("the Map button did not leave the list: " + signature().text)
         }
         var address = ""
         step("map: renting the place makes it mine") {
             guard has("city-place", wait: 3) else { return .skip("no place is open") }
             guard tapPrefix("city-rent-", wait: 4) else { return .skip("no business can rent this place") }
-            guard tapID("city-list", wait: 4), tapID("city-filter-mine", wait: 3) else { return .fail("no Mine filter: " + signature().text) }
+            guard let sign = find(wait: 5, { (h: Hit) -> Bool in h.id == "stay-rent" && h.type == .button }) else { return .fail("the AirStay listing did not open: " + signature().text) }
+            hold(sign, 1.8)
+            if popupUp(1), has("confirm-go") { _ = tapID("confirm-go") }
+            if let receipt = find(wait: 4, { (h: Hit) -> Bool in h.id == "receipt" }) { tapCenter(receipt) }
+            guard goTab("Map") else { return .fail("no Map tab") }
+            guard tapID("city-search", wait: 4), tapID("city-filter-mine", wait: 3), tapID("city-list", wait: 4) else { return .fail("no Mine filter: " + signature().text) }
             guard let row = find(wait: 6, { (h: Hit) -> Bool in h.id.hasPrefix("city-row-mine-") }) else { return .fail("the rented place is not listed as mine: " + signature().text) }
             address = String(row.label.prefix(while: { $0 != "," }))
             return address.isEmpty ? .fail("the row has no address") : .pass()

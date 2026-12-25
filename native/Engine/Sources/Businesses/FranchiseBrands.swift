@@ -463,7 +463,7 @@ public enum FranchiseBrands {
         }
     }
 
-    static func setupGrant(_ s: GameState, companyIndex i: Int, terms t: Terms, data: GameData) -> Double {
+    public static func setupGrant(_ s: GameState, companyIndex i: Int, terms t: Terms, data: GameData) -> Double {
         let co = s.companies[i]
         let w = World(state: s, data: data)
         guard let bd = data.catalog[co.type] else { return 0 }

@@ -17,6 +17,10 @@ private struct MBHeaderHelpKey: EnvironmentKey {
     static let defaultValue: MBHeaderHelp? = nil
 }
 
+private struct MBQuietHeaderKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 private struct MBTrailKey: EnvironmentKey {
     static let defaultValue: [String] = []
 }
@@ -34,6 +38,11 @@ private struct MBPhoneHomeKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    var mbQuietHeader: Bool {
+        get { self[MBQuietHeaderKey.self] }
+        set { self[MBQuietHeaderKey.self] = newValue }
+    }
+
     var mbHeaderHelp: MBHeaderHelp? {
         get { self[MBHeaderHelpKey.self] }
         set { self[MBHeaderHelpKey.self] = newValue }
@@ -60,7 +69,19 @@ extension EnvironmentValues {
     }
 }
 
+struct MBHeaderExtra {
+    let title: String
+    let identifier: String
+    let run: () -> Void
+}
+
+extension EnvironmentValues {
+    @Entry var mbHeaderExtra: MBHeaderExtra? = nil
+}
+
 struct MBHeaderMenuButton: View {
+    @Environment(\.mbHeaderExtra) private var extra
+    @State private var wantsExtra = false
     let help: MBHeaderHelp
     let onFeedback: (() -> Void)?
     let feedbackOnly: Bool
@@ -104,6 +125,14 @@ struct MBHeaderMenuButton: View {
 
     private var footer: some View {
         VStack(spacing: MB.Space.s) {
+            if let extra {
+                Button(extra.title) {
+                    wantsExtra = true
+                    open = false
+                }
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .accessibilityIdentifier(extra.identifier)
+            }
             if feedbackOnly {
                 sendFeedback.buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 Button("Close") { open = false }
@@ -127,6 +156,10 @@ struct MBHeaderMenuButton: View {
     }
 
     private func leave() {
+        if wantsExtra {
+            wantsExtra = false
+            extra?.run()
+        }
         guard wantsFeedback else { return }
         wantsFeedback = false
         onFeedback?()
@@ -137,13 +170,18 @@ struct MBHeaderTools: View {
     let place: String
     @Binding var feedback: FeedbackModel?
     @Environment(\.mbHeaderHelp) private var help
+    @Environment(\.mbFeedbackBelow) private var below
     @Environment(OnlineSession.self) private var online: OnlineSession?
+    @Environment(\.mbQuietHeader) private var quiet
     private let access = FeedbackAccess.shared
+    @Environment(\.mbHeaderExtra) private var extra
 
     var body: some View {
-        if let help {
+        if quiet {
+            EmptyView()
+        } else if let help = help ?? (extra == nil ? nil : MBHeaderHelp.feedback) {
             MBHeaderMenuButton(help: help, onFeedback: send)
-        } else {
+        } else if !below {
             FeedbackHeaderButton(place: place, model: $feedback)
         }
     }
@@ -179,6 +217,7 @@ struct MBHeader: View {
     var scrolled: Bool
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.mbBack) private var back
     @Environment(\.mbHidesBack) private var hidesBack
     @Environment(\.mbPhoneHome) private var phoneHome
@@ -212,6 +251,13 @@ struct MBHeader: View {
             }
     }
 
+    private func leave() {
+        if let back { back(); return }
+        var move = Transaction()
+        move.disablesAnimations = reduceMotion
+        withTransaction(move) { dismiss() }
+    }
+
     @ViewBuilder private var row: some View {
         switch content {
         case let .plain(title, subtitle, _, asked, titleVisible, trailing):
@@ -233,7 +279,7 @@ struct MBHeader: View {
             .animation(MBMotion.fade, value: titleVisible)
             let backButton = Group {
                 if showsBack {
-                    MBRoundButton(icon: .back, label: "Back", size: 32) { if let back { back() } else { dismiss() } }
+                    MBRoundButton(icon: .back, label: "Back", size: 32) { leave() }
                         .accessibilityIdentifier("back-button")
                         .coachAnchor(.back)
                 }
@@ -358,6 +404,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .swipeBackEnabled()
+        .modifier(MBScreenZoom(pushed: showsBack))
         .environment(\.mbTrail, parentTrail + [title])
     }
 

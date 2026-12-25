@@ -23,6 +23,26 @@ final class CompanyPageReadTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(lost.soldOutLastWeek, 0)
     }
 
+    func testFoodMadeFreshEveryDayIsNeverCalledRunningOut() throws {
+        var e = try ScenarioTests.engine("UK")
+        let id = ScenarioTests.start(&e, "cafe")
+        _ = e.quickSetup(companyID: id)
+        _ = e.openCompany(companyID: id)
+        e.playDaysAttended(28)
+        let company = try XCTUnwrap(e.state.company(id))
+        let fresh = e.stockOutlook(companyID: id, supplies: false).filter { row in
+            ItemModels.record(company, itemID: row.id).map(ItemModels.isMadeFresh) == true
+        }
+        XCTAssertFalse(fresh.isEmpty)
+        XCTAssertTrue(fresh.allSatisfy { $0.daysLeft == nil })
+        XCTAssertFalse(e.stockOutlook(companyID: id, supplies: true).filter { $0.kind == .supply }.isEmpty)
+    }
+
+    func testAddButtonsUseTheRightArticle() {
+        XCTAssertEqual(SalesWords.withArticle("item"), "an item")
+        XCTAssertEqual(SalesWords.withArticle("product"), "a product")
+    }
+
     func testTheFactoryFlowNamesTheSlowestStep() throws {
         var e = try BuildTestSupport.engine()
         let setup = try ProductionTestSupport.setup(&e)

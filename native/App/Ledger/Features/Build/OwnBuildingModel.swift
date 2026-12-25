@@ -90,6 +90,9 @@ extension GameStore {
     }
 
     func ownBuildingArt(_ read: BuildingFloorsRead, floors: Int, style: String? = nil) -> ArtShape? {
+        if read.ref.kind == .building, let kind = buildBuildingNow(read.ref.id)?.kind, kind == .house || kind == .mansion {
+            return buildingPicture(read.ref, kind: kind, floors: floors, trying: style)
+        }
         guard let composer = BuildingComposer.bundled, let place = engine?.cityPlace(of: read.ref) else { return nil }
         let request = BuildingRequest(country: read.country, style: style ?? ownBuildingStyle(read), floors: floors, floorM2: read.floorM2, side: place.side,
                                       seed: CityHash.text(read.placeID), tenants: [])
@@ -183,6 +186,10 @@ struct OwnBuildingScreen: View {
     var page: OwnBuildingPage
 
     var body: some View {
+        content.mbDayNightLook()
+    }
+
+    @ViewBuilder private var content: some View {
         switch page {
         case .floors: BuildingFloorsPage(placeID: placeID)
         case .floor(let level, let part): BuildingFloorPage(placeID: placeID, level: level, part: part)
@@ -190,56 +197,5 @@ struct OwnBuildingScreen: View {
         case .shop: BuildingShopPage(placeID: placeID)
         case .style: BuildingStylePage(placeID: placeID)
         }
-    }
-}
-
-struct OwnBuildingCard: View {
-    var read: BuildingFloorsRead
-    var areaName: String
-    var open: () -> Void
-    var details: () -> Void
-    var close: () -> Void
-    @Environment(GameStore.self) private var store
-
-    var body: some View {
-        let earning: Int = read.units.filter { $0.holder != nil }.count
-        let empty: FloorUnitRead? = read.units.first { $0.holder == nil }
-        let room: Int = read.rebuild.last.map { $0.floors - read.floors } ?? 0
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(alignment: .top, spacing: MB.Space.s) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("\(read.address), yours").mbFace(17, 800, MB.ink, .title).lineLimit(2)
-                    Text("\(areaName), \(read.floors) floors, \(store.buildingMoney(read.monthlyIncome)) a month in rent").mbFace(12, 500, MB.inkSoft).lineLimit(2)
-                }
-                Spacer(minLength: MB.Space.s)
-                Button(action: close) {
-                    MBIconView(.close, size: MB.Icon.m, color: MB.ink)
-                        .frame(width: MB.Space.touch, height: MB.Space.touch)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(MBPressStyle())
-                .accessibilityLabel("Close")
-                .accessibilityIdentifier("city-place-close")
-            }
-            line(true, "\(earning) of \(read.units.count) floors are earning")
-            if let empty {
-                line(false, empty.emptyWeeks.map { "\(OwnBuildingWords.floor(empty.level)) has been empty \($0 * 7) days" } ?? "\(OwnBuildingWords.floor(empty.level)) is empty")
-            }
-            if room > 0 { line(true, room == 1 ? "Room for 1 more floor" : "Room for \(room) more floors") }
-            Button("Open the building", action: open)
-                .buttonStyle(BuildButtonStyle())
-                .accessibilityIdentifier("city-open-building")
-            Button("Place details", action: details)
-                .buttonStyle(BuildButtonStyle(kind: .outline))
-                .accessibilityIdentifier("city-see")
-        }
-    }
-
-    private func line(_ good: Bool, _ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-            MBIconView(good ? .check : .close, size: MB.Icon.s, color: good ? MB.gain : MB.loss)
-            Text(text).mbFace(13, 500, MB.ink).fixedSize(horizontal: false, vertical: true)
-        }
-        .accessibilityElement(children: .combine)
     }
 }

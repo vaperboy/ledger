@@ -60,6 +60,7 @@
     "0013_accounts_admin_rules.sql",
     "0015_admin_code_hash.sql",
     "0044_admin_app.sql",
+        "0595_admin_trades_today.sql",
     "0049_grant_notices.sql",
     "0390_text_filter.sql",
     "0391_moderation.sql",
@@ -69,6 +70,7 @@
    ],
    "sqltests": [
     "admin_app.sql",
+        "admin_today.sql",
     "admin_reset.sql",
     "store_admin.sql",
     "feature_usage.sql",
@@ -211,7 +213,8 @@
     "0542_landmark_paid_until.sql",
     "0560_city_service_posting.sql",
     "0551_city_job_supply.sql",
-    "0565_city_functions_joined.sql"
+    "0565_city_functions_joined.sql",
+    "0570_city_register_open_towns.sql"
    ],
    "sqltests": [
     "city_*.sql",
@@ -386,7 +389,6 @@
     "Features/Reports/BusinessResultsSummary.swift",
     "Features/Reports/BusinessResultsView.swift",
     "Features/Decisions/DecisionCards.swift",
-    "Features/Decisions/DecisionPanel.swift",
     "Features/Decisions/DecisionPopup.swift",
     "Features/Home",
     "Features/NextDay",
@@ -574,7 +576,6 @@
     "Features/Profile/ProfileLocal.swift",
     "Features/Profile/ProfileSummary.swift",
     "Features/Profile/ProfileView.swift",
-    "Features/Profile/ProfileAccountCard.swift",
     "Features/Profile/ProfileSettingsCard.swift",
     "Features/Profile/PlayerCardData.swift",
     "Features/Profile/ProfileBento.swift",
@@ -582,7 +583,6 @@
     "Features/Profile/ProfileTile.swift",
     "Features/Profile/OwnPlayerCard.swift",
     "Features/Profile/PlayerCardShare.swift",
-    "Features/Profile/YourCardView.swift",
     "Features/Profile/RenameCard.swift",
     "Features/Profile/UsernameChange.swift",
     "Features/Profile/NicheCell.swift",
@@ -595,9 +595,7 @@
   "Rankings": {
    "app": [
     "Features/Rankings/Rank*",
-    "Features/Rankings/ReviewsSummary.swift",
     "Features/Rankings/RankingRecords.swift",
-    "Features/Rankings/Competition*",
     "Core/Online/SupabaseBoards.swift",
     "Core/Online/PlayerCompetitors.swift",
     "Features/Rankings/HelpfulRanking.swift"

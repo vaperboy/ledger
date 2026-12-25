@@ -1,4 +1,5 @@
 import SwiftUI
+import Simulation
 
 struct MBLookRadii: Equatable, Sendable {
     var card: CGFloat
@@ -122,6 +123,26 @@ struct MBAppLook: Equatable, Sendable {
         radii: MBLookRadii(card: 18, control: 22, button: 24, segment: 20, photo: 16), shadow: 0.12, bordered: true,
         fonts: MBLookFonts(.game))
 
+    static let plotDay = MBAppLook(
+        id: "plotDay", isLight: true,
+        ground: Color(hex: 0xFAF8F0), surface: Color(hex: 0xFFFFFF), raised: Color(hex: 0xFFFFFF), well: Color(hex: 0xF0EDE2),
+        hair: Color(hex: 0xE4E0D2), edge: Color(hex: 0xD3CEBC), track: Color(hex: 0xE4E0D2),
+        ink: Color(hex: 0x12211A), inkSoft: Color(hex: 0x4A584F), accent: Color(hex: 0x18603C), onAccent: Color(hex: 0xFFFFFF),
+        gain: Color(hex: 0x156641), loss: Color(hex: 0xA8261C), warn: Color(hex: 0x855300), barTint: Color(hex: 0xF2C458),
+        selected: Color(hex: 0xDCE8D2),
+        radii: MBLookRadii(card: 18, control: 18, button: 25, segment: 14, photo: 16), shadow: 0, bordered: false,
+        fonts: MBLookFonts(.game))
+
+    static let plotNight = MBAppLook(
+        id: "plotNight", isLight: false,
+        ground: Color(hex: 0x1C2A28), surface: Color(hex: 0xFFFFFF, opacity: 0.09), raised: Color(hex: 0x26332F), well: Color(hex: 0xFFFFFF, opacity: 0.08),
+        hair: Color(hex: 0xFFFFFF, opacity: 0.11), edge: Color(hex: 0xFFFFFF, opacity: 0.16), track: Color(hex: 0xFFFFFF, opacity: 0.13),
+        ink: Color(hex: 0xFFFFFF), inkSoft: Color(hex: 0xBCD0C8), accent: Color(hex: 0x7DE8B8), onAccent: Color(hex: 0x0F231C),
+        gain: Color(hex: 0x7FE0A8), loss: Color(hex: 0xFFB3A8), warn: Color(hex: 0xFFD58A), barTint: Color(hex: 0x7DE8B8),
+        selected: Color(hex: 0x7DE8B8, opacity: 0.15),
+        radii: MBLookRadii(card: 18, control: 18, button: 25, segment: 14, photo: 16), shadow: 0, bordered: false,
+        fonts: MBLookFonts(.game))
+
     static let land = MBAppLook(
         id: "land", isLight: true,
         ground: Color(hex: 0xEEF2EA), surface: Color(hex: 0xFFFFFF), raised: Color(hex: 0xF7FAF5), well: Color(hex: 0xE3EADF),
@@ -132,15 +153,7 @@ struct MBAppLook: Equatable, Sendable {
         radii: MBLookRadii(card: 18, control: 12, button: 12, segment: 10, photo: 12), shadow: 0.14, bordered: false,
         fonts: MBLookFonts(.overpass))
 
-    static let blueprint = MBAppLook(
-        id: "blueprint", isLight: false,
-        ground: Color(hex: 0x1B4B8A), surface: Color(hex: 0x1D4F90), raised: Color(hex: 0x17427B), well: Color(hex: 0x183F76),
-        hair: Color(hex: 0x4D73A8), edge: Color(hex: 0x8CA5C8), track: Color(hex: 0x5A7DAE),
-        ink: Color(hex: 0xFFFFFF), inkSoft: Color(hex: 0xC9DBF3), accent: Color(hex: 0xFFD84A), onAccent: Color(hex: 0x1A1500),
-        gain: Color(hex: 0xA8F0C6), loss: Color(hex: 0xFFC9C2), warn: Color(hex: 0xFFE08A), barTint: Color(hex: 0xFFD84A),
-        selected: Color(hex: 0x35619A),
-        radii: MBLookRadii(card: 8, control: 6, button: 6, segment: 4, photo: 6), shadow: 0, bordered: true,
-        fonts: MBLookFonts(title: .barlow, body: .barlowText, figure: .barlow))
+    static func place(at time: Date = Date()) -> MBAppLook { DayLight.isDay(time) ? .plotDay : .plotNight }
 
     static let contractPaper = MBAppLook(
         id: "contractPaper", isLight: true,
@@ -335,7 +348,7 @@ struct MBAppLook: Equatable, Sendable {
         return look
     }
 
-    static let all: [MBAppLook] = [.phoneHome, .goals, .bank, .bankSheet, .bankNotice, .atlas, .atlasCover, .market, .luxury, .marketplace, .airStay, .rankings, .inbox, .inboxAsk, .profile, .settings, .admin, .land, .blueprint, .contractPaper, .city, .events, .museum, .hiring]
+    static let all: [MBAppLook] = [.phoneHome, .goals, .bank, .bankSheet, .bankNotice, .atlas, .atlasCover, .market, .luxury, .marketplace, .airStay, .rankings, .inbox, .inboxAsk, .profile, .settings, .admin, .land, .contractPaper, .city, .events, .museum, .hiring]
 }
 
 extension PhoneApp {

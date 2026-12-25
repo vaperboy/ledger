@@ -10,7 +10,7 @@ extension ManagerModel {
         ("ops", "Day-to-day operations"), ("people", "Leading people"), ("sales", "Winning customers"),
         ("fin", "Numbers and cost control"), ("risk", "Compliance and risk"), ("ethic", "Integrity")]
     public static let typeTitles: [String: String] = [
-        "gen": "General manager", "ops": "Operations manager", "host": "Restaurant and kitchen manager", "site": "Site foreman",
+        "gen": "General manager", "ops": "Operations manager", "host": "Guest manager", "site": "Site foreman",
         "sales": "Sales-driven manager", "tech": "Technical manager", "fin": "Financial / compliance manager", "ind": "Industrial plant manager",
         "fleet": "Fleet manager", "prop": "Property manager", "fund": "Investment manager", "energy": "Energy / asset manager",
         "pro": "Professional-services partner", "retail": "Store manager", "game": "Gaming and licence manager", "clin": "Clinic manager"]
@@ -27,22 +27,69 @@ extension ManagerModel {
         return pay
     }
 
-    public static func managerGoingRate(company co: Company?, state s: GameState, data: GameData) -> Double {
+    static let overBestPaid = 1.1
+
+    public static func bestPaidOnTeam(_ co: Company, _ s: GameState) -> Double {
+        s.staff(of: co).map(\.monthlyWage).max() ?? 0
+    }
+
+    static func sizeRate(company co: Company?, state s: GameState, data: GameData) -> Double {
         let w = World(state: s, data: data)
         let country = co.map { w.country($0) } ?? w.countries[s.homeCountryCode]!
         let cityWage = (co.flatMap { w.city($0) }?.wage) ?? 1
         let cur = Currency(country: country, rates: w.rates)
         return cur.roundedStep(payBase(heads: Double(co.map { s.staff(of: $0).count } ?? 3)) * cityWage * w.inflationIndex, about: 500)
     }
-    static let assistantPayShare = 0.5
+
+    public static func managerGoingRate(company co: Company?, state s: GameState, data: GameData) -> Double {
+        let w = World(state: s, data: data)
+        let floor = Wages.leastPay(country: co.map { w.country($0) } ?? w.countries[s.homeCountryCode]!, state: s, rates: w.rates)
+        let bySize = max(sizeRate(company: co, state: s, data: data), floor)
+        guard let co else { return bySize }
+        return max(bySize, aboveBestPaid(co, s, data: data, share: overBestPaid))
+    }
+
+    static func aboveBestPaid(_ co: Company, _ s: GameState, data: GameData, share: Double) -> Double {
+        let best = bestPaidOnTeam(co, s)
+        guard best > 0 else { return 0 }
+        let w = World(state: s, data: data)
+        let rounded = Currency(country: w.country(co), rates: w.rates).roundedStep(best * share, about: 500)
+        return rounded > best ? rounded : best * share
+    }
+    static let assistantPayShare = 0.92
     public static func assistantGoingRate(company co: Company?, state s: GameState, data: GameData) -> Double {
         let w = World(state: s, data: data)
         let country = co.map { w.country($0) } ?? w.countries[s.homeCountryCode]!
-        return Currency(country: country, rates: w.rates).roundedStep(managerGoingRate(company: co, state: s, data: data) * assistantPayShare, about: 500)
+        let rounded = Currency(country: country, rates: w.rates).roundedStep(sizeRate(company: co, state: s, data: data) * assistantPayShare, about: 500)
+        return max(rounded, Wages.leastPay(country: country, state: s, rates: w.rates))
+    }
+
+    public static func assistantWage(company co: Company, state s: GameState, data: GameData) -> Double {
+        let w = World(state: s, data: data)
+        let cur = w.currency(co)
+        var rate = assistantGoingRate(company: co, state: s, data: data)
+        let manager = co.managerID == nil ? 0 : s.managerWage(ofBusiness: co.id)
+        if manager > 0 { rate = min(rate, cur.roundedStep(manager * assistantPayShare, about: 500)) }
+        return max(rate, w.minimumWage(co))
+    }
+
+    public struct AssistantExit: Equatable, Sendable {
+        public var pay: Double
+        public var employerTax: Double
+        public var total: Double { pay + employerTax }
+    }
+
+    public static func assistantExit(_ s: GameState, companyID: Int, data: GameData) -> AssistantExit? {
+        guard let co = s.company(companyID) else { return nil }
+        let a = co.value(CompanyKey.assistant)
+        guard a["npc"].int != 0 else { return nil }
+        let social = World(state: s, data: data).country(co).employerOnCost(monthlyWage: a["wage"].double)
+        let total = Dismissal.monthOfPay(wage: a["wage"].double, employerSocial: social)
+        return AssistantExit(pay: a["wage"].double, employerTax: total - a["wage"].double)
     }
 
     @discardableResult
-    public static func generateCandidate(company co: Company?, type: String, faces: Bool = true, state s: inout GameState, data: GameData) -> Person {
+    public static func generateCandidate(company co: Company?, type: String, faces: Bool = true, leads: Bool = true, state s: inout GameState, data: GameData) -> Person {
         let w = World(state: s, data: data)
         let tier = s.random.weightedPick([("mid", 6.0), ("senior", 6.0), ("young", 3.0)], weight: { $0.1 })!.0
         let T = Hiring.tiers[tier]!
@@ -68,7 +115,9 @@ extension ManagerModel {
         p.set("stats", .object(st.mapValues { .number($0) })); p.set("claimed", .object(claimed.mapValues { .number($0) }))
         p.set("lie", liar); p.skill = skill
         p.claimedSkill = (claimed["ops"]! + claimed["people"]! + claimed["sales"]! + claimed["fin"]!) / 4
-        p.askingMonthlyWage = cur.roundedStep(pay, about: 500)
+        let lift = leads ? managerGoingRate(company: co, state: s, data: data) / max(1, sizeRate(company: co, state: s, data: data)) : 1
+        let least = leads ? co.map { aboveBestPaid($0, s, data: data, share: 1.02) } ?? 0 : 0
+        p.askingMonthlyWage = max(cur.roundedStep(pay * lift, about: 500), least)
         p.set("exp", exp); p.employerID = 0; p.set("q", .object([:])); p.set("qLeft", 3)
         p.set("pers", s.random.pick(Hiring.personalities)); p.set("resume", s.random.pick(resumes))
         p.set("golden", exp < 3 && s.random.chance(0.12))
@@ -88,6 +137,7 @@ extension ManagerModel {
         let co = s.companies[ci]
         var out = (0..<3).map { _ in generateCandidate(company: co, type: bd.managerType, state: &s, data: data) }
         out.append(generateCandidate(company: co, type: "gen", state: &s, data: data))
+        s.companies[ci].set(CompanyKey.successors, .array(out.map { .number(Double($0.id)) })); s.companies[ci].set("succW", s.week)
         return out
     }
 
@@ -100,7 +150,6 @@ extension ManagerModel {
             s.addMessage(kind: "info", from: "Your management", title: "No search at \(s.companies[ci].name)", body: "There is not enough cash to pay the executive search.", companyID: companyID, tone: "bad", status: "done")
             return nil
         }
-        s.companies[ci].set(CompanyKey.successors, .array(list.map { .number(Double($0.id)) })); s.companies[ci].set("succW", s.week)
         let cur = World(state: s, data: data).currency(s.companies[ci])
         let lines = list.map { "\($0.name), \($0.age), asks \(cur.amount($0.askingMonthlyWage)) a month" }.joined(separator: "; ")
         s.addMessage(kind: "info", from: "Your management", title: "Candidates to run \(s.companies[ci].name)",
@@ -110,6 +159,11 @@ extension ManagerModel {
     public static func successorCandidates(_ s: GameState, companyID: Int) -> [Person] {
         guard let co = s.company(companyID), s.week - co.int("succW") <= 26 else { return [] }
         return co.value(CompanyKey.successors).array.compactMap { s.people[$0.int] }.filter { $0.employerID == 0 }
+    }
+
+    public static func hasShortlist(_ s: GameState, companyID: Int) -> Bool {
+        guard let co = s.company(companyID), s.week - co.int("succW") <= 26 else { return false }
+        return !co.value(CompanyKey.successors).array.isEmpty
     }
 
     @discardableResult
@@ -154,6 +208,7 @@ extension ManagerModel {
         let prof = hist.isEmpty ? 0 : hist.reduce(0) { $0 + $1.profit } / Double(hist.count)
         co.set("mgrBase", .object(["roles": .object(roles), "rev": .number(rev), "prof": .number(prof), "w": .number(Double(s.week))]))
         co.set(CompanyKey.managerNotice, .null)
+        co.set(CompanyKey.successors, .null)
         co.set(CompanyKey.managerStartWeek, s.week)
         co.ownerHours = 0
         co.set(CompanyKey.mood, 60)
@@ -164,6 +219,7 @@ extension ManagerModel {
         if co.status == .closed, co.flag(CompanyKey.idle) { co.status = .open; co.set(CompanyKey.idle, 0); co.set(CompanyKey.closedWeeksLeft, 0) }
         s.companies[ci] = co
         s.appointManager(personID: n.id, ofBusiness: co.id, monthlyWage: wage)
+        fitTargets(&s, ci)
         var p = n; p.employerID = co.id; s.people[n.id] = p
         FaceBook.assign(personID: n.id, countryCode: co.countryCode, style: .suit, state: &s)
     }
@@ -290,7 +346,7 @@ extension ManagerModel {
         guard s.cash >= fee || Payments.liquid(s) >= fee else { return nil }
         Payments.companyPays(&s, companyID: companyID, amount: fee, category: "oth", label: "Job ad: assistant manager")
         return (0..<3).map { _ in
-            var n = generateCandidate(company: s.companies[ci], type: "gen", state: &s, data: data)
+            var n = generateCandidate(company: s.companies[ci], type: "gen", leads: false, state: &s, data: data)
             let st = n.value("stats")
             n.set("asst", true)
             n.skill = jsRound((st["ops"].double + st["people"].double) / 2)
@@ -341,8 +397,8 @@ extension ManagerModel {
         guard let ci = s.companyIndex(companyID) else { return }
         let a = s.companies[ci].value(CompanyKey.assistant)
         guard a["npc"].int != 0 else { return }
-        let social = World(state: s, data: data).country(s.companies[ci]).employerOnCost(monthlyWage: a["wage"].double)
-        Dismissal.book(&s, payer: .company(companyID), notice: Dismissal.monthOfPay(wage: a["wage"].double, employerSocial: social))
+        guard let exit = assistantExit(s, companyID: companyID, data: data) else { return }
+        Dismissal.book(&s, payer: .company(companyID), notice: exit.total)
         if var n = s.people[a["npc"].int] { n.employerID = 0; s.people[n.id] = n }
         s.companies[ci].set(CompanyKey.assistant, .null)
     }

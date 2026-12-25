@@ -41,7 +41,6 @@ struct LocalImportScreen: View {
                         }
                     }
                 }
-                .padding(.horizontal, MB.Space.page)
                 .padding(.bottom, MB.Space.l)
             }
             .accessibilityIdentifier("local-import")

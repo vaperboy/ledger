@@ -76,7 +76,8 @@ public extension GameEngine {
                                     premisesKind: plan.premisesKind, premisesName: option?.name, buying: buying)
     }
 
-    func monthlyFixedCostEstimate(tradeID: String, cityID: String, premises: NewCompanyPlan.Pick? = nil, countryCode: String? = nil) -> MonthlyFixedCostEstimate? {
+    func monthlyFixedCostEstimate(tradeID: String, cityID: String, premises: NewCompanyPlan.Pick? = nil, countryCode: String? = nil,
+                                  team: CompanySetup.SetupOptions.Team = .standard) -> MonthlyFixedCostEstimate? {
         guard let bd = data.catalog[tradeID] else { return nil }
         let size = startSize(bd, cityID: cityID, countryCode: countryCode)
         guard let plan = newCompanyPlan(tradeID: tradeID, cityID: cityID, size: size, pick: premises, countryCode: countryCode),
@@ -97,11 +98,11 @@ public extension GameEngine {
             lines.append(FinanceLine(id: "rent", label: "Rent", amount: option?.monthlyRent ?? plan.estimate.monthlyRent))
         }
         lines.append(FinanceLine(id: "running", label: "Running costs", amount: CompanyCosts.fixedOverhead(co, bd, w) * perMonth))
-        lines.append(FinanceLine(id: "accounting", label: "Filings and bookkeeping", amount: CompanyCosts.filings(co, w) * perMonth))
-        lines.append(FinanceLine(id: "wages", label: "Wages", amount: plan.estimate.firstPayroll))
+        lines.append(FinanceLine(id: "accounting", label: "Bookkeeping", amount: CompanyCosts.filings(co, w) * perMonth))
+        lines.append(FinanceLine(id: "wages", label: "Wages", amount: team == .minimum ? plan.estimate.minimumPayroll : plan.estimate.firstPayroll))
         lines = lines.filter { $0.amount > 0 }
         let staff = bd.standardStaff.enumerated().reduce(0.0) { $0 + ($1.offset == 0 && bd.ownerFillsFirstPost ? max(0, $1.element.count - 1) : $1.element.count) }
-        return MonthlyFixedCostEstimate(lines: lines, total: lines.reduce(0) { $0 + $1.amount }, staffCount: Int(saturating: staff.rounded()))
+        return MonthlyFixedCostEstimate(lines: lines, total: lines.reduce(0) { $0 + $1.amount }, staffCount: team == .minimum ? plan.estimate.coreHeads : Int(saturating: staff.rounded()))
     }
 
     func affordableStartSize(tradeID: String, cityID: String) -> Double? {

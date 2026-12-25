@@ -47,14 +47,6 @@ final class RankPageTests: XCTestCase {
         XCTAssertFalse(try source("Features/Rankings/RankingsBoards.swift").contains("board-scope-"))
     }
 
-    func testAChosenTabLeavesTheHelpersBoard() {
-        let selection = PhoneTabSelection(.board)
-        selection.boardHelpful = true
-        selection.openBoard()
-        XCTAssertFalse(selection.boardHelpful)
-        XCTAssertEqual(selection.tab, .board)
-    }
-
     func testTheBoardChoicesArePlainAndNeverScrollSideways() throws {
         XCTAssertEqual(RankPick.allCases.map(\.title), ["Profit", "Richest", "Shares", "Helpers"])
         XCTAssertEqual(RankPick.allCases.compactMap(\.kind), [.weekProfit, .netWorth, .tradingResult])

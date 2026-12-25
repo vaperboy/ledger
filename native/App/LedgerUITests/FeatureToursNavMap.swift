@@ -10,10 +10,10 @@ extension FeatureToursTests {
     func testT53_NavMapBack() {
         step("map: a place from the rent list is one Back away from the list") {
             guard openMapRoot(), tapID("build-rent-place", wait: 4, search: true) else { return .skip("no Rent a place button") }
-            guard tapPrefix("rent-place-", wait: 6) else { return .skip("no place to rent") }
+            guard tapPrefix("stay-listing-", wait: 6) else { return .skip("no place to rent") }
             guard has("stay-rent", wait: 8) else { return .fail("the listing did not open: " + signature().text) }
             guard tapBack() else { return .fail("no Back on the listing") }
-            return find(wait: 5, { (h: Hit) -> Bool in h.id.hasPrefix("rent-place-") }) != nil ? .pass() : .fail("Back did not return to the rent list: " + signature().text)
+            return find(wait: 5, { (h: Hit) -> Bool in h.id.hasPrefix("stay-listing-") }) != nil ? .pass() : .fail("Back did not return to the rent list: " + signature().text)
         }
         step("map: after buying land Back does not show the contract again") {
             guard openMapRoot(), tapID("build-buy-plot", wait: 4, search: true) else { return .fail("Buy land did not open") }
@@ -31,11 +31,11 @@ extension FeatureToursTests {
             _ = tapID("plot-district-Outskirts", wait: 6, search: true)
             guard tapID("plot-continue", wait: 3, search: true), tapID("plot-read", wait: 6, search: true),
                   tapID("contract-pay-cash", wait: 6, search: true), tapID("contract-continue", wait: 3, search: true),
-                  tapID("plot-build", wait: 8, search: true), tapID("build-continue", wait: 6, search: true),
-                  tapID("contract-runner-myself", wait: 6, search: true), has("project-status", wait: 8) else { return .skip("no build could be started: " + signature().text) }
+                  tapID("plot-build", wait: 8, search: true), tapThroughBuildSteps(),
+                  tapID("build-continue", wait: 6, search: true), has("project-status", wait: 8) else { return .skip("no build could be started: " + signature().text) }
             guard tapBack() else { return .fail("no Back on the project") }
             pause(1)
-            if has("contract-runner-myself", wait: 1) || has("build-continue", wait: 1) { return .fail("Back walked into the used forms: " + signature().text) }
+            if has("build-runner-you", wait: 1) || has("build-next", wait: 1) { return .fail("Back walked into the used forms: " + signature().text) }
             return .pass()
         }
         step("my home: a design list is one Back away from My home") {

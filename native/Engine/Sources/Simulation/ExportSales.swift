@@ -97,7 +97,7 @@ extension GameState {
         guard let at = list.firstIndex(where: { $0.ref == item.meta["shipment"].string }) else { return false }
         let shipment = list.remove(at: at)
         TradeRoutes.setShipments(&self, list)
-        let paid = item.accountAmount > 0 ? item.accountAmount * OnlineSettlements.rate(item.currency, self, data) : amount
+        let paid = item.accountAmount > 0 ? item.accountAmount * OnlineSettlements.gameRate(item.currency, self, data) : amount
         var made: [Int: MadeSales] = [:]
         for maker in shipment.makers where company(maker.id) != nil {
             var part = MadeSales()
@@ -185,7 +185,7 @@ public extension GameEngine {
             guard let pending = TradeRoutes.pending(s), pending.id.lowercased() == answer["request"].string.lowercased() else { return }
             TradeRoutes.setPending(&s, nil)
             let currency = answer["currency"].string
-            let rate = OnlineSettlements.rate(currency, s, data)
+            let rate = OnlineSettlements.gameRate(currency, s, data)
             var asked = pending.lines
             for row in answer["lines"].array {
                 let paid = row["amount"].double, units = row["units"].double

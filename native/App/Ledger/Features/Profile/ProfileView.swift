@@ -17,10 +17,8 @@ struct ProfileView: View {
     @ObservedObject private var local = ProfileLocal.shared
     @ObservedObject private var season = SeasonModel.shared
     @State private var summary: ProfileSummary?
-    @State private var showLadder = false
     @State private var showFriends = false
-    @State private var showCard = false
-    @State private var renaming = false
+    @State private var fixingName = false
     @State private var friends: [PlayerProfile]?
     @State private var privacy: PrivacyLevel = .everyone
     @State private var seal = 1.0
@@ -37,10 +35,9 @@ struct ProfileView: View {
                     case .stats: StatsPanel()
                     }
                 }
-                .levelLadderPopup(isPresented: $showLadder, engine: e)
                 .task(id: tabActive ? store.revision : -1) { if tabActive { rebuild(e) } }
                 .navigationDestination(isPresented: $showFriends) { FriendsScreen() }
-                .navigationDestination(isPresented: $showCard) { YourCardView() }
+                .navigationDestination(isPresented: $fixingName) { MyNamePage() }
                 .onAppear { openRequestedFriends() }
                 .onChange(of: store.appRequest) { _, _ in openRequestedFriends() }
                 .onChange(of: local.avatar) { _, _ in rebuild(e) }
@@ -49,9 +46,8 @@ struct ProfileView: View {
                 .onChange(of: session.state.cabinet.items.count) { _, _ in LookSync.push(online) }
             }
         }
-        .peoplePage(title: "Profile", header: { ProfileHeader(tab: $tab, card: summary?.card) },
+        .peoplePage(title: "Profile", header: { ProfileHeader(tab: $tab) },
                     ground: { ProfileGround(worn: summary?.card.worn ?? [:], showsBackdrop: tab == .profile) })
-        .usernameChange(isPresented: $renaming)
         .task(id: online.isSignedIn) { await syncOnline(); await loadFriends() }
         .onChange(of: online.profile?.privacy) { _, new in if let new { privacy = new } }
         .task { take() }
@@ -73,46 +69,39 @@ struct ProfileView: View {
     private func front(_ s: ProfileSummary) -> some View {
         var card: PlayerCardData = s.card
         card.funder = FunderShared.shared.mine?.tier?.rawValue ?? ""
-        return ProfileFront(data: card, line: ProfileWords.line(level: s.level.level, title: s.rank, country: ""), onName: { renaming = true },
+        return ProfileFront(data: card, line: ProfileWords.line(level: s.level.level, title: s.rank, country: ""),
                      founder: ent.showsFounderSeal, rankPosition: BoardRankMemory.lastRank(.netWorth), companies: s.companies,
                      openCompany: { (id: Int) in store.openCompany(id) },
-                     buttons: { buttons }, rest: { rest(s) })
-    }
-
-    private var buttons: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: MB.Space.s) { lookButton; cardButton }
-            VStack(spacing: MB.Space.s) { lookButton; cardButton }
-        }
-        .frame(maxWidth: .infinity)
+                     buttons: { lookButton }, rest: { rest(s) })
     }
 
     private var lookButton: some View {
-        Button { store.push(.customise) } label: { Text("Change your look").frame(maxWidth: .infinity) }
+        Button { store.push(.customise) } label: { Text("My look").frame(maxWidth: .infinity) }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
             .accessibilityIdentifier("profile-customise")
     }
 
-    private var cardButton: some View {
-        Button { showCard = true } label: { Text("Your card").frame(maxWidth: .infinity) }
-            .buttonStyle(MBSecondaryButtonStyle(size: .large))
-            .accessibilityIdentifier("profile-card")
+    private var nameTakenWarning: some View {
+        VStack(spacing: MB.Space.s) {
+            Text("Your username is taken by another player.").mbText(.caption, color: MB.loss)
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            Button("Choose a new name") { MBHaptics.play(.tick); fixingName = true }
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("profile-fix-name")
+        }
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder private func rest(_ s: ProfileSummary) -> some View {
-        if local.nameTaken {
-            Text("Your username is taken by another player. Tap your name to choose a new one.").mbText(.caption, color: MB.loss)
-                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-        }
-        ProfileLevelButton(summary: s, seal: seal, onOpen: { showLadder = true })
-        if let e = store.engine, !s.companies.isEmpty { GroupNameRow(name: e.groupName) }
+        if local.nameTaken { nameTakenWarning }
+        ProfileLevelLine(summary: s, seal: seal)
+        if let e = store.engine, !s.companies.isEmpty, store.tabLockReason(.group) != nil { GroupNameRow(name: e.groupName) }
         ProfileLinks(summary: s, friends: friends)
         InviteAcceptCard()
-        ProfileShelfSection(trophyCount: s.trophyCount, trophyTotal: s.trophyTotal)
+        ProfileShelfSection()
         FunderProfileSection()
         ProfileCollectionRow(itemIDs: Self.collectionIDs(store.engine))
         ProfileSettingsCard(privacy: $privacy, plan: ent.planName)
-        ProfileAccountCard()
     }
 
     static func collectionIDs(_ e: GameEngine?) -> [String] {

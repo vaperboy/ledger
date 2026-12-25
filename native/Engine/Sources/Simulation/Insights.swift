@@ -84,6 +84,10 @@ public extension GameEngine {
         let reading = BusinessHealth.reading(isOpen: co.status == .open, months: hist.count, periods: CashWatch.recentResults(state, company: co), year: CashWatch.yearResults(co))
         h.health = reading.health
         h.healthReason = reading.reason
+        if co.status == .open, h.health == .healthy || h.health == .thriving, lastThirtyDays(co).estimatedProfit < 0 {
+            h.health = .tight
+            h.healthReason = "It lost money over the last 30 days."
+        }
         return h
     }
 
@@ -97,6 +101,20 @@ public extension GameEngine {
     }
 
     func salesLimit(_ co: Company) -> SalesLimit {
+        let reading: SalesLimit = weekLimit(co)
+        let away: Int = LivingWorld.turnedAwayLastDay(state, data, companyID: co.id)
+        guard away > 0, reading.kind != .stopped, reading.kind != .capacity else { return reading }
+        let who: String = "\(NumberStyle.home.whole(away)) \(away == 1 ? "customer was" : "customers were") turned away on the last day. "
+        return SalesLimit(kind: reading.kind == .unknown ? .held : reading.kind, name: "Busy hour", text: who + whatHelps(co))
+    }
+
+    private func whatHelps(_ co: Company) -> String {
+        if Int(saturating: co.value("dlast")["so"].double) > 0 { return "More stock would help." }
+        if state.staff(of: co).isEmpty { return "Someone hired for the busy hour would help." }
+        return "More staff at the busy hour or more equipment would help."
+    }
+
+    private func weekLimit(_ co: Company) -> SalesLimit {
         let lw = co.lastWeek
         let waiting = SalesLimit(kind: .unknown, name: nil, text: "Shows after the first trading week")
         guard co.status == .open, co.hasLastWeek, let bd = data.catalog[co.type] else { return waiting }
@@ -113,6 +131,17 @@ public extension GameEngine {
             let short: String = weak.map { (t: String) -> String in " Short of: " + t.prefix(1).lowercased() + t.dropFirst() + "." } ?? ""
             return SalesLimit(kind: .capacity, name: weak ?? "Capacity", text: "Full: people are turned away." + short)
         case .demand:
+            let today: CustomerHours? = LivingWorld.customerHours(state, data, companyID: co.id)
+            if Int(saturating: co.value(CompanyKey.lastDayLog)["so"].double) > 0 {
+                let why = heldBack(co, bd)
+                return SalesLimit(kind: .held, name: why.name, text: why.text)
+            }
+            if let lost = today?.soldOut, lost > 0 {
+                return SalesLimit(kind: .held, name: "Stock", text: "Sold out: \(Figures.counted(lost, "customer", "customers")) went home without buying")
+            }
+            if let away = today?.turnedAway, away > 0 {
+                return SalesLimit(kind: .demand, name: "Demand", text: "Busy hours are full; other hours have room.")
+            }
             return SalesLimit(kind: .demand, name: "Demand", text: "Room for more customers.")
         case .held:
             let why = heldBack(co, bd)
@@ -146,7 +175,8 @@ public extension GameEngine {
             else if cap > 0, util < 0.5 {
                 let limit = salesLimit(co)
                 let used = "Only \(Figures.percent(util, decimals: 0)) of your room is used. "
-                if limit.kind == .held { out.append(Insight(id: "slack", symbol: "person.3", text: used + limit.text + ".", tone: .warn)) }
+                if LivingWorld.turnedAwayLastDay(state, data, companyID: co.id) > 0 { out.append(Insight(id: "slack", symbol: "person.3", text: limit.text, tone: .warn)) }
+                else if limit.kind == .held { out.append(Insight(id: "slack", symbol: "person.3", text: used + limit.text + ".", tone: .warn)) }
                 else { out.append(Insight(id: "slack", symbol: "person.3", text: used + "Room for more customers. Price and adverts matter more than hiring.", tone: .neutral)) }
             }
         }

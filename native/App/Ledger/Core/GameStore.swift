@@ -43,7 +43,9 @@ enum AppRequest: Equatable {
     case atlas(companyID: Int)
     case ventures
     case friends
+    case friendRace
     case newsPlayers
+    case newsWeather
     case auctionListing(String)
     case goals(tab: GoalsTab, focus: String?)
     case world(WorldSection)
@@ -73,6 +75,7 @@ final class GameStore {
     @ObservationIgnored var onNewGame: (@MainActor () async -> Void)?
     let events = MBEventCenter()
     @ObservationIgnored var postedWeather: Set<String> = []
+    @ObservationIgnored private var stayPayers: [String: Int] = [:]
     @ObservationIgnored var postedSerious: Set<Int> = []
     @ObservationIgnored var errorIsSave = false
 
@@ -111,9 +114,12 @@ final class GameStore {
     var isAdvancing = false
     var isDayTurning = false
     var dayReport: DayReportSummary?
+    var lastDayReport: DayReportSummary?
     var dayCover: DayCover?
     var awayReport: WelcomeBackSummary?
-    var decisionQueue: [DecisionPopupItem] = []
+    var decisionQueue: [DecisionPopupItem] = [] { didSet { if decisionQueue != oldValue { events.questionsChanged() } } }
+    var decisionTotal = 0
+    var decisionAnswered: DecisionAnswered?
     @ObservationIgnored var decisionsBefore: Set<Int> = []
     @ObservationIgnored var dayClock: DayClock?
     private(set) var revision: Int = 0
@@ -191,6 +197,7 @@ final class GameStore {
 
     var gameOverShown = false
     var gameOverPreview = false
+    @ObservationIgnored var foundingTrade: String? = nil
     var tab: AppTab = AppTab.launch
     private(set) var previousTab: AppTab?
     @ObservationIgnored var holdsLeftPages = false
@@ -207,10 +214,12 @@ final class GameStore {
     private(set) var tabRetaps: [AppTab: Int] = [:]
     private(set) var segmentRequest: SegmentRequest?
     @ObservationIgnored private var carriedSteps: CarriedSteps?
+    @ObservationIgnored var moreOrigin: CompanyMoreOrigin?
     @ObservationIgnored var coveredCompanies: Set<Int> = []
     var dayMemory: [String: String] = [:]
     @ObservationIgnored private var appPages: [PhoneApp: [NavRoute]] = [:]
     private(set) var appRequest: AppRequest?
+    var homesMarketStart: MarketHomesFilter?
     private(set) var loadProblem: String?
     private(set) var isLoadingSave: Bool = false
 
@@ -272,9 +281,9 @@ final class GameStore {
         return e
     }
 
-    init() {
+    init(saveFolder: URL? = nil) {
         let folder: String = TestHooks.shared.keepSaves ? "Ledger/TourSaves" : "Ledger/Saves"
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(folder, isDirectory: true)
+        let base: URL = saveFolder ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(folder, isDirectory: true)
         if TestHooks.shared.keepSaves, ProcessInfo.processInfo.arguments.contains("-ui-fresh-saves") { try? FileManager.default.removeItem(at: base) }
         let store: SaveStore? = try? SaveStore(directory: base)
         saves = store
@@ -846,7 +855,6 @@ final class GameStore {
     static let appOpenSettle: TimeInterval = 0.6
 
     static func pushed(_ old: [NavRoute], _ route: NavRoute) -> [NavRoute] {
-        let route: NavRoute = route.canonical
         if case .companyPart(let id, let section, let part) = route, section == .operations, let ops = OpsPart(rawValue: part) {
             return collapse(collapse(old, pushing: .companyAt(id, .operations)), pushing: .ops(id, ops.rawValue))
         }
@@ -897,23 +905,21 @@ final class GameStore {
         }
         lastPush = LastPush(route: route, at: now)
         carriedSteps = nil
-        let resolved: NavRoute = route.canonical
-        if route == .market { appRequest = .market(companyID: 0) }
-        let natural: AppTab = resolved.homeTab
-        if natural != tab, !(here || hereWhenLocked || resolved.opensBeforePhone), let reason = tabLockReason(natural) {
+        let natural: AppTab = route.homeTab
+        if natural != tab, !(here || hereWhenLocked || route.opensBeforePhone), let reason = tabLockReason(natural) {
             MBHaptics.play(.refuse)
             tellTabLocked(natural, reason: reason)
             return
         }
         let old: [NavRoute] = path(for: tab)
         let covered: Bool = old.last?.companyID.map { (id: Int) -> Bool in coveredCompanies.contains(id) } ?? false
-        if !covered, let top = old.last, Self.switchesInPlace(top, to: resolved) {
-            segmentRequest = SegmentRequest(route: resolved, count: (segmentRequest?.count ?? 0) + 1)
+        if !covered, let top = old.last, Self.switchesInPlace(top, to: route) {
+            segmentRequest = SegmentRequest(route: route, count: (segmentRequest?.count ?? 0) + 1)
             return
         }
-        let next: [NavRoute] = above || Self.linksBackToACompanyUnder(old, resolved) ? Self.stacked(old, resolved) : (covered ? nil : Self.opsPage(over: old, resolved)) ?? Self.pushed(old, resolved)
+        let next: [NavRoute] = above || Self.linksBackToACompanyUnder(old, route) ? Self.stacked(old, route) : (covered ? nil : Self.opsPage(over: old, route)) ?? Self.pushed(old, route)
         if next != old {
-            ScreenOpenTimer.begin(resolved.key)
+            ScreenOpenTimer.begin(route.key)
             setStack(tab, next)
         }
     }
@@ -929,6 +935,21 @@ final class GameStore {
     func switchCompany(to route: NavRoute, carrying steps: CompanyBackSteps) {
         replaceTop(with: route)
         if let id = route.companyID { carriedSteps = CarriedSteps(companyID: id, steps: steps.fromTheTop) }
+    }
+
+    func switchFromMore(to companyID: Int) {
+        let t = tab
+        var base = path(for: t)
+        if case .companySettings? = base.last { base.removeLast() }
+        let left: Int? = base.last?.companyID
+        if left != nil { base.removeLast() }
+        MBHaptics.play(.select)
+        var route: NavRoute = .company(companyID)
+        if let origin = moreOrigin, origin.companyID == left {
+            route = CompanyDetailView.switched(to: companyID, segment: origin.stop.tab, salesPart: origin.stop.part)
+            carriedSteps = CarriedSteps(companyID: companyID, steps: origin.steps.fromTheTop)
+        }
+        setStack(t, base + [route])
     }
 
     func takeCarriedSteps(for companyID: Int) -> CompanyBackSteps? {
@@ -998,8 +1019,13 @@ final class GameStore {
     private func setStack(_ tab: AppTab, _ next: [NavRoute]) {
         guard path(for: tab) != next else { return }
         MBInputGate.shared.lock()
+        let forward: Bool = next.count >= path(for: tab).count
         NavMeter.begin(next.count > path(for: tab).count ? "push" : "pop")
-        stackBoxes[tab]?.routes = next
+        let still: Bool = MBMotionContext.shared.reduceMotion
+        if forward, let top = next.last { MBZoomTaps.shared.claim(top, still: still) }
+        var move = Transaction()
+        move.disablesAnimations = still
+        withTransaction(move) { stackBoxes[tab]?.routes = next }
     }
 
     private func clearStack(_ tab: AppTab) { setStack(tab, []) }
@@ -1074,7 +1100,7 @@ final class GameStore {
             tellLocked(app, reason: app.feature.map { (f: LevelFeature) -> String in LevelGates.lockLine(f) } ?? "Not open yet")
             return
         }
-        if case .airStayListing(let id)? = request { push(.stayListing(id), hereWhenLocked: true); return }
+        if case .airStayListing(let id)? = request { stayPayers[id] = nil; push(.stayListing(id), hereWhenLocked: true); return }
         let target: NavRoute = tab.map { (t: PhoneTab) -> NavRoute in NavRoute.appTab(t) } ?? NavRoute.app(app)
         if pushIsRepeat(target) { return }
         if app == .settings { FeedbackScreenMemory.shared.remember() }
@@ -1136,12 +1162,30 @@ final class GameStore {
         openApp(.market, request: .marketTab(tab))
     }
 
-    func openMessage(_ id: Int) { openApp(.inbox, request: .message(id)) }
+    func openMessage(_ id: Int) {
+        if let m = engine?.state.messages.first(where: { (x: Message) -> Bool in x.id == id }), m.hasAnswerPage {
+            openAnswerPage(id)
+        } else {
+            openApp(.inbox, request: .message(id))
+        }
+    }
 
     func openFriends() {
         if path(for: tab).last == .app(.profile) { appRequest = .friends; return }
         openApp(.profile, request: .friends)
     }
+
+    func openFriendRace() {
+        guard appOpen(.rankings) else { openFriends(); return }
+        openApp(.rankings, tab: .board, request: .friendRace)
+    }
+
+    func takeFriendRaceRequest() -> Bool {
+        guard case .friendRace? = appRequest else { return false }
+        appRequest = nil
+        return true
+    }
+
 
     func takeFriendsRequest() -> Bool {
         guard case .friends? = appRequest else { return false }
@@ -1167,6 +1211,7 @@ final class GameStore {
         case .auctions: openApp(.marketplace, tab: .auctions)
         case .shares: openVentures()
         case .friends: openFriends()
+        case .race: openFriendRace()
         case .rankings: openApp(.rankings, tab: .board)
         case .home: selectTab(.company, resetRoot: true)
         case .suppliers, .franchise:
@@ -1208,6 +1253,11 @@ final class GameStore {
     }
     func takeNewsPlayersRequest() -> Bool {
         guard case .newsPlayers? = appRequest else { return false }
+        appRequest = nil
+        return true
+    }
+    func takeNewsWeatherRequest() -> Bool {
+        guard case .newsWeather? = appRequest else { return false }
         appRequest = nil
         return true
     }
@@ -1275,6 +1325,13 @@ final class GameStore {
         push(.findLand(plot))
     }
 
+    func openStayListing(_ offerID: String, companyID: Int) {
+        openApp(.airStay, request: .airStayListing(offerID))
+        stayPayers[offerID] = companyID
+    }
+
+    func stayPayer(_ offerID: String) -> Int { stayPayers[offerID] ?? 0 }
+
     func takeAirStayRequest() -> Int? {
         guard case .airStay(let id)? = appRequest else { return nil }
         appRequest = nil
@@ -1321,7 +1378,7 @@ final class GameStore {
         for box in stackBoxes.values where !box.routes.isEmpty { box.routes = [] }
         rootTokens = [:]; appRequest = nil
         dayTaps = DayTapGuard()
-        dailySheet = nil; dayReport = nil; workerPopup = nil; seedUpdateMarks(); dayChip = nil; decisionQueue = []; events.resetAll()
+        dailySheet = nil; dayReport = nil; lastDayReport = nil; workerPopup = nil; seedUpdateMarks(); dayChip = nil; decisionQueue = []; events.resetAll()
     }
 
     func go(_ action: Suggestion.Action) {

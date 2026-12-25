@@ -5,6 +5,7 @@ import Simulation
 import Businesses
 
 struct PhoneHome: View {
+    @Environment(OnlineSession.self) private var online
     @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var type
@@ -15,6 +16,9 @@ struct PhoneHome: View {
     @State private var rim: Set<PhoneApp> = PhoneLayout.rimApps()
     @State private var shake: [PhoneApp: Int] = [:]
     @State private var welcomed: Bool = false
+    @State private var moneyOpen: Bool = false
+
+    private var backgroundID: String { PlayerLook.equippedBackgroundID() }
 
     var body: some View {
         NavigationStack(path: Binding(get: { store.phonePath }, set: { store.setPhonePath($0) })) {
@@ -50,38 +54,92 @@ struct PhoneHome: View {
         let states: [PhoneApp: GateVisibility] = Dictionary(uniqueKeysWithValues: PhoneApp.launcher.map { (a: PhoneApp) in (a, state(a, s)) })
         let ordered: [PhoneApp] = order.filter { (a: PhoneApp) -> Bool in states[a] != .hidden }
         let openApps: Set<PhoneApp> = Set(ordered.filter { (a: PhoneApp) -> Bool in states[a] == .open })
-        return ScrollView {
-            VStack(alignment: .leading, spacing: MB.Space.l) {
-                if let s {
-                    Text(s.dayTitle + " \u{00B7} " + s.dayLine)
-                        .mbText(.screenTitle)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .padding(.horizontal, MB.Space.xs)
-                        .accessibilityLabel(s.daySpoken)
-                        .accessibilityAddTraits(.isHeader)
-                    PhoneWidgetRows(s: s, open: openApp)
+        let backdrop: String = backgroundID
+        let look: PlayerLook = PlayerLook.forBackground(id: backdrop)
+        return GeometryReader { (room: GeometryProxy) in
+            ScrollView {
+                VStack(alignment: .leading, spacing: MB.Space.l) {
+                    if let s { top(s, look: look) }
+                    Spacer(minLength: MB.Space.s)
+                    if let s { PhoneWidgetRows(s: s, openBill: { store.openBank() }, opened: $moneyOpen) }
+                    icons(ordered, states: states, badges: badges, progress: s?.progress ?? [:])
+                        .coachAnchor(.phoneHome)
                 }
-                icons(ordered, states: states, badges: badges, progress: s?.progress ?? [:])
-                    .coachAnchor(.phoneHome)
+                .padding(.horizontal, MB.Space.page)
+                .padding(.top, MB.Space.m)
+                .padding(.bottom, MB.Space.m)
+                .frame(maxWidth: 560, minHeight: room.size.height, alignment: .top)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, MB.Space.page)
-            .padding(.top, MB.Space.m)
-            .padding(.bottom, MB.Space.l)
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity)
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .scrollIndicators(.hidden)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .mbClearsTabBar { MBGround().environment(\.mbPlaceGround, .picture(.file("ground.home"))) }
-        .mbPhoneStyle(.phoneHome)
+        .mbClearsTabBar { LookBackdrop(backgroundID: backdrop) }
+        .mbPlayerStyle(look)
         .id(store.rootToken(.phone))
         .onAppear { if tabActive { arrive(openApps) } }
         .onChange(of: tabActive) { _, now in if now && !welcomed && store.phonePath.isEmpty { arrive(openApps) } }
         .onChange(of: openApps) { _, now in if tabActive { sweep(now) } }
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("phone-home")
+        .task(id: tabActive) { if tabActive { await PrivateOffersModel.shared.refresh(online, store: store) } }
         .mbTabLive()
+    }
+
+    private func top(_ s: PhoneHomeSummary, look: PlayerLook) -> some View {
+        let waiting: Int = s.waiting + PrivateOffersModel.shared.waiting
+        let line: String = PhoneHomeWords.line(waiting: waiting, dueToday: s.dueToday)
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text(s.dayTitle + " \u{00B7} " + s.dayLine)
+                    .mbText(.bodyStrong, color: .white)
+                    .accessibilityLabel(s.daySpoken)
+                Text(PhoneHomeWords.headline(waiting: waiting))
+                    .mbText(.dashFigure, color: .white)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("phone-headline")
+                if !line.isEmpty {
+                    Text(line).mbText(.body, color: .white).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .mbPictureText()
+            .padding(.horizontal, MB.Space.xs)
+            if let q = s.question { questionCard(q, look: look) }
+        }
+    }
+
+    private func questionCard(_ q: PhoneQuestion, look: PlayerLook) -> some View {
+        let large: Bool = type.isAccessibilitySize
+        let layout: AnyLayout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.m)) : AnyLayout(HStackLayout(spacing: MB.Space.m))
+        return Button {
+            MBHaptics.play(.press)
+            store.openMessage(q.messageID)
+        } label: {
+            layout {
+                SenderMark(face: q.face, crest: q.crest, name: q.sender) {
+                    InboxGlyphDisc(icon: .inbox)
+                }
+                .frame(width: InboxMetrics.disc, height: InboxMetrics.disc)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(q.sender).mbText(.name, color: look.ink)
+                    Text(q.title).mbText(.body, color: look.soft)
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text("Answer")
+                    .mbText(.bodyStrong, color: look.buttonInk)
+                    .padding(.horizontal, MB.Space.l)
+                    .frame(minHeight: MB.Space.touch)
+                    .background(Capsule().fill(look.button))
+            }
+            .padding(MB.Space.l)
+            .modifier(PhoneGlass(look: look))
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("phone-question")
     }
 
     private func arrive(_ open: Set<PhoneApp>) {
@@ -96,7 +154,7 @@ struct PhoneHome: View {
     }
 
     private func icons(_ ordered: [PhoneApp], states: [PhoneApp: GateVisibility], badges: [PhoneApp: Int], progress: [PhoneApp: Double]) -> some View {
-        let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: MB.Space.s, alignment: .top),
+        let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: MB.Space.xs, alignment: .top),
                                         count: type.isAccessibilitySize ? 1 : PhoneHomeFit.columns)
         return LazyVGrid(columns: columns, spacing: MB.Space.page) {
             ForEach(Array(ordered.enumerated()), id: \.element.id) { (i: Int, app: PhoneApp) in
@@ -144,8 +202,8 @@ enum PhoneHomeEntrance {
 }
 
 enum PhoneHomeFit {
-    static let columns = 4
-    static let icon: CGFloat = 58
+    static let columns = 5
+    static let icon: CGFloat = 56
 }
 
 private struct PhoneEntrance: ViewModifier {
@@ -193,7 +251,7 @@ private struct PhoneIconLabel: View {
     }
 
     private var title: some View {
-        Text(app.title).mbText(.caption, color: locked ? MB.inkSoft : MB.ink)
+        Text(app.title).mbText(.caption, color: .white.opacity(locked ? 0.75 : 1)).mbPictureText()
     }
 
     private var icon: some View {
@@ -244,96 +302,135 @@ private struct PhoneIconLabel: View {
     }
 }
 
+private struct PhoneGlass: ViewModifier {
+    let look: PlayerLook?
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
+        return content
+            .background(shape.fill(look?.panel ?? MB.cardBottom))
+            .overlay(shape.strokeBorder(look?.line ?? MB.hair, lineWidth: MB.Stroke.hair))
+    }
+}
+
 struct PhoneWidgetRows: View {
     let s: PhoneHomeSummary
-    let open: (PhoneApp) -> Void
+    let openBill: () -> Void
+    var opened: Binding<Bool> = .constant(false)
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
 
-    static let sparkWidth: CGFloat = 64
+    static let sparkWidth: CGFloat = 96
+
+    private var ink: Color { palette.player?.ink ?? MB.ink }
+    private var soft: Color { palette.player?.soft ?? MB.inkSoft }
+    private var gain: Color { palette.player?.gain ?? MB.gain }
+    private var loss: Color { palette.player?.loss ?? MB.loss }
+
+    private var isOpen: Bool { opened.wrappedValue }
 
     var body: some View {
         VStack(spacing: 0) {
             balance
-            divider
-            bill
-            if let mover = s.mover {
+            if let bill = s.bill, bill.isDue {
+                divider
+                dueBill(bill)
+            } else if isOpen {
+                divider
+                nextBill
+            }
+            if isOpen, let mover = s.mover {
                 divider
                 moverRow(mover)
             }
         }
+        .padding(.horizontal, MB.Space.l)
         .frame(maxWidth: .infinity)
-        .mbCard()
+        .modifier(PhoneGlass(look: palette.player))
     }
 
     private var divider: some View {
-        Rectangle().fill(MB.hairFaint).frame(height: MB.Stroke.hair)
+        Rectangle().fill(palette.player?.line ?? MB.hairFaint).frame(height: MB.Stroke.hair)
     }
 
-    private func line<Trailing: View>(_ icon: MBIcon, _ title: String, _ detail: String, @ViewBuilder trailing: () -> Trailing) -> some View {
+    private func line<Trailing: View>(_ title: String, _ detail: Text, titleColor: Color, chevron: Double? = nil, @ViewBuilder trailing: () -> Trailing) -> some View {
         let large: Bool = type.isAccessibilitySize
         let layout: AnyLayout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xs)) : AnyLayout(HStackLayout(spacing: MB.Space.m))
-        return HStack(alignment: large ? .top : .center, spacing: MB.Space.m) {
-            MBIconView(icon, size: MB.Icon.s, color: MB.brass)
+        return HStack(spacing: MB.Space.m) {
             layout {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(title).mbText(.bodyStrong, color: MB.ink).lineLimit(large ? nil : 1)
-                    if !detail.isEmpty { Text(detail).mbText(.caption, color: MB.inkSoft).lineLimit(large ? nil : 1) }
+                    Text(title).mbText(.name, color: titleColor)
+                    detail.mbText(.caption, color: soft)
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 trailing().fixedSize(horizontal: !large, vertical: true)
             }
+            if let chevron {
+                MBIconView(.chevron, size: MB.Icon.s, color: soft).rotationEffect(.degrees(chevron))
+            }
         }
+        .padding(.vertical, MB.Space.s)
         .frame(minHeight: MB.Space.touch)
         .contentShape(Rectangle())
     }
 
     private var balance: some View {
-        let tone: MBSparkline.Tone = (s.balanceSpark.last ?? 0) >= (s.balanceSpark.first ?? 0) ? .gain : .loss
+        let isUp: Bool = s.bankIsUp ?? ((s.balanceSpark.last ?? 0) >= (s.balanceSpark.first ?? 0))
         let spoken: String = MBMoneyFormat.parts(s.balance, currency: s.currency, signed: false, short: false).spoken
-        return Button { open(.bank) } label: {
-            line(.bank, "Bank balance", "") {
-                HStack(spacing: MB.Space.s) {
-                    if !type.isAccessibilitySize {
-                        MBSparkline(points: s.balanceSpark, tone: tone)
-                            .frame(width: Self.sparkWidth)
-                            .accessibilityHidden(true)
-                    }
-                    MBRollingFigure(value: s.balance, currency: s.currency, role: .rowFigure, kind: .amount)
+        let note: Text = s.bankNote.isEmpty
+            ? Text("in the bank")
+            : Text("in the bank, \(Text(s.bankNote).foregroundStyle(isUp ? gain : loss))")
+        return Button {
+            MBHaptics.play(.tick)
+            withAnimation(MBMotion.enter) { opened.wrappedValue.toggle() }
+        } label: {
+            line(s.currency.amount(s.balance), note, titleColor: ink, chevron: isOpen ? -90 : 90) {
+                if !type.isAccessibilitySize {
+                    MBSparkline(points: s.balanceSpark, tone: isUp ? .gain : .loss)
+                        .frame(width: Self.sparkWidth)
+                        .accessibilityHidden(true)
                 }
             }
         }
         .buttonStyle(MBRowButtonStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Bank balance, \(spoken)")
+        .accessibilityValue(isOpen ? "Open" : "Closed")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("phone-widget-bank")
     }
 
-    private var bill: some View {
-        Button { open(.bank) } label: {
+    private func billLine(_ bill: PhoneBillLine, chevron: Double? = nil) -> some View {
+        let pays: Text = Text(bill.canPay ? "you can pay it" : "not enough yet").foregroundStyle(bill.canPay ? gain : loss)
+        return line(bill.title, Text("\(bill.whenText), \(pays)"), titleColor: bill.isDue ? loss : ink, chevron: chevron) {
+            Text(s.currency.amount(bill.amount)).mbText(.rowFigure, color: bill.isDue ? loss : ink)
+        }
+    }
+
+    private func dueBill(_ bill: PhoneBillLine) -> some View {
+        Button(action: openBill) { billLine(bill, chevron: 0) }
+            .buttonStyle(MBRowButtonStyle())
+            .accessibilityIdentifier("phone-widget-bill")
+    }
+
+    private var nextBill: some View {
+        Group {
             if let bill = s.bill {
-                line(.calendar, bill.title, "Next bill, " + bill.whenText) {
-                    HStack(spacing: MB.Space.s) {
-                        if bill.isDue { MBStatusPill(text: "Due", state: .tight) }
-                        MBMoney(amount: bill.amount, currency: s.currency, role: .rowFigure, kind: .cost)
-                    }
-                }
+                billLine(bill)
             } else {
-                line(.check, "No bills due", "") { EmptyView() }
+                line("No bills due", Text("nothing to pay now"), titleColor: ink) { EmptyView() }
             }
         }
-        .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier("phone-widget-bill")
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("phone-widget-next-bill")
     }
 
     private func moverRow(_ mover: PhoneMoverLine) -> some View {
-        Button { open(.market) } label: {
-            line(.chartUp, mover.title, "Market mover, " + mover.detail) {
-                MBPill(text: mover.text, direction: mover.isGain ? .up : .down)
-            }
+        line(mover.title, Text(mover.detail), titleColor: ink) {
+            Text(mover.text).mbText(.rowFigure, color: mover.isGain ? gain : loss)
         }
-        .buttonStyle(MBRowButtonStyle())
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("phone-widget-market")
     }
 }
@@ -342,6 +439,7 @@ enum PhoneLayout {
     static let key = "phoneAppOrder"
     static let seenOpenKey = "phone.seenOpenApps"
     static let rimKey = "phone.rimApps"
+    static let standard: [PhoneApp] = [.inbox, .bank, .marketplace, .airStay, .atlas, .market, .rankings, .luxury, .profile, .settings]
 
     private static func read(_ key: String) -> Set<PhoneApp>? {
         guard let raw = UserDefaults.standard.string(forKey: key) else { return nil }
@@ -365,7 +463,8 @@ enum PhoneLayout {
     static func saved() -> [PhoneApp] {
         let raw: [String] = UserDefaults.standard.stringArray(forKey: key) ?? []
         let known: [PhoneApp] = raw.compactMap { (r: String) -> PhoneApp? in PhoneApp(rawValue: r) }
-        let rest: [PhoneApp] = PhoneApp.launcher.filter { (a: PhoneApp) -> Bool in !known.contains(a) }
+        let launcher: [PhoneApp] = standard.filter { PhoneApp.launcher.contains($0) } + PhoneApp.launcher.filter { !standard.contains($0) }
+        let rest: [PhoneApp] = launcher.filter { (a: PhoneApp) -> Bool in !known.contains(a) }
         var all: [PhoneApp] = known.filter { (a: PhoneApp) -> Bool in PhoneApp.launcher.contains(a) } + rest
         var seen: Set<PhoneApp> = []
         all = all.filter { (a: PhoneApp) -> Bool in seen.insert(a).inserted }

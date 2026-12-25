@@ -4,24 +4,7 @@ import Businesses
 import PlayerMarket
 
 enum MarketPhoto {
-    static let goodProducts: [String: [String]] = GoodPictures.own.reduce(into: sharedProducts) { $0[$1] = GoodPictures.cell($1).map { [$0] } }
-
-    private static let sharedProducts: [String: [String]] = [
-        "grain": ["wheat_and_barley_tonne"], "malt": ["wheat_and_barley_tonne"], "grapes": ["fresh_fruit_and_vegetables"],
-        "olives": ["fresh_fruit_and_vegetables"], "milk": ["milk_and_dairy_1_000_litres"], "cheese": ["dairy_and_eggs"],
-        "logs": ["timber_and_sheet_materials"], "timber": ["timber_and_sheet_materials"], "cocoa": ["tea_and_hot_chocolate"],
-        "chocolate": ["tea_and_hot_chocolate"], "bread": ["bread_rolls"], "flour": ["bread_rolls"], "beer": ["beer_wine_and_spirits"],
-        "wine": ["wine"], "fabric": ["clothing_and_goods_range"], "cotton": ["clothing_and_goods_range"], "clothes": ["everyday_clothing"],
-        "furniture": ["furniture.classic"], "steel": ["fixings_and_ironmongery"], "ironOre": ["fixings_and_ironmongery"],
-        "livestock": ["meat_and_fish_counter"], "meat": ["seasonal_meat"], "salmon": ["whole_fresh_salmon"], "soap": ["eco_cleaning_products"],
-        "medsupplies": ["dental_products"], "paper": ["newspapers_and_magazines"], "fuel": ["premium_fuel_grade"], "car": ["cardealer.everyday_range"],
-        "van": ["vans_and_light_commercials"], "truck": ["trucking.standard_run"], "legal": ["legal_templates_pack"], "accounting": ["annual_accounts_and_tax"],
-        "marketing": ["event_marketing"], "tempstaff": ["temp_staffing"], "guards": ["guarding_contract"], "power": ["power.standard_supply"],
-        "sand": ["building_supplies"], "clay": ["building_supplies"], "limestone": ["building_supplies"], "cement": ["building_supplies"],
-        "bricks": ["building_supplies"], "glass": ["building_supplies"], "windows": ["building_supplies"],
-        "copper": ["fixings_and_ironmongery"], "wiring": ["electrical_and_plumbing_fittings"], "pipes": ["electrical_and_plumbing_fittings"],
-        "oliveOil": ["fresh_fruit_and_vegetables"],
-    ]
+    static let goodProducts: [String: [String]] = SupplierArt.all
 
     static func good(_ id: String, name: String) -> ArtSource? {
         return ArtLibrary.productSource(goodProducts[id] ?? ProductArt.keys(tradeID: "", name: name, brand: ""))
@@ -46,7 +29,7 @@ enum MarketPhoto {
 
     private static let luxuryFallback: [String] = ["watches-1", "watches-2", "jewellery-1", "art-1", "yachtjet-1", "homes-2"]
 
-    static func player(kind: String, family: String, ref: String, seed: String) -> ArtSource? {
+    static func player(kind: String, family: String, ref: String, seed: String, title: String = "") -> ArtSource? {
         for id in [ref, family] where Luxury.item(id) != nil {
             if let found = ArtLibrary.luxurySource(itemID: id) { return found }
         }
@@ -56,6 +39,7 @@ enum MarketPhoto {
             }
             return ArtLibrary.cellSource(.luxury, luxuryFallback[Int(ArtLibrary.stableHash(seed) % UInt64(luxuryFallback.count))])
         }
+        if let model = MarketModelPictures.cell(kind: kind, title: title), let found = ArtLibrary.cellSource(.items, model) { return found }
         let group: String = ["car", "van", "plane", "boat"].contains(kind) ? "vehicle" : ""
         for name in [family, ref, family.lowercased()] where !name.isEmpty {
             let wholeKind: Bool = (kind == "boat" || kind == "plane") && name.lowercased() == kind
@@ -68,7 +52,8 @@ enum MarketPhoto {
         return ArtLibrary.cellSource(.items, pool[Int(ArtLibrary.stableHash(seed) % UInt64(pool.count))])
     }
 
-    static func engineEquipment(family: String, trade: String = "", isVehicle: Bool, seed: String) -> ArtSource? {
+    static func engineEquipment(family: String, trade: String = "", isVehicle: Bool, seed: String, title: String = "") -> ArtSource? {
+        if isVehicle, let model = MarketModelPictures.named(title), let found = ArtLibrary.cellSource(.items, model) { return found }
         if !trade.isEmpty, let own = ArtAsset.source(ArtAsset.equipment(family, trade: trade)) { return own }
         return source(family: family, art: "", seed: seed) ?? player(kind: isVehicle ? "van" : "equipment", family: "", ref: "", seed: seed)
     }
@@ -94,12 +79,13 @@ struct MarketCard: View {
                 .overlay(alignment: .topLeading) { badge.padding(MB.Space.s) }
                 .padding(.bottom, MB.Space.snug)
             Text(item.title).marketType(15, 600).lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-            Text(store.unitPrice(item.amount)).marketType(16, 700, item.off > 0 ? MB.loss : MB.ink).mbOneLine(shrinkTo: 0.7)
-            Text(item.subline).marketType(13, 400, MB.inkSoft).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            Text(item.mine ? "You" : item.seller).marketType(13, 400, MB.inkSoft).lineLimit(1)
+            MarketPriceTag(price: store.unitPrice(item.amount), usual: item.off > 0 ? store.unitPrice(item.usual) : nil)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        .accessibilityValue(item.subline)
     }
 
     @ViewBuilder private var badge: some View {
@@ -120,11 +106,25 @@ struct MarketCard: View {
         case .materials: return .cart
         case .machines: return .wrench
         case .vehicles: return .truck
-        case .places: return .building
         case .businesses: return .storefront
         case .luxury: return .diamond
         case .homes: return .building
         case .looks: return .tag
+        }
+    }
+}
+
+struct MarketPriceTag: View {
+    let price: String
+    var usual: String? = nil
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
+            Text(price).marketType(16, 700).mbOneLine(shrinkTo: 0.6)
+            if let usual {
+                Text(usual).marketType(13, 400, MB.inkSoft).strikethrough().mbOneLine(shrinkTo: 0.6)
+                    .accessibilityLabel("Usually " + usual)
+            }
         }
     }
 }

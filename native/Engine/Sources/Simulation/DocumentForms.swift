@@ -26,6 +26,14 @@ public struct LicenceLine: Equatable, Identifiable, Sendable {
     public var id: String
     public var form: DocumentForm
     public var unlocks: [String]
+    public var required: Bool = false
+    public var together: [String] = []
+}
+
+public struct LicenceCount: Equatable, Sendable {
+    public var held: Int
+    public var total: Int
+    public var words: String { "\(held) of \(total) held" }
 }
 
 public extension GameEngine {
@@ -54,13 +62,28 @@ public extension GameEngine {
         return r
     }
 
+    func licenceCount(companyID: Int) -> LicenceCount {
+        let lines = licences(companyID: companyID)
+        return LicenceCount(held: lines.filter { $0.form.status == "ok" }.count, total: lines.count)
+    }
+
     func licences(companyID: Int) -> [LicenceLine] {
         guard let co = state.company(companyID), co.status == .open, let bd = data.catalog[co.type] else { return [] }
         var byDoc: [String: [String]] = [:]
-        for knob in bd.knobs { for o in knob.options { for id in o.requiredDocs { byDoc[id, default: []].append(o.name) } } }
+        var sharing: [String: Set<String>] = [:]
+        for knob in bd.knobs {
+            for o in knob.options {
+                for id in o.requiredDocs {
+                    byDoc[id, default: []].append(o.name)
+                    sharing[id, default: []].formUnion(o.requiredDocs.filter { $0 != id })
+                }
+            }
+        }
+        let needed: Set<String> = Set(Documents.needed(co, bd, World(state: state, data: data)))
         return byDoc.keys.sorted().compactMap { id -> LicenceLine? in
             guard let f = documentForm(companyID: companyID, documentID: id) else { return nil }
-            return LicenceLine(id: id, form: f, unlocks: byDoc[id] ?? [])
+            let others: [String] = (sharing[id] ?? []).sorted().compactMap { documentForm(companyID: companyID, documentID: $0)?.name }
+            return LicenceLine(id: id, form: f, unlocks: byDoc[id] ?? [], required: needed.contains(id), together: others)
         }
     }
 }

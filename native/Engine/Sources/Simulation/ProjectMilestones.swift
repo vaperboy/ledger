@@ -119,7 +119,7 @@ public extension GameEngine {
         if j.delay > 0 { blocking = "Held up by an event. Work on it resumes when the delay clears." }
         else if !started {
             blocking = board.isEvent ? "Not started: preparation goes to the nearest date first."
-                : String(format: "Waiting its turn: the team works the oldest jobs first and is booked about %.1f weeks ahead.", board.weeksBooked)
+                : "Waiting its turn: the team works the oldest jobs first and is booked about \(NumberStyle.home.rating(board.weeksBooked)) weeks ahead."
         }
         let late: String
         if board.isEvent {

@@ -184,3 +184,29 @@ struct CityJobReminderPage: View {
         Task { await model.send(action, done: done, online: online, store: store) }
     }
 }
+
+struct BuildingJobRow: View {
+    var placeID: String
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online: OnlineSession?
+
+    static func job(at placeID: String, among jobs: [CityServiceJob]) -> CityServiceJob? { jobs.first { $0.placeID == placeID } }
+
+    var body: some View {
+        Group {
+            if let job = Self.job(at: placeID, among: CityServicesModel.shared.inbox?.jobs ?? []) {
+                Button {
+                    MBHaptics.play(.tick)
+                    store.push(.cityServices(.job(job.id)))
+                } label: {
+                    PlotMoreRow(icon: .wrench, title: "\(CityServiceText.noun(job.kind).capitalized) \(CityServiceText.needs(job.kind))", detail: "Choose who does the job")
+                }
+                .buttonStyle(MBPressStyle())
+                .accessibilityIdentifier("building-repair")
+            }
+        }
+        .task(id: placeID) {
+            if let online { await CityServicesModel.shared.refresh(online, store: store) }
+        }
+    }
+}

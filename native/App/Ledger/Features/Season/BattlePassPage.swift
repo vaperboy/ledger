@@ -20,7 +20,6 @@ struct BattlePassPage: View {
     @State private var summary: SeasonSummary?
     @State private var focus: Int?
     @State private var claiming = false
-    @State private var showOdds = false
 
     private var premium: Bool { model.premiumClaimable(plus: ent.hasPlusPerks, founder: ent.isFounder) }
     private var premiumWaiting: Bool { model.premiumWaiting(plus: ent.hasPlusPerks, founder: ent.isFounder) }
@@ -39,7 +38,7 @@ struct BattlePassPage: View {
                     switch tab {
                     case .track:
                         if let waiting = firstReady(s), waiting != s.tier {
-                            MBChip(title: "Jump to tier \(waiting), ready to claim") { focus = waiting }
+                            MBChip(title: "Jump to step \(waiting), ready to claim") { focus = waiting }
                                 .accessibilityIdentifier("season-jump-ready")
                         }
                         MBSeasonTrack(summary: s, tint: tint, onClaim: claim, onPreview: preview, focus: $focus)
@@ -53,7 +52,6 @@ struct BattlePassPage: View {
                 if premiumWaiting { premiumNote } else if !premium, s.daysLeft > 0 { premiumBlock }
             }
         }
-        .mbSheet(isPresented: $showOdds, title: "Box odds", detent: .page) { LootBoxInfoSheet(kind: .free, others: [.cabinet]) }
         .mbConfirm($pending)
         .mbSheet(isPresented: $claiming, title: claimTitle, detent: .card) {
             SeasonClaimSheet(rows: summary.map(SeasonClaimRow.ready) ?? [], onClaim: claimAll)
@@ -95,13 +93,13 @@ struct BattlePassPage: View {
                 Text(s.name).mbText(.name, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    Text("Tier \(s.tier)").mbText(.bigFigure).monospacedDigit().contentTransition(.numericText())
+                    Text("Step \(s.tier)").mbText(.bigFigure).monospacedDigit().contentTransition(.numericText())
                     Text("of \(s.tierCount)").mbText(.caption, color: MB.inkSoft)
                     Spacer(minLength: MB.Space.s)
                     Text(s.daysLeft == 1 ? "1 day left" : "\(s.daysLeft) days left").mbText(.caption, color: MB.inkSoft).monospacedDigit()
                 }
                 MBProgressBar(fraction: s.tier >= s.tierCount ? 1 : Double(s.xpIntoTier) / Double(max(1, s.xpPerTier)), tint: MB.brass, height: 10)
-                Text(s.tier >= s.tierCount ? "Every tier reached" : "\(s.xpPerTier - s.xpIntoTier) XP to tier \(s.tier + 1)")
+                Text(s.tier >= s.tierCount ? "Every step reached" : "\(s.xpPerTier - s.xpIntoTier) XP to step \(s.tier + 1)")
                     .mbText(.caption, color: MB.inkSoft)
                     .monospacedDigit()
                     .contentTransition(.numericText())
@@ -169,7 +167,7 @@ struct BattlePassPage: View {
                         .buttonStyle(MBPrimaryButtonStyle(size: .large))
                         .accessibilityIdentifier("season-claim-all")
                 } else if let next {
-                    Text("Tier \(next.tier)\(next.premium ? " premium" : "") \u{00B7} \((next.tier - s.tier) * s.xpPerTier - s.xpIntoTier) XP to go")
+                    Text("Step \(next.tier) \(next.premium ? "premium" : "free") \u{00B7} \((next.tier - s.tier) * s.xpPerTier - s.xpIntoTier) XP to go")
                         .mbText(.caption, color: MB.inkSoft).monospacedDigit()
                 }
             }
@@ -191,7 +189,7 @@ struct BattlePassPage: View {
     }
 
     private var oddsButton: some View {
-        Button("Box odds") { showOdds = true }
+        Button("Box odds") { MBHaptics.play(.tick); store.push(.boxChances(.free), hereWhenLocked: true) }
             .buttonStyle(MBQuietButtonStyle(textOnly: true))
             .frame(minHeight: MB.Space.touch)
             .accessibilityIdentifier("season-box-odds")
@@ -255,7 +253,7 @@ struct BattlePassPage: View {
         let now: [PassPiece] = summary.map { (s: SeasonSummary) -> [PassPiece] in PassPiece.unlockedNow(s) } ?? []
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("Premium track").mbText(.cardTitle)
-            Text(now.isEmpty ? "A second reward on the tiers you reach." : (now.count == 1 ? "1 reward opens for you right now." : "\(now.count) rewards open for you right now."))
+            Text(now.isEmpty ? "A second reward on the steps you reach." : (now.count == 1 ? "1 reward opens for you right now." : "\(now.count) rewards open for you right now."))
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
             if !now.isEmpty {

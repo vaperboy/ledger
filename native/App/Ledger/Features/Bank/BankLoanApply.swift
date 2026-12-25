@@ -33,13 +33,13 @@ extension MBTalkRouter {
             let hi: Int = a.termOptions.max() ?? lo
             return lo == hi ? "\(lo) months" : "\(lo) to \(hi) months"
         } ?? "\(a.defaultTermMonths) months"
-        let example: String = a.examplesAtMaximum.first.map { cur.amount($0.monthlyPayment) } ?? ""
+        let example: LoanExample? = a.examplesAtMaximum.first { (x: LoanExample) -> Bool in x.termMonths == a.defaultTermMonths }
         var details: [MBChatOffer.Detail] = [
             MBChatOffer.Detail(label: "Interest rate", value: Figures.percent(a.yearlyRate, decimals: 2) + " a year"),
             MBChatOffer.Detail(label: "Repayment period", value: months)
         ]
-        if !example.isEmpty { details.append(MBChatOffer.Detail(label: "Monthly at the maximum", value: example)) }
-        details.append(MBChatOffer.Detail(label: "Arrangement fee", value: Figures.percent(a.feeRate, decimals: 2)))
+        if let example { details.append(MBChatOffer.Detail(label: "Each month, over \(example.termMonths) months", value: cur.amount(example.monthlyPayment))) }
+        details.append(MBChatOffer.Detail(label: "Arrangement fee", value: Figures.percent(a.feeRate, decimals: 3)))
         details.append(MBChatOffer.Detail(label: "Your credit", value: s.creditWord))
         messages.append(MBChatMessage(id: "loan.a\(messages.count)", kind: .offer,
                                       offer: MBChatOffer(kindLine: "Maximum approved amount", amount: a.maximum / cur.rate, symbol: symbol, details: details)))
@@ -50,10 +50,33 @@ extension MBTalkRouter {
     static func loanAgreementCard(_ q: LoanApplicationQuote, _ cur: Currency) -> MBChatOffer {
         MBChatOffer(kindLine: "Loan agreement", amount: q.amount / cur.rate, symbol: cur.country.currencySymbol, details: [
             MBChatOffer.Detail(label: "Term", value: "\(q.termMonths) months"),
+            MBChatOffer.Detail(label: "Monthly payment", value: cur.amount(q.monthlyPayment)),
             MBChatOffer.Detail(label: "Arrangement fee", value: cur.amount(q.fee)),
-            MBChatOffer.Detail(label: "Monthly payment", value: cur.amount(q.monthlyPayment))
+            MBChatOffer.Detail(label: "You get", value: cur.amount(q.disbursal))
         ])
     }
+
+    static let loanShares: [(id: String, label: String, share: Double)] = [
+        ("pct.25", "25%", 0.25), ("pct.50", "50%", 0.5), ("pct.75", "75%", 0.75), ("pct.100", "Maximum", 1)
+    ]
+
+    static func loanAmountTerm(_ e: GameEngine, _ a: LoanAssessment, amount: Double) -> TalkTerm {
+        let cur: Currency = e.homeCurrency
+        var choices: [TalkChoice] = loanShares.map { (s: (id: String, label: String, share: Double)) -> TalkChoice in
+            TalkChoice(id: s.id, label: s.label, value: cur.amount(e.loanShare(s.share, of: a)))
+        }
+        let matching: String? = loanShares.first { (s: (id: String, label: String, share: Double)) -> Bool in
+            abs(e.loanShare(s.share, of: a) - amount) < 0.5
+        }?.id
+        if matching == nil { choices.append(TalkChoice(id: "custom", label: "What you need", value: cur.amount(amount))) }
+        return TalkTerm(id: "amount", label: "Amount", choices: choices, selectedID: matching ?? "custom")
+    }
+
+    static func loanNameOption(_ name: String) -> MBChatOption {
+        MBChatOption(id: "name", title: "Put the loan in my name, \(name)", consequence: "You sign at the end.", role: .positive)
+    }
+
+    static let loanTermsOption = MBChatOption(id: "terms", title: "Read the full agreement")
 }
 
 struct BankLoanApplyFlow: View {
@@ -71,6 +94,8 @@ struct BankLoanApplyFlow: View {
     @State private var quote: LoanApplicationQuote?
     @State private var clauses: [LoanClause] = []
     @State private var showSchedule = false
+    @State private var showTerms = false
+    @State private var stage: PaperStage = .name
     @State private var seq = 0
 
     private let kind = "cons"
@@ -85,11 +110,24 @@ struct BankLoanApplyFlow: View {
                                               select: { (_: TalkModel, term: String, choice: String) -> MBTalkStep? in choose(term, choice) },
                                               send: { (_: TalkModel) -> MBTalkStep? in proceed() }),
                            sheet: .bankSheet)
+                    .mbSheet(isPresented: $showTerms, title: "Loan agreement", detent: .page) { agreementPages }
             } else {
                 Color.clear
             }
         }
         .task { build() }
+    }
+
+    private var agreementPages: some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            ForEach(clauses) { (c: LoanClause) in
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text(c.title).mbText(.bodyStrong, color: MB.ink)
+                    Text(c.body).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(.horizontal, MB.Space.page)
     }
 
     private func build() {
@@ -99,8 +137,8 @@ struct BankLoanApplyFlow: View {
         name = e.state.player.name
         var t: MBTalk = MBTalkRouter.loanApplication(LoanApplyState(assessment: a, currency: e.homeCurrency, creditWord: Banking.creditWord(e.state.credit)))
         if let want = prefill, a.approved {
-            startChoosing(a)
-            amount = min(a.maximum, max(a.minimum, want))
+            startChoosing(a, e)
+            amount = min(a.maximum, max(a.minimum, e.wholeLoanAmount(want)))
             let block: MBTalkStep = chooseStep(a, e)
             t.messages += block.messages
             t.options = []
@@ -109,10 +147,8 @@ struct BankLoanApplyFlow: View {
         talk = t
     }
 
-    private func startChoosing(_ a: LoanAssessment) {
-        let unit: Double = max(1, (a.maximum / 100).rounded())
-        let suggested: Double = (a.maximum * 0.6 / unit).rounded() * unit
-        amount = min(a.maximum, max(a.minimum, suggested))
+    private func startChoosing(_ a: LoanAssessment, _ e: GameEngine) {
+        amount = e.loanShare(0.5, of: a)
         term = a.defaultTermMonths
         payInto = a.payoutAccounts.first?.id ?? .current
     }
@@ -136,27 +172,11 @@ struct BankLoanApplyFlow: View {
         ])
     }
 
-    private func amountFor(_ fraction: Double, _ a: LoanAssessment) -> Double {
-        let unit: Double = max(1, (a.maximum / 100).rounded())
-        return min(a.maximum, max(a.minimum, (a.maximum * fraction / unit).rounded() * unit))
-    }
-
-    private static let amountSteps: [(id: String, label: String, fraction: Double)] = [
-        ("pct.25", "25%", 0.25), ("pct.50", "50%", 0.5), ("pct.75", "75%", 0.75), ("pct.100", "Maximum", 1)
-    ]
-
-    private func loanTerms(_ a: LoanAssessment, _ cur: Currency) -> [TalkTerm] {
-        var amountChoices: [TalkChoice] = Self.amountSteps.map { (s: (id: String, label: String, fraction: Double)) -> TalkChoice in
-            TalkChoice(id: s.id, label: s.label, value: cur.amount(amountFor(s.fraction, a)))
-        }
-        let matching: String? = Self.amountSteps.first(where: { (s: (id: String, label: String, fraction: Double)) -> Bool in
-            abs(amountFor(s.fraction, a) - amount) < 0.5
-        })?.id
-        if matching == nil { amountChoices.append(TalkChoice(id: "custom", label: cur.amount(amount))) }
+    private func loanTerms(_ e: GameEngine, _ a: LoanAssessment) -> [TalkTerm] {
         var months: [Int] = a.termOptions.sorted()
         if !months.contains(term) { months = (months + [term]).sorted() }
         var list: [TalkTerm] = [
-            TalkTerm(id: "amount", label: "Amount", choices: amountChoices, selectedID: matching ?? "custom"),
+            MBTalkRouter.loanAmountTerm(e, a, amount: amount),
             TalkTerm(id: "term", label: "Term", choices: months.map { (m: Int) -> TalkChoice in
                 TalkChoice(id: "term.\(m)", label: "\(m) months")
             }, selectedID: "term.\(term)")
@@ -179,14 +199,14 @@ struct BankLoanApplyFlow: View {
         quote = q
         let cur: Currency = e.homeCurrency
         return MBTalkStep(messages: [their("How much would you like to borrow, and over how many months?"), figures(q, cur)],
-                          options: [], status: .needsAnswer, terms: loanTerms(a, cur), sendTitle: "Continue", sendBlockedReason: sendReason(a, q))
+                          options: [], status: .needsAnswer, terms: loanTerms(e, a), sendTitle: "Continue", sendBlockedReason: sendReason(a, q))
     }
 
     private func choose(_ termID: String, _ choiceID: String) -> MBTalkStep? {
         guard let e = store.engine, let a = assessment else { return nil }
         let cur: Currency = e.homeCurrency
-        if termID == "amount", let s = Self.amountSteps.first(where: { (x: (id: String, label: String, fraction: Double)) -> Bool in x.id == choiceID }) {
-            amount = amountFor(s.fraction, a)
+        if termID == "amount", let s = MBTalkRouter.loanShares.first(where: { (x: (id: String, label: String, share: Double)) -> Bool in x.id == choiceID }) {
+            amount = e.loanShare(s.share, of: a)
         } else if termID == "term", let m = Int(choiceID.dropFirst(5)) {
             term = m
         } else if termID == "into", let p = LoanPayout(rawValue: String(choiceID.dropFirst(5))) {
@@ -194,7 +214,7 @@ struct BankLoanApplyFlow: View {
         }
         let q: LoanApplicationQuote = e.loanApplicationQuote(kind: kind, amount: amount, termMonths: term)
         quote = q
-        return MBTalkStep(messages: [figures(q, cur)], options: [], status: .needsAnswer, terms: loanTerms(a, cur),
+        return MBTalkStep(messages: [figures(q, cur)], options: [], status: .needsAnswer, terms: loanTerms(e, a),
                           sendTitle: "Continue", sendBlockedReason: sendReason(a, q))
     }
 
@@ -204,7 +224,7 @@ struct BankLoanApplyFlow: View {
         let q: LoanApplicationQuote = currentQuote(e)
         guard q.refusal == nil, amount >= a.minimum, amount <= a.maximum + 0.5 else {
             return MBTalkStep(messages: [their(q.refusal ?? "That amount is outside what the bank can lend.")], options: [], status: .needsAnswer,
-                              terms: loanTerms(a, cur), sendTitle: "Continue", sendBlockedReason: sendReason(a, q))
+                              terms: loanTerms(e, a), sendTitle: "Continue", sendBlockedReason: sendReason(a, q))
         }
         quote = q
         clauses = e.loanAgreement(kind: kind, amount: amount, termMonths: term)
@@ -223,12 +243,15 @@ struct BankLoanApplyFlow: View {
         let cur: Currency = e.homeCurrency
         switch o.id {
         case "choose":
-            startChoosing(a)
+            startChoosing(a, e)
             return chooseStep(a, e)
         case "schedule":
             showSchedule = true
             let q: LoanApplicationQuote = currentQuote(e)
             return MBTalkStep(messages: [scheduleCard(q, cur)], options: papersOptions(.final, q), status: .needsAnswer)
+        case "terms":
+            showTerms = true
+            return MBTalkStep(messages: [], options: papersOptions(stage, currentQuote(e)), status: .needsAnswer)
         case "sign":
             return apply(a, cur)
         case "again":
@@ -247,13 +270,11 @@ struct BankLoanApplyFlow: View {
 
     private func agreementStep(_ q: LoanApplicationQuote, _ a: LoanAssessment, _ cur: Currency) -> MBTalkStep {
         seq += 1
-        var messages: [MBChatMessage] = [
-            their("Here is the agreement."),
+        let messages: [MBChatMessage] = [
+            their("Here is your loan. What name should the loan carry?"),
             MBChatMessage(id: "loan.m\(seq)", kind: .offer, offer: MBTalkRouter.loanAgreementCard(q, cur)),
             line(.system, text: "First payment due \(q.firstPaymentText)")
         ]
-        for c in clauses { messages.append(their("\(c.title)\n\(c.body)")) }
-        messages.append(their("I need a few papers from you. What name should the loan carry?"))
         return MBTalkStep(messages: messages, options: papersOptions(.name, q), status: .needsAnswer)
     }
 
@@ -271,17 +292,19 @@ struct BankLoanApplyFlow: View {
         return MBTalkStep(messages: [their(prompt)], options: papersOptions(next, q), status: .needsAnswer)
     }
 
-    private func papersOptions(_ stage: PaperStage, _ q: LoanApplicationQuote) -> [MBChatOption] {
-        switch stage {
+    private func papersOptions(_ next: PaperStage, _ q: LoanApplicationQuote) -> [MBChatOption] {
+        stage = next
+        switch next {
         case .name:
-            return [MBChatOption(id: "name", title: "Use \(name)", role: .positive)]
+            return [MBTalkRouter.loanNameOption(name), MBTalkRouter.loanTermsOption]
         case .proof:
-            return LoanDocuments.IncomeProof.allCases.filter { $0 != .none }.map { (p: LoanDocuments.IncomeProof) -> MBChatOption in
+            return [MBTalkRouter.loanTermsOption] + LoanDocuments.IncomeProof.allCases.filter { $0 != .none }.map { (p: LoanDocuments.IncomeProof) -> MBChatOption in
                 MBChatOption(id: "proof.\(p.rawValue)", title: Self.label(p))
             }
         case .final:
             var options: [MBChatOption] = []
             if !showSchedule { options.append(MBChatOption(id: "schedule", title: "Show the repayment schedule")) }
+            options.append(MBTalkRouter.loanTermsOption)
             options.append(MBChatOption(id: "sign", title: "Sign the loan", consequence: "Signing accepts the loan agreement.", role: .positive, holds: true))
             return options
         }

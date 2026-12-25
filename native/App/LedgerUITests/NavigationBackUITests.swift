@@ -74,17 +74,19 @@ final class NavigationBackUITests: TourCase {
     func testBackFromACompanyReturnsToTheGroupList() {
         XCTAssertTrue(waitForHome())
         tap("tab-Group")
+        tap("group-more")
         tap("group-companies")
         press(button("group-entity-"), "a company in the list")
         back()
         shows("group-companies-add", "Back from the company skipped the list")
         tap("tab-Group")
-        shows("group-companies", "tapping the Group tab again did not return to its first page")
+        shows("group-more", "tapping the Group tab again did not return to its first page")
     }
 
     func testSwipeInTheNewCompanyFlowGoesBackOneStep() {
         XCTAssertTrue(waitForHome())
         tap("tab-Group")
+        tap("group-more")
         tap("group-companies")
         tap("group-companies-add")
         tap("group-add-company")

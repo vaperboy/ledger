@@ -141,7 +141,7 @@ struct LookSellSection: View {
     @Environment(\.openLook) private var openLook
 
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: 0) {
             if !model.sellable.isEmpty {
                 MBCardSection("Looks, sold for gold") {
                     MBRowStack {
@@ -159,6 +159,7 @@ struct LookSellSection: View {
         let block: String? = LookMarketWords.block(own)
         return Button { MBHaptics.play(.tick); openLook(.sell(own.look)) } label: {
             MBRow(title: LookMarketWords.title(own.look), subtitle: block ?? LookMarketWords.rarity(own.look).title, chevron: block == nil, leading: { LookThumb(look: own.look) })
+                .leadingPicture(height: 56)
         }
         .buttonStyle(MBRowButtonStyle())
         .disabled(block != nil)
@@ -190,7 +191,7 @@ struct LookMineSection: View {
 
     var body: some View {
         let rows: [LookListing] = Self.rows(model.listings, auctionsOnly: auctionsOnly)
-        Group {
+        VStack(alignment: .leading, spacing: 0) {
             if !rows.isEmpty {
                 MBCardSection("Your looks for gold") {
                     MBRowStack {
@@ -203,6 +204,7 @@ struct LookMineSection: View {
                                         MBStatusPill(text: s.text, state: s.state)
                                     }
                                 })
+                                .leadingPicture(height: 56)
                             }
                             .buttonStyle(MBRowButtonStyle())
                             .accessibilityIdentifier("look-mine-" + l.id)
@@ -257,7 +259,7 @@ struct LookSellLink: View {
     }
 
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: 0) {
             if LookTrade.trades(look), let own = model.owned(look) {
                 if let block = LookMarketWords.block(own) {
                     Text(block).storeText(.note, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true)

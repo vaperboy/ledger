@@ -62,18 +62,14 @@ struct CityPartyCard: View {
                 HStack(spacing: MB.Space.s) {
                     ForEach(prices) { (p: CityPartyRead.Price) in tile(p) }
                 }
-                Button("Send \(chosen), \(money(price ?? 0))") { send() }
-                    .buttonStyle(BuildButtonStyle())
+                CityMapWideButton(title: "Send \(chosen), \(money(price ?? 0))", identifier: "city-party-send") { send() }
                     .disabled(sending || price == nil)
-                    .accessibilityIdentifier("city-party-send")
             } else {
                 BuildNote(text: "You sent \(opening.gift ?? "a gift").")
             }
             if !opening.visited {
-                Button("Just visit, free") { visit() }
-                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                CityMapWideButton(title: "Just visit, free", main: false, identifier: "city-party-visit") { visit() }
                     .disabled(sending)
-                    .accessibilityIdentifier("city-party-visit")
             }
             if let problem { BuildNote(text: problem) }
         }

@@ -25,17 +25,16 @@ struct SettingsView: View {
     }
 
     private var screen: some View {
+        VStack(spacing: 0) {
+        HStack(spacing: MB.Space.s) {
+            MBAppBack(color: MB.brass)
+            Spacer(minLength: 0)
+            MBAppTools(place: "Settings")
+        }
+        .mbHeaderRow()
         ScrollView {
             VStack(alignment: .leading, spacing: MB.Space.xl) {
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    HStack(spacing: MB.Space.s) {
-                        MBAppBack(color: MB.brass)
-                        Spacer(minLength: 0)
-                        MBAppTools(place: "Settings")
-                    }
-                    .mbHeaderRow(inset: 0)
-                    SettingsTitle(title: "Settings")
-                }
+                SettingsTitle(title: "Settings")
                 root
             }
             .padding(.horizontal, MB.Space.page)
@@ -44,6 +43,7 @@ struct SettingsView: View {
         }
         .scrollIndicators(.hidden)
         .contentMargins(.bottom, MB.Space.l, for: .scrollContent)
+        }
         .mbAppPage()
         .navigationDestination(item: $page) { (p: SettingsPage) in SettingsPageScreen(page: p) }
     }
@@ -76,7 +76,7 @@ struct SettingsView: View {
         SettingsGroup {
             SettingsLinkRow(icon: .bell, tint: MBSettingsTint.notifications, title: "Notifications", value: "\(PushPlanner.dailyCap) a day",
                             identifier: "settings-notifications", action: { show(.notifications) })
-            WardrobeSettingsPart(rows: true)
+            WardrobeSettingsPart()
         }
         .mbStagger(1)
         SettingsGroup {
@@ -92,7 +92,9 @@ struct SettingsView: View {
         .mbStagger(2)
         SettingsGroup {
             SettingsLinkRow(icon: .lock, tint: MBSettingsTint.privacy, title: "Privacy and data", identifier: "settings-privacy-data", action: { show(.privacy) })
-            SettingsLinkRow(icon: .star, tint: MBSettingsTint.news, title: "What's new", identifier: "settings-whats-new", action: { showWhatsNew = true })
+            if !embedded {
+                SettingsLinkRow(icon: .star, tint: MBSettingsTint.news, title: "What's new", identifier: "settings-whats-new", action: { showWhatsNew = true })
+            }
             SettingsLinkRow(icon: .question, tint: MBSettingsTint.help, title: "Help and support", identifier: "settings-help", action: { show(.help) })
         }
         .mbStagger(3)

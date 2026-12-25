@@ -18,8 +18,11 @@ enum LicenceWords {
     }
 
     static func unlocks(_ l: LicenceLine) -> String {
-        "Unlocks " + l.unlocks.joined(separator: ", ")
+        let what: String = l.unlocks.joined(separator: ", ")
+        return l.together.isEmpty ? "Unlocks " + what : "Needed for " + what + ", with " + l.together.joined(separator: " and ")
     }
+
+    static func need(_ l: LicenceLine) -> String { l.required ? "Required" : "Optional extra" }
 
     static func detail(_ l: LicenceLine) -> String {
         let answer: String = l.form.weeks == 0 ? "" : " \u{00B7} answer in about \(Figures.counted(l.form.weeks, "week", "weeks"))"
@@ -59,7 +62,7 @@ struct CompanyLicences: View {
         }?.lines ?? []
         let shown: LicenceLine? = LicenceWords.card(lines)
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            CompanyPageArt { MBArt(.file("moment.law")) }
+            CompanyPageArt(height: 240) { MBArt(.file("moment.contract")) }
             if lines.isEmpty {
                 MBEmptyState(drawing: .emptyLicences, title: "This business has no licences to add.")
                     .accessibilityIdentifier("empty-licences")
@@ -93,8 +96,8 @@ struct CompanyLicences: View {
             HStack(alignment: .top, spacing: MB.Space.m) {
                 Text(l.form.name).mbText(.storyTitle).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: MB.Space.s)
-                MBIconView(.licence, size: MB.Icon.m, color: MB.gain)
-                    .mbSlotWell(radius: MBRowMetrics.slot / 2)
+                MBIconView(.shield, size: MB.Icon.m * 2, color: MB.gain)
+                    .accessibilityHidden(true)
             }
             Text("\(l.form.issuer) licenses \(company.name). \(LicenceWords.unlocks(l)).")
                 .mbText(.body, color: MB.inkSoft)
@@ -131,6 +134,7 @@ struct CompanyLicences: View {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(l.form.name).mbText(.name)
                 Text(LicenceWords.detail(l)).mbText(.caption, color: MB.inkSoft)
+                if !held { Text(LicenceWords.need(l)).mbText(.caption, color: l.required ? MB.loss : MB.inkFaint) }
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: MB.Space.s)

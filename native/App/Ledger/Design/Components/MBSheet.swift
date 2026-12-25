@@ -136,8 +136,21 @@ struct MBSheet<Content: View>: View {
         .modifier(MBSheetInk(paper: paper))
         .opacity(fixed != nil || measured ? 1 : 0)
         .offset(y: drag)
+        .simultaneousGesture(edgeBack, including: detent == .page && !locked ? GestureMask.all : GestureMask.subviews)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("popup-card")
+    }
+
+    static func swipesBack(startX: CGFloat, move: CGSize) -> Bool {
+        startX <= 28 && move.width >= 60 && move.width > abs(move.height) * 1.5
+    }
+
+    private var edgeBack: some Gesture {
+        DragGesture(minimumDistance: 16, coordinateSpace: .global).onEnded { (value: DragGesture.Value) in
+            guard Self.swipesBack(startX: value.startLocation.x, move: value.translation) else { return }
+            MBHaptics.play(.close)
+            onClose()
+        }
     }
 
     private var under: Edge.Set { detent == .page ? .all : .bottom }

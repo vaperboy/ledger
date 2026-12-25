@@ -30,21 +30,24 @@ struct PremisesPicker: View {
     }
 
     @ViewBuilder private var placeChoices: some View {
-        let chosen = rentIndex ?? plan.standardIndex
-        ForEach(plan.options) { o in
-            optionCard(o, selected: o.index == chosen)
+        if rentIndex == nil {
+            Text("Nothing is picked for you. Tap a place.").mbText(.caption, color: MB.inkSoft)
         }
-        if let o = plan.options.first(where: { $0.index == chosen }) {
+        ForEach(plan.options) { o in
+            optionCard(o, selected: o.index == rentIndex)
+        }
+        if let chosen = rentIndex, let o = plan.options.first(where: { $0.index == chosen }) {
             let modes: [Bool] = o.canBuy ? [false, true] : [false]
-            MBSegmented(selection: Binding(get: { buying }, set: { buying = $0; if rentIndex == nil { rentIndex = chosen } }), items: modes, title: { $0 ? "Buy" : "Rent" }, label: "Rent or buy")
+            MBSegmented(selection: Binding(get: { buying }, set: { buying = $0 }), items: modes, title: { $0 ? "Buy" : "Rent" }, label: "Rent or buy")
             Text(modeNote(o)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            if rentIndex == nil { Text("Nothing picked: the standard middle place is rented.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
         }
     }
 
+    static let upfrontName = "deposit and fit-out"
+
     private func optionCard(_ o: NewCompanyPlan.PremisesOption, selected: Bool) -> some View {
         let kind: String = store.engine?.data.catalog[plan.tradeID]?.premisesKind ?? "office"
-        let upfront: String = cur.compact(buying && selected ? o.buyUpfront : o.rentUpfront) + " up front"
+        let upfront: String = cur.compact(buying && selected ? o.buyUpfront : o.rentUpfront)
         let line: String = "\(Int(o.squareMetres)) m\u{00B2} \u{00B7} \(cur.compact(o.monthlyRent)) a month"
         return Button {
             MBHaptics.play(.select)
@@ -61,7 +64,11 @@ struct PremisesPicker: View {
                         Text(line).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.leading)
                     }
                     Spacer(minLength: MB.Space.s)
-                    Text(upfront).mbText(.rowFigure, color: MB.ink).multilineTextAlignment(.trailing)
+                    VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                        Text(upfront).mbText(.rowFigure, color: MB.ink)
+                        Text(Self.upfrontName).mbText(.caption, color: MB.inkSoft)
+                    }
+                    .multilineTextAlignment(.trailing)
                 }
                 .padding(.top, MB.Space.s)
                 if let why = o.unavailable ?? (selected ? refusal : nil) {
@@ -81,7 +88,7 @@ struct PremisesPicker: View {
         }
         .buttonStyle(MBPressStyle())
         .disabled(o.unavailable != nil)
-        .accessibilityLabel("\(o.name), \(line), \(upfront), \(o.landlord)")
+        .accessibilityLabel("\(o.name), \(line), \(upfront) \(Self.upfrontName), \(o.landlord)")
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("premises-\(o.index)")
     }

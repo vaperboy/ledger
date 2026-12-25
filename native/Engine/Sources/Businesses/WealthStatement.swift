@@ -47,7 +47,7 @@ public enum Wealth {
         add("cash", "Cash and savings", nw.personal, "Money in your current account and savings. Counted in full.")
         add("bids", "Held in bids", nw.heldInBids, "Cash set aside for auction bids you lead. It returns if you are outbid.")
         add("market", "Crypto and funds", nw.crypto + nw.funds, "Counted at today's market prices, in full.")
-        add("exchange", "Shares on the exchange", nw.exchange, "Shares you hold in the World Bank, the World Index and other listings, at the last closing price.")
+        add("exchange", "Shares on the exchange", nw.exchange, "Shares you hold in \(PublicExchange.worldBankName), the World Index and other listings, at the last closing price.")
         add("listed", "Your listed company", listedMarket, listedNames.isEmpty ? "" :
             "Your shares in \(listedNames.joined(separator: ", ")) at the last close, less \(Figures.percent(blockDiscount, decimals: 0)) because a whole block cannot be sold at once.")
         add("private", "Private companies", privateCounted, "Your share of what your companies are worth is \(cur.amount(privatePaper)). A private company cannot be sold in a day, so it counts at \(Figures.percent(1 - privateDiscount, decimals: 0)) of that.")

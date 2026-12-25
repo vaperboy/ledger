@@ -32,14 +32,11 @@ struct AccountSettingsGroup: View {
             if online.isLinked { linked } else { unlinked }
         }
         .mbConfirm($pending)
-        .mbSheet(item: Binding(get: { online.leaseIssue }, set: { online.leaseIssue = $0 }), title: { (issue: LeaseIssue) -> String in issue == .otherDevice ? "Open on another device" : "A newer saved game" }, detent: .page) { (issue: LeaseIssue) in
-            DeviceLeaseSheet(issue: issue)
-        }
     }
 
     @ViewBuilder private var unlinked: some View {
         statusLine
-        if online.canLink { SignInButtons(appleOnly: online.isGuest) }
+        if online.canLink { SignInButtons() }
         if let note = online.notice {
             Text(note).mbText(.caption, color: MB.inkSoft)
         }
@@ -80,7 +77,7 @@ struct AccountSettingsGroup: View {
     private var footer: String {
         let reward: String = online.linkRewardGold > 0 ? "\(online.linkRewardGold) gold" : "gold"
         guard online.canLink else { return "" }
-        return "Sign in to save your profile and game, and get them back on a new phone. The first sign-in pays a one-time reward of \(reward). It is not used to find friends."
+        return "Sign in to save your profile and game, get them back on a new phone, get a friend code and use the online world. The first sign-in pays a one-time reward of \(reward). It is not used to find friends."
     }
 
     @ViewBuilder private var linked: some View {

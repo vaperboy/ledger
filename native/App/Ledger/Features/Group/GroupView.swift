@@ -73,6 +73,8 @@ struct GroupPageScreen: View {
             PartnersPage()
         case .giving:
             GivingView(inGroup: true)
+        case .more:
+            GroupMorePage(engine: e, onPage: { (p: GroupPage) in store.push(.groupPage(p), here: true) })
         case .companies:
             GroupCompaniesPage(engine: e, onAdd: { add() },
                                onPick: { (g: GroupEntity) in store.push(.entity(g.id, .overview)) })
@@ -92,24 +94,6 @@ struct GroupPageScreen: View {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(450))
             if let route = d.route { game.push(route, here: true) } else { game.openApp(.marketplace) }
-        }
-    }
-}
-
-struct GroupEntityOwnersScreen: View {
-    @Environment(GameStore.self) var store
-    var entityID: String
-
-    private var entity: GroupEntity? {
-        guard let e = store.engine else { return nil }
-        return (GroupEntities.cached(store) ?? GroupEntities.build(e)).first(where: { (g: GroupEntity) -> Bool in g.id == entityID })
-    }
-
-    var body: some View {
-        LookPage(title: "Owners and sales", detail: entity?.name ?? "") {
-            if let e = store.engine, let entity {
-                GroupEntityOwnersContent(engine: e, entity: entity)
-            }
         }
     }
 }

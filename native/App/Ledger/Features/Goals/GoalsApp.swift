@@ -38,7 +38,6 @@ struct GoalsContent: View {
     @State private var flash: String?
     @State private var folded: [String: FoldedClaim] = [:]
     @State private var moment: ClaimMomentContent?
-    @State private var showUpgrade = false
     @Environment(\.mbPalette) private var palette
     @Environment(\.mbAccent) private var accent
 
@@ -71,7 +70,6 @@ struct GoalsContent: View {
                     .transition(.opacity)
             }
         }
-        .navigationDestination(isPresented: $showUpgrade) { PremiumPassPage() }
         .task(id: tabActive ? store.revision &+ season.pass.xp &+ season.pass.owedXP : -1) {
             guard tabActive else { return }
             store.payOwedXP()
@@ -96,10 +94,10 @@ struct GoalsContent: View {
     @ViewBuilder private func page(_ t: GoalsTab, _ s: GoalsSummary) -> some View {
         switch t {
         case .missions:
-            MissionsPage(summary: s, flash: flash, folded: folded, settle: settle, openPass: { tab = .pass })
+            MissionsPage(summary: s, flash: flash, folded: folded, settle: settle)
         case .pass:
             BattlePassPage(celebrated: { (m: ClaimMomentContent) in withAnimation(MBMotion.enter) { moment = m } },
-                           upgrade: { showUpgrade = true })
+                           upgrade: { store.push(.storePage(.pass), hereWhenLocked: true) })
         }
     }
 

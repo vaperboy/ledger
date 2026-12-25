@@ -132,7 +132,11 @@ enum MBRewardEvents {
             m.rewardOutfit = reward.outfit
         }
         m.wellLeft = "Next"
-        m.wellRight = c.detail.hasPrefix("Next: ") ? String(c.detail.dropFirst(6)) : c.detail
+        if let at = PlayerRanks.all.firstIndex(where: { (r: PlayerRanks.Rank) -> Bool in r.title == title }) {
+            m.term = MBMomentContent.Term(done: at + 1, total: PlayerRanks.all.count)
+            m.wellLeft = "Rank \(at + 1) of \(PlayerRanks.all.count)"
+        }
+        m.wellRight = c.detail.hasPrefix("Next: ") ? "Next: " + String(c.detail.dropFirst(6)) : c.detail
         m.copy = ""
         m.landFeel = .rewardRise
         m.landSounds = [.reward]

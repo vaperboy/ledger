@@ -90,7 +90,7 @@ struct FundingPledgeScreen: View {
                 MBHaptics.play(.select)
                 picked = value
             } label: {
-                Text(value.formatted())
+                Text(value.whole)
                     .mbText(.buttonS, color: chosen == value ? look.buttonInk : look.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)

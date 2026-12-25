@@ -24,6 +24,7 @@ public extension GameEngine {
         return out
     }
     func successorCandidates(companyID: Int) -> [Person] { ManagerModel.successorCandidates(state, companyID: companyID) }
+    func hasManagerShortlist(companyID: Int) -> Bool { ManagerModel.hasShortlist(state, companyID: companyID) }
 
     mutating func interviewManager(personID: Int, skill: String) -> Double? {
         var out: Double?
@@ -92,18 +93,43 @@ public extension GameEngine {
     @discardableResult
     mutating func giveManagerHelp(companyID: Int, kind: ManagerHelp.Kind) -> Bool {
         var done = false
-        update { s, d, _ in done = ManagerModel.giveHelp(&s, companyID: companyID, kind: kind, data: d) }
+        update { s, d, _ in done = ManagerModel.giveHelp(&s, companyID: companyID, kind: kind, data: d, weekProfit: Self.tradedWeekProfit(s, companyID)) }
         if done { markOwnerAction(companyID) }
         return done
     }
 
-    func managerDesk(companyID: Int) -> ManagerDesk? { ManagerModel.desk(state, companyID: companyID, data: data) }
+    func managerDesk(companyID: Int) -> ManagerDesk? {
+        ManagerModel.desk(state, companyID: companyID, data: data, weekProfit: Self.tradedWeekProfit(state, companyID))
+    }
+
+    internal static func tradedWeekProfit(_ s: GameState, _ companyID: Int) -> Double? {
+        guard let co = s.company(companyID) else { return nil }
+        let week = DayAccrual.lastSevenDays(co)
+        return week != 0 || (co.activity.total["rev"] ?? 0) > 0 ? week : nil
+    }
+
+    func managerWeekProfit(companyID: Int) -> Double {
+        Self.tradedWeekProfit(state, companyID) ?? state.company(companyID).map { ManagerModel.weeklyProfit($0) } ?? 0
+    }
 
     mutating func searchAssistants(companyID: Int) -> [Person]? {
         var out: [Person]?
         update { s, data, _ in out = ManagerModel.searchAssistants(&s, companyID: companyID, data: data) }
         return out
     }
+
+    mutating func appointAssistant(companyID: Int, personID: Int) -> Bool {
+        var ok = false
+        update { s, d, _ in ok = Appointments.appoint(&s, companyID: companyID, personID: personID, data: d) }
+        if ok { markOwnerAction(companyID) }
+        return ok
+    }
+
+    func assistantWage(companyID: Int) -> Double {
+        state.company(companyID).map { ManagerModel.assistantWage(company: $0, state: state, data: data) } ?? 0
+    }
+
+    func assistantExit(companyID: Int) -> ManagerModel.AssistantExit? { ManagerModel.assistantExit(state, companyID: companyID, data: data) }
 
     mutating func hireAssistant(personID: Int, companyID: Int, monthlyWage: Double) -> ManagerModel.OfferResult {
         var r = ManagerModel.OfferResult.refused
@@ -124,5 +150,7 @@ public extension GameEngine {
         ManagerModel.managerWarning(state, companyID: companyID, data: data)
     }
 
-    func managerVoiceCard(companyID: Int) -> ManagerVoice.Scorecard? { ManagerVoice.scorecard(state, companyID: companyID, data: data) }
+    func managerVoiceCard(companyID: Int) -> ManagerVoice.Scorecard? {
+        ManagerVoice.scorecard(state, companyID: companyID, data: data, weekProfit: Self.tradedWeekProfit(state, companyID))
+    }
 }

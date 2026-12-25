@@ -6,7 +6,7 @@ import Property
 
 enum NavRoute: Hashable {
     case company(Int)
-    case newCompany, market
+    case newCompany
     case companyAt(Int, CompanySection)
     case companyPart(Int, CompanySection, String)
     case ops(Int, String)
@@ -29,7 +29,6 @@ enum NavRoute: Hashable {
     case tenderTalk(TenderBid)
     case contractTalk(Int, Int, ContractTalk.Topic?)
     case reviewTalk(Int, Int)
-    case dealChat(String, String)
     case loanTalk(Double?)
     case bankTransaction(String)
     case box(BoxKind)
@@ -62,16 +61,19 @@ enum NavRoute: Hashable {
     case ownBuilding(String, OwnBuildingPage)
     case moneyTrouble
     case bankLoans
-    case allCompanies
     case house(String)
     case cityServices(CityServicesRoute)
     case funding(String)
     case stayListing(String)
-    case homesForSale
     case homeOffer(String)
     case homeDesigns
     case companyShows(Int)
+    case businessPlace(Int, Int)
     case goldPacks
+    case storePage(StorePage)
+    case storeLook(String)
+    case boxChances(BoxKind)
+    case homeResults
 
     var key: String {
         switch self {
@@ -83,7 +85,6 @@ enum NavRoute: Hashable {
         case .companySettings(let id): return "company.\(id).settings"
         case .newCompany: return "newCompany"
         case .hire(let id): return "hire.\(id)"
-        case .market: return "market"
         case .app(let app): return "app.\(app.rawValue)"
         case .appTab(let tab): return "app.\(tab.app.rawValue)"
         case .entity(let id, _): return "entity.\(id)"
@@ -126,12 +127,15 @@ enum NavRoute: Hashable {
         case .bankLoans: return "money.loans"
         case .funding(let ref): return "funding.\(ref)"
         case .stayListing(let id): return "airStay.listing.\(id)"
-        case .homesForSale: return "homes.forSale"
         case .homeOffer(let id): return "homes.offer.\(id)"
         case .homeDesigns: return "homes.designs"
         case .companyShows(let id): return "company.\(id).shows"
+        case .businessPlace(let id, let building): return "company.\(id).place.\(building)"
         case .goldPacks: return "store.gold"
-        case .allCompanies: return "companies.all"
+        case .storePage(let page): return "store." + page.rawValue
+        case .storeLook(let id): return "store.look.\(id)"
+        case .boxChances(let kind): return "store.chances.\(kind.rawValue)"
+        case .homeResults: return "home.results"
         case .house(let key): return key.isEmpty ? "house" : "house.\(key)"
         case .cityServices(let page): return "services.\(page.key)"
         case .abroad(let id): return "abroad.\(id)"
@@ -139,7 +143,6 @@ enum NavRoute: Hashable {
         case .tenderTalk(let bid): return "tenderTalk.\(bid.id)"
         case .contractTalk(let c, let p, _): return "contractTalk.\(c).\(p)"
         case .reviewTalk(let c, let p): return "reviewTalk.\(c).\(p)"
-        case .dealChat(let id, _): return "dealChat.\(id)"
         case .loanTalk: return "loanTalk"
         case .bankTransaction(let id): return "bankTransaction.\(id)"
         }
@@ -163,7 +166,7 @@ enum NavRoute: Hashable {
 
     var coloursOf: Int? {
         switch self {
-        case .ops(let id, _), .hire(let id): return id
+        case .ops(let id, _), .hire(let id), .cityServices(.company(let id)): return id
         default: return companyID
         }
     }

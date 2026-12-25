@@ -34,6 +34,7 @@ struct GroupCrewSummary: ScreenSummary {
     var crews: [Crew]
     var staff: Int
     var wages: String
+    var inAll: String
     var office: [Member]
 
     var emptyPlaces: Int { crews.reduce(0) { $0 + $1.empty } }
@@ -78,9 +79,15 @@ struct GroupCrewSummary: ScreenSummary {
                 Member(id: "group-staff-\(m.id)", name: m.name, title: m.role, wage: m.monthlyWage > 0 ? cur.compact(m.monthlyWage) : nil,
                        face: m.personID.flatMap { (i: Int) -> String? in faces[i] })
             }
-        let wages: Double = ov.companies.reduce(0) { (a: Double, l: TeamOverview.CompanyLine) -> Double in a + l.monthlyWages }
-            + ov.members.reduce(0) { (a: Double, m: TeamOverview.Member) -> Double in a + m.monthlyWage }
-        return GroupCrewSummary(crews: crews, staff: crews.reduce(0) { $0 + $1.staff }, wages: cur.compact(wages), office: office)
+        let figures: PayFigures = e.payFigures(ov)
+        return GroupCrewSummary(crews: crews, staff: crews.reduce(0) { $0 + $1.staff }, wages: cur.compact(figures.pay), inAll: cur.compact(figures.withEmployerCosts), office: office)
+    }
+}
+
+enum PayWords {
+    static func group(pay: String, inAll: String) -> String { "Pay \(pay) a month, \(inAll) with employer costs" }
+    static func team(_ headcount: Int, inAll: String) -> String {
+        "\(headcount.whole) \(headcount == 1 ? "person costs" : "people cost") \(inAll) a month."
     }
 }
 
@@ -116,8 +123,9 @@ struct GroupPeoplePage: View {
 
     private func total(_ sum: GroupCrewSummary) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("work for you, \(sum.wages) a month").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            Text("\(sum.staff)").mbText(.pageFigure, color: MB.ink)
+            Text("\(sum.staff.whole)").mbText(.pageFigure, color: MB.ink)
+            Text(sum.staff == 1 ? "person works for you" : "people work for you").mbText(.body, color: MB.inkSoft)
+            Text(PayWords.group(pay: sum.wages, inAll: sum.inAll)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
     }

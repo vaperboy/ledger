@@ -39,10 +39,10 @@ final class SectionSlideTests: XCTestCase {
     }
 
     func testAuctionsAreASectionOfTheMarketplaceInOrder() {
-        XCTAssertEqual(MarketSection.shown(auctionsOpen: true), [.browse, .auctions, .bargains, .deals, .sell, .mine])
-        XCTAssertEqual(MarketSection.shown(auctionsOpen: false), [.browse, .bargains, .deals, .sell, .mine])
+        XCTAssertEqual(MarketSection.shown(auctionsOpen: true), [.browse, .auctions, .deals, .sell, .mine])
+        XCTAssertEqual(MarketSection.shown(auctionsOpen: false), [.browse, .deals, .sell, .mine])
         XCTAssertEqual(MarketSection.step(from: .browse, forward: true, shown: MarketSection.shown(auctionsOpen: true)), .auctions)
-        XCTAssertEqual(MarketSection.step(from: .deals, forward: false, shown: MarketSection.shown(auctionsOpen: true)), .bargains)
+        XCTAssertEqual(MarketSection.step(from: .deals, forward: false, shown: MarketSection.shown(auctionsOpen: true)), .auctions)
     }
 
     func testPhoneHostNoLongerSwapsToASeparateAuctionsScreen() throws {

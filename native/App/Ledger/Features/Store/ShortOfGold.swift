@@ -4,6 +4,9 @@ import Simulation
 
 struct ShortOfGoldCard: View {
     var needed: Int = 0
+    var art: String? = nil
+    var what: String = ""
+    var onFree: (() -> Void)? = nil
     var onPacks: () -> Void
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
@@ -14,20 +17,13 @@ struct ShortOfGoldCard: View {
         let have: Int = session.available
         let short: Int = max(0, needed - have)
         VStack(spacing: MB.Space.m) {
-            HStack(spacing: MB.Space.l) {
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text("You need").mbText(.caption, color: MB.inkSoft)
-                    HStack(spacing: MB.Space.s) {
-                        MBIconView(.coin, size: 22, color: MB.brassHi)
-                        Text(short.formatted()).mbText(.bigFigure)
-                    }
-                    Text("more gold").mbText(.caption, color: MB.inkSoft)
-                }
-                Spacer(minLength: 0)
-                VStack(spacing: MB.Space.xs) {
-                    MBRingGauge(value: needed > 0 ? Double(have) / Double(needed) : 1, label: "Gold you have", tone: .caution, size: .s64)
-                    Text("\(have.formatted()) of \(needed.formatted())").mbText(.micro, color: MB.inkSoft)
-                }
+            VStack(spacing: MB.Space.xs) {
+                if let art { StoreItemPicture(name: art, symbol: "shippingbox.fill", size: 96) }
+                if !what.isEmpty { Text(what + " costs " + StoreText.gold(needed) + ".").mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center) }
+                Text("You need \(short.whole) more gold").mbText(.bigFigure).multilineTextAlignment(.center).minimumScaleFactor(0.6)
+                Text("Your first of each pack is doubled.").mbText(.caption, color: MB.inkSoft)
+                MBProgressBar(fraction: needed > 0 ? Double(have) / Double(needed) : 1, tint: MB.brassHi, height: 6)
+                Text("You have \(have.whole) of \(needed.whole)").mbText(.micro, color: MB.inkSoft)
             }
             .accessibilityElement(children: .combine)
             VStack(spacing: 0) {
@@ -36,7 +32,20 @@ struct ShortOfGoldCard: View {
                 }
             }
             .mbCard(lift: .flat)
-            Text("Gold from the Season Pass counts too.").mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
+            if let onFree {
+                Button { MBHaptics.play(.tick); onFree() } label: {
+                    MBRow(title: "Get free gold", subtitle: "The Season Pass counts too") {
+                        MBIconView(.coin, size: 24, color: MB.brass)
+                    } trailing: {
+                        MBIconView(.chevron, size: 14, color: MB.inkFaint)
+                    }
+                }
+                .buttonStyle(MBRowButtonStyle())
+                .mbCard(lift: .flat)
+                .accessibilityIdentifier("short-free-gold")
+            } else {
+                Text("Gold from the Season Pass counts too.").mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
+            }
         }
         .frame(maxWidth: .infinity)
         .mbSheetFooter {
@@ -56,7 +65,8 @@ struct ShortOfGoldCard: View {
             GoldPackPicture(pack: p, size: 40)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(p.name).mbText(.name)
-                Text("+\(total.formatted()) gold" + (covers ? ", covers it" : "")).mbText(.caption, color: covers ? MB.gain : MB.inkSoft)
+                Text("\(total.whole) gold" + (covers ? ", covers it" : "")).mbText(.caption, color: covers ? MB.gain : MB.inkSoft)
+                if first { Text("\(p.name), \(p.gold.whole) doubled").mbText(.micro, color: MB.brass) }
                 if best { MBStatusPill(text: "Best value", state: .live) }
             }
             Spacer(minLength: MB.Space.s)

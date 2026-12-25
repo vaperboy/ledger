@@ -21,7 +21,6 @@ struct PlayerProfileView: View {
     @State private var showAbout = false
     @State private var challenging = false
     @State private var gifting = false
-    @State private var inviting = false
     static var visitRoute: ((PlayerProfile) -> AnyView)?
     @State private var tester: TesterRewardModel?
     @State private var extras: ProfileExtras?
@@ -69,7 +68,6 @@ struct PlayerProfileView: View {
         .mbSheet(isPresented: $gifting, title: "Send a gift", detent: .page) {
             if let friend = shownProfile { GiftPickSheet(friend: friend) { gifting = false } }
         }
-        .mbSheet(isPresented: $inviting, title: "Invite a friend", detent: .page) { FriendInviteSheet(service: online.service) }
         .mbSheet(item: $reporting, title: { _ in "Report player" }, detent: .page) { (t: ReportTarget) in
             ReportSheet(target: t, onSend: send)
         }
@@ -252,7 +250,7 @@ struct PlayerProfileView: View {
                             pending = PendingAction.online(title: "Block \(p.displayName)?", effect: "they are removed from your friends and requests, and cannot find you in search or send you requests.",
                                                            button: "Block", destructive: true, tone: .danger, icon: "hand.raised") { run(done: "Blocked.") { try await online.service.blockPlayer(p.id) } }
                         } label: {
-                            MBRow(title: "Block player", subtitle: "They cannot find you or send requests", leading: { MBIconView(.cross, size: 22, color: MB.loss) })
+                            MBRow(title: "Block player", subtitle: "They cannot find you or send requests", leading: { MBIconView(.close, size: 22, color: MB.loss) })
                         }
                         .buttonStyle(MBRowButtonStyle())
                         .accessibilityIdentifier("profile-block")
@@ -303,9 +301,6 @@ struct PlayerProfileView: View {
         NavigationLink { HomeEntry.screen("", visit: HouseVisit(ownerID: p.id, name: p.displayName)) } label: { Text("See their homes") }
             .buttonStyle(MBQuietButtonStyle())
             .accessibilityIdentifier("profile-homes")
-        Button("Invite friends") { inviting = true }
-            .buttonStyle(MBQuietButtonStyle())
-            .accessibilityIdentifier("profile-invite")
     }
 
     private func raceNote(_ p: PlayerProfile) -> String? {
@@ -381,7 +376,7 @@ struct GiftPickSheet: View {
         let items: [ArtifactItem] = StoreSession.shared.state.cabinet.items
         VStack(alignment: .leading, spacing: MB.Space.m) {
             if items.isEmpty {
-                Text("Your trophy shelf is empty. Open a box in the Store to find something to give.").mbText(.body, color: MB.inkSoft)
+                Text("You have no cards or collectibles yet. Open a box in the Store to find something to give.").mbText(.body, color: MB.inkSoft)
                 Button("Open the Store") { done(); store.selectTab(.custom) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))
             } else {

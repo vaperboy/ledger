@@ -51,14 +51,14 @@ extension FeatureToursTests {
 
     func testT18_StoreBoxes() {
         step("store: Your boxes show three unopened boxes with Open all") {
-            guard goTab("Store") else { return .skip("no Store tab") }
+            guard goTab("Store"), tapID("store-door-boxes", wait: 8) else { return .skip("no Boxes page") }
             guard let all = find(wait: 8, { (h: Hit) -> Bool in h.id == "store-open-all" }) else { return .fail("no Open all button: the seeded boxes are not shown") }
             let count: Int = Int(all.label.filter { "0123456789".contains($0) }) ?? 0
             return count >= 3 ? .pass(all.label) : .fail("Open all counts \(count) boxes, expected 3 or more (\(all.label))")
         }
         step("store: a free box opens at a tap, lands the prize and no second free box is offered") {
             guard goTab("Store") else { return .skip("no Store tab") }
-            guard tapID("store-stock-free", wait: 4) else { return .skip("no free box card") }
+            guard tapID("store-door-boxes", wait: 4), tapID("store-stock-free", wait: 4) else { return .skip("no free box card") }
             guard tapEnabled("box-open", wait: 4) else { return .skip("no free box in stock") }
             snap("box-before-open")
             pause(0.8)
@@ -72,7 +72,7 @@ extension FeatureToursTests {
         }
         step("store: keeping an item prize shows the Kept line over no buttons") {
             for kind in ["grand", "elite", "grand", "elite", "grand", "elite", "grand", "elite"] {
-                guard goTab("Store"), tapID("store-stock-" + kind, wait: 4, search: true), tapEnabled("box-open", wait: 4) else { continue }
+                guard goTab("Store"), tapID("store-door-boxes", wait: 4), tapID("store-stock-" + kind, wait: 4, search: true), tapEnabled("box-open", wait: 4) else { continue }
                 guard find(wait: 14, { (h: Hit) -> Bool in h.id == "box-done" }) != nil else { return .fail("the \(kind) box did not land its prize: \(signature().text)") }
                 if tapID("box-keep", wait: 2) {
                     pause(0.15)
@@ -89,7 +89,7 @@ extension FeatureToursTests {
         }
         step("store: Auction opens its sheet over the box and Sell pays or says why") {
             for kind in ["grand", "elite", "grand", "elite", "grand", "elite", "grand", "elite"] {
-                guard goTab("Store"), tapID("store-stock-" + kind, wait: 4, search: true), tapEnabled("box-open", wait: 4) else { continue }
+                guard goTab("Store"), tapID("store-door-boxes", wait: 4), tapID("store-stock-" + kind, wait: 4, search: true), tapEnabled("box-open", wait: 4) else { continue }
                 guard find(wait: 14, { (h: Hit) -> Bool in h.id == "box-done" }) != nil else { return .fail("the \(kind) box did not land its prize") }
                 guard has("piece-sell", wait: 2) else { _ = tapID("box-done", wait: 3); continue }
                 snap("box-piece-\(kind)")
@@ -109,7 +109,7 @@ extension FeatureToursTests {
             return .fail("eight boxes gave no piece to sell")
         }
         step("store: Open all opens at a tap, reveals and ends on the summary") {
-            guard goTab("Store"), tapID("store-open-all", wait: 8) else { return .skip("no Open all button") }
+            guard goTab("Store"), tapID("store-door-boxes", wait: 8), tapID("store-open-all", wait: 8) else { return .skip("no Open all button") }
             guard find(wait: 10, { (h: Hit) -> Bool in h.id == "box-skip" || h.id == "box-done" }) != nil else { return .fail("the box stage did not start opening after the tap: \(signature().text)") }
             if has("box-hold", wait: 1) { return .fail("the box stage still asks for a hold") }
             snap("boxes-opening")
@@ -119,6 +119,7 @@ extension FeatureToursTests {
                 snap("boxes-reveal-\(frames)")
                 frames += 1
             }
+            if find(wait: 20, { (h: Hit) -> Bool in h.id == "box-skip-end" || h.id == "box-done" })?.id == "box-skip-end" { _ = tapID("box-skip-end", wait: 3) }
             guard let done = find(wait: 20, { (h: Hit) -> Bool in h.id == "box-done" }) else { return .fail("the box stage never reached its summary with a Done button: \(signature().text)") }
             snap("boxes-summary")
             if has("box-again", wait: 1) { return .fail("Open another is offered after every box was opened") }
@@ -128,6 +129,11 @@ extension FeatureToursTests {
             if has("store-open-all", wait: 2) { return .fail("boxes are still owned after Open all") }
             return raw.isEmpty ? .pass("\(frames) reveal frames") : .fail(raw.joined(separator: "; "))
         }
+    }
+
+    private func chooseBoard(_ id: String) -> Bool {
+        guard tapID("rank-choose-list", wait: 5), tapID(id, wait: 4) else { return false }
+        return tapID("rank-show", wait: 4)
     }
 
     func testT19_RankingsBots() {
@@ -142,25 +148,25 @@ extension FeatureToursTests {
             guard openBoard() else { return .skip("Rankings board not reachable") }
             var problems: [String] = []
             for scope in ["world", "nearby", "country"] {
-                guard tapID("board-view-\(scope)", wait: 3) else { problems.append("no \(scope) tab"); continue }
+                guard chooseBoard("board-view-\(scope)") else { problems.append("no \(scope) tab"); continue }
                 if seen("board-row-", wait: 5).isEmpty { problems.append("\(scope) lists nobody") }
             }
             return problems.isEmpty ? health("rankings scopes") : .fail(problems.joined(separator: "; "))
         }
         step("rankings: Net worth and Trading result both list the bots") {
             guard openBoard() else { return .skip("Rankings board not reachable") }
-            let kinds: [String] = ids(prefix: "board-kind-", wait: 3).filter { (k: String) -> Bool in k != "board-kind-helpful" }
+            let kinds: [String] = ["board-kind-weekProfit", "board-kind-netWorth", "board-kind-tradingResult"]
             guard kinds.count >= 2 else { return .fail("the board has \(kinds.count) boards to choose from") }
             for k in kinds {
-                guard tapID(k, wait: 3) else { return .fail("cannot pick \(k)") }
+                guard chooseBoard(k) else { return .fail("cannot pick \(k)") }
                 if seen("board-row-", wait: 5).isEmpty { return .fail("\(k) lists nobody") }
             }
             return .pass(kinds.joined(separator: ","))
         }
         step("rankings: a top tab leaves the Helpers board") {
-            guard openBoard(), tapID("board-kind-helpful", wait: 3) else { return .fail("no Helpers choice") }
+            guard openBoard(), chooseBoard("board-kind-helpful") else { return .fail("no Helpers choice") }
             guard has("rankings-helpful", wait: 5) else { return .fail("the Helpers board did not open") }
-            guard tapID("board-view-world", wait: 3) else { return .fail("no World tab") }
+            guard chooseBoard("board-view-world") else { return .fail("no World tab") }
             if has("rankings-helpful", wait: 1.5) { return .fail("the page stays on Helpers after World") }
             return seen("board-row-", wait: 5).isEmpty ? .fail("World lists nobody") : health("rankings after helpers")
         }
@@ -184,12 +190,12 @@ extension FeatureToursTests {
             return health("rankings net worth")
         }
         step("rankings board: trading result") {
-            guard tapID("board-kind-tradingResult", wait: 3) else { return .fail("no trading result chip") }
+            guard chooseBoard("board-kind-tradingResult") else { return .fail("no trading result chip") }
             pause(2)
             return health("rankings trading result")
         }
         step("rankings board: country") {
-            guard tapID("board-view-country", wait: 3) else { return .fail("no Country tab") }
+            guard chooseBoard("board-view-country") else { return .fail("no Country tab") }
             pause(2)
             return health("rankings country")
         }
@@ -198,19 +204,9 @@ extension FeatureToursTests {
             pause(2.5)
             return health("board player profile")
         }
-        step("rankings reviews") {
-            if !tapBack() { swipeBackFromEdge() }
-            guard tapID("phone-tab-Reviews", wait: 5) else { return .fail("no Reviews tab") }
-            pause(2)
-            return health("rankings reviews")
-        }
-        step("rankings reviews: bottom of the page") {
-            _ = bringIn({ (h: Hit) -> Bool in h.label.localizedCaseInsensitiveContains("What customers say") }, wait: 2, search: true)
-            pause(1)
-            return health("rankings reviews bottom")
-        }
         step("rankings board: bottom of the page") {
-            guard tapID("board-view-nearby", wait: 5) else { return .fail("no Board tab") }
+            if !tapBack() { swipeBackFromEdge() }
+            guard chooseBoard("board-view-nearby") else { return .fail("no Board tab") }
             pause(1.5)
             _ = bringIn({ (h: Hit) -> Bool in h.id == "rankings-records" }, wait: 2, search: true)
             pause(1)
@@ -231,7 +227,7 @@ extension FeatureToursTests {
 
     func testT60_OwnerBugs() {
         step("sheet at the bottom edge: Username") {
-            guard openPhoneApp("Profile"), let rename = seen("rename-", wait: 6).first, tapID(rename) else { return .skip("no username button") }
+            guard openPhoneApp("Profile"), tapID("profile-customise", wait: 6, search: true), tapID("wardrobe-more", wait: 4, search: true), tapID("wardrobe-name", wait: 4, search: true), tapID("wardrobe-username", wait: 4, search: true) else { return .skip("no username button") }
             pause(1.2)
             snap("sheet-username-bottom")
             let card: Hit? = find(wait: 2) { (h: Hit) -> Bool in h.id == "popup-card" }

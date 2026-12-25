@@ -191,7 +191,7 @@ struct CompanyProjects: View {
     }
 
     private static func ahead(_ board: ProjectBoard) -> String {
-        board.weeksBooked < 0.2 ? "0 wk" : String(format: "%.1f wk", board.weeksBooked)
+        board.weeksBooked < 0.2 ? "0 wk" : board.weeksBooked.oneDecimal + " wk"
     }
 
     @ViewBuilder private func jobs(_ summary: ProjectPageSummary, _ board: ProjectBoard) -> some View {

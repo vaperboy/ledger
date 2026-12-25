@@ -78,7 +78,9 @@ struct FactoryScreen: View {
         let lines: [BuildLineRead] = siblings(factory, building: building, company: company)
         let flow: ProductionFlow? = store.engine?.productionFlow(line: factory.line.id)
         let outlook: LineOutlook? = store.engine?.lineOutlook(line: factory.line.id)
-        CompanyTradeScene(tradeID: farm ? FarmFactory.farmTradeID : FarmFactory.factoryTradeID, fallback: art(company: company, building: building, farm: farm), height: 250)
+        TradeHead(height: 250) {
+            CompanyTradeScene(tradeID: farm ? FarmFactory.farmTradeID : FarmFactory.factoryTradeID, fallback: art(company: company, building: building, farm: farm), height: 250)
+        }
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text(headline(factory, flow: flow, outlook: outlook))
                 .mbText(.pageTitle, color: MB.ink)
@@ -93,16 +95,58 @@ struct FactoryScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("factory-status")
-        if !farm { makes(factory, lines: lines) }
-        facts(factory, outlook: outlook)
-        if let company { power(company) }
-        if farm { resting(factory) }
-        selling(factory)
-        ahead(factory, company: company)
+        if farm {
+            ahead(factory, company: company)
+            farmButtons(factory)
+            facts(factory, outlook: outlook)
+            if let company { power(company) }
+            resting(factory)
+            selling(factory)
+        } else {
+            makes(factory, lines: lines)
+            facts(factory, outlook: outlook)
+            factoryButtons(factory)
+            if let company { power(company) }
+            selling(factory)
+            ahead(factory, company: company)
+            forwardButton(factory)
+        }
         machines(factory)
-        if !farm { night(factory.line) }
         workers(factory.line)
-        actions(factory)
+        actions(factory, farm: farm)
+    }
+
+    private func factoryButtons(_ factory: FactoryLineRead) -> some View {
+        let line: BuildLineRead = factory.line
+        let cash: Double = store.engine?.state.cash ?? 0
+        let on: Bool = store.engine?.nightShift(line: line.id) ?? false
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            TradeButtons {
+                Button(on ? "End the night shift" : "Add a night shift") { setNight(line.id, !on) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("factory-night")
+                MBConfirmButton(title: "Buy a \(line.machine.title.lowercased()) \u{00B7} \(store.compact(line.machinePrice))", doneTitle: "Bought") { buyMachine(line) }
+                    .disabled(cash < line.machinePrice)
+            }
+            BuildNote(text: "A night shift means longer hours, more wear and night pay \(Figures.percent(NightShift.premium, decimals: 0)) higher.")
+            if cash < line.machinePrice { BuildNote(text: BuildRefusal.notEnoughCash.message, color: MB.caution).accessibilityIdentifier("build-why-not") }
+        }
+    }
+
+    private func farmButtons(_ factory: FactoryLineRead) -> some View {
+        TradeButtons {
+            Button("Production plan") { store.push(.productionPlan(factory.line.recipeID)) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                .accessibilityIdentifier("factory-plan")
+            forwardButton(factory)
+        }
+    }
+
+    @ViewBuilder private func forwardButton(_ factory: FactoryLineRead) -> some View {
+        if store.engine?.forwardOffer(line: factory.line.id) != nil {
+            MBConfirmButton(title: "Sell ahead", doneTitle: "Agreed") { sellAhead(factory.line.id) }
+                .accessibilityIdentifier("forward-agree")
+        }
     }
 
     private func art(company: Company?, building: BuildBuildingRead?, farm: Bool) -> MBArtKey {
@@ -205,7 +249,7 @@ struct FactoryScreen: View {
                             detail: read.savedPercent > 0 ? "Lower with \(sources(read))" : "Solar, filters and a park nearby lower it",
                             value: read.savedPercent > 0 ? CityAreaText.signed(-read.savedPercent) : "Full")
                 if read.homeDropPercent > 0 {
-                    CityAreaRow(icon: .cross, tint: MB.loss, title: "Homes next door", detail: "Worth less for the noise and smoke",
+                    CityAreaRow(icon: .close, tint: MB.loss, title: "Homes next door", detail: "Worth less for the noise and smoke",
                                 value: CityAreaText.signed(-read.homeDropPercent))
                 }
             }
@@ -275,33 +319,23 @@ struct FactoryScreen: View {
             MBRow(title: "\(offer.buyer) wants \(offer.units.buildQuantity) \(factory.unit.title)",
                   subtitle: "\(MakingWords.due(weeks: offer.dueWeek - week)), \(store.unitPrice(offer.price)) each",
                   leading: { MBIconView(.group, size: MB.Icon.m, color: MB.brass) },
-                  trailing: { EmptyView() })
-            MBConfirmButton(title: "Sell ahead", doneTitle: "Agreed") { sellAhead(factory.line.id) }
-                .accessibilityIdentifier("forward-agree")
+                  trailing: { Text(store.compact(offer.units * offer.price)).mbText(.rowFigure, color: MB.ink) })
         }
-    }
-
-    private func night(_ line: BuildLineRead) -> some View {
-        let on: Bool = store.engine?.nightShift(line: line.id) ?? false
-        return MBRow(title: "Night shift",
-                     subtitle: "Longer hours, more wear, night pay \(Figures.percent(NightShift.premium, decimals: 0)) higher",
-                     leading: { MBIconView(.factory, size: MB.Icon.m, color: MB.brass) },
-                     trailing: {
-                         MBSwitch(isOn: Binding(get: { on }, set: { (value: Bool) in setNight(line.id, value) }), label: "Night shift")
-                             .accessibilityIdentifier("factory-night")
-                     })
     }
 
     private func machines(_ factory: FactoryLineRead) -> some View {
         let line: BuildLineRead = factory.line
         let cash: Double = store.engine?.state.cash ?? 0
+        let farm: Bool = store.engine?.field(line: line.id) != nil
         let condition: String = factory.machineCondition.map { (c: Double) -> String in ", condition \(Figures.percent(c, decimals: 0))" } ?? ""
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             MBRow(title: line.machine.title, subtitle: "\(line.machinesWorking) working of \(line.machinesTotal)\(condition)",
                   leading: { MBIconView(.wrench, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
-            MBConfirmButton(title: "Buy a \(line.machine.title.lowercased()) \u{00B7} \(store.compact(line.machinePrice))", doneTitle: "Bought") { buyMachine(line) }
-                .disabled(cash < line.machinePrice)
-            if cash < line.machinePrice { BuildNote(text: BuildRefusal.notEnoughCash.message, color: MB.caution).accessibilityIdentifier("build-why-not") }
+            if farm {
+                MBConfirmButton(title: "Buy a \(line.machine.title.lowercased()) \u{00B7} \(store.compact(line.machinePrice))", doneTitle: "Bought") { buyMachine(line) }
+                    .disabled(cash < line.machinePrice)
+                if cash < line.machinePrice { BuildNote(text: BuildRefusal.notEnoughCash.message, color: MB.caution).accessibilityIdentifier("build-why-not") }
+            }
         }
     }
 
@@ -326,12 +360,14 @@ struct FactoryScreen: View {
         }
     }
 
-    private func actions(_ factory: FactoryLineRead) -> some View {
+    private func actions(_ factory: FactoryLineRead, farm: Bool) -> some View {
         VStack(spacing: MB.Space.s) {
             HStack(spacing: MB.Space.s) {
-                Button("Production plan") { store.push(.productionPlan(factory.line.recipeID)) }
-                    .buttonStyle(BuildButtonStyle(kind: .outline))
-                    .accessibilityIdentifier("factory-plan")
+                if !farm {
+                    Button("Production plan") { store.push(.productionPlan(factory.line.recipeID)) }
+                        .buttonStyle(BuildButtonStyle(kind: .outline))
+                        .accessibilityIdentifier("factory-plan")
+                }
                 Button("List at my price") { sheet = .list }
                     .buttonStyle(BuildButtonStyle())
                     .disabled(factory.sellable < 1)

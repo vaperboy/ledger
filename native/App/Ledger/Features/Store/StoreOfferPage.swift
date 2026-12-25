@@ -165,7 +165,7 @@ struct StoreOfferPage: View {
         VStack(spacing: MB.Space.xs) {
             if offer.saving > 0 {
                 HStack(spacing: MB.Space.s) {
-                    Text(offer.usual.formatted()).storeText(.name, MBStoreTone.faint).strikethrough().monospacedDigit()
+                    Text(offer.usual.whole).storeText(.name, MBStoreTone.faint).strikethrough().monospacedDigit()
                     StoreSaveMark(amount: offer.saving)
                 }
                 .accessibilityElement(children: .combine)

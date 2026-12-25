@@ -41,7 +41,12 @@ enum FundingWords {
 
     static func isOld(_ kind: String) -> Bool { ["theatre", "station", "mill"].contains(kind) }
 
-    static func city(_ id: String?) -> String { (id ?? "").capitalized }
+    private static let towns: CountryBook? = try? CountryBook.bundled()
+
+    static func city(_ id: String?) -> String {
+        guard let id else { return "" }
+        return towns?.city(id)?.city.name ?? id.capitalized
+    }
 
     static func line(_ f: CityFunding) -> String {
         guard f.owned else { return f.address.map { "On state land at \($0)." } ?? "On state land." }
@@ -70,6 +75,95 @@ enum FundingWords {
         default: return "premises.office-large.1"
         }
     }
+}
+
+struct FundingChoice: Identifiable, Equatable {
+    var kind: BuildingKind
+    var refusal: String?
+    var id: String { kind.rawValue }
+}
+
+struct FundingPlan: Equatable {
+    static let kinds: [BuildingKind] = [.house, .apartments, .mansion, .shop, .restaurant, .office, .hotel, .casino, .factory, .warehouse, .farm, .parking, .dataCentre]
+    static let topFloor = 40
+    static let centreMinM2 = 1200
+    static let smallestLoanBuild: Double = 2_000_000
+    static let collectDays = 8
+
+    var place: CityPlace?
+    var country: String
+    var city: String
+
+    var choices: [FundingChoice] {
+        let all: [FundingChoice] = Self.kinds.map { (kind: BuildingKind) -> FundingChoice in FundingChoice(kind: kind, refusal: refusal(kind)) }
+        return all.filter { $0.refusal == nil } + all.filter { $0.refusal != nil }
+    }
+
+    func kind(wanted: BuildingKind?) -> BuildingKind? {
+        choices.first { $0.kind == wanted && $0.refusal == nil }?.kind
+    }
+
+    var limit: Int? {
+        place.flatMap { CityZones.maxFloors($0.area, block: $0.block, lot: $0.lot, country: country, city: city) }
+    }
+
+    func floorRange(_ kind: BuildingKind) -> ClosedRange<Int> {
+        var least = 1
+        if let place, Self.isHome(kind) { least = max(1, CityZones.zone(place.area).flatsFrom) }
+        return least...max(least, min(Self.topFloor, limit ?? Self.topFloor))
+    }
+
+    func floors(wanted: Int, kind: BuildingKind) -> Int {
+        let range: ClosedRange<Int> = floorRange(kind)
+        return min(range.upperBound, max(range.lowerBound, wanted))
+    }
+
+    func floorNotes(_ kind: BuildingKind) -> [String] {
+        var notes: [String] = []
+        if let limit { notes.append("At most \(limit) floors here.") }
+        if let place, let why = CityZones.flatsRefusal(kind, floors: 1, area: place.area, country: country, city: city) { notes.append(why) }
+        return notes
+    }
+
+    func title(_ kind: BuildingKind, floors: Int) -> String {
+        switch kind {
+        case .house: return "House"
+        case .apartments: return "Flats"
+        case .mansion: return "Mansion"
+        case .shop: return (place?.landM2 ?? 0) * 6 / 10 * floors >= Self.centreMinM2 ? "Shopping centre" : "Shops"
+        case .restaurant: return "Restaurant"
+        case .office: return "Offices"
+        case .hotel: return "Hotel"
+        case .casino: return "Casino"
+        case .factory: return "Factory"
+        case .warehouse: return "Warehouse"
+        case .farm: return "Farm"
+        case .parking: return "Parking house"
+        case .dataCentre: return "Data centre"
+        }
+    }
+
+    private static func isHome(_ kind: BuildingKind) -> Bool {
+        let category: String? = CityZones.category(kind)
+        return category == "house" || category == "flats"
+    }
+
+    private func refusal(_ kind: BuildingKind) -> String? {
+        place.flatMap { PlotFit.refusal(kind, at: $0, country: country, city: city) }
+    }
+}
+
+enum FundingQuoteState: Equatable {
+    case asking
+    case quoted(CityVentureQuote)
+    case refused(String)
+
+    var quote: CityVentureQuote? {
+        if case .quoted(let quote) = self { return quote }
+        return nil
+    }
+
+    var canStart: Bool { quote != nil }
 }
 
 enum FundingLink {

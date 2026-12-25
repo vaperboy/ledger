@@ -10,12 +10,12 @@ final class MarketSectionSwipeTests: XCTestCase {
 
     func testForwardFromBuyGoesToDealsWhenAuctionsHidden() {
         let shown = MarketSection.shown(auctionsOpen: false)
-        XCTAssertEqual(MarketSection.step(from: .browse, forward: true, shown: shown), .bargains)
+        XCTAssertEqual(MarketSection.step(from: .browse, forward: true, shown: shown), .deals)
     }
 
     func testAuctionsMovesToDealsForwardAndBuyBack() {
         let shown = MarketSection.shown(auctionsOpen: true)
-        XCTAssertEqual(MarketSection.step(from: .auctions, forward: true, shown: shown), .bargains)
+        XCTAssertEqual(MarketSection.step(from: .auctions, forward: true, shown: shown), .deals)
         XCTAssertEqual(MarketSection.step(from: .auctions, forward: false, shown: shown), .browse)
     }
 
@@ -26,8 +26,8 @@ final class MarketSectionSwipeTests: XCTestCase {
     }
 
     func testShownKeepsBarOrder() {
-        XCTAssertEqual(MarketSection.shown(auctionsOpen: true), [.browse, .auctions, .bargains, .deals, .sell, .mine])
-        XCTAssertEqual(MarketSection.shown(auctionsOpen: false), [.browse, .bargains, .deals, .sell, .mine])
+        XCTAssertEqual(MarketSection.shown(auctionsOpen: true), [.browse, .auctions, .deals, .sell, .mine])
+        XCTAssertEqual(MarketSection.shown(auctionsOpen: false), [.browse, .deals, .sell, .mine])
     }
 }
 

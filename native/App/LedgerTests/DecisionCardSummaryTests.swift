@@ -29,13 +29,12 @@ final class DecisionCardSummaryTests: XCTestCase {
         XCTAssertEqual(options.map { $0.role }, [.refusal, .positive])
     }
 
-    func testCardCarriesEveryAnswerAndOneWaitingCount() throws {
+    func testCardCarriesEveryAnswer() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let m = message()
         e.update { (s: inout GameState, _, _) -> Void in s.messages.append(m) }
         let s = DecisionCardSummary.make(m, in: e)
         XCTAssertEqual(Set(s.options.map { $0.title }), ["Yes", "No"])
-        XCTAssertEqual(s.waiting, e.pendingDecisionCount)
     }
 
     func testTheDayMoveCardShowsItsMovesWithNumbers() throws {

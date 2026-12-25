@@ -34,9 +34,15 @@ enum DeliveryMoney {
         MBMoneyFormat.price(amount * OnlineSettlements.rate(code, e.state, e.data), home(e)).text
     }
 
+    static func serverTotal(_ amount: Double, code: String, _ e: GameEngine) -> String {
+        total(amount * OnlineSettlements.rate(code, e.state, e.data), home(e))
+    }
+
     static func text(_ value: Double, _ cur: Currency) -> String { MBMoneyFormat.price(value, cur).text }
 
-    static func monthly(_ weekly: Double, _ cur: Currency) -> String { cur.monthly(weekly: weekly) }
+    static func monthly(_ weekly: Double, _ cur: Currency) -> String { total(weekly * 52 / 12, cur) }
+
+    static func total(_ value: Double, _ cur: Currency) -> String { SupplierWords.money(value, cur) }
 }
 
 struct DeliveryFigure: View {
@@ -54,16 +60,16 @@ struct DeliveryFigure: View {
 }
 
 struct DeliveryUnavailable: View {
-    var problem: ServerFeatureProblem? = nil
+    var problem: ServerFeatureProblem
     var retry: (() -> Void)? = nil
 
     var body: some View {
         Group {
             switch problem {
-            case .failed?:
+            case .failed:
                 MBEmptyState.error(title: ServerFeatureProblem.failed.line, retry: retry)
             default:
-                MBEmptyState.nothingYet(title: (problem ?? .missing).line)
+                MBEmptyState.nothingYet(title: problem.line)
             }
         }
         .accessibilityIdentifier("delivery-unavailable")

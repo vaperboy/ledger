@@ -25,6 +25,8 @@ public enum ItemModels {
         public var holdsStock: Bool { self == .stk || self == .made || self == .brk }
     }
 
+    public static func isMadeFresh(_ r: Record) -> Bool { r.model == .made && r.leadDays < 7 }
+
     public struct Week: Equatable, Sendable {
         public var week: Int
         public var units: Double

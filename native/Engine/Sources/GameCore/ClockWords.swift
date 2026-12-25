@@ -12,13 +12,15 @@ public enum RealTimeWords {
     public static func wait(_ seconds: Double) -> String {
         let s: Int = max(0, Int(saturating: seconds.rounded(.down)))
         if s < 60 { return "under a minute" }
-        if s < 3_600 { return "\(s / 60) m" }
-        if s < 86_400 {
-            let minutes: Int = (s % 3_600) / 60
-            return minutes == 0 ? "\(s / 3_600) h" : "\(s / 3_600) h \(minutes) m"
+        let hour: Int = 60 * 60
+        let day: Int = 24 * hour
+        if s < hour { return "\(s / 60) m" }
+        if s < day {
+            let minutes: Int = (s % hour) / 60
+            return minutes == 0 ? "\(s / hour) h" : "\(s / hour) h \(minutes) m"
         }
-        if s < 172_800 { return "\(s / 3_600) h" }
-        return days(s / 86_400)
+        if s < 2 * day { return "\(s / hour) h" }
+        return days(s / day)
     }
 
     public static func day(_ date: Date, timeZone: TimeZone = .current) -> String {
@@ -41,7 +43,11 @@ public enum RealTimeWords {
 }
 
 public enum GameDaysWords {
+    public static func until(week: Int) -> String { "Open until " + GameCalendar.dateString(week: week) }
+
     public static func count(_ days: Int) -> String { "\(days) of your days" }
+
+    public static func left(_ days: Int) -> String { days == 1 ? "1 day left" : "\(days) days left" }
 
     public static func after(_ days: Int) -> String {
         if days <= 0 { return "at once" }
@@ -62,8 +68,8 @@ public struct ServerDeadline: Equatable, Sendable {
 }
 
 public enum ServerDeadlines {
-    public static let freshFor: Double = 1_800
-    public static let furthest: Double = 7 * 86_400
+    public static let freshFor: Double = 30 * 60
+    public static let furthest: Double = 7 * 24 * 60 * 60
 
     public static func line(_ all: [ServerDeadline], now: Double) -> String? {
         let next: ServerDeadline? = all

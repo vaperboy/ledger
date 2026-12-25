@@ -104,90 +104,6 @@ struct BrandPayer: Equatable, Identifiable {
     let shortBy: Double
 }
 
-struct BrandPayerMenu: View {
-    var prefix: String = "Buying for"
-    let choices: [BrandPayer]
-    let selected: Int
-    var fresh: Set<Int> = []
-    let onPick: (Int) -> Void
-
-    @Environment(GameStore.self) private var store
-    @Environment(\.mbAccent) private var accent
-    @State private var open = false
-
-    private var current: BrandPayer? { choices.first { (c: BrandPayer) -> Bool in c.id == selected } ?? choices.first }
-
-    var body: some View {
-        if let current {
-            if choices.count > 1 {
-                Button {
-                    MBHaptics.play(.tick)
-                    open = true
-                } label: { pill(current, chevron: true) }
-                    .buttonStyle(MBPressStyle())
-                    .accessibilityLabel("\(prefix): \(current.name)")
-                    .accessibilityHint("Choose a company")
-                    .accessibilityIdentifier("brand-payer-menu")
-                    .mbSheet(isPresented: $open, title: prefix, detent: .page) { list }
-            } else {
-                pill(current, chevron: false)
-            }
-        }
-    }
-
-    private func pill(_ payer: BrandPayer, chevron: Bool) -> some View {
-        HStack(spacing: MB.Space.s) {
-            Text(prefix + ":").mbText(.caption, color: MB.inkSoft)
-            Text(payer.name).mbText(.name).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-            if chevron {
-                MBIconView(.chevron, size: MB.Icon.s, color: accent.color)
-                    .rotationEffect(.degrees(90))
-            }
-            if choices.contains(where: { (c: BrandPayer) -> Bool in fresh.contains(c.id) }) { MBNewDot() }
-        }
-        .padding(.horizontal, MB.Space.m)
-        .frame(minHeight: MB.Space.touch)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbFixedWell(radius: MB.Radius.control)
-    }
-
-    private var list: some View {
-        VStack(spacing: MB.Space.xs) {
-            ForEach(choices) { (choice: BrandPayer) in
-                MBChoiceRow(title: choice.name, subtitle: subtitle(choice), selected: choice.id == selected) {
-                    pick(choice)
-                }
-                .opacity(choice.shortBy > 0 ? 0.5 : 1)
-                .overlay(alignment: .topTrailing) {
-                    if fresh.contains(choice.id) { MBNewDot().padding(MB.Space.s) }
-                }
-            }
-        }
-        .padding(.horizontal, MB.Space.page)
-    }
-
-    private func subtitle(_ choice: BrandPayer) -> String {
-        guard let currency = MBReceiptMoney.currency(choice.currencyCode, store) else { return "" }
-        if choice.shortBy > 0 { return "Your account needs " + currency.compact(choice.shortBy) + " more" }
-        return abs(choice.after - choice.cash) > 0.5 ? "Your account after: " + currency.compact(choice.after) : ""
-    }
-
-    private func pick(_ choice: BrandPayer) {
-        if choice.shortBy > 0 {
-            MBSound.play(.refuse)
-            if let currency = MBReceiptMoney.currency(choice.currencyCode, store) {
-                store.show("Your account needs " + currency.compact(choice.shortBy) + " more", tone: "warn")
-            }
-            return
-        }
-        open = false
-        guard choice.id != selected else { return }
-        MBHaptics.play(.select)
-        MBSound.play(.select)
-        onPick(choice.id)
-    }
-}
-
 struct BrandPayerChips: View {
     let choices: [BrandPayer]
     let selected: Int
@@ -254,36 +170,6 @@ struct BrandPayerChips: View {
         .animation(MBMotion.pill, value: selected)
         .accessibilityLabel(choice.name)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-}
-
-struct BrandPhotoCard<Footer: View>: View {
-    let source: ArtSource?
-    let kindLine: String
-    let status: (text: String, state: MBStatusPill.State)?
-    let fallbackIcon: MBIcon
-    @ViewBuilder var footer: () -> Footer
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Color.clear
-                .aspectRatio(1 / 0.42, contentMode: .fit)
-                .overlay {
-                    GeometryReader { geo in
-                        BrandPhoto(source: source, size: geo.size, icon: fallbackIcon, iconSize: 32)
-                    }
-                }
-                .clipped()
-                .overlay {
-                    GeometryReader { geo in
-                        MBPictureBand(art: nil, kind: kindLine, status: status, height: geo.size.height)
-                    }
-                }
-            footer()
-                .padding(MB.Space.l)
-        }
-        .mbCard()
-        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
     }
 }
 

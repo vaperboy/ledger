@@ -115,17 +115,27 @@ enum MBPeopleLeaveEvents {
                 portraits: MBEventKit.staffFaces(ctx, companyID: companyID, limit: 12).compactMap { $0 },
                 tally: nil,
                 seal: nil,
-                picture: nil
+                picture: nil,
+                rows: strikeRows(perDay: co.lastWeekRevenue / 7 * 0.6, week: ctx.engine.state.week, currency: MBEventKit.currency(ctx, companyID: companyID))
             )
             e.choices = [
-                MBEventChoice(title: "Open the team", id: 0, style: .secondary, action: .route(.companyAt(companyID, .staff))),
-                MBEventChoice(title: "Understood", id: 1, style: .primary, action: .dismiss)
+                MBEventChoice(title: "Open the team", id: 0, style: .primary, action: .route(.companyAt(companyID, .staff))),
+                MBEventChoice(title: "Understood", id: 1, style: .secondary, action: .dismiss)
             ]
             e.persists = true
             return e
         default:
             return nil
         }
+    }
+
+    static let strikeWeeks = 2
+
+    static func strikeRows(perDay: Double, week: Int, currency: Currency) -> [MBAlarmContent.Row] {
+        var out: [MBAlarmContent.Row] = []
+        if perDay >= 1 { out.append(MBAlarmContent.Row(label: "Two weeks cost in all", value: currency.amount(perDay * Double(strikeWeeks * 7)))) }
+        out.append(MBAlarmContent.Row(label: "They are back", value: GameCalendar.dateString(week: week + strikeWeeks)))
+        return out
     }
 
     private static let albion = MBArtKey.file("trade.cafe")
