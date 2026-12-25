@@ -20,3 +20,4 @@ Films and result bundles stay on the Mac in ~/ledger-live/night-1798238679.
 - pro money: passed 1, failed 0, skipped 0, 2 min, 14 pictures
 - pro apps: passed 1, failed 0, skipped 0, 1 min, 5 pictures
 - pro phonebank: passed 2, failed 0, skipped 0, 4 min, 16 pictures; not reached: SKIPPED M10-fund-manager: no fund manager card
+- pro world: passed 1, failed 0, skipped 0, 2 min, 10 pictures; not reached: SKIPPED I06-world-donate: the World app did not open; SKIPPED I07-world-record: the World app did not open; SKIPPED I04-world-election: the World app did not open; SKIPPED I05-world-president: the World app did not open
