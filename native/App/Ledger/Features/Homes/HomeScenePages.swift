@@ -72,11 +72,18 @@ struct HomeTag: Identifiable, Equatable {
 struct HomeTaggedPhoto: View {
     let design: String
     let tags: [HomeTag]
+    var cars: [HomeCar] = []
     let open: (String) -> Void
     @Environment(\.mbPalette) private var palette
 
     var body: some View {
-        HomePhoto(source: HomePictures.photo(design: design), ratio: 1, fills: true)
+        HomePhoto(source: HomePictures.photo(design: design), ratio: HomeArt.photoAspect(design: design) ?? 1, fills: true)
+            .overlay {
+                HomeCarsOverlay(styles: cars.map(\.style), boxes: HomeArt.placeOnPhoto(cars.map(\.style), design: design))
+                    .accessibilityElement()
+                    .accessibilityLabel(cars.isEmpty ? "The drive is empty" : "On the drive: " + cars.map(\.title).joined(separator: ", "))
+                    .allowsHitTesting(false)
+            }
             .overlay {
                 GeometryReader { (geo: GeometryProxy) in
                     ForEach(tags) { (tag: HomeTag) in

@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Countries
+import Property
 import Simulation
 
 struct HomeFigure: View {
@@ -270,6 +271,9 @@ struct HomeReadSummary: ScreenSummary {
         if h.isRented { figures = figures.filter { $0[0] != "Average for this size" } }
         figures.append(["Running costs a week", cur.compact(e.homeWeeklyCost(key))])
         figures.append(["Parking", "\(h.garageSpaces) garage, \(h.driveSpaces) drive"])
+        figures.append(["Kind of home", h.className])
+        let street: String = h.buildingRef.flatMap { e.cityPlace(of: $0)?.address } ?? h.district
+        let address: String = [street, h.cityName].filter { !$0.isEmpty }.joined(separator: ", ")
         let things: [HomeThing] = e.homeThings().filter { $0.homeID == key }
         let rooms: [HomeRoomLine] = h.rooms.map { (room: HomeRoomID) -> HomeRoomLine in
             let n: Int = things.filter { $0.room == room }.count
@@ -289,7 +293,7 @@ struct HomeReadSummary: ScreenSummary {
         }
         if quote.things > 0 { message += " What stands in the rooms goes back to your collection." }
         return HomeReadSummary(read: HomeRead(
-            home: HomeSummaryHome(title: h.title, line: [h.cityName, h.className, HomeWords.state(h)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "),
+            home: HomeSummaryHome(title: h.title, line: [address, HomeWords.state(h)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "),
                                   countryCode: h.countryCode, tier: h.tier, luxuryItemID: h.luxuryItemID, isMain: h.isMain, isLet: h.isLet, isLuxury: h.isLuxury, value: h.value, isRented: h.isRented, design: h.designID),
             cars: e.parkedCars(in: key), figures: figures, rooms: rooms, rent: rent, rentText: "Let for " + cur.compact(rent) + " a month",
             saleText: "Sell for " + cur.compact(quote.price), saleBlocked: quote.refusal?.message, sellMessage: message,
@@ -314,6 +318,7 @@ struct HomePage: View {
     @State private var room: HomeRoomID?
     @State private var part: HousePart?
     @State private var unreachedRent: Double?
+    @State private var bare = false
 
     var body: some View {
         let key: String = homeKey
@@ -325,7 +330,13 @@ struct HomePage: View {
                 MBEmptyState.nothingFound(title: HomeRefusal.notOwned.message)
             }
         }
-        .mbScreen(title: s?.read?.home.title ?? "Home", subtitle: s?.read?.home.line ?? "")
+        .mbScreen(title: s?.read?.home.title ?? "Home", subtitle: s?.read?.home.line ?? "", trailing: {
+            Button { bare.toggle() } label: {
+                MBIconView(.eye, size: 20, color: MB.ink).frame(width: MB.Space.touch, height: MB.Space.touch)
+            }
+            .accessibilityLabel(bare ? "Show the rooms" : "Show only the house")
+            .accessibilityIdentifier("home-eye")
+        })
         .mbConfirm($pending)
         .navigationDestination(item: $room) { (r: HomeRoomID) in HomeRoomPage(homeKey: homeKey, room: r) }
         .navigationDestination(item: $part) { (p: HousePart) in destination(p) }
@@ -336,15 +347,26 @@ struct HomePage: View {
 
     @ViewBuilder private func content(_ read: HomeRead) -> some View {
         let h: HomeSummaryHome = read.home
-        if !h.luxuryItemID.isEmpty {
-            HomePhoto(source: HomePictures.home(countryCode: h.countryCode, tier: h.tier, luxuryItemID: h.luxuryItemID))
-        } else {
-            HomeTaggedPhoto(design: h.design, tags: read.tags) { (id: String) in
+        let driven: [HomeCar] = read.cars.filter(\.onDrive)
+        let onPhoto: Bool = h.luxuryItemID.isEmpty && HomeArt.photoAspect(design: h.design) != nil
+        if h.luxuryItemID.isEmpty {
+            HomeTaggedPhoto(design: h.design, tags: bare ? [] : read.tags, cars: driven) { (id: String) in
                 if id == "garage" { part = .garage } else { room = HomeRoomID(rawValue: id) }
             }
+        } else {
+            HomePhoto(source: HomePictures.home(countryCode: h.countryCode, tier: h.tier, luxuryItemID: h.luxuryItemID))
         }
-        if !read.cars.isEmpty { HomeCarRow(cars: read.cars) }
-        HomeHeading(text: "Rooms")
+        if !onPhoto { HomePlotPicture(countryCode: h.countryCode, tier: h.tier, cars: driven) }
+        if !bare { details(read) }
+    }
+
+    @ViewBuilder private func details(_ read: HomeRead) -> some View {
+        let h: HomeSummaryHome = read.home
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text("Rooms").mbText(.screenTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+            Text("Tap a room to change it").mbText(.caption, color: MB.inkSoft)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
         MBHScroll {
             ForEach(read.rooms) { (line: HomeRoomLine) in
                 HomeChoiceCard(title: line.room.title, detail: line.detail.isEmpty ? line.style.capitalized : line.detail) { room = line.room } picture: {
@@ -353,15 +375,12 @@ struct HomePage: View {
                 .accessibilityIdentifier("home-room-" + line.room.rawValue)
             }
         }
-        HomePlotPicture(countryCode: h.countryCode, tier: h.tier, cars: read.cars.filter(\.onDrive))
         VStack(spacing: 0) {
-            ForEach(read.figures, id: \.self) { (f: [String]) in HomeFigure(label: f[0], value: f[1]) }
-        }
-        VStack(spacing: 0) {
+            MBHairline()
             let outside: Int = read.cars.filter(\.onDrive).count
             Button { part = .garage } label: {
-                MBRow(title: "Garage and driveway", subtitle: "\(read.cars.count - outside) inside, \(outside) on the drive") {
-                    HomeGaragePicture(look: read.garageLook, styles: []).frame(width: MB.Space.touch * 1.4)
+                MBRow(title: "Garage", subtitle: "\(read.cars.count - outside) inside, \(outside) on the drive") {
+                    HomeGaragePicture(look: read.garageLook, styles: read.cars.filter { !$0.onDrive }.map(\.style)).frame(width: MB.Space.touch * 1.4)
                 } trailing: {
                     Text("Open").mbText(.caption, color: MB.gain)
                 }
@@ -369,19 +388,10 @@ struct HomePage: View {
             .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier("home-garage")
             MBHairline()
-            Button { store.openAllHomes() } label: { MBRow(title: "All homes, renovations and new builds", chevron: true) }
-                .buttonStyle(MBRowButtonStyle())
-                .accessibilityIdentifier("home-all")
-            MBHairline()
-            if online.isSignedIn && store.engine?.isHomeShown(homeKey) == true { link("Visitors and guest book", id: "home-visitors", to: .visitors) }
-            if let building = HomeKey.buildingID(homeKey), !h.isRented {
-                Button { store.push(.building(building)) } label: { MBRow(title: "Building, repairs and extensions", chevron: true) }
-                    .buttonStyle(MBRowButtonStyle())
-                    .accessibilityIdentifier("home-building")
-                MBHairline()
-            }
+            if museumHere { MuseumEntryRow() }
         }
         HomeNotice(text: problem)
+        actions(read)
         if !h.isMain && !h.isLet {
             Button("Move in") { run { $0.moveIntoHome(homeKey) } }
                 .buttonStyle(MBPrimaryButtonStyle())
@@ -404,21 +414,79 @@ struct HomePage: View {
         if h.isLet && !read.playerLet, let building = store.engine?.home(homeKey)?.buildingRef?.id {
             HomeLetAgentRow(buildingID: building)
         }
-        if h.isLet && !read.playerLet {
-            Button("End the letting") { run { $0.stopLettingHome(homeKey) } }.buttonStyle(MBSecondaryButtonStyle())
-        } else if !h.isMain && !h.isLet && !h.isRented {
-            Button(h.isLuxury ? "Let it on AirStay" : read.rentText) { letOut(rent: read.rent) }
-                .buttonStyle(MBSecondaryButtonStyle())
-                .accessibilityIdentifier("home-let")
-            if unreachedRent != nil { MBEmptyState.error(title: CityWords.unreachable, retry: { letOut(rent: read.rent) }) }
-        }
         if online.isSignedIn {
             HomeShowControl(homeKey: homeKey)
             if !h.isLuxury && !h.isRented { HomeListControl(homeKey: homeKey) }
         }
-        if !h.isRented { saleButton(read) }
+        if !read.cars.isEmpty { HomeCarRow(cars: read.cars) }
+        VStack(spacing: 0) {
+            ForEach(read.figures, id: \.self) { (f: [String]) in HomeFigure(label: f[0], value: f[1]) }
+        }
+        VStack(spacing: 0) {
+            Button { store.openAllHomes() } label: { MBRow(title: "All homes, renovations and new builds", chevron: true) }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityIdentifier("home-all")
+            MBHairline()
+            if online.isSignedIn && store.engine?.isHomeShown(homeKey) == true { link("Visitors and guest book", id: "home-visitors", to: .visitors) }
+            if let building = HomeKey.buildingID(homeKey), !h.isRented {
+                Button { store.push(.building(building)) } label: { MBRow(title: "Building, repairs and extensions", chevron: true) }
+                    .buttonStyle(MBRowButtonStyle())
+                    .accessibilityIdentifier("home-building")
+                MBHairline()
+            }
+        }
         SignedDeedList(key: homeKey)
         if let s = store.summary("homes.yours", HomesYoursSummary.make) { HomeCollections(plaques: s.plaques) }
+    }
+
+    private var museumHere: Bool {
+        guard let engine = store.engine, let home = engine.home(homeKey), !home.isLet, home.rooms.contains(.gallery) else { return false }
+        return engine.museumHome == nil || engine.museumHome == homeKey
+    }
+
+    @ViewBuilder private func actions(_ read: HomeRead) -> some View {
+        let h: HomeSummaryHome = read.home
+        let building: Int? = h.isRented || h.isLuxury ? nil : HomeKey.buildingID(homeKey)
+        let canEndLetting: Bool = h.isLet && !read.playerLet
+        let canLet: Bool = !h.isMain && !h.isLet && !h.isRented
+        HomePair {
+            if let building {
+                Button("Renovate") { renovate(building) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                    .disabled(store.engine?.frozenReason(AssetRef(kind: .building, id: building)) != nil)
+                    .accessibilityIdentifier("home-renovate")
+            }
+            if canEndLetting {
+                Button("End the letting") { run { $0.stopLettingHome(homeKey) } }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
+            } else if canLet {
+                Button("Let") { letOut(rent: read.rent) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                    .accessibilityLabel(h.isLuxury ? "Let it on AirStay" : read.rentText)
+                    .accessibilityIdentifier("home-let")
+            }
+            if !h.isRented {
+                Button("Sell") { confirmSale(read) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                    .disabled(read.saleBlocked != nil)
+                    .accessibilityLabel(read.saleText)
+                    .accessibilityIdentifier("home-sell")
+            }
+        }
+        let offers: [String] = [canLet ? (h.isLuxury ? "Let it on AirStay" : read.rentText) : "", h.isRented ? "" : read.saleText].filter { !$0.isEmpty }
+        if !offers.isEmpty { Text(offers.joined(separator: " \u{00B7} ")).mbText(.caption, color: MB.inkSoft) }
+        if canLet && unreachedRent != nil { MBEmptyState.error(title: CityWords.unreachable, retry: { letOut(rent: read.rent) }) }
+        if !h.isRented, let why = read.saleBlocked {
+            Text(why).mbText(.caption, color: MB.inkSoft)
+        }
+    }
+
+    private func renovate(_ building: Int) {
+        if let projectID = store.buildBuildingNow(building)?.upgradeProjectID {
+            store.push(.buildProject(projectID))
+        } else {
+            store.push(.extendBuilding(building))
+        }
     }
 
     @ViewBuilder private func link(_ title: String, id: String, to target: HousePart) -> some View {
@@ -432,16 +500,6 @@ struct HomePage: View {
         switch target {
         case .garage: HomeGarageScenePage(homeKey: homeKey)
         case .visitors: FriendHomesPage(ownerID: online.profile?.id ?? "", name: "", only: homeKey, mine: true)
-        }
-    }
-
-    @ViewBuilder private func saleButton(_ read: HomeRead) -> some View {
-        Button(read.saleText) { confirmSale(read) }
-            .buttonStyle(MBNegativeButtonStyle())
-            .disabled(read.saleBlocked != nil)
-            .accessibilityIdentifier("home-sell")
-        if let why = read.saleBlocked {
-            Text(why).mbText(.caption, color: MB.inkSoft)
         }
     }
 
