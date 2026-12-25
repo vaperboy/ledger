@@ -6,3 +6,5 @@
 material | Design/Surfaces/MBChromeFrost.swift | shape.fill(.ultraThinMaterial)
 # The launch still has to be in the first frame, before any art loader work starts.
 image-load | Features/Root/LoadingBackdrop.swift | private static let still: UIImage? = Bundle.main.path(forResource: "LoadingStill", ofType: "jpg").flatMap { UIImage(contentsOfFile: $0) }
+# A node of the Who owns what tree is the company's own crest above its name and share; no row or banner fits a tree.
+identity-draw | Features/Group/GroupStructureTab.swift | CompanyCrest(art: n.crest, mark: n.mark, size: .s78, label: n.name)

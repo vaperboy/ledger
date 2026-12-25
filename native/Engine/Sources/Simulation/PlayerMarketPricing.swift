@@ -14,8 +14,11 @@ extension GameState {
     }
 
     func marketBusinessValue(_ bundle: BusinessBundle, catalog: MarketCatalog, countryCode: String) -> Double {
+        let floor = 1000 * catalog.costIndex(countryCode)
+        let owner = (bundle.buildings + bundle.equipment + bundle.staffContracts).lazy.compactMap { holdings.record($0)?.usedBy }.first
+        if let owner, let worth = CompanyPackage.worth(self, companyID: owner, data: catalog.data), worth.value > 0 { return max(CentRounding.cents(worth.value), floor) }
         let assets = (bundle.buildings + bundle.equipment).reduce(0) { $0 + marketAssetValue($1) }
-        return max(assets, 1000 * catalog.costIndex(countryCode))
+        return max(assets, floor)
     }
 
     func marketBasePrice(kind: ListingKind, good: GoodID?, assets: [AssetRef], bundle: BusinessBundle?, countryCode: String, catalog: MarketCatalog) -> Double? {
@@ -28,8 +31,8 @@ extension GameState {
             let value = assets.first.map(marketAssetValue) ?? 0
             return value > 0 ? value : nil
         case .buildingForRent:
-            let value = assets.first.map(marketAssetValue) ?? 0
-            return value > 0 ? CentRounding.cents(value * MarketCatalog.fairRentShare) : nil
+            let fair = assets.first.map { fairRent(building: $0) } ?? 0
+            return fair > 0 ? fair : nil
         case .plotForRent:
             guard let asset = assets.first, let use = plotUse(of: asset) else { return nil }
             let fair = plotFairRent(asset, use: use)

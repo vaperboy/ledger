@@ -6,14 +6,14 @@ extension NavRoute {
     var homeTab: AppTab {
         switch self {
         case .company, .newCompany, .companyAt, .companyPart, .ops, .wardrobeBusiness, .dealerAddons, .companySettings,
-             .hire, .abroad, .hireTalk, .tenderTalk, .contractTalk, .dealChat, .franchising, .app(.goals):
+             .hire, .abroad, .hireTalk, .tenderTalk, .contractTalk, .dealChat, .franchising, .app(.goals), .allCompanies:
             return .company
         case .entity, .reviewTalk, .franchises:
             return .group
-        case .plot, .buildProject, .building, .findLand, .landPlot, .rentPlot, .designBuilding, .extendBuilding, .whoBuilds, .rentBuilding, .rentPlaces, .productionPlan, .factory:
+        case .plot, .buildProject, .building, .findLand, .landPlot, .rentPlot, .designBuilding, .extendBuilding, .whoBuilds, .rentBuilding, .rentPlaces, .cityPlace, .cityRecords, .cityResidents, .productionPlan, .factory, .house:
             return .build
         case .market, .gallery, .galleryStates, .galleryEmpire, .customise, .trophies,
-             .loanTalk, .bankTransaction, .contract, .app, .appTab:
+             .loanTalk, .bankTransaction, .contract, .app, .appTab, .moneyTrouble:
             return .phone
         case .box:
             return .custom
@@ -33,7 +33,7 @@ extension NavRoute {
         switch self {
         case .app(let app): return PhoneApp.everyday.contains(app)
         case .appTab(let tab): return PhoneApp.everyday.contains(tab.app)
-        case .customise, .trophies, .loanTalk, .bankTransaction, .contractDeal, .contract: return true
+        case .customise, .trophies, .loanTalk, .bankTransaction, .contractDeal, .contract, .moneyTrouble: return true
         default: return false
         }
     }
@@ -43,7 +43,7 @@ extension NavRoute {
         case .customise, .trophies: return [.app(.profile)]
         case .gallery: return [.app(.settings)]
         case .galleryStates, .galleryEmpire: return [.app(.settings), .gallery]
-        case .loanTalk, .bankTransaction, .contract: return [.app(.bank)]
+        case .loanTalk, .bankTransaction, .contract, .moneyTrouble: return [.app(.bank)]
         default: return []
         }
     }
@@ -65,7 +65,7 @@ extension NavRoute {
         switch canonical {
         case .app(let app): return app.area
         case .appTab(let tab): return tab.app.area
-        case .loanTalk: return .finance
+        case .loanTalk, .moneyTrouble: return .finance
         default: return canonical.homeTab.area
         }
     }
@@ -84,7 +84,7 @@ extension NavRoute {
         case .app(let app): return app
         case .appTab(let tab): return tab.app
         case .market: return .market
-        case .loanTalk, .bankTransaction, .contract: return .bank
+        case .loanTalk, .bankTransaction, .contract, .moneyTrouble: return .bank
         case .customise, .trophies: return .profile
         default: return nil
         }
@@ -92,7 +92,7 @@ extension NavRoute {
 
     var look: MBAppLook? {
         switch self {
-        case .findLand, .landPlot, .plot, .rentPlot, .rentPlaces: return .land
+        case .findLand, .landPlot, .plot, .rentPlot, .rentPlaces, .cityPlace, .cityRecords, .cityResidents, .house: return .land
         case .designBuilding, .extendBuilding, .whoBuilds, .buildProject, .building, .rentBuilding, .productionPlan, .factory: return .blueprint
         case .contract, .contractDeal: return .contractPaper
         default: return phoneApp?.look

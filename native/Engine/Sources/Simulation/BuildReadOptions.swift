@@ -1,3 +1,4 @@
+import Finance
 import Foundation
 import GameCore
 import PlayerMarket
@@ -127,7 +128,7 @@ extension BuildRules {
     func recipeRead(_ recipe: ProductionRecipe, _ state: GameState, countryCode: String, countries: CountryBook) -> RecipeRead {
         RecipeRead(
             id: recipe.id, chain: recipe.chain, step: recipe.step, outputName: recipe.outputs.first.map { goodName($0.good) } ?? recipe.id,
-            inputNames: recipe.inputs.map { goodName($0.good) }, machine: recipe.machine, machinePrice: production.machineSpec(recipe.machine)?.purchasePrice ?? 0,
+            inputNames: recipe.inputs.map { goodName($0.good) }, machine: recipe.machine, machinePrice: production.machineSpec(recipe.machine).map { machinePrice($0, in: countryCode, state: state) } ?? 0,
             workers: recipe.workers, isExtraction: recipe.isExtraction,
             quote: productionQuote(recipe, state, countryCode: countryCode, countries: countries)
         )
@@ -152,9 +153,9 @@ public extension GameEngine {
     func buildQuote(plot ref: AssetRef, kind: BuildingKind, floors: Int, luxury: Int, mode: ConstructionMode) -> BuildQuote? {
         let rules = BuildRules(state: state, data: data)
         guard let plot = state.plot(ref) else { return nil }
-        let range = state.floorRange(kind, plot: plot, of: ref, tuning: rules.property)
+        let range = state.floorRange(kind, plot: plot, of: ref, tuning: rules.property(in: plot.country))
         let clamped = min(max(floors, range.lowerBound), range.upperBound)
-        let project = ConstructionProject(id: 0, owner: state.playerOwner, plot: plot, kind: kind, scope: .newBuilding(floors: clamped), luxury: luxury, mode: mode, tuning: rules.property)
+        let project = ConstructionProject(id: 0, owner: state.playerOwner, plot: plot, kind: kind, scope: .newBuilding(floors: clamped), luxury: luxury, mode: mode, tuning: rules.property(in: plot.country))
         return rules.quote(project)
     }
 
@@ -162,7 +163,7 @@ public extension GameEngine {
         let rules = BuildRules(state: state, data: data)
         guard let building = state.building(ref) else { return nil }
         let target = luxury ?? building.luxury
-        return ConstructionCompletion.upgradeProject(id: 0, for: building, scope: scope, luxury: target, mode: mode, tuning: rules.property).map { rules.quote($0) }
+        return ConstructionCompletion.upgradeProject(id: 0, for: building, scope: scope, luxury: target, mode: mode, tuning: rules.property(in: building.plot.country)).map { rules.quote($0) }
     }
 
     func buildCities() -> [BuildCityRead] {
@@ -179,10 +180,11 @@ public extension GameEngine {
         guard let city = data.countries[code]?.cities.first(where: { $0.id == cityID }) else { return [] }
         let spec = rules.property.spec(for: kind)
         let landLeft = landRead()?.leftM2 ?? 0
+        let size = max(state.wantedPlotSize(kind) ?? spec.plotSizeM2, spec.plotSizeM2)
         return BuildDistrictTemplates.all.map { template in
             let index = state.district(country: code, city: cityID, name: template.name)?.valueIndex ?? template.baseline
             let perM2 = PlotPricing.pricePerM2(cityPriceLevel: city.rent, districtIndex: index, landPriceFactor: spec.landPriceFactor, tuning: rules.property)
-            return PlotOfferRead(district: template.name, valueIndex: index, sizeM2: spec.plotSizeM2, price: (perM2 * spec.plotSizeM2).rounded(), fitsLand: spec.plotSizeM2 <= landLeft)
+            return PlotOfferRead(district: template.name, valueIndex: index, sizeM2: size, price: (perM2 * size).rounded(), fitsLand: size <= landLeft)
         }
     }
 
@@ -215,17 +217,19 @@ public extension GameEngine {
 
     func productionRecipes(building ref: AssetRef) -> [RecipeRead] {
         let rules = BuildRules(state: state, data: data)
-        guard let building = state.building(ref), [.factory, .farm].contains(building.kind) else { return [] }
+        let site = state.productionSite(ref)
+        guard let country = site?.countryCode ?? state.building(ref).flatMap({ [.factory, .farm].contains($0.kind) ? $0.plot.country : nil }) else { return [] }
+        let grows = site?.isFarm ?? (state.building(ref)?.kind == .farm)
         return rules.production.recipes
-            .filter { !$0.isExternal && (!$0.isExtraction || building.kind == .farm) }
+            .filter { !$0.isExternal && (!$0.isExtraction || grows) }
             .sorted { ($0.chain, $0.step) < ($1.chain, $1.step) }
-            .map { rules.recipeRead($0, state, countryCode: building.plot.country, countries: data.countries) }
+            .map { rules.recipeRead($0, state, countryCode: country, countries: data.countries) }
     }
 
     func productionWorkers(line lineID: Int) -> [ProductionWorkerRead] {
         guard let line = state.productionLine(lineID), let business = state.businessUsing(line.buildingRef) else { return [] }
         return state.staff(ofBusiness: business).sorted { $0.id < $1.id }.map { member in
-            ProductionWorkerRead(id: member.id, name: state.people[member.id]?.name ?? member.str("name", "Worker"), lineID: member.int(WorkerDetail.line) == 0 ? nil : member.int(WorkerDetail.line))
+            ProductionWorkerRead(id: member.id, name: state.people[member.id]?.name ?? member.str("name", "Worker"), lineID: member.int(ProductionWorkerDetail.line) == 0 ? nil : member.int(ProductionWorkerDetail.line))
         }
     }
 

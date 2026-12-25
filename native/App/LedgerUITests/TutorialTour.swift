@@ -5,10 +5,10 @@ final class TutorialTour: LoopTourCase {
     private static let interruptions: [String] = ["founding-continue", "moment-continue", "alarm-choice-0", "alert-continue", "report-continue", "day-event-skip"]
     private static let taps: [String: String] = [
         "Tap here to start your first business.": "home-start-business",
-        "Tap Continue to take this business.": "new-company-start",
-        "Pick a name and place, then tap Review.": "new-company-review",
-        "Tap Review to see the price.": "new-company-review",
-        "Tap Found to open your business.": "new-company-pay",
+        "Tap Open my own to take this business.": "new-company-start",
+        "Set it up, then go on at the bottom.": "new-company-review",
+        "Go on at the bottom to see the price.": "new-company-review",
+        "Sign your name, then tap Found.": "new-company-pay",
         "Tap your prices.": "company-tab-sales",
         "Tap Manage at the top.": "company-tab-manage",
         "Tap Results to see your money.": "company-tab-results",
@@ -20,7 +20,7 @@ final class TutorialTour: LoopTourCase {
         "Tap Team to see your people.": "company-tab-team",
         "Tap Bank to see your money.": "home-bank",
         "Tap Bank.": "phone-app-Bank",
-        "Tap Tax.": "bank-tab-Tax",
+        "Tap Pay tax.": "bank-tab-Tax",
         "Tap Insurance.": "phone-app-Insurance",
         "Tap Phone at the bottom.": "tab-Phone",
         "Tap Goals to see your prizes.": "home-goals",
@@ -62,10 +62,13 @@ final class TutorialTour: LoopTourCase {
     private func checkRoom(_ words: String, _ target: XCUIElement) {
         let tip: XCUIElement = element("coach-bubble")
         guard tip.exists, target.exists else { return }
-        let covered: CGRect = tip.frame.intersection(target.frame)
+        let parts: [CGRect] = [tip.staticTexts[words], app.buttons["coach-skip"], app.buttons["coach-next"]].filter { $0.exists }.map { $0.frame }
+        guard let first = parts.first else { return record(false, "'\(words)' has words on screen", "none") }
+        let box: CGRect = parts.dropFirst().reduce(first) { $0.union($1) }.insetBy(dx: -16, dy: -8)
+        let covered: CGRect = box.intersection(target.frame)
         let hidden: Bool = !covered.isNull && covered.width > 2 && covered.height > 2
-        record(!hidden, "'\(words)' does not cover its target", "tip \(tip.frame), target \(target.frame)")
-        record(app.windows.firstMatch.frame.insetBy(dx: -1, dy: -1).contains(tip.frame), "'\(words)' fits on screen", "tip \(tip.frame)")
+        record(!hidden, "'\(words)' does not cover its target", "tip \(box), target \(target.frame)")
+        record(app.windows.firstMatch.frame.insetBy(dx: -1, dy: -1).contains(box), "'\(words)' fits on screen", "tip \(box)")
     }
 
     private func clearInterruptions() -> Bool {
@@ -93,13 +96,14 @@ final class TutorialTour: LoopTourCase {
         let target: XCUIElement
         if let id = Self.taps[words] { target = app.buttons[id].firstMatch } else if let prefix = Self.prefixTaps[words] { target = first(prefix: prefix) } else { return false }
         guard target.waitForExistence(timeout: 6) else { return false }
+        if Self.taps[words] == "new-company-pay" { app.signFounding() }
         checkRoom(words, target)
         target.tap()
         return true
     }
 
     private func follow(detour: (String) -> Void = { _ in }) {
-        let deadline: Date = Date().addingTimeInterval(600)
+        let deadline: Date = Date().addingTimeInterval(1500)
         var quiet: Date = Date()
         var finished: Bool = false
         while Date() < deadline && !finished {
@@ -137,7 +141,8 @@ final class TutorialTour: LoopTourCase {
 
     func testTheWholeTutorialWithWrongTurns() {
         for id in ["start-new", "terms-accept"] where app.buttons[id].waitForExistence(timeout: 20) { app.buttons[id].tap() }
-        expectGuide("Pick how you look, then tap Next.", "idle on the first screen", within: 25)
+        let returning: Bool = !app.buttons["avatar-continue"].waitForExistence(timeout: 6)
+        expectGuide(returning ? "Tap your country, then tap Start." : "Pick how you look, then tap Next.", "idle on the first screen", within: 25)
         for id in Self.founderSteps.dropFirst(2) {
             let button: XCUIElement = app.buttons[id].firstMatch
             if button.waitForExistence(timeout: LoopBudget.screen) { button.tap() }

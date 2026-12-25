@@ -1,4 +1,5 @@
 import Foundation
+import GameCore
 import Businesses
 import Simulation
 
@@ -25,13 +26,21 @@ struct ServerListingWire: Decodable, Equatable, Sendable {
 protocol PlayerMarketService: Sendable {
     func playerMarketBrowse(country: String?, kind: String?) async throws -> [ServerListingWire]
     func goodsMarket(country: String) async throws -> GoodsMarketBoard
+    func worldEconomy() async throws -> WorldEconomyBoard
+    func exportQuotes(from country: String) async throws -> JSONValue
+    func reportExports(_ lines: [[String: Any]]) async throws
     func reportGoodsWeek(_ report: GoodsWeekReport) async throws
+    func marketPrices(country: String, keys: [String]) async throws -> ItemMarketBoard
 }
 
 extension PlayerMarketService {
     func playerMarketBrowse(country: String?, kind: String?) async throws -> [ServerListingWire] { throw OnlineError.offline }
     func goodsMarket(country: String) async throws -> GoodsMarketBoard { throw OnlineError.offline }
+    func worldEconomy() async throws -> WorldEconomyBoard { throw OnlineError.offline }
+    func exportQuotes(from country: String) async throws -> JSONValue { throw OnlineError.offline }
+    func reportExports(_ lines: [[String: Any]]) async throws { throw OnlineError.offline }
     func reportGoodsWeek(_ report: GoodsWeekReport) async throws { throw OnlineError.offline }
+    func marketPrices(country: String, keys: [String]) async throws -> ItemMarketBoard { throw OnlineError.offline }
 }
 
 extension SupabaseOnlineService: PlayerMarketService {
@@ -44,6 +53,22 @@ extension SupabaseOnlineService: PlayerMarketService {
 
     func goodsMarket(country: String) async throws -> GoodsMarketBoard {
         try decode(GoodsMarketBoard.self, try await rpcData("goods_market", ["p_country": country], read: true))
+    }
+
+    func worldEconomy() async throws -> WorldEconomyBoard {
+        try decode(WorldEconomyBoard.self, try await rpcData("world_economy", [:], read: true))
+    }
+
+    func exportQuotes(from country: String) async throws -> JSONValue {
+        try decode(JSONValue.self, try await rpcData("export_quotes", ["p_from": country], read: true))
+    }
+
+    func reportExports(_ lines: [[String: Any]]) async throws {
+        _ = try await rpcData("report_exports", ["p_lines": lines])
+    }
+
+    func marketPrices(country: String, keys: [String]) async throws -> ItemMarketBoard {
+        try decode(ItemMarketBoard.self, try await rpcData("market_prices", ["p_country": country, "p_keys": keys], read: true))
     }
 
     func reportGoodsWeek(_ report: GoodsWeekReport) async throws {

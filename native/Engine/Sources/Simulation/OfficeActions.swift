@@ -58,11 +58,16 @@ public extension GameEngine {
         }
         if v.blockedByAbsent { return ruling(.blocked, v.blockers.map { $0.name }.joined(separator: ", ")) }
         if !ballot.passes {
-            update { s, _, _ in ManagerModel.settleDecision(&s, d, approved: false) }
+            update { s, _, _ in
+                ManagerModel.settleDecision(&s, d, approved: false)
+                ManagerModel.recordDecided(&s, d, ballot: ballot, carried: false)
+            }
             return ruling(.votedDown)
         }
         switch decideBoardPoint(d, approve: true, attended: true) {
-        case .done: return ruling(.carried, ManagerModel.meetingDone(d.kind))
+        case .done:
+            update { s, _, _ in ManagerModel.recordDecided(&s, d, ballot: ballot, carried: true) }
+            return ruling(.carried, ManagerModel.meetingDone(d.kind))
         case .refused(let why): return ruling(.refused, why)
         case .voteFailed(let pct):
             return ruling(.votedDown, line: "\(subject) rejected by the owners: \(Figures.percentPoints(Double(pct), decimals: 0)) for.")

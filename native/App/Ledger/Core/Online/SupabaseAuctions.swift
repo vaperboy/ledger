@@ -45,7 +45,7 @@ struct ServerAuctionHouse: Decodable, Sendable {
 enum AuctionWireText {
     static func message(_ key: String) -> String {
         switch key {
-        case "auction_level": return "Auctions open at level \(FeatureUnlocks.unlockLevel(.auctions))."
+        case "auction_level": return "Auctions are not open for your account yet."
         case "auction_limit": return "You have as many auctions and bids running as you can. Wait for some to end."
         case "auction_bound": return "This piece is bound to your account and cannot be sold."
         case "auction_value": return "No price or bid can be above three times the market value."

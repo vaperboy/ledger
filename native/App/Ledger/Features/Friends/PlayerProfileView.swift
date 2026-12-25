@@ -20,6 +20,9 @@ struct PlayerProfileView: View {
     @State private var reportSent = false
     @State private var showAbout = false
     @State private var challenging = false
+    @State private var gifting = false
+    @State private var inviting = false
+    static var visitRoute: ((PlayerProfile) -> AnyView)?
     @State private var tester: TesterRewardModel?
     @State private var extras: ProfileExtras?
     @State private var targets: OfferTargets?
@@ -56,21 +59,25 @@ struct PlayerProfileView: View {
             await prepareReward()
         }
         .mbConfirm($pending)
-        .mbSheet(isPresented: $showAbout, title: "Adding a friend", detent: .fit) {
+        .mbSheet(isPresented: $showAbout, title: "Adding a friend", detent: .card) {
             Text("If you add \(profile?.displayName ?? fallback?.displayName ?? "this player"), they get a request. Friends see the companies you run (as your privacy setting allows) and can be invited into a joint venture. You can remove them any time.")
                 .mbText(.body, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
         }
-        .mbSheet(isPresented: $challenging, title: "Challenge for a week", detent: .fit) {
+        .mbSheet(isPresented: $challenging, title: "Challenge for a week", detent: .page) {
             ChallengePickSheet { (goal: ChallengeGoal) in challenge(goal) }
         }
-        .mbSheet(item: $reporting, title: { _ in "Report player" }, detent: .fit) { (t: ReportTarget) in
+        .mbSheet(isPresented: $gifting, title: "Send a gift", detent: .page) {
+            if let friend = shownProfile { GiftPickSheet(friend: friend) { gifting = false } }
+        }
+        .mbSheet(isPresented: $inviting, title: "Invite a friend", detent: .page) { FriendInviteSheet(service: online.service) }
+        .mbSheet(item: $reporting, title: { _ in "Report player" }, detent: .page) { (t: ReportTarget) in
             ReportSheet(target: t, onSend: send)
         }
-        .mbSheet(item: $offering, title: { _ in "Make an offer" }, detent: .full) { (r: OfferRequest) in
+        .mbSheet(item: $offering, title: { _ in "Make an offer" }, detent: .page) { (r: OfferRequest) in
             if let targets { MakeOfferSheet(seller: playerID, targets: targets, preselected: r.preselected, onSent: { offering = nil }).environment(store).environment(online) }
         }
         .navigationDestination(isPresented: $showCompanies) {
-            if let shownProfile { FriendCompaniesView(player: shownProfile) }
+            if let shownProfile { FriendCompaniesView(player: shownProfile, looks: extras?.looks ?? []) }
         }
     }
 
@@ -179,9 +186,9 @@ struct PlayerProfileView: View {
         ProfileShelfStrip(defIDs: data.shelf, trophies: data.trophyCount)
         if let list = p.companies, !list.isEmpty {
             OnlineGroup(title: "Companies and how they are doing") {
-                OnlineCompanyList(companies: Array(list.prefix(3)))
+                OnlineCompanyList(companies: Array(list.prefix(3)), looks: extras?.looks ?? [])
                 if list.count > 3 {
-                    NavigationLink { FriendCompaniesView(player: p) } label: {
+                    NavigationLink { FriendCompaniesView(player: p, looks: extras?.looks ?? []) } label: {
                         MBRow(title: "All \(Figures.counted(list.count, "company", "companies"))", chevron: true, leading: { EmptyView() }, trailing: { EmptyView() })
                     }
                     .buttonStyle(MBRowButtonStyle())
@@ -275,16 +282,44 @@ struct PlayerProfileView: View {
     }
 
     @ViewBuilder private func friendPlay(_ p: PlayerProfile) -> some View {
-        if let open = ChallengeRules.open(with: p.id, in: FriendPlayModel.shared.challenges) {
-            Text(open.kind.title + " \u{00B7} " + ChallengeText.line(open)).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center)
-        } else {
-            Button("Challenge") { challenging = true }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .accessibilityIdentifier("profile-challenge")
+        let open: FriendChallenge? = ChallengeRules.open(with: p.id, in: FriendPlayModel.shared.challenges)
+        HStack(spacing: MB.Space.s) {
+            if let visit = Self.visitRoute {
+                NavigationLink { visit(p) } label: { Text("Visit").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                    .accessibilityIdentifier("profile-visit")
+            }
+            NavigationLink { CompareCitiesView(friend: p) } label: { Text("Compare").frame(maxWidth: .infinity) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                .accessibilityIdentifier("profile-compare")
+            Button { Task { await StoreSession.shared.load() }; gifting = true } label: { Text("Gift").frame(maxWidth: .infinity) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                .accessibilityIdentifier("profile-gift")
+            if open == nil {
+                Button { challenging = true } label: { Text("Race").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                    .accessibilityIdentifier("profile-challenge")
+            }
         }
-        NavigationLink { CompareCitiesView(friend: p) } label: { Text("Compare") }
-            .buttonStyle(MBSecondaryButtonStyle())
-            .accessibilityIdentifier("profile-compare")
+        .frame(minHeight: 44)
+        if let open {
+            Text(open.kind.title + " \u{00B7} " + ChallengeText.line(open)).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center)
+        }
+        if let note = raceNote(p) { Text(note).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center) }
+        NavigationLink { HomeEntry.screen("", visit: HouseVisit(ownerID: p.id, name: p.displayName)) } label: { Text("See their homes") }
+            .buttonStyle(MBQuietButtonStyle())
+            .accessibilityIdentifier("profile-homes")
+        Button("Invite friends") { inviting = true }
+            .buttonStyle(MBQuietButtonStyle())
+            .accessibilityIdentifier("profile-invite")
+    }
+
+    private func raceNote(_ p: PlayerProfile) -> String? {
+        let race: [RaceEntry] = FriendPlayModel.shared.race
+        guard let mine = race.first(where: { (r: RaceEntry) -> Bool in r.isYou }), let theirs = race.first(where: { (r: RaceEntry) -> Bool in r.id == p.id }) else { return nil }
+        let gap: Double = mine.growth - theirs.growth
+        if abs(gap) < 0.0005 { return "This week you and \(p.displayName) are level." }
+        return "This week you grew \(Figures.percent(abs(gap), decimals: 1)) \(gap > 0 ? "more" : "less") than \(p.displayName)."
     }
 
     private func challenge(_ goal: ChallengeGoal) {
@@ -337,6 +372,50 @@ struct PlayerProfileView: View {
             }
             await load()
             busy = false
+        }
+    }
+}
+
+struct GiftPickSheet: View {
+    var friend: PlayerProfile
+    var done: () -> Void
+    @Environment(OnlineSession.self) private var online
+    @Environment(GameStore.self) private var store
+    @State private var sending = false
+
+    var body: some View {
+        let items: [ArtifactItem] = StoreSession.shared.state.cabinet.items
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            if items.isEmpty {
+                Text("Your trophy shelf is empty. Open a box in the Store to find something to give.").mbText(.body, color: MB.inkSoft)
+                Button("Open the Store") { done(); store.selectTab(.custom) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+            } else {
+                MBRowStack(inset: 0) {
+                    ForEach(items) { (item: ArtifactItem) in
+                        Button { send(item) } label: {
+                            MBRow(title: ArtifactCatalog.def(item.defID)?.name ?? "Piece", subtitle: ArtifactCatalog.label(item), leading: {
+                                if let def = ArtifactCatalog.def(item.defID) { ItemArt(artifact: def, size: 44) }
+                            }, trailing: { EmptyView() })
+                        }
+                        .buttonStyle(MBRowButtonStyle())
+                        .disabled(sending)
+                    }
+                }
+            }
+        }
+    }
+
+    private func send(_ item: ArtifactItem) {
+        guard !sending else { return }
+        sending = true
+        Task { @MainActor in
+            let sent: Bool = await GiftSender.send(item, to: friend, online: online)
+            sending = false
+            guard sent else { return }
+            MBHaptics.play(.sealThud)
+            store.show("Gift sent to \(friend.displayName).", tone: "good")
+            done()
         }
     }
 }
@@ -396,11 +475,12 @@ struct ChallengePickSheet: View {
 
 struct FriendCompaniesView: View {
     var player: PlayerProfile
+    var looks: [CompanyLookShare] = []
 
     var body: some View {
         MBScroll {
             OnlineGroup(title: "Companies", footer: "How a company is doing is shown in words. Figures stay private.") {
-                OnlineCompanyList(companies: player.companies ?? [])
+                OnlineCompanyList(companies: player.companies ?? [], looks: looks)
             }
         }
         .peoplePage(title: player.displayName) { PeopleHeader(title: player.displayName, subtitle: "Companies") }

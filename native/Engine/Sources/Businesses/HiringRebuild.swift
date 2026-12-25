@@ -41,7 +41,7 @@ public enum Workplaces {
     }
 
     static func area(_ s: GameState, _ co: Company, _ bd: Trade?) -> Double {
-        let m2 = s.premises(of: co).squareMetres
+        let m2 = s.locationRecords(ofBusiness: co.id).filter { $0.detail[BuildingDetail.movingIn] == nil }.reduce(0) { $0 + s.premises(of: $1).squareMetres }
         if m2 > 0 { return m2 }
         guard let bd else { return 0 }
         return max(10, jsRound(bd.premisesM2 * co.size))
@@ -67,7 +67,7 @@ public enum Workplaces {
     }
 
     public static func roomListing(_ s: GameState, companyID: Int, data: GameData) -> CompanySetup.Listing? {
-        guard let co = s.company(companyID), let bd = data.catalog[co.type], !s.premises(of: co).owned else { return nil }
+        guard let co = s.company(companyID), let bd = data.catalog[co.type], !s.premises(of: co).owned, !Stores.isMoving(s, businessID: companyID) else { return nil }
         let after = PremisesExtras.isHomeTrade(bd) ? PremisesExtras.placeKind(bd) : kind(s, co, bd)
         let need = PremisesExtras.onSiteHeads(s, co) + 1
         let fits = CompanySetup.listings(for: co, bd, World(state: s, data: data)).filter { l in
@@ -327,6 +327,8 @@ public struct WorkerProfile: Equatable, Sendable {
     public var expectedPerformance: Double
     public var meetsExpectation: Bool
     public var performanceNote: String
+    public var skillStars: Int
+    public var lastWeekHours: Double?
 }
 
 public enum WorkerProfiles {
@@ -347,6 +349,7 @@ public enum WorkerProfiles {
                              contract: EmploymentContract.summary(s, companyID: companyID, personID: employeeID, data: data), hoursPerWeek: hours,
                              hoursWorked: Double(weeks) * hours, weeksEmployed: weeks, promises: PromiseReminders.promises(s, personID: employeeID, companyID: companyID),
                              mood: mood?.word ?? "Content", moodGood: mood?.good ?? [], moodBad: mood?.bad ?? [], performance: perf, expectedPerformance: exp,
-                             meetsExpectation: met, performanceNote: note)
+                             meetsExpectation: met, performanceNote: note,
+                             skillStars: StaffProfile.stars(perf), lastWeekHours: m.lastWeekHours)
     }
 }

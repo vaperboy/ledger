@@ -71,7 +71,6 @@ struct ShadowScreen: View {
     var body: some View {
         let s: ShadowSummary = summary
         return MBScroll {
-            WorldBackRow(action: goBack)
             HazardStripe(a: MBAccent.shadow.color, b: MB.ground)
                 .frame(height: 8)
                 .clipShape(RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous))
@@ -94,7 +93,8 @@ struct ShadowScreen: View {
         }
         .animation(MBMotion.enter, value: step)
         .accessibilityIdentifier("world-shadow")
-        .mbScreen(title: stepTitle, subtitle: stepSubtitle, accent: MBAccent.shadow, showsBack: false)
+        .mbScreen(title: stepTitle, subtitle: stepSubtitle, accent: MBAccent.shadow)
+        .environment(\.mbBack, goBack)
     }
 
     private var stepTitle: String {

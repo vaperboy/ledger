@@ -2,23 +2,36 @@ import SwiftUI
 
 struct InboxTextButton: View {
     let title: String
+    var icon: MBIcon? = nil
     let action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         Button {
             MBHaptics.play(.tick)
             action()
         } label: {
-            Text(title)
-                .mbText(.button, color: MB.brass)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+            label
                 .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
                 .opacity(isEnabled ? 1 : 0.55)
                 .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
+        .accessibilityLabel(title)
+        .accessibilityShowsLargeContentViewer { Text(title) }
+    }
+
+    @ViewBuilder private var label: some View {
+        if type.isAccessibilitySize, let icon {
+            MBIconView(icon, size: MB.Icon.l, color: MB.brass)
+        } else {
+            Text(title)
+                .mbText(.button, color: MB.brass)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        }
     }
 }
 
@@ -79,21 +92,30 @@ struct InboxChipStrip<Content: View>: View {
 
 struct InboxTitleBar<Actions: View>: View {
     let title: String
+    var titleBelow: Bool = false
     @ViewBuilder var actions: () -> Actions
 
     var body: some View {
-        HStack(spacing: MB.Space.xs) {
-            MBAppBack(color: MB.brass)
-            Text(title)
-                .mbText(.screenTitle)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: MB.Space.xs)
-            actions()
-            MBAppTools(place: title)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: MB.Space.xs) {
+                MBAppBack(color: MB.brass)
+                if !titleBelow { heading.layoutPriority(1) }
+                Spacer(minLength: MB.Space.xs)
+                actions()
+                MBAppTools(place: title)
+            }
+            .mbHeaderRow(inset: MB.Space.l)
+            if titleBelow { heading.padding(.horizontal, MB.Space.stageSide) }
         }
-        .mbHeaderRow(inset: MB.Space.l)
+    }
+
+    private var heading: some View {
+        Text(title)
+            .mbText(.screenTitle)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -110,18 +132,20 @@ struct InboxHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            InboxTitleBar(title: PhoneApp.inbox.title) {
-                InboxTextButton(title: searching ? "Done" : "Search", action: onSearch)
+            InboxTitleBar(title: PhoneApp.inbox.title, titleBelow: true) {
+                InboxTextButton(title: searching ? "Done" : "Search", icon: searching ? .close : .search, action: onSearch)
                     .accessibilityIdentifier("inbox-search-toggle")
-                InboxTextButton(title: "Read all", action: onReadAll)
+                InboxTextButton(title: "Read all", icon: .check, action: onReadAll)
                     .disabled(unread == 0)
                 optionsButton
             }
             InboxChipStrip(label: "Inbox filter") {
                 filterChip(.needsYou)
+                filterChip(.people)
+                filterChip(.money)
+                InboxChip(title: PhoneTab.news.title, identifier: "phone-tab-" + PhoneTab.news.title) { selection.tab = .news }
                 filterChip(.all)
                 filterChip(.handled)
-                InboxChip(title: PhoneTab.news.title, identifier: "phone-tab-" + PhoneTab.news.title) { selection.tab = .news }
             }
         }
         .padding(.bottom, MB.Space.s)

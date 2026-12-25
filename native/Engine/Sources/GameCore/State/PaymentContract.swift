@@ -18,12 +18,12 @@ public enum PaymentContractTuning {
 }
 
 public enum ContractSubject: String, Codable, Sendable, CaseIterable {
-    case plot, construction, premises, franchiseSite, expansion
+    case plot, construction, premises, franchiseSite, expansion, home
 
     public var termDays: Int {
         switch self {
         case .plot, .construction: return PaymentContractTuning.buildTermDays
-        case .premises, .franchiseSite, .expansion: return PaymentContractTuning.longTermDays
+        case .premises, .franchiseSite, .expansion, .home: return PaymentContractTuning.longTermDays
         }
     }
 }

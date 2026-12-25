@@ -112,9 +112,11 @@ public extension GameEngine {
         return (profile, place)
     }
 
-    func cityCompanies(for place: CityPlace, in profile: CityProfile) -> [Company] {
+    func cityCompanies(for place: CityPlace, in profile: CityProfile, addingLocations: Bool = false) -> [Company] {
         state.companies.filter { company in
-            guard company.status == .open || company.status == .setup, company.cityID == profile.cityID, company.countryCode == profile.countryCode,
+            guard company.status == .open || company.status == .setup,
+                  company.cityID == profile.cityID || addingLocations && canOpenLocations && state.premises(ofBusiness: company.id).hasPlace,
+                  company.countryCode == profile.countryCode,
                   let trade = data.catalog[company.type], let use = PremisesExtras.wantedPlaceKind(trade) else { return false }
             return place.uses.contains(use)
                 && CityZones.refusal(trade: company.type, at: place, country: profile.countryCode, city: profile.cityID) == nil
@@ -136,7 +138,7 @@ public extension GameEngine {
     mutating func takeCityPlace(placeID: String, companyID: Int, cityID: String, countryCode: String, amount: Int, buy: Bool, keepOtherPlaces: Bool) -> CityDealResult {
         settleCity()
         let need = CityPlaceNeed(companyID: companyID, cityID: cityID, countryCode: countryCode)
-        guard let found = cityPlace(placeID, need: need), cityCompanies(for: found.place, in: found.profile).contains(where: { $0.id == companyID }) else { return .unsuitable }
+        guard let found = cityPlace(placeID, need: need), cityCompanies(for: found.place, in: found.profile, addingLocations: keepOtherPlaces).contains(where: { $0.id == companyID }) else { return .unsuitable }
         guard !found.place.role.heldByState, state.cityRecord(placeID: placeID) == nil else { return .taken }
         guard !state.holdsStarter(besides: found.place, profile: found.profile) else { return .refused }
         if buy {

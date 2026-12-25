@@ -55,6 +55,7 @@ struct CompanyHeaderGround: View {
 struct CompanyTitle: View {
     var face: CompanyFace
     var standing: CompanyStanding? = nil
+    var shortage: String? = nil
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
@@ -71,7 +72,7 @@ struct CompanyTitle: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(face.detail).mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                 if let standing, standing.isKnown {
-                    MBStatusPill(text: standing.word, state: standing.pillState)
+                    MBStatusPill(text: shortage ?? standing.word, state: shortage == nil ? standing.pillState : .tight)
                         .background(Capsule().fill(Color(hex: LookContrast.ground, opacity: 0.72)))
                         .accessibilityIdentifier("company-status")
                 }
@@ -85,9 +86,13 @@ struct CompanyPartsBar: View {
     var parts: [(id: String, title: String)]
     var selected: String
     var pick: (String) -> Void
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        HStack(spacing: MB.Space.xs) {
+        let layout: AnyLayout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: MB.Space.xs))
+            : AnyLayout(HStackLayout(spacing: MB.Space.xs))
+        layout {
             ForEach(parts, id: \.id) { (part: (id: String, title: String)) in button(part) }
         }
         .padding(MB.Space.xs)
@@ -123,6 +128,7 @@ struct CompanyPartButton: View {
         }
         .buttonStyle(MBPressStyle())
         .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityShowsLargeContentViewer { Text(title) }
     }
 }
 
@@ -231,7 +237,7 @@ struct CompanyTileFace: View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous)
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             HStack(alignment: .top) {
-                MBIconView(icon, size: MB.Icon.m, color: MB.ink)
+                MBIconView(icon, size: MB.Icon.m, color: accent.color)
                 Spacer(minLength: MB.Space.xs)
                 if warning { Circle().fill(palette.look.loss).frame(width: 10, height: 10) }
             }
@@ -241,7 +247,7 @@ struct CompanyTileFace: View {
             }
         }
         .padding(MB.Space.m)
-        .frame(maxWidth: .infinity, minHeight: 76, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 88, maxHeight: .infinity, alignment: .topLeading)
         .background(shape.fill(palette.surface))
         .overlay(shape.strokeBorder(warning ? palette.look.loss : Color.clear, lineWidth: 2))
         .contentShape(shape)

@@ -21,6 +21,7 @@ public struct CapacityResult: Equatable {
     public var bottleneck: CapacityPart?
     public var ownerFTE: Double
     public var outage: EquipmentOutage.Result? = nil
+    var storeCapacities: [Double] = []
 }
 
 public enum CapacityModel {
@@ -41,10 +42,14 @@ public enum CapacityModel {
         var c = co
         let f = ownerFactor(w.state)
         if !(f == 1 || co.managerID != nil || co.ownerHours == 0) { c.ownerHours = co.ownerHours * f }
-        var res = core(c, bd, w, originalOwnerHours: co.ownerHours)
+        let away = Stores.plan(co, bd, w)
+        var res = core(c, bd, w, originalOwnerHours: co.ownerHours, away: away)
         applySteps(&res, co, bd, w)
         applyOutage(&res, co, bd, w)
-        res.capacity *= ProductNeeds.spreadFactor(co, bd)
+        let spread = ProductNeeds.spreadFactor(co, bd)
+        res.capacity *= spread
+        res.storeCapacities = Stores.capacities(away, co, bd, w).map { $0 * spread }
+        if !res.storeCapacities.isEmpty { res.capacity += Stores.servable(res.storeCapacities, home: res.capacity, DemandModel.compute(co, bd, w)) }
         return res
     }
 
@@ -89,11 +94,11 @@ public enum CapacityModel {
         return min(1, base + surge)
     }
 
-    static func core(_ co: Company, _ bd: Trade, _ w: World, originalOwnerHours: Double) -> CapacityResult {
+    static func core(_ co: Company, _ bd: Trade, _ w: World, originalOwnerHours: Double, away: Stores.Plan) -> CapacityResult {
         var parts: [CapacityPart] = []
         let capD = bd.normalCapacity
         let tables = w.catalog.tables
-        let staff = w.state.staff(of: co)
+        let staff = w.state.staff(of: co).filter { !away.staffIDs.contains($0.id) }
         let ownerF = co.managerID != nil ? managerHandsOn(co, bd, w) : co.ownerHours / 40
         let over = max(0, (co.ownerHours - 40) / 40)
         let people = w.state.people
@@ -127,21 +132,21 @@ public enum CapacityModel {
             left -= step
         }
         for e in bd.equipment {
-            let installed = equipmentCount(w.state, co, e)
+            let installed = max(0, equipmentCount(w.state, co, e) - Double(away.equipment[e.id] ?? 0))
             if e.isRequired && installed < 1 {
                 parts.append(CapacityPart(key: "eq:\(e.id)", label: e.name + " (required)", kind: .gate, have: installed, need: 1, capacity: 0, capacityPerUnit: 0))
             } else if e.limitsCapacity && e.standardCount > 0 {
                 let need = max(1, jsRound(e.standardCount * co.size))
-                let n = EquipmentOutage.unitsCounted(installed: installed, available: equipmentAvailable(w.state, co, e), need: need)
+                let n = EquipmentOutage.unitsCounted(installed: installed, available: equipmentAvailable(w.state, co, e) - Double(away.equipment[e.id] ?? 0), need: need)
                 let cp = capD / e.standardCount
                 parts.append(CapacityPart(key: "eq:\(e.id)", label: e.name, kind: .equip, have: n,
                                           need: need, capacity: n * cp * (0.7 + 0.3 * equipmentCondition(w.state, co, e)), capacityPerUnit: cp))
             }
         }
         if let kind = bd.premisesKind, bd.premisesM2 > 0, tables.premises[kind] != nil, w.state.premises(of: co).hasPlace {
-            let m2 = w.state.totalSquareMetres(ofBusiness: co.id)
+            let m2 = Stores.homeSquareMetres(w.state, businessID: co.id)
             parts.append(CapacityPart(key: "prem", label: "Space (\(Int(m2)) m2)", kind: .space, have: m2,
-                                      need: jsRound(bd.premisesM2 * co.size), capacity: capD * m2 / bd.premisesM2 + (staff.isEmpty ? 0 : parts.first { $0.kind == .staff }?.capacityPerUnit ?? 0), capacityPerUnit: 0))
+                                      need: jsRound(bd.premisesM2 * co.size), capacity: capD * m2 * PremisesLooks.spaceFactor(w.state, co, bd, squareMetres: m2) / bd.premisesM2 + (staff.isEmpty ? 0 : parts.first { $0.kind == .staff }?.capacityPerUnit ?? 0), capacityPerUnit: 0))
         }
         _ = PersonalEquipment.adjustCapacity(&parts, co, bd, w)
         var cap = Double.infinity
@@ -172,7 +177,7 @@ public enum CapacityModel {
     static func applySteps(_ r: inout CapacityResult, _ co: Company, _ bd: Trade, _ w: World) {
         let noWork = Pricing.noWorkFamilies.contains(bd.family)
         if bd.family == "project" && !bd.hasTrait("dev") { r.capacity *= (w.balance.priceLevelByTrade[bd.id] ?? 1).squareRoot() }
-        if bd.standardStaff.count >= 2 && !noWork {
+        if bd.standardStaff.count >= 2 && !noWork && !bd.hasTrait("ratio") {
             let minOld = r.parts.map { $0.capacity }.min() ?? 0
             let mult: Double? = minOld > 0 ? r.capacity / minOld : 1
             var changed = false
@@ -227,7 +232,7 @@ public enum CapacityModel {
         if r.capacity != 0 && c != 1 { r.capacity *= c }
     }
 
-    static let mobileTrades: Set<String> = ["plumber", "electrician", "construction", "cleaning", "handy", "carclean", "event"]
+    static let mobileTrades: Set<String> = ["plumber", "electrician", "construction", "cleaning", "handy", "carclean", "event", "moving", "solar"]
 
     static func headcount(_ co: Company, _ w: World) -> Double { Double(w.state.staff(of: co).count) + (co.managerID == nil && co.ownerHours > 0 ? 1 : 0) }
 
@@ -235,10 +240,11 @@ public enum CapacityModel {
         "cons": (1, 0.7), "law": (1, 0.7), "acctfirm": (1, 0.75), "mktg": (1, 0.7), "webdev": (0.45, 0.75), "tutor": (1, 0.8), "cleaning": (1, 0.9),
         "carclean": (1, 0.8), "carrepair": (2.5, 0.8), "handy": (2.4, 0.75), "photo": (5, 0.7), "barber": (0.5, 0.8), "drivsk": (1, 0.85),
         "physio": (0.75, 0.8), "pets": (0.5, 0.85), "estate": (50, 0.6), "dental": (0.75, 0.8), "gamestudio": (1, 0.75), "security": (1, 0.9),
+        "optician": (0.75, 0.8), "vet": (0.75, 0.8),
     ]
 
     static func smallTeamCoversSupportJobs(_ r: inout CapacityResult, _ co: Company, _ bd: Trade, _ w: World) {
-        if co.managerID != nil || !r.capacity.isFinite { return }
+        if co.managerID != nil || !r.capacity.isFinite || bd.hasTrait("ratio") { return }
         let sp = r.parts.indices.filter { r.parts[$0].kind == .staff }
         if sp.count < 2 { return }
         let ownFTE = sp.reduce(0) { $0 + r.parts[$1].ownerFTE }

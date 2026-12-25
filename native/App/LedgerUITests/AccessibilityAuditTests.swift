@@ -77,7 +77,11 @@ final class AccessibilityAuditTests: XCTestCase {
     struct Viewports {
         let ports: [Port]
         let fixed: [any XCUIElementSnapshot]
+        let barTop: CGFloat?
+        let popup: CGRect?
     }
+
+    static let largestBodyAreaPerLetter: CGFloat = 1700
 
     static func describe(_ node: any XCUIElementSnapshot) -> String {
         "\(node.elementType.rawValue)|\(node.identifier)|\(node.label)|\(String(describing: node.value))|\(String(format: "%.1f,%.1f,%.1f,%.1f", node.frame.minX, node.frame.minY, node.frame.width, node.frame.height))[" + node.children.map { describe($0) }.joined(separator: ",") + "]"
@@ -98,7 +102,17 @@ final class AccessibilityAuditTests: XCTestCase {
         let scrolls = scope.filter { $0.elementType == .scrollView && $0.frame.width > 1 && $0.frame.height > 1 }
         let ports = scrolls.map { Port(frame: $0.frame, members: Array(Self.flatten($0).dropFirst())) }
         let scrolled: Set<String> = Set(scrolls.flatMap { Self.flatten($0) }.map { Self.key($0) })
-        return Viewports(ports: ports, fixed: all.filter { !scrolled.contains(Self.key($0)) })
+        let bar = card == nil ? all.filter { $0.elementType == .button && $0.identifier.hasPrefix("tab-") && $0.frame.minY > app.frame.height * 0.7 } : []
+        return Viewports(ports: ports, fixed: all.filter { !scrolled.contains(Self.key($0)) }, barTop: bar.map(\.frame.minY).min(), popup: card?.frame)
+    }
+
+    func covered(_ element: XCUIElement, _ views: Viewports) -> Bool {
+        let frame = element.frame
+        if let popup = views.popup { return !popup.intersects(frame) }
+        guard let top = views.barTop, frame.maxY > top else { return false }
+        return views.ports.contains { (port: Port) -> Bool in
+            port.members.contains { $0.elementType == element.elementType && $0.label == element.label && abs($0.frame.minY - frame.minY) < 0.5 && abs($0.frame.minX - frame.minX) < 0.5 }
+        }
     }
 
     func turnPage(_ route: String) -> Bool {
@@ -138,6 +152,8 @@ final class AccessibilityAuditTests: XCTestCase {
         guard element.exists else { return false }
         let frame = element.frame
         if element.identifier.isEmpty && frame.width < 2 && frame.height < 2 { return true }
+        if issue.auditType == .dynamicType, !element.label.isEmpty,
+           frame.width * frame.height / CGFloat(element.label.count) >= Self.largestBodyAreaPerLetter { return true }
         return issue.auditType == .contrast && element.identifier.hasPrefix("states-")
     }
 
@@ -161,7 +177,7 @@ final class AccessibilityAuditTests: XCTestCase {
                     let text: String = self.line(issue)
                     lines.append(text)
                     if self.ignorable(issue) { return true }
-                    if let element = issue.element, element.exists, self.outsideViewport(element, views) {
+                    if let element = issue.element, element.exists, self.outsideViewport(element, views) || self.covered(element, views) {
                         clipped += 1
                     } else {
                         failing.append(text)

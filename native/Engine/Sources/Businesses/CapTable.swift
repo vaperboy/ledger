@@ -108,11 +108,12 @@ public enum CapTable {
             list.append(.object(h))
         }
         sync(&s.companies[i], total: t.total + n, me: t.you, holders: list)
+        ShareLog.add(&s, i, .newShares, name: name, shares: n, of: t.total + n, amount: paid)
         return n
     }
 
     @discardableResult
-    public static func sellFromYou(_ s: inout GameState, _ i: Int, shares n: Int, to name: String, paid: Double, extra: [String: JSONValue] = [:]) -> Int {
+    public static func sellFromYou(_ s: inout GameState, _ i: Int, shares n: Int, to name: String, paid: Double, extra: [String: JSONValue] = [:], logged: Bool = true) -> Int {
         normalise(&s, i)
         let t = read(s.companies[i])
         let k = min(max(0, n), max(0, t.you - 1))
@@ -126,11 +127,12 @@ public enum CapTable {
             list.append(.object(h))
         }
         sync(&s.companies[i], total: t.total, me: t.you - k, holders: list)
+        if logged { ShareLog.add(&s, i, .youSold, name: name, shares: k, of: t.total, amount: paid) }
         return k
     }
 
     @discardableResult
-    public static func holderSells(_ s: inout GameState, _ i: Int, holder name: String, shares n: Int?, to buyer: String, extra: [String: JSONValue] = [:]) -> Int {
+    public static func holderSells(_ s: inout GameState, _ i: Int, holder name: String, shares n: Int?, to buyer: String, extra: [String: JSONValue] = [:], logged: Bool = true) -> Int {
         normalise(&s, i)
         let t = read(s.companies[i])
         var list = s.companies[i].value(CompanyKey.shareholders).array
@@ -151,11 +153,12 @@ public enum CapTable {
             list.append(.object(h))
         }
         sync(&s.companies[i], total: t.total, me: t.you, holders: list)
+        if logged { ShareLog.add(&s, i, .holderSold, name: buyer, from: name, shares: sold, of: t.total, amount: extra["in"]?.double ?? 0) }
         return sold
     }
 
     @discardableResult
-    public static func buyFromHolder(_ s: inout GameState, _ i: Int, holder name: String) -> Int {
+    public static func buyFromHolder(_ s: inout GameState, _ i: Int, holder name: String, paid: Double = 0, logged: Bool = true) -> Int {
         normalise(&s, i)
         let t = read(s.companies[i])
         var list = s.companies[i].value(CompanyKey.shareholders).array
@@ -163,6 +166,7 @@ public enum CapTable {
         let sh = list[k]["sh"].int
         list.remove(at: k)
         sync(&s.companies[i], total: t.total, me: t.you + sh, holders: list)
+        if logged && sh > 0 { ShareLog.add(&s, i, .boughtBack, name: name, shares: sh, of: t.total, amount: paid) }
         return sh
     }
 

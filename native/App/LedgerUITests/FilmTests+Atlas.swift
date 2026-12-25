@@ -24,4 +24,17 @@ extension FilmTests {
         app.buttons["atlas-confirm"].tapConfirming(app)
         hold(6)
     }
+
+    func testAtlasMatchesTheMockupWithOneHeaderLineAndNoTabs() {
+        launch(["-ui-open", "app:atlas"])
+        hold(1.5)
+        expect(app.buttons["atlas-claims-open"])
+        XCTAssertFalse(app.buttons["atlas-tab-Cover"].exists)
+        XCTAssertFalse(app.buttons["phone-home-button"].exists)
+        let back = app.buttons["back-button"]
+        XCTAssertEqual(back.frame.midY, app.buttons["atlas-claims-open"].frame.midY, accuracy: 4)
+        app.buttons["atlas-claims-open"].tap()
+        hold(1)
+        XCTAssertTrue(app.descendants(matching: .any)["atlas-claims"].waitForExistence(timeout: 5))
+    }
 }

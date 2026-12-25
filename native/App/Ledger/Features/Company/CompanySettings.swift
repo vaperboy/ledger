@@ -6,47 +6,141 @@ import Businesses
 import Events
 import Simulation
 
+enum CompanySettingsPage: String, Identifiable, Hashable {
+    case documents, owners, manager, closing, sale, closeForGood
+    var id: String { rawValue }
+}
+
+struct CompanySettingsSummary: ScreenSummary {
+    struct Manager: Equatable, Sendable {
+        var name: String?
+        var authority: Authority?
+    }
+
+    var name: String
+    var papersHeld: Int
+    var papersTotal: Int
+    var ownership: Double
+    var manager: Manager?
+    var isOpen: Bool
+    var isClosed: Bool
+    var isLive: Bool
+    var closedWeeksLeft: Int
+    var saleValue: Double?
+
+    var papersLine: String { papersTotal == 0 ? "None needed" : "\(papersHeld) of \(papersTotal) held" }
+    var closedLine: String { closedWeeksLeft > 0 && closedWeeksLeft < 999 ? "Reopens in \(closedWeeksLeft.weeksText)" : "Until you reopen" }
+
+    static func make(_ e: GameEngine, companyID: Int) -> CompanySettingsSummary? {
+        guard let co = e.state.company(companyID) else { return nil }
+        var all: Set<String> = []
+        var held: Set<String> = []
+        for line in e.financeOverview(companyID: companyID).licences {
+            let id: String = String(line.id.drop(while: { $0 != "-" }).dropFirst())
+            all.insert(id)
+            if line.label.hasSuffix(" ✓") { held.insert(id) }
+        }
+        for line in e.licences(companyID: companyID) {
+            all.insert(line.id)
+            if line.form.status == "ok" { held.insert(line.id) }
+        }
+        var manager: Manager?
+        if CompanyManagement.showsRoster(co) {
+            manager = Manager(name: co.managerID.flatMap { (id: Int) -> String? in e.state.people[id]?.name }, authority: e.managerDesk(companyID: companyID)?.authority)
+        }
+        return CompanySettingsSummary(name: co.name, papersHeld: held.count, papersTotal: all.count, ownership: co.ownership, manager: manager,
+                                      isOpen: co.status == .open, isClosed: co.status == .closed, isLive: co.status.isLive,
+                                      closedWeeksLeft: co.int("closeW"), saleValue: SaleSummary.make(e, companyID: companyID)?.value)
+    }
+}
+
+extension ClosureQuote: ScreenSummary {}
+
 struct CompanySettings: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
-    @State private var closeWeeks = 4
-    @State private var giveUpRent = false
-    @State private var pending: PendingAction?
+    var open: (CompanySettingsPage) -> Void
+    @State private var renaming = false
+
+    private var summary: CompanySettingsSummary? {
+        let id: Int = company.id
+        return (store.summary("settings.\(id)") { (e: GameEngine) -> CompanySettingsSummary? in CompanySettingsSummary.make(e, companyID: id) }) ?? nil
+    }
 
     var body: some View {
-        let cur = engine.currency(for: company)
-        VStack(alignment: .leading, spacing: MB.Space.gutter) {
-            closing(cur)
-            documents(cur)
-            windUp(cur)
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            CompanyBackdrop(backdropID: engine.companyBackdrop(companyID: company.id), tradeID: company.type)
+                .frame(maxWidth: .infinity)
+                .frame(height: 170)
+                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
+                .accessibilityHidden(true)
+            if let s = summary { rows(s) }
         }
-        .mbConfirm($pending)
+        .companyRename(companyID: company.id, isPresented: $renaming)
     }
 
-    @ViewBuilder private func closing(_ cur: Currency) -> some View {
-        if company.status == .closed {
-            closedCard()
-        } else if company.status == .open {
-            closeCard(cur)
-        }
-    }
-
-    private func closedCard() -> some View {
-        let left = company.int("closeW")
-        return VStack(alignment: .leading, spacing: MB.Space.m) {
-            HStack {
-                Text("Closed").mbText(.cardTitle, color: MB.ink)
-                Spacer(minLength: MB.Space.s)
-                Text(left > 0 && left < 999 ? "reopens in \(left.weeksText)" : "until you reopen").mbText(.caption, color: MB.caution)
+    private func rows(_ s: CompanySettingsSummary) -> some View {
+        let cur: Currency = engine.currency(for: company)
+        return MBRowStack {
+            row(.edit, "Look", "Colour, logo, building", "settings-look") { store.push(.wardrobeBusiness(company.id)) }
+            row(.tag, "Name", s.name, "settings-name") { renaming = true }
+            row(.document, "Papers and licences", s.papersLine, "settings-papers") { open(.documents) }
+            row(.team, "Owners and dividends", "You own \(Figures.percentPoints(s.ownership, decimals: 0))", "settings-owners") { open(.owners) }
+            if let manager = s.manager, s.isLive { managerRow(manager) }
+            if s.isOpen {
+                row(.hourglass, "Close for a while", "Reopens by itself", "settings-close") { open(.closing) }
             }
+            if s.isClosed { closedRow(s) }
+            if let value = s.saleValue {
+                row(.handshake, "Sell the company", "Worth about \(cur.amount(value))", "settings-sell") { open(.sale) }
+            }
+            if s.isLive {
+                row(.back, "Close for good", "Get back what is left", "settings-wind-up") { open(.closeForGood) }
+            }
+        }
+    }
+
+    private func row(_ icon: MBIcon, _ title: String, _ detail: String, _ id: String, _ action: @escaping () -> Void) -> some View {
+        Button {
+            MBHaptics.play(.tick)
+            action()
+        } label: {
+            MBRow(title: title, subtitle: detail, chevron: true, leading: { MBIconView(icon, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier(id)
+    }
+
+    @ViewBuilder private func managerRow(_ manager: CompanySettingsSummary.Manager) -> some View {
+        if let authority = manager.authority {
+            MBRow(title: "Let the manager decide", subtitle: "\(manager.name ?? "Manager") \(authority.text)",
+                  leading: { MBIconView(.settings, size: MB.Icon.m, color: MB.brass) },
+                  trailing: {
+                MBSwitch(isOn: Binding<Bool>(get: { authority > .asksFirst }, set: { (on: Bool) in decide(on) }), label: "Let the manager decide")
+                    .accessibilityIdentifier("settings-manager-decides")
+            })
+        } else {
+            row(.settings, "Manager", "No manager yet", "settings-manager") { open(.manager) }
+        }
+    }
+
+    private func decide(_ on: Bool) {
+        let id: Int = company.id
+        let next: Authority = on ? .withinBudget : .asksFirst
+        _ = store.settle(store.act { $0.setManagerAuthority(companyID: id, authority: next) }, "Authority: \(next.title).", same: "That authority is set already.")
+    }
+
+    private func closedRow(_ s: CompanySettingsSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            MBRow(title: "Closed", subtitle: s.closedLine, leading: { MBIconView(.hourglass, size: MB.Icon.m, color: MB.caution) }, trailing: { EmptyView() })
             Text("No sales; rent continues, wages drop to 40% after two weeks.")
-                .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             Button("Open again") { reopen() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
+        .padding(.bottom, MB.Space.m)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("settings-closed")
     }
 
@@ -61,66 +155,208 @@ struct CompanySettings: View {
             store.show("It is not closed.", tone: "warn")
         }
     }
+}
 
-    private func closeCard(_ cur: Currency) -> some View {
-        let notice = engine.closeNoticeTerms(companyID: company.id)
-        return VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("Close for a while").mbText(.cardTitle, color: MB.ink)
-            Text("Reopens by itself; rent continues, wages drop to 40% after two weeks.")
-                .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            MBSegmented(selection: $closeWeeks, items: [2, 4, 8, 13, 26], title: { (w: Int) -> String in "\(w) weeks" }, style: .tabs, label: "Weeks closed")
-            if let notice {
-                MBRow(title: "Give up the rent",
-                      subtitle: "Three months' rent as notice (\(cur.compact(notice.notice)))" + (notice.depositBack > 0 ? ", deposit of \(cur.compact(notice.depositBack)) back" : "") + ". You will need new premises to reopen.",
-                      trailing: { MBSwitch(isOn: $giveUpRent, label: "Give up the rent") })
-            }
-            Button("Close for \(closeWeeks) weeks") { confirmClose(notice, cur) }
-                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+struct CompanyPageHero: View {
+    var engine: GameEngine
+    var company: Company
+    var dimmed = false
+
+    var body: some View {
+        MBArt(TradeArt.hero(tradeID: company.type, premisesKind: engine.tradeInfo(companyID: company.id)?.premisesKind,
+                            squareMetres: engine.state.premises(ofBusiness: company.id).squareMetres, companyID: company.id))
+            .frame(maxWidth: .infinity)
+            .frame(height: 180)
+            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
+            .saturation(dimmed ? 0.35 : 1)
+            .accessibilityHidden(true)
+    }
+}
+
+struct CompanyFigureBand: View {
+    struct Item: Identifiable {
+        var id: String { label }
+        var value: String
+        var label: String
+    }
+
+    var items: [Item]
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: MB.Space.m) { cells }
+            VStack(alignment: .leading, spacing: MB.Space.m) { cells }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-        .accessibilityIdentifier("settings-close")
+        .mbCard(lift: .flat)
     }
 
-    private func confirmClose(_ notice: (notice: Double, depositBack: Double)?, _ cur: Currency) {
-        let weeks = closeWeeks, giveUp = giveUpRent && notice != nil
-        let message = "No sales until it reopens; customers drift away the longer it is shut." + (giveUp ? " The lease ends now: \(cur.amount(notice?.notice ?? 0)) notice." : "")
-        pending = PendingAction(title: "Close \(company.name) for \(weeks) weeks?", message: message, button: "Close for \(weeks) weeks", destructive: true) {
-            switch store.act({ $0.closeCompany(companyID: company.id, weeks: weeks, giveUpRent: giveUp) }) {
-            case .ok?:
-                giveUpRent = false
-                store.show("\(company.name) is closed for \(weeks) weeks.", tone: "n")
-            case .notOpen?:
-                MBHaptics.play(.refuse)
-                store.show("Only an open company can be closed.", tone: "warn")
-            case nil: break
-            default:
-                MBHaptics.play(.refuse)
-                store.show("It cannot be closed now.", tone: "warn")
+    private var cells: some View {
+        ForEach(items) { (item: Item) in
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(item.value).mbText(.rowFigure, color: MB.ink).monospacedDigit().lineLimit(1)
+                Text(item.label).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+struct CompanyDocumentsPage: View {
+    @Environment(GameStore.self) var store
+    var companyID: Int
+
+    var body: some View {
+        MBTaskPage(title: "Papers and licences", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
+            if let e = store.engine, let co = e.state.company(companyID) {
+                VStack(alignment: .leading, spacing: MB.Space.gutter) {
+                    documents(e, co)
+                    if !e.licences(companyID: co.id).isEmpty { CompanyLicences(engine: e, company: co) }
+                }
             }
         }
+        .modifier(CompanyColours(companyID: companyID))
     }
 
-    @ViewBuilder private func windUp(_ cur: Currency) -> some View {
-        if company.status.isLive {
-            CompanyCloseForGood(engine: engine, company: company)
-        }
-    }
-
-    @ViewBuilder private func documents(_ cur: Currency) -> some View {
-        let lic = engine.financeOverview(companyID: company.id).licences
+    @ViewBuilder private func documents(_ e: GameEngine, _ co: Company) -> some View {
+        let lic: [FinanceLine] = e.financeOverview(companyID: co.id).licences
+        let cur: Currency = e.currency(for: co)
         if !lic.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Documents and permits").mbText(.cardTitle, color: MB.ink)
-                MBRowStack {
+                MBRowStack(inset: 0) {
                     ForEach(lic) { (l: FinanceLine) in
                         MBRow(title: l.label, subtitle: l.detail.isEmpty ? nil : l.detail, trailing: { Text(l.amount > 0 ? cur.compact(l.amount) : "free").mbText(.rowFigure, color: MB.ink) })
                     }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard()
             .accessibilityIdentifier("settings-documents")
+        }
+    }
+}
+
+struct CompanyOwnersPage: View {
+    @Environment(GameStore.self) var store
+    var companyID: Int
+    @State private var page: OwnerPage?
+
+    var body: some View {
+        MBTaskPage(title: "Owners and dividends", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
+            if let e = store.engine, let co = e.state.company(companyID) {
+                VStack(alignment: .leading, spacing: MB.Space.l) {
+                    CompanyOwnershipSection(engine: e, company: co) { (p: OwnerPage) in page = p }
+                    if e.isListed(companyID: co.id) || co.ownership < 99.99 { dividends(e, co) }
+                }
+            }
+        }
+        .modifier(CompanyColours(companyID: companyID))
+        .navigationDestination(item: $page) { (p: OwnerPage) in OwnerPageView(page: p).environment(store) }
+    }
+
+    private func dividends(_ e: GameEngine, _ co: Company) -> some View {
+        let policy: String = e.dividendPolicy(companyID: co.id)
+        return Button {
+            MBHaptics.play(.tick)
+            page = .pay(co.id)
+        } label: {
+            MBRow(title: "Dividends", subtitle: Shareholders.policyNames[policy] ?? policy, chevron: true, leading: { MBIconView(.coin, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("settings-dividends")
+    }
+}
+
+struct CompanyClosingPage: View {
+    @Environment(GameStore.self) var store
+    @Environment(\.dismiss) private var dismiss
+    var companyID: Int
+    @State private var closeWeeks = 4
+    @State private var giveUpRent = false
+    @State private var pending: PendingAction?
+
+    private static let choices: [Int] = [2, 4, 8, 13, 26]
+
+    var body: some View {
+        MBTaskPage(title: "Close for a while", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
+            if let e = store.engine, let co = e.state.company(companyID), co.status == .open {
+                content(e, co)
+            }
+        }
+        .modifier(CompanyColours(companyID: companyID))
+        .mbConfirm($pending)
+    }
+
+    private func content(_ e: GameEngine, _ co: Company) -> some View {
+        let cur: Currency = e.currency(for: co)
+        let notice = e.closeNoticeTerms(companyID: co.id)
+        let weeks: Int = closeWeeks
+        let leaving: Bool = giveUpRent && notice != nil
+        let id: Int = co.id
+        let quote: ClosureQuote? = (store.summary("closing.\(id).\(weeks).\(leaving)") { (engine: GameEngine) -> ClosureQuote? in
+            engine.closureQuote(companyID: id, weeks: weeks, giveUpRent: leaving)
+        }) ?? nil
+        let back: String = GameCalendar.dateString(week: e.state.week + weeks)
+        return VStack(alignment: .leading, spacing: MB.Space.l) {
+            CompanyPageHero(engine: e, company: co, dimmed: true)
+            Text("Closed for \(weeks.weeksText)").mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+            MBSegmented(selection: $closeWeeks, items: Self.choices, title: { (w: Int) -> String in w == 26 ? "26 weeks" : "\(w)" }, style: .tabs, label: "Weeks closed")
+            MBRowStack {
+                if let quote {
+                    if quote.rent > 0.5 { effect(.home, "Rent goes on", "\u{2212}" + cur.amount(quote.rent)) }
+                    if quote.wages > 0.5 {
+                        effect(.team, weeks > 2 ? "Pay drops to 40% after 2 weeks" : "Pay stays full for 2 weeks", "\u{2212}" + cur.amount(quote.wages))
+                    }
+                    if quote.other > 0.5 { effect(.coin, "Other running costs", "\u{2212}" + cur.amount(quote.other)) }
+                }
+                if let quote, quote.regularsLost >= 0.005 { effect(.star, "Regulars forget you a little", "\u{2212}" + Figures.percent(quote.regularsLost, decimals: 0)) }
+                effect(.store, "No sales until it reopens", "")
+                if let notice {
+                    MBRow(title: "Give up the rent",
+                          subtitle: "Three months' rent as notice (\(cur.amount(notice.notice)))" + (notice.depositBack > 0 ? ", deposit of \(cur.amount(notice.depositBack)) back" : "") + ". You will need new premises to reopen.",
+                          leading: { MBIconView(.exchange, size: MB.Icon.m, color: MB.brass) },
+                          trailing: { MBSwitch(isOn: $giveUpRent, label: "Give up the rent") })
+                }
+            }
+            Text("It opens again by itself around \(back).").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+        }
+        .mbSheetFooter {
+            HStack(spacing: MB.Space.m) {
+                Button("Keep it open") { dismiss() }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                Button("Close for \(weeks) weeks") { confirmClose(co, notice, cur) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("settings-close-go")
+            }
+        }
+    }
+
+    private func effect(_ icon: MBIcon, _ title: String, _ value: String) -> some View {
+        MBRow(title: title, leading: { MBIconView(icon, size: MB.Icon.m, color: MB.brass) }, trailing: { Text(value).mbText(.rowFigure, color: MB.ink).monospacedDigit() })
+    }
+
+    private func confirmClose(_ company: Company, _ notice: (notice: Double, depositBack: Double)?, _ cur: Currency) {
+        let weeks = closeWeeks, giveUp = giveUpRent && notice != nil
+        let drifts: Bool = (store.engine?.closureQuote(companyID: company.id, weeks: weeks, giveUpRent: giveUp)?.regularsLost ?? 0) > 0
+        let message = "No sales until it reopens" + (drifts ? "; customers drift away the longer it is shut." : ".") + (giveUp ? " The lease ends now: \(cur.amount(notice?.notice ?? 0)) notice." : "")
+        pending = PendingAction(title: "Close \(company.name) for \(weeks) weeks?", message: message, button: "Close for \(weeks) weeks", destructive: true) {
+            switch store.act({ $0.closeCompany(companyID: company.id, weeks: weeks, giveUpRent: giveUp) }) {
+            case .ok?:
+                giveUpRent = false
+                store.show("\(company.name) is closed for \(weeks) weeks.", tone: "n")
+                dismiss()
+            case .notOpen?:
+                MBHaptics.play(.refuse)
+                store.show("Only an open company can be closed.", tone: "warn")
+            case .restricted(let why)?:
+                MBHaptics.play(.refuse)
+                store.show(why, tone: "warn")
+            case nil: break
+            default:
+                MBHaptics.play(.refuse)
+                store.show("It cannot be closed now.", tone: "warn")
+            }
         }
     }
 }

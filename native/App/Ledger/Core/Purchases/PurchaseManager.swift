@@ -29,6 +29,30 @@ struct PurchaseNotice: Identifiable, Equatable {
     var paid = false
 }
 
+enum StorePlan: String, Identifiable, CaseIterable {
+    case plus, pro, founder
+    var id: String { rawValue }
+}
+
+enum PurchasePageRequest: Identifiable, Hashable {
+    case plan(StorePlan)
+    case item(PurchaseItem)
+
+    var id: Int { hashValue }
+
+    static func of(_ item: PurchaseItem) -> PurchasePageRequest {
+        switch item {
+        case .plan(let product): return .plan(product == .pro || product == .proYearly ? .pro : product == .founder ? .founder : .plus)
+        default: return .item(item)
+        }
+    }
+}
+
+enum PurchasePageRule {
+    static func rootShows(covers: Int) -> Bool { covers == 0 }
+    static func hostTakesResults(pagesUp: Int) -> Bool { pagesUp == 0 }
+}
+
 @MainActor @Observable
 final class PurchaseManager {
     private(set) var products: [String: Product] = [:]
@@ -40,6 +64,10 @@ final class PurchaseManager {
     var notice: PurchaseNotice?
     var receiptShown: PurchaseSummary?
     private(set) var priceVersion = 0
+    var page: PurchasePageRequest?
+    var covers = 0
+    private(set) var pagesUp = 0
+    var linkDue = false
 
     @ObservationIgnored var purchaseAction: PurchaseAction?
     @ObservationIgnored private let entitlements: Entitlements
@@ -111,18 +139,32 @@ final class PurchaseManager {
         }
     }
 
+    func pageAppeared() { pagesUp += 1 }
+    func pageGone() { pagesUp = max(0, pagesUp - 1) }
+
     func request(_ item: PurchaseItem) {
-        guard !isBusy else { return }
+        guard canStart(item) else { return }
+        notice = nil
+        page = PurchasePageRequest.of(item)
+    }
+
+    func confirm(_ item: PurchaseItem) {
+        guard canStart(item) else { return }
+        Task { await buy(item) }
+    }
+
+    private func canStart(_ item: PurchaseItem) -> Bool {
+        guard !isBusy else { return false }
         guard let product = products[PurchaseCatalog.productID(item)] else {
             notice = PurchaseNotice(kind: .failure, title: "Not available", lines: [catalogError ?? "This is not available right now. Try again later."])
-            return
+            return false
         }
         if PurchaseCatalog.isConsumable(item), StoreSession.shared.isServerBacked, !StoreSession.shared.canSpend {
             notice = PurchaseNotice(kind: .info, title: "Connect first", lines: ["Gold and the Season Pass are kept on your account. Connect to the internet, then try again."])
             Task { await StoreSession.shared.load() }
-            return
+            return false
         }
-        Task { await buy(item) }
+        return true
     }
 
     func request(_ item: PurchaseItem, leaving close: (() -> Void)?) {
@@ -204,6 +246,7 @@ final class PurchaseManager {
         let fresh = EntitlementSnapshot(owned: owned, plusExpires: plusEnd, plusGraceUntil: await graceEnd())
         entitlements.apply(fresh, storeAnswered: storeAnswered)
         SeasonModel.shared.plus = entitlements.isPlus
+        if entitlements.isPlus, let piece = SupporterClub.current() { SeasonModel.shared.grantOwned(piece.item.id) }
         await grantPerks(owned, receipts: receipts)
     }
 

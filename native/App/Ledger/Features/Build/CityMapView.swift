@@ -19,38 +19,57 @@ struct CityMapView: View {
     var choose: ((CityPlaceChoice) -> Void)? = nil
     var panelHeader: AnyView? = nil
     var topInset: CGFloat = 0
+    var focus: String? = nil
     @Environment(GameStore.self) private var store
     @State private var filter: CityMapFilter = .all
+    @State private var layer: CityLayer?
     @State private var listed = false
     @State private var selection: String?
     @State private var aim = CityMapAim()
+    @State private var drawn: CityMapScene?
 
     var body: some View {
         let hour: Int = Calendar.current.component(.hour, from: Date())
         let held: CityMapSummary? = store.cityMapSummary(key)
+        let job: CitySceneJob? = held.flatMap { store.citySceneJob(key, summary: $0, filter: filter, need: need, hour: hour, layer: layer) }
         ZStack(alignment: .top) {
-            if let held, let scene = store.cityScene(key, summary: held, filter: filter, need: need, hour: hour) {
+            if let held, let scene = drawn ?? CitySceneKeep.scene(key) {
                 if listed {
                     CityPlaceList(summary: held, filter: filter, need: need, top: topInset + MB.Space.touch) { (id: String) in show(id) }
                 } else {
                     CityMapSurface(scene: scene, selection: selection, aim: aim) { (id: String?) in pick(id) }
                         .accessibilityLabel("City map")
                 }
-                CityFilterRow(filter: $filter, listed: $listed)
-                    .padding(.top, topInset)
+                VStack(spacing: 0) {
+                    CityFilterRow(filter: $filter, listed: $listed)
+                    if !listed { CityLayerRow(layer: $layer) }
+                }
+                .padding(.top, topInset)
                 if !listed {
-                    CityBottomPanel(summary: held, selection: $selection, header: panelHeader, choose: choose)
+                    CityBottomPanel(summary: held, selection: $selection, legend: layer.flatMap(CityMapText.legend), header: panelHeader, choose: choose)
                         .frame(maxHeight: .infinity, alignment: .bottom)
                 }
             }
         }
         .mbPlayerStyle(PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()))
         .mbLive(topics: [.city(key.text)], screen: .other) { await CityShared.shared.load(key) }
+        .task(id: job?.stamp) {
+            guard let job, let made = await CitySceneKeep.refresh(key, job: job) else { return }
+            drawn = made
+        }
+        .onChange(of: key) { drawn = nil }
         .task(id: key) {
-            aim = CityMapAim(placeID: firstOwn(), serial: aim.serial + 1)
+            selection = focus ?? selection
+            aim = CityMapAim(placeID: focus ?? firstOwn(), serial: aim.serial + 1)
             store.act { (e: inout GameEngine) in e.settleCity() }
             await CityShared.shared.load(key)
-            if CityShared.shared.town(key) != nil { await CityShared.shared.register(store) }
+            if CityShared.shared.town(key) != nil {
+                await CityShared.shared.register(store)
+                await store.cityRelink(key)
+            }
+        }
+        .onChange(of: focus) { _, new in
+            if let new { show(new) }
         }
     }
 
@@ -86,6 +105,22 @@ struct CityFilterRow: View {
             .padding(.horizontal, MB.Space.page)
         }
         .padding(.vertical, MB.Space.xs)
+    }
+}
+
+struct CityLayerRow: View {
+    @Binding var layer: CityLayer?
+
+    var body: some View {
+        MBHScroll {
+            HStack(spacing: MB.Space.s) {
+                ForEach(CityLayer.allCases) { (l: CityLayer) in
+                    BuildChip(title: CityMapText.layer(l), selected: l == layer, identifier: "city-layer-\(l.rawValue)") { layer = layer == l ? nil : l }
+                }
+            }
+            .padding(.horizontal, MB.Space.page)
+        }
+        .padding(.bottom, MB.Space.xs)
     }
 }
 
@@ -163,6 +198,7 @@ struct CityPlaceList: View {
 struct CityBottomPanel: View {
     var summary: CityMapSummary
     @Binding var selection: String?
+    var legend: String?
     var header: AnyView?
     var choose: ((CityPlaceChoice) -> Void)?
     @Environment(\.mbPalette) private var palette
@@ -170,7 +206,9 @@ struct CityBottomPanel: View {
     var body: some View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: MBLandShape.sheet, topTrailingRadius: MBLandShape.sheet, style: .continuous)
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            if let read = summary.read, let id = selection, let place = read.place(id) {
+            if let id = selection, id.hasPrefix("walker|") {
+                CityWalkerCard(selection: id) { selection = nil }
+            } else if let read = summary.read, let id = selection, let place = read.place(id) {
                 CityPlacePanel(summary: summary, place: place, choose: choose) { selection = nil }
             } else {
                 overview
@@ -190,6 +228,9 @@ struct CityBottomPanel: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("city-counts")
+        if let legend {
+            BuildNote(text: legend).accessibilityIdentifier("city-legend")
+        }
         if !summary.shared { BuildNote(text: "Showing your own places and rentals. Other players appear when the city is online.") }
         header
     }

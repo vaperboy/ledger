@@ -1,25 +1,20 @@
 import CoreGraphics
 
 enum CityMapTones {
-    static let ground: UInt32 = 0xD5E4C3
-    static let road: UInt32 = 0x6E737A
+    static let ground: UInt32 = 0x739F51
+    static let road: UInt32 = 0x55595F
     static let pavement: UInt32 = 0xD9D4C7
     static let lineWhite: UInt32 = 0xF4F4F0
     static let lineYellow: UInt32 = 0xF2C230
     static let cycle: UInt32 = 0xB65A4A
     static let stop: UInt32 = 0xE5382B
     static let go: UInt32 = 0x3FCF6A
-    static let grass: [UInt32] = [0xCBDDB6, 0xDCE9CB]
-    static let tuft: UInt32 = 0x8FAE74
-    static let flowers: [UInt32] = [0xF7F3E8, 0xF2D25A, 0xE79AB0]
-    static let path: UInt32 = 0xE4D8B8
+    static let tuft: UInt32 = 0x4F7C38
     static let block: UInt32 = 0xE6E0D2
-    static let suburbBlock: UInt32 = 0xCFE0BC
-    static let water: UInt32 = 0x8EC3DB
     static let bridge: UInt32 = 0xE9E1D0
-    static let fields: [UInt32] = [0xE7D58E, 0xB9D491, 0xCBB98A, 0xA5C98A]
-    static let plot: UInt32 = 0xD9C28A
-    static let plotLine: UInt32 = 0xE87828
+    static let mown: UInt32 = 0xA6C766
+    static let mownStripe: UInt32 = 0xB4D272
+    static let plotLine: UInt32 = 0xFFA51F
     static let paving: UInt32 = 0xCDC8BD
     static let coats: [UInt32] = [0x2F5D8C, 0xA33D34, 0x2E6B45, 0x3A3A44]
     static let flat: UInt32 = 0xE9E6DD
@@ -60,4 +55,26 @@ enum CityMapTones {
         }
         return CGColor(srgbRed: min(max(r, 0), 255) / 255, green: min(max(g, 0), 255) / 255, blue: min(max(b, 0), 255) / 255, alpha: alpha)
     }
+}
+
+enum CityLandTones {
+    static let meadow: [UInt32] = [0x6C9B4C, 0x86B161, 0x5E8C45, 0x94B866]
+    static let forestFloor: UInt32 = 0x4A7340
+    static let crops: [UInt32] = [0xC9B14E, 0x8FB04A, 0xD8C46A, 0x6F9A3E, 0xA98F52, 0xB7BE58]
+    static let furrows: [UInt32] = [0xA88F38, 0x6E9035, 0xB7A34C, 0x52782C, 0x866C3A, 0x93993E]
+    static let hedge: UInt32 = 0x3F6B33
+    static let beach: UInt32 = 0xDCCF9E
+    static let rock: UInt32 = 0x9B9A8C
+    static let shallows: UInt32 = 0x4F9CB0
+    static let water: UInt32 = 0x34789C
+    static let deep: UInt32 = 0x26607F
+    static let ripple: UInt32 = 0x9CCBDA
+    static let paving: UInt32 = 0xB9B5A8
+    static let square: UInt32 = 0xC9C2B0
+    static let asphalt: UInt32 = 0x8A8D90
+    static let stripe: UInt32 = 0xE9E9E2
+    static let lawn: UInt32 = 0x5F9447
+    static let soil: UInt32 = 0x8D7450
+    static let flower: [UInt32] = [0xF2E9D8, 0xE7C04A, 0xD9708A]
+    static let gravel: UInt32 = 0xD6C9A4
 }

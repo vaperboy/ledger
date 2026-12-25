@@ -18,6 +18,8 @@ public extension GameEngine {
 
     var canOpenLocations: Bool { levelOpen(.chain) }
 
+    func settlingLocations(companyID: Int) -> [(building: AssetRef, known: Double)] { Stores.settling(state, businessID: companyID) }
+
     @discardableResult
     mutating func openLocation(companyID: Int, cityID: String, listing: CompanySetup.Listing, buy: Bool = false) -> CompanySetup.PremisesResult {
         guard canOpenLocations else { return .bad }
@@ -34,6 +36,28 @@ public extension GameEngine {
     mutating func closeLocation(companyID: Int, building: AssetRef) -> Result<BusinessLocations.ClosurePlan, BusinessLocations.CloseRefusal> {
         var r: Result<BusinessLocations.ClosurePlan, BusinessLocations.CloseRefusal> = .failure(.notALocation)
         update { s, _, _ in r = BusinessLocations.close(&s, businessID: companyID, building: building) }
+        return r
+    }
+}
+
+public extension GameEngine {
+    func storeNeed(companyID: Int) -> StorePlans.Need? { StorePlans.need(state, companyID: companyID, data: data) }
+
+    func storeSites(companyID: Int) -> [StorePlans.Site] { StorePlans.sites(state, companyID: companyID, data: data) }
+
+    func storePreparation(companyID: Int, site: StorePlans.Site, pace: Stores.FitOutPace) -> StorePlans.Preparation? {
+        StorePlans.preparation(state, companyID: companyID, site: site, pace: pace, data: data)
+    }
+
+    func storeForecast(companyID: Int, site: StorePlans.Site, choices: StorePlans.Choices, purchase: StoreForecast.Purchase? = nil) -> StoreForecast? {
+        StoreForecast.make(state, companyID: companyID, site: site, choices: choices, purchase: purchase, data: data)
+    }
+
+    @discardableResult
+    mutating func openStore(companyID: Int, site: StorePlans.Site, choices: StorePlans.Choices) -> CompanySetup.PremisesResult {
+        guard canOpenLocations else { return .bad }
+        var r = CompanySetup.PremisesResult.bad
+        update { s, d, _ in r = StorePlans.open(&s, companyID: companyID, site: site, choices: choices, data: d) }
         return r
     }
 }

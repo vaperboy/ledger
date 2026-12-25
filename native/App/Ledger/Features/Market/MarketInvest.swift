@@ -71,11 +71,14 @@ struct InvestSummary: ScreenSummary {
     var weekChange: Double
     var cash: Double
     var starter: MarketUI.Asset?
+    var starterSeries: PriceSeries
 
     var sellable: [MarketUI.Position] { InvestFigures.sellable(positions) }
 
     static func make(_ e: GameEngine) -> InvestSummary {
         let p: MarketUI.Portfolio = MarketData.portfolio(e)
+        let starter: MarketUI.Asset? = p.positions.isEmpty ? MarketData.assets(e).first { (a: MarketUI.Asset) -> Bool in a.kind == .indexFund } : nil
+        let starterKey: String? = starter.flatMap { (a: MarketUI.Asset) -> String? in PriceBook.key(assetID: a.id) }
         let total: Double = max(1, p.positions.reduce(0) { $0 + $1.value })
         var sums: [MarketUI.AssetClass: Double] = [:]
         for pos in p.positions { sums[pos.assetClass, default: 0] += pos.value }
@@ -95,7 +98,7 @@ struct InvestSummary: ScreenSummary {
                              fundManagerMandate: e.fundManager.map { "\($0.mandate.title) mandate" } ?? "", bigMeetingOffer: stake, offers: offers,
                              week: e.state.week, day: e.state.day,
                              weekChange: p.weekMove ?? 0, cash: MarketData.owners(e).first?.cash ?? 0,
-                             starter: p.positions.isEmpty ? MarketData.assets(e).first { (a: MarketUI.Asset) -> Bool in a.kind == .indexFund } : nil)
+                             starter: starter, starterSeries: starterKey.map { (k: String) -> PriceSeries in e.priceSeries(k) } ?? PriceSeries())
     }
 }
 
@@ -122,8 +125,6 @@ struct MarketInvestPage: View {
     @Environment(\.mbPalette) private var palette
     @Environment(\.mbAccent) private var accent
     var open: (MarketRoute) -> Void
-    @State private var ticket: MarketOrderKind?
-    @State private var selling = false
     @State private var picked: Int?
     @State private var range: MarketRange = .month
 
@@ -137,13 +138,11 @@ struct MarketInvestPage: View {
                     figures(s, cur)
                     spread(s)
                 }
-                InvestOffersSection(summary: s, ticket: $ticket)
-                PartnerSharesSection(part: .holdings)
+                InvestOffersSection(summary: s, open: open)
+                PartnerSharesSection(part: .holdings, open: { (s: PartnerSheet) in open(.partner(s)) })
                 fundManager(s)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { trade(s) }
-            .mbSheet(item: $ticket, detent: .full) { (k: MarketOrderKind) in MarketOrderTicket(kind: k).environment(store) }
-            .mbSheet(isPresented: $selling, title: "What to sell", detent: .fit) { sellList(s, cur) }
             .task { await PartnerSharesModel.shared.refresh(online) }
         }
     }
@@ -190,16 +189,17 @@ struct MarketInvestPage: View {
         if let a = s.starter {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 MarketValueRow(label: a.name, change: a.weekChange.map { MarketFormat.percent($0) + " this week" }, trend: a.weekChange ?? 0, detail: nil, detailTrend: 0) {
-                    MBMoney(amount: a.price, currency: cur, role: .dashFigure)
+                    MBMoney(amount: a.price, currency: cur, role: .dashFigure, priced: true)
                 }
-                if a.history.count >= 2 {
-                    MarketCandles(points: a.history, title: a.name + " price chart")
+                let bars: [PriceBar] = MarketRange.year.bars(s.starterSeries)
+                if bars.count >= 2 {
+                    MarketCandles(bars: bars, labels: PriceWords.axis(bars, daily: false), title: a.name + " price chart")
                         .accessibilityIdentifier("invest-market-chart")
                 }
                 Text("You own nothing yet. Your cash to invest is \(cur.compact(s.cash)).")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
-                Button("Buy your first investment") { ticket = .buyAsset(assetID: a.id) }
+                Button("Buy your first investment") { open(.order(.buyAsset(assetID: a.id))) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("invest-first-buy")
             }
@@ -213,7 +213,7 @@ struct MarketInvestPage: View {
     }
 
     private var buyButton: some View {
-        Button("Buy") { ticket = .buyAsset(assetID: nil) }
+        Button("Buy") { open(.order(.buyAsset(assetID: nil))) }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
             .accessibilityIdentifier("invest-buy")
     }
@@ -224,7 +224,7 @@ struct MarketInvestPage: View {
             buyButton
             if !s.positions.isEmpty {
                 Button("Sell") {
-                    if choices.count == 1 { ticket = InvestFigures.sellKind(choices[0]) } else { selling = true }
+                    if choices.count == 1 { open(.order(InvestFigures.sellKind(choices[0]))) } else { open(.sellPick) }
                 }
                 .buttonStyle(MBSecondaryButtonStyle(size: .large))
                 .disabled(choices.isEmpty)
@@ -234,23 +234,6 @@ struct MarketInvestPage: View {
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.s)
         .background(palette.ground)
-    }
-
-    private func sellList(_ s: InvestSummary, _ cur: Currency) -> some View {
-        MBRowStack {
-            ForEach(s.sellable) { (p: MarketUI.Position) in
-                Button {
-                    MBHaptics.play(.select)
-                    selling = false
-                    ticket = InvestFigures.sellKind(p)
-                } label: {
-                    MBRow(title: p.name, subtitle: p.assetClass.word, chevron: true, leading: { MBIconWell(icon: p.assetClass.mbIcon) },
-                          trailing: { MBMoney(amount: p.value, currency: cur, role: .rowFigure) })
-                }
-                .buttonStyle(MBRowButtonStyle())
-                .accessibilityIdentifier("invest-sell-pick-\(p.id)")
-            }
-        }
     }
 
     private func figures(_ s: InvestSummary, _ cur: Currency) -> some View {
@@ -324,6 +307,31 @@ struct MarketInvestPage: View {
     }
 }
 
+struct MarketSellPick: View {
+    @Environment(GameStore.self) var store
+    @State private var chosen: MarketOrderKind?
+
+    var body: some View {
+        if let kind = chosen {
+            MarketOrderTicket(kind: kind)
+        } else if let e = store.engine, let s = store.summary("market.invest", { InvestSummary.make($0) }) {
+            MBRowStack {
+                ForEach(s.sellable) { (p: MarketUI.Position) in
+                    Button {
+                        MBHaptics.play(.select)
+                        chosen = InvestFigures.sellKind(p)
+                    } label: {
+                        MBRow(title: p.name, subtitle: p.assetClass.word, chevron: true, leading: { MBIconWell(icon: p.assetClass.mbIcon) },
+                              trailing: { MBMoney(amount: p.value, currency: e.homeCurrency, role: .rowFigure) })
+                    }
+                    .buttonStyle(MBRowButtonStyle())
+                    .accessibilityIdentifier("invest-sell-pick-\(p.id)")
+                }
+            }
+        }
+    }
+}
+
 struct PositionSummary: ScreenSummary {
     var position: MarketUI.Position?
 
@@ -337,7 +345,6 @@ struct PositionPage: View {
     @Environment(\.mbPalette) private var palette
     var positionID: String
     @State private var next: MarketRoute?
-    @State private var ticket: MarketOrderKind?
     @State private var range: MarketRange = .month
 
     var body: some View {
@@ -357,7 +364,6 @@ struct PositionPage: View {
                 }
                 .mbScreen(title: p.name, subtitle: p.assetClass.word, accent: PhoneApp.market.mbAccent)
                 .navigationDestination(item: $next) { (r: MarketRoute) in MarketDestination(route: r) }
-                .mbSheet(item: $ticket, detent: .full) { (k: MarketOrderKind) in MarketOrderTicket(kind: k).environment(store) }
             } else {
                 MBEmptyState.nothingFound(title: "Nothing held here any more.")
                     .mbScreen(title: "Position", accent: PhoneApp.market.mbAccent)
@@ -384,8 +390,8 @@ struct PositionPage: View {
         var items: [MBFigureItem] = []
         if let u = p.units, u > 0 {
             items.append(MBFigureItem(label: "Units", value: MarketUnits.text(u)))
-            items.append(MBFigureItem(label: "Price now", value: cur.amount(p.value / u)))
-            if p.costKnown { items.append(MBFigureItem(label: "Paid per unit", value: cur.amount(p.cost / u))) }
+            items.append(MBFigureItem(label: "Price now", value: MBMoneyFormat.price(p.value / u, cur).text))
+            if p.costKnown { items.append(MBFigureItem(label: "Paid per unit", value: MBMoneyFormat.price(p.cost / u, cur).text)) }
         } else {
             items.append(MBFigureItem(label: "Kind", value: p.assetClass.word))
             if !p.symbol.isEmpty { items.append(MBFigureItem(label: "Detail", value: p.symbol)) }
@@ -415,16 +421,16 @@ struct PositionPage: View {
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .accessibilityIdentifier("position-manage")
             } else if p.sellable, p.assetClass == .privateEquity, let id = Int(p.id.split(separator: ":").last ?? "") {
-                Button("Sell") { ticket = .fundSale(fundID: id) }
+                Button("Sell") { next = .order(.fundSale(fundID: id)) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .accessibilityIdentifier("position-sell")
             } else if p.sellable {
-                Button("Sell") { ticket = .sellPosition(positionID: p.id) }
+                Button("Sell") { next = .order(.sellPosition(positionID: p.id)) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .accessibilityIdentifier("position-sell")
             }
             if let a = p.assetID {
-                Button("Buy more") { ticket = .buyAsset(assetID: a) }
+                Button("Buy more") { next = .order(.buyAsset(assetID: a)) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .large))
                     .accessibilityIdentifier("position-buy-more")
             }

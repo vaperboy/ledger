@@ -201,31 +201,3 @@ extension InsuranceClaim {
         return claim
     }
 }
-
-public enum CoverLimits {
-    static let propertyFloor = 100_000.0
-    static let activityFloor = 250_000.0
-
-    public static func insuredAmount(_ co: Company, product: String, _ w: World) -> Double {
-        let size = max(1, co.size)
-        let currency = w.currency(co)
-        if product == "stock" { return jsRound(max(0, co.inventory)) }
-        if product == "prop" {
-            let owned = w.state.locations(ofBusiness: co.id).filter { $0.owned }.reduce(0) { $0 + $1.value }
-            return jsRound(max(currency.scaledPrice(propertyFloor) * size, CompanyFigures.equipmentBookValue(co, in: w.state) + co.inventory + owned))
-        }
-        let yearRevenue = co.activity.year["rev"] ?? 0
-        return jsRound(max(currency.scaledPrice(activityFloor) * size, max(yearRevenue, co.lastWeek.revenue * 52)))
-    }
-
-    @discardableResult
-    public static func claim(_ s: inout GameState, companyID: Int, product: String, title: String, damage: Double, approved: Double, book: String?, data: GameData, insurerMayReduce: Bool = true) -> Double {
-        guard let i = s.companyIndex(companyID) else { return 0 }
-        let co = s.companies[i]
-        let afterInsurer = insurerMayReduce ? Advisers.claimApproved(&s, i, amount: approved) : approved
-        return Claims.file(&s, ClaimDraft(companyID: companyID, product: product, title: title, place: co.name, damage: damage, approved: afterInsurer,
-                                          insured: insuredAmount(co, product: product, World(state: s, data: data)),
-                                          reliability: Advisers.payoutReliability(co), book: book,
-                                          ownFirm: Advisers.ownInsurerFirm(s, co), reducedByInsurer: afterInsurer < approved))
-    }
-}

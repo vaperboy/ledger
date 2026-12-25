@@ -1,71 +1,121 @@
 import XCTest
-import CoreGraphics
 @testable import Ledger
 
 final class BuildingArtTests: XCTestCase {
     private let index = BuildingArtIndex.bundled
 
-    private func image(_ width: Int, _ height: Int) throws -> CGImage {
-        let context = try XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-                                              space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
-        context.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
-        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
-        return try XCTUnwrap(context.makeImage())
+    private func composer() throws -> BuildingComposer { try XCTUnwrap(BuildingComposer.bundled) }
+
+    private func request(_ country: String, style: String?, floors: Int, side: Int = 1, seed: Int = 3) -> BuildingRequest {
+        BuildingRequest(country: country, style: style, floors: floors, floorM2: 70 * floors, side: side, seed: seed)
     }
 
+    private func made(_ composer: BuildingComposer, _ request: BuildingRequest) -> ArtShape {
+        composer.building(request, look: composer.look(request, near: []))
+    }
+
+    private func files(_ art: ArtShape) -> [String] { art.parts.flatMap { [$0.file, $0.mask ?? ""] }.filter { !$0.isEmpty } }
+
+    private func exists(_ file: String) -> Bool { FileManager.default.fileExists(atPath: TileSet.folder + "/" + file) }
+
     func testEveryStyleHasALookForEveryHeightItMayReach() throws {
-        for (country, style) in [("NO", "wooden"), ("NO", "brick"), ("LT", "redbrick"), ("US", "glasstower"), ("KR", "hanok")] {
-            for floors in 1...5 {
-                let sprite = try XCTUnwrap(index.house(country: country, style: style, floors: floors, seed: 3), "\(country) \(style) \(floors)")
-                XCTAssertNotNil(SpriteShelf.shared.image(sprite.name, floors: floors, pixels: 128), sprite.name)
+        let composer = try composer()
+        for style in BuildingComposer.styles.keys.sorted() {
+            for floors in [1, 2, 3, 5, 7, 8, 11, 16, 40] {
+                let art = made(composer, request("NO", style: style, floors: floors))
+                XCTAssertFalse(art.parts.isEmpty, "\(style) \(floors)")
+                XCTAssertTrue(files(art).allSatisfy(exists), "\(style) \(floors) \(files(art).filter { !exists($0) })")
             }
         }
     }
 
-    func testTheCompanyBuildingAndTheStagesAreBundled() {
-        XCTAssertEqual(index.company(trade: "cafe")?.name, "building.trade.cafe")
-        XCTAssertNil(index.company(trade: nil))
-        XCTAssertEqual(index.site(progress: 0)?.name, "building.site.1")
-        XCTAssertEqual(index.site(progress: 0.99)?.name, "building.site.4")
-        XCTAssertEqual(index.sprite("prop.sale")?.name, "prop.sale")
-    }
-
-    func testNeighboursOfTheSameHeightCanDiffer() {
-        let names = Set((0..<12).compactMap { index.house(country: "NO", style: "brick", floors: 4, seed: $0)?.name })
-        XCTAssertGreaterThan(names.count, 1)
+    func testEveryFloorCountIsDrawnAsAsked() throws {
+        let composer = try composer()
+        for floors in 1...20 { XCTAssertEqual(made(composer, request("UK", style: "victorian", floors: floors)).floors, floors) }
     }
 
     func testAddedFloorsMakeThePictureTallerByOneStoreyEach() throws {
-        let sprite = ArtSprite(name: "a", w: 100, h: 200, anchor: [50, 200], storey: 30, cut: 150, floors: 3, min: 2, max: 6)
-        let base = try image(100, 200)
-        XCTAssertEqual(ArtStacker.stacked(base, sprite: sprite, floors: 5)?.height, 260)
-        XCTAssertEqual(ArtStacker.stacked(base, sprite: sprite, floors: 3)?.height, 200)
-        XCTAssertEqual(ArtStacker.stacked(base, sprite: sprite, floors: 2)?.height, 200)
-        XCTAssertEqual(index.shape(sprite, floors: 5).anchorY, 260)
-        XCTAssertEqual(sprite.added(9), 3)
+        let composer = try composer()
+        let low = made(composer, request("FR", style: "haussmann", floors: 3))
+        let high = made(composer, BuildingRequest(country: "FR", style: "haussmann", floors: 4, floorM2: 210, side: 1, seed: 3))
+        XCTAssertEqual(high.height - low.height, BuildingComposer.bay, accuracy: 6)
     }
 
-    func testEveryCutOutIsBundled() {
-        XCTAssertGreaterThan(ArtCatalogue.bundled.sprites.count, 300)
-        for sprite in ArtCatalogue.bundled.sprites {
-            XCTAssertNotNil(ArtIndex.url(sprite.name), sprite.name)
+    func testTheCompanyBuildingAndTheStagesAreBundled() throws {
+        XCTAssertEqual(index.site(progress: 0)?.name, "building.site.1")
+        XCTAssertEqual(index.site(progress: 0.99)?.name, "building.site.4")
+        XCTAssertEqual(index.sprite("prop.sale")?.name, "prop.sale")
+        let composer = try composer()
+        for (trade, entry) in composer.set.trades {
+            if let firm = entry.firm { XCTAssertNotNil(composer.firm(firm, side: 3), trade) }
+            for key in [entry.street, entry.upper].compactMap({ $0 }) {
+                XCTAssertTrue(composer.set.tiles[key] != nil || composer.set.interiors["nordic"]?[key] != nil, "\(trade) \(key)")
+            }
         }
     }
 
-    func testAStyleWithoutPicturesFallsBackToItsStandInOrTheDrawnBox() {
-        XCTAssertNil(index.house(country: "NO", style: "nothing", floors: 3, seed: 1))
+    func testTheCompanyBuildingComesBeforeTheStyle() throws {
+        let composer = try composer()
+        let large = request("NO", style: "brick", floors: 1, side: 5)
+        XCTAssertEqual(composer.company(trade: "cardealer", request: large)?.name.hasPrefix("f|cardealer|"), true)
+        XCTAssertNil(composer.company(trade: "nothing", request: large))
+        XCTAssertNil(composer.company(trade: "cafe", request: large))
+    }
+
+    func testCompaniesGrowWithTheirPlot() throws {
+        let composer = try composer()
+        let small = try XCTUnwrap(composer.firm("supermarket", side: 2))
+        let large = try XCTUnwrap(composer.firm("supermarket", side: 8))
+        XCTAssertGreaterThan(large.width * large.scale, small.width * small.scale)
+    }
+
+    func testATenantAboveTheShopIsShown() throws {
+        let composer = try composer()
+        var asked = request("FR", style: "haussmann", floors: 4)
+        asked.tenants = ["cafe", "dental"]
+        let art = made(composer, asked)
+        XCTAssertTrue(files(art).contains { $0.hasPrefix("cafe.street") })
+        XCTAssertTrue(files(art).contains { $0.contains("dental.upper") })
+    }
+
+    func testNeighboursOfTheSameHeightCanDiffer() throws {
+        let composer = try composer()
+        var near: [BuildingLook] = []
+        for seed in 0..<12 {
+            let look = composer.look(request("NO", style: "brick", floors: 4, seed: seed), near: Array(near.suffix(1)))
+            if let last = near.last {
+                XCTAssertNotEqual(look.tone, last.tone)
+                XCTAssertNotEqual(look.roof, last.roof)
+            }
+            near.append(look)
+        }
+    }
+
+    func testEveryCutOutIsBundled() throws {
+        XCTAssertGreaterThan(SpriteCatalogue.bundled.sprites.count, 10)
+        for sprite in SpriteCatalogue.bundled.sprites {
+            XCTAssertNotNil(ArtIndex.url(sprite.name), sprite.name)
+        }
+        let set = try composer().set
+        let loose: [TileSprite] = Array(set.roofs.values) + set.firms.values.flatMap { $0 } + Array(set.homes.values) + Array(set.cars.values) + Array(set.nature.values)
+        for sprite in loose {
+            XCTAssertTrue(exists(sprite.name(tone: 0)), sprite.name(tone: 0))
+        }
+        for country in ["NO", "CH", "US", "AE", "JP", "LT"] {
+            let land = CityLand.of(country)
+            for key in land.peaks + land.woods { XCTAssertNotNil(set.nature[key], key) }
+            for key in land.trees { XCTAssertTrue(set.nature[key] != nil || index.sprite(key) != nil, key) }
+        }
+    }
+
+    func testAStyleWithoutPicturesFallsBackToItsStandInOrTheDrawnBox() throws {
+        let composer = try composer()
+        XCTAssertFalse(made(composer, request("NO", style: "nothing", floors: 3)).parts.isEmpty)
         XCTAssertNil(index.sprite("building.nothing"))
     }
 
-    func testTheCompanyBuildingComesBeforeTheStyle() throws {
-        XCTAssertEqual(index.company(trade: "cardealer")?.name, "building.trade.cardealer")
-        XCTAssertNil(index.company(trade: "nothing"))
-    }
-
-    func testTheNearestHeightIsUsed() throws {
-        let sprites = [2, 6].map { ArtSprite(name: "building.NO.x.\($0)", w: 256, h: 300, anchor: [128, 300], storey: 30, cut: 200, floors: $0, min: $0, max: $0) }
-        let made = BuildingArtIndex(ArtCatalogue(trades: [:], sprites: sprites))
-        XCTAssertEqual(made.house(country: "NO", style: "x", floors: 3, seed: 5)?.floors, 2)
-        XCTAssertEqual(made.house(country: "NO", style: "x", floors: 9, seed: 4)?.floors, 6)
+    func testABakedPictureIsReadyForTheMap() throws {
+        let art = made(try composer(), request("NO", style: "brick", floors: 4))
+        XCTAssertNotNil(SpriteShelf.shared.image(art, pixels: 128))
     }
 }

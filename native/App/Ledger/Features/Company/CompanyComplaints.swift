@@ -8,12 +8,15 @@ struct CompanyComplaints: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
+    var titled = true
 
     private struct Complaint: Identifiable {
         var id: Int
         var who: String
         var text: String
-        var raw: JSONValue
+        var refund: Double
+        var severity: Int
+        var weeksLeft: Int
     }
 
     private struct Folded {
@@ -30,7 +33,9 @@ struct CompanyComplaints: View {
     }
 
     private var complaintItems: [Complaint] {
-        engine.openComplaints(companyID: company.id).map { Complaint(id: $0["id"].int, who: $0["who"].string, text: $0["t"].string, raw: $0) }
+        engine.complaintItems(companyID: company.id).map {
+            Complaint(id: $0.id, who: $0.who, text: $0.text, refund: $0.refundCost, severity: $0.severity, weeksLeft: $0.weeksLeft)
+        }
     }
 
     @ViewBuilder private var complaints: some View {
@@ -39,47 +44,52 @@ struct CompanyComplaints: View {
         let kept: [Complaint] = folded.values.map { $0.complaint }.filter { !liveIDs.contains($0.id) }
         let all: [Complaint] = (live + kept).sorted { $0.id < $1.id }
         if !all.isEmpty {
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                HStack(spacing: MB.Space.s) {
-                    Text("Complaints").mbText(.cardTitle)
-                    MBBadge(count: live.count)
-                    Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                if titled {
+                    HStack(spacing: MB.Space.s) {
+                        Text("Complaints").mbText(.cardTitle)
+                        MBBadge(count: live.count)
+                        Spacer(minLength: 0)
+                    }
                 }
-                Text("Answer within two weeks").mbText(.caption, color: MB.inkSoft)
                 ForEach(all) { c in
                     mbFold(folded[c.id] != nil, outgoing: block(c), incoming: line(folded[c.id]))
                         .transition(.opacity)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard()
         }
     }
 
     private func block(_ c: Complaint) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(spacing: MB.Space.s) {
-                MBPortrait(face: nil, name: c.who, mood: nil, size: .s, label: c.who, ring: .none)
-                Text(c.who).mbText(.name)
-                Spacer(minLength: 0)
-            }
-            Text(c.text).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: MB.Space.s) {
-                chip(c, .refund, "Refund", "complaint-refund")
-                chip(c, .sorry, "Apologise", "complaint-apologise")
-                chip(c, .ignore, "Ignore", "complaint-ignore")
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            ReviewBubble(who: c.who, text: c.text)
+            Text(c.who + ". " + (c.weeksLeft > 0 ? "Answer within " + c.weeksLeft.weeksText + "." : "Answer now."))
+                .mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+            MBRowStack {
+                choice(c, .refund, "Refund them", "Reputation goes up", engine.currency(for: company).compact(c.refund), .coin, "complaint-refund")
+                choice(c, .sorry, "Apologise", sorryOdds(c.severity), "Free", .team, "complaint-apologise")
+                choice(c, .ignore, "Ignore", "Costs reputation", "", .back, "complaint-ignore")
             }
         }
-        .padding(MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbFixedWell()
     }
 
-    private func chip(_ c: Complaint, _ a: Satisfaction.Answer, _ title: String, _ identifier: String) -> some View {
-        MBChip(title: title, isSelected: picked[c.id] == a) { choose(c, a) }
-            .opacity(picked[c.id] != nil && picked[c.id] != a ? 0.3 : 1)
-            .animation(MBMotion.fade, value: picked[c.id] == nil)
-            .accessibilityIdentifier(identifier)
+    private func sorryOdds(_ severity: Int) -> String {
+        severity <= 1 ? "They likely accept it" : (severity == 2 ? "They may accept it" : "Often not enough")
+    }
+
+    private func choice(_ c: Complaint, _ a: Satisfaction.Answer, _ title: String, _ effect: String, _ cost: String, _ icon: MBIcon, _ identifier: String) -> some View {
+        Button { choose(c, a) } label: {
+            MBRow(title: title, subtitle: effect, leading: { MBIconView(icon, size: MB.Icon.m, color: MB.brass) }, trailing: {
+                Text(cost).mbText(.rowFigure, color: MB.ink)
+            })
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .opacity(picked[c.id] != nil && picked[c.id] != a ? 0.3 : 1)
+        .animation(MBMotion.fade, value: picked[c.id] == nil)
+        .accessibilityIdentifier(identifier)
     }
 
     @ViewBuilder private func line(_ f: Folded?) -> some View {
@@ -108,7 +118,7 @@ struct CompanyComplaints: View {
     }
 
     private func answer(_ c: Complaint, _ a: Satisfaction.Answer) -> Folded {
-        let r = store.act { $0.answerComplaint(companyID: company.id, complaintID: c.raw["id"].int, answer: a) }
+        let r = store.act { $0.answerComplaint(companyID: company.id, complaintID: c.id, answer: a) }
         switch (a, r ?? nil) {
         case (.refund, _):
             let size: MBMoneySize = .s
@@ -128,5 +138,28 @@ struct CompanyComplaints: View {
             MBSound.play(.outcomeBad)
             return Folded(complaint: c, text: "Ignored. Expect a bad review.", good: false)
         }
+    }
+}
+
+struct ReviewBubble: View {
+    var who: String
+    var text: String
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: MB.Space.m) {
+            MBPortrait(face: nil, name: who, mood: nil, size: .m, label: who, ring: .none)
+            Text(text)
+                .mbText(.body, color: MB.picturePlate)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(MB.Space.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(shape.fill(MB.paper))
+                .overlay(shape.strokeBorder(MB.hair, lineWidth: MB.Stroke.hair))
+        }
+    }
+
+    private var shape: UnevenRoundedRectangle {
+        UnevenRoundedRectangle(topLeadingRadius: MB.Radius.card, bottomLeadingRadius: MB.Radius.tick,
+                               bottomTrailingRadius: MB.Radius.card, topTrailingRadius: MB.Radius.card, style: .continuous)
     }
 }

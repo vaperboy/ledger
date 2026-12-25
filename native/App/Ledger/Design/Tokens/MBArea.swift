@@ -20,7 +20,7 @@ enum MBArea: String, CaseIterable, Hashable {
         switch self {
         case .home: return .home
         case .company: return .storefront
-        case .build: return .building
+        case .build: return .worldMap
         case .group: return .group
         case .finance: return .bank
         case .store: return .store

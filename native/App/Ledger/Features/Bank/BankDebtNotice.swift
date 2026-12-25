@@ -2,9 +2,18 @@ import SwiftUI
 
 struct BankDebtNotice: View {
     let summary: HomeDebtSummary
+    @Environment(GameStore.self) private var store
 
     var body: some View {
-        BankWarningCard(title: summary.title, pill: summary.pill, text: summary.warning, identifier: "bank-debt-warning")
+        Button {
+            MBHaptics.play(.tick)
+            store.push(.moneyTrouble, here: true)
+        } label: {
+            BankWarningCard(title: summary.title, pill: summary.pill, text: summary.warning, identifier: "bank-debt-warning")
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityHint("Shows ways out")
     }
 }
 

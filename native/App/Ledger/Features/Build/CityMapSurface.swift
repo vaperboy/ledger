@@ -67,7 +67,8 @@ struct CityMapSurface: UIViewRepresentable {
     @objc func tapped(_ gesture: UITapGestureRecognizer) {
         guard let view, let scene = view.scene else { return }
         let at: CGPoint = gesture.location(in: view.canvas)
-        pick(scene.hit(at, slack: 22 / max(view.zoomScale, 0.1)))
+        let near: String? = view.zoomScale >= 0.9 ? scene.walker(at, slack: 12 / view.zoomScale) : nil
+        pick(near ?? scene.hit(at, slack: 22 / max(view.zoomScale, 0.1)))
     }
 }
 
@@ -87,8 +88,9 @@ final class CityMapScrollView: UIScrollView {
         contentInsetAdjustmentBehavior = .never
         scrollsToTop = false
         maximumZoomScale = 4
-        minimumZoomScale = 0.2
-        tiles.levelsOfDetail = 6
+        minimumZoomScale = 0.02
+        backgroundColor = UIColor(cgColor: CityMapTones.colour(CityMapTones.ground))
+        tiles.levelsOfDetail = 8
         tiles.levelsOfDetailBias = 2
         tiles.contentsScale = UIScreen.main.scale
         tiles.tileSize = CGSize(width: 384 * UIScreen.main.scale, height: 384 * UIScreen.main.scale)
@@ -130,14 +132,15 @@ final class CityMapScrollView: UIScrollView {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard let scene, bounds.width > 0, bounds.height > 0 else { return }
-        minimumZoomScale = max(0.12, min(bounds.width / scene.size.width, bounds.height / scene.size.height))
+        minimumZoomScale = max(bounds.width / scene.size.width, bounds.height / scene.size.height)
         guard let aim = pendingAim else { return }
         pendingAim = nil
         let first: Bool = aimed < 0
         aimed = aim.serial
-        if first { zoomScale = min(max(bounds.width / 330, minimumZoomScale), 1.5) }
-        let target: CGPoint = aim.placeID.flatMap { scene.centre($0) } ?? scene.point(1, 1)
-        if let id = aim.placeID, scene.centre(id) != nil, zoomScale < 1.6 { zoomScale = 1.8 }
+        let opening: CGFloat = max(CGFloat(CityMapMetrics.opening) * bounds.width / 390, minimumZoomScale)
+        if first { zoomScale = opening }
+        let target: CGPoint = aim.placeID.flatMap { scene.centre($0) } ?? scene.heart
+        if !first && aim.placeID != nil && zoomScale < 1.6 { zoomScale = 1.8 }
         let offset = CGPoint(x: target.x * zoomScale - bounds.width / 2, y: target.y * zoomScale - bounds.height * 0.42)
         let limit = CGPoint(x: max(0, contentSize.width - bounds.width), y: max(0, contentSize.height - bounds.height))
         setContentOffset(CGPoint(x: min(max(offset.x, 0), limit.x), y: min(max(offset.y, 0), limit.y)), animated: false)

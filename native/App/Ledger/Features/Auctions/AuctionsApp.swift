@@ -3,8 +3,6 @@ import Countries
 import Simulation
 import OnlineLogic
 
-struct OpenAuction: Identifiable, Equatable { var id: String }
-
 struct AuctionStance: Equatable {
     var text: String
     var state: MBStatusPill.State
@@ -67,8 +65,8 @@ struct AuctionsApp: View {
     private let session = StoreSession.shared
     @DayKept("auctions") private var tab: Part = .live
     @State private var rarity: BoxRarity?
-    @State private var listing: ArtifactItem?
-    @State private var opened: OpenAuction?
+    var open: (String) -> Void
+    var list: (ArtifactItem) -> Void
     @State private var summary = AuctionsSummary()
     @State private var marks: [String: AuctionMark]?
     @State private var scrolling = false
@@ -91,16 +89,9 @@ struct AuctionsApp: View {
             }
         }
         .environment(\.mbAccent, accent)
-        .mbSheet(item: $listing, title: { _ in "Put it up for auction" }, detent: .fit) { (item: ArtifactItem) in
-            ListingCard(item: item) { (listed: Bool) in
-                if listed { tab = .mine }
-                listing = nil
-            }
-        }
-        .mbSheet(item: $opened, detent: .full) { (o: OpenAuction) in AuctionPopup(auctionID: o.id, onDone: { opened = nil }) }
         .task {
             await session.load()
-            if let id = store.takeAuctionListing(), let item = session.state.cabinet.items.first(where: { (i: ArtifactItem) -> Bool in i.id == id }) { listing = item }
+            if let id = store.takeAuctionListing(), let item = session.state.cabinet.items.first(where: { (i: ArtifactItem) -> Bool in i.id == id }) { list(item) }
             await session.refreshAuctions()
             while !Task.isCancelled {
                 refresh()
@@ -140,9 +131,9 @@ struct AuctionsApp: View {
                         if session.auctions == nil {
                             ForEach(0..<4, id: \.self) { (_: Int) in MBSkeletonCard(kind: .half) }
                         } else if t == .live {
-                            LiveAuctionsList(summary: summary, rarity: $rarity, opened: $opened)
+                            LiveAuctionsList(summary: summary, rarity: $rarity, open: open)
                         } else {
-                            MyAuctionsList(summary: summary, opened: $opened, listing: $listing)
+                            MyAuctionsList(summary: summary, open: open, list: list)
                         }
                     }
                     .padding(.horizontal, MB.Space.page)
@@ -330,7 +321,7 @@ struct AuctionLiveCard: View {
 struct LiveAuctionsList: View {
     var summary: AuctionsSummary
     @Binding var rarity: BoxRarity?
-    @Binding var opened: OpenAuction?
+    var open: (String) -> Void
     @Environment(GameStore.self) private var store
     private let session = StoreSession.shared
     @Environment(\.dynamicTypeSize) private var type
@@ -383,7 +374,7 @@ struct LiveAuctionsList: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.page, alignment: .top), count: type.isAccessibilitySize ? 1 : 2),
                           alignment: .leading, spacing: MB.Space.stageSide) {
                     ForEach(Array(list.enumerated()), id: \.element.id) { (index: Int, c: AuctionCardInfo) in
-                        Button { MBHaptics.play(.tick); opened = OpenAuction(id: c.id) } label: { AuctionLiveCard(card: c, currency: store.engine?.homeCurrency) }
+                        Button { MBHaptics.play(.tick); open(c.id) } label: { AuctionLiveCard(card: c, currency: store.engine?.homeCurrency) }
                             .buttonStyle(MBPressStyle())
                             .mbLivePulse(pulsing.contains(c.id))
                             .marketShelf(index)
@@ -399,8 +390,8 @@ struct LiveAuctionsList: View {
 
 struct MyAuctionsList: View {
     var summary: AuctionsSummary
-    @Binding var opened: OpenAuction?
-    @Binding var listing: ArtifactItem?
+    var open: (String) -> Void
+    var list: (ArtifactItem) -> Void
     @Environment(GameStore.self) private var store
     private let session = StoreSession.shared
 
@@ -428,7 +419,7 @@ struct MyAuctionsList: View {
                         .mbText(.body, color: MB.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
-                    AuctionSellGrid(items: items) { (item: ArtifactItem) in listing = item }
+                    AuctionSellGrid(items: items) { (item: ArtifactItem) in list(item) }
                 }
             }
             Text("Pick a piece from what you own. Pieces bound to your account cannot be sold.").mbText(.caption, color: MB.inkSoft)
@@ -451,7 +442,7 @@ struct MyAuctionsList: View {
                 MBCardSection(title: title, trailing: { Text("\(list.count)").mbText(.caption, color: MB.inkSoft) }) {
                     MBRowStack {
                         ForEach(list) { (c: AuctionCardInfo) in
-                            Button { MBHaptics.play(.tick); opened = OpenAuction(id: c.id) } label: { AuctionMineRow(card: c, currency: store.engine?.homeCurrency) }
+                            Button { MBHaptics.play(.tick); open(c.id) } label: { AuctionMineRow(card: c, currency: store.engine?.homeCurrency) }
                                 .buttonStyle(MBRowButtonStyle())
                                 .transition(.move(edge: .top).combined(with: .opacity))
                         }
@@ -606,6 +597,7 @@ struct AuctionPopup: View {
         }
         .mbSheetFooter { footer(auction) }
         .task { await watchBids() }
+        .mbLive(topics: [.auctions], screen: .auctions) { await session.refreshAuctions() }
     }
 
     @ViewBuilder private func page(_ a: Auction) -> some View {
@@ -640,6 +632,7 @@ struct AuctionPopup: View {
                     if let b = a.buyNow { Text("Buy now " + (a.canBuyNow(at: now) ? session.money(b) : "gone")).mbText(.caption, color: MB.inkSoft) }
                 }
             }
+            AveragePriceLine(read: store.engine?.averagePrice(artifact: a.item.defID), money: { (v: Double) -> String in session.money(Int(v.rounded())) })
             AuctionLadder(rungs: rungs(a, now: now), meID: GoldVault.meID, currency: currency, startText: session.money(a.startPrice)).equatable()
             if live { bidControls(a, now: now) }
         }

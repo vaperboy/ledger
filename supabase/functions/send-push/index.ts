@@ -23,7 +23,7 @@ async function providerToken(): Promise<string> {
   return cached.jwt;
 }
 
-type Row = { id: number; user_id: string; category: string; title: string; body: string };
+type Row = { id: number; user_id: string; category: string; title: string; body: string; page: string | null };
 type Device = { token: string; environment: string; categories: string[] };
 
 const rest = (path: string, init: RequestInit = {}): Promise<Response> =>
@@ -47,7 +47,7 @@ async function push(device: Device, row: Row): Promise<number> {
       "apns-push-type": "alert",
       "apns-priority": "10",
     },
-    body: JSON.stringify({ aps: { alert: { title: row.title, body: row.body }, sound: "default" }, category: row.category }),
+    body: JSON.stringify({ aps: { alert: { title: row.title, body: row.body }, sound: "default" }, category: row.category, page: row.page ?? undefined }),
   });
   await res.body?.cancel();
   return res.status;

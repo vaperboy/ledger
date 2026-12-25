@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor
 final class MBStatesTests: XCTestCase {
     func testFortyDrawings() {
-        XCTAssertEqual(MBIcon.emptyDrawings.count, 40)
+        XCTAssertEqual(MBIcon.emptyDrawings.count, 37)
         for icon in MBIcon.emptyDrawings {
             XCTAssertNotNil(icon.glyph, "\(icon)")
             XCTAssertEqual(icon.viewBox, CGSize(width: 120, height: 80), "\(icon)")

@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Production
 import Countries
 import Finance
 
@@ -20,6 +21,7 @@ public enum Luxury {
         public var growth: Double
         public var volatility: Double
         public var art: String = ""
+        public var brand: String = ""
         public var monthlyUpkeep: Double { upkeep * price / 12 }
         public var trend: String { growth >= 0.04 ? "Usually rises" : growth > 0 ? "Holds its value" : growth > -0.06 ? "Loses some value" : "Loses value fast" }
     }
@@ -33,7 +35,7 @@ public enum Luxury {
     public static let categories: [Category] = book["categories"].array.map { c in
         Category(id: c["id"].string, name: c["name"].string, items: c["items"].array.map {
             Item(id: $0["id"].string, category: c["id"].string, name: $0["name"].string, detail: $0["detail"].string, price: $0["price"].double,
-                 upkeep: $0["upkeep"].double, growth: $0["growth"].double, volatility: $0["volatility"].double, art: $0["art"].string)
+                 upkeep: $0["upkeep"].double, growth: $0["growth"].double, volatility: $0["volatility"].double, art: $0["art"].string, brand: $0["brand"].string)
         })
     }
     public static let pictureCategories: Set<String> = ["cars", "yachts", "jets"]
@@ -68,12 +70,21 @@ public enum Luxury {
     public static func pieces(_ s: GameState) -> [Piece] {
         record(s).compactMap { x in
             guard let it = item(x["k"].string) else { return nil }
-            return Piece(id: x["id"].int, item: it, paid: x["price"].double, value: x["val"].double, week: x["w"].int, companyID: x["co"].int, bookValue: x["bv"].double,
+            return Piece(id: x["id"].int, item: it, paid: x["price"].double, value: worth(s, x), week: x["w"].int, companyID: x["co"].int, bookValue: x["bv"].double,
                          use: x["use"].string, until: x["until"].int, weeklyIncome: weeklyIncome(x, it, s))
         }
     }
 
-    public static func personalValue(_ s: GameState) -> Double { record(s).filter { $0["co"].int == 0 }.reduce(0) { $0 + $1["val"].double } }
+    public static func personalValue(_ s: GameState) -> Double { record(s).filter { $0["co"].int == 0 }.reduce(0) { $0 + worth(s, $1) } }
+
+    static func marketFactor(_ s: GameState, _ itemID: String) -> Double { ItemMarket.factor(s, ItemMarket.luxuryKey(itemID), countryCode: s.homeCountryCode) }
+
+    static func worth(_ s: GameState, _ x: JSONValue) -> Double {
+        let factor = marketFactor(s, x["k"].string)
+        return factor == 1 ? x["val"].double : jsRound(x["val"].double * factor)
+    }
+
+    public static func marketPrice(_ s: GameState, _ it: Item) -> Double { jsRound(it.price * marketFactor(s, it.id)) }
     public static func upkeepPerMonth(_ s: GameState) -> Double { pieces(s).reduce(0) { $0 + $1.item.monthlyUpkeep * ($1.paid / max(1, $1.item.price)) } }
 
     public enum Result: Equatable, Sendable { case ok, notEnoughCash, unknownItem, notPossible }
@@ -83,12 +94,13 @@ public enum Luxury {
     @discardableResult
     public static func buy(_ s: inout GameState, itemID: String, price: Double? = nil) -> Result {
         guard let it = item(itemID) else { return .unknownItem }
-        let p = jsRound(price ?? it.price)
+        let p = jsRound(price ?? marketPrice(s, it))
         if s.cash < p { return .notEnoughCash }
         Payments.playerPays(&s, p, label: "Bought: \(it.name)")
         var list = record(s)
-        list.append(.object(["id": .number(Double(s.makeID())), "k": .string(it.id), "price": .number(p), "val": .number(max(p, it.price)), "w": .number(Double(s.week))]))
+        list.append(.object(["id": .number(Double(s.makeID())), "k": .string(it.id), "price": .number(p), "val": .number(max(jsRound(p / marketFactor(s, it.id)), it.price)), "w": .number(Double(s.week))]))
         save(&s, list)
+        GoodsMarket.bought(&s, GoodID(rawValue: ItemMarket.luxuryKey(it.id)), s.homeCountryCode, units: 1)
         return .ok
     }
 
@@ -100,12 +112,14 @@ public enum Luxury {
     @discardableResult
     public static func buyThroughCompany(_ s: inout GameState, itemID: String, companyID: Int) -> Result {
         guard let it = item(itemID), let i = s.companyIndex(companyID), companiesThatCanBuy(s, itemID: itemID).contains(where: { $0.id == companyID }) else { return .notPossible }
-        if s.cash < it.price { return .notEnoughCash }
-        Payments.companyPays(&s, companyID: companyID, amount: it.price, category: nil, label: "Bought: \(it.name)")
+        let price = marketPrice(s, it)
+        if s.cash < price { return .notEnoughCash }
+        Payments.companyPays(&s, companyID: companyID, amount: price, category: nil, label: "Bought: \(it.name)")
         var list = record(s)
-        list.append(.object(["id": .number(Double(s.makeID())), "k": .string(it.id), "price": .number(it.price), "val": .number(it.price), "w": .number(Double(s.week)),
-                             "co": .number(Double(companyID)), "bv": .number(it.price)]))
+        list.append(.object(["id": .number(Double(s.makeID())), "k": .string(it.id), "price": .number(price), "val": .number(it.price), "w": .number(Double(s.week)),
+                             "co": .number(Double(companyID)), "bv": .number(price)]))
         save(&s, list)
+        GoodsMarket.bought(&s, GoodID(rawValue: ItemMarket.luxuryKey(it.id)), s.homeCountryCode, units: 1)
         syncBookValues(&s)
         return .ok
     }
@@ -116,7 +130,8 @@ public enum Luxury {
         guard let at = list.firstIndex(where: { $0["id"].int == pieceID }), let it = item(list[at]["k"].string) else { return 0 }
         let x = list[at]
         if x["use"].string == "museum" && x["until"].int > s.week { return 0 }
-        let get = jsRound(x["val"].double * (1 - sellFee))
+        let get = jsRound(worth(s, x) * (1 - sellFee))
+        GoodsMarket.produced(&s, GoodID(rawValue: ItemMarket.luxuryKey(it.id)), s.homeCountryCode, units: 1)
         list.remove(at: at)
         save(&s, list)
         if x["co"].int != 0, let i = s.companyIndex(x["co"].int) {

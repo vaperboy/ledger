@@ -49,4 +49,9 @@ public enum BuildingDetail {
     public static let receipt = "ref"
     public static let receiptCompany = "rc"
     public static let cityPlace = "cpl"
+    public static let fitReady = "fitw"
+    public static let movingIn = "mvin"
+    public static let homeTeam = "hmtm"
+    public static let look = "blk"
+    public static let cityMoved = "cpm"
 }

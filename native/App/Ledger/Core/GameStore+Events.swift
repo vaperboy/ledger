@@ -30,7 +30,7 @@ extension GameStore {
     }
 
     func postSeriousEvents() {
-        guard let e = engine, tutorialStep == nil, dayReport == nil, recap == nil, !isDayTurning, let ctx = eventContext(.day) else { return }
+        guard let e = engine, tutorialStep == nil, dayReport == nil, !isDayTurning, let ctx = eventContext(.day) else { return }
         for q in e.queuedEvents where q.severity == .serious && q.message.isOwnerAddressed && q.message.status == "open" {
             guard postedSerious.insert(q.message.id).inserted else { continue }
             post(MBSeriousDecisionEvents.build(q.message, ctx))
@@ -90,16 +90,21 @@ extension GameStore {
 
     func postCelebrations(_ list: [Celebration]) {
         for c in list {
-            var shown: Celebration = c
-            if c.kind == "trophy", let gold = MBRewardEvents.rollParts(c.reward)?.value, c.reward.hasSuffix("gold") {
-                StoreSession.shared.receiveMilestoneGold(c.title, gold)
-                if !StoreSession.shared.paysMilestoneGold {
-                    shown.reward = ""
-                    shown.detail += " Your gold arrives with the next server update."
-                }
-            }
-            postSource(.celebration(shown))
+            postSource(.celebration(settleCelebration(c)))
         }
+    }
+
+    @discardableResult
+    func settleCelebration(_ c: Celebration) -> Celebration {
+        var shown: Celebration = c
+        if c.kind == "trophy", let gold = MBRewardEvents.rollParts(c.reward)?.value, c.reward.hasSuffix("gold") {
+            StoreSession.shared.receiveMilestoneGold(c.title, gold)
+            if !StoreSession.shared.paysMilestoneGold {
+                shown.reward = ""
+                shown.detail += " Your gold arrives with the next server update."
+            }
+        }
+        return shown
     }
 
     var showsGameOverPage: Bool {

@@ -80,7 +80,7 @@ struct MBDecisionCard: View {
 
     @ViewBuilder private var factsLine: some View {
         if !summary.facts.isEmpty {
-            Text(summary.facts).mbText(.caption, color: MB.inkSoft).lineLimit(answersFirst ? 2 : 3).fixedSize(horizontal: false, vertical: true)
+            Text(summary.facts).mbText(.caption, color: MB.inkSoft).lineLimit(answersFirst ? 4 : 3).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("home-decision-facts")
         }
     }

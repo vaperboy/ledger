@@ -61,15 +61,46 @@ public enum OpeningChecklist {
                 out.append(Item(id: "eq:\(e.id)", title: e.name, isDone: done, detail: done ? "" : "From \(w.currency(co).amount(price))", cost: price))
             }
         }
+        if FarmFactory.handles(bd.id) {
+            let missing = FarmFactory.missingRecipes(w.state, co)
+            let cost = FarmFactory.lineCost(w.state, co)
+            out.append(Item(id: "line", title: "Production line", isDone: missing.isEmpty, detail: missing.isEmpty ? "" : "From \(w.currency(co).amount(cost))", cost: cost))
+        }
         out += RentalFinance.checklist(co, bd, w)
         out += SpecialFamilies.checklist(co, bd, w)
+        if let need = CompanySetup.minimumTeam(co, bd) {
+            let have: Int = w.state.staff(of: co).filter { $0.role == need.role }.count
+            let role: String = (w.catalog.tables.roles[need.role]?.name ?? need.role).lowercased()
+            let done: Bool = have >= need.count
+            out.append(Item(id: "team", title: "Team", isDone: done,
+                            detail: need.count == 0 ? "You cover it" : (done ? "\(have) hired as \(role)" : "\(need.count - have) more as \(role)")))
+        }
         let stock = openingStockCost(co, bd, w)
         if stock > 0 {
-            let ok = w.state.cash >= stock
-            out.append(Item(id: "stockcash", title: "Cash for opening stock", isDone: ok,
-                            detail: ok ? "Ready" : "Needs \(w.currency(co).amount(stock)) in the company", cost: ok ? 0 : stock))
+            let ordered: Bool = stockOrdered(co)
+            let money: String = w.currency(co).amount(stock)
+            out.append(Item(id: "stock", title: "First stock", isDone: ordered,
+                            detail: ordered ? "Ordered" : (w.state.cash >= stock ? "\(money) to order" : "Needs \(money) in the company"), cost: ordered ? 0 : stock))
         }
         return out
+    }
+
+    static let stockOrderedKey = "stockIn"
+
+    static func stockOrdered(_ co: Company) -> Bool { co.inventory > 0 || co.value(CompanyKey.flags)[stockOrderedKey].double != 0 }
+
+    @discardableResult
+    public static func orderStock(_ s: inout GameState, companyIndex i: Int, data: GameData) -> Bool {
+        let co = s.companies[i]
+        guard co.status == .setup, let bd = data.catalog[co.type] else { return false }
+        let stock = openingStockCost(co, bd, World(state: s, data: data))
+        guard stock > 0, !stockOrdered(co), s.cash >= stock else { return false }
+        s.companies[i].inventory += data.marketPurchasing?.buyOpeningGoods(&s, businessID: co.id, data: data) ?? 0
+        var flags = s.companies[i].value(CompanyKey.flags)
+        if flags.isNull { flags = .object([:]) }
+        flags[stockOrderedKey] = .number(1)
+        s.companies[i].set(CompanyKey.flags, flags)
+        return true
     }
 
     public enum OpenResult: Equatable { case ok, missing, needsStockCash(Double) }
@@ -79,14 +110,13 @@ public enum OpeningChecklist {
         let co = s.companies[i]
         guard let bd = data.catalog[co.type] else { return .missing }
         let w = World(state: s, data: data)
-        if items(co, bd, w).contains(where: { !$0.isDone }) { return .missing }
+        let pending: [Item] = items(co, bd, w).filter { !$0.isDone }
+        if let first = pending.first {
+            if pending.count == 1 && first.id == "stock" && s.cash < first.cost { return .needsStockCash(first.cost) }
+            return .missing
+        }
         if bd.family == "venue" && bd.hasTrait("sub") {
             var fm = co.value(CompanyKey.tradeModel); fm["memb"] = .number(bd.normalDemand * 0.18 * (w.city(co)?.demand ?? 1)); s.companies[i].set(CompanyKey.tradeModel, fm)
-        }
-        let stock = openingStockCost(co, bd, w)
-        if stock > 0 {
-            if s.cash < stock { return .needsStockCash(stock) }
-            s.companies[i].inventory += data.marketPurchasing?.buyOpeningGoods(&s, businessID: co.id, data: data) ?? 0
         }
         s.companies[i].status = .open
         s.companies[i].openedWeek = s.week

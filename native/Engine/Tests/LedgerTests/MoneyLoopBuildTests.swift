@@ -83,7 +83,7 @@ final class MoneyLoopBuildTests: XCTestCase {
         for size in [-1000.0, 0.0, 1.0, 1e-6, 1e7] {
             var e = e0
             let a = MoneyLoop.book(e)
-            guard case .success = e.buyPlot(cityID: city, district: "Centre", intendedKind: .house, sizeM2: size) else { continue }
+            guard case .success = e.buyPlot(cityID: city, district: "Centre", intendedKind: .shop, sizeM2: size) else { continue }
             let b = MoneyLoop.book(e)
             XCTAssertLessThanOrEqual(b.worth, a.worth + MoneyLoop.tolerance, "plot size \(size): paid \(MoneyLoop.money(a.cash - b.cash)), net worth rose \(MoneyLoop.money(b.worth - a.worth))")
             XCTAssertLessThanOrEqual(b.cash, a.cash)
@@ -96,7 +96,7 @@ final class MoneyLoopBuildTests: XCTestCase {
         var control = e
         for _ in 0..<35 { control.nextDay() }
         let cash0 = e.state.cash
-        guard case .success(let plot) = e.buyPlot(cityID: city, district: "Centre", intendedKind: .house) else { return XCTFail("no plot") }
+        guard case .success(let plot) = e.buyPlot(cityID: city, district: "Centre", intendedKind: .shop) else { return XCTFail("no plot") }
         let paid = cash0 - e.state.cash
         e.nextDay()
         let band = try XCTUnwrap(e.marketReference(asset: plot))

@@ -14,7 +14,10 @@ func itemAmount(_ v: Double, _ cur: Currency) -> String {
 private struct PriceSheetLoad: Sendable {
     var page: ItemPageData?
     var curve: PriceCurve?
+    var dearTop: Double = 0
 }
+
+private enum PriceSheetPage { case price, parts, menu }
 
 struct ItemPriceSheet: View {
     @Environment(GameStore.self) var store
@@ -38,6 +41,8 @@ struct ItemPriceSheet: View {
     @State private var showMore = false
     @State private var overriding = false
     @State private var pending: PendingAction?
+    @State private var sheetPage: PriceSheetPage = .price
+    @State private var dearTop: Double = 0
 
     private struct PriceExact: Equatable {
         var price: Double
@@ -47,7 +52,12 @@ struct ItemPriceSheet: View {
     var body: some View {
         Group {
             if let page, let cur {
-                content(page, cur)
+                switch sheetPage {
+                case .price: content(page, cur)
+                case .parts: PricePartsPage(companyID: companyID, itemID: itemID, name: page.item.name, price: draft, unitCost: page.unitCost, cur: cur,
+                                                   onBack: { sheetPage = .price }, onSource: { sourceChanged() })
+                case .menu: PriceMenuPage(companyID: companyID, cur: cur, onBack: { sheetPage = .price }, onClose: onClose)
+                }
             } else if loaded {
                 MBEmptyState.nothingFound(title: "This item no longer exists")
             } else {
@@ -80,6 +90,7 @@ struct ItemPriceSheet: View {
                 }
             }
             .coachAnchor(.itemPrice)
+            pageLinks(cur, price: setBy == nil ? draft : pg.item.price)
             moreSection(pg)
             lossBlock(pg, cur)
             stopSelling(pg.item)
@@ -99,54 +110,63 @@ struct ItemPriceSheet: View {
         if let curve, curve.hi > curve.lo {
             let units: Double = unitsFor(curve)
             let weekly: Double = units * (draft - curve.unitCost)
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                if typing {
-                    HStack(spacing: MB.Space.s) {
-                        MBField(text: $typed, prefix: cur.country.currencySymbol, isAmount: true)
-                            .onSubmit { applyTyped(curve, cur) }
-                            .accessibilityIdentifier("item-price-field")
-                        Button("Set price") { applyTyped(curve, cur) }
-                            .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                            .accessibilityIdentifier("item-price-set")
+            HStack(spacing: MB.Space.m) {
+                stepButton(.minus, "Lower the price", -1, curve, cur)
+                VStack(spacing: 0) {
+                    if typing {
+                        HStack(spacing: MB.Space.s) {
+                            MBField(text: $typed, prefix: cur.country.currencySymbol, isAmount: true)
+                                .onSubmit { applyTyped(curve, cur) }
+                                .accessibilityIdentifier("item-price-field")
+                            Button("Set price") { applyTyped(curve, cur) }
+                                .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                                .accessibilityIdentifier("item-price-set")
+                        }
+                    } else {
+                        Button { MBHaptics.play(.tick); typed = PriceInput.text(draft, currency: cur); typing = true } label: {
+                            MBRollingFigure(value: draft, currency: cur, role: .bigFigure, kind: .amount, feedback: false)
+                                .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Type a price")
+                        .accessibilityIdentifier("sales-item-price")
                     }
-                } else {
-                    Button { MBHaptics.play(.tick); typed = PriceInput.text(draft, currency: cur); typing = true } label: {
-                        MBRollingFigure(value: draft, currency: cur, role: .bigFigure, kind: .amount, feedback: false)
-                            .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("Type a price")
-                    .accessibilityIdentifier("sales-item-price")
+                    Text(unit).mbText(.caption, color: MB.inkSoft)
                 }
-                Text(unit).mbText(.caption, color: MB.inkSoft)
+                .frame(maxWidth: .infinity)
+                stepButton(.plus, "Raise the price", 1, curve, cur)
             }
-            PriceDemandCurve(curve: curve, price: draft)
+            PriceCrowdRow(crowd: PriceCrowd(unitsAtCheapest: curve.units(at: curve.lo), units: units, unitsIfDearer: dearerUnits(curve)))
             MBSlider(value: $draft, range: curve.lo...curve.hi, step: ItemPriceWords.step(market: curve.market, cur: cur),
-                     marks: [MBSliderMark(value: curve.unitCost, label: "Cost"), MBSliderMark(value: curve.market, label: "Market")],
+                     marks: [MBSliderMark(value: curve.unitCost, label: "Cost"), MBSliderMark(value: curve.market, label: "Average here")],
                      label: "Price")
                 .accessibilityIdentifier("item-price-bar")
-            HStack(alignment: .top, spacing: MB.Space.l) {
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text("Customers a week").mbText(.caption, color: MB.inkSoft)
+            Text("Average here today \(itemAmount(curve.market, cur))").mbText(.caption, color: MB.inkSoft)
+            HStack(alignment: .top, spacing: MB.Space.m) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(ItemPriceWords.units(units))
                         .mbText(.cardFigure)
                         .monospacedDigit()
                         .contentTransition(.numericText(value: units))
                         .animation(MBMotion.roll, value: units)
                         .accessibilityIdentifier("item-price-live")
+                    Text("buy a week").mbText(.caption, color: MB.inkSoft)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text("Profit a week").mbText(.caption, color: MB.inkSoft)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     MBRollingFigure(value: weekly, currency: cur, role: .cardFigure, kind: .change, feedback: false)
+                    Text("profit a week").mbText(.caption, color: MB.inkSoft)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(PriceTier.feeling(price: draft, market: curve.market).title).mbText(.cardFigure)
+                    Text("they think").mbText(.caption, color: MB.inkSoft)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack(spacing: MB.Space.s) {
-                quickChip("Cheap", curve.market * 0.85, curve, cur)
-                quickChip("Market", curve.market, curve, cur)
-                quickChip("Premium", curve.market * 1.15, curve, cur)
+                ForEach(PriceTier.allCases, id: \.self) { (t: PriceTier) in quickChip(t, curve, cur) }
             }
         } else if curve != nil {
             managerRow("Market price", itemAmount(pg.item.marketPrice, cur))
@@ -156,12 +176,50 @@ struct ItemPriceSheet: View {
         }
     }
 
-    private func quickChip(_ title: String, _ target: Double, _ curve: PriceCurve, _ cur: Currency) -> some View {
-        let value: Double = roundedToCent(target, cur, curve.lo, curve.hi)
-        return MBChip(title: title, isSelected: abs(value - draft) < 0.005 * cur.rate) {
+    private func quickChip(_ tier: PriceTier, _ curve: PriceCurve, _ cur: Currency) -> some View {
+        let value: Double = roundedToCent(curve.market * tier.factor, cur, curve.lo, curve.hi)
+        return MBChip(title: tier.title, isSelected: abs(value - draft) < 0.005 * cur.rate) {
             withAnimation(MBMotion.enter) { draft = value }
         }
-        .accessibilityIdentifier("item-price-" + title.lowercased())
+        .accessibilityIdentifier("item-price-" + (tier == .fair ? "market" : tier.rawValue))
+    }
+
+    private func stepButton(_ icon: MBIcon, _ label: String, _ direction: Double, _ curve: PriceCurve, _ cur: Currency) -> some View {
+        MBRoundButton(icon: icon, label: label, size: 36) {
+            let step: Double = ItemPriceWords.step(market: curve.market, cur: cur)
+            withAnimation(MBMotion.enter) { draft = roundedToCent(draft + direction * step, cur, curve.lo, curve.hi) }
+        }
+        .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
+    }
+
+    private func dearerUnits(_ curve: PriceCurve) -> Double {
+        let target: Double = draft * PriceCrowd.dearer
+        if target <= curve.hi { return curve.units(at: target) }
+        let top: Double = curve.units(at: curve.hi)
+        let span: Double = curve.hi * (PriceCrowd.dearer - 1)
+        return span > 0 ? top + (dearTop - top) * min(1, (target - curve.hi) / span) : top
+    }
+
+    private func pageLinks(_ cur: Currency, price: Double) -> some View {
+        VStack(spacing: 0) {
+            pageLink("What is in \(itemAmount(price, cur))", "item-price-parts", .parts)
+            MBHairline()
+            pageLink("All prices", "item-price-all", .menu)
+        }
+    }
+
+    private func pageLink(_ title: String, _ id: String, _ target: PriceSheetPage) -> some View {
+        Button { MBHaptics.play(.tick); sheetPage = target } label: {
+            HStack {
+                Text(title).mbText(.name)
+                Spacer(minLength: MB.Space.s)
+                MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
+            }
+            .frame(minHeight: MB.Space.touch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
     }
 
     private func unitsFor(_ curve: PriceCurve) -> Double {
@@ -181,6 +239,15 @@ struct ItemPriceSheet: View {
         typing = false
     }
 
+    private func sourceChanged() {
+        let kept: Double = draft
+        sheetPage = .price
+        Task {
+            await load()
+            draft = kept
+        }
+    }
+
     private func load() async {
         guard let e = store.engine else { loaded = true; return }
         let cid: Int = companyID
@@ -194,12 +261,15 @@ struct ItemPriceSheet: View {
             let units: [Double] = prices.map { (p: Double) -> Double in
                 e.itemForecast(companyID: cid, itemID: iid, price: p, discountPercent: pg.item.discountPercent).units
             }
-            return PriceSheetLoad(page: pg, curve: PriceCurve(prices: prices, units: units, unitCost: pg.unitCost, market: pg.item.marketPrice, lo: lo, hi: hi))
+            let dear: Double = e.itemForecast(companyID: cid, itemID: iid, price: hi * PriceCrowd.dearer, discountPercent: pg.item.discountPercent).units
+            return PriceSheetLoad(page: pg, curve: PriceCurve(prices: prices, units: units, unitCost: pg.unitCost, market: pg.item.marketPrice, lo: lo, hi: hi),
+                                  dearTop: dear)
         }.value
         guard let pg = result.page, let co = e.state.company(cid) else { loaded = true; page = nil; return }
         cur = e.currency(for: co)
         page = pg
         curve = result.curve
+        dearTop = result.dearTop
         discountOptions = PriceMoves.discountOptions(co.type)
         open = co.status == .open
         if let helper = e.priceHelper(companyID: cid), SalesItems.pricesTakenBack(co) {
@@ -298,14 +368,15 @@ struct ItemPriceSheet: View {
             .accessibilityIdentifier("item-price-more")
             if showMore {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
-                    promotion(discountOptions, pg.item).mbStagger(0)
+                    if let curve, curve.hi > curve.lo { PriceDemandCurve(curve: curve, price: draft).mbStagger(0) }
+                    promotion(discountOptions, pg.item).mbStagger(1)
                 }
             }
         }
     }
 
     private func footer(owner: Bool, current: Double, cur: Currency) -> some View {
-        Button("Done") { finish(owner: owner, current: current, cur: cur) }
+        Button("Use this price") { finish(owner: owner, current: current, cur: cur) }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
             .coachAnchor(.itemPrice, enabled: owner && store.tutorialStep == .setPrice)
             .accessibilityIdentifier("item-price-done")

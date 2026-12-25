@@ -43,11 +43,12 @@ struct MBPalette: Equatable, Sendable {
     var track: Color { player?.line ?? (isPhone ? look.track : MB.hair) }
     var surface: Color { player?.tile ?? look.surface }
     var fonts: MBLookFonts { isPhone ? look.fonts : MBLookFonts(.game) }
+    var popupFill: Color { isPhone ? look.raised : (player?.solid ?? MB.cardBottom) }
 
     func ink(_ color: Color, _ accent: MBAccent) -> Color {
         if let player { return Self.ink(color, on: player) }
         guard isPhone else { return color }
-        if color == MB.ink || color == MB.inkBright { return look.ink }
+        if color == MB.ink || color == MB.inkBright || color == MB.alarmInk { return look.ink }
         if color == MB.inkSoft || color == MB.inkFaint { return look.inkSoft }
         if color == MB.brass || color == MB.brassHi || color == MB.litBrass || color == MB.brassPale || color == MB.info { return accent.color }
         if color == MB.brassInk { return accent.ink }
@@ -63,7 +64,7 @@ struct MBPalette: Equatable, Sendable {
     }
 
     private static func ink(_ color: Color, on player: PlayerLook) -> Color {
-        if color == MB.ink || color == MB.inkBright { return player.ink }
+        if color == MB.ink || color == MB.inkBright || color == MB.alarmInk { return player.ink }
         if color == MB.inkSoft || color == MB.inkFaint { return player.soft }
         if color == MB.brass || color == MB.brassHi || color == MB.litBrass || color == MB.brassPale { return player.accent }
         if color == MB.info { return player.second }
@@ -134,6 +135,60 @@ extension EnvironmentValues {
     }
 }
 
+enum MBPopupLook: Equatable, Sendable {
+    case app(MBAppLook)
+    case player(PlayerLook)
+
+    var phone: MBAppLook? {
+        if case .app(let look) = self { return look }
+        return nil
+    }
+
+    var player: PlayerLook? {
+        if case .player(let look) = self { return look }
+        return nil
+    }
+
+    static func resolve(palette: MBPalette, sheet: PlayerLook?, place: MBPopupLook?) -> MBPopupLook? {
+        if palette.isPhone { return .app(palette.look) }
+        if let dressed = palette.player { return .player(dressed) }
+        return place ?? sheet.map { (look: PlayerLook) -> MBPopupLook in .player(look) }
+    }
+
+    static func place(tab: AppTab, path: [NavRoute], company: (Int) -> MBAppLook?) -> MBPopupLook? {
+        if let id = path.last?.coloursOf, let look = company(id) { return .app(look) }
+        if let look = PageChrome.look(path) { return .app(look) }
+        switch tab {
+        case .phone: return .app(.phoneHome)
+        case .build: return .app(.land)
+        case .company, .group, .custom: return nil
+        }
+    }
+}
+
+private struct MBPlaceLookKey: EnvironmentKey { static let defaultValue: MBPopupLook? = nil }
+
+extension EnvironmentValues {
+    var mbPlaceLook: MBPopupLook? {
+        get { self[MBPlaceLookKey.self] }
+        set { self[MBPlaceLookKey.self] = newValue }
+    }
+}
+
+private struct MBPopupDressed: ViewModifier {
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbSheetLook) private var sheetLook
+    @Environment(\.mbPlaceLook) private var place
+
+    func body(content: Content) -> some View {
+        let found: MBPopupLook = MBPopupLook.resolve(palette: palette, sheet: sheetLook, place: place)
+            ?? .player(PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()))
+        return content
+            .mbPlayerStyle(found.player)
+            .mbPhoneStyle(found.phone)
+    }
+}
+
 private struct MBPlayerStyle: ViewModifier {
     let look: PlayerLook?
 
@@ -198,6 +253,8 @@ extension View {
     func mbPhoneStyle(_ look: MBAppLook?) -> some View { modifier(MBPhoneStyle(look: look)) }
 
     func mbPlayerStyle(_ look: PlayerLook?) -> some View { modifier(MBPlayerStyle(look: look)) }
+
+    func mbPopupDressed() -> some View { modifier(MBPopupDressed()) }
 
     func mbOverPicture(_ active: Bool = true) -> some View { modifier(MBOverPicture(active: active)) }
 }

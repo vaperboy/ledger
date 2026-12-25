@@ -230,7 +230,7 @@ struct MBPopupLayer: View {
                 let covered: Bool = e.key != top
                 entryView(e)
                     .allowsHitTesting(!covered)
-                    .accessibilityHidden(covered)
+                    .accessibilityHidden(true, isEnabled: covered)
                     .transition(transition(for: e))
                     .zIndex(covered ? Double(n) : depth)
             }
@@ -243,8 +243,16 @@ struct MBPopupLayer: View {
     }
 
     private func transition(for e: MBPopupEntry) -> AnyTransition {
-        if case .drawer = e.draw { return .mbSheet }
+        if case .drawer(_, let detent, _, _) = e.draw {
+            let shown: MBSheetDetent = Self.detent(detent, priority: e.priority)
+            if shown == .page { return .mbPage }
+            if shown != .card { return .mbSheet }
+        }
         return e.priority == .celebration ? .mbReward : .mbCard
+    }
+
+    static func detent(_ asked: MBSheetDetent, priority: MBPopupPriority) -> MBSheetDetent {
+        priority == .confirm ? .card : asked
     }
 
     private static func registration(_ key: String) -> String {
@@ -280,7 +288,7 @@ struct MBPopupLayer: View {
         Group {
             switch e.draw {
             case .drawer(let title, let detent, let bleed, let paper):
-                MBSheet(title: title, detent: detent, bleed: bleed, paper: paper, onClose: e.onClose) { e.content() }
+                MBSheet(title: title, detent: Self.detent(detent, priority: e.priority), bleed: bleed, paper: paper, onClose: e.onClose) { e.content() }
             case .raw:
                 e.content().environment(\.popupClose, e.onClose).mbPopupCard()
             }
@@ -351,6 +359,7 @@ struct MBPopupModifier<Card: View>: ViewModifier {
     @Environment(\.mbArea) private var area
     @Environment(\.mbPalette) private var palette
     @Environment(\.mbSheetLook) private var sheetLook
+    @Environment(\.mbPlaceLook) private var placeLook
     @State private var box = MBPopupBox()
     @State private var registered: String?
     @State private var uid = UUID().uuidString
@@ -375,10 +384,11 @@ struct MBPopupModifier<Card: View>: ViewModifier {
 
     func body(content view: Content) -> some View {
         let make: () -> Card = card
-        let phone: MBAppLook? = palette.isPhone ? palette.look : nil
+        let found: MBPopupLook? = MBPopupLook.resolve(palette: palette, sheet: sheetLook, place: placeLook)
+        let phone: MBAppLook? = found?.phone
         let carried: MBPopupCarried = MBPopupCarried(openHire: openHire, phone: phone)
         let drawn: MBPopupDraw = draw
-        let player: PlayerLook? = phone == nil ? (palette.player ?? sheetLook) : nil
+        let player: PlayerLook? = found?.player
         box.make = { AnyView(make().modifier(carried)) }
         box.close = onClose
         if registered != nil { box.queueRefresh() }

@@ -17,6 +17,10 @@ extension GameState {
         nextID = max(nextID, market.nextLeaseID - 1)
     }
 
+    private func isNewFromMaker(_ listing: Listing) -> Bool {
+        listing.kind == .equipmentOrVehicle && listing.seller == MarketFiller.owner && listing.ageYears == 0
+    }
+
     private func validateListing(_ request: ListingRequest, world: MarketWorld, today: Int, countsListedGoods: Bool) -> MarketError? {
         let seller = request.seller
         let isFiller = seller == MarketFiller.owner
@@ -31,7 +35,8 @@ extension GameState {
         for ref in request.assets + (request.bundle?.movingAssets ?? []) {
             guard let record = holdings.record(ref), record.owner == seller, !record.isLeased else { return .notOwned }
             if (record.detail[MarketHoldingDetail.arrival]?.int ?? 0) > today { return .inTransit }
-            if request.bundle == nil, record.usedBy != nil, ref.kind != .employmentContract, request.kind != .equipmentOrVehicle || seller == playerOwner { return .assetNotIdle }
+            let emptyCompanySpace = request.kind == .buildingForRent && (companySpace(ref)?.units ?? 0) >= 1
+            if request.bundle == nil, record.usedBy != nil, ref.kind != .employmentContract, request.kind != .equipmentOrVehicle || seller == playerOwner, !emptyCompanySpace { return .assetNotIdle }
             if request.bundle == nil, securedBalance(on: ref) > 0 { return .securedAsset }
         }
         return nil
@@ -123,10 +128,15 @@ extension GameState {
             return .failure(.listingExpired)
         }
         guard let base = marketBasePrice(of: listing, catalog: catalog) else { return .failure(.noValue) }
+        if listing.kind == .buildingForRent, listing.seller == playerOwner, let ref = listing.assets.first, let space = companySpace(ref) {
+            guard PlaceGuests.isGuest(buyer), letCompanySpace(space, listing: listing) else { return .failure(.listingNotFound) }
+            world.market.listings.removeAll { $0.id == listingID }
+            return .success(())
+        }
         let request = BuyRequest(listingID: listingID, buyer: buyer, quantity: quantity, buyerFunds: marketCash(of: buyer, world: world), today: marketToday,
                                  buyerCountryCode: buyerCountryCode, regions: catalog.regions,
                                  logistics: buyerLogistics(buyer, countryCode: buyerCountryCode, catalog: catalog), tariff: catalog.tariff, basePrice: base,
-                                 bandChecked: !serverGoodsMirror.localIDs.values.contains(listingID))
+                                 bandChecked: !serverGoodsMirror.localIDs.values.contains(listingID) && !isNewFromMaker(listing))
         let market = marketState(world)
         switch BuyAction.buy(state: market, request: request) {
         case .failure(let error):

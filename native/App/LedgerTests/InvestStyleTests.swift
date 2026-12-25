@@ -11,6 +11,21 @@ final class InvestStyleTests: XCTestCase {
                           risk: "", sellable: sellable, sellNote: nil, wholeOnly: false)
     }
 
+    func testTheDatedAxisRunsFromTheFirstToTheLatestBarWithoutRepeats() {
+        let bar: (Int) -> PriceBar = { (stamp: Int) -> PriceBar in PriceBar(stamp: stamp, open: 1, high: 1, low: 1, close: 1) }
+        for daily in [true, false] {
+            let bars: [PriceBar] = daily ? [bar(3), bar(40), bar(90)] : [bar(1), bar(20), bar(60)]
+            let axis: [String] = PriceWords.axis(bars, daily: daily)
+            XCTAssertEqual(axis.count, 2)
+            XCTAssertEqual(Set(axis).count, axis.count)
+            XCTAssertEqual(axis.first, PriceWords.axis([bars[0], bars[1]], daily: daily).first)
+            XCTAssertEqual(axis.last, PriceWords.axis([bars[1], bars[2]], daily: daily).last)
+            XCTAssertNotEqual(axis.first, axis.last)
+            XCTAssertEqual(PriceWords.axis([bars[2]], daily: daily), [])
+        }
+        XCTAssertEqual(PriceWords.axis([bar(0), bar(1)], daily: false).count, 1)
+    }
+
     func testAShortHistorySaysSinceWhen() {
         var series = PriceSeries()
         XCTAssertEqual(PriceWords.sinceNote(series, range: .week), "The chart starts after the next day.")

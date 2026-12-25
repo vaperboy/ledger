@@ -58,6 +58,35 @@ final class ProductArtTests: XCTestCase {
         }
     }
 
+    func testEveryGoodHasAPictureAndNewGoodsHaveTheirOwnFile() throws {
+        let m = try manifest()
+        let kit = try String(contentsOf: Self.native.appendingPathComponent("App/Ledger/Features/Suppliers/SupplierKit.swift"), encoding: .utf8)
+        func block(_ start: String, _ end: String) throws -> String {
+            let from = try XCTUnwrap(kit.range(of: start))
+            let to = try XCTUnwrap(kit.range(of: end, range: from.upperBound..<kit.endIndex))
+            return String(kit[from.upperBound..<to.lowerBound])
+        }
+        func quoted(_ text: String) -> [String] {
+            text.components(separatedBy: "\"").enumerated().filter { $0.offset % 2 == 1 }.map(\.element)
+        }
+        let own = Set(quoted(try block("static let own: Set<String> = [", "]")))
+        let pairs = quoted(try block("private static let cells: [String: String] = [", "    ]"))
+        var shared: [String: String] = [:]
+        for i in stride(from: 0, to: pairs.count - 1, by: 2) { shared[pairs[i]] = pairs[i + 1] }
+        let data = try Data(contentsOf: Self.native.appendingPathComponent("Engine/Sources/Production/Resources/production.json"))
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let goods = try XCTUnwrap(root["goods"] as? [[String: Any]]).compactMap { $0["id"] as? String }
+        XCTAssertEqual(own.count, 16)
+        for good in own {
+            XCTAssertTrue(goods.contains(good), good)
+            XCTAssertEqual(m["good_" + good], "products/good_" + good + ".jpg", good)
+        }
+        for good in goods {
+            let keys = own.contains(good) ? ["good_" + good] : [shared[good] ?? good, good]
+            XCTAssertNotNil(picture(keys, m), good)
+        }
+    }
+
     func testEverySellableProductInEveryTradeHasAPicture() throws {
         let m = try manifest()
         var missing: Set<String> = []
@@ -82,5 +111,30 @@ final class ProductArtTests: XCTestCase {
         }
         XCTAssertGreaterThan(checked, 900)
         XCTAssertEqual(missing.sorted(), [])
+    }
+
+    static let addedTrades: [String] = ["pharmacy", "optician", "vet", "nursery", "carehome", "florist", "butcher", "bookshop", "jeweller", "bikeshop",
+                                        "phonerepair", "pub", "icecream", "cinema", "theatre", "recycling", "moving", "solar", "printer"]
+
+    func testEveryAddedTradeHasItsCoverProductAndEquipmentPictures() throws {
+        let m = try manifest()
+        let art = Self.native.appendingPathComponent("App/Ledger/Resources/Content/art")
+        let files = Set(try FileManager.default.contentsOfDirectory(atPath: art.path).map { ($0 as NSString).deletingPathExtension })
+        let data = try GameData.bundled()
+        let names = try catalogueNames()
+        for id in Self.addedTrades {
+            let trade = try XCTUnwrap(data.catalog[id], id)
+            XCTAssertTrue(files.contains("trade." + id), "cover " + id)
+            XCTAssertFalse(trade.allEquipment.isEmpty, id)
+            for item in trade.allEquipment {
+                XCTAssertTrue(files.contains("equipment." + item.id), id + " equipment " + item.id)
+            }
+            let own = names.filter { $0.trade == id }
+            XCTAssertFalse(own.isEmpty, id)
+            for entry in own {
+                let file = picture(ProductArt.keys(tradeID: id, name: entry.name, brand: ""), m)
+                XCTAssertTrue(file.map { FileManager.default.fileExists(atPath: Self.cells.appendingPathComponent($0).path) } ?? false, id + " product " + entry.name)
+            }
+        }
     }
 }

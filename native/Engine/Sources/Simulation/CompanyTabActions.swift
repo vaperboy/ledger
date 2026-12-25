@@ -25,9 +25,24 @@ public extension GameEngine {
         return r
     }
     @discardableResult
-    mutating func toggleInsurancePolicy(companyID: Int, product: String) -> Advisers.Result {
-        var r = Advisers.Result.unknown
-        update { s, _, _ in r = Advisers.togglePolicy(&s, companyID: companyID, product: product) }
+    mutating func setCover(companyID: Int, kind: CoverKind, level: CoverLevel) -> CoverResult {
+        var r = CoverResult.unknown
+        let rate = marketing.coverRate(kind)
+        update { s, d, _ in r = Cover.buy(&s, companyID: companyID, kind, level: level, rate: rate, data: d) }
+        return r
+    }
+
+    @discardableResult
+    mutating func cancelCover(companyID: Int, kind: CoverKind) -> CoverResult {
+        var r = CoverResult.unknown
+        update { s, _, _ in r = Cover.cancel(&s, companyID: companyID, kind) }
+        return r
+    }
+
+    @discardableResult
+    mutating func fitAlarms(companyID: Int) -> CoverResult {
+        var r = CoverResult.unknown
+        update { s, d, _ in r = Cover.fitAlarms(&s, companyID: companyID, data: d) }
         return r
     }
 
@@ -53,6 +68,16 @@ public extension GameEngine {
     func staffProfile(companyID: Int, staffID: Int) -> StaffProfile.Profile? { StaffProfile.profile(state, companyID: companyID, staffID: staffID, data: data) }
     func layoffPreview(companyID: Int, count: Int) -> (names: [String], savesPerMonth: Double, severance: Double) {
         StaffProfile.layoffPreview(state, companyID: companyID, count: count, data: data)
+    }
+    func layoffEffect(companyID: Int, count: Int) -> StaffProfile.LayoffEffect {
+        var r = StaffProfile.layoffEffect(state, companyID: companyID, count: count, data: data)
+        guard let co = state.company(companyID) else { return r }
+        let gone = Set(r.people.map(\.id))
+        let staff = state.staff(of: co)
+        r.placesShort = staffingPlan(companyID: companyID)
+            .filter { !$0.seasonal && $0.role != StaffingPlan.managerRole }
+            .reduce(0) { sum, row in sum + max(0, row.target - row.filled + staff.filter { $0.role == row.role && gone.contains($0.id) }.count) }
+        return r
     }
 
     @discardableResult

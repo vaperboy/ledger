@@ -83,6 +83,16 @@ public struct MarketingTables: Sendable {
         viralByTrade = j["VH_TYPE"].object.mapValues { $0.array.map { $0.string } }
     }
 
+    public var coverRates: [CoverKind: Double] {
+        Dictionary(uniqueKeysWithValues: CoverKind.allCases.map { ($0, coverRate($0)) })
+    }
+
+    public func coverRate(_ kind: CoverKind) -> Double { insuranceProducts[kind.rawValue].flatMap { $0.count > 2 ? $0[2].double : nil } ?? 0 }
+
+    public func coverName(_ kind: CoverKind) -> String { insuranceProducts[kind.rawValue]?.first?.string ?? kind.rawValue }
+
+    public func coverBlurb(_ kind: CoverKind) -> String { insuranceProducts[kind.rawValue].flatMap { $0.count > 1 ? $0[1].string : nil } ?? "" }
+
     public static func bundled() throws -> MarketingTables {
         guard let url = Bundle.module.url(forResource: "marketing_insurance", withExtension: "json", subdirectory: "Resources") else { throw CocoaError(.fileNoSuchFile) }
         return MarketingTables(json: try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: url)))
@@ -112,9 +122,9 @@ public enum Marketing {
         if bd.normalDemand == 0 || ["fin", "energy", "club", "rent"].contains(bd.family) { return 0 }
         let prem = w.state.premises(of: co)
         let foot = prem.kind.map { Competition.isFootTraffic($0) } ?? false
-        let destinations: [String: Double] = ["skires": 38, "indoorski": 30, "fun": 24, "airline": 30, "hotel": 24, "shipping": 24, "vineyard": 22]
+        let destinations: [String: Double] = ["skires": 38, "indoorski": 30, "fun": 24, "airline": 30, "hotel": 24, "shipping": 24, "vineyard": 22, "cinema": 28, "theatre": 26]
         let online: Set<String> = ["webshop", "webdev", "mktg", "tutor"]
-        let neighbourhood: [String: Double] = ["grocery": 48, "kiosk": 44, "bakery": 40, "pharmacy": 44, "hardware": 38, "cafe": 32]
+        let neighbourhood: [String: Double] = ["grocery": 48, "kiosk": 44, "bakery": 40, "pharmacy": 44, "hardware": 38, "cafe": 32, "butcher": 36, "florist": 30, "icecream": 34, "pub": 30, "optician": 24, "bookshop": 26]
         var base = destinations[bd.id] ?? (foot ? (neighbourhood[bd.id] ?? 20) : online.contains(bd.id) ? 9 : (bd.family == "project" || bd.family == "prod") ? 10 : bd.family == "logi" ? 11 : 12)
         if foot, let loc = prem.location, loc != 0 { base *= clamp(loc, 0.8, 1.25) }
         let pop = w.city(co)?.population ?? 150
@@ -152,13 +162,14 @@ public enum Marketing {
     }
 
     static func nationalFit(_ co: Company, _ w: World) -> Double {
-        let national: Set<String> = ["webshop", "shipping", "airline", "bank", "insco", "fund", "factory", "brewery", "furniture", "power", "mktg", "courier", "trucking", "casino", "hotel"]
+        let national: Set<String> = ["webshop", "shipping", "airline", "bank", "insco", "fund", "factory", "brewery", "furniture", "power", "mktg", "courier", "trucking", "casino", "hotel", "recycling"]
         if national.contains(co.type) { return 1 }
-        let n = Double(Competition.chainOutlets(co, w))
+        let n = Competition.reachingOutlets(co, w)
         return clamp(0.12 + 0.88 * min(1, log2(n) / 4), 0.12, 1)
     }
 
     public static func weekly(_ s: inout GameState, companyIndex i: Int, _ bd: Trade, data: GameData, tables: MarketingTables) {
+        var campaign = Agencies.begin(&s, companyIndex: i)
         var co = s.companies[i]
         let w = World(state: s, data: data)
         var mkt = co.value(CompanyKey.marketing)
@@ -172,8 +183,11 @@ public enum Marketing {
         }
         co.set(CompanyKey.marketing, mkt); co.set("mktEnd", mktEnd)
         var gain = 0.0, spend = 0.0
+        var campaignGain = 0.0, campaignSpend = 0.0
+        let ownAgency = Agencies.agencies(s, except: co.id).first
         var primeTimeActive = false
-        let planned = co.value(CompanyKey.marketing).object.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + $1.value["b"].double }
+        let prepaid: Set<String> = Set(campaign.map { $0.prepaid(week: s.week) ? $0.channels : [] } ?? [])
+        let planned = co.value(CompanyKey.marketing).object.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + (prepaid.contains($1.key) ? 0 : $1.value["b"].double) }
         let reserve = Delegation.cashReserveWeeks * FinanceContext(countries: data.countries, trades: data.catalog).weeklyCost(co, s)
         let paused = planned > 0 && s.cash - s.bills.totalOwed - planned < reserve
         if paused { var f = co.value(CompanyKey.flags); f["mktPausedWeek"] = .number(Double(s.week)); co.set(CompanyKey.flags, f) }
@@ -182,24 +196,32 @@ public enum Marketing {
             s.note("Campaigns are paused this week. Your cash is too low to pay for them and keep a reserve.", tone: "warn")
         }
         for (k, m) in co.value(CompanyKey.marketing).object.sorted(by: { $0.key < $1.key }) {
-            guard !paused, let c = tables.channels[k] else { continue }
+            guard !paused || prepaid.contains(k), let c = tables.channels[k] else { continue }
             var eff = strength(co, bd, w, channel: c, budget: m["b"].double, since: m["since"].double, tables: tables)
             if c.isHighVariance {
                 if c.isPrimeTime { eff *= s.random.chance(0.18) ? 1.7 : (s.random.chance(0.6) ? 0.55 : 0.9) }
                 else { eff *= s.random.chance(0.12) ? 3.0 : (s.random.chance(0.55) ? 0.35 : 0.9) }
             }
             if c.isPrimeTime { primeTimeActive = true }
-            let agency = s.companies.contains { $0.type == "mktg" && $0.status == .open && $0.id != co.id }
-            gain += eff * (agency ? 1.1 : 1)
-            spend += m["b"].double
+            if let camp = campaign, camp.channels.contains(k) {
+                eff *= camp.factor * camp.interest(week: s.week)
+                if camp.ownCompanyID != nil && ownAgency != nil { eff *= 1.1 }
+                campaignGain += eff
+                campaignSpend += m["b"].double
+            } else if ownAgency != nil {
+                eff *= 1.1
+            }
+            gain += eff
+            if !prepaid.contains(k) { spend += m["b"].double }
         }
         if spend > 0 {
-            let agency = s.companies.first { $0.type == "mktg" && $0.status == .open && $0.id != co.id }
+            let routed = spend - (campaign?.ownCompanyID == nil && prepaid.isEmpty ? campaignSpend : 0)
             s.companies[i] = co
             Payments.companyPays(&s, companyID: co.id, amount: spend, category: "mkt")
-            if let a = agency { Payments.companyReceives(&s, companyID: a.id, amount: spend * 0.85, category: "rev", label: "Marketing for \(co.name)") }
+            if let a = ownAgency, routed > 0 { Agencies.receiveFee(&s, agencyID: a.id, amount: routed * Agencies.agencyShare, client: co.name) }
             co = s.companies[i]
         }
+        let campaignShare = gain > 0 ? campaignGain / gain : 0
         let wom = co.num(CompanyKey.wordOfMouth)
         if wom > 0.4 { gain += wom * 0.2; co.set(CompanyKey.wordOfMouth, wom * 0.88) } else { co.set(CompanyKey.wordOfMouth, 0) }
         if s.hasHeadOffice("mkt") { gain *= 1.1 }
@@ -207,6 +229,10 @@ public enum Marketing {
         if co.flag("brdMkt") { gain *= 1.05 }
         gain *= tables.ret.gain
         let ceiling = CityMarket.awarenessCeiling(co, bd, w)
+        if var c = campaign {
+            Agencies.report(&c, co, week: s.week, cost: campaignSpend)
+            campaign = c
+        }
         if tables.ret.additive {
             let d = decay(co)
             var base = max(0, co.awareness - co.num("adOn"))
@@ -220,12 +246,26 @@ public enum Marketing {
             let on = min(room, room * (1 - exp(-acc / room)))
             co.set("adAcc", acc); co.set("adOn", on)
             co.awareness = clamp(base + on, 0, ceiling)
+            if var c = campaign {
+                c.carried = min(acc, c.carried * d + gain * campaignShare)
+                var without = co
+                without.awareness = clamp(base + min(room, room * (1 - exp(-(acc - c.carried) / room))), 0, ceiling)
+                c.ratio = max(1, DemandModel.awarenessFactor(co) / max(0.01, DemandModel.awarenessFactor(without)))
+                Agencies.keep(c, in: &co)
+            }
             spill(&s, from: co, gain: gain)
             s.companies[i] = co
             viralRoll(&s, companyIndex: i, bd, w, primeTimeActive: primeTimeActive, tables: tables)
             return
         }
         co.awareness = clamp(co.awareness * decay(co) + gain, 0, ceiling)
+        if var c = campaign {
+            c.carried = c.carried * decay(co) + gain * campaignShare
+            var without = co
+            without.awareness = max(0, co.awareness - c.carried)
+            c.ratio = max(1, DemandModel.awarenessFactor(co) / max(0.01, DemandModel.awarenessFactor(without)))
+            Agencies.keep(c, in: &co)
+        }
         spill(&s, from: co, gain: gain)
         s.companies[i] = co
         viralRoll(&s, companyIndex: i, bd, w, primeTimeActive: primeTimeActive, tables: tables)

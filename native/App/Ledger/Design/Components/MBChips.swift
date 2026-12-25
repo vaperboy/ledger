@@ -185,7 +185,7 @@ struct MBStatusPill: View {
             if state == .mark {
                 Capsule().fill(palette.isPhone ? accent.color.opacity(MBPhoneGlass.iconWell) : palette.onPage(MB.brassWash))
             } else if overPicture {
-                Capsule().fill(Color.clear).mbGlass(Capsule())
+                Capsule().fill(MB.picturePlate)
             } else {
                 Capsule().fill(palette.well)
             }
@@ -265,6 +265,7 @@ struct MBBadge: View {
             .background(Capsule().fill(MB.badge))
             .padding(1.5)
             .background(Capsule().fill(palette.ground))
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .keyframeAnimator(initialValue: Frame(), trigger: bumps) { view, f in
                 view.scaleEffect(f.scale).opacity(f.opacity)
             } keyframes: { _ in

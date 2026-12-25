@@ -147,9 +147,7 @@ public enum EquipmentUnits {
                 u["tc"] = .number(clamp(u["tc"].double - 0.0012 * mm * rel * (0.4 + util), 0.05, 1))
                 list[n] = u
                 if !open { continue }
-                let age = Double(gameYear(s.week) - (u["yr"].isNull ? gameYear(s.week) : u["yr"].int))
-                let p = 0.0035 * (1 + 6 * pow(1 - u["tc"].double, 2)) * rel * (u["kr"].bool ? 0.6 : 1 + max(0, age - 5) * 0.08)
-                if s.random.next() < p {
+                if s.random.next() < machineBreakChance(u, condition: u["tc"].double, week: s.week) {
                     let (text, cost) = breakUnit(&s, &u, spec: spec, kind: k, tables: tables, currency: cur)
                     list[n] = u
                     reports.append(text)
@@ -165,10 +163,7 @@ public enum EquipmentUnits {
             var v = vehicles[n]
             if v["down"].double > 0 { v["down"] = .number(max(0, v["down"].double - 7)); vehicles[n] = v; continue }
             if !open { continue }
-            let age = Double(gameYear(s.week) - (v["yr"].isNull ? gameYear(s.week) : v["yr"].int))
-            let rel = v["rel"].isNull ? 1 : v["rel"].double
-            let p = 0.003 * (1 + 6 * pow(1 - v["cond"].double, 2)) * rel * (v["kr"].bool ? 0.6 : 1 + max(0, age - 6) * 0.07) * (1 + v["km"].double / 600000)
-            if s.random.next() < p {
+            if s.random.next() < vehicleBreakChance(v, condition: v["cond"].double, week: s.week) {
                 let spec = bd.allEquipment.first { $0.id == v["eq"].string }
                 let vname = v["name"].string.isEmpty ? (spec?.name ?? "Vehicle") : v["name"].string
                 let (text, cost) = breakVehicle(&s, &v, name: vname, tables: tables, currency: cur)
@@ -188,6 +183,26 @@ public enum EquipmentUnits {
         }
     }
 
+    static func machineBreakChance(_ u: JSONValue, condition: Double, week: Int) -> Double {
+        let age = Double(gameYear(week) - (u["yr"].isNull ? gameYear(week) : u["yr"].int))
+        let rel = u["rel"].isNull ? 1 : u["rel"].double
+        return min(1, 0.0035 * (1 + 6 * pow(1 - condition, 2)) * rel * (u["kr"].bool ? 0.6 : 1 + max(0, age - 5) * 0.08))
+    }
+
+    static func vehicleBreakChance(_ v: JSONValue, condition: Double, week: Int) -> Double {
+        let age = Double(gameYear(week) - (v["yr"].isNull ? gameYear(week) : v["yr"].int))
+        let rel = v["rel"].isNull ? 1 : v["rel"].double
+        return min(1, 0.003 * (1 + 6 * pow(1 - condition, 2)) * rel * (v["kr"].bool ? 0.6 : 1 + max(0, age - 6) * 0.07) * (1 + v["km"].double / 600000))
+    }
+
+    static func chance(_ weekly: Double, over weeks: Int) -> Double { 1 - pow(1 - min(1, max(0, weekly)), Double(max(0, weeks))) }
+
+    static let repairShare = 0.05...0.2
+
+    static func usualRepairCost(price: Double, currency cur: Currency) -> Double {
+        max(cur.scaledPrice(400), price * (repairShare.lowerBound + repairShare.upperBound) / 2)
+    }
+
     static func breakUnit(_ s: inout GameState, _ u: inout JSONValue, spec: EquipmentSpec, kind k: String, tables: TradeTables, currency cur: Currency) -> (String, Double) {
         let days = downtimeDays(k, &s, tables)
         let name = u["nm"].string.isEmpty ? spec.name : u["nm"].string
@@ -196,7 +211,7 @@ public enum EquipmentUnits {
             return ("\(name) broke down. Covered by warranty, back in about \(Figures.counted(days, "day", "days")).", 0)
         }
         let price = u["price"].double != 0 ? u["price"].double : spec.cost
-        let cost = max(cur.scaledPrice(400), jsRound(price * s.random.range(0.05, 0.2)))
+        let cost = max(cur.scaledPrice(400), jsRound(price * s.random.range(repairShare.lowerBound, repairShare.upperBound)))
         let down = max(1, Int(saturating: jsRound(Double(days) * 0.6)))
         u["down"] = .number(Double(down))
         return ("\(name) broke down. No warranty, so the repair cost \(cur.amount(cost)). Back in about \(Figures.counted(down, "day", "days")).", cost)
@@ -210,7 +225,7 @@ public enum EquipmentUnits {
             v["down"] = .number(Double(days))
             return ("\(name) broke down. Covered by warranty, back in about \(Figures.counted(days, "day", "days")).", 0)
         }
-        let cost = max(cur.scaledPrice(400), jsRound(v["cost"].double * s.random.range(0.05, 0.2)))
+        let cost = max(cur.scaledPrice(400), jsRound(v["cost"].double * s.random.range(repairShare.lowerBound, repairShare.upperBound)))
         let down = max(1, Int(saturating: jsRound(Double(days) * 0.6)))
         v["down"] = .number(Double(down))
         return ("\(name) broke down. No warranty, so the repair cost \(cur.amount(cost)). Back in about \(Figures.counted(down, "day", "days")).", cost)

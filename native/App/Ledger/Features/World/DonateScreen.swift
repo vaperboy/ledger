@@ -27,17 +27,6 @@ struct DonateSummary: ScreenSummary {
     }
 }
 
-struct WorldBackRow: View {
-    var action: () -> Void
-
-    var body: some View {
-        HStack {
-            MBRoundButton(icon: .back, label: "Back", size: 32, action: action)
-            Spacer(minLength: 0)
-        }
-    }
-}
-
 struct DonateScreen: View {
     var e: GameEngine
     var r: WorldRead
@@ -65,13 +54,13 @@ struct DonateScreen: View {
     var body: some View {
         let s: DonateSummary = summary
         return MBScroll {
-            WorldBackRow(action: back)
             MBHeroFigure(label: "The treasury", amount: s.balance, currency: r.cur, unit: "", delta: nil, deltaCaption: "")
             pledge(s)
             roll(s)
         }
         .accessibilityIdentifier("world-donate")
-        .mbScreen(title: "Donate", subtitle: "A gift to the world treasury", accent: MBAccent.pledge, showsBack: false)
+        .mbScreen(title: "Donate", subtitle: "A gift to the world treasury", accent: MBAccent.pledge)
+        .environment(\.mbBack, back)
     }
 
     private func pledge(_ s: DonateSummary) -> some View {

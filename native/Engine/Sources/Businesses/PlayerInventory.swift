@@ -21,6 +21,25 @@ public struct InventoryItem: Identifiable, Equatable, Sendable {
     public var repairTo: Double
     public var repairShop: Int
 
+    public init(id: String, kind: String, title: String, family: String, ref: String, age: Int, km: Int, seen: Double, cond: Double, base: Double, paid: Double, luxury: Bool, lock: String, repairDue: Int, repairTo: Double, repairShop: Int) {
+        self.id = id
+        self.kind = kind
+        self.title = title
+        self.family = family
+        self.ref = ref
+        self.age = age
+        self.km = km
+        self.seen = seen
+        self.cond = cond
+        self.base = base
+        self.paid = paid
+        self.luxury = luxury
+        self.lock = lock
+        self.repairDue = repairDue
+        self.repairTo = repairTo
+        self.repairShop = repairShop
+    }
+
     public var value: Double { PlayerInventory.value(base: base, cond: cond) }
     public var seenValue: Double { PlayerInventory.value(base: base, cond: seen) }
     public var isListed: Bool { lock.hasPrefix(PlayerInventory.listedPrefix) }

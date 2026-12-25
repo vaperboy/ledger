@@ -227,8 +227,19 @@ final class FeatureToursTests: FeatureTourCase {
             let cut: [String] = hits().filter { $0.id.hasPrefix("group-tab-") && $0.type == .button && !$0.hScroll && ($0.frame.minX < win().minX - 1 || $0.frame.maxX > win().maxX + 1) }.map { $0.id }
             return cut.isEmpty ? .pass() : .fail("cut: " + cut.joined(separator: ","))
         }
-        roundTrip("group owners: Policy popup closes and keeps the page", prepare: { openEntityTab(entity, "Owners") }) { tapWhere(wait: 3, search: true) { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Policy") } }
-        roundTrip("group: Add menu opens and closes back to Overview", prepare: { goGroup("Overview") }) { tapID("group-add", search: true) }
+        step("group owners: Pay to owners opens a page and Back returns") {
+            guard openEntityTab(entity, "Owners"), tapID("owners-pay", wait: 3, search: true) else { return .skip("no company with other owners") }
+            var problems: [String] = rawProblems("dividends page")
+            if bringIn({ (h: Hit) -> Bool in h.id == "dividend-set" }, wait: 3, search: true) == nil { problems.append("no dividend-set") }
+            if !tapBack() { problems.append("no Back button") }
+            return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
+        }
+        step("group: Grow the group opens as a page and Back returns to Overview") {
+            guard goGroup("Overview"), tapID("group-add", search: true) else { return .skip("no Add to group button") }
+            guard has("group-add-friend", wait: 4) else { return .fail("no Grow the group page: " + signature().text) }
+            guard tapBack() else { return .fail("no Back on Grow the group") }
+            return has("group-add", wait: 4) ? .pass() : .fail("Back did not return to Group: " + signature().text)
+        }
         var board: String = ""
         step("boardroom: a company owned alone shows the invite card and no board meeting") {
             guard goGroup("Overview") else { return .fail("no Group overview") }
@@ -287,29 +298,27 @@ final class FeatureToursTests: FeatureTourCase {
             guard openSellSection() else { return .skip("no Sell company button on Owners") }
             return has("sell-open", wait: 2) ? .pass() : .fail("the company is already listed: no sell-open")
         }
-        roundTrip("ownership: the Sell company sheet opens and closes back to Money", prepare: { openSellSection() && has("sell-open") }) { tapID("sell-open") }
-        step("ownership: the Sell company sheet offers a price, a share and one list button") {
-            guard openSellSection(), tapID("sell-open", wait: 3), popupUp(3) else { return .skip("no Sell company sheet") }
-            var problems: [String] = rawProblems("sell sheet")
+        step("ownership: the Sell page offers a price, a share and one list button, and Back returns") {
+            guard openSellSection(), tapID("sell-open", wait: 3) else { return .skip("no Sell company button") }
+            guard has("sell-page-public", wait: 4) else { return .fail("the sell page did not open: \(signature().text)") }
+            var problems: [String] = rawProblems("sell page")
             for id in ["trade-price", "trade-share-percent", "trade-list"] where bringIn({ (h: Hit) -> Bool in h.id == id }, wait: 3, search: true) == nil { problems.append("no \(id)") }
-            closePopup()
-            _ = waitPopupGone(3)
+            guard tapBack() else { return .fail("no Back on the sell page") }
+            if !has("sell-open", wait: 4) { problems.append("Back did not return to the Sell button") }
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
         }
         step("ownership: Go public offers a share and its button works or says why") {
-            guard openSellSection(), tapID("sell-open-public", wait: 3), popupUp(3) else { return .skip("no Go public sheet") }
-            var problems: [String] = rawProblems("go public sheet")
+            guard openSellSection(), tapID("owners-sell-part", wait: 3, search: true), tapID("sell-open-public", wait: 3, search: true) else { return .skip("no Go public page") }
+            var problems: [String] = rawProblems("go public page")
             if !has("sell-percent", wait: 2) { problems.append("no share slider") }
-            if !has("sell-go", wait: 3) { problems.append("no sell-go") }
-            closePopup()
-            _ = waitPopupGone(3)
+            if bringIn({ (h: Hit) -> Bool in h.id == "sell-go" }, wait: 3, search: true) == nil { problems.append("no sell-go") }
+            if !tapBack() || !tapBack() { problems.append("no Back button") }
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
         }
         step("ownership: listing the company puts it for sale in Marketplace") {
-            guard openSellSection(), tapID("sell-open", wait: 3), popupUp(3) else { return .skip("no Sell company sheet") }
+            guard openSellSection(), tapID("sell-open", wait: 3), has("sell-page-public", wait: 4) else { return .skip("no Sell page") }
             guard tapEnabled("trade-list", wait: 4) else {
                 let why: String = hits().first(where: { $0.id == "trade-why-not" })?.label ?? "blocked without a reason"
-                closePopup()
                 return .fail("trade-list is not tappable: \(why)")
             }
             _ = waitPopupGone(8)

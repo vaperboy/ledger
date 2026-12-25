@@ -4,23 +4,9 @@ import Countries
 import Finance
 
 enum Incidents {
-    static func loss(_ s: inout GameState, companyID: Int, amount amt: Double, category cat: String, label: String, data: GameData, wagesFirst: Bool = false) {
-        guard let i = s.companyIndex(companyID), amt > 0 else { return }
-        if cat != "none", s.companies[i].value(CompanyKey.insurance)[cat].bool {
-            let cur = World(state: s, data: data).currency(s.companies[i])
-            var paid = amt - min(amt, cur.scaledPrice(10000))
-            if paid > 0 {
-                var h = HashedRandom("\(s.seed):insloss:\(s.week):\(companyID):\(Int(amt))")
-                let full = paid
-                paid = jsRound(paid * (h.next() < 0.15 ? 0.3 + 0.4 * h.next() : 1))
-                if paid > 0 {
-                    let co = s.companies[i]
-                    Claims.file(&s, ClaimDraft(companyID: companyID, product: cat, title: label, place: co.name, damage: amt, approved: paid,
-                                               insured: CoverLimits.insuredAmount(co, product: cat, World(state: s, data: data)),
-                                               reliability: Advisers.payoutReliability(co), book: "loss", reducedByInsurer: paid < full))
-                }
-            }
-        }
+    static func loss(_ s: inout GameState, companyID: Int, amount amt: Double, cover: CoverKind, label: String, data: GameData, wagesFirst: Bool = false) {
+        guard s.companyIndex(companyID) != nil, amt > 0 else { return }
+        Cover.claim(&s, companyID: companyID, cover, damage: amt, data: data)
         if wagesFirst, let k = s.companyIndex(companyID) {
             let now = min(amt, LegalDebts.spare(s.companies[k], bills: s.bills, cash: s.cash))
             if now > 0 { Payments.companyPays(&s, companyID: companyID, amount: now, category: "loss", label: label) }
@@ -107,7 +93,7 @@ public enum Lawsuits {
         let cur = World(state: s, data: data).currency(co)
         let id = co.id
         if choice == 0 {
-            Incidents.loss(&s, companyID: id, amount: d["settle"].double, category: "liab", label: "Settlement: \(d["who"].string)", data: data, wagesFirst: true)
+            Incidents.loss(&s, companyID: id, amount: d["settle"].double, cover: .claims, label: "Settlement: \(d["who"].string)", data: data, wagesFirst: true)
             return ("Settled for \(cur.amount(d["settle"].double)).", true)
         }
         Payments.companyPays(&s, companyID: id, amount: d["fee"].double, category: "oth", label: "Lawyer fees")
@@ -128,7 +114,7 @@ public enum Lawsuits {
     }
 
     static func lose(_ s: inout GameState, _ id: Int, _ d: JSONValue, extra: Double = 0, data: GameData) {
-        Incidents.loss(&s, companyID: id, amount: d["claim"].double + extra, category: "liab", label: "Court: \(d["who"].string)", data: data, wagesFirst: true)
+        Incidents.loss(&s, companyID: id, amount: d["claim"].double + extra, cover: .claims, label: "Court: \(d["who"].string)", data: data, wagesFirst: true)
         if let i = s.companyIndex(id) {
             s.companies[i].reputation = clamp(s.companies[i].reputation - (d["big"].bool ? 4.5 : 3), 0, 100)
             PriceMoves.addModifier(&s, i, key: "dem", multiplier: d["big"].bool ? 0.94 : 0.97, weeks: 6)

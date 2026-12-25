@@ -15,6 +15,8 @@ public struct SetupChoices: Hashable, Sendable {
     public var team: CompanySetup.SetupOptions.Team = .minimum
     public var putInto: Double? = nil
     public var channel: SalesChannel? = nil
+    public var colour = ""
+    public var sign = ""
     public init(stock: Stock = .full, optionalEquipment: Bool = false, team: CompanySetup.SetupOptions.Team = .minimum, putInto: Double? = nil,
                 channel: SalesChannel? = nil) {
         self.stock = stock; self.optionalEquipment = optionalEquipment; self.team = team; self.putInto = putInto;

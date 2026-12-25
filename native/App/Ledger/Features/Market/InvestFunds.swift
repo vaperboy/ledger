@@ -5,7 +5,7 @@ import Countries
 struct InvestOffersSection: View {
     @Environment(GameStore.self) var store
     var summary: InvestSummary
-    @Binding var ticket: MarketOrderKind?
+    var open: (MarketRoute) -> Void
 
     var body: some View {
         let cur: Currency? = store.engine?.homeCurrency
@@ -18,14 +18,17 @@ struct InvestOffersSection: View {
                 if !summary.offers.isEmpty { Text("\(summary.offers.count)").mbText(.caption, color: MB.inkSoft) }
             }) {
                 if summary.offers.isEmpty {
-                    MBEmptyState(drawing: .calendar, title: "A new set of private equity funds opens every calendar year.")
+                    Text("A new set of private equity funds opens every calendar year.")
+                        .mbText(.caption, color: MB.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 } else if let cur {
                     MBRowStack {
                         ForEach(summary.offers) { (o: FundOfferLine) in
                             MBRow(title: o.name, subtitle: o.subtitle, leading: { MBIconWell(icon: .group) }, trailing: {
                                 HStack(spacing: MB.Space.m) {
                                     MBMoney(amount: o.minimum, currency: cur, role: .rowFigure, kind: .amount)
-                                    Button("Commit") { ticket = .fundCommit(offerID: o.id) }
+                                    Button("Commit") { open(.order(.fundCommit(offerID: o.id))) }
                                         .buttonStyle(MBSecondaryButtonStyle(size: .small))
                                         .accessibilityIdentifier("invest-fund-offer-\(o.id)")
                                 }

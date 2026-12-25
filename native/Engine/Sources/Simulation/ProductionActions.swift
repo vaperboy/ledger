@@ -1,29 +1,51 @@
 import Foundation
 import GameCore
 import Finance
+import Businesses
 import Property
 import Production
 
 extension BuildRules {
     func startProductionLine(_ s: inout GameState, buildingRef: AssetRef, recipeID: String) -> Result<Int, BuildRefusal> {
-        guard let building = s.building(buildingRef) else { return .failure(.buildingNotOwned) }
-        guard [.factory, .farm].contains(building.kind) else { return .failure(.notAProductionBuilding) }
-        guard s.businessUsing(buildingRef) != nil else { return .failure(.needsBusiness) }
+        let site = s.productionSite(buildingRef)
+        if site == nil {
+            guard s.building(buildingRef) != nil else { return .failure(.buildingNotOwned) }
+            return .failure(.notAProductionBuilding)
+        }
+        guard let business = s.businessUsing(buildingRef) else { return .failure(.needsBusiness) }
         guard let recipe = production.recipe(recipeID), !recipe.isExternal else { return .failure(.unknownRecipe) }
-        guard !recipe.isExtraction || building.kind == .farm else { return .failure(.notAllowedHere) }
+        guard !recipe.isExtraction || site?.isFarm == true else { return .failure(.notAllowedHere) }
         let id = s.makeID()
-        s.productionLines += [ProductionLineRecord(id: id, building: buildingRef.id, recipeID: recipeID, lastBatches: 0, lastLimit: .noMachines, workerCount: 0)]
+        let live = Set(s.productionLines.map(\.id))
+        let spare = s.holdings.held(by: s.playerOwner, kind: .equipment).filter {
+            $0.detail[ProductionMachineDetail.kind]?.string == recipe.machine.rawValue && !live.contains($0.detail[ProductionMachineDetail.line]?.int ?? 0)
+        }
+        s.productionLines += [ProductionLineRecord(id: id, building: buildingRef.id, recipeID: recipeID, company: business)]
+        for machine in spare.prefix(1) {
+            s.setBuildingDetail(machine.ref, ProductionMachineDetail.line, .number(Double(id)))
+            s.setBuildingDetail(machine.ref, ProductionMachineDetail.building, .number(Double(buildingRef.id)))
+        }
+        if FarmFactory.handles(s.company(business)?.type ?? "") {
+            for output in recipe.outputs { GoodsMarket.setAutoSell(&s, output.good, on: true) }
+        }
         return .success(id)
     }
 
     func buyProductionMachine(_ s: inout GameState, lineID: Int, kind: ProductionMachineKind, count: Int) -> Result<[AssetRef], BuildRefusal> {
         guard let line = s.productionLine(lineID) else { return .failure(.lineNotFound) }
         guard let spec = production.machineSpec(kind) else { return .failure(.unknownMachine) }
-        let total = spec.purchasePrice * Double(max(count, 0))
+        let country = s.storageCountry(line.buildingRef) ?? s.homeCountryCode
+        let price = machinePrice(spec, in: country, state: s)
+        let total = price * Double(max(count, 0))
         guard count > 0, s.cash >= total else { return .failure(.notEnoughCash) }
         Payments.playerPays(&s, total, label: "Production machine")
-        let refs = (0..<count).map { _ in s.addMachine(kind: kind, lineID: lineID, buildingID: line.building, value: spec.purchasePrice) }
+        let refs = (0..<count).map { _ in s.addMachine(kind: kind, lineID: lineID, buildingID: line.building, value: price) }
+        GoodsMarket.bought(&s, GoodID(rawValue: ItemMarket.modelKey(kind.marketModel)), country, units: Double(count))
         return .success(refs)
+    }
+
+    func machinePrice(_ spec: ProductionMachineSpec, in country: String, state s: GameState) -> Double {
+        ItemMarket.newPrice(s, model: spec.kind.marketModel, countryCode: country, catalogue: spec.purchasePrice)
     }
 
     func assignProductionWorker(_ s: inout GameState, lineID: Int, personID: Int, assigned: Bool) -> Result<Void, BuildRefusal> {
@@ -59,6 +81,21 @@ extension BuildRules {
 
 public extension GameEngine {
     @discardableResult
+    mutating func setUpProductionLines(companyID: Int) -> Result<Void, BuildRefusal> {
+        var result: Result<Void, BuildRefusal> = .failure(.notAProductionBuilding)
+        update { s, _, _ in
+            guard !s.productionSites(ofBusiness: companyID).isEmpty else { return }
+            result = FarmFactory.setUpLines(&s, companyID: companyID) ? .success(()) : .failure(.notEnoughCash)
+        }
+        return result
+    }
+
+    func productionSites(companyID: Int) -> [BuildBuildingRead] {
+        let rules = BuildRules(state: state, data: data)
+        return state.productionSites(ofBusiness: companyID).compactMap { site in buildBuilding(site.ref.id) ?? rules.siteRead(site, state: state, data: data) }
+    }
+
+    @discardableResult
     mutating func startProductionLine(building: AssetRef, recipeID: String) -> Result<Int, BuildRefusal> {
         let rules = BuildRules(state: state, data: data)
         var result: Result<Int, BuildRefusal> = .failure(.buildingNotOwned)
@@ -91,4 +128,12 @@ public extension GameEngine {
         update { s, _, _ in result = rules.moveStock(&s, good: good, quantity: quantity, from: from, to: to) }
         return result
     }
+}
+
+extension ProductionMachineKind {
+    var marketModel: String { "mach.\(rawValue)" }
+}
+
+extension ProductionCatalogue {
+    static let machineModels: [String] = ((try? ProductionCatalogue.bundled())?.machines ?? []).map(\.kind.marketModel)
 }

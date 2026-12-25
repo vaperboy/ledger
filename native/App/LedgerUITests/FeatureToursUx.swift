@@ -50,10 +50,10 @@ extension FeatureToursTests {
         }
         step("business page: the Manager row opens the manager and closes again") {
             guard openCompany("Caf"), tapID("company-tab-team"), tapID("manager-row", wait: 4) else { return .skip("no Manager row") }
-            guard popupUp(3) else { return .fail("the Manager row opened nothing: \(signature().text)") }
-            let raw: [String] = rawProblems("manager sheet")
-            closePopup()
-            return waitPopupGone(3) && raw.isEmpty ? .pass() : .fail(raw.isEmpty ? "the manager sheet did not close" : raw.joined(separator: "; "))
+            guard has("manager-header", wait: 3) else { return .fail("the Manager row opened nothing: \(signature().text)") }
+            let raw: [String] = rawProblems("manager page")
+            guard tapBack() else { return .fail("no Back on the manager page") }
+            return raw.isEmpty && has("manager-row", wait: 3) ? .pass() : .fail(raw.isEmpty ? "Back did not return from the manager" : raw.joined(separator: "; "))
         }
         step("hiring: the manager search lists compact rows with one Hire button each") {
             guard openCompany("Caf"), tapID("company-tab-team"), tapID("manager-row", wait: 4) else { return .skip("no Manager row") }
@@ -164,14 +164,9 @@ extension FeatureToursTests {
         step("insurance: a business policy is handled inside the Insurance app") {
             guard openPhoneApp("Insurance"), tapPrefix("atlas-policy-", wait: 5) else { return .skip("no policy card") }
             attachSettledScreen("ux3-insurance-policy")
-            if has("atlas-no-insurer", wait: 1) {
-                guard tapText("Choose an insurer", wait: 3) else { return .fail("no Choose an insurer button") }
-                pause(1)
-                attachSettledScreen("ux3-insurance-insurer")
-            }
             if has("company-tab-team") || has("company-tab-manage") { return .fail("the Insurance app left for a business page") }
             closePopup()
-            guard bringIn({ $0.label == "Law firm" }, wait: 4, search: true) != nil else { return .fail("the Insurance app shows no Law firm section: \(signature().text)") }
+            guard tapID("atlas-protection-toggle", wait: 4), bringIn({ $0.label == "Law firm" }, wait: 4, search: true) != nil else { return .fail("the Insurance app shows no Law firm section: \(signature().text)") }
             attachSettledScreen("ux3-insurance-protection")
             return has("atlas-home", wait: 2) || has("atlas-protection", wait: 2) || onScreenText("Cyber") ? .pass() : .fail("not on the Insurance app: \(signature().text)")
         }

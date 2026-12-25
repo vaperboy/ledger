@@ -31,7 +31,7 @@ public extension GameEngine {
         return ok
     }
 
-    func oilStakePrice(thousandBarrels: Double) -> Double { EnergyModel.stakePrice(kbbl: thousandBarrels, economyOil: state.economy.oil) }
+    func oilStakePrice(thousandBarrels: Double) -> Double { EnergyModel.stakePrice(kbbl: thousandBarrels, economyOil: state.economy.oil, perBarrel: SpecialRules.values.stakePricePerBarrel) }
     func explorationCost() -> Double { EnergyModel.explorationCost(inflationIndex: state.economy.inflationIndex) }
     func oilPricePerBarrel(companyID: Int) -> Double {
         let sell = state.company(companyID)?.value("knob")["sell"].int ?? 0
@@ -41,6 +41,49 @@ public extension GameEngine {
     func oilFields(companyID: Int) -> [EnergyModel.FieldInfo] { state.company(companyID).map { EnergyModel.fields($0) } ?? [] }
     func salmonCohorts(companyID: Int) -> [SalmonModel.FishCohort] { state.company(companyID).map { SalmonModel.cohorts($0) } ?? [] }
     func salmonPricePerKilo() -> Double { SalmonModel.spotPerKilo(economy: state.economy.salmon) }
+
+    func energyPriceHistory(_ id: String) -> [Double] { EnergyMarket.history(state, id: id) }
+    func powerPrice(hedge: Int) -> Double { EnergyModel.powerPrice(hedge: hedge, economyPower: state.economy.power, inflationIndex: state.economy.inflationIndex) }
+    func oilPricePerBarrel(contracts: Bool) -> Double { EnergyModel.oilPrice(contracts: contracts, economyOil: state.economy.oil, inflationIndex: state.economy.inflationIndex) }
+    func explorationOdds(companyID: Int) -> Double { state.company(companyID).map { EnergyModel.explorationOdds($0) } ?? 0 }
+    func companyProfitTax(companyID: Int) -> Double {
+        state.company(companyID).map { data.countries.resolve($0.countryCode, orHome: state.homeCountryCode).profitTax } ?? 0
+    }
+    func salmonWeeksToRipe(companyID: Int) -> [Int?] { state.company(companyID).map { SalmonModel.weeksToRipe(state, $0, data: data) } ?? [] }
+    func salmonStockingCost(companyID: Int) -> Double { state.company(companyID).map { SalmonModel.stockingCost(state, $0, data: data) } ?? 0 }
+
+    func oilTaxRate(companyID: Int) -> Double { state.company(companyID).map { PetroleumTax.totalRate(state, $0, data: data) } ?? 0 }
+    func oilFieldMoneyNextYear(companyID: Int, barrels: Double) -> Double {
+        let lifting = EnergyModel.liftingCost(materials: state.economy.materials, inflationIndex: state.economy.inflationIndex)
+        return jsRound(barrels * (oilPricePerBarrel(companyID: companyID) - lifting))
+    }
+    func powerFixedWeeksLeft(companyID: Int) -> Int? {
+        guard let co = state.company(companyID), co.value(CompanyKey.knobs)["hedge"].int > 0, let end = EnergyModel.fixedUntil(co), end > state.week else { return nil }
+        return end - state.week
+    }
+    func powerPriceNow(companyID: Int) -> Double {
+        guard let co = state.company(companyID) else { return 0 }
+        let fm = co.value(CompanyKey.tradeModel)
+        return EnergyModel.powerPrice(hedge: co.value(CompanyKey.knobs)["hedge"].int, economyPower: state.economy.power, inflationIndex: state.economy.inflationIndex,
+                                      fixedIndex: fm["fixIdx"].isNull ? nil : fm["fixIdx"].double)
+    }
+    func lice() -> SpecialRules.Lice { SpecialRules.values.lice }
+    func liceTreatmentCost(companyID: Int, pen: Int) -> Double {
+        let pens = salmonCohorts(companyID: companyID)
+        return pens.indices.contains(pen) ? SalmonModel.treatmentCost(fish: pens[pen].fish, inflationIndex: state.economy.inflationIndex) : 0
+    }
+    @discardableResult
+    mutating func treatPen(companyID: Int, pen: Int) -> SalmonModel.PenResult {
+        var r = SalmonModel.PenResult.gone
+        update { s, _, _ in if let i = s.companyIndex(companyID), s.companies[i].type == "salmon" { r = SalmonModel.treat(&s, companyIndex: i, pen: pen) } }
+        return r
+    }
+    @discardableResult
+    mutating func sellPen(companyID: Int, pen: Int) -> SalmonModel.PenResult {
+        var r = SalmonModel.PenResult.gone
+        update { s, _, _ in if let i = s.companyIndex(companyID), s.companies[i].type == "salmon" { r = SalmonModel.harvestNow(&s, companyIndex: i, pen: pen) } }
+        return r
+    }
 
     mutating func setSalmonAutomation(companyID: Int, stocking: Bool, harvesting: Bool) {
         update { s, _, _ in
@@ -84,6 +127,13 @@ public extension GameEngine {
         return r
     }
     func clubSummary(companyID: Int) -> FootballModel.Summary? { state.company(companyID).flatMap { FootballModel.summary($0, state, data: data) } }
+    func clubNextFixture(companyID: Int) -> FootballModel.Fixture? { FootballModel.nextFixture(state, companyID: companyID) }
+    func clubLastMatch(companyID: Int) -> FootballModel.Played? { FootballModel.lastPlayed(state, companyID: companyID) }
+    func clubGate(companyID: Int, level: Int) -> FootballModel.Gate? { FootballModel.gateForecast(state, companyID: companyID, level: level) }
+    func clubSquad(companyID: Int) -> [FootballModel.Player] { FootballModel.squad(state, companyID: companyID, data: data) }
+    func clubCoachFace(companyID: Int, coach: FootballModel.Coach) -> String? {
+        state.company(companyID).flatMap { FootballModel.coachFace(coach, countryCode: $0.countryCode) }
+    }
     mutating func setClubWageShare(companyID: Int, share: Double) { update { s, _, _ in FootballModel.setWageShare(&s, companyID: companyID, share: share) } }
     mutating func setClubTicketLevel(companyID: Int, level: Int) { update { s, _, _ in FootballModel.setTicketLevel(&s, companyID: companyID, level: level) } }
     @discardableResult mutating func signSponsor(companyID: Int, slot: String, offerID: Int) -> FootballModel.SponsorResult {
@@ -117,7 +167,7 @@ public extension GameEngine {
     func signingFee(companyID: Int, tier: Int) -> Double { FootballModel.signingFee(state, companyID: companyID, tier: tier) }
     @discardableResult mutating func signPlayer(companyID: Int, tier: Int) -> FootballModel.SignResult {
         var r = FootballModel.SignResult.closed
-        update { s, _, _ in r = FootballModel.sign(&s, companyID: companyID, tier: tier) }
+        update { s, d, _ in r = FootballModel.sign(&s, companyID: companyID, tier: tier, data: d) }
         return r
     }
 
@@ -144,7 +194,7 @@ public extension GameEngine {
             if state.economy.salmon < 0.8 { out.append(Insight(id: "salmonprice", symbol: "arrow.down.right", text: "The salmon price is low (\(Figures.percent(state.economy.salmon, decimals: 0)) of normal).", tone: .warn)) }
         case "club":
             if let c = FootballModel.summary(co, state, data: data) {
-                if c.wageToRevenue > 0.75 { out.append(Insight(id: "clubwages", symbol: "banknote", text: "Player and coach wages take \(Figures.percent(c.wageToRevenue, decimals: 0)) of revenue.", tone: .warn)) }
+                if c.wageToRevenue > FootballModel.safeWageShare { out.append(Insight(id: "clubwages", symbol: "banknote", text: "Player and coach wages take \(Figures.percent(c.wageToRevenue, decimals: 0)) of revenue.", tone: .warn)) }
                 if c.coach == nil { out.append(Insight(id: "nocoach", symbol: "person.fill.questionmark", text: "The club has no manager.", tone: .bad)) }
                 else if c.coach?.interim == true { out.append(Insight(id: "interim", symbol: "person.fill.questionmark", text: "A temporary manager is in charge. Hire a permanent one.", tone: .warn)) }
                 if c.position > 0, c.clubs > 3, c.division == 1, c.position > c.clubs - 3, c.played > 10 { out.append(Insight(id: "relegation", symbol: "arrow.down.circle", text: "In the relegation places: \(c.position) of \(c.clubs).", tone: .bad)) }

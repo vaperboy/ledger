@@ -10,7 +10,8 @@ final class GoodsMarketServerPriceTests: XCTestCase {
     private func migration() throws -> String {
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0..<5 { root.deleteLastPathComponent() }
-        return try String(contentsOf: root.appendingPathComponent("supabase/migrations/0195_goods_prices_match_the_game.sql"), encoding: .utf8)
+        return try ["0195_goods_prices_match_the_game", "0198_farm_factory_goods"]
+            .map { try String(contentsOf: root.appendingPathComponent("supabase/migrations/\($0).sql"), encoding: .utf8) }.joined()
     }
 
     private func state() throws -> GameState { try ScenarioTests.engine("NO", seed: 3).state }
@@ -53,5 +54,28 @@ final class GoodsMarketServerPriceTests: XCTestCase {
         XCTAssertEqual([line.bought, line.wanted, line.produced, line.imported], [5, 2, 3, 5])
         GoodsMarket.bought(&game, timber, "NO", units: 1)
         XCTAssertEqual(GoodsMarket.weekReport(game, countryCode: "NO"), report)
+    }
+
+    func testWeeksOlderThanTheReportWindowAreDropped() throws {
+        var game = try state()
+        for _ in 0 ..< 40 {
+            GoodsMarket.bought(&game, timber, "NO", units: 12)
+            game.week += 1
+        }
+        let report = try XCTUnwrap(GoodsMarket.weekReport(game, countryCode: "NO"))
+        XCTAssertEqual(try XCTUnwrap(report.goods["timber"]).bought, 12, accuracy: 0.0001)
+    }
+
+    func testEveryFinishedWeekSinceTheLastReportIsCounted() throws {
+        var game = try state()
+        GoodsMarket.bought(&game, timber, "NO", units: 6)
+        game.week += 1
+        GoodsMarket.bought(&game, timber, "NO", units: 3)
+        game.week += 2
+        let report = try XCTUnwrap(GoodsMarket.weekReport(game, countryCode: "NO"))
+        XCTAssertEqual(report.week, game.week - 2)
+        XCTAssertEqual(try XCTUnwrap(report.goods["timber"]).bought, 3, accuracy: 0.0001)
+        GoodsMarket.markReported(&game, week: report.week)
+        XCTAssertNil(GoodsMarket.weekReport(game, countryCode: "NO"))
     }
 }

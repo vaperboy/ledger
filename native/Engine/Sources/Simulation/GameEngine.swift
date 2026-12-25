@@ -112,7 +112,8 @@ public struct GameEngine: Sendable {
             state.note("Welcome to Ledger. The family café is yours, open and trading, with \(currency.amount(state.cash)) in your account and no loan.", tone: "good")
         }
         let bank = country.pack["authorities"]["cb"].string
-        state.news("\(bank): policy rate unchanged at \(Figures.percent(state.economy.policyRate, decimals: 2)). New year, new opportunities.")
+        let newYear = GameCalendar.month(week: state.week) == 0 ? " New year, new opportunities." : ""
+        state.news("\(bank): policy rate unchanged at \(Figures.percent(state.economy.policyRate, decimals: 2)).\(newYear)")
         var engine = GameEngine(state: state, data: data, events: events, marketing: marketing)
         engine.openReportBaselines()
         engine.settleTutorial()
@@ -170,6 +171,7 @@ public struct GameEngine: Sendable {
             if m.actionID == PromiseReminders.action { PromiseReminders.answer(&s, message: m, option: idx, data: d); return true }
             if m.actionID == Appointments.kind { Appointments.answer(&s, message: m, option: idx); return true }
             if m.actionID == "staffx" { StaffTalks.answer(&s, message: m, option: idx, data: d); return true }
+            if m.actionID == SupplierFailure.action { return SupplierFailure.answer(&s, message: m, option: idx, data: d) }
             if m.actionID == FixedTerm.action { FixedTerm.answer(&s, message: m, option: idx); return true }
             if m.actionID == PersonalFinance.dueAction { return TaxSettlement.answer(&s, message: m, option: idx, data: d, context: c) }
             if ["prop", "mgrraise", "mgrpoach"].contains(m.actionID) { ManagerModel.answer(&s, message: m, option: idx, data: d); return true }
@@ -248,6 +250,7 @@ public struct GameEngine: Sendable {
         recordDay()
         if !completed { sweepLadder() }
         sweepLevel()
+        sweepLateGame()
         syncMissions()
         checkMilestones(weekClosed: completed)
         routeFreshDecisions(state.messages.filter { !before.contains($0.id) })
@@ -330,6 +333,7 @@ public struct GameEngine: Sendable {
             Luxury.weekly(&state)
             MarketEvents.weekly(&state, data: data)
             PlayerInventory.weekly(&state)
+            runHomesWeek()
             if state.computerPlayerScope != .none { PlayerMarketWeek.run(&state, data: data) }
             BusinessBids.weekly(&state, data: data)
             PlaceGuests.weekly(&state, data: data)

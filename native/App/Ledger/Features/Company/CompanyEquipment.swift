@@ -13,6 +13,8 @@ struct EquipmentSummary {
         var seen: Double
         var down: Int
         var target: EquipmentTarget
+        var risk: Double
+        var needsCare: Bool { down > 0 || seen < 0.48 }
     }
 
     struct Plan: Identifiable {
@@ -59,6 +61,14 @@ struct EquipmentSummary {
     var running: String
     var runningPeriod: String
 
+    static func careFirst(_ items: [Item]) -> [Item] {
+        items.sorted { (a: Item, b: Item) -> Bool in (a.needsCare ? 0 : 1, -a.risk, a.name, a.id) < (b.needsCare ? 0 : 1, -b.risk, b.name, b.id) }
+    }
+
+    static func headline(_ attention: Int) -> String {
+        attention == 0 ? "All in order" : attention == 1 ? "One thing needs care" : "\(attention) things need care"
+    }
+
     static func make(_ e: GameEngine, _ co: Company) -> EquipmentSummary {
         let rel = e.equipmentRelevance(companyID: co.id)
         let needs: [EquipmentMarket.Need] = e.equipmentNeeds(companyID: co.id)
@@ -97,7 +107,8 @@ struct EquipmentSummary {
                 if u.year > 0 { parts.append("\(u.year)") }
                 if u.boughtUsed { parts.append("bought used") }
                 return Item(id: "m\(o.equipmentID)\(u.id)", equipmentID: o.equipmentID, name: unitName(o, u, n), detail: parts.joined(separator: " \u{00B7} "),
-                            seen: u.seenCondition, down: u.daysInRepair, target: .machine(equipmentID: o.equipmentID, unitID: u.id))
+                            seen: u.seenCondition, down: u.daysInRepair, target: .machine(equipmentID: o.equipmentID, unitID: u.id),
+                            risk: EquipmentMarket.breakChance(u.weeklyBreakChance))
             }
         }
         let perk: EquipmentMarket.Owned? = owned.first { $0.equipmentID == CompanyCarPerk.equipmentID }
@@ -110,7 +121,8 @@ struct EquipmentSummary {
                 if parts.isEmpty { parts.append(v.mode == "fin" ? "Financed" : v.mode == "lease" ? "Leased" : "Owned") }
                 let name: String = o.equipmentID == CompanyCarPerk.equipmentID && !v.driver.isEmpty ? v.driver : v.name
                 return Item(id: "v\(o.equipmentID)\(v.id)", equipmentID: o.equipmentID, name: name, detail: parts.joined(separator: " \u{00B7} "),
-                            seen: v.seenCondition, down: v.daysInRepair, target: .vehicle(equipmentID: o.equipmentID, vehicleID: v.id))
+                            seen: v.seenCondition, down: v.daysInRepair, target: .vehicle(equipmentID: o.equipmentID, vehicleID: v.id),
+                            risk: EquipmentMarket.breakChance(v.weeklyBreakChance))
             }
         }
         let softwareNeeds: [EquipmentMarket.Need] = needs.filter { (n: EquipmentMarket.Need) -> Bool in
@@ -124,7 +136,7 @@ struct EquipmentSummary {
         let spare: [Spare] = e.spareMachines(forCompany: co.id).map { (m: MarketOwnedMachine) -> Spare in
             Spare(id: m.id, ref: m.ref, name: m.name, detail: TradeWords.age(m.ageYears), canSell: m.band != nil)
         }
-        let worn: Int = (machineItems + vehicleItems).filter { $0.down > 0 || $0.seen < 0.48 }.count
+        let worn: Int = (machineItems + vehicleItems).filter { $0.needsCare }.count
         let run = e.fleetRunningCosts(companyID: co.id)
         return EquipmentSummary(
             tradeID: co.type, companyName: co.name,
@@ -137,9 +149,9 @@ struct EquipmentSummary {
                 let state: String = none ? (x.required ? "Blocks trading" : "Missing") : "\(Int(saturating: (x.have).rounded())) of \(Int(x.need))"
                 return Missing(id: x.id, equipmentID: x.equipmentID, name: x.name, detail: state, price: price(x))
             },
-            machineItems: machineItems,
+            machineItems: careFirst(machineItems),
             machinePlans: machineOwned.filter { $0.subscription != nil || $0.licence != nil || $0.leasedCount > 0 }.map { plan($0) },
-            vehicleItems: vehicleItems, softwarePlans: softwarePlans, spare: spare, users: EquipmentMarket.users(e.state, co),
+            vehicleItems: careFirst(vehicleItems), softwarePlans: softwarePlans, spare: spare, users: EquipmentMarket.users(e.state, co),
             running: run.total > 0 ? cur.compact(run.total) : "", runningPeriod: "a week")
     }
 }
@@ -157,8 +169,6 @@ struct CompanyEquipmentScreen: View {
         var id: Int { ref.id }
     }
 
-    private let columns: [GridItem] = [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible(), spacing: MB.Space.gutter)]
-
     var body: some View {
         Group {
             if let s = summary {
@@ -170,9 +180,11 @@ struct CompanyEquipmentScreen: View {
                             .accessibilityIdentifier("empty-equipment")
                     } else {
                         header(s)
+                        let lead: EquipmentSummary.Item? = leading(s)
+                        if let lead { hero(lead, s) }
                         missing(s)
-                        if s.machines { grid(title: "Machines", items: s.machineItems, plans: s.machinePlans, s) }
-                        if s.vehicles { grid(title: "Vehicles", items: s.vehicleItems, plans: [], s) }
+                        if s.machines { units(title: "Machines", items: s.machineItems.filter { $0.id != lead?.id }, plans: s.machinePlans, total: s.machineItems.count, s) }
+                        if s.vehicles { units(title: "Vehicles", items: s.vehicleItems.filter { $0.id != lead?.id }, plans: [], total: s.vehicleItems.count, s) }
                         spareSection(s)
                         if s.software { software(s) }
                         if !s.running.isEmpty { runningCosts(s) }
@@ -186,7 +198,7 @@ struct CompanyEquipmentScreen: View {
             }
         }
         .onChange(of: store.revision, initial: true) { _, _ in refresh() }
-        .mbSheet(item: $selling, title: { (_: SpareSale) -> String in "Put it up for sale" }, detent: .full) { (item: SpareSale) in
+        .mbSheet(item: $selling, title: { (_: SpareSale) -> String in "Put it up for sale" }, detent: .page) { (item: SpareSale) in
             TradeListingEditor(target: .machine(item.ref), listed: {})
         }
         .navigationDestination(item: $detail) { (t: EquipmentTarget) in
@@ -205,13 +217,12 @@ struct CompanyEquipmentScreen: View {
         var parts: [String] = []
         if s.machines { parts.append(s.machineCount.countText("machine")) }
         if s.vehicles { parts.append(s.vehicleCount.countText("vehicle")) }
-        return HStack(spacing: MB.Space.s) {
-            Text(parts.joined(separator: " \u{00B7} ")).mbText(.name, color: MB.ink)
-            Spacer(minLength: MB.Space.s)
-            MBStatusPill(text: s.attention > 0 ? "\(s.attention) need attention" : "All in order", state: s.attention > 0 ? .tight : .ok)
+        return VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(EquipmentSummary.headline(s.attention)).mbText(.cardTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+            Text(parts.joined(separator: " \u{00B7} ")).mbText(.caption, color: MB.inkSoft)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private func missing(_ s: EquipmentSummary) -> some View {
@@ -240,40 +251,59 @@ struct CompanyEquipmentScreen: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard()
         }
     }
 
-    private func gaugeTone(_ seen: Double) -> MBRingGauge.Tone {
-        seen < 0.25 ? .loss : seen < 0.48 ? .caution : .brass
+    private func leading(_ s: EquipmentSummary) -> EquipmentSummary.Item? {
+        let all: [EquipmentSummary.Item] = s.machineItems + s.vehicleItems
+        return all.first(where: { (i: EquipmentSummary.Item) -> Bool in i.needsCare }) ?? all.first
     }
 
-    private func status(_ i: EquipmentSummary.Item) -> (text: String, state: MBStatusPill.State) {
-        if i.down > 0 { return (text: "In repair", state: .bad) }
-        if i.seen < 0.48 { return (text: "Needs service", state: .tight) }
-        return (text: "Good", state: .ok)
+    private func word(_ i: EquipmentSummary.Item) -> String {
+        if i.down > 0 { return "In repair, back in " + Figures.counted(i.down, "day", "days") }
+        if i.seen < 0.48 { return "Needs service" }
+        return "Runs well"
     }
 
-    @ViewBuilder private func grid(title: String, items: [EquipmentSummary.Item], plans: [EquipmentSummary.Plan], _ s: EquipmentSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(title).mbText(.cardTitle, color: MB.ink)
-            if items.isEmpty && plans.isEmpty {
-                Text("None owned").mbText(.caption, color: MB.inkSoft)
-            }
-            LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
-                ForEach(items) { (i: EquipmentSummary.Item) in
-                    let st: (text: String, state: MBStatusPill.State) = status(i)
-                    MBObjectCard(picture: TradeArt.equipment(i.equipmentID, tradeID: s.tradeID), name: i.name, detail: i.detail,
-                                 gauge: MBObjectGauge(value: i.seen, label: "Condition", tone: gaugeTone(i.seen)),
-                                 statusText: st.text, statusState: st.state,
-                                 phase: i.down == 0 && i.seen < 0.48 ? .needsService : .rest, lift: items.count > 8 ? .flat : .card,
-                                 action: { detail = i.target })
-                        .accessibilityIdentifier(identifier(i))
+    private func hero(_ i: EquipmentSummary.Item, _ s: EquipmentSummary) -> some View {
+        Button {
+            MBHaptics.play(.tick)
+            detail = i.target
+        } label: {
+            EquipmentPicture(art: TradeArt.equipment(i.equipmentID, tradeID: s.tradeID), title: i.name, line: word(i) + ", " + Figures.percent(i.seen, decimals: 0))
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier(identifier(i))
+    }
+
+    @ViewBuilder private func units(title: String, items: [EquipmentSummary.Item], plans: [EquipmentSummary.Plan], total: Int, _ s: EquipmentSummary) -> some View {
+        if !items.isEmpty || !plans.isEmpty || total == 0 {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text(title).mbText(.caption, color: MB.inkSoft).accessibilityAddTraits(.isHeader)
+                if total == 0 && plans.isEmpty {
+                    Text("None owned").mbText(.caption, color: MB.inkSoft)
                 }
+                LazyVStack(spacing: 0) {
+                    ForEach(items) { (i: EquipmentSummary.Item) in
+                        Button {
+                            MBHaptics.play(.tick)
+                            detail = i.target
+                        } label: {
+                            MBRow(title: i.name, subtitle: word(i), leading: {
+                                MBArt(TradeArt.equipment(i.equipmentID, tradeID: s.tradeID)).clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
+                            }, trailing: {
+                                Text(Figures.percent(i.seen, decimals: 0)).mbText(.rowFigure, color: i.needsCare ? MB.caution : MB.ink)
+                            })
+                        }
+                        .buttonStyle(MBRowButtonStyle())
+                        .accessibilityIdentifier(identifier(i))
+                        if i.id != items.last?.id { MBHairline() }
+                    }
+                }
+                if !plans.isEmpty { planRows(plans, s) }
             }
-            if !plans.isEmpty { planRows(plans, s) }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func identifier(_ i: EquipmentSummary.Item) -> String {
@@ -298,7 +328,6 @@ struct CompanyEquipmentScreen: View {
                         })
                     }
                 }
-                .mbCard()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityIdentifier("equipment-spare")
@@ -342,13 +371,40 @@ struct CompanyEquipmentScreen: View {
                 .accessibilityIdentifier(p.status == "Not owned" ? "equipment-software-\(p.equipmentID)" : "equipment-plan-\(p.equipmentID)")
             }
         }
-        .mbCard()
     }
 
     private func runningCosts(_ s: EquipmentSummary) -> some View {
         MBRow(title: "Running costs", subtitle: s.runningPeriod, trailing: {
             Text(s.running).mbText(.rowFigure, color: MB.ink)
         })
-        .mbCard()
+    }
+}
+
+struct EquipmentPicture: View {
+    var art: MBArtKey
+    var title: String = ""
+    var line: String = ""
+    var height: CGFloat = 190
+
+    var body: some View {
+        Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .overlay { MBArt(art, contentMode: .fill).accessibilityHidden(true) }
+            .overlay(alignment: .bottomLeading) {
+                if !title.isEmpty {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(title).mbText(.name, color: MB.ink)
+                        Text(line).mbText(.caption, color: MB.ink)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(MB.Space.l)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(LinearGradient(colors: [MB.pictureShade.opacity(0), MB.pictureShade], startPoint: .top, endPoint: .bottom))
+                    .mbOverPicture()
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+            .accessibilityElement(children: .combine)
     }
 }

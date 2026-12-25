@@ -30,6 +30,12 @@ public enum ProjectModel {
                    ["Kitchen rewiring", "Solar panels", "Smart home setup"], ["Full house rewiring", "Commercial installation"]],
             mix: ["home": [0.85, 0.15, 0], "mix": [0.55, 0.3, 0.15], "ind": [0.1, 0.3, 0.6]], mixOrder: ["home", "mix", "ind"],
             premium: [:], isEvent: false, priceFactor: 2.2, demandFactor: 1.0),
+        "solar": HoursSpec(
+            hv: 2300, classes: [(8, 16), (24, 40), (80, 160)],
+            what: [["Wallbox with solar", "Battery retrofit", "Inverter swap", "Panel cleaning"], ["Home solar system", "Solar with battery", "Farm barn roof"],
+                   ["Commercial rooftop", "Housing co-op roofs"]],
+            mix: ["home": [0.6, 0.38, 0.02], "mix": [0.45, 0.4, 0.15], "ind": [0.1, 0.3, 0.6]], mixOrder: ["home", "mix", "ind"],
+            premium: [:], isEvent: false, priceFactor: 2.2, demandFactor: 1.0),
         "construction": HoursSpec(
             hv: 1500, classes: [(40, 120), (300, 700), (2000, 5000)],
             what: [["Terrace", "Garage", "Small extension", "Facade repair"], ["House extension", "Loft conversion", "Detached house"],

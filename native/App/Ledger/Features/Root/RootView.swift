@@ -16,45 +16,7 @@ struct RootView: View {
     @ObservedObject private var season = SeasonModel.shared
 
     var body: some View {
-        @Bindable var store = store
-        return ZStack {
-            Group {
-                if let e = store.engine, !store.isLoadingSave, LaunchState.shared.hasGame(store) {
-                    if store.showsGameOverPage { GameOverView(engine: e).transition(.opacity) } else { GameShell() }
-                } else {
-                    MB.ground
-                }
-            }
-            .environment(\.mbArrival, LaunchState.shared.arrivalPending)
-            .accessibilityHidden(startShown)
-            if startShown { StartView().transition(.opacity).zIndex(5) }
-            if let blocker = LaunchGuard.shared.blocker { LaunchBlockScreen(blocker: blocker).transition(.opacity).zIndex(22) } else if online.noConnection { NoConnectionScreen().transition(.opacity).zIndex(21) } else if online.mustSignInWithApple && online.termsSettled && LaunchState.shared.phase == .done { AppleStartGate().transition(.opacity).zIndex(20) }
-            if FoundingCenter.shared.isActive { FoundingMoment().accessibilityAddTraits(.isModal).transition(.identity).zIndex(10) }
-        }
-        .animation(MBMotion.resolved(.fade, motion), value: store.isLoadingSave)
-        .onAppear { TestHookRunner.online = online }
-        .task(id: firstScreenShown) { if firstScreenShown { await ads.askTrackingIfNeeded() } }
-        .modifier(StartStateSync())
-        .background(MB.ground.ignoresSafeArea())
-        .scrollDisabled(store.popupOpen)
-        .allowsHitTesting(!store.popupOpen)
-        .scrollBounceBehavior(.basedOnSize, axes: [.vertical, .horizontal])
-        .rewardRevealPopup(store)
-        .modifier(PostM7Paywall())
-        .modifier(PaywallHost())
-        .modifier(PurchaseHost())
-        .overlay(alignment: .top) { LinkRewardBanner() }
-        .modifier(AccountChoiceHost())
-        .modifier(RecapHost())
-        .modifier(NextDayCoverHost())
-        .modifier(DayReportHost())
-        .overlay { if !LaunchState.shared.menuOpen { PopupLayer() } }
-        .overlay { MBPopupLayer(host: popups) }
-        .overlay { MBRewardFlightHost() }
-        .overlay { WhatsNewHost(popups: popups) }
-        .overlay { MBMomentStage() }
-        .overlay { MBAlarmStage() }
-        .overlay { if store.events.gameOverStarted != nil && !store.gameOverShown { MBGameOverStage() } }
+        layers
         .overlay(alignment: .bottom) { MBToastHost() }
         .overlay { MBReceiptHost() }
         .modifier(CoachTourHost())
@@ -66,11 +28,11 @@ struct RootView: View {
         .environment(\.mbPopupHost, popups)
         .environment(\.outcomeStore, store)
         .environment(store.events)
-        .mbSheet(isPresented: Binding(get: { store.errorText != nil }, set: { if !$0 { store.errorText = nil } }), title: store.errorIsSave ? "Not saved" : "Could not open", detent: .fit) {
+        .mbSheet(isPresented: Binding(get: { store.errorText != nil }, set: { if !$0 { store.errorText = nil } }), title: store.errorIsSave ? "Not saved" : "Could not open", detent: .card) {
             MBErrorSheet(title: store.errorIsSave ? "Not saved" : "Could not open", text: store.errorText ?? "", canRetry: store.errorIsSave,
                          onRetry: { store.errorText = nil; store.saveNow() }, onClose: { store.errorText = nil })
         }
-        .mbSheet(isPresented: Binding(get: { store.reminderPromptOpen }, set: { store.reminderPromptOpen = $0 }), title: "Reminders", detent: .fit) {
+        .mbSheet(isPresented: Binding(get: { store.reminderPromptOpen }, set: { store.reminderPromptOpen = $0 }), title: "Reminders", detent: .card) {
             ReminderPromptSheet(close: { store.reminderPromptOpen = false })
         }
         .onChange(of: popups.hasVisible, initial: true) { _, open in
@@ -87,12 +49,71 @@ struct RootView: View {
             await CrashReporter.shared.flush(service: online.service)
         }
         .environment(\.mbScreenBackground, MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]))
+        .modifier(PopupPlace())
         .mbInputGated()
+    }
+
+    private var layers: some View {
+        @Bindable var store = store
+        return ZStack {
+            Group {
+                if let e = store.engine, !store.isLoadingSave, LaunchState.shared.hasGame(store) {
+                    if store.showsGameOverPage { GameOverView(engine: e).transition(.opacity) } else { GameShell() }
+                } else {
+                    MB.ground
+                }
+            }
+            .environment(\.mbArrival, LaunchState.shared.arrivalPending)
+            .accessibilityHidden(true, isEnabled: startShown)
+            if startShown { StartView().transition(.opacity).zIndex(5) }
+            if let blocker = LaunchGuard.shared.blocker { LaunchBlockScreen(blocker: blocker).transition(.opacity).zIndex(22) } else if online.noConnection { NoConnectionScreen().transition(.opacity).zIndex(21) } else if online.mustSignInWithApple && online.termsSettled && LaunchState.shared.phase == .done { AppleStartGate().transition(.opacity).zIndex(20) }
+            if FoundingCenter.shared.isActive { FoundingMoment().accessibilityAddTraits(.isModal).transition(.identity).zIndex(10) }
+        }
+        .animation(MBMotion.resolved(.fade, motion), value: store.isLoadingSave)
+        .onAppear { TestHookRunner.online = online }
+        .task(id: firstScreenShown) { if firstScreenShown { await ads.askTrackingIfNeeded() } }
+        .modifier(StartStateSync())
+        .modifier(MoneyTroubleLanding())
+        .background(MB.ground.ignoresSafeArea())
+        .scrollDisabled(store.popupOpen)
+        .allowsHitTesting(!store.popupOpen)
+        .accessibilityHidden(true, isEnabled: popups.hasVisible)
+        .scrollBounceBehavior(.basedOnSize, axes: [.vertical, .horizontal])
+        .rewardRevealPopup(store)
+        .modifier(PostM7Paywall())
+        .modifier(PaywallHost())
+        .modifier(PurchaseHost())
+        .overlay(alignment: .top) { LinkRewardBanner() }
+        .modifier(AccountChoiceHost())
+        .modifier(NextDayCoverHost())
+        .modifier(DayReportHost())
+        .overlay { if !LaunchState.shared.menuOpen { PopupLayer() } }
+        .overlay { MBPopupLayer(host: popups) }
+        .overlay { MBRewardFlightHost() }
+        .overlay { WhatsNewHost(popups: popups) }
+        .overlay { MBMomentStage() }
+        .overlay { MBAlarmStage() }
+        .overlay { if store.events.gameOverStarted != nil && !store.gameOverShown { MBGameOverStage() } }
     }
 
     private var startShown: Bool { LaunchState.shared.surface(store) != .game }
 
     private var firstScreenShown: Bool { LaunchState.shared.phase == .done && !store.isLoadingSave && !LaunchState.shared.menuOpen && !FoundingCenter.shared.isActive }
+}
+
+private struct PopupPlace: ViewModifier {
+    @Environment(GameStore.self) private var store
+
+    private var place: MBPopupLook? {
+        guard LaunchState.shared.surface(store) == .game else { return nil }
+        return MBPopupLook.place(tab: store.tab, path: store.path(for: store.tab), company: { (id: Int) -> MBAppLook? in
+            store.engine.flatMap { (e: GameEngine) -> MBAppLook? in CompanyColours.look(e, id) }
+        })
+    }
+
+    func body(content: Content) -> some View {
+        content.environment(\.mbPlaceLook, place)
+    }
 }
 
 private struct StartStateSync: ViewModifier {
@@ -176,7 +197,13 @@ struct TabDock: View {
 
     private var palettes: [AppTab: TabShades] {
         let own: TabPalette = TabPalette(player: PlayerLook.current(store))
-        return Dictionary(uniqueKeysWithValues: MBTabOrder.barOrder.map { (t: AppTab) in (t, TabShades(palette(t, own: own))) })
+        return Dictionary(uniqueKeysWithValues: MBTabOrder.barOrder.map { (t: AppTab) in (t, TabShades(grounded(t, own: own))) })
+    }
+
+    private func grounded(_ tab: AppTab, own: TabPalette) -> TabPalette {
+        var page: TabPalette = palette(tab, own: own)
+        if let floor = PageChrome.floor(path: store.path(for: tab), offSheet: BankDisplay.shared.offSheet) { page.floor = floor }
+        return page
     }
 
     private func palette(_ tab: AppTab, own: TabPalette) -> TabPalette {
@@ -184,7 +211,10 @@ struct TabDock: View {
         if let company = companyPalette(tab) { return company }
         if let look = store.path(for: tab).compactMap({ (r: NavRoute) -> MBAppLook? in r.look }).last { return TabPalette(look: look) }
         switch tab {
-        case .build: return TabPalette(look: .land)
+        case .build:
+            var map: TabPalette = TabPalette(look: .land)
+            map.floor = MBAppLook.land.raised
+            return map
         case .phone: return TabPalette(look: .phoneHome)
         case .custom: return .store
         case .company, .group: return own
@@ -192,7 +222,7 @@ struct TabDock: View {
     }
 
     private func companyPalette(_ tab: AppTab) -> TabPalette? {
-        guard let id = store.path(for: tab).last?.companyID, let e = store.engine, let co = e.state.company(id) else { return nil }
+        guard let id = store.path(for: tab).last?.coloursOf, let e = store.engine, let co = e.state.company(id) else { return nil }
         return TabPalette(company: CompanyLook.of(hue: e.companyStyle(companyID: id).theme, tradeID: co.type))
     }
 
@@ -276,7 +306,10 @@ struct SidebarShell: View {
             .navigationTitle("Ledger")
             .background(MB.chromeTop)
         } detail: {
-            TabContent(tab: store.tab).id(store.tab)
+            ZStack {
+                TabContent(tab: store.tab).id(store.tab).transition(.opacity)
+            }
+            .animation(MBMotion.fade, value: store.tab)
         }
     }
 

@@ -50,8 +50,10 @@ struct PropertyThing: Equatable, Sendable, Identifiable {
 
     var id: String {
         if let projectID, isSite { return "build-project-\(projectID)" }
-        return ref.kind == .plot ? "build-plot-\(ref.id)" : "build-building-\(ref.id)"
+        return Self.placeID(ref)
     }
+
+    static func placeID(_ ref: AssetRef) -> String { ref.kind == .plot ? "build-plot-\(ref.id)" : "build-building-\(ref.id)" }
 
     var isSite: Bool {
         if case .building = status { return true }
@@ -152,12 +154,14 @@ struct BuildRootSummary: ScreenSummary {
     var builders: Int = 0
     var homeCityID: String = ""
     var homeCityName: String = ""
+    var places: [OfferedPlace] = []
 
     var things: [PropertyThing] { cities.flatMap { $0.things } }
     var isEmpty: Bool { things.isEmpty }
 
     func city(_ id: String) -> PropertyCityView {
         if let found = cities.first(where: { $0.id == id }) { return found }
+        if let place = places.first(where: { $0.cityID == id }) { return PropertyCityView(id: id, name: place.cityName, things: []) }
         if let home = cities.first(where: { $0.id == homeCityID }), !home.things.isEmpty { return home }
         if let first = cities.first(where: { !$0.things.isEmpty }) { return first }
         return PropertyCityView(id: homeCityID, name: homeCityName, things: [])
@@ -183,6 +187,7 @@ struct BuildRootSummary: ScreenSummary {
         s.monthlyRent = s.things.reduce(0) { (sum: Double, t: PropertyThing) -> Double in sum + t.monthlyRent }
         s.dailyPayments = map.dailyPayments
         s.builders = e.buildOverview().builders.count
+        s.places = OfferedPlace.all(e)
         s.homeCityID = e.homeBuildCityID
         s.homeCityName = e.buildCities().first { $0.id == e.homeBuildCityID }?.name ?? ""
         return s

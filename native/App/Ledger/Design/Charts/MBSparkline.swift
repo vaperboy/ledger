@@ -80,6 +80,8 @@ struct MBSparkline: View {
     let points: [Double]
     var tone: Tone = .neutral
     var spoken: String? = nil
+    var height: CGFloat = 30
+    var tinted = false
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var drawn: [Double]? = nil
@@ -105,7 +107,7 @@ struct MBSparkline: View {
 
     var body: some View {
         let to: [Double] = drawn ?? points
-        let line: Color = palette.ink(MB.brass, accent)
+        let line: Color = tinted ? ringColor : palette.ink(MB.brass, accent)
         let fill: Color = palette.isPhone ? palette.ground : MB.cardBottom
         ZStack {
             MBSeriesShape(to: to, from: before, step: step, area: true, phase: phase, base: base, range: Self.scale)
@@ -129,7 +131,7 @@ struct MBSparkline: View {
         }
         .padding(.horizontal, 4)
         .frame(minWidth: 64, maxWidth: .infinity)
-        .frame(height: 30)
+        .frame(height: height)
         .mask(alignment: .leading) {
             Rectangle().scaleEffect(x: reduceMotion ? 1 : max(reveal, 0.0001), anchor: .leading)
         }
@@ -155,7 +157,7 @@ struct MBSparkline: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityHidden(spoken == nil)
+        .accessibilityHidden(true, isEnabled: spoken == nil)
         .accessibilityLabel("Trend")
         .accessibilityValue(spoken ?? "")
     }

@@ -2,7 +2,7 @@ import SwiftUI
 import Simulation
 
 enum StoreRow: String, CaseIterable, Hashable {
-    case top, events, looks, deals, featured, bundles, gold, pass, plans, boxes
+    case top, events, looks, deals, outfits, featured, backdrops, bundles, gold, money, pass, plans, boxes
 
     init?(target: String) {
         switch target {

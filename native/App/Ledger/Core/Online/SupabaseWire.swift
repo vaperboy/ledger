@@ -115,8 +115,14 @@ enum SupabaseWire {
         case "already_reported": return .rejected(key)
         case "adult_required": return .adultRequired
         case "not_admin": return .notAdmin
+        case "forced_sale": return .rejected("The bank or the tax office is selling this. It cannot be taken back.")
+        case "sealed_bids": return .rejected("This place is sold by sealed bids.")
+        case "not_sealed": return .rejected("This place is not open for sealed bids.")
+        case "already_bid": return .rejected("You have already placed your bid.")
+        case "zone_refused", "not_built", "still_building": return .rejected(hint.isEmpty ? "The town rules do not allow this." : hint)
         case "not_live", "auction_low", "auction_cash", "too_low", "already_leading", "market_refund", "listing_closed", "offer_expired", "not_enough_gold", "rate_limited",
-             "other_device", "save_conflict", "changed_meanwhile", "gone", "message_rejected", "not_your_thread":
+             "other_device", "save_conflict", "changed_meanwhile", "gone", "message_rejected", "not_your_thread",
+             "company_band", "bid_too_low", "bid_limit", "bid_age", "same_device", "pair_limit", "sales_limit", "just_bought", "company_listed", "frozen", "hidden_debt", "value_not_backed", "no_value", "company_has_bids", "company_jump", "company_invalid", "round_limit":
             return .rejected(ConflictVoice.voice(serverKey: key, amount: amount, context: .none).text)
         case "reason_required": return .rejected("Give a reason of at least three characters.")
         case "outside_hard_limits": return .rejected("That value is outside the fixed limits of this rule.")
@@ -192,6 +198,12 @@ enum SupabaseWire {
         case "capacity_below_commitments": return .rejected("Capacity cannot go below what is already contracted.")
         case "deal_open": return .rejected("You already have a deal open on this.")
         case "own_listing": return .rejected("You cannot buy your own listing or one from a linked account.")
+        case "rent_owed": return .rejected("You still owe rent on an earlier lease.")
+        case "already_leased": return .rejected("Someone already rents this home.")
+        case "listing_expired": return .rejected("This home is no longer to let.")
+        case "eviction_not_allowed": return .rejected("A tenant can only be removed after missed rent.")
+        case "insufficient_funds": return .rejected("You do not have the first month\u{2019}s rent.")
+        case "not_ready": return .rejected("The work is not finished yet.")
         case "offer_used": return .rejected("You have already made your offer on this.")
         case "offer_not_lower": return .rejected("An offer has to be lower than the asking price.")
         case "offer_too_low": return .rejected("That offer is too far below the asking price.")
@@ -201,6 +213,12 @@ enum SupabaseWire {
         case "price_not_lower": return .rejected("The new price has to be lower than the asking price.")
         case "already_discussing": return .rejected("A price is already on the table.")
         case "invalid_action": return .rejected("That cannot be done now.")
+        case "bidding": return .rejected("There is a bidding round. Place a bid.")
+        case "closed": return .rejected("Bidding has closed.")
+        case "binding": return .rejected("A bid at your price is binding.")
+        case "not_the_custom": return .rejected("Homes are not sold that way in this country.")
+        case "notice_already_given": return .rejected("You have already given notice.")
+        case "warehouse_abroad": return .rejected("Your warehouse is in another country.")
         case "not_friends": return .rejected("Only a friend can be invited as a partner.")
         case "already_partner": return .rejected("That player is a partner already.")
         case "too_many_partners": return .rejected("The company has as many partners as it can have.")
@@ -248,6 +266,7 @@ enum SupabaseWire {
             if key.hasPrefix("auction_") { return .rejected(AuctionWireText.message(key)) }
             if let text = AssociationWireText.message(key, amount) { return .rejected(text) }
             if let text = ExchangeWireText.message(key) { return .rejected(text) }
+            if let text = LateGameWire.message(key) { return .rejected(text) }
         }
         if code == "23514", (message + hint).contains("display_name") { return .nameRejected("Use 2 to 20 letters, numbers and . - _ ' only.") }
         if code == "23505", (message + hint).contains("friendships") { return .requestPending }

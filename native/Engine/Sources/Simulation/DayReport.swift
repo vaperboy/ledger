@@ -41,6 +41,13 @@ public struct DayReportLine: Equatable, Sendable, Identifiable {
     public var businesses: [DayReportBusinessLine]
 }
 
+public struct DayReportReason: Equatable, Sendable, Identifiable {
+    public var id: Int
+    public var company: String
+    public var text: String
+    public var missedSales: Double?
+}
+
 public struct DayReport: Equatable, Sendable {
     public var week: Int
     public var day: Int
@@ -63,12 +70,33 @@ public struct DayReport: Equatable, Sendable {
     public var messages: [String]
     public var handled: [String]
     public var waiting: [String]
+    public var missed: [DayReportReason] = []
+    public var recentProfits: [Double] = []
+    public var nextStep: DayNextStep? = nil
 
     public var costs: Double { max(0, sales - profit) }
     public var resultLines: [DayReportLine] { lines.filter(\.countsInResult) }
 }
 
 public extension GameEngine {
+    static let recentDays = 7
+    private static let dayProfitKey = "dayProfit"
+
+    var recentDayProfits: [Double] {
+        (state.rest[Self.dayProfitKey]?.array ?? []).map { $0["p"].double }
+    }
+
+    mutating func dayReportKept(from before: GameEngine, fresh: [Message]) -> DayReport {
+        var report: DayReport = dayReport(from: before, fresh: fresh)
+        let today: Int = state.week * 7 + state.day
+        var kept: [JSONValue] = (state.rest[Self.dayProfitKey]?.array ?? []).filter { $0["d"].int < today && $0["d"].int > today - Self.recentDays }
+        kept.append(.object(["d": .number(Double(today)), "p": .number(report.profit)]))
+        update { s, _, _ in s.rest[Self.dayProfitKey] = .array(kept) }
+        report.recentProfits = kept.map { $0["p"].double }
+        report.nextStep = dayNextStep()
+        return report
+    }
+
     func dayReport(from before: GameEngine, fresh: [Message]) -> DayReport {
         let home: Currency = homeCurrency
         let earlier: [Int: Company] = Dictionary(before.state.companies.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -77,6 +105,7 @@ public extension GameEngine {
         var companies: [DayReportCompany] = []
         var perLine: [String: [DayReportBusinessLine]] = [:]
         var tax: [DayReportBusinessLine] = []
+        var missed: [DayReportReason] = []
         for co in state.companies {
             let past: Company? = earlier[co.id]
             guard co.status.isLive || past != nil else { continue }
@@ -96,6 +125,10 @@ public extension GameEngine {
                                               units: units, sales: revenue, profit: made, cashChange: cashChange))
             sales += revenue * rate
             profit += made * rate
+            if let text = lostCustomersReason(co, facts: facts) {
+                missed.append(DayReportReason(id: co.id, company: co.name, text: text,
+                                              missedSales: missedSales(facts: facts, units: units, revenue: revenue).map { $0 * rate }))
+            }
             let amounts: [String: Double] = moneyLines(co, facts: facts, booked: delta, soldRevenue: revenue, made: made)
             for (id, amount) in amounts where abs(amount) >= 0.005 {
                 perLine[id, default: []].append(DayReportBusinessLine(
@@ -146,6 +179,7 @@ public extension GameEngine {
             notes: feed.filter { $0.tone != "good" && $0.tone != "bad" }.map(\.title),
             messages: owner.map(\.title).filter { !$0.isEmpty },
             handled: fresh.filter { !$0.handledBy.isEmpty }.map { "\($0.handledBy): \($0.title)" },
-            waiting: openDecisions.map(\.title).filter { !$0.isEmpty })
+            waiting: openDecisions.map(\.title).filter { !$0.isEmpty },
+            missed: missed.sorted { ($0.missedSales ?? 0) > ($1.missedSales ?? 0) })
     }
 }

@@ -44,7 +44,8 @@ begin
   perform public.publish_leaderboard(1, 0, 3);
   perform pg_temp.eq((select net_worth from public.leaderboard_entries where user_id = u), want + 100000, 'the board shows game money');
   update public.profiles set level = 40 where id = u;
-  perform public.publish_company_listing('seed1.C9', 'Kent Bakery', 'bakery', 'UK', 'GBP', (want + 100000) * private.pm_num('value.nw_multiple') - 1, (want + 100000) * private.pm_num('value.nw_multiple') - 1, 14, '{"name":"Kent Bakery"}'::jsonb, 1, 1);
+  insert into public.company_profit_records (owner_id, company_id, first_week, yearly_profit_nok, assets) values (u, 9, 0, 0, ((want + 100000) * private.pm_num('value.nw_multiple') - 1) * 2);
+  perform public.publish_company_listing('seed1.C9', 9, 'Kent Bakery', 'bakery', 'UK', 'GBP', (want + 100000) * private.pm_num('value.nw_multiple') - 1, 14, '{"name":"Kent Bakery"}'::jsonb, 0.5, 1);
   perform pg_temp.sync(n, 190000, 'NOK', 1);
   perform pg_temp.sync(n, 190000, 'NOK', 2);
   perform pg_temp.sync(n, 190000, 'NOK', 3, '[{"kind":"building","id":5,"value":100000},{"kind":"companyRecord","id":1,"value":40000}]');

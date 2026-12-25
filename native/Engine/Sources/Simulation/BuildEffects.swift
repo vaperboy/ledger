@@ -34,7 +34,7 @@ enum BuildEffects {
         }
     }
 
-    static func apply(_ effects: [PropertyEffect], to s: inout GameState, name: String, building: Building? = nil, value: Double = 0) {
+    static func apply(_ effects: [PropertyEffect], to s: inout GameState, name: String, building: Building? = nil, value: Double = 0, country: String? = nil) {
         var repair = 0.0
         var cause = "Damage"
         var claimed = false
@@ -61,7 +61,7 @@ enum BuildEffects {
                 book(&s, category, -amount)
             case .purchaseGoods(let good, let quantity, let cost):
                 Payments.playerPays(&s, cost, label: label(.constructionMaterials))
-                GoodsMarket.bought(&s, good, s.homeCountryCode, units: Double(quantity))
+                GoodsMarket.bought(&s, good, country ?? s.homeCountryCode, units: Double(quantity))
             case .needGoods: break
             case .notice(let notice):
                 let m = message(notice.kind, name: name)

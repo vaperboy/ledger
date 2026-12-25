@@ -21,10 +21,13 @@ enum MarketPhoto {
         "oliveOil": ["fresh_fruit_and_vegetables"],
     ]
 
+    static func good(_ id: String, name: String) -> ArtSource? {
+        if let own: String = GoodPictures.cell(id) { return ArtLibrary.productSource([own]) }
+        return ArtLibrary.productSource(goodProducts[id] ?? ProductArt.keys(tradeID: "", name: name, brand: ""))
+    }
+
     static func source(listing: MarketListing) -> ArtSource? {
-        if listing.kind == .goods {
-            return ArtLibrary.productSource(goodProducts[listing.family] ?? ProductArt.keys(tradeID: "", name: listing.title, brand: ""))
-        }
+        if listing.kind == .goods { return good(listing.family, name: listing.title) }
         let key: String = ArtAsset.exists(ArtAsset.equipment(listing.family, trade: listing.tradeID)) ? "" : (ArtLibrary.itemKey(group: "", familyKey: listing.family, seed: listing.id) ?? "")
         return ArtLibrary.cellSource(.items, key) ?? ArtAsset.source(ArtAsset.equipment(listing.family, trade: listing.tradeID))
     }
@@ -117,6 +120,7 @@ struct MarketCard: View {
         case .places: return .building
         case .businesses: return .storefront
         case .luxury: return .diamond
+        case .homes: return .building
         }
     }
 }

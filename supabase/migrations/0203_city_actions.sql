@@ -635,7 +635,7 @@ declare def text := pg_get_functiondef('private.holding_move_asset(uuid, uuid, t
         kept text := 'perform private.land_move(from_uid, to_uid, k, old_id, id);';
 begin
   if position(gone in def) = 0 or position(kept in def) = 0 then raise exception 'holding_move_asset has changed'; end if;
-  execute replace(replace(def, gone, 'perform private.city_move(from_uid, null, k, old_id, null);'), kept, 'perform private.city_move(from_uid, to_uid, k, old_id, id);');
+  execute replace(replace(def, gone, gone || ' perform private.city_move(from_uid, null, k, old_id, null);'), kept, kept || ' perform private.city_move(from_uid, to_uid, k, old_id, id);');
 end $$;
 
 insert into private.gate_rules (rpc, per_minute, per_day, needs_apple, needs_attest) values

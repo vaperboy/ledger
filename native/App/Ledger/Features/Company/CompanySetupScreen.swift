@@ -10,6 +10,10 @@ struct SetupChecklistSummary: ScreenSummary {
         case review
         case rent
         case buy(equipmentID: String)
+        case line
+        case order
+        case hire
+        case stock
         case loan(amount: Double)
         case none
     }
@@ -28,6 +32,8 @@ struct SetupChecklistSummary: ScreenSummary {
     var done: Int
     var total: Int
     var toSpend: Double
+    var stillNeeded: Double
+    var openingDays: Int?
     var isFresh: Bool
 
     static func make(_ e: GameEngine, companyID: Int) -> SetupChecklistSummary {
@@ -50,18 +56,26 @@ struct SetupChecklistSummary: ScreenSummary {
                     action = .rent
                 } else if it.id.hasPrefix("eq:") {
                     action = .buy(equipmentID: String(it.id.dropFirst(3)))
-                } else if it.id == "stockcash" {
-                    let gap: Double = max(0, it.cost - e.state.cash)
-                    action = .loan(amount: gap > 0 ? (gap / 100).rounded(.up) * 100 : 0)
+                } else if it.id == "line" {
+                    action = .line
+                } else if it.id == "mw" {
+                    action = .order
+                } else if it.id == "team" {
+                    action = .hire
+                } else if it.id == "stock" {
+                    let gap: Double = it.cost - e.state.cash
+                    action = gap > 0 ? .loan(amount: (gap / 100).rounded(.up) * 100) : .stock
                 }
             }
             return Item(id: it.id, title: it.title, detail: it.detail, isDone: it.isDone, cost: it.cost, action: action, refused: refused)
         }
         let done: Int = items.filter { $0.isDone }.count
         let fresh: Bool = done == 0 && (co.map { e.state.week - $0.foundedWeek <= 1 } ?? false)
+        let toSpend: Double = items.filter { !$0.isDone }.reduce(0) { $0 + $1.cost }
         return SetupChecklistSummary(
             items: items, done: done, total: items.count,
-            toSpend: items.filter { !$0.isDone }.reduce(0) { $0 + $1.cost },
+            toSpend: toSpend, stillNeeded: max(0, toSpend - e.state.cash),
+            openingDays: e.daysToOpeningCheck(companyID: companyID),
             isFresh: fresh)
     }
 }
@@ -72,23 +86,20 @@ struct CompanySetupScreen: View {
     var company: Company
     @State private var summary: SetupChecklistSummary?
     @State private var signing: String?
-    @State private var doneOpen = false
     @State private var sealShown = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             if let s = summary {
-                statusCard(s)
-                ForEach(s.items.filter { !$0.isDone }) { (it: SetupChecklistSummary.Item) in
-                    missingCard(it)
-                        .transition(.mbCard)
-                }
-                doneStrip(s)
+                hero(s)
+                heading(s)
+                steps(s)
+                figures(s)
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .task(id: store.revision) { build() }
-        .mbSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } }), detent: .fit) {
+        .mbSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } }), detent: .page) {
             if let id = signing { DocumentSignSheet(companyID: company.id, documentID: id) { signing = nil }.presentationBackground(.clear) }
         }
     }
@@ -120,37 +131,44 @@ struct CompanySetupScreen: View {
         }
     }
 
-    private func statusCard(_ s: SetupChecklistSummary) -> some View {
-        let ready = s.done == s.total
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            if s.isFresh {
-                Text("\(company.name) is founded. These come before opening.").mbText(.caption, color: MB.brass)
-            }
-            HStack(spacing: MB.Space.l) {
-                MBRingGauge(value: s.total == 0 ? 1 : Double(s.done) / Double(s.total), label: "Set-up", tone: ready ? .gain : .brass, size: .s64, style: .segments(max(s.total, 1)))
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text(ready ? "Ready to open" : "Before opening").mbText(.cardTitle, color: MB.ink)
-                    Text("\(s.done) of \(s.total) done").mbText(.caption, color: MB.inkSoft)
-                    if s.toSpend > 0.5 {
-                        MBMoney(amount: s.toSpend, currency: engine.currency(for: company), role: .smallFigure, kind: .cost)
-                        Text("still to spend").mbText(.caption, color: MB.inkSoft)
-                    }
-                    if ready {
-                        Text("It opens once the paperwork is approved.").mbText(.caption, color: MB.inkSoft)
-                    }
+    private func hero(_ s: SetupChecklistSummary) -> some View {
+        CompanyPageHero(engine: engine, company: company)
+            .overlay(alignment: .topTrailing) {
+                if sealShown && s.done == s.total {
+                    MBSeal(text: "Ready", feel: nil, cue: .stamp)
+                        .padding(MB.Space.m)
+                        .transition(.mbReward)
                 }
-                Spacer(minLength: 0)
+            }
+    }
+
+    private func heading(_ s: SetupChecklistSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("\(s.done) of \(s.total) done").mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+            if s.isFresh {
+                Text("\(company.name) is founded. These come before opening.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+            if s.done == s.total {
+                Text("It opens once the paperwork is approved.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-        .overlay(alignment: .topTrailing) {
-            if sealShown && ready {
-                MBSeal(text: "Ready", feel: nil, cue: .stamp)
-                    .padding(MB.Space.m)
-                    .transition(.mbReward)
+    }
+
+    private func steps(_ s: SetupChecklistSummary) -> some View {
+        MBRowStack {
+            ForEach(s.items) { (it: SetupChecklistSummary.Item) in
+                if it.isDone { doneRow(it) } else { missingRow(it) }
             }
         }
+    }
+
+    private func figures(_ s: SetupChecklistSummary) -> some View {
+        let cur: Currency = engine.currency(for: company)
+        let days: String? = s.openingDays.map { (d: Int) -> String in Figures.counted(d, "day", "days") }
+        var items: [CompanyFigureBand.Item] = [CompanyFigureBand.Item(value: cur.amount(s.toSpend), label: "left to spend")]
+        if let days { items.append(CompanyFigureBand.Item(value: days, label: "earliest opening")) }
+        items.append(CompanyFigureBand.Item(value: cur.amount(s.stillNeeded), label: "still needed"))
+        return CompanyFigureBand(items: items)
     }
 
     private func icon(_ a: SetupChecklistSummary.ActionKind) -> MBIcon {
@@ -158,20 +176,31 @@ struct CompanySetupScreen: View {
         case .sign, .review: return .document
         case .rent: return .bed
         case .buy: return .laptop
+        case .line: return .factory
+        case .order: return .cart
+        case .hire: return .team
+        case .stock: return .truck
         case .loan: return .bank
         case .none: return .coin
         }
     }
 
-    private func missingCard(_ it: SetupChecklistSummary.Item) -> some View {
-        MBRow(title: it.title, subtitle: it.detail) {
-            MBIconView(icon(it.action), size: 20, color: MB.brass)
-                .frame(width: 36, height: 36)
-                .background(Circle().fill(MB.brass.opacity(0.14)))
+    private func missingRow(_ it: SetupChecklistSummary.Item) -> some View {
+        MBRow(title: it.title, subtitle: it.detail.isEmpty ? nil : it.detail) {
+            MBIconView(icon(it.action), size: MB.Icon.m, color: MB.brass)
         } trailing: {
             actionChip(it)
         }
-        .mbCard(lift: .flat)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func doneRow(_ it: SetupChecklistSummary.Item) -> some View {
+        MBRow(title: it.title, subtitle: it.detail.isEmpty ? nil : it.detail) {
+            MBIconView(.check, size: MB.Icon.m, color: MB.gain)
+        } trailing: {
+            EmptyView()
+        }
+        .accessibilityValue("Done")
     }
 
     @ViewBuilder private func actionChip(_ it: SetupChecklistSummary.Item) -> some View {
@@ -185,6 +214,17 @@ struct CompanySetupScreen: View {
         case .buy(let equipmentID):
             MBChip(title: "Buy") { store.openMachineMarket(companyID: company.id, equipmentID: equipmentID) }
                 .accessibilityLabel("Buy in the Marketplace")
+        case .line:
+            MBChip(title: "Set up") { setUpLines() }
+                .accessibilityIdentifier("setup-production-line")
+        case .hire:
+            MBChip(title: "Hire") { store.push(.hire(company.id)) }
+                .accessibilityIdentifier("setup-hire")
+        case .stock:
+            MBChip(title: "Order") { orderStock() }
+                .accessibilityIdentifier("setup-stock")
+        case .order:
+            MBChip(title: "Order") { store.push(.ops(company.id, OpsPart.equipment.rawValue)) }
         case .loan(let amount):
             MBChip(title: "Get a loan") { store.openBank(tab: .loans, applyLoan: amount > 0 ? amount : nil) }
         case .none:
@@ -192,41 +232,20 @@ struct CompanySetupScreen: View {
         }
     }
 
-    @ViewBuilder private func doneStrip(_ s: SetupChecklistSummary) -> some View {
-        let done = s.items.filter { $0.isDone }
-        if !done.isEmpty {
-            VStack(spacing: 0) {
-                Button {
-                    MBHaptics.play(.tick)
-                    withAnimation(MBMotion.enter) { doneOpen.toggle() }
-                } label: {
-                    HStack {
-                        Text("Done (\(done.count))").mbText(.name, color: MB.ink)
-                        Spacer()
-                        MBIconView(.chevron, size: 14, color: MB.inkSoft)
-                            .rotationEffect(.degrees(doneOpen ? 90 : 0))
-                    }
-                    .padding(MB.Space.l)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                if doneOpen {
-                    VStack(spacing: 0) {
-                        ForEach(Array(done.enumerated()), id: \.element.id) { (n: Int, it: SetupChecklistSummary.Item) in
-                            MBRow(title: it.title, subtitle: it.detail) {
-                                MBIconView(.check, size: 16, color: MB.gain)
-                            } trailing: {
-                                EmptyView()
-                            }
-                            .padding(.horizontal, MB.Space.l)
-                            .padding(.vertical, MB.Space.s)
-                            .transition(.mbCard.animation(MBMotion.enter.delay(Double(n) * MBMotion.stagger)))
-                        }
-                    }
-                    .padding(.bottom, MB.Space.s)
-                }
-            }
-            .mbCard(lift: .flat)
+    private func orderStock() {
+        let id: Int = company.id
+        if store.act({ $0.orderOpeningStock(companyID: id) }) == true {
+            store.show("The first stock is ordered.", tone: "good")
+        } else {
+            MBHaptics.play(.refuse)
+            store.show("The stock cannot be ordered yet.", tone: "warn")
         }
+    }
+
+    private func setUpLines() {
+        let id: Int = company.id
+        store.buildAction("The production line is set up.", { (e: inout GameEngine) -> Result<Void, BuildRefusal> in
+            e.setUpProductionLines(companyID: id)
+        })
     }
 }

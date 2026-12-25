@@ -32,7 +32,8 @@ public enum EnergyModel {
 
     public static func powerWeek(megawattsBought: Double, building: Double, month: Int, source src: Source, hedge: Int,
                                  capacityFactor tw: Double, opexRate: Double, condition cond: Double, technicianFTE: Double,
-                                 capacityModifier: Double, demandModifier: Double, economyPower: Double, inflationIndex: Double, noise: Double) -> PowerResult {
+                                 capacityModifier: Double, demandModifier: Double, economyPower: Double, inflationIndex: Double, noise: Double,
+                                 fixedIndex: Double? = nil) -> PowerResult {
         var r = PowerResult()
         r.megawatts = max(0, megawattsBought - building)
         r.megawattsBuilding = building
@@ -42,14 +43,75 @@ public enum EnergyModel {
         r.capacityMWh = mw * 168 * tw * src.cf * r.season
         let raw = mw * 168 * tw * src.cf * r.season * (0.75 + 0.25 * cond) * (0.8 + 0.2 * r.crew) * capacityModifier * (1 + noise * 0.08)
         r.outputMWh = min(raw, r.capacityMWh)
-        let idx = inflationIndex
-        let spot = 650 * economyPower * idx
-        let fixed = 650 * 1.0 * idx
-        let share = hedgeShare[min(2, max(0, hedge))]
-        r.price = spot * (1 - share) + fixed * 0.95 * share
+        r.price = powerPrice(hedge: hedge, economyPower: economyPower, inflationIndex: inflationIndex, fixedIndex: fixedIndex)
         r.revenue = r.outputMWh * r.price * demandModifier
         r.runningCost = mw * 14e6 * opexRate / 52 * (1 + (1 - cond) * 0.6)
         return r
+    }
+
+    public static func powerPrice(hedge: Int, economyPower: Double, inflationIndex: Double, fixedIndex: Double? = nil) -> Double {
+        let spot = 650 * economyPower * inflationIndex
+        let fixed = 650 * 1.0 * (fixedIndex ?? inflationIndex)
+        let share = hedgeShare[min(2, max(0, hedge))]
+        return spot * (1 - share) + fixed * 0.95 * share
+    }
+
+    public static func startFixedTerm(_ co: inout Company, week: Int, inflationIndex: Double) {
+        var fm = co.value(CompanyKey.tradeModel)
+        fm["fixUntil"] = .number(Double(week + SpecialRules.values.fixedTermWeeks))
+        fm["fixIdx"] = .number(inflationIndex)
+        co.set(CompanyKey.tradeModel, fm)
+    }
+
+    public static func fixedUntil(_ co: Company) -> Int? {
+        let fm = co.value(CompanyKey.tradeModel)
+        return fm["fixUntil"].isNull ? nil : fm["fixUntil"].int
+    }
+
+    static func settleFixedTerm(_ s: inout GameState, _ i: Int) {
+        var co = s.companies[i]
+        let hedge = co.value(CompanyKey.knobs)["hedge"].int
+        if hedge > 0, fixedUntil(co) == nil {
+            startFixedTerm(&co, week: s.week, inflationIndex: s.economy.inflationIndex)
+        } else if let end = fixedUntil(co), hedge == 0 || s.week >= end {
+            var knobs = co.value(CompanyKey.knobs)
+            knobs["hedge"] = 0
+            co.set(CompanyKey.knobs, knobs)
+            var fm = co.value(CompanyKey.tradeModel)
+            fm["fixUntil"] = .null
+            fm["fixIdx"] = .null
+            co.set(CompanyKey.tradeModel, fm)
+            if hedge > 0 { s.note("The fixed price at \(co.name) has ended. Power now sells at the market price.", tone: "n", companyID: co.id) }
+        }
+        s.companies[i] = co
+    }
+
+    public static let explorationOddsByRisk: [Double] = [0.14, 0.2, 0.28]
+
+    public static func explorationOdds(_ co: Company) -> Double {
+        let risk = co.value(CompanyKey.knobs)["risk"].isNull ? 1 : co.value(CompanyKey.knobs)["risk"].int
+        return explorationOddsByRisk[min(2, max(0, risk))]
+    }
+
+    public static func weeksUntilDepleted(reserves: Double, initialRate: Double, age: Int, plateau: Double) -> Int? {
+        var left = reserves, week = age, passed = 0
+        while left >= 10 {
+            if passed >= 5200 { return nil }
+            week += 1
+            passed += 1
+            left -= min(fieldWeek(reserves: left, initialRate: initialRate, age: week, plateau: plateau, capacityModifier: 1, crew: 1, noise: 0, bookValue: 0).barrels, left)
+        }
+        return passed
+    }
+
+    public static func barrelsNextYear(reserves: Double, initialRate: Double, age: Int, plateau: Double) -> Double {
+        var left = reserves, total = 0.0
+        for week in 1...52 where left > 0 {
+            let barrels = min(left, fieldWeek(reserves: left, initialRate: initialRate, age: age + week, plateau: plateau, capacityModifier: 1, crew: 1, noise: 0, bookValue: 0).barrels)
+            total += barrels
+            left -= barrels
+        }
+        return total * 1000
     }
 
     static func afterBuy(_ s: inout GameState, _ i: Int, _ bd: Trade, equipmentID: String, quantity: Double) {
@@ -62,6 +124,7 @@ public enum EnergyModel {
     }
 
     static func powerContext(_ s: inout GameState, _ i: Int, _ bd: Trade, _ data: GameData) -> CompanyWeek.WeekContext {
+        settleFixedTerm(&s, i)
         var co = s.companies[i]
         var fm = co.value(CompanyKey.tradeModel)
         let queue = fm["build"].array
@@ -77,7 +140,8 @@ public enum EnergyModel {
         let r = powerWeek(megawattsBought: bought, building: building, month: GameCalendar.month(week: s.week), source: source(of: co),
                           hedge: co.value(CompanyKey.knobs)["hedge"].int, capacityFactor: bd.trait("cf") ?? 0.36, opexRate: bd.trait("opex") ?? 0.025,
                           condition: cond, technicianFTE: fte, capacityModifier: DemandModel.modifier(co, "cap"),
-                          demandModifier: DemandModel.modifier(co, "dem"), economyPower: s.economy.power, inflationIndex: s.economy.inflationIndex, noise: noise)
+                          demandModifier: DemandModel.modifier(co, "dem"), economyPower: s.economy.power, inflationIndex: s.economy.inflationIndex, noise: noise,
+                          fixedIndex: fm["fixIdx"].isNull ? nil : fm["fixIdx"].double)
         fm["mw"] = .number(r.megawatts)
         fm["inb"] = .number(r.megawattsBuilding)
         fm["readyIn"] = nextReady.map { .number($0 - Double(s.week)) } ?? .null
@@ -106,7 +170,7 @@ public enum EnergyModel {
         200 * (0.7 + 0.3 * materials) * pow(inflationIndex, 0.5)
     }
 
-    public static func stakePrice(kbbl: Double, economyOil: Double) -> Double { jsRound(kbbl * 1000 * 190 * pow(economyOil, 0.5)) }
+    public static func stakePrice(kbbl: Double, economyOil: Double, perBarrel: Double = 190) -> Double { jsRound(kbbl * 1000 * perBarrel * pow(economyOil, 0.5)) }
 
     public static func explorationCost(inflationIndex: Double) -> Double { jsRound(300e6 * inflationIndex) }
 
@@ -129,7 +193,7 @@ public enum EnergyModel {
            Double(fields.filter { $0["st"].string != "depleted" }.count) < 2 + co.size {
             let spareCash = s.cash - 60e6 * infl - co.lastWages * 26
             let oilPower = pow(s.economy.oil, 0.5)
-            let k = [10000.0, 5000, 2000, 1000].first { spareCash > $0 * 1000 * 190 * oilPower }
+            let k = [10000.0, 5000, 2000, 1000].first { spareCash > $0 * 1000 * SpecialRules.values.stakePricePerBarrel * oilPower }
             s.companies[i].set(CompanyKey.tradeModel, fm)
             if let k = k, acquire(&s, i, kbbl: k, data: data) == .ok {
                 fm = s.companies[i].value(CompanyKey.tradeModel); fm["autoW"] = .number(Double(s.week)); fields = fm["fields"].array
@@ -195,14 +259,18 @@ public enum EnergyModel {
     @discardableResult
     public static func acquire(_ s: inout GameState, _ i: Int, kbbl: Double, data: GameData) -> DealResult {
         let co = s.companies[i]
-        let price = stakePrice(kbbl: kbbl, economyOil: s.economy.oil)
+        let price = stakePrice(kbbl: kbbl, economyOil: s.economy.oil, perBarrel: SpecialRules.values.stakePricePerBarrel)
         if s.cash < price { return .cash }
         Payments.companyPays(&s, companyID: co.id, amount: price, category: nil, label: "Stake in producing field")
         let names = data.countries.resolve(co.countryCode, orHome: s.homeCountryCode).pack["flavour"]["oilFields"].array.map { $0.string }
-        let name = s.random.pick(names.isEmpty ? neutralFields : names) + " " + s.random.pick(["A", "B", "North", "West", "East"]) + " (stake)"
+        let name = s.random.pick(names.isEmpty ? neutralFields : names) + " " + s.random.pick(["A", "B", "North", "West", "East"])
         var fm = s.companies[i].value(CompanyKey.tradeModel)
         var fields = fm["fields"].array
-        fields.append(.object(["id": .number(Double(s.makeID())), "name": .string(name), "st": "prod", "res": .number(kbbl), "q0": .number(kbbl * 0.0034), "age": 0, "bv": .number(price)]))
+        let fieldID = s.makeID()
+        let shares = SpecialRules.values.stakeShares
+        var roll = HashedRandom("\(s.seed):share:\(fieldID)")
+        let share = shares[min(shares.count - 1, Int(roll.next() * Double(shares.count)))]
+        fields.append(.object(["id": .number(Double(fieldID)), "name": .string(name), "st": "prod", "res": .number(kbbl), "q0": .number(kbbl * 0.0034), "age": 0, "bv": .number(price), "share": .number(share)]))
         fm["fields"] = .array(fields)
         s.companies[i].set(CompanyKey.tradeModel, fm)
         return .ok
@@ -217,10 +285,10 @@ public enum EnergyModel {
         let before = s.cash
         Payments.companyPays(&s, companyID: id, amount: c, category: "oth", label: "Exploration well")
         let spent = before - s.cash
-        let risk = co.value(CompanyKey.knobs)["risk"].isNull ? 1 : co.value(CompanyKey.knobs)["risk"].int
-        let ok = s.random.chance([0.14, 0.2, 0.28][min(2, max(0, risk))])
+        let ok = s.random.chance(explorationOdds(co))
         var fm = s.companies[i].value(CompanyKey.tradeModel)
         fm["expl"] = .number(fm["expl"].double + spent)
+        fm["explM"] = .number(fm["explM"].double + spent)
         var fields = fm["fields"].array
         let infl = s.economy.inflationIndex
         if ok {
@@ -287,7 +355,7 @@ public enum EnergyModel {
             fields[n]["res"] = .number(jsRound(fields[n]["res"].double / 2))
             fields[n]["q0"] = .number(fields[n]["q0"].double / 2)
             fields[n]["capex"] = .number(fields[n]["capex"].double / 2)
-            fields[n]["name"] = .string(fields[n]["name"].string + " (50%)")
+            fields[n]["share"] = 0.5
             fm["fields"] = .array(fields)
             s.companies[i].set(CompanyKey.tradeModel, fm)
             s.note("A partner takes half of \(fields[n]["name"].string) and pays half the development.", tone: "good", companyID: s.companies[i].id)
@@ -308,6 +376,12 @@ public enum EnergyModel {
         choose(&s, companyIndex: i, field: d["f"].int, option: idx, sell: d["sell"].double)
     }
 
+    public static func refundRate(_ s: GameState, _ co: Company, data: GameData) -> Double {
+        let share = data.countries.resolve(co.countryCode, orHome: s.homeCountryCode).pack["tax"]["oilRefund"].double
+        let deducted = data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode).profitTax
+        return max(0, share - deducted)
+    }
+
     public static func weeklyAfter(_ s: inout GameState, data: GameData) {
         for k in s.messages.indices {
             let m = s.messages[k]
@@ -322,28 +396,30 @@ public enum EnergyModel {
         if s.week % 52 == 0 {
             for i in s.companies.indices {
                 let co = s.companies[i]
-                let share = data.countries.resolve(co.countryCode, orHome: s.homeCountryCode).pack["oilRefund"].double
+                let share = refundRate(s, co, data: data)
                 guard co.type == "oilgas", share > 0, co.status != .bust, co.value(CompanyKey.tradeModel)["expl"].double > 0 else { continue }
                 let ref = jsRound(co.value(CompanyKey.tradeModel)["expl"].double * share)
-                Payments.companyReceives(&s, companyID: co.id, amount: ref, category: nil, label: "Exploration cost refund (78%)")
+                Payments.companyReceives(&s, companyID: co.id, amount: ref, category: nil, label: "Exploration cost refund")
                 s.note("\(co.name) gets \(currency(s, co, data).amount(ref)) back from the state for last year's exploration.", tone: "good", companyID: co.id)
                 var fm = s.companies[i].value(CompanyKey.tradeModel); fm["expl"] = 0; s.companies[i].set(CompanyKey.tradeModel, fm)
             }
         }
     }
 
-    public struct PlantSummary: Equatable {
+    public struct PlantSummary: Equatable, Sendable {
         public var megawatts: Double, building: Double, weeksToReady: Int?
         public var outputMWh: Double, averagePrice: Double, source: String
+        public var season: Double
     }
     public static func plant(_ co: Company) -> PlantSummary {
         let fm = co.value(CompanyKey.tradeModel), lw = co.lastWeek
         let units = lw.units
         return PlantSummary(megawatts: fm["mw"].double, building: fm["inb"].double, weeksToReady: fm["readyIn"].isNull ? nil : fm["readyIn"].int,
-                            outputMWh: units, averagePrice: units > 0 ? lw.revenue / units : 0, source: source(of: co).name)
+                            outputMWh: units, averagePrice: units > 0 ? lw.revenue / units : 0, source: source(of: co).name,
+                            season: fm["season"].isNull ? 1 : fm["season"].double)
     }
 
-    public struct FieldInfo: Identifiable, Equatable {
+    public struct FieldInfo: Identifiable, Equatable, Sendable {
         public var id: Int
         public var name: String
         public var state: String
@@ -351,12 +427,18 @@ public enum EnergyModel {
         public var weeksToProduction: Int
         public var bookValue: Double
         public var weeklyBarrels: Double
+        public var weeksLeft: Int?
+        public var share: Double?
+        public var barrelsNextYear: Double
     }
     public static func fields(_ co: Company) -> [FieldInfo] {
         co.value(CompanyKey.tradeModel)["fields"].array.map {
             FieldInfo(id: $0["id"].int, name: $0["name"].string, state: $0["st"].string, millionBarrelsLeft: $0["res"].double / 1000,
                       weeksToProduction: $0["wl"].int, bookValue: $0["bv"].double,
-                      weeklyBarrels: $0["st"].string == "prod" ? $0["q0"].double * exp(-0.0028 * max(0, $0["age"].double - $0["plat"].double)) : 0)
+                      weeklyBarrels: $0["st"].string == "prod" ? $0["q0"].double * exp(-0.0028 * max(0, $0["age"].double - $0["plat"].double)) : 0,
+                      weeksLeft: $0["st"].string == "prod" ? weeksUntilDepleted(reserves: $0["res"].double, initialRate: $0["q0"].double, age: $0["age"].int, plateau: $0["plat"].double) : nil,
+                      share: $0["share"].isNull ? nil : $0["share"].double,
+                      barrelsNextYear: $0["st"].string == "prod" ? barrelsNextYear(reserves: $0["res"].double, initialRate: $0["q0"].double, age: $0["age"].int, plateau: $0["plat"].double) : 0)
         }
     }
 }

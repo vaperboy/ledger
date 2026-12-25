@@ -57,8 +57,8 @@ public enum Competition {
 
     public static func chainOutlets(_ co: Company, _ w: World) -> Int {
         var n = 0
-        for c in w.state.companies where c.type == co.type && c.status.isLive {
-            n += max(1, w.state.locationCount(ofBusiness: c.id))
+        for c in w.state.companies where c.type == co.type && (c.status == .open || c.id == co.id) {
+            n += Stores.tradingCount(c, w)
             let fr = c.value("fr")
             if fr["on"].bool {
                 n += fr["units"].array.count
@@ -70,7 +70,12 @@ public enum Competition {
         return max(1, n)
     }
 
+    static func reachingOutlets(_ co: Company, _ w: World) -> Double {
+        let empty = w.state.companies.filter { $0.type == co.type && ($0.status == .open || $0.id == co.id) }.reduce(0) { $0 + Stores.unreached($1, w) }
+        return max(1, Double(chainOutlets(co, w)) - empty)
+    }
+
     public static func chainReachFactor(_ co: Company, _ w: World) -> Double {
-        1 + w.balance.mastery.chainReach * log2(Double(chainOutlets(co, w)))
+        1 + w.balance.mastery.chainReach * log2(reachingOutlets(co, w))
     }
 }

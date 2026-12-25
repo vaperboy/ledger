@@ -6,13 +6,13 @@ import Simulation
 enum DayHold: Equatable, Sendable {
     case alarm(title: String)
     case moment(title: String)
-    case recap
+    case report
 
     var title: String {
         switch self {
         case .alarm: return "Read the alert first"
         case .moment: return "Close this first"
-        case .recap: return "Finish the report first"
+        case .report: return "Finish the report first"
         }
     }
 
@@ -20,14 +20,14 @@ enum DayHold: Equatable, Sendable {
         switch self {
         case .alarm: return "See alert"
         case .moment: return "Close first"
-        case .recap: return "Report"
+        case .report: return "Report"
         }
     }
 
     var detail: String {
         switch self {
         case .alarm(let t), .moment(let t): return t
-        case .recap: return "The report is still open"
+        case .report: return "The report is still open"
         }
     }
 
@@ -36,37 +36,67 @@ enum DayHold: Equatable, Sendable {
 
 enum DayTurnTiming {
     static let stall: Double = 20
+    static let tick: Double = 0.03
+    static let longestTick: Double = 0.25
+    static let afterClose: Double = 0.6
+}
+
+struct DayTurnWatch: Equatable, Sendable {
+    private(set) var waited: Double = 0
+
+    var stalled: Bool { waited > DayTurnTiming.stall }
+
+    mutating func pass(_ seconds: Double) {
+        waited += min(max(seconds, 0), DayTurnTiming.longestTick)
+    }
+}
+
+struct DayTapGuard: Equatable, Sendable {
+    private(set) var opensAt: Date = .distantPast
+
+    mutating func close(at now: Date = Date()) {
+        opensAt = now.addingTimeInterval(DayTurnTiming.afterClose)
+    }
+
+    func isShut(at now: Date = Date()) -> Bool {
+        now < opensAt && opensAt.timeIntervalSince(now) <= DayTurnTiming.afterClose
+    }
 }
 
 struct DayTurnPayload: Sendable {
     var result: DayResult
-    var recap: RecapSummary?
     var day: DayReportSummary
     var home: HomeSummary?
 
     static func make(_ r: DayResult, local: HomeLocal, seasonReady: Int) -> DayTurnPayload {
         let home: HomeSummary = HomeSummary.make(r.engine, local: local, cards: [], seasonReady: seasonReady)
         let day: DayReportSummary = DayReportSummary.make(r)
-        let recap: RecapSummary? = r.digest.map { (d: ReportDigest) -> RecapSummary in
-            var s: RecapSummary = RecapSummary.make(r.engine, digest: d)
-            s.day = day
-            return s
-        }
-        return DayTurnPayload(result: r, recap: recap, day: day, home: home)
+        return DayTurnPayload(result: r, day: day, home: home)
     }
 }
 
 extension GameStore {
-    func finishDayReport() {
+    func finishDayReport(ads: AdCoordinator? = nil) {
+        let closed: Bool = dayReport?.closedWeek == true
         dayReport = nil
+        holdNextDay()
         events.setCovered(false)
         postSeriousEvents()
         if tab != .company || depth(.company) > 0 { selectTab(.company, resetRoot: true) }
+        if closed { weekClosed(ads: ads) }
         requestRatingIfDue()
     }
 
+    func holdNextDay() {
+        dayTaps.close()
+    }
+
+    var nextDayShut: Bool {
+        dayTaps.isShut() || events.stageTaps.isShut()
+    }
+
     var holdsHomeFigures: Bool {
-        isDayTurning || recap != nil || events.stage != nil
+        isDayTurning || events.stage != nil
     }
 
     func beginDayTurn() {
@@ -84,7 +114,7 @@ extension GameStore {
     var dayHold: DayHold? {
         if let a = events.stage ?? events.waitingAlarms.first, a.level == .alarm { return .alarm(title: a.title) }
         if let m = events.stage { return .moment(title: m.title) }
-        if recap != nil || dayReport != nil { return .recap }
+        if dayReport != nil { return .report }
         return nil
     }
 
@@ -94,7 +124,7 @@ extension GameStore {
         switch hold {
         case .alarm:
             events.surfaceAlarm()
-        case .moment, .recap:
+        case .moment, .report:
             break
         }
         tell(hold.title, hold.detail, tone: "warn")
@@ -102,20 +132,22 @@ extension GameStore {
 
     private func playDayTurn() async {
         let reduced: Bool = motion?.reduceMotion == true
-        let started: Date = Date()
+        var watch = DayTurnWatch()
+        var seen: Date = Date()
         while turnPayload == nil && !Task.isCancelled {
-            if MBMotion.elapsed(Date(), since: started) > DayTurnTiming.stall {
+            if watch.stalled {
                 recoverStalledTurn()
                 return
             }
-            await MBMotion.sleep(0.03)
+            await MBMotion.sleep(DayTurnTiming.tick)
+            watch.pass(MBMotion.elapsed(Date(), since: seen))
+            seen = Date()
         }
         guard !Task.isCancelled, turnPayload != nil else { return }
         swapInDay()
         dayTurn.set(.posting)
         if let cover = dayCover {
-            let hold: Double = reduced ? DayCoverTiming.reduced : DayCoverTiming.minimum
-            await MBMotion.sleep(max(0, hold - MBMotion.elapsed(Date(), since: cover.started)))
+            await MBMotion.sleep(DayCoverTiming.remaining(shownFor: MBMotion.elapsed(Date(), since: cover.started), reduceMotion: reduced))
         }
         guard !Task.isCancelled else { return }
         dayTurn.set(.dawn)
@@ -188,22 +220,18 @@ extension GameStore {
         if let f = turnPayload?.result.firstSale {
             postSource(.firstSale(amount: f.amount, from: f.from), phase: .day)
         }
-        if let r = turnPayload?.recap {
-            recap = r
-            events.setCovered(true)
-        } else if let d = turnPayload?.day {
+        if let d = turnPayload?.day {
             dayReport = d
             events.setCovered(true)
         }
         events.endHold()
         pendingHome = nil
         var spoken: String = ""
-        if recap == nil, let e = engine, let co = e.state.companies.first {
+        if let e = engine, let co = e.state.companies.first {
             let daily = turnPayload?.result.daily
             let net: Double = (daily?.moneyIn ?? 0) - (daily?.moneyOut ?? 0)
             spoken = MBMoneyFormat.parts(net, currency: e.currency(for: co), signed: true, short: false).spoken
         }
-        let showsRecap: Bool = recap != nil
         turnPayload = nil
         queueDayDecisions()
         postSeriousEvents()
@@ -212,14 +240,8 @@ extension GameStore {
         for w in work { w() }
         _ = held
         let day: Int = (engine?.state.day ?? 0) + 1
-        let line: String = showsRecap ? "Day \(day) of 7. Week closed." : "Day \(day) of 7. Cash today \(spoken)."
+        let line: String = "Day \(day) of 7. Cash today \(spoken)."
         AccessibilityNotification.Announcement(line).post()
-    }
-
-    func replayRecap(kind: ReportKind, reportID: Int) {
-        guard let e = engine, let d = e.reports(kind).first(where: { $0.id == reportID }).map({ e.reportDigest($0) }) else { return }
-        recap = RecapSummary.make(e, digest: d).replaying()
-        events.setCovered(true)
     }
 
     func settleDayOffer(take: Bool) {

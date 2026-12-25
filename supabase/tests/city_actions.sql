@@ -1,4 +1,5 @@
 \ir fixtures/market.sql
+update public.city_rules set value = 0 where key = 'sealedBids';
 create function pg_temp.as_user(u uuid) returns void language sql as $$
   select set_config('request.jwt.claim.sub', coalesce(u::text, ''), true), set_config('request.jwt.claim.role', 'authenticated', true);
 $$;
@@ -26,7 +27,7 @@ create function pg_temp.free(p_area int, p_skip int default 0, p_kind text defau
 $$;
 
 create function pg_temp.spare(p_area int) returns text language sql as $$
-  select p.id from public.city_places p where p.country_code = 'NO' and p.city_id = 'oslo' and p.area = p_area and p.role not in ('home', 'public')
+  select p.id from public.city_places p where p.country_code = 'NO' and p.city_id = 'oslo' and p.area = p_area and p.role not in ('home', 'public') and not p.starter
      and not exists (select 1 from public.city_holds h where h.place_id = p.id) order by p.block desc, p.lot desc limit 1;
 $$;
 
@@ -298,7 +299,7 @@ begin
     perform private.city_make('NO', 'oslo', i, spot.blocks, spot.city_border);
     update public.city_areas set blocks = greatest(blocks, spot.city_border), grow_at = null where country_code = 'NO' and city_id = 'oslo' and area = i;
   end loop;
-  for spot in select p.id from public.city_places p where p.country_code = 'NO' and p.city_id = 'oslo' and not exists (select 1 from public.city_holds h where h.place_id = p.id)
+  for spot in select p.id from public.city_places p where p.country_code = 'NO' and p.city_id = 'oslo' and not p.starter and not exists (select 1 from public.city_holds h where h.place_id = p.id)
                 order by private.city_hash(p.id) loop
     exit when private.city_occupancy('NO', 'oslo') >= 85;
     insert into public.city_holds (place_id, owner_id, tenure, source, billed_until, empty_since) values (spot.id, boss, 'own', 'city', now() + interval '4 days', now());

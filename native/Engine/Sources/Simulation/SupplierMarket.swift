@@ -193,7 +193,7 @@ enum SupplierRestock {
         let w = World(state: s, data: data)
         let value = GoodsFlow.openingValue(co, bd, w) * OpeningChecklist.openingStockShare(co)
         var targets: [GoodID: Double] = [:]
-        for need in GoodsFlow.needs(valueAtReference: value, plan: plan, co, w) { targets[need.good, default: 0] += need.quantity }
+        for need in GoodsFlow.stockNeeds(valueAtReference: value, plan: plan, co, w) { targets[need.good, default: 0] += need.quantity }
         return purchase(&s, companyIndex: i, data: data, budget: GoodsFlow.openingBudget(s, data: data), openingTargets: targets, atOnce: true)
     }
 
@@ -229,6 +229,7 @@ enum SupplierRestock {
                 : s.marketStockQuantity(of: s.playerOwner, good: good, countryCode: co.countryCode, forBusiness: co.id)
             let held = stored + Double(incoming[good] ?? 0)
             var missing = Int((need.target - held).rounded(.up))
+            var failed: [(contract: SupplierContract, missing: Int)] = []
             for contract in list {
                 var cap = contract.unitsPerWeek
                 let wanted = SupplierRules.weeklyOrder(need: peak)
@@ -266,12 +267,22 @@ enum SupplierRestock {
                     }
                     if got == nil && blockedByBudget { markServed(&s, co.id, contract); continue }
                 }
-                guard let got else { noteMiss(&s, contract); fail(&s, co, contract); continue }
+                guard let got else {
+                    noteMiss(&s, contract)
+                    fail(&s, co, contract)
+                    if openingTargets == nil { failed.append((contract, amount)) }
+                    continue
+                }
                 spent += contract.isOwn ? got.unitPrice * Double(got.units) : got.paid
                 record(&s, co.id, contract, got)
                 missing -= got.units
             }
-            if missing > 0, list.contains(where: { !$0.isOwn && $0.sellerID.map(s.supplierIsFiller) != true }),
+            var asked = false
+            if !failed.isEmpty {
+                s.marketWorld = world
+                for miss in failed where SupplierFailure.ask(&s, data: data, company: co, contract: miss.contract, missing: miss.missing) { asked = true }
+            }
+            if !asked, missing > 0, list.contains(where: { !$0.isOwn && $0.sellerID.map(s.supplierIsFiller) != true }),
                GoodsMarket.priceClass(of: good) != nil, let listing = s.importListing(of: good, countryCode: co.countryCode, world: world).map(s.supplierStandingOrder) {
                 let price = s.supplierPrice(listed: listing.unitPrice, companyID: co.id, good: good)
                 let units = min(missing, Int(budget / max(0.01, price)))
@@ -316,7 +327,7 @@ enum SupplierRestock {
     static func noteMiss(_ s: inout GameState, _ c: SupplierContract) {
         guard let id = c.sellerID else { return }
         let week = s.week
-        SupplierBook.updateStanding(&s, sellerID: id) { $0.weeksMissed += 1; $0.lastMissWeek = week }
+        SupplierBook.updateStanding(&s, sellerID: id) { $0.weeksMissed += 1; $0.lastMissWeek = week; $0.record(week: week, onTime: false) }
     }
 
     static func noteDelivery(_ s: inout GameState, _ c: SupplierContract, units: Int) {
@@ -325,6 +336,7 @@ enum SupplierRestock {
         let clients = SupplierBook.clients(s, sellerID: id)
         SupplierBook.updateStanding(&s, sellerID: id) {
             $0.weeksDelivered += 1
+            $0.record(week: week, onTime: true)
             $0.unitsDelivered += units
             if $0.firstClientWeek == 0 { $0.firstClientWeek = week }
             if c.unitsPerWeek > $0.biggestOrder { $0.biggestOrder = c.unitsPerWeek; $0.biggestOrderWeek = week; $0.biggestOrderClientID = c.companyID }

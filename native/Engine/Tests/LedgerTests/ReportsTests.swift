@@ -129,7 +129,6 @@ final class ReportsTests: XCTestCase {
         for (a, b) in zip(months, months.dropFirst()) { XCTAssertEqual(a.lastWeek + 1, b.firstWeek) }
         let y = try XCTUnwrap(years.first)
         XCTAssertEqual(y.title, "2026")
-        XCTAssertFalse(y.summary.isEmpty)
     }
 
     func testReportsAreBounded() throws {
@@ -156,11 +155,11 @@ final class ReportsTests: XCTestCase {
         var e = try twoCompanyGame()
         play(&e, weeks: 26)
         let y = e.reports(.year)[0]
-        print("YEAR", y.title, y.range, y.summary)
+        print("YEAR", y.title, y.range)
         for c in y.companies { print("CO", c.name, c.pnl.revenue, c.pnl.costs, c.pnl.tax, c.customers, c.capacityUse as Any, c.hired, c.left, c.reputationStart, c.reputationEnd, c.valueStart, c.valueEnd) }
         print("G", y.group.taxPaid, y.group.dividendsReceived, y.group.personalTax, y.group.events.map { $0.text }, y.group.breakdowns, y.group.complaints, y.group.decisionsAnswered, y.group.accountFlows.map { "\($0.label)=\($0.amount)" })
         let m = e.reports(.month)[2]
-        print("MONTH", m.title, m.range, m.summary, m.previous?.title as Any)
+        print("MONTH", m.title, m.range, m.previous?.title as Any)
         print("NW", y.netWorthStart, y.netWorthEnd)
     }
 
@@ -198,33 +197,6 @@ final class ReportsTests: XCTestCase {
         return same(ja, jb)
     }
 
-    func testSummaryIsWrittenFromTheNumbers() throws {
-        var e = try twoCompanyGame()
-        play(&e, weeks: 10)
-        let cur = e.homeCurrency
-        for w in e.reports(.week) where w.hasActivity {
-            XCTAssertTrue((3...5).contains(w.summary.count), "\(w.title): \(w.summary)")
-            XCTAssertTrue(w.summary.allSatisfy { $0.hasSuffix(".") && $0.count > 15 }, "\(w.summary)")
-            let figure = cur.amount(abs(w.group.pnl.netProfit))
-            XCTAssertTrue(w.summary[0].contains(figure) || w.summary[0].contains("No company"), "\(w.summary[0]) should name \(figure)")
-            if let b = w.best, w.worst != nil { XCTAssertTrue(w.summary.joined().contains(b.name)) }
-        }
-        let withPrev = try XCTUnwrap(e.reports(.week).last(where: { $0.previous != nil && abs($0.previous!.pnl.netProfit) >= 1 }))
-        XCTAssertTrue(withPrev.summary[0].contains("last week"), withPrev.summary[0])
-    }
-
-    func testPromptsAreOfferedOnceAndDismissed() throws {
-        var e = try twoCompanyGame()
-        XCTAssertNil(e.pendingReportPrompt())
-        play(&e, weeks: 4)
-        let p = try XCTUnwrap(e.pendingReportPrompt())
-        XCTAssertEqual(p.kind, .month, "week 4 closes the first month (October) as well as the week")
-        e.dismissReportPrompt(p)
-        XCTAssertNil(e.pendingReportPrompt())
-        play(&e, weeks: 1)
-        XCTAssertEqual(e.pendingReportPrompt()?.kind, .week)
-    }
-
     func testSaveRoundTripKeepsReportsAndPlayContinuesTheSame() throws {
         var e = try twoCompanyGame()
         play(&e, weeks: 9)
@@ -250,7 +222,6 @@ final class ReportsTests: XCTestCase {
         let (data, events, marketing) = try GameEngine.loadResources()
         var e = GameEngine(state: s, data: data, events: events, marketing: marketing)
         for k in ReportKind.allCases { XCTAssertTrue(e.reports(k).isEmpty) }
-        XCTAssertNil(e.pendingReportPrompt())
         let gapsBefore = Ledger.gaps(e.state).count
         play(&e, weeks: 4)
         XCTAssertEqual(e.reports(.week).count, 3)

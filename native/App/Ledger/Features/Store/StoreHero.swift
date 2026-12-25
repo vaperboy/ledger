@@ -14,10 +14,10 @@ struct StoreHero: View {
     var stock: [BoxKind] = []
     var openAll: () -> Void = {}
 
-    static let artHeight: CGFloat = 372
-    static let personWidth: CGFloat = 270
-    static let chestSize: CGFloat = 138
-    static let orbSize: CGFloat = 74
+    static let artHeight: CGFloat = 250
+    static let personWidth: CGFloat = 188
+    static let chestSize: CGFloat = 92
+    static let orbSize: CGFloat = 60
     private static let bleed: CGFloat = 140
 
     @ObservedObject private var local = ProfileLocal.shared
@@ -62,7 +62,7 @@ struct StoreHero: View {
                 .background(alignment: .top) { scenery(ground: ground, accent: accent, deep: deep) }
             details(set, count: all.count)
                 .padding(.horizontal, MB.Space.page)
-                .padding(.bottom, MB.Space.l)
+                .padding(.bottom, MB.Space.xs)
         }
     }
 
@@ -94,10 +94,10 @@ struct StoreHero: View {
                 .mbDrop(0.5, radius: 12, y: 10)
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .accessibilityHidden(true)
-            orb(orbs, 0, .topLeading, side: MBStoreTone.side, top: 26)
-            orb(orbs, 1, .topTrailing, side: MBStoreTone.side, top: 54)
-            orb(orbs, 2, .topLeading, side: MB.Space.l, top: 172)
-            orb(orbs, 3, .topTrailing, side: MB.Space.l, top: 180)
+            orb(orbs, 0, .topLeading, side: MBStoreTone.side, top: 10)
+            orb(orbs, 1, .topTrailing, side: MBStoreTone.side, top: 28)
+            orb(orbs, 2, .topLeading, side: MB.Space.l, top: 104)
+            orb(orbs, 3, .topTrailing, side: MB.Space.l, top: 112)
         }
         .frame(height: Self.artHeight)
         .frame(maxWidth: .infinity)
@@ -143,7 +143,7 @@ struct StoreHero: View {
     private func details(_ set: EventSet, count: Int) -> some View {
         VStack(spacing: MB.Space.s) {
             VStack(spacing: 0) {
-                Text(set.title).storeText(.hero).lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
+                Text(set.title).storeText(.hero).lineLimit(type.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.6).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
                 Text(subtitle(count)).storeText(.note, MBStoreTone.soft).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -206,7 +206,7 @@ struct StoreHero: View {
 
     private var links: some View {
         VStack(spacing: MB.Space.xs) {
-            HStack(spacing: MB.Space.s) {
+            linkRow {
                 Button("See every prize") { MBHaptics.play(.tick); see(chosen) }
                     .buttonStyle(MBStoreQuietButtonStyle(wide: true, height: MB.Space.touch))
                     .accessibilityIdentifier("store-hero-prizes")
@@ -218,6 +218,10 @@ struct StoreHero: View {
                 Text("Next: " + next).storeText(.note, MBStoreTone.faint).accessibilityIdentifier("store-event-next")
             }
         }
+    }
+
+    private var linkRow: AnyLayout {
+        type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: MB.Space.s)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
     }
 
     private var quiet: some View {
@@ -247,13 +251,15 @@ struct StoreReadyBoxes: View {
     var see: (BoxKind) -> Void
     private let session = StoreSession.shared
     private static let chip: CGFloat = 44
+    @Environment(\.dynamicTypeSize) private var type
 
     private var total: Int { stock.reduce(0) { (sum: Int, kind: BoxKind) -> Int in sum + session.state.count(kind) } }
 
     private var line: String { total == 1 ? "1 box ready to open" : "\(total) boxes ready to open" }
 
     var body: some View {
-        HStack(spacing: MB.Space.s) {
+        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xs)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
+        return layout {
             ScrollView(.horizontal) {
                 HStack(spacing: 0) {
                     ForEach(stock, id: \.self) { (kind: BoxKind) in chip(kind) }

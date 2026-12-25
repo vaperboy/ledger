@@ -8,7 +8,6 @@ struct DayResult: Sendable {
     var engine: GameEngine
     var outcome: GameEngine.DayOutcome
     var celebrations: [Celebration]
-    var digest: ReportDigest?
     var daily: DailyDigest
     var turnedTight: Bool
     var nwBefore: Double?
@@ -42,9 +41,8 @@ enum DayCompute {
             if claimed { firstSale = DayPayment(amount: sold.amount, from: sold.from) }
         }
         let celebrations: [Celebration] = e.takeCelebrations()
-        let digest: ReportDigest? = e.pendingReportDigest()
         var daily: DailyDigest = e.dailyDigest(fresh: out.newMessages)
-        let report: DayReport = e.dayReport(from: start, fresh: out.newMessages)
+        let report: DayReport = e.dayReportKept(from: start, fresh: out.newMessages)
         let moved = e.cashMoved(since: cashByEntityBefore)
         daily.moneyIn = moved.moneyIn
         daily.moneyOut = moved.moneyOut
@@ -54,7 +52,7 @@ enum DayCompute {
         }
         let claim: DayClaim = e.claimDayDrops()
         let payment: DayPayment? = out.gameOver || firstSale != nil ? nil : GameStore.bigPayment(e).map { DayPayment(amount: $0.amount, from: $0.from) }
-        return DayResult(engine: e, outcome: out, celebrations: celebrations, digest: digest, daily: daily,
+        return DayResult(engine: e, outcome: out, celebrations: celebrations, daily: daily,
                          turnedTight: !tightBefore && e.cashIsTight, nwBefore: nwBefore, cashBefore: cashBefore,
                          debtBefore: debtBefore, debtAfter: e.state.loans.reduce(0) { $0 + $1.balance }, payment: payment, firstSale: firstSale,
                          loop: e.dayResult, claim: claim, report: report)

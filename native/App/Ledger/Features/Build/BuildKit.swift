@@ -53,13 +53,14 @@ extension ProductionLimit {
         case .workers: return "Limited by workers"
         case .inputs: return "Limited by inputs"
         case .storage: return "Limited by storage"
+        case .demand: return "Limited by demand"
         }
     }
 
     var isStuck: Bool {
         switch self {
         case .noRecipe, .noMachines, .noWorkers, .noInputs, .noStorage: return true
-        case .machines, .workers, .inputs, .storage: return false
+        case .machines, .workers, .inputs, .storage, .demand: return false
         }
     }
 }
@@ -169,7 +170,7 @@ extension BuildBuildingRead {
 }
 
 enum BuildText {
-    static let longestFullAmount = 12
+    static let longestFullAmount = 11
 
     static func money(_ value: Double, _ currency: Currency) -> String {
         let full: String = currency.amount(value)

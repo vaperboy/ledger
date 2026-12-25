@@ -64,7 +64,7 @@ struct PlotScreen: View {
             }
         }
         .buildPage()
-        .mbSheet(isPresented: $selling, title: "Sell the plot", detent: .full) {
+        .mbSheet(isPresented: $selling, title: "Sell the plot", detent: .page) {
             TradeListingEditor(target: .property(ref), listed: {}).environment(store)
         }
     }
@@ -89,6 +89,8 @@ struct PlotScreen: View {
             Button("Open the build") { store.push(.buildProject(projectID)) }
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("plot-open-project")
+        } else if let row = store.publishedListing(ref) {
+            PublishedPlaceCard(row: row)
         } else {
             ways(plot, letting: letting, buildDetail: s.buildDetail)
         }

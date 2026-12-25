@@ -13,7 +13,9 @@ public enum Cyber {
     static let odds = [1, 0.5, 0.25, 0.1]
     static let exposureByTrade: [String: Double] = ["webshop": 1.6, "webdev": 1.4, "mktg": 1.3, "law": 1.4, "acctfirm": 1.5, "staffing": 1.2, "estate": 1.2, "hotel": 1.3,
                                                     "airline": 1.5, "wh3pl": 1.3, "courier": 1.1, "cardealer": 1.1, "foodtruck": 0.4, "carclean": 0.5, "handy": 0.5,
-                                                    "barber": 0.6, "farm": 0.5, "salmon": 0.7, "kiosk": 0.6]
+                                                    "barber": 0.6, "farm": 0.5, "salmon": 0.7, "kiosk": 0.6,
+        "pharmacy": 1.3, "vet": 0.8, "optician": 0.9, "carehome": 1.2, "nursery": 0.9, "cinema": 1.2, "theatre": 1.1, "printer": 0.9, "recycling": 0.7,
+        "moving": 0.6, "solar": 0.7, "florist": 0.7, "butcher": 0.5, "bikeshop": 0.6, "bookshop": 0.7, "jeweller": 1.0, "phonerepair": 0.9, "pub": 0.6, "icecream": 0.4]
     static let exposureByFamily: [String: Double] = ["fin": 1.6, "energy": 1.3, "svc": 1, "retail": 1, "venue": 0.8, "project": 0.8, "prod": 0.9, "logi": 1.1, "rent": 0.6]
     static let online: Set<String> = ["webshop", "hotel", "airline", "wh3pl", "webdev", "mktg", "courier", "fun", "indoorski", "skires"]
 
@@ -69,12 +71,12 @@ public enum Cyber {
             s.note("Someone at \(co.name) spotted a fake invoice for \(cur.amount(amt)) that looked like it came from a supplier. Nothing was paid.", tone: "good", companyID: co.id)
             return
         }
-        Incidents.loss(&s, companyID: co.id, amount: amt, category: "cyber", label: "Fake invoice paid", data: data)
+        Incidents.loss(&s, companyID: co.id, amount: amt, cover: .cyber, label: "Fake invoice paid", data: data)
         AftermathQueue.schedule(&s, companyID: co.id, kind: "secreview", delay: 3)
         log(&s, i, "Paid a fake invoice: \(cur.amount(amt))")
         s.addMessage(from: co.name, title: "\(co.name) paid a fake invoice",
                      body: "An email that looked like it came from a supplier asked us to pay \(cur.amount(amt)) to a new bank account. It was a fraud and the money is gone."
-                         + (co.value(CompanyKey.insurance)["cyber"].bool ? " The cyber insurance covers most of it." : " There is no cyber insurance to cover it.")
+                         + (Cover.isOn(co, .cyber) ? " The online attack cover pays most of it." : " There is no online attack cover.")
                          + (trained(co, week: s.week) ? "" : " Staff training teaches people to check a new bank account by phone."),
                      companyID: co.id, tone: "bad")
     }
@@ -90,7 +92,7 @@ public enum Cyber {
         let bk = c["bk"].bool
         s.postEvent(kind: "ask", from: co.managerID.flatMap { s.people[$0]?.name } ?? co.name, title: "Ransomware has locked the systems at \(co.name)",
                      body: "Nothing works: bookings, tills, files and email are encrypted. The attackers want \(cur.amount(demand)) to unlock them. "
-                         + (bk ? "We have offline backups, so we can rebuild without them." : "We have no offline backups.") + (co.value(CompanyKey.insurance)["cyber"].bool ? " The cyber insurance covers most of the costs." : ""),
+                         + (bk ? "We have offline backups, so we can rebuild without them." : "We have no offline backups.") + (Cover.isOn(co, .cyber) ? " The online attack cover pays most of the costs." : ""),
                      companyID: co.id, tone: "bad", status: "open",
                      options: [.option("Pay the ransom · \(cur.amount(demand))", "Usually works, not always. Those who pay get attacked again more often."),
                                .option(bk ? "Restore from the backups" : "Rebuild without backups", bk ? "About a week at reduced capacity." : "Weeks of trouble, and some data is lost for good."),
@@ -142,7 +144,7 @@ public enum Cyber {
         let cur = World(state: s, data: data).currency(co)
         var h = HashedRandom("\(s.seed):ransom:\(m.id)")
         if option == 0 {
-            Incidents.loss(&s, companyID: id, amount: d["demand"].double, category: "cyber", label: "Ransom paid", data: data)
+            Incidents.loss(&s, companyID: id, amount: d["demand"].double, cover: .cyber, label: "Ransom paid", data: data)
             var c = s.companies[i].value(CompanyKey.cyber); c["target"] = .number(Double(s.week + 52)); s.companies[i].set(CompanyKey.cyber, c)
             if h.next() < 0.2 {
                 PriceMoves.addModifier(&s, i, key: "cap", multiplier: 0.45, weeks: 2)
@@ -151,16 +153,16 @@ public enum Cyber {
         } else if option == 1 {
             if bk {
                 PriceMoves.addModifier(&s, i, key: "cap", multiplier: 0.65, weeks: 1)
-                Incidents.loss(&s, companyID: id, amount: (cur.scaledPrice(10000) * sizeFactor(s, co) / 1000).rounded() * 1000, category: "cyber", label: "Restoring systems", data: data)
+                Incidents.loss(&s, companyID: id, amount: (cur.scaledPrice(10000) * sizeFactor(s, co) / 1000).rounded() * 1000, cover: .cyber, label: "Restoring systems", data: data)
                 s.note("\(co.name) is rebuilt from the backups. A slow week, nothing lost.", companyID: id)
             } else {
                 PriceMoves.addModifier(&s, i, key: "cap", multiplier: 0.3, weeks: 3)
                 s.companies[i].reputation = clamp(s.companies[i].reputation - 3, 0, 100)
-                Incidents.loss(&s, companyID: id, amount: (cur.scaledPrice(35000) * sizeFactor(s, co) / 1000).rounded() * 1000, category: "cyber", label: "Rebuilding systems", data: data)
+                Incidents.loss(&s, companyID: id, amount: (cur.scaledPrice(35000) * sizeFactor(s, co) / 1000).rounded() * 1000, cover: .cyber, label: "Rebuilding systems", data: data)
                 s.note("\(co.name) rebuilds without backups: weeks of trouble, and some customer records are gone for good.", tone: "bad", companyID: id)
             }
         } else {
-            Incidents.loss(&s, companyID: id, amount: d["team"].double, category: "cyber", label: "Incident team", data: data)
+            Incidents.loss(&s, companyID: id, amount: d["team"].double, cover: .cyber, label: "Incident team", data: data)
             PriceMoves.addModifier(&s, i, key: "cap", multiplier: bk ? 0.85 : 0.6, weeks: 1)
             s.note("An incident team cleaned the systems at \(co.name). It is running again.", companyID: id)
         }

@@ -48,6 +48,12 @@ enum NavRoute: Hashable {
     case whoBuilds(ContractPurchase)
     case rentBuilding(Int)
     case rentPlaces
+    case cityPlace(countryCode: String, cityID: String, placeID: String)
+    case cityRecords(countryCode: String, cityID: String)
+    case cityResidents(placeID: String)
+    case moneyTrouble
+    case allCompanies
+    case house(String)
 
     var key: String {
         switch self {
@@ -86,6 +92,12 @@ enum NavRoute: Hashable {
         case .whoBuilds: return "build.whoBuilds"
         case .rentBuilding(let id): return "build.rentBuilding.\(id)"
         case .rentPlaces: return "build.rentPlaces"
+        case .cityPlace(_, _, let placeID): return "build.cityPlace.\(placeID)"
+        case .cityRecords(_, let city): return "build.cityRecords.\(city)"
+        case .cityResidents(let placeID): return "build.residents.\(placeID)"
+        case .moneyTrouble: return "money.trouble"
+        case .allCompanies: return "companies.all"
+        case .house(let key): return key.isEmpty ? "house" : "house.\(key)"
         case .abroad(let id): return "abroad.\(id)"
         case .hireTalk(let r): return "hireTalk.\(r.personID)"
         case .tenderTalk(let bid): return "tenderTalk.\(bid.id)"
@@ -103,6 +115,13 @@ enum NavRoute: Hashable {
              .wardrobeBusiness(let id), .dealerAddons(let id), .companySettings(let id):
             return id
         default: return nil
+        }
+    }
+
+    var coloursOf: Int? {
+        switch self {
+        case .ops(let id, _), .hire(let id): return id
+        default: return companyID
         }
     }
 

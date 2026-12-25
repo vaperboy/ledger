@@ -69,6 +69,7 @@ enum MBIcon: String, CaseIterable {
     case rain
     case snow
     case building
+    case worldMap
     case storefront
     case truck
     case sort
@@ -140,6 +141,7 @@ enum MBIcon: String, CaseIterable {
     case accounting
     case adminKey
     case airStay
+    case homes
     case arrowIn
     case atlas
     case auctionGavel
@@ -278,6 +280,7 @@ enum MBIcon: String, CaseIterable {
         case .rain: return "cloud.rain"
         case .snow: return "snowflake"
         case .building: return "building.2"
+        case .worldMap: return "map"
         case .storefront: return "storefront"
         case .truck: return "box.truck"
         case .sort: return "arrow.up.arrow.down"
@@ -359,6 +362,7 @@ enum MBIcon: String, CaseIterable {
         case .accounting: return MBGlyph.accounting
         case .adminKey: return MBGlyph.adminKey
         case .airStay: return MBGlyph.airStay
+        case .homes: return MBGlyph.homes
         case .arrowIn: return MBGlyph.arrowIn
         case .atlas: return MBGlyph.atlas
         case .auctionGavel: return MBGlyph.auctionGavel

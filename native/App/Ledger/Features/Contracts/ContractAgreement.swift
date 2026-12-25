@@ -89,6 +89,7 @@ struct ContractAgreementSummary: ScreenSummary {
         case .construction: return "Building contract"
         case .premises: return "Premises contract"
         case .franchiseSite: return "Franchise contract"
+        case .home: return "Home contract"
         case .expansion: return "Expansion contract"
         }
     }
@@ -98,6 +99,7 @@ struct ContractAgreementSummary: ScreenSummary {
         case .plot: return "plot"
         case .construction: return "site"
         case .premises: return "premises"
+        case .home: return "home"
         case .franchiseSite, .expansion: return "business"
         }
     }
@@ -200,7 +202,7 @@ struct ContractAgreementScreen: View {
             }
         }
         .mbConfirm($pending)
-        .mbSheet(item: $sheet, title: { (c: ContractPaymentSheet) -> String in c.title }, detent: .full) { (c: ContractPaymentSheet) in
+        .mbSheet(item: $sheet, title: { (c: ContractPaymentSheet) -> String in c.title }, detent: .page) { (c: ContractPaymentSheet) in
             switch c {
             case .daily: ContractAmountSheet(contractID: id, limits: s.change, mode: .daily)
             case .part: ContractAmountSheet(contractID: id, limits: s.part, mode: .part)

@@ -255,20 +255,18 @@ struct CompanyContracts: View {
         let warned = c.warnings > 0
         let sub = "\(c.customer)\(c.buyerIsPlayer ? " (a player)" : "") · \(NumberStyle.home.number(c.unitsPerWeek, decimals: 1)) a week · \(c.reliabilityWord.lowercased()) payer"
         return VStack(alignment: .leading, spacing: MB.Space.m) {
+            MBHairline()
             HStack(spacing: MB.Space.m) {
-                MBIconView(warned ? .warning : .document, size: MB.Icon.m, color: warned ? MB.caution : MB.brass)
-                    .mbSlotWell(radius: MBRowMetrics.slot / 2)
+                MBPortrait(face: nil, name: c.customer, mood: nil, size: .m, label: c.customer, ring: .none)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(c.name).mbText(.name).lineLimit(2)
-                    Text(sub).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+                    Text(sub).mbText(.caption, color: warned ? MB.caution : MB.inkSoft).lineLimit(2)
+                    Text("Ends \(GameCalendar.dateString(week: c.endWeek))").mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer(minLength: MB.Space.s)
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.xxs) {
-                        if let currency { MBMoney(amount: c.worthAYear, currency: currency, role: .rowFigure, kind: .amount) }
-                        Text("a year").mbText(.caption, color: MB.inkSoft)
-                    }
-                    Text("Ends \(GameCalendar.dateString(week: c.endWeek))").mbText(.caption, color: MB.inkSoft)
+                    if let currency { Text("+" + currency.compact(c.worthAYear / 12)).mbText(.rowFigure, color: MB.gain) }
+                    Text("a month").mbText(.caption, color: MB.inkSoft)
                 }
             }
             .contentShape(Rectangle())
@@ -276,6 +274,8 @@ struct CompanyContracts: View {
                 MBHaptics.play(.select)
                 withAnimation(MBMotion.enter) { openContract = isOpen ? nil : c.id }
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
             MBTermCapsules(total: c.termMonths, done: c.monthsDone)
             if warned {
                 MBStatusPill(text: "\(c.warnings) warning\(c.warnings == 1 ? "" : "s")", state: c.warnings >= 6 ? .bad : .tight)
@@ -286,7 +286,6 @@ struct CompanyContracts: View {
                 .accessibilityIdentifier("contract-talk-\(c.id)")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
         .accessibilityIdentifier("contract-\(c.id)")
     }
 

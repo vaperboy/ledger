@@ -509,6 +509,7 @@ final class OnlineSession {
         }
         _ = await update(change)
         if !behind, let server = service as? SupabaseOnlineService { try? await server.shareCompanyLooks(Self.companyLooks(e)) }
+        if !behind, let server = service as? SupabaseOnlineService { try? await server.publishAgencies(e.agencyListings()) }
         await uploadGame(from: e)
         guard let id = accountID else { return }
         await Self.boards.publish(e.leaderboardSubmission(playerID: id))
@@ -519,10 +520,12 @@ final class OnlineSession {
         return Array(((e.inHallOfFame ? [HallOfFameBadge.name] : []) + names).prefix(64))
     }
 
-    private static func companyLooks(_ e: GameEngine) -> [CompanyLookShare] {
+    static func companyLooks(_ e: GameEngine) -> [CompanyLookShare] {
         e.state.companies.filter { $0.status == .open }.prefix(12).map { (co: Company) -> CompanyLookShare in
             let style: (theme: String, badge: String) = e.companyStyle(companyID: co.id)
-            return CompanyLookShare(id: "own.\(co.id)", logo: e.companyLogoID(companyID: co.id), hue: style.theme, mark: style.badge, trade: co.type)
+            let sign: (style: SignStyle, lettering: SignLettering) = e.companySign(companyID: co.id)
+            return CompanyLookShare(id: "own.\(co.id)", logo: e.companyLogoID(companyID: co.id), hue: style.theme, mark: style.badge, trade: co.type,
+                                    sign: sign.style.rawValue, lettering: sign.lettering.rawValue)
         }
     }
 
@@ -631,8 +634,15 @@ final class OnlineSession {
         await bookSettlements(store: store)
     }
 
-    private func bookSettlements(store: GameStore) async {
+    func syncValue(from engine: GameEngine?) async {
+        guard isSignedIn, status?.adultConfirmed == true, let e = engine else { return }
+        if let id = accountID { AccountSyncCoordinator.shared.bind(accountID: id) }
+        await AccountSyncCoordinator.shared.run(.signedIn, engine: e, service: service)
+    }
+
+    func bookSettlements(store: GameStore) async {
         guard !leasePaused, !store.isAdvancing, store.engine != nil else { return }
+        await Repossessions.sync(store: store, service: service)
         let rows: [OnlineSettlementRow]
         do { rows = try await service.reserveSettlements(device: DeviceIdentity.current) } catch OnlineError.rejected(let why) {
             if Self.refused(why, key: "other_device") { pauseForLease() }

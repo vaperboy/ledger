@@ -3,10 +3,10 @@ import XCTest
 @testable import Ledger
 
 final class MBSoundTests: XCTestCase {
-    func testThirtyThreeDistinctFiles() {
+    func testThirtyTwoDistinctFiles() {
         let names = MBSoundCue.allFiles.map(\.fileName)
-        XCTAssertEqual(names.count, 33)
-        XCTAssertEqual(Set(names).count, 33)
+        XCTAssertEqual(names.count, 32)
+        XCTAssertEqual(Set(names).count, 32)
         XCTAssertEqual(MBSoundCue.coinIn(.xl).fileName, "coin_in_l")
         XCTAssertEqual(MBSoundCue.coinOut(.xl).fileName, "coin_out_l")
     }

@@ -29,8 +29,10 @@ extension View {
                 t.disablesAnimations = true
                 withTransaction(t) { request.wrappedValue = nil }
             })
+            .purchasePages(inCover: true)
             .presentationBackground(MBStoreTone.revealGround)
         }
+        .modifier(PurchaseCoverCount(up: request.wrappedValue != nil))
     }
 }
 
@@ -458,7 +460,7 @@ struct BoxStage: View {
             model.cancelAll()
             store.events.endTask("boxStage")
         }
-        .mbSheet(isPresented: $showShort, title: "Not enough gold", detent: .fit) {
+        .mbSheet(isPresented: $showShort, title: "Not enough gold", detent: .card) {
             ShortOfGoldCard(needed: model.again.cost, onPacks: { showShort = false; leave { store.openStoreGold() } })
         }
         .environment(\.rewardPlaceOpener, { (place: RewardPlace) in
@@ -486,7 +488,7 @@ struct BoxStage: View {
             MBRoundButton(icon: .close, label: "Close") { leave { } }
                 .opacity(model.canClose ? 1 : 0)
                 .allowsHitTesting(model.canClose)
-                .accessibilityHidden(!model.canClose)
+                .accessibilityHidden(true, isEnabled: !model.canClose)
             Spacer()
             Text(headerLine).mbText(.micro, color: MB.inkFaint)
                 .opacity(model.showsHeader ? 1 : 0)
@@ -494,7 +496,7 @@ struct BoxStage: View {
             MBGoldPill(id: "box", showsPlus: false)
                 .opacity(model.showsHeader ? 1 : 0)
                 .allowsHitTesting(model.showsHeader)
-                .accessibilityHidden(!model.showsHeader)
+                .accessibilityHidden(true, isEnabled: !model.showsHeader)
         }
         .animation(MBMotion.timed(.easeOut, MBMotion.short), value: model.showsHeader)
         .padding(.horizontal, MB.Space.page)

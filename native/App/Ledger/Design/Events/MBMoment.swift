@@ -300,7 +300,7 @@ struct MBMomentCard: View {
         return MBSeal(text: text, feel: nil, cue: nil)
             .scaleEffect(landed ? 1 : 1.5)
             .opacity(landed ? 1 : 0)
-            .offset(y: 7)
+            .offset(x: event.layout == .trophy ? 96 : 0, y: event.layout == .trophy ? -30 : 7)
             .animation(curve(MBMotion.reward), value: landed)
     }
 
@@ -620,7 +620,7 @@ private struct MBMomentScene: View {
             .frame(width: w - 60)
             .opacity(shown ? 1 : 0)
             .animation(curve(MBMotion.timed(.easeOut, MBMotion.quick).speed(MBMotion.speed)), value: shown)
-            .accessibilityHidden(text.isEmpty)
+            .accessibilityHidden(true, isEnabled: text.isEmpty)
     }
 
     private func styled(_ text: String, bold: [String]) -> AttributedString {

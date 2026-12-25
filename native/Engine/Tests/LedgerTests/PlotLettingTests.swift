@@ -182,7 +182,7 @@ final class PlotLettingTests: XCTestCase {
 
     func testAFrozenPlotCannotBeLetButAPlotStillBeingPaidForCan() throws {
         var e = try game()
-        let id = try e.signPlotContract(cityID: BuildTestSupport.cityID(e), district: "Centre", intendedKind: .house).get()
+        let id = try e.signPlotContract(cityID: BuildTestSupport.cityID(e), district: "Centre", intendedKind: .shop).get()
         let plot = try XCTUnwrap(e.state.paymentContract(id)?.assets.first)
         var paid = e
         _ = try let_(&paid, plot)
@@ -229,7 +229,7 @@ final class PlotLettingTests: XCTestCase {
         let building = BuildTestSupport.addBuilding(&e, kind: .apartments, floors: 3)
         let site = try buy(&e, district: "Outskirts")
         _ = try e.startBuild(plot: site, kind: .house, floors: 2, mode: .projectManager).get()
-        let contract = try e.signPlotContract(cityID: BuildTestSupport.cityID(e), district: "Centre", intendedKind: .house).get()
+        let contract = try e.signPlotContract(cityID: BuildTestSupport.cityID(e), district: "Centre", intendedKind: .shop).get()
         let bought = try XCTUnwrap(e.state.paymentContract(contract)?.assets.first)
         var premises = AssetRef(kind: .building, id: 0)
         e.update { s, _, _ in premises = s.addHolding(.building, owner: s.playerOwner, detail: ["pk": "shop", "m2": 40, "value": 2_000_000, "cc": "NO", "city": "oslo"]) }

@@ -47,13 +47,15 @@ public struct ManagerAction: Equatable, Identifiable, Sendable {
     public var amount: Double
     public var reason: String
     public var digested: Bool
+    public var weekly: Double = 0
+    public var weeklyGain: Double?
     public var spendsBudget: Bool { ManagerModel.budgetKinds.contains(kind) }
 }
 
 extension ManagerModel {
     public static let priceLimit = 0.10
     public static let guardWeeks = 4.0
-    static let budgetKinds: Set<String> = ["hire", "equipment"]
+    static let budgetKinds: Set<String> = ["hire", "equipment", "service"]
     static let keptActions = 40
     static let askQuietWeeks = 4
     public static let actionsKey = "mgrActs"
@@ -89,7 +91,7 @@ extension ManagerModel {
 
     public static func actions(_ co: Company) -> [ManagerAction] {
         co.value(actionsKey).array.enumerated().map { i, j in
-            ManagerAction(id: i, week: j["w"].int, kind: j["k"].string, title: j["t"].string, amount: j["a"].double, reason: j["r"].string, digested: j["d"].bool)
+            ManagerAction(id: i, week: j["w"].int, kind: j["k"].string, title: j["t"].string, amount: j["a"].double, reason: j["r"].string, digested: j["d"].bool, weekly: j["s"].double, weeklyGain: j["v"].isNull ? nil : j["v"].double)
         }
     }
 
@@ -143,9 +145,12 @@ extension ManagerModel {
         return "\(turned) \(turned == 1 ? "customer was" : "customers were") turned away last week"
     }
 
-    static func recordAction(_ s: inout GameState, companyIndex ci: Int, kind: String, title: String, amount: Double = 0, reason: String) {
+    static func recordAction(_ s: inout GameState, companyIndex ci: Int, kind: String, title: String, amount: Double = 0, weekly: Double = 0, reason: String, gain: Double? = nil) {
         var log = s.companies[ci].value(actionsKey).array
-        log.append(.object(["w": .number(Double(s.week)), "k": .string(kind), "t": .string(title), "a": .number(amount), "r": .string(reason)]))
+        var entry: [String: JSONValue] = ["w": .number(Double(s.week)), "k": .string(kind), "t": .string(title), "a": .number(amount), "r": .string(reason)]
+        if weekly != 0 { entry["s"] = .number(weekly) }
+        if let gain { entry["v"] = .number(jsRound(gain)) }
+        log.append(.object(entry))
         s.companies[ci].set(actionsKey, .array(Array(log.suffix(keptActions))))
     }
 
@@ -173,6 +178,24 @@ extension ManagerModel {
                      data: .object(["t": .string(kind), "k": .string(key), "role": .string(role), "id": .string(id), "qty": .number(Double(qty)), "sid": .number(Double(staffID)), "cost": .number(cost), "gate": .number(1)]),
                      expiresWeek: s.week + 3, event: "manager.ask", severity: .normal,
                      ignore: IgnoreOutcome(.choice(1), line: "\(n.name) left it, as you gave no answer."))
+    }
+
+    static let spendingAsks: Set<String> = ["eq", "veh", "space", "fill"]
+
+    public static func weeklyLimit(toAllow messageID: Int, _ s: GameState, companyID: Int, data: GameData) -> Double? {
+        guard let co = s.company(companyID), co.managerID != nil, authority(of: co) != .fullTrust,
+              let m = s.messages.first(where: { $0.id == messageID }), m.companyID == companyID, m.status == "open", m.actionID == "prop",
+              spendingAsks.contains(m.value("data")["t"].string) else { return nil }
+        let cost = m.value("data")["cost"].double
+        guard cost > 0 else { return nil }
+        let step = budgetStep(co, s, data: data)
+        return max(weeklyBudget(of: co, s, data: data), (cost / step).rounded(.up) * step)
+    }
+
+    public static func allow(_ s: inout GameState, companyID: Int, weekly: Double, data: GameData) {
+        guard let co = s.company(companyID), co.managerID != nil else { return }
+        setAuthority(&s, companyID: companyID, authority: max(authority(of: co), .withinBudget))
+        setWeeklyBudget(&s, companyID: companyID, amount: weekly, data: data)
     }
 
     public struct Ask: Equatable, Identifiable, Sendable {

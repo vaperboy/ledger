@@ -17,15 +17,18 @@ struct AtlasProtection: View {
             let cur = e.currency(for: co)
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 if showsName { Text(co.name).mbText(.overline, color: MB.inkSoft) }
-                providers(o, .insurer, "Insurer", cur, empty: "No insurer yet. Policies cannot be switched on without one.")
+                providers(o, .insurer, "Insurer", cur, empty: "No insurer yet. Atlas signs one when you buy a cover.")
                 providers(o, .law, "Law firm", cur, empty: "No law firm on retainer. Legal matters are handled at full cost.")
                 AtlasCyberCard(engine: e, company: co)
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("atlas-protection")
             .mbConfirm($pending)
-            .mbSheet(isPresented: sheetOpen, title: choosing == .law ? "Law firm" : "Insurer") {
-                if let kind = choosing { providerChoices(e, o, kind, cur) }
+            .navigationDestination(isPresented: sheetOpen) {
+                MBTaskPage(title: choosing == .law ? "Law firm" : "Insurer") {
+                    if let kind = choosing { providerChoices(e, o, kind, cur) }
+                }
+                .mbPhoneStyle(PhoneApp.atlas.look)
             }
             .task { if needsAdvisers { store.act { $0.prepareAdvisers(companyID: companyID) } } }
         }
@@ -74,7 +77,6 @@ struct AtlasProtection: View {
                 }
             }
         }
-        .padding(MB.Space.l)
     }
 
     private func currentAdviser(_ kind: Advisers.Kind, _ o: CoverageOverview) -> AdviserOption? {

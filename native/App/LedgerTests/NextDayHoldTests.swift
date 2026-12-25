@@ -21,7 +21,7 @@ final class NextDayHoldTests: XCTestCase {
     }
 
     func testTheTabLabelFitsUnderTheButton() {
-        for hold in [DayHold.alarm(title: "x"), .moment(title: "x"), .recap] {
+        for hold in [DayHold.alarm(title: "x"), .moment(title: "x"), .report] {
             XCTAssertLessThanOrEqual(hold.tabTitle.count, 11, hold.tabTitle)
         }
     }
@@ -29,5 +29,21 @@ final class NextDayHoldTests: XCTestCase {
     func testLoadingTipsGiveNoLevelToWhatIsOpenFromTheStart() {
         XCTAssertTrue(FeatureUnlocks.opensAtStart(.suppliers))
         XCTAssertFalse(LoadingTips.all.contains { $0.localizedCaseInsensitiveContains("supplier") && $0.contains("level") })
+    }
+
+    func testLoadingTipsNameTheLevelsTheTableHas() {
+        for tip in LoadingTips.all where tip.contains("at level") {
+            let named: Bool = FeatureUnlocks.table.contains { tip.contains("at level \($0.level)") }
+            XCTAssertTrue(named, tip)
+        }
+        XCTAssertFalse(LoadingTips.all.contains { $0.hasPrefix("Marketing opens") || $0.hasPrefix("Insurance opens") || $0.hasPrefix("The Marketplace opens") })
+        XCTAssertTrue(LoadingTips.all.contains { $0.hasPrefix("The Store opens at level \(FeatureUnlocks.unlockLevel(.store))") })
+    }
+
+    func testTheBuildTabIsCalledMap() {
+        XCTAssertEqual(AppTab.build.title, "Map")
+        XCTAssertEqual(AppTab.build.rawValue, "build")
+        XCTAssertEqual(AppTab.build.mbIcon, .worldMap)
+        XCTAssertEqual(MBArea.build.title, "Map")
     }
 }

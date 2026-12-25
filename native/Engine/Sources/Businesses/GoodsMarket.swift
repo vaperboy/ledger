@@ -11,6 +11,13 @@ public struct GoodsMarketRules: Codable, Equatable, Sendable {
         public var dailyLimit: Double
     }
 
+    public struct Local: Codable, Equatable, Sendable {
+        public var markup: Double
+        public var quality: Double
+        public var deliveryDays: Int
+        public var never: [String]
+    }
+
     public var classes: [String: PriceClass]
     public var kinds: [String: String]
     public var approach: Double
@@ -20,6 +27,8 @@ public struct GoodsMarketRules: Codable, Equatable, Sendable {
     public var importMarkupHigh: Double
     public var expressMarkup: Double
     public var deliveryDays: Int
+    public var local: Local
+    public var trade: TradeRules
 
     public static let bundled: GoodsMarketRules = {
         guard let url = Bundle.module.url(forResource: "goods_market", withExtension: "json", subdirectory: "Resources"),
@@ -94,6 +103,7 @@ public enum GoodsMarket {
     static let salesKey = "gsl"
     static let tallyKey = "gwk"
     static let closedTallyKey = "gwl"
+    static let reportedWeeksLimit = 12
 
     public struct WeekSales: Equatable, Sendable {
         public var autoUnits = 0.0
@@ -175,10 +185,10 @@ public enum GoodsMarket {
     }
 
     private static func tally(_ s: inout GameState, _ good: GoodID, _ countryCode: String, _ field: String, _ units: Double) {
-        guard units > 0, !countryCode.isEmpty, priceClass(of: good) != nil else { return }
+        guard units > 0, !countryCode.isEmpty, priceClass(of: good) != nil || good.rawValue.hasPrefix(ItemMarket.luxuryPrefix) || good.rawValue.hasPrefix(ItemMarket.modelPrefix) else { return }
         var record = s.rest[tallyKey]?.object ?? [:]
         if let open = record["w"]?.int, open != s.week {
-            s.rest[closedTallyKey] = .object(record)
+            s.rest[closedTallyKey] = merged(s.rest[closedTallyKey], .object(record))
             record = [:]
         }
         var goods = record["g"]?.object ?? [:]
@@ -191,16 +201,34 @@ public enum GoodsMarket {
     }
 
     public static func weekReport(_ s: GameState, countryCode: String) -> GoodsWeekReport? {
-        let open = s.rest[tallyKey] ?? .null
-        let record = !open.isNull && open["w"].int < s.week ? open : s.rest[closedTallyKey] ?? .null
-        guard !record.isNull else { return nil }
+        var record = s.rest[closedTallyKey]
+        if let open = s.rest[tallyKey], open["w"].int < s.week { record = merged(record, open) }
+        guard let record, !record.isNull else { return nil }
+        let weeks = Double(min(reportedWeeksLimit, max(1, s.week - record["f"].int)))
         var goods: [String: GoodsWeekReport.Line] = [:]
         for (name, line) in record["g"].object {
             let parts = name.split(separator: "|").map(String.init)
             guard parts.count == 2, parts[1] == countryCode else { continue }
-            goods[parts[0]] = GoodsWeekReport.Line(json: line)
+            goods[parts[0]] = GoodsWeekReport.Line(json: .object(line.object.mapValues { .number($0.double / weeks) }))
         }
         return GoodsWeekReport(week: record["w"].int, countryCode: countryCode, goods: goods)
+    }
+
+    public static func markReported(_ s: inout GameState, week: Int) {
+        if let closed = s.rest[closedTallyKey], closed["w"].int <= week { s.rest[closedTallyKey] = nil }
+        if let open = s.rest[tallyKey], open["w"].int <= week, open["w"].int < s.week { s.rest[tallyKey] = nil }
+    }
+
+    private static func merged(_ closed: JSONValue?, _ open: JSONValue) -> JSONValue {
+        var older = closed?.object ?? [:]
+        if let from = older["f"]?.int, open["w"].int - from >= reportedWeeksLimit { older = [:] }
+        var goods = older["g"]?.object ?? [:]
+        for (name, line) in open["g"].object {
+            var sum = goods[name]?.object ?? [:]
+            for (field, units) in line.object { sum[field] = .number((sum[field]?.double ?? 0) + units.double) }
+            goods[name] = .object(sum)
+        }
+        return .object(["f": older["f"] ?? older["w"] ?? open["w"], "w": open["w"], "g": .object(goods)])
     }
 
     public static func offered(_ s: inout GameState, _ good: GoodID, _ countryCode: String, units: Double) {
@@ -228,6 +256,10 @@ public enum GoodsMarket {
         return bought > 0 ? imports / bought : 0
     }
 
+    public static func isQuoted(_ s: GameState, _ good: GoodID, countryCode: String) -> Bool {
+        s.rest[key]?[id(good, countryCode)][Field.serverPrice].number != nil
+    }
+
     public static func importPrice(record: JSONValue, _ good: GoodID, countryCode: String, listPrice: Double) -> Double {
         return price(record: record, good, countryCode: countryCode, listPrice: listPrice) * importMarkup(record: record, good, countryCode: countryCode)
     }
@@ -245,6 +277,10 @@ public enum GoodsMarket {
         importPrice(record: s.rest[key] ?? .null, good, countryCode: countryCode, listPrice: listPrice)
     }
 
+    public static func localPrice(_ s: GameState, _ good: GoodID, countryCode: String, listPrice: Double) -> Double {
+        price(s, good, countryCode: countryCode, listPrice: listPrice) * rules.local.markup
+    }
+
     public static let autoSellKey = "asl"
 
     public static func autoSellGoods(_ s: GameState) -> Set<GoodID> { Set((s.rest[autoSellKey]?.array ?? []).map { GoodID(rawValue: $0.string) }) }
@@ -254,6 +290,17 @@ public enum GoodsMarket {
         var goods = autoSellGoods(s)
         if on { goods.insert(good) } else { goods.remove(good) }
         s.rest[autoSellKey] = goods.isEmpty ? nil : .array(goods.map(\.rawValue).sorted().map { .string($0) })
+    }
+
+    public static let autoSellFloorKey = "asf"
+
+    public static func autoSellFloor(_ s: GameState, _ good: GoodID) -> Double { s.rest[autoSellFloorKey]?[good.rawValue].double ?? 0 }
+
+    public static func setAutoSellFloor(_ s: inout GameState, _ good: GoodID, price: Double) {
+        guard priceClass(of: good) != nil, price.isFinite else { return }
+        var floors = s.rest[autoSellFloorKey]?.object ?? [:]
+        floors[good.rawValue] = price > 0 ? .number((price * 100).rounded() / 100) : nil
+        s.rest[autoSellFloorKey] = floors.isEmpty ? nil : .object(floors)
     }
 
     public static func demandLeft(_ s: GameState, _ good: GoodID, countryCode: String, countries: CountryBook) -> Double {
@@ -266,6 +313,7 @@ public enum GoodsMarket {
 
     public static func newSalesWeek(_ s: inout GameState) {
         s.rest[salesKey] = nil
+        TradeRoutes.newWeek(&s)
         guard var store = s.rest[key]?.object else { return }
         for name in store.keys {
             var entry = store[name]?.object ?? [:]

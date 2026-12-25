@@ -54,6 +54,7 @@ struct ContractDesk<Content: View>: View {
             }
         }
         .background { MBPaperTone.desk.ignoresSafeArea() }
+        .preference(key: MBBarBackingKey.self, value: MBPaperTone.desk)
         .mbAppPage()
     }
 }

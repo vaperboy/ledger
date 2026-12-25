@@ -28,16 +28,20 @@ struct CarBrandScreen: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     @State private var justSigned = false
+    @State private var picked: String?
 
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID) {
             let summary: CarBrandSummary = store.memo("carbrand-\(companyID)") { (engine: GameEngine) -> CarBrandSummary in CarBrandSummary.make(engine, co) }
                 ?? CarBrandSummary.make(e, co)
-            MBPopupStack(root: { brandRoot(summary) }, destination: { (brandID: String) in
-                if let t = summary.terms.first(where: { $0.brand.id == brandID }) {
-                    CarBrandTermsView(companyID: companyID, terms: t, currency: summary.currency, onSigned: { signed() })
+            MBTaskPage(title: "Brand contract", subtitle: co.name) { brandRoot(summary) }
+                .navigationDestination(item: $picked) { (brandID: String) in
+                    if let t = summary.terms.first(where: { $0.brand.id == brandID }) {
+                        CarBrandTermsView(companyID: companyID, terms: t, currency: summary.currency, onSigned: { signed() })
+                            .environment(store)
+                            .modifier(CompanyColours(companyID: companyID))
+                    }
                 }
-            })
         }
     }
 
@@ -50,29 +54,26 @@ struct CarBrandScreen: View {
     }
 
     private func brandRoot(_ summary: CarBrandSummary) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: MB.Space.l) {
-                if let a = summary.active {
-                    CarContractView(companyID: companyID, active: a, currency: summary.currency, signed: justSigned)
-                } else {
-                    CarBrandList(terms: summary.terms)
-                }
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            if let a = summary.active {
+                CarContractView(companyID: companyID, active: a, currency: summary.currency, signed: justSigned)
+            } else {
+                CarBrandList(terms: summary.terms, open: { (brandID: String) in picked = brandID })
             }
-            .padding(MB.Space.l)
         }
-        
     }
 }
 
 struct CarBrandList: View {
     var terms: [CarBrandContract.Terms]
+    var open: (String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("One brand only, at its margin, for the term; leaving early costs a penalty.")
                 .mbText(.caption, color: MB.inkSoft)
             ForEach(terms, id: \.brand.id) { (t: CarBrandContract.Terms) in
-                NavigationLink(value: t.brand.id) { card(t) }.buttonStyle(MBPressStyle())
+                Button { MBHaptics.play(.tick); open(t.brand.id) } label: { card(t) }.buttonStyle(MBPressStyle())
             }
         }
     }
@@ -101,7 +102,7 @@ struct CarBrandList: View {
 
 struct CarBrandTermsView: View {
     @Environment(GameStore.self) var store
-    @Environment(\.popupClose) private var popupClose
+    @Environment(\.dismiss) private var dismiss
     var companyID: Int
     var terms: CarBrandContract.Terms
     var currency: Currency
@@ -169,7 +170,7 @@ struct CarBrandTermsView: View {
         case .applied?:
             store.show("Signed with \(t.brand.name).", tone: "good")
             onSigned()
-            popupClose?()
+            dismiss()
         case .refused(let why)?:
             MBHaptics.play(.refuse)
             store.show(why, tone: "warn")

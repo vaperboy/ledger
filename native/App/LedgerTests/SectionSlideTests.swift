@@ -42,7 +42,7 @@ final class SectionSlideTests: XCTestCase {
         let text: String = try String(contentsOf: sources.appendingPathComponent("Features/Phone/PhoneTabHost.swift"), encoding: .utf8)
         XCTAssertFalse(text.contains("AuctionsApp()"))
         let market: String = try String(contentsOf: sources.appendingPathComponent("Features/Marketplace/MarketplaceApp.swift"), encoding: .utf8)
-        XCTAssertTrue(market.contains("AuctionsApp()"))
+        XCTAssertTrue(market.contains("AuctionsApp("))
     }
 
     func testNoPushStageOrSwipeOverlayRemains() throws {

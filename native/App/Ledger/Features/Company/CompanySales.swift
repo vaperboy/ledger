@@ -16,6 +16,8 @@ struct ItemRowSummary: Equatable, Sendable, Identifiable {
     var note: String
     var tone: NoteTone
     var isOffered = true
+    var perDay: Double? = nil
+    var daysLeft: Double? = nil
 }
 
 struct SalesSummary: ScreenSummary {
@@ -26,7 +28,7 @@ struct SalesSummary: ScreenSummary {
     var supportsAddons: Bool
     var service: Bool
     var items: [ItemRowSummary]
-
+    var supplies: [StockOutlookRow] = []
 
     static func make(_ e: GameEngine, companyID: Int) -> SalesSummary {
         guard let co = e.state.company(companyID) else {
@@ -42,6 +44,7 @@ struct SalesSummary: ScreenSummary {
         let caption: String = noCap ? "No one could be served" : (bestWeek > 0 ? brand + " \u{00B7} best seller " + (best?.name ?? "") : brand)
         let spend: Double = co.value("mkt").object.values.reduce(0) { $0 + $1["b"].double }
         let choices: [SalesItemChoice] = e.salesItemChoices(companyID: companyID)
+        let stock: [String: StockOutlookRow] = Dictionary(e.stockOutlook(companyID: companyID, supplies: false).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let offeredRows: [ItemRowSummary] = sales.map { (it: SalesItem) -> ItemRowSummary in
             let page: ItemPageData? = e.itemPage(companyID: companyID, itemID: it.id)
             let reading: (text: String, tone: NoteTone) = page.map { (p: ItemPageData) -> (text: String, tone: NoteTone) in
@@ -52,9 +55,9 @@ struct SalesSummary: ScreenSummary {
                 }
             } ?? ("", .neutral)
             let off: String = it.discountPercent > 0 ? " \u{00B7} \(Figures.percentPoints(it.discountPercent, decimals: 0)) off" : ""
-            let sold: String = it.recentUnits > 0 ? " \u{00B7} " + ItemPriceWords.units(it.recentUnits) + " sold for " + cur.compact(it.recentRevenue) + " in 7 days" : ""
+            let sold: String = it.recentUnits > 0 ? " \u{00B7} " + ItemPriceWords.units(it.recentUnits / 7) + " a day" : ""
             return ItemRowSummary(id: it.id, name: it.name, isService: it.isService, artKeys: ProductArt.keys(co, name: it.name), subtitle: (page?.statusWord ?? "On sale") + off + sold,
-                                  price: it.price, note: reading.text, tone: reading.tone)
+                                  price: it.price, note: reading.text, tone: reading.tone, perDay: it.recentUnits / 7, daysLeft: stock[it.id]?.daysLeft)
         }
         let rows: [ItemRowSummary] = choices.isEmpty ? offeredRows : choices.map { (c: SalesItemChoice) -> ItemRowSummary in
             offeredRows.first { (r: ItemRowSummary) -> Bool in r.id == c.id }
@@ -63,20 +66,19 @@ struct SalesSummary: ScreenSummary {
         return SalesSummary(week: co.lastWeekRevenue, revenue: Array(health.revenueSeries.suffix(12)), caption: caption, marketing: spend,
                             supportsAddons: DealerAddons.supports(co),
                             service: !rows.isEmpty && rows.allSatisfy { (i: ItemRowSummary) -> Bool in i.isService },
-                            items: rows)
+                            items: rows,
+                            supplies: e.levelOpen(.suppliers) ? e.stockOutlook(companyID: companyID, supplies: true).filter { $0.kind == .supply } : [])
     }
 }
 
-enum SalesSheet: Identifiable, Equatable {
+enum SalesSheet: Identifiable, Hashable {
     case newItem(Bool)
     case price(String)
-    case marketing
 
     var id: String {
         switch self {
         case .newItem(let s): return "new\(s)"
         case .price(let i): return "price" + i
-        case .marketing: return "marketing"
         }
     }
 
@@ -84,7 +86,6 @@ enum SalesSheet: Identifiable, Equatable {
         switch self {
         case .newItem(let s): return s ? "Add a service" : "Add a product"
         case .price: return ""
-        case .marketing: return "Marketing"
         }
     }
 }
@@ -104,31 +105,27 @@ struct CompanySales: View {
         return VStack(alignment: .leading, spacing: MB.Space.gutter) {
             salesCard(s, cur)
             productsArea(s, cur)
-            if store.featureVisibility(.marketing).lockText != nil {
-                let marketingLock: String = LevelGates.explained(.marketing)
-                shortcutRow("Marketing", detail: marketingLock, icon: .lock, trailing: "", id: "sales-marketing") { store.tell("Marketing", marketingLock) }
-            } else if store.levelOpen(.marketing) {
-                shortcutRow("Marketing", detail: s.marketing > 0 ? cur.compact(s.marketing) + " a week" : "No campaigns", icon: .bell,
-                            trailing: s.marketing > 0 ? "" : "Start one", id: "sales-marketing") { sheet = .marketing }
-            }
-            if s.supportsAddons {
-                shortcutRow("Sale add-ons", detail: "", icon: .shield, trailing: "", id: "sales-addons") { store.push(.dealerAddons(company.id)) }
+            shortcutRow("Marketing", detail: s.marketing > 0 ? cur.compact(s.marketing) + " a week" : "No campaigns", icon: .bell,
+                        trailing: s.marketing > 0 ? "" : "Start one", id: "sales-marketing") { store.openCompany(company.id, section: .marketing) }
+            if s.supportsAddons && company.type != CarDealer.tradeID {
+                shortcutRow("Sale extras", detail: "", icon: .shield, trailing: "", id: "sales-addons") { store.push(.dealerAddons(company.id)) }
             }
         }
-        .mbSheet(item: $sheet, title: { (p: SalesSheet) -> String in p.title }, detent: .full) { (p: SalesSheet) in
-            switch p {
-            case .marketing:
-                MarketingSheet(companyID: company.id)
-            case .newItem(let service):
-                NewItemSheet(companyID: company.id, isService: service, onClose: { sheet = nil },
-                             onHireAdvisor: { sheet = nil; showHire = true },
-                             onAdded: { (name: String) in
-                                 let id: String? = store.engine?.salesItems(companyID: company.id).first(where: { (i: SalesItem) -> Bool in i.name == name })?.id
-                                 if let id { sheet = .price(id) }
-                             })
-            case .price(let id):
-                ItemPriceSheet(companyID: company.id, itemID: id, onClose: { sheet = nil })
+        .navigationDestination(item: $sheet) { (p: SalesSheet) in
+            MBTaskPage(title: p.title, subtitle: company.name) {
+                switch p {
+                case .newItem(let service):
+                    NewItemSheet(companyID: company.id, isService: service, onClose: { sheet = nil },
+                                 onHireAdvisor: { sheet = nil; showHire = true },
+                                 onAdded: { (name: String) in
+                                     let id: String? = store.engine?.salesItems(companyID: company.id).first(where: { (i: SalesItem) -> Bool in i.name == name })?.id
+                                     if let id { sheet = .price(id) }
+                                 })
+                case .price(let id):
+                    ItemPriceSheet(companyID: company.id, itemID: id, onClose: { sheet = nil })
+                }
             }
+            .modifier(CompanyColours(companyID: company.id))
         }
         .navigationDestination(isPresented: $showHire) { HireWorkersView(companyID: company.id, startRole: "advisor") }
     }
@@ -172,8 +169,8 @@ struct CompanySales: View {
                     .mbCard()
                     .accessibilityIdentifier("empty-products")
             } else {
-                OfferedItemsSection(companyID: company.id, rows: s.items, service: s.service, cur: cur, canAdd: company.status == .open,
-                                    onOpen: { (id: String) in sheet = .price(id) }, onAdd: { sheet = .newItem(s.service) })
+                OfferedItemsSection(companyID: company.id, rows: s.items, supplies: s.supplies, service: s.service, cur: cur, canAdd: company.status == .open,
+                                    onOrder: { store.openCompany(company.id, section: .suppliers) }, onOpen: { (id: String) in sheet = .price(id) }, onAdd: { sheet = .newItem(s.service) })
                 if company.type == "carrepair" { CompanyInventorySection(companyID: company.id, tradeID: company.type) }
             }
         }

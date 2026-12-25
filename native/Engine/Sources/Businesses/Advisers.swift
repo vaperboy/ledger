@@ -10,7 +10,7 @@ public enum Advisers {
         var field: String { self == .insurer ? "insr" : "law" }
     }
 
-    public enum Result: Equatable, Sendable { case done, removed, unknown, needInsurer }
+    public enum Result: Equatable, Sendable { case done, removed, unknown }
 
     public static func pool(_ s: inout GameState, companyID: Int, kind: Kind, data: GameData) -> [JSONValue] {
         guard let co = s.company(companyID) else { return [] }
@@ -71,39 +71,6 @@ public enum Advisers {
         return .done
     }
 
-    @discardableResult
-    public static func togglePolicy(_ s: inout GameState, companyID: Int, product: String) -> Result {
-        guard let i = s.companyIndex(companyID) else { return .unknown }
-        var ins = s.companies[i].value(CompanyKey.insurance)
-        if !ins[product].bool && s.companies[i].value(CompanyKey.insurer).isNull {
-            s.companies[i].set(CompanyKey.insurer, .object(["id": .string("atlas"), "name": .string("Atlas Insurance"), "premM": .number(1.0), "payM": .number(0.95), "rating": .number(4.3)]))
-        }
-        let turningOn = !ins[product].bool
-        ins[product] = ins[product].bool ? 0 : 1
-        s.companies[i].set(CompanyKey.insurance, ins)
-        recordPolicyNumber(&s, companyIndex: i, product: product, on: turningOn)
-        if s.companies[i].managerID != nil {
-            var own = s.companies[i].value("insOwn"); own[product] = 1; s.companies[i].set("insOwn", own)
-        }
-        return .done
-    }
-
-    public static let renewalDays = 364
-
-    static func recordPolicyNumber(_ s: inout GameState, companyIndex i: Int, product: String, on: Bool) {
-        var nos = s.companies[i].value("polNo")
-        if on {
-            var r = HashedRandom("\(s.seed):pol:\(s.companies[i].id):\(product):\(s.week):\(s.day)")
-            let digits: String = (0..<5).map { _ in String(Int(saturating: (r.next() * 10).rounded(.down))) }.joined()
-            let no = "AT-" + String(GameCalendar.year(week: s.week)) + "-" + digits
-            nos[product] = .object(["no": .string(no), "w": .number(Double(s.week)), "d": .number(Double(s.day)), "r": .number(Double(s.week * 7 + s.day + renewalDays))])
-            s.companies[i].set("polNo", nos)
-        } else if !nos[product].isNull {
-            nos[product] = .null
-            s.companies[i].set("polNo", .object(nos.object.filter { !$0.value.isNull }))
-        }
-    }
-
     public static func policyRecord(_ co: Company, product: String) -> (number: String, week: Int, day: Int)? {
         let r = co.value("polNo")[product]
         guard !r.isNull, !r["w"].isNull, co.value(CompanyKey.insurance)[product].bool else { return nil }
@@ -128,13 +95,6 @@ public enum Advisers {
         if let oi = s.companyIndex(o) {
             var fm = s.companies[oi].value(CompanyKey.tradeModel); fm["prem"] = .number(fm["prem"].double + t * 0.85); s.companies[oi].set(CompanyKey.tradeModel, fm)
         }
-    }
-
-    public static func claimApproved(_ s: inout GameState, _ i: Int, amount: Double) -> Double {
-        guard amount > 0, s.random.chance(1 - payoutReliability(s.companies[i])) else { return amount }
-        let part = jsRound(amount * s.random.range(0.3, 0.7))
-        s.note("Your insurer will pay only part of the claim at \(s.companies[i].name).", tone: "bad", companyID: s.companies[i].id)
-        return part
     }
 
     public static func ownInsurerFirm(_ s: GameState, _ co: Company) -> Int { ownerFirm(s, co.value(CompanyKey.insurer)) ?? 0 }

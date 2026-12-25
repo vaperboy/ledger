@@ -16,12 +16,26 @@ struct LuxuryShowroomSummary: ScreenSummary {
         let upkeep: Double
         let owned: Bool
         let photo: ArtSource?
+        let brand: String
+    }
+
+    struct Brand: Equatable, Sendable, Identifiable {
+        let id: String
+        let pages: [Page]
     }
 
     let pages: [Page]
     let open: Bool
     let threshold: Double
     let netWorth: Double
+
+    var brands: [Brand] {
+        guard !pages.isEmpty, pages.allSatisfy({ (p: Page) -> Bool in !p.brand.isEmpty }) else { return [] }
+        let shelved: [Page] = Array(pages.dropFirst())
+        var order: [String] = []
+        for p in shelved where !order.contains(p.brand) { order.append(p.brand) }
+        return order.map { (name: String) -> Brand in Brand(id: name, pages: shelved.filter { (p: Page) -> Bool in p.brand == name }) }
+    }
 
     static func make(_ e: GameEngine, category: String, highFirst: Bool) -> LuxuryShowroomSummary {
         let owned: Set<String> = Set(e.luxuryPieces.map { $0.item.id })
@@ -31,7 +45,7 @@ struct LuxuryShowroomSummary: ScreenSummary {
         let sorted: [(Luxury.Item, String)] = all.sorted { highFirst ? $0.0.price > $1.0.price : $0.0.price < $1.0.price }
         let pages: [Page] = sorted.map { (it: Luxury.Item, name: String) in
             Page(id: it.id, name: it.name, category: name, trend: it.trend, percent: LuxuryFacts.percent(it.growth), growth: it.growth,
-                 price: it.price, upkeep: it.monthlyUpkeep, owned: owned.contains(it.id), photo: ArtLibrary.luxurySource(itemID: it.id))
+                 price: e.luxuryPrice(itemID: it.id), upkeep: it.monthlyUpkeep, owned: owned.contains(it.id), photo: ArtLibrary.luxurySource(itemID: it.id), brand: it.brand)
         }
         return LuxuryShowroomSummary(pages: pages, open: e.luxuryOpen, threshold: e.luxuryGateThreshold, netWorth: e.netWorth.total)
     }
@@ -81,12 +95,26 @@ struct LuxuryShowroom: View {
     private func shelf(_ s: LuxuryShowroomSummary, _ currency: Currency) -> some View {
         LazyVStack(spacing: MB.Space.xl) {
             count(s)
-            ForEach(LuxuryShelf.rows(count: s.pages.count, wides: true)) { (row: LuxuryShelf.Row) in
-                if row.wide {
-                    plate(s.pages[row.indices[0]], at: row.indices[0], currency)
-                } else {
-                    pair(row, s, currency)
+            if s.brands.isEmpty {
+                rows(Array(s.pages.dropFirst()), currency)
+            } else {
+                ForEach(s.brands) { (b: LuxuryShowroomSummary.Brand) in
+                    Text(b.id).mbText(.cardTitle)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("luxury-brand-" + b.id)
+                    rows(b.pages, currency)
                 }
+            }
+        }
+    }
+
+    private func rows(_ pages: [LuxuryShowroomSummary.Page], _ currency: Currency) -> some View {
+        ForEach(LuxuryShelf.rows(count: pages.count + 1, wides: true)) { (row: LuxuryShelf.Row) in
+            if row.wide {
+                plate(pages[row.indices[0] - 1], at: row.indices[0], currency)
+            } else {
+                pair(row, pages, currency)
             }
         }
     }
@@ -109,11 +137,11 @@ struct LuxuryShowroom: View {
         }
     }
 
-    private func pair(_ row: LuxuryShelf.Row, _ s: LuxuryShowroomSummary, _ currency: Currency) -> some View {
+    private func pair(_ row: LuxuryShelf.Row, _ pages: [LuxuryShowroomSummary.Page], _ currency: Currency) -> some View {
         let stacks: Bool = type.isAccessibilitySize
         let layout: AnyLayout = stacks ? AnyLayout(VStackLayout(spacing: MB.Space.xl)) : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.l))
         return layout {
-            ForEach(row.indices, id: \.self) { (i: Int) in tile(s.pages[i], at: i, currency) }
+            ForEach(row.indices, id: \.self) { (i: Int) in tile(pages[i - 1], at: i, currency) }
             if row.indices.count == 1 && !stacks { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
         }
     }

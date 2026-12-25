@@ -174,6 +174,50 @@ final class ItemModelsTests: XCTestCase {
         XCTAssertTrue(e.setCompanyBackdrop(companyID: 999_999, id: "x").isRefused)
     }
 
+    func testCompanySignIsOptionalAndKeptPerCompany() throws {
+        var (e, a) = try engine()
+        XCTAssertEqual(e.companySign(companyID: a).style, .board)
+        XCTAssertEqual(e.companySign(companyID: a).lettering, .clean)
+        XCTAssertEqual(e.setCompanySign(companyID: a, style: .neon), .applied)
+        XCTAssertEqual(e.companySign(companyID: a).style, .neon)
+        XCTAssertEqual(e.companySign(companyID: a).lettering, .clean)
+        XCTAssertEqual(e.setCompanySign(companyID: a, lettering: .hand), .applied)
+        XCTAssertEqual(e.setCompanySign(companyID: a, style: .neon, lettering: .hand), .unchanged)
+        let saved: Data = try JSONEncoder().encode(e.state)
+        let loaded: GameState = try JSONDecoder().decode(GameState.self, from: saved)
+        XCTAssertEqual(loaded.company(a)?.value("sign").string, "neon")
+        XCTAssertEqual(loaded.company(a)?.value("lettering").string, "hand")
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(a) else { return }
+            s.companies[i].set("sign", "marble")
+        }
+        XCTAssertEqual(e.companySign(companyID: a).style, .board)
+        XCTAssertTrue(e.setCompanySign(companyID: 999_999, style: .painted).isRefused)
+    }
+
+    func testCompanyStandingCountsTradeInItsCityByOpeningDay() throws {
+        var (e, a) = try engine("cafe")
+        let co: Company = try XCTUnwrap(e.state.company(a))
+        let others: [Competitors.Member] = Competitors.members(e.state, for: co)
+        XCTAssertFalse(others.isEmpty)
+        let start: Int = try XCTUnwrap(others.map(\.sinceWeek).min())
+        let threshold: Int = max(co.openedWeek ?? co.foundedWeek, start)
+        let before: Int = others.filter { $0.sinceWeek <= threshold }.count
+        let standing: CompanyTradeStanding = try XCTUnwrap(e.companyTradeStanding(companyID: a))
+        XCTAssertEqual(standing.rank, 1 + before)
+        XCTAssertEqual(standing.total, others.count + 1)
+        XCTAssertEqual(standing.city, e.cityName(co))
+        XCTAssertEqual(standing.line, ProjectTenders.ordinal(standing.rank) + " " + e.tradeName(co).lowercased() + " in " + e.cityName(co))
+        for _ in 0..<30 { e.week() }
+        XCTAssertLessThanOrEqual(try XCTUnwrap(e.companyTradeStanding(companyID: a)).rank, standing.rank, "later arrivals never move an earlier opening down")
+        XCTAssertNil(e.companyTradeStanding(companyID: 999_999))
+    }
+
+    func testOrdinalsReadCorrectly() {
+        XCTAssertEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111].map(ProjectTenders.ordinal),
+                       ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "101st", "111th"])
+    }
+
     func testCompanyColoursAndBadgeAreKeptPerCompany() throws {
         var (e, a) = try engine()
         XCTAssertEqual(e.companyStyle(companyID: a).theme, "")

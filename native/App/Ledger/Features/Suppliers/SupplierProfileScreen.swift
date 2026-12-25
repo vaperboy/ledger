@@ -18,6 +18,7 @@ struct SupplierProfileScreen: View {
     var route: SupplierProfileRoute
     @State private var refusal: String?
     @State private var pending: PendingAction?
+    @State private var more = false
 
     var body: some View {
         let good = GoodID(rawValue: route.good)
@@ -26,27 +27,83 @@ struct SupplierProfileScreen: View {
             let cur: Currency = e.currency(for: co)
             let current: SupplierContractRow? = e.supplierGoods(companyID: companyID).first { (r: SupplierGoodRow) -> Bool in r.good == good }?.contracts.first
             let isCurrent: Bool = current?.sellerID == route.sellerID
+            let goodName: String = e.supplierGoods(companyID: companyID).first { (r: SupplierGoodRow) -> Bool in r.good == good }?.name ?? route.good
+            let average: Double? = GameEngine.averageSupplierPrice(e.supplierOffers(companyID: companyID, good: good))
             MBScroll {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     SupplierHeaderBand(profile: profile, art: art(e, profile), mark: mark(e, profile), backdrop: LookKit.item(profile.backdropID))
                         .mbStagger(0)
-                    storySection(profile, e).mbStagger(1)
-                    factsSection(profile).mbStagger(2)
-                    trackSection(profile, offer).mbStagger(3)
-                    termsSection(offer, cur).mbStagger(4)
+                    who(profile).mbStagger(1)
+                    record(profile, offer).mbStagger(2)
+                    figures(offer, average: average, cur: cur).mbStagger(3)
+                    Button(more ? "Show less" : "More about them") { withAnimation(MBMotion.enter) { more.toggle() } }
+                        .buttonStyle(MBQuietButtonStyle())
+                        .accessibilityIdentifier("supplier-more")
+                    if more {
+                        storySection(profile, e)
+                        factsSection(profile)
+                        trackSection(profile, offer)
+                        termsSection(offer, cur)
+                    }
                 }
                 .padding(.horizontal, MB.Space.page)
                 .padding(.bottom, MB.Space.l)
             }
             .accessibilityIdentifier("supplier-profile")
             .mbScreen(title: profile.name, subtitle: co.name)
-            .safeAreaInset(edge: .bottom, spacing: 0) { bar(offer, isCurrent: isCurrent, current: current, cur: cur) }
+            .safeAreaInset(edge: .bottom, spacing: 0) { bar(offer, good: goodName, isCurrent: isCurrent, current: current, cur: cur) }
             .mbConfirm($pending)
         } else {
             MBEmptyState(drawing: .emptySupply, title: "This supplier is not selling right now.", actionTitle: "Back", action: { dismiss() })
                 .frame(maxWidth: .infinity, minHeight: 360)
                 .accessibilityIdentifier("empty-supplier-profile")
                 .mbScreen(title: "Supplier")
+        }
+    }
+
+    private func who(_ p: SupplierProfile) -> some View {
+        let place: String = [p.cityName, p.countryName].filter { !$0.isEmpty }.joined(separator: ", ")
+        let line: String = p.source == .government ? "Government imports, always available" : [p.ownerName, place].filter { !$0.isEmpty }.joined(separator: ". ")
+        return Text(line).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func record(_ p: SupplierProfile, _ o: SupplierOffer) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            if o.history.isEmpty {
+                Text(SupplierListModel.reliabilityText(o.reliability)).mbText(.caption, color: MB.inkSoft)
+            } else {
+                weeks(o.history)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func figures(_ o: SupplierOffer, average: Double?, cur: Currency) -> some View {
+        let against: String = SupplierListModel.comparison(o.priceAfterGroup, average: average) ?? "a unit"
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: MB.Space.xl) { priceFigure(o, against, cur); weekFigure(o, cur) }
+            VStack(alignment: .leading, spacing: MB.Space.m) { priceFigure(o, against, cur); weekFigure(o, cur) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func priceFigure(_ o: SupplierOffer, _ against: String, _ cur: Currency) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(SupplierListModel.priceText(o, cur)).mbText(.cardTitle)
+            Text(against).mbText(.caption, color: MB.inkSoft)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private func weekFigure(_ o: SupplierOffer, _ cur: Currency) -> some View {
+        if o.weeklyOrder > 0 {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(MBMoneyFormat.price(o.priceAfterGroup * Double(o.weeklyOrder), cur).text).mbText(.cardTitle)
+                Text("a week for \(o.weeklyOrder)").mbText(.caption, color: MB.inkSoft)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("supplier-weekly-cost")
         }
     }
 
@@ -96,13 +153,8 @@ struct SupplierProfileScreen: View {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Worth knowing").mbText(.overline, color: MB.inkFaint)
                 ForEach(Array(p.funFacts.enumerated()), id: \.offset) { (_: Int, fact: String) in
-                    HStack(spacing: MB.Space.m) {
-                        MBIconView(.star, size: 16, color: MB.brass)
-                        Text(fact).mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 0)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .mbCard()
+                    Text(fact).mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             .accessibilityIdentifier("supplier-facts")
@@ -112,7 +164,7 @@ struct SupplierProfileScreen: View {
     private func trackSection(_ p: SupplierProfile, _ o: SupplierOffer) -> some View {
         MBCardSection("Track record") {
             VStack(spacing: MB.Space.xs) {
-                MBRow(title: "Reliability") { Text(SupplierListModel.reliabilityText(p.track.deliveryReliability)).mbText(.rowFigure) }
+                MBRow(title: "Reliability") { Text(SupplierListModel.reliabilityText(o.reliability)).mbText(.rowFigure) }
                 MBRow(title: "Quality") { MBStarRow(rating: SupplierListModel.stars(quality: o.quality), size: 14, animated: false) }
                 MBRow(title: "Clients") { Text(SupplierListModel.clientsText(count: o.clients, limit: o.clientLimit)).mbText(.rowFigure) }
                 if let rating = p.track.rating, p.track.reviewCount > 0 {
@@ -124,6 +176,26 @@ struct SupplierProfileScreen: View {
             }
         }
         .accessibilityIdentifier("supplier-track")
+    }
+
+    private func weeks(_ history: [SupplierWeekRecord]) -> some View {
+        let late: Int = history.filter { !$0.onTime }.count
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            HStack(spacing: MB.Space.snug) {
+                ForEach(history, id: \.week) { (w: SupplierWeekRecord) in
+                    Circle()
+                        .strokeBorder(w.onTime ? MB.gain : MB.caution, lineWidth: 2)
+                        .background(Circle().fill(w.onTime ? MB.gain : Color.clear))
+                        .frame(width: 10, height: 10)
+                }
+            }
+            Text(late == 0 ? "On time every week shown" : late == 1 ? "Late 1 week" : "Late \(late) weeks")
+                .mbText(.caption, color: MB.inkSoft)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Last \(history.count) weeks, late \(late)")
+        .accessibilityIdentifier("supplier-weeks")
     }
 
     private func termsSection(_ o: SupplierOffer, _ cur: Currency) -> some View {
@@ -141,7 +213,7 @@ struct SupplierProfileScreen: View {
         .accessibilityIdentifier("supplier-terms")
     }
 
-    private func bar(_ o: SupplierOffer, isCurrent: Bool, current: SupplierContractRow?, cur: Currency) -> some View {
+    private func bar(_ o: SupplierOffer, good: String, isCurrent: Bool, current: SupplierContractRow?, cur: Currency) -> some View {
         VStack(spacing: MB.Space.s) {
             if let refusal {
                 Text(refusal).mbText(.caption, color: MB.caution).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
@@ -157,7 +229,7 @@ struct SupplierProfileScreen: View {
                         .accessibilityIdentifier("supplier-cancel")
                 }
             } else {
-                MBConfirmButton(title: SupplierListModel.signLabel(isCurrent: false, isFull: o.isFull), doneTitle: "Signed", identifier: "supplier-sign") { sign(o) }
+                MBConfirmButton(title: SupplierListModel.buyLabel(good, isFull: o.isFull), doneTitle: "Signed", identifier: "supplier-sign") { sign(o) }
                     .direct()
                     .disabled(o.isFull)
             }

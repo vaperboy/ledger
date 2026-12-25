@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Simulation
 
 struct CompanyLookShare: Codable, Equatable, Sendable {
     var id: String
@@ -7,6 +8,11 @@ struct CompanyLookShare: Codable, Equatable, Sendable {
     var hue: String
     var mark: String
     var trade: String
+    var sign: String? = nil
+    var lettering: String? = nil
+
+    var signStyle: SignStyle { SignStyle(rawValue: sign ?? "") ?? .board }
+    var signLettering: SignLettering { SignLettering(rawValue: lettering ?? "") ?? .clean }
 }
 
 struct ProfileExtras: Decodable, Equatable, Sendable {
@@ -52,7 +58,7 @@ extension SupabaseOnlineService {
 
     func shareCompanyLooks(_ looks: [CompanyLookShare]) async throws {
         let rows: [[String: String]] = looks.map { (l: CompanyLookShare) -> [String: String] in
-            ["id": l.id, "logo": l.logo, "hue": l.hue, "mark": l.mark, "trade": l.trade]
+            ["id": l.id, "logo": l.logo, "hue": l.hue, "mark": l.mark, "trade": l.trade, "sign": l.signStyle.rawValue, "lettering": l.signLettering.rawValue]
         }
         _ = try await rpcData("share_company_looks", ["p_looks": rows])
     }
@@ -64,5 +70,4 @@ extension SupabaseOnlineService {
     func privateOffers() async throws -> [PrivateOffer] {
         try decode([PrivateOffer].self, try await rpcData("read_private_offers"))
     }
-
 }

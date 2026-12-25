@@ -28,12 +28,15 @@ do $$
 declare s uuid := pg_temp.id('uk'); b uuid := pg_temp.id('no'); lid uuid; r jsonb; fee numeric := private.pm_fee(100000);
 begin
   perform pg_temp.as_user(s);
-  lid := (public.publish_company_listing('seed1.C1', 'Kent Bakery', 'bakery', 'UK', 'GBP', 100000, 100000, 14, '{"name":"Kent Bakery"}'::jsonb, 1, 1) ->> 'id')::uuid;
+  insert into public.company_profit_records (owner_id, company_id, first_week, yearly_profit_nok, assets) values (s, 1, 0, 0, 200000);
+  lid := (public.publish_company_listing('seed1.C1', 1, 'Kent Bakery', 'bakery', 'UK', 'GBP', 100000, 14, '{"name":"Kent Bakery"}'::jsonb, 0.5, 1) ->> 'id')::uuid;
   perform pg_temp.as_user(b);
-  r := public.buy_company_listing(lid, gen_random_uuid());
+  r := public.place_company_bid(lid, 100000, gen_random_uuid());
+  perform pg_temp.as_user(s);
+  perform public.answer_company_bid((r ->> 'offerID')::uuid, true);
   if private.money_balance(b) <> 1000000 - 102000 then raise exception 'a buyer abroad pays the asking price in game money: %', private.money_balance(b); end if;
   if private.money_balance(s) <> 1000000 + 100000 - fee then raise exception 'the seller gets the price less the fee: %', private.money_balance(s); end if;
-  if r ->> 'currency' <> 'NOK' then raise exception 'the answer names the buyer wallet: %', r; end if;
+  if not exists (select 1 from public.settlements where recipient_id = b and kind = 'company_stake_purchase' and currency = 'NOK') then raise exception 'the purchase names the buyer wallet'; end if;
   if pg_temp.sync(b, 1000000, 'NOK', 2) <> 1000000 - 102000 then raise exception 'an app that reports what it had before the charge is charged once'; end if;
   if pg_temp.sync(s, 1000000, 'GBP', 2) <> 1000000 + 100000 - fee then raise exception 'and the seller is paid once'; end if;
 end $$;

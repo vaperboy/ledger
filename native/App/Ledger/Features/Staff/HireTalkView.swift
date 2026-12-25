@@ -247,7 +247,7 @@ extension MBTalkRouter {
         var messages: [MBChatMessage] = [theirs("hello", "Hello. I saw the opening for \(request.roleTitle.lowercased()). \(s.claims)")]
         var figures: [MBChatFigure] = []
         if let ask = s.ask { figures.append(MBChatFigure(label: "Asks", value: ask / cur.rate, currency: symbol)) }
-        figures.append(MBChatFigure(label: "Market rate", value: s.market / cur.rate, currency: symbol))
+        figures.append(MBChatFigure(label: "City average", value: s.market / cur.rate, currency: symbol))
         messages.append(MBChatMessage(id: "\(id).figures", kind: .figures, figures: figures, day: s.day))
         let cv: [String] = s.known.filter { (f: KnownFact) -> Bool in f.label == "CV" || f.label == "First impression" }.map { (f: KnownFact) -> String in f.value }
         let rest: [String] = s.known.filter { (f: KnownFact) -> Bool in f.label != "CV" && f.label != "First impression" }.map { (f: KnownFact) -> String in "\(f.label): \(f.value)" }
@@ -256,7 +256,7 @@ extension MBTalkRouter {
         if !s.simple {
             let track = MBPayTrackModel(theirAsk: (s.ask ?? s.market) / cur.rate, yourOffer: s.shownOffer / cur.rate,
                                         range: (s.low / cur.rate)...(s.high / cur.rate),
-                                        marks: [MBPayTrackModel.Mark(label: "Rate", value: s.market / cur.rate)], currency: symbol)
+                                        marks: [MBPayTrackModel.Mark(label: "City", value: s.market / cur.rate)], currency: symbol)
             messages.append(MBChatMessage(id: "\(id).track", kind: .payTrack, payTrack: track, day: s.day))
         }
         messages.append(theirs("offering", "What are you offering?"))
@@ -377,7 +377,7 @@ struct HireTalkHost: View {
         .coachAnchor(.hireTalk)
         .onAppear(perform: build)
         .task(id: input) { await refresh() }
-        .mbSheet(isPresented: $showPromises, title: "Promises", detent: .fit) {
+        .mbSheet(isPresented: $showPromises, title: "Promises", detent: .page) {
             if let o = latest?.options {
                 PromiseMaker(options: o, current: input.draft.percent) { (d: StaffPromises.Draft) -> Void in input.draft.promises.append(d) }
             }
@@ -552,6 +552,9 @@ struct HireTalkHost: View {
             mode = .closed
             var step: MBTalkStep = MBTalkRouter.step(for: result, summary: s, base: base, party: party, reply: said.text, options: [])
             step.messages.append(MBTalkRouter.hireOfferMessage(id: "\(base).o", kind: "Your offer to \(s.firstName)", amount: wage, s: s, draft: input.draft, decision: .signed))
+            if let line = store.engine.flatMap({ (e: GameEngine) -> String? in HireStart.line(e, companyID: req.companyID, personID: req.personID) }) {
+                step.messages.append(MBChatMessage(id: "\(base).start", kind: .system, text: line, day: s.day))
+            }
             step.status = .resolved
             MBHaptics.play(.sealThud)
             MBSound.play(.stamp)

@@ -62,6 +62,11 @@ struct BuildingScreen: View {
             BuildHeader(title: building.map { "\($0.kind.title) in \($0.district)" } ?? place.map { "\($0.item.kind.title) in \($0.district)" } ?? "Building")
             MBScroll {
                 if let building {
+                    if store.engine?.home(buildingID: buildingID) != nil {
+                        Button("Open my home") { store.openHome(buildingID: buildingID) }
+                            .buttonStyle(BuildButtonStyle())
+                            .accessibilityIdentifier("building-open-home")
+                    }
                     content(building)
                 } else if let place {
                     PremisesPlacePage(item: place.item, district: place.district)
@@ -71,7 +76,7 @@ struct BuildingScreen: View {
             }
         }
         .buildPage(print: true)
-        .mbSheet(item: $sheet, title: { (s: BuildingSheet) -> String in s.title }, detent: .full) { (s: BuildingSheet) in
+        .mbSheet(item: $sheet, title: { (s: BuildingSheet) -> String in s.title }, detent: .page) { (s: BuildingSheet) in
             BuildingSheetContent(buildingID: buildingID, sheet: s)
         }
     }
@@ -98,8 +103,12 @@ struct BuildingScreen: View {
         overview(building, lets)
         FrozenNotice(asset: ref)
         ContractRowsCard(source: .asset(ref))
-        actions(building)
-        useCard(building)
+        if let row = store.publishedListing(ref) {
+            PublishedPlaceCard(row: row)
+        } else {
+            actions(building)
+            useCard(building)
+        }
         insuranceCard(building)
         if building.isProduction { ProductionSection(building: building, open: { (s: BuildingSheet) in sheet = s }) }
         if building.isStorage { StockSection(building: building, open: { (s: BuildingSheet) in sheet = s }) }

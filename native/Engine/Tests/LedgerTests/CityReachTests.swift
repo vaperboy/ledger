@@ -32,6 +32,7 @@ final class CityReachTests: XCTestCase {
         XCTAssertGreaterThan(circle.placeIDs.count, 0)
         XCTAssertFalse(circle.placeIDs.contains(here))
         XCTAssertNotNil(circle.footfallFactor)
+        XCTAssertEqual(circle.groups.filter { $0.id.hasPrefix("home.") }.reduce(0) { $0 + $1.people }, circle.residents)
         print("CIRCLE \(circle.radiusMetres)m places \(circle.placeIDs.count) residents \(circle.residents) workers \(circle.workers) stops \(circle.stops.count) civic \(circle.civic.map(\.name))")
     }
 
@@ -40,6 +41,7 @@ final class CityReachTests: XCTestCase {
         var after = game.engine
         after.update { s, d, _ in s.refreshCityFootfall(companies: Array(s.companies.indices), data: d, engine: game.engine) }
         let stored = try XCTUnwrap(after.state.company(game.company)).value(CompanyKey.cityFootfall).double
+        XCTAssertGreaterThan(stored, 0)
         let nearby = try XCTUnwrap(after.whoLivesNearby(companyID: game.company))
         XCTAssertEqual(try XCTUnwrap(nearby.footfallFactor), stored, accuracy: 0.001)
     }

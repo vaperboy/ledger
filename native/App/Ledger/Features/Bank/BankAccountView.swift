@@ -35,13 +35,19 @@ struct BankAccountScreen: View {
                 Text("Credit " + s.creditWord.lowercased()).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
             }
         })
-        .mbSheet(item: $repaying, title: { _ in "Loan" }, detent: .full) { (item: LoanSheetItem) in LoanDetailSheet(loanID: item.id) }
+        .navigationDestination(item: $repaying) { (item: LoanSheetItem) in
+            MBTaskPage(title: "Loan") { LoanDetailSheet(loanID: item.id) }
+                .environment(\.popupClose, { repaying = nil })
+                .mbPhoneStyle(PhoneApp.bank.look)
+        }
+        .onChange(of: repaying != nil) { _, open in BankDisplay.shared.offSheet = open }
         .navigationDestination(isPresented: $givingOpen) {
             GivingView()
                 .environment(\.mbTrail, parentTrail + ["Bank"])
                 .environment(\.mbPhoneHome, phoneHome)
                 .mbPhoneStyle(PhoneApp.bank.look)
         }
+        .onChange(of: givingOpen) { _, open in BankDisplay.shared.offSheet = open }
         .onChange(of: applying) { _, request in
             guard let request else { return }
             applying = nil

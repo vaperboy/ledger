@@ -33,6 +33,13 @@ final class SupplierListModelTests: XCTestCase {
         XCTAssertEqual(SupplierListModel.signLabel(isCurrent: false, isFull: false), "Sign contract")
         XCTAssertEqual(SupplierListModel.signLabel(isCurrent: true, isFull: false), "Current supplier")
         XCTAssertEqual(SupplierListModel.signLabel(isCurrent: false, isFull: true), "Full")
+        XCTAssertEqual(SupplierListModel.buyLabel("Cakes", isFull: false), "Buy cakes here")
+        XCTAssertEqual(SupplierListModel.buyLabel("Cakes", isFull: true), "Full")
+        XCTAssertEqual(SupplierListModel.perUnit("kg"), "a kg")
+        XCTAssertEqual(SupplierListModel.perUnit("pcs"), "each")
+        XCTAssertEqual(SupplierListModel.perUnit(""), "each")
+        XCTAssertNil(SupplierListModel.changeLine(nil))
+        XCTAssertEqual(SupplierListModel.changeLine(0.001), "no change this week")
     }
 
     func testProfileTexts() {
@@ -54,5 +61,20 @@ final class SupplierListModelTests: XCTestCase {
                 XCTAssertEqual(ranks, ranks.sorted(), co.name)
             }
         }
+    }
+}
+
+final class SupplierNeedOrderTests: XCTestCase {
+    func testTheHeadlineNamesTheOneMissingGood() {
+        XCTAssertEqual(SupplierListModel.headline([]), "Every need has a supplier.")
+        XCTAssertEqual(SupplierListModel.headline(["Cakes"]), "Cakes needs a supplier")
+        XCTAssertEqual(SupplierListModel.headline(["Cakes", "Milk"]), "2 needs have no supplier")
+    }
+
+    func testAPriceIsComparedWithTheAverage() {
+        XCTAssertEqual(SupplierListModel.comparison(9, average: 10), "10% below average")
+        XCTAssertEqual(SupplierListModel.comparison(11, average: 10), "10% above average")
+        XCTAssertEqual(SupplierListModel.comparison(10, average: 10), "Average price")
+        XCTAssertNil(SupplierListModel.comparison(10, average: nil))
     }
 }

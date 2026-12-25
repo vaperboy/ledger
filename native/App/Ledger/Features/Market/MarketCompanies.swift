@@ -48,7 +48,7 @@ struct CompanyInMarketPage: View {
                         MBRoundButton(icon: .document, label: "Analyst report") { reportOpen = true }
                     }
                 }
-                .mbSheet(isPresented: $reportOpen, title: "Analyst report") {
+                .mbSheet(isPresented: $reportOpen, title: "Analyst report", detent: .card) {
                     if let key = line.marketKey {
                         Button {
                             let r = store.act { $0.orderMarketReport(marketKey: key) }
