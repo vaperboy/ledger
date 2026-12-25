@@ -322,6 +322,8 @@ struct MarketHomesSection: View {
     @State private var filter: MarketHomesFilter = .ready
     @State private var city = ""
     @State private var listings: [HomeListingRow] = []
+    @State private var buildings: [PlaceSaleRow] = []
+    @State private var loaded = false
     @State private var failure: String?
 
     var body: some View {
@@ -332,15 +334,12 @@ struct MarketHomesSection: View {
                         .accessibilityIdentifier("mk-homes-" + f.rawValue)
                 }
             }
-            if let failure { MBEmptyState.error(title: failure, retry: { Task { await loadListings() } }) }
             switch filter {
             case .ready: ready
             case .players: players
             case .plots: plots
             case .rundown:
-                MBHScroll {
-                    MBChip(title: store.engine?.marketCountryName(country) ?? country, icon: .globe) { chooseCountry() }
-                }
+                countryHeader("Run-down homes")
                 HomeFlipList(country: country, part: .offers) { (id: String) in open(.flip(id)) }
             }
         }
@@ -355,10 +354,12 @@ struct MarketHomesSection: View {
         guard online.isSignedIn else { return }
         do {
             listings = try await HomeSales.read(country: country, service: online.service)
+            buildings = try await online.service.placesForSale(country: country, kind: "buildingForSale")
             failure = nil
         } catch {
             failure = OnlineWords.friendly(error)
         }
+        loaded = true
     }
 
     private func matches(_ text: String) -> Bool {
@@ -366,12 +367,24 @@ struct MarketHomesSection: View {
         return q.isEmpty || text.lowercased().contains(q)
     }
 
-    @ViewBuilder private var ready: some View {
+    private func countryHeader(_ headline: String) -> some View {
+        HStack(alignment: .top, spacing: MB.Space.s) {
+            Text(headline).mbText(.screenTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: MB.Space.s)
+            MBChip(title: store.engine?.marketCountryName(country) ?? country, icon: .globe) { chooseCountry() }
+        }
+    }
+
+    private var readySummary: HomesBrowseSummary? {
         let wanted: String = city
         let land: String = country
-        if let s = store.summary("homes.browse.\(land).\(wanted)", { HomesBrowseSummary.make($0, country: land, city: wanted) }) {
+        return store.summary("homes.browse.\(land).\(wanted)", { HomesBrowseSummary.make($0, country: land, city: wanted) })
+    }
+
+    @ViewBuilder private var ready: some View {
+        if let s = readySummary {
+            countryHeader(Figures.counted(s.offers.count, "home for sale", "homes for sale"))
             MBHScroll {
-                MBChip(title: store.engine?.marketCountryName(s.country) ?? s.country, icon: .globe) { chooseCountry() }
                 ForEach(s.cities) { (c: HomeCityChoice) in
                     MBChip(title: c.name, isSelected: c.id == s.city) { city = c.id }
                 }
@@ -384,22 +397,62 @@ struct MarketHomesSection: View {
 
     @ViewBuilder private var players: some View {
         let found: [HomeListingRow] = listings.filter { matches($0.title + " " + $0.city) }
-        if found.isEmpty {
-            MBEmptyState.nothingFound(title: online.isSignedIn ? "No homes from players here yet." : "Sign in to see homes from players.")
+        let places: [PlaceSaleRow] = buildings.filter { matches($0.name) }
+        if !online.isSignedIn {
+            Text("Other players sell here").mbText(.screenTitle, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
+            Text("Sign in to see homes from players.").mbText(.body, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
+            Button("Sign in") { _ = AccountGate.shared.stops(.cityPlace) }.buttonStyle(MBPrimaryButtonStyle())
+            door("Ready built homes", "You can buy these now", "sale-door-ready") { filter = .ready }
+            door("Plots", "Build a home of your own", "sale-door-plots") { filter = .plots }
+        } else if let failure {
+            countryHeader("The list did not load")
+            Text(failure).mbText(.body, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
+            Button("Try again") { Task { await loadListings() } }.buttonStyle(MBPrimaryButtonStyle())
+            door("Ready built homes", "You can buy these now", "sale-door-ready") { filter = .ready }
+        } else if !loaded {
+            countryHeader("Looking for places")
+        } else if found.isEmpty && places.isEmpty {
+            countryHeader("No homes from players here yet")
+            if let s = readySummary, !s.offers.isEmpty {
+                HomeHeading(text: "Ready built, for sale today")
+                ForEach(Array(s.offers.prefix(2))) { (card: HomeCard) in
+                    HomeCardRow(card: card) { open(.offer(card.id)) }
+                }
+                Button("See all ready built homes") { filter = .ready }.buttonStyle(MBPrimaryButtonStyle())
+            }
+        } else {
+            countryHeader(Figures.counted(found.count + places.count, "place for sale", "places for sale"))
+            if !found.isEmpty {
+                HomeHeading(text: "Homes")
+                HomeCardGrid(items: found.map(\.card)) { (id: String) in open(.listing(id)) }
+            }
+            if !places.isEmpty {
+                HomeHeading(text: "Buildings")
+                HomeCardGrid(items: places.map(\.card)) { (id: String) in
+                    if let row = places.first(where: { $0.id == id }) { open(.place(row)) }
+                }
+            }
         }
-        HomeCardGrid(items: found.map(\.card)) { (id: String) in open(.listing(id)) }
-        PlayerPlaceCards(country: country, kind: "buildingForSale", title: "Buildings from players", query: query, open: open)
     }
 
     @ViewBuilder private var plots: some View {
-        Button("Build a home") { open(.designs) }
-            .buttonStyle(MBPrimaryButtonStyle())
-            .accessibilityIdentifier("homes-build")
-        Button("Buy land") { store.push(.findLand(nil)) }
-            .buttonStyle(MBSecondaryButtonStyle())
-            .accessibilityIdentifier("mk-homes-land")
+        countryHeader("Plots to buy")
         PlayerPlaceCards(country: country, kind: "plot", title: "Plots from players", query: query, open: open)
         StateLandList(country: country, open: open)
+        HStack(spacing: MB.Space.s) {
+            Button("Build a home") { open(.designs) }
+                .buttonStyle(MBPrimaryButtonStyle())
+                .accessibilityIdentifier("homes-build")
+            Button("Buy land") { store.push(.findLand(nil)) }
+                .buttonStyle(MBSecondaryButtonStyle())
+                .accessibilityIdentifier("mk-homes-land")
+        }
+    }
+
+    private func door(_ title: String, _ detail: String, _ identifier: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { PlotMoreRow(icon: nil, title: title, detail: detail) }
+            .buttonStyle(MBPressStyle())
+            .accessibilityIdentifier(identifier)
     }
 }
 
