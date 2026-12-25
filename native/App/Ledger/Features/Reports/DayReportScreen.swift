@@ -172,8 +172,44 @@ struct DayReportTable: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("day-report-balance")
+            if !r.cashMoves.isEmpty { cashRow }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private static let cashRowID = "cash"
+
+    private var cashRow: some View {
+        let isOpen: Bool = rows.isOpen(Self.cashRowID)
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Button {
+                MBHaptics.play(.tick)
+                withAnimation(MBMotion.fade) { rows.toggle(Self.cashRowID) }
+            } label: {
+                HStack(spacing: MB.Space.s) {
+                    Text("Cash changed today").mbText(.caption, color: MB.inkSoft)
+                    MBMoney(amount: r.cashChange, currency: homeCurrency, role: .rowFigure, kind: .change)
+                    MBIconView(.chevron, size: 14, color: MB.inkFaint).rotationEffect(.degrees(isOpen ? 90 : 0))
+                }
+                .frame(minHeight: MB.Space.row)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(MBRowButtonStyle())
+            .accessibilityValue(isOpen ? "Open" : "Closed")
+            .accessibilityHint("Shows what moved your cash")
+            .accessibilityIdentifier("day-report-cash")
+            if isOpen {
+                ForEach(r.cashMoves) { (move: DayReportItem) in
+                    HStack(spacing: MB.Space.s) {
+                        Text(move.label).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: MB.Space.s)
+                        MBMoney(amount: move.amount, currency: homeCurrency, role: .smallFigure, kind: .change)
+                    }
+                    .padding(.leading, MB.Space.m)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
     }
 
     private func winRow(_ win: DayWin) -> some View {
@@ -263,7 +299,7 @@ struct DayReportTable: View {
 
     private var setAsideCard: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Not in today's result").mbText(.overline, color: MB.inkSoft).accessibilityAddTraits(.isHeader)
+            Text("Payments and tax, not in today's result").mbText(.overline, color: MB.inkSoft).accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
                 ForEach(r.lines.filter { !$0.countsInResult }, id: \.id) { (line: DayReportLine) in
                     lineRow(line)
@@ -301,7 +337,7 @@ struct DayReportTable: View {
     private func detail(_ line: DayReportLine) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             ForEach(line.businesses, id: \.id) { (business: DayReportBusinessLine) in
-                businessBlock(business)
+                businessBlock(business, signed: line.id == "settled")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -310,7 +346,7 @@ struct DayReportTable: View {
         .accessibilityIdentifier("day-report-detail-\(line.id)")
     }
 
-    private func businessBlock(_ business: DayReportBusinessLine) -> some View {
+    private func businessBlock(_ business: DayReportBusinessLine, signed: Bool) -> some View {
         let cur: Currency = companyCurrency(business.id)
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(spacing: MB.Space.s) {
@@ -322,7 +358,11 @@ struct DayReportTable: View {
                 HStack(spacing: MB.Space.s) {
                     Text(itemLabel(item, currency: cur)).mbText(.caption, color: MB.inkSoft).lineLimit(2)
                     Spacer(minLength: MB.Space.s)
-                    MBMoney(amount: abs(item.amount), currency: cur, role: .smallFigure, kind: .cost)
+                    if signed || item.amount * business.amount < 0 {
+                        MBMoney(amount: item.amount, currency: cur, role: .smallFigure, kind: .change)
+                    } else {
+                        MBMoney(amount: abs(item.amount), currency: cur, role: .smallFigure, kind: .cost)
+                    }
                 }
                 .padding(.leading, MB.Space.m)
             }
