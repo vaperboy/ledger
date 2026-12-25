@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 81 (tabs 6, phone apps 11, systems 61, screens 3).
 - Features with no files: 2.
-- Files read: app 997, engine 1043, tours 80, migrations 291, server functions 12, SQL tests 205.
+- Files read: app 997, engine 1044, tours 80, migrations 291, server functions 12, SQL tests 205.
 - Shared infrastructure files (design system, core, test kits; not a feature): 351.
 - Orphans (match no feature and no shared group): 0.
 
@@ -43,7 +43,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Managers | system | 2 | 20 | 0 | 0 |
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
 | Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 3 |
-| Decisions, events, news | system | 3 | 34 | 2 | 0 |
+| Decisions, events, news | system | 3 | 35 | 2 | 0 |
 | Your own building floor by floor: each floor shop, office or flats; your business moves in and pays the building, players rent it through AirStay (deposit, three missed payments), town tenants, or empty; divide the street floor or join next door; rebuild bigger (8 weeks notice, 20 weeks plus 5 a floor); style of the country, architect styles from the company look | system | 2 | 2 | 3 | 0 |
 | Map: plots, construction, buildings, letting empty land | system | 0 | 55 | 3 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
@@ -377,7 +377,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/`: GameStore+Events, GameStore+Popups, ItemMarks
 - Engine rules:
-  - `E:Events/`: Aftermath, AftermathTriggers, Awards, BigMeeting, CodeEvents, CompanySale, CompanySaleSettlement, CompanyShareSale, CountryEvents, DataDecisions, DecisionConfirm, DecisionOrder, EffectPreview, EventCatalogue, EventEffects, EventEngine, EventLibrary, EventPack, EventQueueRunner, EventTrigger, Funding, LateGameOptions, Misconduct, PrivateEquity, PublicCompany, Shareholders, SpecialEvents, StakeStories, StrategicDecisions, StrategicDecisionsCorporate
+  - `E:Events/`: Aftermath, AftermathTriggers, Awards, BigMeeting, CodeEvents, CompanySale, CompanySaleSettlement, CompanyShareSale, CountryEvents, DataDecisions, DecisionConfirm, DecisionOrder, EffectPreview, EventCatalogue, EventEffects, EventEngine, EventLibrary, EventPack, EventQueueRunner, EventTrigger, Funding, LateGameOptions, Misconduct, PrivateEquity, PublicCompany, Shareholders, SpecialEvents, StakeStories, StrategicDecisions, StrategicDecisionsCorporate, TrophyProgress
   - `E:Events/Resources/`: country_events.json, decisions.json, events.json, events_pack.json
 - Server migrations: 0009_news_feed, 0067_live_feed
 - Server SQL tests: live_feed

@@ -79,6 +79,11 @@ public enum PlayerLevel {
         return points
     }
 
+    public static func passPlayXPUsed(_ s: GameState, today: Int = SeasonCatalog.today()) -> Int {
+        let v: JSONValue = s.rest["lvl"] ?? .null
+        return v["pd"].int == today ? min(passPlayXPPerDay, max(0, v["pp"].int)) : 0
+    }
+
     static func passShare(_ v: inout JSONValue, _ points: Int, today: Int) -> Int {
         let used: Int = v["pd"].int == today ? max(0, v["pp"].int) : 0
         let counted: Int = min(points, max(0, passPlayXPPerDay - used))
