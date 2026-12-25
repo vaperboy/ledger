@@ -192,7 +192,7 @@ public struct CityAreaView: Sendable {
         let street = Self.street(found.place.address)
         return AreaWhy.reasons(AreaWhyInput(neighbours: neighbours(id), trade: found.holder?.trade, footfallPercent: footfall, pricePercent: price,
                                             air: air(id), risk: risk(id), riseLevel: riseLevel(id), streetName: streetName(id),
-                                            traffic: traffic(id), plaque: plaqueStreet == street))
+                                            traffic: traffic(id), plaque: plaqueStreet == street, home: found.place.kind == .house))
     }
 
     public func rating(_ layer: AreaLayer, _ id: String, money: Double) -> AreaRating {
