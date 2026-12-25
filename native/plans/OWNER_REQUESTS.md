@@ -1649,7 +1649,7 @@ Branch claude/w-o-manager-hiring. App not compiled on a Mac, UI tests not run, i
 - 272: the order is place, rule, picker, rows, Hall of Fame.
 - 276: a top tab leaves the Helpers board.
 ## 25 Dec: the owner's newest screenshots, package map-plots
-Branch claude/w-p-map-plots, in no build. The app is not compiled on a Mac; the map code was compiled and drawn on Linux with stand-in graphics.
+Branch claude/w-p-map-plots, in no build. The app compiles on the Mac (run 51796533758). Its app tests ran only on Linux with stand-in graphics, and nobody has seen it on a phone.
 - 1, a finished building lost its city address: it keeps it (CityPlotBuildTests).
 - 2, the building site did not match its plot: the plot is drawn first, the site fitted inside it, on the map. The place page is place-pages'.
 - 3, 7, 16, flat grey and green tiles between buildings: grass and trees; car parks and squares only beside buildings.
