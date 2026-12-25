@@ -11,7 +11,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Features with no files: 2.
 - Files read: app 970, engine 1027, tours 78, migrations 229, server functions 12, SQL tests 140.
 - Shared infrastructure files (design system, core, test kits; not a feature): 344.
-- Orphans (match no feature and no shared group): 4.
+- Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -82,7 +82,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Friends, player groups | system | 24 | 12 | 9 | 2 |
 | Selling a company | system | 2 | 1 | 5 | 2 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
-| Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 | system | 1 | 1 | 2 | 0 |
+| Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 | system | 1 | 1 | 4 | 0 |
 | Cloud backups, the one saved game | system | 1 | 10 | 5 | 0 |
 | Account, delete account, export | system | 8 | 1 | 12 | 0 |
 | Guest play, sign in with Apple, device check | system | 3 | 1 | 9 | 2 |
@@ -670,8 +670,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: PushPlan
 - Engine rules:
   - `E:Simulation/`: AwayNotices
-- Server migrations: 0180_push_categories, 0270_new_feature_pushes
-- Server SQL tests: new_feature_pushes, push_categories
+- Server migrations: 0180_push_categories, 0270_new_feature_pushes, 0420_event_pushes, 0421_owner_health
+- Server SQL tests: event_pushes, new_feature_pushes, owner_health, push_categories
 - Server names in GAME_MAP found in no migration: and, edge, function, in, push, types
 
 ### Cloud backups, the one saved game (system)
@@ -801,12 +801,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-
-**Server migrations (2)**
-- `S:./`: 0420_event_pushes.sql, 0421_owner_health.sql
-
-**Server SQL tests (2)**
-- `supabase/tests/./`: event_pushes.sql, owner_health.sql
+- None.
 
 ## Duplicates and dead code
 
