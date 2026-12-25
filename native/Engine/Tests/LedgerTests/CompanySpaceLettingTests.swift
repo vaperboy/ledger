@@ -29,7 +29,10 @@ final class CompanySpaceLettingTests: XCTestCase {
         let listing = try XCTUnwrap(e.letPlace(building: ref, monthlyRent: rent, termMonths: 12).listingID)
         XCTAssertEqual(e.myPlaceListings().map(\.id), [listing])
         let revenue = e.state.books.year["rev", default: 0]
-        for _ in 0..<(70 * 7) where e.state.properties(ofBusiness: id).first?.leases.isEmpty == true { e.nextDay() }
+        for _ in 0..<(70 * 7) where e.state.properties(ofBusiness: id).first?.leases.isEmpty == true {
+            e.renewMarketListing(listing)
+            e.nextDay()
+        }
         let after = try XCTUnwrap(e.state.properties(ofBusiness: id).first)
         let lease = try XCTUnwrap(after.leases.first)
         XCTAssertEqual(lease.weeklyRentPerM2 * lease.squareMetres, rent * 12 / 52, accuracy: 0.01)
