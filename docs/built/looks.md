@@ -76,3 +76,10 @@ The other faults in that file are Store, pass and money-pack faults and belong t
 
 ## Not checked
 - Anything that needs a picture: layout on iPhone 17e and 18 Pro Max, large text, the look of every page.
+
+## Checks run
+- Engine tests on the joined tree (with claude/next-build batch 38): ItemModels, CosmeticCatalog, SupplierProfile, AuctionRules, CardCatalog, BankCardSkin, FoundingFacts, Golden, SaveVersion: 142 tests, 0 failures. The full engine suite was not run.
+- `SupplierProfileTests.testTheProfileCarriesTheBackdropAndLogoTheOwnerPicked` failed because it looked for a company backdrop among the running season's rewards only; it now also looks among the gold ones.
+- `SupplierProfileTests.testCheaperThanGovernmentFactNeedsALowerPrice` failed before the last join on "20 %" against "20%" (number style, not this part).
+- Parse check of the changed app files, design guard, import check, keep guard, file map.
+- Where it says "shared More line": the company look uses `MBMoreLine` and `MBFeedbackRow` like the other rebuilt pages.
