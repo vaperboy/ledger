@@ -41,6 +41,8 @@ struct HireDraft: Equatable {
     var expenses: Set<String> = []
     var promises: [StaffPromises.Draft] = []
     var expectations: Set<String> = []
+    var staffFlat: String? = nil
+    var flatPercent = 0
 
     func seasonMonths(busy: [Int]) -> [Int] {
         let chosen: [Int] = StaffTalks.seasons.filter { seasonIDs.contains($0.id) }.flatMap { $0.months }
@@ -62,6 +64,10 @@ struct HireDraft: Equatable {
         }
         t.promises = promises
         t.expectations = expectations.sorted()
+        if worker {
+            t.staffFlat = staffFlat
+            t.flatPercent = flatPercent
+        }
         return t
     }
 

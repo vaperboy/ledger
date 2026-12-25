@@ -141,6 +141,7 @@ public struct ChainDealRead: Equatable, Sendable {
     public var sellerName: String
     public var weeklyUnits: Int
     public var unitName: String
+    public var unitPrice: Double
     public var monthlySaving: Double
 }
 
@@ -263,9 +264,11 @@ public extension GameEngine {
         let offers = supplierOffers(companyID: buyer.id, good: good)
             .filter { $0.source == .otherPlayer && !$0.isFull && $0.freeCapacity > 0 && !held.contains($0.sellerID) }
         guard let best = offers.min(by: { ($0.priceAfterGroup, $0.sellerID) < ($1.priceAfterGroup, $1.sellerID) }) else { return nil }
-        let units = min(Int(saturating: weekly.rounded(.up)), best.freeCapacity)
+        let units = min(best.weeklyOrder, best.freeCapacity)
+        guard units > 0 else { return nil }
         return ChainDealRead(sellerID: best.sellerID, sellerName: best.sellerName, weeklyUnits: units,
                              unitName: GoodsUse.catalogue?.good(good)?.unit.marketName ?? "",
+                             unitPrice: best.priceAfterGroup,
                              monthlySaving: jsRound(min(weekly, Double(units)) * (price - best.priceAfterGroup) * GroupChain.weeksAMonth))
     }
 

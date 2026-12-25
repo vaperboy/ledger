@@ -117,4 +117,28 @@ final class MakingRulesTests: XCTestCase {
         XCTAssertGreaterThan(sw["cust"].double, 0)
         XCTAssertEqual(week.revenue * 52, sw["cust"].double * 1200 * 12, accuracy: 0.01)
     }
+
+    func testAShortForwardSaleIsPaidForWhatWasSentAndFinedForTheRest() throws {
+        var (e, id) = try company("farm", weeks: 1)
+        let grain = GoodID(rawValue: "grain")
+        let subsidy = try XCTUnwrap(e.data.catalog["farm"]).trait("subsidy") ?? 0
+        e.update { s, d, _ in
+            let home = s.homeCountryCode
+            _ = s.takeMarketGoods(owner: s.playerOwner, good: grain, quantity: 1_000_000_000, countryCode: home)
+            s.addMarketStock(owner: s.playerOwner, good: grain, quantity: 60, unitCost: 4, countryCode: home)
+            guard let i = s.companyIndex(id) else { return }
+            var store = VolumeContracts.store(s.companies[i])
+            store["fwd"] = .array([.object(["id": 1, "who": "Mill", "g": .string("grain"), "u": 100, "p": 10, "w": .number(Double(s.week)), "cc": .string(home)])])
+            s.companies[i].set(CompanyKey.salesWays, store)
+            s.companies[i].activity.week = [:]
+            let cash = s.cash
+            s.settleForwardSales(data: d)
+            XCTAssertEqual(s.cash - cash, 600 + jsRound(600 * subsidy) - 40, accuracy: 0.01)
+            XCTAssertEqual(s.companies[i].activity.week["rev"] ?? 0, 600 + jsRound(600 * subsidy), accuracy: 0.01)
+            XCTAssertEqual(s.companies[i].activity.week["fine"] ?? 0, 40, accuracy: 0.01)
+            XCTAssertEqual(s.marketStock(of: s.playerOwner, good: grain, countryCode: home), 0)
+            XCTAssertTrue(ForwardSales.orders(s.companies[i]).isEmpty)
+        }
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
+    }
 }

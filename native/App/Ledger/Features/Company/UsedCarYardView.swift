@@ -166,7 +166,7 @@ struct UsedCarYardSection: View {
             UsedCarYardSummary.make(engine: e, company: company)
         } ?? UsedCarYardSummary.make(engine: engine, company: company)
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            PagePicture(art: summary.picture)
+            CompanyTradeScene(tradeID: "carrepair", fallback: summary.picture)
             MBSegmented(selection: $tab, items: UsedCarYardTab.allCases, title: { (t: UsedCarYardTab) -> String in t.rawValue }, style: .tabs, label: "Used cars")
             carsBlock(summary)
             FactBox(items: summary.facts)
