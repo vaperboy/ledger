@@ -477,10 +477,10 @@ struct ManagerPage: View {
             HStack(alignment: .center, spacing: MB.Space.m) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("New hires and purchases").mbText(.name)
-                    Text("per week, in \(cur.country.currencySymbol)").mbText(.caption)
+                    Text("per week").mbText(.caption)
                 }
                 Spacer(minLength: MB.Space.s)
-                MBStepper(value: value, range: 0...top, step: Self.shown(desk.budgetStep, rate: rate), label: "Weekly budget")
+                MBStepper(value: value, range: 0...top, step: Self.shown(desk.budgetStep, rate: rate), label: "Weekly budget", text: { (v: Double) -> String in cur.compact(v * rate) })
                     .accessibilityIdentifier("manager-budget-stepper")
             }
             MBProgressBar(fraction: desk.weeklyBudget > 0 ? desk.spent / desk.weeklyBudget : (desk.spent > 0 ? 1 : 0), tint: desk.budgetOnTrack ? MB.brass : MB.caution)
@@ -504,9 +504,10 @@ struct ManagerPage: View {
             if let t = profit {
                 let shown: Double = Self.shown(t.target, rate: rate)
                 let unit: Double = Self.shown(step, rate: rate)
-                MBRow(title: "Profit", subtitle: "a week, in \(cur.country.currencySymbol)") {
+                MBRow(title: "Profit", subtitle: "a week") {
                     MBStepper(value: Binding<Double>(get: { shown }, set: { (v: Double) in store.change { $0.setProfitTarget(companyID: cid, amount: v * rate) } }),
-                              range: min(0, shown * 2)...max(shown * 10, unit * 100), step: unit, label: "Profit target")
+                              range: min(0, shown * 2)...max(shown * 10, unit * 100), step: unit, label: "Profit target",
+                              text: { (v: Double) -> String in cur.compact(v * rate) })
                 }
                 .accessibilityIdentifier("manager-target-profit")
             }

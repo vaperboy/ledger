@@ -117,7 +117,7 @@ struct OpenStoreFlow: View {
     @ViewBuilder private func ways(_ n: StorePlans.Need, _ cur: Currency, _ growing: Bool) -> some View {
         way("One more", "New people in another place.", on: !growing, id: "store-more") { grow = false }
         if n.bigger != nil {
-            way("Make this one bigger", "\(Int(n.biggerExtraPerDay.rounded())) more served a day. \(cur.compact(n.biggerCost)) deposit and fit-out.",
+            way("Make this one bigger", OpenStoreWords.bigger(extraPerDay: n.biggerExtraPerDay, cost: cur.compact(n.biggerCost)),
                 on: growing, id: "store-grow") { grow = true }
         }
     }
@@ -488,5 +488,13 @@ struct OpenStoreFlow: View {
         case .notEnoughCash?: MBHaptics.play(.refuse); store.show("You don't have enough for this store.", tone: "warn")
         default: MBHaptics.play(.refuse); store.show("A new store is not possible here.", tone: "warn")
         }
+    }
+}
+
+enum OpenStoreWords {
+    static func bigger(extraPerDay: Double, cost: String) -> String {
+        let more = Int(extraPerDay.rounded())
+        let first = more > 0 ? "\(more) more served a day." : "More room will not help yet: you need more staff or equipment first."
+        return "\(first) \(cost) deposit and fit-out."
     }
 }

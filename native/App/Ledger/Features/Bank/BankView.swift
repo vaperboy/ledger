@@ -35,7 +35,7 @@ struct BankLoansSummary: ScreenSummary {
             let cur: Currency = e.homeCurrency
             let p: LoanPayoff? = e.loanPayoff(loanID: l.id)
             let rate: String = Figures.percent(p?.yearlyRate ?? Banking.rate(of: l, state: s), decimals: 2)
-            let months: String = p?.monthsLeft.map { " · \($0) months to go" } ?? ""
+            let months: String = e.loanMonthsLeft(loanID: l.id).map { " · \($0.countText("month")) to go" } ?? ""
             let interest: String = (p?.interestLeft ?? 0) > 0 ? "About \(cur.compact(p?.interestLeft ?? 0)) interest still to come" : ""
             let repaid: Double = l.originalAmount > 0 ? max(0, min(1, 1 - l.balance / l.originalAmount)) : 0
             return LoanCardSummary(id: l.id, name: l.name, balance: l.balance, repaid: repaid,

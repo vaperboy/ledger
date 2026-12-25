@@ -174,7 +174,7 @@ struct SupabaseAuctionService: AuctionService {
         await memory.setLevel(priceLevel)
         if let recent = await memory.fresh(within: 4) { return recent }
         if let data = try? await online.auctionHouse(), let snap = try? await read(data, level: await memory.level) { return snap }
-        return await memory.snapshot ?? AuctionsSnapshot(auctions: [], state: StoreState(), now: Date().timeIntervalSince1970, names: [:], settled: [])
+        return await memory.snapshot ?? AuctionsSnapshot(auctions: [], state: StoreState(), now: Date().timeIntervalSince1970, names: [:], settled: [], couldNotLoad: true)
     }
 
     func placeBid(auctionID: String, amount: Int, cash: Int, key: String) async throws -> AuctionsSnapshot {

@@ -412,3 +412,5 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - Hire page company logo title: the company name is the page header over the company's own room.
 - Hire page "CV and trial week" button, "Wait a week", sorting, applicant count, searches running, free places, "Another job", job ad or agency (while people wait), going wage (when the job is not short) and the full customer hour card: under "More" on the same page.
 
+- `native/App/Ledger/Design/Events/MBMomentObject.swift`: owner, 25 Dec 2026 (D118, sheet "home-day-turn" approved as drawn: big moments are full pages; D114 "old unused code needs to be deleted"). The flying object of the old moment card has no place on the full page (Design/Events/MBMoment.swift).
+- 25 Dec 2026, owner (D111): the product "Magnate Pro, yearly" (com.ledger.pro.yearly, 39.99) is removed; Pro once becomes Plus for life. The full-screen Pro offer after the first profitable month is replaced by the starter pack offer. The lock on the three Stats charts is removed (they are free).

@@ -118,7 +118,9 @@ struct BankAccountScreen: View {
             if let debt = s.debt { BankDebtNotice(summary: debt) }
             if s.taxBill > 0 { taxBill(s) }
             BankRecentList(seeAll: { tab = .statements })
-            if s.taxBill <= 0, let title = s.nextBillTitle { nextBill(title, s) }
+            if s.taxBill <= 0, let title = s.nextBillTitle {
+                BankSection("Coming up") { nextBill(title, s) }
+            }
             BankSection("Last 7 days") {
                 MBFigureGrid(items: week(s))
             }
@@ -219,7 +221,7 @@ struct BankAccountScreen: View {
 
     private func nextBill(_ title: String, _ s: BankHomeSummary) -> some View {
         MBRow(title: title, subtitle: s.nextBillDate) {
-            MBMoney(amount: s.nextBillAmount, currency: s.currency, role: .rowFigure, kind: .cost, countsUp: true)
+            MBMoney(amount: -s.nextBillAmount, currency: s.currency, role: .rowFigure, kind: .change, tint: MB.ink, countsUp: true)
         }
         .accessibilityIdentifier("bank-next-bill")
     }
