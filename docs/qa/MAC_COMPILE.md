@@ -49,6 +49,14 @@
 - `MarketItems`: no `places` category any more. `MarketplaceApp`: no deals-only state any more.
 - Tests: `ProfileHeader` has no card; routes use `.app(.market)`; `FoundingPaybackTests` uses `newGame`.
 
+## On `36523c357`: old-save starts, memory, price waits
+
+- Old TestFlight save, Release, Continue: 5 of 5 reach Home, no crash report.
+- On Home 60 s after Continue (Release, 3 starts): footprint 109, 136, 125 MB; CPU 1.0 to 1.7%.
+- "Found a company" from that save, tap to trade cards (includes the test's own tap time): Release 2.2, 1.5, 1.4 s; Debug 6.7, 5.1 s.
+- "See all trades" after that, "Working out prices" still showing: Release not seen after the first look (under 1 s); Debug until 12.6 and 12.8 s.
+- Over 1 s: the four first trades in Release, by 0.4 to 1.2 s as measured; Debug only for the full list.
+
 ## Crash tries, old TestFlight save, Continue
 
 | Build | Debug | Release |
