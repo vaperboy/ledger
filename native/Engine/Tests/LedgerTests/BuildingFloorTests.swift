@@ -95,4 +95,31 @@ final class BuildingFloorTests: XCTestCase {
         }
         XCTAssertEqual(game.engine.buildingFloors(placeID: game.place)?.floors, option.floors)
     }
+
+    private func started() throws -> (engine: GameEngine, place: String, floors: Int, weeks: Int) {
+        var game = try owned()
+        let option = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place)?.rebuild.first)
+        XCTAssertEqual(try game.engine.rebuildBigger(placeID: game.place, floors: option.floors).get(), .started(weeks: option.weeks))
+        return (game.engine, game.place, option.floors, option.weeks)
+    }
+
+    func testAnOfflineRebuildFinishesInItsReadyWeekThroughTheDayLoop() throws {
+        var game = try started()
+        let ready = game.engine.state.week + game.weeks
+        var days = 0
+        while game.engine.buildingFloors(placeID: game.place)?.floors != game.floors, days < (game.weeks + 2) * 7 {
+            game.engine.update { s, _, _ in s.cash = 2_000_000_000 }
+            _ = game.engine.nextDay()
+            days += 1
+        }
+        XCTAssertEqual(game.engine.buildingFloors(placeID: game.place)?.floors, game.floors)
+        XCTAssertEqual(game.engine.state.week, ready)
+    }
+
+    func testAnOnlineRebuildFinishesWhenTheServerSettlementArrives() throws {
+        var game = try started()
+        game.engine.bookOnlineSettlements([OnlineSettlement(id: "rebuilt-1", amount: 0, currency: "NOK", kind: "city_rebuilt", label: "Ready",
+                                                            meta: .object(["place": .string(game.place), "floors": .number(Double(game.floors))]))])
+        XCTAssertEqual(game.engine.buildingFloors(placeID: game.place)?.floors, game.floors)
+    }
 }
