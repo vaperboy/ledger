@@ -14,6 +14,8 @@ struct AtlasApp: View {
     @State private var showsProtection = false
     @State private var showsOthers = false
     @State private var showsCompanies = false
+    @State private var pickedFromList = false
+    @Environment(\.mbTabActive) private var tabActive
     @State private var choosing: Advisers.Kind?
     @State private var choosingCompany = 0
     @State private var locking = false
@@ -21,6 +23,17 @@ struct AtlasApp: View {
     private let center = MBReceiptCenter.shared
     private let app = PhoneApp.atlas
     private static let pickedKey = "atlas-company"
+
+    static func stepsBackToCompanies(pickedFromList: Bool, companies: Int) -> Bool { pickedFromList && companies > 1 }
+
+    private var stepsToCompanies: Bool {
+        Self.stepsBackToCompanies(pickedFromList: pickedFromList, companies: summary?.companies.count ?? 0)
+    }
+
+    private func reopenCompanies() {
+        pickedFromList = false
+        showsCompanies = true
+    }
 
     private var summary: AtlasSummary? {
         store.summary("atlas") { (e: GameEngine) -> AtlasSummary in AtlasSummary.make(e) }
@@ -37,6 +50,8 @@ struct AtlasApp: View {
         content
             .coachAnchor(.insuranceHome)
             .mbScreen(title: "Atlas", accent: app.mbAccent, showsBack: true, trailing: { headerTools })
+            .mbBack(stepsToCompanies ? { reopenCompanies() } : nil)
+            .swipeBackEnabled(canStep: { tabActive && stepsToCompanies && !showsCompanies && !showsClaims && opened == nil }, step: { reopenCompanies() })
             .environment(\.mbPhoneHome, nil)
             .navigationDestination(item: $opened) { (p: AtlasCoverPick) in
                 MBTaskPage(title: title(p)) { sheet(p) }.mbPhoneStyle(app.look)
@@ -79,7 +94,9 @@ struct AtlasApp: View {
             showsCompanies = true
         } label: {
             HStack(spacing: MB.Space.xxs) {
-                MBIconView(.storefront, size: MB.Icon.l, color: palette.look.accent)
+                if let chosen = s.company(picked: picked) {
+                    logo(chosen, MB.Space.xxl)
+                }
                 MBIconView(.chevron, size: MB.Icon.s, color: palette.look.accent)
                     .rotationEffect(.degrees(90))
             }
@@ -92,6 +109,10 @@ struct AtlasApp: View {
         .accessibilityIdentifier("atlas-company")
     }
 
+    private func logo(_ c: AtlasCompany, _ size: CGFloat) -> some View {
+        LogoTile(logoID: c.logoID, tradeID: c.tradeID, hue: c.hue, mark: c.badge, size: size)
+    }
+
     @ViewBuilder private var companyList: some View {
         if let s = summary {
             let current = s.company(picked: picked)
@@ -100,11 +121,14 @@ struct AtlasApp: View {
                     Button {
                         MBHaptics.play(.select)
                         store.dayMemory[Self.pickedKey] = String(c.id)
+                        pickedFromList = true
                         showsCompanies = false
                     } label: {
-                        MBRow(title: c.name) {
+                        MBRow(title: c.name, leading: {
+                            logo(c, MB.Space.touch)
+                        }, trailing: {
                             if c.id == current?.id { MBIconView(.check, size: MB.Icon.m, color: palette.look.accent) }
-                        }
+                        })
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(MBRowButtonStyle())
@@ -234,7 +258,7 @@ struct AtlasApp: View {
     }
 
     private func uncoveredRow(_ p: InsurancePolicyRow, _ companyID: Int) -> some View {
-        row(p, companyID, filled: false, detail: "Not covered", trailing: "Add", identifier: "atlas-policy-\(p.id)")
+        row(p, companyID, filled: false, detail: AtlasSummary.uncoveredText(p, currency), trailing: "Add", identifier: "atlas-policy-\(p.id)")
     }
 
     private func row(_ p: InsurancePolicyRow, _ companyID: Int, filled: Bool, detail: String, trailing: String, identifier: String) -> some View {
@@ -254,7 +278,7 @@ struct AtlasApp: View {
                 MBHaptics.play(.tick)
                 withAnimation(reduceMotion ? nil : MBMotion.enter) { showsProtection.toggle() }
             } label: {
-                Text(showsProtection ? "Hide insurer, law firm and IT" : "Insurer, law firm and IT")
+                Text(showsProtection ? "Hide who protects you" : "Choose who protects you")
                     .mbText(.bodyStrong, color: MB.brass)
                     .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
                     .contentShape(Rectangle())

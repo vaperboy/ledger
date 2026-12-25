@@ -99,7 +99,7 @@ struct AssignBusinessSheet: View {
     @ViewBuilder private func logo(_ businessID: Int, size: CGFloat) -> some View {
         if let engine = store.engine, let company = engine.state.company(businessID) {
             let look: BusinessLook = BusinessLook.of(engine, company)
-            LogoTile(logoID: look.logo, tradeID: company.type, hue: look.hue, mark: look.mark, size: size)
+            LogoTile(logoID: look.logo, tradeID: company.type, hue: look.banner, mark: "", size: size)
         }
     }
 
