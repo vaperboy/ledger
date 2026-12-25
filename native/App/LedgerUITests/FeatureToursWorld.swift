@@ -130,6 +130,11 @@ extension FeatureToursTests {
         }
     }
 
+    private func chooseBoard(_ id: String) -> Bool {
+        guard tapID("rank-choose-list", wait: 5), tapID(id, wait: 4) else { return false }
+        return tapID("rank-show", wait: 4)
+    }
+
     func testT19_RankingsBots() {
         func openBoard() -> Bool { openPhoneApp("Rankings") && !seen("board-row-", wait: 6).isEmpty }
         step("rankings: bots appear on the board under player-style names") {
@@ -142,25 +147,25 @@ extension FeatureToursTests {
             guard openBoard() else { return .skip("Rankings board not reachable") }
             var problems: [String] = []
             for scope in ["world", "nearby", "country"] {
-                guard tapID("board-view-\(scope)", wait: 3) else { problems.append("no \(scope) tab"); continue }
+                guard chooseBoard("board-view-\(scope)") else { problems.append("no \(scope) tab"); continue }
                 if seen("board-row-", wait: 5).isEmpty { problems.append("\(scope) lists nobody") }
             }
             return problems.isEmpty ? health("rankings scopes") : .fail(problems.joined(separator: "; "))
         }
         step("rankings: Net worth and Trading result both list the bots") {
             guard openBoard() else { return .skip("Rankings board not reachable") }
-            let kinds: [String] = ids(prefix: "board-kind-", wait: 3).filter { (k: String) -> Bool in k != "board-kind-helpful" }
+            let kinds: [String] = ["board-kind-weekProfit", "board-kind-netWorth", "board-kind-tradingResult"]
             guard kinds.count >= 2 else { return .fail("the board has \(kinds.count) boards to choose from") }
             for k in kinds {
-                guard tapID(k, wait: 3) else { return .fail("cannot pick \(k)") }
+                guard chooseBoard(k) else { return .fail("cannot pick \(k)") }
                 if seen("board-row-", wait: 5).isEmpty { return .fail("\(k) lists nobody") }
             }
             return .pass(kinds.joined(separator: ","))
         }
         step("rankings: a top tab leaves the Helpers board") {
-            guard openBoard(), tapID("board-kind-helpful", wait: 3) else { return .fail("no Helpers choice") }
+            guard openBoard(), chooseBoard("board-kind-helpful") else { return .fail("no Helpers choice") }
             guard has("rankings-helpful", wait: 5) else { return .fail("the Helpers board did not open") }
-            guard tapID("board-view-world", wait: 3) else { return .fail("no World tab") }
+            guard chooseBoard("board-view-world") else { return .fail("no World tab") }
             if has("rankings-helpful", wait: 1.5) { return .fail("the page stays on Helpers after World") }
             return seen("board-row-", wait: 5).isEmpty ? .fail("World lists nobody") : health("rankings after helpers")
         }
@@ -184,12 +189,12 @@ extension FeatureToursTests {
             return health("rankings net worth")
         }
         step("rankings board: trading result") {
-            guard tapID("board-kind-tradingResult", wait: 3) else { return .fail("no trading result chip") }
+            guard chooseBoard("board-kind-tradingResult") else { return .fail("no trading result chip") }
             pause(2)
             return health("rankings trading result")
         }
         step("rankings board: country") {
-            guard tapID("board-view-country", wait: 3) else { return .fail("no Country tab") }
+            guard chooseBoard("board-view-country") else { return .fail("no Country tab") }
             pause(2)
             return health("rankings country")
         }
@@ -200,7 +205,7 @@ extension FeatureToursTests {
         }
         step("rankings reviews") {
             if !tapBack() { swipeBackFromEdge() }
-            guard tapID("phone-tab-Reviews", wait: 5) else { return .fail("no Reviews tab") }
+            guard (tapID("rank-more", wait: 5) && tapID("phone-tab-Reviews", wait: 5)) else { return .fail("no Reviews tab") }
             pause(2)
             return health("rankings reviews")
         }
@@ -210,7 +215,7 @@ extension FeatureToursTests {
             return health("rankings reviews bottom")
         }
         step("rankings board: bottom of the page") {
-            guard tapID("board-view-nearby", wait: 5) else { return .fail("no Board tab") }
+            guard chooseBoard("board-view-nearby") else { return .fail("no Board tab") }
             pause(1.5)
             _ = bringIn({ (h: Hit) -> Bool in h.id == "rankings-records" }, wait: 2, search: true)
             pause(1)

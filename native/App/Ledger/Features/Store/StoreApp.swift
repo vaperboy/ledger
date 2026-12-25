@@ -23,6 +23,7 @@ struct StoreApp: View {
     @Environment(Entitlements.self) private var ent
     @Environment(\.openURL) private var openURL
     @Environment(\.mbTabActive) private var tabActive
+    @State private var friendsShown = false
     @ObservedObject private var season = SeasonModel.shared
     private let session = StoreSession.shared
     private let focus = StoreFocus.shared
@@ -85,8 +86,9 @@ struct StoreApp: View {
             .mbSheet(isPresented: $showFreeGold, title: "Free gold", detent: .page) {
                 StoreFreeGoldSection(openPass: { leaveFreeGold { store.openGoals(tab: .pass) } },
                                      openLevels: { leaveFreeGold { store.openGoals(tab: .missions) } },
-                                     openFriends: { leaveFreeGold { store.openFriends() } })
+                                     openFriends: { leaveFreeGold { friendsShown = true } })
             }
+            .navigationDestination(isPresented: $friendsShown) { FriendsScreen().environment(store).environment(online) }
             .overlay { celebrationLayer }
             .animation(MBMotion.fade, value: celebration)
             .storeGround()

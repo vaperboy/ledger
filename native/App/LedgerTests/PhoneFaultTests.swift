@@ -55,3 +55,12 @@ final class PhoneFaultTests: XCTestCase {
         }
     }
 }
+
+@MainActor
+final class PhoneRankWordsTests: XCTestCase {
+    func testTheWaitIsSaidInPlainNumbers() {
+        XCTAssertEqual(RankCount.until(weeksLeft: 9), "game weeks until you are counted")
+        XCTAssertEqual(RankCount.played(weeksLeft: 9, daysLeft: 0), "17 of 26 game weeks played, 7 real days done")
+        XCTAssertEqual(RankChoice.title(RankPick.netWorth), "Richest")
+    }
+}

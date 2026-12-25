@@ -36,6 +36,12 @@ struct RankingsBoards: View {
     @State private var profiles: [String: PlayerProfile] = [:]
     @State private var opened: RankOpened?
     @State private var waiting: [WaitingFriend] = []
+    @State private var choosing = false
+    @State private var moreOpen = false
+    @State private var topShown = false
+    @State private var hallShown = false
+    @State private var slow = false
+    @State private var friendsShown = false
 
     private static let service: any LeaderboardService = LeaderboardBackend.make()
     private static let publishedKey = "rankings.publishedWeek"
@@ -58,6 +64,19 @@ struct RankingsBoards: View {
                     }
                     Task { await load(e) }
                 }
+                .task(id: fetched == nil) {
+                    slow = false
+                    guard fetched == nil else { return }
+                    try? await Task.sleep(for: .seconds(5))
+                    slow = !Task.isCancelled
+                }
+                .mbSheet(isPresented: $choosing, title: "Choose a list", detent: .page) {
+                    RankChooser(pick: RankPick(kind, helpful: helpful), view: view, onPick: { pick($0) }, onView: { (v: RankView) in
+                        selection.boardHelpful = false
+                        view = v
+                    }, close: { choosing = false })
+                }
+                .navigationDestination(isPresented: $friendsShown) { FriendsScreen().environment(store).environment(online) }
                 .navigationDestination(item: $opened) { (o: RankOpened) in
                     PlayerProfileView(playerID: o.id, knownName: o.name).id(o.id)
                 }
@@ -80,25 +99,36 @@ struct RankingsBoards: View {
     }
 
     private var picker: some View {
-        MBSegmented(selection: Binding(get: { RankPick(kind, helpful: helpful) }, set: { pick($0) }),
-                    items: RankPick.allCases, title: { (p: RankPick) -> String in p.title }, label: "Ranked by",
-                    identifier: { (p: RankPick) -> String in "board-kind-\(p.rawValue)" })
-            .padding(.horizontal, MB.Space.stageSide)
-            .padding(.top, MB.Space.m)
+        HStack(spacing: MB.Space.s) {
+            pill(RankChoice.title(RankPick(kind, helpful: helpful)), id: "rank-choose-list")
+            if !helpful { pill(RankChoice.title(view), id: "rank-choose-scope") }
+        }
+        .padding(.horizontal, MB.Space.stageSide)
+        .padding(.top, MB.Space.m)
+    }
+
+    private func pill(_ title: String, id: String) -> some View {
+        Button {
+            MBHaptics.play(.tick)
+            choosing = true
+        } label: {
+            HStack(spacing: MB.Space.xs) {
+                Text(title).mbText(.momentTitle).lineLimit(1).minimumScaleFactor(0.6)
+                Spacer(minLength: MB.Space.xs)
+                MBIconView(.chevron, size: MB.Icon.s, color: MB.ink).rotationEffect(.degrees(90))
+            }
+            .padding(.horizontal, MB.Space.l)
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
+            .overlay(Capsule().strokeBorder(MBInk(MB.ink), lineWidth: MB.Stroke.rim))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier(id)
     }
 
     private func pick(_ p: RankPick) {
         selection.boardHelpful = p == .helpful
         if let k = p.kind { kind = k }
-    }
-
-    private var caption: String {
-        switch kind {
-        case .weekProfit:
-            return changes.weeksLeft != nil ? "What your companies earn per game week." : "What your companies earn per game week. Counted after 26 game weeks and 7 real days."
-        case .netWorth: return "Everything you own, minus what you owe. Counts from your first day."
-        case .tradingResult: return "What you made on shares, sold and still held, fees included."
-        }
     }
 
     private func moves(_ k: LeaderboardKind) -> [String: Int] {
@@ -123,7 +153,7 @@ struct RankingsBoards: View {
                         .padding(.horizontal, MB.Space.stageSide)
                         .padding(.bottom, MB.Space.s)
                 } else {
-                    hero
+                    hero(e)
                 }
                 RankRule()
                 picker
@@ -141,14 +171,72 @@ struct RankingsBoards: View {
                         board(b)
                         waitingLines
                         unlisted
-                        RankingRecords()
                     } else {
-                        RankRowsSkeleton()
+                        RankRowsSkeleton(rows: 3)
                     }
                 }
+                links
             }
             .padding(.horizontal, -MB.Space.page)
         }
+    }
+
+    private var reviewsOpen: Bool {
+        guard let e = store.engine else { return false }
+        return PhoneTab.reviews.visibility(e) == .open
+    }
+
+    private var links: some View {
+        VStack(spacing: 0) {
+            if view != .friends {
+                link("Friends", "This week\u{2019}s race, win gold", id: "rank-friends") {
+                    selection.boardHelpful = false
+                    view = .friends
+                }
+            }
+            link("More", reviewsOpen ? "Top 10, Hall of Fame, reviews" : "Top 10, Hall of Fame", open: moreOpen, id: "rank-more") {
+                withAnimation(MBMotion.enter) { moreOpen.toggle() }
+            }
+            if moreOpen {
+                link("Top 10", "", open: topShown, id: "rank-top") { withAnimation(MBMotion.enter) { topShown.toggle() } }
+                if topShown, let b = board {
+                    RankBoardList(title: "Top 10", lines: Array(b.top.prefix(10)), around: [], tradingResult: kind != .netWorth,
+                                  onOpen: { (o: RankOpened) in opened = o })
+                }
+                link("Hall of Fame", hallLine, open: hallShown, id: "rank-hall") { withAnimation(MBMotion.enter) { hallShown.toggle() } }
+                if hallShown { RankingRecords() }
+                if reviewsOpen {
+                    link("Customer reviews", "What your customers say", id: "phone-tab-Reviews") { selection.tab = .reviews }
+                }
+            }
+        }
+        .padding(.top, MB.Space.s)
+    }
+
+    private var hallLine: String {
+        guard let s = store.summary(RankingRecordsSummary.key, { (e: GameEngine) -> RankingRecordsSummary in RankingRecordsSummary.make(e) }) else { return "" }
+        return s.inHall ? "\(s.rankTitle), you are in" : "\(s.rankTitle), not in yet"
+    }
+
+    private func link(_ title: String, _ line: String, open: Bool? = nil, id: String, action: @escaping () -> Void) -> some View {
+        Button {
+            MBHaptics.play(.tick)
+            action()
+        } label: {
+            HStack(spacing: MB.Space.m) {
+                Text(title).mbText(.name)
+                Spacer(minLength: MB.Space.s)
+                Text(line).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true)
+                MBIconView(.chevron, size: MB.Icon.s, color: MB.ink).rotationEffect(.degrees(open == nil ? 0 : (open == true ? -90 : 90)))
+            }
+            .padding(.vertical, MB.Space.s)
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch + MB.Space.s)
+            .overlay(alignment: .bottom) { Rectangle().fill(MBInk(MB.ink)).opacity(0.15).frame(height: MB.Stroke.hair) }
+            .padding(.horizontal, MB.Space.stageSide)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier(id)
     }
 
     @ViewBuilder private var unlisted: some View {
@@ -183,47 +271,43 @@ struct RankingsBoards: View {
         case .empty:
             if !(online.offline && (fetched?.others.isEmpty ?? true)) {
                 MBEmptyState(drawing: .emptyTray, title: friendsView ? "None of your friends are on this board yet." : "No one is on this board yet.",
-                             actionTitle: "Find friends", action: { store.openFriends() }, actionID: "board-find-friends")
+                             actionTitle: "Find friends", action: { openFriends() }, actionID: "board-find-friends")
                     .padding(.horizontal, MB.Space.stageSide)
                     .accessibilityIdentifier("board-empty")
             }
         case .alone:
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text(friendsView ? "None of your friends are on this board yet." : "You are the only player on this board so far.")
-                    .mbText(.bodyStrong)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Find friends") { store.openFriends() }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("board-find-friends")
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, MB.Space.stageSide)
-            .padding(.top, MB.Space.page)
+            EmptyView()
         }
     }
 
     @ViewBuilder private func board(_ b: RankBoardSummary) -> some View {
-        Text(caption)
-            .mbText(.caption, color: MB.inkSoft)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, MB.Space.stageSide)
-            .padding(.top, MB.Space.s)
-        RankBoardList(title: shownView.listTitle,
-                      lines: showBefore ? (replay?.before ?? b.top) : b.top, around: showBefore ? [] : b.around,
-                      tradingResult: kind != .netWorth, onOpen: { (o: RankOpened) in opened = o })
-            .id("\(kind.rawValue).\(shownView.rawValue)")
-    }
-
-    @ViewBuilder private var hero: some View {
-        if fetched != nil, let b = board {
-            RankHeroView(rank: heroShown, count: b.count, moved: moved, you: b.you, next: b.next,
-                         caption: shownView.line, tradingResult: kind != .netWorth,
-                         join: kind == .weekProfit && b.you == nil ? RankJoin.line(weeksLeft: changes.weeksLeft, daysLeft: changes.daysLeft) : nil)
-        } else {
-            RankHeroSkeleton(caption: view.line)
+        if !notCounted {
+            let rows: [RankRowLine] = showBefore ? (replay?.before ?? b.top) : b.top
+            RankBoardList(title: "",
+                          lines: RankWindow.of(rows + (showBefore ? [] : b.around)), around: [],
+                          tradingResult: kind != .netWorth, onOpen: { (o: RankOpened) in opened = o })
+                .id("\(kind.rawValue).\(shownView.rawValue)")
+                .padding(.top, MB.Space.s)
         }
     }
+
+    private var notCounted: Bool { kind == .weekProfit && board?.you == nil && (changes.weeksLeft ?? 0) > 0 }
+
+    @ViewBuilder private func hero(_ e: GameEngine) -> some View {
+        if fetched != nil, let b = board {
+            if notCounted, let weeks = changes.weeksLeft {
+                RankWaitHero(weeksLeft: weeks, daysLeft: changes.daysLeft ?? 0, onRichest: { kind = .netWorth })
+            } else {
+                RankHeroView(rank: heroShown, count: b.count, moved: moved, next: b.next,
+                             join: kind == .weekProfit && b.you == nil ? RankJoin.line(weeksLeft: changes.weeksLeft, daysLeft: changes.daysLeft) : nil,
+                             onFriends: { openFriends() })
+            }
+        } else {
+            RankHeroSkeleton(last: view == .world ? BoardRankMemory.lastRank(kind) : nil, slow: slow, retry: { Task { await load(e) } })
+        }
+    }
+
+    private func openFriends() { friendsShown = true }
 
     private func line(_ x: LeaderboardEntry, cur: Currency, kind: LeaderboardKind, profiles: [String: PlayerProfile]) -> RankRowLine {
         let privacy: PrivacyLevel = x.isYou ? .everyone : BoardProfiles.privacy(playerID: x.id)
