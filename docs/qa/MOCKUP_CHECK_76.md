@@ -13,5 +13,7 @@ Looked at side by side. Pictures: branch `claude/mac-shots`, `screens/batch44`.
 | Team | company-pages-1, 24 Dec | same layout |
 | Manager | approved people/manager | content differs: actions first, facts at the bottom; the face is a framed photo, not cut out |
 | Suppliers | approved company/supplies | same idea; stock bars added; price instead of days on the right |
+| My look | approved my-look/1-my-look | backdrop missing, character small with a hard edge, clothes tiny: fixed; new picture to be seen |
+| Name, card and more | approved my-look/6 | two rows had no picture: fixed; the card is upright as on the profile |
 
 Not compared yet: every other page.

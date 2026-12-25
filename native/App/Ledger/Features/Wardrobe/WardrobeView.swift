@@ -106,6 +106,44 @@ struct MyLookAsk {
     }
 }
 
+struct LookFigure: View {
+    var look: AvatarLook
+    var width: CGFloat
+
+    static let emptyTop: CGFloat = 0.17
+
+    static func height(_ width: CGFloat) -> CGFloat { width * AvatarArt.aspect * (1 - emptyTop) }
+
+    var body: some View {
+        HalfBodyAvatar(look: look, width: width)
+            .frame(height: Self.height(width), alignment: .bottom)
+            .clipped()
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+    }
+}
+
+struct LookStageGround: View {
+    var backgroundID: String
+
+    static let share: CGFloat = 0.62
+
+    var body: some View {
+        GeometryReader { (g: GeometryProxy) in
+            if let reward = SeasonRewards.item(backgroundID) {
+                BackdropPicture(reward: reward, tall: true, moving: false)
+                    .frame(width: g.size.width, height: g.size.height * Self.share)
+                    .overlay(LinearGradient(stops: [.init(color: .black.opacity(0.5), location: 0), .init(color: .black.opacity(0.15), location: 0.35)],
+                                            startPoint: .top, endPoint: .bottom))
+                    .clipped()
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0.6), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 struct WardrobeView: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
@@ -136,7 +174,7 @@ struct WardrobeView: View {
     var body: some View {
         MBScroll(lazy: false) {
             VStack(spacing: MB.Space.m) {
-                HalfBodyAvatar(look: shownLook, width: min(room * 0.82, 340))
+                LookFigure(look: shownLook, width: min(room * 1.04, 420))
                     .accessibilityIdentifier("wardrobe-you-stage")
                 nameRow
                 MBSegmented(selection: $tab, items: Self.tabs, title: { (t: WardrobeTab) -> String in Self.tabTitle(t) }, style: .tabs, label: "Your look",
@@ -155,6 +193,7 @@ struct WardrobeView: View {
             .frame(maxWidth: .infinity)
             .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.width } action: { (w: CGFloat) in room = w }
         }
+        .background { LookStageGround(backgroundID: PlayerLook.equippedBackgroundID()) }
         .mbScreen(title: "My look", accent: PhoneApp.profile.mbAccent, trailing: { MBGoldPill(id: "wardrobe") })
         .storeLookPage($selling)
         .navigationDestination(item: $route) { (r: MyLookRoute) in destination(r) }
