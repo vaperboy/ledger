@@ -6,6 +6,7 @@
 |---|---|---|
 | `40c3968d1` (batch 39) | yes, after the fixes below | 28 distinct |
 | `a804abd88` (batch 41, holds batch 40) | **green** at `b5dbcb16b` | 2 in the app (test errors in the first run all followed from these) |
+| `5937e8ce3` (batch 42, last join for build 76) | **green** at `7e519a843` | 23 distinct |
 
 ## Fixes on top of `40c3968d1`
 
@@ -27,6 +28,25 @@
 
 - `BankAccountView`: `countsUp` moved before `tint` in the next bill row.
 - `MBMoment`: `MBMomentRow` no longer claims `Equatable` (`Unlockable` is not; nothing compared the rows).
+
+## Fixes on top of `5937e8ce3`
+
+- `CityAreaCards`: "See homes for sale" opens Market homes; the route `homesForSale` is gone.
+- `PhoneHomeSummary`: `moverDetail` was lost in the join; restored.
+- `ManagerAuthorityBlock`: `ManagerDesk` marked `ScreenSummary`.
+- `ManagerPage`: `AssistantSheet` is now `AssistantPage`, opened as a page as in `CompanyManagement`.
+- `MyLookPages`: `WorthCard` is now `HomeBankCard`.
+- `CompanyRename`: `skipPrice` is nonisolated. `WardrobeView`: `LookTrial` is on the main actor.
+- `PageWidthTests`: `HomeCompaniesSection` no longer has "See all" (REMOVALS.md), so the test stops passing it.
+
+## Crash tries, old TestFlight save, Continue
+
+| Build | Debug | Release |
+|---|---|---|
+| before: batch 39 (`28b0cc7e3`) | 2 crashes in 2 finished tries (1 more never got past the start menu) | 0 of 2 got past the start menu (UI query timed out; no crash report) |
+| after: batch 41 (`b5dbcb16b`) | 5 of 5 reach Home, no crash report | 5 of 5 reach Home, no crash report |
+
+In the second Release try on batch 39 the app sat on the start screen at 100% CPU with 1.1 GB, the main thread combining `CoachAnchorKey` over and over (`sample`). That was under heavy machine load, so it is a sign, not a count.
 
 ## The crash, what is known so far (batch 39, `28b0cc7e3`)
 
