@@ -116,6 +116,12 @@ struct HomeScreen: View {
 
     @ViewBuilder private func waiting(_ look: PlayerLook) -> some View {
         if let waiting = summary.waitingDecisions { HomeWaitingCard(summary: waiting, look: look) }
+        if let offer = summary.dayOffer {
+            HomeLineRow(icon: .handshake, tint: look.accent, title: offer.title, detail: offer.detail, look: look) { store.reopenOffer() }
+                .padding(.horizontal, MB.Space.m)
+                .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(look.tile))
+                .accessibilityIdentifier("home-day-offer")
+        }
     }
 
     private func businesses(_ look: PlayerLook) -> some View {
@@ -165,6 +171,7 @@ struct HomeScreen: View {
             summary.profit = next.profit
             summary.today = next.today
             summary.waitingDecisions = next.waitingDecisions
+            summary.dayOffer = next.dayOffer
         }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(0.70))

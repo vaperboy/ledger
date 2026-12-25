@@ -563,7 +563,6 @@ final class GameStore {
             pointAt(hold)
             return
         }
-        settleOpenOffer()
         guard let start = engine else { return }
         decisionsBefore = Set(start.openDecisions.map(\.id))
         startDayClock(start)

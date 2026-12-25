@@ -176,6 +176,7 @@ struct HomeSummary: Equatable, Sendable {
     var today: HomeTodaySummary = HomeTodaySummary()
     var goal: HomeGoalSummary? = nil
     var season: HomeSeasonSummary? = nil
+    var dayOffer: HomeDayOfferSummary? = nil
 
     static let maxCompanies = 4
 
@@ -207,7 +208,7 @@ struct HomeSummary: Equatable, Sendable {
             header: makeHeader(e, local: local), card: makeCard(e), goalsTile: makeGoalsTile(e, seasonReady: seasonReady),
             companies: companies, canStartCompany: e.canStartCompany, profit: makeProfit(e), debt: HomeDebtSummary.make(e),
             firstSteps: HomeFirstStepsSummary.make(e), groupName: e.groupName, waitingDecisions: HomeWaitingSummary.make(e),
-            today: HomeTodaySummary.make(e), goal: HomeGoalSummary.make(e), season: local.season)
+            today: HomeTodaySummary.make(e), goal: HomeGoalSummary.make(e), season: local.season, dayOffer: HomeDayOfferSummary.make(e))
     }
 
     private static func makeHeader(_ e: GameEngine, local: HomeLocal) -> HomeHeaderSummary {
@@ -371,5 +372,15 @@ struct HomeWaitingSummary: Equatable, Sendable {
         let count: Int = e.pendingDecisionCount + offers.count + jobs
         guard count > 0 else { return nil }
         return HomeWaitingSummary(count: count, jobs: jobs, messageID: waiting.first?.id ?? offers.first?.id)
+    }
+}
+
+struct HomeDayOfferSummary: Equatable, Sendable {
+    var title: String
+    var detail: String
+
+    static func make(_ e: GameEngine) -> HomeDayOfferSummary? {
+        guard let offer = e.dayOffer else { return nil }
+        return HomeDayOfferSummary(title: "Needs you: " + offer.title, detail: e.dayOfferDaysLeft.map { (days: Int) -> String in DayOffer.endWords(daysLeft: days) } ?? "Waiting for your answer")
     }
 }

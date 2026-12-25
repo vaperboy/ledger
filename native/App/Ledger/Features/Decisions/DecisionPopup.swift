@@ -39,7 +39,7 @@ struct DecisionPopupCard: View {
     }
 
     private var laterButton: some View {
-        Button("Later") { store.postponeDecision(item) }
+        Button("Decide later") { store.postponeDecision(item) }
             .buttonStyle(MBQuietButtonStyle())
             .accessibilityIdentifier("popup-close")
     }
@@ -64,11 +64,15 @@ struct DecisionPopupCard: View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             Text(offer.title).mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             Text(offer.detail).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            if let days = store.engine?.dayOfferDaysLeft {
+                Text(DayOffer.endWords(daysLeft: days)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("day-event-ends")
+            }
             HStack(spacing: MB.Space.m) {
-                Button("Take") { store.settleDayOffer(take: true) }
+                Button(store.engine.map { offer.acceptWords($0.offerCurrency(offer)) } ?? "") { store.settleDayOffer(take: true) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("day-event-take")
-                Button("Skip") { store.settleDayOffer(take: false) }
+                Button("No thanks") { store.settleDayOffer(take: false) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("day-event-skip")
             }

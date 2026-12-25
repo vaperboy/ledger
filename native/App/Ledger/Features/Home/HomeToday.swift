@@ -27,7 +27,7 @@ extension HomeSummary {
 }
 
 struct HomeTodaySummary: Equatable, Sendable {
-    enum Kind: String, Sendable { case trading, weather, delivery, news }
+    enum Kind: String, Sendable { case trading, weather, delivery }
 
     struct Line: Equatable, Sendable, Identifiable {
         var kind: Kind
@@ -54,8 +54,8 @@ struct HomeTodaySummary: Equatable, Sendable {
 
     static func make(_ e: GameEngine) -> HomeTodaySummary {
         let moved: (moneyIn: Double, moneyOut: Double) = money(e)
-        return HomeTodaySummary(lines: [trading(e), delivery(e), weather(e), news(e)].compactMap { (line: Line?) -> Line? in line },
-                                cashIn: moved.moneyIn, cashOut: moved.moneyOut, news: earlierNews(e))
+        return HomeTodaySummary(lines: [trading(e), delivery(e), weather(e)].compactMap { (line: Line?) -> Line? in line },
+                                cashIn: moved.moneyIn, cashOut: moved.moneyOut, news: townNews(e))
     }
 
     static func money(_ e: GameEngine) -> (moneyIn: Double, moneyOut: Double) {
@@ -68,13 +68,10 @@ struct HomeTodaySummary: Equatable, Sendable {
         return (inflow, outflow)
     }
 
-    static func weekNews(_ e: GameEngine) -> [NewsItem] {
-        e.news.filter { (n: NewsItem) -> Bool in n.week == e.state.week && !n.text.hasPrefix("Tip: ") }
-            .sorted { (a: NewsItem, b: NewsItem) -> Bool in a.id > b.id }
-    }
+    static let shownNews = 3
 
-    static func earlierNews(_ e: GameEngine) -> [News] {
-        weekNews(e).dropFirst().prefix(2).map { (n: NewsItem) -> News in News(id: n.id, text: n.text, tone: n.tone == "bad" ? -1 : (n.tone == "good" ? 1 : 0)) }
+    static func townNews(_ e: GameEngine) -> [News] {
+        e.newsThisWeek(shownNews).map { (n: NewsItem) -> News in News(id: n.id, text: n.text, tone: n.tone == "bad" ? -1 : (n.tone == "good" ? 1 : 0)) }
     }
 
     static func trading(_ e: GameEngine) -> Line? {
@@ -135,11 +132,6 @@ struct HomeTodaySummary: Equatable, Sendable {
         }
         let icon: MBIcon = WeatherText.icon(now.kind)
         return Line(kind: .weather, title: title, detail: detail, tone: tone, icon: icon)
-    }
-
-    static func news(_ e: GameEngine) -> Line? {
-        guard let item = weekNews(e).first else { return nil }
-        return Line(kind: .news, title: item.text, detail: "In the news this week", tone: item.tone == "bad" ? -1 : (item.tone == "good" ? 1 : 0), icon: .bell)
     }
 }
 
@@ -274,7 +266,7 @@ struct HomeTodayCard: View {
     private func open(_ line: HomeTodaySummary.Line) {
         switch line.kind {
         case .trading: store.openApp(.profile, request: .stats)
-        case .weather, .news: store.openApp(.inbox, tab: .news)
+        case .weather: store.openApp(.inbox, tab: .news)
         case .delivery: store.push(.company(line.companyID))
         }
     }

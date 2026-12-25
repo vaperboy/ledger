@@ -95,4 +95,22 @@ final class HomeTodayTests: XCTestCase {
             if !s.nextTitle.isEmpty { XCTAssertGreaterThan(s.nextTier, s.tier) }
         }
     }
+
+    func testTheWeeksNewsIsUnderOneHeadingOnly() throws {
+        var e = try played()
+        e.update { s, _, _ in
+            s.note("Magnus started ads.", tone: "n")
+            s.note("Pay rose in town.", tone: "n")
+        }
+        let today = HomeTodaySummary.make(e)
+        XCTAssertTrue(today.lines.allSatisfy { $0.title != "Pay rose in town." && $0.title != "Magnus started ads." })
+        XCTAssertEqual(today.news.map(\.text).prefix(2), ["Pay rose in town.", "Magnus started ads."])
+    }
+
+    func testAnOpenOfferNeedsYouOnHome() throws {
+        var e = try played()
+        for _ in 0..<200 where e.dayOffer == nil { e.nextDay() }
+        let offer = try XCTUnwrap(e.dayOffer)
+        XCTAssertEqual(HomeSummary.make(e, cards: [], seasonReady: 0).dayOffer?.title, "Needs you: " + offer.title)
+    }
 }

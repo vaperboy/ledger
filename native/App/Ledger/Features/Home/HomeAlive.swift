@@ -55,8 +55,8 @@ struct HomeCityCard: View {
                     .padding(.bottom, MB.Space.xs)
                 ForEach(changes) { (change: CityChange) in changeRow(change) }
                 ForEach(news) { (n: HomeTodaySummary.News) in
-                    HomeLineRow(icon: .bell, tint: n.tone > 0 ? look.gain : (n.tone < 0 ? look.loss : look.second),
-                                title: n.text, detail: "In the news this week", look: look) { store.openApp(.inbox, tab: .news) }
+                    HomeLineRow(icon: .inbox, tint: n.tone > 0 ? look.gain : (n.tone < 0 ? look.loss : look.second),
+                                title: n.text, detail: "In your Inbox", look: look) { store.openApp(.inbox, tab: .news) }
                         .accessibilityIdentifier("home-city-news-\(n.id)")
                 }
             }
