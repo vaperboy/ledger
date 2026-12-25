@@ -19,9 +19,9 @@
 "reasons":{"closed":"Closed","queue":"Queue too long","price":"Too expensive","quality":"Quality too low","cheapest":"Cheapest","busyStreet":"On a busy street","nearShops":"Other shops next door","transport":"By the stop","closest":"Closest","onlyOne":"Only one nearby","handy":"On the way","commute":"Long way to work","rent":"Rent too high"},
 "staff":{"walkLimit":600,"walkPerMinute":80,"transitPerMinute":300,"transitWait":8,"distanceScale":800,"freeMinutes":20,"percentPerMinute":0.3,"fairRentShare":0.3,"percentPerRentPoint":0.5,"mostPercent":20,"lookElsewherePercent":6,"lookElsewhereChance":0.5,"flatPerkPercent":3},
 "tenants":{"offers":3,"kinds":[
-{"id":"family","name":"Safe family","stage":"family","rentPercent":100,"wearPerWeek":0.2,"complaintsPerYear":0.3,"stayMonths":[24,72],"weight":1.0},
-{"id":"couple","name":"Older couple","stage":"older","rentPercent":96,"wearPerWeek":0.0,"complaintsPerYear":0.5,"stayMonths":[36,96],"weight":0.8},
-{"id":"worker","name":"Young professional","stage":"worker","rentPercent":103,"wearPerWeek":0.5,"complaintsPerYear":0.6,"stayMonths":[10,30],"weight":1.0},
-{"id":"students","name":"Student group","stage":"student","rentPercent":108,"wearPerWeek":1.2,"complaintsPerYear":2.0,"stayMonths":[9,24],"weight":1.0},
-{"id":"band","name":"Loud band","stage":"student","rentPercent":112,"wearPerWeek":1.6,"complaintsPerYear":5.0,"stayMonths":[6,18],"weight":0.3}]}
+{"id":"family","latePerYear":0.2,"complaintWords":"The kids were loud on the stairs.","name":"Safe family","stage":"family","rentPercent":100,"wearPerWeek":0.2,"complaintsPerYear":0.3,"stayMonths":[24,72],"weight":1.0},
+{"id":"couple","latePerYear":0.0,"complaintWords":"Their radio is on early.","name":"Older couple","stage":"older","rentPercent":96,"wearPerWeek":0.0,"complaintsPerYear":0.5,"stayMonths":[36,96],"weight":0.8},
+{"id":"worker","latePerYear":0.4,"complaintWords":"The door slams when they come home.","name":"Young professional","stage":"worker","rentPercent":103,"wearPerWeek":0.5,"complaintsPerYear":0.6,"stayMonths":[10,30],"weight":1.0},
+{"id":"students","latePerYear":1.5,"complaintWords":"Music late again. I work early.","name":"Student group","stage":"student","rentPercent":108,"wearPerWeek":1.2,"complaintsPerYear":2.0,"stayMonths":[9,24],"weight":1.0},
+{"id":"band","latePerYear":3.0,"complaintWords":"They practise at night. I cannot sleep.","name":"Loud band","stage":"student","rentPercent":112,"wearPerWeek":1.6,"complaintsPerYear":5.0,"stayMonths":[6,18],"weight":0.3}]}
 }

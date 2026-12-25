@@ -37,6 +37,17 @@ public enum CityTenants {
         PeopleDraw.unit("complaint|\(key)|\(monthsStayed)") < kind.complaintsPerYear / 12
     }
 
+    public static let calmMonths = 6
+
+    public static func complains(_ kind: PeopleTuning.TenantKind, key: String, monthsStayed: Int, talkedMonth: Int?) -> Bool {
+        if let talkedMonth, monthsStayed > talkedMonth, monthsStayed <= talkedMonth + calmMonths { return false }
+        return complains(kind, key: key, monthsStayed: monthsStayed)
+    }
+
+    public static func paysLate(_ kind: PeopleTuning.TenantKind, key: String, monthsStayed: Int) -> Bool {
+        PeopleDraw.unit("late|\(key)|\(monthsStayed)") < kind.latePerYear / 12
+    }
+
     public static func month(_ offer: CityTenantOffer, monthsStayed: Int) -> CityTenantMonth {
         CityTenantMonth(rent: offer.monthlyRent, wearPerWeek: offer.kind.wearPerWeek,
                         complaint: complains(offer.kind, key: offer.id, monthsStayed: monthsStayed),
