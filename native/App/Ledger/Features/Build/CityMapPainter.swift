@@ -12,6 +12,9 @@ struct CityMapPainter {
     private var detailed: Bool { zoom >= 0.9 }
     private var close: Bool { zoom >= 1.6 }
 
+    static let washRadius: CGFloat = 80
+    static func nameReach(_ clip: CGRect) -> CGRect { clip.insetBy(dx: -200, dy: -40) }
+
     private func colour(_ hex: UInt32, _ factor: Double = 1, alpha: Double = 1) -> CGColor {
         CityMapTones.colour(hex, factor: factor, evening: scene.light.evening, winter: scene.light.winter, alpha: alpha)
     }
@@ -403,7 +406,7 @@ struct CityMapPainter {
         let anchor: CGPoint = scene.point(front.x, front.y)
         guard picture(art, in: CityMapScene.frame(art, anchoredAt: anchor), alpha: item.faded ? 0.45 : 1, context) else { return false }
         if item.shade == .mine { flag(at: scene.point(x + side / 2, y + side / 2, item.height), context) }
-        else if item.free && item.lifted && detailed { tag(at: scene.point(x + side * 0.5, y + side), CityMapTones.freeBuilding, context) }
+        else if scene.filtering && item.free && item.lifted && detailed { tag(at: scene.point(x + side * 0.5, y + side), CityMapTones.freeBuilding, context) }
         if let sign = item.sign, detailed, !item.faded { word(String(sign.prefix(18)), at: scene.point(x + side * 0.75, y + side, 0.28), size: 7, context) }
         return true
     }
@@ -495,7 +498,7 @@ struct CityMapPainter {
 
     private func drawWords(_ context: CGContext) {
         if zoom < 1 {
-            for label in scene.labels where reach.contains(label.at) { word(label.name, at: label.at, size: 13 / max(zoom, 0.35), context) }
+            for label in scene.labels where CityMapPainter.nameReach(clip).contains(label.at) { word(label.name, at: label.at, size: 13 / max(zoom, 0.35), context) }
         }
     }
 
@@ -508,10 +511,10 @@ struct CityMapPainter {
             return
         }
         guard scene.layer != nil else { return }
-        let radius: CGFloat = 130
+        let radius: CGFloat = CityMapPainter.washRadius
         let wide: CGRect = clip.insetBy(dx: -radius, dy: -radius)
-        for cell in scene.heat where wide.contains(cell.at) {
-            let hex: UInt32 = cell.value < 0.34 ? CityMapTones.stop : cell.value < 0.67 ? CityMapTones.lineYellow : CityMapTones.go
+        for cell in scene.heat where CityMapHeat.shows(cell.value) && wide.contains(cell.at) {
+            let hex: UInt32 = cell.value < 0.34 ? CityMapTones.stop : CityMapTones.go
             blot(cell.at, radius: radius, CityMapTones.colour(hex, alpha: 0.3), context)
         }
     }
@@ -519,7 +522,7 @@ struct CityMapPainter {
     private func drawVerdicts(_ context: CGContext) {
         guard scene.layer != nil else { return }
         let wide: CGRect = clip.insetBy(dx: -30, dy: -30)
-        for cell in scene.heat where wide.contains(cell.at) && (cell.value >= 0.67 || cell.value < 0.34) {
+        for cell in scene.verdicts where wide.contains(cell.at) {
             mark(cell.at, good: cell.value >= 0.67, context)
         }
     }
@@ -548,7 +551,7 @@ struct CityMapPainter {
     private func drawPins(_ context: CGContext) {
         guard let most = CityMapDetail.pinRank(zoom: Double(zoom)) else { return }
         let unit: CGFloat = 1 / max(zoom, 0.45)
-        let wide: CGRect = clip.insetBy(dx: -70 * unit, dy: -50 * unit)
+        let wide: CGRect = clip.insetBy(dx: -110 * unit, dy: -70 * unit)
         for pin in scene.pins where pin.rank <= most && wide.contains(pin.at) {
             if pin.kind == .home || pin.kind == .business { bubble(pin, unit: unit, context) }
             else if !pin.text.isEmpty { pill(pin, unit: unit, context) }
@@ -652,6 +655,17 @@ struct CityMapPainter {
         context.setStrokeColor(gold)
         context.setLineWidth(2.6 * unit)
         context.drawPath(using: .fillStroke)
+        if let trade = pin.trade, let image = SpriteShelf.shared.image("trade." + trade, pixels: Int((box.width * max(zoom, 0.1) * density).rounded(.up))) {
+            let inner: CGRect = box.insetBy(dx: 3 * unit, dy: 3 * unit)
+            context.saveGState()
+            context.addPath(CGPath(roundedRect: inner, cornerWidth: 7 * unit, cornerHeight: 7 * unit, transform: nil))
+            context.clip()
+            context.translateBy(x: inner.minX, y: inner.maxY)
+            context.scaleBy(x: 1, y: -1)
+            context.draw(image, in: CGRect(x: 0, y: 0, width: inner.width, height: inner.height))
+            context.restoreGState()
+            return
+        }
         let mid = CGPoint(x: box.midX, y: box.midY)
         func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: mid.x + x * unit, y: mid.y + y * unit) }
         context.setStrokeColor(CityMapTones.colour(CityMapTones.mine))
