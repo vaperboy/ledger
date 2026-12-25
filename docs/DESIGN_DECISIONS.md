@@ -110,6 +110,13 @@ One line each. The number points to the dated entry below. Entries marked **[...
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see". **[Probably overtaken: the company pages were redrawn and approved on 24 Dec. Please confirm and close.]**
 
 ## Decided
+- **D127** 25 Dec 2026, owner, no fakeness in an online game ("you're always trying to push old rules and features like suppliers are fake events are fake"). Goes into the Apple build, together with the Inbox clean-up of D125, and wins over every older rule or drawing:
+  - Events: "Delete all scripted events, plus city news and real causes nothing scripted or fake". The 596 scripted events and offers (events.json, events_pack.json, country_events.json, decisions.json and their code) are deleted. What can still come up: something that truly happened in the player's own game (a worn-out machine, a worker's own request, a complaint about a real wait, tax due), something another player did, and city news that is the same for every player in that city on the same day.
+  - Suppliers: real players' companies first, then one plain "Government import", always dearer. Every other supplier offer, first-order discount and bulk buy is deleted.
+  - Rivals, landlords, business customers, buyers and deals: real players only. Invented firms, private deals from them and computer players are deleted. The city still posts its real jobs and tenders, the same ones for everyone.
+  - Private to each player, in their own time with Next day: staff and pay, day by day sales, bank loan and tax, equipment, tutorial. Shared: land, homes, goods, rivals, tenders, rankings, news, city events and prices.
+  - Prices are online: what players ask for goods, places, homes and looks, and the market prices that follow from them, come from the server and are the same for everyone. No made-up local price where a shared one exists.
+  - Before any old rule, screen or text is brought back or connected, it is checked against this decision. The file map names no home for anything deleted here.
 - **D126** 25 Dec 2026, owner, how the game is built:
   - Everything a player sees is real. A feature that is only half built is hidden until it works, and stays on the open list; it is never shown with made-up content.
   - No dead ends: every feature has one home, its rules in the engine, its data in one place and a thin screen on top, so it can grow, be reworked or be removed without a rewrite and without reading whole files.
