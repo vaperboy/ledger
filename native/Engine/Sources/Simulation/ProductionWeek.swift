@@ -125,7 +125,7 @@ extension BuildRules {
 
     private func buyInput(_ s: inout GameState, good: GoodID, quantity: Double, into ref: AssetRef, countryCode: String, business: Int) {
         let list = (production.good(good)?.basePrice ?? 0) * s.economy.inflationIndex
-        let unit = GoodsMarket.importPrice(s, good, countryCode: countryCode, listPrice: list)
+        let unit = GoodsMarket.importPrice(s, good, countryCode: countryCode, listPrice: list) * DeliveryRules.importFactor(s, countryCode: countryCode)
         guard unit > 0 else { return }
         let bought = min(quantity, max(0, s.cash) / unit)
         guard bought > 0.000001 else { return }

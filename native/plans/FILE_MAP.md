@@ -7,9 +7,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 69 (tabs 6, phone apps 11, systems 49, screens 3).
+- Features mapped: 71 (tabs 6, phone apps 11, systems 51, screens 3).
 - Features with no files: 2.
-- Files read: app 887, engine 1003, tours 77, migrations 203, server functions 12, SQL tests 117.
+- Files read: app 888, engine 1005, tours 77, migrations 204, server functions 12, SQL tests 118.
 - Shared infrastructure files (design system, core, test kits; not a feature): 338.
 - Orphans (match no feature and no shared group): 0.
 
@@ -46,6 +46,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Decisions, events, news | system | 3 | 34 | 2 | 0 |
 | Map: plots, construction, buildings, letting empty land | system | 0 | 52 | 2 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
+| Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
+| Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup) | system | 1 | 2 | 1 | 0 |
 | More businesses | system | 0 | 1 | 0 | 0 |
 | Chains (more locations) | system | 2 | 3 | 0 | 0 |
 | Group view, boardroom, owners | system | 0 | 3 | 3 | 0 |
@@ -380,6 +382,22 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Production/`: ProductionCapacity, ProductionCatalogue+Scaling, ProductionCatalogue, ProductionEffects, ProductionGood, ProductionLine, ProductionMachine, ProductionMachineKind, ProductionMachineSpec, ProductionRecipe, ProductionRun, ProductionSeason, ProductionWorker, StockConsumption, StockLot, Warehouse, WarehouseSpoilage
   - `E:Production/Resources/`: production.json
+
+### Factories, farms, production chains, stock, warehouse (system)
+- Screens and app logic:
+  - `A:Features/Build/`: ProductionSection, StockSection
+- Engine rules:
+  - `E:Production/`: ProductionCapacity, ProductionCatalogue+Scaling, ProductionCatalogue, ProductionEffects, ProductionGood, ProductionLine, ProductionMachine, ProductionMachineKind, ProductionMachineSpec, ProductionRecipe, ProductionRun, ProductionSeason, ProductionWorker, StockConsumption, StockLot, Warehouse, WarehouseSpoilage
+  - `E:Production/Resources/`: production.json
+
+### Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup) (system)
+- Screens and app logic:
+  - `A:Core/Online/`: GoodsDealsService
+- Engine rules:
+  - `E:Businesses/`: DeliveryRules
+  - `E:Simulation/`: DeliveryReads
+- Server migrations: 0350_standing_deals
+- Server SQL tests: goods_deals
 
 ### More businesses (system)
 - Engine rules:
