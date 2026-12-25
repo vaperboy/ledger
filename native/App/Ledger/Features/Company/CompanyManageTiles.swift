@@ -55,7 +55,7 @@ struct ManageTilesSummary: ScreenSummary {
     private static func supplies(_ e: GameEngine, _ co: Company, _ st: StationSummary) -> ManageTile {
         let shortage: SupplyShortage? = co.status == .open ? e.supplyShortage(companyID: co.id) : nil
         let state: String = shortage.map { (s: SupplyShortage) -> String in
-            (s.names.count == 1 ? "1 runs out " : "\(s.names.count) run out ") + (s.days < 1 ? "today" : "tomorrow")
+            (s.names.count == 1 ? "1 runs out " : "\(s.names.count) run out ") + SupplyWords.when(s.days)
         } ?? st.detail
         return ManageTile(id: st.id, icon: st.icon, title: "Suppliers", state: state, warning: shortage != nil, target: .station(st))
     }

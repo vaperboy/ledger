@@ -15,30 +15,11 @@ struct BusinessResultsView: View {
             BusinessResultsBox(value: BusinessResultsSummary.make(e, companyID: company.id, period: period))
         })?.value {
             VStack(alignment: .leading, spacing: MB.Space.gutter) {
-                hero(s)
                 if !s.warnings.isEmpty { warningsCard(s) }
                 CompanyCostsCard(stats: s.stats, currency: s.currency, period: $period)
                 resultsCard(s)
             }
         }
-    }
-
-    private func hero(_ s: BusinessResultsSummary) -> some View {
-        let profit: Double = s.results.lastThirtyDays.estimatedProfit
-        let tint: Color = profit > 0.5 ? MB.gain : (profit < -0.5 ? MB.loss : MB.inkSoft)
-        let shown: String = MBMoneyFormat.parts(profit, currency: s.currency, signed: true, short: false).text
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Profit, last 30 days, estimated").mbText(.body, color: MB.inkSoft)
-                Text(shown).mbText(.dashFigure, color: tint).lineLimit(1).minimumScaleFactor(0.5)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("business-results-profit")
-            if s.days.count >= 2 {
-                MBSparkline(points: s.days, tone: profit < 0 ? .loss : .gain, spoken: "Profit day by day", height: 72, tinted: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func resultsCard(_ s: BusinessResultsSummary) -> some View {

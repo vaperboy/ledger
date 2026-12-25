@@ -28,6 +28,12 @@ final class PlaytestTests: XCTestCase {
         return s.count % 2 == 1 ? s[s.count / 2] : (s[s.count / 2 - 1] + s[s.count / 2]) / 2
     }
 
+    private func orderWhatIsShort(_ e: inout GameEngine) {
+        for co in e.state.companies where co.status == .open {
+            if let out = e.supplyOutlook(companyID: co.id), out.byHand, !out.short.isEmpty { _ = e.orderShortSupplies(companyID: co.id) }
+        }
+    }
+
     private func tendWeek(_ e: inout GameEngine) {
         guard let co = e.state.companies.first, co.status == .open else { return }
         if co.lastWeek.utilization >= 0.95, e.effectivePriceLevel(co) < 1 { _ = e.setAllPrices(companyID: co.id, multiplier: e.data.balance.priceMultiplier(level: e.effectivePriceLevel(co) + 0.5)) }
@@ -43,10 +49,20 @@ final class PlaytestTests: XCTestCase {
         for day in 0..<364 {
             if day % 7 == 0, let id = e.state.companies.first?.id { e.markOwnerAction(id) }
             if tended, day % 7 == 0, day > 0 { tendWeek(&e) }
+            orderWhatIsShort(&e)
             e.nextDay()
             if bankrupt == nil, isBroke(e) { bankrupt = e.state.week }
         }
         return ((e.netWorth.total - start) / abs(start), bankrupt)
+    }
+
+    func testOrderingYourOwnGoodsKeepsAShopAlive() throws {
+        for code in ["NO", "UK", "PL", "US"] {
+            let r = try firstYear(code, seed: 1, tended: false)
+            print("ORDERS \(code) change=\(r.change) bankrupt=\(r.bankruptWeek.map(String.init) ?? "-")")
+            XCTAssertNil(r.bankruptWeek, code)
+            XCTAssertGreaterThan(r.change, -0.5, code)
+        }
     }
 
     func testPassiveBotNeitherThrivesNorCollapsesInItsFirstYear() throws {
@@ -98,6 +114,7 @@ final class PlaytestTests: XCTestCase {
                                  options: [.option("Fine", "")], action: FirstYear.frozenAction)
                 }
             }
+            orderWhatIsShort(&e)
             e.nextDay()
             answerFirst(&e)
             if bankrupt == nil, isBroke(e) { bankrupt = e.state.week }

@@ -129,7 +129,7 @@ public enum SeasonRewards {
     }
 
     public static func reward(_ track: SeasonPass.Track, tier: Int, season: Int = 1, today: Int = SeasonCatalog.today()) -> SeasonReward? {
-        guard let def = SeasonCatalog.active(season), SeasonCatalog.isLive(def.number, today: today) else { return nil }
+        guard let def = SeasonCatalog.active(season), def.number == 1 || SeasonCatalog.isLive(def.number, today: today) else { return nil }
         return def.rewards.first { $0.tier == tier && $0.premium == (track == .premium) }
     }
 

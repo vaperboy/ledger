@@ -267,11 +267,14 @@ public enum CompanySetup {
             let n = (i == 0 && bd.ownerFillsFirstPost && !FarmFactory.handles(bd.id)) ? max(0, needed - 1) : needed
             let cost = n * Wages.market(role: st.role, company: co, state: tmp, data: data) * country.employerCostFactor
             r.firstPayroll += cost
-            r.heads += Int(saturating: n.rounded())
             if i == 0 {
                 r.minimumPayroll += cost
-                r.coreHeads = Int(saturating: n.rounded())
             }
+        }
+        for (i, st) in openingStaff(bd, co, size: size).enumerated() {
+            let n: Int = i == 0 && ownerFillsPost(co, bd) ? max(0, st.count - 1) : st.count
+            r.heads += n
+            if i == 0 { r.coreHeads = n }
         }
         r.buffer = bd.weeklyFixedCosts * 6 * pow(size, 0.9) * city.rent * 0.5 + SpecialFamilies.extraStartupBuffer(bd, size: size, country: country)
         RentalFinance.addEstimate(&r, bd, size: size, city: city, currency: w.currency(co), tmp, w)

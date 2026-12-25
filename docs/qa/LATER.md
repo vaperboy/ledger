@@ -83,3 +83,10 @@ Written by the builders as they went. Each line is a small feature to build full
 - Insurance: a cover that costs under half a pound a week reads "From £0 a week".
 - Profile: company names under the logos are cut at both ends when long.
 - Owner to decide: the daily question for one company waits forever by rule (DayLoopTests.testTheCardWaitsForTheAnswerAndNeverLapses). In a real save one from 6 October still waited in February with an old forecast and no new one came. Suggestion: close it when the day it asks about has passed.
+
+## From the engine run on next-build, 25 Dec evening
+- A shop left on its defaults, with goods ordered by hand, ends its first year about 47% down in Norway and 38% down in Poland, but level in the UK and the US. Tune for build 77.
+- Tests that still expect the old rules: goods arriving by themselves, papers left for the player, five gold packs, Pro yearly, commission-only pay. Rewrite each against the decision it belongs to.
+- Harbour at dusk is for the profile only; the server has no backdrop group for both profile and company. Add one if the company look needs it.
+- Wine ageing in barrels shows no sales in the first weeks (FoodRecipesTests).
+- My home draws a larger house than the building page of the same address.
