@@ -136,9 +136,10 @@ public extension GameEngine {
         let contract = SupplierBook.contracts(state, companyID: companyID, good: good).first
         let units = Double(contract?.sellerID == sellerID ? contract?.unitsPerWeek ?? offer.weeklyOrder : offer.weeklyOrder)
         let chosen = DeliveryRules.speed(state, sellerID: sellerID)
+        let byHand = state.company(companyID).map(SupplyOrders.byHand) ?? false
         return DeliveryRules.choices(imported: imported).map { speed in
             let change = DeliveryRules.feePerUnit(good, price: offer.priceAfterGroup, speed: speed, imported: imported)
-            let days = speed == .normal && !imported ? DeliveryPlanner.domesticDays : max(DeliveryPlanner.domesticDays, DeliveryRules.days(speed, imported: imported))
+            let days = byHand ? SupplyOrders.leadDays(speed: speed, imported: imported) : speed == .normal && !imported ? DeliveryPlanner.domesticDays : max(DeliveryPlanner.domesticDays, DeliveryRules.days(speed, imported: imported))
             let carriage = DeliveryRules.carriagePerUnit(good, price: offer.priceAfterGroup, speed: speed, imported: imported)
             return DeliveryOptionRead(speed: speed, days: days, unitChange: change, weeklyChange: CentRounding.cents(change * units), chosen: speed == chosen,
                                       perDelivery: CentRounding.cents(carriage * units))
