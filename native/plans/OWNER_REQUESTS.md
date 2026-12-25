@@ -1082,3 +1082,27 @@ On claude/w-r-manager-prices (engine tests run, app not compiled, in no build).
 - 25 Dec 2026, owner: "Something's are cheaply made like logos and colors when backdrops exist and properly made logos." CAUSE FOUND for the backdrops: no painted backdrop has loaded since 24 Dec 18:53 (d9abc3ecf, in build 75). The view that waits for the picture became an empty view, and SwiftUI never starts the loading task of an empty view, so Home, every screen, the Store previews and the company banners all kept the stand-in drawing of hills and a moon. Fixed: the waiting view is clear, not empty; a background with only a tall picture uses it in small previews too. Tests: PictureLoadTests.testABackdropStartsLoadingWithNothingCached (fails on the old code), testEveryBackdropHasItsPaintedPicture. Still to draw: 14 screen backgrounds have no tall picture and are stretched from small ones.
 - 25 Dec 2026, on claude/w-x-setup (engine tests on Linux, app not compiled, in no build): the bad year of the store forecast now counts replacing new staff at three times the usual rate, and the page states the bad-to-good range. Open: over eight kiosk seeds (16 openings) the normal forecast is 13% too optimistic on average, 11 of 16 within 25%, worst 53%.
 - 25 Dec 2026, coordinator: the 10-gold race stake stays. On claude/w-g-apps2: the server pays or hands back a finished pot by itself (0571, numbered 0513 on the branch), a tie or no score hands it back, the host leaving keeps the others' stakes, money bought with gold no longer counts in the race score, the rule is one sentence above the button, and docs/appstore/risks.md lists the stake. The score is still the phone's figure.
+## 25 Dec: the owner's screenshots of build 75, package phone-apps
+Branch claude/w-o-phone-apps (parse check, guards and the board server test; app not compiled, app tests not run, in no build).
+- 235, 236, 237: a MAISON picture too small for the cover is shown small and whole, never stretched past 1.5 times; portrait covers are listed in ART_NEEDED.md (pictures still to be made).
+- 238: the jet picture still shows a small jet; the new drawing is listed in ART_NEEDED.md (not done).
+- 239: category tabs read All, Watches, Cars, Art, Homes, Yachts, Jets, Estates.
+- 240: cover lower, the net worth notice sits below the first pieces, the count and sort sit under the pieces.
+- 241: MAISON is centred.
+- 242: the three dots are gone from the MAISON header; help and feedback are in the Vault header.
+- 245, 246: AirStay cards and listings show the premises photo; "Show on map" stays.
+- 248: the Explore, Rented, Let out capsule hides while scrolling down and returns on the way up.
+- 249, 250: only the search pill stays on top; categories and the results line scroll away.
+- 252 (results line): the lowest rent is written in full.
+- 253: the card reads "Shop, 48 m2, busy street" (city added only when the list spans several).
+- 254: the three dots left the search pill; help and feedback are on Rented and Let out.
+- 256, 257, 263, 264: Rankings loading is a flat shape like the page.
+- 258: the last board stays while the next one loads.
+- 259, 261, 265, 271, 275: one compact picker: Profit, Richest, Shares, Helpers.
+- 260, 269, 270: one row of tabs sets the place: Nearby (your city), Country, World, Friends; the second row is gone.
+- 262, 273: back arrow and tabs on one row; the three dots are on the caption line.
+- 267: an empty board says so and offers Find friends.
+- 268: "You join this board in N game weeks" once migration 0572 is live (0566 on the branch); until then the old caption.
+- 272: the order is place, rule, picker, rows, Hall of Fame.
+- 274: the Hall of Fame line names your title and what gets you in.
+- 276: a top tab leaves the Helpers board.

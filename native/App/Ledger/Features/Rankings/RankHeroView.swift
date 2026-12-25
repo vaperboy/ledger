@@ -19,6 +19,7 @@ struct RankHeroView: View {
     let next: RankNext?
     let caption: String
     let tradingResult: Bool
+    var join: String? = nil
 
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.mbPalette) private var palette
@@ -27,7 +28,7 @@ struct RankHeroView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(caption).mbText(.caption, color: MB.inkSoft)
+            RankCaptionRow(caption: caption)
             standing
             if let next { nextLine(next) }
         }
@@ -63,7 +64,7 @@ struct RankHeroView: View {
 
     private var words: some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(rank == nil ? "Not placed" : RankWeek.words(moved, count: count))
+            Text(rank == nil ? join ?? "Not placed" : RankWeek.words(moved, count: count))
                 .mbText(.momentTitle)
                 .fixedSize(horizontal: false, vertical: true)
             if rank != nil, moved != nil {

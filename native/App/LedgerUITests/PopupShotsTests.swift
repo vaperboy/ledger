@@ -222,7 +222,7 @@ final class PopupShotsTests: FeatureTourCase {
 
     func testPopupsInfo() {
         popupStep("info") {
-            guard self.openPhoneApp("Luxury") else { return false }
+            guard self.openPhoneApp("Luxury"), self.tapID("luxury-tab-vault", wait: 4) else { return false }
             return self.tapWhere(wait: 4, { $0.type == .button && $0.id == "header-menu" })
         }
     }
