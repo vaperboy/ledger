@@ -46,7 +46,8 @@ extension BuildRules {
             supplyInputs(&s, line: line, countryCode: country, business: business, buys: runsForCompany, wanted: wanted, hoursFactor: hoursFactor)
             let before = s.warehouse(at: record.buildingRef, tuning: property) ?? warehouse
             var run = ProductionRun.week(line: line, warehouse: before, week: s.week, catalogue: production, wanted: wanted,
-                                         machineHoursFactor: hoursFactor, yieldBoost: boost, extraWear: night ? NightShift.extraWear : 0)
+                                         machineHoursFactor: hoursFactor, yieldBoost: boost, extraWear: night ? NightShift.extraWear : 0,
+                                         yields: s.areaYields(record.buildingRef, recipe: record.recipeID.flatMap { production.recipe($0) }))
             if night { payNightShift(&s, line: line, batches: run.batches, business: business) }
             if runsForCompany {
                 let old = Set(before.lots.map(\.id))
@@ -124,7 +125,7 @@ extension BuildRules {
 
     private func buyInput(_ s: inout GameState, good: GoodID, quantity: Double, into ref: AssetRef, countryCode: String, business: Int) {
         let list = (production.good(good)?.basePrice ?? 0) * s.economy.inflationIndex
-        let unit = GoodsMarket.importPrice(s, good, countryCode: countryCode, listPrice: list)
+        let unit = GoodsMarket.importPrice(s, good, countryCode: countryCode, listPrice: list) * DeliveryRules.importFactor(s, countryCode: countryCode)
         guard unit > 0 else { return }
         let bought = min(quantity, max(0, s.cash) / unit)
         guard bought > 0.000001 else { return }

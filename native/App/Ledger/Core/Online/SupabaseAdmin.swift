@@ -62,6 +62,14 @@ extension SupabaseOnlineService {
         return try await rpcData("admin_force_event", ["p_set": v])
     }
 
+    func adminReports(open: Bool) async throws -> AdminReports { try decode(AdminReports.self, try await rpcData("admin_reports", ["p_open": open])) }
+
+    func adminReportAct(_ report: String, action: String, kind: String?, ref: String?) async throws {
+        let k: Any = kind.map { (t: String) -> Any in t } ?? NSNull()
+        let r: Any = ref.map { (t: String) -> Any in t } ?? NSNull()
+        _ = try await rpcData("admin_report_act", ["p_report": report, "p_action": action, "p_kind": k, "p_ref": r])
+    }
+
     func adminComputerPlayers() async throws -> AdminComputerPlayers { try decode(AdminComputerPlayers.self, try await rpcData("admin_computer_players")) }
 
     func adminComputerPlayerListings(_ id: String) async throws -> [AdminComputerListing] {

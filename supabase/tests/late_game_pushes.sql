@@ -25,6 +25,8 @@ do $$
 declare
   ann uuid := pg_temp.mk('Ann Push'); ben uuid := pg_temp.mk('Ben Push'); ev uuid;
 begin
+  insert into public.device_tokens (token, user_id, environment, categories)
+    select replace(u::text, '-', '') || replace(u::text, '-', ''), u, 'production', array['money', 'city', 'property'] from unnest(array[ann, ben]) u;
   insert into public.sponsorships (sponsor_id, recipient_id, company_key, company_name, amount) values (ann, ben, 'own.1', 'Ben Works', 20000);
   if not exists (select 1 from public.push_outbox where user_id = ben and dedupe_key like 'sponsor:%' and page = 'rankings') then raise exception 'sponsor push missing'; end if;
   insert into public.hosted_events (host_id, country_code, city_id, kind, colour, place, held_on, stands, cost)

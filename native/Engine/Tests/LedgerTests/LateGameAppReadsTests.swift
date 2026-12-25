@@ -28,15 +28,25 @@ final class LateGameAppReadsTests: XCTestCase {
         XCTAssertFalse(e.setMuseumHome("b999999"))
         let country = e.homeCountry.code
         let city = try XCTUnwrap(e.homeCities(countryCode: country).first)
-        let offer = try XCTUnwrap(e.homeOffers(countryCode: country, cityID: city.id).first { $0.classID == .house })
+        let offer = try XCTUnwrap(e.homeOffers(countryCode: country, cityID: city.id).first { $0.classID == .villa })
         let key = try e.buyHome(offerID: offer.id).get()
-        XCTAssertNil(e.homeVisit(key)?.museum)
         XCTAssertTrue(e.setMuseumHome(key))
-        XCTAssertEqual(e.museum().homeKey, key)
+        XCTAssertFalse(e.museum().isOpen)
+        XCTAssertNil(e.homeVisit(key)?.museum)
+        var wines: [String] = []
+        for _ in 0..<3 {
+            let wine = try e.buyWine(HomeCatalog.wines[0].id).get()
+            _ = try e.placeHomeThing(wine, home: key, room: .cellar).get()
+            wines.append(wine)
+        }
+        XCTAssertTrue(e.museum().isOpen)
+        XCTAssertEqual(e.museum().theme, MuseumTheme(word: "wine", count: 3, needed: 3))
         XCTAssertEqual(e.homeVisit(key)?.museum, true)
+        guard case .failure = e.sellWine(wines[0]) else { return XCTFail("a shown bottle was sold") }
         XCTAssertFalse(e.setMuseumTrophy("not-a-trophy", shown: true))
         XCTAssertTrue(e.setMuseumHome(nil))
         XCTAssertNil(e.museum().homeKey)
         XCTAssertNil(e.homeVisit(key)?.museum)
+        _ = try e.sellWine(wines[0]).get()
     }
 }

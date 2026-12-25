@@ -19,10 +19,11 @@ struct AppleGateCard: View {
 struct AppleGate<Content: View>: View {
     @Environment(OnlineSession.self) private var online
     var feature: String
+    var openToGuests = false
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        if online.needsApple {
+        if online.needsApple || (online.isGuest && !openToGuests) {
             MBScroll { AppleGateCard(feature: feature) }
         } else {
             content()

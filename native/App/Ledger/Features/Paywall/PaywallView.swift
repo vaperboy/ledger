@@ -29,7 +29,7 @@ struct PaywallView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if request.title != "Ledger Pro" {
+            if request.title != "Magnate Pro" {
                 Text(request.title).storeText(.section).fixedSize(horizontal: false, vertical: true)
             }
             Text("Comfort and looks, never game progress.").storeText(.note, MBStoreTone.faint)
@@ -93,7 +93,7 @@ struct ProMemberCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbFeatureCard(sheenPhase: sheen)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Ledger Pro member card, \(name). " + perks.joined(separator: ", "))
+        .accessibilityLabel("Magnate Pro member card, \(name). " + perks.joined(separator: ", "))
     }
 
     private var top: some View {
@@ -101,7 +101,7 @@ struct ProMemberCard: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xxs))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: MB.Space.s))
         return layout {
-            Text("Ledger Pro").mbText(.overline, color: MB.brassHi)
+            Text("Magnate Pro").mbText(.overline, color: MB.brassHi)
             if !type.isAccessibilitySize { Spacer(minLength: MB.Space.s) }
             priceText
         }
@@ -189,6 +189,6 @@ struct PostM7Paywall: ViewModifier {
         armed = false
         guard !shownBefore, !ent.isPro else { return }
         UserDefaults.standard.set(true, forKey: Self.shownKey)
-        ent.paywall = PaywallRequest(title: "Ledger Pro", lead: "Your first profitable month. Pro removes ads and adds a gold bundle and an exclusive profile icon. The whole game stays free.")
+        ent.paywall = PaywallRequest(title: "Magnate Pro", lead: "Your first profitable month. Pro removes ads and adds a gold bundle and an exclusive profile icon. The whole game stays free.")
     }
 }

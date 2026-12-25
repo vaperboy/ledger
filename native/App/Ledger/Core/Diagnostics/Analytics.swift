@@ -147,6 +147,16 @@ final class Analytics {
         }
     }
 
+    static let offKey = "analytics.off"
+
+    var sharing: Bool {
+        get { !defaults.bool(forKey: Self.offKey) }
+        set {
+            defaults.set(!newValue, forKey: Self.offKey)
+            if !newValue { clear() }
+        }
+    }
+
     let collecting: Bool
     private(set) var queue: AnalyticsQueue
     private let file: URL?
@@ -190,7 +200,7 @@ final class Analytics {
     }
 
     func track(_ name: AnalyticsName, _ props: [String: AnalyticsValue] = [:]) {
-        guard collecting else { return }
+        guard collecting, sharing else { return }
         queue.add(AnalyticsEvent(name: name, session: session, at: clock(), build: build, props: props))
         scheduleSave()
         if queue.isFull, sender != nil, !isSending { Task { await flush() } }

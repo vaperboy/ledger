@@ -9,9 +9,9 @@ import OnlineLogic
 struct StartView: View {
     private enum Flow { case home, terms, signIn, founder }
 
-    private static let countryBook: [Country] = (try? CountryBook.bundled().countries) ?? []
     private static let columnWidth: CGFloat = 520
     private static let shortScreen: CGFloat = 700
+    private static let playHeight: CGFloat = 58
 
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
@@ -26,6 +26,7 @@ struct StartView: View {
     @State private var showWhatsNew = false
     @State private var continueAfterTerms = false
     @State private var resumeAfterSignIn = false
+    @State private var returning = false
     @State private var settled = false
     @State private var drawn: CGFloat = 0
     @State private var cover: Double = 1
@@ -45,7 +46,7 @@ struct StartView: View {
     private var skipsNetwork: Bool { TestHooks.shared.urlsAllowed || NSClassFromString("XCTestCase") != nil }
 
     private var onlineReady: Bool {
-        skipsNetwork || timedOut || !Terms.accepted || !online.service.createsAccountsItself || online.isSignedIn || online.noConnection || LaunchGuard.shared.blocker != nil
+        skipsNetwork || timedOut || !Terms.accepted || !online.service.createsAccountsItself || online.isSignedIn || online.isGuest || online.noConnection || LaunchGuard.shared.blocker != nil
     }
 
     private var target: Double {
@@ -86,7 +87,38 @@ struct StartView: View {
     }
 
     private func startNew() {
+        returning = false
         go(Terms.accepted ? .founder : .terms)
+    }
+
+    private func haveAccount() {
+        returning = true
+        go(Terms.accepted ? .signIn : .terms)
+    }
+
+    private func leaveSignIn() {
+        returning = false
+        online.problem = nil
+        go(.home)
+    }
+
+    private func fetchAccountGame() async {
+        while online.isLinking {
+            await MBMotion.sleep(0.05)
+            if Task.isCancelled { return }
+        }
+        guard returning, flow == .signIn else { return }
+        var arrival: AccountGameArrival = .opened
+        if store.engine == nil { arrival = await online.openAccountGame(into: store) }
+        guard returning, arrival != .failed else { return }
+        returning = false
+        go(.home)
+        refreshSummary()
+        if arrival == .opened {
+            close(.continued)
+        } else {
+            pending = PendingAction(title: "No saved game yet", message: "This account has no saved game. Start a new one?", button: "Start a new game", alwaysAsk: true, run: { startNew() })
+        }
     }
 
     private func close(_ event: StartEvent, opening destination: AwayDestination? = nil) {
@@ -121,9 +153,7 @@ struct StartView: View {
     private func refreshSummary() {
         let s = store.currentSaveSummary()
         summary = s
-        currency = s.flatMap { sum in
-            Self.countryBook.first { $0.code == sum.countryCode }.map { Currency(country: $0, rates: ExchangeRates()) }
-        }
+        currency = s.flatMap { (sum: SaveSummary) -> Currency? in HomeCurrency.of(sum.countryCode) }
     }
 
     var body: some View {
@@ -138,7 +168,7 @@ struct StartView: View {
                         online.termsWereAccepted()
                         let resume = continueAfterTerms
                         continueAfterTerms = false
-                        if online.mustSignInWithApple {
+                        if returning || online.mustSignInWithApple {
                             resumeAfterSignIn = resume
                             go(.signIn)
                         } else {
@@ -148,10 +178,15 @@ struct StartView: View {
                 }
             case .signIn:
                 flowPage {
-                    AppleStartGate()
-                        .onChange(of: online.mustSignInWithApple) { _, must in
-                            if !must && flow == .signIn { proceed(resume: resumeAfterSignIn) }
-                        }
+                    if returning {
+                        AppleStartGate(title: "Welcome back", text: "Sign in to get your game back.", close: { leaveSignIn() }, retry: { Task { await fetchAccountGame() } })
+                            .task(id: online.isSignedIn) { if online.isSignedIn { await fetchAccountGame() } }
+                    } else {
+                        AppleStartGate()
+                            .onChange(of: online.mustSignInWithApple) { _, must in
+                                if !must && flow == .signIn { proceed(resume: resumeAfterSignIn) }
+                            }
+                    }
                 }
             case .founder:
                 flowPage { FounderSetupScreen(onClose: { go(.home) }) }
@@ -238,8 +273,8 @@ struct StartView: View {
                 .buttonStyle(MBGoldButtonStyle())
                 .accessibilityIdentifier("start-continue")
         } else {
-            Button("Start") { startNew() }
-                .buttonStyle(MBGoldButtonStyle())
+            Button { startNew() } label: { Text("Play").mbFace(19, 700, MB.brassInk) }
+                .buttonStyle(MBGoldButtonStyle(height: Self.playHeight, pill: true))
                 .accessibilityIdentifier("start-new")
         }
     }
@@ -250,11 +285,11 @@ struct StartView: View {
                 .trim(from: 0, to: drawn)
                 .stroke(MB.brassHi, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                 .frame(width: size, height: size)
-            Text("Ledger").mbText(.momentTitle, color: MB.ink)
+            Text(GameName.shown).mbText(.momentTitle, color: MB.ink)
         }
         .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.height } action: { (h: CGFloat) in if !settled { logoHeight = h } }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(settled ? "Ledger" : "Loading your game")
+        .accessibilityLabel(settled ? GameName.shown : "Loading your game")
         .accessibilityAddTraits(.isHeader)
     }
 
@@ -281,17 +316,34 @@ struct StartView: View {
                     StartTile(id: "start-new", title: "New game", icon: .plus, action: { askNewGame() })
                 ])
             } else {
-                Text("A business tycoon game, played one day at a time.")
-                    .mbText(.body, color: MB.inkSoft)
+                Text("Start a business. No account needed yet.")
+                    .mbFace(15, 500, MB.ink)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, MB.Space.l)
                 if !type.isAccessibilitySize { mainButton }
-                StartTiles(tiles: [settingsTile])
+                haveAccountButton
             }
         }
         .animation(MBMotion.resolved(.enter, motion), value: store.awayReport)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("start-menu")
+    }
+
+    private var haveAccountButton: some View {
+        Button { haveAccount() } label: {
+            Text("I already have an account")
+                .mbFace(14.5, 600, MB.ink)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, MB.Space.l)
+                .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
+                .background(Capsule().fill(MB.groundDeep.opacity(0.6)))
+                .overlay(Capsule().strokeBorder(MB.ink.opacity(0.23), lineWidth: MB.Stroke.hair))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(MBPressStyle())
+        .padding(.horizontal, type.isAccessibilitySize ? 0 : MB.Space.xxl)
+        .padding(.bottom, MB.Space.l)
+        .accessibilityIdentifier("start-have-account")
     }
 
     private var settingsTile: StartTile {

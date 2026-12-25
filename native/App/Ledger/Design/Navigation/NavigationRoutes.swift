@@ -51,9 +51,15 @@ enum NavRoute: Hashable {
     case cityPlace(countryCode: String, cityID: String, placeID: String)
     case cityRecords(countryCode: String, cityID: String)
     case cityResidents(placeID: String)
+    case workerHome(Int, Int)
+    case tenants(Int)
+    case sharedBuild(SharedBuildRoute)
+    case cityStreet(countryCode: String, cityID: String)
+    case cityMeasures(placeID: String)
     case moneyTrouble
     case allCompanies
     case house(String)
+    case cityServices(Int?)
     case funding(String)
 
     var key: String {
@@ -96,10 +102,16 @@ enum NavRoute: Hashable {
         case .cityPlace(_, _, let placeID): return "build.cityPlace.\(placeID)"
         case .cityRecords(_, let city): return "build.cityRecords.\(city)"
         case .cityResidents(let placeID): return "build.residents.\(placeID)"
+        case .workerHome(_, let person): return "team.home.\(person)"
+        case .tenants(let id): return "build.tenants.\(id)"
+        case .sharedBuild(let route): return route.key
+        case .cityStreet(_, let city): return "build.cityStreet.\(city)"
+        case .cityMeasures(let place): return "build.cityMeasures.\(place)"
         case .moneyTrouble: return "money.trouble"
         case .funding(let ref): return "funding.\(ref)"
         case .allCompanies: return "companies.all"
         case .house(let key): return key.isEmpty ? "house" : "house.\(key)"
+        case .cityServices(let id): return id.map { "services.\($0)" } ?? "services"
         case .abroad(let id): return "abroad.\(id)"
         case .hireTalk(let r): return "hireTalk.\(r.personID)"
         case .tenderTalk(let bid): return "tenderTalk.\(bid.id)"
