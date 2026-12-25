@@ -71,6 +71,15 @@ public struct StoreForecast: Equatable, Sendable {
     private static func step(_ s: inout GameState, companyID: Int, year: Year) {
         s.week += 1
         s.economy.demand += EconomyPhases.drift(s.economy.demand, phase: year.phase)
+        if var shared = s.rest[SharedEconomy.key]?.object {
+            for (code, country) in shared {
+                guard case .number(let demand) = country["demand"] else { continue }
+                var next = country.object
+                next["demand"] = .number(demand + EconomyPhases.drift(demand, phase: year.phase))
+                shared[code] = .object(next)
+            }
+            s.rest[SharedEconomy.key] = .object(shared)
+        }
         guard let i = s.companyIndex(companyID) else { return }
         s.companies[i].set(CompanyKey.modifiers, .array(s.companies[i].value(CompanyKey.modifiers).array.compactMap {
             var m = $0

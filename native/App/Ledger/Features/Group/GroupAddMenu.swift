@@ -80,13 +80,13 @@ struct GroupAddMenu: View {
                 Spacer(minLength: MB.Space.s)
                 if !type.isAccessibilitySize {
                     MBArt(TradeArt.hero(tradeID: "", premisesKind: kind, squareMetres: metres, companyID: 0))
-                        .frame(width: 128, height: 144)
+                        .frame(width: 104, height: 120)
                         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
                         .accessibilityHidden(true)
                 }
             }
-            .padding(MB.Space.l)
-            .frame(maxWidth: .infinity, minHeight: 164, alignment: .leading)
+            .padding(MB.Space.card)
+            .frame(maxWidth: .infinity, minHeight: 144, alignment: .leading)
             .background(TradeTint.pale(base).color)
             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
             .contentShape(Rectangle())

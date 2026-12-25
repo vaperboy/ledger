@@ -61,6 +61,7 @@ public struct PeopleTuning: Codable, Equatable, Sendable {
         public var mostPercent: Int
         public var lookElsewherePercent: Int
         public var lookElsewhereChance: Double
+        public var flatPerkPercent: Int
     }
 
     public struct TenantKind: Codable, Equatable, Sendable, Identifiable {

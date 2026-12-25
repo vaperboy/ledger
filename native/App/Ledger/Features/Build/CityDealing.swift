@@ -69,12 +69,33 @@ extension GameStore {
         return CityShared.shared.town(key)
     }
 
-    func loadPlayerTowns() async {
-        guard let state = engine?.state else { return }
+    private var playerCityKeys: [CityKey] {
+        guard let state = engine?.state else { return [] }
         var keys: Set<CityKey> = [CityKey(countryCode: state.homeCountryCode, cityID: state.player.cityID)]
         for company in state.companies { keys.insert(CityKey(countryCode: company.countryCode, cityID: company.cityID)) }
-        for key in keys where !key.cityID.isEmpty { await CityShared.shared.load(key) }
+        return keys.filter { !$0.cityID.isEmpty }.sorted { $0.text < $1.text }
+    }
+
+    func loadPlayerTowns() async {
+        guard engine != nil else { return }
+        for key in playerCityKeys { await CityShared.shared.load(key) }
         await syncCentreTenancies()
+    }
+
+    func refreshCityNews(online: OnlineSession) async {
+        guard engine != nil, Date.now.timeIntervalSince(CityShared.shared.newsAt ?? .distantPast) >= 600 else { return }
+        CityShared.shared.newsAt = .now
+        for key in playerCityKeys {
+            await CityShared.shared.load(key)
+            await LandmarkShelf.shared.load(key, store: self, online: online)
+        }
+    }
+
+    func keepCityNeighbours(_ key: CityKey, _ holders: [CityHolder]) {
+        whenIdle { [weak self] in
+            guard let self, self.engine?.cityNeighboursChange(key.townKey, holders: holders) == true else { return }
+            self.act { (e: inout GameEngine) in e.rememberCityNeighbours(key.townKey, holders: holders) }
+        }
     }
 
     func cityKey(of ref: AssetRef) -> (key: CityKey, placeID: String)? {

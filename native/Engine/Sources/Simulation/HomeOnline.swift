@@ -52,6 +52,7 @@ public struct HomeVisit: Codable, Equatable, Sendable {
     public var plaques: [String]
     public var garageLook: String? = nil
     public var museum: Bool? = nil
+    public var placeID: String? = nil
 }
 
 public extension HomeVisit {
@@ -193,7 +194,7 @@ public extension GameEngine {
         let exhibited = museumHome == key && museumIsOpen
         return HomeVisit(homeKey: key, title: home.title, className: home.className, tier: home.tier, countryCode: home.countryCode, cityName: home.cityName, rooms: rooms,
                          cars: cars, things: exhibited ? things + museumTrophyThings() : things, plaques: state.homesRecord.plaques, garageLook: state.homesRecord.homes[key]?.garageLook,
-                         museum: exhibited ? true : nil)
+                         museum: exhibited ? true : nil, placeID: home.buildingRef.flatMap { state.cityPlaceID(of: $0) })
     }
 
     @discardableResult
@@ -294,6 +295,10 @@ enum HomeSettlements {
             } else {
                 Payments.playerReceives(&s, held, label: item.label.isEmpty ? "Held money back" : item.label)
             }
+        case "auction_win":
+            let paid: Double = max(0, -item.meta["gameMoney"].double)
+            guard paid > 0, item.accountAmount != 0 else { return true }
+            Payments.playerPays(&s, paid, label: item.label.isEmpty ? "Auction purchase" : item.label)
         case "repossession":
             let ref = AssetRef(kind: AssetKind(rawValue: item.meta["itemKind"].string == "plot" ? "plot" : "building") ?? .building, id: item.meta["itemID"].int)
             guard s.homesRecord.repossessions.contains(where: { $0.buildingID == ref.id }), ref.kind == .building else { return true }

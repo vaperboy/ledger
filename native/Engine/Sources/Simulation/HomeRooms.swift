@@ -144,6 +144,7 @@ public extension GameEngine {
         guard let read = homeRoom(key, room), let home = home(key) else { return .failure(.noRoom) }
         guard !home.isLet else { return .failure(.isLet) }
         guard let thing = homeThings().first(where: { $0.id == thingID }) else { return .failure(.notOwned) }
+        if let until = lentUntil(thingID) { return .failure(.refused("It is lent to a friend's museum until \(until).")) }
         let held = read.things.filter { $0.kind == thing.kind && $0.id != thingID }.count
         guard held < (read.capacity[thing.kind] ?? 0) else { return .failure(.noSpace) }
         update { s, _, _ in
@@ -198,6 +199,7 @@ public extension GameEngine {
     @discardableResult
     mutating func sellWine(_ thingID: String) -> Result<Double, HomeRefusal> {
         guard !museumShows(thingID) else { return .failure(.refused("It is on show in your museum. Take it down first.")) }
+        if let until = lentUntil(thingID) { return .failure(.refused("It is lent to a friend's museum until \(until).")) }
         guard let id = HomeKey.luxuryID(thingID), let x = state.luxuryRecords.first(where: { $0["id"].int == id }), let wine = HomeCatalog.wine(x["k"].string) else { return .failure(.notOwned) }
         let got = jsRound(x["val"].double * (1 - Luxury.sellFee))
         update { s, _, _ in

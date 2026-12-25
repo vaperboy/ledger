@@ -248,6 +248,7 @@ end $$;
 do $$
 declare a uuid := pg_temp.id('a'); b uuid := pg_temp.id('b'); k record; gid uuid; r jsonb;
 begin
+  update public.store_transactions set granted_at = granted_at - interval '8 days' where user_id = a;
   insert into public.friendships (requester_id, addressee_id, status) values (a, b, 'accepted');
   perform pg_temp.as_user(a);
   perform pg_temp.expect_error(format('select public.send_friend_gift(%L, %L, %s)', b, 'abacus', 4999), 'not_yours');

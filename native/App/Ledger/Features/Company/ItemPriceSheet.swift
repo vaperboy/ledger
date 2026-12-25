@@ -15,6 +15,13 @@ private struct PriceSheetLoad: Sendable {
     var page: ItemPageData?
     var curve: PriceCurve?
     var dearTop: Double = 0
+    var rivals: [PriceRival] = []
+}
+
+private struct PriceRival: Equatable, Sendable, Identifiable {
+    var id: String
+    var name: String
+    var price: Double
 }
 
 private enum PriceSheetPage { case price, parts, menu }
@@ -43,6 +50,7 @@ struct ItemPriceSheet: View {
     @State private var pending: PendingAction?
     @State private var sheetPage: PriceSheetPage = .price
     @State private var dearTop: Double = 0
+    @State private var rivals: [PriceRival] = []
 
     private struct PriceExact: Equatable {
         var price: Double
@@ -146,8 +154,10 @@ struct ItemPriceSheet: View {
                 stepButton(.plus, "Raise the price", 1, curve, cur)
             }
             PriceCrowdRow(crowd: PriceCrowd(unitsAtCheapest: curve.units(at: curve.lo), units: units, unitsIfDearer: dearerUnits(curve)))
+            rivalRow(cur)
             MBSlider(value: $draft, range: curve.lo...curve.hi, step: ItemPriceWords.step(market: curve.market, cur: cur),
-                     marks: [MBSliderMark(value: curve.unitCost, label: "Cost"), MBSliderMark(value: curve.market, label: "Average here")],
+                     marks: [MBSliderMark(value: curve.unitCost, label: "Cost"), MBSliderMark(value: curve.market, label: "Average here")]
+                        + rivals.map { (r: PriceRival) -> MBSliderMark in MBSliderMark(value: r.price, label: "") },
                      label: "Price")
                 .accessibilityIdentifier("item-price-bar")
             Text("Average here today \(itemAmount(curve.market, cur))").mbText(.caption, color: MB.inkSoft)
@@ -181,6 +191,19 @@ struct ItemPriceSheet: View {
             managerRow("Cost each", itemAmount(pg.unitCost, cur))
         } else {
             MBSkeletonCard(kind: .wide)
+        }
+    }
+
+    @ViewBuilder private func rivalRow(_ cur: Currency) -> some View {
+        if !rivals.isEmpty {
+            HStack(alignment: .top, spacing: MB.Space.m) {
+                ForEach(rivals) { (r: PriceRival) in
+                    Text("\(r.name) \(itemAmount(r.price, cur))").mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity, alignment: r.id == rivals.first?.id ? .leading : .trailing)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("item-price-rivals")
         }
     }
 
@@ -270,14 +293,21 @@ struct ItemPriceSheet: View {
                 e.itemForecast(companyID: cid, itemID: iid, price: p, discountPercent: pg.item.discountPercent).units
             }
             let dear: Double = e.itemForecast(companyID: cid, itemID: iid, price: hi * PriceCrowd.dearer, discountPercent: pg.item.discountPercent).units
+            let near: [CityCircleShop] = e.whoLivesNearby(companyID: cid)?.sameTrade.filter { !$0.mine } ?? []
+            let rivals: [PriceRival] = near.compactMap { (shop: CityCircleShop) -> PriceRival? in
+                guard let level = shop.priceLevel else { return nil }
+                let price: Double = pg.item.marketPrice * level
+                return price >= lo && price <= hi ? PriceRival(id: shop.placeID, name: shop.address, price: price) : nil
+            }
             return PriceSheetLoad(page: pg, curve: PriceCurve(prices: prices, units: units, unitCost: pg.unitCost, market: pg.item.marketPrice, lo: lo, hi: hi),
-                                  dearTop: dear)
+                                  dearTop: dear, rivals: Array(rivals.prefix(2)).sorted { $0.price < $1.price })
         }.value
         guard let pg = result.page, let co = e.state.company(cid) else { loaded = true; page = nil; return }
         cur = e.currency(for: co)
         page = pg
         curve = result.curve
         dearTop = result.dearTop
+        rivals = result.rivals
         discountOptions = PriceMoves.discountOptions(co.type)
         open = co.status == .open
         if let helper = e.priceHelper(companyID: cid), SalesItems.pricesTakenBack(co) {

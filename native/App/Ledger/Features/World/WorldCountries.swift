@@ -12,19 +12,12 @@ struct CountriesSummary: ScreenSummary {
     var sites: Int
     var homeName: String
     var moods: [String: Mood]
-    var happening: [Happening]
+    var happening: [WorldNewsSummary.EventRead]
 
     struct Mood: Equatable, Sendable {
         var word: String
         var tone: CountryEconomy.Mood
         var reason: String
-    }
-
-    struct Happening: Equatable, Sendable, Identifiable {
-        var id: String
-        var title: String
-        var timing: String
-        var effect: String
     }
 
     static func make(_ e: GameEngine) -> CountriesSummary {
@@ -34,14 +27,14 @@ struct CountriesSummary: ScreenSummary {
         let sites: Int = mine.reduce(0) { (a: Int, c: MarketUI.CountryLine) -> Int in a + c.yourCompanies }
         let abroad: Int = mine.filter { (c: MarketUI.CountryLine) -> Bool in !c.isHome && c.yourCompanies > 0 }.count
         var moods: [String: Mood] = [:]
-        var happening: [Happening] = []
+        var happening: [WorldNewsSummary.EventRead] = []
         for line in all {
             guard let economy = e.countryEconomy(line.id) else { continue }
             let move: String? = economy.moves.lazy.compactMap { $0.line(name: MarketWords.good) }.first
             moods[line.id] = Mood(word: economy.word, tone: economy.mood, reason: economy.warning ?? economy.reasons.first ?? move ?? "")
-            guard line.isHome || line.yourCompanies > 0 else { continue }
-            happening += economy.events.map { (x: CountryEconomy.Event) -> Happening in
-                Happening(id: line.id + x.kind, title: x.title(country: line.name, name: MarketWords.good), timing: x.timing, effect: x.effect)
+            guard line.isHome || line.yourCompanies > 0, let country = e.data.countries[line.id] else { continue }
+            happening += economy.events.map { (x: CountryEconomy.Event) -> WorldNewsSummary.EventRead in
+                WorldNewsSummary.read(x, economy: economy, country: country)
             }
         }
         return CountriesSummary(mine: mine, rest: rest, countries: abroad == 0 ? 0 : abroad + 1, sites: sites, homeName: e.homeCountry.name,
@@ -52,18 +45,20 @@ struct CountriesSummary: ScreenSummary {
 struct WorldCountriesPage: View {
     @Environment(GameStore.self) var store
     var open: (MarketRoute) -> Void
+    @State private var event: WorldNewsSummary.EventRead?
 
     var body: some View {
         if let s = store.summary("world.countries", { CountriesSummary.make($0) }) {
             MBScroll {
                 reach(s)
-                ForEach(s.happening) { (h: CountriesSummary.Happening) in EconomyEventCard(title: h.title, timing: h.timing, effect: h.effect) }
+                ForEach(s.happening) { (h: WorldNewsSummary.EventRead) in EconomyEventButton(event: h) { event = h } }
                 Text("Your countries").mbText(.cardTitle, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
                 countryCard(s.mine, s.moods)
                 Text("The rest of the world").mbText(.cardTitle, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
                 countryCard(s.rest, s.moods)
             }
             .accessibilityIdentifier("world-countries")
+            .navigationDestination(item: $event) { (read: WorldNewsSummary.EventRead) in WorldEventPage(event: read) }
         }
     }
 
@@ -167,6 +162,22 @@ struct EconomyEventCard: View {
     }
 }
 
+struct EconomyEventButton: View {
+    var event: WorldNewsSummary.EventRead
+    var open: () -> Void
+
+    var body: some View {
+        Button {
+            MBHaptics.play(.tick)
+            open()
+        } label: {
+            EconomyEventCard(title: event.title, timing: event.timing, effect: event.effect)
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("world-event-\(event.id)")
+    }
+}
+
 struct CountryPageSummary: ScreenSummary {
     struct Here: Equatable, Sendable, Identifiable {
         var id: Int
@@ -209,7 +220,7 @@ struct CountryPageSummary: ScreenSummary {
         var figures: [Figure]
         var reasons: [String]
         var warning: String?
-        var events: [CountriesSummary.Happening]
+        var events: [WorldNewsSummary.EventRead]
         var moves: [PriceMove]
     }
 
@@ -266,8 +277,8 @@ struct CountryPageSummary: ScreenSummary {
             Figure(label: "Wages", value: Figures.percentChange(economy.wageIndex - 1, decimals: 1)),
             Figure(label: "Out of work", value: Figures.percent(economy.unemployment, decimals: 1)),
         ]
-        let events: [CountriesSummary.Happening] = economy.events.map { (x: CountryEconomy.Event) -> CountriesSummary.Happening in
-            CountriesSummary.Happening(id: c.code + x.kind, title: x.title(country: c.name, name: MarketWords.good), timing: x.timing, effect: x.effect)
+        let events: [WorldNewsSummary.EventRead] = economy.events.map { (x: CountryEconomy.Event) -> WorldNewsSummary.EventRead in
+            WorldNewsSummary.read(x, economy: economy, country: c)
         }
         let moves: [PriceMove] = economy.moves.map { (m: CountryEconomy.Move) -> PriceMove in
             PriceMove(id: m.good, name: MarketWords.good(m.good), reason: m.line(name: MarketWords.good), change: m.change)
@@ -296,6 +307,7 @@ struct CountryPage: View {
     @State private var abroadFor: Int?
     @State private var next: MarketRoute?
     @State private var choosing = false
+    @State private var event: WorldNewsSummary.EventRead?
 
     var body: some View {
         Group {
@@ -315,6 +327,7 @@ struct CountryPage: View {
                 .mbScreen(title: s.name, subtitle: "World", accent: MBAccent.civic)
                 .navigationDestination(item: $abroadFor) { (id: Int) in AbroadOptionsView(companyID: id, country: countryCode) }
                 .navigationDestination(item: $next) { (r: MarketRoute) in MarketDestination(route: r) }
+                .navigationDestination(item: $event) { (read: WorldNewsSummary.EventRead) in WorldEventPage(event: read) }
                 .mbSheet(isPresented: $choosing, title: "Open a company here", detent: .page) {
                     VStack(spacing: 0) {
                         ForEach(s.expanders) { (x: CountryPageSummary.Expander) in
@@ -361,7 +374,7 @@ struct CountryPage: View {
     }
 
     @ViewBuilder private func economy(_ o: CountryPageSummary.Outlook) -> some View {
-        ForEach(o.events) { (h: CountriesSummary.Happening) in EconomyEventCard(title: h.title, timing: h.timing, effect: h.effect) }
+        ForEach(o.events) { (h: WorldNewsSummary.EventRead) in EconomyEventButton(event: h) { event = h } }
         VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("The economy is").mbText(.caption, color: MB.inkSoft)
             Text(o.headline).mbText(.bigFigure, color: MB.inkBright)

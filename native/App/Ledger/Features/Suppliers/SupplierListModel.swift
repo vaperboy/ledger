@@ -3,13 +3,13 @@ import Countries
 import Simulation
 
 enum SupplierSort: Hashable, CaseIterable {
-    case reliability, price, delivery
+    case reliability, price, closest
 
     var title: String {
         switch self {
-        case .reliability: return "Reliability"
-        case .price: return "Price"
-        case .delivery: return "Delivery"
+        case .reliability: return "Most reliable"
+        case .price: return "Cheapest"
+        case .closest: return "Closest"
         }
     }
 }
@@ -30,6 +30,7 @@ struct SupplierRowModel: Equatable, Identifiable {
     var deliveryDays: Int
     var comparison: String?
     var place: String? = nil
+    var metres: Int? = nil
 }
 
 enum SupplierListModel {
@@ -106,7 +107,10 @@ enum SupplierListModel {
                 let p: Double = price[x.id] ?? 0
                 let q: Double = price[y.id] ?? 0
                 if p != q { return p < q }
-            case .delivery:
+            case .closest:
+                let p: Int = x.metres ?? Int.max
+                let q: Int = y.metres ?? Int.max
+                if p != q { return p < q }
                 if x.deliveryDays != y.deliveryDays { return x.deliveryDays < y.deliveryDays }
             }
             return a.offset < b.offset
@@ -139,14 +143,14 @@ enum SupplierListModel {
         }.map { (p: (offset: Int, element: SupplierOffer)) -> SupplierOffer in p.element }
     }
 
-    static func rows(offers: [SupplierOffer], current: SupplierContractRow?, cur: Currency, places: [String: String] = [:]) -> [SupplierRowModel] {
+    static func rows(offers: [SupplierOffer], current: SupplierContractRow?, cur: Currency, places: [String: String] = [:], metres: [String: Int] = [:]) -> [SupplierRowModel] {
         let average: Double? = GameEngine.averageSupplierPrice(offers)
         return ordered(offers).map { (o: SupplierOffer) -> SupplierRowModel in
             let isCurrent: Bool = current?.sellerID == o.sellerID && current?.sellerID != nil
             return SupplierRowModel(id: o.sellerID, name: o.sellerName, tag: tag(o.source), priceText: priceText(o, cur), stars: stars(quality: o.quality),
                                     isCurrent: isCurrent, noticeWeeksLeft: isCurrent ? current?.noticeWeeksLeft : nil, isFull: o.isFull, source: o.source,
                                     companyID: o.companyID, isService: o.isService, reliability: o.reliability, deliveryDays: o.deliveryDays,
-                                    comparison: comparison(o.priceAfterGroup, average: average), place: places[o.sellerID])
+                                    comparison: comparison(o.priceAfterGroup, average: average), place: places[o.sellerID], metres: metres[o.sellerID])
         }
     }
 

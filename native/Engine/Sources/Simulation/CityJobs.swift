@@ -36,6 +36,11 @@ public struct CityJobCount: Equatable, Sendable {
     public init(wanted: Int, supply: Int) { self.wanted = wanted; self.supply = supply }
 }
 
+public struct CityWagePoint: Equatable, Sendable {
+    public var week: Int
+    public var wage: Double
+}
+
 public struct CityJobRole: Equatable, Sendable {
     public var count: CityJobCount?
     public var percent: Int
@@ -151,6 +156,7 @@ public extension GameEngine {
     }
 
     mutating func rememberCityJobMarket(_ town: String, factors: [String: Double]) {
+        rememberCityJobHistory(town, factors: factors)
         var towns: [String: JSONValue] = [:]
         if case .object(let held)? = state.rest[JobMarket.demandKey] { towns = held }
         let dearer = factors.filter { $0.value > 1 }.mapValues { JSONValue.number($0) }
@@ -159,6 +165,48 @@ public extension GameEngine {
         towns[town] = next
         let stored = towns
         update { s, _, _ in s.rest[JobMarket.demandKey] = stored.isEmpty ? nil : .object(stored) }
+    }
+
+    private mutating func rememberCityJobHistory(_ town: String, factors: [String: Double]) {
+        let week = state.week
+        var towns = state.rest[JobMarket.historyKey]?.object ?? [:]
+        var roles = towns[town]?.object ?? [:]
+        var changed = false
+        for role in Set(roles.keys).union(factors.filter { $0.value > 1 }.keys) {
+            var points = roles[role]?.array ?? []
+            let factor = max(1, factors[role] ?? 1)
+            if points.last?.array.first?.int == week { continue }
+            points.append(.array([.number(Double(week)), .number(factor)]))
+            roles[role] = .array(Array(points.suffix(JobMarket.historyWeeks)))
+            changed = true
+        }
+        guard changed else { return }
+        towns[town] = .object(roles)
+        let stored = towns
+        update { s, _, _ in s.rest[JobMarket.historyKey] = .object(stored) }
+    }
+
+    func cityWageHistory(companyID: Int, role: String, wage: Double) -> [CityWagePoint] {
+        guard wage > 0, let company = state.company(companyID) else { return [] }
+        let base = wage / JobMarket.demand(role: role, company: company, state: state)
+        let held = state.rest[JobMarket.historyKey]?[JobMarket.townKey(company)][role].array ?? []
+        var points = held.compactMap { entry -> CityWagePoint? in
+            guard entry.array.count == 2 else { return nil }
+            return CityWagePoint(week: entry.array[0].int, wage: base * min(JobMarket.wageMost, max(1, entry.array[1].double)))
+        }.filter { $0.week < state.week }
+        points.append(CityWagePoint(week: state.week, wage: wage))
+        return points
+    }
+
+    @discardableResult
+    mutating func waitAWeekToHire(companyID: Int, role: String) -> Bool {
+        var done = false
+        update { s, data, _ in done = JobAds.wait(&s, companyID: companyID, role: role, data: data) }
+        return done
+    }
+
+    func waitsToHire(companyID: Int, role: String) -> Bool {
+        state.company(companyID).map { JobAds.waits($0).contains { $0["role"].string == role } } ?? false
     }
 
     func cityStaffHeads() -> [CityStaffHeads] {

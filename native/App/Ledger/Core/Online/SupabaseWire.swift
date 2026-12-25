@@ -122,7 +122,7 @@ enum SupabaseWire {
         case "zone_refused", "not_built", "still_building": return .rejected(hint.isEmpty ? "The town rules do not allow this." : hint)
         case "not_live", "auction_low", "auction_cash", "too_low", "already_leading", "market_refund", "listing_closed", "offer_expired", "not_enough_gold", "rate_limited",
              "other_device", "save_conflict", "changed_meanwhile", "gone", "message_rejected", "not_your_thread",
-             "company_band", "bid_too_low", "bid_limit", "bid_age", "same_device", "pair_limit", "sales_limit", "just_bought", "company_listed", "frozen", "hidden_debt", "value_not_backed", "no_value", "company_has_bids", "company_jump", "company_invalid", "round_limit":
+             "company_band", "bid_too_low", "bid_limit", "bid_age", "same_device", "pair_limit", "sales_limit", "just_bought", "company_listed", "frozen", "hidden_debt", "value_not_backed", "no_value", "company_has_bids", "company_jump", "company_invalid", "round_limit", "buyer_cannot_pay":
             return .rejected(ConflictVoice.voice(serverKey: key, amount: amount, context: .none).text)
         case _ where LookMarketWords.problems[key] != nil: return .rejected(LookMarketWords.problems[key] ?? key)
         case "text_not_allowed": return .rejected("Those words are not allowed. Change them and try again.")
@@ -183,6 +183,7 @@ enum SupabaseWire {
         case "has_bids": return .rejected("Someone has bid, so the listing cannot be taken back.")
         case "already_listed": return .rejected("This is already on offer.")
         case "gift_limit": return .rejected("You have already sent a gift today.")
+        case "item_held": return .rejected("Items from a recent App Store purchase can be sent or sold after a week.")
         case "link_account": return .linkAccount
         case "apple_required": return .appleRequired
         case "attest_required", "attest_unknown_key", "attest_replay": return .deviceNotVerified

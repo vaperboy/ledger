@@ -133,6 +133,7 @@ struct GroupHome: View {
                 decisions(sum, look)
                 rows(sum, look)
             }
+            YearTrophyStrip()
             PartnerSharesSection(part: .decisions)
         }
     }
@@ -388,7 +389,7 @@ struct GroupResultsPage: View {
             HStack(alignment: .top, spacing: MB.Space.l) { figures(sum, look) }
             VStack(alignment: .leading, spacing: MB.Space.m) { figures(sum, look) }
         }
-        .padding(MB.Space.l)
+        .padding(MB.Space.card)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.tile))
         .accessibilityElement(children: .contain)

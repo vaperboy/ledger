@@ -112,7 +112,7 @@ struct LoanDetailSheet: View {
                             .scaleEffect(1 + hold * 0.02)
                     }
                 }
-                MBRollingFigure(value: paidOff ? 0 : s.balance, currency: s.currency, role: .heroFigure, kind: .cost)
+                BankBigFigure(amount: paidOff ? 0 : s.balance, currency: s.currency)
                 Text(s.principal > 0 ? "left to pay of " + s.currency.amount(s.principal) : "left to pay").mbText(.caption)
             }
             .frame(maxWidth: .infinity)
@@ -140,6 +140,7 @@ struct LoanDetailSheet: View {
 
     private func term(_ title: String, _ value: String, subtitle: String? = nil, color: Color = MB.ink) -> some View {
         MBRow(title: title, subtitle: subtitle) { Text(value).mbText(.body, color: color) }
+            .frame(minHeight: BankMetrics.rowHeight)
     }
 
     private func terms(_ s: LoanDetailSummary) -> some View {

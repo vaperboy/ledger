@@ -402,7 +402,7 @@ private struct WhyTheyLeftSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(alignment: .firstTextBaseline) {
-                Text(leaving.total == 0 ? "Why some left" : "Why some left " + (leaving.today ? "today" : "last week")).mbText(.name)
+                Text(leaving.total == 0 ? "Why some left" : "Why some left " + (leaving.today ? "today" : "in the last 7 days")).mbText(.name)
                 Spacer(minLength: MB.Space.s)
                 if leaving.total > 0 {
                     Text(Figures.counted(leaving.total, "person", "people")).mbText(.caption, color: MB.inkSoft)
@@ -420,8 +420,8 @@ private struct WhyTheyLeftSection: View {
 
     private func note(_ kind: LostCause.Kind) -> String? {
         if leaving.today {
-            if kind == .queue { return lost.queueLastWeek > 0 ? "\(lost.queueLastWeek) last week" : nil }
-            return lost.soldOutLastWeek > 0 ? "\(lost.soldOutLastWeek) last week" : nil
+            if kind == .queue { return lost.queueLastWeek > 0 ? "\(lost.queueLastWeek) in the last 7 days" : nil }
+            return lost.soldOutLastWeek > 0 ? "\(lost.soldOutLastWeek) in the last 7 days" : nil
         }
         if kind == .queue || kind == .staff { return lost.queueToday > 0 ? "\(lost.queueToday) today" : nil }
         guard kind == .soldOut else { return nil }
@@ -468,7 +468,7 @@ private struct CustomerSalesCard: View {
                     Text(caption).mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer()
-                Text(weeks.last.map { currency.compact($0) + " last week" } ?? "No sales yet").mbText(.caption, color: MB.inkSoft)
+                Text(weeks.last.map { currency.compact($0) + " in the last 7 days" } ?? "No sales yet").mbText(.caption, color: MB.inkSoft)
             }
             if weeks.count >= 2 { MBSparkline(points: weeks, spoken: title + " sales by week").frame(height: 40) }
         }

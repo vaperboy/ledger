@@ -89,10 +89,7 @@ struct CompanyClub: View {
         let c: FootballModel.Summary = s.club
         let tier: String = c.division == 1 ? "Top flight" : "Second tier"
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBArt(.file("club.stadium"), contentMode: .fit)
-                .frame(maxWidth: .infinity)
-                .frame(height: 200)
-                .accessibilityHidden(true)
+            CompanyPageArt(height: 240) { MBArt(.file("club.stadium"), contentMode: .fit) }
             Text("\(c.leagueName) \u{00B7} season \(c.season) \u{00B7} \(tier)").mbText(.overline, color: MB.inkSoft)
             Text(ClubSummary.headline(position: c.position, played: c.played, weeksAway: s.next?.weeksAway, opponentPosition: s.next?.opponentPosition ?? 0))
                 .mbText(.pageTitle, color: MB.ink)

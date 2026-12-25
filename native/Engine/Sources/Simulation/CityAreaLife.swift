@@ -208,9 +208,7 @@ extension GameState {
 
     func areaView(countryCode: String, cityID: String, engine: GameEngine) -> CityAreaView? {
         let key = countryCode + "." + cityID
-        guard let base = CityTownCache.shared.town(key, make: {
-            engine.cityBaseRead(cityID: cityID, countryCode: countryCode).map(CityFootfall.town)
-        }) else { return nil }
+        guard let base = cityTown(key, engine: engine) else { return nil }
         var read = base.read
         var holders: [String: CityHolder] = [:]
         for (place, trade) in cityNeighbours(key) {

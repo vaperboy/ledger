@@ -23,6 +23,24 @@ public struct CityStaffFlat: Equatable, Sendable, Identifiable {
     public var id: String { placeID }
 }
 
+public struct CityFlatOffer: Equatable, Sendable, Identifiable {
+    public var placeID: String
+    public var address: String
+    public var room: Int
+    public var taken: Int
+    public var minutes: Int
+    public var rent: Double
+    public var savedPercent: Int
+
+    public var id: String { placeID }
+    public var isFull: Bool { taken >= room }
+}
+
+public struct CityHireFlats: Equatable, Sendable {
+    public var awayMinutes: Int
+    public var offers: [CityFlatOffer]
+}
+
 extension CityTownView {
     func place(_ id: String) -> CityPlace? { town.index[id].map { read.places[$0].place } }
 
@@ -153,6 +171,8 @@ public struct CityReachRead: Equatable, Sendable {
     public var address: String
     public var homes: Int
     public var shops: Int
+
+    public static var gridRadius: Double { Double(minutes * PeopleTuning.bundled.staff.walkPerMinute) / Double(CityPlace.cellM2).squareRoot() }
 }
 
 public struct CityStaffingRead: Equatable, Sendable {
@@ -245,6 +265,48 @@ public extension GameEngine {
                     ? CityStaffFlat(placeID: place.id, address: place.address, room: place.residents(), taken: living.filter { $0 == place.id }.count) : nil
             }
         }.sorted { $0.placeID < $1.placeID }
+    }
+
+    func cityApplicantMinutes(companyID: Int, personIDs: [Int]) -> [Int: Int] {
+        guard !personIDs.isEmpty, let record = state.premisesRecord(ofBusiness: companyID), let placeID = state.cityPlaceID(of: record.ref),
+              let view = cityView(ofPlace: placeID) else { return [:] }
+        let homes = view.homes(view.houses.compactMap { house in view.map.distance(house.id, placeID).map { (place: house, distance: $0) } })
+        let tram = state.hasTramStop(near: placeID, view: view)
+        var found: [Int: Int] = [:]
+        for id in personIDs {
+            let wage = state.people[id]?.askingMonthlyWage ?? 0
+            found[id] = CityStaffHomes.home(staffKey: "\(companyID).\(id)", monthlyWage: wage, homes: homes, tramStop: tram)?.minutes
+        }
+        return found
+    }
+
+    func cityHireFlats(companyID: Int, personID: Int) -> CityHireFlats? {
+        guard let record = state.premisesRecord(ofBusiness: companyID), let placeID = state.cityPlaceID(of: record.ref),
+              let view = cityView(ofPlace: placeID), let ask = applicantAskPreview(personID: personID, companyID: companyID)?.ask else { return nil }
+        let homes = view.homes(view.houses.compactMap { house in view.map.distance(house.id, placeID).map { (place: house, distance: $0) } })
+        let tram = state.hasTramStop(near: placeID, view: view)
+        let key = "\(companyID).\(personID)"
+        guard let away = CityStaffHomes.home(staffKey: key, monthlyWage: ask, homes: homes, tramStop: tram) else { return nil }
+        let rules = PeopleTuning.bundled.staff
+        let offers = cityStaffFlats(companyID: companyID).compactMap { (flat: CityStaffFlat) -> CityFlatOffer? in
+            guard var home = homes.first(where: { $0.placeID == flat.placeID }) else { return nil }
+            let rent = home.rentPerPerson
+            home.rentPerPerson = 0
+            guard let living = CityStaffHomes.home(staffKey: key, monthlyWage: ask, homes: homes, staffFlat: home, tramStop: tram) else { return nil }
+            return CityFlatOffer(placeID: flat.placeID, address: flat.address, room: flat.room, taken: flat.taken, minutes: living.minutes, rent: rent,
+                                 savedPercent: min(rules.mostPercent, max(0, away.askPercent - living.askPercent) + rules.flatPerkPercent))
+        }
+        return CityHireFlats(awayMinutes: away.minutes, offers: offers)
+    }
+
+    func hireTerms(_ terms: Hiring.Terms, withFlat placeID: String?, companyID: Int, personID: Int) -> Hiring.Terms {
+        var next = terms
+        next.staffFlat = nil
+        next.flatPercent = 0
+        guard let placeID, let offer = cityHireFlats(companyID: companyID, personID: personID)?.offers.first(where: { $0.placeID == placeID }) else { return next }
+        next.staffFlat = placeID
+        next.flatPercent = offer.savedPercent
+        return next
     }
 
     @discardableResult

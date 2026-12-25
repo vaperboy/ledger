@@ -421,6 +421,7 @@ public enum PlayerInventory {
         if luxuryKind(it.category) == nil { return "Homes and estates are not sold through the Marketplace." }
         if x["co"].int != 0 { return "A company owns it. Sell it from the company." }
         if x["use"].string == "museum" && x["until"].int > s.week { return "It is on loan to a museum." }
+        if !x["lent"].isNull { return "It is lent to a friend's museum." }
         if items(s).count >= maxItems { return "Your inventory is full." }
         return nil
     }

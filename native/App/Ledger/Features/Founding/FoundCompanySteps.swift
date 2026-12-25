@@ -132,7 +132,7 @@ extension FoundCompanyScreen {
     @ViewBuilder var placeStep: some View {
         if let s = summary, let plan = s.plan, trade != nil {
             MBScroll {
-                Text("Pick a place").mbText(.cardTitle).frame(maxWidth: .infinity, alignment: .leading)
+                Text(picksPlace ? "Pick a place" : "Where you work").mbText(.cardTitle).frame(maxWidth: .infinity, alignment: .leading)
                 cityChip("City: \(s.cityName)").frame(maxWidth: .infinity, alignment: .leading)
                 SalesChannelPicker(tradeID: draft.tradeID, channel: Binding(get: { draft.choices.channel ?? .consumers }, set: { draft.choices.channel = $0 }))
                 FoundingPlaceStep(plan: plan, currency: s.currency, refusal: s.placeRefusal, rentIndex: rentBinding(plan), buying: buyBinding(plan))
@@ -194,7 +194,7 @@ extension FoundCompanyScreen {
                 }
                 if plan.estimate.stock > 0 { stockCard(plan) }
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Opens with").mbText(.body, color: MB.inkSoft)
+                    Text(plan.firstRun == nil ? "Opens with" : "You pay from your savings").mbText(.body, color: MB.inkSoft)
                     Spacer(minLength: MB.Space.s)
                     MBMoney(amount: plan.payToday, currency: s.currency, role: .cardFigure, kind: .cost)
                 }

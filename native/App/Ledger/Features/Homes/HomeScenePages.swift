@@ -198,8 +198,8 @@ struct HomeGarageScenePage: View {
         MBScroll {
             if let read = s?.read {
                 scene(read)
-                driveway(read)
                 if !bare { panel(read) }
+                driveway(read)
             } else {
                 MBEmptyState.nothingFound(title: HomeRefusal.notOwned.message)
             }
@@ -298,7 +298,8 @@ struct HomeGarageScenePage: View {
                 break
             }
         }
-        .buttonStyle(MBQuietButtonStyle(textOnly: true))
+        .buttonStyle(MBQuietButtonStyle())
+        .fixedSize()
         .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
     }
 
@@ -337,6 +338,7 @@ struct HomeGarageScenePage: View {
             }
         }
         if let chosen = preview, chosen != read.look {
+            HomePair {
             Button("Undo") { preview = nil }.buttonStyle(MBSecondaryButtonStyle())
             Button(read.prices[chosen].map { "Buy for " + $0 } ?? "Use this") {
                 if case .failure(let why)? = store.act({ (e: inout GameEngine) -> Result<Void, HomeRefusal> in e.setGarageLook(chosen, in: homeKey) }) {
@@ -349,6 +351,7 @@ struct HomeGarageScenePage: View {
             }
             .buttonStyle(MBPrimaryButtonStyle())
             .accessibilityIdentifier("garage-look-buy")
+            }
         }
     }
 }

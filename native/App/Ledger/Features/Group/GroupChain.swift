@@ -68,11 +68,17 @@ struct ChainDrawing: Equatable {
             edge("gap-" + worst.id, "co-\(end.id)", worst.name.lowercased(), .gap)
         }
         return ChainDrawing(top: top.values.sorted { (a: Box, b: Box) -> Bool in a.id < b.id },
-                            middle: Array(middle.values.sorted { (a: Box, b: Box) -> Bool in a.id < b.id }.prefix(3)),
+                            middle: shownMakers(Array(middle.values)),
                             bottom: Box(id: "co-\(end.id)", title: end.name, detail: "your company", tradeID: end.tradeID, gap: false),
                             edges: labels.keys.sorted().compactMap { (key: String) -> Edge? in
                                 labels[key].map { held in Edge(id: key, from: held.from, to: held.to, label: listed(held.words), state: held.state) }
                             })
+    }
+
+    static func shownMakers(_ boxes: [Box]) -> [Box] {
+        let gaps: [Box] = boxes.filter { (b: Box) -> Bool in b.gap }
+        let own: [Box] = boxes.filter { (b: Box) -> Bool in !b.gap }.sorted { (a: Box, b: Box) -> Bool in a.id < b.id }
+        return Array(own.prefix(max(0, 3 - gaps.count))) + gaps
     }
 
     static func biggestGap(_ node: ChainNodeRead) -> ChainNeedRead? {
@@ -368,6 +374,7 @@ struct GroupChainGapPage: View {
     var good: GoodID
     @State private var way: Way = .make
     @State private var showDeals = false
+    @State private var terms: ChainSupplyTerms?
 
     var body: some View {
         let look: PlayerLook = PlayerLook.current(store)
@@ -388,6 +395,7 @@ struct GroupChainGapPage: View {
             }
         }
         .navigationDestination(isPresented: $showDeals) { SupplyDealsScreen() }
+        .navigationDestination(item: $terms) { (t: ChainSupplyTerms) in ChainSupplyContractPage(terms: t) }
     }
 
     private func subtitle(_ gap: ChainGapRead) -> String {
@@ -483,7 +491,7 @@ struct GroupChainGapPage: View {
                 }
                 extra()
             }
-            .padding(MB.Space.l)
+            .padding(MB.Space.card)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.tile))
             .overlay(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).strokeBorder(on ? look.accent : Color.clear, lineWidth: 1.5))
@@ -517,16 +525,7 @@ struct GroupChainGapPage: View {
         case .buy: store.openApp(.marketplace)
         case .deal:
             guard let deal = gap.deal else { showDeals = true; return }
-            guard let choice = store.act({ (e: inout GameEngine) -> SupplierChoice in e.supplierChoose(companyID: companyID, good: good, sellerID: deal.sellerID) }) else { return }
-            switch choice {
-            case .signed:
-                MBHaptics.play(.sealThud)
-                store.show("\(deal.sellerName) now sends it every week.", tone: "good")
-                dismiss()
-            case .refused(let why):
-                MBHaptics.play(.refuse)
-                store.show(why, tone: "warn")
-            }
+            terms = ChainSupplyTerms(companyID: companyID, good: good, buyerName: gap.buyerName, goodName: gap.name, deal: deal)
         case .make:
             guard let site = gap.sites.first else { store.push(.newCompany); return }
             guard let result = store.act({ (e: inout GameEngine) -> ChainCloseResult in e.closeChainGap(recipeID: gap.recipeID, site: site) }) else { return }
