@@ -73,7 +73,13 @@ private struct MarketShelves {
     let rest: [MarketItem]
 }
 
+private final class MarketShelfBox {
+    var held: (key: String, shelves: MarketShelves)?
+}
+
 struct MarketplaceApp: View {
+    @State private var shelfBox = MarketShelfBox()
+    @State private var playersStamp = 0
     @Environment(\.mbTabActive) private var tabActive
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
@@ -228,6 +234,7 @@ struct MarketplaceApp: View {
     private func recomputePlayers() {
         guard let e = store.engine else { return }
         playerItems = MarketBrowse.playerItems(players.listings, e, now: Date().timeIntervalSince1970)
+        playersStamp &+= 1
     }
 
     static func shoppers(_ e: GameEngine) -> [Company] {
@@ -421,10 +428,19 @@ struct MarketplaceApp: View {
     @ViewBuilder private var browsePage: some View {
         let code: String = browsedCountry
         if let summary = store.summary("mk.browse.\(code)", { MarketEngineSummary.make($0, countryCode: code) }) {
-            browseScroll(shelves: browseShelves(summary.items + playerItems))
+            browseScroll(shelves: heldShelves(summary.items, code: code))
         } else {
             skeleton
         }
+    }
+
+    private func heldShelves(_ items: [MarketItem], code: String) -> MarketShelves {
+        let scope: String = "\(store.revision)|\(code)|\(playersStamp)|\(String(describing: focus))|\(String(describing: category))"
+        let key: String = scope + "|\(recentOnly)|\(onlineOnly)|\(dealsOnly)|\(sort.rawValue)|\(query)"
+        if let held = shelfBox.held, held.key == key { return held.shelves }
+        let made: MarketShelves = browseShelves(items + playerItems)
+        shelfBox.held = (key, made)
+        return made
     }
 
     private func browseShelves(_ all: [MarketItem]) -> MarketShelves {

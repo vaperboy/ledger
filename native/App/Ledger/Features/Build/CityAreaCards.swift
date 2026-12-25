@@ -72,9 +72,10 @@ struct CityAreaNotices: View {
 
     var body: some View {
         if let read = summary.read {
-            let rising: [CityRisingStreet] = store.engine?.cityRising(in: read) ?? []
-            let notices: [CityStreetNotice] = store.engine?.cityStreetNotices(in: read) ?? []
-            let weather: [CityWeatherRow] = store.engine?.cityWeatherRows(cityID: read.cityID, countryCode: read.countryCode) ?? []
+            let stamp: String = "\(read.countryCode).\(read.cityID).\(CityShared.shared.revision)"
+            let rising: [CityRisingStreet] = store.memo("area.rising." + stamp) { $0.cityRising(in: read) } ?? []
+            let notices: [CityStreetNotice] = store.memo("area.notices." + stamp) { $0.cityStreetNotices(in: read) } ?? []
+            let weather: [CityWeatherRow] = store.memo("area.weather." + stamp) { $0.cityWeatherRows(cityID: read.cityID, countryCode: read.countryCode) } ?? []
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 switch open {
                 case .week?: week(read, rows: weather)
