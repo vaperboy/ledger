@@ -89,6 +89,14 @@ public extension GameEngine {
         return answer(messageID: messageID, option: 0)
     }
 
+    @discardableResult
+    mutating func giveManagerHelp(companyID: Int, kind: ManagerHelp.Kind) -> Bool {
+        var done = false
+        update { s, d, _ in done = ManagerModel.giveHelp(&s, companyID: companyID, kind: kind, data: d) }
+        if done { markOwnerAction(companyID) }
+        return done
+    }
+
     func managerDesk(companyID: Int) -> ManagerDesk? { ManagerModel.desk(state, companyID: companyID, data: data) }
 
     mutating func searchAssistants(companyID: Int) -> [Person]? {

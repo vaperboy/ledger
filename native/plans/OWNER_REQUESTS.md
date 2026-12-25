@@ -1040,3 +1040,6 @@ Branch claude/w-q-redtests (not on main, app not compiled, the six tests not run
 - `testEveryTradeGoodAndMaterialHasAPicture`: the goods' own pictures were already in the app; the list the test and the market read now includes them. No new art needed.
 - `testEveryLibraryEventHasAFamilyIcon`: the 57 events of the newer trades have a family icon.
 - `testHomeFits`: where the Home header does not fit (320 points), the change-background button is left out; "Change your look" in the profile still opens it.
+## 25 Dec: game-rule faults from the owner's screenshots
+On claude/w-r-manager-prices (engine tests run, app not compiled, in no build).
+- [IMG_3904] Manager behind target offered nothing: the page now offers more money, more time and an easier target, each with a real effect, plus Change targets and budget.
