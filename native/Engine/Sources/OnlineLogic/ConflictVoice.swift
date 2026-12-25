@@ -116,7 +116,7 @@ public enum ConflictVoice {
         case "sales_limit":
             return v("Three company sales a week is the limit.", refetch: true)
         case "just_bought":
-            return v("You just bought this company. Sell it after 14 game days.", refetch: true)
+            return v("You just bought this company. Sell it after two days.", refetch: true)
         case "company_listed":
             return v("Part of this company is listed elsewhere. Take that down first.", refetch: true)
         case "frozen":

@@ -48,6 +48,7 @@ enum AppRequest: Equatable {
     case world(WorldSection)
     case stats
     case marketHomes
+    case marketLook(String)
     case marketMode(MarketMode)
     case privateOffers
 
@@ -1145,6 +1146,14 @@ final class GameStore {
     func openHouse(_ key: String? = nil) { push(houseRoute(key), hereWhenLocked: true) }
 
     func openMarketHomes() { openApp(.marketplace, tab: .buy, request: .marketHomes) }
+
+    func openMarketLook(_ look: String) { openApp(.marketplace, tab: .buy, request: .marketLook(look)) }
+
+    func takeMarketLookRequest() -> String? {
+        guard case .marketLook(let look)? = appRequest else { return nil }
+        appRequest = nil
+        return look
+    }
 
     func takeMarketHomesRequest() -> Bool {
         guard case .marketHomes? = appRequest else { return false }

@@ -1,5 +1,9 @@
 {
  "about": "The full cosmetics catalogue except the Season Pass rewards (those are in season/season_N.json). kind: outfit, face, hair, skin, backdrop, namePlate, richListFlair or tradePlate. rarity: common, rare, epic, legendary. source: store (sold for gold and dropped by boxes), box (only from boxes), collection (reward for finishing a collection), plan (given by a Ledger plan), gift (given by the Ledger team, never dropped or sold), free (owned from the start: a small starter set and every skin tone), mission (common loot that now and then drops with a mission reward; accounts that had them free keep them), level (value = player level), rank (value = rank number), goal (value = career goal id). theme: optional look theme id from themes/item_themes.json; a theme whose season has not started is hidden everywhere. founderEdition and bound: optional true. art: the art slot name for the picture, drawn as a placeholder until the file exists. style / motion: how a plate or flair looks. retired: items no longer given out; they stay here so saves that own them still load. Store prices are in pricing/prices.json (by rarity); legendary items are box-only.",
+ "trade": {
+  "sources": ["store", "box", "event"],
+  "kinds": ["outfit", "hair", "backdrop", "richListFlair", "tradePlate", "bankCard", "screenBackground", "buildingStyle"]
+ },
  "cosmetics": [
   {"id": "outfit.shirt", "kind": "outfit", "title": "Shirt", "detail": "A plain button shirt.", "rarity": "common", "source": "free", "colors": ["6F8FB5", "F1EBDD"], "art": "avatar.body.shirt", "group": "casual"},
   {"id": "outfit.polo", "kind": "outfit", "title": "Polo", "detail": "A soft green polo.", "rarity": "common", "source": "free", "colors": ["5E8C74", "E6E0D0"], "art": "avatar.body.polo", "group": "casual"},

@@ -156,6 +156,7 @@ struct CosmeticTryOn: View {
     private var panel: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             headline
+            if owned { LookSellLink(look: r.id, close: close) }
             if !related.isEmpty { relatedRow }
         }
         .padding(.horizontal, MBStoreTone.side)

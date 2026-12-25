@@ -1,0 +1,62 @@
+import SwiftUI
+import UIKit
+import Simulation
+
+struct CityJobPin: Equatable {
+    var placeID: String
+    var text: String
+    var government: Bool
+
+    static func pins(_ jobs: [CityServiceJob]) -> [CityJobPin] {
+        jobs.map { (j: CityServiceJob) -> CityJobPin in
+            CityJobPin(placeID: j.placeID, text: j.government ? "Town job" : CityServiceReads.jobName(j.kind), government: j.government)
+        }
+    }
+}
+
+private struct CityJobPinLabel: View {
+    var pin: CityJobPin
+
+    var body: some View {
+        HStack(spacing: MB.Space.xs) {
+            MBIconView(.wrench, size: MB.Icon.s, color: MB.brass)
+            Text(pin.text).mbText(.pill, color: MB.ink)
+        }
+        .padding(.horizontal, MB.Space.m)
+        .padding(.vertical, MB.Space.snug)
+        .background(Capsule().fill(MB.cardTop))
+        .overlay(Capsule().strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.hair))
+    }
+}
+
+final class CityJobPinLayer: UIView {
+    private var shown: [CityJobPin] = []
+    private var serial = -1
+    private var views: [(placeID: String, view: UIImageView)] = []
+
+    func show(_ pins: [CityJobPin], scene: CityMapScene) {
+        if pins == shown && serial == scene.serial { return }
+        shown = pins
+        serial = scene.serial
+        for held in views { held.view.removeFromSuperview() }
+        views = []
+        for pin in pins {
+            guard let centre = scene.centre(pin.placeID) else { continue }
+            let renderer = ImageRenderer(content: CityJobPinLabel(pin: pin))
+            renderer.scale = UIScreen.main.scale
+            guard let image = renderer.uiImage else { continue }
+            let view = UIImageView(image: image)
+            view.center = centre
+            view.isAccessibilityElement = true
+            view.accessibilityLabel = pin.text
+            view.accessibilityIdentifier = "city-job-pin"
+            addSubview(view)
+            views.append((placeID: pin.placeID, view: view))
+        }
+    }
+
+    func settle(zoom: CGFloat) {
+        let scale = 1 / max(zoom, 0.2)
+        for held in views { held.view.transform = CGAffineTransform(scaleX: scale, y: scale) }
+    }
+}

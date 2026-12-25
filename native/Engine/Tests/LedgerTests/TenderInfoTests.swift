@@ -61,7 +61,7 @@ final class TenderInfoTests: XCTestCase {
     func testDevelopmentOutlookCountsLandBuildingAndLoan() throws {
         var e = try ScenarioTests.engine()
         let id = ScenarioTests.start(&e, "realdev")
-        e.update { s, _, _ in s.cash += 1_000_000_000 }
+        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
         XCTAssertEqual(e.startDevelopment(companyID: id, size: 0.4, financed: false), .started)
         let p = try XCTUnwrap(e.projectBoard(companyID: id)?.developments.first)
         let o = try XCTUnwrap(e.developmentOutlook(companyID: id, projectID: p.id))

@@ -104,6 +104,8 @@ create table private.trade_exports (
 );
 create index trade_exports_user on private.trade_exports (user_id, good, created_at);
 create index trade_exports_market on private.trade_exports (to_country, good, created_at);
+create index trade_exports_origin on private.trade_exports (from_country);
+create index trade_exports_good on private.trade_exports (good);
 
 alter table private.trade_countries enable row level security;
 alter table private.trade_goods enable row level security;

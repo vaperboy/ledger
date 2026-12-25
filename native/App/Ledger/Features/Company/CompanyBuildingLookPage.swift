@@ -256,7 +256,15 @@ struct CompanyBuildingLookPage: View {
         let title: String = owned ? "Use it" : locked ? BuildingLookText.fromBoxes : BuildingLookText.buy(slot, special: special, price: shownPrice)
         VStack(spacing: MB.Space.s) {
             if read.rented && !owned {
-                Text(BuildingLookText.stays).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text("Upgrades stay with the landlord").mbText(.bodyStrong, color: MB.caution)
+                    Text(BuildingLookText.stays).mbText(.caption, color: MB.ink)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(MB.Space.m)
+                .mbCard()
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("building-look-stays")
             }
             if short {
                 Text("Not enough cash.").mbText(.caption, color: MB.caution)
