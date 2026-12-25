@@ -846,7 +846,8 @@
   },
   "Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup)": {
    "migrations": [
-    "0502_warehouse_floor_area.sql"
+    "0502_warehouse_floor_area.sql",
+    "0543_supply_real_days.sql"
    ]
   },
   "Chains (more locations)": {
