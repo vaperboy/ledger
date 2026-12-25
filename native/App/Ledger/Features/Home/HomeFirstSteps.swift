@@ -200,7 +200,7 @@ struct HomeFirstSteps: View {
             .accessibilityIdentifier("home-first-steps-toggle")
             HStack(spacing: MB.Space.xs) {
                 ForEach(Array(summary.lines.enumerated()), id: \.offset) { (i: Int, _: FirstSteps.Line) in
-                    Capsule().fill(i < summary.doneCount ? look.accent : MB.inkFaint.opacity(0.4)).frame(height: 6)
+                    Capsule().fill(i < summary.doneCount ? look.accent : look.tile).frame(height: 6)
                 }
             }
             .accessibilityHidden(true)
