@@ -23,6 +23,12 @@ public struct MarketAttachTarget: Equatable, Sendable, Identifiable {
     public var name: String
 }
 
+public struct MarketWorkingMachines: Equatable, Sendable {
+    public var count: Int
+    public var companyIDs: [Int]
+    public var companyNames: [String]
+}
+
 public struct MarketSellableGood: Equatable, Sendable, Identifiable {
     public var good: GoodID
     public var name: String
@@ -139,6 +145,22 @@ public extension GameEngine {
             return MarketOwnedMachine(ref: record.ref, name: catalog.modelName(key.rawValue), isVehicle: record.ref.kind == .vehicle, ageYears: age, state: machineState,
                                       band: band, block: block, attachTargets: marketAttachTargets(modelKey: key.rawValue, isVehicle: record.ref.kind == .vehicle))
         }.sorted { ($0.stateOrder, $0.name, $0.id) < ($1.stateOrder, $1.name, $1.id) }
+    }
+
+    func marketWorkingMachines() -> MarketWorkingMachines {
+        let today = state.marketToday
+        let records = state.holdings.held(by: state.playerOwner, kind: .equipment) + state.holdings.held(by: state.playerOwner, kind: .vehicle)
+        var result = MarketWorkingMachines(count: 0, companyIDs: [], companyNames: [])
+        for record in records.sorted(by: { $0.ref.id < $1.ref.id }) {
+            guard state.marketMachineKey(record.ref) != nil, (record.detail[MarketHoldingDetail.arrival]?.int ?? 0) <= today, let businessID = record.usedBy,
+                  let company = state.company(businessID) else { continue }
+            result.count += 1
+            if !result.companyIDs.contains(businessID) {
+                result.companyIDs.append(businessID)
+                result.companyNames.append(company.name)
+            }
+        }
+        return result
     }
 
     func spareMachines(forCompany companyID: Int) -> [MarketOwnedMachine] {

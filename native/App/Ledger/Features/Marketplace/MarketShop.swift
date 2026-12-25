@@ -37,20 +37,10 @@ struct MarketShopBlock: View {
     let shop: () -> Void
 
     var body: some View {
-        HStack(spacing: MB.Space.m) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Shopping for " + summary.companyName).marketType(12, 400, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                Text(summary.needs.count == 1 ? "1 thing to buy" : "\(summary.needs.count) things to buy")
-                    .marketSerif(22)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            Button("Shop", action: shop)
-                .buttonStyle(MBPrimaryButtonStyle(size: .compact))
-                .mbFixedUnlessLarge()
-                .accessibilityLabel("Shop what you need")
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            MarketPageTitle(title: summary.needs.count == 1 ? "1 thing to buy" : "\(summary.needs.count) things to buy", line: "For " + summary.companyName + ".")
+            Button("Shop what you need", action: shop)
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("mk-shop")
         }
     }

@@ -54,17 +54,6 @@ struct MarketDeal: Codable, Equatable, Identifiable, Sendable {
 
     var isOpen: Bool { status == "pending" || status == "discussing" }
     var isBuyer: Bool { role == "buyer" }
-    var statusText: String {
-        switch status {
-        case "pending": return isBuyer ? "Waiting for \(otherName)" : "Waiting for you"
-        case "discussing": return isBuyer ? "\(otherName) made you a price" : "Waiting for \(otherName)"
-        case "accepted": return "Done"
-        case "declined": return "Declined"
-        case "withdrawn": return "Withdrawn"
-        case "expired": return "Expired"
-        default: return "Closed"
-        }
-    }
 }
 
 struct MarketResult: Decodable, Equatable, Sendable {

@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 80 (tabs 5, phone apps 11, systems 60, screens 4).
 - Features with no files: 2.
-- Files read: app 1045, engine 1066, tours 87, migrations 318, server functions 12, SQL tests 219.
+- Files read: app 1051, engine 1068, tours 87, migrations 318, server functions 12, SQL tests 219.
 - Shared infrastructure files (design system, core, test kits; not a feature): 360.
 - Orphans (match no feature and no shared group): 0.
 
@@ -24,7 +24,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
 | Invest (market) | phone app | 18 | 0 | 2 | 3 |
 | Luxury | phone app | 5 | 2 | 0 | 1 |
-| Marketplace | phone app | 36 | 33 | 39 | 3 |
+| Marketplace | phone app | 41 | 35 | 39 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
 | Rankings | phone app | 16 | 0 | 14 | 1 |
 | Inbox | phone app | 19 | 0 | 1 | 3 |
@@ -81,7 +81,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Trophies, collections, artifacts | system | 6 | 3 | 3 | 1 |
 | Friends, player groups | system | 24 | 12 | 12 | 2 |
 | Selling a company | system | 2 | 1 | 7 | 2 |
-| Deal chat | system | 1 | 0 | 2 | 0 |
+| Deal chat | system | 2 | 0 | 2 | 0 |
 | Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 | system | 1 | 1 | 5 | 0 |
 | Cloud backups, the one saved game | system | 1 | 10 | 5 | 0 |
 | Account, delete account, export | system | 8 | 1 | 14 | 0 |
@@ -184,13 +184,13 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: MarketPayments, MarketplaceBridge
   - `A:Core/Online/`: MarketplaceService, MockMarketplace, PlayerDealsService, PlayerMarketGateway, PlayerMarketService, SupabaseMarketplace
   - `A:Core/Online/Sim/`: FakeSupabase, NetSim, SimTokens
-  - `A:Features/Marketplace/`: ClosingSalePages, MarketCards, MarketChrome, MarketFilterSheet, MarketItems, MarketListingPage, MarketMineOrder, MarketModelPictures, MarketMyListings, MarketShop, MarketStripLoader, MarketStripPlaces, MarketStripReads, MarketThumbs, MarketplaceApp, MarketplaceMoves, MarketplacePlayers, MaterialsViews, PlaceListingPage, TradeKit, TradeListingEditor, TradeMachinesSection, TradeSellPicker, TradeSummaries
+  - `A:Features/Marketplace/`: ClosingSalePages, DealPages, ItemPages, MarketCards, MarketChrome, MarketFilterSheet, MarketItems, MarketKit, MarketListingPage, MarketMineOrder, MarketModelPictures, MarketMyListings, MarketShop, MarketStripLoader, MarketStripPlaces, MarketStripReads, MarketThumbs, MarketplaceApp, MarketplaceMoves, MarketplacePlayers, MaterialsViews, PlaceListingPage, PlayerListingPage, SellPages, SellerTalkPage, TradeKit, TradeListingEditor, TradeSellPicker, TradeSummaries
   - `A:Features/Phone/`: BrandKit
 - Engine rules:
-  - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketSearch, MarketState, ModelKey, MoneyMove, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice
+  - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, CounterPrice, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketSearch, MarketState, ModelKey, MoneyMove, PlayerDealClock, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice
 - Server migrations: 0003_supply_market, 0019_supply_settlements_progress, 0023_fake_players_supply_notices, 0031_supply_players, 0043_supply_open, 0064_player_company_sales, 0073_sales_desk, 0077_supply_offers, 0093_supply_open_ended, 0096_desk_personas, 0097_supply_ask_parties, 0098_player_market_tables, 0099_player_market_numbers, 0100_player_market_helpers, 0101_player_market_listings, 0102_player_market_buy, 0103_player_market_leases, 0104_player_market_base_prices, 0105_player_market_server_reference, 0106_player_market_used_numbers, 0107_player_market_used_reference, 0109_market_listing_needs_holdings, 0117_player_market_reads, 0118_player_market_write_ops, 0132_market_wallet_holdings, 0134_server_rent_clock, 0176_player_business_sales_in_marketplace, 0189_wallet_amounts_are_game_money, 0205_market_item_prices, 0250_homes, 0256_place_sales, 0257_forced_and_sealed_sales, 0304_together_social, 0354_together_phone_reads, 0404_market_buyer_pays, 0405_market_one_asset_once, 0406_market_listing_privacy, 0520_rent_by_game_month, 0530_listed_goods_are_held_back
 - Server SQL tests: business_sales_marketplace, cheat_follow_machine_model, cheat_market_listing_privacy, cheat_market_same_asset_twice, cheat_market_unpaid_deal, desk_personas, listed_goods_held_back, market_averages, market_holdings_guard, market_item_prices, player_market_app_ops, player_market_base_prices, player_market_buy, player_market_leases, player_market_listings, player_market_security, player_market_used, sales_desk, supply_ask_parties, supply_offers, supply_open_ended, wallet_game_money
-- Tours: FeatureToursMarket, FeatureToursTests, FeatureToursFlows
+- Tours: FeatureToursMarket, FeatureToursFlows, FeatureToursTests
 
 ### AirStay (phone app)
 - Screens and app logic:
@@ -662,7 +662,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Deal chat (system)
 - Screens and app logic:
-  - `A:Features/Marketplace/`: DealChatHost
+  - `A:Features/Marketplace/`: DealChatHost, PlayerDealPage
 - Server migrations: 0070_chat_presence, 0082_deal_cards
 
 ### Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 (system)

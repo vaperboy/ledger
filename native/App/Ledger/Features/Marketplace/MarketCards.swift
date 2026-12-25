@@ -79,12 +79,13 @@ struct MarketCard: View {
                 .overlay(alignment: .topLeading) { badge.padding(MB.Space.s) }
                 .padding(.bottom, MB.Space.snug)
             Text(item.title).marketType(15, 600).lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-            Text(store.unitPrice(item.amount)).marketType(16, 700, item.off > 0 ? MB.loss : MB.ink).mbOneLine(shrinkTo: 0.7)
-            Text(item.subline).marketType(13, 400, MB.inkSoft).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            Text(item.mine ? "You" : item.seller).marketType(13, 400, MB.inkSoft).lineLimit(1)
+            MarketPriceTag(price: store.unitPrice(item.amount), usual: item.off > 0 ? store.unitPrice(item.usual) : nil)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        .accessibilityValue(item.subline)
     }
 
     @ViewBuilder private var badge: some View {
@@ -110,6 +111,21 @@ struct MarketCard: View {
         case .luxury: return .diamond
         case .homes: return .building
         case .looks: return .tag
+        }
+    }
+}
+
+struct MarketPriceTag: View {
+    let price: String
+    var usual: String? = nil
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
+            Text(price).marketType(16, 700).mbOneLine(shrinkTo: 0.6)
+            if let usual {
+                Text(usual).marketType(13, 400, MB.inkSoft).strikethrough().mbOneLine(shrinkTo: 0.6)
+                    .accessibilityLabel("Usually " + usual)
+            }
         }
     }
 }
