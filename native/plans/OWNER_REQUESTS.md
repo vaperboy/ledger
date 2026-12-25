@@ -1016,3 +1016,33 @@ Branch claude/w-p-store-looks (parse check and guards only; app not compiled, te
 - 161: Store colours on the tabs.
 - 162: A screen background is shown tall.
 - 163: The bottom row no longer overflows by its inset.
+
+## 25 Dec: the owner's screenshots of build 75, package design-shared (branch claude/w-o-design-shared, not in a build)
+- 15: the faint disc at the Home slot of the bottom bar is gone.
+- 22: evening map colours and the wash are lighter (evening light is switched off in the newest code).
+- 51: the offer is one full page, no card inside a card.
+- 52: two buttons on an offer, 'Pay <fee>' (or 'Take the order') and 'No thanks', with 'Gone when you press Next day'.
+- 55: the offer page has the company picture, a large figure and full-width buttons.
+- 57: a million gold reads 1M.
+- 62: the fade is solid at the top of the bar, so figures no longer show under it.
+- 83: the signature is drawn in dark ink on every signature box.
+- 85: no slow-connection toast; the link mark stays.
+- 101: sheet titles and the back button share one row.
+- 105: a million gold reads 1M.
+- 115: the day move is one full page; only the answer rows are boxes.
+- 116: a company without a logo shows its trade picture, not a question mark.
+- 122: the decision page takes the backdrop colours and the company picture; a mockup still needs the owner's approval.
+- 135: feedback is in the More menu of every header.
+- 137: a talk with only a few answers scrolls as one page.
+- 146: suit portraits are cut inside the grid lines.
+- 154: feedback is in the More menu of every header.
+- 181: nothing shows through the top of the bottom bar.
+- 193: company pages stay on the Home stack; a section opened from Home has its company page under it (the tab still lit is Home).
+- 213: confirms are centred cards, not a drawer from below.
+- 234: Back from Marketing opened on Home goes to the company page first.
+- 243: no disc at Home while another tab is chosen.
+- 247: composed buildings are baked up to the asked size and tiles meet on whole pixels.
+- 252: a real space before a trailing currency symbol.
+- 255: no disc at Home while another tab is chosen.
+- 266: no disc at Home while another tab is chosen.
+- 277: no disc at Home while another tab is chosen.
