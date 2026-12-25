@@ -60,12 +60,10 @@ struct BrandPage: View {
         }
         .navigationDestination(isPresented: $signing) {
             if let b = store.engine?.franchiseBrand(brandID) {
-                ContractDesk(title: "Franchise application") {
-                    PaperTitle(title: "Application to \(b.name)", line: "Franchise application")
+                PaperSignPage(title: "Franchise application", heading: "Application to \(b.name)") {
                     FranchiseApplySheet(draft: FranchiseApplyDraft(id: b.id, name: b.name)) { signing = false }
                 }
                 .environment(store)
-                .mbPhoneStyle(MBAppLook.contractPaper)
             }
         }
         .mbScreen(title: store.engine?.franchiseBrand(brandID)?.name ?? "Brand", showsBack: true)
