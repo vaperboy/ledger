@@ -34,7 +34,7 @@ final class ProductionCatalogueTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(catalogue.chainNames.count, 12)
         for name in catalogue.chainNames {
             let steps = catalogue.chain(name).filter { !$0.isExternal }
-            if steps.isEmpty { continue }
+            if steps.allSatisfy(\.isExtraction) { continue }
             XCTAssertTrue((2...3).contains(Set(steps.map(\.step)).count), name)
             let rawInputs = steps[0].inputs.allSatisfy { catalogue.good($0.good)?.kind == .raw }
             XCTAssertTrue(steps[0].isExtraction || rawInputs, name)

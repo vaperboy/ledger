@@ -61,9 +61,9 @@ final class AccessFixesTests: XCTestCase {
 
     func testThePassScreenSaysWhatOpensPremiumAndThatProDoesNot() {
         let line: String = PlanPerks.premiumUnlockLine(season: 2, ownsPro: true)
-        XCTAssertTrue(line.contains("Ledger Plus"))
+        XCTAssertTrue(line.contains("Magnate Plus"))
         XCTAssertTrue(line.contains("Season 2"))
-        XCTAssertTrue(line.contains("Ledger Pro does not include it"))
+        XCTAssertTrue(line.contains("Magnate Pro does not include it"))
         XCTAssertFalse(line.contains("Founder"))
         XCTAssertTrue(PlanPerks.premiumUnlockLine(season: 1, ownsPro: false).contains("Founder's Edition"))
         XCTAssertFalse(PlanPerks.premiumUnlockLine(season: 1, ownsPro: false).contains("Pro does not"))

@@ -175,6 +175,7 @@ public extension GameEngine {
     }
     @discardableResult
     mutating func sellLuxury(pieceID: Int) -> Double {
+        guard !museumShows(HomeKey.luxury(pieceID)) else { return 0 }
         var v = 0.0
         update { s, _, _ in v = Luxury.sell(&s, pieceID: pieceID) }
         return v

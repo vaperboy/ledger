@@ -56,7 +56,7 @@ enum InviteLink {
         return comps.url
     }
 
-    static func message(link: URL) -> String { "Add me as a friend in Ledger: \(link.absoluteString)" }
+    static func message(link: URL) -> String { "Add me as a friend in Magnate: \(link.absoluteString)" }
 
     static func code(from url: URL) -> String? {
         if url.scheme == scheme, url.host == codeHost { return normalised(url.lastPathComponent) }
@@ -722,6 +722,7 @@ final class OnlineSession {
         followLease()
         await OnlineActions.shared.settleRequestHolds(store)
         await bookSettlements(store: store)
+        await store.syncCityWork(service)
         PlayerMarketGateway.shared.attach(self)
         PlayerMarketModel.shared.warm(self)
         await PlayerMarketGateway.shared.refresh(store: store)
@@ -737,6 +738,7 @@ final class OnlineSession {
         if let a = try? await service.friendActivity() { friendActivity = a }
         await syncFriendPlay(store: store)
         await PrivateOffersModel.shared.refresh(self, store: store)
+        await CityServicesModel.shared.refresh(self, store: store)
     }
 
     private func syncSharedCompanies(store: GameStore) async {

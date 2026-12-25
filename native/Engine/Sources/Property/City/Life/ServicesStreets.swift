@@ -29,7 +29,7 @@ public struct CityVan: Equatable, Sendable {
     public var progressPercent: Int
 }
 
-public struct CityHomes: Equatable, Sendable {
+public struct CityStreetHomes: Equatable, Sendable {
     public var street: String
     public var residents: Int
 
@@ -60,7 +60,7 @@ public enum CityStreetLife {
         return found
     }
 
-    public static func walkers(_ homes: [CityHomes], hour: Int, tuning: CityServicesTuning = .bundled) -> [String: Int] {
+    public static func walkers(_ homes: [CityStreetHomes], hour: Int, tuning: CityServicesTuning = .bundled) -> [String: Int] {
         let hours = tuning.streets.walkPercentByHour
         guard hours.indices.contains(hour) else { return [:] }
         var residents: [String: Int] = [:]

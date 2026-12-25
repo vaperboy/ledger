@@ -126,7 +126,7 @@ struct DeleteAccountGroup: View {
     var body: some View {
         if online.isSignedIn {
             AccountCard(icon: .warning, tint: MB.loss, title: "Delete account") {
-                Text("Removes your profile, friends and online data; open deals are settled first. This device's game stays. Cancel Ledger Plus in App Store settings.").mbText(.caption)
+                Text("Removes your profile, friends and online data; open deals are settled first. This device's game stays. Cancel Magnate Plus in App Store settings.").mbText(.caption)
                 Button("Delete account") { askToDelete() }
                     .buttonStyle(MBSecondaryButtonStyle(size: .small))
                     .environment(\.mbButtonLoading, checking)

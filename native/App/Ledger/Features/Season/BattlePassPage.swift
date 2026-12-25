@@ -48,7 +48,7 @@ struct BattlePassPage: View {
                 if premiumWaiting { premiumNote } else if !premium, s.daysLeft > 0 { premiumBlock }
             }
         }
-        .mbSheet(isPresented: $showOdds, title: "Box odds", detent: .page) { LootBoxInfoSheet(kind: .free) }
+        .mbSheet(isPresented: $showOdds, title: "Box odds", detent: .page) { LootBoxInfoSheet(kind: .free, others: [.cabinet]) }
         .mbConfirm($pending)
         .mbSheet(isPresented: $claiming, title: claimTitle, detent: .card) {
             SeasonClaimSheet(rows: summary.map(SeasonClaimRow.ready) ?? [], onClaim: claimAll)

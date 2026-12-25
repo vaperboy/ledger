@@ -68,23 +68,27 @@ public enum OpeningChecklist {
         }
         out += RentalFinance.checklist(co, bd, w)
         out += SpecialFamilies.checklist(co, bd, w)
+        let asksSteps: Bool = co.value(CompanyKey.flags)[newStepsKey].double != 0
         if let need = CompanySetup.minimumTeam(co, bd) {
             let have: Int = w.state.staff(of: co).filter { $0.role == need.role }.count
             let role: String = (w.catalog.tables.roles[need.role]?.name ?? need.role).lowercased()
-            let done: Bool = have >= need.count
+            let done: Bool = !asksSteps || have >= need.count
             out.append(Item(id: "team", title: "Team", isDone: done,
-                            detail: need.count == 0 ? "You cover it" : (done ? "\(have) hired as \(role)" : "\(need.count - have) more as \(role)")))
+                            detail: !asksSteps ? "Ready" : need.count == 0 ? "You cover it" : (done ? "\(have) hired as \(role)" : "\(need.count - have) more as \(role)")))
         }
         let stock = openingStockCost(co, bd, w)
         if stock > 0 {
             let ordered: Bool = stockOrdered(co)
             let money: String = w.currency(co).amount(stock)
-            out.append(Item(id: "stock", title: "First stock", isDone: ordered,
-                            detail: ordered ? "Ordered" : (w.state.cash >= stock ? "\(money) to order" : "Needs \(money) in the company"), cost: ordered ? 0 : stock))
+            let done: Bool = ordered || (!asksSteps && w.state.cash >= stock)
+            out.append(Item(id: "stock", title: "First stock", isDone: done,
+                            detail: ordered ? "Ordered" : done ? "Ready" : (w.state.cash >= stock ? "\(money) to order" : "Needs \(money) in the company"),
+                            cost: done ? 0 : stock))
         }
         return out
     }
 
+    static let newStepsKey = "steps2"
     static let stockOrderedKey = "stockIn"
 
     static func stockOrdered(_ co: Company) -> Bool { co.inventory > 0 || co.value(CompanyKey.flags)[stockOrderedKey].double != 0 }
@@ -118,6 +122,13 @@ public enum OpeningChecklist {
         if bd.family == "venue" && bd.hasTrait("sub") {
             var fm = co.value(CompanyKey.tradeModel); fm["memb"] = .number(bd.normalDemand * 0.18 * (w.city(co)?.demand ?? 1)); s.companies[i].set(CompanyKey.tradeModel, fm)
         }
+        if co.value(CompanyKey.flags)[newStepsKey].double == 0 && !stockOrdered(co) && openingStockCost(co, bd, w) > 0 {
+            s.companies[i].inventory += data.marketPurchasing?.buyOpeningGoods(&s, businessID: co.id, data: data) ?? 0
+        }
+        var flags: [String: JSONValue] = s.companies[i].value(CompanyKey.flags).object
+        flags[newStepsKey] = nil
+        flags[stockOrderedKey] = nil
+        s.companies[i].set(CompanyKey.flags, .object(flags))
         s.companies[i].status = .open
         s.companies[i].openedWeek = s.week
         s.note("\(s.companies[i].name) is open for business.", tone: "good", companyID: co.id)
