@@ -412,6 +412,22 @@ final class ScreenShotsTests: FeatureTourCase {
         when(appOpen, off: "its app did not open", why, body)
     }
 
+    func companyRoot() -> Bool {
+        for step in 0..<3 {
+            var pulls = 0
+            while !buttonUp(prefix: "company-tab-manage", wait: 0.4) && pulls < 4 { dragPage(420); pulls += 1 }
+            if buttonUp(prefix: "company-tab-manage", wait: 0) { return true }
+            if step < 2 { _ = tapBack(); pause(0.4) }
+        }
+        return false
+    }
+
+    func openTile(_ id: String) -> Bool {
+        companyRoot() && tapInStrip("company-tab-manage", stripPrefix: "company-tab-") && seekID(id)
+    }
+
+    func openFirstPrice() -> Bool { openTile("company-tab-sales") && seekPrefix("sales-item-") }
+
     func companyTab(_ name: String, _ tab: String) {
         screen(name) {
             inCompany("no company-tab-\(tab) button") {
@@ -662,13 +678,11 @@ final class ScreenShotsTests: FeatureTourCase {
         page("company-licences") { inCompany("no manage-licences row for this trade") { seekID("manage-licences") && has("back-button", wait: 4) } }
         companyTab("company-sales", "sales")
         lower("company-sales-lower", on: companyOpen, why: "the company page did not open")
-        page("company-sales-item") { inCompany("no sales-item row") { seekPrefix("sales-item-") } }
-        page("company-marketing") { inCompany("no Marketing row") { seekID("sales-marketing") } }
+        page("company-sales-item") { inCompany("no sales-item row") { openFirstPrice() } }
+        page("company-marketing") { inCompany("no Marketing row") { openTile("manage-marketing") } }
         companyTab("company-results", "results")
         lower("company-results-lower", on: companyOpen, why: "the company page did not open")
-        screen("company-sales-customers") {
-            inCompany("no sales-part-customers segment") { tapInStrip("company-tab-sales", stripPrefix: "company-tab-") && seekID("sales-part-customers") }
-        }
+        page("company-sales-customers") { inCompany("no Customers tile") { openTile("manage-customers") } }
         screen("company-partners") {
             inCompany("no partners card on the overview of this company") {
                 tapInStrip("company-tab-dashboard", stripPrefix: "company-tab-") && bringIn({ (h: Hit) -> Bool in h.id == "empty-partners" || h.id == "jv-invite" }, wait: 4, search: true) != nil
@@ -677,15 +691,15 @@ final class ScreenShotsTests: FeatureTourCase {
         var look = false
         screen("company-customise") {
             guard companyOpen else { return "the company page did not open" }
-            look = seekID("company-customise") && buttonUp(prefix: "company-look-", wait: 4)
+            look = companyRoot() && seekID("company-customise") && buttonUp(prefix: "company-look-", wait: 4)
             return ok(look, "no company-customise button, or its page did not open")
         }
         for part in ["logo", "banner", "name"] {
-            screen("company-customise-" + part) {
-                when(look, off: "the company customise page did not open", "no company-look-\(part) segment") { tapInStrip("company-look-" + part, stripPrefix: "company-look-") }
+            page("company-customise-" + part) {
+                when(look, off: "the company customise page did not open", "no company-look-\(part) tile") { seekID("company-look-" + part) }
             }
         }
-        act { if look { _ = tapBack(); _ = tapBack() } }
+        act { if look { _ = tapBack() } }
         screen("second-company-overview") {
             companyOpen = openCompanyRow(1)
             return ok(companyOpen, "no second company row on Home")
@@ -850,8 +864,8 @@ extension ScreenShotsTests {
         }
         act { backToCompany() }
         companyTab("managed-sales", "sales")
-        page("managed-campaign") { inCompany("no Marketing row") { seekID("sales-marketing") } }
-        page("managed-price") { inCompany("no sales-item row") { seekPrefix("sales-item-") } }
+        page("managed-campaign") { inCompany("no Marketing row") { openTile("manage-marketing") } }
+        page("managed-price") { inCompany("no sales-item row") { openFirstPrice() } }
     }
 
     func testC3_ManagementEmpty() {
@@ -864,8 +878,8 @@ extension ScreenShotsTests {
         companyTab("new-team", "team")
         page("new-hire") { inCompany("no team-hire-workers button") { seekID("team-hire-workers") && has("back-button", wait: 4) } }
         companyTab("new-sales", "sales")
-        page("new-marketing") { inCompany("no Marketing row") { seekID("sales-marketing") } }
-        screen("new-marketing-offers") { inCompany("no agency offers") { seekID("sales-marketing") && seekID("marketing-ask") && buttonUp(prefix: "marketing-offer-", wait: 4) } }
+        page("new-marketing") { inCompany("no Marketing row") { openTile("manage-marketing") } }
+        screen("new-marketing-offers") { inCompany("no agency offers") { openTile("manage-marketing") && seekID("marketing-ask") && buttonUp(prefix: "marketing-offer-", wait: 4) } }
         act { backToCompany() }
         companyTab("new-manage", "manage")
         page("new-suppliers") { inCompany("no manage-suppliers row") { seekID("manage-suppliers") && has("back-button", wait: 4) } }
