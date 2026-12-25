@@ -54,7 +54,6 @@ struct CompanyClub: View {
     enum Page: Hashable { case club, sponsors, table }
     @Environment(GameStore.self) var store
     @Environment(\.mbPalette) private var palette
-    @Environment(\.dynamicTypeSize) private var type
     var engine: GameEngine
     var company: Company
     @State private var page: Page?
@@ -89,12 +88,9 @@ struct CompanyClub: View {
         let c: FootballModel.Summary = s.club
         let tier: String = c.division == 1 ? "Top flight" : "Second tier"
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            CompanyPageArt(height: 240) { MBArt(.file("club.stadium"), contentMode: .fit) }
-            Text("\(c.leagueName) \u{00B7} season \(c.season) \u{00B7} \(tier)").mbText(.overline, color: MB.inkSoft)
-            Text(ClubSummary.headline(position: c.position, played: c.played, weeksAway: s.next?.weeksAway, opponentPosition: s.next?.opponentPosition ?? 0))
-                .mbText(.pageTitle, color: MB.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
+            TradeHead(height: 240) { MBArt(.file("club.stadium"), contentMode: .fit) }
+            TradeSentence(title: ClubSummary.headline(position: c.position, played: c.played, weeksAway: s.next?.weeksAway, opponentPosition: s.next?.opponentPosition ?? 0),
+                          story: "\(c.leagueName) \u{00B7} season \(c.season) \u{00B7} \(tier)")
         }
     }
 
@@ -144,7 +140,8 @@ struct CompanyClub: View {
         let chance: String = s.next.map { Figures.percent($0.winChance, decimals: 0) } ?? "\u{2013}"
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             Text(title).mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-            figureLine([(sold, "sold last home match"), (price, "a ticket"), (chance, "to win")])
+            FactBox(items: [MBFigureItem(label: "sold last home match", value: sold), MBFigureItem(label: "a ticket", value: price),
+                            MBFigureItem(label: "to win", value: chance)], boxed: false)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("club-figures")
             if let next = s.next {
@@ -166,23 +163,8 @@ struct CompanyClub: View {
         .accessibilityIdentifier("club-match")
     }
 
-    private func figureLine(_ items: [(value: String, label: String)]) -> some View {
-        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s)) : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.m))
-        return layout {
-            ForEach(items, id: \.label) { (item: (value: String, label: String)) in
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(item.value).mbText(.cardFigure, color: MB.ink)
-                    Text(item.label).mbText(.caption, color: MB.inkSoft)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-            }
-        }
-    }
-
     private var doors: some View {
-        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: MB.Space.m)) : AnyLayout(HStackLayout(spacing: MB.Space.m))
-        return layout {
+        TradeButtons {
             Button("Squad") { open(.club, .squad) }
                 .buttonStyle(MBSecondaryButtonStyle(size: .large))
                 .accessibilityIdentifier("club-transfers")
@@ -227,6 +209,7 @@ private struct ClubPages: View {
     @State private var pending: PendingAction?
     @State private var wageDraft: Double?
     @State private var ticketDraft: Int?
+    @State private var everyPlayer = false
 
     private var title: String {
         switch page {
@@ -275,10 +258,33 @@ private struct ClubPages: View {
         let safe: Double = FootballModel.safeWageShare
         let over: Bool = c.wageToRevenue > safe
         let wageBill: Double = s.squad.reduce(0) { $0 + $1.wage }
+        let ranked: [FootballModel.Player] = s.squad.sorted { $0.wage > $1.wage }
         return VStack(alignment: .leading, spacing: MB.Space.l) {
             LazyVStack(spacing: 0) {
-                ForEach(s.squad) { (p: FootballModel.Player) in playerRow(p, cur) }
+                ForEach(everyPlayer ? ranked : Array(ranked.prefix(3))) { (p: FootballModel.Player) in playerRow(p, cur) }
             }
+            if ranked.count > 3 && !everyPlayer {
+                MBMoreLine(hint: "All \(ranked.count) players", id: "club-all-players") { everyPlayer = true }
+            }
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                TradeMeter(title: "Pay from what you earn", value: Figures.percent(c.wageToRevenue, decimals: 0), fraction: c.wageToRevenue,
+                           tint: over ? MB.loss : MB.caution)
+                Text("Safe up to \(Figures.percent(safe, decimals: 0))").mbText(.caption, color: MB.inkSoft)
+            }
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                HStack {
+                    Text("Player wage budget").mbText(.name, color: MB.ink)
+                    Spacer(minLength: MB.Space.s)
+                    Text(Figures.percent(share, decimals: 0)).mbText(.rowFigure, color: MB.ink)
+                }
+                Text("\(cur.compact(FootballModel.weeklyWages(share: share, revenue: c.yearlyRevenue))) a week").mbText(.caption, color: MB.inkSoft)
+                MBSlider(value: Binding<Double>(get: { share }, set: { (v: Double) in wageDraft = v }),
+                         range: 0.4...0.9, step: 0.01, marks: [MBSliderMark(value: 0.62, label: "Typical")], label: "Player wages")
+            }
+            Button("Save") { saveWages() }
+                .buttonStyle(MBPrimaryButtonStyle())
+                .disabled(wageDraft == nil || wageDraft == c.wageShare)
+                .accessibilityIdentifier("club-save-wages")
             VStack(spacing: 0) {
                 figureRow("Squad", nil, FootballModel.wordForStrength(c.squadStrength))
                 figureRow("Player wages", "a week", cur.compact(wageBill))
@@ -294,30 +300,6 @@ private struct ClubPages: View {
             VStack(spacing: 0) {
                 ForEach(0..<FootballModel.tiers.count, id: \.self) { (i: Int) in tierRow(i, e, windowOpen: open, cur) }
             }
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                HStack {
-                    Text("Pay from what you earn").mbText(.name, color: MB.ink)
-                    Spacer(minLength: MB.Space.s)
-                    Text(Figures.percent(c.wageToRevenue, decimals: 0)).mbText(.rowFigure, color: over ? MB.loss : MB.ink)
-                }
-                Text("Safe up to \(Figures.percent(safe, decimals: 0))").mbText(.caption, color: MB.inkSoft)
-                MBProgressBar(fraction: c.wageToRevenue, tint: over ? MB.loss : MB.caution, height: 8)
-            }
-            .accessibilityElement(children: .combine)
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                HStack {
-                    Text("Player wage budget").mbText(.name, color: MB.ink)
-                    Spacer(minLength: MB.Space.s)
-                    Text(Figures.percent(share, decimals: 0)).mbText(.rowFigure, color: MB.ink)
-                }
-                Text("\(cur.compact(FootballModel.weeklyWages(share: share, revenue: c.yearlyRevenue))) a week").mbText(.caption, color: MB.inkSoft)
-                MBSlider(value: Binding<Double>(get: { share }, set: { (v: Double) in wageDraft = v }),
-                         range: 0.4...0.9, step: 0.01, marks: [MBSliderMark(value: 0.62, label: "Typical")], label: "Player wages")
-            }
-            Button("Save") { saveWages() }
-                .buttonStyle(MBPrimaryButtonStyle())
-                .disabled(wageDraft == nil || wageDraft == c.wageShare)
-                .accessibilityIdentifier("club-save-wages")
         }
     }
 
