@@ -347,7 +347,7 @@ struct FriendsScreen: View {
 
     private func sendRequest(_ p: PlayerProfile) {
         MBHaptics.play(.tick)
-        let spec = WriteSpec(op: "send_friend_request", args: ["p_target": .string(p.id)], label: "Friend request to \(p.displayName)",
+        let spec = WriteSpec(op: "send_friend_request", args: ["target": .string(p.id)], label: "Friend request to \(p.displayName)",
                              scope: "friend:\(p.id)", overlay: .mark("requested"))
         Task { _ = await OnlineActions.shared.perform(spec) }
     }
@@ -355,7 +355,7 @@ struct FriendsScreen: View {
     private func accept(_ r: FriendRequest) {
         guard let o = overview else { return }
         let before: FriendsOverview = o
-        let spec = WriteSpec(op: "accept_friend_request", args: ["p_from": .string(r.player.id)], label: "Friend request from \(r.player.displayName)",
+        let spec = WriteSpec(op: "accept_friend_request", args: ["from": .string(r.player.id)], label: "Friend request from \(r.player.displayName)",
                              scope: "friend:\(r.player.id)", overlay: .insert)
         Task {
             let result: WriteResult = await OnlineActions.shared.perform(spec, apply: {

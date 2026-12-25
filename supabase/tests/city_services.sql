@@ -117,6 +117,14 @@ begin
   if (select count(*) from public.city_service_jobs where owner_id is null and stage = 'waiting') > 6 then raise exception 'government posted again'; end if;
   r := public.city_service_map('NO', 'oslo');
   if jsonb_array_length(r) < 1 then raise exception 'map empty'; end if;
+  j := pg_temp.job(ann, 'burstPipe');
+  update public.city_service_jobs set expires_at = now() - interval '1 day' where id = j;
+  perform private.city_service_tick();
+  perform pg_temp.as_user(ann);
+  r := public.city_service_inbox();
+  if not exists (select 1 from jsonb_array_elements(r -> 'lapsed') x where x ->> 'id' = j::text) then raise exception 'lapsed job missing'; end if;
+  if exists (select 1 from jsonb_array_elements(r -> 'jobs') x where x ->> 'id' = j::text) then raise exception 'lapsed job still open'; end if;
+  if r -> 'now' is null then raise exception 'server time missing'; end if;
   if has_function_privilege('anon', 'public.city_service_inbox()', 'execute') then raise exception 'anon can read'; end if;
   if has_table_privilege('authenticated', 'public.city_service_offers', 'select') then raise exception 'table open'; end if;
 end $$;
