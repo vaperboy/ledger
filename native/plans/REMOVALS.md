@@ -405,3 +405,10 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testEveryLookPartKeepsItsIdentifierAndPageTitle`: D114 and D115. Now testCompanyLookHasThreePartsAndNoColourPart.
 - `test testEditorPreviewStaysSmallEnoughForTheRows`: D115, the fixed preview editor is replaced by scrolling pages.
 - `test testTheWardrobeHoldsTheChosenCompanyAndTabs`: D115 rebuild. Now testTheWardrobeAsksForThePageThatHoldsTheThing.
+
+Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D121). Look and layout only; each part moved:
+- Hire page "Offer <ask>" button: it opened the same talk as "Talk to <name>", which stays (D122, one way in).
+- Hire page list of the first three applicants: face chips above the name switch between all applicants; skill and pay are the figures, minutes away is under "More".
+- Hire page company logo title: the company name is the page header over the company's own room.
+- Hire page "CV and trial week" button, "Wait a week", sorting, applicant count, searches running, free places, "Another job", job ad or agency (while people wait), going wage (when the job is not short) and the full customer hour card: under "More" on the same page.
+
