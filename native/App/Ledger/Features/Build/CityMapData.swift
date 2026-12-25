@@ -45,6 +45,11 @@ struct CityKey: Hashable, Sendable {
         }
     }
 
+    func shareLooks(_ key: CityKey, _ store: GameStore) async {
+        guard let read = store.cityMapSummary(key)?.read, let changed = store.engine?.cityLookShares(in: read) else { return }
+        for (place, look) in changed.sorted(by: { $0.key < $1.key }).prefix(10) { try? await service.cityLook(place: place, look: look) }
+    }
+
     func register(_ store: GameStore) async {
         guard !registered, let companies = store.engine?.cityRegistrationCompanies(), !companies.isEmpty else { return }
         guard let answer = try? await service.cityRegister(companies: companies) else { return }

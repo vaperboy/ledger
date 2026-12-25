@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 79 (tabs 6, phone apps 11, systems 59, screens 3).
 - Features with no files: 2.
-- Files read: app 985, engine 1027, tours 78, migrations 270, server functions 12, SQL tests 182.
+- Files read: app 985, engine 1027, tours 78, migrations 271, server functions 12, SQL tests 183.
 - Shared infrastructure files (design system, core, test kits; not a feature): 346.
 - Orphans (match no feature and no shared group): 0.
 
@@ -44,7 +44,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
 | Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 3 |
 | Decisions, events, news | system | 3 | 34 | 2 | 0 |
-| Your own building floor by floor: each floor shop, office or flats; your business moves in and pays the building, players rent it through AirStay (deposit, three missed payments), town tenants, or empty; divide the street floor or join next door; rebuild bigger (8 weeks notice, 20 weeks plus 5 a floor); style of the country, architect styles from the company look | system | 2 | 2 | 3 | 0 |
+| Your own building floor by floor: each floor shop, office or flats; your business moves in and pays the building, players rent it through AirStay (deposit, three missed payments), town tenants, or empty; divide the street floor or join next door; rebuild bigger (8 weeks notice, 20 weeks plus 5 a floor); style of the country, architect styles from the company look | system | 2 | 2 | 4 | 0 |
 | Map: plots, construction, buildings, letting empty land | system | 0 | 55 | 3 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
 | Building together: shopping centre with anchor, joint build (land, builder, lender), old landmarks, pop-up places | system | 1 | 6 | 0 | 0 |
@@ -386,8 +386,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Property/`: BuildingFloors
   - `E:Simulation/`: BuildingFloorActions
-- Server migrations: 0345_building_floors, 0346_building_actions, 0411_city_sealed_and_twins
-- Server SQL tests: building_floors
+- Server migrations: 0345_building_floors, 0346_building_actions, 0411_city_sealed_and_twins, 0485_place_looks
+- Server SQL tests: building_floors, place_looks
 
 ### Map: plots, construction, buildings, letting empty land (system)
 - Engine rules:
