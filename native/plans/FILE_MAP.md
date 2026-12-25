@@ -9,16 +9,16 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 76 (tabs 6, phone apps 11, systems 56, screens 3).
 - Features with no files: 2.
-- Files read: app 966, engine 1018, tours 79, migrations 226, server functions 12, SQL tests 138.
+- Files read: app 966, engine 1018, tours 80, migrations 226, server functions 12, SQL tests 138.
 - Shared infrastructure files (design system, core, test kits; not a feature): 344.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Map | tab | 82 | 21 | 32 | 4 |
-| Map | tab | 82 | 21 | 32 | 4 |
+| Map | tab | 82 | 21 | 32 | 5 |
+| Map | tab | 82 | 21 | 32 | 5 |
 | Group | tab | 17 | 0 | 0 | 2 |
-| Home | tab | 43 | 0 | 2 | 28 |
+| Home | tab | 43 | 0 | 2 | 29 |
 | Phone | tab | 6 | 0 | 0 | 0 |
 | Store | tab | 46 | 0 | 6 | 8 |
 | Bank | phone app | 3 | 0 | 1 | 3 |
@@ -106,7 +106,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/`: CityAreaLife, CityAreaView
 - Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0321_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes, 0395_funding_pages
 - Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_noise, city_race, city_service_deals, city_services, city_street_votes, city_trades_new, city_variety, city_work, city_zones, funding_pages, late_game, late_game_app_reads, late_game_pushes, shared_land, together, together_bargain_age, together_phone_reads, together_reads, together_social_pushes
-- Tours: FeatureToursBuild, ScreenShotsTests, MotionFilmTests, FeatureToursContracts
+- Tours: FeatureToursBuild, WayBackWalkTests, ScreenShotsTests, MotionFilmTests, FeatureToursContracts
 
 ### Map (tab)
 - Screens and app logic:
@@ -120,7 +120,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/`: CityAreaLife, CityAreaView
 - Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0321_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes, 0395_funding_pages
 - Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_noise, city_race, city_service_deals, city_services, city_street_votes, city_trades_new, city_variety, city_work, city_zones, funding_pages, late_game, late_game_app_reads, late_game_pushes, shared_land, together, together_bargain_age, together_phone_reads, together_reads, together_social_pushes
-- Tours: FeatureToursBuild, ScreenShotsTests, MotionFilmTests, FeatureToursContracts
+- Tours: FeatureToursBuild, WayBackWalkTests, ScreenShotsTests, MotionFilmTests, FeatureToursContracts
 
 ### Group (tab)
 - Screens and app logic:
@@ -138,7 +138,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels, 0191_open_company_apps_feature_levels
 - Server SQL tests: feature_levels
-- Tours: FeatureToursFlows, LoopTourKit, FeatureToursNavHome, ScreenShotsTests, FeatureToursKit, MotionFilmTests, FeatureToursCompany, FeatureToursTests, FilmTests, PopupShotsTests (+18 more)
+- Tours: FeatureToursFlows, LoopTourKit, FeatureToursNavHome, ScreenShotsTests, FeatureToursKit, MotionFilmTests, FeatureToursCompany, FeatureToursTests, FilmTests, PopupShotsTests (+19 more)
 
 ### Phone (tab)
 - Screens and app logic:

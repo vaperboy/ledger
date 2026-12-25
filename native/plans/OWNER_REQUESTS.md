@@ -2,6 +2,9 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## Owner report 25 Dec: dead ends and wrong Back targets (not fixed, not in a build)
+"Going inside some map features locks you in with no way back", "navigation inside company tabs goes back to unexpected screens". Walk of claude/next-build b789dc565 in docs/qa/WAY_BACK.md (partial). Confirmed in pictures: Back from Customers goes to Home; Back from an insurance company and from the Bank Tax page goes to the phone home screen; closing a place opened from the Map list lands on the map; edge swipe does nothing on Choose a city. No failing-first test yet beyond the walk.
+
 ## Builds on TestFlight (contents checked)
 - 40 = 8319ec8e: UI patch 3, Wardrobe, animations, balance part 1
 - 41 = a27cb444: + text visibility
