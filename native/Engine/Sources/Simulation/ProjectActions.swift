@@ -67,6 +67,11 @@ public struct ProjectBoard: Equatable {
     public var finishedDevelopments: [FinishedRow] = []
     public var bookedHours = 0.0
     public var hoursPerWeek = 0.0
+    public var people = 0
+    public var peopleBusy: Int {
+        guard people > 0, hoursPerWeek > 0, bookedHours > 0 else { return 0 }
+        return min(people, Int(saturating: (Double(people) * min(1, bookedHours / hoursPerWeek) - 0.001).rounded(.up)))
+    }
     public var weeksBooked = 0.0
     public var finishedCount = 0
     public var requestsTurnedAway = 0
@@ -207,6 +212,7 @@ public extension GameEngine {
         b.bookedHours = all.reduce(0) { $0 + ($1.inHours ? $1.remainingHours : 0) }
         b.hoursPerWeek = fm["hw41"].double
         b.weeksBooked = b.hoursPerWeek > 0 ? b.bookedHours / b.hoursPerWeek : 0
+        b.people = state.staff(of: co).count
         b.finishedCount = fm["done"].int
         let wk = fm["wk41"]
         b.lastWeekHoursWorked = wk["used"].double
