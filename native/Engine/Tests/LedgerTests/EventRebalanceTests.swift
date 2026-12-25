@@ -12,7 +12,7 @@ final class EventRebalanceTests: XCTestCase {
 
     func testRampWeightsByWeek() throws {
         let b = try Balance.bundled()
-        for w in 1...4 { XCTAssertEqual(b.eventRampMultiplier(week: w), 0.0, "week \(w)") }
+        for w in 0...4 { XCTAssertEqual(b.eventRampMultiplier(week: w), 0.0, "week \(w)") }
         for w in [5, 8, 12] { XCTAssertEqual(b.eventRampMultiplier(week: w), 0.35, "week \(w)") }
         for w in [13, 20, 26] { XCTAssertEqual(b.eventRampMultiplier(week: w), 0.7, "week \(w)") }
         for w in [27, 52, 400] { XCTAssertEqual(b.eventRampMultiplier(week: w), 1.0, "week \(w)") }
