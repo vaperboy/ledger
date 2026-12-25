@@ -987,3 +987,4 @@ On claude/w-r-manager-prices (engine tests run, app not compiled, in no build).
 - [IMG_3905] "Use this price" showed with nothing changed: it now shows only when the price was changed (and in the tutorial's set-price step).
 - [IMG_3905] No reason for the loss: the price page now says "Why it loses money" when each sale pays for its materials but not wages and rent, naming the biggest cost.
 - [IMG_3911] Stop ended advertising at once: it now asks "Stop <name>?" once and says what is lost.
+- [IMG_3907] The campaign said "Week 1 of 2" before and after its first week: it now counts the week it is in.
