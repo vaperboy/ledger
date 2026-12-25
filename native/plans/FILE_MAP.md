@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 79 (tabs 6, phone apps 11, systems 59, screens 3).
 - Features with no files: 2.
-- Files read: app 982, engine 1027, tours 78, migrations 250, server functions 12, SQL tests 161.
+- Files read: app 982, engine 1027, tours 78, migrations 252, server functions 12, SQL tests 163.
 - Shared infrastructure files (design system, core, test kits; not a feature): 346.
 - Orphans (match no feature and no shared group): 0.
 
@@ -50,7 +50,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Building together: shopping centre with anchor, joint build (land, builder, lender), old landmarks, pop-up places | system | 1 | 6 | 0 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
 | Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup) | system | 1 | 2 | 2 | 0 |
-| Traffic, jams, road money, road projects, taking a plot, lawsuits | system | 5 | 2 | 2 | 0 |
+| Traffic, jams, road money, road projects, taking a plot, lawsuits | system | 5 | 2 | 3 | 0 |
 | More businesses | system | 0 | 1 | 0 | 0 |
 | Chains (more locations) | system | 2 | 3 | 0 | 0 |
 | Group view, boardroom, owners | system | 0 | 3 | 3 | 0 |
@@ -80,7 +80,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Wardrobe, avatar, backgrounds, bank card | system | 19 | 1 | 9 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 3 | 2 |
 | Friends, player groups | system | 24 | 12 | 11 | 2 |
-| Selling a company | system | 2 | 1 | 5 | 2 |
+| Selling a company | system | 2 | 1 | 6 | 2 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
 | Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 | system | 1 | 1 | 5 | 0 |
 | Cloud backups, the one saved game | system | 1 | 10 | 5 | 0 |
@@ -433,8 +433,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Businesses/`: TrafficRules
   - `E:Simulation/`: TrafficReads
-- Server migrations: 0385_road_traffic, 0386_road_projects
-- Server SQL tests: roads
+- Server migrations: 0385_road_traffic, 0386_road_projects, 0430_road_venture_places
+- Server SQL tests: roads, roads_joint_building
 
 ### More businesses (system)
 - Engine rules:
@@ -658,7 +658,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Marketplace/`: DealScreen
 - Engine rules:
   - `E:Simulation/`: CompanyPackage
-- Server migrations: 0064_player_company_sales, 0071_company_offers_from_bots, 0176_player_business_sales_in_marketplace, 0240_company_bids, 0370_company_team_stays
+- Server migrations: 0064_player_company_sales, 0071_company_offers_from_bots, 0176_player_business_sales_in_marketplace, 0240_company_bids, 0370_company_team_stays, 0433_company_hidden_debt
+- Server SQL tests: company_hidden_debt
 - Tours: FeatureToursLayout, FeatureToursTests
 
 ### Deal chat (system)
