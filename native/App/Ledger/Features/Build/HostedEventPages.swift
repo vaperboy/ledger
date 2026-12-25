@@ -250,9 +250,9 @@ struct EventPage: View {
     }
 
     private func content(_ event: CityEventRow) -> some View {
-        let fresh: Bool = store.engine?.newPlayerProtection.active ?? false
+        let fresh: Bool = event.youAreNew ?? store.engine?.newPlayerProtection.active ?? false
         let standing: Bool = event.taken.contains { $0.mine }
-        let fee: Double = fresh ? 0 : event.fee
+        let fee: Double = event.yourFee ?? (fresh ? 0 : event.fee)
         let companies: [Company] = (store.engine?.state.companies ?? []).filter { $0.status == .open }
         let selected: String = companies.contains { "own.\($0.id)" == company } ? company : companies.first.map { "own.\($0.id)" } ?? ""
         return VStack(alignment: .leading, spacing: MB.Space.m) {
@@ -309,7 +309,7 @@ struct EventPage: View {
 
     private func take(_ event: CityEventRow, company chosen: String, fee: Double) {
         pending = PendingAction(title: "Take a stand?", message: fee == 0 ? "It is free for you." : "You pay " + store.compact(fee) + " now.",
-                                button: "Take it", alwaysAsk: fee > 0, amount: fee, currency: store.engine?.homeCurrency) {
+                                button: "Take it", alwaysAsk: true, amount: fee, currency: store.engine?.homeCurrency) {
             working = true
             Task {
                 switch await EventActions.takeStand(event: event.id, companyKey: chosen, key: requestKey, store: store, online: online) {

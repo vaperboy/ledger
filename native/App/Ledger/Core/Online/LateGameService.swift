@@ -64,6 +64,13 @@ struct CityEventRow: Decodable, Equatable, Identifiable, Sendable {
     var fee: Double
     var openToAll: Bool
     var taken: [EventStandRow]
+    var youAreNew: Bool?
+    var yourFee: Double?
+}
+
+struct NewPlayerStateRead: Decodable, Equatable, Sendable {
+    var isNew: Bool
+    var realDaysLeft: Int
 }
 
 struct HelpfulRow: Decodable, Equatable, Identifiable, Sendable {
@@ -167,6 +174,7 @@ struct MuseumVisitors: Decodable, Equatable, Sendable {
 }
 
 protocol LateGameService: Sendable {
+    func newPlayerState() async throws -> NewPlayerStateRead
     func sponsorRoom(owner: String) async throws -> SponsorRoomRead
     func museumVisitors() async throws -> MuseumVisitors
     func landmarks(country: String, city: String) async throws -> [LandmarkRow]
@@ -183,6 +191,7 @@ protocol LateGameService: Sendable {
 }
 
 extension LateGameService {
+    func newPlayerState() async throws -> NewPlayerStateRead { throw OnlineError.offline }
     func sponsorRoom(owner: String) async throws -> SponsorRoomRead { throw OnlineError.offline }
     func museumVisitors() async throws -> MuseumVisitors { throw OnlineError.offline }
     func landmarks(country: String, city: String) async throws -> [LandmarkRow] { throw OnlineError.offline }
@@ -199,6 +208,10 @@ extension LateGameService {
 }
 
 extension SupabaseOnlineService {
+    func newPlayerState() async throws -> NewPlayerStateRead {
+        try decode(NewPlayerStateRead.self, try await rpcData("new_player_state", read: true))
+    }
+
     func sponsorRoom(owner: String) async throws -> SponsorRoomRead {
         try decode(SponsorRoomRead.self, try await rpcData("sponsor_room", ["p_owner": owner], read: true))
     }
