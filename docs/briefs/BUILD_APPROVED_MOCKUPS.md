@@ -47,3 +47,6 @@ Pictures and notes: `docs/mockups/approved-2026-12-25-more/<sheet>/`. Same rules
 | supplies | phone-trade-selling, phone-trade-player-deals |
 | store | store-opening-boxes, store-popups |
 | motion | the shared moves on all of them, after the builders have pushed |
+
+## Older mockups count too (D120)
+A screen of your part with no picture in the two approved-2026-12-25 folders: look in the older files of `docs/mockups` first and build that. If there is none, follow the nearest approved mockup of its kind. The newer picture wins over an older one of the same page.
