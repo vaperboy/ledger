@@ -78,7 +78,8 @@ begin
   perform pg_temp.fails('select public.road_night_set(''benshop'', true)', 'not_found');
   perform public.road_night_set('annshop', false);
 
-  if (public.road_vehicle_tax('NO', 'oslo', 900000000) ->> 'counted')::bigint <> 50000 then raise exception 'vehicle tax not clamped'; end if;
+  insert into public.player_holdings (owner_id, kind, item_id, value) values (ann, 'vehicle', 1, 1000), (ann, 'vehicle', 2, 1000), (ann, 'vehicle', 3, 1000);
+  if (public.road_vehicle_tax('NO', 'oslo', 900000000) ->> 'counted')::bigint <> 914 then raise exception 'vehicle tax not bounded by the fleet'; end if;
   if (public.road_vehicle_tax('NO', 'oslo', 900) ->> 'counted')::bigint <> 0 then raise exception 'vehicle tax twice'; end if;
   update private.road_paid set paid_until = now() - interval '1 minute' where what = 'toll';
   bal := private.money_balance(ann);
