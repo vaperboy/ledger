@@ -667,7 +667,7 @@ final class CityMapScene: Sendable {
         heat = CityMapHeat.cells(made.compactMap { (item: CityMapItem) -> (at: CGPoint, value: Double)? in
             judged[item.id].map { (at: ground3.project(item.middle.x, item.middle.y), value: $0) }
         })
-        zones = CityMapHeat.zones(heat)
+        self.zones = CityMapHeat.zones(heat)
         roadTones = CityMapHeat.tones(lanes.map { ground3.project(Double($0.bend.x), Double($0.bend.y)) }, cells: heat)
         bestArea = CityMapHeat.best(heat, labels: districts)
         self.searching = searching

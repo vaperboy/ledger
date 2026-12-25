@@ -17,7 +17,7 @@ extension GameEngine {
 
     static let dayBookNames: [String: String] = [
         "rev": "Other sales", "cogs": "Supplies used", "wages": "Pay", "rent": "Rent for your premises", "mkt": "Advertising", "ins": "Insurance premiums",
-        "oth": "Other running costs", "acc": "Accounting", "fin": "Finance fees", "dep": "Wear on equipment and vehicles", "int": "Interest",
+        "oth": "Other running costs", "acc": "Bookkeeping", "fin": "Finance fees", "dep": "Wear on equipment and vehicles", "int": "Interest",
         "fine": "Fines", "loss": "Money lost or written off"
     ]
 

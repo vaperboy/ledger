@@ -1,0 +1,44 @@
+# Brief: day-moves-offers
+
+YOUR JOB "day-moves-offers": day moves and offers are real choices, sized to the company, and never vanish or repeat wrongly. Push ONLY to claude/w-r-day-moves-offers.
+
+Repository: the iPhone game "Magnate: Business Tycoon": a SwiftUI app (native/App/Ledger) over a pure-Swift rules engine with a double-entry ledger (native/Engine), and a Supabase server (supabase/). Read CLAUDE.md first, then look your feature up in native/plans/GAME_MAP.md and FILE_MAP.md. You work on a copy of the branch claude/next-build and push ONLY to the branch named below (no force, no other branch, no pull request).
+THE OWNER tested the game on an iPhone and sent screenshots; readers traced each fault to the code. Your faults are GAME-RULE faults: the game simulates or says something that makes no sense. The owner's words about these screens: "proffesional and rich not like a cheap knock off", a ten-year-old must understand every screen, and "I want a fully working economy in the game just like in real life". Earlier decisions are in docs/DESIGN_DECISIONS.md (newest first): read the ones about your area before changing a rule, and never go against one.
+HOW TO WORK
+- Find the real cause in the engine first. Fix the rule there, then make the screens say the truth. Never patch a sentence on a screen to hide a rule that is wrong.
+- The owner's rule: every bug they report gets a test that FAILS before the fix. Write the engine test first, run it and see it fail, then fix, then see it pass: cd native/Engine && PATH=/opt/swift/swift-6.0.3-RELEASE-ubuntu24.04/usr/bin:$PATH swift test --filter <Suite> (install with native/tools/install-swift.sh if missing; never the whole suite in one go: run the suites of the files you touched, and the money suites LedgerInvariantTests and any *Balance* suite your change can move). Books must stay balanced: every krone booked twice.
+- Old saved games must still load and play: when you change stored state, read old saves with a safe default and add a test that loads a save made before your change (see how GoldenSave tests do it).
+- You cannot compile the app here (no Mac). For app code: check every call against its real declaration, add an accessibility identifier to every new control, and list anything you are unsure of.
+- NOTHING IS REMOVED: no feature, rule, choice, test or identifier (python3 native/tools/ci/keep-guard.py must pass; native/plans/REMOVALS.md is not yours to edit). If a fault can only be cured by removing something, do not: write it down for the coordinator.
+- Another team is fixing layout and wording faults from the same screenshots on branches named claude/w-o-<something> (git ls-remote --heads origin 'refs/heads/claude/w-o-*'). Before your last push, look at what each changes (git diff --stat origin/claude/next-build...<branch>); if one changes a file you also changed, merge that branch into yours and settle conflicts keeping both changes. Say which you merged.
+- Before pushing: native/tools/parse-check.sh, python3 native/tools/ci/design-guard.py, python3 native/tools/ci/keep-guard.py, python3 native/tools/ops/file_map.py (commit its result). Add one line per fault to native/plans/OWNER_REQUESTS.md under a heading "25 Dec: game-rule faults from the owner's screenshots". Commit in small steps, adding files by name (never "git add -A"), ending each commit message with the two lines "Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>" and "Claude-Session: https://claude.ai/code/session_01NCfzHWMfwnYRYTVRfQcaa4". Push after each fault is dealt with.
+- Nobody will answer questions. Where a rule needs a number or a choice, pick the one closest to real life that a ten-year-old can follow, write it and your reason in docs/qa/RULE_CHOICES.md (one line each), and carry on.
+YOUR FINAL MESSAGE: for each fault: the cause in one sentence, the rule as it is now, the test (name; failed before and passes after: yes or no), what the screen now says; the choices you made; anything left and why; compile doubts.
+
+RULING for this job: a day move or an offer is shown only when it is a real choice for THAT company at its size: each option has a cost or a downside that matters and an honest expected result, and the numbers on the card are the numbers the engine will book. A company that serves less than one customer a day gets no "busy day" card. An offer that is running cannot be offered again; an offer the player has not answered stays under "needs you" until the day it says it ends and is never thrown away silently by Next day; there are two ways to answer (take it, or say no) and one quiet "decide later". The owner decided (D107) that the day report later shows a short stamp when a choice paid off: keep what that work added.
+
+THE FAULTS (6):
+1. [IMG_3894] There are three ways out (Take, Skip, Later), and 'Later' is misleading. The offer is silently thrown away when the player presses Next day. Tapping outside also means Later.
+   where: Offer popup buttons
+   cause found by the reader: DecisionPopup.swift:42 and 68-73. GameStore.postponeDecision only removes it from the queue. native/App/Ledger/Core/GameStore.swift:564 calls settleOpenOffer(), which is settleDayOffer(take:false) (GameStore+DayTurn.swift:257-260). The postponed offer survives only as the alert card on the company page, with yet other words, 'Take it' and 'Pass' (CompanyDashboard.swift:351-354).
+   their proposed fix (check it, improve it): Keep two buttons: the buy button ('Pay 3 646 kr') and 'No thanks'. Drop 'Later' for offers only; the scrim tap can keep closing it. Add one line 'Gone when you press Next day'. Use the same two words on the company page.
+2. [IMG_3894] Engine fault behind this offer: the same cheaper-lease offer can come again while the discount is already running. Taking it then charges the fee and changes nothing, although the popup promises a new saving.
+   where: Cheaper lease offer
+   cause found by the reader: DayLoop.swift:336-358: make() never looks at flags['rent27']. take() at 400-405 pays the fee first and writes the discount only if none is held, it has expired, or the held one is weaker than 25 %.
+   their proposed fix (check it, improve it): New engine rule: in DayOffers.make, do not roll cheapLease while rent27.until > s.week (fall back to another offer kind). Add a test that fails first.
+3. [IMG_3900] The same kind of item appears twice under two headings ('Magnus Pedersen started ads for Nilsen Group' in Today, the pay note in Around town). Both are called 'news' and both use a bell, which repeats the header bell with its 9+.
+   where: HomeToday.swift:57 and 140-143; HomeAlive.swift:57-60; engine ManagerWeek.swift:240
+   cause found by the reader: One feed is split by position between two sections, and routine manager actions are treated as news.
+   their proposed fix (check it, improve it): Remove the news line from Today too and leave Today with money, trading, deliveries and weather. The bell and Inbox already carry the messages.
+4. [IMG_3900] '94 days left' shows the season still runs half a year, although the owner's paid-products decision (D111) sets 90-day seasons.
+   where: engine SeasonCatalog.swift:16 (monthsPerSeason = 6); Resources/Content/season/season_1.json ('months': 6)
+   cause found by the reader: D111's 90-day season is not applied to the season data or rule.
+   their proposed fix (check it, improve it): Engine and data change: set season length to 90 days (needs a decision on the running Season 1), then the card follows by itself.
+5. [IMG_3901] Flyers cost 16 kr and promise one more customer and +517 kr. That is more than the whole day's expected sales, so there is nothing to decide.
+   where: Flyers option
+   cause found by the reader: DayMoves.swift:34 sets minArrivals: 1, and line 176 forces at least one whole extra customer at any scale. The cost at line 84 is 5% of expected revenue, so for a tiny high-price firm the move can multiply sales for almost nothing.
+   their proposed fix (check it, improve it): New engine rule: remove the forced whole customer and use the fractional expected gain. Give the cost a real floor. Ask only when both options have a real upside and downside. Add a test that Flyers never gains more than a set multiple of its cost.
+6. [IMG_3901] 'Price rise' has no downside today (+13 kr, no customers lost) and does not say how much the price goes up. +13 kr is not worth a popup for a player worth 1.8 million.
+   where: Price rise option
+   cause found by the reader: DayMoves.swift:33 gives arrivals -0.06 and price x1.04. Line 178 rounds extra, so -0.03 of a customer becomes 0. The detail text never names the 4%.
+   their proposed fix (check it, improve it): Do not round the expected extra in forecast. Say 'Prices 4% higher'. Skip the card when the money at stake is trivial (a new minimum-stake rule).

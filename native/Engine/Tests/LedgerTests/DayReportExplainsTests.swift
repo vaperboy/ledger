@@ -44,7 +44,7 @@ final class DayReportExplainsTests: XCTestCase {
             }
         }
         XCTAssertGreaterThanOrEqual(running.count, 3, "\(running)")
-        XCTAssertTrue(running.contains("Filings and bookkeeping"), "\(running)")
+        XCTAssertTrue(running.contains("Bookkeeping"), "\(running)")
     }
 
     func testAOneOffPaidByHandDoesNotMakeRunningCostsBigger() throws {

@@ -123,14 +123,14 @@ struct MBSparkline: View {
                 let span = max(hi - lo, abs(hi) * 0.002, 1)
                 let v = to[to.count - 1]
                 let y = size.height * (1 - CGFloat((v - lo) / span)) * 0.9 + size.height * 0.05
-                let ring = Path(ellipseIn: CGRect(x: size.width - 2.6, y: y - 2.6, width: 5.2, height: 5.2))
+                let ring = Path(ellipseIn: CGRect(x: size.width - 5.9, y: y - 2.6, width: 5.2, height: 5.2))
                 ctx.fill(ring, with: .color(fill))
                 ctx.stroke(ring, with: .color(ringColor), lineWidth: 1.4)
             }
             .opacity(reveal)
         }
         .padding(.horizontal, 4)
-        .frame(minWidth: 64, maxWidth: .infinity)
+        .frame(maxWidth: .infinity)
         .frame(height: height)
         .mask(alignment: .leading) {
             Rectangle().scaleEffect(x: reduceMotion ? 1 : max(reveal, 0.0001), anchor: .leading)

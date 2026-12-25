@@ -102,7 +102,7 @@ public enum FixedTerm {
                 if let weeks = renew {
                     let seasonal = !m.value("seas").isNull
                     s.postEvent(kind: "ask", from: n.name, title: seasonal ? "\(n.name)'s season at \(co.name) ends in \(end - s.week) weeks" : "\(n.name)'s fixed term at \(co.name) ends in \(end - s.week) weeks",
-                                 body: seasonal ? "Their seasonal contract ends in week \(end). Bring them back for another season, or let it end on its date?" : "Their contract ends in week \(end). Renew it for \(weeks) weeks, or let it end on its date?", companyID: co.id, tone: "n", status: "open",
+                                 body: seasonal ? "Their seasonal contract ends in week \(GameCalendar.weekNumber(end)). Bring them back for another season, or let it end on its date?" : "Their contract ends in week \(GameCalendar.weekNumber(end)). Renew it for \(weeks) weeks, or let it end on its date?", companyID: co.id, tone: "n", status: "open",
                                  options: [.option(seasonal ? "Another season" : "Renew for \(weeks) weeks", seasonal ? "The contract runs to the end of the next season." : "Another fixed term\(weeks == len ? " of the same length" : ", the longest the rules here allow")."), .option("Let it end", "They leave on the date. What the country's rules require is paid.")],
                                  action: action, data: .object(["sid": .number(Double(m.id)), "weeks": .number(Double(weeks)), "end": .number(Double(end))]), expiresWeek: end)
                 } else {

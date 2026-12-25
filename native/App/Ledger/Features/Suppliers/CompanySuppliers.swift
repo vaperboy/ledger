@@ -63,7 +63,7 @@ struct CompanySuppliers: View {
                 } else if l.onTheWay > 0 && byHand {
                     figure("On the way", SupplyWords.when(l.arrivesInDays ?? 1), tone: MB.gain)
                 } else {
-                    figure(SupplyWords.left(l.runsOutInDays), l.isShort ? "runs out" : "left", tone: l.isShort ? MB.caution : MB.gain)
+                    figure(l.runsOutInDays == 0 ? "Today" : SupplyWords.left(l.runsOutInDays), l.isShort ? "runs out" : "left", tone: l.isShort ? MB.caution : MB.gain)
                 }
             })
         }

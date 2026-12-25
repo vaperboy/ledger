@@ -92,6 +92,7 @@ struct AuctionsSnapshot: Sendable {
     var names: [String: String]
     var settled: [AuctionSettlement]
     var server: ServerStoreSnapshot? = nil
+    var couldNotLoad = false
 }
 
 protocol AuctionService: Sendable {

@@ -10,7 +10,7 @@ struct ProfileLevelButton: View {
     @Environment(\.mbPalette) private var palette
 
     private var progressText: String {
-        summary.level.xpForNext > 0 ? "\(summary.level.xpIntoLevel) / \(summary.level.xpForNext)" : ""
+        summary.level.xpForNext > 0 ? "\(summary.level.xpIntoLevel.whole) / \(summary.level.xpForNext.whole)" : ""
     }
 
     var body: some View {
@@ -97,7 +97,7 @@ struct ProfileLinks: View {
                   leading: { MBIconView(.trophy, size: 20, color: MB.brass) }, trailing: { EmptyView() })
         }
         .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier("profile-trophies-tile")
+        .accessibilityIdentifier("profile-trophies-all")
     }
 
     @ViewBuilder private var friendsRow: some View {

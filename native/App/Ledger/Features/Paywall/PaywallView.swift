@@ -36,7 +36,7 @@ struct PaywallView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(plans) { (plan: StorePlan) in card(plan) }
-            Text("Comfort and looks, never game progress.").storeText(.note, MBStoreTone.faint)
+            Text("Comfort and looks. Gold can also be swapped for game money.").storeText(.note, MBStoreTone.faint)
             actions
         }
         .task { await enter() }

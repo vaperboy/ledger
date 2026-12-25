@@ -58,25 +58,8 @@ struct LuxuryView: View {
 
     private var header: some View {
         LuxuryHeader(title: tab == .showroom ? "MAISON" : "VAULT", solid: tab == .vault || passedCover) {
-            if tab == .showroom {
-                Button { show(.vault) } label: { switchLabel("Vault") }
-                    .buttonStyle(MBPressStyle())
-                    .accessibilityIdentifier("luxury-tab-vault")
-                    .mbReceiptTarget("luxury-tab-vault")
-            } else {
-                Button { show(.showroom) } label: { switchLabel("Showroom") }
-                    .buttonStyle(MBPressStyle())
-                    .accessibilityIdentifier("luxury-tab-showroom")
-                MBAppTools(place: "Luxury")
-            }
+            MBAppTools(place: "Luxury")
         }
-    }
-
-    private func switchLabel(_ text: String) -> some View {
-        Text(text).mbText(.body, color: MB.ink)
-            .mbOneLine()
-            .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
-            .contentShape(Rectangle())
     }
 
     private func show(_ next: Tab) {
@@ -88,7 +71,7 @@ struct LuxuryView: View {
         MBPager(items: [Tab.showroom, Tab.vault], selection: $tab) { (t: Tab) in
             switch t {
             case .showroom:
-                LuxuryShowroom(top: top, onPassed: { (v: Bool) in passedCover = v }, onOpen: { (id: String) in itemSheet = LuxuryID(id: id) })
+                LuxuryShowroom(top: top, onPassed: { (v: Bool) in passedCover = v }, onOpen: { (id: String) in itemSheet = LuxuryID(id: id) }, onVault: { show(.vault) })
             case .vault:
                 LuxuryVaultTab(top: top, onInspect: { (id: Int) in inspected = LuxuryPieceID(id: id) }, onShowroom: { show(.showroom) })
             }

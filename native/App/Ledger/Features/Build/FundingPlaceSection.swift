@@ -174,6 +174,7 @@ struct FundingStartScreen: View {
             }
         }
         .buildPage()
+        .mbDayNightLook()
         .accessibilityIdentifier("funding-start-page")
     }
 

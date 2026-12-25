@@ -94,7 +94,7 @@ extension Unlockable {
         }
         switch self {
         case .reward(let r, _): return Unlockable.line(r)
-        case .piece, .pieceDef: return "Collection piece \u{00B7} shows on your trophy shelf"
+        case .piece, .pieceDef: return "Collection piece \u{00B7} shows under Cards and collectibles"
         case .card: return "Card"
         case .box: return "Box \u{00B7} open it in the Store"
         case .gold: return "Gold \u{00B7} spend it in the Store"
@@ -125,7 +125,7 @@ extension Unlockable {
         case .xp: return "XP \u{00B7} moves your pass forward"
         case .profileCard: return "Profile card \u{00B7} the look of your player card"
         case .companyCard: return "Company card \u{00B7} the look of one company"
-        case .artifact: return "Collection piece \u{00B7} shows on your trophy shelf"
+        case .artifact: return "Collection piece \u{00B7} shows under Cards and collectibles"
         }
     }
 
@@ -464,7 +464,7 @@ enum RewardUse {
             case .box: return .kept("Waits in the Store, free to open.", .wallet)
             case .xp: return .kept("Moves your pass forward.", .pass)
             case .profileCard, .companyCard, .bankCard, .screenBackground: return .kept("Goes to your wardrobe.", .wardrobe)
-            case .artifact: return .kept("Goes to your trophy shelf.", .shelf)
+            case .artifact: return .kept("Goes to Cards and collectibles.", .shelf)
             case .badge: return .kept("Shows on your profile.", nil)
             case .buildingStyle: return .kept("Choose it on a company's building.", nil)
             case .advisorLine: return .kept("Your advisor uses it from now on.", nil)
@@ -472,8 +472,8 @@ enum RewardUse {
         case .piece(let i):
             guard StoreSession.shared.state.cabinet.contains(i.id) else { return .kept("No longer on your shelf.", nil) }
             if let d = CardCatalog.def(forItem: i.id) { return d.kind == .profile ? .profileCard(i) : .companyCard(i) }
-            return .kept("On your trophy shelf.", .shelf)
-        case .pieceDef, .card: return .kept("Goes on your trophy shelf once you own it.", .shelf)
+            return .kept("Under Cards and collectibles.", .shelf)
+        case .pieceDef, .card: return .kept("Goes under Cards and collectibles once you own it.", .shelf)
         case .box: return .kept("Waits in the Store.", .wallet)
         case .gold: return .kept("Added to your gold.", .wallet)
         case .cash: return .kept("In your personal account.", .bank)
@@ -665,6 +665,7 @@ struct RewardFacts: View {
 
 struct RewardRevealCard: View {
     var reveal: RewardReveal
+    @Environment(\.popupClose) private var popupClose
     @State private var index: Int = 0
     @State private var direction: CGFloat = 0
     @State private var landed: Bool = false
@@ -719,6 +720,10 @@ struct RewardRevealCard: View {
                     if items.count > 1 { Text("\(at + 1) of \(items.count) rewards").mbText(.caption, color: MB.inkSoft) }
                     Text("It stays yours if you close this.").mbText(.caption, color: MB.inkSoft)
                     RewardUseBar(item: item, links: reveal.links, lock: reveal.lock).frame(maxWidth: 320)
+                    Button("Not now") { popupClose?() }
+                        .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                        .frame(minHeight: MB.Space.touch)
+                        .accessibilityIdentifier("reward-not-now")
                 }
                 .id(at)
                 .transition(reduceMotion ? .opacity : .asymmetric(

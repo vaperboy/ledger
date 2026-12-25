@@ -24,14 +24,6 @@ enum OpeningSize: String, CaseIterable {
         c.optionalEquipment = self == .all
         c.team = self == .all ? .standard : .minimum
     }
-
-    static func of(_ c: SetupChoices) -> OpeningSize? {
-        OpeningSize.allCases.first { size in
-            var t = c
-            size.apply(&t)
-            return t == c
-        }
-    }
 }
 
 struct ShopFront: View {
@@ -40,7 +32,6 @@ struct ShopFront: View {
     var sign: String
     var tradeID: String = ""
     var premisesKey: String = "shop-small"
-    var atHome = false
     var height: CGFloat = 220
 
     var body: some View {
@@ -52,7 +43,7 @@ struct ShopFront: View {
 
     @ViewBuilder private var picture: some View {
         let art: MBArtKey = .cell(sheet: "premises", cell: premisesKey)
-        if atHome || tradeID.isEmpty {
+        if tradeID.isEmpty {
             MBPictureBand(art: art, kind: "", height: height)
         } else {
             CompanyTradeScene(tradeID: tradeID, fallback: art, height: height)
@@ -67,6 +58,20 @@ struct OpeningOptions: Equatable {
     var equipmentCost: Double
 
     var any: Bool { team || equipment || stock }
+
+    var sizes: [OpeningSize] {
+        var out: [OpeningSize] = [.standard]
+        if stock { out.insert(.small, at: 0) }
+        if team || equipment { out.append(.all) }
+        return out.count > 1 ? out : []
+    }
+
+    static func summary(team: Int, stock: SetupChoices.Stock, hasStock: Bool, extra: Bool) -> String {
+        var words: [String] = [team == 0 ? "You do the work yourself." : "\(team) \(team == 1 ? "person works" : "people work") with you."]
+        if hasStock { words.append(stock == .full ? "Opening goods included." : stock == .half ? "Half the goods included." : "No goods yet.") }
+        if extra { words.append("Extra equipment included.") }
+        return words.joined(separator: " ")
+    }
 
     init(_ plan: NewCompanyPlan) {
         equipmentCost = (plan.lines + plan.notChosen).first { $0.id == "optEq" }?.amount ?? 0
@@ -113,6 +118,7 @@ extension FoundCompanyScreen {
         if let s = summary, let t = trade, let choice = s.trades.first(where: { $0.id == draft.tradeID }) {
             MBScroll {
                 MBPictureBand(art: .cell(sheet: "premises", cell: choice.premisesKey), kind: "", height: 150)
+                    .overlay(alignment: .bottomTrailing) { TradeTilePicture(trade: choice.id, width: 72, height: 72).padding(MB.Space.s) }
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text(t.name).mbText(.cardTitle)
                     Text(t.blurb).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -169,10 +175,15 @@ extension FoundCompanyScreen {
     @ViewBuilder var placeStep: some View {
         if let s = summary, let plan = s.plan, trade != nil {
             MBScroll {
-                cityChip("City: \(s.cityName)").frame(maxWidth: .infinity, alignment: .leading)
-                if mapNeed != nil { FoundingMapDoor { onMap = true } }
                 SalesChannelPicker(tradeID: draft.tradeID, channel: Binding(get: { draft.choices.channel ?? .consumers }, set: { draft.choices.channel = $0 }))
-                FoundingPlaceStep(plan: plan, currency: s.currency, refusal: s.placeRefusal, rentIndex: rentBinding(plan), buying: buyBinding(plan))
+                switch plan.premisesKind {
+                case .place:
+                    placeList(plan, s.currency)
+                case .home:
+                    CityPageHeading(title: "You start at home", text: "No rent and no deposit. You can move to a place of your own later.")
+                case .none:
+                    CityPageHeading(title: "No place needed", text: "This trade has no rent to pay.")
+                }
                 FoundingInAll(plan: plan, currency: s.currency)
             }
         } else {
@@ -182,144 +193,262 @@ extension FoundCompanyScreen {
 
     var lookStep: some View {
         let asksForSign: Bool = ShopLook.asksForSign(trade?.premisesKind)
-        let sign: String = draft.choices.sign.isEmpty ? ShopLook.signs[0] : draft.choices.sign
-        let premisesKey: String = summary?.trades.first { $0.id == draft.tradeID }?.premisesKey ?? "home-small"
         return MBScroll {
-            ShopFront(name: shownName, colour: draft.choices.colour, sign: sign, tradeID: draft.tradeID, premisesKey: premisesKey, atHome: !asksForSign)
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(asksForSign ? "Name on the sign" : "Company name").mbText(.name)
-                MBField(text: $draft.name, placeholder: suggestedName).accessibilityIdentifier("new-company-name")
-                if NameFilter.isBlocked(draft.name) { Text("That name is not allowed.").mbText(.caption, color: MB.loss) }
-            }
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text("Colour").mbText(.name).frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: MB.Space.xs) {
-                    ForEach(Array(PosterColours.shop.enumerated()), id: \.element) { (i: Int, id: String) in
-                        colourDot(i, id)
-                    }
-                }
-            }
-            if asksForSign {
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text("Sign").mbText(.name).frame(maxWidth: .infinity, alignment: .leading)
-                    MBSegmented(selection: Binding(get: { sign }, set: { draft.choices.sign = $0 }),
-                                items: ShopLook.signs, title: ShopLook.signTitle, style: .tabs, label: "Sign")
-                }
-            }
+            if asksForSign { shopSign } else { companyCard }
         }
     }
 
-    private func colourDot(_ i: Int, _ id: String) -> some View {
-        let chosen: Bool = draft.choices.colour == id
-        return Button { MBHaptics.play(.select); draft.choices.colour = id } label: {
-            Circle()
-                .fill(LinearGradient(colors: [PosterColours.pair(id).0, PosterColours.pair(id).1], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 30, height: 30)
-                .overlay { Circle().strokeBorder(chosen ? MBInk(MB.ink) : MBInk(Color.clear), lineWidth: 2) }
-                .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
+    private var chosenSign: String { draft.choices.sign.isEmpty ? ShopLook.signs[0] : draft.choices.sign }
+
+    private var nameField: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(ShopLook.asksForSign(trade?.premisesKind) ? "Name on the sign" : "Name").mbText(.name)
+            MBField(text: $draft.name, placeholder: suggestedName).accessibilityIdentifier("new-company-name")
+            if NameFilter.isBlocked(draft.name) { Text("That name is not allowed.").mbText(.caption, color: MB.loss) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var shopSign: some View {
+        let premisesKey: String = summary?.trades.first { $0.id == draft.tradeID }?.premisesKey ?? "shop-small"
+        CityPageHeading(title: "Hang up your sign", text: pickedPlaceName.map { "You picked \($0). It is yours when you sign." } ?? "This is how everybody sees it.")
+        ShopFront(name: shownName, colour: draft.choices.colour, sign: chosenSign, tradeID: draft.tradeID, premisesKey: premisesKey)
+        nameField
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("Kind of sign").mbText(.name)
+            HStack(spacing: MB.Space.s) {
+                ForEach(ShopLook.signs, id: \.self) { (id: String) in signChoice(id) }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func signChoice(_ id: String) -> some View {
+        let chosen: Bool = chosenSign == id
+        return Button {
+            MBHaptics.play(.select)
+            draft.choices.sign = id
+        } label: {
+            VStack(spacing: MB.Space.xs) {
+                CompanySign(name: shownName, logoID: "", tradeID: draft.tradeID, hue: draft.choices.colour, mark: "", style: SignStyle(rawValue: id) ?? .board, lettering: .clean)
+                    .scaleEffect(0.5)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                    .clipped()
+                    .accessibilityHidden(true)
+                Text(ShopLook.signTitle(id)).mbText(.caption, color: chosen ? MB.ink : MB.inkSoft)
+            }
+            .padding(MB.Space.xs)
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
+            .overlay { RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(chosen ? MB.selectedEdge : MB.hair, lineWidth: chosen ? 1.5 : MB.Stroke.hair) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+        .accessibilityIdentifier("shop-sign-\(id)")
+    }
+
+    var pickedPlaceName: String? {
+        guard let plan = summary?.plan, plan.premisesKind == .place, let pick = draft.pick else { return nil }
+        return pick.place?.address ?? plan.options.first { $0.index == pick.listingIndex }?.name
+    }
+
+    var backdropChoices: [String] {
+        guard let e = store.engine else { return [""] }
+        let owned: [SeasonReward] = BannerChoices.owned(ownedIDs: LookKit.ownedLooks(level: e.playerLevel.level))
+        return [""] + owned.filter { $0.kind == .backdrop }.map(\.id)
+    }
+
+    @ViewBuilder private var companyCard: some View {
+        let city: String = summary?.cityName ?? ""
+        let choices: [String] = backdropChoices
+        CityPageHeading(title: "This is how everybody sees it", text: "The backdrop gives the company its colours.")
+        VStack(spacing: 0) {
+            CompanyBackdrop(backdropID: draft.choices.backdrop, tradeID: draft.tradeID)
+                .frame(height: 150)
+                .frame(maxWidth: .infinity)
+                .clipped()
+                .accessibilityHidden(true)
+            HStack(spacing: MB.Space.m) {
+                LogoTile(logoID: "", tradeID: draft.tradeID, hue: draft.choices.colour, mark: "", size: 52)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(shownName).mbText(.cardTitle).lineLimit(2).minimumScaleFactor(0.7)
+                    Text("\(trade?.name ?? "") in \(city)").mbText(.caption, color: MB.inkSoft)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(MB.Space.m)
+        }
+        .background(MB.well)
+        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+        nameField
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            HStack {
+                Text("Backdrop").mbText(.name)
+                Spacer(minLength: MB.Space.s)
+                if choices.count > 4 {
+                    Button("See all") { showBackdrops = true }
+                        .buttonStyle(MBQuietButtonStyle())
+                        .accessibilityIdentifier("backdrop-all")
+                }
+            }
+            HStack(spacing: MB.Space.s) {
+                ForEach(Array(choices.prefix(4).enumerated()), id: \.element) { (i: Int, id: String) in backdropThumb(i, id) }
+                ForEach(0..<max(0, 4 - choices.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func backdropThumb(_ i: Int, _ id: String) -> some View {
+        let chosen: Bool = draft.choices.backdrop == id
+        return Button {
+            MBHaptics.play(.select)
+            draft.choices.backdrop = id
+            showBackdrops = false
+        } label: {
+            CompanyBackdrop(backdropID: id, tradeID: draft.tradeID, still: true)
+                .frame(height: 56)
+                .frame(maxWidth: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(chosen ? MB.selectedEdge : MB.hair, lineWidth: chosen ? 2 : MB.Stroke.hair) }
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Colour \(i + 1)")
+        .buttonStyle(MBPressStyle())
+        .accessibilityLabel(id.isEmpty ? "Your trade's picture" : LookKit.item(id)?.title ?? "Backdrop \(i + 1)")
         .accessibilityAddTraits(chosen ? .isSelected : [])
-        .accessibilityIdentifier("shop-colour-\(id)")
+        .accessibilityIdentifier("backdrop-\(i)")
+    }
+
+    var backdropSheet: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.s), GridItem(.flexible(), spacing: MB.Space.s)], spacing: MB.Space.s) {
+            ForEach(Array(backdropChoices.enumerated()), id: \.element) { (i: Int, id: String) in backdropThumb(i, id) }
+        }
+        .padding(.horizontal, MB.Space.page)
+        .padding(.bottom, MB.Space.l)
     }
 
     @ViewBuilder var readyStep: some View {
-        if let s = summary, let plan = s.plan, let choice = s.trades.first(where: { $0.id == draft.tradeID }) {
+        if let s = summary, let plan = s.plan, trade != nil {
             let options = OpeningOptions(plan)
-            let short: Bool = plan.shortfall > 0 || plan.isShortOfMoney
-            MBScroll {
-                MBPictureBand(art: .cell(sheet: "premises", cell: choice.premisesKey), kind: "", height: 150)
-                if options.any {
-                    openingSizes
-                    openingRows(plan, options)
+            MBScroll(lazy: false) {
+                if signature.isReal {
+                    CityPageHeading(title: "Signed and ready to open", text: "Open the doors when you like.")
+                } else {
+                    CityPageHeading(title: "You can open today", text: "Sign the paper and it is yours.")
+                    if !options.sizes.isEmpty { openingSizes(options) }
+                    if options.any { partsRow(plan, options) }
                 }
-                HStack(alignment: .firstTextBaseline) {
-                    Text("You pay now").mbText(.body, color: MB.inkSoft)
-                    Spacer(minLength: MB.Space.s)
-                    MBMoney(amount: plan.payToday, currency: s.currency, role: .cardFigure, kind: .cost)
-                }
-                FoundingPayParts(plan: plan, currency: s.currency)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text(readyNote(plan))
-                    .mbText(.caption, color: short ? MB.caution : MB.inkSoft)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
+                FoundingTotalCard(plan: plan, currency: s.currency, name: shownName, what: whatLine, tradeID: draft.tradeID, hue: draft.choices.colour,
+                                  monthly: s.monthly?.total, papers: s.papers, signature: signature,
+                                  onDetails: { showDetails = true }, onPapers: { showPapers = true })
             }
         } else {
             waiting
         }
     }
 
-    private func readyNote(_ plan: NewCompanyPlan) -> String {
-        if plan.shortfall > 0 { return "Short by \(short(plan.shortfall)): opening waits for money." }
-        if plan.isShortOfMoney, let risk = plan.risks.first { return risk }
-        return "The money covers it. It earns nothing until it is open."
+    private var whatLine: String {
+        let customers: String = (draft.choices.channel ?? .consumers).title.lowercased()
+        let home: String = summary?.plan?.premisesKind == .home ? " from home" : ""
+        let place: String = summary?.plan.flatMap { (p: NewCompanyPlan) -> String? in p.premisesKind == .place ? ". " + premisesText(p) : nil } ?? ""
+        return "\(trade?.name ?? "")\(home), for \(customers)\(place)"
     }
 
-    private var openingSizes: some View {
-        let chosen: OpeningSize? = OpeningSize.of(draft.choices)
-        let items: [String] = OpeningSize.allCases.map(\.rawValue) + (chosen == nil ? ["own"] : [])
+    private func openingSizes(_ options: OpeningOptions) -> some View {
+        let chosen: OpeningSize? = options.sizes.first { (size: OpeningSize) -> Bool in
+            var t = draft.choices
+            size.apply(&t)
+            return t == draft.choices
+        }
+        let items: [String] = options.sizes.map(\.rawValue) + (chosen == nil ? ["own"] : [])
         return MBSegmented(selection: Binding(get: { chosen?.rawValue ?? "own" }, set: { OpeningSize(rawValue: $0)?.apply(&draft.choices) }),
                            items: items, title: { OpeningSize(rawValue: $0)?.title ?? "Yours" }, style: .tabs, label: "How big to open",
                            identifier: { "opening-size-" + $0 })
     }
 
-    private func openingRows(_ plan: NewCompanyPlan, _ options: OpeningOptions) -> some View {
+    private func partsRow(_ plan: NewCompanyPlan, _ options: OpeningOptions) -> some View {
         let full: Bool = draft.choices.team == .standard
-        let extra: Bool = draft.choices.optionalEquipment
-        let later: Bool = plan.firstRun == nil
-        return card {
-            if options.team {
-                openingRow(full ? "Full team" : "Core team",
-                           OpeningOptions.teamLine(heads: full ? plan.estimate.heads : plan.estimate.coreHeads,
-                                                   monthly: short(full ? plan.estimate.firstPayroll : plan.estimate.minimumPayroll), hiredLater: full && later),
-                           id: "opening-team") { draft.choices.team = full ? .minimum : .standard }
-            }
-            if options.equipment {
-                openingRow(extra ? "Extra equipment: yes" : "Extra equipment: later",
-                           short(options.equipmentCost) + (extra && later ? ". Buy it after opening." : ""),
-                           id: "opening-equipment") { draft.choices.optionalEquipment = !extra }
-            }
-            if options.stock {
-                openingRow("Opening goods",
-                           OpeningOptions.stockLine(draft.choices.stock, amount: short(plan.lines.first { $0.id == "stock" }?.amount ?? 0)),
-                           id: "opening-stock") { draft.choices.stock = OpeningOptions.next(draft.choices.stock) }
-            }
-        }
-    }
-
-    private func openingRow(_ title: String, _ detail: String, id: String, change: @escaping () -> Void) -> some View {
-        Button {
-            MBHaptics.play(.select)
-            change()
+        let heads: Int = full ? plan.estimate.heads : plan.estimate.coreHeads
+        return Button {
+            MBHaptics.play(.tick)
+            showParts = true
         } label: {
-            MBRow(title: title, subtitle: detail) { Text("Change").mbText(.caption, color: MB.brass) }
+            MBRow(title: "Change parts", subtitle: OpeningOptions.summary(team: heads, stock: draft.choices.stock, hasStock: options.stock, extra: draft.choices.optionalEquipment && options.equipment), chevron: true)
         }
         .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier(id)
+        .accessibilityIdentifier("opening-parts")
     }
 
-    @ViewBuilder var signStep: some View {
+    @ViewBuilder var partsSheet: some View {
         if let s = summary, let plan = s.plan {
-            MBScroll(lazy: false) {
-                FoundingTotalCard(plan: plan, currency: s.currency, name: shownName, monthly: s.monthly?.total, signature: $signature) { showDetails = true }
+            let options = OpeningOptions(plan)
+            let later: Bool = plan.firstRun == nil
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                CityPageHeading(title: "Build your own start", text: "Change any part. The price follows.")
+                if options.team {
+                    part("Who does the work?") {
+                        MBSegmented(selection: Binding(get: { draft.choices.team == .standard }, set: { draft.choices.team = $0 ? .standard : .minimum }),
+                                    items: [false, true], title: { full in
+                                        let n: Int = full ? plan.estimate.heads : plan.estimate.coreHeads
+                                        return n == 0 ? "Only you" : "\(n) \(n == 1 ? "person" : "people")"
+                                    }, label: "Team", identifier: { "opening-team-\($0)" })
+                        Text(OpeningOptions.teamLine(heads: draft.choices.team == .standard ? plan.estimate.heads : plan.estimate.coreHeads,
+                                                     monthly: short(draft.choices.team == .standard ? plan.estimate.firstPayroll : plan.estimate.minimumPayroll),
+                                                     hiredLater: draft.choices.team == .standard && later))
+                            .mbText(.caption, color: MB.inkSoft)
+                    }
+                }
+                if options.equipment {
+                    part("Extra equipment") {
+                        MBSegmented(selection: $draft.choices.optionalEquipment, items: [false, true], title: { $0 ? "Buy it now" : "Later" },
+                                    label: "Extra equipment", identifier: { "opening-equipment-\($0)" })
+                        Text(equipmentNames(plan) + ", " + short(options.equipmentCost)).mbText(.caption, color: MB.inkSoft)
+                    }
+                }
+                if options.stock {
+                    part("Opening goods") {
+                        MBSegmented(selection: $draft.choices.stock, items: [SetupChoices.Stock.full, .half, .none],
+                                    title: { $0 == .full ? "All" : $0 == .half ? "Half" : "None" }, label: "Opening goods", identifier: { "opening-stock-\($0)" })
+                        Text(OpeningOptions.stockLine(draft.choices.stock, amount: short(plan.lines.first { $0.id == "stock" }?.amount ?? 0))).mbText(.caption, color: MB.inkSoft)
+                    }
+                }
+                VStack(spacing: MB.Space.xs) {
+                    FoundingFigure(label: "You pay now", amount: plan.payToday, currency: s.currency)
+                    if let m = s.monthly { FoundingFigure(label: "Each month about", amount: m.total, currency: s.currency) }
+                }
+                Button("Use these choices") { showParts = false }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("opening-parts-done")
             }
-        } else {
-            waiting
+            .padding(.horizontal, MB.Space.page)
+            .padding(.bottom, MB.Space.l)
         }
     }
-}
 
-struct FoundingPlaceStep: View {
-    var plan: NewCompanyPlan
-    var currency: Currency
-    var refusal: String?
-    @Binding var rentIndex: Int?
-    @Binding var buying: Bool
+    private func equipmentNames(_ plan: NewCompanyPlan) -> String {
+        let note: String = (plan.lines + plan.notChosen).first { $0.id == "optEq" }?.note ?? ""
+        return note.isEmpty ? "Extra equipment" : note
+    }
 
-    var body: some View {
-        PremisesPicker(plan: plan, cur: currency, refusal: refusal, rentIndex: $rentIndex, buying: $buying)
+    private func part<C: View>(_ title: String, @ViewBuilder content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(title).mbText(.name)
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder var papersSheet: some View {
+        if let s = summary {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                CityPageHeading(title: "Sent with your signature", text: "You do nothing else.")
+                ForEach(s.papers) { (paper: SignedPaper) in
+                    MBRow(title: paper.name, subtitle: paper.note.isEmpty ? "Free" : paper.note)
+                }
+            }
+            .padding(.horizontal, MB.Space.page)
+            .padding(.bottom, MB.Space.l)
+        }
     }
 }

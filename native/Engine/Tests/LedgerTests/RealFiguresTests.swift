@@ -45,7 +45,7 @@ final class RealFiguresTests: XCTestCase {
             XCTAssertEqual(h.daysAgo, 0)
             XCTAssertEqual(h.served, units.last)
             XCTAssertEqual(h.lastDay.reduce(0, +), units.last)
-            XCTAssertEqual(h.turnedAway, log["x"].int)
+            XCTAssertEqual((h.turnedAway ?? -1) + h.soldOut, log["x"].int)
             XCTAssertEqual(h.daysAveraged, units.count)
             XCTAssertEqual(h.average.reduce(0, +), Double(units.reduce(0, +)) / Double(units.count), accuracy: 1e-6)
             for hour in 0..<24 where hour < h.openFrom || hour >= h.openTo {

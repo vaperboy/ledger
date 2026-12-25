@@ -116,6 +116,8 @@ public enum PremisesLooks {
 
     public static func givesSeats(_ bd: Trade) -> Bool { bd.family == "venue" }
 
+    public static let seatedTrades: Set<String> = ["cafe", "restaurant", "pub", "icecream", "nightclub", "cinema", "theatre", "pcbang"]
+
     public static func spaceFactor(_ s: GameState, _ co: Company, _ bd: Trade, squareMetres: Double) -> Double {
         guard givesSeats(bd), squareMetres > 0 else { return 1 }
         let seats = built(s, businessID: co.id).reduce(0) { $0 + ($1.seats ?? 0) }

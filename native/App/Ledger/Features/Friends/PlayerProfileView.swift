@@ -381,7 +381,7 @@ struct GiftPickSheet: View {
         let items: [ArtifactItem] = StoreSession.shared.state.cabinet.items
         VStack(alignment: .leading, spacing: MB.Space.m) {
             if items.isEmpty {
-                Text("Your trophy shelf is empty. Open a box in the Store to find something to give.").mbText(.body, color: MB.inkSoft)
+                Text("You have no cards or collectibles yet. Open a box in the Store to find something to give.").mbText(.body, color: MB.inkSoft)
                 Button("Open the Store") { done(); store.selectTab(.custom) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))
             } else {

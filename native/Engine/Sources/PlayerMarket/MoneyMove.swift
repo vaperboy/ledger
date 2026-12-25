@@ -9,11 +9,13 @@ public struct MoneyMove: Equatable, Codable, Sendable {
     public var to: OwnerRef?
     public var amount: Double
     public var category: MoneyCategory
+    public var goods: GoodID?
 
-    public init(from: OwnerRef, to: OwnerRef?, amount: Double, category: MoneyCategory) {
+    public init(from: OwnerRef, to: OwnerRef?, amount: Double, category: MoneyCategory, goods: GoodID? = nil) {
         self.from = from
         self.to = to
         self.amount = amount
         self.category = category
+        self.goods = goods
     }
 }

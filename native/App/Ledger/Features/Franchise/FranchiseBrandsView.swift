@@ -65,7 +65,7 @@ struct FranchiseApplySheet: View {
 
     var body: some View {
         SignPopup(title: "Application to \(draft.name)", to: draft.name,
-                  note: "You apply to run a unit under this brand. The brand reviews you, then meets you to agree the terms.",
+                  note: "You ask to run a shop under this brand. The brand looks at you, then meets you to agree the terms. You promise nothing yet.",
                   fee: "None to apply", wait: "in about a week or three", button: "Sign and apply",
                   onSend: {
             switch store.act({ $0.applyToFranchiseBrand(draft.id) }) {
@@ -262,6 +262,8 @@ struct BrandMeetingSummary: ScreenSummary {
     var support: Int
     var termYears: Int
     var currencyCode: String
+    var currencyRate: Double
+    var currencySymbol: String
     var hasPremises: Bool
     var hasVehicles: Bool
 
@@ -275,7 +277,8 @@ struct BrandMeetingSummary: ScreenSummary {
         let bd = e.data.catalog[b.tradeID]
         return BrandMeetingSummary(brandID: brandID, name: b.name, subtitle: "\(b.tierDescription) · \(FranchiseBrands.brandWord(b.strength))", contact: b.contact,
                                    blocked: blocked, standardFee: e.franchiseEntryFee(b), royalty: b.royalty, marketing: b.marketingFund, support: b.support,
-                                   termYears: b.termYears, currencyCode: e.homeCurrency.country.currencyCode, hasPremises: (bd?.premisesM2 ?? 0) > 0,
+                                   termYears: b.termYears, currencyCode: e.homeCurrency.country.currencyCode, currencyRate: e.homeCurrency.rate,
+                                   currencySymbol: e.homeCurrency.country.currencySymbol, hasPremises: (bd?.premisesM2 ?? 0) > 0,
                                    hasVehicles: bd?.equipment.contains(where: { $0.vehicleModels != nil }) ?? false)
     }
 }
@@ -388,7 +391,7 @@ private final class BrandMeetingSession {
         if summary.hasPremises { details.append(MBChatOffer.Detail(label: "Rent covered", value: ["None", "6 months", "12 months"][min(2, max(0, rent))])) }
         if summary.hasVehicles { details.append(MBChatOffer.Detail(label: "Vehicles", value: vehicles == 0 ? "You buy" : "They cover half")) }
         return MBChatMessage(id: nextID(), kind: .offer, sender: nil,
-                             offer: MBChatOffer(kindLine: "Terms on the table", amount: fee, details: details, decision: decision))
+                             offer: MBChatOffer(kindLine: "Terms on the table", amount: fee / summary.currencyRate, symbol: summary.currencySymbol, details: details, decision: decision))
     }
 
     private func standardOffer() -> MBChatMessage {
@@ -520,6 +523,7 @@ struct StartFranchisedView: View {
     @State private var rentIndex: Int?
     @State private var buying = false
     @State private var meeting = false
+    @State private var showRisks = false
     @State private var deal: ContractPurchase?
 
     private struct StartFigures {
@@ -541,7 +545,7 @@ struct StartFranchisedView: View {
                 content(e, b, t, country, cur, city)
                     .mbScreen(title: "Start under \(b.name)", showsBack: true)
             } else {
-                MBEmptyState.nothingYet(title: "These terms have expired.", actionTitle: "Meet the brand again", action: { meeting = true })
+                MBEmptyState.nothingYet(title: "These terms are too old. Meet the brand again to agree new ones.", actionTitle: "Meet the brand again", action: { meeting = true })
                     .mbScreen(title: "Start under the brand", showsBack: true)
             }
         }
@@ -564,10 +568,11 @@ struct StartFranchisedView: View {
         } else {
             let pick = rentIndex.map { NewCompanyPlan.Pick(listingIndex: $0, buy: buying) }
             let fp = e.franchiseStartPlan(brandID: brandID, cityID: city, pick: pick)
+            let picksPlace: Bool = fp?.plan.premisesKind == .place
             MBScroll {
                 whereAndHow(country, city: city)
                 if let fp {
-                    plan(e, b, t, fp, cur: cur, city: city, pick: pick)
+                    plan(e, b, t, fp, cur: cur, city: city, pick: pick, needsPlace: picksPlace && rentIndex == nil)
                 } else {
                     MBEmptyState.nothingFound(title: "These premises cannot be priced now. Choose another city.", action: nil)
                 }
@@ -576,26 +581,28 @@ struct StartFranchisedView: View {
     }
 
     private func whereAndHow(_ country: Country, city: String) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("Where and how").mbText(.cardTitle, color: MB.ink)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: MB.Space.s) {
-                    ForEach(country.cities) { (c: Country.City) in
-                        MBChip(title: c.name, isSelected: c.id == city) {
-                            cityID = c.id
-                            rentIndex = nil
-                        }
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            CityPageHeading(title: "Where will your shop be?")
+            Text("Company name").mbText(.name)
+            MBField(text: $name, placeholder: "Company name")
+                .accessibilityIdentifier("franchise-name")
+            VStack(spacing: 0) {
+                ForEach(country.cities) { (c: Country.City) in
+                    Button {
+                        MBHaptics.play(.select)
+                        cityID = c.id
+                        rentIndex = nil
+                    } label: {
+                        MBRow(title: c.name) { if c.id == city { MBIconView(.check, size: MB.Icon.s, color: MB.brass) } }
                     }
+                    .buttonStyle(MBRowButtonStyle())
+                    .accessibilityAddTraits(c.id == city ? .isSelected : [])
+                    .accessibilityIdentifier("franchise-city-\(c.id)")
+                    MBHairline()
                 }
             }
-            TextField("Company name", text: $name)
-                .textFieldStyle(.plain)
-                .mbText(.body, color: MB.ink)
-                .padding(MB.Space.m)
-                .frame(minHeight: MB.Space.touch).mbFixedWell()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
     }
 
     private func figures(_ e: GameEngine, _ fp: (plan: NewCompanyPlan, fee: Double)) -> StartFigures {
@@ -607,21 +614,29 @@ struct StartFranchisedView: View {
     }
 
     @ViewBuilder private func plan(_ e: GameEngine, _ b: FranchiseBrands.Brand, _ t: FranchiseBrands.Terms, _ fp: (plan: NewCompanyPlan, fee: Double),
-                                   cur: Currency, city: String, pick: NewCompanyPlan.Pick?) -> some View {
+                                   cur: Currency, city: String, pick: NewCompanyPlan.Pick?, needsPlace: Bool) -> some View {
         let f: StartFigures = figures(e, fp)
         let why: ContractRefusal? = pick.flatMap { refusal(city: city, pick: $0) }
         PremisesPicker(plan: fp.plan, cur: cur, refusal: why?.message, rentIndex: $rentIndex, buying: $buying)
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBHeroFigure(label: "Total to find", amount: f.total, currency: cur)
-            Text("Estimate plus entry fee, before the brand's cover.").mbText(.caption, color: MB.inkSoft)
+        MBSegmented(selection: $showRisks, items: [false, true], title: { $0 ? "Risks" : "Cost" }, label: "Cost and risks",
+                    identifier: { $0 ? "franchise-risks" : "franchise-cost" })
+        if showRisks {
+            risks(b, t, f, cur)
+        } else {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                MBHeroFigure(label: "You need", amount: f.total, currency: cur)
+                Text("Estimate plus the price to join, before what the brand covers.").mbText(.caption, color: MB.inkSoft)
+                if f.short > 0 {
+                    Text("You are \(cur.amount(f.short)) short.").mbText(.name, color: MB.caution)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+            costs(t, fp, f, cur)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-        costs(t, fp, f, cur)
-        risks(b, t, f, cur)
-        Button("Continue") { proceed(city: city) }
+        Button(needsPlace ? "Pick a place first" : "Continue") { proceed(city: city) }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
-            .disabled(why != nil && (buying || why != .notEnoughCash))
+            .disabled(needsPlace || (why != nil && (buying || why != .notEnoughCash)))
             .accessibilityIdentifier("franchise-continue")
     }
 
@@ -629,7 +644,7 @@ struct StartFranchisedView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Start-up cost").mbText(.cardTitle, color: MB.ink).padding(.bottom, MB.Space.xs)
             MBRow(title: "Start-up estimate", subtitle: "Documents, equipment, the place you picked, stock, first payroll.") { Text(cur.compact(fp.plan.total)).mbText(.rowFigure, color: MB.ink) }
-            MBRow(title: "Franchise entry fee") { Text(cur.compact(fp.fee)).mbText(.rowFigure, color: MB.ink) }
+            MBRow(title: "Price to join") { Text(cur.compact(fp.fee)).mbText(.rowFigure, color: MB.ink) }
             if t.cover > 0 || t.rent > 0 || t.vehicles != 0 {
                 MBRow(title: "The brand covers", subtitle: "It arrives in your account when you start.") { Text("Part of the set-up").mbText(.rowFigure, color: MB.gain) }
             }

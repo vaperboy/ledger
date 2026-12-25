@@ -72,7 +72,7 @@ public enum BusinessRequests {
     static func post(_ s: inout GameState, companyID: Int, data d: JSONValue, title: String, talk: Bool) {
         let units = Int(saturating: d["u"].double)
         let body = d["once"].bool
-            ? "\(units), delivered once in week \(d["when"].int)."
+            ? "\(units), delivered once in week \(GameCalendar.weekNumber(d["when"].int))."
             : "\(units) a week for \(d["wk"].int) weeks, \(Figures.percentPoints((d["d"].double * 100).rounded(), decimals: 0)) off."
         var options: [JSONValue] = [.option("Sign", "Take the order.")]
         if talk { options.append(.option("Talk price", "One try at a better price. They may accept, meet halfway or walk away.")) }
