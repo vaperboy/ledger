@@ -1,5 +1,6 @@
 import XCTest
 import GameCore
+@testable import Businesses
 @testable import Simulation
 
 final class MacShotFaultTests: XCTestCase {
@@ -13,5 +14,46 @@ final class MacShotFaultTests: XCTestCase {
             XCTAssertFalse(skins.contains { title.contains($0) }, "\(face.item.id) is called \(face.item.title)")
         }
         XCTAssertEqual(Set(faces.map { $0.item.title }).count, faces.count)
+    }
+}
+
+extension MacShotFaultTests {
+    private static let tradeFamilies: Set<String> = ["venue", "retail", "prod", "project"]
+    private static let careAndCraft: Set<String> = ["barber", "pets", "physio", "dental", "vet", "optician", "carrepair", "laundry", "cleaning", "carclean", "handy", "moving", "photo", "tutor", "drivsk"]
+    private static let consulting: Set<String> = ["conseil", "partners", "partner", "consulting", "advisory", "advisors", "associates", "asociados", "consultores", "consultoria", "advies", "rådgivning", "beratung"]
+
+    func testAFoodShopFitnessCraftOrCareNameNeverSoundsLikeAConsultancy() throws {
+        var bad: [String] = []
+        for country in ["NO", "SE", "PL", "LT", "DE", "UK", "FR", "ES", "NL", "US", "CA", "AU", "JP", "KR", "BR", "CH", "MX", "AE", "IT", "DK", "FI", "IE", "SG"] {
+            let e = try GameEngine.newTestGame(countryCode: country, playerName: "T", seed: 9, story: .loan)
+            let home = e.homeCountry
+            for trade in e.data.catalog.all where Self.tradeFamilies.contains(trade.family) && trade.id != "engcons" || Self.careAndCraft.contains(trade.id) {
+                var r = DeterministicRandom(seed: 41)
+                for _ in 0..<60 {
+                    let name: String = CompanySetup.generateName(country: home, family: trade.family, trade: trade.id, &r)
+                    if name.lowercased().split(separator: " ").contains(where: { Self.consulting.contains(String($0)) }) { bad.append("\(country) \(trade.id) \(name)"); break }
+                }
+            }
+        }
+        XCTAssertTrue(bad.isEmpty, "\(bad.count): \(bad.prefix(8))")
+    }
+
+    func testACafeSoundsLikeACafeAndSoDoesTheCompanyFounded() throws {
+        for (country, word) in [("FR", "Café"), ("UK", "Café"), ("NO", "Kafé"), ("DE", "Café")] {
+            var e = try GameEngine.newTestGame(countryCode: country, playerName: "T", seed: 9, story: .fresh, tutorial: true)
+            let city: String = e.state.player.cityID
+            guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "cafe", cityID: city, size: nil, name: nil, pick: nil) else { return XCTFail(country) }
+            let name: String = try XCTUnwrap(e.state.companies.first { $0.id == out.companyID }).name
+            XCTAssertTrue(name.split(separator: " ").contains(Substring(word)), "\(country): \(name)")
+        }
+    }
+
+    func testASavedCompanyKeepsItsName() throws {
+        var e = try GameEngine.newTestGame(countryCode: "FR", playerName: "T", seed: 9, story: .fresh, tutorial: true)
+        let city: String = e.state.player.cityID
+        guard case .success = e.startCompanyChoosingPremises(tradeID: "cafe", cityID: city, size: nil, name: "Royaleau Conseil", pick: nil) else { return XCTFail("not founded") }
+        let data: Data = try JSONEncoder().encode(e.state)
+        let back: GameState = try JSONDecoder().decode(GameState.self, from: data)
+        XCTAssertEqual(back.companies.first?.name, "Royaleau Conseil")
     }
 }
