@@ -49,6 +49,7 @@ public struct HomesRecord: Codable, Equatable, Sendable {
     public var homes: [String: HomeSetup] = [:]
     public var taken: [String] = []
     public var plaques: [String] = []
+    public var museum: String?
     public var online: [String] = []
     public var shown: [String: HomeShown] = [:]
     public var expect: [Int]?
@@ -64,6 +65,7 @@ public struct HomesRecord: Codable, Equatable, Sendable {
         homes = try c.decodeIfPresent([String: HomeSetup].self, forKey: .homes) ?? [:]
         taken = try c.decodeIfPresent([String].self, forKey: .taken) ?? []
         plaques = try c.decodeIfPresent([String].self, forKey: .plaques) ?? []
+        museum = try c.decodeIfPresent(String.self, forKey: .museum)
         online = try c.decodeIfPresent([String].self, forKey: .online) ?? []
         shown = try c.decodeIfPresent([String: HomeShown].self, forKey: .shown) ?? [:]
         expect = try c.decodeIfPresent([Int].self, forKey: .expect)

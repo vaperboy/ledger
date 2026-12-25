@@ -6,7 +6,7 @@ import LateGame
 
 final class LateGameTests: XCTestCase {
     private func game(companies: Int, protected: Bool = false) throws -> GameEngine {
-        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "Kari Nordmann", seed: 7, tradeID: "cafe", companyName: "Kaffe")
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "Kari Nordmann", seed: 7, story: .fresh, tradeID: "cafe", companyName: "Kaffe", tutorial: false)
         e.update { s, _, _ in
             let first = s.companies[0]
             for n in 1..<max(1, companies) {
@@ -176,5 +176,60 @@ final class LateGameTests: XCTestCase {
         XCTAssertNil(SponsorRules.refusal(.init(amount: 20_000)))
         XCTAssertEqual(HelpRules.points(.stand, helpedIsNew: true, ownAccount: false, friends: false, sameDevice: false, moneyCameBack: false, pairPointsThisMonth: 20), 10)
         XCTAssertEqual(HelpRules.points(.stand, helpedIsNew: true, ownAccount: false, friends: true, sameDevice: false, moneyCameBack: false, pairPointsThisMonth: 0), 0)
+    }
+}
+
+final class LateGameBalanceTests: XCTestCase {
+    private func play(_ late: [String: JSONValue]?, week: Int, days: Int) throws -> GameEngine {
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "Kari Nordmann", seed: 11, story: .fresh, tradeID: "cafe", companyName: "Kaffe", tutorial: false)
+        e.update { s, _, _ in
+            s.week = week
+            if let late { s.rest[GameState.lateKey] = .object(late) }
+        }
+        e.playDaysAttended(days)
+        return e
+    }
+
+    func testNormalPlayerUnderTenCompaniesIsUntouched() throws {
+        let normal = try play(["grown": true], week: 20, days: 90)
+        let exempt = try play(["grown": true, "gs": -999], week: 20, days: 90)
+        XCTAssertEqual(normal.state.cash, exempt.state.cash)
+        XCTAssertEqual(normal.state.companies.map(\.activity), exempt.state.companies.map(\.activity))
+        XCTAssertTrue(normal.state.companies.allSatisfy { $0.num(CompanyCosts.groupCostKey) == 0 })
+        XCTAssertEqual(normal.state.groupCostRate, 0)
+    }
+
+    func testNewPlayerRulesNeverCostAndStopAfterSixtyDays() throws {
+        let protected = try play(nil, week: 0, days: 56)
+        let grown = try play(["grown": true], week: 0, days: 56)
+        XCTAssertGreaterThanOrEqual(protected.state.companies[0].activity.total["rev"] ?? 0, (grown.state.companies[0].activity.total["rev"] ?? 0) * 0.999)
+        let old = try play(nil, week: 20, days: 56)
+        let oldGrown = try play(["grown": true], week: 20, days: 56)
+        XCTAssertEqual(old.state.cash, oldGrown.state.cash)
+    }
+
+    func testCityEffectsAndMuseumRules() throws {
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "Kari Nordmann", seed: 3)
+        XCTAssertEqual(e.cityEventFootfall("NO.oslo"), 1)
+        e.rememberCityEffects("NO.oslo", CityEffectInputs(stadiumUpkeepPaid: true, bridgeUpkeepPaid: false, airportUpkeepPaid: true, eventToday: true))
+        XCTAssertEqual(e.cityEventFootfall("NO.oslo"), 1.05 * 1.06 * 1.02, accuracy: 1e-9)
+        XCTAssertEqual(CityEffectRules.deliveryTimeFactor(e.cityEffects("NO.oslo")), 1 - 0.25 * 0.25, accuracy: 1e-9)
+        e.update { s, _, _ in s.day += 1 }
+        XCTAssertEqual(e.cityEventFootfall("NO.oslo"), 1.05, accuracy: 1e-9)
+        XCTAssertFalse(MuseumRules.canOpen(hasGallery: false, pieces: 9))
+        XCTAssertTrue(MuseumRules.canOpen(hasGallery: true, pieces: 3))
+        XCTAssertEqual(MuseumRules.themes(kinds: ["art", "art", "car", "art", "car"]), ["art"])
+        XCTAssertFalse(e.openMuseum("b1"))
+    }
+}
+
+final class LateGameDeliveryTests: XCTestCase {
+    func testDeliveredGoodsLeaveTheStockOnce() throws {
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "Kari Nordmann", seed: 5)
+        e.update { s, _, _ in s.addMarketStock(owner: s.playerOwner, good: GoodID(rawValue: "steel"), quantity: 30, unitCost: 1, countryCode: "NO") }
+        XCTAssertEqual(e.state.stockHeld(of: GoodID(rawValue: "steel")), 30)
+        XCTAssertTrue(e.removeDeliveredGoods("steel", quantity: 10, delivery: "k1"))
+        XCTAssertFalse(e.removeDeliveredGoods("steel", quantity: 10, delivery: "k1"))
+        XCTAssertEqual(e.state.stockHeld(of: GoodID(rawValue: "steel")), 20)
     }
 }

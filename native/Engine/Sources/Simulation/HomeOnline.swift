@@ -48,6 +48,7 @@ public struct HomeVisit: Codable, Equatable, Sendable {
     public var cars: [Car]
     public var things: [Thing]
     public var plaques: [String]
+    public var museum: Bool? = nil
 }
 
 public extension HomeVisit {
@@ -186,7 +187,7 @@ public extension GameEngine {
         let cars = parkedCars(in: key).map { HomeVisit.Car(title: $0.title, style: $0.style.rawValue, artItemID: $0.artItemID, onDrive: $0.onDrive) }
         let things = homeThings().filter { $0.homeID == key }.map { HomeVisit.Thing(title: $0.title, kind: $0.kind.rawValue, artItemID: $0.artItemID, room: $0.room?.rawValue ?? "") }
         return HomeVisit(homeKey: key, title: home.title, className: home.className, tier: home.tier, countryCode: home.countryCode, cityName: home.cityName, rooms: rooms,
-                         cars: cars, things: things, plaques: state.homesRecord.plaques)
+                         cars: cars, things: things, plaques: state.homesRecord.plaques, museum: state.homesRecord.museum == key ? true : nil)
     }
 
     @discardableResult
