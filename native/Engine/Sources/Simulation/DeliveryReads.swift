@@ -12,6 +12,7 @@ public struct DeliveryOptionRead: Equatable, Sendable, Identifiable {
     public var unitChange: Double
     public var weeklyChange: Double
     public var chosen: Bool
+    public var perDelivery: Double
 }
 
 public struct LocalImportRead: Equatable, Sendable {
@@ -22,6 +23,12 @@ public struct LocalImportRead: Equatable, Sendable {
     public var importDays: Int
     public var packUnits: Int
     public var packName: String
+    public var localSellerID: String? = nil
+    public var importSellerID: String? = nil
+    public var goods: Double = 0
+    public var freight: Double = 0
+    public var customs: Double = 0
+    public var qualityLoss: Double = 0
 
     public var importExtra: Double? {
         guard let localPrice, let importPrice else { return nil }
@@ -38,8 +45,36 @@ public struct WarehouseCountryRead: Equatable, Sendable, Identifiable {
     public var weeklyImports: Double
     public var weeklySaving: Double
     public var companies: Int
+    public var savers: [WarehouseSaverRead] = []
+    public var weeklyUpkeep: Double = 0
 
     public var active: Bool { rented || !ownBuildingIDs.isEmpty }
+}
+
+public struct WarehouseSaverRead: Equatable, Sendable, Identifiable {
+    public var id: Int { companyID }
+    public var companyID: Int
+    public var name: String
+    public var weeklySaving: Double
+    public var goods: [String]
+}
+
+public struct DeliveryCardRead: Equatable, Sendable, Identifiable {
+    public var id: String { tripID }
+    public var tripID: String
+    public var companyID: Int
+    public var good: GoodID
+    public var goodName: String
+    public var units: Int
+    public var unitName: String
+    public var fromName: String
+    public var toName: String
+    public var bothYours: Bool
+    public var sellerID: String
+    public var speed: DeliverySpeed
+    public var arrivesMinute: Int
+    public var tripCost: Double
+    public var senderCompanyID: Int?
 }
 
 extension GameState {
@@ -90,7 +125,9 @@ public extension GameEngine {
         return DeliveryRules.choices(imported: imported).map { speed in
             let change = DeliveryRules.feePerUnit(good, price: offer.priceAfterGroup, speed: speed, imported: imported)
             let days = speed == .normal && !imported ? DeliveryPlanner.domesticDays : max(DeliveryPlanner.domesticDays, DeliveryRules.days(speed, imported: imported))
-            return DeliveryOptionRead(speed: speed, days: days, unitChange: change, weeklyChange: CentRounding.cents(change * units), chosen: speed == chosen)
+            let carriage = DeliveryRules.carriagePerUnit(good, price: offer.priceAfterGroup, speed: speed, imported: imported)
+            return DeliveryOptionRead(speed: speed, days: days, unitChange: change, weeklyChange: CentRounding.cents(change * units), chosen: speed == chosen,
+                                      perDelivery: CentRounding.cents(carriage * units))
         }
     }
 
@@ -107,7 +144,26 @@ public extension GameEngine {
     }
 
     func localImport(companyID: Int, good: GoodID) -> LocalImportRead? {
-        Self.localImport(supplierOffers(companyID: companyID, good: good))
+        let offers = supplierOffers(companyID: companyID, good: good)
+        guard var read = Self.localImport(offers) else { return nil }
+        read.localSellerID = offers.filter { $0.source != .government && $0.listedPrice > 0 }.min { $0.priceAfterGroup < $1.priceAfterGroup }?.sellerID
+        read.importSellerID = offers.first { $0.source == .government && $0.listedPrice > 0 }?.sellerID
+        if let price = read.importPrice {
+            let parts = DeliveryRules.importParts(good, price: price)
+            read.goods = parts.goods
+            read.freight = parts.freight
+            read.customs = parts.customs
+        }
+        if LocalGoods.pleasing.contains(good.rawValue) {
+            var fresh = Set(SupplierBook.contracts(state, companyID: companyID).filter { LocalGoods.pleasing.contains($0.good.rawValue) }.map(\.good))
+            fresh.insert(good)
+            read.qualityLoss = LocalGoods.importedMost / Double(fresh.count)
+        }
+        return read
+    }
+
+    func goodTitle(_ good: GoodID) -> String {
+        MarketCatalog(state: state, data: data).production.good(good)?.name ?? good.rawValue
     }
 
     var warehouseSavingShare: Double { GoodsMarket.rules.trade.warehouseSaving }
@@ -120,15 +176,23 @@ public extension GameEngine {
         let codes = Set(companies.map(\.countryCode) + own.map(\.plot.country) + [state.homeCountryCode]).union(rented).filter { !$0.isEmpty }
         return codes.sorted().map { code in
             let here = companies.filter { $0.countryCode == code }
-            let ids = Set(here.map(\.id))
-            let imports = SupplierBook.contracts(state)
-                .filter { ids.contains($0.companyID) && $0.sellerID == DeliveryRules.importSeller }
-                .reduce(0) { $0 + $1.unitPrice * Double($1.unitsPerWeek) }
-            let buildings = own.filter { $0.plot.country == code }.map(\.id)
+            let buildings = own.filter { $0.plot.country == code }
             let active = rented.contains(code) || !buildings.isEmpty
-            return WarehouseCountryRead(countryCode: code, countryName: data.countries[code]?.name ?? code, ownBuildingIDs: buildings, rented: rented.contains(code),
-                                        weeklyImports: CentRounding.cents(imports), weeklySaving: CentRounding.cents(imports * (active ? saving / (1 - saving) : saving)),
-                                        companies: here.count)
+            let share = active ? saving / (1 - saving) : saving
+            let names = MarketCatalog(state: state, data: data).production
+            var imports = 0.0
+            let savers = here.compactMap { company -> WarehouseSaverRead? in
+                let lines = SupplierBook.contracts(state, companyID: company.id).filter { $0.sellerID == DeliveryRules.importSeller }
+                let spend = lines.reduce(0) { $0 + $1.unitPrice * Double($1.unitsPerWeek) }
+                guard spend > 0 else { return nil }
+                imports += spend
+                return WarehouseSaverRead(companyID: company.id, name: company.name, weeklySaving: CentRounding.cents(spend * share),
+                                          goods: lines.map { names.good($0.good)?.name.lowercased() ?? $0.good.rawValue })
+            }.sorted { ($1.weeklySaving, $0.companyID) < ($0.weeklySaving, $1.companyID) }
+            let upkeep = buildings.reduce(0) { $0 + BuildingCondition.fullUpkeepWeekly(kind: .warehouse, floors: $1.floors, luxury: $1.luxury) }
+            return WarehouseCountryRead(countryCode: code, countryName: data.countries[code]?.name ?? code, ownBuildingIDs: buildings.map(\.id), rented: rented.contains(code),
+                                        weeklyImports: CentRounding.cents(imports), weeklySaving: CentRounding.cents(imports * share),
+                                        companies: here.count, savers: savers, weeklyUpkeep: CentRounding.cents(upkeep))
         }
     }
 
@@ -169,6 +233,24 @@ public extension GameEngine {
             return CityTrip(id: "supply-\(contract.id)", companyID: sender, purpose: .delivery, fromPlaceID: from, toPlaceID: to,
                             startMinute: 360 + (contract.id * 97) % 720, minutes: 30 + contract.id % 30)
         }.sorted { $0.id < $1.id }
+    }
+
+    func deliveryCard(tripID: String, countryCode: String, cityID: String) -> DeliveryCardRead? {
+        guard let trip = deliveryTrips(countryCode: countryCode, cityID: cityID).first(where: { $0.id == tripID }),
+              let contract = SupplierBook.contracts(state).first(where: { "supply-\($0.id)" == tripID }),
+              let buyer = state.company(contract.companyID) else { return nil }
+        let good = MarketCatalog(state: state, data: data).production.good(contract.good)
+        let external = contract.sellerID.map { state.supplierIsExternal($0) } ?? false
+        let sender = contract.isOwn || external ? state.company(trip.companyID) : nil
+        let seller = contract.sellerID ?? ""
+        let imported = seller == DeliveryRules.importSeller
+        let speed = DeliveryRules.speed(state, sellerID: seller)
+        let carriage = contract.isOwn || external ? 0 : DeliveryRules.carriagePerUnit(contract.good, price: contract.unitPrice, speed: speed, imported: imported)
+        let fromName = sender?.name ?? (imported ? "Your harbour warehouse" : "")
+        return DeliveryCardRead(tripID: tripID, companyID: buyer.id, good: contract.good, goodName: good?.name ?? contract.good.rawValue,
+                                units: contract.unitsPerWeek, unitName: good?.unit.marketName ?? "", fromName: fromName, toName: buyer.name,
+                                bothYours: sender != nil, sellerID: seller, speed: speed, arrivesMinute: trip.startMinute + trip.minutes,
+                                tripCost: CentRounding.cents(carriage * Double(contract.unitsPerWeek)), senderCompanyID: sender?.id)
     }
 
     func deliveryVans(countryCode: String, cityID: String, minute: Int) -> [CityVan] {

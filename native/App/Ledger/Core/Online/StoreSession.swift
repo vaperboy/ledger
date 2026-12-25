@@ -55,6 +55,7 @@ final class StoreSession {
     @ObservationIgnored private let remote: ServerStore?
     @ObservationIgnored private let vault: GoldVault
     @ObservationIgnored private var settledAccount: String?
+    @ObservationIgnored var accountArrived: (() -> Void)?
     @ObservationIgnored private var levelAsked = 0
     @ObservationIgnored private var loading = false
 
@@ -106,6 +107,19 @@ final class StoreSession {
         loaded = true
     }
 
+    func lookAnswer(quiet: Bool, _ call: (SupabaseOnlineService) async throws -> Data) async -> (Data?, String?) {
+        guard let remote else { return (nil, offlineText) }
+        if !canSpend { await refreshServer() }
+        guard canSpend else { return (nil, offlineText) }
+        do {
+            let data: Data = try await call(remote.online)
+            if let snap = try? remote.snapshot(data) { adopt(snap) }
+            return (data, nil)
+        } catch {
+            return (nil, quiet ? nil : problemText(error))
+        }
+    }
+
     private func problemText(_ error: Error) -> String {
         if case OnlineError.rejected(let key) = error { return key.contains(" ") ? key : ConflictVoice.voice(serverKey: key, amount: "", context: .none).text }
         return (error as? LocalizedError)?.errorDescription ?? ConflictVoice.transport(.timedOut).text
@@ -144,6 +158,7 @@ final class StoreSession {
         TrustedClock.sync(serverTime: snap.info.serverTime)
         ServerStoreCache.save(snap)
         SeasonModel.shared.syncServer(snap.info, replace: snap.info.imported || UserDefaults.standard.bool(forKey: Self.importedKey))
+        LookShelf.takeOff(snap.info)
         for id in snap.info.cosmetics where AvatarCatalog.def(id) != nil { AvatarModel.shared.grant(id) }
         adminHandler?(snap.info.isAdmin ?? false)
     }
@@ -195,6 +210,7 @@ final class StoreSession {
                let data = try? await remote.online.storeClaimRefunds(), let snap = try? remote.snapshot(data) {
                 adopt(snap)
             }
+            accountArrived?()
         }
         await payOwedMoney()
         if UserDefaults.standard.string(forKey: Self.adClaimKey) != nil { _ = await claimAdGold() }

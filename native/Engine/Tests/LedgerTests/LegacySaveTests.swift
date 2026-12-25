@@ -2,6 +2,7 @@ import XCTest
 import GameCore
 import Finance
 @testable import Simulation
+@testable import Businesses
 
 final class LegacySaveTests: XCTestCase {
     private func oldSave(_ e: GameEngine, edit: (inout [String: JSONValue]) -> Void) throws -> GameState {
@@ -17,6 +18,61 @@ final class LegacySaveTests: XCTestCase {
         change(&c)
         cos[k] = .object(c)
         o["cos"] = .array(cos)
+    }
+
+    func testAnOldClubSaveKeepsItsStrengthWagesAndOddsWhenTheSquadGetsNames() throws {
+        var e = try SpecialTradesTests.engine("NO")
+        var made = 0
+        if case .ok(let id) = e.foundClub(countryCode: "NO", allowRetired: true) { made = id }
+        let id = made
+        XCTAssertGreaterThan(id, 0)
+        func oldClub(signings: Double) throws -> GameEngine {
+            var copy = e
+            copy.update { s, _, _ in
+                let i = s.companyIndex(id)!
+                var fm = s.companies[i].value(CompanyKey.tradeModel)
+                fm["div"] = 1; fm["sq"] = .number(signings); fm["xw"] = 0.02
+                s.companies[i].set(CompanyKey.tradeModel, fm)
+            }
+            let loaded = try oldSave(copy) { _ in }
+            copy.update { s, _, _ in s = loaded }
+            return copy
+        }
+        func model(_ g: GameEngine) -> JSONValue { g.state.company(id)!.value(CompanyKey.tradeModel) }
+        func strength(_ g: GameEngine) -> Double { FootballModel.strength(g.state, g.state.companyIndex(id)!) }
+        func points(_ g: GameEngine) -> Double { g.clubSquad(companyID: id).reduce(0) { $0 + $1.points } }
+        func wages(_ g: GameEngine) -> Double { g.clubSquad(companyID: id).reduce(0) { $0 + $1.wage } }
+        func bill(_ g: GameEngine) throws -> Double {
+            let c = try XCTUnwrap(g.clubSummary(companyID: id))
+            return (c.wageShare + 0.02) * c.yearlyRevenue / 52
+        }
+
+        var old = try oldClub(signings: 7)
+        let plain = try oldClub(signings: 0)
+        XCTAssertTrue(model(old)["pl"].isNull)
+        XCTAssertEqual(strength(old) - strength(plain), 7, accuracy: 1e-6)
+        XCTAssertEqual(points(old) - points(plain), 7, accuracy: 1e-6)
+        XCTAssertEqual(wages(old), try bill(old), accuracy: 1)
+        let strengthBefore = strength(old), pointsBefore = points(old)
+        let odds = try XCTUnwrap(old.clubNextFixture(companyID: id)).winChance
+        XCTAssertGreaterThan(odds, try XCTUnwrap(plain.clubNextFixture(companyID: id)).winChance)
+
+        var named = old
+        named.update { s, data, _ in
+            let i = s.companyIndex(id)!
+            var fm = s.companies[i].value(CompanyKey.tradeModel)
+            let squad = FootballModel.players(s, s.companies[i], fm, country: data.countries["NO"]!)
+            FootballModel.storeSquad(squad, &fm)
+            s.companies[i].set(CompanyKey.tradeModel, fm)
+        }
+        XCTAssertEqual(strength(named), strengthBefore, accuracy: 1e-6)
+        XCTAssertEqual(try XCTUnwrap(named.clubNextFixture(companyID: id)).winChance, odds, accuracy: 1e-9)
+
+        SpecialTradesTests.play(&old, days: 7)
+        XCTAssertFalse(model(old)["pl"].isNull)
+        XCTAssertTrue(model(old)["sq"].isNull)
+        XCTAssertEqual(points(old), pointsBefore, accuracy: 1e-6)
+        XCTAssertEqual(wages(old), try bill(old), accuracy: 1)
     }
 
     func testASaveWithNotebookDataAndAnOpenWeeklyPlanStillLoadsAndPlays() throws {

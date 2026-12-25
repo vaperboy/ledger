@@ -542,7 +542,7 @@ final class ContractTalkTests: XCTestCase {
         let app = engineRoot.deletingLastPathComponent().appendingPathComponent("App")
         guard FileManager.default.fileExists(atPath: app.path) else { return }
         let appGone = ["raise(personID", "giveManagerRaise", "offerPromotion(", "setPayModel(", "setCommissionRate(", "offerFullTime(", "offerPartTime(", "setStaffHours(", "offerFixedSalary(",
-                       "toggleSeason(", "toggleOwnCar(", "moveManager(", "setManagerProfitBonus(", "promotionPosts(", "PromotionSheet", "StaffContractMenu", "Give a raise", "Promote…"]
+                       "toggleSeason(", "toggleOwnCar(", "moveManager(", "setManagerProfitBonus(", "promotionPosts(", "PromotionSheet", "StaffContractMenu", "Promote…"]
         var uses = 0
         for f in swiftFiles(under: app) {
             let text = try String(contentsOf: f, encoding: .utf8)

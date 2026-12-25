@@ -216,7 +216,7 @@ struct VenturePage: View {
             if let why = await work() {
                 store.show(why, tone: "warn")
             } else {
-                MBHaptics.play(.success)
+                MBHaptics.play(.outcomeGood)
                 await load()
             }
         }
@@ -275,7 +275,7 @@ struct VentureStartPage: View {
         if let friends {
             if friends.count < 2 {
                 BuildNote(text: "You need two friends: one to build and one to lend.")
-                Button("Friends") { store.openApp(.friends) }
+                Button("Friends") { store.openFriends() }
                     .buttonStyle(BuildButtonStyle(kind: .outline))
             } else {
                 choose("Who builds it", friends: friends, selection: $builder, taken: lender, identifier: "venture-builder")
@@ -324,7 +324,7 @@ struct VentureStartPage: View {
             do {
                 _ = try await OnlineBackend.shared.ventureOffer(place: placeID, kind: kind.rawValue, floors: floors, builder: builder, lender: lender)
                 SharedBuildCache.held = [:]
-                MBHaptics.play(.success)
+                MBHaptics.play(.outcomeGood)
                 store.show("The offer is sent.", tone: "good")
                 dismiss()
             } catch {

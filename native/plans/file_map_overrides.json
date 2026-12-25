@@ -176,10 +176,11 @@
     "0320_city_services.sql",
     "0361_late_game_app_reads.sql",
     "0380_city_street_votes.sql",
-    "0345_city_service_deals.sql",
+    "0321_city_service_deals.sql",
     "0350_together_app_reads.sql",
     "0351_together_bargain_age.sql",
-    "0352_together_social_pushes.sql"
+    "0352_together_social_pushes.sql",
+    "0395_funding_pages.sql"
    ],
    "sqltests": [
     "city_*.sql",
@@ -190,7 +191,8 @@
     "late_game_app_reads.sql",
     "together_reads.sql",
     "together_bargain_age.sql",
-    "together_social_pushes.sql"
+    "together_social_pushes.sql",
+    "funding_pages.sql"
    ],
    "engine": [
     "LateGame"
@@ -446,7 +448,8 @@
     "desk_personas.sql",
     "business_sales_marketplace.sql",
     "wallet_game_money.sql",
-    "market_item_prices.sql"
+    "market_item_prices.sql",
+    "market_averages.sql"
    ],
    "tours": [
     "FeatureToursMarket.swift"
@@ -512,7 +515,8 @@
     "Features/Profile/NicheCell.swift",
     "Core/ProfileStreak.swift",
     "Core/Online/ProfileRules.swift",
-    "Core/Online/ProfileVisibility.swift"
+    "Core/Online/ProfileVisibility.swift",
+    "Features/Profile/FunderBadgeViews.swift"
    ]
   },
   "Rankings": {
@@ -529,12 +533,20 @@
     "0021_leaderboard_news_rules.sql",
     "0142_net_worth_company_records.sql",
     "0197_profile_extras.sql",
-    "0193_board_history.sql"
+    "0193_board_history.sql",
+    "0330_fair_time.sql",
+    "0333_fair_friends.sql",
+    "0334_fair_pass.sql"
    ],
    "sqltests": [
     "net_worth_company_records.sql",
     "board_history.sql",
-    "profile_extras.sql"
+    "profile_extras.sql",
+    "fair_boards.sql",
+    "fair_friends.sql",
+    "fair_money.sql",
+    "fair_pass.sql",
+    "fair_time.sql"
    ]
   },
   "Run a business (sales, prices, products, customers, marketing)": {
@@ -624,10 +636,14 @@
    ],
    "migrations": [
     "0155_store_catalog.sql",
-    "0183_auctions_real_players.sql"
+    "0183_auctions_real_players.sql",
+    "0365_guest_plans.sql"
    ],
    "tours": [
     "FeatureToursStore.swift"
+   ],
+   "sqltests": [
+    "guest_plans.sql"
    ]
   },
   "Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying": {
@@ -638,7 +654,8 @@
     "0195_goods_prices_match_the_game.sql",
     "0198_farm_factory_goods.sql",
     "0280_world_economy.sql",
-    "0281_trade_between_countries.sql"
+    "0281_trade_between_countries.sql",
+    "0282_trade_export_indexes.sql"
    ],
    "sqltests": [
     "goods_market.sql",

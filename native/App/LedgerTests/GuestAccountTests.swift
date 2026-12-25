@@ -124,6 +124,25 @@ final class GuestAccountTests: XCTestCase {
         XCTAssertEqual(FirstTradeWords.open("photo", noun: "photographer"), "Open a photographer business")
     }
 
+    func testAPlanIsSentAgainForANewAccountButOnceForEach() {
+        let first = UUID()
+        let second = UUID()
+        let bought = PurchaseReceipt(transactionID: "20", originalID: "10", jws: "signed")
+        let renewed = PurchaseReceipt(transactionID: "21", originalID: "10", jws: "signed")
+        XCTAssertEqual(PurchaseManager.deliveryKey(account: first, receipt: bought), PurchaseManager.deliveryKey(account: first, receipt: bought))
+        XCTAssertNotEqual(PurchaseManager.deliveryKey(account: first, receipt: bought), PurchaseManager.deliveryKey(account: second, receipt: bought))
+        XCTAssertNotEqual(PurchaseManager.deliveryKey(account: first, receipt: bought), PurchaseManager.deliveryKey(account: first, receipt: renewed))
+    }
+
+    func testTheGateLetsAGuestBuyAPlanButNotGold() {
+        let gate = AccountGate()
+        gate.isGuest = { true }
+        XCTAssertFalse(gate.stops(PurchaseItem.plan(.pro).playAction))
+        XCTAssertNil(gate.asked)
+        XCTAssertTrue(gate.stops(PurchaseItem.goldPack("gold.pouch").playAction))
+        XCTAssertEqual(gate.asked, .buyWithMoney)
+    }
+
     func testTheGateStopsAGuestOnlyAtSharedThings() async {
         let gate = AccountGate()
         XCTAssertFalse(gate.stops(.cityPlace))

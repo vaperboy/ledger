@@ -76,6 +76,8 @@ final class WorldLifeTests: XCTestCase {
         XCTAssertEqual(FriendRace.reward(place: 1, racers: 2), 3, "the top prize in gold at the one gold rate")
         XCTAssertEqual(FriendRace.growth(base: 1000, now: 1100), 0.1, accuracy: 1e-9)
         XCTAssertEqual(FriendRace.growth(base: 0, now: 5), 0)
+        XCTAssertEqual(FriendRace.perWeek(0.5, weeks: 10), 0.05, accuracy: 1e-9)
+        XCTAssertEqual(FriendRace.perWeek(0.5, weeks: 0), 0.5, accuracy: 1e-9)
     }
 
     func testOneGiftADay() {

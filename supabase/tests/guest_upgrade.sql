@@ -41,11 +41,30 @@ begin
 end $$;
 
 do $$
-declare u uuid := pg_temp.mk('Ada Absurd'); before numeric;
+declare u uuid; r jsonb; before numeric; weeks int; most numeric; started int;
 begin
-  perform pg_temp.fails('select pg_temp.sync(100000, 9000000000000)', 'implausible_week');
-  if coalesce(pg_temp.worth(u), 0) <> 0 then raise exception 'a refused week count must pay nothing: %', pg_temp.worth(u); end if;
-  if exists (select 1 from public.player_accounts a where a.owner_id = u and a.game_week > 0) then raise exception 'a refused week count must not move the account'; end if;
+  if not exists (select 1 from information_schema.columns c where c.table_schema = 'public' and c.table_name = 'player_accounts' and c.column_name = 'week_room') then return; end if;
+  weeks := private.pm_num('week.per_day')::int;
+  most := 190000 + weeks * (20000 + 0.015 * 190000);
+  foreach started in array array[2000, 100000] loop
+    u := pg_temp.mk('Ada ' || started);
+    perform public.save_game(0, pg_temp.pack(started, 'long guest game'), null, true);
+    if coalesce(pg_temp.worth(u), 0) <> 0 then raise exception 'uploading a long game must not pay money'; end if;
+    r := pg_temp.sync(started, 9000000000000);
+    if not (r ->> 'accepted')::boolean or not (r ->> 'limited')::boolean then raise exception 'a first upgrade at week % must be accepted and capped: %', started, r; end if;
+    before := pg_temp.worth(u);
+    if before <= 190000 or before > most + 1 then raise exception 'week % brings at most one real day of weeks: % of %', started, before, most; end if;
+    if (select a.game_week from public.player_accounts a where a.owner_id = u) <> started then raise exception 'the account must stand at the week of the game'; end if;
+    perform pg_temp.sync(started, 9000000000000);
+    if started < 100000 then perform pg_temp.sync(started + 1, 9000000000000); end if;
+    if pg_temp.worth(u) <> before then raise exception 'the same real day paid again: % then %', before, pg_temp.worth(u); end if;
+    if (select count(*) from public.money_entries e join public.money_accounts m on m.id = e.account_id where m.owner_id = u and e.kind = 'start_cash') <> 1 then raise exception 'the start cash is paid once'; end if;
+  end loop;
+  u := pg_temp.mk('Jo Jump');
+  perform pg_temp.sync(2000, 9000000000000);
+  before := pg_temp.worth(u);
+  perform pg_temp.fails('select pg_temp.sync(3041, 9000000000000)', 'implausible_week');
+  if pg_temp.worth(u) <> before or (select a.game_week from public.player_accounts a where a.owner_id = u) <> 2000 then raise exception 'a refused later jump must change nothing'; end if;
 end $$;
 
 do $$

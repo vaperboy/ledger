@@ -20,6 +20,8 @@ create table public.goods_deals (
   status text not null default 'offered' check (status in ('offered', 'live', 'ended')),
   end_reason text check (end_reason in ('declined', 'expired', 'buyer', 'seller', 'stopped')),
   missed int not null default 0,
+  missed_total int not null default 0,
+  ending boolean not null default false,
   delivered bigint not null default 0,
   deliveries int not null default 0,
   next_due timestamptz,
@@ -42,6 +44,7 @@ create table public.warehouse_spaces (
 );
 create unique index warehouse_space_open on public.warehouse_spaces (place_id) where status = 'open';
 create index warehouse_space_owner on public.warehouse_spaces (owner_id);
+create index warehouse_space_place on public.warehouse_spaces (place_id);
 
 create table public.warehouse_tenants (
   space_id uuid not null references public.warehouse_spaces (id) on delete cascade,
@@ -141,15 +144,18 @@ begin
 end $$;
 
 create function public.goods_deal_stop(p_deal uuid) returns void language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player(); d public.goods_deals; other uuid;
+declare uid uuid := private.require_player(); d public.goods_deals; by_whom text;
 begin
   select * into d from public.goods_deals where id = p_deal and (buyer_id = uid or seller_id = uid) and status <> 'ended' for update;
-  if not found then raise exception 'offer_gone' using errcode = 'P0001'; end if;
-  perform private.goods_deal_end(d.id, case when d.buyer_id = uid then 'buyer' else 'seller' end);
-  other := case when d.buyer_id = uid then d.seller_id else d.buyer_id end;
-  if d.status = 'live' then
-    perform private.city_service_tell(other, 'city_service_answer', 'Weekly supply ended', 'The other side ended the weekly supply.', d.id::text || ':end', 'bid');
+  if not found or d.ending then raise exception 'offer_gone' using errcode = 'P0001'; end if;
+  by_whom := case when d.buyer_id = uid then 'buyer' else 'seller' end;
+  if d.status = 'offered' then
+    perform private.goods_deal_end(d.id, by_whom);
+    return;
   end if;
+  update public.goods_deals set ending = true, end_reason = by_whom where id = d.id;
+  perform private.city_service_tell(case when d.buyer_id = uid then d.seller_id else d.buyer_id end, 'city_service_answer', 'Weekly supply ending',
+    'The other side ends the weekly supply after the next delivery.', d.id::text || ':end', 'bid');
 end $$;
 
 create function private.goods_deal_name(uid uuid, p_company text) returns text language sql stable security definer set search_path = '' as $$
@@ -160,7 +166,10 @@ create function private.goods_deal_json(d public.goods_deals) returns jsonb lang
   select jsonb_build_object('id', d.id, 'good', d.good, 'quantity', d.quantity, 'unitPrice', d.unit_price, 'currency', d.currency, 'status', d.status,
     'sellerName', private.goods_deal_name(d.seller_id, d.seller_company), 'buyerName', private.goods_deal_name(d.buyer_id, d.buyer_company),
     'sellerID', d.seller_id, 'sellerCompany', d.seller_company, 'buyerCompany', d.buyer_company, 'delivered', d.delivered, 'missed', d.missed,
-    'nextDue', extract(epoch from d.next_due));
+    'nextDue', extract(epoch from d.next_due), 'answeredAt', extract(epoch from d.answered_at), 'deliveries', d.deliveries,
+    'missedTotal', d.missed_total, 'ending', d.ending, 'buyerID', d.buyer_id,
+    'sellerPlayer', private.display_name(d.seller_id), 'buyerPlayer', private.display_name(d.buyer_id),
+    'sellerCity', (select city from public.companies_public where owner_id = d.seller_id and company_key = d.seller_company));
 $$;
 
 create function public.goods_deal_prospects(p_listing uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -187,7 +196,9 @@ create function private.warehouse_space_json(w public.warehouse_spaces, viewer u
   select jsonb_build_object('id', w.id, 'placeID', p.id, 'address', p.address, 'countryCode', p.country_code, 'cityID', p.city_id, 'price', w.price,
     'ownerName', private.display_name(w.owner_id), 'mine', w.owner_id = viewer,
     'taken', (select count(*) from public.warehouse_tenants t where t.space_id = w.id), 'slots', private.city_num('spaceSlots'),
-    'rented', exists (select 1 from public.warehouse_tenants t where t.space_id = w.id and t.tenant_id = viewer))
+    'rented', exists (select 1 from public.warehouse_tenants t where t.space_id = w.id and t.tenant_id = viewer),
+    'tenants', case when w.owner_id = viewer then coalesce((select jsonb_agg(private.display_name(t.tenant_id) order by t.since)
+      from public.warehouse_tenants t where t.space_id = w.id), '[]'::jsonb) else '[]'::jsonb end)
   from public.city_places p where p.id = w.place_id;
 $$;
 
@@ -295,8 +306,13 @@ begin
     where status = 'offered' and created_at <= now() - make_interval(days => private.city_num('serviceWaitDays')::int);
   for d in select * from public.goods_deals where status = 'live' and next_due <= now() order by next_due, id for update skip locked loop
     update public.goods_deals set next_due = now() + make_interval(days => private.city_num('dealDeliveryDays')::int) where id = d.id;
+    if d.ending then
+      perform private.goods_deal_deliver(d.id);
+      perform private.goods_deal_end(d.id, d.end_reason);
+      continue;
+    end if;
     continue when private.goods_deal_deliver(d.id);
-    update public.goods_deals set missed = missed + 1 where id = d.id;
+    update public.goods_deals set missed = missed + 1, missed_total = missed_total + 1 where id = d.id;
     if d.missed + 1 >= private.city_num('dealMissedLimit') then
       perform private.goods_deal_end(d.id, 'stopped');
       perform private.city_service_tell(d.buyer_id, 'city_service_answer', 'Weekly supply ended', 'Deliveries failed several weeks in a row.', d.id::text || ':stop', 'bid');

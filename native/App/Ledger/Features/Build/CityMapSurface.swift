@@ -38,6 +38,7 @@ struct CityMapSurface: UIViewRepresentable {
     var scene: CityMapScene
     var selection: String?
     var aim: CityMapAim
+    var pins: [CityJobPin] = []
     var pick: (String?) -> Void
 
     func makeCoordinator() -> CityMapCoordinator { CityMapCoordinator() }
@@ -53,6 +54,7 @@ struct CityMapSurface: UIViewRepresentable {
     func updateUIView(_ view: CityMapScrollView, context: Context) {
         context.coordinator.pick = pick
         view.show(scene, selection: selection, aim: aim)
+        view.pin(pins)
     }
 }
 
@@ -76,6 +78,8 @@ final class CityMapScrollView: UIScrollView {
     let canvas = UIView()
     private let tiles = CityMapTiles()
     private let marker = CAShapeLayer()
+    private let rim = CAShapeLayer()
+    private let jobPins = CityJobPinLayer()
     private(set) var scene: CityMapScene?
     private var selection: String?
     private var aimed = -1
@@ -94,11 +98,17 @@ final class CityMapScrollView: UIScrollView {
         tiles.levelsOfDetailBias = 2
         tiles.contentsScale = UIScreen.main.scale
         tiles.tileSize = CGSize(width: 384 * UIScreen.main.scale, height: 384 * UIScreen.main.scale)
-        marker.fillColor = nil
-        marker.strokeColor = CityMapTones.colour(CityMapTones.ink)
+        rim.fillColor = nil
+        rim.strokeColor = CityMapTones.colour(CityMapTones.ink, alpha: 0.55)
+        rim.lineJoin = .round
+        marker.fillColor = CityMapTones.colour(CityMapTones.glassLit, alpha: 0.18)
+        marker.strokeColor = CityMapTones.colour(CityMapTones.glassLit)
         marker.lineJoin = .round
         canvas.layer.addSublayer(tiles)
+        canvas.layer.addSublayer(rim)
         canvas.layer.addSublayer(marker)
+        jobPins.isUserInteractionEnabled = false
+        canvas.addSubview(jobPins)
         addSubview(canvas)
         canvas.accessibilityIdentifier = "city-map-canvas"
         isAccessibilityElement = false
@@ -146,20 +156,26 @@ final class CityMapScrollView: UIScrollView {
         setContentOffset(CGPoint(x: min(max(offset.x, 0), limit.x), y: min(max(offset.y, 0), limit.y)), animated: false)
     }
 
+    func pin(_ pins: [CityJobPin]) {
+        guard let scene else { return }
+        jobPins.show(pins, scene: scene)
+        jobPins.settle(zoom: zoomScale)
+    }
+
     func settleMarker() {
-        guard let scene, let selection else {
-            marker.path = nil
-            return
-        }
-        let points: [CGPoint] = scene.outline(selection)
+        jobPins.settle(zoom: zoomScale)
+        let points: [CGPoint] = scene.flatMap { made in selection.map { made.footprint($0) } } ?? []
         guard !points.isEmpty else {
             marker.path = nil
+            rim.path = nil
             return
         }
         let path = CGMutablePath()
         path.addLines(between: points)
         path.closeSubpath()
-        marker.lineWidth = 3 / max(zoomScale, 0.2)
+        rim.lineWidth = 5 / max(zoomScale, 0.2)
+        rim.path = path
+        marker.lineWidth = 2.5 / max(zoomScale, 0.2)
         marker.path = path
     }
 }
