@@ -58,7 +58,8 @@
     "0390_text_filter.sql",
     "0391_moderation.sql",
     "0392_game_name.sql",
-    "0397_deleted_words.sql"
+    "0397_deleted_words.sql",
+    "0415_no_links_in_titles.sql"
    ],
    "sqltests": [
     "admin_app.sql",
@@ -139,13 +140,15 @@
     "0037_gift_codes.sql",
     "0138_redeem_device_limit.sql",
     "0140_redeem_gift_only.sql",
-    "0173_redeem_gift_device_limit.sql"
+    "0173_redeem_gift_device_limit.sql",
+    "0417_xray_guarantee_once.sql"
    ],
    "sqltests": [
     "store_*.sql",
     "server_wallet.sql",
     "gift_codes.sql",
-    "redeem_gift_only.sql"
+    "redeem_gift_only.sql",
+    "cheat_platform_xray_pity.sql"
    ]
   },
   "Map": {
@@ -181,7 +184,9 @@
     "0350_together_app_reads.sql",
     "0351_together_bargain_age.sql",
     "0352_together_social_pushes.sql",
-    "0395_funding_pages.sql"
+    "0395_funding_pages.sql",
+    "0408_city_money_is_game_money.sql",
+    "045*_city_service*.sql"
    ],
    "sqltests": [
     "city_*.sql",
@@ -194,7 +199,8 @@
     "together_bargain_age.sql",
     "together_social_pushes.sql",
     "funding_pages.sql",
-    "together_phone_reads.sql"
+    "together_phone_reads.sql",
+    "cheat_city_*.sql"
    ],
    "engine": [
     "LateGame"
@@ -279,11 +285,14 @@
     "0016_presence_links_activity.sql",
     "0057_player_groups_fix.sql",
     "0061_player_directory.sql",
-    "0181_friends_play.sql"
+    "0181_friends_play.sql",
+    "0413_social_abuse.sql",
+    "0414_social_text.sql"
    ],
    "sqltests": [
     "chat_presence.sql",
-    "friends_play.sql"
+    "friends_play.sql",
+    "cheat_social_*.sql"
    ],
    "tours": [
     "FilmTests+Online.swift"
@@ -400,6 +409,12 @@
   "Joint ventures": {
    "app": [
     "Core/Online/*JointVenture*"
+   ],
+   "migrations": [
+    "0403_one_dividend_per_window.sql"
+   ],
+   "sqltests": [
+    "cheat_money_venture_dividend.sql"
    ]
   },
   "Luxury": {
@@ -440,7 +455,9 @@
     "0118_player_market_write_ops.sql",
     "0176_player_business_sales_in_marketplace.sql",
     "0189_wallet_amounts_are_game_money.sql",
-    "0205_market_item_prices.sql"
+    "0205_market_item_prices.sql",
+    "0404_market_buyer_pays.sql",
+    "0406_market_listing_privacy.sql"
    ],
    "sqltests": [
     "supply_*.sql",
@@ -451,7 +468,8 @@
     "business_sales_marketplace.sql",
     "wallet_game_money.sql",
     "market_item_prices.sql",
-    "market_averages.sql"
+    "market_averages.sql",
+    "cheat_market_*.sql"
    ],
    "tours": [
     "FeatureToursMarket.swift"
@@ -620,11 +638,22 @@
     "attest/*",
     "_shared/app_attest*",
     "_shared/apple_jws_test.ts"
+   ],
+   "migrations": [
+    "0402_guests_hold_no_gold.sql",
+    "0418_guests_stay_out_of_shared_things.sql"
+   ],
+   "sqltests": [
+    "cheat_money_guest_gold.sql",
+    "cheat_platform_guest_gate.sql"
    ]
   },
   "Stock exchange, funds, prices": {
    "app": [
     "Core/Online/SupabaseExchange.swift"
+   ],
+   "sqltests": [
+    "cheat_money_broke_buyer_exchange.sql"
    ]
   },
   "Store": {
@@ -646,13 +675,15 @@
    "migrations": [
     "0155_store_catalog.sql",
     "0183_auctions_real_players.sql",
-    "0365_guest_plans.sql"
+    "0365_guest_plans.sql",
+    "0416_refund_frees_held_bids.sql"
    ],
    "tours": [
     "FeatureToursStore.swift"
    ],
    "sqltests": [
-    "guest_plans.sql"
+    "guest_plans.sql",
+    "cheat_platform_refund_held_bids.sql"
    ]
   },
   "Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying": {
@@ -673,7 +704,8 @@
     "market_trades_move_prices.sql",
     "farm_factory_goods.sql",
     "trade_between_countries.sql",
-    "world_economy.sql"
+    "world_economy.sql",
+    "cheat_money_broke_buyer_supply.sql"
    ]
   },
   "Trophies, collections, artifacts": {
@@ -769,7 +801,8 @@
     "secure_accounts.sql",
     "security_hardening.sql",
     "trust_server_derived.sql",
-    "fixtures/*.sql"
+    "fixtures/*.sql",
+    "cheat_money_week_split.sql"
    ]
   },
   "Design system": {

@@ -59,6 +59,20 @@ struct ContractDesk<Content: View>: View {
     }
 }
 
+struct PaperSignPage<Content: View>: View {
+    var title: String
+    var heading: String
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        ContractDesk(title: title) {
+            PaperTitle(title: heading, line: title)
+            content()
+        }
+        .mbPhoneStyle(MBAppLook.contractPaper)
+    }
+}
+
 struct PaperTitle: View {
     var title: String
     var line: String

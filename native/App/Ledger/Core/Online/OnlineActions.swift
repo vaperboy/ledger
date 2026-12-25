@@ -18,9 +18,7 @@ struct WriteSpec {
     var wireArgs: [String: JSONScalar] {
         var out: [String: JSONScalar] = args
         if let e = expect {
-            out["expect_table"] = .string(e.table)
-            out["expect_id"] = .string(e.id)
-            out["expect_rev"] = .number(Double(e.rev))
+            out["expect"] = .object(["table": .string(e.table), "id": .string(e.id), "rev": .number(Double(e.rev))])
         }
         return out
     }

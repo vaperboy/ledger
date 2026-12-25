@@ -51,8 +51,8 @@ struct SupplierProfileScreen: View {
                 .padding(.bottom, MB.Space.l)
             }
             .accessibilityIdentifier("supplier-profile")
-            .mbScreen(title: profile.name, subtitle: co.name)
             .safeAreaInset(edge: .bottom, spacing: 0) { bar(offer, good: goodName, isCurrent: isCurrent, current: current, cur: cur) }
+            .mbScreen(title: profile.name, subtitle: co.name)
             .mbConfirm($pending)
         } else {
             MBEmptyState(drawing: .emptySupply, title: "This supplier is not selling right now.", actionTitle: "Back", action: { dismiss() })

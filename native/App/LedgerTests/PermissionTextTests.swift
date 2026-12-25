@@ -1,0 +1,12 @@
+import XCTest
+@testable import Ledger
+
+final class PermissionTextTests: XCTestCase {
+    func testEveryPermissionTheAppCanTriggerHasItsOwnText() {
+        for key in ["NSPhotoLibraryAddUsageDescription", "NSUserTrackingUsageDescription"] {
+            let text = Bundle.main.object(forInfoDictionaryKey: key) as? String ?? ""
+            XCTAssertFalse(text.isEmpty, key)
+            XCTAssertFalse(text.contains("Ledger"), key)
+        }
+    }
+}

@@ -81,6 +81,7 @@ targets:
         GADApplicationIdentifier: "$(LEDGER_ADMOB_APP_ID)"
         LedgerRewardedUnitID: "$(LEDGER_ADMOB_REWARDED_UNIT)"
         LedgerInterstitialUnitID: "$(LEDGER_ADMOB_INTERSTITIAL_UNIT)"
+        NSPhotoLibraryAddUsageDescription: Magnate adds a picture to your photos only when you choose to save it.
         NSUserTrackingUsageDescription: Lets ads fit your interests. If you say no, you still see ads and play the same game.
         SKAdNetworkItems:
           - SKAdNetworkIdentifier: cstr6suwn9.skadnetwork
