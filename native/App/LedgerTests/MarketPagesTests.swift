@@ -39,7 +39,7 @@ final class MarketPagesTests: XCTestCase {
 
     func testOnlySmallPickersAndConfirmationsStayAsCards() throws {
         let small: [String: Int] = [
-            "BattlePassPage.swift": 1, "CompanyLabourCard.swift": 1, "ExpandAbroadView.swift": 1, "FounderSetupScreen.swift": 1,
+            "BattlePassPage.swift": 1, "ExpandAbroadView.swift": 1, "FounderSetupScreen.swift": 1,
             "JointVenturePartners.swift": 1, "MBInfoButton.swift": 1, "MBScreen.swift": 1, "MarketCompanies.swift": 1,
             "PartnersPage.swift": 1, "PitchPageView.swift": 1, "PlayerProfileView.swift": 1, "ProfileBadge.swift": 1,
             "PurchaseUI.swift": 2, "RewardThumb.swift": 1, "RootView.swift": 2

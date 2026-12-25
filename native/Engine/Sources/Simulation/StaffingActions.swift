@@ -42,6 +42,13 @@ public extension GameEngine {
     func staffingPlan(companyID: Int) -> [StaffingPlan.Row] { StaffingPlan.plan(state, companyID: companyID, data: data) }
     func staffPlaces(companyID: Int) -> StaffingPlan.Places? { StaffingPlan.places(staffingPlan(companyID: companyID)) }
 
+    func findingFee(companyID: Int, role: String, seasonal: Bool = false) -> Double {
+        StaffingPlan.findingFee(state, companyID: companyID, role: role, seasonal: seasonal, data: data)
+    }
+    func usualHeadcount(companyID: Int, role: String) -> Int { StaffingPlan.usualTarget(state, companyID: companyID, role: role, data: data) }
+    func staffingBusyMonths(companyID: Int) -> [Int] { StaffingPlan.busyMonths(state, companyID: companyID, data: data) }
+    func managerAsksBeforeHiring(companyID: Int) -> Bool { StaffingPlan.managerAsksFirst(state, companyID: companyID, data: data) }
+
     @discardableResult
     mutating func setHeadcountTarget(companyID: Int, role: String, target: Int, seasonal: Bool = false) -> Bool {
         var ok = false
