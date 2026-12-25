@@ -58,7 +58,7 @@ struct ManagerPage: View {
     @ViewBuilder private var scrolled: some View {
         switch page {
         case .talk: deskPage { desk, co, cur in talk(desk, co, cur) }
-        case .did: deskPage { desk, _, cur in did(desk, cur) }
+        case .did: deskPage { desk, co, cur in did(desk, co.id, cur) }
         case .free: deskPage { desk, co, cur in free(desk, co, cur) }
         case .staffing: StaffingPlanView(companyID: companyID)
         case .candidate(let id): candidatePage(id)
@@ -267,9 +267,9 @@ struct ManagerPage: View {
         }
     }
 
-    @ViewBuilder private func did(_ desk: ManagerDesk, _ cur: Currency) -> some View {
+    @ViewBuilder private func did(_ desk: ManagerDesk, _ cid: Int, _ cur: Currency) -> some View {
         HStack(alignment: .center) {
-            Text("This week vs your targets").mbText(.overline, color: MB.inkFaint)
+            Text("Last 7 days vs your targets").mbText(.overline, color: MB.inkFaint)
             Spacer(minLength: MB.Space.s)
             MBStatusPill(text: desk.onTrack ? "On track" : "Off track", state: desk.onTrack ? .ok : .tight)
                 .accessibilityIdentifier("manager-on-track")
@@ -280,7 +280,7 @@ struct ManagerPage: View {
             }
             progressRow(title: "Budget used", value: cur.amount(desk.spent), goal: "of " + cur.amount(desk.weeklyBudget), fraction: desk.weeklyBudget > 0 ? desk.spent / desk.weeklyBudget : (desk.spent > 0 ? 1 : 0), good: desk.budgetOnTrack)
         }
-        section("What they did") { actions(desk, cur) }
+        section("What they did") { actions(desk, cid, cur) }
     }
 
     private func free(_ desk: ManagerDesk, _ co: Company, _ cur: Currency) -> some View {
@@ -457,7 +457,35 @@ struct ManagerPage: View {
         }
     }
 
-    @ViewBuilder private func actions(_ desk: ManagerDesk, _ cur: Currency) -> some View {
+    private func verdicts(_ a: ManagerAction, _ cid: Int) -> some View {
+        HStack(spacing: MB.Space.l) {
+            verdictButton("Good call", .goodCall, a, cid)
+            verdictButton("Ask me next time", .askNextTime, a, cid)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func verdictButton(_ title: String, _ verdict: ManagerVerdict, _ a: ManagerAction, _ cid: Int) -> some View {
+        let chosen: Bool = a.verdict == verdict
+        return Button {
+            MBHaptics.play(.select)
+            if store.act({ (e: inout GameEngine) -> Bool in e.judgeManagerAction(companyID: cid, actionID: a.id, verdict: verdict) }) == true {
+                store.saved("manager told")
+            }
+        } label: {
+            HStack(spacing: MB.Space.xs) {
+                if chosen { MBIconView(.check, size: MB.Icon.s, color: MB.brass) }
+                Text(title).mbText(.buttonS, color: chosen ? MB.brass : MB.inkSoft)
+            }
+            .frame(minHeight: MB.Space.touch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+        .accessibilityIdentifier("manager-action-\(a.id)-\(verdict == .goodCall ? "good" : "ask")")
+    }
+
+    @ViewBuilder private func actions(_ desk: ManagerDesk, _ cid: Int, _ cur: Currency) -> some View {
         if desk.actions.isEmpty {
             Text("Nothing yet. Everything they do on their own shows here with its reason.").mbText(.body, color: MB.inkSoft)
         } else {
@@ -496,6 +524,8 @@ struct ManagerPage: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("manager-action-\(a.id)")
+                    if a.teachable { verdicts(a, cid) }
+                    MBHairline()
                 }
             }
         }
