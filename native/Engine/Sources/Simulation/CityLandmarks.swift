@@ -34,7 +34,7 @@ public extension GameState {
     }
 
     func cityBridgeLift(_ cityKey: String, placeID: String, map: CityNeighbourhood, tuning: LateTuning = .bundled) -> Double {
-        guard let paid = cityBridgePaid(cityKey), map.plan.nearRiverCrossing(placeID) else { return 1 }
+        guard let paid = cityBridgePaid(cityKey), map.plan.nearRiverCrossing(placeID, reach: tuning.landmarks.bridgeReach) else { return 1 }
         let full = tuning.landmarks.bridgeCustomers
         return 1 + (paid ? full : full * tuning.landmarks.unpaidEffect)
     }

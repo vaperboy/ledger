@@ -85,7 +85,7 @@ final class CitySharedRulesTests: XCTestCase {
         let key = "UK." + e.state.player.cityID
         let map = try XCTUnwrap(e.state.cityTown(key, engine: e)).map
         let ids = map.places.map(\.id)
-        let near = try XCTUnwrap(ids.first { map.plan.nearRiverCrossing($0) })
+        let near = try XCTUnwrap(ids.first { map.plan.nearRiverCrossing($0, reach: LateTuning.bundled.landmarks.bridgeReach) })
         let other = try XCTUnwrap(ids.first { map.plan.across(near, $0) })
         let same = try XCTUnwrap(ids.first { $0 != near && !map.plan.across(near, $0) })
         XCTAssertEqual(e.state.cityTripMinutes(key, from: near, to: other, minutes: 40, map: map), 40)
@@ -94,7 +94,7 @@ final class CitySharedRulesTests: XCTestCase {
         XCTAssertEqual(e.state.cityTripMinutes(key, from: near, to: other, minutes: 40, map: map), 30)
         XCTAssertEqual(e.state.cityTripMinutes(key, from: near, to: same, minutes: 40, map: map), 40)
         XCTAssertGreaterThan(e.state.cityBridgeLift(key, placeID: near, map: map), 1)
-        let far = try XCTUnwrap(ids.first { !map.plan.nearRiverCrossing($0) })
+        let far = try XCTUnwrap(ids.first { !map.plan.nearRiverCrossing($0, reach: LateTuning.bundled.landmarks.bridgeReach) })
         XCTAssertEqual(e.state.cityBridgeLift(key, placeID: far, map: map), 1)
         let paid = e.state.cityBridgeLift(key, placeID: near, map: map)
         e.noteCityLandmarks(key, open: [CityLandmarkOpen(kind: "bridge", upkeepPaid: false)], eventThisWeek: false)

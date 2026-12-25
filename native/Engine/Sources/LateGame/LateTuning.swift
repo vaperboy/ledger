@@ -35,6 +35,7 @@ public struct LateTuning: Decodable, Equatable, Sendable {
         public var oneSupplierShare: Double
         public var unpaidEffect: Double
         public var bridgeCustomers: Double
+        public var bridgeReach: Int
         public var kinds: [String: LandmarkKind]
     }
 
