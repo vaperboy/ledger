@@ -26,21 +26,16 @@ final class LogisticsTests: XCTestCase {
     }
 
     func testQuoteShape() {
-        let none = TransportCost.quote(goodsValue: 0, from: "UK", to: "AU")
-        XCTAssertEqual(none.fees, 0)
-        let bad = TransportCost.quote(goodsValue: .nan, from: "UK", to: "AU")
-        XCTAssertEqual(bad.landed, 0)
-        let eu = TransportCost.quote(goodsValue: 100_000, from: "DE", to: "FR")
-        XCTAssertEqual(eu.customs, 0)
-        XCTAssertGreaterThan(eu.transport, 0)
-        let far = TransportCost.quote(goodsValue: 100_000, from: "UK", to: "AU")
-        XCTAssertGreaterThan(far.customs, 0)
-        XCTAssertGreaterThan(far.transport, eu.transport)
-        XCTAssertGreaterThan(far.transitWeeks, eu.transitWeeks)
-        let light = TransportCost.quote(goodsValue: 100_000, from: "UK", to: "AU", cargo: .light)
-        let bulky = TransportCost.quote(goodsValue: 100_000, from: "UK", to: "AU", cargo: .bulky)
-        XCTAssertLessThan(light.transport, bulky.transport)
-        XCTAssertEqual(far.landed, far.goodsValue + far.transport + far.customs)
+        let table = TradeRoutes.table
+        XCTAssertEqual(table.freight(volume: 0, price: 0, distance: "far"), 0)
+        XCTAssertEqual(table.customs(priceClass: "finished", price: 0, distance: "far"), 0)
+        XCTAssertEqual(table.customs(priceClass: "unknown", price: 100_000, distance: "far"), 0)
+        let near = table.freight(volume: 2, price: 100_000, distance: "near")
+        let far = table.freight(volume: 2, price: 100_000, distance: "far")
+        XCTAssertGreaterThan(near, 0)
+        XCTAssertGreaterThan(far, near)
+        XCTAssertLessThan(table.freight(volume: 1, price: 100_000, distance: "far"), far)
+        XCTAssertLessThan(table.customs(priceClass: "finished", price: 100_000, distance: "near"), table.customs(priceClass: "finished", price: 100_000, distance: "far"))
     }
 
     func testPlayerDemandIsBounded() {

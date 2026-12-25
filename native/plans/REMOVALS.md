@@ -496,3 +496,4 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/App/Ledger/Resources/Content/tiles/in.glass.security.upper.R.webp`: owner, 25 Dec 2026, "clean up the code and file sizes". Identical to in.glass.arcade.upper.R.webp, which tiles.json now names.
 - `native/App/Ledger/Resources/Content/tiles/in.glass.tech.upper.L.webp`: owner, 25 Dec 2026, "clean up the code and file sizes". Identical to in.glass.arcade.upper.L.webp, which tiles.json now names.
 - `native/App/Ledger/Resources/Content/tiles/in.glass.tech.upper.R.webp`: owner, 25 Dec 2026, "clean up the code and file sizes". Identical to in.glass.arcade.upper.R.webp, which tiles.json now names.
+- `native/Engine/Sources/Businesses/TransportCost.swift#quote`: coordinator for the owner, 25 Dec 2026, "don't make two copies of same feature twice". The quote was called only by tests; ShippingTariff sets every freight cost and testQuoteShape now checks it.
