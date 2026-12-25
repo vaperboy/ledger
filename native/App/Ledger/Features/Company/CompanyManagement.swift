@@ -538,15 +538,18 @@ struct AssistantPage: View {
         MBPageHead(title: "Let \(name) go?", line: "\(voice.subject.capitalized) leaves today." + back)
         if let exit = e.assistantExit(companyID: co.id) {
             MBBigFigure(value: MBFullMoney.text(exit.total, cur), caption: "you pay now, about one month")
-            MBFigureList(rows: [
-                MBFigureItem(label: "One last month of pay", value: MBFullMoney.text(exit.pay, cur)),
-                MBFigureItem(label: "The tax you pay on it", value: MBFullMoney.text(exit.employerTax, cur)),
-            ].filter { (i: MBFigureItem) -> Bool in exit.employerTax > 0 || i.label == "One last month of pay" }, identifier: "assistant-exit")
+            MBFigureList(rows: exitRows(exit, cur), identifier: "assistant-exit")
         }
         Button { dismissAssistant() } label: { Text("Let \(voice.object) go").frame(maxWidth: .infinity) }
             .buttonStyle(MBNegativeButtonStyle())
             .accessibilityIdentifier("assistant-let-go-confirm")
         quiet("Keep \(name)", "assistant-keep") { step = .main }
+    }
+
+    private func exitRows(_ exit: ManagerModel.AssistantExit, _ cur: Currency) -> [MBFigureItem] {
+        var out: [MBFigureItem] = [MBFigureItem(label: "One last month of pay", value: MBFullMoney.text(exit.pay, cur))]
+        if exit.employerTax > 0 { out.append(MBFigureItem(label: "The tax you pay on it", value: MBFullMoney.text(exit.employerTax, cur))) }
+        return out
     }
 
     private func dismissAssistant() {
