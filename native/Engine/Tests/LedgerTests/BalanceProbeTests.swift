@@ -65,6 +65,7 @@ final class BalanceProbeTests: XCTestCase {
             BalanceProbeTests.drained {
                 if day % 7 == 0 { e.markOwnerAction(id) }
                 if day % 7 == 0 { weekly?(&e, day / 7) }
+                e.orderWhatIsShort()
                 e.nextDay()
                 e.payTaxBillIfAffordable()
                 if day % 7 == 6 { drawn = max(drawn, -(e.state.businessFlow(id))) }
@@ -152,7 +153,7 @@ extension BalanceProbeTests {
         for w in 0..<156 {
             if let co = e.state.company(id), co.status.isLive, e.state.cash < -50_000 { e.update { s, _, _ in let top = -s.cash + 100_000; Payments.injectCash(&s, companyID: id, amount: top) } }
             e.markOwnerAction(id)
-            for _ in 0..<7 { e.nextDay(); for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) } }
+            for _ in 0..<7 { e.orderWhatIsShort(); e.nextDay(); for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) } }
             guard let co = e.state.company(id) else { break }
             if w < 6 || w % 8 == 0 {
                 let lw = co.value("lastW")

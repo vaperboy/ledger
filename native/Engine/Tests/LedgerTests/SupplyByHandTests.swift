@@ -91,13 +91,67 @@ final class SupplyByHandTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
+    func testNothingOrderedArrivesLaterThanThePagePromised() throws {
+        for seed in [11, 23, 37, 61] {
+            for trade in ["cafe", "boutique", "restaurant"] {
+                var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed, computerPlayers: .full)
+                e.update { s, _, _ in Ledger.move(&s, 2_000_000, why: "Test funds"); s.rest["ldr"] = nil }
+                let id = ScenarioTests.start(&e, trade)
+                _ = e.openCompany(companyID: id)
+                e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
+                e.supplierPickCheapest(companyID: id)
+                emptyShelves(&e)
+                let promised = try XCTUnwrap(e.supplyOutlook(companyID: id)).short
+                let before = e.state.marketWorld.deliveries.count
+                e.orderShortSupplies(companyID: id)
+                for delivery in e.state.marketWorld.deliveries.dropFirst(before) {
+                    let line = try XCTUnwrap(promised.first { $0.good == delivery.good })
+                    XCTAssertLessThanOrEqual(delivery.arrivesOnDay - e.state.marketToday, line.leadDays, "\(trade) \(seed) \(line.name)")
+                }
+            }
+        }
+    }
+
+    func testAGoodRunsOutWhenItNoLongerCoversAWeekOfSales() throws {
+        var (e, id) = try cafe()
+        let slot = GameCalendar.slot(ofCompany: id)
+        e.update { s, _, _ in s.day = (slot + 4) % 7 }
+        let line = try XCTUnwrap(try XCTUnwrap(e.supplyOutlook(companyID: id)).lines.first)
+        let code = try XCTUnwrap(e.state.company(id)).countryCode
+        e.update { s, _, _ in s.addMarketStock(owner: s.playerOwner, good: line.good, quantity: line.perWeek + 1, unitCost: 1, countryCode: code, forBusiness: id) }
+        let stocked = try XCTUnwrap(e.supplyOutlook(companyID: id)?.lines.first { $0.good == line.good })
+        XCTAssertEqual(stocked.runsOutInDays, 3)
+        XCTAssertTrue(stocked.isShort)
+        XCTAssertEqual(stocked.orderByDays, 3 - stocked.leadDays)
+    }
+
+    func testOrderingOnTheLastDayNamedSellsAsMuchAsOrderingEarly() throws {
+        var early = 0.0, onTheDay = 0.0
+        for seed in [11, 23, 37] {
+            for waits in [false, true] {
+                var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed, computerPlayers: .full)
+                e.update { s, _, _ in s.rest["ldr"] = nil }
+                let id = ScenarioTests.start(&e, "boutique")
+                _ = e.openCompany(companyID: id)
+                e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
+                for _ in 0 ..< 30 {
+                    if e.supplyAlerts().contains(where: { !waits || ($0.lastOrderInDays ?? 9) <= 0 }) { e.orderShortSupplies(companyID: id) }
+                    _ = e.nextDay()
+                }
+                let revenue = e.state.company(id)?.activity.total["rev"] ?? 0
+                if waits { onTheDay += revenue } else { early += revenue }
+            }
+        }
+        XCTAssertGreaterThan(onTheDay, early * 0.95)
+    }
+
     func testALateOrderStillRunsTheDayAndTheShortGoodsSellLess() throws {
         var (e, id) = try cafe()
         let slot = GameCalendar.slot(ofCompany: id)
         e.update { s, _, _ in s.day = (slot + 6) % 7 }
         let line = try XCTUnwrap(try XCTUnwrap(e.supplyOutlook(companyID: id)).short.first { $0.leadDays == 2 } ?? e.supplyOutlook(companyID: id)?.short.first)
-        XCTAssertEqual(line.runsOutInDays, 1)
-        XCTAssertEqual(line.isLate, line.leadDays > 1)
+        XCTAssertEqual(line.runsOutInDays, 0)
+        XCTAssertTrue(line.isLate)
         let company = try XCTUnwrap(e.state.company(id))
         let trade = try XCTUnwrap(e.data.catalog[company.type])
         XCTAssertLessThan(GoodsFlow.availability(e.state, company, trade, World(state: e.state, data: e.data)), 1)

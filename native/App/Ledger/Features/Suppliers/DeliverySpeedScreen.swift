@@ -44,7 +44,7 @@ struct DeliverySpeedScreen: View {
                         HStack(alignment: .top, spacing: MB.Space.m) {
                             DeliveryFigure(value: DeliveryMoney.text(selected.perDelivery * 52 / 12, cur), label: "delivery a month")
                             DeliveryFigure(value: "4", label: "deliveries a month")
-                            DeliveryFigure(value: DeliveryWords.days(e.supplyOutlook(companyID: companyID)?.lines.first { $0.good == row.good }?.runsOutInDays ?? row.daysOfStock), label: "of \(row.name.lowercased()) left")
+                            DeliveryFigure(value: SupplyWords.left(e.supplyOutlook(companyID: companyID)?.lines.first { $0.good == row.good }?.runsOutInDays ?? row.daysOfStock), label: "of \(row.name.lowercased()) left")
                         }
                         .mbCard()
                         Text("Delivery is part of the price. Change it here whenever you like. Trips already on the road are not changed.")
