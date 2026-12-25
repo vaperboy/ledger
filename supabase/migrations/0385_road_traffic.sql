@@ -10,7 +10,7 @@ insert into public.road_trips (category, vans, drive_in) values
   ('clinic', 3, true), ('craft', 3, true), ('gym', 2, true), ('hotel', 6, true), ('leisure', 3, true), ('nightclub', 5, false), ('nature', 2, false);
 
 create table public.road_rooms (area smallint primary key check (area between 0 and 5), room int not null check (room > 0));
-insert into public.road_rooms (area, room) values (0, 160), (1, 130), (2, 180), (3, 140), (4, 140), (5, 100);
+insert into public.road_rooms (area, room) values (0, 160), (1, 130), (2, 140), (3, 180), (4, 140), (5, 100);
 
 create table private.road_night (
   owner_id uuid not null references public.profiles (id) on delete cascade,

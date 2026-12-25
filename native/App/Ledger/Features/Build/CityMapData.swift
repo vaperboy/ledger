@@ -90,6 +90,7 @@ struct CitySceneJob: Sendable {
     var quiet = false
     var flips: [String: HomeFlip] = [:]
     var marks: [CityLandmarkMark] = []
+    var traffic: [String: Int] = [:]
 
     func build(serial: Int) -> CityMapScene {
         let e: GameEngine = engine
@@ -111,6 +112,7 @@ struct CitySceneJob: Sendable {
                             life: CityMapLife.make(e, places: stamp.read.places, hour: hour, quiet: quiet))
         let built: [CityLandmarkMark] = marks
         scene.sites = scene.sites.map { (site: CityMapSite) -> CityMapSite in CityLandmarkDressing.dressed(site, built, composer: .bundled) }
+        if shown == .traffic { scene.traffic = RoadLines.make(levels: traffic, places: stamp.read.places, items: scene.items, roads: scene.roads) }
         return scene
     }
 }
@@ -150,10 +152,11 @@ extension GameStore {
         let needText: String = need.map { "\($0.companyID ?? 0).\($0.trade ?? "").\($0.use ?? "")" } ?? "-"
         let quiet: Bool = CityMapLife.underLoad
         let flips: [String: HomeFlip] = CityFlips.shared.placed(key: key, homeCity: engine.state.player.cityID, places: read.places)
-        let name = "city.scene.\(key.text).\(CityShared.shared.revision).\(filter.rawValue).\(needText).\(hour).\(layer?.rawValue ?? "-").\(quiet).\(CityFlips.shared.revision).\(LandmarkShelf.shared.stamp(key))"
+        let name = "city.scene.\(key.text).\(CityShared.shared.revision).\(filter.rawValue).\(needText).\(hour).\(layer?.rawValue ?? "-").\(quiet).\(CityFlips.shared.revision).\(LandmarkShelf.shared.stamp(key)).\(RoadStore.shared.revision)"
         let stamp = CitySceneStamp(name: name, week: engine.state.week, read: read)
         return CitySceneJob(stamp: stamp, engine: engine, filter: filter, need: need, hour: hour, month: held.month, currency: held.currency, layer: layer,
-                            quiet: quiet, flips: flips, marks: LandmarkShelf.shared.marks(key))
+                            quiet: quiet, flips: flips, marks: LandmarkShelf.shared.marks(key),
+                            traffic: RoadStore.shared.levels(key))
     }
 }
 
@@ -162,6 +165,7 @@ enum CityMapText {
         switch layer {
         case .customers: return "Customers"
         case .prices: return "Prices"
+        case .traffic: return "Traffic"
         case .noise: return "Noise"
         case .free: return "Free"
         }
@@ -172,6 +176,7 @@ enum CityMapText {
         case .customers: return "Red: few pass by. Yellow: some. Green: many."
         case .prices: return "Red: cheap land. Yellow: middle. Green: dear."
         case .noise: return "Red: loud neighbours."
+        case .traffic: return nil
         case .free: return nil
         }
     }

@@ -7,11 +7,11 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 68 (tabs 5, phone apps 11, systems 49, screens 3).
+- Features mapped: 69 (tabs 5, phone apps 11, systems 50, screens 3).
 - Features with no files: 2.
-- Files read: app 865, engine 983, tours 77, migrations 201, server functions 12, SQL tests 113.
+- Files read: app 871, engine 985, tours 77, migrations 201, server functions 12, SQL tests 113.
 - Shared infrastructure files (design system, core, test kits; not a feature): 335.
-- Orphans (match no feature and no shared group): 3.
+- Orphans (match no feature and no shared group): 1.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -30,7 +30,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Inbox | phone app | 16 | 0 | 1 | 3 |
 | Profile | phone app | 19 | 0 | 0 | 1 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
-| Admin | phone app | 18 | 0 | 4 | 1 |
+| Admin | phone app | 19 | 0 | 4 | 1 |
 | Found a business, trades (72) | system | 17 | 272 | 9 | 9 |
 | Run a business (sales, prices, products, customers, marketing) | system | 83 | 276 | 4 | 9 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
@@ -45,6 +45,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
 | Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup) | system | 1 | 2 | 1 | 0 |
+| Traffic, jams, road money, road projects, taking a plot, lawsuits | system | 5 | 2 | 2 | 0 |
 | More businesses | system | 0 | 1 | 0 | 0 |
 | Chains (more locations) | system | 2 | 3 | 0 | 0 |
 | Group view, boardroom, owners | system | 0 | 3 | 3 | 0 |
@@ -223,7 +224,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/`: GameStore+Admin
   - `A:Core/Online/`: AdminService, MockAdmin, SupabaseAdmin
-  - `A:Features/Admin/`: AdminAccessView, AdminApp, AdminComputersSection, AdminFeedbackSection, AdminGiftSections, AdminGrantSection, AdminLaunchSection, AdminModel, AdminOtherSections, AdminOverviewSection, AdminOverviewSummary, AdminStoreSections, AdminUsageSection, AdminWorldSections
+  - `A:Features/Admin/`: AdminAccessView, AdminApp, AdminComputersSection, AdminFeedbackSection, AdminGiftSections, AdminGrantSection, AdminLaunchSection, AdminModel, AdminOtherSections, AdminOverviewSection, AdminOverviewSummary, AdminRoadsSection, AdminStoreSections, AdminUsageSection, AdminWorldSections
 - Server migrations: 0013_accounts_admin_rules, 0015_admin_code_hash, 0044_admin_app, 0049_grant_notices
 - Server SQL tests: admin_app, admin_reset, feature_usage, store_admin
 - Tours: FeatureToursFeedback
@@ -360,6 +361,15 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/`: DeliveryReads
 - Server migrations: 0350_standing_deals
 - Server SQL tests: goods_deals
+
+### Traffic, jams, road money, road projects, taking a plot, lawsuits (system)
+- Screens and app logic:
+  - `A:Core/Online/`: RoadService
+  - `A:Features/Roads/`: CityRoadsPage, JamPage, RoadMap, TakingPage
+- Engine rules:
+  - `E:Businesses/`: TrafficRules
+  - `E:Simulation/`: TrafficReads
+- Server migrations: 0385_road_traffic, 0386_road_projects
 
 ### More businesses (system)
 - Engine rules:
@@ -691,9 +701,6 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-
-**Server migrations (2)**
-- `S:./`: 0385_road_traffic.sql, 0386_road_projects.sql
 
 **Server SQL tests (1)**
 - `supabase/tests/./`: roads.sql

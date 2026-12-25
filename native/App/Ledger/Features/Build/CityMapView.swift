@@ -28,6 +28,7 @@ struct CityMapView: View {
     @State private var selection: String?
     @State private var aim = CityMapAim()
     @State private var drawn: CityMapScene?
+    @State private var roadPage: RoadPage?
 
     var body: some View {
         let hour: Int = Calendar.current.component(.hour, from: Date())
@@ -44,9 +45,15 @@ struct CityMapView: View {
                 VStack(spacing: 0) {
                     CityFilterRow(filter: $filter, listed: $listed)
                     if !listed { CityLayerRow(layer: $layer) }
+                    if let taking = RoadStore.shared.openTaking(key) {
+                        BuildChip(title: "The city needs your place", selected: true, identifier: "road-taking-chip") { roadPage = .taking(taking.id) }
+                    }
                 }
                 .padding(.top, topInset)
-                if !listed {
+                if !listed && layer == .traffic && selection == nil && choose == nil {
+                    RoadMapPanel(key: key) { roadPage = $0 }
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                } else if !listed {
                     CityBottomPanel(summary: held, selection: $selection, legend: layer.flatMap(CityMapText.legend), header: panelHeader, choose: choose)
                         .frame(maxHeight: .infinity, alignment: .bottom)
                 }
@@ -59,6 +66,8 @@ struct CityMapView: View {
             drawn = made
         }
         .onChange(of: key) { drawn = nil }
+        .navigationDestination(item: $roadPage) { (page: RoadPage) in RoadPageView(page: page, key: key) }
+        .task(id: "roads." + key.text) { await RoadStore.shared.load(key, store: store) }
         .task(id: "flips." + key.text) {
             guard let online, online.isSignedIn else { return }
             await CityFlips.shared.load(country: key.countryCode, service: online.service)

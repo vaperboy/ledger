@@ -38,7 +38,7 @@ enum AdminGroup: String, CaseIterable, Identifiable {
         switch self {
         case .players: return [.usage, .grant, .feedback]
         case .store: return [.prices, .limits, .gifts, .events]
-        case .world: return [.world, .computers, .rules, .queue]
+        case .world: return [.world, .roads, .computers, .rules, .queue]
         case .system: return [.launch, .tools, .log]
         }
     }

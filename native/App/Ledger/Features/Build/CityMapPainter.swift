@@ -454,6 +454,13 @@ struct CityMapPainter {
     }
 
     private func drawHeat(_ context: CGContext) {
+        if scene.layer == .traffic {
+            for line in scene.traffic {
+                let tone: UInt32 = line.level == 0 ? CityMapTones.go : line.level == 1 ? CityMapTones.lineYellow : CityMapTones.stop
+                pave([line.road], CityMapTones.colour(tone), width: 0.3 * CityMapMetrics.unit * 1.2, context)
+            }
+            return
+        }
         guard scene.layer != nil, scene.layer != .free else { return }
         context.setFillColor(CityMapTones.colour(CityMapTones.ink, alpha: 0.38))
         context.fill(clip)

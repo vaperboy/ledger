@@ -199,6 +199,7 @@ final class CityMapScene: Sendable {
     let pins: [CityMapPin]
     let heat: [CityMapHeat]
     let layer: CityLayer?
+    var traffic: [CityMapTrafficLine] = []
 
     init(places: [CityPlaceRead], filtering: Bool, matches: (CityPlaceRead) -> Bool, price: (CityPlaceRead) -> String,
          light: CityMapLight, serial: Int, art: (CityPlaceRead, ArtSlot) -> ArtShape? = { _, _ in nil },

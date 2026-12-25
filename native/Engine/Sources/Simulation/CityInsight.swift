@@ -13,7 +13,7 @@ public struct CityReason: Equatable, Sendable {
 }
 
 public enum CityLayer: String, CaseIterable, Identifiable, Sendable {
-    case customers, prices, noise, free
+    case customers, prices, traffic, noise, free
 
     public var id: String { rawValue }
 }
@@ -55,12 +55,13 @@ public enum CityInsight {
         case .prices: return Double(read.landValue) / Double(max(1, read.place.landM2))
         case .noise: return noisyKinds.contains(read.place.kind) || noisyTrades.contains(read.holder?.trade ?? "") ? 1 : 0
         case .free: return read.status == .free ? 1 : 0
+        case .traffic: return 0
         }
     }
 
     public static func heat(_ layer: CityLayer, places: [CityPlaceRead]) -> [String: Double] {
         let values = places.map { raw(layer, $0) }
-        if layer == .noise || layer == .free {
+        if layer == .noise || layer == .free || layer == .traffic {
             return Dictionary(zip(places.map(\.id), values).filter { $0.1 > 0 }.map { ($0.0, $0.1) }, uniquingKeysWith: { first, _ in first })
         }
         let sorted = values.sorted()

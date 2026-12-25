@@ -143,6 +143,7 @@ extension AdminApp.Section {
         case .queue: return "Changes waiting for a decision."
         case .computers: return "Computer players and their listings."
         case .world: return "Elections and the president."
+        case .roads: return "Start road projects."
         case .log: return "Every administrator change."
         }
     }
@@ -163,6 +164,7 @@ extension AdminApp.Section {
         case .queue: return .hourglass
         case .computers: return .laptop
         case .world: return .globe
+        case .roads: return .flag
         case .log: return .document
         }
     }
