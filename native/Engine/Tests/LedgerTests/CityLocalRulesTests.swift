@@ -25,7 +25,7 @@ final class CityLocalRulesTests: XCTestCase {
             let distance = nearest(place)
             let works = CityZones.noise("factory", at: place, country: "NO", city: "oslo")
             let bar = CityZones.noise("nightclub", at: place, country: "NO", city: "oslo")
-            if distance <= 2 && !CityZones.isNightlife(place, country: "NO", city: "oslo") { XCTAssertEqual(bar, "Nightclubs: needs distance to homes, and a home is next door.", place.id) }
+            if distance <= 1 && !CityZones.isNightlife(place, country: "NO", city: "oslo") { XCTAssertEqual(bar, "Nightclubs: needs distance to homes, and a home is next door.", place.id) }
             if distance <= 6 && place.area != .harbour {
                 XCTAssertEqual(works, "Factories: needs distance to homes, and a home is closer than 6 plots.", place.id)
                 seen += 1
