@@ -162,7 +162,7 @@ struct RecipeSheet: View {
             ForEach(recipes) { (r: RecipeRead) in
                 MBChoiceRow(
                     title: r.outputName,
-                    subtitle: (r.inputNames.isEmpty ? "Grown here" : "From " + r.inputNames.joined(separator: ", ")) + " \u{00B7} \(r.machine.title.lowercased()), \(r.workers) workers" + quoteText(r.quote),
+                    subtitle: subtitle(r),
                     trailing: store.compact(r.machinePrice), selected: r.id == chosen
                 ) { chosen = r.id }
                 .accessibilityIdentifier("recipe-\(r.id)")
@@ -174,6 +174,12 @@ struct RecipeSheet: View {
                 .disabled(chosen == nil)
                 .accessibilityIdentifier("recipe-start")
         }
+    }
+
+    private func subtitle(_ r: RecipeRead) -> String {
+        let source: String = r.inputNames.isEmpty ? "Grown here" : "From " + r.inputNames.joined(separator: ", ")
+        let needs: String = " \u{00B7} \(r.machine.title.lowercased()), \(r.workers) workers"
+        return source + needs + quoteText(r.quote)
     }
 
     private func quoteText(_ quote: ProductionQuoteRead) -> String {
