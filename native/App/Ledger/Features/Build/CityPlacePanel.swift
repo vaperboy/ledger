@@ -337,7 +337,7 @@ struct CityPlaceScreen: View {
 
     @ViewBuilder private func own(_ place: CityPlaceRead) -> some View {
         HomeEntry.mapCard(cityPlaceID: place.id)
-        if let found = summary.read, let reputation = store.engine?.state.areaReputationRead(cityID: found.cityID, countryCode: found.countryCode) {
+        if let reputation = store.engine?.state.areaReputationRead(cityID: cityID, countryCode: countryCode) {
             CityReputationRows(read: reputation)
         }
         if let ref = store.engine?.state.cityRecord(placeID: place.id)?.ref {
