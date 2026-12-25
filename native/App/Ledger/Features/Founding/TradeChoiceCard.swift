@@ -91,6 +91,7 @@ struct TradeRow: View {
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     if let cost = choice.cost {
                         Text(currency.amount(cost)).mbText(.rowFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
+                        Text("to open").mbText(.caption, color: MB.inkSoft)
                         Text(TradeListWords.demand(choice.demand)).mbText(.caption, color: TradeCardWords.demandTone(choice))
                     } else {
                         Text("Adding up the cost").mbText(.caption, color: MB.inkFaint)

@@ -119,6 +119,7 @@ extension FoundCompanyScreen {
         if let s = summary, let t = trade, let choice = s.trades.first(where: { $0.id == draft.tradeID }) {
             MBScroll {
                 MBPictureBand(art: .cell(sheet: "premises", cell: choice.premisesKey), kind: "", height: 150)
+                    .overlay(alignment: .bottomTrailing) { TradeTilePicture(trade: choice.id, width: 72, height: 72).padding(MB.Space.s) }
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text(t.name).mbText(.cardTitle)
                     Text(t.blurb).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)

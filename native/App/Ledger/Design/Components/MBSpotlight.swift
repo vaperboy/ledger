@@ -31,6 +31,11 @@ struct MBSpotlight: View {
     private let halo: CGFloat = 16
     private let pointer: CGFloat = 36
 
+    static func bubbleTop(hole: CGRect?, atBottom: Bool, bubble: CGFloat, top: CGFloat, height: CGFloat, gap: CGFloat) -> CGFloat {
+        guard let hole, !atBottom, hole.minY > height * 0.7 else { return top }
+        return max(top, hole.minY - gap - bubble)
+    }
+
     static func band(bubble: CGFloat, top: CGFloat, visible: Bool) -> CGFloat {
         visible ? top + bubble + MB.Space.s : 0
     }
@@ -49,7 +54,8 @@ struct MBSpotlight: View {
                 if let lit { ZStack { light(lit, atBottom: place.atBottom) }.accessibilityHidden(true) }
                 bubble(maxHeight: tallest)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    .padding(.top, top)
+                    .padding(.top, Self.bubbleTop(hole: lit, atBottom: place.atBottom, bubble: min(bubbleHeight, tallest), top: top, height: geo.size.height,
+                                                  gap: halo + (help == .arrow ? pointer : 0)))
             }
             .opacity(visible ? 1 : 0)
             .offset(y: visible || motion.reduceMotion ? 0 : -MB.Space.s)
