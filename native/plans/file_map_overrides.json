@@ -103,11 +103,13 @@
    ],
    "migrations": [
     "0066_auction_holds.sql",
-    "0407_auction_bid_holds.sql"
+    "0407_auction_bid_holds.sql",
+        "0510_auction_highest_bid.sql"
    ],
    "sqltests": [
     "auctions_open.sql",
-    "cheat_follow_auction_hold.sql"
+    "cheat_follow_auction_hold.sql",
+        "auction_highest_bid.sql"
    ],
    "tours": [
     "FilmTests+Auctions.swift"

@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 79 (tabs 6, phone apps 11, systems 59, screens 3).
 - Features with no files: 2.
-- Files read: app 985, engine 1027, tours 78, migrations 270, server functions 12, SQL tests 182.
+- Files read: app 985, engine 1027, tours 78, migrations 271, server functions 12, SQL tests 183.
 - Shared infrastructure files (design system, core, test kits; not a feature): 346.
 - Orphans (match no feature and no shared group): 0.
 
@@ -59,7 +59,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Goals for the year | system | 0 | 1 | 0 | 0 |
 | Computer players | system | 0 | 22 | 12 | 0 |
 | Average price now (places, buildings, rents, businesses, card resale) | system | 1 | 1 | 2 | 0 |
-| Auctions (gold, cash) | system | 2 | 1 | 5 | 1 |
+| Auctions (gold, cash) | system | 2 | 1 | 6 | 1 |
 | Looks for gold (clothes, hair, bank cards, backdrops, flair and building styles bought in the Store, won in boxes or bought from a player; fixed price or auction; 5 percent fee that leaves the game; earned looks stay with the player) | system | 5 | 1 | 1 | 0 |
 | Franchising | system | 2 | 2 | 1 | 0 |
 | Joint ventures | system | 7 | 3 | 3 | 0 |
@@ -485,8 +485,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/Online/`: AuctionMock, SupabaseAuctions
 - Engine rules:
   - `E:Simulation/`: AuctionRules
-- Server migrations: 0007_gold_auctions, 0020_cash_auctions, 0048_auctions_open, 0066_auction_holds, 0407_auction_bid_holds
-- Server SQL tests: auctions_open, cheat_follow_auction_hold, purchase_hold_gifts_auctions
+- Server migrations: 0007_gold_auctions, 0020_cash_auctions, 0048_auctions_open, 0066_auction_holds, 0407_auction_bid_holds, 0510_auction_highest_bid
+- Server SQL tests: auction_highest_bid, auctions_open, cheat_follow_auction_hold, purchase_hold_gifts_auctions
 - Tours: FilmTests+Auctions
 
 ### Looks for gold (clothes, hair, bank cards, backdrops, flair and building styles bought in the Store, won in boxes or bought from a player; fixed price or auction; 5 percent fee that leaves the game; earned looks stay with the player) (system)
