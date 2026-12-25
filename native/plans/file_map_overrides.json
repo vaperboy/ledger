@@ -258,13 +258,16 @@
     "0115_retire_server_bots.sql",
     "0141_admin_computer_players.sql",
     "047*_townsfolk*.sql",
-    "0480_townsfolk_bidding_and_hours.sql"
+    "0480_townsfolk_bidding_and_hours.sql",
+    "0556_rivals_open_and_close.sql",
+    "0557_service_jobs_quiet_city.sql"
    ],
    "sqltests": [
     "bots_retired.sql",
     "computer_players.sql",
     "admin_computer_players.sql",
-    "townsfolk*.sql"
+    "townsfolk*.sql",
+    "rivals.sql"
    ]
   },
   "Contracts and tenders (discussions)": {
@@ -427,7 +430,8 @@
     "Features/Market/DataAnalystCard.swift"
    ],
    "migrations": [
-    "0047_market_competitors.sql"
+    "0047_market_competitors.sql",
+    "0555_rival_lists.sql"
    ],
    "sqltests": [
     "market_competitors.sql"

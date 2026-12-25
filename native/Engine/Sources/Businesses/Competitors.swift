@@ -25,6 +25,7 @@ public enum Competitors {
         public var priceFactor: Double
         public var fortune: Double
         public var sinceWeek: Int
+        public var placeID: String = ""
         public var health: BusinessHealth { BusinessHealth.competitor(fortune: fortune, trouble: troubleFortune) }
         public var inTrouble: Bool { fortune <= troubleFortune }
     }
@@ -45,7 +46,7 @@ public enum Competitors {
 
     static func read(_ j: JSONValue, key: String) -> Member {
         Member(id: stableID(playerID: j["pid"].string, key: key), playerID: j["pid"].string, companyName: j["nm"].string, ownerName: j["ow"].string, isComputer: !j["re"].bool,
-               cheapEntrant: false, size: j["sz"].double, strength: j["st"].double, aggression: j["ag"].double, priceFactor: j["pf"].double, fortune: j["fo"].double, sinceWeek: j["w0"].int)
+               cheapEntrant: false, size: j["sz"].double, strength: j["st"].double, aggression: j["ag"].double, priceFactor: j["pf"].double, fortune: j["fo"].double, sinceWeek: j["w0"].int, placeID: j["at"].string)
     }
 
     static func readCheapEntrant(_ d: JSONValue, key: String) -> Member {
@@ -237,18 +238,39 @@ public enum Competitors {
 
     public static let sharedLimit = 30
 
+    public static let priceLevelStep = 0.08
+
+    public static func priceFactor(level: Int) -> Double { 1 + Double(min(1, max(-1, level))) * priceLevelStep }
+
     static func sharedMember(_ rc: RealCompany, size: Double) -> JSONValue {
-        .object(["pid": .string("real:" + (rc.id.isEmpty ? rc.owner : rc.id)), "nm": .string(rc.name), "ow": .string(rc.owner), "sz": .number(size), "st": .number(clamp(0.3 + size * 0.25, 0.1, 1.5)),
-                 "ag": 0.5, "pf": 1, "an": 1, "fo": 1, "w0": 0, "re": true])
+        let price = priceFactor(level: rc.priceLevel)
+        var out: [String: JSONValue] = ["pid": .string("real:" + (rc.id.isEmpty ? rc.owner : rc.id)), "nm": .string(rc.name), "ow": .string(rc.owner), "sz": .number(size),
+                                        "st": .number(clamp(0.3 + size * 0.25, 0.1, 1.5)), "ag": 0.5, "pf": .number(price), "an": .number(price), "fo": 1, "w0": 0, "re": true]
+        if !rc.placeID.isEmpty { out["at"] = .string(rc.placeID) }
+        return .object(out)
+    }
+
+    public static func readSharedMarkets(_ s: inout GameState, data: GameData) {
+        guard RealPlayers.isShared(s), var markets = s.rest[StateKey.cityMarkets] else { return }
+        var done: Set<String> = []
+        for co in s.companies where co.status == .open && co.type != "club" {
+            let key = key(co)
+            guard done.insert(key).inserted, let bd = data.catalog[co.type], !markets[key].isNull else { continue }
+            var m = markets[key]
+            syncReal(&s, &m, key: key, company: co, trade: bd, data: data)
+            markets[key] = m
+        }
+        s.rest[StateKey.cityMarkets] = markets
     }
 
     static func readShared(_ s: inout GameState, _ m: inout JSONValue, key: String, real: [RealCompany]) {
-        let list = real.sorted { ($0.id, $0.name) < ($1.id, $1.name) }.prefix(sharedLimit).map { sharedMember($0, size: $0.size) }
+        let list = real.sorted { ($0.rank, $0.id, $0.name) < ($1.rank, $1.id, $1.name) }.prefix(sharedLimit).map { sharedMember($0, size: $0.size) }
         m[membersKey] = .array(list)
         m[unnamedKey] = 0
         m["dis"] = .null
         m["n"] = .number(Double(list.count))
-        m["pi"] = 1
+        let asked = list.map { $0["pf"].double }
+        m["pi"] = .number(asked.isEmpty ? 1 : clamp(asked.reduce(0, +) / Double(asked.count), indexRange.lowerBound, indexRange.upperBound))
         if list.isEmpty { m["str"] = 0.55; m["aggr"] = 0.5 }
         refresh(&m)
     }

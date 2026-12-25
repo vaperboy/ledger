@@ -31,7 +31,7 @@ begin
   insert into public.city_service_jobs (place_id, owner_id, kind, stage, opened_at, expires_at) values (mine, ann, 'burstPipe', 'advertised', now(), now() + interval '3 days') returning id into job;
   perform pg_temp.hold(w, (select name from public.city_trades where trade = 'plumber'));
   if private.town_bid() <> 0 then raise exception 'a player gets no first chance'; end if;
-  update public.city_service_jobs set opened_at = now() - interval '13 hours' where id = job;
+  update public.city_service_jobs set opened_at = now() - interval '25 hours' where id = job;
   if private.town_bid() <> 1 or private.town_bid() <> 0 then raise exception 'one offer for one job'; end if;
   select id into offer from public.city_service_offers where job_id = job and from_id = w;
   update private.computer_players set cash = 0 where user_id = w;
