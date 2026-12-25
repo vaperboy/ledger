@@ -39,7 +39,9 @@ public enum GoldStore {
 
     public static var boxBundles: [BoxBundle] { GoldPrices.boxBundles }
 
-    public static func firstPurchaseBonus(_ pack: GoldPack) -> Int { pack.gold / 2 }
+    public static func firstPurchaseBonus(_ pack: GoldPack) -> Int { pack.gold }
+
+    public static func isFirst(_ pack: GoldPack, doubled: Set<String>) -> Bool { !doubled.contains(PurchaseCatalog.productID(.goldPack(pack.id))) }
 
     public static func totalGold(_ pack: GoldPack, firstPurchase: Bool) -> Int { pack.gold + (firstPurchase ? firstPurchaseBonus(pack) : 0) }
 

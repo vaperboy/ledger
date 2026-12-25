@@ -172,6 +172,10 @@ final class OnlineSession {
         if ProcessInfo.processInfo.arguments.contains("-ui-signed-in"), let mock = service as? MockOnlineService { _ = try? await mock.signIn(with: .apple) }
         OnlineLink.shared.probeAllowed = service.createsAccountsItself
         AccountGate.shared.isGuest = { [weak self] () -> Bool in self?.isGuest ?? false }
+        AccountGate.shared.cityIsShared = { [weak self] () -> Bool in
+            guard let self else { return false }
+            return self.service.createsAccountsItself && !self.isGuest
+        }
         guard service.createsAccountsItself else {
             await connect()
             accountKnown = isSignedIn
@@ -723,6 +727,7 @@ final class OnlineSession {
         await OnlineActions.shared.settleRequestHolds(store)
         await bookSettlements(store: store)
         await store.syncCityWork(service)
+        if let server = service as? SupabaseOnlineService { await SharedRentSync.run(store: store, service: server) }
         PlayerMarketGateway.shared.attach(self)
         PlayerMarketModel.shared.warm(self)
         await PlayerMarketGateway.shared.refresh(store: store)

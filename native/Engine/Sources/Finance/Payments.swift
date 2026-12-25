@@ -7,7 +7,7 @@ public enum Payments {
     static let monthlyCategories: Set<String> = ["oth", "mkt", "ins", "acc", "rent"]
 
     @discardableResult
-    public static func companyPays(_ s: inout GameState, companyID: Int, amount: Double, category: String?, label: String? = nil) -> Bool {
+    public static func companyPays(_ s: inout GameState, companyID: Int, amount: Double, category: String?, label: String? = nil, note: String? = nil) -> Bool {
         guard let i = s.companyIndex(companyID) else { return false }
         var amt = amount
         if category == "fine" {
@@ -20,7 +20,7 @@ public enum Payments {
             let a = jsRound(amt)
             if a <= 0 { return true }
             s.bills.add("other", by: companyID, a)
-            book(&s, companyID: companyID, category: cat, amount: a)
+            book(&s, companyID: companyID, category: cat, amount: a, note: note ?? label)
             return true
         }
         amt = jsRound(amt)
@@ -28,7 +28,7 @@ public enum Payments {
         if Ledger.observer != nil { Ledger.cause = "pays:\(category ?? "-"):\(label ?? "")" }
         AccountingLedger.note(category: category, label: label ?? defaultLabel(category, income: false))
         Ledger.moveRaw(&s, -amt, businessID: companyID)
-        if let cat = category { book(&s, companyID: companyID, category: cat, amount: amt) }
+        if let cat = category { book(&s, companyID: companyID, category: cat, amount: amt, note: note ?? label) }
         return s.cash >= 0
     }
 
@@ -42,11 +42,12 @@ public enum Payments {
         if Ledger.observer != nil { Ledger.cause = "gets:\(category ?? "-"):\(label ?? "")" }
         AccountingLedger.note(category: category, label: label ?? defaultLabel(category, income: true))
         Ledger.moveRaw(&s, amt, businessID: companyID)
-        if let cat = category, bookInPnL { book(&s, companyID: companyID, category: cat, amount: amt) }
+        if let cat = category, bookInPnL { book(&s, companyID: companyID, category: cat, amount: amt, note: label) }
     }
 
-    public static func book(_ s: inout GameState, companyID: Int, category: String, amount: Double) {
+    public static func book(_ s: inout GameState, companyID: Int, category: String, amount: Double, note: String? = nil) {
         guard let i = s.companyIndex(companyID) else { return }
+        s.noteDayCost(companyID: companyID, book: category, name: note ?? "", amount: amount)
         s.books.add(category, amount)
         var activity = s.companies[i].activity
         activity.add(category, amount)

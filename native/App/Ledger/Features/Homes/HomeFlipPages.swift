@@ -197,7 +197,7 @@ struct HomeFlipPage: View {
                 HomeFigure(label: "Labour", value: money(plan.labour))
                 if plan.faultCost > 0 { HomeFigure(label: "Known faults", value: money(plan.faultCost)) }
                 HomeFigure(label: "To pay now", value: money(plan.total + plan.faultCost))
-                HomeFigure(label: "Time", value: plan.weeks == 1 ? "1 week" : "\(plan.weeks) weeks")
+                HomeFigure(label: "Time", value: RealTimeWords.days(plan.weeks))
                 HomeFigure(label: "Worth after", value: money(plan.after))
             }
             Button("Start " + HomeFlipPlan.title(plan.level).lowercased()) {
@@ -211,9 +211,8 @@ struct HomeFlipPage: View {
     }
 
     @ViewBuilder private func working(_ f: HomeFlip) -> some View {
-        let left: Int = Int(((f.secondsLeft ?? 0) / 3600).rounded(.up))
-        if (f.secondsLeft ?? 0) > 0 {
-            HomeFigure(label: "Ready in", value: left == 1 ? "1 hour" : "\(left) hours")
+        if let seconds = f.secondsLeft, seconds > 0 {
+            RealTimeLabel("Ready in " + RealTimeWords.wait(seconds), role: .body, color: MB.ink)
         }
         if f.extraDue > 0 { HomeFigure(label: "Extra for faults found", value: money(f.extraDue)) }
         if (f.secondsLeft ?? 0) <= 0 {

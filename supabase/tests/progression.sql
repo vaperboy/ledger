@@ -17,7 +17,7 @@ declare u uuid := pg_temp.mk('Late Claimer'); p uuid := pg_temp.mk('Pass Owner')
         free_due int; prem_due int; gold_due int; gold0 int; gold1 int; bal1 int; notes int; r jsonb;
 begin
   if private.current_season() <> 2 then raise exception 'season clock not set: %', private.current_season(); end if;
-  insert into public.pass_season_xp (user_id, season, xp) values (u, 1, 10 * 140), (p, 1, 10 * 140), (u, 2, 5 * 140);
+  insert into public.pass_season_xp (user_id, season, xp) values (u, 1, 10 * 70), (p, 1, 10 * 70), (u, 2, 5 * 70);
   insert into public.pass_owners (user_id, season, source) values (p, 1, 'test');
   select count(*) into free_due from private.store_pass_rewards where season = private.pass_season_def(1) and track = 'f' and tier <= 10;
   select count(*) into prem_due from private.store_pass_rewards where season = private.pass_season_def(1) and track = 'p' and tier <= 10;

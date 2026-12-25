@@ -165,6 +165,7 @@ final class StoreSession {
     }
 
     private func applyPrices(_ info: ServerStoreInfo) {
+        SeasonStart.shared.replace(info.seasonStart)
         var groups: [String: [String: Int]] = info.prices ?? [:]
         if let ev = info.events { groups["events"] = ["rotation": ev.rotation, "nextDay": ev.nextDay] }
         guard groups != appliedPrices else { return }

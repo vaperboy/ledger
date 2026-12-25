@@ -73,6 +73,23 @@ begin
   r := public.claim_race_stake(past - 1);
   if (select balance from public.gold_wallets where user_id = d) <> 50 then raise exception 'a pot with one player is not handed back'; end if;
 
+  foreach u in array array[a, b, c] loop
+    update public.gold_wallets set balance = 50 where user_id = u;
+  end loop;
+  insert into public.race_stakes (week, user_id, host_id, gold) values (past - 2, a, a, 10), (past - 2, b, a, 10);
+  if private.race_stake_tick() <> 1 then raise exception 'the waiting pot was not settled'; end if;
+  if (select balance from public.gold_wallets where user_id = a) <> 60 or (select balance from public.gold_wallets where user_id = b) <> 60 then
+    raise exception 'a pot nobody can be ranked in is not handed back';
+  end if;
+  if private.race_stake_tick() <> 0 then raise exception 'a pot was settled twice'; end if;
+
+  insert into public.race_stakes (week, user_id, host_id, gold) values (past - 3, a, a, 10), (past - 3, b, a, 10);
+  insert into public.friend_race_scores (user_id, week, growth, start_week, end_week) values (a, past - 3, 0.2, 0, 4), (b, past - 3, 0.4, 0, 8);
+  perform private.race_stake_tick();
+  if (select balance from public.gold_wallets where user_id = a) <> 70 or (select balance from public.gold_wallets where user_id = b) <> 70 then
+    raise exception 'a tie on average growth is not handed back';
+  end if;
+
   update public.gold_wallets set balance = 5 where user_id = d;
   begin
     perform public.join_race_stake('stake-request-e');
@@ -96,4 +113,12 @@ begin
   perform pg_temp.as_user(b);
   r := public.helpful_ranking();
   if (r #>> '{mine,place}')::int <> 1 or (r #>> '{mine,moved}')::int <> 1 then raise exception 'moves this month: %', r -> 'mine'; end if;
+
+  insert into public.race_stakes (week, user_id, host_id, gold) values (past - 4, a, a, 10), (past - 4, b, a, 10), (past - 4, c, a, 10);
+  insert into public.friend_race_scores (user_id, week, growth, start_week, end_week) values (b, past - 4, 0.1, 0, 1), (c, past - 4, 0.3, 0, 1);
+  delete from auth.users where id = a;
+  if (select count(*) from public.race_stakes where week = past - 4) <> 2 then raise exception 'the host leaving took the others'' stakes with them'; end if;
+  perform private.race_stake_tick();
+  if (select balance from public.gold_wallets where user_id = c) <> 70 then raise exception 'the pot is not paid after the host left'; end if;
+
 end $$;

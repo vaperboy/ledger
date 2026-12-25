@@ -7,8 +7,9 @@ public enum Ledger {
     nonisolated(unsafe) package static var observer: ((Double, Int?) -> Void)?
     nonisolated(unsafe) package static var cause: String?
 
-    package static func moveRaw(_ s: inout GameState, _ amount: Double, businessID: Int? = nil) {
+    package static func moveRaw(_ s: inout GameState, _ amount: Double, businessID: Int? = nil, why: String? = nil) {
         guard amount.isFinite else { return }
+        s.noteCashMove(name: why ?? AccountingLedger.pending?.label ?? "", companyID: businessID, amount: amount)
         if let o = observer { o(amount, businessID); cause = nil }
         s.cash += amount
         s.cashFlow["me", default: 0] += amount
@@ -18,7 +19,7 @@ public enum Ledger {
     }
 
     package static func move(_ s: inout GameState, _ amount: Double, why: String? = nil, companyID: Int = 0) {
-        moveRaw(&s, amount)
+        moveRaw(&s, amount, why: why)
         guard amount != 0 else { return }
         ReportCounters.recordPersonal(&s, label: why, amount: amount)
         addStatementLine(&s, amount: amount, label: why ?? "Other", companyID: companyID)

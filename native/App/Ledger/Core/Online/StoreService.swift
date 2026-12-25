@@ -10,6 +10,12 @@ struct StoreState: Codable, Equatable, Sendable {
     var cabinet = Cabinet()
     var boxesOpened = 0
     var starterBought: Bool? = nil
+    var doubledPacks: [String]? = nil
+    var starterPackBought: Bool? = nil
+    var paid: Bool? = nil
+
+    var doubled: Set<String> { Set(doubledPacks ?? []) }
+    func isFirst(_ pack: GoldPack) -> Bool { GoldStore.isFirst(pack, doubled: doubled) }
 
     func count(_ kind: BoxKind) -> Int { boxes[kind.rawValue] ?? 0 }
 }

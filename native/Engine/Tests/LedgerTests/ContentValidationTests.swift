@@ -285,14 +285,14 @@ final class ContentValidationTests: XCTestCase {
 
         XCTAssertFalse(SeasonCatalog.all.isEmpty)
         XCTAssertEqual(SeasonCatalog.all.map { $0.number }, Array(1...SeasonCatalog.all.count), "season files must be numbered season_1, season_2 without gaps")
-        XCTAssertTrue((180...184).contains(SeasonPass.seasonDays), "a season runs half a year")
+        XCTAssertEqual(SeasonPass.seasonDays, 90, "a season runs 90 days")
         for d in SeasonCatalog.all {
             let sfile: String = root + "season/season_\(d.number).json"
             let s: JSONValue = load(sfile, &p)
             if s["season"].int != d.number { p.append("\(sfile): \"season\" must be \(d.number)") }
             need(s, ["name", "theme"], sfile, "the season", &p)
             if !themeIDs.contains(s["theme"].string) { p.append("\(sfile): the season theme \"\(s["theme"].string)\" is not in item_themes.json") }
-            if s["months"].int != SeasonCatalog.monthsPerSeason { p.append("\(sfile): \"months\" must be \(SeasonCatalog.monthsPerSeason), half a year") }
+            if s["months"].int != SeasonCatalog.monthsPerSeason { p.append("\(sfile): \"months\" must be \(SeasonCatalog.monthsPerSeason), 90 days") }
             checkLook([s], themeIDs, sfile, "season", &p)
             checkLook(s["rewards"].array, themeIDs, sfile, "reward", &p)
             XCTAssertEqual(d.days, SeasonPass.seasonDays)

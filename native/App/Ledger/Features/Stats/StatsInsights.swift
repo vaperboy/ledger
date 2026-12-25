@@ -2,22 +2,12 @@ import SwiftUI
 
 struct StatsInsightsCards: View {
     @Environment(GameStore.self) private var store
-    @Environment(Entitlements.self) private var ent
     let summary: InsightsSummary
-    let isPro: Bool
 
     var body: some View {
-        if isPro {
-            netWorth
-            companies
-            runway
-        } else {
-            ForEach(["Net worth over time", "Company value, last 30 days", "Cash runway"], id: \.self) { (title: String) in
-                MBLockedCard(title: title, requirement: "Part of Magnate Pro", progress: nil, progressText: nil,
-                             onTap: { ent.paywall = PaywallRequest(title: "Insights") }) { Color.clear.frame(height: 96) }
-                    .accessibilityIdentifier("insights-locked")
-            }
-        }
+        netWorth
+        companies
+        runway
     }
 
     private func direction(_ v: Double) -> MBPill.Direction { v > 0 ? .up : (v < 0 ? .down : .flat) }

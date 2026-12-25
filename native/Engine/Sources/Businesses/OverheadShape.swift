@@ -71,19 +71,33 @@ public enum OverheadShape {
         var total = base * flatShare(bd.id) + base * shares.variable * busy
         if !boughtPower { total += base * shares.power * busy * saving * EnergyMarket.costFactor(s) }
         var goodsCost = 0.0
+        var parts: [(name: String, amount: Double)] = []
+        if !boughtPower { parts.append(("Electricity", base * shares.power * busy * saving * EnergyMarket.costFactor(s))) }
+        parts.append(("Day-to-day running", base * flatShare(bd.id) + base * shares.variable * busy))
+        var helpPaid = 0.0
         for line in lines(bd.id) {
             let activityFactor = line.good == powerGood ? busy * saving : 1
             let value = base * line.share * activityFactor
             let used = GoodsFlow.consumeLine(&s, companyIndex: i, good: line.good, valueAtReference: value, priceFactor: line.good == powerGood ? EnergyMarket.costFactor(s) : 1, w)
             total += used.open
             goodsCost += used.stock
+            parts.append((line.good == powerGood ? "Electricity" : GoodsUse.catalogue?.good(line.good)?.name ?? "Bought-in services", used.open + used.stock))
+            helpPaid += used.paid
         }
-        if total > 0 { Payments.companyPays(&s, companyID: s.companies[i].id, amount: total, category: "oth") }
+        let id = s.companies[i].id
+        let before = s.transient.dayCosts[id]
+        if total > 0 { Payments.companyPays(&s, companyID: id, amount: total, category: "oth") }
         if goodsCost > 0 {
             s.companies[i].inventory = max(0, s.companies[i].inventory - goodsCost)
             s.books.add("oth", goodsCost)
             var b = s.companies[i].activity; b.add("oth", goodsCost); s.companies[i].activity = b
         }
-        return total + goodsCost
+        let booked = (total > 0 ? jsRound(total) : 0) + (goodsCost > 0 ? goodsCost : 0)
+        let weight = parts.reduce(0) { $0 + $1.amount }
+        if weight > 0 {
+            s.transient.dayCosts[id] = before
+            for part in parts { s.noteDayCost(companyID: id, book: "oth", name: part.name, amount: booked * part.amount / weight) }
+        }
+        return total + goodsCost + helpPaid
     }
 }

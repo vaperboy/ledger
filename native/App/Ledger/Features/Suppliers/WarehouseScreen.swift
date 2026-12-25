@@ -26,18 +26,18 @@ struct WarehouseScreen: View {
                     if let read { savings(read, e) }
                     if let read, read.floorM2 > 0 { floorArea(read) }
                     ForEach(mine) { (s: WarehouseSpaceWire) in space(s, e) }
-                    if let board, !board.places.isEmpty {
+                    if deals.problem != .missing, let board, !board.places.isEmpty {
                         NavigationLink { WarehouseRentOutScreen(countryCode: code) } label: { Text(mine.isEmpty ? "Rent out space" : "Change the rent").frame(maxWidth: .infinity) }
                             .buttonStyle(MBSecondaryButtonStyle(size: .large))
                             .accessibilityIdentifier("warehouse-rent-out")
                     }
-                    if !others.isEmpty {
+                    if deals.problem != .missing, !others.isEmpty {
                         Text("Rent space from others").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
                         MBRowStack {
                             ForEach(others) { (s: WarehouseSpaceWire) in offer(s, e) }
                         }
                     }
-                    if deals.unavailable { DeliveryUnavailable() }
+                    if let problem = deals.problem, problem != .missing { DeliveryUnavailable(problem: problem) { Task { await load() } } }
                 }
                 .padding(.horizontal, MB.Space.page)
                 .padding(.bottom, MB.Space.l)
@@ -51,8 +51,8 @@ struct WarehouseScreen: View {
     @ViewBuilder private func savings(_ r: WarehouseCountryRead, _ e: GameEngine) -> some View {
         let cur: Currency = DeliveryMoney.home(e)
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(r.active ? "Saves your companies every month" : "A warehouse at the harbour would save every month").mbText(.body, color: MB.ink)
-            Text(DeliveryMoney.text(r.weeklySaving * 52 / 12, cur)).mbText(.bigFigure, color: MB.gain).lineLimit(1).minimumScaleFactor(0.6)
+            Text(r.active ? "Saves your companies every game month" : "A warehouse at the harbour would save every game month").mbText(.body, color: MB.ink)
+            Text(DeliveryMoney.monthly(r.weeklySaving, cur)).mbText(.bigFigure, color: MB.gain).lineLimit(1).minimumScaleFactor(0.6)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("warehouse-saving")
@@ -62,13 +62,13 @@ struct WarehouseScreen: View {
             MBRowStack {
                 ForEach(r.savers) { (s: WarehouseSaverRead) in
                     MBRow(title: s.name, subtitle: "Cheaper imports of \(s.goods.joined(separator: ", "))", leading: { logo(s.companyID, e) }, trailing: {
-                        Text(DeliveryMoney.text(s.weeklySaving * 52 / 12, cur)).mbText(.rowFigure, color: MB.ink)
+                        Text(DeliveryMoney.monthly(s.weeklySaving, cur)).mbText(.rowFigure, color: MB.ink)
                     })
                 }
             }
         }
         if r.weeklyUpkeep > 0 {
-            Text("Upkeep \(DeliveryMoney.text(r.weeklyUpkeep * 52 / 12, cur)) a month").mbText(.caption, color: MB.inkSoft)
+            Text("Upkeep \(DeliveryMoney.monthly(r.weeklyUpkeep, cur)) a game month").mbText(.caption, color: MB.inkSoft)
         }
     }
 
@@ -99,8 +99,16 @@ struct WarehouseScreen: View {
             MBProgressBar(fraction: Double(s.taken) / Double(max(1, s.slots)), tint: MB.brass)
             ForEach(Array((s.tenants ?? []).enumerated()), id: \.offset) { (_: Int, name: String) in
                 MBRow(title: name, subtitle: "Rents space from you") {
-                    Text("+" + DeliveryMoney.server(Double(s.price) * 52 / 12, code: "NOK", e) + " a month").mbText(.rowFigure, color: MB.gain)
+                    Text("+" + DeliveryMoney.server(Double(s.price), code: "NOK", e) + " a game month").mbText(.rowFigure, color: MB.gain)
                 }
+            }
+            if let arrived = s.arrivedAt {
+                RealTimeLabel("Rent last arrived \(RealTimeWords.when(Date(timeIntervalSince1970: arrived))).", identifier: "warehouse-arrived")
+            }
+            if (s.unpaid ?? 0) > 0 {
+                Button("Remove tenants with no rent for 30 real days") { run { try await $0.warehouseSpaceRemoveIdle(s.id) } }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                    .accessibilityIdentifier("warehouse-remove-unpaid")
             }
             Button("Stop renting out") { close(s) }
                 .buttonStyle(MBQuietButtonStyle())
@@ -110,7 +118,7 @@ struct WarehouseScreen: View {
     }
 
     private func offer(_ s: WarehouseSpaceWire, _ e: GameEngine) -> some View {
-        MBRow(title: s.ownerName, subtitle: "\(s.address), \(DeliveryMoney.server(Double(s.price), code: "NOK", e)) a week") {
+        MBRow(title: s.ownerName, subtitle: "\(s.address), \(DeliveryMoney.server(Double(s.price), code: "NOK", e)) a game month") {
             if !s.mine { AuthorSafetyButton(author: ContentAuthor(kind: .warehouse, ref: s.id, name: s.ownerName), compact: true) }
             if s.rented {
                 Button("Leave") { run { try await $0.warehouseSpaceLeave(s.id) } }
@@ -159,12 +167,12 @@ struct WarehouseRentOutScreen: View {
                             MBChoiceRow(title: p.address, selected: p.placeID == (place ?? board.places.first?.placeID)) { place = p.placeID }
                         }
                     }
-                    Text(DeliveryMoney.server(price, code: "NOK", e) + " a week for each place").mbText(.cardTitle)
-                    MBStepper(value: $price, range: Double(board.priceMin) ... Double(board.priceMax), step: 500, label: "Weekly rent")
+                    Text(DeliveryMoney.server(price, code: "NOK", e) + " a game month for each place").mbText(.cardTitle)
+                    MBStepper(value: $price, range: Double(board.priceMin) ... Double(board.priceMax), step: 500, label: "Rent a game month")
                     MBConfirmButton(title: "Offer space", doneTitle: "Offered", identifier: "warehouse-offer") { offer(place ?? board.places.first?.placeID) }
                         .direct()
                 } else {
-                    DeliveryUnavailable()
+                    DeliveryUnavailable(problem: deals.problem)
                 }
             }
             .padding(.horizontal, MB.Space.page)

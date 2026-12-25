@@ -13,10 +13,12 @@ struct FundingPlaceSection: View {
     @State private var plaque: CityPlaque?
     @State private var owner: CityFunderBadge?
     @State private var card: CityCompanyCard?
+    @State private var failure: String?
     @Environment(GameStore.self) private var store
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
+            if let failure { MBEmptyState.error(title: failure, retry: { Task { await load() } }) }
             if let round, round.status != .funded {
                 NavigationLink { FundProjectScreen(ref: round.ref) } label: {
                     MBRow(title: "Fund this project", subtitle: "\(round.label), \(store.compact(Double(max(round.raised, round.stateShare)))) of \(store.compact(Double(round.target)))", chevron: true,
@@ -52,11 +54,16 @@ struct FundingPlaceSection: View {
 
     private func load() async {
         let service: any CityService = CityShared.shared.service
-        let all: [CityFunding] = (try? await service.fundingList(country: countryCode, city: cityID)) ?? []
-        round = all.first { (f: CityFunding) -> Bool in f.placeID == placeID && f.status != .cancelled && f.status != .expired }
-        plaque = (try? await service.fundingPlaque(place: placeID)) ?? nil
-        owner = (try? await service.fundingOwner(place: placeID)) ?? nil
-        card = mine ? nil : ((try? await service.companyCard(place: placeID)) ?? nil)
+        do {
+            let all: [CityFunding] = try await service.fundingList(country: countryCode, city: cityID)
+            round = all.first { (f: CityFunding) -> Bool in f.placeID == placeID && f.status != .cancelled && f.status != .expired }
+            plaque = try await service.fundingPlaque(place: placeID)
+            owner = try await service.fundingOwner(place: placeID)
+            card = try await mine ? nil : service.companyCard(place: placeID)
+            failure = nil
+        } catch {
+            failure = FundingWords.refusal(error)
+        }
     }
 }
 
@@ -128,6 +135,7 @@ struct FundingStartScreen: View {
     @State private var friendsOnly = true
     @State private var sending = false
     @State private var started: String?
+    @State private var quoteFailure: String?
     @State private var quote: CityVentureQuote?
 
     private static let kinds: [(String, String)] = [
@@ -188,19 +196,26 @@ struct FundingStartScreen: View {
             if let quote {
                 FundingRow(title: "The city\u{2019}s price", detail: "Building work", value: store.amount(Double(quote.cost))) { FundingIcon(icon: .tag) }
                 FundingRow(title: "To be raised", detail: "From the people who lend", value: store.amount(Double(quote.loan)), ruled: false) { FundingIcon(icon: .team) }
+            } else if let quoteFailure {
+                MBEmptyState.error(title: quoteFailure, retry: { Task { await price() } })
             } else {
                 BuildNote(text: "Asking the city for its price.")
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("funding-quote")
-        .task(id: "\(kind).\(floors)") {
-            quote = nil
-            quote = try? await OnlineBackend.shared.ventureQuote(place: placeID, kind: kind, floors: floors, builder: false)
-        }
+        .task(id: "\(kind).\(floors)") { await price() }
         FundingButton(label: "Start collecting", id: "funding-start") { start() }
             .disabled(sending)
         BuildNote(text: "No money moves until someone lends. You can cancel before it is full, and everyone is paid back.")
+    }
+
+    private func price() async {
+        quote = nil
+        quoteFailure = nil
+        do { quote = try await OnlineBackend.shared.ventureQuote(place: placeID, kind: kind, floors: floors, builder: false) } catch {
+            if !Task.isCancelled { quoteFailure = FundingWords.refusal(error) }
+        }
     }
 
     private func start() {

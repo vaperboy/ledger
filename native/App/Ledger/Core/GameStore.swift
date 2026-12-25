@@ -565,7 +565,6 @@ final class GameStore {
             pointAt(hold)
             return
         }
-        settleOpenOffer()
         guard let start = engine else { return }
         decisionsBefore = Set(start.openDecisions.map(\.id))
         startDayClock(start)
@@ -863,6 +862,16 @@ final class GameStore {
         }
     }
 
+    static func linksBackToACompanyUnder(_ old: [NavRoute], _ route: NavRoute) -> Bool {
+        switch route {
+        case .companyAt(_, let section) where section.isCompanySegment: break
+        case .companyPart(_, let section, _) where section.isCompanySegment: break
+        default: return false
+        }
+        guard let found = old.lastIndex(where: { (r: NavRoute) -> Bool in r.key == route.key }) else { return false }
+        return found < old.count - 1
+    }
+
     static func opsPage(over old: [NavRoute], _ route: NavRoute) -> [NavRoute]? {
         guard case .companyPart(let id, .operations, let part) = route, let ops = OpsPart(rawValue: part),
               let top = old.last, top.isCompanyPage, top.companyID == id else { return nil }
@@ -902,7 +911,7 @@ final class GameStore {
             segmentRequest = SegmentRequest(route: resolved, count: (segmentRequest?.count ?? 0) + 1)
             return
         }
-        let next: [NavRoute] = above ? Self.stacked(old, resolved) : (covered ? nil : Self.opsPage(over: old, resolved)) ?? Self.pushed(old, resolved)
+        let next: [NavRoute] = above || Self.linksBackToACompanyUnder(old, resolved) ? Self.stacked(old, resolved) : (covered ? nil : Self.opsPage(over: old, resolved)) ?? Self.pushed(old, resolved)
         if next != old {
             ScreenOpenTimer.begin(resolved.key)
             setStack(tab, next)
@@ -964,8 +973,14 @@ final class GameStore {
         let origin: AppTab = tab
         Task { @MainActor [weak self] in
             guard let self, self.tab == origin else { return }
+            if Self.needsCompanyUnder(section, of: id, in: self.path(for: origin), on: origin) { self.push(.company(id)) }
             self.push(route)
         }
+    }
+
+    static func needsCompanyUnder(_ section: CompanySection?, of id: Int, in stack: [NavRoute], on tab: AppTab) -> Bool {
+        guard tab == .company, let section, section != .setup, CompanyDetailView.isLeaf(section) else { return false }
+        return !stack.contains { (r: NavRoute) -> Bool in r.key == NavRoute.company(id).key }
     }
 
     func openGroupEntity(companyID: Int, section: String = "expansion") {

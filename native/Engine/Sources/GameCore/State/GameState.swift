@@ -40,11 +40,58 @@ public struct GameState: Codable, Equatable, Sendable {
         public var ladderSweeps = 0
         public var worlds = StoredWorldCache()
         public var dayFacts: [Int: DayCompanyFacts] = [:]
+        public var dayCosts: [Int: [DayCost]] = [:]
+        public var cashSinceDayEnd: [DayCashMove] = []
+        public var cashOfDay: [DayCashMove] = []
         public init() {}
         public static func == (lhs: Transient, rhs: Transient) -> Bool { lhs.simulatingWeek == rhs.simulatingWeek }
     }
 
+    public struct DayCost: Equatable, Sendable {
+        public var book: String
+        public var name: String
+        public var amount: Double
+        public init(book: String, name: String, amount: Double) {
+            self.book = book
+            self.name = name
+            self.amount = amount
+        }
+    }
+
+    public struct DayCashMove: Equatable, Sendable {
+        public var name: String
+        public var companyID: Int?
+        public var amount: Double
+        public init(name: String, companyID: Int?, amount: Double) {
+            self.name = name
+            self.companyID = companyID
+            self.amount = amount
+        }
+    }
+
+    public static let dayCashMovesKept = 120
+
+    public mutating func noteDayCost(companyID: Int, book: String, name: String, amount: Double) {
+        guard amount != 0, amount.isFinite else { return }
+        var list = transient.dayCosts[companyID] ?? []
+        if let k = list.firstIndex(where: { $0.book == book && $0.name == name }) { list[k].amount += amount }
+        else { list.append(DayCost(book: book, name: name, amount: amount)) }
+        transient.dayCosts[companyID] = list
+    }
+
+    public mutating func noteCashMove(name: String, companyID: Int?, amount: Double) {
+        guard amount != 0, amount.isFinite else { return }
+        if let k = transient.cashSinceDayEnd.firstIndex(where: { $0.name == name && $0.companyID == companyID }) {
+            transient.cashSinceDayEnd[k].amount += amount
+        } else if transient.cashSinceDayEnd.count < Self.dayCashMovesKept {
+            transient.cashSinceDayEnd.append(DayCashMove(name: name, companyID: companyID, amount: amount))
+        }
+    }
+
     public struct DayCompanyFacts: Sendable {
+        public var week: [DayCost] = []
+        public var earlierWeek: [DayCost] = []
+        public var today: [DayCost] = []
         public var daily = false
         public var slotDay = false
         public var gross = 0.0

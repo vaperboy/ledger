@@ -58,6 +58,7 @@ final class DoorScreensTests: XCTestCase {
         XCTAssertTrue(CityPlaceWords.offersFunding(mine: true, floorM2: 0, ownLand: true, building: false))
         XCTAssertEqual(CityPlaceWords.allowedCount(13), "Can build 13 kinds here")
         XCTAssertEqual(CityPlaceWords.taxLabel(floorM2: 0), "land tax at the start")
+        XCTAssertEqual(CityPlaceWords.taxLabel(floorM2: 90), "land tax a game month")
         XCTAssertEqual(CityPlaceWords.protect(floorM2: 0), "Protect against damage")
         XCTAssertEqual(CityReasonList.icon(good: false), .close)
     }

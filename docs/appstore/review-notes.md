@@ -16,7 +16,7 @@ An administrator can also call `admin_set_review_window(true)`. Close it when th
 SIGN IN
 No account is needed to play. Tap Start, accept the terms, pick a face, name and country, and play as a guest. The guest's game stays on the phone.
 Sign in with Apple is asked only when the player opens something shared with other players or kept on an account: more places on the city map, trading, auctions, rankings, friends, chat, gold, boxes and consumable purchases. The page says why and has a Back button, and the game is kept. No demo account is needed: any Apple Account creates a player at once. There is no other login.
-Magnate Plus, Magnate Pro and Founder's Edition can be bought and restored without an account.
+Magnate Plus, Plus for life and Founder's Edition can be bought and restored without an account.
 
 HOW TO REACH THE STORE (a few minutes)
 1. Tap Start, accept the terms (18 or older), choose a face, name and country.
