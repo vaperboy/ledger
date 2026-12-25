@@ -789,6 +789,7 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - A guest's game comes along at sign-in through the normal save and the normal money sync, so it is held to the same limits as every player. When the account already has a game, the player picks one and the other stays on the phone as a file.
 - Gold: a guest holds none. Goal gold earned as a guest waits and is paid by the server after sign-in.
 - Sheet "guest-start" approved by the owner on 25 Dec and built as drawn: start menu (Play, I already have an account), first company page, account page with "Not now, keep playing alone", page to pick a game (the account game is chosen first, the other is kept as a backup), Help page. The name on the start screen is Magnate.
+- A long guest game is never refused at the first sign-in: past week 1,040 the save is accepted and the money is held to one real day of the ceiling, counted on the server's date. One rule in `sync_player_account` (file 0331, branch fair-time); test `supabase/tests/guest_upgrade.sql`.
 - Differences from the drawing: the four first trades and their reasons come from the existing first-company rules; "See all trades" stays under the button; the Help line for rules says "Each town has its own zones" because tax follows the country; the tab bar does not show under the full pages.
 
 ## 24 Dec: map and listings show the same places
