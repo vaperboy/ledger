@@ -94,6 +94,7 @@ public extension GameEngine {
 
     func cityRoadTaxPerYear(countryCode: String) -> Double {
         guard let country = data.countries[countryCode] else { return 0 }
-        return country.vehicleRules.roadTaxPerYear["van"] ?? data.catalog.tables.raw["RUNNING"]["cityRoadTaxPerYear"].double
+        let currency = Currency(country: country, rates: ExchangeRates(drift: state.exchangeRates.values))
+        return country.vehicleRules.roadTaxPerYear["van"] ?? currency.scaledPrice(data.catalog.tables.raw["RUNNING"]["cityRoadTaxPerYear"].double)
     }
 }
