@@ -124,3 +124,17 @@ extension MacShotFaultTests {
         XCTAssertFalse(e.financeOverview().upcoming.contains { $0.title.hasPrefix("Payroll ·") })
     }
 }
+
+extension MacShotFaultTests {
+    func testAPerkWithNobodyToGetItSaysWhatEachPersonWillCost() throws {
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 9, story: .fresh, tutorial: true)
+        let city: String = e.state.player.cityID
+        guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "cafe", cityID: city, size: nil, name: nil, pick: nil) else { return XCTFail("not founded") }
+        for perk in e.staffPerkOptions {
+            let start: StaffPerkStart = try XCTUnwrap(e.staffPerkStart(companyID: out.companyID, perk: perk.id))
+            XCTAssertEqual(start.coveredPeople, 0, perk.id)
+            XCTAssertGreaterThan(start.monthlyPerPerson, 0, perk.id)
+            XCTAssertEqual(start.onlyManagersAndLeads, perk.id == "car")
+        }
+    }
+}
