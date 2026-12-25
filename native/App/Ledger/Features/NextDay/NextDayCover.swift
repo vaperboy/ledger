@@ -38,11 +38,12 @@ struct NextDayCover: View {
 
     private var date: some View {
         ZStack {
-            Text(cover.fromDate).opacity(flipped ? 0 : 1).offset(y: flipped ? -MB.Space.l : 0)
-            Text(cover.toDate).opacity(flipped ? 1 : 0).offset(y: flipped ? 0 : MB.Space.l)
+            Text(cover.fromDate).opacity(flipped ? 0 : 1).offset(y: flipped ? -MB.Space.xxl : 0)
+                .animation(MBMotion.fade, value: flipped)
+            Text(cover.toDate).opacity(flipped ? 1 : 0).offset(y: flipped ? 0 : MB.Space.xxl)
+                .animation(reduceMotion ? MBMotion.fade : MBMotion.roll.delay(MBMotion.quick), value: flipped)
         }
         .mbText(.displayFigure, color: MB.inkBright)
-        .animation(reduceMotion ? MBMotion.fade : MBMotion.resolved(.roll), value: flipped)
     }
 }
 
@@ -52,11 +53,14 @@ struct NextDayCoverHost: ViewModifier {
     func body(content: Content) -> some View {
         content
             .overlay {
-                if let cover = store.dayCover {
-                    NextDayCover(cover: cover)
-                        .id(cover.started)
-                        .transition(.identity)
+                ZStack {
+                    if let cover = store.dayCover {
+                        NextDayCover(cover: cover)
+                            .id(cover.started)
+                            .transition(.asymmetric(insertion: .identity, removal: .opacity.animation(MBMotion.reveal.delay(MBMotion.short))))
+                    }
                 }
+                .animation(MBMotion.reveal, value: store.dayCover?.started)
             }
     }
 }
