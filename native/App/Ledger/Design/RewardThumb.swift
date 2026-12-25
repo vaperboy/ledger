@@ -118,7 +118,7 @@ extension Unlockable {
         case .badge: return "Badge \u{00B7} shows on your profile"
         case .advisorLine: return "Advisor line \u{00B7} your advisor says it"
         case .bankCard: return "Bank card \u{00B7} skins your bank card"
-        case .screenBackground: return "Screen background \u{00B7} behind every screen"
+        case .screenBackground: return "Screen background \u{00B7} Home and your game pages"
         case .buildingStyle: return "Building style \u{00B7} a roof for one of your companies"
         case .box: return "Box \u{00B7} open it in the Store"
         case .gold: return "Gold \u{00B7} spend it in the Store"

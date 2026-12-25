@@ -1,6 +1,7 @@
 import XCTest
 import UIKit
 import SwiftUI
+import Simulation
 @testable import Ledger
 
 private final class SeenPhase {
@@ -59,6 +60,34 @@ final class ArtLoaderTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(300))
         XCTAssertEqual(seen.shown, true)
         window.isHidden = true
+    }
+
+    @MainActor
+    func testABackdropStartsLoadingWithNothingCached() async throws {
+        let reward: SeasonReward = try XCTUnwrap(SeasonRewards.item("screen.skylinewindows"))
+        let source = try XCTUnwrap(CosmeticArt.tallSource(reward) ?? CosmeticArt.source(reward))
+        let size = CGSize(width: 397, height: 801)
+        let pixels = ArtLoader.bucket(points: PictureFill.decodeSize(size), scale: 2)
+        XCTAssertNil(ArtLoader.shared.cached(source, pixels: pixels))
+        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        let picture = BackdropPicture(reward: reward, tall: true, moving: false)
+            .frame(width: size.width, height: size.height)
+            .environment(\.displayScale, 2)
+        window.rootViewController = UIHostingController(rootView: picture.ignoresSafeArea())
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        for _ in 0..<100 where ArtLoader.shared.cached(source, pixels: pixels) == nil {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        XCTAssertNotNil(ArtLoader.shared.cached(source, pixels: pixels))
+    }
+
+    @MainActor
+    func testScreenBackgroundStandInsDoNotAllLookAlike() {
+        let ids: [String] = ["screen.skylinewindows", "screen.library", "screen.brickloft", "screen.lilacalcove"]
+        let drawn: [UInt32] = ids.compactMap { SeasonRewards.item($0) }.map { BackdropFallback(reward: $0).tint }
+        XCTAssertEqual(drawn.count, ids.count)
+        XCTAssertEqual(Set(drawn).count, ids.count)
     }
 
     func testSecondLoadComesFromCache() async throws {
