@@ -11,7 +11,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Features with no files: 2.
 - Files read: app 984, engine 1026, tours 78, migrations 264, server functions 12, SQL tests 174.
 - Shared infrastructure files (design system, core, test kits; not a feature): 346.
-- Orphans (match no feature and no shared group): 2.
+- Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -27,7 +27,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Luxury | phone app | 5 | 2 | 0 | 2 |
 | Marketplace | phone app | 33 | 33 | 37 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
-| Rankings | phone app | 15 | 0 | 7 | 0 |
+| Rankings | phone app | 15 | 0 | 8 | 0 |
 | Inbox | phone app | 16 | 0 | 1 | 3 |
 | Profile | phone app | 20 | 0 | 0 | 1 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
@@ -217,8 +217,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/Online/`: PlayerCompetitors, SupabaseBoards
   - `A:Features/Rankings/`: CompetitionApp, CompetitionReviews, HelpfulRanking, RankBoardList, RankHeader, RankHeroView, RankPieces, RankingRecords, RankingsApp, RankingsBoardSource, RankingsBoards, RankingsSummary, ReviewsSummary
-- Server migrations: 0021_leaderboard_news_rules, 0142_net_worth_company_records, 0193_board_history, 0197_profile_extras, 0330_fair_time, 0333_fair_friends, 0334_fair_pass
-- Server SQL tests: board_history, fair_boards, fair_friends, fair_money, fair_pass, fair_time, net_worth_company_records, profile_extras
+- Server migrations: 0021_leaderboard_news_rules, 0142_net_worth_company_records, 0193_board_history, 0197_profile_extras, 0330_fair_time, 0333_fair_friends, 0334_fair_pass, 0442_friend_weeks_from_the_engine
+- Server SQL tests: board_history, fair_boards, fair_friends, fair_money, fair_pass, fair_time, friend_weeks_engine, net_worth_company_records, profile_extras
 
 ### Inbox (phone app)
 - Screens and app logic:
@@ -805,12 +805,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-
-**Server migrations (1)**
-- `S:./`: 0442_friend_weeks_from_the_engine.sql
-
-**Server SQL tests (1)**
-- `supabase/tests/./`: friend_weeks_engine.sql
+- None.
 
 ## Duplicates and dead code
 
