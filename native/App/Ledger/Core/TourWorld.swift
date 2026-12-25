@@ -305,6 +305,8 @@ enum TourWorld {
 struct TourLeaderboardService: LeaderboardService {
     func publish(_ mine: LeaderboardSubmission) async {}
 
+    func changes(scope: LeaderboardScope) async -> BoardChanges { BoardChanges(mine: 4200) }
+
     func submissions(scope: LeaderboardScope) async -> [LeaderboardSubmission] {
         let count: Int
         switch scope {
@@ -314,7 +316,7 @@ struct TourLeaderboardService: LeaderboardService {
         case .friends: count = 0
         }
         return TourWorld.bots.prefix(count).map { (b: TourWorld.Bot) -> LeaderboardSubmission in
-            LeaderboardSubmission(playerID: b.id, name: b.name, week: 0, netWorth: b.worth, tradingResult: b.trading)
+            LeaderboardSubmission(playerID: b.id, name: b.name, week: 0, netWorth: b.worth, tradingResult: b.trading, weekProfit: b.worth / 120)
         }
     }
 }

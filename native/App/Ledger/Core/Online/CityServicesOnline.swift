@@ -13,6 +13,14 @@ struct CityServiceDeal: Codable, Equatable, Sendable, Identifiable {
 }
 
 struct CityServiceMore: Codable, Equatable, Sendable {
+    struct Muted: Codable, Equatable, Sendable, Identifiable {
+        var fromID: String
+        var company: String
+        var name: String?
+        var id: String { fromID + "/" + company }
+    }
+
+    var muted: [Muted]
     var deals: [CityServiceDeal]
     var repeatable: [CityServiceOffer]
 }
@@ -95,6 +103,31 @@ struct CityAgentList: Codable, Equatable, Sendable {
     var area: Int?
     var mandate: Mandate?
     var agents: [Agent]
+}
+
+struct CityAgentProfile: Codable, Equatable, Sendable {
+    struct Area: Codable, Equatable, Sendable, Identifiable {
+        var area: Int
+        var sold: Int
+        var id: Int { area }
+    }
+
+    struct Home: Codable, Equatable, Sendable, Identifiable {
+        var id: String
+        var title: String
+        var design: String
+        var price: Double
+        var currency: String
+    }
+
+    var name: String
+    var city: String
+    var feeMille: Int
+    var address: String?
+    var done: Int
+    var areas: [Area]
+    var listed: Int
+    var homes: [Home]
 }
 
 struct CityAgentJob: Codable, Equatable, Sendable, Identifiable {
@@ -199,6 +232,10 @@ extension SupabaseOnlineService {
 
     func cityAgentList(listing: String) async throws -> CityAgentList {
         try decode(CityAgentList.self, try await rpcData("city_agent_list", ["p_listing": listing]))
+    }
+
+    func cityAgentPage(listing: String, agent: String, company: String) async throws -> CityAgentProfile {
+        try decode(CityAgentProfile.self, try await rpcData("city_agent_page", ["p_listing": listing, "p_agent": agent, "p_company": company]))
     }
 
     func cityAgentJobs() async throws -> [CityAgentJob] {

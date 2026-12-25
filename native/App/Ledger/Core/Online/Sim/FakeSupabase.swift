@@ -60,7 +60,7 @@ private actor FakeSupabaseModel {
         let rows: [(String, String, Double, Double)] = [("sim-f1", "Ada Moreau", 52000, 1800), ("sim-f2", "Kofi Mensah", 31000, -400), ("sim-f3", "Mara Ito", 18000, 900)]
         let shown = scope == "global" ? rows : (scope == "country" ? Array(rows.prefix(2)) : Array(rows.prefix(1)))
         return json(shown.map { (r: (String, String, Double, Double)) -> [String: Any] in
-            ["playerID": r.0, "name": r.1, "week": 12, "netWorth": r.2, "tradingResult": r.3]
+            ["playerID": r.0, "name": r.1, "week": 12, "netWorth": r.2, "tradingResult": r.3, "weekProfit": r.2 / 120]
         })
     }
 

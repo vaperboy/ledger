@@ -14,6 +14,7 @@ extension BuildRules {
         guard property.spec(for: building.kind).rentable else { return .failure(.notRentable) }
         guard !s.isFrozen(buildingRef) else { return .failure(.assetFrozen) }
         if case .usedByBusiness = building.use { return .failure(.inUseByBusiness) }
+        guard !s.floorsHeld(buildingRef) else { return .failure(.notAllowedHere) }
         let index = districtIndex(of: building, state: s)
         let level = cityRentLevel(country: building.plot.country, city: building.plot.city, data: data)
         if case .rentedToTown(var tenancy) = building.use {

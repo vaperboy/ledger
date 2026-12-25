@@ -7,7 +7,7 @@ import Simulation
 
 final class CompanyMenuReadsTests: XCTestCase {
     private func cafe() throws -> (GameEngine, Int) {
-        try CustomersCompetitionTests(name: "reads", testClosure: { _ in }).engineWithCafe(weeks: 2)
+        try CustomersCompetitionTests().engineWithCafe(weeks: 2)
     }
 
     func testAPreviewGivesEngineFiguresAndAddsNothing() throws {
@@ -63,7 +63,7 @@ final class CompanyMenuReadsTests: XCTestCase {
     }
 
     private func shop() throws -> (GameEngine, Int) {
-        try CustomersCompetitionTests(name: "reads", testClosure: { _ in }).engine(trade: "hardware", weeks: 8)
+        try CustomersCompetitionTests().engine(trade: "hardware", weeks: 8)
     }
 
     private func requests(_ e: GameEngine, weeks: Int) -> [String] {

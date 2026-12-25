@@ -160,6 +160,7 @@ struct InboxView: View {
         ScrollViewReader { (proxy: ScrollViewProxy) in
             MBScroll {
                 offersRow
+                CityInboxSection()
                 if let s = summary { list(s) }
             }
             .onChange(of: scrollTarget) { _, id in
