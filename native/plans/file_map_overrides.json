@@ -598,7 +598,8 @@
     "0333_fair_friends.sql",
     "0334_fair_pass.sql",
     "0442_friend_weeks_from_the_engine.sql",
-    "0511_rankings_waiting_moves_and_race_stake.sql"
+    "0511_rankings_waiting_moves_and_race_stake.sql",
+    "0532_race_counts_at_least_four_weeks.sql"
    ],
    "sqltests": [
     "rankings_waiting_and_stake.sql",
@@ -611,7 +612,8 @@
     "fair_pass.sql",
     "fair_time.sql",
     "friend_weeks_engine.sql",
-    "cheat_follow_growth_ceiling.sql"
+    "cheat_follow_growth_ceiling.sql",
+    "race_needs_weeks.sql"
    ]
   },
   "Run a business (sales, prices, products, customers, marketing)": {

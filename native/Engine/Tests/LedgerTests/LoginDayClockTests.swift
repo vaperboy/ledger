@@ -22,3 +22,10 @@ final class LoginDayClockTests: XCTestCase {
         XCTAssertTrue(LoginStreakRules.openedToday(marked, today: try day("2026-12-25T01:05:00Z", serverBacked: false)))
     }
 }
+
+final class RaceWeeksTests: XCTestCase {
+    func testOneStrongWeekIsNotAWholeAverage() {
+        XCTAssertEqual(FriendRace.raceAverage(0.2, weeks: 1), 0.05, accuracy: 1e-9)
+        XCTAssertEqual(FriendRace.raceAverage(0.5, weeks: 10), 0.05, accuracy: 1e-9)
+    }
+}

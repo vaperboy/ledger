@@ -47,7 +47,7 @@ struct FriendRaceBoard: View {
                 }
             }
             .accessibilityElement(children: .combine)
-            Text("Average growth per game week you play. Pressing Next day more does not help.")
+            Text("Average growth per game week you play, counting at least \(FriendRace.fewestRaceWeeks) weeks. Pressing Next day more does not help.")
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
             if at > 0 {
