@@ -784,3 +784,5 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - Admin: City, Next town (border and 85% used, early only with a second confirm, 7 game days notice), City map (tram stop, park, next street), Small shop tax (0-8% of weekly profit under 200 m2), Reports (dismiss, hide, warn, suspend 7 days), Action log by day. Server tests city_work and admin_reports.
 - Hiring shows the town's going wage and why; a place far from homes says "Hard to staff"; a hired worker can be offered a staff flat with the changes shown.
 - Not yet in a build.
+||||||| 154200557
+- 25 Dec 2026, owner's choices on fair time (branch claude/w-w-fair-time, not joined, not compiled, no server file applied): a ceiling of game weeks per real day and one money allowance per game week, bought money arrives in full; two boards (Profit per week first, after 26 game weeks and 7 real days; Richest stays); friend races, challenges and the shared goal compare averages per game week; season pass points capped by real days. Shared buying has no limit, as chosen. Server files 0330 to 0334.

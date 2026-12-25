@@ -13,6 +13,27 @@ final class SupabaseBoardsTests: XCTestCase {
         XCTAssertEqual(rows[0].tradingResult, -5_000)
     }
 
+    func testProfitPerWeekAndOwnFigureDecode() throws {
+        let rows = try decode([LeaderboardRow].self, #"[{"playerID":"u1","name":"Mara Voss","week":40,"netWorth":1,"tradingResult":2,"weekProfit":9000.00},{"playerID":"u2","name":"Bo","week":3,"netWorth":1,"tradingResult":2,"weekProfit":null}]"#)
+        XCTAssertEqual(rows[0].weekProfit, 9_000)
+        XCTAssertNil(rows[1].weekProfit)
+        let changes = try decode(BoardChanges.self, #"{"netWorth":{},"tradingResult":{},"weekProfit":{"u1":2},"mine":1200.5}"#)
+        XCTAssertEqual(changes.weekProfit?["u1"], 2)
+        XCTAssertEqual(changes.mine, 1_200.5)
+    }
+
+    func testFriendScoresCompareAveragesPerGameWeek() {
+        var saved = FriendPlayModel.Saved()
+        saved.growth = 0.5
+        saved.span = 10
+        saved.pendingGrowth = 0.2
+        saved.mine = 2_200
+        saved.counted = [100, 101, 110]
+        XCTAssertEqual(saved.average, 0.05, accuracy: 1e-9)
+        XCTAssertEqual(saved.pendingAverage, 0.2, accuracy: 1e-9)
+        XCTAssertEqual(saved.mineAverage, 200)
+    }
+
     func testWorldRulesSnapshotDecodes() throws {
         let s = try decode(WorldRulesSnapshot.self, """
         {"rules":{"band.exchange_low":0.75,"tax.step":0.01},
