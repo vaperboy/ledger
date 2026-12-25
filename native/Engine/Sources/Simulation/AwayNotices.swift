@@ -6,8 +6,8 @@ import Businesses
 import Property
 
 public struct AwayNotice: Equatable, Sendable {
-    public enum Category: String, Sendable { case money, property, rewards }
-    public enum Page: String, Sendable { case tax, trouble, insurance, map, goals, pass }
+    public enum Category: String, Sendable { case money, property, rewards, events }
+    public enum Page: String, Sendable { case tax, trouble, insurance, map, goals, pass, group, inbox }
 
     public var category: Category
     public var page: Page
@@ -32,10 +32,45 @@ public struct PassStanding: Equatable, Sendable {
 public extension GameEngine {
     static let claimNewsDays = 14
     static let urgentTaxDays = 3
+    static let yearGoalWarningWeeks = 8
 
     func awayNotices(pass: PassStanding, today: Int) -> [AwayNotice] {
         guard state.gameOver == nil else { return [] }
-        return taxNotice() + troubleNotice() + claimNotices() + renewalNotices() + buildNotices() + rewardNotice(pass: pass, today: today)
+        return taxNotice() + troubleNotice() + claimNotices() + renewalNotices() + buildNotices() + rewardNotice(pass: pass, today: today) + yearGoalNotices() + managerAskNotice()
+    }
+
+    private func yearGoalNotices() -> [AwayNotice] {
+        let value = GroupYearGoals.load(state)
+        let year = GroupYearGoals.year(state)
+        var out: [AwayNotice] = []
+        if let result = value.result, !result.seen, result.year == year - 1 {
+            out.append(AwayNotice(category: .rewards, page: .group, keys: ["yg.\(result.year).end"], title: "Your year goals are in",
+                                  body: "\(result.reached) of \(result.goals.count) goals reached. Open Group to see the year.", urgent: false))
+        }
+        guard value.year == year, !value.picked.isEmpty else { return out }
+        let gaps = chainGapCount
+        let reached = value.picked.filter { $0.kind != .noLosers && GroupYearGoals.reached($0, state, gaps: gaps) }
+        if !reached.isEmpty {
+            out.append(AwayNotice(category: .rewards, page: .group, keys: reached.map { "yg.\(year).\($0.kind.rawValue)" }, title: "Year goal reached",
+                                  body: "\(reached.count) of \(value.picked.count) year goals reached. Open Group to see them.", urgent: false))
+        }
+        let open = value.picked.filter { !GroupYearGoals.reached($0, state, gaps: gaps) }
+        if !open.isEmpty && GameCalendar.year(week: state.week + Self.yearGoalWarningWeeks) != year {
+            out.append(AwayNotice(category: .rewards, page: .group, keys: ["yg.\(year).late"], title: "Year goals at risk",
+                                  body: "\(Figures.counted(open.count, "goal is", "goals are")) still open as the year ends. Open Group to see them.", urgent: false))
+        }
+        return out
+    }
+
+    private func managerAskNotice() -> [AwayNotice] {
+        let serious = Set(queuedEvents.filter { $0.severity == .serious }.map(\.message.id))
+        let managers = Set(state.companies.compactMap { $0.managerID.flatMap { state.people[$0]?.name } })
+        let asks = needsYou.filter { (m: Message) -> Bool in
+            m.kind == MessageKind.ask && !serious.contains(m.id) && (m.from == "Your managers" || managers.contains(m.from) || !m.value("mgrName").isNull)
+        }
+        guard let first = asks.first else { return [] }
+        return [AwayNotice(category: .events, page: .inbox, keys: asks.map { "ask.\($0.id)" }, title: "Your manager needs a decision",
+                           body: "\(first.title). Open Inbox to answer.", urgent: false)]
     }
 
     private func taxNotice() -> [AwayNotice] {

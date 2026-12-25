@@ -39,6 +39,7 @@ enum AppRequest: Equatable {
     case airStay(companyID: Int)
     case airStayListing(String)
     case airStayLetting(Int)
+    case groupGoals
     case atlas(companyID: Int)
     case ventures
     case friends
@@ -1070,6 +1071,7 @@ final class GameStore {
         case .insurance: openApp(.atlas)
         case .map: selectTab(.build, resetRoot: true)
         case .goals: openGoals(tab: .missions)
+        case .groupGoals: openGroupGoals()
         case .pass: openGoals(tab: .pass)
         case .homes: openHouse()
         case .auctions: openApp(.marketplace, tab: .auctions)
@@ -1081,6 +1083,17 @@ final class GameStore {
             guard let id = engine?.state.companies.first?.id else { selectTab(.company, resetRoot: true); return }
             if route == .suppliers { openCompany(id, section: .suppliers) } else { openGroupEntity(companyID: id) }
         }
+    }
+
+    func openGroupGoals() {
+        selectTab(.group, resetRoot: true)
+        appRequest = .groupGoals
+    }
+
+    func takeGroupGoalsRequest() -> Bool {
+        guard case .groupGoals? = appRequest else { return false }
+        appRequest = nil
+        return true
     }
 
     func takeMarketModeRequest() -> MarketMode? {
