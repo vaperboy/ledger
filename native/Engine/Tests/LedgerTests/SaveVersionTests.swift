@@ -181,6 +181,45 @@ final class SaveVersionTests: XCTestCase {
         Self.assertOnlyHoursWerePaidBack(Self.money(loaded), paid: Self.hoursPaidBack(loaded), raw: raw, name)
     }
 
+    func testASaveFromTheLiveVersionKeepsEverythingAndPlaysThirtyDays() throws {
+        let name = "save_native_v24_live"
+        let env = try Self.fixture(name)
+        XCTAssertEqual(env["version"]?.int, 24, name)
+        let raw = try XCTUnwrap(env["state"]?.object)
+        let (store, dir) = try Self.store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Self.place(env, in: dir)
+        let loaded = try store.load()
+        Self.assertOnlyHoursWerePaidBack(Self.money(loaded), paid: Self.hoursPaidBack(loaded), raw: raw, name)
+        func companies(_ list: [JSONValue]) -> [String] { list.map { "\($0["id"].int) \($0["name"].string) \($0["st"].string) \($0["mgr"]["npc"].int) \($0["capital"].double)" } }
+        XCTAssertEqual(companies(loaded.companies.map { JSONValue.object($0.raw) }), companies(raw["cos"]?.array ?? []), name)
+        XCTAssertEqual(loaded.companies.count, 3, name)
+        let held: [JSONValue] = raw["hold"]?.array ?? []
+        for kind in [AssetKind.plot, .building, .equipment, .employmentContract] {
+            let before = Set(held.filter { $0["k"].string == kind.rawValue }.map { $0["id"].int })
+            let after = Set(loaded.holdings.records.filter { $0.ref.kind == kind }.map { $0.ref.id })
+            XCTAssertFalse(before.isEmpty, "\(name) \(kind)")
+            XCTAssertEqual(after, before, "\(name) \(kind)")
+        }
+        let goods = held.filter { $0["k"].string == "stockLot" && !ServiceHelp.isService(GoodID(rawValue: $0["d"][MarketStockDetail.good].string)) }
+        let kept = loaded.holdings.records.filter { $0.ref.kind == .stockLot }
+        XCTAssertFalse(goods.isEmpty, name)
+        XCTAssertEqual(kept.reduce(0) { $0 + ($1.detail[MarketStockDetail.quantity]?.double ?? 0) }, goods.reduce(0) { $0 + $1["d"]["sq"].double }, accuracy: 0.01, name)
+        XCTAssertEqual(Set(loaded.people.keys.map { "\($0)" }).isSuperset(of: (raw["npcs"]?.object ?? [:]).keys), true, name)
+
+        let fresh = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 23)
+        var e = GameEngine(state: loaded, data: fresh.data, events: fresh.events, marketing: fresh.marketing)
+        for day in 1...30 {
+            _ = e.nextDay()
+            XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(name) day \(day) \(Ledger.gaps(e.state))")
+            XCTAssertTrue(e.state.cash.isFinite, "\(name) day \(day)")
+        }
+        XCTAssertEqual(e.state.companies.map(\.id), loaded.companies.map(\.id), name)
+        XCTAssertGreaterThan(e.state.week, loaded.week + 3, name)
+        try store.save(e.state, summary: store.summary(of: e.state, trades: try TradeCatalog.bundled()))
+        XCTAssertEqual(try store.load(), e.state, name)
+    }
+
     func testASaveWithOldPoliciesAndOpenClaimsOpensRefundsSettlesAndForgetsThem() throws {
         let name = "save_native_v23_policies"
         let env = try Self.fixture(name)
