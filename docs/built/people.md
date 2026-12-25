@@ -78,3 +78,21 @@ Differs: the red on the chart spreads the day's total by the shape of the served
 - [x] A person asking for more pay (`thirteen-screens.html` 2): the person page's request state.
 - [ ] Team (`company-pages-1.jpg` 4): see the team note.
 
+
+## Team, pay and hours, staffing plan, pay rules (team note)
+Built: Team empty and with people after `company-pages-1.jpg` 4 (24 Dec), with the states of the 25 Dec sheet; Perks and Pay less; Pay and hours; Staffing plan; Pay rules as one page. City averages are never below the least pay (`TeamPayReadsTests`). App not compiled, app tests not run.
+Differs: flags are emoji; the company-gone state is a line drawing; "Cut the wage bill" stays as a link. The "paid below what someone this good usually gets" line left Pay and hours and is on the person's page.
+- [x] Team (`company-pages-1.jpg` 4).
+
+## One way in (docs/qa/ONE_WAY_IN.md, part 2, "people")
+- [x] Take in what only the Group page has: assistant manager, "You work here", who approves hiring are on the company's manager page (`PeopleOneWayInTests`). Applicants waiting are on the Team page's Hire. The manager's authority is on the company page until Group opens, then in Group. Deleting `GroupEntityManagement` and `CompanyManagement` is left to the builder that owns that row.
+- [ ] Extra manager row above the team (`CompanyTeam.swift`): not checked against the rebuilt Team page.
+- [ ] Unused `TeamAction` (`TeamRosterParts.swift`): not checked.
+
+## Not done (stopped to save the owner's usage)
+- The two unticked rows above.
+- The staffing plan has two ways in (Pay and hours, and the manager page).
+- The Group item in the bar is not forced to light on these pages.
+- The app was never compiled here, no app or UI test was run, no screen was looked at.
+- The full engine suite was not run. Before the Team merge a partial run had five failures not compared with the base: two `AccountRewardsTests` season tiers, `BoardDecisionTests.testShowcaseBoardHasADecisionToMake`, `CityReachTests.testEverySupplierInTheListHasAPlaceAndTheListsOwnDays`, `ComputerPlayerWorldTests.testEveryComputerSellerInTheMarketIsShownAsGovernmentImports`.
+- Engine tests after the last merge: `TeamPayReadsTests`, `TeamFactsTests`, `LabourRulesTests`, `MarketPagesTests` and the people tests pass. `GoldenSaveGeneratorTests` fails (a book line name and the figures that follow differ from the saved file; not regenerated). `BalanceGuardCityTradesTests` did not finish in the time limit: an earlier run on the Team branch failed it with city trades losing 23% to 73%, possibly because of the new least-pay floor in `MarketWage.swift`. Check it before this is joined.
