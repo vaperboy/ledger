@@ -110,7 +110,7 @@ struct HomeTodaySummary: Equatable, Sendable {
         var first: Int = 0
         for co in e.state.liveCompanies where co.status == .open {
             for row in e.supplierGoods(companyID: co.id) where row.inTransit > 0 {
-                goods.append("\(row.inTransit.formatted()) \(row.name.lowercased()) for \(co.name)")
+                goods.append("\(row.inTransit.whole) \(row.name.lowercased()) for \(co.name)")
                 if first == 0 { first = co.id }
             }
         }

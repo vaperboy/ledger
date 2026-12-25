@@ -2,6 +2,7 @@ import XCTest
 import SwiftUI
 import UIKit
 import GameCore
+import Countries
 import Simulation
 @testable import Ledger
 
@@ -36,5 +37,16 @@ final class MacShotFaultTests: XCTestCase {
         XCTAssertEqual(card, plan.price, accuracy: 0.5)
         let quote = try XCTUnwrap(plan.firstRun)
         XCTAssertEqual(plan.price, quote.loan + quote.grant + quote.paidFromSavings, accuracy: 0.5)
+    }
+
+    func testNumbersFollowTheCountryNotTheDevice() {
+        let kept: NumberStyle = NumberStyle.home
+        defer { NumberStyle.home = kept }
+        NumberStyle.home = .english
+        XCTAssertEqual(1586.whole, "1,586")
+        XCTAssertEqual(3.1.oneDecimal, "3.1")
+        NumberStyle.home = .continental
+        XCTAssertEqual(1586.whole, "1\u{00A0}586")
+        XCTAssertEqual(3.1.oneDecimal, "3,1")
     }
 }

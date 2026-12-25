@@ -131,7 +131,7 @@ struct WorkerProfileSummary: ScreenSummary {
         r.firstName = HireWords.first(p.name)
         r.face = e.state.people[employeeID]?.faceKey.map { MBArtKey.face($0) }
         r.roleName = p.roleName
-        r.tenureText = weeks >= 52 ? String(format: "%.1f years here", Double(weeks) / 52) : "\(weeks.weeksText) here"
+        r.tenureText = weeks >= 52 ? (Double(weeks) / 52).oneDecimal + " years here" : "\(weeks.weeksText) here"
         r.dutyID = p.duty
         r.dutyName = p.duty.map { id in roles.first { $0.id == id }?.name ?? id }
         r.mood = MoodScale.value(word)

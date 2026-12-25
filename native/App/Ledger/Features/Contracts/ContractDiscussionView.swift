@@ -506,7 +506,7 @@ extension MBTalkRouter {
         let i = s.input
         switch q.topic {
         case .payRise: return "+\(Figures.percent(i.percent, decimals: 1))"
-        case .promotion: return "\(s.symbol)\(Int((i.pay / (s.rate > 0 ? s.rate : 1)).rounded()).formatted()) a month"
+        case .promotion: return "\(s.symbol)\(Int((i.pay / (s.rate > 0 ? s.rate : 1)).rounded()).whole) a month"
         default: return "\(Int(saturating: i.hours.rounded())) hours a week"
         }
     }

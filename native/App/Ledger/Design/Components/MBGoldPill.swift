@@ -77,13 +77,13 @@ struct MBGoldPill: View {
     }
 
     private var amountText: String {
-        guard short, shown >= 1_000 else { return shown.formatted() }
-        let thousands = (Double(shown / 100) / 10).formatted(.number.precision(.fractionLength(0...1)))
+        guard short, shown >= 1_000 else { return shown.whole }
+        let thousands = (Double(shown / 100) / 10).atMostOneDecimal
         return thousands + "k"
     }
 
     private func deltaText(_ n: Int) -> String {
-        (n > 0 ? "+" : "\u{2212}") + abs(n).formatted()
+        (n > 0 ? "+" : "\u{2212}") + abs(n).whole
     }
 
     private func open() {

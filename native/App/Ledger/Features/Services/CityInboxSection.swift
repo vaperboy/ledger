@@ -67,7 +67,7 @@ struct CityInboxSection: View {
             HStack(alignment: .top, spacing: MB.Space.m) {
                 CityServiceFigure(value: engine.homeCurrency.amount(o.total), label: o.offer.sort == "order" ? "in all" : "for one job")
                 if let rating = o.offer.rating, let count = o.offer.ratings, count > 0 {
-                    CityServiceFigure(value: "\(rating.formatted(.number.precision(.fractionLength(1)))) of 5", label: count == 1 ? "1 review" : "\(count) reviews")
+                    CityServiceFigure(value: "\(rating.oneDecimal) of 5", label: count == 1 ? "1 review" : "\(count) reviews")
                 }
                 CityServiceFigure(value: CityServiceText.left(o.hoursLeft), label: "to answer")
             }

@@ -84,10 +84,10 @@ struct StoreItemTile: View {
         }
     }
 
-    private var now: some View { Text(price.formatted()).storeText(.name).monospacedDigit().fixedSize() }
+    private var now: some View { Text(price.whole).storeText(.name).monospacedDigit().fixedSize() }
 
     @ViewBuilder private var before: some View {
-        if let was { Text(was.formatted()).storeText(.note, MBStoreTone.faint).strikethrough().monospacedDigit().fixedSize() }
+        if let was { Text(was.whole).storeText(.note, MBStoreTone.faint).strikethrough().monospacedDigit().fixedSize() }
     }
 
     private var spoken: String {

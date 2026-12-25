@@ -116,7 +116,7 @@ struct EquipmentSummary {
         let vehicleItems: [Item] = vehicleOwned.flatMap { (o: EquipmentMarket.Owned) -> [Item] in
             o.vehicles.map { (v: EquipmentMarket.VehicleRow) -> Item in
                 var parts: [String] = []
-                if v.kilometres > 0 { parts.append("\(v.kilometres.formatted()) km") }
+                if v.kilometres > 0 { parts.append("\(v.kilometres.whole) km") }
                 if !v.driver.isEmpty { parts.append("driver " + v.driver) }
                 if parts.isEmpty { parts.append(v.mode == "fin" ? "Financed" : v.mode == "lease" ? "Leased" : "Owned") }
                 let name: String = o.equipmentID == CompanyCarPerk.equipmentID && !v.driver.isEmpty ? v.driver : v.name

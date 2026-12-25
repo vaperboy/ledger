@@ -82,7 +82,7 @@ struct StoreCoinLabel: View {
         HStack(spacing: MB.Space.snug) {
             if !lead.isEmpty { Text(lead) }
             MBCoin(size: 18)
-            Text(amount.formatted()).monospacedDigit()
+            Text(amount.whole).monospacedDigit()
         }
     }
 }
@@ -106,7 +106,7 @@ struct StoreTierPicker: View {
         return Button { MBHaptics.play(.select); pick(kind) } label: {
             VStack(spacing: MB.Space.xxs) {
                 Text(StoreOdds.tierTitle(kind)).storeText(.name)
-                if kind.isPaid { Text(kind.price.formatted()).storeText(.name, MBStoreTone.gold).monospacedDigit() }
+                if kind.isPaid { Text(kind.price.whole).storeText(.name, MBStoreTone.gold).monospacedDigit() }
             }
             .frame(maxWidth: .infinity, minHeight: 54)
             .storeTile(fill: on ? MBStoreTone.gold.opacity(0.16) : MBStoreTone.ink.opacity(0.07),

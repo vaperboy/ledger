@@ -84,7 +84,7 @@ final class StoreSession {
     var lockedCash: Int { isServerBacked ? 0 : heldCash }
     var spendableCash: Int { max(0, cash - lockedCash) }
     var priceLevel: Double { purse?()?.priceLevel ?? 1 }
-    func money(_ n: Int) -> String { purse?()?.format(n) ?? n.formatted() }
+    func money(_ n: Int) -> String { purse?()?.format(n) ?? n.whole }
 
     func load() async {
         guard remote != nil else {

@@ -20,14 +20,14 @@ struct ShortOfGoldCard: View {
                     Text("You need").mbText(.caption, color: MB.inkSoft)
                     HStack(spacing: MB.Space.s) {
                         MBIconView(.coin, size: 22, color: MB.brassHi)
-                        Text(short.formatted()).mbText(.bigFigure)
+                        Text(short.whole).mbText(.bigFigure)
                     }
                     Text("more gold").mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer(minLength: 0)
                 VStack(spacing: MB.Space.xs) {
                     MBRingGauge(value: needed > 0 ? Double(have) / Double(needed) : 1, label: "Gold you have", tone: .caution, size: .s64)
-                    Text("\(have.formatted()) of \(needed.formatted())").mbText(.micro, color: MB.inkSoft)
+                    Text("\(have.whole) of \(needed.whole)").mbText(.micro, color: MB.inkSoft)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -57,7 +57,7 @@ struct ShortOfGoldCard: View {
             GoldPackPicture(pack: p, size: 40)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(p.name).mbText(.name)
-                Text("+\(total.formatted()) gold" + (covers ? ", covers it" : "")).mbText(.caption, color: covers ? MB.gain : MB.inkSoft)
+                Text("+\(total.whole) gold" + (covers ? ", covers it" : "")).mbText(.caption, color: covers ? MB.gain : MB.inkSoft)
                 if best { MBStatusPill(text: "Best value", state: .live) }
             }
             Spacer(minLength: MB.Space.s)

@@ -218,7 +218,7 @@ struct PurchaseOffer: Equatable {
             guard let pack = GoldStore.packs.first(where: { (p: GoldPack) -> Bool in p.id == id }) else { break }
             let gold: String = StoreText.gold(GoldStore.totalGold(pack, firstPurchase: firstPurchase))
             var gains: [String] = [gold + " for your wallet"]
-            if firstPurchase { gains.append("Includes " + GoldStore.firstPurchaseBonus(pack).formatted() + " extra on your first pack") }
+            if firstPurchase { gains.append("Includes " + GoldStore.firstPurchaseBonus(pack).whole + " extra on your first pack") }
             return PurchaseOffer(title: gold, gains: gains, terms: StoreText.goldRule, art: nil)
         case .seasonBundle:
             return season(GoldStore.seasonBundle, art: "offer.battlepass")

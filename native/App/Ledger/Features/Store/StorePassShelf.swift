@@ -200,7 +200,7 @@ struct StoreBoxesShelf: View {
                 Text(kind.title).storeText(.note).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
                 HStack(spacing: MB.Space.xs) {
                     MBCoin(size: 16)
-                    Text(kind.price.formatted()).storeText(.name, MBStoreTone.gold).monospacedDigit()
+                    Text(kind.price.whole).storeText(.name, MBStoreTone.gold).monospacedDigit()
                 }
                 StoreOddsLines(kind: kind)
                 Spacer(minLength: 0)

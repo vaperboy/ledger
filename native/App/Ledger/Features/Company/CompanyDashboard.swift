@@ -498,7 +498,7 @@ struct CompanyDashboard: View {
                 if let rating = s.rating {
                     if s.places != nil { MBHairline() }
                     factRow("customers", .person, "Customers",
-                            rating.formatted(.number.precision(.fractionLength(1))) + " of 5, " + s.reviews.countText("review"), MB.inkSoft) { run(.page(.customers)) }
+                            rating.oneDecimal + " of 5, " + s.reviews.countText("review"), MB.inkSoft) { run(.page(.customers)) }
                 }
             }
         }

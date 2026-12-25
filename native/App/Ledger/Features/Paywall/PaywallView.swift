@@ -14,7 +14,7 @@ struct PaywallView: View {
 
     private static let perks: [String] = [
         "No adverts",
-        "+\(GoldPrices.proBundleGold.formatted()) gold, once",
+        "+\(GoldPrices.proBundleGold.whole) gold, once",
         "An exclusive profile icon"
     ]
 

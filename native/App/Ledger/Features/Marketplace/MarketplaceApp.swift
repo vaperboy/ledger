@@ -426,7 +426,7 @@ struct MarketplaceApp: View {
     }
 
     private func searchPrompt(_ n: Int) -> String {
-        n == 0 ? "Search the whole Marketplace" : (n == 1 ? "Search 1 listing" : "Search \(n.formatted()) listings")
+        n == 0 ? "Search the whole Marketplace" : (n == 1 ? "Search 1 listing" : "Search \(n.whole) listings")
     }
 
     @ViewBuilder private var browsePage: some View {

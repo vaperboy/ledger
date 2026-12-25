@@ -399,7 +399,7 @@ struct ManagerPage: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func ratingText(_ v: Double) -> String { String(format: "%.1f", v) }
+    private func ratingText(_ v: Double) -> String { v.oneDecimal }
 
     private func targetsBlock(_ desk: ManagerDesk, _ cid: Int, _ cur: Currency) -> some View {
         let profit: ManagerDesk.Target? = desk.targets.first { $0.id == "profit" }

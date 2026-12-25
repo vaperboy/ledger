@@ -1,5 +1,6 @@
 import XCTest
 import GameCore
+import Countries
 @testable import Businesses
 @testable import Simulation
 
@@ -55,5 +56,15 @@ extension MacShotFaultTests {
         let data: Data = try JSONEncoder().encode(e.state)
         let back: GameState = try JSONDecoder().decode(GameState.self, from: data)
         XCTAssertEqual(back.companies.first?.name, "Royaleau Conseil")
+    }
+}
+
+extension MacShotFaultTests {
+    func testOneFormatterPerCountryForWholeNumbersAndRatings() {
+        XCTAssertEqual(NumberStyle.english.whole(1586), "1,586")
+        XCTAssertEqual(NumberStyle.english.rating(3.1), "3.1")
+        XCTAssertEqual(NumberStyle.continental.whole(1586), "1\u{00A0}586")
+        XCTAssertEqual(NumberStyle.continental.rating(3.1), "3,1")
+        XCTAssertEqual(1586.formatted(.number.locale(NumberStyle.english.locale)), "1,586")
     }
 }

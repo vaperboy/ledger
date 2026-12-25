@@ -90,7 +90,7 @@ extension FoundCompanyScreen {
                 }
                 if let c = s.crowding {
                     VStack(alignment: .leading, spacing: MB.Space.xs) {
-                        Text("\(c.open) in \(c.cityName) already").mbText(.name)
+                        Text("\(c.open.whole) in \(c.cityName) already").mbText(.name)
                         GeometryReader { (g: GeometryProxy) in
                             ZStack(alignment: .leading) {
                                 Capsule().fill(MB.well)
@@ -98,7 +98,7 @@ extension FoundCompanyScreen {
                             }
                         }
                         .frame(height: 6)
-                        Text(c.room > 0 ? "Room for \(c.room) more" : "No room for more just now").mbText(.caption, color: MB.inkSoft)
+                        Text(c.room > 0 ? "Room for \(c.room.whole) more" : "No room for more just now").mbText(.caption, color: MB.inkSoft)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityElement(children: .combine)

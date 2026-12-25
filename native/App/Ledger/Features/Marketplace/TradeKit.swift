@@ -69,7 +69,7 @@ enum TradeWords {
 
     static func months(_ n: Int) -> String { n == 1 ? "1 month" : "\(n) months" }
 
-    static func quantity(_ n: Int, unit: String) -> String { unit.isEmpty ? n.formatted() : "\(n.formatted()) \(unit)" }
+    static func quantity(_ n: Int, unit: String) -> String { unit.isEmpty ? n.whole : "\(n.whole) \(unit)" }
 
     static func title(of kind: ListingKind) -> String {
         switch kind {

@@ -95,7 +95,7 @@ enum SupplierFunFact: CaseIterable {
             return "The highest quality \(i.goodName.lowercased()) supplier in \(i.countryName)."
         case .wellReviewed:
             guard i.reviewCount >= Reviews.minimumShown, i.rating >= SupplierRules.factMinimumRating else { return nil }
-            return "Rated \(String(format: "%.1f", i.rating)) stars from \(Figures.counted(i.reviewCount, "review", "reviews"))."
+            return "Rated \(NumberStyle.home.rating(i.rating)) stars from \(Figures.counted(i.reviewCount, "review", "reviews"))."
         case .cheaperThanGovernment:
             guard let gov = i.governmentPrice, gov > 0, i.price > 0 else { return nil }
             let percent = Int(((1 - i.price / gov) * 100).rounded())

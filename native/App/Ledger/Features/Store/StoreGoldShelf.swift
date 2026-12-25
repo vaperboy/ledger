@@ -56,7 +56,7 @@ struct StoreGoldShelf: View {
     }
 
     private func bonus(_ pack: GoldPack, first: Bool) -> String? {
-        first ? "Includes " + GoldStore.firstPurchaseBonus(pack).formatted() + " extra on your first pack" : nil
+        first ? "Includes " + GoldStore.firstPurchaseBonus(pack).whole + " extra on your first pack" : nil
     }
 
     private func priceText(_ pack: GoldPack) -> String {
@@ -158,7 +158,7 @@ struct StoreMoneyShelf: View {
                         Text("Free").storeText(.name, MBStoreTone.gold)
                     } else {
                         MBCoin(size: 16)
-                        Text(m.pack.gold.formatted()).storeText(.name, MBStoreTone.gold).monospacedDigit()
+                        Text(m.pack.gold.whole).storeText(.name, MBStoreTone.gold).monospacedDigit()
                     }
                 }
             }
