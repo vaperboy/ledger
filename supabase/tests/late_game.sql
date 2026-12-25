@@ -136,6 +136,7 @@ begin
   bal := private.money_balance(dan);
   perform public.landmark_upkeep(gen_random_uuid(), lm);
   if private.money_balance(dan) <> bal - 8000000 then raise exception 'upkeep wrong'; end if;
+  if (public.landmarks_read('NO', 'oslo') -> 0 ->> 'paidUntil')::numeric is distinct from (select extract(epoch from upkeep_until) from public.landmarks where id = lm) then raise exception 'paid until missing'; end if;
 
   perform pg_temp.as_user(ann);
   perform pg_temp.fails(format('select public.event_create(%L, ''NO'', ''oslo'', ''tradeFair'', 1, ''square'', current_date + 1, 4)', gen_random_uuid()), 'bad_day');

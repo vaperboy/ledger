@@ -20,6 +20,10 @@ enum EventWords {
         EventDays.date(day)?.formatted(Date.FormatStyle(timeZone: .gmt).weekday(.wide).day().month(.wide)) ?? day
     }
 
+    static func boost(_ day: String) -> String {
+        "\(Figures.percent(LateTuning.bundled.events.eventDayFootfall, decimals: 0)) more customers every day you play on \(date(day))"
+    }
+
     static func when(_ day: String) -> String {
         let ahead: Int = EventDays.ahead(day)
         if ahead > 0 { return "In " + RealTimeWords.days(ahead) }
@@ -262,7 +266,7 @@ struct EventPage: View {
             MBHairline()
             fact(.cart, "Your own stand on the day", "Watch visitors stop at it")
             MBHairline()
-            fact(.clock, "A busy day for the whole city", "\(Figures.percent(LateTuning.bundled.events.eventDayFootfall, decimals: 0)) more customers on the days you play on \(EventWords.date(event.day))")
+            fact(.clock, "A busy day for the whole city", EventWords.boost(event.day))
             MBHairline()
             HStack {
                 Text("\(event.taken.count) of \(event.stands) stands taken").mbText(.name)

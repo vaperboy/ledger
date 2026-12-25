@@ -74,6 +74,19 @@ public extension GameEngine {
         return PremisesLookRead(building: record.ref, country: country, rented: premises.isRented, placeID: state.cityPlaceID(of: record.ref), look: look, choices: choices)
     }
 
+    func cityLookShares(in read: CityMapRead) -> [String: [String: String]] {
+        var changed: [String: [String: String]] = [:]
+        for found in read.places where found.status == .mine {
+            var chosen: [String: String] = [:]
+            if let ref = state.cityRecord(placeID: found.id)?.ref, let record = state.holdings.record(ref), record.detail[BuildingDetail.look] != nil {
+                let look = PremisesLooks.look(record)
+                for slot in [PremisesLookSlot.wall, .roof, .tables, .plants, .lights] { chosen[slot.rawValue] = look.item(slot, week: state.week) }
+            }
+            if chosen != (found.holder?.look ?? [:]) { changed[found.id] = chosen }
+        }
+        return changed
+    }
+
     func premisesLook(of ref: AssetRef) -> PremisesLookShown? {
         guard let record = state.holdings.record(ref), record.detail[BuildingDetail.look] != nil else { return nil }
         return PremisesLookShown(look: PremisesLooks.look(record), week: state.week)

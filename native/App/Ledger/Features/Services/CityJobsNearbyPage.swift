@@ -48,7 +48,7 @@ struct CityJobsNearbyPage: View {
             VStack(spacing: 0) {
                 ForEach(Array(jobs.enumerated()), id: \.element.id) { (index: Int, job: CityServiceJob) in
                     let metres: Int? = map.flatMap { CityServiceReads.metresAway(placeID: job.placeID, company: company, engine: engine, map: $0) }
-                    row(index + 1, job, streets: streets, metres: metres, engine: engine)
+                    row(index + 1, job, trade: company.type, streets: streets, metres: metres, engine: engine)
                     if open == job.id { CityJobBid(job: job, onSent: { open = nil }) }
                     MBHairline()
                 }
@@ -88,7 +88,7 @@ struct CityJobsNearbyPage: View {
         }
     }
 
-    private func row(_ number: Int, _ job: CityServiceJob, streets: [CityServiceStreetRead], metres: Int?, engine: GameEngine) -> some View {
+    private func row(_ number: Int, _ job: CityServiceJob, trade: String, streets: [CityServiceStreetRead], metres: Int?, engine: GameEngine) -> some View {
         let yours: Bool = streets.contains { $0.mine && $0.street == CityServiceText.street(job.address) }
         let area: String = CityArea(rawValue: job.area)?.name() ?? ""
         return Button {
@@ -105,9 +105,9 @@ struct CityJobsNearbyPage: View {
                 }
                 Spacer(minLength: MB.Space.s)
                 VStack(alignment: .trailing, spacing: 0) {
-                    Text(CityServiceText.money(job.market, engine)).mbText(.rowFigure, color: job.government ? MB.gain : MB.ink)
+                    Text(CityServiceText.money(job.market(for: trade), engine)).mbText(.rowFigure, color: job.government ? MB.gain : MB.ink)
                     if job.government {
-                        Text("at most").mbText(.micro, color: MB.inkSoft)
+                        Text("you get").mbText(.micro, color: MB.inkSoft)
                     } else {
                         RealTimeLabel(CityServiceText.left(CityServiceReads.hoursLeft(job.expiresAt, now: Date())) + " left", role: .micro)
                     }
@@ -256,10 +256,12 @@ struct CityJobBid: View {
 
     var body: some View {
         if let engine = store.engine {
-            let able: Company? = engine.state.companies.first { $0.status == .open && job.trades.contains($0.type) }
-            let top: Int = CityServiceText.highest(job.market, percent: job.government ? 100 : 115)
-            let range: ClosedRange<Int> = CityServiceText.lowest(job.market)...top
-            let asked: Int = price ?? min(job.market, top)
+            let able: Company? = engine.state.companies.filter { $0.status == .open && job.trades.contains($0.type) }
+                .max { job.market(for: $0.type) < job.market(for: $1.type) }
+            let usual: Int = job.market(for: able?.type)
+            let top: Int = CityServiceText.highest(usual, percent: job.government ? 100 : 115)
+            let range: ClosedRange<Int> = CityServiceText.lowest(usual)...top
+            let asked: Int = job.government ? usual : price ?? usual
             let sent: Bool = model.inbox?.sent.contains { $0.jobID == job.id && $0.status == "open" } ?? false
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 if sent {
@@ -269,12 +271,14 @@ struct CityJobBid: View {
                         MBIconView(.check, size: MB.Icon.s, color: MB.gain)
                         Text("\(able.name) can do it").mbText(.caption, color: MB.ink)
                     }
-                    CityServicePriceStepper(price: Binding(get: { asked }, set: { price = $0 }), range: range,
-                                            text: CityServiceText.money(asked, engine), caption: "your price")
-                    CityServiceNote(text: job.government
-                        ? "Town job. The first offer at or under \(CityServiceText.money(top, engine)) wins."
-                        : "You may ask \(CityServiceText.money(range.lowerBound, engine)) to \(CityServiceText.money(top, engine)). The owner picks one offer.")
-                    Button("Send offer") { send(able, asked) }
+                    if job.government {
+                        CityServiceNote(text: "Town job for \(CityServiceText.money(asked, engine)). The first to take it wins.")
+                    } else {
+                        CityServicePriceStepper(price: Binding(get: { asked }, set: { price = $0 }), range: range,
+                                                text: CityServiceText.money(asked, engine), caption: "your price")
+                        CityServiceNote(text: "You may ask \(CityServiceText.money(range.lowerBound, engine)) to \(CityServiceText.money(top, engine)). The owner picks one offer.")
+                    }
+                    Button(job.government ? "Take the job" : "Send offer") { send(able, asked) }
                         .buttonStyle(MBPrimaryButtonStyle(size: .large))
                         .disabled(model.sending)
                         .accessibilityIdentifier("service-bid-send")
@@ -289,7 +293,7 @@ struct CityJobBid: View {
     private func send(_ company: Company, _ asked: Int) {
         guard let online else { return }
         Task {
-            if await model.send(.bid(job: job.id, company: CityServiceReads.key(company.id), price: asked), done: "Offer sent.", online: online, store: store) {
+            if await model.send(.bid(job: job.id, company: CityServiceReads.key(company.id), price: asked), done: job.government ? "The job is yours." : "Offer sent.", online: online, store: store) {
                 onSent()
             }
         }
@@ -323,7 +327,8 @@ struct CityJobMapCard: View {
             }
             if let engine = store.engine {
                 HStack(alignment: .top, spacing: MB.Space.m) {
-                    CityServiceFigure(value: CityServiceText.money(job.market, engine), label: "price offered")
+                    let trade: String? = engine.state.companies.first { $0.status == .open && job.trades.contains($0.type) }?.type
+                    CityServiceFigure(value: CityServiceText.money(job.market(for: trade), engine), label: "price offered")
                     CityServiceFigure(value: CityServiceText.left(CityServiceReads.hoursLeft(job.expiresAt, now: Date())), label: "left of " + RealTimeWords.days(3), clock: .real)
                     if !mine, let near = nearest(engine) {
                         CityServiceFigure(value: "\(near.formatted()) m", label: "\(CityStaffHomes.minutes(distance: near)) min away")

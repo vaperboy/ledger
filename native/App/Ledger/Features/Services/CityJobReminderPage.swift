@@ -83,7 +83,9 @@ struct CityJobReminderPage: View {
                 }
             }
             MBHairline()
-            if providers.isEmpty { CityServiceNote(text: "No company can do this yet. Post it on the map.") }
+            if providers.isEmpty {
+                CityServiceNote(text: job.freeToPost ? "No company can do this yet. Posting it is free." : "No company to call yet. Post it on the map.")
+            }
             ForEach(providers.prefix(3)) { (p: CityServiceProvider) in
                 HStack(spacing: MB.Space.m) {
                     CityServiceTradeArt(trade: p.trade)
@@ -111,10 +113,11 @@ struct CityJobReminderPage: View {
     private func engineTrade(_ trade: String) -> String { store.engine?.cityServiceTradeName(trade) ?? trade }
 
     private func post(_ job: CityServiceJob, _ engine: GameEngine) -> some View {
-        let fee: Double = CityServiceJobs.advertFee(market: engine.cityServiceMoney(nok: Double(job.market)))
+        let fee: Double = job.freeToPost ? 0 : CityServiceJobs.advertFee(market: engine.cityServiceMoney(nok: Double(job.market)))
         let posted: Bool = job.stage == "advertised"
         return Button {
-            pending = PendingAction(title: "Post it on the map", message: "The fee is \(engine.homeCurrency.amount(fee)). Companies send offers and you pick.",
+            pending = PendingAction(title: "Post it on the map", 
+                                    message: job.freeToPost ? "No company can do this yet, so there is no fee." : "The fee is \(engine.homeCurrency.amount(fee)). Companies send offers and you pick.",
                                     button: "Post", alwaysAsk: true) { run(.advertise(job: job.id), "Posted on the map.") }
         } label: {
             HStack(spacing: MB.Space.m) {
@@ -127,7 +130,7 @@ struct CityJobReminderPage: View {
                 Spacer(minLength: MB.Space.s)
                 if !posted {
                     VStack(alignment: .trailing, spacing: 0) {
-                        Text(engine.homeCurrency.amount(fee)).mbText(.rowFigure, color: MB.ink)
+                        Text(job.freeToPost ? "Free" : engine.homeCurrency.amount(fee)).mbText(.rowFigure, color: MB.ink)
                         Text("fee").mbText(.micro, color: MB.inkSoft)
                     }
                 }

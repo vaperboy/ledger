@@ -19,6 +19,10 @@ struct CityAdditionsRead: Decodable, Equatable, Sendable {
     var additions: [CityAddition]
 }
 
+struct CitySurveysRead: Decodable, Equatable, Sendable {
+    var places: [String]
+}
+
 struct AdminCityState: Decodable, Equatable, Sendable {
     struct Area: Decodable, Equatable, Sendable {
         var area: Int
@@ -33,6 +37,7 @@ struct AdminCityState: Decodable, Equatable, Sendable {
         var placeID: String
         var kind: String
         var address: String
+        var opensAt: Double?
     }
 
     struct Town: Decodable, Equatable, Sendable, Identifiable {
@@ -85,6 +90,8 @@ protocol CityWorkService: Sendable {
     func cityAdditions(country: String, city: String) async throws -> CityAdditionsRead
     func adminCityState(country: String) async throws -> AdminCityState
     func reportShopTax(country: String, city: String, companyKey: String, amount: Int) async throws
+    func citySurvey(place: String) async throws
+    func citySurveys(country: String, city: String) async throws -> CitySurveysRead
     func adminCityNextTown(country: String, early: Bool) async throws
     func adminCityShopTax(country: String, city: String, permille: Int) async throws
     func adminCityStreet(country: String, city: String, area: Int) async throws
@@ -99,6 +106,8 @@ extension CityWorkService {
     func cityAdditions(country: String, city: String) async throws -> CityAdditionsRead { throw OnlineError.offline }
     func adminCityState(country: String) async throws -> AdminCityState { throw OnlineError.offline }
     func reportShopTax(country: String, city: String, companyKey: String, amount: Int) async throws {}
+    func citySurvey(place: String) async throws { throw OnlineError.offline }
+    func citySurveys(country: String, city: String) async throws -> CitySurveysRead { throw OnlineError.offline }
     func adminCityNextTown(country: String, early: Bool) async throws { throw OnlineError.offline }
     func adminCityShopTax(country: String, city: String, permille: Int) async throws { throw OnlineError.offline }
     func adminCityStreet(country: String, city: String, area: Int) async throws { throw OnlineError.offline }
@@ -123,6 +132,14 @@ extension SupabaseOnlineService {
 
     func reportShopTax(country: String, city: String, companyKey: String, amount: Int) async throws {
         _ = try await rpcData("report_city_shop_tax", ["p_country": country, "p_city": city, "p_company": companyKey, "p_amount": amount])
+    }
+
+    func citySurvey(place: String) async throws {
+        _ = try await rpcData("city_survey", ["p_place": place])
+    }
+
+    func citySurveys(country: String, city: String) async throws -> CitySurveysRead {
+        try decode(CitySurveysRead.self, try await rpcData("city_surveys_read", ["p_country": country, "p_city": city], read: true))
     }
 
     func adminCityState(country: String) async throws -> AdminCityState {
@@ -173,6 +190,9 @@ extension GameStore {
         for key in towns where !key.cityID.isEmpty {
             if let added = try? await service.cityAdditions(country: key.countryCode, city: key.cityID) {
                 act { (e: inout GameEngine) in e.rememberCityAdditions(key.text, additions: added.additions) }
+            }
+            if let surveyed = try? await service.citySurveys(country: key.countryCode, city: key.cityID) {
+                act { (e: inout GameEngine) in e.rememberCitySurveys(key.text, placeIDs: surveyed.places) }
             }
             if let market = try? await service.cityJobMarket(country: key.countryCode, city: key.cityID) {
                 act { (e: inout GameEngine) in

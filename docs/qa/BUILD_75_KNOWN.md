@@ -66,8 +66,6 @@ Written by the integration manager from the builders' left-off lists, the notes 
 - Customers and people: no visits per week, no "told a friend" names, no "days since last visit", no "add a barista at 8:00".
 - Staff: no "Best" mark, no rent change on the worker's home, no neighbours or "paid on time" on a tenant.
 - Hiring: no 8-week wage history, no "See places near homes", no flat offered before hiring.
-- Deliveries: no origin country or exchange rate on imports, no extra sales from local goods, no warehouse floor area.
-- Trade between countries: export money arrives at once, not with the goods; wholesale imports still use the old import markup.
 - Factory and farm lines buy their inputs at the same price in every country.
 
 ## Phone

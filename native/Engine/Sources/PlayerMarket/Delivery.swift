@@ -12,6 +12,7 @@ public struct Delivery: Equatable, Codable, Sendable {
     public var arrivesOnDay: Int
     public var unitCost: Double = 0
     public var forBusiness: Int? = nil
+    public var exchangeRate: Double? = nil
 }
 
 public extension Delivery {

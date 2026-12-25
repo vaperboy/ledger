@@ -167,7 +167,7 @@ insert into reset_kept select t from unnest(array['private.together_uses', 'priv
 insert into reset_kept select t from unnest(array['private.look_trade_sources', 'private.look_trade_kinds', 'public.look_listings', 'private.look_bids', 'private.look_sales']) t where to_regclass(t) is not null;
 create temp table reset_special(t text primary key) on commit drop;
 insert into reset_special values ('public.profiles'), ('public.association_clubs'), ('public.bots'), ('public.bot_trades'), ('private.computer_players'), ('private.computer_player_assets');
-insert into reset_special select t from unnest(array['private.goods_prices', 'private.goods_price_days', 'private.economy', 'private.economy_days', 'private.economy_events', 'private.trade_countries', 'private.trade_goods', 'private.trade_exports', 'private.trade_requests']) t where to_regclass(t) is not null;
+insert into reset_special select t from unnest(array['private.goods_prices', 'private.goods_price_days', 'private.economy', 'private.economy_days', 'private.economy_events', 'private.trade_countries', 'private.trade_goods', 'private.trade_exports', 'private.trade_requests', 'private.trade_shipments']) t where to_regclass(t) is not null;
 create temp table reset_wiped(t text primary key) on commit drop;
 insert into reset_wiped values
   ('public.land_plots'), ('public.land_registrations'),
@@ -181,25 +181,25 @@ insert into reset_wiped select t from unnest(array['private.home_flip_faults', '
 insert into reset_wiped select t from unnest(array['public.private_offers', 'public.board_positions', 'public.company_looks']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['public.agencies', 'public.agency_briefs', 'public.agency_orders']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['private.late_rules', 'private.landmark_goods']) t where to_regclass(t) is not null;
-insert into reset_wiped select t from unnest(array['private.late_requests', 'public.museum_visits', 'public.museum_loans', 'public.sponsorships', 'public.help_points', 'public.event_visits', 'public.event_stands', 'public.hosted_events', 'public.landmark_supplies', 'public.landmarks', 'private.delivered_out']) t where to_regclass(t) is not null;
+insert into reset_wiped select t from unnest(array['private.late_requests', 'public.museum_visits', 'public.museum_loans', 'public.museum_likes', 'public.company_first_seen', 'public.sponsorships', 'public.help_points', 'public.event_visits', 'public.event_stands', 'public.hosted_events', 'public.landmark_supplies', 'public.landmarks', 'private.delivered_out']) t where to_regclass(t) is not null;
 
 insert into reset_wiped select t from unnest(array['private.town_ledger']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['private.city_deals', 'private.listing_worths', 'private.company_deals']) t where to_regclass(t) is not null;
-insert into reset_wiped select t from unnest(array['private.auction_holds']) t where to_regclass(t) is not null;
+insert into reset_wiped select t from unnest(array['private.auction_holds', 'private.auction_limits']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['private.growth_ceiling_days']) t where to_regclass(t) is not null;
 
 insert into reset_kept select t from unnest(array['public.road_trips', 'public.road_rooms']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['private.road_night', 'private.road_ledger', 'private.road_paid', 'private.road_bonus', 'private.road_jams', 'private.road_projects', 'private.road_takings', 'private.road_taken']) t where to_regclass(t) is not null;
 
 create temp table reset_together(t text primary key) on commit drop;
-insert into reset_together select t from unnest(array['private.city_centre_units', 'private.city_centres', 'private.city_ventures', 'private.city_party', 'private.city_rivalries',
+insert into reset_together select t from unnest(array['private.city_centre_rents', 'private.city_centre_units', 'private.city_centres', 'private.city_ventures', 'private.city_party', 'private.city_rivalries',
   'private.city_popups', 'private.city_landmarks', 'private.city_pledges', 'private.city_funding', 'private.funding_invites', 'private.use_changes', 'private.together_events', 'private.together_seen']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from reset_together;
-insert into reset_wiped select t from unnest(array['public.city_additions', 'public.city_staff_posts', 'public.city_shop_tax', 'public.city_street_votes', 'private.building_layouts', 'private.building_floors', 'private.building_works']) t where to_regclass(t) is not null;
+insert into reset_wiped select t from unnest(array['public.city_additions', 'public.city_staff_posts', 'public.city_shop_tax', 'public.city_street_votes', 'private.building_layouts', 'private.place_looks', 'private.building_floors', 'private.building_works']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['private.sanctions']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['public.apple_revocations']) t where to_regclass(t) is not null;
-insert into reset_kept select t from unnest(array['private.auction_limits', 'public.race_stakes', 'public.race_pots']) t where to_regclass(t) is not null;
-insert into reset_wiped select t from unnest(array['private.city_centre_rents', 'public.city_shop_tax_paid', 'public.city_surveys', 'private.trade_shipments']) t where to_regclass(t) is not null;
+insert into reset_kept select t from unnest(array['public.race_stakes', 'public.race_pots']) t where to_regclass(t) is not null;
+insert into reset_wiped select t from unnest(array['public.city_shop_tax_paid', 'public.city_surveys', 'private.trade_shipments']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['public.storefront_rules', 'private.player_storefronts']) t where to_regclass(t) is not null;
 
 do $$
@@ -213,6 +213,10 @@ begin
    where to_regclass(t) is null;
   if missing is not null then raise exception 'reset stopped: the lists name tables that do not exist: %', missing; end if;
   if exists (select 1 from public.auctions where status = 'live') then raise exception 'reset stopped: auctions are still running; wait until they end'; end if;
+  if to_regclass('public.race_stakes') is not null and exists (select 1 from public.race_stakes r
+       where not exists (select 1 from public.race_pots p where p.week = r.week and p.host_id = r.host_id)) then
+    raise exception 'reset stopped: race stakes are not settled; settle them or hand the gold back first';
+  end if;
 end $$;
 
 -- PREVIEW: what goes and what stays
@@ -289,6 +293,8 @@ delete from public.land_plots;
 delete from public.land_registrations;
 delete from public.museum_visits;
 delete from public.museum_loans;
+delete from public.museum_likes;
+delete from public.company_first_seen;
 delete from public.event_visits;
 delete from public.event_stands;
 delete from public.hosted_events;
@@ -365,6 +371,7 @@ begin
     delete from private.economy_days;
     delete from private.trade_exports;
     delete from private.trade_requests;
+    delete from private.trade_shipments;
     delete from private.economy_events;
     update private.economy set step = 0, phase = 'steady', phase_left = 14 + floor(random() * 43)::int, next_phase = null, demand = 1, inflation = 0.025,
       policy_rate = base_rate, previous_rate = base_rate, rate_step = 0, fx = 1, unemployment = 0.05, wage_index = 1, sales_usual = null, wages_usual = null,

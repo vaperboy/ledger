@@ -262,6 +262,21 @@ final class CityPeopleTests: XCTestCase {
         XCTAssertFalse(band.complaintWords.isEmpty)
     }
 
+    func testPlacesNearHomesAreFreeEasierToStaffAndCloserThanTheOneYouLookAt() throws {
+        var game = try cafe()
+        let company = try XCTUnwrap(game.engine.state.company(game.company))
+        let map = try XCTUnwrap(game.engine.cityMap(cityID: company.cityID))
+        let near = map.neighbourhood()
+        let far = try XCTUnwrap(map.free().filter { $0.place.floorM2 > 0 }
+            .max { (near.metres($0.id, game.place) ?? 0, $0.id) < (near.metres($1.id, game.place) ?? 0, $1.id) })
+        let minutes = try XCTUnwrap(game.engine.cityStaffing(placeID: far.id)).minutes
+        for found in game.engine.cityPlacesNearHomes(like: far.id) {
+            XCTAssertLessThan(found.minutes, minutes)
+            XCTAssertEqual(game.engine.cityStaffing(placeID: found.placeID)?.hard, false)
+            XCTAssertEqual(map.place(found.placeID)?.status, .free)
+        }
+    }
+
     func testStaffHomesMoveTheQuitChanceAndThePayAskAndAStaffFlatHelps() throws {
         var game = try cafe()
         employ(&game.engine, game.company)
