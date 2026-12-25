@@ -25,12 +25,11 @@ enum PropertyFilter: String, CaseIterable, Sendable {
     case all = "All", land = "Land", building = "Being built", buildings = "Buildings", rentedOut = "Rented out"
 
     func keeps(_ thing: PropertyThing) -> Bool {
-        switch self {
-        case .all: return true
-        case .land: return thing.isLand && thing.group != .rentedOut
-        case .building: return thing.isSite
-        case .buildings: return !thing.isLand && !thing.isSite && thing.group != .rentedOut
-        case .rentedOut: return thing.group == .rentedOut && !thing.isSite
+        switch thing.status {
+        case .emptyPlot: return self == .all || self == .land
+        case .building: return self == .all || self == .building
+        case .plotLet, .rentedOut: return self == .all || self == .rentedOut
+        case .business, .livedIn, .empty: return self == .all || self == .buildings
         }
     }
 }

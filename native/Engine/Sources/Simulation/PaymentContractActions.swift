@@ -161,7 +161,7 @@ extension GameEngine {
 
     private func worksQuote(_ d: WorksDraft) -> ContractQuote {
         var q = quote(d.contract, extraBlock: d.listed ? .listedForSale : nil)
-        q.buildDays = (d.project.plan.permitWeeks + d.project.plan.weeks) * 7
+        q.buildDays = (state.permitWeeks(d.project.plan.permitWeeks, city: d.project.plot.city, country: d.project.plot.country) + d.project.plan.weeks) * 7
         q.crew = d.project.plan.crewNeeded
         q.capacity = d.capacity
         q.capacityUnit = d.capacityUnit

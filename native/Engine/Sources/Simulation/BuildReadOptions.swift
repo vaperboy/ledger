@@ -97,10 +97,12 @@ public struct ProductionWorkerRead: Equatable, Sendable, Identifiable {
 extension BuildRules {
     func quote(_ project: ConstructionProject) -> BuildQuote {
         let upfront = BuildEffects.upfrontCost(ConstructionRules.start(project).1)
+        let materials: [BuildMaterialRead] = materialReads(project)
+        let material: Double = project.mode == .selfManaged ? materials.reduce(0) { $0 + Double($1.needed) * $1.unitPrice } : project.plan.materialCost
         return BuildQuote(
-            weeks: project.plan.weeks, materialCost: project.plan.materialCost, crewCost: project.plan.crewCost, buildCost: project.plan.buildCost,
+            weeks: project.plan.weeks, materialCost: material, crewCost: project.plan.crewCost, buildCost: project.plan.buildCost,
             permitFee: project.plan.permit?.fee ?? 0, permitWeeks: project.plan.permitWeeks, managerFee: project.projectManagerFee, upfront: upfront,
-            crewNeeded: project.plan.crewNeeded, materials: materialReads(project)
+            crewNeeded: project.plan.crewNeeded, materials: materials
         )
     }
 
@@ -157,8 +159,12 @@ public extension GameEngine {
         guard let plot = state.plot(ref) else { return nil }
         let range = state.floorRange(kind, plot: plot, of: ref, tuning: rules.property(in: plot.country))
         let clamped = min(max(floors, range.lowerBound), range.upperBound)
-        let project = ConstructionProject(id: 0, owner: state.playerOwner, plot: plot, kind: kind, scope: .newBuilding(floors: clamped), luxury: luxury, mode: mode, tuning: rules.property(in: plot.country))
-        return rules.quote(project)
+        var site = plot
+        if plot.zoned == true && !plot.fits(kind, tuning: rules.property) { site.compact = true }
+        let project = ConstructionProject(id: 0, owner: state.playerOwner, plot: site, kind: kind, scope: .newBuilding(floors: clamped), luxury: luxury, mode: mode, tuning: rules.property(in: plot.country))
+        var quote = rules.quote(project)
+        quote.permitWeeks = state.permitWeeks(quote.permitWeeks, city: plot.city, country: plot.country)
+        return quote
     }
 
     func upgradeQuote(building ref: AssetRef, scope: ConstructionScope, luxury: Int?, mode: ConstructionMode) -> BuildQuote? {

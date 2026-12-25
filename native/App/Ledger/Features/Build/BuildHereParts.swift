@@ -121,18 +121,19 @@ struct DesignStylePicker: View {
     var body: some View {
         let ref = AssetRef(kind: .plot, id: plotID)
         let styles: [CityTuning.Style] = store.engine?.buildStyleChoices(plot: ref) ?? []
+        let picked: String = styles.contains { $0.id == chosen } ? chosen : styles.first?.id ?? ""
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             ScrollView(.horizontal) {
                 HStack(spacing: MB.Space.s) {
                     ForEach(styles) { (style: CityTuning.Style) in
-                        BuildChip(title: style.name, selected: style.id == chosen, identifier: "build-style-\(style.id)") {
+                        BuildChip(title: style.name, selected: style.id == picked, identifier: "build-style-\(style.id)") {
                             store.act { (e: inout GameEngine) in e.setBuildStyle(plot: ref, style: style.id) }
                         }
                     }
                 }
             }
             .scrollIndicators(.hidden)
-            if let style = styles.first(where: { $0.id == chosen }), let cap = style.floorsMax {
+            if let style = styles.first(where: { $0.id == picked }), let cap = style.floorsMax {
                 BuildNote(text: "\(style.name) ends at \(cap) floors.")
             }
         }

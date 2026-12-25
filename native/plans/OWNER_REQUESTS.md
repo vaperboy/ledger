@@ -1631,3 +1631,8 @@ Branch claude/w-q-firsthour (engine tests run on Linux, app not compiled, app an
 ## 25 Dec: D116, one set of plot pages, and the clickers' items (branch claude/w-m-places, app not compiled, in no build)
 - The plot's first page has Rent out, Sell and Dress as buttons; cream from 7 to 19, dark at night by the phone clock.
 - The four "places" items are done; see `docs/built/places.md`.
+## 25 Dec: from plot to building (branch claude/w-m-build, engine tests run, app not compiled, in no build)
+- Approved mockups built: plot for sale and details, empty plot and More, what to build, how big, how to pay, collect money, free house, free farm. Buy the plot keeps the shared contract page.
+- The player chooses what to build; nothing is preselected. Demand is shown as advice.
+- Build on it and Collect money use one rule for what fits a plot. A free whole house is only for sale.
+- Faults 205 to 222, 227 and 266 of the build and property list: see docs/built/plot-to-building.md.

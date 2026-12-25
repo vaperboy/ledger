@@ -46,7 +46,7 @@ extension BuildRules {
 
     func begin(_ s: inout GameState, project: ConstructionProject) -> Result<Int, BuildRefusal> {
         var (started, effects) = ConstructionRules.start(project)
-        if started.permitWeeksLeft > 1 { started.permitWeeksLeft = max(1, started.permitWeeksLeft - s.areaPermitWeeksSaved(cityID: started.plot.city, countryCode: started.plot.country)) }
+        started.permitWeeksLeft = s.permitWeeks(started.permitWeeksLeft, city: started.plot.city, country: started.plot.country)
         guard effects.isEmpty || s.cash >= BuildEffects.upfrontCost(effects) else { return .failure(.notEnoughCash) }
         BuildEffects.apply(effects, to: &s, name: BuildProjectNames.name(started), country: started.plot.country)
         s.save(BuildProjectRecord(project: started, crewIDs: []))
@@ -155,6 +155,10 @@ extension GameState {
         let area = plotZoneSpot(plot, of: ref, kind: kind).area
         return BuildRules.zoneRefusal(kind, area: area, sizeM2: plot.sizeM2, country: plot.country, city: plot.city)
             ?? CityZones.flatsRefusal(kind, floors: floors, area: area, country: plot.country, city: plot.city)
+    }
+
+    func permitWeeks(_ planned: Int, city: String, country: String) -> Int {
+        planned > 1 ? max(1, planned - areaPermitWeeksSaved(cityID: city, countryCode: country)) : planned
     }
 
     func flatsRefusal(_ kind: BuildingKind, plot: Plot, of ref: AssetRef, floors: Int) -> String? {

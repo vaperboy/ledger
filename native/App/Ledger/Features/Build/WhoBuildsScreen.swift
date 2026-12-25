@@ -19,6 +19,7 @@ struct WhoBuildsSummary: ScreenSummary {
     var ownUpfront: Double = 0
     var ownWhy: String?
     var permitWeeks: Int = 0
+    var permitSaved: Int = 0
 
     var saving: Double {
         guard let contractPrice, let ownTotal else { return 0 }
@@ -65,6 +66,7 @@ struct WhoBuildsSummary: ScreenSummary {
             s.permitWeeks = own.permitWeeks
         }
         s.ownWhy = own == nil ? "This cannot be run by you." : why?.message
+        s.permitSaved = own.map { (q: BuildQuote) -> Int in max(0, e.plannedPermitWeeks(purchase) - q.permitWeeks) } ?? 0
         return s
     }
 }
@@ -89,7 +91,9 @@ struct WhoBuildsScreen: View {
             MBScroll {
                 contractor(s)
                 myself(s)
-                if s.permitWeeks > 0 { BuildNote(text: "The permit takes \(BuildText.weeks(s.permitWeeks)) either way.") }
+                if s.permitWeeks > 0 {
+                    BuildNote(text: s.permitSaved > 0 ? "The permit takes \(BuildText.weeks(s.permitWeeks)). Your good name here saves \(BuildText.weeks(s.permitSaved))." : "The permit takes \(BuildText.weeks(s.permitWeeks)) either way.")
+                }
             }
         }
         .buildPage(print: true)
@@ -194,5 +198,14 @@ struct WhoCard<Content: View>: View {
             .padding(MB.Space.page)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: MBLandShape.printCard, style: .continuous).fill(MBPrintTone.card))
+    }
+}
+
+extension GameEngine {
+    func plannedPermitWeeks(_ purchase: ContractPurchase) -> Int {
+        guard case .construction(let plot, let kind, _, _, _) = purchase, let land = state.plot(AssetRef(kind: .plot, id: plot)) else { return 0 }
+        let tuning = PropertyTuning.bundled
+        let rule = ConstructionPlanner.permitRule(kind: kind, scope: .newBuilding(floors: 1), tuning: tuning)
+        return rule.map { ConstructionPlanner.permitWeeks(rule: $0, country: land.country, tuning: tuning) } ?? 0
     }
 }
