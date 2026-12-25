@@ -170,6 +170,7 @@ struct ManagerPage: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("manager-header")
         headline(s, desk)
+        if !desk.onTrack { helpBlock(s, desk) }
         figures(desk, cur)
         if s.wrongType { Text("Not the ideal type for this trade.").mbText(.caption, color: MB.caution) }
         if let w = s.notice {
@@ -177,7 +178,6 @@ struct ManagerPage: View {
                 .fixedSize(horizontal: false, vertical: true)
             SuccessorSection(engine: e, company: co)
         }
-        if !desk.onTrack { helpBlock(s, desk) }
         if desk.asks.isEmpty {
             PeopleWideButton(title: "Talk to \(s.firstName)", id: "manager-talk") { page = .direction }
         } else {
