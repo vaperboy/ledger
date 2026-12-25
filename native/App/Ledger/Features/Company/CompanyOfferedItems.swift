@@ -22,6 +22,7 @@ struct OfferedItemsSection: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("offered-items")
     }
 
