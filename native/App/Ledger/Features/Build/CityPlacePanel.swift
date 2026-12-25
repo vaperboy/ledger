@@ -351,7 +351,7 @@ struct CityPlaceScreen: View {
         }
         .task { await CityShared.shared.load(key) }
         .navigationDestination(item: $renovating) { (id: String) in HomeFlipPage(flipID: id, country: countryCode) }
-        .navigationDestination(item: $improving) { (company: Int) in CompanyBuildingLookPage(companyID: company) }
+        .navigationDestination(item: $improving) { (company: Int) in PremisesImprovePage(companyID: company) }
         .mbSheet(item: $selling, title: { (_: PlotToDress) -> String in "Sell it" }, detent: .page) { (p: PlotToDress) in
             TradeListingEditor(target: .property(p.plot), listed: {}).environment(store)
         }
@@ -551,17 +551,26 @@ struct CityPlaceScreen: View {
     @ViewBuilder private func plotDetails(_ place: CityPlaceRead, shared: Bool) -> some View {
         let seekers: [CityHomeSeeker] = store.citySeekers(placeID: place.id)
         let flats: Bool = !seekers.isEmpty && PlotFit.refusal(.apartments, at: place.place, country: countryCode, city: cityID) == nil
+        let money: String = store.cityMapSummary(key)?.currency.amount(Double(place.price)) ?? ""
         PlotBanner(placeID: place.id, squareMetres: Double(place.place.landM2),
                    pieces: store.engine?.plotDressing(placeID: place.id, area: place.place.area) ?? [], narrow: place.place.area == .oldTown)
-        Text(flats ? "Flats would do best here." : "Plot for sale").mbFace(24, 800, MB.ink, .title).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+        PlaceHeadline(title: place.place.address, sentence: "Free plot, \(place.place.landM2) m\u{00B2}. Price \(money)." + (flats ? " Flats would do best here." : ""))
+        PlaceMarketStrip(placeID: place.id, countryCode: countryCode, rent: false, land: true, yours: Double(place.price), yoursWhat: "This plot", sales: true)
         if !seekers.isEmpty { CitySeekerList(place: place, seekers: seekers) }
+        if let read = store.cityMapSummary(key)?.read {
+            let reasons: [CityReason] = store.cityWhy(read, placeID: place.id)
+            if !reasons.isEmpty {
+                Text("Good and bad").mbFace(15, 800, MB.brass).accessibilityAddTraits(.isHeader)
+                CityReasonList(reasons: reasons)
+            }
+            PlaceLandSection(place: place, read: read, protect: false)
+        }
         let reserved: String? = store.engine.flatMap { CityPlaceWords.reservedRefusal($0, place) }
         if let reserved { BuildNote(text: reserved) }
-        Button("Buy for \(store.cityMapSummary(key)?.currency.amount(Double(place.price)) ?? "")") { openPurchase(place, shared: shared) }
+        Button("Buy for \(money)") { openPurchase(place, shared: shared) }
             .buttonStyle(BuildButtonStyle())
             .disabled(reserved != nil)
             .accessibilityIdentifier("city-buy")
-        Text("Good and bad").mbFace(15, 800, MB.brass).accessibilityAddTraits(.isHeader)
     }
 
     @ViewBuilder private func renovation(_ read: CityMapRead, key: CityKey) -> some View {

@@ -130,7 +130,7 @@ struct BusinessPlacePage: View {
         .buildPage()
         .modifier(CompanyColours(companyID: companyID))
         .accessibilityIdentifier("business-place-page")
-        .navigationDestination(isPresented: $improving) { CompanyBuildingLookPage(companyID: companyID) }
+        .navigationDestination(isPresented: $improving) { PremisesImprovePage(companyID: companyID) }
         .navigationDestination(isPresented: $more) { BusinessPlaceMorePage(companyID: companyID, buildingID: buildingID) }
     }
 
