@@ -68,4 +68,10 @@ final class AreaHookTests: XCTestCase {
         XCTAssertGreaterThan(tables.tradeSensitivity["cafe"]?.demandByKind["rain"] ?? 0, 1)
         XCTAssertLessThan(tables.tradeSensitivity["kiosk"]?.demandByKind["rain"] ?? 2, 1)
     }
+
+    func testAWellKeptHouseAloneDoesNotShortenPermits() {
+        let rules = AreaTuning.bundled.reputation
+        XCTAssertLessThan(rules.start + (100 - 70) / 2, rules.good)
+        XCTAssertGreaterThanOrEqual(rules.start + rules.jobMost, rules.good)
+    }
 }
