@@ -57,7 +57,27 @@ struct AdminHealth: Decodable, Equatable, Sendable {
     var stability: Stability?
 }
 
+struct AdminActivity: Decodable, Equatable, Sendable {
+    struct Row: Decodable, Equatable, Sendable {
+        var group: String
+        var title: String
+        var value: Int
+    }
+
+    var rows: [Row]
+}
+
 enum AdminHealthSummary {
+    static func activity(_ a: AdminActivity) -> [AdminUsageGroup] {
+        var order: [String] = []
+        var found: [String: [AdminUsageLine]] = [:]
+        for r in a.rows {
+            if found[r.group] == nil { order.append(r.group) }
+            found[r.group, default: []].append(AdminUsageLine(title: r.title, value: "\(r.value)"))
+        }
+        return order.map { (g: String) -> AdminUsageGroup in AdminUsageGroup(title: g, lines: found[g] ?? []) }
+    }
+
     static func figure(_ v: Double?) -> String {
         v.map { (n: Double) -> String in NumberStyle.home.number(n, decimals: 0) } ?? "\u{2013}"
     }
@@ -113,6 +133,9 @@ struct AdminHealthSection: View {
                     lines("Where new players stop", AdminHealthSummary.stopped(report.funnel))
                 }
                 lines("Economy", AdminHealthSummary.economy(h.economy))
+                if let a = model.activity {
+                    ForEach(AdminHealthSummary.activity(a)) { (g: AdminUsageGroup) in lines(g.title + ", last 30 days", g.lines) }
+                }
                 lines("Gold spent, last 30 days", AdminHealthSummary.spending(h))
                 lines("Paid purchases, last 30 days", AdminHealthSummary.purchases(h))
                 if let s = h.stability {
