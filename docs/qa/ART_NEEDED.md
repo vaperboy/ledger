@@ -25,7 +25,7 @@ Files go in `native/App/Ledger/Resources/Content/art/`. Each piece stays out of 
 |---|---|---|
 | `flair.starter.webp` | Small ribbon or opening-day rosette beside the player's name, cut out, transparent (the Starter Pack look, `gold.flair.starter`) | 512 x 512 |
 | `roof.founder.webp` | Founder's building style: a gilded roof, cut out, transparent (`gold.style.founder`) | 512 x 512 |
-| `artifact.card.c.founder.webp` | Founder bank card face, black and gold, no real bank name or logo (`card.founder`) | 768 x 484 |
+| `artifact.card.c.founder.jpg` | Founder bank card face, black and gold, no real bank name or logo (`card.founder`) | 768 x 480 |
 
 ## City life 1
 

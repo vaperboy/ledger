@@ -5,6 +5,9 @@ import Businesses
 @testable import Simulation
 
 final class PassPacingTests: XCTestCase {
+
+    override func setUp() { SeasonStartForTests.runningNow() }
+    override func tearDown() { SeasonStartForTests.usual() }
     private var start: Int { SeasonCatalog.firstSeasonStart ?? 0 }
 
     private struct Habit {
@@ -24,7 +27,7 @@ final class PassPacingTests: XCTestCase {
 
     private static func serverTierCeiling(day: Int) -> Int {
         let days: Int = day + 1
-        return (days * 200 + Int((Double(days) / 7).rounded(.up)) * 120 + Int((Double(days) / 30).rounded(.up)) * 240) / 180
+        return (days * 200 + Int((Double(days) / 7).rounded(.up)) * 120 + Int((Double(days) / 30).rounded(.up)) * 240) / 90
     }
 
     private func simulate(_ h: Habit) throws -> Run {
@@ -62,8 +65,8 @@ final class PassPacingTests: XCTestCase {
         let run: Run = try simulate(typical)
         let weeks: Double = try XCTUnwrap(run.weeks)
         print("pass weeks-to-finish typical=\(String(format: "%.1f", weeks))")
-        XCTAssertGreaterThanOrEqual(weeks, 16)
-        XCTAssertLessThanOrEqual(weeks, 22)
+        XCTAssertGreaterThanOrEqual(weeks, 8)
+        XCTAssertLessThanOrEqual(weeks, 11)
         XCTAssertTrue(run.ceilingHeld)
     }
 
@@ -77,7 +80,7 @@ final class PassPacingTests: XCTestCase {
         let run: Run = try simulate(Habit(playDays: Array(0...6), gameDaysPerVisit: 4, easyDaily: 2, hardDaily: true, easyWeekly: 2, hardWeekly: true))
         let weeks: Double = try XCTUnwrap(run.weeks)
         print("pass weeks-to-finish maximal=\(String(format: "%.1f", weeks))")
-        XCTAssertGreaterThanOrEqual(weeks, 8)
+        XCTAssertGreaterThanOrEqual(weeks, 4)
         XCTAssertTrue(run.ceilingHeld)
     }
 

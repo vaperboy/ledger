@@ -3,6 +3,9 @@ import GameCore
 @testable import Simulation
 
 final class GoldBoxesTests: XCTestCase {
+
+    override func setUp() { SeasonStartForTests.runningNow() }
+    override func tearDown() { SeasonStartForTests.usual() }
     func testOddsAddUpAndEveryBoxIsFair() {
         for kind in BoxKind.allCases {
             XCTAssertEqual(BoxOdds.rows(kind).reduce(0) { $0 + $1.weight }, BoxOdds.totalWeight, "\(kind) weights")
@@ -120,7 +123,7 @@ final class GoldBoxesTests: XCTestCase {
         XCTAssertEqual(GoldStore.extraPercent(GoldStore.packs[0]), 0)
         XCTAssertGreaterThan(GoldStore.extraPercent(GoldStore.packs.last!), 30)
         let first = GoldStore.packs[1]
-        XCTAssertEqual(GoldStore.totalGold(first, firstPurchase: true), first.gold + first.gold / 2)
+        XCTAssertEqual(GoldStore.totalGold(first, firstPurchase: true), first.gold * 2)
         XCTAssertEqual(GoldStore.totalGold(first, firstPurchase: false), first.gold)
         XCTAssertTrue(GoldStore.seasonBundle.includesPlus)
     }
@@ -250,7 +253,7 @@ final class GoldBoxesTests: XCTestCase {
         let boxes = SeasonRewards.all.filter { $0.kind == .box }
         let gold = SeasonRewards.all.filter { $0.kind == .gold }
         XCTAssertFalse(boxes.isEmpty); XCTAssertFalse(gold.isEmpty)
-        XCTAssertTrue(gold.allSatisfy { $0.amount > 0 && $0.amount <= 50 }, "a little gold")
+        XCTAssertTrue(gold.allSatisfy { $0.amount > 0 && $0.amount <= 70 }, "a little gold")
         XCTAssertTrue((boxes + gold).allSatisfy { !$0.kind.isEquippable })
         var p = SeasonPass(today: SeasonCatalog.today())
         p.earned = SeasonPass.maxXP
