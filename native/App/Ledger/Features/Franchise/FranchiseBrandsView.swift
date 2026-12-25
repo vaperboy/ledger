@@ -520,6 +520,7 @@ struct StartFranchisedView: View {
     @State private var rentIndex: Int?
     @State private var buying = false
     @State private var meeting = false
+    @State private var deal: ContractPurchase?
 
     private struct StartFigures {
         var total: Double
@@ -545,6 +546,16 @@ struct StartFranchisedView: View {
             }
         }
         .navigationDestination(isPresented: $meeting) { BrandMeetingView(brandID: brandID) }
+        .navigationDestination(item: $deal) { (purchase: ContractPurchase) in
+            ContractDealPush(purchase: purchase) { (made: NavRoute) in
+                deal = nil
+                dismiss()
+                Task { @MainActor in
+                    await MBMotion.sleep(MBMotion.medium)
+                    store.replaceFlow(with: made)
+                }
+            }
+        }
     }
 
     @ViewBuilder private func content(_ e: GameEngine, _ b: FranchiseBrands.Brand, _ t: FranchiseBrands.Terms, _ country: Country, _ cur: Currency, _ city: String) -> some View {
@@ -657,10 +668,6 @@ struct StartFranchisedView: View {
 
     private func proceed(city: String) {
         let purchase: ContractPurchase = .franchise(brand: brandID, city: city, name: name, listing: rentIndex, buy: buying && rentIndex != nil)
-        dismiss()
-        Task { @MainActor in
-            await MBMotion.sleep(MBMotion.medium)
-            store.push(.contractDeal(purchase))
-        }
+        deal = purchase
     }
 }

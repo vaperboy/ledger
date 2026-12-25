@@ -79,6 +79,70 @@ final class NavSecondRoundTests: XCTestCase {
         XCTAssertFalse(plan.contains("Back to the building"))
     }
 
+    func testTheSignInGateOverTheGameHasAWayBackToTheStartMenu() throws {
+        let root: String = try source("Features/Root/RootView.swift")
+        XCTAssertTrue(root.contains("StartRule.showsSignInGate("))
+        XCTAssertTrue(root.contains("AppleStartGate(close: { LaunchState.shared.note(.asked) })"))
+    }
+
+    func testAllHomesAndAHomeFromTheListArePagesOfTheTabSoFindLandStacksOnTheDesigns() throws {
+        let store = GameStore()
+        store.tab = .build
+        store.setPath([.house("h1")], for: .build)
+        store.openAllHomes()
+        XCTAssertEqual(store.path(for: .build), [.house("h1"), .house("")])
+        XCTAssertTrue(store.openHomesPage(.designs))
+        store.push(.findLand(.house))
+        XCTAssertEqual(store.path(for: .build), [.house("h1"), .house(""), .homeDesigns, .findLand(.house)])
+        store.setPath([.house("")], for: .build)
+        store.openListedHome("h2")
+        XCTAssertEqual(store.path(for: .build), [.house(""), .house("h2")])
+        let pages: String = try source("Features/Homes/HomePages.swift")
+        XCTAssertFalse(pages.contains("HouseListPage("))
+        let screen: String = try source("Features/Homes/HouseScreen.swift")
+        XCTAssertFalse(screen.contains("opened = .designs"))
+        XCTAssertFalse(screen.contains("opened = .home("))
+    }
+
+    func testABoughtListingIsClosedBeforeTheHouseIsPushed() throws {
+        let screen: String = try source("Features/Homes/HouseScreen.swift")
+        XCTAssertTrue(screen.contains("await MBMotion.sleep(MBMotion.medium)\n            store.openHouse(key)"))
+    }
+
+    func testAPageThatIsNotInTheTabPathShowsTheGoldPacksItself() throws {
+        for path in ["Features/Company/CompanyBuildingLookPage.swift", "Features/Company/CompanyRename.swift", "Features/Profile/UsernameChange.swift"] {
+            let text: String = try source(path)
+            XCTAssertFalse(text.contains("store.openStoreGold()"), path)
+            XCTAssertTrue(text.contains(".goldPacksPage(isPresented: $showPacks)"), path)
+        }
+    }
+
+    func testALinkToACompanySectionFromAPageOverTheCompanyKeepsThatPageBehind() {
+        let store = GameStore()
+        store.tab = .company
+        store.setPath([.company(1)], for: .company)
+        store.setPath([.company(1), .companyAt(1, .marketing)], for: .company)
+        store.push(.companyAt(1, .customers))
+        XCTAssertEqual(store.path(for: .company), [.company(1), .companyAt(1, .marketing), .companyAt(1, .customers)])
+        XCTAssertFalse(GameStore.linksBackToACompanyUnder([.company(1)], .companyAt(1, .staff)))
+        XCTAssertFalse(GameStore.linksBackToACompanyUnder([.company(1), .companySettings(1)], .company(1)))
+        XCTAssertFalse(GameStore.linksBackToACompanyUnder([.company(2), .companySettings(2)], .companyAt(1, .staff)))
+    }
+
+    func testTheShadowStepsAreOnTheSwipeAsWellAsTheHeader() throws {
+        XCTAssertTrue(try source("Features/World/ShadowScreen.swift").contains(".swipeBackEnabled(canStep: { step != .list }, step: { goBack() })"))
+    }
+
+    func testTheFranchiseStartFormStaysUnderItsContract() throws {
+        let page: String = try source("Features/Franchise/FranchiseBrandsView.swift")
+        XCTAssertFalse(page.contains("store.push(.contractDeal("))
+        XCTAssertTrue(page.contains(".navigationDestination(item: $deal)"))
+    }
+
+    func testARentedHomeIsPushedOnlyAfterTheRentalPageHasClosed() throws {
+        XCTAssertTrue(try source("Features/AirStay/AirStayApp.swift").contains("await MBMotion.sleep(MBMotion.medium)\n                        store.openRentedHome(key)"))
+    }
+
     func testEveryTapOnTheOpenTabCountsAsAReturnToItsFirstPage() {
         let store = GameStore()
         store.tab = .build
