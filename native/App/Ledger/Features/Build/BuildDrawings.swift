@@ -289,7 +289,9 @@ struct TowerDrawing: View {
     var look: TowerLook
     var height: CGFloat = 200
 
-    private var shownFloors: Int { min(max(floors, 1), Self.mostFloors) }
+    static func upperFloors(_ floors: Int) -> Int { min(max(floors, 1), mostFloors) - 1 }
+
+    private var shownFloors: Int { Self.upperFloors(floors) }
 
     var body: some View {
         Canvas { (context: inout GraphicsContext, size: CGSize) in
@@ -337,7 +339,7 @@ struct TowerDrawing: View {
         let ground: CGFloat = 26
         let roof: CGFloat = 12
         let room: CGFloat = size.height - 3 - ground - roof - (self.stage == nil ? 6 : 56)
-        let storey: CGFloat = min(34, room / CGFloat(shownFloors))
+        let storey: CGFloat = min(34, room / CGFloat(max(shownFloors, 1)))
         let left: CGFloat = (size.width - width) / 2
         let base: CGFloat = size.height - 3 - ground
         drawBase(context, CGRect(x: left, y: base, width: width, height: ground))
@@ -385,7 +387,7 @@ struct TowerDrawing: View {
         guard case .site(let stage, let floor, _) = look else { return false }
         switch stage {
         case .permit, .groundWorks: return true
-        case .frame: return index >= floor - 1
+        case .frame: return index >= floor - 2
         case .windowsAndRoof, .insideWork, .handover: return false
         }
     }

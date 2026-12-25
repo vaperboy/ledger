@@ -22,14 +22,15 @@ enum PropertyGroup: String, CaseIterable, Sendable {
 }
 
 enum PropertyFilter: String, CaseIterable, Sendable {
-    case all = "All", land = "Land", building = "Building", rentedOut = "Rented out"
+    case all = "All", land = "Land", building = "Being built", buildings = "Buildings", rentedOut = "Rented out"
 
     func keeps(_ thing: PropertyThing) -> Bool {
         switch self {
         case .all: return true
-        case .land: return thing.isLand
+        case .land: return thing.isLand && thing.group != .rentedOut
         case .building: return thing.isSite
-        case .rentedOut: return thing.group == .rentedOut
+        case .buildings: return !thing.isLand && !thing.isSite && thing.group != .rentedOut
+        case .rentedOut: return thing.group == .rentedOut && !thing.isSite
         }
     }
 }
