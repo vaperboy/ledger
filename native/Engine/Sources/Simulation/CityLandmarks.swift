@@ -1,6 +1,7 @@
 import Foundation
 import GameCore
 import LateGame
+import Property
 
 public struct CityLandmarkOpen: Equatable, Sendable {
     public var kind: String
@@ -21,6 +22,26 @@ public extension GameState {
         let stadium = rest[Self.lateKey]?["stadium"][cityKey] ?? .null
         if stadium["days"].array.contains(where: { abs($0.int - today) <= Self.stadiumEventDays }) { lift += stadium["lift"].double }
         return min(1.25, max(1, lift))
+    }
+
+    func cityBridgePaid(_ cityKey: String) -> Bool? {
+        let value = rest[Self.lateKey]?["bridge"][cityKey] ?? .null
+        return value.isNull ? cityEffects(cityKey).bridgeUpkeepPaid : value.bool
+    }
+
+    func cityBridgeInputs(_ cityKey: String) -> CityEffectInputs {
+        CityEffectInputs(bridgeUpkeepPaid: cityBridgePaid(cityKey))
+    }
+
+    func cityBridgeLift(_ cityKey: String, placeID: String, map: CityNeighbourhood, tuning: LateTuning = .bundled) -> Double {
+        guard let paid = cityBridgePaid(cityKey), map.plan.nearRiverCrossing(placeID) else { return 1 }
+        let full = tuning.landmarks.bridgeCustomers
+        return 1 + (paid ? full : full * tuning.landmarks.unpaidEffect)
+    }
+
+    func cityTripMinutes(_ cityKey: String, from: String, to: String, minutes: Int, map: CityNeighbourhood) -> Int {
+        guard map.plan.across(from, to) else { return minutes }
+        return max(1, Int((Double(minutes) * CityEffectRules.deliveryTimeFactor(cityBridgeInputs(cityKey))).rounded()))
     }
 
     mutating func markCityEventDay(_ keys: [String]? = nil, today: Int = TrustedClock.utcDay()) {
@@ -47,8 +68,10 @@ public extension GameEngine {
             if kind == .airport { lift += LandmarkRules.effect(kind, upkeepPaid: one.upkeepPaid) }
             if kind == .stadium { stadium += LandmarkRules.effect(kind, upkeepPaid: one.upkeepPaid) }
         }
+        let bridge = open.first { $0.kind == LandmarkKindID.bridge.rawValue }.map { $0.upkeepPaid }
         let days = events.isEmpty && eventThisWeek ? [today] : events
         let entries: [(key: String, value: JSONValue?)] = [
+            ("bridge", bridge.map { .bool($0) }),
             ("lift", lift == 1 ? nil : .number(lift)),
             ("stadium", stadium == 0 || days.isEmpty ? nil : .object(["lift": .number(stadium), "days": .array(days.sorted().map { .number(Double($0)) })])),
             ("events", events.isEmpty ? nil : .array(events.sorted().map { .number(Double($0)) })),

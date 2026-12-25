@@ -249,7 +249,7 @@ public extension GameEngine {
             return .refused("Not enough in the account for that order.")
         }
         var result = gone
-        switch s.supplierBuy(listing: listing, quantity: units, unitPrice: price, companyID: companyID, buyerCountryCode: co.countryCode, world: &world, catalog: catalog) {
+        switch s.supplierBuy(listing: listing, quantity: units, unitPrice: price, companyID: companyID, buyerCountryCode: co.countryCode, world: &world, catalog: catalog, weather: d.balance.weather) {
         case .success(let got):
             if let i = s.companyIndex(companyID) { s.companies[i].inventory += got.paid }
             result = .done

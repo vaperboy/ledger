@@ -32,6 +32,8 @@ public struct AreaTuning: Codable, Equatable, Sendable {
         public var maxGainPercent: Int
         public var power: [String: Int]
         public var solarPowerSavedPercent: Int
+        public var filterPowerSavedPercent: Int
+        public var parkPowerSavedPercent: Int
     }
 
     public struct Resources: Codable, Equatable, Sendable {
@@ -45,6 +47,8 @@ public struct AreaTuning: Codable, Equatable, Sendable {
         public var yieldWithout: Int
         public var surveyCostPerM2: Int
         public var surveyMinimumCost: Int
+        public var surveyWeeks: Int
+        public var trades: [String: [String]]
     }
 
     public struct Measure: Codable, Equatable, Sendable {
@@ -142,6 +146,7 @@ public struct AreaTuning: Codable, Equatable, Sendable {
         public var jobMost: Int
         public var rentAllowedPercent: Int
         public var rentPoints: Int
+        public var rentUnitsForFull: Int
         public var staffPull: Double
         public var permitWeeksSaved: Int
     }

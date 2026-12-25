@@ -70,6 +70,7 @@ public enum StateKey {
     public static let cityNeighbours = "cityNear"
     public static let areaRise = "areaRise"
     public static let areaPlaque = "areaPlaque"
+    public static let citySurveys = "citySurveys"
     public static let weekReport = "rep"
     public static let weeklyFocus = "wfoc"
 }
@@ -86,6 +87,7 @@ public enum CompanyKey {
     public static let cityFootfall = "cityFoot"
     public static let areaCover = "areaCover"
     public static let areaStaff = "areaStaff"
+    public static let areaPower = "areaPower"
     public static let cityCentre = "cityCtr"
     public static let dayAccrual = "acu"
     public static let dayLog = "dl"

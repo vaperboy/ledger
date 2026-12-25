@@ -9,11 +9,17 @@ public struct CityAddition: Equatable, Sendable, Identifiable, Codable {
     public var id: Int
     public var placeID: String
     public var kind: String
+    public var opensAt: Double?
 
-    public init(id: Int, placeID: String, kind: String) {
+    public init(id: Int, placeID: String, kind: String, opensAt: Double? = nil) {
         self.id = id
         self.placeID = placeID
         self.kind = kind
+        self.opensAt = opensAt
+    }
+
+    public func isOpen(at now: Date = TrustedClock.now()) -> Bool {
+        opensAt.map { now.timeIntervalSince1970 >= $0 } ?? true
     }
 }
 
@@ -61,12 +67,12 @@ enum CityAdditions {
 extension GameState {
     func cityAdditionList(_ town: String) -> [CityAddition] {
         guard case .object(let towns)? = rest[CityAdditions.key], let listed = towns[town]?.array else { return [] }
-        return listed.map { CityAddition(id: $0["id"].int, placeID: $0["place"].string, kind: $0["kind"].string) }
+        return listed.map { CityAddition(id: $0["id"].int, placeID: $0["place"].string, kind: $0["kind"].string, opensAt: $0["from"].isNull ? nil : $0["from"].double) }
     }
 
     func cityStops(_ town: String, map: CityNeighbourhood) -> [CityTransportStop] {
         cityAdditionList(town).compactMap { added in
-            guard added.kind == CityAdditions.tram, let spot = map.plan.spots[added.placeID] else { return nil }
+            guard added.kind == CityAdditions.tram, added.isOpen(), let spot = map.plan.spots[added.placeID] else { return nil }
             let half = spot.side * CityPlan.cell / 2
             return CityTransportStop(x: (spot.x + half) / CityPlan.cell, y: (spot.y + half) / CityPlan.cell, passengers: CityAdditions.tramPassengers)
         }
@@ -128,7 +134,11 @@ public extension GameEngine {
         update { s, _, _ in
             var towns: [String: JSONValue] = [:]
             if case .object(let held)? = s.rest[CityAdditions.key] { towns = held }
-            towns[town] = .array(additions.map { JSONValue.object(["id": .number(Double($0.id)), "place": .string($0.placeID), "kind": .string($0.kind)]) })
+            towns[town] = .array(additions.map { added -> JSONValue in
+                var row: [String: JSONValue] = ["id": .number(Double(added.id)), "place": .string(added.placeID), "kind": .string(added.kind)]
+                if let opens = added.opensAt { row["from"] = .number(opens) }
+                return .object(row)
+            })
             s.rest[CityAdditions.key] = .object(towns)
         }
     }
