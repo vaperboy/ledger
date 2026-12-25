@@ -12,6 +12,8 @@ enum HomePictures {
 
     static func photo(design: String) -> ArtSource? { art("home." + design + ".photo") }
 
+    static func photo(design: String, stage: String?) -> ArtSource? { stage.flatMap { art("home." + design + ".photo." + $0) } }
+
     static func photo(countryCode: String, tier: Int, luxuryItemID: String = "") -> ArtSource? {
         if !luxuryItemID.isEmpty, let own = ArtLibrary.luxurySource(itemID: luxuryItemID) { return own }
         return art(HomeArt.homeKey(countryCode: countryCode, tier: tier) + ".photo")

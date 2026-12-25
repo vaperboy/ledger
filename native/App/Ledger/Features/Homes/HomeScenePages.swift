@@ -136,6 +136,8 @@ struct HomeGarageRow: Equatable, Sendable, Identifiable {
 
 struct HomeGarageRead: Equatable, Sendable {
     var title: String
+    var countryCode: String
+    var tier: Int
     var spaces: Int
     var drive: Int
     var bayText: String
@@ -168,7 +170,8 @@ struct HomeGarageSceneSummary: ScreenSummary {
         }
         let bay: ParkingBay = h.garageBay
         return HomeGarageSceneSummary(read: HomeGarageRead(
-            title: h.title, spaces: h.garageSpaces, drive: h.driveSpaces, bayText: h.garageSpaces == 0 ? "" : "\(h.garageSpaces) bays, up to " + String(format: "%.1f m", bay.length),
+            title: h.title, countryCode: h.countryCode, tier: h.tier, spaces: h.garageSpaces, drive: h.driveSpaces,
+            bayText: h.garageSpaces == 0 ? "" : (h.garageSpaces == 1 ? "1 bay" : "\(h.garageSpaces) bays") + ", up to " + String(format: "%.1f m", bay.length),
             look: e.garageLook(key), rows: rows, inside: here.filter { !$0.onDrive }, prices: prices,
             extensionPrice: e.garageExtensionCost(key).map { cur.compact($0) }, weeksLeft: e.garageExtensionWeeksLeft(key), locked: h.isLet))
     }
@@ -195,6 +198,7 @@ struct HomeGarageScenePage: View {
         MBScroll {
             if let read = s?.read {
                 scene(read)
+                driveway(read)
                 if !bare { panel(read) }
             } else {
                 MBEmptyState.nothingFound(title: HomeRefusal.notOwned.message)
@@ -226,6 +230,13 @@ struct HomeGarageScenePage: View {
             Text(read.bayText).mbText(.caption, color: MB.inkSoft)
         } else {
             Text("This home has a drive and no garage.").mbText(.body, color: MB.inkSoft)
+        }
+    }
+
+    @ViewBuilder private func driveway(_ read: HomeGarageRead) -> some View {
+        if read.drive > 0 {
+            HomeHeading(text: "Driveway")
+            HomePlotPicture(countryCode: read.countryCode, tier: read.tier, cars: read.rows.filter(\.outside).map(\.car))
         }
     }
 
@@ -355,7 +366,7 @@ struct HomePeek: View {
             if let read = s?.read {
                 let parked: [HomeGarageRow] = read.rows.filter { $0.inside || $0.outside }
                 Text(read.title).mbText(.name, color: MB.ink)
-                Text("Your home, \(parked.count) cars, \(parked.filter(\.outside).count) parked outside").mbText(.caption, color: MB.inkSoft)
+                Text("Your home, \(parked.count == 1 ? "1 car" : "\(parked.count) cars"), \(parked.filter(\.outside).count) parked outside").mbText(.caption, color: MB.inkSoft)
                 HStack(spacing: MB.Space.s) {
                     Button("Garage", action: garage).buttonStyle(MBSecondaryButtonStyle())
                     Button("Go inside", action: inside).buttonStyle(MBPrimaryButtonStyle())
