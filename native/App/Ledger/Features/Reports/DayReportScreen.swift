@@ -341,7 +341,7 @@ struct DayReportHost: ViewModifier {
                             .id(s.id)
                             .opacity(leaving ? 0 : 1)
                             .animation(MBMotion.reveal, value: leaving)
-                            .transition(.identity)
+                            .transition(.asymmetric(insertion: .opacity, removal: .identity))
                             .task(id: s.id) {
                                 leaving = false
                                 MBHaptics.play(.figureLand)
@@ -355,6 +355,7 @@ struct DayReportHost: ViewModifier {
                         }
                     }
                 }
+                .animation(MBMotion.reveal, value: current?.id)
             }
     }
 

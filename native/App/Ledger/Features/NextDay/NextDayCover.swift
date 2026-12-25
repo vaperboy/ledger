@@ -52,11 +52,14 @@ struct NextDayCoverHost: ViewModifier {
     func body(content: Content) -> some View {
         content
             .overlay {
-                if let cover = store.dayCover {
-                    NextDayCover(cover: cover)
-                        .id(cover.started)
-                        .transition(.identity)
+                ZStack {
+                    if let cover = store.dayCover {
+                        NextDayCover(cover: cover)
+                            .id(cover.started)
+                            .transition(.asymmetric(insertion: .identity, removal: .opacity.animation(MBMotion.reveal.delay(MBMotion.short))))
+                    }
                 }
+                .animation(MBMotion.reveal, value: store.dayCover?.started)
             }
     }
 }
