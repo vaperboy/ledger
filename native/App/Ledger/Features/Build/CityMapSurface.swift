@@ -41,6 +41,7 @@ struct CityMapSurface: UIViewRepresentable {
     var aim: CityMapAim
     var pins: [CityJobPin] = []
     var vans: [CityVan] = []
+    var marks: [String: CityVanMark] = [:]
     var pick: (String?) -> Void
 
     func makeCoordinator() -> CityMapCoordinator { CityMapCoordinator() }
@@ -57,7 +58,7 @@ struct CityMapSurface: UIViewRepresentable {
         context.coordinator.pick = pick
         view.show(scene, selection: selection, aim: aim)
         view.pin(pins)
-        view.drive(vans)
+        view.drive(vans, marks: marks)
     }
 }
 
@@ -172,9 +173,9 @@ final class CityMapScrollView: UIScrollView {
         jobPins.settle(zoom: zoomScale)
     }
 
-    func drive(_ vans: [CityVan]) {
+    func drive(_ vans: [CityVan], marks: [String: CityVanMark]) {
         guard let scene else { return }
-        vanLayer.show(vans, scene: scene)
+        vanLayer.show(vans, marks: marks, scene: scene)
         vanLayer.settle(zoom: zoomScale)
     }
 

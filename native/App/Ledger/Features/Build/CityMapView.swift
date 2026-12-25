@@ -74,7 +74,7 @@ struct CityMapView: View {
                 if listed {
                     CityPlaceList(summary: held, filter: filter, need: need, top: headerHeight) { (id: String) in show(id) }
                 } else {
-                    CityMapSurface(scene: scene, selection: selection, aim: aim, pins: pins(scene), vans: vans) { (id: String?) in pick(id) }
+                    CityMapSurface(scene: scene, selection: selection, aim: aim, pins: pins(scene), vans: vans, marks: vans.isEmpty ? [:] : vanMarks) { (id: String?) in pick(id) }
                         .accessibilityLabel("City map")
                         .ignoresSafeArea()
                 }
@@ -150,9 +150,16 @@ struct CityMapView: View {
         let country: String = key.countryCode
         let city: String = key.cityID
         let held: CityVanTrips? = store.summary("map.vans." + key.text, live: tabActive) { (e: GameEngine) -> CityVanTrips in
-            CityVanTrips(trips: e.deliveryTrips(countryCode: country, cityID: city))
+            CityVanTrips(trips: e.deliveryTrips(countryCode: country, cityID: city), marks: CityVanTrips.marks(e))
         }
         return held?.vans(minute: hour * 60 + Calendar.current.component(.minute, from: Date())) ?? []
+    }
+
+    private var vanMarks: [String: CityVanMark] {
+        let held: CityVanTrips? = store.summary("map.vans." + key.text, live: false) { (e: GameEngine) -> CityVanTrips in
+            CityVanTrips(trips: [], marks: CityVanTrips.marks(e))
+        }
+        return held?.marks ?? [:]
     }
 
     private func titled(_ title: CityMapTitle, vans: Int) -> CityMapTitle {
