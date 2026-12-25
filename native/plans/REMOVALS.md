@@ -410,3 +410,7 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - The second like button on a museum visit (likes for the gallery room): approved picture city-life/museum-fairness.jpg 3, one heart count (D120). The museum heart stays; room likes stay on the house visit page.
 - `native/App/Ledger/Design/Events/MBMomentObject.swift`: owner, 25 Dec 2026 (D118, sheet "home-day-turn" approved as drawn: big moments are full pages; D114 "old unused code needs to be deleted"). The flying object of the old moment card has no place on the full page (Design/Events/MBMoment.swift).
 - 25 Dec 2026, owner (D111): the product "Magnate Pro, yearly" (com.ledger.pro.yearly, 39.99) is removed; Pro once becomes Plus for life. The full-screen Pro offer after the first profitable month is replaced by the starter pack offer. The lock on the three Stats charts is removed (they are free).
+- "D122 owner 25 Dec": whole-building half of `RentBuildingScreen` (`RentWay`, fair rent, "List the whole building", change the rent, withdraw, end the letting). Now AirStay > Let out, opened by "Let it out in AirStay".
+- "D122 owner 25 Dec": the letting sheet on the Map place page. Now AirStay > Let out, opened at that building.
+- "D122 owner 25 Dec": "Published for rent" card for a building on the Map place page (plots keep it). Now the listing under AirStay > Let out.
+- "D122 owner 25 Dec": renting at once from the Map place page, and its deposit and month-end notes. Now the AirStay listing, opened with the company filled in.

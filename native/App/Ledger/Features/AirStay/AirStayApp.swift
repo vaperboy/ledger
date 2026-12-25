@@ -93,8 +93,6 @@ enum StayWords {
         return "This is a \(plain) in \(city). None of your companies can use it."
     }
 
-    static func rentHeadline(_ count: Int) -> String { count == 1 ? "1 place to rent" : "\(count) places to rent" }
-
     static func rentLine(cities: [String], from: String?) -> String {
         var line: String = ""
         if cities.count == 1 { line = "In " + cities[0] }
@@ -162,6 +160,13 @@ enum StayWords {
         if noticeGiven, let ends = endsInDays { return "Notice given, ends in \(Figures.counted(ends, "day", "days"))." }
         if missed > 0 { return "\(missed) missed \(missed == 1 ? "payment" : "payments")." }
         return "Next rent in \(Figures.counted(nextRentInDays, "day", "days")). Term \(TradeWords.months(months))."
+    }
+}
+
+enum RentPlaceWords {
+    static func headline(count: Int, fitting: Int) -> String {
+        if count == 1 { return fitting == 1 ? "1 place, and it fits you." : "1 place, it does not fit you yet." }
+        return fitting == 0 ? "\(count) places, none fits you yet." : "\(count) places, \(fitting) \(fitting == 1 ? "fits" : "fit") you."
     }
 }
 
@@ -292,14 +297,15 @@ struct AirStayExploreSummary: ScreenSummary {
         return AirStayExploreSummary(offers: StayWords.apart(StayWords.fittingFirst(rents) + forSale), chosen: category, resultsLine: line,
                                      emptyText: empty, focusName: directory.focusName,
                                      cities: Array(Set(directory.rows.map { (r: AirStayDirectory.Row) -> String in r.city })).sorted(),
-                                     headline: StayWords.rentHeadline(rents.count),
+                                     headline: RentPlaceWords.headline(count: rents.count, fitting: rents.filter { (c: StayCard) -> Bool in c.fits != nil }.count),
                                      subline: StayWords.rentLine(cities: cities, from: low.map { (c: StayCard) -> String in c.currency.amount(c.amount) }),
                                      shownCount: shown.count)
     }
 
     fileprivate static func card(_ e: GameEngine, _ o: PlaceMarket.Offer, focus: Int, showsCity: Bool) -> StayCard {
         let all: [PlaceMarket.Candidate] = e.placeCandidates(for: o)
-        let able: [PlaceMarket.Candidate] = all.filter { (c: PlaceMarket.Candidate) -> Bool in o.isSale ? c.canBuy : c.canRent }
+        let refusal: String? = e.offerRefusal(o)
+        let able: [PlaceMarket.Candidate] = refusal != nil ? [] : all.filter { (c: PlaceMarket.Candidate) -> Bool in o.isSale ? c.canBuy : c.canRent }
         let fits: PlaceMarket.Candidate? = able.first { (c: PlaceMarket.Candidate) -> Bool in c.companyID == focus } ?? able.first
         let cur: Currency = e.state.company(o.originCompanyID).map { (co: Company) -> Currency in e.currency(for: co) } ?? e.homeCurrency
         let rent: Double = o.fromCity ? o.price : (e.premisesTerms(companyID: o.originCompanyID, listing: o.listing)?.monthlyRent ?? o.price)
@@ -307,7 +313,7 @@ struct AirStayExploreSummary: ScreenSummary {
                                               street: StayStreet(location: o.listing.location))
         return StayCard(id: o.id, title: o.title, line: line, amount: o.isSale ? o.price : rent, isSale: o.isSale,
                         currency: cur, photo: StayPhotos.source(o), fits: fits.map { (c: PlaceMarket.Candidate) -> String in "Fits " + c.name },
-                        reason: fits == nil ? reason(o, all, cur) : nil,
+                        reason: fits == nil ? refusal ?? reason(o, all, cur) : nil,
                         tag: o.isSale ? "For sale" : "Empty " + StayKind.of(o.placeKind).one)
     }
 
@@ -381,6 +387,7 @@ struct AirStayListingSummary: ScreenSummary {
             blocked = "\(p.name) needs " + cur.compact(p.shortBy) + " more"
         }
         if cands.isEmpty { blocked = StayWords.needsCompany(type: o.buildingType, city: o.cityName) }
+        if let refusal = e.offerRefusal(o) { blocked = refusal }
         let rent: Double = buy ? 0 : o.price
         var own: String?
         if let f = e.freeSpaceInYourBuildings(cityID: o.cityID, squareMetres: o.listing.squareMetres).first {
@@ -388,7 +395,8 @@ struct AirStayListingSummary: ScreenSummary {
         }
         let note: String = e.data.catalog.tables.premises[o.placeKind]?.note ?? ""
         let seller: String = o.fromCity ? "" : " Offered by another player."
-        let about: String = (note.isEmpty ? "Central places cost more and draw more passing trade; quiet ones are cheap." : note) + seller
+        let cityRule: String = o.fromCity ? " Rent is paid when your game reaches month end. Left unused for 30 real days, the place goes back to the city." : ""
+        let about: String = (note.isEmpty ? "Central places cost more and draw more passing trade; quiet ones are cheap." : note) + seller + cityRule
         return AirStayListingSummary(currency: cur, available: true, id: o.id, title: o.title,
                                      subtitle: "\(o.buildingType) in \(o.cityName) \u{00B7} \(o.listing.landlord)", figures: figures, isSale: buy,
                                      sellerContract: o.contractAvailable && !another,
@@ -877,6 +885,7 @@ struct AirStayApp: View {
                     ForEach(shownRentals) { (l: HomeRentRow) in rentalCard(l) }
                 }
             }
+            if filterLine == nil { AirStayCentres(companyID: focusCompany) }
         }
         .accessibilityIdentifier("stay-explore")
     }
@@ -923,7 +932,7 @@ struct AirStayApp: View {
     }
 
     private func listingSummary(_ id: String) -> AirStayListingSummary? {
-        let p: Int = payerID
+        let p: Int = payerID != 0 || single == nil ? payerID : store.stayPayer(id)
         let f: Int = focusCompany
         let a: Bool = another
         return store.summary("stay.listing.\(id)", stamp: "\(p).\(f).\(a).\(CityShared.shared.revision)") { AirStayListingSummary.make($0, offerID: id, payerID: p, focus: f, another: a, towns: CityShared.shared.states) }

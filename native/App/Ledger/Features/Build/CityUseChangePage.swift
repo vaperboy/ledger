@@ -193,7 +193,7 @@ struct CityUseChangeScreen: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
         }
-        PlaceLinkRow(icon: .atlas, title: "Find it a new place first", detail: "Then the \(trade) can keep selling", identifier: "city-use-find") { store.push(.rentPlaces) }
+        PlaceLinkRow(icon: .atlas, title: "Find it a new place first", detail: "Then the \(trade) can keep selling", identifier: "city-use-find") { store.openAirStay(companyID: id) }
     }
 
     private func openListings(_ ref: AssetRef?) {

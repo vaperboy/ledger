@@ -131,3 +131,17 @@ No Mac build, no app tests, no UI tests, no pictures, large text and narrow phon
 
 Last run: 195 engine tests in the word scans, homes, floors, plots, cities and places suites, all passing after the scan fix. The full suite was not run.
 After joining the shared next build again: 195 tests, 1 failure. The clock words scan lists sentences in `PrivateOffersView`, `InboxMailRow`, `InboxWords` and `RankHeroView`. Those files are the same here as in the next build, so they are left to their owners.
+
+## One way in (D122)
+
+### Two rent buttons become one (Q7)
+Moved: the Map's "Rent for X" opens the AirStay listing with that company filled in; "See it in AirStay" shows only when no company fits; "Buy for X" stays. AirStay lists the same companies and money as the Map did (`cityOfferCandidates`), refuses a reserved starter place with the reason, says how many places fit, and lists shopping centres with free units (they are still signed on the unit page). "Find a place" on the company's place page and on Change use open AirStay.
+
+Not done: `RentPlacesScreen` and `.rentPlaces` stay for the Map builder. A company that already has a place gets "Move here" preselected; the old Map button added a second place, and "Another store" shows only once more locations are open.
+
+### Letting on the place page and premises page
+Moved: AirStay > Let out changes, stops and ends a whole-building letting and opens at one building. The Map place page has one row, "Let it out in AirStay". `RentBuildingScreen` keeps home-by-home town rent and that row.
+
+Not done: the premises page in `BuildingScreen.swift` (other builder). It should call `store.openApp(.airStay, request: .airStayLetting(AirStayLettingsPage.placeFocus(buildingID)))`. Home-by-home town rent is not on the floors page yet.
+
+Not checked: no Mac build, app tests, UI tests or pictures.
