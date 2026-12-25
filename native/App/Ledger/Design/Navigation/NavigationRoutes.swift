@@ -63,6 +63,7 @@ enum NavRoute: Hashable {
     case house(String)
     case cityServices(CityServicesRoute)
     case funding(String)
+    case groupPage(GroupPage)
 
     var key: String {
         switch self {
@@ -113,6 +114,7 @@ enum NavRoute: Hashable {
         case .ownBuilding(let placeID, let page): return "build.own.\(placeID).\(page)"
         case .moneyTrouble: return "money.trouble"
         case .funding(let ref): return "funding.\(ref)"
+        case .groupPage(let page): return "group.\(page)"
         case .allCompanies: return "companies.all"
         case .house(let key): return key.isEmpty ? "house" : "house.\(key)"
         case .cityServices(let page): return "services.\(page.key)"
@@ -136,18 +138,17 @@ enum NavRoute: Hashable {
         }
     }
 
+    var isCompanyPage: Bool {
+        switch self {
+        case .company, .companyAt, .companyPart: return true
+        default: return false
+        }
+    }
+
     var coloursOf: Int? {
         switch self {
         case .ops(let id, _), .hire(let id): return id
         default: return companyID
-        }
-    }
-
-    func with(company id: Int) -> NavRoute {
-        switch self {
-        case .companyAt(_, let s): return .companyAt(id, s)
-        case .companyPart(_, let s, let p): return .companyPart(id, s, p)
-        default: return .company(id)
         }
     }
 
@@ -160,6 +161,20 @@ enum NavRoute: Hashable {
 }
 
 typealias CompanyRoute = NavRoute
+
+struct SegmentRequest: Equatable {
+    var route: NavRoute
+    var count: Int
+}
+
+extension CompanySection {
+    var isCompanySegment: Bool {
+        switch self {
+        case .staff, .operations, .results, .salesMarket, .projects, .customers: return true
+        default: return false
+        }
+    }
+}
 
 extension GameStore {
     @discardableResult func openLadderLink(_ link: String) -> Bool {

@@ -6,7 +6,7 @@ import Countries
 
 enum GroupPage: Hashable, Identifiable {
     case people, work, brand, structure, results, partners, giving
-    case companies, chain, office, goals
+    case companies, chain, office, goals, grow
 
     var id: Self { self }
 }

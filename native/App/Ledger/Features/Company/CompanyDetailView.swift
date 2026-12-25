@@ -46,6 +46,7 @@ struct CompanyDetailView: View {
     var part: String? = nil
     @State private var segment: CompanyTab
     @State private var salesPart: SalesPart = .sales
+    @State private var cameFrom: CompanyTab?
     @State private var appliedPart = false
     @State private var peers: GroupPeers?
     @State private var switcherOpen = false
@@ -134,14 +135,16 @@ struct CompanyDetailView: View {
         .mbClearsTabBar { CompanyHeaderGround(face: look, dimmed: summary.header.lightsOff) }
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
-        .swipeBackEnabled()
+        .swipeBackEnabled(canStep: { returnSegment != nil }, step: { stepBack() })
+        .onChange(of: store.segmentRequest) { _, request in applyRequest(request, co, e, tabs) }
         .environment(\.mbTrail, trail + [summary.title])
         .mbSheet(isPresented: $switcherOpen, title: "Your companies", detent: .page) {
             if let peers { switcherSheet(peers, e) }
         }
         .companyGrowthPage(isPresented: $growthOpen, companyID: companyID)
         .mbPhoneStyle(palette.appLook)
-        .onAppear { applyPart(tabs); openSalesForGuide(tabs) }
+        .onAppear { store.coveredCompanies.remove(companyID); applyPart(tabs); openSalesForGuide(tabs) }
+        .onDisappear { store.coveredCompanies.insert(companyID) }
     }
 
     private var staffShortage: String? {
@@ -169,7 +172,7 @@ struct CompanyDetailView: View {
     private func topBar(_ co: Company, _ e: GameEngine, _ palette: CompanyPalette, pageName: String?) -> some View {
         HStack(spacing: MB.Space.s) {
             if !hidesBack {
-                PictureButton(icon: .back, label: "Back") { if let back { back() } else { dismiss() } }
+                PictureButton(icon: .back, label: "Back") { leave() }
                     .accessibilityIdentifier("back-button")
                     .coachAnchor(.back)
             }
@@ -215,6 +218,40 @@ struct CompanyDetailView: View {
         .animation(MBMotion.fade, value: titleGone)
     }
 
+    private var returnSegment: CompanyTab? { segment == .team || segment == .sales ? cameFrom : nil }
+
+    private func leave() {
+        if returnSegment != nil { stepBack() } else if let back { back() } else { dismiss() }
+    }
+
+    private func stepBack() {
+        guard let from = returnSegment else { return }
+        show(from)
+    }
+
+    static func remembered(_ held: CompanyTab?, leaving current: CompanyTab, for next: CompanyTab) -> CompanyTab? {
+        guard next == .team || next == .sales else { return nil }
+        return current == .team || current == .sales ? held : current
+    }
+
+    private func applyRequest(_ request: SegmentRequest?, _ co: Company, _ e: GameEngine, _ tabs: [CompanyTab]) {
+        guard tabActive, let request, request.route.companyID == companyID else { return }
+        let section: CompanySection
+        var wanted: String?
+        switch request.route {
+        case .companyAt(_, let s): section = s
+        case .companyPart(_, let s, let p): section = s; wanted = p
+        default: return
+        }
+        guard let tab = Self.tab(for: section, co, e), tabs.contains(tab) else { return }
+        switch CompanyLanding(rawValue: wanted ?? Self.landing(section) ?? "") {
+        case .customers: salesPart = .customers
+        case .work: salesPart = .work
+        default: if section == .projects { salesPart = .work } else if tab == .sales { salesPart = .sales }
+        }
+        show(tab)
+    }
+
     private func part(of tab: CompanyTab) -> CompanyTab { tab == .team || tab == .sales ? .manage : tab }
 
     private func bar(_ tabs: [CompanyTab], _ current: CompanyTab) -> some View {
@@ -253,7 +290,7 @@ struct CompanyDetailView: View {
         if let co = e.state.company(id) {
             Button {
                 switcherOpen = false
-                store.replaceTop(with: route.with(company: id))
+                store.replaceTop(with: Self.switched(to: id, segment: segment, salesPart: salesPart))
             } label: {
                 CompanyRow(identity: CompanyIdentity.mine(e, co), detail: e.cityName(co)) { EmptyView() }
             }
@@ -262,7 +299,20 @@ struct CompanyDetailView: View {
         }
     }
 
-    private var route: NavRoute { .company(companyID) }
+    static func switched(to id: Int, segment: CompanyTab, salesPart: SalesPart) -> NavRoute {
+        switch segment {
+        case .dashboard: return .company(id)
+        case .manage: return .companyPart(id, .operations, segment.rawValue)
+        case .team: return .companyPart(id, .staff, segment.rawValue)
+        case .results: return .companyPart(id, .results, segment.rawValue)
+        case .sales:
+            switch salesPart {
+            case .sales: return .companyPart(id, .salesMarket, segment.rawValue)
+            case .customers: return .companyPart(id, .customers, CompanyLanding.customers.rawValue)
+            case .work: return .companyPart(id, .projects, CompanyLanding.work.rawValue)
+            }
+        }
+    }
 
     private func openOps(_ p: OpsPart) { store.push(.ops(companyID, p.rawValue)) }
 
@@ -402,6 +452,7 @@ struct CompanyDetailView: View {
     private func show(_ t: CompanyTab) {
         guard store.engine?.state.company(companyID) != nil else { return }
         if t != segment { NavMeter.begin("section") }
+        cameFrom = Self.remembered(cameFrom, leaving: segment, for: t)
         withAnimation(MBMotion.enter) { segment = t }
     }
 
@@ -464,7 +515,7 @@ struct CompanyDetailView: View {
 
     static func isLeaf(_ s: CompanySection) -> Bool {
         switch s {
-        case .market, .setup, .energy, .salmon, .club, .growth, .suppliers, .marketing: return true
+        case .market, .setup, .energy, .salmon, .club, .growth, .suppliers, .marketing, .software: return true
         default: return false
         }
     }

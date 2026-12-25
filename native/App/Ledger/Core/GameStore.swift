@@ -204,6 +204,8 @@ final class GameStore {
     @ObservationIgnored private let stackBoxes: [AppTab: TabStack] = TabStack.everyTab()
     private(set) var rootTokens: [AppTab: Int] = [:]
     private(set) var topTaps: [AppTab: Int] = [:]
+    private(set) var segmentRequest: SegmentRequest?
+    @ObservationIgnored var coveredCompanies: Set<Int> = []
     var dayMemory: [String: String] = [:]
     @ObservationIgnored private var appPages: [PhoneApp: [NavRoute]] = [:]
     private(set) var appRequest: AppRequest?
@@ -849,6 +851,21 @@ final class GameStore {
         return collapse(old, pushing: route)
     }
 
+    static func switchesInPlace(_ top: NavRoute, to route: NavRoute) -> Bool {
+        guard top.isCompanyPage, top.key == route.key else { return false }
+        switch route {
+        case .companyAt(_, let section): return section.isCompanySegment
+        case .companyPart(_, let section, let part): return section.isCompanySegment && !(section == .operations && OpsPart(rawValue: part) != nil)
+        default: return false
+        }
+    }
+
+    static func opsPage(over old: [NavRoute], _ route: NavRoute) -> [NavRoute]? {
+        guard case .companyPart(let id, .operations, let part) = route, let ops = OpsPart(rawValue: part),
+              let top = old.last, top.isCompanyPage, top.companyID == id else { return nil }
+        return collapse(old, pushing: .ops(id, ops.rawValue))
+    }
+
     static func collapse(_ old: [NavRoute], pushing route: NavRoute) -> [NavRoute] {
         var base = old
         if route.companyID != nil, base.last == .newCompany { base.removeLast() }
@@ -872,11 +889,21 @@ final class GameStore {
             return
         }
         let old: [NavRoute] = path(for: tab)
-        let next: [NavRoute] = Self.pushed(old, resolved)
+        let covered: Bool = old.last?.companyID.map { (id: Int) -> Bool in coveredCompanies.contains(id) } ?? false
+        if !covered, let top = old.last, Self.switchesInPlace(top, to: resolved) {
+            segmentRequest = SegmentRequest(route: resolved, count: (segmentRequest?.count ?? 0) + 1)
+            return
+        }
+        let next: [NavRoute] = (covered ? nil : Self.opsPage(over: old, resolved)) ?? Self.pushed(old, resolved)
         if next != old {
             ScreenOpenTimer.begin(resolved.key)
             setStack(tab, next)
         }
+    }
+
+    func escapeBack() {
+        let open: [NavRoute] = path(for: tab)
+        if open.isEmpty { returnToPreviousTab() } else { setPath(Array(open.dropLast()), for: tab) }
     }
 
     func replaceTop(with route: NavRoute) {

@@ -919,3 +919,15 @@ Seen on the simulator in the builds after 10b23d4c4 (candidate 1269ab0b0 and nex
 - At most one computer-run company a day in each city closes when it loses money and its lot reopens as another trade; never one with an open offer or deal.
 - A service job nobody has offered for within a day gets an offer from a computer-run company at the going price; it earns no standing from it. Town hall jobs stay for players.
 - 25 Dec 2026, coordinator: "Checks on every change" (engine tests and SQL tests on GitHub's Linux machines) now runs only on pushes to main and claude/next-build, and by hand. It ran on every helper branch and on pull requests, about ten runs at a time with the engine job up to two hours, and the server go-live waited behind them. Helper branches are checked at the join instead (parse, import, design, token, keep and file map guards, SQL on a scratch database). Every job and step of the workflow is unchanged.
+## 25 Dec: no way back and wrong Back, area shell (branch claude/w-o-nav-shell; parses, app not compiled, tests not run, in no build)
+- Company > Team or Sales: Back and swipe return to the segment they were opened from (Today or Manage), not to Home.
+- Software row: Software opens on top of the company, so Back returns to the company.
+- Inbox message and grouped-message buttons close the sheet first, then open their page.
+- Group lists (Companies, Who owns what, Results and the other Group pages) stay under the company opened from them.
+- Assistant manager Hire closes its sheet and opens the hiring talk.
+- New company: swipe-back on a later step goes back one step.
+- Manager page: swipe-back on a sub-page returns to its front page.
+- A link to a section of the company already open switches to that section on the same page.
+- Tapping the Group or Map tab again returns to its front page.
+- Switching company keeps the section you were on.
+- VoiceOver escape on a pushed page goes back one page instead of switching tab.
