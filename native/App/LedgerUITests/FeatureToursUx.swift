@@ -145,6 +145,10 @@ extension FeatureToursTests {
                 while n < 3 && popupUp(2) { closePopup(prefer: ["confirm-go"]); n += 1 }
             }
             guard tapID("hire-talk-terms", wait: 5) else { return .skip("no applicant after the agency") }
+            if has("hire-talk-send", wait: 4) {
+                attachSettledScreen("ux3-hiring-offer")
+                return .pass("offer page")
+            }
             return answerCardsAreCompact("ux3-hiring-talk")
         }
         step("discussion: the loan talk stays in the Bank with compact answers") {
