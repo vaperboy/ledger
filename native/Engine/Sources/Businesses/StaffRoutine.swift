@@ -60,7 +60,7 @@ public enum StaffRoutine {
             let extra = StaffExtras.week(&m, person: &person, week: s.week, random: &s.random, companyUtilisation: utilisationLast, canLeave: !co.value(CompanyKey.flags)["noquit"].bool)
             if person.raw != n.raw { changedPeople[m.id] = person }
             extras.append(extra)
-            if extra.left { goneIDs.append(m.id); var p2 = person; p2.employerID = 0; changedPeople[m.id] = p2; staff[idx] = m; continue }
+            if extra.left { Hiring.guaranteeIfEarlyLeaver(&co, member: m, week: s.week, data: data); goneIDs.append(m.id); var p2 = person; p2.employerID = 0; changedPeople[m.id] = p2; staff[idx] = m; continue }
             let contracted = m.weeklyHours ?? m.num("wh", StaffModel.fullWeekHours)
             let worked = StaffWeek.hoursWorked(m, utilisation: util, limitedByPeople: bottleneckIsPeople)
             Self.recordHours(&m, week: s.week, hours: (m.isOffSeason || StaffModel.isSick(m, week: s.week)) ? 0 : worked, contracted: contracted)
@@ -143,6 +143,7 @@ public enum StaffRoutine {
             let standard = (m.hiredWeek < s.week - 52 ? 8 : 4) + m.int("nx")
             let quit = s.people[id].map { StaffBehaviour.resignationNotice(m, person: $0, week: s.week, standardNotice: standard) } ?? (weeks: standard, abrupt: false)
             m.noticeWeeks = quit.weeks
+            m.set(Hiring.quitWeekKey, s.week)
             s[staffAt: i] = s.staff(of: co).map { $0.id == id ? m : $0 }
             s.companies[i] = co
             s.note(quit.abrupt ? "\(name(id)) left \(co.name) with almost no notice." : "\(name(id)) handed in notice at \(co.name) and leaves in \(m.noticeWeeks) weeks.", tone: "bad", companyID: co.id)

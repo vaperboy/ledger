@@ -8,7 +8,9 @@ import Simulation
 final class CustomersCompetitionTests: XCTestCase {
     func engineWithCafe(weeks: Int) throws -> (GameEngine, Int) { try engine(trade: "cafe", weeks: weeks) }
 
-    func engine(trade: String, weeks: Int) throws -> (GameEngine, Int) {
+    func engine(trade: String, weeks: Int) throws -> (GameEngine, Int) { try Self.engine(trade: trade, weeks: weeks) }
+
+    static func engine(trade: String, weeks: Int) throws -> (GameEngine, Int) {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 777)
         var id = 0
         e.update { s, data, ctx in
