@@ -793,3 +793,5 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 25 Dec 2026, owner: for pages drawn twice, yesterday's mockup wins (D121); Home, Store, Map and My look answered one by one. Rework of the pages already built with today's version starts now. Not in a build yet.
 - 25 Dec 2026, owner: no duplicate screens and no second way into the same feature (D122). Whole game being checked, list in docs/qa/ONE_WAY_IN.md. Not in a build yet.
 - 25 Dec 2026: 363 screens of the older approved mockups compared with the code: 174 built, 38 real gaps, listed per builder in docs/qa/OLDER_MOCKUPS.md together with the pages where yesterday's picture now counts. Not fixed yet.
+- 25 Dec 2026: duplicate check done on the code: 34 features with two pages, 76 with more than one way in, 18 rows of dead code (docs/qa/ONE_WAY_IN.md). The owner answered the choices (D123). Builders remove and move now. Not in a build yet.
+- 25 Dec 2026: crash seen once on the simulator (batch 39) when an unfinished save from the live version is opened. The bottom bar and root views were split on claude/w-m-crash; cause not proven, fix not confirmed.
