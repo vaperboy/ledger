@@ -89,7 +89,7 @@ struct SupplyDealScreen: View {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     NavigationLink { PlayerProfileView(playerID: buying ? d.sellerID : d.buyerID, knownName: other) } label: {
                         HStack(spacing: MB.Space.m) {
-                            PlayerAvatar(colour: 0, size: 64, seed: other)
+                            PlayerFace(identity: PlayerIdentity(id: other, name: other, isYou: false), size: 64)
                             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                                 Text((buying ? d.sellerName : d.buyerName) ?? other).mbText(.screenTitle, color: MB.inkBright).lineLimit(2).minimumScaleFactor(0.8)
                                 Text([other, d.sellerCity.map { (c: String) -> String in "player in \(c)" } ?? "player"].joined(separator: ", ")).mbText(.body, color: MB.ink)
