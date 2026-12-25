@@ -154,7 +154,7 @@ struct EconomyEventCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Happening now").mbText(.caption, color: MB.brass)
+                Text(timing.hasPrefix("Starts") ? "Coming" : "Happening now").mbText(.caption, color: MB.brass)
                 Spacer(minLength: MB.Space.s)
                 Text(timing).mbText(.caption, color: MB.caution).multilineTextAlignment(.trailing)
             }

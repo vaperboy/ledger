@@ -197,6 +197,7 @@ public extension GameEngine {
                 key = HomeKey.building(builder.addHome(offer, to: &s).id)
                 if s.homesRecord.main == nil { Self.moveIn(&s, key: key) }
             }
+            engine.refreshHomeCollections()
             return .success(key)
         }
     }
@@ -226,6 +227,7 @@ public extension GameEngine {
         let key = contract.assets.first.map { HomeKey.building($0.id) } ?? ""
         if trial.homesRecord.main == nil { Self.moveIn(&trial, key: key) }
         commit(trial)
+        refreshHomeCollections()
         return .success(key)
     }
 
@@ -305,13 +307,39 @@ public extension GameEngine {
         return nil
     }
 
+    private func carMoves(from key: String) -> [(car: String, home: String, onDrive: Bool)] {
+        let targets = homes().filter { $0.id != key && !$0.isLet }
+        var drive: [String: Int] = [:]
+        var garage: [String: Int] = [:]
+        for target in targets {
+            let here = parkedCars(in: target.id)
+            drive[target.id] = here.filter(\.onDrive).count
+            garage[target.id] = here.filter { !$0.onDrive }.count
+        }
+        var moves: [(car: String, home: String, onDrive: Bool)] = []
+        for car in parkedCars(in: key).sorted(by: { ($0.style.size.length, $1.id) > ($1.style.size.length, $0.id) }) {
+            for target in targets {
+                if drive[target.id, default: 0] < target.driveSpaces && HomeParking.verdict(car.style, target.driveBay) == .fits {
+                    drive[target.id, default: 0] += 1
+                    moves.append((car.id, target.id, true))
+                } else if garage[target.id, default: 0] < target.garageSpaces && HomeParking.verdict(car.style, target.garageBay) == .fits {
+                    garage[target.id, default: 0] += 1
+                    moves.append((car.id, target.id, false))
+                } else {
+                    continue
+                }
+                break
+            }
+        }
+        return moves
+    }
+
     func homeSaleQuote(_ key: String) -> HomeSaleQuote? {
         guard let home = home(key) else { return nil }
         let share = home.isLuxury ? Luxury.sellFee : HomeCatalog.sellFee
         let parked = parkedCars(in: key)
-        let free = homes().filter { $0.id != key && !$0.isLet }.reduce(0) { $0 + $1.carSpaces - parkedCars(in: $1.id).count }
         let things = state.homesRecord.homes[key]?.rooms.values.reduce(0) { $0 + $1.items.count } ?? 0
-        return HomeSaleQuote(price: jsRound(home.value), fee: jsRound(home.value * share), cars: parked.count, carsThatMove: min(parked.count, free), things: things,
+        return HomeSaleQuote(price: jsRound(home.value), fee: jsRound(home.value * share), cars: parked.count, carsThatMove: carMoves(from: key).count, things: things,
                              refusal: homeSaleRefusal(home))
     }
 
@@ -319,7 +347,7 @@ public extension GameEngine {
     mutating func sellHome(_ key: String, moveCars: Bool = true) -> Result<Double, HomeRefusal> {
         guard let home = home(key) else { return .failure(.notOwned) }
         if let why = homeSaleRefusal(home) { return .failure(why) }
-        let cars = parkedCars(in: key).map(\.id)
+        let moves = carMoves(from: key)
         var got = 0.0
         if let id = HomeKey.luxuryID(key) {
             got = sellLuxury(pieceID: id)
@@ -343,10 +371,7 @@ public extension GameEngine {
             s.homesRecord = record
         }
         if moveCars {
-            for car in cars {
-                guard let target = homes().first(where: { !$0.isLet && parkedCars(in: $0.id).count < $0.carSpaces }) else { break }
-                _ = parkCar(car, in: target.id, onDrive: parkedCars(in: target.id).filter(\.onDrive).count < target.driveSpaces)
-            }
+            for move in moves { _ = parkCar(move.car, in: move.home, onDrive: move.onDrive) }
         }
         return .success(got)
     }

@@ -225,6 +225,7 @@ public extension GameEngine {
             record.online = Array((record.online + [saleID]).suffix(200))
             s.homesRecord = record
         }
+        refreshHomeCollections()
         return key
     }
 
