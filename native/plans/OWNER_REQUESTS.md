@@ -1423,3 +1423,31 @@ Branch claude/w-o-day-report. Not compiled on a Mac and not in a build yet.
 - 231: Stop is drawn with bright text. In code, not yet compiled on a Mac.
 - 232: Channel names and notes are in plain words. In code, not yet compiled on a Mac.
 - 233: Ads started by a manager say so (ads started before this change carry no mark). In code, not yet compiled on a Mac.
+## 25 Dec: the owner's screenshots of build 75, package suppliers (branch claude/w-o-suppliers; app not compiled on a Mac, app tests not run, in no build)
+- 196: office hours no longer show a harbour district or a distance.
+- 197: hours cannot be sorted by distance.
+- 198: "Government" is not repeated under the name; one short line a row.
+- 199: government rows and the supplier page show the picture of the good instead of a building glyph.
+- 200: the contract reads "2 hours a week, about ..." with the weekly cost.
+- 201: "Usual price now for ..." and "1% off for buying together".
+- 202: the current contract sits in the "Your supplier" row; coverage only under 100%; "End this supplier" on the supplier's page.
+- 205: a dearer supplier is pointed out with the cheaper one and a Switch button; imports say they lower quality.
+- 206: the row line is one short fact and no longer joins type, record and days.
+- 207: rows show the price only; the pack is named once in the header.
+- 208: a price each when the weekly order is smaller than the pack.
+- 209: the header says what the figure is; the unrelated weekly change is gone.
+- 210: pictures instead of the building glyph. Player crests for sellers wait for computer sellers to be players.
+- 211: a seller in your own town sorts as nearest and says "in your city".
+- 212: the current supplier is a card titled "Your supplier".
+- 214: "Sign in" only for a signed-out player; the renting section is hidden while the server lacks it. The migrations still have to go live.
+- 215: a harbour warehouse no longer counts service hours.
+- 216: the saving total and each company's saving leave out hours.
+- 217: warehouse totals have no decimals from 10 up.
+- 218: a company row names two goods and counts the rest.
+- 219: the warehouse page uses the player's colours, not one company's.
+- 220: the double side padding is gone on the warehouse, local or imported, supplier and supply deal pages.
+- 221: company logos fit their slot.
+- 222: a warehouse picture is shown also when you own none.
+- 223: "Find a warehouse at the harbour" opens the map on a free harbour lot with its price.
+- 224: no large empty-tray drawing under the warehouse figures.
+- 225: plainer wording.
