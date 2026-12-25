@@ -380,13 +380,20 @@ struct CityPlaceList: View {
             .sorted { (a: CityPlaceRead, b: CityPlaceRead) -> Bool in (rank(a), cost(a), a.id) < (rank(b), cost(b), b.id) }
     }
 
+    private var ordered: (shown: [CityPlaceRead], suits: [String: String]) {
+        let needText: String = need.map { "\($0.companyID ?? 0).\($0.trade ?? "").\($0.use ?? "")" } ?? "-"
+        let town: String = summary.read.map { $0.countryCode + "." + $0.cityID } ?? "-"
+        return store.memo("map.list.\(town).\(filter.rawValue).\(needText).\(CityShared.shared.revision)") { (_: GameEngine) in (places, fits) } ?? (places, fits)
+    }
+
     private func rank(_ p: CityPlaceRead) -> Int { p.status == .mine ? 0 : p.status == .free ? 1 : 2 }
 
     private func cost(_ p: CityPlaceRead) -> Int { p.offer?.price ?? (p.place.floorM2 == 0 ? p.price : p.monthlyRent) }
 
     var body: some View {
-        let shown: [CityPlaceRead] = places
-        let suits: [String: String] = fits
+        let listing: (shown: [CityPlaceRead], suits: [String: String]) = ordered
+        let shown: [CityPlaceRead] = listing.shown
+        let suits: [String: String] = listing.suits
         ScrollView {
             LazyVStack(spacing: MB.Space.s) {
                 Color.clear.frame(height: top)
