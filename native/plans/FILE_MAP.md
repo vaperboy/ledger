@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 79 (tabs 6, phone apps 11, systems 59, screens 3).
 - Features with no files: 2.
-- Files read: app 977, engine 1027, tours 78, migrations 231, server functions 12, SQL tests 141.
+- Files read: app 980, engine 1027, tours 78, migrations 231, server functions 12, SQL tests 141.
 - Shared infrastructure files (design system, core, test kits; not a feature): 346.
 - Orphans (match no feature and no shared group): 0.
 
@@ -73,8 +73,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | House, garage, rooms, wine, collections, renovations | system | 12 | 11 | 6 | 0 |
 | Football club | system | 1 | 1 | 0 | 0 |
 | Expand abroad | system | 1 | 2 | 2 | 1 |
-| Goals, missions, level ladder, streak | system | 14 | 1 | 4 | 0 |
-| Battle Pass (seasons 1 to 3) | system | 4 | 4 | 5 | 1 |
+| Goals, missions, level ladder, streak | system | 16 | 1 | 4 | 0 |
+| Battle Pass (seasons 1 to 3) | system | 5 | 4 | 5 | 1 |
 | Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 29 | 0 |
 | What's new | system | 4 | 0 | 0 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 19 | 1 | 9 | 1 |
@@ -592,7 +592,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Goals, missions, level ladder, streak (system)
 - Screens and app logic:
   - `A:Core/`: GameStore+Missions
-  - `A:Features/Goals/`: GoalsApp, GoalsFeed, GoalsFinishedCard, GoalsPassStrip, GoalsRows, GoalsSummary, LevelLadder, LevelLock, MissionSection, MissionsPage, StreakCard, TallyCard, WeekPlanner
+  - `A:Features/Goals/`: GoalsApp, GoalsArt, GoalsFeed, GoalsFinishedCard, GoalsPassStrip, GoalsRows, GoalsSummary, LevelLadder, LevelLock, MissionSection, MissionsPage, NextUpCard, StreakCard, TallyCard, WeekPlanner
 - Engine rules:
   - `E:Simulation/Resources/Content/season/`: mission_pool.json
 - Server migrations: 0032_server_wallet, 0035_store_admin, 0038_store_ladder_events, 0085_progression
@@ -600,7 +600,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Battle Pass (seasons 1 to 3) (system)
 - Screens and app logic:
-  - `A:Features/Season/`: BattlePassPage, SeasonClaimSheet, SeasonModel, SeasonSummary
+  - `A:Features/Season/`: BattlePassPage, PremiumPassPage, SeasonClaimSheet, SeasonModel, SeasonSummary
 - Engine rules:
   - `E:Simulation/Resources/Content/season/`: bonus_track.json, season_1.json, season_2.json, season_3.json
 - Server migrations: 0032_server_wallet, 0036_pass_50_tiers_catalog, 0080_season_claims, 0081_pass_rewards, 0090_pass_bonus_track
