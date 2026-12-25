@@ -119,6 +119,7 @@ extension Unlockable {
         case .advisorLine: return "Advisor line \u{00B7} your advisor says it"
         case .bankCard: return "Bank card \u{00B7} skins your bank card"
         case .screenBackground: return "Screen background \u{00B7} behind every screen"
+        case .buildingStyle: return "Building style \u{00B7} a roof for one of your companies"
         case .box: return "Box \u{00B7} open it in the Store"
         case .gold: return "Gold \u{00B7} spend it in the Store"
         case .xp: return "XP \u{00B7} moves your pass forward"
@@ -463,6 +464,7 @@ enum RewardUse {
             case .profileCard, .companyCard, .bankCard, .screenBackground: return .kept("Goes to your wardrobe.", .wardrobe)
             case .artifact: return .kept("Goes to your trophy shelf.", .shelf)
             case .badge: return .kept("Shows on your profile.", nil)
+            case .buildingStyle: return .kept("Choose it on a company's building.", nil)
             case .advisorLine: return .kept("Your advisor uses it from now on.", nil)
             }
         case .piece(let i):
@@ -742,7 +744,7 @@ struct RewardRevealCard: View {
 
 extension View {
     func rewardRevealPopup(_ store: GameStore) -> some View {
-        mbSheet(item: Binding<RewardReveal?>(get: { LaunchState.shared.menuOpen ? nil : store.rewardReveal }, set: { (v: RewardReveal?) -> Void in if v == nil { store.rewardClosed() } else { store.rewardReveal = v } })) { (r: RewardReveal) -> AnyView in
+        mbSheet(item: Binding<RewardReveal?>(get: { LaunchState.shared.menuOpen ? nil : store.rewardReveal }, set: { (v: RewardReveal?) -> Void in if v == nil { store.rewardClosed() } else { store.rewardReveal = v } }), detent: .card) { (r: RewardReveal) -> AnyView in
             AnyView(RewardRevealCard(reveal: r).environment(store))
         }
     }

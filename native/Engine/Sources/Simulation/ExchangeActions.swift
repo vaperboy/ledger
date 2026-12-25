@@ -20,6 +20,8 @@ public extension GameEngine {
     var exchangeOrders: [ExchangeOpenOrder] { PublicExchange.openOrders(state) }
     var goingPublicMinimum: Double { PublicCompany.listingMinimum(state, context) }
     func exchangePriceHistory(companyID: Int) -> [Double] { ExchangeBook(state).instruments[PublicExchange.id(of: companyID)]?.history ?? [] }
+    func exchangePriceDays(companyID: Int) -> [Int] { ExchangeBook(state).instruments[PublicExchange.id(of: companyID)].map { PublicExchange.historyDays($0) } ?? [] }
+    func shareEvents(companyID: Int) -> [ShareEvent] { state.company(companyID).map { ShareLog.events($0) } ?? [] }
     func exchangeDividendPerShare(companyID: Int) -> Double { ExchangeBook(state).instruments[PublicExchange.id(of: companyID)]?.dividendPerShare ?? 0 }
     func leaderboardSubmission(playerID: String) -> LeaderboardSubmission {
         Leaderboards.submission(state, trades: data.catalog, currency: homeCurrency, playerID: playerID)

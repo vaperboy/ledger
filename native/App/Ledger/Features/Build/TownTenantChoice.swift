@@ -73,7 +73,7 @@ struct TownTenantChoiceSection: View {
     private func choose(_ offer: CityTenantOffer) {
         let done: Bool = store.act { (e: inout GameEngine) -> Bool in e.chooseCityTenant(building: ref, offerID: offer.id) } ?? false
         if done {
-            MBHaptics.play(.success)
+            MBHaptics.play(.outcomeGood)
             store.show("\(offer.name) moved in.", tone: "good")
         }
     }

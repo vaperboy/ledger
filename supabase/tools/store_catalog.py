@@ -71,7 +71,7 @@ def main():
     out.append("truncate private.store_box_kinds, private.store_box_rows, private.store_box_bundles, private.store_items, private.store_collections,")
     out.append("  private.store_cosmetics, private.store_seasons, private.store_pass_rewards, private.store_level_rewards, private.store_level_cards, private.store_retired,")
     out.append("  private.store_gold_products, private.store_money_packs, private.store_services, private.store_rarity_prices,")
-    out.append("  private.store_event_sets, private.store_event_boxes, private.store_event_items;")
+    out.append("  private.store_event_sets, private.store_event_boxes, private.store_event_items, private.store_matching_sets, private.store_club;")
 
     out.append(rows("store_box_kinds", ["kind", "price", "card_pack"],
                     [(b["id"], gold["boxes"][b["id"]], bool(b.get("cardPack"))) for b in boxes]))
@@ -155,6 +155,9 @@ def main():
                 cosmetic_rows.append((rid, kind, r.get("rarity", "common"), "season", None, r.get("theme", theme), bool(r.get("bound")), use(r)))
                 seen.add(rid)
     out.append(rows("store_cosmetics", ["id", "kind", "rarity", "source", "price", "theme", "bound", "backdrop_use"], cosmetic_rows))
+    out.append(rows("store_matching_sets", ["set_pos", "set_id", "item_id"],
+                    [(pos, s["id"], item) for pos, s in enumerate(cos["sets"]) for item in s["items"]]))
+    out.append(rows("store_club", ["month", "cosmetic_id"], [(c["month"], c["id"]) for c in cos["club"]]))
     out.append(rows("store_event_sets", ["pos", "id", "title", "art"], event_sets))
     out.append(rows("store_event_boxes", ["id", "set_id", "tier", "kind"], event_boxes))
     out.append(rows("store_event_items", ["box_id", "item_id", "rarity"], event_items))

@@ -268,6 +268,10 @@ struct CityMapPainter {
             if !bounds(ground).intersects(reach) { continue }
             fill(ground, colour(CityMapTones.block, alpha: 0.85), context)
             stroke(ground, colour(CityMapTones.site), width: 2.5, dash: [8, 5], context)
+            if let art = site.art {
+                let box: CGRect = CityMapScene.frame(art, anchoredAt: scene.point(site.x + site.width, site.y + site.depth))
+                _ = picture(art, in: box, alpha: site.opened ? 1 : 0.7, context)
+            }
             if detailed {
                 word(site.name, at: scene.point(site.x + site.width / 2, site.y + site.depth / 2), size: 11, context)
             }

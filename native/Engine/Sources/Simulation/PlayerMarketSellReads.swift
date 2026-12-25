@@ -186,6 +186,7 @@ public extension GameEngine {
     }
 
     func marketUsageText(_ record: HoldingRecord) -> String {
+        if let space = state.companySpace(record.ref) { return (state.company(space.companyID)?.name ?? "A business") + ": " + space.unitsText + " empty" }
         if let businessID = record.usedBy { return "Used by " + (state.company(businessID)?.name ?? "a business") }
         if state.lease(on: record.ref) != nil { return "Let out" }
         return "Empty"

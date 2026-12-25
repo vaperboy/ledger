@@ -601,3 +601,130 @@
 +wash_and_fold_for_homes|a laundry basket of folded clothes|Wash and fold for homes
 ## fuelstation
 +shop_basket|a wire shopping basket with snacks, a drink bottle and a newspaper|shop basket
+## pharmacy
++prescription_bag|white pharmacy bag with a prescription label|pharmacy/Prescriptions
++medicine_boxes|over-the-counter medicine boxes and blister packs|pharmacy/Over-the-counter medicine
++vitamin_jars|vitamin bottles and supplement jars|pharmacy/Vitamins and supplements
++vaccine_shot|syringe and vaccine vial on a tray|pharmacy/Vaccination
++mobility_aids|wrist support, blood pressure monitor, first-aid kit|pharmacy/Mobility and care aids
+~household_and_care_range|pharmacy/Skincare and hygiene
+~diagnostics|pharmacy/Health screening
+~dental_products|pharmacy/Premium dermatology range
+## optician
++eye_exam|phoropter in front of a patient's eyes|optician/Eye examination;optician/Driving licence vision test
++glasses_pair|pair of prescription glasses on a white stand|optician/Complete glasses;optician/Computer glasses;optician/Children's glasses
++contact_lenses|contact lens case, blister packs and solution|optician/Contact lenses
++sunglasses_pair|folded sunglasses with dark lenses|optician/Sunglasses with prescription
++frame_repair|tiny screwdriver tightening a glasses hinge|optician/Frame adjustment and repair
+~accessories_fashion|optician/Progressive lenses
+~initial_assessment|optician/Contact lens fitting
+## vet
++vet_consult|veterinarian listening to a dog on the table|vet/Consultation;vet/Home visit for animals
++pet_vaccine|cat receiving a small injection|vet/Vaccination and check-up
++animal_surgery|veterinary surgery with green drapes and lamp|vet/Neutering;vet/Surgery
++pet_xray|x-ray image of a dog on screen|vet/X-ray or ultrasound
++pet_medicine|pet prescription bottles and special diet bag|vet/Special diet and medicine
+~filling|vet/Dental cleaning under anaesthesia
+~membership_plan|vet/Pet health plan
+~pet_cover|vet/Microchip and pet passport
+~grooming|vet/Nail and ear care
+## nursery
++child_place|toddler stacking blocks in a playroom|nursery/Full-time place;nursery/Three-day place
++infant_care|carer holding a baby with a bottle|nursery/Infant place
++child_lunch|small plates with a warm children's lunch|nursery/Cooked lunch plan
++summer_camp|children digging outdoors in sun hats|nursery/Summer camp week
+~daycare|nursery/Extended hours add-on
+## carehome
++care_room|bright care room with adjustable bed|carehome/Long-term care room;carehome/Respite week
++dementia_care|nurse and elderly woman looking at photos|carehome/Dementia care room
++senior_suite|small private suite with armchair and kitchenette|carehome/Private suite
++senior_daycare|elderly people doing crafts at a table|carehome/Day care visit
++senior_physio|therapist helping an elderly man walk|carehome/Physiotherapy and extras
+## florist
++bouquet|hand-tied mixed bouquet in kraft paper|florist/Hand-tied bouquet;florist/Office flower subscription;florist/Flower delivery
++cut_stems|buckets of single cut flowers|florist/Cut stems
++potted_plant|green potted plant in clay pot|florist/Potted plants
++funeral_wreath|white funeral wreath with ribbon|florist/Funeral arrangement
++wedding_flowers|bridal bouquet with white roses|florist/Wedding flowers
+~gift_cases|florist/Cards and small gifts
+## butcher
++meat_cuts|fresh steaks and chops on butcher paper|butcher/Fresh meat cuts;butcher/Mince and burgers;butcher/Season specials
++sausages|coil of homemade sausages|butcher/Homemade sausages;butcher/Deli and cold cuts
++fish_fillets|fish fillets on crushed ice|butcher/Fresh fish fillets
++shellfish|prawns, mussels and crab on ice|butcher/Shellfish
++deli_platter|party platter of cold cuts and salads|butcher/Party platters
+## bookshop
++novel_stack|stack of new hardback novels|bookshop/Fiction;bookshop/Non-fiction;bookshop/Paperbacks
++childrens_books|colourful children's picture books|bookshop/Children's books
++art_books|large signed art books, open spread|bookshop/Signed and art editions
++stationery_set|notebooks, pens and cards|bookshop/Stationery and gifts
++school_books|textbooks with rulers and pencils|bookshop/School and study books
+~coffee_and_hot_snacks|bookshop/Coffee and cake
+## jeweller
++gold_jewellery|gold chain, earrings and bracelet on velvet|jeweller/Gold jewellery;jeweller/Custom-made piece
++silver_jewellery|silver rings and pendant on stone|jeweller/Silver jewellery
++wristwatch|steel wristwatch on a display cushion|jeweller/Watches;jeweller/Jewellery and watch repair
++wedding_rings|two plain gold wedding bands|jeweller/Wedding rings;jeweller/Engraving service
++diamond_ring|solitaire diamond ring in open box|jeweller/Diamond rings
+## bikeshop
++city_bike|city bicycle with basket, side view|bikeshop/City bicycles;bikeshop/Refurbished bikes
++electric_bike|electric bicycle with battery, side view|bikeshop/Electric bicycles
++bike_parts|helmet, lock, lights and inner tube|bikeshop/Parts and accessories
++bike_service|mechanic adjusting a bike on a stand|bikeshop/Bicycle service;bikeshop/Puncture and quick repair;bikeshop/Winter tyres and ski waxing
++kids_bike|small children's bicycle with stabilisers|bikeshop/Children's bikes
+## phonerepair
++screen_swap|phone with screen lifted off for replacement|phonerepair/Screen replacement;phonerepair/Charging port repair
++phone_battery|new phone battery beside opened phone|phonerepair/Battery replacement
++board_repair|soldering a phone circuit board under microscope|phonerepair/Water damage treatment;phonerepair/Data recovery;phonerepair/Tablet and laptop repair
++phone_accessories|phone cases, glass protector and charger|phonerepair/Phone accessories
++refurb_phone|boxed refurbished smartphones in a row|phonerepair/Refurbished phone
+## pub
++draught_pint|pint of lager under a beer tap|pub/Draught beer;pub/Bottled beer and cider
++pub_burger|burger and chips on a wooden board|pub/Pub burger and plates
++spirit_mix|highball drink with ice and lime|pub/Spirits and mixed drinks
++bar_snacks|bowls of nuts and crisps|pub/Bar snacks
+~wine_and_drinks|pub/Wine by the glass
+~soft_drinks_and_water|pub/Soft drinks and alcohol-free
+## icecream
++scoop_cone|waffle cone with two scoops|icecream/Scoops of ice cream;icecream/Milkshakes
++soft_serve|tall vanilla soft-serve swirl|icecream/Soft serve
++sundae|sundae with sauce, nuts and cherry|icecream/Sundaes
++waffle_plate|waffle with jam and whipped cream|icecream/Waffles
++ice_tub|take-home tub of ice cream with lid|icecream/Take-home tubs
+~tea_and_hot_chocolate|icecream/Coffee and hot drinks
+## cinema
++film_ticket|cinema ticket stubs before a lit screen|cinema/Weekday film ticket;cinema/Weekend film ticket;cinema/Family ticket;cinema/Cinema club card
++popcorn_drink|popcorn bucket with a soft drink|cinema/Popcorn and soft drink
++cinema_recliner|red leather recliner seat with side table|cinema/Premium seat ticket
++cinema_sweets|bags of sweets and chocolate|cinema/Sweets and snacks
++cinema_hall|full cinema hall seen from behind|cinema/Private screening
+## theatre
++stalls_seat|red velvet theatre seats facing the stage|theatre/Stalls ticket;theatre/Front row ticket;theatre/Matinee ticket
++balcony_view|stage seen from an ornate balcony|theatre/Balcony ticket;theatre/Hall rental evening
++playbill|printed theatre programme booklet|theatre/Programme booklet
++interval_drinks|glasses of sparkling wine on a foyer bar|theatre/Interval drinks
++theatre_season|season ticket envelope with golden tickets|theatre/Season subscription
+## recycling
++cardboard_bales|pressed bales of cardboard|recycling/Cardboard and paper collection
++waste_containers|row of commercial waste containers|recycling/Mixed commercial waste;recycling/Sorting audit and report
++glass_metal|crates of bottles and scrap metal|recycling/Glass and metal collection;recycling/Electrical waste pick-up
++construction_skip|skip filled with building rubble|recycling/Construction waste skip
++shredded_paper|locked shredding bin and paper strips|recycling/Confidential shredding
+## moving
++moving_boxes|stacked labelled moving boxes|moving/Studio or one-room move;moving/Packing service;moving/Clearance and disposal
++moving_van|movers loading a sofa into a van|moving/Family home move;moving/Large house move;moving/Move-out cleaning
++office_move|desks and chairs wrapped for relocation|moving/Office relocation
++piano_move|wrapped upright piano on a dolly|moving/Single heavy item;moving/Piano move
++storage_unit|open storage unit with stacked boxes|moving/Storage month
+## solar
++solar_roof|house roof covered with solar panels|solar/Home solar system;solar/Monitoring agreement;solar/Roof check and design survey
++commercial_array|panel rows on a flat commercial roof|solar/Commercial rooftop system
++home_battery|wall-mounted home battery and inverter|solar/Home solar with battery;solar/Battery retrofit;solar/Inverter fault and replacement
++panel_cleaning|technician washing solar panels with a brush|solar/Panel cleaning and inspection
++wallbox_charger|car charging at a wall box|solar/Wallbox install with solar
+## printer
++business_cards|fanned stack of business cards|printer/Business cards;printer/Graphic design
++flyer_stack|stacks of folded flyers and brochures|printer/Flyers and leaflets;printer/Brochures and reports;printer/Copying and scanning
++banner_print|large banner rolling off a wide printer|printer/Posters and banners
++shop_sign|vinyl lettering applied to a shop sign|printer/Signs and vehicle lettering
++printed_merch|printed mugs, shirt and tote bag|printer/Printed clothing and gifts

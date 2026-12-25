@@ -32,6 +32,7 @@ struct RankingsBoards: View {
     @State private var heroShown: Int?
     @State private var profiles: [String: PlayerProfile] = [:]
     @State private var opened: RankOpened?
+    @State private var helpful = false
 
     private static let service: any LeaderboardService = LeaderboardBackend.make()
     private static let publishedKey = "rankings.publishedWeek"
@@ -63,6 +64,7 @@ struct RankingsBoards: View {
             : AnyLayout(HStackLayout(spacing: MB.Space.s))
         return layout {
             ForEach(Array(LeaderboardKind.allCases), id: \.self) { (k: LeaderboardKind) in kindButton(k) }
+            helpfulButton
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, MB.Space.stageSide)
@@ -96,12 +98,35 @@ struct RankingsBoards: View {
         .padding(.horizontal, MB.Space.stageSide)
     }
 
+    private var helpfulButton: some View {
+        Button {
+            guard !helpful else { return }
+            MBHaptics.play(.select)
+            MBSound.play(.select)
+            helpful = true
+        } label: {
+            Text("Helpful")
+                .mbText(.momentTitle, color: helpful ? MB.brassInk : MB.ink)
+                .padding(.horizontal, MB.Space.l)
+                .frame(minHeight: MB.Space.touch)
+                .background {
+                    if helpful { Rectangle().fill(MBInk(MB.ink)) }
+                }
+                .overlay { Rectangle().strokeBorder(MBInk(MB.ink), lineWidth: MB.Stroke.rim) }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("board-kind-helpful")
+        .accessibilityAddTraits(helpful ? .isSelected : [])
+    }
+
     private func kindButton(_ k: LeaderboardKind) -> some View {
-        let on: Bool = kind == k
+        let on: Bool = kind == k && !helpful
         return Button {
             guard !on else { return }
             MBHaptics.play(.select)
             MBSound.play(.select)
+            helpful = false
             kind = k
         } label: {
             Text(Self.title(k))
@@ -152,21 +177,28 @@ struct RankingsBoards: View {
     private func content(_ e: GameEngine) -> some View {
         MBScroll {
             VStack(spacing: 0) {
-                hero
+                if !helpful { hero }
                 RankRule()
-                selectors
-                if view != .friends { places }
-                if loaded, realCount == 0, online.offline {
-                    MBEmptyState.error(title: "You are offline, so other players could not be loaded.", retry: { Task { await load(e) } })
-                }
-                if loaded, let b = board {
-                    if b.count <= 1 && (view != .friends || friends.isEmpty) && (kind != .weekProfit || b.you != nil) { alone }
-                    board(b)
-                    unlisted
-                } else if !loaded {
-                    MBSkeletonCard(kind: .half)
+                ScrollView(.horizontal) { selectors }
+                    .scrollIndicators(.hidden)
+                if helpful {
+                    HelpfulBoard()
                         .padding(.horizontal, MB.Space.stageSide)
                         .padding(.top, MB.Space.page)
+                } else {
+                    if view != .friends { places }
+                    if loaded, realCount == 0, online.offline {
+                        MBEmptyState.error(title: "You are offline, so other players could not be loaded.", retry: { Task { await load(e) } })
+                    }
+                    if loaded, let b = board {
+                        if b.count <= 1 && (view != .friends || friends.isEmpty) && (kind != .weekProfit || b.you != nil) { alone }
+                        board(b)
+                        unlisted
+                    } else if !loaded {
+                        MBSkeletonCard(kind: .half)
+                            .padding(.horizontal, MB.Space.stageSide)
+                            .padding(.top, MB.Space.page)
+                    }
                 }
             }
             .padding(.horizontal, -MB.Space.page)

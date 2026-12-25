@@ -29,6 +29,12 @@ public enum VolumeTenders {
         "skires": [vol("Ski days for the schools", "muni", true)],
         "indoorski": [vol("Training slots for the ski federation", "state", true)],
         "furniture": [vol("Furniture for a new school", "muni", true)],
+        "carehome": [vol("Care places for the municipality", "muni", true)],
+        "nursery": [vol("Nursery places for the municipality", "muni", true)],
+        "recycling": [vol("Waste collection from municipal buildings", "muni", true)],
+        "moving": [vol("Moving services for the county offices", "county", true)],
+        "printer": [vol("Printed matter for the municipality", "muni", true)],
+        "vet": [vol("Animal care for the shelter", "muni", true)],
     ]
 
     static func vol(_ title: String, _ buyer: String, _ local: Bool) -> ProjectTenders.Offer {

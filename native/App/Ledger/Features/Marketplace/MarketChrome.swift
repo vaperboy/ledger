@@ -344,6 +344,7 @@ struct MarketSearchBar: View {
 struct MarketHero: View {
     let source: ArtSource?
     let fallbackIcon: MBIcon
+    var place: PlacePictureKey? = nil
     @Environment(\.mbPalette) private var palette
 
     var body: some View {
@@ -351,7 +352,7 @@ struct MarketHero: View {
             .aspectRatio(1 / 0.72, contentMode: .fit)
             .overlay {
                 GeometryReader { (geo: GeometryProxy) in
-                    BrandPhoto(source: source, size: geo.size, icon: fallbackIcon, iconSize: 40)
+                    PlaceArtLayer(key: place) { BrandPhoto(source: source, size: geo.size, icon: fallbackIcon, iconSize: 40) }
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: palette.look.radii.photo, style: .continuous))

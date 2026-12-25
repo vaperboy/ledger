@@ -423,6 +423,7 @@ struct HomeRoomPage: View {
     @State private var tab = ""
     @State private var preview: HomeStyleChoice?
     @State private var bare = false
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         let key: String = homeKey
@@ -498,9 +499,10 @@ struct HomeRoomPage: View {
     }
 
     private func things(_ list: [HomeThing], values: [String: String], placed: Bool) -> some View {
-        VStack(spacing: 0) {
+        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xs)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
+        return VStack(spacing: 0) {
             ForEach(list) { (t: HomeThing) in
-                HStack(spacing: MB.Space.s) {
+                layout {
                     MBRow(title: t.title, subtitle: values[t.id] ?? "") {
                         ArtImage(source: HomePictures.thing(t), size: CGSize(width: MBRowMetrics.slot, height: MBRowMetrics.slot), shape: .rounded(0.2)) {
                             MBIconView(.building, size: 16, color: MB.inkSoft)

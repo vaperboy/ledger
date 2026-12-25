@@ -5,7 +5,7 @@ import Finance
 
 public enum TransportItems {
     public static var trades: Set<String> { ItemTradeGroups.transport }
-    static let allTrades: Set<String> = ["taxi", "courier", "trucking", "shipping", "airline", "wh3pl"]
+    static let allTrades: Set<String> = ["taxi", "courier", "trucking", "shipping", "airline", "wh3pl", "recycling"]
     static let key = "w10u"
     static let unitPrefix = "w10s:", extraPrefix = "w10x:"
 

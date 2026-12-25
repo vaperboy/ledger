@@ -121,7 +121,7 @@ extension GameState {
             let company = self.companies[index]
             let found = cityParkLift(key, placeID: placeID, map: held.map,
                                      on: CityFootfall.factor(inputs, trade: company.type, price: Pricing.priceIndex(company, world), people: held.town.people, passing: held.town.passing))
-            self.companies[index].set(CompanyKey.cityFootfall, .number((found * 1000).rounded() / 1000))
+            self.companies[index].set(CompanyKey.cityFootfall, .number((found * cityLandmarkLift(key) * 1000).rounded() / 1000))
         }
     }
 

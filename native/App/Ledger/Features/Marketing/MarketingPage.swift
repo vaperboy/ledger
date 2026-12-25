@@ -179,13 +179,31 @@ struct MarketingPage: View {
     private func ask(_ budget: Double) {
         MBHaptics.play(.tick)
         guard let e = store.engine else { return }
-        let found = e.agencyOffers(companyID: companyID, brief: Agencies.Brief(goal: goal, crowd: crowd, budget: budget))
+        let brief = Agencies.Brief(goal: goal, crowd: crowd, budget: budget)
+        let found = e.agencyOffers(companyID: companyID, brief: brief)
         if found.isEmpty {
             store.show("Your franchise brand does not allow adverts of your own.", tone: "warn")
             return
         }
         shown = found.first?.id
         withAnimation(MBMotion.enter) { offers = found }
+        askPlayers(brief, found)
+    }
+
+    private func askPlayers(_ brief: Agencies.Brief, _ found: [Agencies.Offer]) {
+        let id: Int = companyID
+        guard let name: String = store.engine?.state.company(id)?.name else { return }
+        Task {
+            let bids: [Agencies.Bid] = await PlayerMarketGateway.shared.agencyBids(companyID: id, companyName: name, brief: brief)
+            guard !bids.isEmpty, offers == found, let e = store.engine else { return }
+            var answers: [Agencies.Offer] = found
+            for bid in bids {
+                guard let i = answers.firstIndex(where: { $0.nerve == bid.nerve && $0.ownCompanyID == nil && $0.orderID == nil }),
+                      let offer = e.agencyOffer(companyID: id, brief: brief, bid: bid, slot: answers[i].id) else { continue }
+                answers[i] = offer
+            }
+            withAnimation(MBMotion.enter) { offers = answers }
+        }
     }
 
     private func offerPage(_ found: [Agencies.Offer], _ m: MarketingLoad) -> some View {
@@ -258,6 +276,11 @@ struct MarketingPage: View {
     private func choose(_ o: Agencies.Offer, _ m: MarketingLoad) {
         let brief = Agencies.Brief(goal: goal, crowd: crowd, budget: m.budgets[min(budgetStep, max(0, m.budgets.count - 1))])
         let weekly: Double = o.channels.values.reduce(0, +)
+        if o.orderID != nil {
+            pending = PendingAction(title: "Pay \(m.currency.amount(o.price)) now?", message: "\(o.agency) is paid from the company account.",
+                                    button: "Pay it", alwaysAsk: true, tone: .warning, icon: "megaphone") { launch(o, brief) }
+            return
+        }
         guard m.weekRevenue > 0, weekly > m.weekRevenue * 0.25 else { launch(o, brief); return }
         pending = PendingAction(title: "Spend \(m.currency.amount(weekly)) a week on this?",
                                 message: "\(m.currency.amount(o.price)) over \(o.weeks.weeksText), from the company account.",
@@ -265,6 +288,24 @@ struct MarketingPage: View {
     }
 
     private func launch(_ o: Agencies.Offer, _ brief: Agencies.Brief) {
+        guard let order = o.orderID else { start(o, brief); return }
+        guard var trial = store.engine else { return }
+        if case .refused(let why) = trial.launchCampaign(companyID: companyID, brief: brief, offer: o) {
+            MBHaptics.play(.refuse)
+            store.show(why, tone: "warn")
+            return
+        }
+        Task {
+            if let why = await PlayerMarketGateway.shared.acceptAgencyBid(store: store, orderID: order) {
+                MBHaptics.play(.refuse)
+                store.show(why, tone: "warn")
+                return
+            }
+            start(o, brief)
+        }
+    }
+
+    private func start(_ o: Agencies.Offer, _ brief: Agencies.Brief) {
         let id: Int = companyID
         let res = store.act { $0.launchCampaign(companyID: id, brief: brief, offer: o) }
         if case .refused(let why)? = res {

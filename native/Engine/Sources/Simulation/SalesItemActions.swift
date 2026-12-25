@@ -39,6 +39,24 @@ public extension GameEngine {
         return result
     }
 
+    func itemSource(companyID: Int, itemID: String) -> ItemSource? {
+        guard var source = LocalGoods.source(state, companyID: companyID, itemID: itemID, data: data) else { return nil }
+        source.usualIsImport = SupplierBook.contracts(state, companyID: companyID).filter { source.goods.contains($0.good) }
+            .allSatisfy { $0.sellerID.map(state.supplierIsFiller) == true }
+        return source
+    }
+
+    @discardableResult
+    mutating func setItemLocal(companyID: Int, itemID: String, local: Bool) -> SettingResult {
+        let data = self.data
+        return applySetting(refuse: { s in
+            if let why = SalesItems.refusal(s, companyID: companyID, itemID: itemID, data: data) { return why }
+            return LocalGoods.source(s, companyID: companyID, itemID: itemID, data: data) == nil ? "Nothing in this item can be bought nearby." : nil
+        }, probe: { $0.companySnapshot(companyID) }) { s, d, _ in
+            LocalGoods.setLocal(&s, companyID: companyID, itemID: itemID, local, data: d)
+        }
+    }
+
     @discardableResult
     mutating func setItemDiscount(companyID: Int, itemID: String, percent: Double, weeks: Int) -> SettingResult {
         let data = self.data

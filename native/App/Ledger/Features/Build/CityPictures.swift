@@ -9,7 +9,7 @@ struct ArtSlot: Sendable {
 }
 
 enum CityMapPictures {
-    static func art(_ read: CityPlaceRead, slot: ArtSlot, engine: GameEngine, composer: BuildingComposer? = .bundled) -> ArtShape? {
+    static func art(_ read: CityPlaceRead, slot: ArtSlot, engine: GameEngine, composer: BuildingComposer? = .bundled, flips: [String: Double] = [:]) -> ArtShape? {
         let country: String = String(read.id.split(separator: ".").first ?? "")
         let record = read.status == .mine ? engine.state.cityRecord(placeID: read.id) : nil
         var floors: Int = max(read.place.floors, 1)
@@ -19,9 +19,14 @@ enum CityMapPictures {
                 return engine.buildProjectProgress(onPlot: ref).flatMap { index.site(progress: $0) }.map { index.shape($0, side: slot.side) }
             }
             if let built = engine.buildBuilding(ref.id) { floors = built.floors }
+            if let looked = PlaceLooks.art(engine, ref: ref, country: country, side: slot.side) { return looked }
         }
         guard let composer, read.place.floorM2 > 0 || record != nil else { return nil }
-        if read.place.kind == .house { return composer.home(country: country, floorM2: read.place.floorM2, side: slot.side) }
+        if read.place.kind == .house {
+            var home: ArtShape? = composer.home(country: country, floorM2: read.place.floorM2, side: slot.side)
+            home?.wear = flips[read.id] ?? 0
+            return home
+        }
         let chosen: String? = record.flatMap { engine.buildStyle(of: $0.ref)?.style }
         let working: String? = read.place.kind == .warehouse ? "wholesale" : read.place.kind == .farm ? "farm" : nil
         let trade: String? = read.status == .free ? working : read.holder?.trade ?? working

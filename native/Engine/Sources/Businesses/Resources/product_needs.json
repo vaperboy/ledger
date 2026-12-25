@@ -1389,6 +1389,737 @@
     ],
     "roles": []
    }
+  ],
+  "pharmacy": [
+   {
+    "w": [
+     "vaccin",
+     "screening"
+    ],
+    "eq": [
+     "dispense"
+    ],
+    "roles": [
+     "pharmacist"
+    ]
+   },
+   {
+    "w": [
+     "prescription"
+    ],
+    "eq": [
+     "dispense",
+     "fridge"
+    ],
+    "roles": [
+     "pharmacist"
+    ]
+   },
+   {
+    "w": [
+     "skincare",
+     "derm"
+    ],
+    "eq": [
+     "disp"
+    ],
+    "roles": []
+   }
+  ],
+  "optician": [
+   {
+    "w": [
+     "contact"
+    ],
+    "eq": [
+     "eyetest"
+    ],
+    "roles": [
+     "optician"
+    ]
+   },
+   {
+    "w": [
+     "glasses",
+     "lens",
+     "frame"
+    ],
+    "eq": [
+     "edger",
+     "show"
+    ],
+    "roles": [
+     "optician"
+    ]
+   },
+   {
+    "w": [
+     "sunglass"
+    ],
+    "eq": [
+     "show"
+    ],
+    "roles": [
+     "cashier"
+    ]
+   }
+  ],
+  "vet": [
+   {
+    "w": [
+     "x-ray",
+     "ultrasound"
+    ],
+    "eq": [
+     "xray"
+    ],
+    "roles": [
+     "vet"
+    ]
+   },
+   {
+    "w": [
+     "surgery",
+     "neuter",
+     "dental"
+    ],
+    "eq": [
+     "surgery",
+     "kennel"
+    ],
+    "roles": [
+     "vet",
+     "vetnurse"
+    ]
+   },
+   {
+    "w": [
+     "diet",
+     "medicine"
+    ],
+    "eq": [],
+    "roles": [
+     "vetnurse"
+    ]
+   }
+  ],
+  "nursery": [
+   {
+    "w": [
+     "lunch",
+     "meal"
+    ],
+    "eq": [
+     "kitch"
+    ],
+    "roles": [
+     "cook"
+    ]
+   },
+   {
+    "w": [
+     "infant",
+     "baby"
+    ],
+    "eq": [
+     "play"
+    ],
+    "roles": [
+     "preschool"
+    ]
+   },
+   {
+    "w": [
+     "camp"
+    ],
+    "eq": [
+     "outdoor"
+    ],
+    "roles": [
+     "childcare"
+    ]
+   }
+  ],
+  "carehome": [
+   {
+    "w": [
+     "dementia"
+    ],
+    "eq": [
+     "beds"
+    ],
+    "roles": [
+     "nurse"
+    ]
+   },
+   {
+    "w": [
+     "physio",
+     "therapy"
+    ],
+    "eq": [
+     "hoist"
+    ],
+    "roles": [
+     "careassist"
+    ]
+   },
+   {
+    "w": [
+     "day care",
+     "lunch"
+    ],
+    "eq": [
+     "kitch"
+    ],
+    "roles": [
+     "cook"
+    ]
+   }
+  ],
+  "florist": [
+   {
+    "w": [
+     "wedding",
+     "funeral",
+     "arrangement"
+    ],
+    "eq": [
+     "fbench"
+    ],
+    "roles": [
+     "florist"
+    ]
+   },
+   {
+    "w": [
+     "delivery"
+    ],
+    "eq": [
+     "van"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "bouquet",
+     "stem"
+    ],
+    "eq": [
+     "cold"
+    ],
+    "roles": [
+     "florist"
+    ]
+   }
+  ],
+  "butcher": [
+   {
+    "w": [
+     "fish",
+     "shellfish"
+    ],
+    "eq": [
+     "counter",
+     "cold"
+    ],
+    "roles": [
+     "butcher"
+    ]
+   },
+   {
+    "w": [
+     "sausage",
+     "mince"
+    ],
+    "eq": [
+     "mincer"
+    ],
+    "roles": [
+     "butcher"
+    ]
+   },
+   {
+    "w": [
+     "platter",
+     "ready"
+    ],
+    "eq": [
+     "cold"
+    ],
+    "roles": [
+     "butcher"
+    ]
+   }
+  ],
+  "bookshop": [
+   {
+    "w": [
+     "coffee",
+     "cake"
+    ],
+    "eq": [
+     "nook"
+    ],
+    "roles": [
+     "cashier"
+    ]
+   },
+   {
+    "w": [
+     "signed",
+     "art edition"
+    ],
+    "eq": [
+     "bookcase"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "school",
+     "study"
+    ],
+    "eq": [
+     "pos"
+    ],
+    "roles": []
+   }
+  ],
+  "jeweller": [
+   {
+    "w": [
+     "repair",
+     "engrav",
+     "custom"
+    ],
+    "eq": [
+     "gbench"
+    ],
+    "roles": [
+     "goldsmith"
+    ]
+   },
+   {
+    "w": [
+     "diamond",
+     "gold",
+     "watch"
+    ],
+    "eq": [
+     "showcase",
+     "vault"
+    ],
+    "roles": []
+   },
+   {
+    "w": [
+     "ring"
+    ],
+    "eq": [
+     "gbench"
+    ],
+    "roles": [
+     "goldsmith"
+    ]
+   }
+  ],
+  "bikeshop": [
+   {
+    "w": [
+     "service",
+     "puncture",
+     "repair",
+     "waxing",
+     "tyre"
+    ],
+    "eq": [
+     "stand",
+     "tools"
+    ],
+    "roles": [
+     "mech"
+    ]
+   },
+   {
+    "w": [
+     "electric"
+    ],
+    "eq": [
+     "stand"
+    ],
+    "roles": [
+     "mech"
+    ]
+   },
+   {
+    "w": [
+     "refurbished"
+    ],
+    "eq": [
+     "tools"
+    ],
+    "roles": [
+     "mech"
+    ]
+   }
+  ],
+  "phonerepair": [
+   {
+    "w": [
+     "water",
+     "data",
+     "board"
+    ],
+    "eq": [
+     "micro"
+    ],
+    "roles": [
+     "tech"
+    ]
+   },
+   {
+    "w": [
+     "screen",
+     "battery",
+     "port"
+    ],
+    "eq": [
+     "micro",
+     "tools"
+    ],
+    "roles": [
+     "tech"
+    ]
+   },
+   {
+    "w": [
+     "accessor"
+    ],
+    "eq": [
+     "show"
+    ],
+    "roles": []
+   }
+  ],
+  "pub": [
+   {
+    "w": [
+     "beer",
+     "draught",
+     "cider"
+    ],
+    "eq": [
+     "tap"
+    ],
+    "roles": [
+     "bartender"
+    ]
+   },
+   {
+    "w": [
+     "burger",
+     "plate",
+     "food"
+    ],
+    "eq": [],
+    "roles": [
+     "cook"
+    ]
+   },
+   {
+    "w": [
+     "spirit",
+     "cocktail",
+     "wine"
+    ],
+    "eq": [
+     "bar",
+     "glass"
+    ],
+    "roles": [
+     "bartender"
+    ]
+   }
+  ],
+  "icecream": [
+   {
+    "w": [
+     "waffle",
+     "crepe"
+    ],
+    "eq": [],
+    "roles": [
+     "barista"
+    ]
+   },
+   {
+    "w": [
+     "scoop",
+     "gelato",
+     "sundae"
+    ],
+    "eq": [
+     "scoop",
+     "icem"
+    ],
+    "roles": [
+     "barista"
+    ]
+   },
+   {
+    "w": [
+     "soft"
+    ],
+    "eq": [
+     "icem"
+    ],
+    "roles": []
+   }
+  ],
+  "cinema": [
+   {
+    "w": [
+     "popcorn",
+     "drink",
+     "sweet",
+     "snack"
+    ],
+    "eq": [
+     "snack"
+    ],
+    "roles": [
+     "cashier"
+    ]
+   },
+   {
+    "w": [
+     "premium",
+     "private"
+    ],
+    "eq": [
+     "cseat"
+    ],
+    "roles": [
+     "usher"
+    ]
+   },
+   {
+    "w": [
+     "film",
+     "ticket"
+    ],
+    "eq": [
+     "screen",
+     "ticket"
+    ],
+    "roles": [
+     "av"
+    ]
+   }
+  ],
+  "theatre": [
+   {
+    "w": [
+     "drink",
+     "bar"
+    ],
+    "eq": [],
+    "roles": [
+     "cashier"
+    ]
+   },
+   {
+    "w": [
+     "programme"
+    ],
+    "eq": [],
+    "roles": [
+     "usher"
+    ]
+   },
+   {
+    "w": [
+     "ticket",
+     "subscription",
+     "rental"
+    ],
+    "eq": [
+     "stage",
+     "light"
+    ],
+    "roles": [
+     "performer",
+     "av"
+    ]
+   }
+  ],
+  "recycling": [
+   {
+    "w": [
+     "cardboard",
+     "paper",
+     "glass",
+     "metal"
+    ],
+    "eq": [
+     "truck",
+     "baler"
+    ],
+    "roles": [
+     "truckd",
+     "labour"
+    ]
+   },
+   {
+    "w": [
+     "mixed",
+     "electrical",
+     "construction"
+    ],
+    "eq": [
+     "truck",
+     "sort"
+    ],
+    "roles": [
+     "truckd",
+     "labour"
+    ]
+   },
+   {
+    "w": [
+     "shredding",
+     "audit"
+    ],
+    "eq": [
+     "sw"
+    ],
+    "roles": [
+     "sales"
+    ]
+   }
+  ],
+  "moving": [
+   {
+    "w": [
+     "office",
+     "family",
+     "large",
+     "heavy",
+     "piano"
+    ],
+    "eq": [
+     "van",
+     "truck"
+    ],
+    "roles": [
+     "mover",
+     "truckd"
+    ]
+   },
+   {
+    "w": [
+     "packing",
+     "storage"
+    ],
+    "eq": [
+     "dolly"
+    ],
+    "roles": [
+     "mover"
+    ]
+   },
+   {
+    "w": [
+     "cleaning",
+     "clearance"
+    ],
+    "eq": [],
+    "roles": [
+     "mover"
+    ]
+   }
+  ],
+  "solar": [
+   {
+    "w": [
+     "battery",
+     "wallbox",
+     "inverter"
+    ],
+    "eq": [
+     "tools",
+     "van"
+    ],
+    "roles": [
+     "elec"
+    ]
+   },
+   {
+    "w": [
+     "solar",
+     "rooftop",
+     "panel"
+    ],
+    "eq": [
+     "scaf",
+     "van"
+    ],
+    "roles": [
+     "elec",
+     "helper"
+    ]
+   },
+   {
+    "w": [
+     "monitoring",
+     "survey"
+    ],
+    "eq": [
+     "sw"
+    ],
+    "roles": [
+     "elec"
+    ]
+   }
+  ],
+  "printer": [
+   {
+    "w": [
+     "design"
+    ],
+    "eq": [],
+    "roles": [
+     "designer"
+    ]
+   },
+   {
+    "w": [
+     "poster",
+     "sign",
+     "banner"
+    ],
+    "eq": [
+     "plot"
+    ],
+    "roles": [
+     "operator"
+    ]
+   },
+   {
+    "w": [
+     "brochure",
+     "card",
+     "flyer"
+    ],
+    "eq": [
+     "dpress",
+     "cutter"
+    ],
+    "roles": [
+     "operator"
+    ]
+   }
   ]
  }
 }

@@ -65,7 +65,7 @@ public enum Cover {
 
     static func family(_ co: Company, _ catalog: TradeCatalog) -> String { catalog[co.type]?.family ?? "" }
 
-    static let shopfrontServices: Set<String> = ["laundry", "barber", "physio", "travel", "insbroker", "finbroker", "pets", "carrepair", "dental", "gamestudio", "security"]
+    static let shopfrontServices: Set<String> = ["laundry", "barber", "physio", "optician", "vet", "travel", "insbroker", "finbroker", "pets", "carrepair", "dental", "gamestudio", "security"]
 
     public static func offered(_ kind: CoverKind, _ co: Company, _ s: GameState, data: GameData) -> Bool {
         if isOn(co, kind) { return true }

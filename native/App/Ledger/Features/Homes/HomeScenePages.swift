@@ -11,6 +11,9 @@ struct HomeCarsOverlay: View {
         GeometryReader { (geo: GeometryProxy) in
             ZStack(alignment: .topLeading) {
                 ForEach(boxes) { (box: HomeCarBox) in
+                    MBFloorShadow(corners: box.shadow.map { (c: [Double]) in CGPoint(x: geo.size.width * c[0], y: geo.size.height * c[1]) }, softness: geo.size.width * box.shadowBlur)
+                }
+                ForEach(boxes) { (box: HomeCarBox) in
                     let frame = CGSize(width: geo.size.width * box.width, height: geo.size.height * box.height)
                     ArtImage(source: HomePictures.car(styles[box.index]), size: frame, contentMode: .fit, shape: .rounded(0)) { Color.clear }
                         .offset(x: geo.size.width * box.x, y: geo.size.height * box.y)
@@ -23,6 +26,7 @@ struct HomeCarsOverlay: View {
 struct HomeCarRow: View {
     let cars: [HomeCar]
     static let pointsPerMetre: Double = 18
+    @ScaledMetric(relativeTo: .caption) private var textWidth: CGFloat = 112
 
     var body: some View {
         MBHScroll {
@@ -35,6 +39,8 @@ struct HomeCarRow: View {
                     Text(car.title).mbText(.caption, color: MB.ink)
                     Text(car.onDrive ? "On the drive" : "In the garage").mbText(.caption, color: MB.inkSoft)
                 }
+                .multilineTextAlignment(.center)
+                .frame(width: max(width, min(textWidth, 240)))
                 .accessibilityElement(children: .combine)
             }
         }
@@ -99,7 +105,8 @@ struct HomeChoiceCard<Picture: View>: View {
     let action: () -> Void
     @ViewBuilder var picture: () -> Picture
     @Environment(\.mbPalette) private var palette
-    @ScaledMetric(relativeTo: .caption) private var width: CGFloat = 112
+    @ScaledMetric(relativeTo: .caption) private var scaledWidth: CGFloat = 112
+    private var width: CGFloat { min(scaledWidth, 220) }
 
     var body: some View {
         Button(action: action) {
@@ -180,6 +187,7 @@ struct HomeGarageScenePage: View {
     @State private var blocked: String?
     @State private var pending: PendingAction?
     @State private var allCars = false
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         let key: String = homeKey
@@ -240,9 +248,10 @@ struct HomeGarageScenePage: View {
         if read.rows.isEmpty {
             MBEmptyState.nothingYet(title: "No cars yet", actionTitle: "Open Marketplace") { store.openApp(.marketplace) }
         }
+        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xs)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
         VStack(spacing: 0) {
             ForEach(read.rows) { (row: HomeGarageRow) in
-                HStack(spacing: MB.Space.s) {
+                layout {
                     HomeCarPicture(style: row.car.style, onDrive: true)
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(row.car.title).mbText(.name, color: MB.ink)

@@ -99,7 +99,7 @@ struct CompanySetupScreen: View {
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .task(id: store.revision) { build() }
-        .mbSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } }), detent: .fit) {
+        .mbSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } }), detent: .page) {
             if let id = signing { DocumentSignSheet(companyID: company.id, documentID: id) { signing = nil }.presentationBackground(.clear) }
         }
     }
@@ -144,7 +144,7 @@ struct CompanySetupScreen: View {
 
     private func heading(_ s: SetupChecklistSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text("\(s.done) of \(s.total) done").mbText(.momentTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+            Text("\(s.done) of \(s.total) done").mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
             if s.isFresh {
                 Text("\(company.name) is founded. These come before opening.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
