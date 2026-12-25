@@ -66,6 +66,7 @@ insert into reset_kept values
   ('private.store_pass_rewards'),
   ('private.store_price_overrides'),
   ('private.store_rarity_prices'),
+  ('private.purchase_claims'),
   ('private.store_regions'),
   ('private.store_retired'),
   ('private.store_seasons'),
