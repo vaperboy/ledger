@@ -30,6 +30,19 @@ final class PlayerMarketServerGoodsTests: XCTestCase {
         XCTAssertEqual(e.marketListingRow(id)?.daysLeft, 28)
     }
 
+    func testAnotherPlayersListingKeepsItsRealDaysHoweverOftenYouPressNextDay() throws {
+        var e = try engine()
+        e.mirrorServerGoods([listing("a1", days: 2)])
+        let id = try XCTUnwrap(e.localListingID(forServer: "a1"))
+        for _ in 0..<9 {
+            _ = e.nextDay()
+            XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+        }
+        let row = try XCTUnwrap(e.marketListingRow(id))
+        XCTAssertEqual(row.daysLeft, 2)
+        XCTAssertEqual(row.realDaysLeft, 2)
+    }
+
     func testTheOneGoodsMarketStepKeepsTheServerListingsItDoesNotRemove() throws {
         var e = try engine()
         let salmon = ServerGoodsListing(serverID: "keep", sellerName: "Kari Nord", mine: false, countryCode: "NO", good: "salmon", quantity: 10, unitPrice: 50, daysLeft: 9)

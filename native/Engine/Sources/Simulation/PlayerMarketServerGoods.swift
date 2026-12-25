@@ -39,6 +39,9 @@ struct ServerGoodsMirror: Codable, Equatable {
     var approved: [Int] = []
     var appliedTrades: [String] = []
     var places: [String: Int]?
+    var realDaysLeft: [String: Int]?
+
+    static let neverOnTheOwnClock = 10_000
 }
 
 extension GameState {
@@ -94,12 +97,14 @@ public extension GameEngine {
             let goneLocal = Set(goneIDs.values)
             world.market.listings.removeAll { goneLocal.contains($0.id) }
             for key in goneIDs.keys { mirror.localIDs[key] = nil }
+            var realDays: [String: Int] = [:]
+            for item in listings { if let local = mirror.localIDs[item.serverID] { realDays[String(local)] = item.daysLeft } }
             s.removeShadowStock(sellers: mirror.shadowSellers)
             for name in mirror.shadowSellers { world.computerCash[name] = nil }
             var shadowSellers: [String] = []
             for item in listings where item.quantity > 0 && item.unitPrice > 0 && !item.mine {
                 let seller: OwnerRef = item.mine ? s.playerOwner : .player(item.sellerName)
-                let expires = today + max(1, item.daysLeft)
+                let expires = today + ServerGoodsMirror.neverOnTheOwnClock
                 let good = GoodID(rawValue: item.good)
                 if let local = mirror.localIDs[item.serverID], let index = world.market.listingIndex(local) {
                     world.market.listings[index].quantity = item.quantity
@@ -110,12 +115,14 @@ public extension GameEngine {
                                                                 unitPrice: item.unitPrice, today: today, expiresOnDay: expires)
                     mirror.localIDs[item.serverID] = local
                 }
+                if let local = mirror.localIDs[item.serverID] { realDays[String(local)] = item.daysLeft }
                 if !item.mine {
                     s.addShadowStock(owner: seller, good: good, quantity: item.quantity, unitPrice: item.unitPrice, countryCode: item.countryCode)
                     if !shadowSellers.contains(item.sellerName) { shadowSellers.append(item.sellerName) }
                 }
             }
             mirror.shadowSellers = shadowSellers
+            mirror.realDaysLeft = realDays.isEmpty ? nil : realDays
             s.serverGoodsMirror = mirror
             s.takeDownMirroredGoodsListings(world: &world)
             mirror = s.serverGoodsMirror
