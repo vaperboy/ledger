@@ -33,7 +33,9 @@ enum DecisionPage {
 
 struct OfferChoice: Equatable {
     static let no = "No thanks"
-    static let warning = "Gone when you press Next day"
+    static func warning(daysLeft: Int?) -> String {
+        daysLeft.map { (days: Int) -> String in DayOffer.endWords(daysLeft: days) } ?? "Open until you answer"
+    }
 
     var yes: String
     var figureLabel: String?
@@ -83,7 +85,7 @@ struct DecisionPopupCard: View {
     }
 
     private var laterButton: some View {
-        Button("Later") { store.postponeDecision(item) }
+        Button("Decide later") { store.postponeDecision(item) }
             .buttonStyle(MBQuietButtonStyle(textOnly: true))
             .frame(minHeight: MB.Space.touch)
             .accessibilityIdentifier("popup-close")
@@ -93,8 +95,9 @@ struct DecisionPopupCard: View {
         switch item {
         case .offer:
             if let e = store.engine, let offer = e.dayOffer {
-                offerPage(offer, currency: e.state.company(offer.companyID).map { e.context.currency($0.countryCode, e.state) } ?? e.homeCurrency)
+                offerPage(offer, currency: e.offerCurrency(offer))
                     .mbSheetTitle(offer.title)
+                laterButton
             }
         case .message(let id):
             if let e = store.engine, let m = e.state.messages.first(where: { (x: Message) -> Bool in x.id == id }) {
@@ -125,7 +128,7 @@ struct DecisionPopupCard: View {
                 Button { store.settleDayOffer(take: false) } label: { Text(OfferChoice.no).frame(maxWidth: .infinity) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("day-event-skip")
-                Text(OfferChoice.warning).mbText(.caption, color: MB.inkSoft)
+                Text(OfferChoice.warning(daysLeft: store.engine?.dayOfferDaysLeft)).mbText(.caption, color: MB.inkSoft)
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("day-event-gone")
             }

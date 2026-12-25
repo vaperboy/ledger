@@ -111,6 +111,8 @@ struct FriendRaceBoard: View {
                 Text(stake.title).mbText(.momentTitle).fixedSize(horizontal: false, vertical: true)
                 Text(stake.standing).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 if stake.canJoin {
+                    Text(stake.rule).mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("board-race-stake-rule")
                     Button("Stake \(stake.stake) gold") { Task { await join() } }
                         .buttonStyle(MBSecondaryButtonStyle(size: .compact))
                         .disabled(busy)

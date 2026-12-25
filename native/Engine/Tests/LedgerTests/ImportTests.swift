@@ -12,7 +12,7 @@ final class ImportTests: XCTestCase {
         var e = try BuildTestSupport.engine()
         let market = try XCTUnwrap(e.goodsMarketQuote(timber, countryCode: "UK")).price
         let quote = try XCTUnwrap(e.importQuote(timber, quantity: 4))
-        XCTAssertEqual(quote.unitPrice, market * 1.25, accuracy: 0.01)
+        XCTAssertEqual(quote.unitPrice, GoodsMarket.landedPrice(timber, market), accuracy: 0.01)
         XCTAssertEqual(quote.days, 5)
         let cash = e.state.cash
         _ = try e.importGoods(timber, quantity: 4).get()
@@ -31,8 +31,8 @@ final class ImportTests: XCTestCase {
         _ = try e.importGoods(timber, quantity: 50).get()
         let market = try XCTUnwrap(e.goodsMarketQuote(timber, countryCode: "UK")).price
         let second = try XCTUnwrap(e.importQuote(timber, quantity: 1)).unitPrice
-        XCTAssertGreaterThan(second, first)
-        XCTAssertEqual(second, market * 1.5, accuracy: 0.01)
+        XCTAssertEqual(second, first, accuracy: 0.01)
+        XCTAssertEqual(second, GoodsMarket.landedPrice(timber, market), accuracy: 0.01)
         XCTAssertEqual(e.goodsMarketQuote(timber, countryCode: "UK")?.supply, GoodsMarket.householdDemand(timber, countryCode: "UK", countries: e.data.countries), "imports are never supply")
     }
 
@@ -124,7 +124,7 @@ final class ImportTests: XCTestCase {
         for good in goods {
             guard let quote = e.goodsMarketQuote(good, countryCode: co.countryCode),
                   let offer = e.state.supplierOfferListings(good: good, countryCode: co.countryCode, world: e.state.marketWorld).first(where: { $0.seller == MarketFiller.owner }) else { continue }
-            XCTAssertEqual(offer.unitPrice, quote.price * 1.5, accuracy: quote.price * 0.01, good.rawValue)
+            XCTAssertEqual(offer.unitPrice, GoodsMarket.landedPrice(good, quote.price), accuracy: quote.price * 0.01, good.rawValue)
             checked += 1
         }
         XCTAssertGreaterThan(checked, 0)

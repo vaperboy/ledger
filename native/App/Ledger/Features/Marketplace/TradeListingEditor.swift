@@ -120,8 +120,10 @@ struct TradeListingEditor: View {
         let count: Int = spec.maxQuantity > 1 ? min(Int(quantity ?? Double(spec.maxQuantity)), spec.maxQuantity) : 1
         let total: Double = (each * Double(count) * 100).rounded() / 100
         let fee: Double = spec.isRent ? 0 : (store.engine?.marketSaleFee(on: total) ?? 0)
-        let reason: String? = refusal ?? spec.block
+        let unreached: Bool = refusal == CityWords.unreachable
+        let reason: String? = unreached ? spec.block : refusal ?? spec.block
         return VStack(alignment: .leading, spacing: MB.Space.l) {
+            if unreached { MBEmptyState.error(title: CityWords.unreachable, retry: { refusal = nil; submit(spec, each: each, count: count) }) }
             if heading {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Color.clear
@@ -355,6 +357,10 @@ struct TradeListingEditor: View {
                 popupClose?()
                 listed()
             })
+            return
+        }
+        if case .place(let ref) = chosen, await !store.cityReachable(for: ref) {
+            refusal = CityWords.unreachable
             return
         }
         refusal = store.tradeAct("Listed.", { (e: inout GameEngine) -> MarketActionResult in

@@ -13,7 +13,7 @@ extension FeatureToursTests {
         step("inbox: back on News returns to the messages") {
             guard openPhoneApp("Inbox"), tapID("phone-tab-News", wait: 5) else { return .skip("no Inbox") }
             guard tapID("back-button", wait: 5) else { return .fail("no back on News") }
-            guard has("inbox-filter-All", wait: 4) else { return .fail("back on News left the Inbox: " + signature().text) }
+            guard has("inbox-filter-Needs you", wait: 4) else { return .fail("back on News left the Inbox: " + signature().text) }
             return .pass()
         }
         step("invest: back from a pitch form returns to the trades") {

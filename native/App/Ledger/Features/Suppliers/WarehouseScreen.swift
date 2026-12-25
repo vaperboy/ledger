@@ -26,18 +26,18 @@ struct WarehouseScreen: View {
                     if let read { savings(read, e) }
                     if let read, read.floorM2 > 0 { floorArea(read) }
                     ForEach(mine) { (s: WarehouseSpaceWire) in space(s, e) }
-                    if let board, !board.places.isEmpty {
+                    if deals.problem != .missing, let board, !board.places.isEmpty {
                         NavigationLink { WarehouseRentOutScreen(countryCode: code) } label: { Text(mine.isEmpty ? "Rent out space" : "Change the rent").frame(maxWidth: .infinity) }
                             .buttonStyle(MBSecondaryButtonStyle(size: .large))
                             .accessibilityIdentifier("warehouse-rent-out")
                     }
-                    if !others.isEmpty {
+                    if deals.problem != .missing, !others.isEmpty {
                         Text("Rent space from others").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
                         MBRowStack {
                             ForEach(others) { (s: WarehouseSpaceWire) in offer(s, e) }
                         }
                     }
-                    if deals.unavailable { DeliveryUnavailable() }
+                    if let problem = deals.problem, problem != .missing { DeliveryUnavailable(problem: problem) { Task { await load() } } }
                 }
                 .padding(.horizontal, MB.Space.page)
                 .padding(.bottom, MB.Space.l)
@@ -52,7 +52,7 @@ struct WarehouseScreen: View {
         let cur: Currency = DeliveryMoney.home(e)
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text(r.active ? "Saves your companies every game month" : "A warehouse at the harbour would save every game month").mbText(.body, color: MB.ink)
-            Text(DeliveryMoney.text(r.weeklySaving * 52 / 12, cur)).mbText(.bigFigure, color: MB.gain).lineLimit(1).minimumScaleFactor(0.6)
+            Text(DeliveryMoney.monthly(r.weeklySaving, cur)).mbText(.bigFigure, color: MB.gain).lineLimit(1).minimumScaleFactor(0.6)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("warehouse-saving")
@@ -62,13 +62,13 @@ struct WarehouseScreen: View {
             MBRowStack {
                 ForEach(r.savers) { (s: WarehouseSaverRead) in
                     MBRow(title: s.name, subtitle: "Cheaper imports of \(s.goods.joined(separator: ", "))", leading: { logo(s.companyID, e) }, trailing: {
-                        Text(DeliveryMoney.text(s.weeklySaving * 52 / 12, cur)).mbText(.rowFigure, color: MB.ink)
+                        Text(DeliveryMoney.monthly(s.weeklySaving, cur)).mbText(.rowFigure, color: MB.ink)
                     })
                 }
             }
         }
         if r.weeklyUpkeep > 0 {
-            Text("Upkeep \(DeliveryMoney.text(r.weeklyUpkeep * 52 / 12, cur)) a game month").mbText(.caption, color: MB.inkSoft)
+            Text("Upkeep \(DeliveryMoney.monthly(r.weeklyUpkeep, cur)) a game month").mbText(.caption, color: MB.inkSoft)
         }
     }
 
@@ -172,7 +172,7 @@ struct WarehouseRentOutScreen: View {
                     MBConfirmButton(title: "Offer space", doneTitle: "Offered", identifier: "warehouse-offer") { offer(place ?? board.places.first?.placeID) }
                         .direct()
                 } else {
-                    DeliveryUnavailable()
+                    DeliveryUnavailable(problem: deals.problem)
                 }
             }
             .padding(.horizontal, MB.Space.page)

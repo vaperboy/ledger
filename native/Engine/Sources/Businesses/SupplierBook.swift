@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Countries
 
 public struct SupplierContract: Equatable, Identifiable, Sendable {
     public enum Source: Equatable, Sendable {
@@ -30,10 +31,18 @@ public struct SupplierContract: Equatable, Identifiable, Sendable {
     init(_ j: JSONValue) {
         id = j["id"].int; companyID = j["b"].int; good = GoodID(rawValue: j["g"].string)
         source = j["k"].string == "own" ? .ownProduction : .seller(j["o"].string)
-        sellerName = j["o"].string.hasPrefix("cp-") && j["k"].string != "own" ? ComputerLandlords.governmentImportsName : j["nm"].string; unitPrice = j["p"].double; unitsPerWeek = j["u"].int
+        let seller = j["o"].string
+        sellerName = seller.hasPrefix("cp-") && j["k"].string != "own" ? SupplierContract.tradeName(seller, good: GoodID(rawValue: j["g"].string)) ?? j["nm"].string : j["nm"].string
+        unitPrice = j["p"].double; unitsPerWeek = j["u"].int
         startWeek = j["w0"].int; endWeek = j["w1"].int
         lastDeliveryWeek = j["lw"].int; delivered = j["dl"].int; spent = j["sp"].double; saved = j["sv"].double
         noticeEndWeek = j["ne"].int
+    }
+
+    private static let countries = try? CountryBook.bundled()
+
+    private static func tradeName(_ seller: String, good: GoodID) -> String? {
+        countries.map { ComputerLandlords.supplierName(.player(seller), good: good, countries: $0) }
     }
 
     public init(id: Int, companyID: Int, good: GoodID, source: Source, sellerName: String, unitPrice: Double, unitsPerWeek: Int, startWeek: Int, endWeek: Int) {
@@ -127,6 +136,20 @@ public enum SupplierBook {
 
     public static func hasSupplier(_ s: GameState, companyID: Int, good: GoodID) -> Bool {
         contracts(s).contains { $0.companyID == companyID && $0.good == good }
+    }
+
+    public static func noteDelivery(_ s: inout GameState, _ c: SupplierContract, units: Int) {
+        guard let id = c.sellerID else { return }
+        let week = s.week
+        let clients = clients(s, sellerID: id)
+        updateStanding(&s, sellerID: id) {
+            $0.weeksDelivered += 1
+            $0.record(week: week, onTime: true)
+            $0.unitsDelivered += units
+            if $0.firstClientWeek == 0 { $0.firstClientWeek = week }
+            if c.unitsPerWeek > $0.biggestOrder { $0.biggestOrder = c.unitsPerWeek; $0.biggestOrderWeek = week; $0.biggestOrderClientID = c.companyID }
+            if clients > $0.peakClients { $0.peakClients = clients; $0.peakClientsWeek = week }
+        }
     }
 
     public static func standing(_ s: GameState, sellerID: String) -> SupplierStanding {

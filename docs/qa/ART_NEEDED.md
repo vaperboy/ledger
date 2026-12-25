@@ -352,3 +352,25 @@ Not repaired or not fully repaired, needs a new drawing:
 | `rank.merchant` | Triangle under the scarf, x 244-276, y 432-484 | 1063 |
 | `ev.neon.glowstickvest` | Pink sticks cut out; the see-through parts are filled dark, the sticks are still missing | 248 |
 Repaired by filling from the neighbouring pixels: `astronaut` (39), `ev.alpine.retroskisuit` (119), `ev.garden.gardenpartyshirt` (11), `ev.harvest.stallholdersapron` (52), `ev.jungle.vinegreenutilityvest` (14), `ev.neon.lasertux` (730, thin piping lines), `ev.space.lunarwalkersuit` (63), `ev.winter.snowflakeknit` (5), `s1.clerkvest` (6), `s2.sprout` (73), `s3.finisher` (12), `sunlinen` (14).
+
+## MAISON covers (25 Dec, build 75 screenshots 235 to 238)
+
+Files go in `native/App/Ledger/Resources/Content/art/`, replacing the file of the same name. Portrait, the whole subject inside the middle 70 percent of the width, no real brand marks. Until a picture is large enough the app shows it small and whole instead of stretching it.
+
+| File | Shows | Pixels |
+|---|---|---|
+| `luxury.j5.jpg` | A made-up airliner-size private jet, whole, to match "An airliner fitted out as a home" (first) | 1200 x 1700 |
+| `luxury.h2.jpg` | The dearest home (first) | 1200 x 1700 |
+| `luxury.j1.jpg`, `luxury.h3.webp` | Cheapest jet, cheapest home | 1200 x 1700 |
+| `luxury.c6.webp`, `luxury.c15.webp` | Dearest and cheapest car | 1200 x 1700 |
+| `luxury.w8.jpg`, `luxury.w2.webp` | Dearest and cheapest watch or jewel | 1200 x 1700 |
+| `luxury.a5.jpg`, `luxury.a1.jpg` | Dearest and cheapest art | 1200 x 1700 |
+| `luxury.y3.webp`, `luxury.y1.webp` | Dearest and cheapest yacht | 1200 x 1700 |
+| `luxury.e2.webp`, `luxury.e4.jpg` | Dearest and cheapest estate | 1200 x 1700 |
+| `luxury.e1.jpg`, `e3`, `e5`, `h1`, `h4`, `j3`, `w5` | The other 384 pixel pictures | 1000 wide or more |
+
+## AirStay listing photos (25 Dec)
+
+| File | Shows | Pixels | Today |
+|---|---|---|---|
+| `premises.<kind>-<band>.<n>.jpg` (all 92) | The same room or unit, sharper | 1200 x 760 | 512 x 288, about 2.3 times stretched on a card |

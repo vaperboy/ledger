@@ -16,6 +16,8 @@ struct BoardChanges: Decodable, Equatable, Sendable {
     var tradingResult: [String: Int] = [:]
     var weekProfit: [String: Int]? = nil
     var mine: Double? = nil
+    var weeksLeft: Int? = nil
+    var daysLeft: Int? = nil
 }
 
 extension SupabaseOnlineService {

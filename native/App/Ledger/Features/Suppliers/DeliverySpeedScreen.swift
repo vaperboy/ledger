@@ -14,7 +14,7 @@ struct DeliverySpeedScreen: View {
 
     var body: some View {
         let id = GoodID(rawValue: good)
-        if let e = store.engine, let co = e.state.company(companyID), let profile = e.supplierProfile(sellerID: sellerID),
+        if let e = store.engine, let co = e.state.company(companyID), let profile = e.supplierProfile(sellerID: sellerID, good: id),
            let row = e.supplierGoods(companyID: companyID).first(where: { (r: SupplierGoodRow) -> Bool in r.good == id }) {
             let options: [DeliveryOptionRead] = e.deliveryOptions(companyID: companyID, good: id, sellerID: sellerID)
             let selected: DeliveryOptionRead? = options.first { (o: DeliveryOptionRead) -> Bool in o.speed == picked } ?? options.first { (o: DeliveryOptionRead) -> Bool in o.chosen }

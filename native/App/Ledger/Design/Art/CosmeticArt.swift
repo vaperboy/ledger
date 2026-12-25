@@ -29,8 +29,10 @@ enum CosmeticArt {
         book.lock.lock()
         if let hit = book.stems[key] { book.lock.unlock(); return hit.isEmpty ? nil : hit }
         book.lock.unlock()
-        let art: String = SeasonRewards.item(id)?.art ?? ""
-        let found: String = candidates(category, id: id, art: art).first { ArtIndex.has($0) } ?? none
+        let item: SeasonReward? = SeasonRewards.item(id)
+        let names: [String] = candidates(category, id: id, art: item?.art ?? "")
+        let preferred: [String] = item?.kind == .screenBackground ? names.map { $0 + ".tall" } : []
+        let found: String = (preferred + names).first { ArtIndex.has($0) } ?? none
         book.lock.lock()
         book.stems[key] = found
         book.lock.unlock()
@@ -42,15 +44,19 @@ enum CosmeticArt {
     }
 
     static func tallSource(_ r: SeasonReward) -> ArtSource? {
+        tallStem(r).flatMap { ArtIndex.url($0) }.map { ArtSource.file($0) }
+    }
+
+    static func tallStem(_ r: SeasonReward) -> String? {
         let key: String = r.id
         book.lock.lock()
-        if let hit = book.tall[key] { book.lock.unlock(); return hit.isEmpty ? nil : ArtIndex.url(hit).map { ArtSource.file($0) } }
+        if let hit = book.tall[key] { book.lock.unlock(); return hit.isEmpty ? nil : hit }
         book.lock.unlock()
         let found: String = candidates(.backdrop, id: r.id, art: r.art).map { $0 + ".tall" }.first { ArtIndex.has($0) } ?? none
         book.lock.lock()
         book.tall[key] = found
         book.lock.unlock()
-        return found.isEmpty ? nil : ArtIndex.url(found).map { ArtSource.file($0) }
+        return found.isEmpty ? nil : found
     }
 
     static func has(_ r: SeasonReward) -> Bool { source(r) != nil }

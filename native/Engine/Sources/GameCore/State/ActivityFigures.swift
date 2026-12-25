@@ -49,6 +49,7 @@ public struct ActivityFigures: Equatable, Sendable {
     public func estimatedProfit(_ period: BookPeriod) -> Double { totals.profit(period) }
 
     public mutating func add(_ category: String, _ amount: Double) { totals.add(category, amount) }
+    public mutating func accrue(_ category: String, _ amount: Double) { totals.accrue(category, amount) }
     public mutating func addUnits(_ amount: Double) { units.add(amount) }
     public mutating func addCustomers(_ amount: Double) { customers.add(amount) }
 
