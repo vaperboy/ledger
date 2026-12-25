@@ -212,7 +212,7 @@ struct HomeSummary: Equatable, Sendable {
     private static func makeHeader(_ e: GameEngine, local: HomeLocal) -> HomeHeaderSummary {
         let info: PlayerLevel.Info = e.playerLevel
         return HomeHeaderSummary(
-            name: local.holder, level: info.level, levelProgress: info.progress, dateText: "\(e.homeCountry.flag) \(e.date)",
+            name: local.holder, level: info.level, levelProgress: info.progress, dateText: HomeDateSight.words(e),
             avatar: local.avatar)
     }
 

@@ -6,6 +6,12 @@ struct HomeDateSight: Equatable {
     var text: String
     var seen: Bool
 
+    static func words(_ e: GameEngine) -> String { "\(e.homeCountry.flag) \(e.date)" }
+
+    static func now(engine: GameEngine?, header: String, covered: Bool) -> HomeDateSight {
+        HomeDateSight(text: engine.map { (e: GameEngine) -> String in words(e) } ?? header, seen: !covered)
+    }
+
     func rolls(over shown: String) -> String? {
         guard !text.isEmpty, text != shown, seen || shown.isEmpty else { return nil }
         return text
@@ -21,12 +27,12 @@ struct HomeTopBar: View {
     @State private var feedback: FeedbackModel?
     @State private var rolledDate = ""
 
-    private var date: String { rolledDate.isEmpty ? header.dateText : rolledDate }
+    private var date: String { rolledDate.isEmpty ? dateSight.text : rolledDate }
 
     private var dateSight: HomeDateSight {
         let filming: Bool = store.dayCover != nil
         let reporting: Bool = store.dayReport != nil
-        return HomeDateSight(text: header.dateText, seen: !filming && !reporting)
+        return HomeDateSight.now(engine: store.engine, header: header.dateText, covered: filming || reporting)
     }
 
     private static let circle = LookTone.scrimColour.color.opacity(0.55)
@@ -82,7 +88,7 @@ struct HomeTopBar: View {
         .buttonStyle(MBPressStyle())
         .layoutPriority(1)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(header.name), level \(header.level), \(header.dateText)")
+        .accessibilityLabel("\(header.name), level \(header.level), \(dateSight.text)")
         .accessibilityHint("Opens your profile")
         .accessibilityIdentifier("home-profile")
     }
@@ -398,6 +404,7 @@ struct HomeCompaniesSection: View, Equatable {
                         if canStart { startTile }
                     }
                     .padding(.horizontal, MB.Space.page)
+                    .transaction(value: rows.map(\.id)) { (t: inout Transaction) in t.animation = nil }
                 }
                 .scrollIndicators(.hidden)
                 .padding(.horizontal, -MB.Space.page)
