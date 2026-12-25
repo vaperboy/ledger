@@ -910,3 +910,15 @@ Seen on the simulator in the builds after 10b23d4c4 (candidate 1269ab0b0 and nex
 - Owner decisions: one headline with the cause on the day report and a button to the page that caused it; a short stamp when a choice from the last week paid off; a countdown to payback on the store's page and on Home.
 - Built in the engine with tests (DayPayoffTests); the screens are written but not compiled and not seen.
 - Not covered: opening hours (the game has none), stores and first places opened before this version (no opening cost was kept), stores opened by an event choice.
+## 25 Dec: no way back and wrong Back, area shell (branch claude/w-o-nav-shell; parses, app not compiled, tests not run, in no build)
+- Company > Team or Sales: Back and swipe return to the segment they were opened from (Today or Manage), not to Home.
+- Software row: Software opens on top of the company, so Back returns to the company.
+- Inbox message and grouped-message buttons close the sheet first, then open their page.
+- Group lists (Companies, Who owns what, Results and the other Group pages) stay under the company opened from them.
+- Assistant manager Hire closes its sheet and opens the hiring talk.
+- New company: swipe-back on a later step goes back one step.
+- Manager page: swipe-back on a sub-page returns to its front page.
+- A link to a section of the company already open switches to that section on the same page.
+- Tapping the Group or Map tab again returns to its front page.
+- Switching company keeps the section you were on.
+- VoiceOver escape on a pushed page goes back one page instead of switching tab.
