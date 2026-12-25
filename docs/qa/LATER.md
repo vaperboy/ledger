@@ -72,3 +72,7 @@ Written by the builders as they went. Each line is a small feature to build full
 - Area factors: power need (AreaEnvironment.weeklyPower) is not charged; needs a rule against double charging the existing energy bill.
 - Area reputation: fair rent (rentPoints) is in the tuning but not counted.
 - Weather: rain +8% cafés / -10% kiosks shifts three balance tests; strength needs a balance pass.
+
+## Found by the tests of batch 44 (for build 77)
+- Money goals for a tiny company: a one-person tutoring or car cleaning company with no ads gets about 2 customers a week, some weeks none, yet can be asked for a "Today" money goal (`MissionPaceTests.testEveryDailyMoneyGoalOfAStarterShopIsFinishedWithinSevenPlayedDays` is red because of it). Ask for money only when the company sells most days.
+- `StoreOldSaveTests`: an old café save takes in about 25% more than the figure written down on 24 December. Players lose nothing; find which balance change did it, then decide the figure.

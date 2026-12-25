@@ -158,7 +158,7 @@ struct BoardSoleRoom: View {
     }
 
     private func ends(_ inv: JointVenture.Invite) -> String {
-        if inv.mock { return "Open until \(GameCalendar.dateString(week: inv.expires))." }
+        if inv.mock { return GameDaysWords.until(week: inv.expires) + "." }
         if let ends = inv.endsAt { return "Open until \(JVClock.text(Date(timeIntervalSince1970: ends)))." }
         return "Open for \(RealTimeWords.days(JVRules.inviteRealDays))."
     }
