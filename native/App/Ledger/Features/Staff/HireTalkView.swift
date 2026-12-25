@@ -37,6 +37,7 @@ struct HireTalkSummary: ScreenSummary {
     var sells: Bool
     var worker: Bool
     var recruits: Bool
+    var freeReplacement = false
     var ask: Double?
     var market: Double
     var yours: Double
@@ -111,7 +112,7 @@ struct HireTalkSummary: ScreenSummary {
             known.append(KnownFact(label: "References", value: a.referencesChecked ? "Checked" : "Not checked yet"))
             for line in a.trialObservations.prefix(2) { known.append(KnownFact(label: "Trial week", value: line)) }
         }
-        return HireTalkSummary(onMarket: true, name: person.name, firstName: HireWords.first(person.name), face: person.faceKey,
+        var out = HireTalkSummary(onMarket: true, name: person.name, firstName: HireWords.first(person.name), face: person.faceKey,
                                claims: CandidateClaims.line(e, person), currency: CurrencyRef(value: cur), currencyCode: code,
                                simple: simple, sells: sells, worker: worker,
                                recruits: worker && (request.companyID.flatMap { (id: Int) -> Company? in e.state.company(id) }.map(Hiring.chargesRecruitment) ?? false), ask: ask, market: market, yours: yours, counters: counters, shownOffer: shown,
@@ -119,6 +120,8 @@ struct HireTalkSummary: ScreenSummary {
                                hourlyText: talk.map { (t: HireSalaryTalk) -> String in HireWords.hourly(t.hourlyWage, cur) } ?? "",
                                lifted: talk?.liftedToMinimum ?? false, problem: problem, options: opts, known: known,
                                companyName: request.companyID.flatMap { (id: Int) -> String? in e.state.company(id)?.name } ?? "", day: e.state.day)
+        if let cid = request.companyID { out.freeReplacement = e.freeReplacements(companyID: cid, role: person.role) > 0 }
+        return out
     }
 }
 
@@ -313,7 +316,7 @@ extension MBTalkRouter {
     static func hireOfferMessage(id: String, kind: String, amount: Double, s: HireTalkSummary, draft: HireDraft, decision: MBChatOffer.Decision?) -> MBChatMessage {
         let cur: Currency = s.currency.value
         var details: [MBChatOffer.Detail] = []
-        if s.recruits { details.append(MBChatOffer.Detail(label: "One-off hiring cost", value: cur.compact(Hiring.recruitmentFee(monthlyWage: amount)))) }
+        if s.recruits { details.append(MBChatOffer.Detail(label: "One-off hiring cost", value: s.freeReplacement ? "Free replacement" : cur.compact(Hiring.recruitmentFee(monthlyWage: amount)))) }
         if let o = s.options, HireTerms.has(o, "contractType") {
             details.append(MBChatOffer.Detail(label: "Contract", value: o.contractKinds.first { (k: HireOption) -> Bool in k.id == draft.kind.rawValue }?.title ?? draft.kind.rawValue))
             if draft.pay != .usual { details.append(MBChatOffer.Detail(label: "Pay basis", value: HireTerms.basisTitle(draft.pay, o))) }

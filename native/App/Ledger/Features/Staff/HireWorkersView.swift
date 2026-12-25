@@ -380,6 +380,10 @@ struct HireWorkersView: View {
             .buttonStyle(MBPrimaryButtonStyle(size: .regular))
             .disabled(why != nil)
             .accessibilityIdentifier(method == .ad ? "hire-post-ad" : "hire-engage-agency")
+            if let weeks: Int = store.engine?.replacementGuaranteeWeeks {
+                Text("Free replacement if they leave within \(weeks) weeks").mbText(.caption, color: MB.inkSoft)
+                    .accessibilityIdentifier("hire-guarantee")
+            }
         }
         .padding(.horizontal, MB.Space.page).padding(.vertical, MB.Space.s)
         .frame(maxWidth: .infinity)

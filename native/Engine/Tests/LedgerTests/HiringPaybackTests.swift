@@ -69,6 +69,38 @@ final class HiringPaybackTests: XCTestCase {
         XCTAssertEqual(Hiring.bestValue([star, steady]).id, steady.id)
     }
 
+    private func feeForReplacingSomeoneWhoQuit(afterWeeks: Int) throws -> (first: Double, second: Double) {
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Sim", seed: 1, story: .fresh, tradeID: "barber", companyName: "Sim", tutorial: false)
+        for _ in 0..<14 { _ = e.nextDay() }
+        let id = try XCTUnwrap(e.state.companies.first).id
+        func hire() throws -> Double {
+            let cash = e.state.cash
+            XCTAssertTrue(ShopTending.hireBest(&e, companyID: id, role: "barber"))
+            return cash - e.state.cash
+        }
+        func quit() throws {
+            let worker = try XCTUnwrap(e.state.staff(ofBusiness: id).first).id
+            e.update { s, data, _ in
+                guard let i = s.companyIndex(id) else { return }
+                s[staffAt: i] = s[staffAt: i].map { var m = $0; m.hiredWeek -= afterWeeks; return m }
+                StaffRoutine.handle(&s, companyIndex: i, .quit(staffID: worker), data: data)
+                StaffRoutine.handle(&s, companyIndex: i, .leave(staffID: worker), data: data)
+            }
+            XCTAssertTrue(e.state.staff(ofBusiness: id).isEmpty)
+        }
+        let first = try hire()
+        try quit()
+        return (first, try hire())
+    }
+
+    func testSomeoneWhoQuitsEarlyIsReplacedWithoutASecondFee() throws {
+        let early = try feeForReplacingSomeoneWhoQuit(afterWeeks: 7)
+        XCTAssertGreaterThan(early.first, 0)
+        XCTAssertEqual(early.second, 0, accuracy: 0.001)
+        let late = try feeForReplacingSomeoneWhoQuit(afterWeeks: 8)
+        XCTAssertGreaterThan(late.second, 0)
+    }
+
     func testHiringAWorkerRaisesWhatTheShopCanServe() throws {
         for trade in ["cafe", "barber", "carclean", "handy"] {
             var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Sim", seed: 1, story: .fresh, tradeID: trade, companyName: "Sim", tutorial: false)
