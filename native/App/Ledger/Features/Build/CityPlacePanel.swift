@@ -76,6 +76,8 @@ struct CityPlacePanel: View {
         .accessibilityIdentifier("city-place")
     }
 
+    private var hardToStaff: Bool { store.engine?.cityStaffing(placeID: place.id)?.hard ?? false }
+
     private var seekersShown: Bool {
         choose == nil && place.status == .free && place.place.floorM2 == 0 && !(store.engine?.cityWantsHome(placeID: place.id).isEmpty ?? true)
     }
@@ -103,7 +105,7 @@ struct CityPlacePanel: View {
             } else if place.status == .free && place.place.floorM2 == 0 {
                 CityWantsHome(place: place, price: summary.currency.compact(Double(place.price)), close: close, build: open)
             } else {
-                Button(place.status == .free ? "Rent this place" : "Open", action: open)
+                Button(place.status == .free ? (hardToStaff ? "Rent it anyway" : "Rent this place") : "Open", action: open)
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("city-see")
             }

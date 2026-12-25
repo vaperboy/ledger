@@ -11,6 +11,9 @@ struct CityStaffingCard: View {
         if let read = store.engine?.cityStaffing(placeID: placeID), read.hard {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text("Hard to staff").mbFace(12, 800, MB.caution)
+                    .padding(.horizontal, MB.Space.m)
+                    .padding(.vertical, MB.Space.xs)
+                    .background(Capsule().fill(MBInk(MB.well)))
                 row(read.hasStop, read.hasStop ? "A bus or tram is nearby" : "No bus or tram nearby")
                 row(false, "Staff travel about \(read.minutes) minutes")
                 row(false, "Staff ask about " + Figures.percentPoints(Double(read.askPercent), decimals: 0) + " more pay")
