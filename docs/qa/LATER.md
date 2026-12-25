@@ -79,3 +79,6 @@ Written by the builders as they went. Each line is a small feature to build full
 - Company page: the Team page says "4 customers found it sold out, order more stock" while a manager orders everything and stock shows 7 days left. Find which item was sold out.
 - Supplier page: the header card and the band behind "Buy here" are black on the brown company page.
 - `ScreenShotsTests`: C44, C48, C49, C50, C59, C60 and B13 look for names that the redesign changed; give them the new names.
+- Luxury: 14 pictures (jets, homes, watches among them) are only 384 x 384. Redraw them at 1200 or more so the front piece can fill the whole top as in approved-2026-12-25/phone/maison.jpg.
+- Insurance: a cover that costs under half a pound a week reads "From £0 a week".
+- Profile: company names under the logos are cut at both ends when long.

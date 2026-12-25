@@ -18,5 +18,8 @@ Looked at side by side. Pictures: branch `claude/mac-shots`, `screens/batch44`.
 | Bank: one loan | approved more/phone-money-bank-loan | buttons had cut outlines and were small, bank picture missing, dark bottom: fixed; round picture stays in the middle |
 | Rankings, only player | approved phone/rankings_first | Find friends stood twice: fixed; the big 1 shows only when you are on the board |
 | Expand abroad | none | pay abroad was converted twice (Mexico 99% lower): fixed; loose blue picture removed |
+| Bank front, Statements, Loans | phone-apps-bank and the light bank of 25 Dec | matches |
+| Insurance, Invest | phone-apps-five | same content; own colours per app |
+| Luxury | approved phone/maison | small square picture on top: a piece with a wide picture now comes first; full height needs sharper pictures (77) |
 
 Not compared yet: every other page.

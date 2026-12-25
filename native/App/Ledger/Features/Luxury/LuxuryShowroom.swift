@@ -51,6 +51,15 @@ struct LuxuryShowroomSummary: ScreenSummary {
     }
 }
 
+extension LuxuryShowroomSummary {
+    @MainActor func fronted(width: CGFloat, scale: CGFloat) -> LuxuryShowroomSummary {
+        guard let i = pages.firstIndex(where: { (p: Page) -> Bool in LuxuryFit.spans(pixels: LuxuryFit.pixels(p.photo), width: width, scale: scale) }), i > 0 else { return self }
+        var next: [Page] = pages
+        next.insert(next.remove(at: i), at: 0)
+        return LuxuryShowroomSummary(pages: next, open: open, threshold: threshold, netWorth: netWorth)
+    }
+}
+
 struct LuxuryShowroom: View {
     @Environment(GameStore.self) var store
     @Environment(\.dynamicTypeSize) private var type
@@ -72,9 +81,10 @@ struct LuxuryShowroom: View {
     private var key: String { category + (highFirst ? "-high" : "-low") }
 
     var body: some View {
-        if let s = store.summary("luxury.showroom." + key, { (e: GameEngine) -> LuxuryShowroomSummary in
+        if let made = store.summary("luxury.showroom." + key, { (e: GameEngine) -> LuxuryShowroomSummary in
             LuxuryShowroomSummary.make(e, category: category, highFirst: highFirst)
         }), let e = store.engine {
+            let s: LuxuryShowroomSummary = category == "all" ? made.fronted(width: coverWidth, scale: scale) : made
             let edge: CGFloat = passedAt(s.pages.first?.photo, top: top)
             ScrollView {
                 LazyVStack(spacing: MB.Space.l) {
