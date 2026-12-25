@@ -9,7 +9,7 @@ begin
   if private.town_cash(t) <> 20000 then raise exception 'first allowance %', private.town_cash(t); end if;
   if private.town_grant(t) <> 0 or private.town_week() <> 0 then raise exception 'allowance twice in a week'; end if;
   update private.town_ledger set week = week - 7 where user_id = t;
-  update private.computer_players set cash = 195000 / private.town_fx(t) where user_id = t;
+  update private.computer_players set cash = 195000 where user_id = t;
   if private.town_grant(t) <> 5000 then raise exception 'the ceiling does not hold'; end if;
   if private.town_pay(t, 250000, 'paid', ann) or private.town_pay(t, 30001, 'paid', ann) then raise exception 'paid past the cash or the weekly cap'; end if;
   if not private.town_pay(t, 20000, 'paid', ann) or private.town_pay(t2, 15000, 'paid', ann) then raise exception 'the cap for one player is not shared'; end if;

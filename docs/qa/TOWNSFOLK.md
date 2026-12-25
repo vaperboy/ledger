@@ -50,9 +50,9 @@ Filling Oslo never finished in a local test: every plot recounted every earlier 
 | Rule | Value |
 |---|---|
 | `townPerCountry` | 24 owners per country (2 traders, 22 townsfolk) |
-| `townWeeklyAllowance` | 20 000 NOK per townsfolk per week |
-| `townCashCeiling` | no allowance above 200 000 NOK held |
-| `townPlayerWeekCap` | at most 30 000 NOK a week from townsfolk to one player for jobs and goods |
+| `townWeeklyAllowance` | 20 000 (game money) per townsfolk per week |
+| `townCashCeiling` | no allowance above 200 000 held |
+| `townPlayerWeekCap` | at most 30 000 a week from townsfolk to one player for jobs and goods |
 | `townJobWaitHours` | players have 12 hours before townsfolk bid on a job |
 | `townRentWaitHours` | a home is listed 24 hours before townsfolk rent it |
 

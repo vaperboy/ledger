@@ -22,7 +22,7 @@ begin
            'countryCode', country, 'health', health) order by name), '[]'::jsonb) into comps
     from public.companies_public where owner_id = target;
   return jsonb_build_object(
-    'id', p.id, 'code', p.code, 'avatarIcon', p.avatar_icon, 'displayName', p.display_name, 'avatarColour', p.avatar_colour, 'countryCode', p.country_code,
+    'id', p.id, 'code', p.code, 'avatarIcon', p.avatar_icon, 'avatarLook', p.avatar_look, 'displayName', p.display_name, 'avatarColour', p.avatar_colour, 'countryCode', p.country_code,
     'level', case when see_level then to_jsonb(p.level) else 'null'::jsonb end,
     'badges', case when see_level then to_jsonb(p.badges) else '[]'::jsonb end,
     'privacy', case p.privacy when 'public' then 'everyone' when 'friends' then 'friends' else 'onlyMe' end,

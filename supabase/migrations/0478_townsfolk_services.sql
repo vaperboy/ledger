@@ -1,4 +1,9 @@
-create or replace function private.city_service_close(p_offer uuid, p_by text) returns void language plpgsql security definer set search_path = '' as $$
+CREATE OR REPLACE FUNCTION private.city_service_close(p_offer uuid, p_by text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 declare o public.city_service_offers; j public.city_service_jobs; payer uuid; provider uuid; company text; paid bigint; charged bigint;
 begin
   select * into o from public.city_service_offers where id = p_offer for update;
@@ -11,12 +16,12 @@ begin
   else payer := o.to_id; provider := o.from_id; company := o.from_company;
   end if;
   perform private.city_service_pair(payer, provider);
-  paid := round(o.price / private.market_fx(private.wallet_currency(provider)));
+  paid := o.price;
   if payer is not null then
     if private.is_computer(payer) then
       if not private.town_pay(payer, o.price, 'paid', provider) then raise exception 'insufficient_funds' using errcode = 'P0001'; end if;
     else
-      charged := round(o.price / private.market_fx(private.wallet_currency(payer)));
+      charged := o.price;
       if not private.city_can_pay(payer, charged) then raise exception 'insufficient_funds' using errcode = 'P0001'; end if;
       perform private.city_note(payer, -charged, 'city_service_paid', 'Service paid', 'Paid for work done on your request.', o.id::text,
         jsonb_build_object('tone', 'n', 'companyKey', case when o.sort = 'call' then o.from_company else o.to_company end));
@@ -31,7 +36,7 @@ begin
     update public.city_service_jobs set stage = 'taken' where id = o.job_id;
     update public.city_service_offers set status = 'declined', answered_at = now() where job_id = o.job_id and status in ('open', 'approved') and id <> o.id;
   end if;
-end $$;
+end $function$;
 
 create or replace function public.city_service_providers(p_job uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.require_player(); j public.city_service_jobs;
@@ -88,7 +93,7 @@ begin
     begin
       if o.sort = 'order' then
         select * into l from public.player_market_listings where id = o.listing_id;
-        if not private.town_pay(o.to_id, round(l.unit_price * o.quantity * private.market_fx(l.currency), 2), 'paid', o.from_id) then
+        if not private.town_pay(o.to_id, round(l.unit_price * o.quantity, 2), 'paid', o.from_id) then
           raise exception 'insufficient_funds' using errcode = 'P0001';
         end if;
         perform set_config('request.jwt.claim.sub', o.to_id::text, true), set_config('request.jwt.claim.role', 'authenticated', true);

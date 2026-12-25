@@ -1,17 +1,15 @@
 create or replace function private.pm_rent_cash(tenant uuid, cur text) returns numeric language sql stable security definer set search_path = '' as $$
   select case
-    when exists (select 1 from private.computer_players where user_id = tenant and resident) then greatest(0, round(private.town_cash(tenant) / private.market_fx(cur), 2))
+    when exists (select 1 from private.computer_players where user_id = tenant and resident) then greatest(0, private.town_cash(tenant))
     when private.is_computer(tenant) then null
     else greatest(0, private.money_balance(tenant)) end;
 $$;
 
 create function private.town_rent_paid() returns trigger language plpgsql security definer set search_path = '' as $$
-declare nok numeric;
 begin
   if new.amount < 0 and new.kind = 'pm_rent_paid' and exists (select 1 from private.computer_players where user_id = new.recipient_id and resident) then
-    nok := round(-new.amount * private.market_fx(new.currency), 2);
-    update private.computer_players set cash = greatest(0, cash - round(nok / private.town_fx(new.recipient_id), 2)) where user_id = new.recipient_id;
-    insert into private.town_ledger (user_id, kind, nok) values (new.recipient_id, 'rent', -nok);
+    update private.computer_players set cash = greatest(0, cash + new.amount) where user_id = new.recipient_id;
+    insert into private.town_ledger (user_id, kind, money) values (new.recipient_id, 'rent', new.amount);
     perform private.town_board(new.recipient_id);
   end if;
   return new;
@@ -29,7 +27,7 @@ begin
             order by m.created_at, m.id loop
     select c.user_id into who from private.computer_players c
      where c.resident and not c.paused and c.country_code = l.country_code
-       and private.town_cash(c.user_id) >= 3 * l.unit_price * private.market_fx(l.currency)
+       and private.town_cash(c.user_id) >= 3 * l.unit_price
        and not exists (select 1 from public.player_market_leases s where s.tenant_id = c.user_id and s.status = 'active')
      order by private.city_hash(l.id::text || c.cp_key), c.cp_key limit 1;
     continue when who is null;
