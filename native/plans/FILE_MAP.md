@@ -11,11 +11,11 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Features with no files: 2.
 - Files read: app 864, engine 981, tours 77, migrations 198, server functions 12, SQL tests 111.
 - Shared infrastructure files (design system, core, test kits; not a feature): 335.
-- Orphans (match no feature and no shared group): 1.
+- Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Map | tab | 47 | 8 | 24 | 3 |
+| Map | tab | 47 | 8 | 25 | 3 |
 | Group | tab | 16 | 0 | 0 | 2 |
 | Home | tab | 43 | 0 | 2 | 26 |
 | Phone | tab | 6 | 0 | 0 | 0 |
@@ -89,7 +89,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:LateGame/`: EventRules, GroupCostRule, LandmarkRules, LateState, LateTuning, NewPlayerRule, SponsorRules
   - `E:LateGame/Resources/`: late_game.json
-- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0360_late_game_pushes
+- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0360_late_game_pushes
 - Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_race, city_services, city_trades_new, city_zones, late_game, late_game_pushes, shared_land, together
 - Tours: FeatureToursBuild, ScreenShotsTests, FeatureToursContracts
 
@@ -665,9 +665,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-
-**Server migrations (1)**
-- `S:./`: 0320_city_services.sql
+- None.
 
 ## Duplicates and dead code
 
