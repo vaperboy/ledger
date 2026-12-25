@@ -48,7 +48,7 @@ final class BoardReadsTests: XCTestCase {
         let d = try XCTUnwrap(e.boardMeetingAgenda(keys: [key]).first { $0.kind == "dividend" })
         let f = e.boardOutlook(d)
         XCTAssertEqual(try XCTUnwrap(f.toOthers) + XCTUnwrap(f.yourShare), 3_000, accuracy: 0.001)
-        XCTAssertEqual(try XCTUnwrap(f.yourPayout), 3_000 * e.state.company(id)!.ownership / 100, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(f.yourShare), 3_000 * e.state.company(id)!.ownership / 100, accuracy: 0.001)
         XCTAssertNil(f.monthlyGain)
         XCTAssertNil(f.monthsToEarnBack)
     }
@@ -103,7 +103,9 @@ final class BoardReadsTests: XCTestCase {
         partners(&e, id, 30)
         history(&e, id, Array(repeating: (40_000, 8_000), count: 3))
         XCTAssertFalse(e.boardDecisionList(key: key).contains { $0.kind == "eq" || $0.kind == "space" })
-        let d = ManagerModel.BoardDecision(id: "eq:\(id)", key: key, kind: "eq", companyID: id, title: "Buy", effect: "", cost: 1_000, risk: "", advisor: "", recommends: true, reason: "")
+        var d = try XCTUnwrap(e.boardMeetingAgenda(keys: [key]).first { $0.kind == "dividend" })
+        d.kind = "eq"
+        d.cost = 1_000
         e.update { s, _, _ in
             if let i = s.companyIndex(id) {
                 s.companies[i].lastWeek = WeekResult(units: 1_000, revenue: 5_000, accountRevenue: 0, cogs: 0, demand: 2_000, capacity: 1_000, utilization: 1, bottleneck: nil)
