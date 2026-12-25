@@ -130,7 +130,7 @@ struct GivingView: View {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 FlatRow(label: "Endowment", value: cur.compact(capital), rule: false)
                 FlatRow(label: "Given so far", value: cur.compact(given))
-                FlatRow(label: "Next yearly grant", value: cur.compact(capital * (store.engine?.givingGrantShare ?? 0)), sub: "about \(Int(((store.engine?.givingGrantShare ?? 0) * 100).rounded()))% of the endowment, spread over the cities you work in")
+                FlatRow(label: "Next yearly grant", value: cur.compact(capital * (store.engine?.givingGrantShare ?? 0)), sub: "about \(Figures.percentPoints((store.engine?.givingGrantShare ?? 0) * 100, decimals: 0)) of the endowment, spread over the cities you work in")
                 Text("The capital stays; only the yearly grant is given. It adds legacy and goodwill every year and cannot be withdrawn.")
                     .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
             }
