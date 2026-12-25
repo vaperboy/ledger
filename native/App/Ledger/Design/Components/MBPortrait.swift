@@ -54,7 +54,12 @@ struct MBPortrait: View {
     }
 
     private var diameter: CGFloat { size.rawValue }
-    private var faceDiameter: CGFloat { diameter - 2 * (MB.Stroke.rim + 3) }
+    static let faceLift: Double = 0.04
+
+    var faceDiameter: CGFloat {
+        if case .none = ring { return diameter }
+        return diameter - 2 * (MB.Stroke.rim + 3)
+    }
 
     private var moodColor: Color {
         guard let mood else { return MB.hairStrong }
@@ -140,7 +145,7 @@ struct MBPortrait: View {
     private var face: some View {
         switch source {
         case .face(let key?):
-            MBArt(key).brightness(0.12)
+            MBArt(key).brightness(Self.faceLift)
         case .face(nil):
             Group {
                 if name.isEmpty {

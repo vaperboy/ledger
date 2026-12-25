@@ -29,6 +29,17 @@ final class CityMapLotTests: XCTestCase {
         }
     }
 
+    func testTheChosenBuildingAndWhatStandsInFrontOfItAreDrawnOverItsOutline() throws {
+        let made = try scene("NO")
+        for item in made.items.filter({ $0.art != nil }).prefix(60) {
+            let over = made.standing(on: item.id)
+            XCTAssertEqual(over.first?.art, item.art, item.id)
+            let back = made.items.filter { $0.x + $0.y + $0.side < item.x + item.y + item.side && $0.art != nil }.compactMap(\.art?.name)
+            XCTAssertTrue(over.dropFirst().allSatisfy { one in !back.contains(one.art.name) || one.art.name.hasPrefix("h|") || one.art.name.hasPrefix("f|") }, item.id)
+        }
+        XCTAssertTrue(made.standing(on: "nowhere").isEmpty)
+    }
+
     func testEveryBuildingIsDrawnAtOneScale() throws {
         for code in ["NO", "LT", "US"] {
             for item in try scene(code).items where !item.landOnly {

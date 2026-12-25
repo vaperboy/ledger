@@ -1045,3 +1045,105 @@ Branch claude/w-q-redtests (not on main, app not compiled, the six tests not run
 On claude/w-r-manager-prices (engine tests run, app not compiled, in no build).
 - [IMG_3904] Manager behind target offered nothing: the page now offers more money, more time and an easier target, each with a real effect, plus Change targets and budget.
 - 25 Dec 2026, owner: "Something's are cheaply made like logos and colors when backdrops exist and properly made logos." CAUSE FOUND for the backdrops: no painted backdrop has loaded since 24 Dec 18:53 (d9abc3ecf, in build 75). The view that waits for the picture became an empty view, and SwiftUI never starts the loading task of an empty view, so Home, every screen, the Store previews and the company banners all kept the stand-in drawing of hills and a moon. Fixed: the waiting view is clear, not empty; a background with only a tall picture uses it in small previews too. Tests: PictureLoadTests.testABackdropStartsLoadingWithNothingCached (fails on the old code), testEveryBackdropHasItsPaintedPicture. Still to draw: 14 screen backgrounds have no tall picture and are stretched from small ones.
+## 25 Dec: the owner's newest screenshots, package map-calm
+Branch claude/w-p-map-calm. The rules behind the map were tested on Linux; the app is not compiled or run on a Mac, in no build. Tests are in CityMapCalmTests and CityMapWordsTests.
+- 1. No crosses on Prices; the red tint now means dear, not 'you cannot afford it' (testTheColoursOfAPriceMapDoNotDependOnYourMoneyAndFreeHasNoRed).
+- 2. A tick sits on the place's own centre and only when you search with a layer on (testALayerShowsNoNameAndNoMarkPerPlotAtAnyDistance).
+- 3. No first-aid kit: the legend has coloured dots, rows have a plain cross (testBadIsNeverAFirstAidKitAndTrafficIsNotATruck).
+- 4. Three words per layer (testEveryColourLayerHasThreeWordsAndASpokenSentence).
+- 5. A layer shows only itself and your own places (testALayerShowsNoNameAndNoMarkPerPlotAtAnyDistance).
+- 6. Names, tags and marks share one no-overlap plan (testNothingShownEverOverlaps).
+- 7. Each name once per city, the one nearest the heart (testEveryNameInACityIsShownOnceAndOnlyWhereSomethingIsBuilt).
+- 8. The header backing is solid to the chips and nothing is drawn under it (testAtMostTwelveNamesAreOnTheScreenAndNoneUnderTheHeader).
+- 9. Traffic has its own icon, not the truck (testBadIsNeverAFirstAidKitAndTrafficIsNotATruck).
+- 10. Soft tint once per cell, smaller, no yellow, fainter far away; needs a picture.
+- 11. The home bubble is a green house in the gold frame; needs a picture.
+- 12. Traffic says why it is empty and offers Try again; 'Traffic now' only with data (testTrafficSaysWhyItIsEmpty). Migration 0386 on the live server not checked.
+- 13. The traffic card has its close button in every state and a retry (road-retry); needs a picture.
+- 14. The Free, Slow, Jam legend is inside the traffic card and only with data; needs a picture.
+- 15. More closes after a choice, the chosen view is a chip in the one row, solid backing. A new header layout still waits for an owner picture.
+- 16. At most 12 names far away, 8 closer, never overlapping (testAtMostTwelveNamesAreOnTheScreenAndNoneUnderTheHeader).
+- 17. As 7.
+- 18. No price tag unless close, tapped, searched (testMiddleDistanceHasNoPriceTagAndNoTickOrCross).
+- 19. Names, tags and bubbles follow the real zoom and keep one size on screen; needs a picture.
+- 20. Only the real home is home; a building site has its own mark (testAnOwnedPlaceIsOnlyHomeWhenItIsTheHome).
+- 21. Business bubbles show the company's own logo or trade picture; needs a picture.
+- 22. As 9.
+- 23. Customers has two people (testBadIsNeverAFirstAidKitAndTrafficIsNotATruck).
+- 24. As 2.
+- 25. As 16, 13 points at every distance.
+- 26. As 7.
+- 27. The map stops zooming out at the built city, never under 0.2 (testTheMapNeverZoomsFarPastTheCity).
+- 28. Own places have a bubble at every distance (testFarAwayShowsOnlyNamesAndYourOwnPlaces).
+- 29. As 3.
+- 30. As 4, in the dark glass style sized to its words.
+- 31. The line is 'Who walks past, today' (testTheLineUnderTheCitySaysWhatTheChosenViewShows).
+- 32. PARTLY: only main roads far away, no railway line far away, dead street ends with no place near are not drawn (testStreetEndsWithNoPlaceNearbyAreNotDrawn). Main roads and rail still stop at the plan's edge.
+- 33. As 9 and 23.
+- 34. One view at a time (testOnlyOneViewIsOnAtATime).
+- 35. Vans shows only vans and your own places (testTheVansViewKeepsOnlyYourOwnPlaces).
+- 36. 'No vans out now. Vans drive when a supplier delivers to you.' (testTheLineUnderTheCitySaysWhatTheChosenViewShows).
+- 37. As 4.
+- 38. Free: green you can pay, outline free, no colour taken. The outline itself is drawn by map-plots, not merged yet.
+- 39. As 3.
+- 40. As 2; Free never has a cross or a red tint.
+- 41. As 16; none while a view is on.
+- 42. As 7.
+- 43. As 6.
+- 44. At most 8 tags, 12 when you search, the ones you can pay first (testASearchTagsTheMatchesYouCanPayFirst).
+- 45. 'Buy 2M kr' and 'Rent 12,2k kr a month' (testATagSaysBuyOrRent).
+- 46. As 8.
+- 47. One chip row, the chosen chip scrolls into view, no legend under Vans.
+- 48. As 9.
+- 49. As 34.
+- 50. As 36.
+- 51. As 2.
+- 52. As 16.
+- 53. As 6.
+- 54. Names are no longer cut at tile edges: each is one picture above the tiles.
+- 55. As 25.
+- 56. As 7.
+- 57. As 3.
+- 58. As 4.
+- 59. As 30.
+- 60. No paving, squares or car parks far away. The near pattern is map-plots' part.
+- 61. The property button moved into More; one list button is left in the header (UI tests open More first).
+- 62. As 9.
+- 63. As 2.
+- 64. As 16.
+- 65. As 7.
+- 66. As 25.
+- 67. No dots unless Free or a search is on, and none far away.
+- 68. As 60.
+- 69. Forest ground is half as strong far away and the tint is fainter; needs a picture.
+- 70. Main roads only far away, dead ends dropped, no name for a district with nothing built (testARepeatedNameKeepsTheOneNearestTheHeartAndAnEmptyDistrictHasNone).
+- 71. Water and grass keep their pictures far away, four times larger; drawing time not measured on a Mac.
+- 72. The blue dot shows only in Free or a search and never while a place is selected.
+- 73. A selected place has no tick or cross (testASelectedPlaceIsTheOnlyOneWithATag).
+- 74. The tint fades to under a third while a place is selected.
+- 75. As 73: no other tag shows.
+- 76. The card opens higher (testTheCardOpensHighEnoughForItsMainButton); needs a picture.
+- 77. As 73.
+- 78. As 8, chips are nearly solid.
+- 79. As 73.
+- 80. As 34.
+- 81. As 36.
+- 82. As 4.
+- 83. As 9.
+- 84. As 72; people are drawn only close.
+
+## 25 Dec: the owner's newest screenshots, package design-kit (branch claude/w-p-design-kit, not in a build; app not compiled)
+Numbers are IMG_39xx. Includes the merge of claude/w-o-design-shared.
+- 18, the speech bubble at the top right: the header now has the More menu with "Send feedback" inside, and the feedback icon is a megaphone.
+- 21, text under the bottom bar: the fade is solid at the top of the bar.
+- 25, white bar under a dark page: look pages, Home and Group give the fade their own panel colour; pushed look pages give the bar their colours.
+- 25, "Who can lend" cut off: the white cut is gone with the matching fade.
+- 25, hard edge under the header: a short soft edge while the page is scrolled.
+- 31, "Your net-worth card on Home": now "The picture on your money card on Home".
+- 32, small phones all showing the drawn stand-in: backdrop pictures load.
+- 33, the painted background never loads: the same fix.
+- 33, four identical choices: loading fixed, and each screen background's stand-in has its own colours.
+- 33, "Behind every screen of the game": now says Home and your game pages, in the line and in every item description.
+- 41, first-aid kit for bad things: a plain cross in Block player, group votes, group goals and the factory page. The map's two files belong to map-calm and place-pages.
+- 42, faces cut with a strip of the neighbour: casual faces are cut on the sheet's real column edges.
+- 42, tiny washed-out faces: a face without a ring fills its circle, and the brightening is lighter.

@@ -6,6 +6,8 @@ enum CityGroundTexture: String, CaseIterable {
 
     static let cells: CGFloat = 4
     static let closest: CGFloat = 0.35
+    static let farCells: CGFloat = 16
+    static let far: Set<CityGroundTexture> = [.grass, .snow, .water]
 
     var file: String { "ground/" + rawValue + ".webp" }
 
@@ -24,7 +26,8 @@ enum CityGroundTexture: String, CaseIterable {
 
 extension CityMapPainter {
     func textured(_ texture: CityGroundTexture, alpha: CGFloat = 1, _ context: CGContext, clipping: (CGContext) -> Void) -> Bool {
-        guard zoom >= CityGroundTexture.closest, let image = SpriteShelf.shared.tile(texture.file) else { return false }
+        let near: Bool = zoom >= CityGroundTexture.closest
+        guard near || CityGroundTexture.far.contains(texture), let image = SpriteShelf.shared.tile(texture.file) else { return false }
         context.saveGState()
         context.beginPath()
         clipping(context)
@@ -33,7 +36,8 @@ extension CityMapPainter {
         context.concatenate(CGAffineTransform(a: unit, b: unit / 2, c: -unit, d: unit / 2, tx: scene.origin.x, ty: scene.origin.y))
         context.setAlpha(alpha)
         context.interpolationQuality = .low
-        context.draw(image, in: CGRect(x: 0, y: 0, width: CityGroundTexture.cells, height: CityGroundTexture.cells), byTiling: true)
+        let cells: CGFloat = near ? CityGroundTexture.cells : CityGroundTexture.farCells
+        context.draw(image, in: CGRect(x: 0, y: 0, width: cells, height: cells), byTiling: true)
         if scene.light.evening {
             context.setFillColor(CityMapTones.colour(CityMapTones.glass, alpha: CityMapTones.eveningWash * alpha))
             context.fill(context.boundingBoxOfClipPath)
