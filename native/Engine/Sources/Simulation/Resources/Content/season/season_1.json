@@ -72,6 +72,6 @@
   {"id": "card.gilt", "kind": "bankCard", "tier": 23, "premium": true, "title": "Gilt", "detail": "A gilt card for the premium track.", "rarity": "epic", "art": "artifact.card.p.gilt", "bound": true},
   {"id": "screen.dawn", "kind": "screenBackground", "tier": 5, "premium": true, "title": "Dawn", "detail": "A rose dawn over the ground.", "rarity": "common", "art": "backdrop.dawn", "bound": true},
   {"id": "screen.sand", "kind": "screenBackground", "tier": 23, "premium": false, "title": "Sand", "detail": "Warm sand under the figures.", "rarity": "common", "art": "backdrop.sand", "bound": true},
-  {"id": "screen.harbour", "kind": "screenBackground", "tier": 21, "premium": true, "title": "Harbour", "detail": "A deep teal harbour behind every screen.", "rarity": "rare", "art": "backdrop.harbour", "bound": true}
+  {"id": "screen.harbour", "kind": "screenBackground", "tier": 21, "premium": true, "title": "Harbour", "detail": "A deep teal harbour behind your game pages.", "rarity": "rare", "art": "backdrop.harbour", "bound": true}
  ]
 }
