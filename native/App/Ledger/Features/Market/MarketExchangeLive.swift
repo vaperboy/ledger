@@ -103,6 +103,7 @@ import OnlineLogic
 }
 
 struct LiveListingCard: View {
+    @Environment(\.dynamicTypeSize) private var type
     var listing: LiveListing
     var currency: Currency
     var history: [Double]
@@ -119,30 +120,35 @@ struct LiveListingCard: View {
             MBHaptics.play(.tick)
             action()
         } label: {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+            VStack(spacing: 0) {
+                HStack(spacing: MB.Space.s) {
+                    if !type.isAccessibilitySize { MarketCodeText(code: MarketCode.of(listing.name)) }
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(listing.name).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                         if listing.mine {
                             MBStatusPill(text: "Yours", state: .live)
                         } else {
-                            Text(listing.ownerName).mbText(.micro, color: MB.inkSoft)
+                            Text(listing.ownerName).mbText(.caption, color: MB.inkSoft)
                         }
-                        Text(listing.name).mbText(.name, color: MB.ink)
+                        Text("Cap " + currency.compact(listing.marketCap * currency.rate) + " \u{00B7} Vol " + listing.volume.formatted())
+                            .mbText(.caption, color: MB.inkSoft)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer(minLength: MB.Space.s)
-                    MarketPriceFigure(value: listing.price * currency.rate, currency: currency, role: .rowFigure)
-                    MBPill(text: MarketFormat.percent(listing.change, decimals: 2), direction: marketDirection(listing.change))
-                }
-                HStack(spacing: MB.Space.m) {
-                    if history.count >= 2 {
-                        MBSparkline(points: history, tone: marketTone(listing.change >= 0)).frame(width: 64, height: 28)
+                    Spacer(minLength: MB.Space.xs)
+                    if history.count >= 2, !type.isAccessibilitySize {
+                        MBSparkline(points: history, tone: marketTone(listing.change >= 0))
+                            .frame(width: MarketMetrics.spark.width, height: MarketMetrics.spark.height)
                     }
-                    Text("Cap " + currency.compact(listing.marketCap * currency.rate) + " \u{00B7} Vol " + listing.volume.formatted())
-                        .mbText(.caption, color: MB.inkSoft)
+                    VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                        MarketPriceFigure(value: listing.price * currency.rate, currency: currency, role: .rowFigure)
+                        MBPill(text: MarketFormat.percent(listing.change, decimals: 2), direction: marketDirection(listing.change))
+                    }
                 }
+                .padding(.vertical, MB.Space.s)
+                .frame(maxWidth: .infinity, minHeight: MarketMetrics.row, alignment: .leading)
+                MBHairline()
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard(lift: .flat)
+            .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
         .accessibilityElement(children: .ignore)
@@ -254,12 +260,12 @@ struct ExchangeLivePage: View {
         if others.isEmpty {
             MBEmptyState.nothingYet(title: "No other company is listed yet. When another player lists a company, its shares can be bought here.")
         } else {
-            LazyVStack(spacing: MB.Space.s) {
+            LazyVStack(spacing: 0) {
                 ForEach(others) { (l: LiveListing) in listing(e, l) }
             }
         }
         heading("Your companies")
-        LazyVStack(spacing: MB.Space.s) {
+        LazyVStack(spacing: 0) {
             ForEach(mine) { (l: LiveListing) in listing(e, l) }
         }
         listable(e, mine)

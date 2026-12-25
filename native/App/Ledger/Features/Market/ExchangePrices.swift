@@ -92,10 +92,10 @@ struct ExchangePriceBoard: View {
             MBHaptics.play(.tick)
             open(.stock(target))
         } label: {
-            MBRow(title: r.name, leading: { MBIconWell(icon: .cart) }, trailing: {
-                HStack(spacing: MB.Space.m) {
+            MBRow(title: r.name, leading: { MarketCodeText(code: MarketCode.of(r.name)) }, trailing: {
+                HStack(spacing: MB.Space.s) {
                     if history.count >= 2 {
-                        MBSparkline(points: history, tone: priceTone(r.direction)).frame(width: 64, height: 30)
+                        MBSparkline(points: history, tone: priceTone(r.direction)).frame(width: MarketMetrics.spark.width, height: MarketMetrics.spark.height)
                     }
                     VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                         MBRollingFigure(value: r.index * 100, format: { (v: Double) -> String in Figures.percentPoints(v, decimals: 0) }).mbText(.rowFigure)
@@ -103,6 +103,7 @@ struct ExchangePriceBoard: View {
                     }
                 }
             })
+            .frame(minHeight: MarketMetrics.row)
         }
         .buttonStyle(MBRowButtonStyle())
     }

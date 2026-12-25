@@ -103,6 +103,21 @@ final class CoverRulesTests: XCTestCase {
         XCTAssertEqual(none.setCover(companyID: c, kind: .cyber, level: .full), .unknown)
     }
 
+    func testCoversAreSplitIntoThoseThatApplyToTheCompanyAndTheRestWithTheirRisks() throws {
+        let (cafe, c) = try company("cafe")
+        let applying = rows(cafe, c).map(\.id)
+        let others = cafe.coversNotApplying(companyID: c).map(\.id)
+        XCTAssertTrue(others.contains("vehicles"))
+        XCTAssertTrue(others.contains("cyber"))
+        XCTAssertEqual(Set(applying).union(others), Set(CoverKind.allCases.map(\.rawValue)))
+        XCTAssertTrue(Set(applying).isDisjoint(with: others))
+        let name = try XCTUnwrap(cafe.state.company(c)).name
+        XCTAssertTrue(cafe.coverRisks(companyID: c, kind: .injury).contains("Someone on the staff of \(name) is hurt at work."))
+        XCTAssertFalse(cafe.coverRisks(companyID: c, kind: .theft).isEmpty)
+        XCTAssertTrue(cafe.coverRisks(companyID: c, kind: .vehicles).isEmpty)
+        XCTAssertTrue(cafe.coverRisks(companyID: c, kind: .theft).allSatisfy { !$0.contains("{") })
+    }
+
     func testBuyingPaysTheFirstWeekOnceAndTheWeekRunDoesNotChargeItAgain() throws {
         var (e, id) = try company()
         let cash = e.state.cash
