@@ -74,10 +74,29 @@ public struct ExportRequest: Equatable, Sendable {
     }
 }
 
+public struct ImportOffer: Equatable, Sendable {
+    public var from: String
+    public var price: Double
+    public var freight: Double
+    public var duty: Double
+    public var days: Int
+
+    public var landed: Double { price + freight + duty }
+
+    public init(json j: JSONValue) {
+        from = j["from"].string
+        price = j["price"].double
+        freight = j["freight"].double
+        duty = j["duty"].double
+        days = j["days"].int
+    }
+}
+
 public enum TradeRoutes {
     public static var rules: TradeRules { GoodsMarket.rules.trade }
 
     static let serverKey = "exq"
+    static let importKey = "imq"
     static let homeOnlyKey = "aho"
     static let soldKey = "exs"
     static let pendingKey = "exp"
@@ -111,6 +130,17 @@ public enum TradeRoutes {
         return store["goods"][good.rawValue].array.map { ExportQuote(json: $0) }
     }
 
+    public static func applyImports(_ s: inout GameState, quotes: JSONValue) {
+        guard quotes["to"].string != "" else { return }
+        s.rest[importKey] = quotes
+    }
+
+    public static func imports(_ s: GameState, _ good: GoodID, to: String) -> [ImportOffer] {
+        guard let store = s.rest[importKey], store["to"].string == to else { return [] }
+        return store["goods"][good.rawValue].array.map { ImportOffer(json: $0) }.filter { $0.price > 0 && $0.from != to }
+            .sorted { ($0.landed, $0.from) < ($1.landed, $1.from) }
+    }
+
     public static func sold(_ s: GameState, _ good: GoodID, to: String) -> Double {
         s.rest[soldKey]?[good.rawValue + "|" + to].double ?? 0
     }
@@ -124,7 +154,10 @@ public enum TradeRoutes {
 
     public static func newWeek(_ s: inout GameState) { s.rest[soldKey] = nil }
 
-    public static func clearQuotes(_ s: inout GameState) { s.rest[serverKey] = nil }
+    public static func clearQuotes(_ s: inout GameState) {
+        s.rest[serverKey] = nil
+        s.rest[importKey] = nil
+    }
 
     public static func pending(_ s: GameState) -> ExportRequest? {
         guard let store = s.rest[pendingKey], !store["request"].string.isEmpty else { return nil }

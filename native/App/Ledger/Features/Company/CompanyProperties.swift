@@ -172,12 +172,18 @@ struct CompanyProperties: View {
     private func askToBuy(_ L: PropertyListing, _ cur: Currency) {
         let loan: String = loanToValue == 0 ? "No loan." : Figures.percent(loanToValue, decimals: 0) + " loan."
         paper = SalePaper(title: "Buy this property", heading: L.name, message: "Plus 2.5% costs. \(loan)",
-                          button: "Sign and buy", amount: cur.compact(L.price)) { buy(L) }
+                          button: "Sign and buy", amount: cur.compact(L.price)) { (signature: String) in buy(L, signature: signature) }
     }
 
-    private func buy(_ L: PropertyListing) {
-        switch store.act({ $0.buyProperty(companyID: company.id, listingIndex: L.index, loanToValue: loanToValue) }) {
+    private func buy(_ L: PropertyListing, signature: String) {
+        let companyID: Int = company.id
+        let owned: Set<Int> = Set(store.engine?.propertyPortfolio(companyID: companyID)?.rows.map(\.id) ?? [])
+        switch store.act({ $0.buyProperty(companyID: companyID, listingIndex: L.index, loanToValue: loanToValue) }) {
         case .ok?:
+            let bought: Int = store.engine?.propertyPortfolio(companyID: companyID)?.rows.first { !owned.contains($0.id) }?.id ?? 0
+            store.act { (e: inout GameEngine) in
+                e.keepSignedDeed(title: "Contract of sale", heading: L.name, party: "The seller", amount: L.price, key: "property.\(companyID).\(bought)", signature: signature)
+            }
             MBHaptics.play(.sealThud)
             MBSound.play(.stamp)
         case .notEnoughCash?: MBHaptics.play(.refuse); store.show("You need more cash for the deposit and costs.", tone: "warn")
@@ -226,6 +232,7 @@ private struct PropertyPage: View {
                     }
                     actions(p, currency)
                     if p.kind == "com" { tenants(p, currency) }
+                    SignedDeedList(title: "Signed paper", key: "property.\(companyID).\(snapshot.id)", older: true)
                 }
             }
         }

@@ -13,11 +13,16 @@ private enum FactorySheet: String, Identifiable {
     var title: String { self == .list ? "Put it up for sale" : "Start a production line" }
 }
 
+private struct SupplyLine: Identifiable {
+    let id: Int
+}
+
 struct FactoryScreen: View {
     let lineID: Int
     @Environment(GameStore.self) private var store
     @State private var sheet: FactorySheet?
     @State private var chosen: Int?
+    @State private var offering: SupplyLine?
 
     var body: some View {
         let shownID: Int = chosen ?? lineID
@@ -31,6 +36,10 @@ struct FactoryScreen: View {
             } else {
                 MBEmptyState.nothingYet(title: "This line is gone.")
             }
+        }
+        .fullScreenCover(item: $offering) { (line: SupplyLine) in
+            SupplyContractPage(lineID: line.id) { offering = nil }
+                .environment(store)
         }
         .mbScreen(title: farm ? "Fields" : "Production", subtitle: company?.name ?? building?.district ?? "")
         .modifier(MakingColours(companyID: company?.id))
@@ -306,6 +315,11 @@ struct FactoryScreen: View {
                     .buttonStyle(BuildButtonStyle())
                     .disabled(factory.sellable < 1)
                     .accessibilityIdentifier("factory-list")
+            }
+            if store.engine?.supplyContractOffer(line: factory.line.id) != nil {
+                Button("Offer a contract") { offering = SupplyLine(id: factory.line.id) }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                    .accessibilityIdentifier("factory-offer-contract")
             }
             Button("Add a second line") { sheet = .line }
                 .buttonStyle(BuildButtonStyle(kind: .outline))

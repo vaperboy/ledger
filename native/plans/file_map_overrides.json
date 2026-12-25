@@ -722,7 +722,9 @@
     "0198_farm_factory_goods.sql",
     "0280_world_economy.sql",
     "0281_trade_between_countries.sql",
-    "0282_trade_export_indexes.sql"
+    "0282_trade_export_indexes.sql",
+    "0505_import_quotes.sql",
+    "0506_world_event_length.sql"
    ],
    "sqltests": [
     "goods_market.sql",
@@ -732,6 +734,8 @@
     "farm_factory_goods.sql",
     "trade_between_countries.sql",
     "world_economy.sql",
+    "import_quotes.sql",
+    "world_event_length.sql",
     "cheat_money_broke_buyer_supply.sql",
     "cheat_follow_supply_price.sql",
     "cheat_follow_unbacked_supply.sql"

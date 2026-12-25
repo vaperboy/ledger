@@ -30,6 +30,7 @@ public enum StateKey {
     public static let luxury = "lux"
     public static let paymentContracts = "pcon"
     public static let contractSignatures = "psig"
+    public static let signedDeeds = "sdeed"
     public static let marketEvents = "mev"
     public static let marketRegime = "mkt"
     public static let minorityStakes = "stakes"
