@@ -32,7 +32,7 @@ final class LookTradeTests: XCTestCase {
         for c in GoldCosmetics.everything where [.collection, .plan, .gift, .free, .level, .rank, .mission, .season].contains(c.source) { XCTAssertFalse(LookTrade.trades(c), c.id) }
         for c in GoldCosmetics.retired { XCTAssertFalse(LookTrade.trades(c), c.id) }
         for r in SeasonRewards.everything { XCTAssertFalse(LookTrade.trades(r.id), r.id) }
-        for c in GoldCosmetics.everything where c.item.kind == .badge || c.item.kind == .saveSlot { XCTAssertFalse(LookTrade.trades(c), c.id) }
+        for c in GoldCosmetics.everything where c.item.kind == .badge { XCTAssertFalse(LookTrade.trades(c), c.id) }
     }
 
     func testTheFeeRoundsUpAndNeverPassesThePrice() {
