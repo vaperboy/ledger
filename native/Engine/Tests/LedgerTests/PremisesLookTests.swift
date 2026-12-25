@@ -41,6 +41,27 @@ final class PremisesLookTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
+    func testWhatIsSpentOnABuildingIsRemembered() throws {
+        var e = try game()
+        let id = try cafe(&e)
+        let building = try XCTUnwrap(e.premisesLookRead(companyID: id)?.building)
+        let before = e.state.buildingSpend(building)
+        let price = try choice(e, id, "wall.plaster.1").price
+        XCTAssertEqual(e.usePremisesLook(companyID: id, itemID: "wall.plaster.1"), .applied)
+        XCTAssertEqual(e.state.buildingSpend(building), before + price, accuracy: 1)
+        XCTAssertEqual(e.usePremisesLook(companyID: id, itemID: "wall.plaster.3"), .applied)
+        let both = e.state.buildingSpend(building)
+        XCTAssertEqual(e.usePremisesLook(companyID: id, itemID: "wall.plaster.1"), .applied)
+        XCTAssertEqual(e.state.buildingSpend(building), both, accuracy: 0.01)
+    }
+
+    func testABuildingBoughtStartsFromItsPrice() throws {
+        var e = try game()
+        let id = try cafe(&e, buy: true)
+        let building = try XCTUnwrap(e.premisesLookRead(companyID: id)?.building)
+        XCTAssertEqual(e.state.buildingSpend(building), e.state.building(building)?.buildCost ?? 0, accuracy: 0.01)
+    }
+
     func testNoCashNoLook() throws {
         var e = try game()
         let id = try cafe(&e)

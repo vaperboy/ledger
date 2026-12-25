@@ -93,6 +93,7 @@ public extension GameEngine {
             let standing = look.item(choice.item.slot, week: s.week)
             if !choice.owned && !choice.item.isSpecial {
                 CompanySetup.payFitOut(&s, companyID: companyID, amount: choice.price, added: true)
+                s.addBuildingSpend(read.building, choice.price)
                 look.owned.append(itemID)
                 if choice.item.buildWeeks > 0 { look.ready[itemID] = s.week + choice.item.buildWeeks }
             } else if choice.item.isSpecial && !look.owned.contains(itemID) {

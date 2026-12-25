@@ -16,8 +16,8 @@ protocol FriendPlayService: Sendable {
     func acknowledgeGifts(_ ids: [String]) async throws
     func sendPassNotice(to playerIDs: [String], text: String) async throws
     func passNotices() async throws -> [String]
-    func submitRaceScore(week: Int, growth: Double) async throws
-    func submitGoalUnits(week: Int, units: Double) async throws
+    func submitRaceScore(week: Int, growth: Double, gameWeek: Int) async throws
+    func submitGoalUnits(week: Int, units: Double, gameWeek: Int) async throws
     func claimGoalReward(week: Int) async throws -> Bool
     func inviteToken() async throws -> String?
     func renewInvite() async throws -> String?
@@ -37,8 +37,8 @@ extension FriendPlayService {
     func acknowledgeGifts(_ ids: [String]) async throws {}
     func sendPassNotice(to playerIDs: [String], text: String) async throws {}
     func passNotices() async throws -> [String] { [] }
-    func submitRaceScore(week: Int, growth: Double) async throws {}
-    func submitGoalUnits(week: Int, units: Double) async throws {}
+    func submitRaceScore(week: Int, growth: Double, gameWeek: Int) async throws {}
+    func submitGoalUnits(week: Int, units: Double, gameWeek: Int) async throws {}
     func claimGoalReward(week: Int) async throws -> Bool { true }
     func inviteToken() async throws -> String? { nil }
     func renewInvite() async throws -> String? { throw OnlineError.offline }

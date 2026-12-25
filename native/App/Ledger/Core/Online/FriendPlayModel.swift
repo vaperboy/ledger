@@ -406,10 +406,11 @@ final class FriendPlayModel {
             }
         }
         if changed { persist() }
-        if engine != nil {
-            try? await service.submitRaceScore(week: week, growth: saved.growth)
-            try? await service.submitGoalUnits(week: week, units: saved.mine)
-            if saved.pendingWeek != 0 { try? await service.submitRaceScore(week: saved.pendingWeek, growth: saved.pendingGrowth) }
+        if let e = engine {
+            let gameWeek: Int = max(0, e.state.week)
+            try? await service.submitRaceScore(week: week, growth: saved.growth, gameWeek: gameWeek)
+            try? await service.submitGoalUnits(week: week, units: saved.mine, gameWeek: gameWeek)
+            if saved.pendingWeek != 0 { try? await service.submitRaceScore(week: saved.pendingWeek, growth: saved.pendingGrowth, gameWeek: gameWeek) }
         }
     }
 
