@@ -203,6 +203,12 @@ final class SeasonModel: ObservableObject {
         if p != pass { pass = p; persist() }
     }
 
+    func part(with ids: Set<String>) {
+        var p: SeasonPass = pass
+        p.part(with: ids)
+        if p != pass { pass = p; persist() }
+    }
+
     func own(_ id: String) {
         var p: SeasonPass = pass
         p.own(id)

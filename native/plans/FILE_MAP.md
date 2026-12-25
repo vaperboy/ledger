@@ -7,9 +7,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 65 (tabs 5, phone apps 11, systems 46, screens 3).
+- Features mapped: 66 (tabs 5, phone apps 11, systems 47, screens 3).
 - Features with no files: 2.
-- Files read: app 864, engine 981, tours 77, migrations 198, server functions 12, SQL tests 111.
+- Files read: app 870, engine 982, tours 77, migrations 199, server functions 12, SQL tests 113.
 - Shared infrastructure files (design system, core, test kits; not a feature): 335.
 - Orphans (match no feature and no shared group): 1.
 
@@ -24,7 +24,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
 | Invest (market) | phone app | 18 | 0 | 1 | 3 |
 | Luxury | phone app | 5 | 2 | 0 | 2 |
-| Marketplace | phone app | 29 | 33 | 33 | 3 |
+| Marketplace | phone app | 30 | 33 | 33 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
 | Rankings | phone app | 14 | 0 | 4 | 0 |
 | Inbox | phone app | 16 | 0 | 1 | 3 |
@@ -47,6 +47,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Group view, boardroom, owners | system | 0 | 3 | 3 | 0 |
 | Computer players | system | 0 | 22 | 12 | 0 |
 | Auctions (gold, cash) | system | 2 | 1 | 4 | 1 |
+| Looks for gold (clothes, hair, bank cards, backdrops, flair and building styles bought in the Store, won in boxes or bought from a player; fixed price or auction; 5 percent fee that leaves the game; earned looks stay with the player) | system | 5 | 1 | 1 | 0 |
 | Franchising | system | 2 | 2 | 1 | 0 |
 | Joint ventures | system | 7 | 3 | 2 | 0 |
 | Pitch and ventures (replaces Startups) | system | 6 | 40 | 6 | 1 |
@@ -63,7 +64,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Battle Pass (seasons 1 to 3) | system | 4 | 4 | 5 | 1 |
 | Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 28 | 0 |
 | What's new | system | 4 | 0 | 0 | 0 |
-| Wardrobe, avatar, backgrounds, bank card | system | 19 | 1 | 8 | 1 |
+| Wardrobe, avatar, backgrounds, bank card | system | 19 | 1 | 9 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 3 | 2 |
 | Friends, player groups | system | 22 | 12 | 9 | 3 |
 | Selling a company | system | 2 | 1 | 4 | 2 |
@@ -163,7 +164,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: MarketPayments, MarketplaceBridge
   - `A:Core/Online/`: MarketplaceService, MockMarketplace, PlayerDealsService, PlayerMarketGateway, PlayerMarketService, SupabaseMarketplace
   - `A:Core/Online/Sim/`: FakeSupabase, NetSim, SimTokens
-  - `A:Features/Marketplace/`: MarketCards, MarketChrome, MarketFilterSheet, MarketItems, MarketListingPage, MarketMyListings, MarketShop, MarketThumbs, MarketplaceApp, MarketplaceMoves, MarketplacePlayers, MaterialsViews, TradeKit, TradeListingEditor, TradeMachinesSection, TradeSellPicker, TradeSummaries
+  - `A:Features/Marketplace/`: MarketCards, MarketChrome, MarketFilterSheet, MarketItems, MarketListingPage, MarketMyListings, MarketShop, MarketStrip, MarketThumbs, MarketplaceApp, MarketplaceMoves, MarketplacePlayers, MaterialsViews, TradeKit, TradeListingEditor, TradeMachinesSection, TradeSellPicker, TradeSummaries
   - `A:Features/Phone/`: BrandKit
 - Engine rules:
   - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketSearch, MarketState, ModelKey, MoneyMove, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice
@@ -367,6 +368,15 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Server SQL tests: auctions_open
 - Tours: FilmTests+Auctions
 
+### Looks for gold (clothes, hair, bank cards, backdrops, flair and building styles bought in the Store, won in boxes or bought from a player; fixed price or auction; 5 percent fee that leaves the game; earned looks stay with the player) (system)
+- Screens and app logic:
+  - `A:Core/Online/`: LookMarketService
+  - `A:Features/Marketplace/`: LookListingPage, LookMarketModel, LookMarketViews, LookSellPage
+- Engine rules:
+  - `E:Simulation/`: LookTrade
+- Server migrations: 0375_look_market
+- Server SQL tests: look_market, look_market_race
+
 ### Franchising (system)
 - Screens and app logic:
   - `A:Features/Franchise/`: BrandPage, FranchiseBrandsView
@@ -493,7 +503,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Wardrobe/`: WardrobeBusinessPart, WardrobeEditor, WardrobeLookPart, WardrobeSettingsPart, WardrobeSummary, WardrobeView, WardrobeYouPart
 - Engine rules:
   - `E:Simulation/`: SeasonRewards
-- Server migrations: 0007_gold_auctions, 0030_avatar, 0040_faces, 0045_backdrop_use, 0050_competitor_owner_look, 0051_company_backdrop, 0088_skin_catalogue, 0272_company_look_sign
+- Server migrations: 0007_gold_auctions, 0030_avatar, 0040_faces, 0045_backdrop_use, 0050_competitor_owner_look, 0051_company_backdrop, 0088_skin_catalogue, 0272_company_look_sign, 0375_look_market
 - Tours: FeatureToursWardrobe
 
 ### Trophies, collections, artifacts (system)

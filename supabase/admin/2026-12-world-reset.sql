@@ -162,6 +162,7 @@ insert into reset_kept select t from unnest(array['private.analytics_salt', 'pri
   'private.push_categories', 'private.push_players', 'private.push_local', 'private.usage_counters', 'private.usage_weeks']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['private.market_classes', 'private.market_goods']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['private.together_uses', 'private.popup_kinds', 'private.city_gifts', 'private.funding_kinds', 'private.build_specs']) t where to_regclass(t) is not null;
+insert into reset_kept select t from unnest(array['private.look_trade_sources', 'private.look_trade_kinds', 'public.look_listings', 'private.look_bids', 'private.look_sales']) t where to_regclass(t) is not null;
 create temp table reset_special(t text primary key) on commit drop;
 insert into reset_special values ('public.profiles'), ('public.association_clubs'), ('public.bots'), ('public.bot_trades'), ('private.computer_players'), ('private.computer_player_assets');
 insert into reset_special select t from unnest(array['private.goods_prices', 'private.goods_price_days', 'private.economy', 'private.economy_days', 'private.economy_events', 'private.trade_countries', 'private.trade_goods', 'private.trade_exports']) t where to_regclass(t) is not null;
