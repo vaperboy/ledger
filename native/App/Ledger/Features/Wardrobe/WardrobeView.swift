@@ -40,6 +40,7 @@ final class WardrobeFocus {
     }
 }
 
+@MainActor
 struct LookTrial: Equatable {
     var kept: AvatarLook?
     var locked: WardrobeItem?
