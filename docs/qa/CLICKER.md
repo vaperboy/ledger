@@ -5,7 +5,7 @@ Real taps through a temporary driver test; nothing in the game was changed.
 
 Builds that do not compile: eaedb692a (`SupplyDealScreens.swift:220` cannot find 'deals'), 9fb12bbd7 (`DayReportLines.swift:115` DayAccrual has no member 'oneOffBooks'). b549e491e builds the app, but `LedgerTests/NavCompanyBackTests.swift:71` (cannot find 'text') stops the unit tests; I set that one file aside to build.
 
-Walked so far: first launch and founding (cafe), Home (top), company pages, Home shortcuts, days 2-3
+Walked so far: first launch and founding (cafe), Home (top), company pages, Home shortcuts, days 2-3, days 4-10, Phone apps, Map, Store, Group (locked). Batch 39 replaces many of these screens, so the several-companies player and the Pro Max pass are done on batch 39 instead
 
 ## Faults, worst first
 
@@ -24,65 +24,90 @@ Walked so far: first launch and founding (cafe), Home (top), company pages, Home
    Steps: Founding step 5 and 'See details': rent, running costs, filings and loan only, while step 4 listed £6,500 a month for the team.  
    Code: native/App/Ledger/Features/Founding/
 
-4. **The new-player place offered on the map cannot be afforded, and the next step says 'Rent instead' for a rental**  
+4. **The team paid for at founding is still not there on day 10**  
+   Pictures: [h02-team](clicker/h02-team.jpg), [h01-company](clicker/h01-company.jpg)  
+   Steps: Same player on 14 Oct: company badge 'No staff yet', Team says 'No staff yet', bank shows no wages.  
+   Code: native/App/Ledger/Features/Founding/ and engine
+
+5. **The new-player place offered on the map cannot be afforded, and the next step says 'Rent instead' for a rental**  
    Pictures: [n20-placetap](clicker/n20-placetap.jpg), [n22-after](clicker/n22-after.jpg)  
    Steps: Founding > Pick a place > tap the 'Reserved for new players' shop (30 Walker Road, £3k a month) > Choose this place: 'You are £3,604 short', 'Take this place' is greyed.  
    Code: native/App/Ledger/Features/Founding/ (premises step)
 
-5. **Edge swipe on the price page changes the price instead of going back**  
+6. **Edge swipe on the price page changes the price instead of going back**  
    Pictures: [n34-price](clicker/n34-price.jpg), [n35-back](clicker/n35-back.jpg)  
    Steps: Café > Manage > Sales > coffee, swipe from the left edge at mid-height: the slider takes it and £7 becomes £11. A swipe lower down does go back.  
    Code: native/App/Ledger/Features/Company/ price page
 
-6. **The first-run hint points at Back while the player is doing the right thing**  
+7. **The first-run hint points at Back while the player is doing the right thing**  
    Pictures: [n13-coach](clicker/n13-coach.jpg)  
    Steps: Founding > See all trades > Food and leisure: the hint says 'Go back. Tap the arrow at the top.'  
    Code: native/App/Ledger/Features/Home/CoachTourHost.swift
 
-7. **'Pick a place' map leaves the top third of the screen black**  
+8. **'Pick a place' map leaves the top third of the screen black**  
    Pictures: [n19-sign](clicker/n19-sign.jpg)  
    Steps: Founding step 2 on the map (iPhone 17e).  
    Code: native/App/Ledger/Features/Founding/ map step
 
-8. **Home top bar has no background: figures run under the name and date**  
+9. **Home top bar has no background: figures run under the name and date**  
    Pictures: [n32-home-low](clicker/n32-home-low.jpg)  
    Steps: Home with one company, scroll up a little.  
    Code: native/App/Ledger/Features/Home/HomeCards.swift (HomeTopBar)
 
-9. **Every trade card shows the same empty room as its picture; locked trades show £0**  
+10. **Every trade card shows the same empty room as its picture; locked trades show £0**  
    Pictures: [n11-all](clicker/n11-all.jpg), [n12-food](clicker/n12-food.jpg)  
    Steps: Founding > See all trades; filter Food and leisure.  
    Code: native/App/Ledger/Features/Founding/ trade grid
 
-10. **Jobs and offers is an empty page with one line and no button; the bottom bar turns white**  
+11. **Jobs and offers is an empty page with one line and no button; the bottom bar turns white**  
    Pictures: [c25-services](clicker/c25-services.jpg)  
    Steps: Café > Manage > Jobs and offers (guest).  
    Code: native/App/Ledger/Features/Company/ services page
 
-11. **Licences show an American court with US flags in a London game; both say 'Unlocks Beer and wine'**  
+12. **Licences show an American court with US flags in a London game; both say 'Unlocks Beer and wine'**  
    Pictures: [c13-licences](clicker/c13-licences.jpg)  
    Steps: Café > Manage > Licences.  
    Code: native/App/Ledger/Features/Company/ licences page
 
-12. **Licence counts disagree: tile '0 of 2 held', settings '2 of 4 held'**  
+13. **Licence counts disagree: tile '0 of 2 held', settings '2 of 4 held'**  
    Pictures: [c04-manage](clicker/c04-manage.jpg), [c37-settings](clicker/c37-settings.jpg)  
    Steps: Compare Manage tiles with Settings.  
    Code: native/App/Ledger/Features/Company/
 
-13. **Closing a decision opened from the day report lands in Inbox**  
+14. **Closing a decision opened from the day report lands in Inbox**  
    Pictures: [e04-decide](clicker/e04-decide.jpg), [e08](clicker/e08.jpg)  
    Steps: Day report > Decide > (celebrations) > close: you are in Inbox > All, not the day report or Home. The two answer cards are cut: '−£2 profi...'.  
    Code: native/App/Ledger/Features/Home/ and Inbox
 
-14. **Tapping the weather line opens News on the World tab, not Weather**  
+15. **Tapping the weather line opens News on the World tab, not Weather**  
    Pictures: [d17-weather](clicker/d17-weather.jpg)  
    Steps: Home, scroll to 'Rainy, 11°C in London', tap.  
    Code: native/App/Ledger/Features/Home/
 
-15. **Small: 'More' jumps to the Phone tab with no Back; bell shows 'Nothing needs you' while Phone shows a 1 badge; season tiers read 'Premium: No reward'; card says 'step 0' and the page says 'Tier 0'**  
+16. **Small: 'More' jumps to the Phone tab with no Back; bell shows 'Nothing needs you' while Phone shows a 1 badge; season tiers read 'Premium: No reward'; card says 'step 0' and the page says 'Tier 0'**  
    Pictures: [d09-more](clicker/d09-more.jpg), [d10-bell](clicker/d10-bell.jpg), [d16-season](clicker/d16-season.jpg)  
    Steps: Home on day 1.  
    Code: native/App/Ledger/Features/Home/
+
+17. **'Close the week' gives no week summary**  
+   Pictures: [g7-b](clicker/g7-b.jpg), [g8-a](clicker/g8-a.jpg)  
+   Steps: Day 7 the button reads 'Close the week'; the next screen is an ordinary day report ('You lost money today', cash −£1,057).  
+   Code: native/App/Ledger/Features/day report
+
+18. **Badges pile up fast and the same choice comes back every day**  
+   Pictures: [g8-b](clicker/g8-b.jpg), [i01-phone](clicker/i01-phone.jpg)  
+   Steps: By day 8 Phone shows 9+ (26 new), Marketplace 9+; 'A steady day is coming' is offered on most day reports.  
+   Code: native/App/Ledger/Features/Home/, Inbox, engine decisions
+
+19. **Locked Luxury and Rankings give no answer when tapped**  
+   Pictures: [i07-Luxury](clicker/i07-Luxury.jpg), [i08-Rankings](clicker/i08-Rankings.jpg)  
+   Steps: Phone > Luxury or Rankings: the screen does not change (no message seen after 2 s).  
+   Code: native/App/Ledger/Features/Phone/
+
+20. **The same pages have two ways in**  
+   Pictures: [d09-more](clicker/d09-more.jpg), [i01-phone](clicker/i01-phone.jpg)  
+   Steps: Inbox: bell and Phone. Profile: avatar and Phone. Bank and Invest: Home and Phone. 'More' on Home is the Phone tab.  
+   Code: native/App/Ledger/Features/Home/ and Phone/
 
 ## Pages visited
 
@@ -138,3 +163,17 @@ Walked so far: first launch and founding (cafe), Home (top), company pages, Home
 | Day report | Next day | Continue only | fault 1 |
 | Decision | Decide | close goes to Inbox | fault 12 |
 | Cheaper rent offer | after Next day | Decide later ok | ok |
+| Team (day 10) | Manage > Team | - | fault 2 |
+| Bank (day 10) | Home Bank | - | ok; a bill of £347 has no minus sign |
+| Phone | tab | - | fault 16, 18 |
+| Insurance | Phone | - | ok; first-run hint covers the header |
+| Marketplace | Phone | - | ok |
+| AirStay | Phone | - | ok; same photo on listings |
+| Inbox | Phone | - | ok; choice cards cut |
+| Settings | Phone | - | ok |
+| Luxury, Rankings | Phone | - | fault 17 |
+| Map | tab | - | ok |
+| Map list | list button | - | ok |
+| Store | tab | - | ok; open-box button looks ready at 260 gold with 16 |
+| Group (locked) | tab | - | ok |
+| Day reports 4-10 | Next day | - | fault 15, 16 |
