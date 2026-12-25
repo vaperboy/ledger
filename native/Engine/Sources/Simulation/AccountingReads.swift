@@ -68,7 +68,7 @@ public extension GameEngine {
 
     private static let categoryNames: [(id: String, name: String)] = [
         ("sales", "Sales"), ("purchases", "Supplier purchases"), ("payroll", "Payroll"), ("rent", "Rent"), ("marketing", "Marketing"), ("insurance", "Insurance"),
-        ("running", "Running costs"), ("interest", "Interest"), ("loans", "Loans"), ("tax", "Tax"), ("accounting", "Accounting fees"), ("fines", "Fines"),
+        ("running", "Running costs"), ("interest", "Interest"), ("loans", "Loans"), ("tax", "Tax"), ("accounting", "Bookkeeping"), ("fines", "Fines"),
         ("equipment", "Equipment"), ("owner", "Owner"), ("other", "Other"),
     ]
 

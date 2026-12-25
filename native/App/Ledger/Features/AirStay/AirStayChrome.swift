@@ -37,6 +37,7 @@ struct AirStayPhoto: View {
     var ratio: CGFloat = 350.0 / 220.0
     var badge: String? = nil
     var place: PlacePictureKey? = nil
+    var tag: String? = nil
     @Environment(\.mbPalette) private var palette
 
     var body: some View {
@@ -62,26 +63,40 @@ struct AirStayPhoto: View {
                         .padding(MB.Space.page)
                 }
             }
+            .overlay(alignment: .bottomLeading) {
+                if let tag {
+                    Text(tag)
+                        .stayType(13, 700, palette.look.onAccent)
+                        .padding(.horizontal, MB.Space.l)
+                        .padding(.vertical, MB.Space.snug)
+                        .background(Capsule().fill(palette.look.accent))
+                        .padding(MB.Space.page)
+                }
+            }
     }
 }
 
 struct AirStayHeader: View {
     let title: String
     var subtitle: String = ""
+    @Environment(\.mbPalette) private var palette
 
     var body: some View {
         HStack(spacing: MB.Space.s) {
             MBAppBack()
-            VStack(alignment: .leading, spacing: 0) {
+            Spacer(minLength: MB.Space.s)
+            MBAppTools(place: title)
+        }
+        .overlay {
+            VStack(spacing: 0) {
                 Text(title)
-                    .stayType(17, 800)
+                    .stayType(19, 800, palette.look.accent)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
                 if !subtitle.isEmpty { Text(subtitle).stayType(12, 400, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7) }
             }
-            Spacer(minLength: MB.Space.s)
-            MBAppTools(place: title)
+            .padding(.horizontal, MB.Space.touch * 2)
         }
         .mbHeaderRow()
     }
@@ -99,59 +114,39 @@ struct AirStaySearchPill: View {
     }
 
     var body: some View {
-        pill
-            .mbHeaderRow(inset: MB.Space.l)
-    }
-
-    private var pill: some View {
-        HStack(spacing: MB.Space.xs) {
-            MBAppBack()
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Where should you open?")
-                    .stayType(15, 700)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                field
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button {
-                MBHaptics.play(.tick)
-                if query.isEmpty {
-                    focused = true
-                } else {
+        HStack(spacing: MB.Space.s) {
+            MBIconView(.magnifier, size: MB.Icon.m, color: MB.inkSoft)
+            TextField("", text: $query)
+                .textFieldStyle(.plain)
+                .focused($focused)
+                .submitLabel(.search)
+                .stayType(16, 400)
+                .overlay(alignment: .leading) {
+                    if query.isEmpty {
+                        Text(hint).stayType(16, 400, MB.inkSoft).mbOneLine(shrinkTo: 0.8)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .accessibilityLabel("Street, city or size")
+                .accessibilityIdentifier("stay-search")
+            if !query.isEmpty {
+                Button {
+                    MBHaptics.play(.tick)
                     query = ""
                     focused = false
+                } label: {
+                    MBIconView(.close, size: MB.Icon.m, color: MB.ink)
+                        .frame(width: MB.Space.touch, height: MB.Space.touch)
                 }
-            } label: {
-                MBIconView(query.isEmpty ? .magnifier : .close, size: MB.Icon.m, color: MB.brassInk)
-                    .frame(width: MB.Space.touch, height: MB.Space.touch)
-                    .background(Circle().fill(palette.look.accent))
+                .buttonStyle(MBScalePressStyle())
+                .accessibilityLabel("Clear search")
+                .accessibilityIdentifier("stay-search-clear")
             }
-            .buttonStyle(MBScalePressStyle())
-            .accessibilityLabel(query.isEmpty ? "Search" : "Clear search")
-            .accessibilityIdentifier(query.isEmpty ? "stay-search-button" : "stay-search-clear")
         }
-        .padding(MB.Space.s)
-        .background(Capsule().fill(palette.surface).mbDrop(palette.look.shadow, radius: MBPhoneGlass.shadowRadius, y: MB.Space.xs))
-        .overlay(Capsule().strokeBorder(palette.edge, lineWidth: MB.Stroke.hair).allowsHitTesting(false))
-    }
-
-    private var field: some View {
-        TextField("", text: $query)
-            .textFieldStyle(.plain)
-            .focused($focused)
-            .submitLabel(.search)
-            .stayType(13, 400)
-            .frame(minHeight: MB.Space.xl)
-            .overlay(alignment: .leading) {
-                if query.isEmpty {
-                    Text(hint).stayType(13, 400, MB.inkSoft).mbOneLine(shrinkTo: 0.8)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-            }
-            .accessibilityLabel("City, street or type of place")
-            .accessibilityIdentifier("stay-search")
+        .padding(.horizontal, MB.Space.l)
+        .frame(minHeight: MB.Space.touch + MB.Space.m)
+        .background(Capsule().fill(palette.look.ink.opacity(0.06)))
     }
 }
 
@@ -166,56 +161,25 @@ struct AirStayCategory: Identifiable {
 struct AirStayCategoryTabs: View {
     let items: [AirStayCategory]
     @Environment(\.mbPalette) private var palette
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var type
-    @Namespace private var line
-
-    private var chosen: String { items.first { (c: AirStayCategory) -> Bool in c.selected }?.id ?? "" }
 
     var body: some View {
-        Group {
-            if type.isAccessibilitySize {
-                scrolling
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    strip
-                    scrolling
-                }
-            }
-        }
-        .overlay(alignment: .bottom) { Rectangle().fill(palette.hair).frame(height: MB.Stroke.hair) }
-        .animation(reduceMotion ? nil : MBMotion.pill, value: chosen)
-    }
-
-    private var scrolling: some View {
-        ScrollView(.horizontal) { strip }
-            .scrollIndicators(.hidden)
-    }
-
-    private var strip: some View {
-        HStack(spacing: MB.Space.s) {
-            ForEach(items) { (item: AirStayCategory) in
-                tab(item).frame(maxWidth: .infinity)
-            }
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s), count: 3), spacing: MB.Space.s) {
+            ForEach(items) { (item: AirStayCategory) in tile(item) }
         }
     }
 
-    private func tab(_ item: AirStayCategory) -> some View {
+    private func tile(_ item: AirStayCategory) -> some View {
         Button {
             MBHaptics.play(.select)
             item.pick()
         } label: {
-            VStack(spacing: MB.Space.xs) {
-                MBIconView(item.icon, size: 20, color: item.selected ? MB.ink : MB.inkSoft)
-                Text(item.title).stayType(12, 600, item.selected ? MB.ink : MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7).mbFixedUnlessLarge()
+            VStack(spacing: MB.Space.s) {
+                MBIconView(item.icon, size: MB.Icon.l, color: item.selected ? palette.look.onAccent : MB.ink)
+                Text(item.title).stayType(14, 600, item.selected ? palette.look.onAccent : MB.ink).lineLimit(1).minimumScaleFactor(0.6)
             }
-            .padding(.vertical, MB.Space.xs)
-            .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
-            .overlay(alignment: .bottom) {
-                if item.selected {
-                    Rectangle().fill(palette.look.ink).frame(height: MB.Stroke.rim).matchedGeometryEffect(id: "line", in: line)
-                }
-            }
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch * 1.8)
+            .background(RoundedRectangle(cornerRadius: palette.look.radii.photo, style: .continuous)
+                .fill(item.selected ? palette.look.accent : palette.look.ink.opacity(0.06)))
             .contentShape(Rectangle())
         }
         .buttonStyle(MBScalePressStyle())
@@ -232,7 +196,6 @@ struct AirStayTabCapsule<T: Hashable>: View {
     let receipt: (T) -> String?
     @Environment(\.mbPalette) private var palette
     @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var type
     @Namespace private var thumb
 
     init(selection: Binding<T>, items: [T], title: @escaping (T) -> String, receipt: @escaping (T) -> String?) {
@@ -243,27 +206,14 @@ struct AirStayTabCapsule<T: Hashable>: View {
     }
 
     var body: some View {
-        Group {
-            if type.isAccessibilitySize {
-                ScrollView(.horizontal) { strip }
-                    .scrollIndicators(.hidden)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                strip
-            }
-        }
-        .padding(.horizontal, MB.Space.snug)
-        .background(Capsule().fill(palette.look.ink).mbDrop(0.25, radius: MBPhoneGlass.shadowRadius, y: MB.Space.snug))
-        .clipShape(Capsule())
-        .animation(reduceMotion ? nil : MBMotion.pill, value: selection)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("AirStay sections")
-    }
-
-    private var strip: some View {
         HStack(spacing: 0) {
             ForEach(items, id: \.self) { (item: T) in segment(item) }
         }
+        .padding(MB.Space.xs)
+        .background(Capsule().fill(palette.look.ink.opacity(0.06)))
+        .animation(reduceMotion ? nil : MBMotion.pill, value: selection)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("AirStay sections")
     }
 
     @ViewBuilder private func segment(_ item: T) -> some View {
@@ -275,19 +225,13 @@ struct AirStayTabCapsule<T: Hashable>: View {
             selection = item
         } label: {
             Text(title(item))
-                .stayType(14, 700, MB.brassInk)
-                .opacity(on ? 1 : 0.75)
+                .stayType(14, 700, on ? palette.look.onAccent : MB.ink)
                 .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, MB.Space.page)
-                .frame(minHeight: MB.Space.touch + MB.Space.xxs)
-                .overlay(alignment: .bottom) {
-                    if on {
-                        Capsule().fill(palette.look.onAccent).frame(height: MB.Stroke.rim)
-                            .padding(.horizontal, MB.Space.page)
-                            .padding(.bottom, MB.Space.snug)
-                            .matchedGeometryEffect(id: "thumb", in: thumb)
-                    }
+                .minimumScaleFactor(0.6)
+                .padding(.horizontal, MB.Space.s)
+                .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
+                .background {
+                    if on { Capsule().fill(palette.look.accent).matchedGeometryEffect(id: "thumb", in: thumb) }
                 }
                 .contentShape(Rectangle())
         }

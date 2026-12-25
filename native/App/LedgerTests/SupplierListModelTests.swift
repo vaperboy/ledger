@@ -2,7 +2,7 @@ import Countries
 import XCTest
 import GameCore
 import Property
-import Simulation
+@testable import Simulation
 @testable import Ledger
 
 final class SupplierListModelTests: XCTestCase {

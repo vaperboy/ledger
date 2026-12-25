@@ -152,7 +152,6 @@ enum TestHookRunner {
         case "abroad":
             guard let arg, let id = liveCompanyID(arg, store: store) else { return false }
             store.selectTab(.company)
-            store.openCompany(id)
             store.push(.abroad(id))
         case "hire":
             guard let arg, let id = liveCompanyID(arg, store: store) else { return false }

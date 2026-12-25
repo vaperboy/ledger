@@ -98,7 +98,12 @@ final class CityMapMenuTests: XCTestCase {
     }
 
     func testTheColourOnTheGroundNeverBecomesOneWash() {
-        let cells = (0..<12).flatMap { x in (0..<12).map { y in CityMapHeat(at: CGPoint(x: Double(x) * 110, y: Double(y) * 55), value: (x + y) % 2 == 0 ? 1 : 0) } }
+        let cells: [CityMapHeat] = (0..<12).flatMap { (x: Int) -> [CityMapHeat] in
+            (0..<12).map { (y: Int) -> CityMapHeat in
+                let at: CGPoint = CGPoint(x: Double(x) * 110, y: Double(y) * 55)
+                return CityMapHeat(at: at, value: (x + y) % 2 == 0 ? 1 : 0)
+            }
+        }
         let zones = CityMapHeat.zones(cells, radius: 84)
         XCTAssertFalse(zones.isEmpty)
         XCTAssertLessThanOrEqual(zones.count, cells.count / 3)
