@@ -17,7 +17,7 @@ private struct InboxKey: Hashable {
 struct InboxView: View {
     @Environment(GameStore.self) var store
     @Environment(\.mbTabActive) private var tabActive
-    @DayKept("inbox") private var tab: InboxFilter = .all
+    @DayKept("inbox") private var tab: InboxFilter = InboxView.opening
     @State private var query = ""
     @State private var companyFilter: Int? = nil
     @State private var kind: InboxKind? = nil
@@ -35,6 +35,7 @@ struct InboxView: View {
     @AppStorage("inboxPinned") private var pinnedText = ""
 
     static let page = 40
+    static let opening: InboxFilter = .needsYou
 
     private var pinned: Set<Int> { Set(pinnedText.split(separator: ",").compactMap { Int($0) }) }
 
@@ -168,6 +169,7 @@ struct InboxView: View {
                 if let s = summary {
                     list(s)
                 } else {
+                    dayOfferRow
                     offersRow
                     CityInboxSection()
                 }
@@ -177,6 +179,19 @@ struct InboxView: View {
                 scrollTarget = nil
                 withAnimation(MBMotion.enter) { proxy.scrollTo(id, anchor: .top) }
             }
+        }
+    }
+
+    @ViewBuilder private var dayOfferRow: some View {
+        if let e = store.engine, let offer = e.dayOffer {
+            Button { store.reopenOffer() } label: {
+                MBRow(title: offer.title, subtitle: OfferChoice.warning(daysLeft: e.dayOfferDaysLeft), chevron: true,
+                      leading: { EmptyView() }, trailing: { EmptyView() })
+                    .frame(minHeight: MB.Space.touch)
+            }
+            .buttonStyle(MBRowButtonStyle())
+            .mbCard()
+            .accessibilityIdentifier("inbox-day-offer")
         }
     }
 
@@ -201,6 +216,7 @@ struct InboxView: View {
                   onAnswer: { (r: InboxRowSummary, a: InboxAnswer) in answer(r, a) },
                   onGroup: { (k: String) in groupKey = k },
                   onMore: { limit += Self.page }) {
+            dayOfferRow
             offersRow
             CityInboxSection()
         }

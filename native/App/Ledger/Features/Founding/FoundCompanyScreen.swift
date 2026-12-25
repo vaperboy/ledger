@@ -31,6 +31,7 @@ struct FoundCompanyScreen: View {
     @State private var skillOnly = false
     @State private var sector = "All"
     @State var showCities = false
+    @State private var pickedTown = false
     @State private var refusal: String?
     @State var signature = SignatureInk()
     @State private var founding = false
@@ -39,9 +40,14 @@ struct FoundCompanyScreen: View {
     @State private var starts: [String]?
     @State private var needs: [String: TradeSupply] = [:]
     @State private var firstPick: String?
+    @State var onMap = false
 
     private var key: String {
-        FoundingRefresh.key(draft: draft, cash: summary?.cash ?? 0, shown: estimator.shown)
+        FoundingRefresh.key(draft: draft, cash: summary?.cash ?? 0, shown: estimator.shown) + "|\(CityTowns.shared.revision)"
+    }
+
+    private func firstTown(_ e: GameEngine) -> String {
+        CityTownRow.rows(e.cityTownFacts(), reads: CityTowns.shared.reads).forFounding(home: e.state.homeCountryCode).landing(e.state.player.cityID)
     }
 
     var body: some View {
@@ -61,17 +67,26 @@ struct FoundCompanyScreen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
-        .mbScreen(title: firstPage ? "Your first company" : "Found a company", subtitle: firstPage ? firstDay : "Step \(max(1, step.rawValue)) of 5", showsBack: step == .trade)
-        .mbBack(backMove == .firstChoices ? { back() } : nil)
+        .mbScreen(title: pageTitle, subtitle: pageCount, showsBack: true)
+        .mbBack(backMove == .leave ? nil : { back() })
         .swipeBackEnabled(canStep: { backMove != .leave }, step: { back() })
-        .mbPageLook(firstPage ? MBAppLook.city : nil)
-        .mbSheet(isPresented: $showCities, title: "City", detent: .page) { cityList }
+        .mbPageLook(MBAppLook.city)
+        .mbSheet(isPresented: $showCities, title: "Cities", detent: .page) { cityList }
+        .task(id: showCities) {
+            guard let home = store.engine?.state.homeCountryCode else { return }
+            await CityTowns.shared.load([home])
+        }
+        .onChange(of: CityTowns.shared.revision) { _, _ in
+            guard !pickedTown, step == .trade, !draft.cityID.isEmpty, let e = store.engine else { return }
+            draft.cityID = firstTown(e)
+        }
+        .navigationDestination(isPresented: $onMap) { foundingMap }
         .mbSheet(isPresented: $showDetails, title: "Price details", detent: .page) {
             if let s = summary { detailsSheet(s) }
         }
         .task(id: "\(draft.cityID)|\(draft.tradeID)") {
             guard let e = store.engine else { return }
-            if draft.cityID.isEmpty { draft.cityID = e.state.player.cityID; return }
+            if draft.cityID.isEmpty { draft.cityID = firstTown(e); return }
             estimator.warm(e, cityID: draft.cityID, chosen: draft.tradeID)
         }
         .task(id: key) { await rebuild() }
@@ -83,7 +98,8 @@ struct FoundCompanyScreen: View {
         guard let e = store.engine, !draft.cityID.isEmpty else { return }
         let d: NewCompanyDraft = draft
         let done: [String: StartEstimate] = estimator.done
-        let built = await Task.detached(priority: .userInitiated) { FoundCompanySummary.make(e, draft: d, estimates: done) }.value
+        let reads: [String: CityCountryRead] = CityTowns.shared.reads
+        let built = await Task.detached(priority: .userInitiated) { FoundCompanySummary.make(e, draft: d, estimates: done, reads: reads) }.value
         if !Task.isCancelled, built != summary { summary = built }
     }
 
@@ -114,6 +130,19 @@ struct FoundCompanyScreen: View {
         return city.isEmpty ? "Day \(day)" : "\(city), day \(day)"
     }
 
+    private var pageTitle: String {
+        switch step {
+        case .trade: return firstPage ? "Your first company" : "Found a company"
+        case .about: return "Start a company"
+        case .place: return picksPlace ? "Pick a place" : "Where you work"
+        case .look: return "Make it yours"
+        case .ready: return "Ready to open"
+        case .sign: return "Sign"
+        }
+    }
+
+    private var pageCount: String { firstPage ? firstDay : "\(max(1, step.rawValue)) of 5" }
+
     var currency: Currency? { summary?.currency ?? store.engine?.homeCurrency }
 
     func go(_ next: Step) {
@@ -122,6 +151,7 @@ struct FoundCompanyScreen: View {
         MBHaptics.play(.pressMain)
         MBSound.play(.tapMain)
         withAnimation(MBMotion.enter) { step = next }
+        if next == .place && draft.pick?.place == nil { onMap = mapNeed != nil }
     }
 
     private var backMove: FoundingBack {
@@ -171,6 +201,7 @@ struct FoundCompanyScreen: View {
                 draft.tradeID = t.id
                 draft.pick = nil
                 draft.choices = SetupChoices()
+                draft.choices.colour = PosterColours.shop[0]
                 signature = SignatureInk()
             }
             MBSound.play(.select)
@@ -183,6 +214,7 @@ struct FoundCompanyScreen: View {
     }
 
     private func pickCity(_ id: String) {
+        pickedTown = true
         draft.cityID = id
         if step == .trade { draft.tradeID = "" }
         draft.pick = nil
@@ -190,16 +222,7 @@ struct FoundCompanyScreen: View {
     }
 
     private var cityList: some View {
-        VStack(spacing: 0) {
-            ForEach(summary?.cities ?? []) { c in
-                Button { pickCity(c.id) } label: {
-                    MBRow(title: c.name) {
-                        if c.id == draft.cityID { Text("Chosen").mbText(.caption, color: MB.brass) }
-                    }
-                }
-                .buttonStyle(MBRowButtonStyle())
-            }
-        }
+        CitiesPage(chosen: draft.cityID, founding: true) { (id: String) in pickCity(id) }
     }
 
     func cityChip(_ title: String) -> some View {
@@ -278,12 +301,11 @@ struct FoundCompanyScreen: View {
             .coachAnchor(.tradeList, enabled: t.id == s.trades.first(where: { $0.choosable })?.id)
     }
 
-    func stockTitle(_ s: SetupChoices.Stock) -> String { s == .full ? "Full stock" : s == .half ? "Half" : "None" }
-
     private func makePick(_ plan: NewCompanyPlan, index: Int?, buy: Bool) -> NewCompanyPlan.Pick? {
         guard plan.premisesKind == .place else { return nil }
         let buying: Bool = buy && (plan.options.first { $0.index == (index ?? plan.standardIndex) }?.canBuy ?? false)
         if index == nil && !buying { return nil }
+        if let spot = draft.pick?.place, index == NewCompanyPlan.Pick.mapIndex { return .onMap(spot, buy: buying) }
         return NewCompanyPlan.Pick(listingIndex: index ?? plan.standardIndex, buy: buying)
     }
 
@@ -302,7 +324,10 @@ struct FoundCompanyScreen: View {
             draft.choices.stock = draft.choices.stock == .full ? .half : .none
             draft.choices.putInto = nil
         } else if a.id == "rent", let p = draft.pick {
-            draft.pick = NewCompanyPlan.Pick(listingIndex: p.listingIndex, buy: false)
+            var rented: NewCompanyPlan.Pick = p
+            rented.buy = false
+            rented.financing = nil
+            draft.pick = rented
         }
     }
 
@@ -314,21 +339,14 @@ struct FoundCompanyScreen: View {
 
     func short(_ v: Double) -> String { currency?.amount(v) ?? "" }
 
-    func stockCard(_ plan: NewCompanyPlan) -> some View {
-        card {
-            Text("Opening goods").mbText(.cardTitle, color: MB.ink)
-            MBSegmented(selection: Binding(get: { draft.choices.stock }, set: { draft.choices.stock = $0 }), items: SetupChoices.Stock.allCases, title: stockTitle, style: .tabs, label: "Opening stock")
-            Text("A standard stock costs \(short(plan.estimate.stock)). It is bought when the last paper is approved.").mbText(.caption, color: MB.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
     @ViewBuilder private func detailsSheet(_ s: FoundCompanySummary) -> some View {
         if let plan = s.plan {
             FoundingDetailsSheet(plan: plan, summary: s, customAmount: draft.choices.putInto != nil,
                                  useAll: { draft.choices.putInto = max(0, plan.available - plan.registrationAndCapital) },
                                  useReserve: { draft.choices.putInto = nil },
-                                 apply: { (a: PlanAlternative) in apply(a) })
+                                 apply: { (a: PlanAlternative) in apply(a) },
+                                 premises: premisesText(plan),
+                                 channel: (draft.choices.channel ?? .consumers).title)
         }
     }
 
@@ -365,16 +383,12 @@ struct FoundCompanyScreen: View {
                     Text(refusal).mbText(.caption, color: MB.loss)
                         .accessibilityIdentifier("register-refusal")
                 }
-                HStack(spacing: MB.Space.m) {
-                    Button("Back") { back() }.buttonStyle(MBQuietButtonStyle())
-                    primary
-                }
+                primary
             }
             .padding(.horizontal, MB.Space.page)
             .padding(.vertical, MB.Space.s)
             .frame(maxWidth: .infinity)
-            .background { MB.groundDeep.ignoresSafeArea(edges: .bottom) }
-            .overlay(alignment: .top) { MBHairline() }
+            .background { Rectangle().fill(MBInk(MB.ground)).ignoresSafeArea(edges: .bottom) }
         }
     }
 
@@ -414,14 +428,14 @@ struct FoundCompanyScreen: View {
     private func found() {
         guard let e = store.engine, let s = summary, let plan = s.plan, !founding else { return }
         refusal = nil
-        let name: String = draft.name.trimmingCharacters(in: .whitespaces)
-        if NameFilter.isBlocked(name) {
+        if NameFilter.isBlocked(draft.name.trimmingCharacters(in: .whitespaces)) {
             refusal = "That name is not allowed."
             return
         }
+        let name: String = shownName
         if let pick = draft.pick, pick.buy {
             MBHaptics.play(.pressMain)
-            store.push(.contractDeal(.founding(FoundingOrder(tradeID: draft.tradeID, cityID: draft.cityID, size: draft.size(e), name: name.isEmpty ? nil : name,
+            store.push(.contractDeal(.founding(FoundingOrder(tradeID: draft.tradeID, cityID: draft.cityID, size: draft.size(e), name: name,
                                                             pick: pick, choices: draft.choices))))
             return
         }
@@ -431,7 +445,7 @@ struct FoundCompanyScreen: View {
         let request = FoundingRequest(tradeID: draft.tradeID, cityID: draft.cityID, size: draft.size(e), name: name, pick: draft.pick, choices: draft.choices)
         switch CompanyFounding.commit(request, store: store) {
         case .founded(let id, let note):
-            CompanyFounding.celebrate(companyID: id, tradeID: draft.tradeID, cityID: draft.cityID, cost: plan.payToday, cashBefore: cashBefore, first: first, store: store)
+            CompanyFounding.celebrate(companyID: id, tradeID: draft.tradeID, cityID: draft.cityID, cost: plan.price, funded: plan.firstRun != nil, cashBefore: cashBefore, first: first, store: store)
             if let note { store.tell("", note, tone: "warn") }
             Task {
                 await MBMotion.sleep(0.25)

@@ -244,6 +244,31 @@ jobs:
               sys.exit(1)
           PY
           supabase migration repair --status applied $early
+      - name: Trial run of the new migrations on the live database, rolled back
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          DATABASE: host=aws-1-eu-central-1.pooler.supabase.com port=5432 dbname=postgres user=postgres.ktcjbitrwuieuxthrqhu sslmode=require
+        run: |
+          psql "$DATABASE" -At -v ON_ERROR_STOP=1 -c "select version from supabase_migrations.schema_migrations" | sort > live_versions.txt
+          echo "recorded on the live database: $(wc -l < live_versions.txt)"
+          {
+            echo "begin;"
+            echo "set local statement_timeout = '15min';"
+            echo "set local lock_timeout = '60s';"
+            for f in supabase/migrations/*.sql; do
+              v=$(basename "$f" | cut -c1-4)
+              if grep -qx "$v" live_versions.txt; then continue; fi
+              echo "\\echo trial $(basename "$f")"
+              echo "\\i $f"
+              echo "set constraints all immediate;"
+              echo "set constraints all deferred;"
+            done
+            echo "rollback;"
+          } > trial.sql
+          echo "files in the trial: $(grep -c '^.i supabase' trial.sql)"
+          test "$(grep -c '^.i supabase' trial.sql)" -gt 0
+          psql "$DATABASE" -v ON_ERROR_STOP=1 -q -f trial.sql
+          echo "the trial passed and was rolled back"
       - run: supabase db push --yes
       - name: Deploy the invite link only when its page is online
         run: |

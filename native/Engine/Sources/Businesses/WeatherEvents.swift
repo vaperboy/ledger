@@ -67,6 +67,8 @@ public enum WeatherEvents {
         return (e.demand, tf, e.capacity, Weather.draw(country: co.countryCode, week: s.week, seed: s.seed, tables: data.balance.weather).kind)
     }
 
+    public static func customers(weather: Double, tourists: Double) -> Double { weather * tourists }
+
     public static func physical(_ s: GameState, _ co: Company, _ data: GameData) -> Bool {
         s.premises(of: co).hasPlace && !["fin", "club"].contains(data.catalog[co.type]?.family ?? "")
     }

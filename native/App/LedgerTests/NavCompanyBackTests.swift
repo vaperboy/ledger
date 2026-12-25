@@ -67,11 +67,12 @@ final class NavCompanyBackTests: XCTestCase {
         XCTAssertTrue(store.path(for: .company).isEmpty)
     }
 
-    func testHireTalkGoesBackToThePageItWasOpenedFrom() {
-        XCTAssertEqual(ManagerPage.back(from: .hireTalk(7), talkFrom: .candidate(7)), .candidate(7))
-        XCTAssertEqual(ManagerPage.back(from: .hireTalk(7), talkFrom: .main), .main)
-        XCTAssertEqual(ManagerPage.back(from: .pay, talkFrom: .candidate(7)), .main)
-        XCTAssertEqual(ManagerPage.back(from: .did, talkFrom: .main), .main)
+    func testHireTalkGoesBackToThePageItWasOpenedFrom() throws {
+        let source: String = try text("Features/Staff/ManagerPage.swift")
+        XCTAssertTrue(source.contains(".navigationDestination(item: $talkRequest)"), "the hire talk is not pushed on top of the page it was opened from")
+        XCTAssertTrue(source.contains(".navigationDestination(isPresented: $payOpen)"), "the pay talk is not pushed on top of the manager page")
+        XCTAssertFalse(source.contains("func subpage"))
+        XCTAssertFalse(source.contains("showsBack: false"))
     }
 
     func testClosingACompanyForGoodLeavesAllOfItsPages() {
@@ -203,6 +204,6 @@ final class NavCompanyExitSourceTests: XCTestCase {
 
     func testFixButtonsDoNotReplaceTheCompanyPage() throws {
         XCTAssertFalse(try text("Features/Company/CustomersRegulars.swift").contains("openCompany("))
-        XCTAssertTrue(try text("Features/Company/CompanyDetailView.swift").contains("customers: { jump(to: .customers"))
+        XCTAssertTrue(try text("Features/Company/CompanyDetailView.swift").contains("CompanyCustomers(engine: e, company: co, jump: { (s: CompanySection) in jump(to: s, co, e) }"))
     }
 }

@@ -19,6 +19,17 @@ final class RaceAndWaitingTests: XCTestCase {
         XCTAssertNil(RaceEntry(id: "a", name: "A", growth: 0.1).grewLine)
     }
 
+    func testMoneyBoughtWithGoldDoesNotCountInTheRace() throws {
+        XCTAssertEqual(FriendRace.growth(base: 1_000, now: 1_650, bought: 500), 0.1)
+        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
+        XCTAssertEqual(MoneyPacks.bought(e.state), 0)
+        let paid = try XCTUnwrap(e.claimMoneyPack(MoneyPacks.packs[0].id, claimID: "one"))
+        XCTAssertNil(e.claimMoneyPack(MoneyPacks.packs[0].id, claimID: "one"))
+        XCTAssertEqual(MoneyPacks.bought(e.state), paid)
+        e.claimMoneyPack(MoneyPacks.free.id, claimID: "two")
+        XCTAssertEqual(MoneyPacks.bought(e.state), paid)
+    }
+
     func testAStakeCanBeJoinedOnceWhileOpenAndSettledOnce() {
         var s = RaceStake(week: 1, stake: 10, entrants: 0, gold: 0, joined: false, open: true, paid: false, names: [])
         XCTAssertTrue(s.canJoin)

@@ -199,8 +199,9 @@ struct MBPopupLayer: View {
 
     static func stack(of entries: [MBPopupEntry]) -> [MBPopupEntry] {
         guard let top = topKey(of: entries) else { return [] }
+        let confirming: Bool = entries.contains { (e: MBPopupEntry) -> Bool in e.key == top && e.priority == .confirm }
         let beneath: [MBPopupEntry] = entries
-            .filter { (e: MBPopupEntry) -> Bool in e.priority == .panel && e.key != top }
+            .filter { (e: MBPopupEntry) -> Bool in e.key != top && (e.priority == .panel || (confirming && e.priority == .decision && !e.draw.isCard)) }
             .sorted { (a: MBPopupEntry, b: MBPopupEntry) -> Bool in a.seq < b.seq }
         return beneath + entries.filter { (e: MBPopupEntry) -> Bool in e.key == top }
     }
@@ -452,5 +453,6 @@ struct MBPopupStack<Page: Hashable, Root: View, Destination: View>: View {
                 .navigationDestination(for: Page.self) { (page: Page) in destination(page) }
         }
         .environment(\.popupClose, stepBack)
+        .mbZoomScope()
     }
 }

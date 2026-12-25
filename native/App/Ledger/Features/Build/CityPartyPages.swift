@@ -31,6 +31,8 @@ struct CityPartyCard: View {
     var town: CityKey
     var opening: CityOpeningNear
     var close: () -> Void
+    var short = false
+    @State private var others = false
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var chosen = "flowers"
@@ -45,8 +47,8 @@ struct CityPartyCard: View {
             HStack(alignment: .top) {
                 if let trade = opening.trade { CityServiceTradeArt(trade: trade) }
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("\(opening.company) opened near you").mbFace(17, 800, MB.ink, .title).lineLimit(2)
-                    Text(detail).mbFace(12, 500, MB.inkSoft).lineLimit(2)
+                    Text(short ? "\(opening.company) has opened" : "\(opening.company) opened near you").mbFace(17, 800, MB.ink, .title).lineLimit(2)
+                    Text(short ? "\(opening.address). Say hello." : detail).mbFace(12, 500, MB.inkSoft).lineLimit(2)
                 }
                 Spacer(minLength: MB.Space.s)
                 Button(action: close) {
@@ -59,21 +61,29 @@ struct CityPartyCard: View {
                 .accessibilityIdentifier("city-party-close")
             }
             if opening.gift == nil {
-                HStack(spacing: MB.Space.s) {
-                    ForEach(prices) { (p: CityPartyRead.Price) in tile(p) }
+                if !short || others {
+                    HStack(spacing: MB.Space.s) {
+                        ForEach(prices) { (p: CityPartyRead.Price) in tile(p) }
+                    }
                 }
-                Button("Send \(chosen), \(money(price ?? 0))") { send() }
-                    .buttonStyle(BuildButtonStyle())
+                CityMapWideButton(title: "Send \(chosen), \(money(price ?? 0))", identifier: "city-party-send") { send() }
                     .disabled(sending || price == nil)
-                    .accessibilityIdentifier("city-party-send")
             } else {
                 BuildNote(text: "You sent \(opening.gift ?? "a gift").")
             }
             if !opening.visited {
-                Button("Just visit, free") { visit() }
-                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                CityMapWideButton(title: "Just visit, free", main: false, identifier: "city-party-visit") { visit() }
                     .disabled(sending)
-                    .accessibilityIdentifier("city-party-visit")
+            }
+            if short && opening.gift == nil && !others {
+                Button("Other gifts") {
+                    MBHaptics.play(.tick)
+                    others = true
+                }
+                .buttonStyle(MBPressStyle())
+                .mbFace(14, 800, CityMapGlass.sign)
+                .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
+                .accessibilityIdentifier("city-party-others")
             }
             if let problem { BuildNote(text: problem) }
         }
@@ -82,7 +92,7 @@ struct CityPartyCard: View {
     }
 
     private var detail: String {
-        let left: String = opening.endsAt.map { "The party lasts \(CityNeighbourWords.daysLeft($0)) more days." } ?? ""
+        let left: String = opening.endsAt.map { "The party lasts \(RealTimeWords.days(CityNeighbourWords.daysLeft($0))) more." } ?? ""
         return [opening.owner.map { $0 + "." }, left].compactMap { $0 }.joined(separator: " ")
     }
 

@@ -88,7 +88,12 @@ struct StartView: View {
 
     private func startNew() {
         returning = false
-        go(Terms.accepted ? .founder : .terms)
+        resumeAfterSignIn = false
+        switch StartRule.newGameStep(termsAccepted: Terms.accepted, mustSignIn: online.mustSignInWithApple) {
+        case .terms: go(.terms)
+        case .signIn: go(.signIn)
+        case .founder: go(.founder)
+        }
     }
 
     private func haveAccount() {
@@ -202,6 +207,9 @@ struct StartView: View {
         .allowsHitTesting(cover > 0.01)
         .task(id: store.isLoadingSave) { if !store.isLoadingSave { refreshSummary() } }
         .task(id: launch.loadCount) { await run() }
+        .onChange(of: online.mustSignInWithApple) { _, must in
+            if must && flow == .founder { startNew() }
+        }
         .onChange(of: target, initial: true) { _, value in
             withAnimation(MBMotion.timed(.easeOut, MBMotion.short).speed(MBMotion.speed)) { fraction = max(fraction, value) }
         }

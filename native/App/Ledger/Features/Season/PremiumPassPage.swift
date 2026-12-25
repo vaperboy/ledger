@@ -62,7 +62,7 @@ struct PremiumPassPage: View {
         if let last = s.nodes.last, let reward = last.premium ?? last.free {
             VStack(spacing: MB.Space.s) {
                 Text("THE PRIZE AT TIER \(last.id)").mbText(.overline, color: MB.brassHi)
-                Button { store.showReward(reward.item, links: true, lock: "Reach tier \(last.id)") } label: {
+                Button { store.showReward(reward.item, links: true, lock: "Reach step \(last.id)") } label: {
                     PrizeStage(item: reward.item, skin: reward.skin, size: 184).contentShape(Circle())
                 }
                 .buttonStyle(MBPressStyle())
@@ -94,7 +94,7 @@ struct PremiumPassPage: View {
                             VStack(spacing: MB.Space.xxs) {
                                 RewardFace(item: p.reward.item, skin: p.reward.skin, size: 72)
                                 Text(p.reward.title).mbText(.caption).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                                Text("Tier \(p.tier)").mbText(.caption, color: MB.inkSoft).monospacedDigit()
+                                Text("Step \(p.tier)").mbText(.caption, color: MB.inkSoft).monospacedDigit()
                             }
                             .frame(maxWidth: .infinity)
                         }

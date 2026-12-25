@@ -159,6 +159,7 @@ struct LookSellSection: View {
         let block: String? = LookMarketWords.block(own)
         return Button { MBHaptics.play(.tick); openLook(.sell(own.look)) } label: {
             MBRow(title: LookMarketWords.title(own.look), subtitle: block ?? LookMarketWords.rarity(own.look).title, chevron: block == nil, leading: { LookThumb(look: own.look) })
+                .leadingPicture(height: 56)
         }
         .buttonStyle(MBRowButtonStyle())
         .disabled(block != nil)
@@ -203,6 +204,7 @@ struct LookMineSection: View {
                                         MBStatusPill(text: s.text, state: s.state)
                                     }
                                 })
+                                .leadingPicture(height: 56)
                             }
                             .buttonStyle(MBRowButtonStyle())
                             .accessibilityIdentifier("look-mine-" + l.id)

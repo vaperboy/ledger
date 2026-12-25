@@ -135,6 +135,15 @@ public enum FaceCatalog {
         return out.filter { !$0.isEmpty }.map { $0.map { (sheet: $0.sheet, cell: $0.cell) } }
     }
 
+    public static func together(_ people: [FaceTraits], style: FaceStyle) -> [FaceKey?] {
+        var taken: Set<FaceKey> = []
+        return people.map { traits in
+            let key = pick(traits, style: style, isTaken: { taken.contains($0) })
+            if let key { taken.insert(key) }
+            return key
+        }
+    }
+
     public static func pick(_ traits: FaceTraits, style: FaceStyle, salt: String = "", isTaken: (FaceKey) -> Bool) -> FaceKey? {
         let h = stableHash(traits.key + "|" + salt)
         for st in [style, style.other] {

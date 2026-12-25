@@ -160,7 +160,7 @@ struct SellWhereChoice: View {
                         title: { (on: Bool) -> String in on ? "Best price, also abroad" : "Home market" }, label: "Where to sell")
                 .accessibilityIdentifier("sell-where")
             if abroad, let offer = store.engine?.bestExport(good, from: country) {
-                Text("\(offer.countryName): \(store.unitPrice(offer.left)) left after freight and customs. Arrives in \(Figures.counted(offer.days, "day", "days")) and is paid then.")
+                Text("\(offer.countryName): \(store.unitPrice(offer.left)) left after freight and customs. You are paid at once.")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }

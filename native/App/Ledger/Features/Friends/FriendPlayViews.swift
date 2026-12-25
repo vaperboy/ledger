@@ -206,7 +206,7 @@ enum ChallengeText {
         case .ahead: return "ahead: " + scores
         case .behind: return "behind: " + scores
         case .level: return "level: " + scores
-        case .deciding: return "result tomorrow"
+        case .deciding: return "result within \(RealTimeWords.days(1))"
         case .won: return "you won: " + scores
         case .lost: return "you lost: " + scores
         case .draw: return "draw: " + scores

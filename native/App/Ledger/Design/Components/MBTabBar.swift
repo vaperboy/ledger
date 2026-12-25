@@ -52,7 +52,6 @@ struct TabDrop: Equatable {
 struct TabBarShape: View {
     let width: CGFloat
     let drop: TabDrop
-    let home: CGFloat
     let raised: Double
     let shades: TabShades
 
@@ -60,9 +59,6 @@ struct TabBarShape: View {
         let y: Double = Double(MBTabBarMetrics.midline) - Double(MBOrb.raise) * raised
         ZStack {
             plate
-            Circle().fill(shades.accent.color.opacity(0.14 * (1 - raised)))
-                .frame(width: 44, height: 44)
-                .position(x: home, y: MBTabBarMetrics.midline)
             Ellipse()
                 .fill(EllipticalGradient(colors: [shades.accent.color.opacity(0.55), shades.accent.color.opacity(0)]))
                 .frame(width: drop.width + 30, height: drop.height + 30)
@@ -127,9 +123,9 @@ struct MBTabBar: View {
         let drop: TabDrop = TabDrop.make(at: TabTrack.x(position: position, centers: centers), raised: raised,
                                          velocity: travel.velocity, reduceMotion: motion.reduceMotion)
         return ZStack {
-            TabBarShape(width: width, drop: drop, home: MBTabBarMetrics.center(of: .company, width: width), raised: raised, shades: shades)
+            TabBarShape(width: width, drop: drop, raised: raised, shades: shades)
             ForEach(Array(tabs.enumerated()), id: \.element) { (i: Int, tab: AppTab) in
-                let lit: Bool = abs(position - Double(i)) < 0.5
+                let lit: Bool = i == min(max(Int(position.rounded()), 0), tabs.count - 1)
                 if tab == .company {
                     homeItem(width: width, raised: raised, lit: lit, shades: shades)
                 } else {
@@ -180,7 +176,7 @@ struct MBTabBar: View {
                     .symbolEffect(.bounce, value: motion.reduceMotion ? 0 : count)
                     .symbolEffect(.bounce, value: motion.reduceMotion || tab != .custom ? 0 : MBRewardFlight.shared.storeLandings)
                     .frame(width: MBTabBarMetrics.icon, height: MBTabBarMetrics.icon)
-                    .overlay(alignment: .topTrailing) { badge(count) }
+                    .overlay(alignment: .topTrailing) { badge(count, dot: tab == .phone) }
                 if !type.isAccessibilitySize {
                     label(tab.title, tint: tint, bold: lit)
                 }
@@ -246,6 +242,9 @@ struct MBTabBar: View {
         .disabled(home.atHome && (home.running || home.over))
         .opacity(home.atHome && home.over ? 0.4 : 1)
         .coachAnchor(home.atHome ? CoachStop.nextDay : CoachStop.tabItem(AppTab.company.rawValue))
+        .onGeometryChange(for: CGRect.self) { (g: GeometryProxy) -> CGRect in g.frame(in: .global) } action: { (frame: CGRect) in
+            MBOrigin.nextDay = CGRect(x: frame.midX - 30, y: frame.midY - 30, width: 60, height: 60)
+        }
         .accessibilityShowsLargeContentViewer {
             MBIconView(home.atHome ? symbol : .home, size: 22, color: MB.ink)
             Text(name)
@@ -266,9 +265,9 @@ struct MBTabBar: View {
             .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
-    @ViewBuilder private func badge(_ count: Int) -> some View {
+    @ViewBuilder private func badge(_ count: Int, dot: Bool = false) -> some View {
         if count > 0 {
-            if type.isAccessibilitySize {
+            if dot || type.isAccessibilitySize {
                 Circle().fill(MB.badge).frame(width: 10, height: 10).offset(x: 5, y: -4)
             } else {
                 MBBadge(count: count).fixedSize().offset(x: 14, y: -11)

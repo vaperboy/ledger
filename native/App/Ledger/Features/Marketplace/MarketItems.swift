@@ -106,7 +106,7 @@ enum MarketBrowse {
     }
 
     static func chip(_ row: MarketListingRow) -> String {
-        if row.isShopStock { return "In stock" }
+        if row.isShopStock { return TradeWords.age(0) }
         switch row.kind {
         case .equipmentOrVehicle: return row.quantity > 1 ? "\(row.quantity) available" : TradeWords.age(row.ageYears)
         case .buildingForSale, .buildingForRent: return "Building"
@@ -167,7 +167,7 @@ enum MarketBrowse {
             MarketItem(id: "p" + l.id, source: .player(l.id), category: playerCategory(l.kind), kind: l.kind, title: l.title, seller: l.mine ? "You" : l.sellerName,
                        amount: e.internalAmount(l.price, currency: l.currency), stock: 1,
                        inStock: false, chip: ListingFormat.condition(of: l), mine: l.mine, online: l.sellerOnline, daysListed: max(0, Int((now - l.postedAt) / 86_400)),
-                       daysLeft: 0, photo: MarketPhoto.player(kind: l.kind, family: l.family, ref: l.item["ref"].string, seed: l.itemID), groupIDs: [], listingKind: nil)
+                       daysLeft: 0, photo: MarketPhoto.player(kind: l.kind, family: l.family, ref: l.item["ref"].string, seed: l.itemID, title: l.title), groupIDs: [], listingKind: nil)
         }
     }
 

@@ -27,11 +27,12 @@ struct CityStreetScreen: View {
                     Text("Which street is best in \(CityStreetMonth.names[Calendar.current.component(.month, from: Date()) - 1])?")
                         .mbFace(24, 800, MB.ink, .title)
                         .fixedSize(horizontal: false, vertical: true)
+                    RealTimeLabel("The vote is for the real month, \(CityStreetMonth.names[Calendar.current.component(.month, from: Date()) - 1]).")
                     BuildNote(text: "The winner gets a plaque on the street.")
                     if loading {
                         BuildNote(text: "Fetching the votes.")
                     } else if read == nil {
-                        BuildNote(text: "Voting opens when the city is online.")
+                        MBEmptyState.error(title: "Voting opens when the city is online.", retry: { Task { read = await store.loadCityStreet(key); chosen = read?.mine } })
                     } else if streets.isEmpty {
                         BuildNote(text: "No street to vote for yet.")
                     }
@@ -55,7 +56,7 @@ struct CityStreetScreen: View {
     private func card(_ street: CityStreetCandidate, map: CityMapRead?) -> some View {
         let picked: Bool = chosen == street.street
         let art: ArtShape? = map?.place(street.placeID).flatMap { (place: CityPlaceRead) -> ArtShape? in
-            store.engine.flatMap { CityMapPictures.art(place, slot: ArtSlot(), engine: $0) }
+            store.engine.flatMap { CitySceneKeep.art(place, engine: $0) }
         }
         let shape = RoundedRectangle(cornerRadius: MB.Space.l, style: .continuous)
         return Button {

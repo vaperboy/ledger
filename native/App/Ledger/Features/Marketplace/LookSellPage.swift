@@ -102,7 +102,7 @@ struct LookSellPage: View {
                 MBSlider(value: $amount, range: Double(read.floor)...Double(read.ceiling), step: 1, label: way == .auction ? "Starting price in gold" : "Price in gold")
                     .accessibilityIdentifier("look-price-slider")
             }
-            Text("Between \(read.floor.formatted()) and \(StoreText.gold(read.ceiling)) for this look.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            Text("Between \(read.floor.whole) and \(StoreText.gold(read.ceiling)) for this look.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         MBSegmented(selection: $way, items: Way.allCases, title: { (w: Way) -> String in w.rawValue }, style: .tabs, label: "How to sell",
                     identifier: { (w: Way) -> String in "look-way-" + (w == .price ? "price" : "auction") })

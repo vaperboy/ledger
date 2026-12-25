@@ -146,7 +146,14 @@ struct HomeSaleSection: View {
 
     private func choose(_ method: String) {
         if method == "private" {
-            Task { friends = (try? await online.service.friends().friends) ?? [] }
+            Task {
+                do {
+                    friends = try await online.service.friends().friends
+                    problem = nil
+                } catch {
+                    problem = OnlineWords.friendly(error)
+                }
+            }
         } else {
             friends = []
             send(.choose(method: method, friendID: nil))
@@ -253,11 +260,6 @@ struct SalePaperPage: View {
             HStack(spacing: MB.Space.s) {
                 Text("Draw your signature").mbFace(14, 600, MB.ink, .title)
                 Spacer(minLength: MB.Space.s)
-                Button("Start over") { signing.ink = SignatureInk() }
-                    .mbFace(13, 600, MB.brass)
-                    .frame(minHeight: MB.Space.touch)
-                    .disabled(signing.signed)
-                    .accessibilityIdentifier("sale-sign-clear")
             }
             if signing.signed {
                 PaperSignature(ink: signing.ink)

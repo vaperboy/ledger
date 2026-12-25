@@ -352,3 +352,55 @@ Not repaired or not fully repaired, needs a new drawing:
 | `rank.merchant` | Triangle under the scarf, x 244-276, y 432-484 | 1063 |
 | `ev.neon.glowstickvest` | Pink sticks cut out; the see-through parts are filled dark, the sticks are still missing | 248 |
 Repaired by filling from the neighbouring pixels: `astronaut` (39), `ev.alpine.retroskisuit` (119), `ev.garden.gardenpartyshirt` (11), `ev.harvest.stallholdersapron` (52), `ev.jungle.vinegreenutilityvest` (14), `ev.neon.lasertux` (730, thin piping lines), `ev.space.lunarwalkersuit` (63), `ev.winter.snowflakeknit` (5), `s1.clerkvest` (6), `s2.sprout` (73), `s3.finisher` (12), `sunlinen` (14).
+
+## MAISON covers (25 Dec, build 75 screenshots 235 to 238)
+
+Files go in `native/App/Ledger/Resources/Content/art/`, replacing the file of the same name. Portrait, the whole subject inside the middle 70 percent of the width, no real brand marks. Until a picture is large enough the app shows it small and whole instead of stretching it.
+
+| File | Shows | Pixels |
+|---|---|---|
+| `luxury.j5.jpg` | A made-up airliner-size private jet, whole, to match "An airliner fitted out as a home" (first) | 1200 x 1700 |
+| `luxury.h2.jpg` | The dearest home (first) | 1200 x 1700 |
+| `luxury.j1.jpg`, `luxury.h3.webp` | Cheapest jet, cheapest home | 1200 x 1700 |
+| `luxury.c6.webp`, `luxury.c15.webp` | Dearest and cheapest car | 1200 x 1700 |
+| `luxury.w8.jpg`, `luxury.w2.webp` | Dearest and cheapest watch or jewel | 1200 x 1700 |
+| `luxury.a5.jpg`, `luxury.a1.jpg` | Dearest and cheapest art | 1200 x 1700 |
+| `luxury.y3.webp`, `luxury.y1.webp` | Dearest and cheapest yacht | 1200 x 1700 |
+| `luxury.e2.webp`, `luxury.e4.jpg` | Dearest and cheapest estate | 1200 x 1700 |
+| `luxury.e1.jpg`, `e3`, `e5`, `h1`, `h4`, `j3`, `w5` | The other 384 pixel pictures | 1000 wide or more |
+
+## AirStay listing photos (25 Dec)
+
+| File | Shows | Pixels | Today |
+|---|---|---|---|
+| `premises.<kind>-<band>.<n>.jpg` (all 92) | The same room or unit, sharper | 1200 x 760 | 512 x 288, about 2.3 times stretched on a card |
+
+
+## Start a company
+
+The screens draw today's pictures. The first row is shown larger than 1.5 times its size on a phone.
+
+| File | Shows | Pixels | Drawn now |
+|---|---|---|---|
+| `art/cells/premises/<kind>-<size>.jpg` | The premises pictures of "Start a company", steps 1, 3 and 4 | 1170 x 660 | 640 x 360 pictures |
+| `art/cells/contracts/desk.jpg` | Wooden desk seen from above, under the contract of step 5 | 1170 x 2000 | The page colour |
+## Trade pictures with damaged cut-outs
+Seen on a coloured ground, 25 Dec. Files are in `native/App/Ledger/Resources/Content/art/`, 512 x 512, to be cut out again with real transparency (`trade.tutor.webp` is done).
+| File | Fault |
+|---|---|
+| `trade.physio.webp` | Large torn white patches, holes through the bench |
+| `trade.indoorski.webp` | Holes through the slope, white scraps |
+| `trade.realdev.webp` | White slab behind the building, torn lower edge |
+| `trade.estate.webp` | House body is see-through |
+| `trade.drivsk.webp` | Roof sign is broken off |
+| `trade.engcons.webp` | Holes in the roof of the model |
+| `trade.pets.webp` | Torn square background |
+| `trade.acctfirm.webp` | Torn square background |
+| `trade.carclean.webp` | Torn square background |
+| `trade.skires.webp` | Torn white background |
+| `trade.shipping.webp` | Torn white water, a stray line at the right edge |
+| `trade.boutique.webp`, `trade.bakery.webp`, `trade.construction.webp`, `trade.courier.webp`, `trade.gym.webp`, `trade.hardware.webp`, `trade.insbroker.webp`, `trade.insco.webp`, `trade.mktg.webp`, `trade.webshop.webp` | Ragged white patch under the object |
+## Manager and hiring portraits
+The approved pictures show a large person across the top of 'Your manager', 'Hire someone' and 'Your offer'. The face sheets are about 148 px and opaque, so these pages draw a small round portrait.
+| one cut-out per face in the face sheets | head and shoulders, transparent background | 900 x 900 |
+|---|---|---|---|

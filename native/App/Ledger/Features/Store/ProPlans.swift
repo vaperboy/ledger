@@ -57,8 +57,8 @@ struct ProPlansView: View {
 
     private func fact(_ p: Plan) -> String {
         switch p {
-        case .plus: return "Premium pass and " + GoldPrices.plusMonthlyGold.formatted() + " gold a month"
-        case .pro: return "For life, +" + GoldPrices.proBundleGold.formatted() + " gold"
+        case .plus: return "Premium pass and " + GoldPrices.plusMonthlyGold.whole + " gold a month"
+        case .pro: return "For life, +" + GoldPrices.proBundleGold.whole + " gold"
         case .founder: return founderOnSale ? "Season 1 only" : "No longer on sale"
         }
     }

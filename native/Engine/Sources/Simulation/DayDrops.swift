@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Countries
 import Businesses
 
 public enum DayDropKind: String, CaseIterable, Sendable {
@@ -21,7 +22,7 @@ public enum DayVisitKind: String, CaseIterable, Sendable {
         switch self {
         case .bigClient: return DayMods(arrivals: 0.35, minArrivals: 4, roomFactor: 1.3, shelfAdd: 4)
         case .influencer: return DayMods(arrivals: 0.9, minArrivals: 8, roomFactor: 1.6, shelfAdd: 8)
-        case .press: return DayMods(arrivals: 0.5, minArrivals: 4, roomFactor: 1.3, shelfAdd: 4)
+        case .press: return DayMods(arrivals: 0.5, roomFactor: 1.3, shelfAdd: 4)
         }
     }
 }
@@ -59,9 +60,11 @@ public struct DayOffer: Equatable, Sendable {
     public var product: String
     public var quantity: Int
     public var unitPrice: Double
+    public var until: Int
 
     public init(kind: Kind, companyID: Int, title: String, detail: String, revenue: Double = 0, cost: Double = 0, fee: Double = 0, saving: Double = 0,
-                itemID: String = "", product: String = "", quantity: Int = 0, unitPrice: Double = 0) {
+                itemID: String = "", product: String = "", quantity: Int = 0, unitPrice: Double = 0, until: Int = 0) {
+        self.until = until
         self.itemID = itemID
         self.product = product
         self.quantity = quantity
@@ -74,6 +77,14 @@ public struct DayOffer: Equatable, Sendable {
         self.cost = cost
         self.fee = fee
         self.saving = saving
+    }
+
+    public func acceptWords(_ cur: Currency) -> String {
+        kind == .bulkOrder ? "Take the order" : "Pay " + cur.amount(fee)
+    }
+
+    public static func endWords(daysLeft: Int) -> String {
+        daysLeft > 1 ? "Open for \(daysLeft) days, this one included" : "Last day: it ends when you press Next day"
     }
 
     public var gain: Double {

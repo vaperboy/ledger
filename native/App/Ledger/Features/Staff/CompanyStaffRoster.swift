@@ -17,6 +17,7 @@ enum StaffIssue {
         if m.int("warn") > 0 { out.append("\(m.int("warn")) warning\(m.int("warn") == 1 ? "" : "s")") }
         return out
     }
+    static func worried(issue: String?, mood: String) -> Bool { issue != nil || mood == "Unhappy" || mood == "Leaving" }
     static func firstProblem(_ m: StaffMember) -> String? { list(m).first { !$0.hasSuffix("warning") && !$0.hasSuffix("warnings") } }
 }
 
@@ -102,7 +103,7 @@ struct TeamWallSummary: ScreenSummary {
             return Face(id: m.id, name: name, firstName: name.split(separator: " ").first.map(String.init) ?? name, role: m.role,
                         roleName: profile?.roleName ?? roleLabel(m.role), face: person?.faceKey, mood: MoodScale.value(word),
                         moodWord: word, monthlyWage: m.monthlyWage, onNotice: m.noticeWeeks > 0, issue: issue,
-                        note: note(word: word, issue: issue, reason: profile?.moodBad.first), worried: issue != nil || word == "Unhappy" || word == "Leaving",
+                        note: note(word: word, issue: issue, reason: profile?.moodBad.first), worried: StaffIssue.worried(issue: issue, mood: word),
                         skill: profile.map { WorkerProfileSummary.skillText($0.skillStars) + " skill" } ?? "")
         }
         let ordered = faces.sorted { ($0.role, $0.name) < ($1.role, $1.name) }
@@ -122,7 +123,7 @@ struct TeamWallSummary: ScreenSummary {
         }
         var wages = ""
         if let t = metrics, t.workers > 0 {
-            wages = "Wages \(cur.compact(t.grossMonthlyWages)) plus employer tax and insurance \u{00B7} \(Int(saturating: t.totalHoursPerWeek.rounded())) h a week"
+            wages = "Wages \(cur.compact(t.grossMonthlyWages)) plus employer tax and insurance \u{00B7} \(HireWords.hours(t.totalHoursPerWeek))"
         }
         var places = ""
         if let w = e.workplaces(companyID: companyID), let cap = w.capacity, let free = w.free {
@@ -379,7 +380,7 @@ struct LayoffPage: View {
 
     static func timeHere(_ weeks: Int) -> String {
         let months: Int = weeks * 12 / 52
-        return months < 2 ? "\(weeks.weeksText) here" : "\(months) months here"
+        return months < 2 ? HireWords.tenure(weeks) : "\(months) months here"
     }
 
     static func letGoTitle(_ n: Int) -> String {

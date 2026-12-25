@@ -31,6 +31,53 @@ public enum CityMapFilter: String, CaseIterable, Sendable, Identifiable {
     }
 }
 
+public enum CityShow: String, CaseIterable, Sendable {
+    case rent, buy, mine
+}
+
+public enum CitySeller: String, CaseIterable, Sendable, Identifiable {
+    case anyone, city, players
+
+    public var id: String { rawValue }
+}
+
+public extension CityPlaceRead {
+    var forBuying: Bool {
+        guard status != .mine else { return false }
+        if let offer { return offer.isSale }
+        if status == .free { return place.isLandOnly || place.kind == .house }
+        return forSaleByPlayer
+    }
+
+    var forRenting: Bool {
+        guard status != .mine else { return false }
+        if let offer { return !offer.isSale }
+        return status == .free && !place.isLandOnly && place.kind != .house
+    }
+
+    var asked: Int {
+        if let offer { return offer.price }
+        if status == .taken, let ask = holder?.askPrice { return ask }
+        return forBuying ? price : monthlyRent
+    }
+
+    var fromCity: Bool { offer == nil && status == .free }
+
+    func shows(_ show: CityShow, from seller: CitySeller = .anyone) -> Bool {
+        let wanted: Bool
+        switch show {
+        case .rent: wanted = forRenting
+        case .buy: wanted = forBuying
+        case .mine: return status == .mine
+        }
+        switch seller {
+        case .anyone: return wanted
+        case .city: return wanted && fromCity
+        case .players: return wanted && !fromCity
+        }
+    }
+}
+
 public struct CityPlaceNeed: Equatable, Hashable, Sendable {
     public var companyID: Int?
     public var trade: String?
@@ -48,7 +95,7 @@ public struct CityPlaceNeed: Equatable, Hashable, Sendable {
 
     public func keeps(_ read: CityPlaceRead) -> Bool {
         guard read.status == .free, !read.place.isLandOnly || use == "yard" || use == "slope" else { return false }
-        if let use { return read.place.uses.contains(use) }
+        if let use { return read.place.uses.contains(use) && (trade.map { read.refusal(trade: $0) == nil } ?? true) }
         if let trade { return read.place.suits(trade: trade) && read.refusal(trade: trade) == nil }
         return true
     }

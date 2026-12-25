@@ -39,6 +39,18 @@ final class ClockWordsTests: XCTestCase {
         }
     }
 
+    func testTheRealTimeLineNamesTheSoonestFreshThingAndNothingOtherwise() {
+        let now: Double = 1_000_000
+        let soon = ServerDeadline(at: now + 5 * 3_600, text: "bidding closes on the corner shop", readAt: now - 60)
+        let later = ServerDeadline(at: now + 9 * 3_600, text: "an offer runs out", readAt: now - 60)
+        let stale = ServerDeadline(at: now + 3_600, text: "old news", readAt: now - ServerDeadlines.freshFor - 1)
+        let past = ServerDeadline(at: now - 1, text: "gone", readAt: now)
+        let far = ServerDeadline(at: now + 30 * 86_400, text: "far away", readAt: now)
+        XCTAssertEqual(ServerDeadlines.line([later, stale, soon, past, far], now: now), "In 5 h: bidding closes on the corner shop")
+        XCTAssertNil(ServerDeadlines.line([stale, past, far], now: now))
+        XCTAssertNil(ServerDeadlines.line([], now: now))
+    }
+
     func testGameDaysSayTheyAreYours() {
         XCTAssertEqual(GameDaysWords.after(0), "at once")
         XCTAssertEqual(GameDaysWords.after(1), "on your next day")

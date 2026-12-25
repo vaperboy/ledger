@@ -7,6 +7,24 @@ import Businesses
 import Investments
 import Events
 
+public struct ChannelStopQuestion: Equatable, Sendable {
+    public var title: String
+    public var message: String
+}
+
+public struct AddOnChoice: Equatable, Sendable, Identifiable {
+    public var id: String { knobID + "." + String(option) }
+    public var knobID: String
+    public var option: Int
+    public var name: String
+    public var isOn: Bool
+    public var licences: [String]
+    public var fees: Double
+    public var monthly: Double
+    public var effects: [String]
+    public var blocked: String?
+}
+
 public extension GameEngine {
     enum ActionResult: Equatable { case done, refused(String) }
 
@@ -94,6 +112,19 @@ public extension GameEngine {
         return KnobChange.quote(state, data, companyID: companyID, knob: knob, value: Knobs.mask(KnobChange.currentValue(co, k), option: option, on: on))
     }
 
+    func addOnChoices(companyID: Int) -> [AddOnChoice] {
+        guard let co = state.company(companyID), co.status.isLive, let bd = data.catalog[co.type] else { return [] }
+        return bd.knobs.filter(\.isMulti).flatMap { k -> [AddOnChoice] in
+            let mask = KnobChange.currentValue(co, k)
+            return k.options.indices.map { i -> AddOnChoice in
+                let on = mask & (1 << i) != 0
+                let quote = knobToggleQuote(companyID: companyID, knob: k.id, option: i, on: !on)
+                return AddOnChoice(knobID: k.id, option: i, name: k.options[i].name, isOn: on, licences: on ? [] : quote?.documents.map(\.name) ?? [],
+                                   fees: on ? 0 : quote?.totalCost ?? 0, monthly: quote?.monthlyRunningCost ?? 0, effects: quote?.onPaper ?? [], blocked: quote?.blocked)
+            }
+        }
+    }
+
     func knobChangePreview(companyID: Int, knob: String, option: Int) -> KnobPreview? {
         KnobChange.preview(state, data, companyID: companyID, knob: knob, value: option)
     }
@@ -145,6 +176,14 @@ public extension GameEngine {
             s.companies[i].set("mktEnd", mktEnd)
         }
         return result
+    }
+
+    func channelStopQuestion(companyID: Int, channel: String) -> ChannelStopQuestion? {
+        guard let co = state.company(companyID), let c = marketing.channels[channel] else { return nil }
+        let running = co.value(CompanyKey.marketing)[channel]
+        guard !running.isNull, running["lock"].isNull || Double(state.week) >= running["lock"].double else { return nil }
+        let lost = c.isSlow ? "It has been building up, and started again it begins from nothing." : "Fewer new people will hear about you."
+        return ChannelStopQuestion(title: "Stop \(c.name)?", message: "It ends today and nothing more is spent. " + lost)
     }
 
     func marketingChannels(companyID: Int) -> [MarketingChannel] {

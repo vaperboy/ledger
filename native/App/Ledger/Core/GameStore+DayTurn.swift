@@ -78,15 +78,23 @@ struct DayTurnPayload: Sendable {
 extension GameStore {
     func finishDayReport(ads: AdCoordinator? = nil) {
         guard let report = dayReport else { return }
-        let closed: Bool = report.closedWeek
+        let closed: Bool = report.closedWeek && !report.again
         dayReport = nil
         holdNextDay()
         events.setCovered(false)
+        if report.again { return }
         postSeriousEvents()
         if tab != .company || depth(.company) > 0 { selectTab(.company, resetRoot: true) }
         if closed { weekClosed(ads: ads) }
         noteFirstDays()
         requestRatingIfDue()
+    }
+
+    func reopenDayReport() {
+        guard var again = lastDayReport, dayReport == nil, !isDayTurning, !isAdvancing else { return }
+        again.again = true
+        dayReport = again
+        events.setCovered(true)
     }
 
     func holdNextDay() {
@@ -226,6 +234,7 @@ extension GameStore {
         }
         if let d = turnPayload?.day {
             dayReport = d
+            lastDayReport = d
             events.setCovered(true)
         }
         events.endHold()
@@ -252,11 +261,6 @@ extension GameStore {
         guard let offer = engine?.dayOffer else { return }
         let line: String? = act { (e: inout GameEngine) -> String? in e.answerDayOffer(take: take) } ?? nil
         if let line { postSource(.notice(title: offer.title, text: line, tone: "good", link: nil)) }
-    }
-
-    func settleOpenOffer() {
-        guard engine?.dayOffer != nil else { return }
-        settleDayOffer(take: false)
     }
 
     func seasonRewardsReady() -> Int {

@@ -6,6 +6,8 @@ enum MBMoneyKind { case amount, change, cost }
 struct MBMoney: View {
     typealias Kind = MBMoneyKind
 
+    static let trailingGap: CGFloat = 0.2
+
     let amount: Double
     let currency: Currency
     var role: MBTextRole = .rowFigure
@@ -79,7 +81,7 @@ struct MBMoney: View {
                 if !p.suffix.isEmpty {
                     Text(p.suffix).font(unitFont).foregroundStyle(palette.ink(MB.inkFaint, accent)).padding(.leading, 2)
                 }
-                Text(p.symbol).mbText(role, color: figureColor).padding(.leading, size * 0.06)
+                Text(p.symbol).mbText(role, color: figureColor).padding(.leading, size * Self.trailingGap)
             } else {
                 signText(p.sign + p.symbol, small: small, color: signColor)
                     .alignmentGuide(.firstTextBaseline) { (d: ViewDimensions) -> CGFloat in

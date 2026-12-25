@@ -41,7 +41,6 @@ struct LocalImportScreen: View {
                         }
                     }
                 }
-                .padding(.horizontal, MB.Space.page)
                 .padding(.bottom, MB.Space.l)
             }
             .accessibilityIdentifier("local-import")
@@ -71,7 +70,7 @@ struct LocalImportScreen: View {
         let imported: String = r.importPrice == nil ? "none" : DeliveryMoney.text(r.goods * pack, cur)
         let has: Bool = r.localPrice != nil
         return VStack(spacing: 0) {
-            line("\(name), \(r.packName)", "Local", "Imported")
+            line("\(name), per \(r.packName)", "Local", "Imported")
             line("Price", local, imported)
             line("Freight", has ? "in price" : "none", DeliveryMoney.text(r.freight * pack, cur))
             line("Customs", "none", DeliveryMoney.text(r.customs * pack, cur))
@@ -107,8 +106,8 @@ struct LocalImportScreen: View {
         let better: String = r.qualityLoss > 0 ? " and customers like it better" : ""
         guard let extra = r.importExtra else { return r.localPrice == nil ? "Only imports can be had right now." : "Only local sellers have it right now." }
         let gap: String = DeliveryMoney.text(abs(extra) * pack, cur)
-        if extra > 0 { return "Local costs \(gap) less a pack\(better)." }
-        if extra < 0 { return "Local costs \(gap) more a pack\(better)." }
+        if extra > 0 { return "Local costs \(gap) less per \(r.packName)\(better)." }
+        if extra < 0 { return "Local costs \(gap) more per \(r.packName)\(better)." }
         return "Both cost the same\(better.isEmpty ? "" : ", and customers like local better")."
     }
 

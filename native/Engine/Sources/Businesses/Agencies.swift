@@ -128,6 +128,8 @@ public enum Agencies {
         public var newCustomers: Double { weeks.reduce(0) { $0 + $1.newCustomers } }
         public var earned: Double { weeks.reduce(0) { $0 + $1.earned } }
         public var net: Double { earned - spent }
+        public var length: Int { max(1, end - start) }
+        public func weekNumber(week: Int) -> Int { min(max(1, week - start + 1), length) }
         public func interest(week: Int) -> Double { Agencies.interest(age: week - start) }
 
         public func reason(week: Int) -> String {
@@ -318,7 +320,7 @@ public enum Agencies {
 
         var by: String {
             guard let rating, ratings > 0 else { return "A player's agency" }
-            return "A player's agency, rated \(String(format: "%.1f", rating)) of 5"
+            return "A player's agency, rated \(NumberStyle.home.rating(rating)) of 5"
         }
     }
 

@@ -11,6 +11,7 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.displayScale) private var displayScale
     @Environment(\.mbMotion) private var motion
     @StateObject private var popups = MBPopupHost()
     @ObservedObject private var season = SeasonModel.shared
@@ -32,7 +33,7 @@ struct RootView: View {
             MBErrorSheet(title: store.errorIsSave ? "Not saved" : "Could not open", text: store.errorText ?? "", canRetry: store.errorIsSave,
                          onRetry: { store.errorText = nil; store.saveNow() }, onClose: { store.errorText = nil })
         }
-        .mbSheet(isPresented: Binding(get: { store.reminderPromptOpen }, set: { store.reminderPromptOpen = $0 }), title: "Reminders", detent: .card) {
+        .fullScreenCover(isPresented: Binding(get: { store.reminderPromptOpen }, set: { store.reminderPromptOpen = $0 })) {
             ReminderPromptSheet(close: { store.reminderPromptOpen = false })
         }
         .onChange(of: popups.hasVisible, initial: true) { _, open in
@@ -47,6 +48,11 @@ struct RootView: View {
             guard online.isSignedIn, scenePhase == .active else { return }
             await LaunchGuard.shared.check(service: online.service)
             await CrashReporter.shared.flush(service: online.service)
+        }
+        .task(id: season.pass.equipped) {
+            for kind in [SeasonReward.Kind.screenBackground, SeasonReward.Kind.backdrop] {
+                if let reward = SeasonRewards.item(season.pass.equipped[kind.rawValue] ?? "") { await BackdropPicture.prepare(reward, slot: kind.rawValue, scale: displayScale) }
+            }
         }
         .environment(\.mbScreenBackground, MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]))
         .modifier(PopupPlace())
@@ -66,7 +72,7 @@ struct RootView: View {
             .environment(\.mbArrival, LaunchState.shared.arrivalPending)
             .accessibilityHidden(true, isEnabled: startShown)
             if startShown { StartView().transition(.opacity).zIndex(5) }
-            if let blocker = LaunchGuard.shared.blocker { LaunchBlockScreen(blocker: blocker).transition(.opacity).zIndex(22) } else if online.noConnection { NoConnectionScreen().transition(.opacity).zIndex(21) } else if online.mustSignInWithApple && online.termsSettled && LaunchState.shared.phase == .done { AppleStartGate().transition(.opacity).zIndex(20) }
+            if let blocker = LaunchGuard.shared.blocker { LaunchBlockScreen(blocker: blocker).transition(.opacity).zIndex(22) } else if online.noConnection { NoConnectionScreen().transition(.opacity).zIndex(21) } else if StartRule.showsSignInGate(mustSignIn: online.mustSignInWithApple && online.termsSettled, surface: LaunchState.shared.surface(store)) { AppleStartGate(close: { LaunchState.shared.note(.asked) }).transition(.opacity).zIndex(20) }
             if FoundingCenter.shared.isActive { FoundingMoment().accessibilityAddTraits(.isModal).transition(.identity).zIndex(10) }
         }
         .animation(MBMotion.resolved(.fade, motion), value: store.isLoadingSave)
@@ -156,6 +162,7 @@ struct GameShell: View {
         }
         .onAppear { Perf.launchEnded() }
         .task { store.prepareMapScreens() }
+        .task(id: store.engine?.state.companies.count ?? 0) { store.prepareCompanyScreens() }
         .task { await TestHookRunner.runLaunchHooks(store: store, ent: ent) }
         .task(id: SeasonModel.shared.pass.equipped) { await NamePlateFace.prepare(worn: SeasonModel.shared.pass.equipped) }
         .task(id: store.engine?.state.week ?? 0) { await online.shareProgress(from: store.engine, trigger: .weekPlayed) }
@@ -318,6 +325,7 @@ struct SidebarShell: View {
             ZStack {
                 TabContent(tab: store.tab).id(store.tab).transition(.opacity)
             }
+            .mbZoomScope()
             .animation(MBMotion.fade, value: store.tab)
         }
     }

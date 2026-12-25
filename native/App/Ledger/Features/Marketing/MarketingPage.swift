@@ -13,24 +13,25 @@ private struct MarketingLoad: Equatable {
     var budgets: [Double]
     var weekRevenue: Double
     var art: MBArtKey
-    var shopColour: String
-    var shopSign: String
+    var tradeID: String
+    var daysToNumbers: Int
 
     struct Row: Equatable, Identifiable {
         var id: String
         var name: String
         var note: String
         var weekly: Double
+        var byManager: Bool
     }
 
     static func make(_ e: GameEngine, companyID: Int) -> MarketingLoad? {
         guard let co = e.state.company(companyID) else { return nil }
         return MarketingLoad(currency: e.currency(for: co), companyName: co.name, week: e.state.week, campaign: e.agencyCampaign(companyID: companyID),
-                             running: e.runningMarketing(companyID: companyID).map { Row(id: $0.channel.id, name: $0.channel.name, note: $0.channel.note, weekly: $0.weekly) },
+                             running: e.runningMarketing(companyID: companyID).map { Row(id: $0.channel.id, name: $0.channel.name, note: $0.channel.note, weekly: $0.weekly, byManager: Marketing.startedByManager(co, channel: $0.channel.id)) },
                              budgets: e.agencyBudgets(companyID: companyID),
                              weekRevenue: max(co.lastWeekRevenue, (co.activityHistory.last?.revenue ?? 0) / 4.33),
                              art: TradeArt.crest(logoID: e.companyLogoID(companyID: companyID), tradeID: co.type),
-                             shopColour: co.value("hue").string, shopSign: co.value("sign").string)
+                             tradeID: co.type, daysToNumbers: e.daysToMarketingResults(companyID: companyID))
     }
 }
 
@@ -46,6 +47,12 @@ struct MarketingPage: View {
     @State private var shown: Int?
     @State private var asking = false
     @State private var open: String?
+
+    static func showsTotal(rows: Int) -> Bool { rows > 1 }
+
+    static func rowLine(amount: String, note: String, byManager: Bool) -> String {
+        "\(amount) a week. \(note)" + (byManager ? " Started by your manager." : "")
+    }
 
     var body: some View {
         if let m = store.memo("marketing-agencies-\(companyID)", { (e: GameEngine) -> MarketingLoad? in MarketingLoad.make(e, companyID: companyID) }) ?? nil {
@@ -79,14 +86,16 @@ struct MarketingPage: View {
         if let offers {
             offerPage(offers, m)
         } else if let c = m.campaign, !c.done {
-            street(c, m)
-            CampaignRunning(campaign: c, week: m.week, currency: m.currency,
-                            channels: m.running.filter { c.channels.contains($0.id) }.map(\.name),
+            let own: [MarketingLoad.Row] = m.running.filter { c.channels.contains($0.id) }
+            street(m)
+            CampaignRunning(campaign: c, week: m.week, currency: m.currency, channels: own.map(\.name),
+                            weekly: own.reduce(0) { $0 + $1.weekly }, daysToNumbers: m.daysToNumbers,
                             onExtend: { extend(c, m) }, onStop: { stop(c) })
                 .coachAnchor(.marketingRunning)
-            others(m.running.filter { !c.channels.contains($0.id) }, m)
+            others(m.running.filter { !c.channels.contains($0.id) }, m, title: "Also running", role: .cardTitle)
         } else if !m.running.isEmpty {
-            others(m.running, m)
+            street(m)
+            others(m.running, m, title: "Your ads are running", role: .pageTitle)
                 .coachAnchor(.marketingRunning)
         } else {
             if let c = m.campaign, !asking {
@@ -102,14 +111,8 @@ struct MarketingPage: View {
         }
     }
 
-    private func street(_ c: Agencies.Campaign, _ m: MarketingLoad) -> some View {
-        VStack(spacing: 0) {
-            ShopFront(name: m.companyName, colour: m.shopColour.isEmpty ? PosterColours.shop[0] : m.shopColour,
-                      sign: m.shopSign.isEmpty ? ShopLook.signs[0] : m.shopSign)
-            CampaignPoster(headline: c.headline, name: m.companyName, colour: c.colour, art: m.art, height: 180)
-                .padding(.horizontal, MB.Space.xxl)
-                .padding(.top, MB.Space.m)
-        }
+    private func street(_ m: MarketingLoad) -> some View {
+        CompanyTradeScene(tradeID: m.tradeID, fallback: .file("trade." + m.tradeID), height: 240)
     }
 
     @ViewBuilder private func bar(_ m: MarketingLoad) -> some View {
@@ -260,20 +263,22 @@ struct MarketingPage: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func others(_ rows: [MarketingLoad.Row], _ m: MarketingLoad) -> some View {
+    private func others(_ rows: [MarketingLoad.Row], _ m: MarketingLoad, title: String, role: MBTextRole) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if !rows.isEmpty {
-                Text("Running now").mbText(.cardTitle)
-                Text("\(m.currency.amount(rows.reduce(0) { $0 + $1.weekly })) a week").mbText(.caption, color: MB.inkSoft)
+                Text(title).mbText(role).fixedSize(horizontal: false, vertical: true)
+                if Self.showsTotal(rows: rows.count) {
+                    Text("\(m.currency.amount(rows.reduce(0) { $0 + $1.weekly })) a week in all").mbText(.caption, color: MB.inkSoft)
+                }
                 ForEach(rows) { (r: MarketingLoad.Row) in
                     HStack(spacing: MB.Space.s) {
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
                             Text(r.name).mbText(.name)
-                            Text("\(m.currency.amount(r.weekly)) a week. \(r.note)").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                            Text(Self.rowLine(amount: m.currency.amount(r.weekly), note: r.note, byManager: r.byManager)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: MB.Space.s)
-                        Button("Stop") { stopChannel(r) }
-                            .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                        Button("Stop") { askStop(r) }
+                            .buttonStyle(MBQuietButtonStyle(role: .cancel))
                             .accessibilityLabel("Stop " + r.name)
                             .accessibilityIdentifier("marketing-stop-" + r.id)
                     }
@@ -372,6 +377,15 @@ struct MarketingPage: View {
     private func keepRating(_ stars: Int) {
         let id: Int = companyID
         if store.act({ (e: inout GameEngine) -> Bool in e.rateCampaign(companyID: id, stars: stars) }) == true { store.saved("agency rated") }
+    }
+
+    private func askStop(_ r: MarketingLoad.Row) {
+        guard let q = store.engine?.channelStopQuestion(companyID: companyID, channel: r.id) else {
+            stopChannel(r)
+            return
+        }
+        MBHaptics.play(.tick)
+        pending = PendingAction(title: q.title, message: q.message, button: "Stop it", alwaysAsk: true, tone: .warning, icon: "megaphone") { stopChannel(r) }
     }
 
     private func stopChannel(_ r: MarketingLoad.Row) {

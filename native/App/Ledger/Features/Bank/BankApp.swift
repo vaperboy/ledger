@@ -34,6 +34,8 @@ struct BankApp: View {
 
     static func backGoesToAccount(_ tab: BankTab, linked: BankTab?) -> Bool { tab != .account && tab != linked }
 
+    static func showsAccountChip(_ tab: BankTab, linked: BankTab?) -> Bool { tab != .account && !backGoesToAccount(tab, linked: linked) }
+
     static func linkedTab(_ requested: BankTab, alreadyShown: Bool) -> BankTab? { alreadyShown ? nil : requested }
 
     var body: some View {

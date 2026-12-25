@@ -33,6 +33,7 @@ struct SharedPlacePanel<Standard: View>: View {
     var place: CityPlaceRead
     var currency: Currency
     var close: () -> Void
+    var showsExtras = true
     @ViewBuilder var standard: Standard
     @Environment(GameStore.self) private var store
     @State private var city: SharedBuildCity?
@@ -53,7 +54,7 @@ struct SharedPlacePanel<Standard: View>: View {
                 centrePanel(seen)
             } else {
                 standard
-                ForEach(Array(options.enumerated()), id: \.offset) { (_: Int, option: SharedPlaceOption) in extra(option) }
+                if showsExtras { ForEach(Array(options.enumerated()), id: \.offset) { (_: Int, option: SharedPlaceOption) in extra(option) } }
             }
         }
         .task(id: place.id) { await load() }
@@ -169,7 +170,7 @@ struct PopupPicker: View {
                     VStack(spacing: MB.Space.xxs) {
                         MBArt(.file(PopupWords.art(quote.kind)), contentMode: .fit).frame(height: 44).accessibilityHidden(true)
                         Text(PopupWords.name(quote.kind)).mbFace(12, 700, MB.ink).lineLimit(1).minimumScaleFactor(0.7)
-                        Text(quote.refusal == nil ? "\(money(quote.weekly)) a week" : "Not now").mbFace(11, 600, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(quote.refusal == nil ? "\(money(quote.weekly)) for \(RealTimeWords.days(1))" : "Not now").mbFace(11, 600, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.6)
                     }
                     .padding(MB.Space.xs)
                     .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
@@ -182,7 +183,7 @@ struct PopupPicker: View {
             }
         }
         if let picked {
-            Text("Weeks (1 game week is 1 real day)").mbFace(12, 600, MB.inkSoft)
+            RealTimeLabel("How long, in \(RealTimeWords.days(1)) steps")
             HStack(spacing: MB.Space.s) {
                 ForEach(1...max(1, picked.maxWeeks), id: \.self) { (count: Int) in
                     BuildChip(title: "\(count)", selected: min(weeks, picked.maxWeeks) == count, identifier: "popup-weeks-\(count)") { weeks = count }

@@ -58,7 +58,7 @@ struct StorePassShelf: View {
                     LinearGradient(colors: [.clear, MBStoreTone.navy.opacity(0.85)], startPoint: .center, endPoint: .bottom)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(prize.reward.title).storeText(.button)
-                        Text("Step \(prize.tier)").storeText(.note, MBStoreTone.gold)
+                        Text(Self.stepWords(prize.tier, premium: prize.reward.premium)).storeText(.note, MBStoreTone.gold)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(MB.Space.m)
@@ -71,7 +71,7 @@ struct StorePassShelf: View {
                 .mbSheen(cornerRadius: MBStoreTone.radius)
             }
             .buttonStyle(MBPressStyle())
-            .accessibilityLabel(prize.reward.title + ", step \(prize.tier)")
+            .accessibilityLabel(prize.reward.title + ", " + Self.stepWords(prize.tier, premium: prize.reward.premium))
             .accessibilityIdentifier("store-pass-prize")
         }
     }
@@ -136,12 +136,17 @@ struct StorePassShelf: View {
         }
     }
 
+    static func stepWords(_ tier: Int, premium: Bool) -> String {
+        "Step \(tier) \u{00B7} " + (premium ? "Premium" : "Free")
+    }
+
     private func stepTile(_ step: StoreStep, first: Bool) -> some View {
         VStack(spacing: MB.Space.xs) {
             RewardThumb(item: .reward(step.reward, step.reward.rarity), size: 68, opensPreview: false)
                 .frame(maxWidth: .infinity, minHeight: 80)
                 .storeTile(fill: MBStoreTone.ink.opacity(0.12), edge: first ? MBStoreTone.gold : nil, radius: MBStoreTone.tileRadius)
-            Text("Step \(step.tier)").storeText(.note)
+            Text(Self.stepWords(step.tier, premium: step.reward.premium)).storeText(.note).multilineTextAlignment(.center)
+            Text(step.reward.title).storeText(.note).multilineTextAlignment(.center).lineLimit(3).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
     }
@@ -200,7 +205,7 @@ struct StoreBoxesShelf: View {
                 Text(kind.title).storeText(.note).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
                 HStack(spacing: MB.Space.xs) {
                     MBCoin(size: 16)
-                    Text(kind.price.formatted()).storeText(.name, MBStoreTone.gold).monospacedDigit()
+                    Text(kind.price.whole).storeText(.name, MBStoreTone.gold).monospacedDigit()
                 }
                 StoreOddsLines(kind: kind)
                 Spacer(minLength: 0)

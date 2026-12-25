@@ -21,14 +21,20 @@ final class PlanPerksTests: XCTestCase {
         for p in [LedgerProduct.pro, .founder] {
             let e = EntitlementSnapshot(owned: [p])
             XCTAssertTrue(e.ownsPro(), p.rawValue)
-            XCTAssertTrue(e.hasPlusPerks(now: now), p.rawValue)
-            XCTAssertTrue(e.isAdFree(now: now), p.rawValue)
             XCTAssertFalse(e.isPlus(now: now), p.rawValue)
-            for c in PlanPerks.cosmetics(for: .plusYearly) { XCTAssertTrue(PlanPerks.cosmetics(for: p).contains(c), p.rawValue) }
         }
+        XCTAssertFalse(EntitlementSnapshot(owned: [.pro]).isFounder())
         XCTAssertFalse(LedgerProduct.pro.isSubscription)
         XCTAssertFalse(LedgerProduct.founder.isSubscription)
-        XCTAssertTrue(EntitlementSnapshot(owned: [.founder]).ownsPro())
+    }
+
+    func testProForLifeAndFounderOwnEverythingPlusOwns() {
+        for p in [LedgerProduct.pro, .founder] {
+            let e = EntitlementSnapshot(owned: [p])
+            XCTAssertTrue(e.hasPlusPerks(now: now), p.rawValue)
+            XCTAssertTrue(e.isAdFree(now: now), p.rawValue)
+            for c in PlanPerks.cosmetics(for: .plusYearly) { XCTAssertTrue(PlanPerks.cosmetics(for: p).contains(c), p.rawValue) }
+        }
     }
 
     func testTheRemovedYearlyProCountsAsPlusOnlyWhileItLasts() {

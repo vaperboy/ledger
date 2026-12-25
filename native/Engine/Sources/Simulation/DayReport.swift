@@ -31,6 +31,16 @@ public struct DayReportBusinessLine: Equatable, Sendable, Identifiable {
     public var homeAmount: Double
     public var items: [DayReportItem]
     public var reason: String?
+
+    public init(id: Int, name: String, currencyCode: String, amount: Double, homeAmount: Double, items: [DayReportItem], reason: String?) {
+        self.id = id
+        self.name = name
+        self.currencyCode = currencyCode
+        self.amount = amount
+        self.homeAmount = homeAmount
+        self.items = items
+        self.reason = reason
+    }
 }
 
 public struct DayReportLine: Equatable, Sendable, Identifiable {
@@ -39,6 +49,16 @@ public struct DayReportLine: Equatable, Sendable, Identifiable {
     public var amount: Double
     public var countsInResult: Bool
     public var businesses: [DayReportBusinessLine]
+    public var note: String?
+
+    public init(id: String, label: String, amount: Double, countsInResult: Bool, businesses: [DayReportBusinessLine], note: String? = nil) {
+        self.id = id
+        self.label = label
+        self.amount = amount
+        self.countsInResult = countsInResult
+        self.businesses = businesses
+        self.note = note
+    }
 }
 
 public struct DayReportReason: Equatable, Sendable, Identifiable {
@@ -61,6 +81,28 @@ public struct DayReportRival: Equatable, Sendable, Identifiable {
     public var market: String
     public var priceLevel: Int
     public var placeID: String
+}
+
+public struct DayBefore: Equatable, Sendable {
+    public var profit: Double
+    public var change: Double
+    public var weekday: String
+
+    public init(profit: Double, change: Double, weekday: String) {
+        self.profit = profit
+        self.change = change
+        self.weekday = weekday
+    }
+}
+
+public struct DayProfit: Equatable, Sendable {
+    public var weekday: String
+    public var profit: Double
+
+    public init(weekday: String, profit: Double) {
+        self.weekday = weekday
+        self.profit = profit
+    }
 }
 
 public struct DayReport: Equatable, Sendable {
@@ -86,7 +128,10 @@ public struct DayReport: Equatable, Sendable {
     public var handled: [String]
     public var waiting: [String]
     public var missed: [DayReportReason] = []
+    public var cashMoves: [DayReportItem] = []
     public var recentProfits: [Double] = []
+    public var recentDays: [DayProfit] = []
+    public var dayBefore: DayBefore? = nil
     public var nextStep: DayNextStep? = nil
     public var why: DayWhy? = nil
     public var win: DayWin? = nil
@@ -106,6 +151,24 @@ public extension GameEngine {
         (state.rest[Self.dayProfitKey]?.array ?? []).map { $0["p"].double }
     }
 
+    var recentDayList: [DayProfit] {
+        (state.rest[Self.dayProfitKey]?.array ?? []).map { (v: JSONValue) -> DayProfit in
+            DayProfit(weekday: Self.weekdayName(day: v["d"].int), profit: v["p"].double)
+        }
+    }
+
+    var dayBefore: DayBefore? {
+        let kept: [JSONValue] = state.rest[Self.dayProfitKey]?.array ?? []
+        guard let last = kept.last,
+              let before = kept.dropLast().last(where: { $0["d"].int == last["d"].int - 1 }) else { return nil }
+        let was: Double = before["p"].double
+        return DayBefore(profit: was, change: last["p"].double - was, weekday: Self.weekdayName(day: before["d"].int))
+    }
+
+    static func weekdayName(day: Int) -> String {
+        weekdayNames[GameCalendar.date(week: day / 7, dayOffset: day % 7).weekday]
+    }
+
     mutating func dayReportKept(from before: GameEngine, fresh: [Message]) -> DayReport {
         var report: DayReport = dayReport(from: before, fresh: fresh)
         dayPayoff(report: &report)
@@ -116,6 +179,8 @@ public extension GameEngine {
         kept.append(.object(["d": .number(Double(today)), "p": .number(report.profit)]))
         update { s, _, _ in s.rest[Self.dayProfitKey] = .array(kept) }
         report.recentProfits = kept.map { $0["p"].double }
+        report.recentDays = recentDayList
+        report.dayBefore = dayBefore
         report.nextStep = dayNextStep()
         report.nextDay = nextDayPromise()
         report.rivals = dayRivals()
@@ -185,24 +250,27 @@ public extension GameEngine {
                 missed.append(DayReportReason(id: co.id, company: co.name, text: text,
                                               missedSales: missedSales(facts: facts, units: units, revenue: revenue).map { $0 * rate }))
             }
-            let amounts: [String: Double] = moneyLines(co, facts: facts, booked: delta, soldRevenue: revenue, made: made)
-            for (id, amount) in amounts where abs(amount) >= 0.005 {
+            let amounts: [String: [DayReportItem]] = moneyLines(co, facts: facts, booked: delta, soldRevenue: revenue, made: made)
+            for (id, items) in amounts {
+                let amount: Double = items.reduce(0) { $0 + $1.amount }
+                guard abs(amount) >= 0.005 else { continue }
                 perLine[id, default: []].append(DayReportBusinessLine(
                     id: co.id, name: co.name, currencyCode: cur.country.currencyCode, amount: amount, homeAmount: amount * rate,
-                    items: lineItems(id, company: co, amount: amount), reason: id == "revenue" ? lostCustomersReason(co, facts: facts) : nil))
+                    items: items, reason: id == "revenue" ? lostCustomersReason(co, facts: facts) : nil))
             }
             let setAside: Double = facts?.booked["tax"] ?? delta["tax"] ?? 0
             if setAside > 0.005 {
                 tax.append(DayReportBusinessLine(id: co.id, name: co.name, currencyCode: cur.country.currencyCode, amount: -setAside,
-                                                 homeAmount: -setAside * rate, items: [], reason: nil))
+                                                 homeAmount: -setAside * rate,
+                                                 items: [DayReportItem(id: "tax-\(co.id)", label: "Tax on today's profit, kept back for the tax bill", quantity: 1, amount: -setAside)], reason: nil))
             }
         }
         var lines: [DayReportLine] = Self.dayLineOrder.compactMap { (entry: (id: String, label: String)) -> DayReportLine? in
             guard let businesses = perLine[entry.id], !businesses.isEmpty else { return nil }
-            return DayReportLine(id: entry.id, label: entry.label, amount: businesses.reduce(0) { $0 + $1.homeAmount }, countsInResult: true, businesses: businesses)
+            return DayReportLine(id: entry.id, label: entry.label, amount: businesses.reduce(0) { $0 + $1.homeAmount }, countsInResult: true, businesses: businesses, note: Self.dayLineNotes[entry.id])
         }
         let contracts: [DayReportBusinessLine] = state.paymentContracts.filter { $0.paidOnDay == state.contractDay }.map {
-            DayReportBusinessLine(id: $0.id, name: $0.title, currencyCode: home.country.currencyCode, amount: -$0.paidThatDay, homeAmount: -$0.paidThatDay, items: [], reason: nil)
+            DayReportBusinessLine(id: $0.id, name: $0.title, currencyCode: home.country.currencyCode, amount: -$0.paidThatDay, homeAmount: -$0.paidThatDay, items: [Self.contractItem($0)], reason: nil)
         }
         if !contracts.isEmpty {
             lines.append(DayReportLine(id: "contracts", label: "Contract payments", amount: contracts.reduce(0) { $0 + $1.homeAmount }, countsInResult: false, businesses: contracts))
@@ -212,20 +280,21 @@ public extension GameEngine {
         }
         let added = TaxBills.record(state).added - TaxBills.record(before.state).added
         if abs(added) >= 0.5 {
-            let entry = DayReportBusinessLine(id: 0, name: "Your tax", currencyCode: home.country.currencyCode, amount: -added, homeAmount: -added, items: [], reason: nil)
+            let entry = DayReportBusinessLine(id: 0, name: "Your tax", currencyCode: home.country.currencyCode, amount: -added, homeAmount: -added,
+                                              items: [DayReportItem(id: "taxbill-item", label: "Tax you now owe, paid when the bill is due", quantity: 1, amount: -added)], reason: nil)
             lines.append(DayReportLine(id: "taxbill", label: "Added to your tax bill", amount: -added, countsInResult: false, businesses: [entry]))
         }
+        let cashBeforeDay: Double = before.dayHistory.cash.last ?? (dayHistory.cash.last ?? 0)
         let moved = cashMoved(since: before.cashByEntity())
         let feed: [Message] = state.feedToday()
         let nwBefore: Double = before.dayHistory.netWorth.last ?? netWorth.total
-        let cashBefore: Double = before.dayHistory.cash.last ?? (dayHistory.cash.last ?? 0)
         let owner: [Message] = fresh.filter { $0.list == .inbox && $0.isOwnerAddressed && $0.status != "open" }
         return DayReport(
             week: state.week, day: state.day, dateLabel: GameCalendar.dateString(week: state.week, dayOffset: state.day),
             weekdayDate: Self.weekdayDate(week: state.week, day: state.day),
             currencyCode: home.country.currencyCode, sales: sales, profit: profit, lines: lines,
             moneyIn: moved.moneyIn, moneyOut: moved.moneyOut,
-            cashChange: state.cash - cashBefore,
+            cashChange: state.cash - cashBeforeDay,
             netWorthChange: netWorth.total - nwBefore,
             cashEnd: state.cash,
             units: companies.reduce(0) { $0 + $1.units },
@@ -236,6 +305,27 @@ public extension GameEngine {
             messages: owner.map(\.title).filter { !$0.isEmpty },
             handled: fresh.filter { !$0.handledBy.isEmpty }.map { "\($0.handledBy): \($0.title)" },
             waiting: openDecisions.map(\.title).filter { !$0.isEmpty },
-            missed: missed.sorted { ($0.missedSales ?? 0) > ($1.missedSales ?? 0) })
+            missed: missed.sorted { ($0.missedSales ?? 0) > ($1.missedSales ?? 0) },
+            cashMoves: dayCashMoves(total: state.cash - cashBeforeDay))
+    }
+
+    static func contractItem(_ c: PaymentContract) -> DayReportItem {
+        let left: String = c.isOpen ? ", \(c.daysLeft) \(c.daysLeft == 1 ? "day" : "days") left" : ", now paid off"
+        return DayReportItem(id: "contract-\(c.id)", label: "Paid to \(c.sellerName)\(left)", quantity: 1, amount: -c.paidThatDay)
+    }
+
+    func dayCashMoves(total: Double) -> [DayReportItem] {
+        let several: Bool = state.companies.filter { $0.status.isLive }.count > 1
+        var sums: [(label: String, amount: Double)] = []
+        for move in state.transient.cashOfDay + state.transient.cashSinceDayEnd {
+            var label: String = move.name.isEmpty ? "Other payments" : move.name
+            if several, let id = move.companyID, let co = state.company(id) { label += " \u{00B7} " + co.name }
+            if let k = sums.firstIndex(where: { $0.label == label }) { sums[k].amount += move.amount }
+            else { sums.append((label, move.amount)) }
+        }
+        let rest: Double = total - sums.reduce(0) { $0 + $1.amount }
+        if abs(rest) >= 0.5 { sums.append(("Other money moved", rest)) }
+        return sums.filter { abs($0.amount) >= 0.5 }.sorted { abs($0.amount) > abs($1.amount) }
+            .enumerated().map { DayReportItem(id: "cash-\($0.offset)", label: $0.element.label, quantity: 1, amount: $0.element.amount) }
     }
 }

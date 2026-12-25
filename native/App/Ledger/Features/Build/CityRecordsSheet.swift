@@ -46,7 +46,7 @@ struct CityRecordsScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            BuildHeader(title: "The city")
+            BuildHeader(title: "City news")
             MBScroll(lazy: false) {
                 CityRecordsSheet(key: CityKey(countryCode: countryCode, cityID: cityID))
                     .padding(.horizontal, MB.Space.page)

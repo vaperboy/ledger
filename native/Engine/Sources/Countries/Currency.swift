@@ -44,6 +44,17 @@ public struct Currency: Sendable {
         return v < 0 ? -r : r
     }
 
+    public func shownDifference(_ total: Double, _ parts: [Double]) -> Double {
+        (jsRound(total / rate) - parts.reduce(0) { $0 + jsRound($1 / rate) }) * rate
+    }
+
+    public func shownParts(_ parts: [Double], total: Double) -> [Double] {
+        guard let biggest = parts.indices.max(by: { parts[$0] < parts[$1] }) else { return parts }
+        var out = parts
+        out[biggest] = shownDifference(total, parts.indices.filter { $0 != biggest }.map { parts[$0] })
+        return out
+    }
+
     public func tidy(_ v: Double) -> Double { Currency.nicePrice(v / rate) * rate }
 
     public func roundedStep(_ v: Double, about n: Double) -> Double {
@@ -179,6 +190,12 @@ public struct NumberStyle: Equatable, Sendable {
         }
         return t.replacingOccurrences(of: ".", with: decimal)
     }
+
+    public var locale: Locale { Locale(identifier: group == "," ? "en_GB" : "en_NO") }
+
+    public func whole<T: BinaryInteger>(_ n: T) -> String { number(Double(n)) }
+
+    public func rating(_ r: Double) -> String { number(r, decimals: 1) }
 
     public func number(_ x: Double, decimals: Int = 0, signed: Bool = false) -> String {
         let v = x.isFinite ? x : 0

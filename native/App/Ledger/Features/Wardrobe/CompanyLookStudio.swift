@@ -77,6 +77,11 @@ struct CompanyLookStudio: View {
             .editorTabSize()
         LookChoiceRow(items: items(e, co, shown), pickedID: pickedID, tileWidth: tab == .banner ? 124 : 92, onPick: { (i: WardrobeItem) in pick(i, now, shown) })
             .id(tab)
+        if tab == .icon {
+            Text(CompanyLookItems.symbolsHeading).mbText(.name, color: MB.ink).accessibilityAddTraits(.isHeader)
+            LookChoiceRow(items: CompanyLookItems.symbols(e, co, shown), pickedID: pickedID, tileWidth: 92, onPick: { (i: WardrobeItem) in pick(i, now, shown) })
+                .id("symbols")
+        }
         if !note.isEmpty {
             Text(note).mbText(.caption, color: MB.brass).fixedSize(horizontal: false, vertical: true)
         }
@@ -97,7 +102,7 @@ struct CompanyLookStudio: View {
             }
             .padding(.horizontal, MB.Space.l)
             .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MBInk(MB.well)))
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
@@ -134,59 +139,22 @@ struct CompanyLookStudio: View {
 
     private func items(_ e: GameEngine, _ co: Company, _ shown: BusinessLook) -> [WardrobeItem] {
         switch tab {
-        case .colour: return colourItems(shown)
-        case .icon: return iconItems(e, co, shown) + WardrobeOrder.sorted(logoItems(e, shown))
-        case .banner: return bannerItems(e, shown)
+        case .colour: return CompanyLookItems.colours(co, shown)
+        case .icon: return CompanyLookItems.logos(e, co, shown, perks: planPerks)
+        case .banner: return CompanyLookItems.banners(e, co, shown)
         case .name: return []
-        }
-    }
-
-    private func colourItems(_ shown: BusinessLook) -> [WardrobeItem] {
-        let none = WardrobeItem(id: "hue.", title: "Original", owned: true, worn: shown.hue.isEmpty, how: "", source: .other, rarity: nil, art: .swatch(0x55606B))
-        return [none] + BusinessEmblem.colours.map { (c: BusinessColourChoice) -> WardrobeItem in
-            WardrobeItem(id: "hue." + c.id, title: c.name, owned: true, worn: shown.hue == c.id && shown.logo.isEmpty, how: "", source: .other, rarity: nil, art: .swatch(Int(c.top)))
-        }
-    }
-
-    private func iconItems(_ e: GameEngine, _ co: Company, _ shown: BusinessLook) -> [WardrobeItem] {
-        let own: EmblemSpec = BusinessEmblem.spec(tradeID: co.type, hue: shown.hue, mark: "") ?? EmblemCatalog.trade(co.type) ?? EmblemCatalog.neutral
-        let none = WardrobeItem(id: "mark.", title: "Original", owned: true, worn: shown.mark.isEmpty && shown.logo.isEmpty, how: "", source: .other, rarity: nil, art: .emblem(own))
-        return [none] + BusinessEmblem.icons.map { (i: BusinessIconChoice) -> WardrobeItem in
-            let spec: EmblemSpec = BusinessEmblem.spec(tradeID: co.type, hue: shown.hue, mark: i.id) ?? own
-            return WardrobeItem(id: "mark." + i.id, title: e.data.catalog[i.id]?.name ?? i.id, owned: true, worn: shown.mark == i.id && shown.logo.isEmpty, how: "",
-                                source: .other, rarity: nil, art: .emblem(spec))
-        }
-    }
-
-    private func logoItems(_ e: GameEngine, _ shown: BusinessLook) -> [WardrobeItem] {
-        e.logoChoices(perks: planPerks).map { (c: LogoChoice) -> WardrobeItem in
-            WardrobeItem(id: "logo." + c.id, title: c.logo.name, owned: c.unlocked, worn: shown.logo == c.id, how: c.how, source: .other, rarity: nil, art: .logo(c.id))
-        }
-    }
-
-    private func bannerItems(_ e: GameEngine, _ shown: BusinessLook) -> [WardrobeItem] {
-        let owned: [SeasonReward] = BannerChoices.owned(ownedIDs: LookKit.ownedLooks(level: e.playerLevel.level))
-        let screen: MBSkinItem = MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue])
-        let none = WardrobeItem(id: "banner.", title: "None", owned: true, worn: shown.banner.isEmpty, how: "", source: .other, rarity: nil, art: .skin(screen))
-        return [none] + owned.map { (r: SeasonReward) -> WardrobeItem in
-            WardrobeItem(id: "banner." + r.id, title: r.title, owned: true, worn: shown.banner == r.id, how: "", source: .other,
-                         rarity: GoldCosmetics.cosmetic(r.id).map { (c: GoldCosmetic) -> MBRarity in MBRarity(c.rarity) }, art: .backdrop(r))
         }
     }
 
     private func pick(_ item: WardrobeItem, _ now: BusinessLook, _ shown: BusinessLook) {
         pickedID = item.id
         note = ""
-        var next: BusinessLook = shown
-        let value: String = String(item.id.drop { (c: Character) -> Bool in c != "." }.dropFirst())
-        if item.id.hasPrefix("hue.") { next.hue = value; next.logo = "" }
-        else if item.id.hasPrefix("mark.") { next.mark = value; next.logo = "" }
-        else if item.id.hasPrefix("logo.") {
-            guard item.owned else { MBHaptics.play(.refuse); note = item.title + ": " + item.how; return }
-            next.logo = value; next.hue = ""; next.mark = ""
+        if item.id.hasPrefix("logo."), !item.owned {
+            MBHaptics.play(.refuse)
+            note = item.title + ": " + item.how
+            return
         }
-        else if item.id.hasPrefix("banner.") { next.banner = value }
-        attempt(next, now)
+        attempt(shown.picking(item.id), now)
     }
 
     private func attempt(_ next: BusinessLook, _ now: BusinessLook) {
@@ -207,6 +175,64 @@ struct CompanyLookStudio: View {
             pending = PendingAction(title: "Replace?", message: (LogoCatalogue.logo(look.logo)?.name ?? "This logo") + " is on " + other + ". Move it here?", button: "Move", alwaysAsk: true, run: apply)
         } else {
             apply()
+        }
+    }
+}
+
+extension BusinessLook {
+    func picking(_ itemID: String) -> BusinessLook {
+        var next: BusinessLook = self
+        let value: String = String(itemID.drop { (c: Character) -> Bool in c != "." }.dropFirst())
+        if itemID.hasPrefix("hue.") { next.hue = value }
+        else if itemID.hasPrefix("mark.") { next.mark = value; next.logo = "" }
+        else if itemID.hasPrefix("logo.") { next.logo = value; next.mark = "" }
+        else if itemID.hasPrefix("banner.") { next.banner = value }
+        return next
+    }
+}
+
+@MainActor
+enum CompanyLookItems {
+    static let symbolsHeading = "Symbols"
+
+    static func colours(_ co: Company, _ shown: BusinessLook) -> [WardrobeItem] {
+        let none = WardrobeItem(id: "hue.", title: "Original", owned: true, worn: shown.hue.isEmpty, how: "", source: .other, rarity: nil,
+                                art: .painting(banner: shown.banner, trade: co.type, hue: ""))
+        return [none] + BusinessEmblem.colours.map { (c: BusinessColourChoice) -> WardrobeItem in
+            WardrobeItem(id: "hue." + c.id, title: c.name, owned: true, worn: shown.hue == c.id, how: "", source: .other, rarity: nil,
+                         art: .painting(banner: shown.banner, trade: co.type, hue: c.id))
+        }
+    }
+
+    private static func ownSpec(_ co: Company, _ shown: BusinessLook) -> EmblemSpec {
+        BusinessEmblem.spec(tradeID: co.type, hue: shown.hue, mark: "") ?? EmblemCatalog.trade(co.type) ?? EmblemCatalog.neutral
+    }
+
+    static func logos(_ e: GameEngine, _ co: Company, _ shown: BusinessLook, perks: Set<String>) -> [WardrobeItem] {
+        let none = WardrobeItem(id: "mark.", title: "Original", owned: true, worn: shown.mark.isEmpty && shown.logo.isEmpty, how: "", source: .other, rarity: nil,
+                                art: .emblem(ownSpec(co, shown)))
+        let logos: [WardrobeItem] = e.logoChoices(perks: perks).map { (c: LogoChoice) -> WardrobeItem in
+            WardrobeItem(id: "logo." + c.id, title: c.logo.name, owned: c.unlocked, worn: shown.logo == c.id, how: c.how, source: .other, rarity: nil, art: .logo(c.id))
+        }
+        return [none] + WardrobeOrder.sorted(logos)
+    }
+
+    static func symbols(_ e: GameEngine, _ co: Company, _ shown: BusinessLook) -> [WardrobeItem] {
+        let own: EmblemSpec = ownSpec(co, shown)
+        return BusinessEmblem.icons.map { (i: BusinessIconChoice) -> WardrobeItem in
+            let spec: EmblemSpec = BusinessEmblem.spec(tradeID: co.type, hue: shown.hue, mark: i.id) ?? own
+            return WardrobeItem(id: "mark." + i.id, title: e.data.catalog[i.id]?.name ?? i.id, owned: true, worn: shown.mark == i.id && shown.logo.isEmpty, how: "",
+                                source: .other, rarity: nil, art: .emblem(spec))
+        }
+    }
+
+    static func banners(_ e: GameEngine, _ co: Company, _ shown: BusinessLook) -> [WardrobeItem] {
+        let owned: [SeasonReward] = BannerChoices.owned(ownedIDs: LookKit.ownedLooks(level: e.playerLevel.level))
+        let none = WardrobeItem(id: "banner.", title: "None", owned: true, worn: shown.banner.isEmpty, how: "", source: .other, rarity: nil,
+                                art: .painting(banner: "", trade: co.type, hue: nil))
+        return [none] + owned.map { (r: SeasonReward) -> WardrobeItem in
+            WardrobeItem(id: "banner." + r.id, title: r.title, owned: true, worn: shown.banner == r.id, how: "", source: .other,
+                         rarity: GoldCosmetics.cosmetic(r.id).map { (c: GoldCosmetic) -> MBRarity in MBRarity(c.rarity) }, art: .backdrop(r))
         }
     }
 }

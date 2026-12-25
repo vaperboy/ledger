@@ -1,4 +1,5 @@
 import SwiftUI
+import ImageIO
 import GameCore
 
 enum LuxuryShelf {
@@ -6,6 +7,17 @@ enum LuxuryShelf {
         let indices: [Int]
         let wide: Bool
         var id: Int { indices.first ?? 0 }
+    }
+
+    static func tabs(_ categories: [String]) -> [String] {
+        let order: [String] = ["watches", "cars", "art", "homes", "yachts", "jets", "estates"]
+        return ["all"] + order.filter { categories.contains($0) } + categories.filter { !order.contains($0) }
+    }
+
+    static func tabTitle(_ id: String, name: String) -> String {
+        let short: [String: String] = ["all": "All", "watches": "Watches", "cars": "Cars", "art": "Art", "homes": "Homes",
+                                       "yachts": "Yachts", "jets": "Jets", "estates": "Estates"]
+        return short[id] ?? name
     }
 
     static func rows(count: Int, wides: Bool) -> [Row] {
@@ -43,6 +55,48 @@ enum LuxuryBuyNote {
         if !open { return "Buying opens at a net worth of " + threshold + "." }
         if let shortBy { return "Not affordable yet: your cash is " + cashText + ", " + shortBy + " short." }
         return refusal
+    }
+}
+
+enum LuxuryFit {
+    static let reach: CGFloat = 1.5
+    static let coverHeight: CGFloat = 460
+
+    static func fills(pixels: CGSize?, box: CGSize, scale: CGFloat) -> Bool {
+        guard let pixels, pixels.width > 0, pixels.height > 0 else { return true }
+        return max(box.width * scale / pixels.width, box.height * scale / pixels.height) <= reach
+    }
+
+    static func shown(pixels: CGSize?, box: CGSize, scale: CGFloat) -> CGSize {
+        guard let pixels, !fills(pixels: pixels, box: box, scale: scale) else { return box }
+        let most = CGSize(width: pixels.width * reach / scale, height: pixels.height * reach / scale)
+        let share: CGFloat = min(1, box.width / most.width, box.height / most.height)
+        return CGSize(width: most.width * share, height: most.height * share)
+    }
+
+    @MainActor private static var known: [ArtSource: CGSize] = [:]
+
+    @MainActor static func pixels(_ source: ArtSource?) -> CGSize? {
+        guard let source, case .file(let url) = source else { return nil }
+        if let hit = known[source] { return hit }
+        guard let file = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let facts = CGImageSourceCopyPropertiesAtIndex(file, 0, nil) as? [CFString: Any],
+              let w = facts[kCGImagePropertyPixelWidth] as? Int, let h = facts[kCGImagePropertyPixelHeight] as? Int else { return nil }
+        let found = CGSize(width: w, height: h)
+        known[source] = found
+        return found
+    }
+}
+
+struct LuxuryPhoto: View {
+    let source: ArtSource?
+    let size: CGSize
+    @Environment(\.displayScale) private var scale
+
+    var body: some View {
+        let shown: CGSize = LuxuryFit.shown(pixels: LuxuryFit.pixels(source), box: size, scale: scale)
+        BrandPhoto(source: source, size: shown, icon: .diamond, iconSize: 40)
+            .frame(width: size.width, height: size.height)
     }
 }
 
@@ -84,7 +138,7 @@ struct LuxuryHeroPlate: View {
         .frame(maxWidth: .infinity, minHeight: height, alignment: .bottomLeading)
         .background {
             GeometryReader { (g: GeometryProxy) in
-                BrandPhoto(source: source, size: g.size, icon: .diamond, iconSize: 40)
+                LuxuryPhoto(source: source, size: g.size)
             }
         }
         .overlay(alignment: .topLeading) { if let tag { LuxuryTag(text: tag).padding(MB.Space.l) } }
@@ -135,6 +189,9 @@ struct LuxuryCover: View {
     var price: String
     var tag: String?
     var height: CGFloat
+    var width: CGFloat
+    var top: CGFloat
+    @Environment(\.displayScale) private var scale
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.mbPalette) private var palette
     @Environment(\.mbAccent) private var accent
@@ -143,7 +200,36 @@ struct LuxuryCover: View {
 
     private var settled: Bool { unveiled || reduceMotion }
 
+    private var box: CGSize { CGSize(width: width, height: height) }
+    private var pixels: CGSize? { LuxuryFit.pixels(source) }
+    private var fills: Bool { LuxuryFit.fills(pixels: pixels, box: box, scale: scale) }
+
     var body: some View {
+        Group {
+            if fills {
+                words
+                    .padding(.top, MB.Space.stageFoot * 4)
+                    .frame(maxWidth: .infinity, minHeight: height, alignment: .bottomLeading)
+                    .opacity(settled ? 1 : 0)
+                    .background { picture }
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    whole
+                    words.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.top, top)
+                .opacity(settled ? 1 : 0)
+            }
+        }
+        .clipped()
+        .contentShape(Rectangle())
+        .onAppear {
+            guard !unveiled else { return }
+            withAnimation(MBMotion.timed(.easeOut, MBMotion.sweep)) { unveiled = true }
+        }
+    }
+
+    private var words: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             if let tag { LuxuryTag(text: tag) }
             Text(title)
@@ -157,16 +243,12 @@ struct LuxuryCover: View {
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
         .padding(MB.Space.xl)
-        .padding(.top, MB.Space.stageFoot * 4)
-        .frame(maxWidth: .infinity, minHeight: height, alignment: .bottomLeading)
-        .opacity(settled ? 1 : 0)
-        .background { picture }
-        .clipped()
-        .contentShape(Rectangle())
-        .onAppear {
-            guard !unveiled else { return }
-            withAnimation(MBMotion.timed(.easeOut, MBMotion.sweep)) { unveiled = true }
-        }
+    }
+
+    private var whole: some View {
+        let shown: CGSize = LuxuryFit.shown(pixels: pixels, box: box, scale: scale)
+        return BrandPhoto(source: source, size: shown, icon: .diamond, iconSize: 40)
+            .frame(maxWidth: .infinity)
     }
 
     private var foot: some View {
@@ -219,7 +301,7 @@ struct LuxuryPhotoHeader: View {
             .frame(height: Self.height)
             .overlay {
                 GeometryReader { (g: GeometryProxy) in
-                    BrandPhoto(source: source, size: g.size, icon: .diamond, iconSize: 40)
+                    LuxuryPhoto(source: source, size: g.size)
                 }
             }
             .clipped()

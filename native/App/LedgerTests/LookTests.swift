@@ -250,7 +250,7 @@ final class GroupBlockTests: XCTestCase {
     }
 
     func testTheBuildTopControlsFitWithALongCityName() {
-        assertFits(CityMapTitleButton(title: CityMapTitle(city: "Newcastle upon Tyne", day: "Wed 4 Feb, light rain, 6°", pickCity: {}, showList: nil)), height: 64)
+        assertFits(CityMapTitleButton(city: "Newcastle upon Tyne", pick: {}), height: 64)
     }
 
     func testTheCompanyHeaderFitsWithALongName() {

@@ -14,7 +14,7 @@ struct DeliverySpeedScreen: View {
 
     var body: some View {
         let id = GoodID(rawValue: good)
-        if let e = store.engine, let co = e.state.company(companyID), let profile = e.supplierProfile(sellerID: sellerID),
+        if let e = store.engine, let co = e.state.company(companyID), let profile = e.supplierProfile(sellerID: sellerID, good: id),
            let row = e.supplierGoods(companyID: companyID).first(where: { (r: SupplierGoodRow) -> Bool in r.good == id }) {
             let options: [DeliveryOptionRead] = e.deliveryOptions(companyID: companyID, good: id, sellerID: sellerID)
             let selected: DeliveryOptionRead? = options.first { (o: DeliveryOptionRead) -> Bool in o.speed == picked } ?? options.first { (o: DeliveryOptionRead) -> Bool in o.chosen }
@@ -44,7 +44,7 @@ struct DeliverySpeedScreen: View {
                         HStack(alignment: .top, spacing: MB.Space.m) {
                             DeliveryFigure(value: DeliveryMoney.text(selected.perDelivery * 52 / 12, cur), label: "delivery a month")
                             DeliveryFigure(value: "4", label: "deliveries a month")
-                            DeliveryFigure(value: DeliveryWords.days(row.daysOfStock), label: "of \(row.name.lowercased()) left")
+                            DeliveryFigure(value: DeliveryWords.days(e.supplyOutlook(companyID: companyID)?.lines.first { $0.good == row.good }?.runsOutInDays ?? row.daysOfStock), label: "of \(row.name.lowercased()) left")
                         }
                         .mbCard()
                         Text("Delivery is part of the price. Change it here whenever you like. Trips already on the road are not changed.")

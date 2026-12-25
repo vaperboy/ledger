@@ -207,13 +207,13 @@ struct PensPageSummary: ScreenSummary {
     var story: String {
         if pens.isEmpty { return "Stock a pen and the fish grow week by week." }
         let fish: Int = Int(saturating: pens.reduce(0) { $0 + $1.fish }.rounded())
-        var out: [String] = ["\(fish.formatted()) fish, \(Int(saturating: biomass.rounded()).formatted()) t in the sea."]
+        var out: [String] = ["\(fish.whole) fish, \(Int(saturating: biomass.rounded()).whole) t in the sea."]
         if !ripe.isEmpty { out.append(harvesting ? "Sold at the end of the week." : "Turn on harvesting to sell.") }
         return out.joined(separator: " ")
     }
 
     func penText(_ pen: SalmonModel.FishCohort) -> String {
-        let kilos: String = String(format: "%.1f kg", pen.kilosEach)
+        let kilos: String = pen.kilosEach.oneDecimal + " kg"
         if pen.weeksOut > 0 { return kilos + ", treated, " + Self.time(pen.weeksOut) + " out" }
         if pen.isRipe { return kilos + ", ready" }
         guard let left = weeks(pen) else { return kilos }
@@ -422,7 +422,7 @@ struct CompanyEnergy: View {
 
     private func plantFacts(_ s: PlantPageSummary, _ cur: Currency) -> [PlantFact] {
         var out: [PlantFact] = [
-            PlantFact(value: "\(Int(saturating: s.plant.outputMWh.rounded()).formatted()) MWh", label: "made, last 7 days"),
+            PlantFact(value: "\(Int(saturating: s.plant.outputMWh.rounded()).whole) MWh", label: "made, last 7 days"),
             PlantFact(value: cur.amount(s.plant.averagePrice), label: "per MWh"),
         ]
         if let profit = s.weekProfit { out.append(PlantFact(value: cur.change(profit, compact: true), label: "last 7 days")) }
@@ -430,7 +430,7 @@ struct CompanyEnergy: View {
     }
 
     private func fieldRow(_ f: EnergyModel.FieldInfo, money: Double?, _ cur: Currency) -> some View {
-        let left: String = String(format: "%.1f M bbl left", f.millionBarrelsLeft)
+        let left: String = f.millionBarrelsLeft.oneDecimal + " M bbl left"
         let time: String = f.weeksLeft.map { PensPageSummary.time($0) + " left" } ?? ""
         let note: String = f.state == "dev" ? "Developing, \(Figures.counted(f.weeksToProduction, "week", "weeks")) to go" : f.state == "prod" ? time : "Used up"
         let title: String = f.share.map { "\(f.name), your part \(Figures.percent($0, decimals: 0))" } ?? f.name
@@ -490,7 +490,7 @@ struct CompanyEnergy: View {
             }
             PlantFacts(facts: [
                 PlantFact(value: cur.amount(s.barrelPrice), label: "a barrel today"),
-                PlantFact(value: Int(saturating: s.barrelsLastWeek.rounded()).formatted(), label: "barrels, last 7 days"),
+                PlantFact(value: Int(saturating: s.barrelsLastWeek.rounded()).whole, label: "barrels, last 7 days"),
                 PlantFact(value: Figures.percent(s.profitTax, decimals: 0), label: "goes to tax"),
             ])
             VStack(spacing: 0) {
@@ -572,7 +572,7 @@ struct CompanySalmon: View {
                     .animation(MBMotion.enter, value: s.pens.count)
                 }
                 PlantFacts(facts: [
-                    PlantFact(value: "\(Int(saturating: s.readyTonnes.rounded()).formatted()) t", label: "ready"),
+                    PlantFact(value: "\(Int(saturating: s.readyTonnes.rounded()).whole) t", label: "ready"),
                     PlantFact(value: cur.unitPrice(s.kiloPrice), label: "a kilo"),
                     PlantFact(value: cur.compact(s.readyValue), label: "if sold now"),
                 ])
@@ -620,7 +620,7 @@ struct CompanySalmon: View {
             if let ready = s.sellable {
                 let value: Double = ready.harvestTonnes * 1000 * s.kiloPrice
                 Button("Sell pen \(ready.id + 1)") {
-                    pending = PendingAction(title: "Sell pen \(ready.id + 1)", message: "\(Int(saturating: ready.harvestTonnes.rounded()).formatted()) t for about \(cur.amount(value)).",
+                    pending = PendingAction(title: "Sell pen \(ready.id + 1)", message: "\(Int(saturating: ready.harvestTonnes.rounded()).whole) t for about \(cur.amount(value)).",
                                             button: "Sell", alwaysAsk: true, run: { sell(ready.id) })
                 }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))

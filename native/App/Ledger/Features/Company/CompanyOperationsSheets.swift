@@ -44,12 +44,7 @@ struct OpsPageDestination: View {
         if e.tradeInfo(companyID: co.id)?.family == "rent" {
             CompanyProperties(engine: e, company: co).mbScreen(title: "Properties", subtitle: co.name)
         } else if e.locationLines(companyID: co.id).isEmpty {
-            VStack(spacing: MB.Space.s) {
-                MBEmptyState.nothingYet(title: "Premises are in AirStay", actionTitle: "Find a place in AirStay", action: { store.openAirStay(companyID: co.id) })
-                CompanyCentreLink(cityID: co.cityID).padding(.horizontal, MB.Space.page)
-            }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .mbScreen(title: "Places", subtitle: co.name)
+            BusinessPlacePage(companyID: co.id)
         } else {
             MBScroll(lazy: false) {
                 BusinessLocationsSection(companyID: co.id, page: true)

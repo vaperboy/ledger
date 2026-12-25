@@ -21,7 +21,8 @@ struct HelpfulBoard: View {
                 }
                 rules
             } else {
-                MBSkeletonCard(kind: .hero)
+                RankRowsSkeleton()
+                    .padding(.horizontal, -MB.Space.stageSide)
             }
         }
         .task { await load() }
@@ -90,7 +91,7 @@ struct HelpfulBoard: View {
             Text("How to get points, last \(help.windowDays) days").mbText(.name)
             BuildLine(label: "Free stand to a new company", value: "\(help.standPoints)")
             BuildLine(label: "Sponsor a new company", value: "\(help.sponsorPoints)")
-            BuildLine(label: "Buy from a new player, \(help.buyMinimum.formatted()) kr or more", value: "\(help.buyPoints)")
+            BuildLine(label: "Buy from a new player, \(help.buyMinimum.whole) kr or more", value: "\(help.buyPoints)")
             Text("At most \(help.pairMonth) a month for each player. None for friends.").mbText(.caption, color: MB.inkSoft)
         }
     }

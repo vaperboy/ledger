@@ -59,6 +59,7 @@ struct CoachScript: Equatable {
          CoachMark(stop: .dealNext, text: "Read the deal, then tap this button."),
          CoachMark(stop: .foundReady, text: "Pick how big, then tap Next."),
          CoachMark(stop: .foundLook, text: "Name your shop, pick a colour, tap Next."),
+         CoachMark(stop: .mapChoose, text: "Now tap Choose this place."),
          CoachMark(stop: .cityPicker, text: "Tap a free place on the map."),
          CoachMark(stop: .foundPlace, text: "Pick a place, then tap Take this place."),
          CoachMark(stop: .foundWork, text: "No place to pick here. Tap Next."),
@@ -90,6 +91,7 @@ struct CoachScript: Equatable {
             return [CoachMark(stop: .supplierList, text: "Suppliers send you the things you sell.", ack: Self.gotIt),
                     CoachMark(stop: .manageSuppliers, text: "Tap Suppliers to see who sends your stock.")]
                 + inCompany(.manageStock, "Tap Stock: the things you have to sell.")
+                + inCompany(.manageSuppliers, "Tap Supplies to see who sends your stock.")
         case .hire:
             return [CoachMark(stop: .hireTalk, text: "Tap an offer they will like.", patient: true),
                     CoachMark(stop: .hireApplicant, text: "Tap Talk to meet this person.", ack: Self.later),
