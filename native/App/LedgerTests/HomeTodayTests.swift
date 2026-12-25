@@ -56,13 +56,15 @@ final class HomeTodayTests: XCTestCase {
         XCTAssertEqual(today.cashIn - today.cashOut, day.reduce(0) { $0 + $1.amount }, accuracy: 0.01)
     }
 
-    func testNeedsRowsAreRealAndNamedOnce() throws {
+    func testHomeCountsWhatNeedsYouAndNamesNothing() throws {
         let e = try played()
-        let rows = HomeSummary.make(e, cards: [], seasonReady: 0).needs.rows
-        XCTAssertEqual(Set(rows.map(\.id)).count, rows.count)
-        XCTAssertFalse(rows.contains { $0.title.isEmpty })
-        XCTAssertEqual(HomeNeedsSummary.ends(expiresWeek: 3, week: 3), "Ends this week")
-        XCTAssertEqual(HomeNeedsSummary.ends(expiresWeek: 5, week: 3), "Ends in 2 weeks")
+        let one = HomeWaitingSummary(count: 1, messageID: 7)
+        XCTAssertEqual(one.title, "1 thing needs you")
+        XCTAssertFalse(one.onlyJobs)
+        XCTAssertTrue(HomeWaitingSummary(count: 2, jobs: 2, messageID: nil).onlyJobs)
+        let s = HomeSummary.make(e, cards: [], seasonReady: 0)
+        XCTAssertGreaterThanOrEqual(s.waitingDecisions?.count ?? 0, e.pendingDecisionCount)
+        for m in e.needsYou { XCTAssertFalse(s.waitingDecisions?.title.contains(m.title) ?? false) }
     }
 
     func testTheSevenDayLineIsTheLastDaysPlayed() throws {
