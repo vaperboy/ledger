@@ -61,6 +61,7 @@ public struct PeopleWorkplace: Equatable, Sendable, Identifiable {
 public struct PeopleShopChoice: Equatable, Sendable, Identifiable {
     public var shop: PeopleShop
     public var reason: CityPersonReason
+    public var visits = 1
 
     public var id: String { shop.placeID }
 }
@@ -78,6 +79,8 @@ public struct PeopleRegular: Equatable, Sendable, Identifiable {
     public var person: CityPerson
     public var happy: Bool
     public var broughtFriend: Bool
+    public var friendNames: [String] = []
+    public var visits = 1
 
     public var id: String { person.id }
 }
@@ -85,6 +88,7 @@ public struct PeopleRegular: Equatable, Sendable, Identifiable {
 public struct PeopleLostRegular: Equatable, Sendable, Identifiable {
     public var person: CityPerson
     public var reason: CityPersonReason
+    public var visits = 1
 
     public var id: String { person.id }
 }
@@ -144,9 +148,31 @@ public enum CityShopping {
         }
         let shopping: [PeopleShopChoice] = errands(person, shops: shops, tuning: tuning).compactMap { trade in
             let options = shops.filter { $0.trade == trade && stopping(person, shop: $0, tuning: tuning).reason == nil }
-            return pick(person, trade: trade, among: options).map { PeopleShopChoice(shop: $0, reason: reason($0, among: options, tuning: tuning)) }
+            return pick(person, trade: trade, among: options).map { PeopleShopChoice(shop: $0, reason: reason($0, among: options, tuning: tuning), visits: visits(person, shop: $0, tuning: tuning)) }
         }
         return PeopleDay(person: person, job: job, workplaceID: workplaceID, shopping: shopping)
+    }
+
+    static func visits(_ person: CityPerson, shop: PeopleShop, tuning: PeopleTuning) -> Int {
+        PeopleDraw.between("visits|\(shop.placeID)|\(person.id)", tuning.shopping.visits(shop.trade))
+    }
+
+    static func friends(of person: CityPerson, shop: PeopleShop, names: PeopleNames) -> [String] {
+        guard !names.first.isEmpty else { return [] }
+        let count = 1 + PeopleDraw.index("friends|\(shop.placeID)|\(person.id)", count: 2)
+        var found: [String] = []
+        for turn in 0..<count {
+            let name = names.first[PeopleDraw.index("friendname|\(shop.placeID)|\(person.id)|\(turn)", count: names.first.count)]
+            if !found.contains(name) { found.append(name) }
+        }
+        return found
+    }
+
+    public static func allRegulars(of placeID: String, catchments: [PeopleCatchment], names: PeopleNames, tuning: PeopleTuning = .bundled) -> (kept: [String], lost: [String]) {
+        var all = tuning
+        all.regulars.shown = Int.max
+        let read = regulars(of: placeID, catchments: catchments, names: names, tuning: all)
+        return (read.shown.map(\.id), read.shownLost.map(\.id))
     }
 
     static func stopping(_ person: CityPerson, shop: PeopleShop, tuning: PeopleTuning) -> (reason: CityPersonReason?, happy: Bool) {
@@ -182,13 +208,16 @@ public enum CityShopping {
                 let found = stopping(person, shop: target, tuning: tuning)
                 if let reason = found.reason {
                     read.lost[reason, default: 0] += 1
-                    if read.shownLost.count < rules.shown { read.shownLost.append(PeopleLostRegular(person: person, reason: reason)) }
+                    if read.shownLost.count < rules.shown { read.shownLost.append(PeopleLostRegular(person: person, reason: reason, visits: visits(person, shop: target, tuning: tuning))) }
                 } else {
                     let friend = found.happy && PeopleDraw.unit("friend|\(placeID)|\(person.id)") < target.word
                     read.count += 1
                     if found.happy { read.happy += 1 }
                     if friend { read.friends += 1 }
-                    if read.shown.count < rules.shown { read.shown.append(PeopleRegular(person: person, happy: found.happy, broughtFriend: friend)) }
+                    if read.shown.count < rules.shown {
+                        read.shown.append(PeopleRegular(person: person, happy: found.happy, broughtFriend: friend, friendNames: friend ? friends(of: person, shop: target, names: names) : [],
+                                                        visits: visits(person, shop: target, tuning: tuning)))
+                    }
                 }
             }
         }
