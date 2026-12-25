@@ -106,8 +106,8 @@ final class BusinessHealthTests: XCTestCase {
     }
 
     func testAOneOffPurchaseDoesNotChangeTheWordWhileThirtyDaysStayInProfit() throws {
-        var weeks = steady(10_000, 8_000, other: 500)
-        weeks[6].other = 9_000
+        var weeks = steady(100_000, 80_000, other: 500)
+        weeks[6].other = 90_000
         XCTAssertEqual(try word(after: weeks, cash: 1), .healthy)
     }
 
@@ -117,21 +117,20 @@ final class BusinessHealthTests: XCTestCase {
         XCTAssertEqual(try word(after: weeks, cash: 1), .tight)
     }
 
-    private func monthWithAPurchase(profit: Double, spent: Double) throws -> BusinessHealth {
+    func testAOneOffPurchaseInTheMonthlyFiguresDoesNotChangeTheWord() throws {
         var (e, id) = try shop(months: 6, profit: 9_000)
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
             var months = s.companies[i].activityHistory
-            months[5].profit = profit
-            months[5].categories = ["oth": spent]
+            months[5].profit = -200_000
+            months[5].categories = ["oth": 209_000]
             s.companies[i].activityHistory = months
+            var books = s.companies[i].activity
+            books.add("rev", 500_000)
+            s.companies[i].activity = books
             s.cash = 1
         }
-        return try node(e, id).health
-    }
-
-    func testAOneOffPurchaseInTheMonthlyFiguresDoesNotChangeTheWordInProfit() throws {
-        XCTAssertEqual(try monthWithAPurchase(profit: 1_000, spent: 8_000), .healthy)
+        XCTAssertEqual(try node(e, id).health, .healthy)
     }
 
     private func reading(year: [(sales: Double, profit: Double)], recent: [(sales: Double, cost: Double, other: Double)]) throws -> CompanyHealth {
