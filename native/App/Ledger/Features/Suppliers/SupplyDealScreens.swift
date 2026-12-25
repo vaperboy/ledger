@@ -29,6 +29,10 @@ struct SupplyDealsScreen: View {
     @Environment(GameStore.self) var store
     @ObservedObject private var deals = GoodsDealsStore.shared
 
+    private func load() async {
+        if let service = ServerWorldStore.shared.service { await deals.sync(store: store, service: service) }
+    }
+
     var body: some View {
         MBScroll {
             VStack(alignment: .leading, spacing: MB.Space.l) {
@@ -49,14 +53,11 @@ struct SupplyDealsScreen: View {
                     MBSkeletonCard(kind: .half)
                 }
             }
-            .padding(.horizontal, MB.Space.page)
             .padding(.bottom, MB.Space.l)
         }
         .accessibilityIdentifier("supply-deals")
         .mbScreen(title: "Supply deals")
-        .task {
-            if let service = ServerWorldStore.shared.service { await deals.sync(store: store, service: service) }
-        }
+        .task { await load() }
     }
 
     @ViewBuilder private func group(_ title: String, _ list: [GoodsDealWire], _ e: GameEngine) -> some View {
@@ -121,7 +122,6 @@ struct SupplyDealScreen: View {
                     facts(d, buying: buying, other: other)
                     buttons(d, buying: buying, other: other)
                 }
-                .padding(.horizontal, MB.Space.page)
                 .padding(.bottom, MB.Space.l)
             }
             .accessibilityIdentifier("supply-deal")
@@ -217,7 +217,7 @@ struct SupplyOfferScreen: View {
         MBScroll {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 if failed {
-                    DeliveryUnavailable(problem: deals.problem)
+                    DeliveryUnavailable(problem: deals.problem) { Task { await load() } }
                 } else if let e = store.engine, let listings {
                     if listings.isEmpty {
                         MBEmptyState.nothingYet(title: "List goods on the marketplace first.")
@@ -233,7 +233,6 @@ struct SupplyOfferScreen: View {
                     MBSkeletonCard(kind: .half)
                 }
             }
-            .padding(.horizontal, MB.Space.page)
             .padding(.bottom, MB.Space.l)
         }
         .accessibilityIdentifier("supply-offer")
@@ -262,6 +261,7 @@ struct SupplyOfferScreen: View {
     }
 
     private func load() async {
+        failed = false
         guard let service = ServerWorldStore.shared.service else {
             failed = true
             return
