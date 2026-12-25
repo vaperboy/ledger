@@ -17,6 +17,8 @@ You are one of twelve builders working at the same time. Each owns one part of t
 - Rules belong in the engine (`native/Engine`), never in a view. Old saves must keep loading; anything new in a save has a safe default.
 - Code only: no comments or helper text in code. Real brands, real people and the owner's name or address never appear anywhere. The repository is public: describe a cheat in general words only.
 
+- The day-to-day animation on Next day (the date turning from one day to the next) stays exactly as it is. The owner asked for it again on 25 Dec 2026. No rebuild and no shared movement may remove, shorten or replace it.
+
 ## Check
 - Engine: `native/tools/install-swift.sh`, then `swift test --filter <Suite>` for what you touched, in parts that run side by side.
 - App: `native/tools/parse-check.sh`, `python3 native/tools/ci/design-guard.py`, keep-guard, and `python3 native/tools/ops/file_map.py` after adding or moving files. You cannot compile the app here: read every signature you call. Do not start Mac runs; the join does that for everyone.
