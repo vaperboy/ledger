@@ -51,7 +51,7 @@ extension FeatureToursTests {
 
     func testT18_StoreBoxes() {
         step("store: Your boxes show three unopened boxes with Open all") {
-            guard goTab("Store") else { return .skip("no Store tab") }
+            guard goTab("Store"), tapID("store-door-boxes", wait: 8) else { return .skip("no Boxes page") }
             guard let all = find(wait: 8, { (h: Hit) -> Bool in h.id == "store-open-all" }) else { return .fail("no Open all button: the seeded boxes are not shown") }
             let count: Int = Int(all.label.filter { "0123456789".contains($0) }) ?? 0
             return count >= 3 ? .pass(all.label) : .fail("Open all counts \(count) boxes, expected 3 or more (\(all.label))")
@@ -109,7 +109,7 @@ extension FeatureToursTests {
             return .fail("eight boxes gave no piece to sell")
         }
         step("store: Open all opens at a tap, reveals and ends on the summary") {
-            guard goTab("Store"), tapID("store-open-all", wait: 8) else { return .skip("no Open all button") }
+            guard goTab("Store"), tapID("store-door-boxes", wait: 8), tapID("store-open-all", wait: 8) else { return .skip("no Open all button") }
             guard find(wait: 10, { (h: Hit) -> Bool in h.id == "box-skip" || h.id == "box-done" }) != nil else { return .fail("the box stage did not start opening after the tap: \(signature().text)") }
             if has("box-hold", wait: 1) { return .fail("the box stage still asks for a hold") }
             snap("boxes-opening")

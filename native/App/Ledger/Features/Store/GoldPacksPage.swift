@@ -27,7 +27,6 @@ struct GoldPacksPage: View {
                 }
                 .padding(MB.Space.m)
                 .storeTile(edge: MBStoreTone.gold.opacity(0.5), radius: MBStoreTone.tileRadius)
-                StoreRowLink(title: "More free gold", note: "Levels, pass, friends", identifier: "store-free-gold") { store.push(.storePage(.freeGold)) }
                 StoreGoldShelf()
                 StoreRowLink(title: "Swap for game money", identifier: "store-swap") { store.push(.storePage(.swap)) }
                 StoreLegalFooter()

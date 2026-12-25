@@ -102,6 +102,9 @@ struct PlotScreen: View {
             tiles(plot, facts: facts, letting: letting, frozen: frozen)
         }
         if let row = store.publishedListing(ref) { PublishedPlaceCard(row: row) }
+        if let city = facts.city, let read = store.cityMapSummary(CityKey(countryCode: city.countryCode, cityID: city.cityID))?.read {
+            PlaceLandSection(place: city, read: read, protect: false)
+        }
         NavigationLink { PlotMoreScreen(plotID: plotID).mbDayNightLook() } label: {
             PlotMoreRow(icon: nil, title: "More", detail: "Rent it out, sell it, dress it, protect it")
         }

@@ -121,7 +121,8 @@ struct GrowthPage: View {
     var customers: (() -> Void)?
     @State private var tab: GrowthTab
     @State private var pending: PendingAction?
-    @State private var shownDoc: InboxDocument?
+    @State private var shown: ResearchReport?
+    @State private var addingService: Bool?
 
     init(companyID: Int, tab: GrowthTab = .brand, close: @escaping () -> Void, customers: (() -> Void)? = nil) {
         self.companyID = companyID
@@ -131,11 +132,12 @@ struct GrowthPage: View {
     }
 
     var body: some View {
-        if let d = shownDoc {
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                InboxDocumentView(doc: d, close: { shownDoc = nil })
-                Button("Back to research") { shownDoc = nil }.buttonStyle(MBSecondaryButtonStyle(size: .compact))
-            }
+        if let service = addingService {
+            NewItemSheet(companyID: companyID, isService: service, onClose: { addingService = nil },
+                         onHireAdvisor: { close(); store.push(.hire(companyID)) }, onAdded: { (_: String) in addingService = nil })
+        } else if let report = shown, let e = store.engine, let co = e.state.company(companyID) {
+            ResearchReportPaper(engine: e, company: co, report: report, back: { shown = nil }, close: close,
+                                add: { (service: Bool) in addingService = service })
         } else if let e = store.engine, let co = e.state.company(companyID) {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 CompanyPageArt(height: 180) { CompanyBackdrop(backdropID: e.companyBackdrop(companyID: co.id), tradeID: co.type) }
@@ -305,30 +307,22 @@ struct GrowthPage: View {
         }
     }
 
-    private func reportDocument(_ r: ResearchReport) -> InboxDocument? {
-        let ref: String = "LMR-" + String(format: "%05d", r.id)
-        guard let e = store.engine else { return nil }
-        for m in e.state.messages where m.doc?.reference == ref { return m.doc }
-        return nil
-    }
-
     private func reportBlock(_ r: ResearchReport) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(r.title + " \u{00B7} " + GameCalendar.dateString(week: r.day / 7)).mbText(.rowFigure, color: MB.ink)
+            Text(ResearchWords.title(r) + " \u{00B7} " + GameCalendar.dateString(week: r.day / 7)).mbText(.rowFigure, color: MB.ink)
             ForEach(r.findings, id: \.self) { (f: String) -> AnyView in
                 AnyView(Text(f).mbText(.caption, color: MB.inkSoft))
             }
-            if let d = reportDocument(r) {
-                Button { shownDoc = d } label: {
-                    HStack(spacing: MB.Space.xs) {
-                        Text("Open report").mbText(.bodyStrong, color: MB.brass)
-                        MBIconView(.chevron, size: MB.Icon.s, color: MB.brass)
-                    }
-                    .frame(minHeight: MB.Space.touch)
-                    .contentShape(Rectangle())
+            Button { shown = r } label: {
+                HStack(spacing: MB.Space.xs) {
+                    Text("Open report").mbText(.bodyStrong, color: MB.brass)
+                    MBIconView(.chevron, size: MB.Icon.s, color: MB.brass)
                 }
-                    .buttonStyle(MBPressStyle())
+                .frame(minHeight: MB.Space.touch)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(MBPressStyle())
+            .accessibilityIdentifier("research-open-\(r.id)")
         }
     }
 

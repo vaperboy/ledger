@@ -41,14 +41,15 @@ Second stage: no sheets for this part.
 | MyClothesPage and My things | Kept (Q9). "Sell it" goes to the item's own sale page; now also for bank cards, backdrops, card pictures and emblems that may be traded. What you wear says how to free it first. My things shows a picture per row |
 | Prices in My look open StoreLookPage | Not done: Q9 keeps selling and buying on both sides, as drawn in my-look/2 |
 
-Also removed, because they were second ways in: the Company look row on Growth, and the building look opened straight from "Improve this place" (it now opens Company look). "Use it now" on something for a company opens that company's look.
+Also removed, because they were second ways in: the Company look row on Growth, and the building look with part tabs behind "Improve this place" (its row "Walls, roof and season", and Improve on a place you own, open Company look), and the second page for a new company name. "Use it now" on something for a company opens that company's look.
 
 Left to other parts, with what the test needs:
-- "Change look" on Home: already gone on claude/w-m-home.
-- The link "Clothes and hair are in My look" in the Store becomes words, and the StoreBeyond row goes: store part.
+- "Change look" on Home: still in next-build batch 41, already gone on claude/w-m-home.
+- The link "Clothes and hair are in My look" in the Store becomes words: store part. The StoreBeyond row is gone.
 - `OneWayLookTests.testMyLookOpensFromTheProfileOnly` stays red until those are joined.
 - The Profile row in Settings: phone part.
-- Company Settings: claude/w-m-company has rows "Look" and "Name" there, drawn in company-pages-2 picture 21; D123 allows only the brush. The "Look" row must go at the join; `testCompanyLookOpensFromTheBrushOnly` fails until it does. "Name" is still there on this branch too.
+- Company Settings: here the "Company look" row shows only for a closed company, whose page has no brush. The newer claude/w-m-company shows a "Look" row for a live company too (company-pages-2 picture 21); D123 allows only the brush, so that row must go at the join: `testCompanySettingsLeadsToTheLookOnlyWhenTheBrushIsGone` fails until it does.
+- "Name" under Name and owners in company Settings opens the same new-name page as Company look. The page is one; whether that second row stays is for the company part (picture 21 draws it, D123 speaks against it).
 
 ## What differs from the pictures
 - The Logo, Banner and Name tabs are three, not four: no Colour (D121).
@@ -113,7 +114,7 @@ Fixed: a bought card, backdrop, card picture or emblem is picked when "Use it no
 - Anything that needs a picture: layout on iPhone 17e and 18 Pro Max, large text, the look of every page.
 
 ## Checks run
-- One-way-in round: parse check (979 files), import check, design guard (0 findings), file map, keep guard. No compile, no app or UI test, no engine test (the engine is not changed).
+- One-way-in round: parse check (all changed app files), import check, design guard (0 findings), file map, keep guard. No compile, no app or UI test, no engine test (the engine is not changed).
 - Engine tests on the joined tree (with claude/next-build batch 38): ItemModels, CosmeticCatalog, SupplierProfile, AuctionRules, CardCatalog, BankCardSkin, FoundingFacts, Golden, SaveVersion: 142 tests, 0 failures. The full engine suite was not run.
 - `SupplierProfileTests.testTheProfileCarriesTheBackdropAndLogoTheOwnerPicked` failed because it looked for a company backdrop among the running season's rewards only; it now also looks among the gold ones.
 - `SupplierProfileTests.testCheaperThanGovernmentFactNeedsALowerPrice` failed before the last join on "20 %" against "20%" (number style, not this part).

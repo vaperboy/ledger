@@ -264,10 +264,12 @@ public enum GovernmentBridge {
         var body = "An audit of \(name) found \(a.route.title.lowercased()). It must hand back and pay \(cur.amount(paid))."
         if a.suspends, s.companies[i].status == .open {
             s.companies[i].status = .closed
+            s.companies[i].noteClosedByAuthorities()
             s.companies[i].set(CompanyKey.closedWeeksLeft, RouteRules.suspensionWeeks); s.companies[i].set("closeTot", RouteRules.suspensionWeeks); s.companies[i].set(CompanyKey.idle, 0)
             body += " It is shut for \(RouteRules.suspensionWeeks) weeks."
         }
         if a.closes {
+            var end = CompanyEnd(s, s.companies[i], kind: .shutDown)
             let own = s.companies[i].ownership
             s.companies[i].ownership = 0
             CompanySeizure.seize(&s, companyIndex: i)
@@ -280,6 +282,11 @@ public enum GovernmentBridge {
             let grave = a.grave
             let conv = w.justice.record(account: w.account, name: w.name, kind: a.route.convictionKind, summary: "\(a.route.title) at \(name)", fine: pf, country: cc, week: week,
                                         tradeBanWeeks: RouteRules.tradeBanWeeks(grave: grave), officeBanWeeks: RouteRules.officeBanWeeks(grave: grave), voteBanWeeks: RouteRules.voteBanWeeks(grave: grave), grave: grave)
+            end.found = a.route.title
+            end.fine = paid + max(0, pf)
+            end.tradeBanWeeks = RouteRules.tradeBanWeeks(grave: grave)
+            end.officeBanWeeks = RouteRules.officeBanWeeks(grave: grave)
+            s.companies[i].end = end
             g.receive(pf, kind: "conviction_fine", ref: String(conv.id), week: week)
             g.removeFromOffice(account: w.account, reason: "convicted", week: week)
             if grave { g.publish("\(w.name) is on the watchlist: \(conv.summary).", tone: "bad", week: week) }

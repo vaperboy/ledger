@@ -84,6 +84,10 @@ public extension GameEngine {
         let reading = BusinessHealth.reading(isOpen: co.status == .open, months: hist.count, periods: CashWatch.recentResults(state, company: co), year: CashWatch.yearResults(co))
         h.health = reading.health
         h.healthReason = reading.reason
+        if co.status == .open, h.health == .healthy || h.health == .thriving, lastThirtyDays(co).estimatedProfit < 0 {
+            h.health = .tight
+            h.healthReason = "It lost money over the last 30 days."
+        }
         return h
     }
 
@@ -127,6 +131,17 @@ public extension GameEngine {
             let short: String = weak.map { (t: String) -> String in " Short of: " + t.prefix(1).lowercased() + t.dropFirst() + "." } ?? ""
             return SalesLimit(kind: .capacity, name: weak ?? "Capacity", text: "Full: people are turned away." + short)
         case .demand:
+            let today: CustomerHours? = LivingWorld.customerHours(state, data, companyID: co.id)
+            if Int(saturating: co.value(CompanyKey.lastDayLog)["so"].double) > 0 {
+                let why = heldBack(co, bd)
+                return SalesLimit(kind: .held, name: why.name, text: why.text)
+            }
+            if let lost = today?.soldOut, lost > 0 {
+                return SalesLimit(kind: .held, name: "Stock", text: "Sold out: \(Figures.counted(lost, "customer", "customers")) went home without buying")
+            }
+            if let away = today?.turnedAway, away > 0 {
+                return SalesLimit(kind: .demand, name: "Demand", text: "Busy hours are full; other hours have room.")
+            }
             return SalesLimit(kind: .demand, name: "Demand", text: "Room for more customers.")
         case .held:
             let why = heldBack(co, bd)

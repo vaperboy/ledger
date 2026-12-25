@@ -30,11 +30,19 @@ final class OneWayLookTests: XCTestCase {
     }
 
     func testCompanyLookOpensFromTheBrushOnly() throws {
-        let pointers: Set<String> = ["BuildingStylePage.swift", "BusinessPlacePage.swift", "WardrobeView.swift"]
+        let pointers: Set<String> = ["BuildingStylePage.swift", "PremisesUpgradePage.swift", "WardrobeView.swift", "CompanySettings.swift"]
         XCTAssertEqual(try files(containing: "push(.wardrobeBusiness(").subtracting(pointers), ["CompanyDetailView.swift"])
-        XCTAssertEqual(try files(containing: " CompanyLookPage("), ["CompanyRouteDestinations.swift"])
+        XCTAssertEqual(try files(containing: " CompanyLookPage("), ["CompanyRouteDestinations.swift", "PremisesUpgradePage.swift"])
         XCTAssertEqual(try files(containing: " CompanyBuildingLookPage("), ["CompanyLookPage.swift"])
         XCTAssertEqual(try source("Features/Company/CompanyDetailView.swift").components(separatedBy: "push(.wardrobeBusiness(").count, 2)
+    }
+
+    func testCompanySettingsLeadsToTheLookOnlyWhenTheBrushIsGone() throws {
+        let settings = try source("Features/Company/CompanySettings.swift")
+        XCTAssertEqual(settings.components(separatedBy: "push(.wardrobeBusiness(").count, 2)
+        let row = try XCTUnwrap(settings.range(of: "settings-look"))
+        XCTAssertTrue(settings[..<row.lowerBound].suffix(170).contains("if s.isClosed {"))
+        XCTAssertTrue(try source("Features/Company/CompanyDetailView.swift").contains("if co.status == .open || co.status == .setup { lookBrush }"))
     }
 
     func testACompanyBeingSetUpHasTheBrushToo() throws {
@@ -58,6 +66,11 @@ final class OneWayLookTests: XCTestCase {
         let profile = try source("Features/Profile/ProfileView.swift")
         XCTAssertTrue(profile.contains("profile-fix-name"))
         XCTAssertTrue(profile.contains("$fixingName) { MyNamePage() }"))
+    }
+
+    func testACompanyIsRenamedOnOnePage() throws {
+        XCTAssertEqual(try files(containing: "renameCompany(companyID"), ["CompanyRename.swift"])
+        XCTAssertTrue(try source("Features/Wardrobe/CompanyLookPage.swift").contains("CompanyNamePage(companyID: companyID)"))
     }
 
     func testTheGroupNameStandsOnTheProfileOnlyWhileGroupIsLocked() throws {

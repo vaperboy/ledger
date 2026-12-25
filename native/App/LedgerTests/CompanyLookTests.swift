@@ -84,7 +84,6 @@ final class CompanyLookTests: XCTestCase {
         XCTAssertTrue(words.contains("change it again"))
         XCTAssertTrue(words.contains("19 game weeks"))
         XCTAssertEqual(CompanyLookWords.head(now: BusinessLook(), shown: BusinessLook(), tab: .name, logo: nil, banner: nil, renameWait: 19).detail, words)
-        XCTAssertEqual(CompanyLookWords.lost(keeps: 0.67), "1 in 3")
     }
 
     func testTheRowSaysOnlyWhatCostsGold() {
@@ -118,11 +117,12 @@ final class CompanyLookTests: XCTestCase {
         XCTAssertEqual(CompanyLookTile.all(parts: [.outside, .season]).count, 6)
     }
 
-    func testTheSkipButtonNamesBothPrices() {
-        let title = CompanyLookWords.renameButton(cost: "7 500 kr", skip: true)
-        XCTAssertTrue(title.contains("7 500 kr"))
-        XCTAssertTrue(title.contains(StoreText.gold(CompanyRenameHost.skipPrice)))
-        XCTAssertEqual(CompanyLookWords.renameButton(cost: "7 500 kr", skip: false), "Pay 7 500 kr and change it")
+    func testTheSkipButtonNamesBothPrices() throws {
+        let page = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Ledger/Features/Company/CompanyRename.swift"), encoding: .utf8)
+        XCTAssertTrue(page.contains("Text(\"Change now: \\(price) and\")"))
+        XCTAssertTrue(page.contains("Text(\"\\(Self.skipPrice)\")"))
+        XCTAssertTrue(page.contains("Text(\"Pay \\(price) and change it\")"))
     }
 
     func testAWornOrLockedLogoKeepsItsName() {

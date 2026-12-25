@@ -12,7 +12,7 @@ struct MoneyTroubleSummary: ScreenSummary {
     var dueDate: String
 
     static func make(_ e: GameEngine) -> MoneyTroubleSummary {
-        let trouble: MoneyTrouble? = e.moneyTrouble()
+        let trouble: MoneyTrouble? = e.moneyTrouble() ?? e.nextPaymentTrouble()
         return MoneyTroubleSummary(currency: e.homeCurrency, trouble: trouble,
                                    dueDate: trouble?.deadlineWeek.map { GameCalendar.dateString(week: $0) } ?? "")
     }
@@ -58,6 +58,9 @@ struct MoneyTroublePage: View {
         } else if let left = t.weeksLeft {
             title = "You are \(s.currency.compact(t.shortage)) short"
             line = "Nothing is sold before \(s.dueDate). \(Figures.counted(left, "week", "weeks")) left."
+        } else if !t.lastWeek {
+            title = "You are \(s.currency.compact(t.shortage)) short"
+            line = "For the next loan payment."
         } else {
             title = "One week left"
             line = t.shortage >= 1 ? "You are \(s.currency.compact(t.shortage)) short." : "Your money is nearly gone."

@@ -7,7 +7,7 @@ import Simulation
 enum CompanyLookRoute: Hashable {
     case which, allLogos, allBanners
     case edit(BusinessTab)
-    case newName(skip: Bool)
+    case newName
     case building(BuildingLookPart)
 }
 
@@ -262,7 +262,7 @@ struct CompanyLookEditPage: View {
                 .padding(.top, -MB.Space.xxl)
         }
         let cost: String = e.currency(for: co).amount(e.renameCost(companyID: co.id))
-        Button { MBHaptics.play(.tick); route = .newName(skip: wait > 0) } label: {
+        Button { MBHaptics.play(.tick); route = .newName } label: {
             MBRow(title: wait > 0 ? "Skip the wait" : "Change the name",
                   subtitle: wait > 0 ? "A new name still costs \(cost)." : "\(cost). Then you wait \(GameEngine.renameCooldownWeeks) weeks.",
                   chevron: wait == 0) {
@@ -332,8 +332,8 @@ struct CompanyLookEditPage: View {
             CompanyAllLogosPage(companyID: companyID, perks: perks) { (id: String) in pick("logo." + id, .logo) }
         case .allBanners:
             CompanyAllBannersPage(companyID: companyID) { (id: String) in pick("banner." + id, .banner) }
-        case .newName(let skip):
-            CompanyNewNamePage(companyID: companyID, skip: skip)
+        case .newName:
+            CompanyNamePage(companyID: companyID)
         case .which, .edit, .building:
             EmptyView()
         }

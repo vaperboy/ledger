@@ -122,7 +122,7 @@ struct RankRow: View {
     }
 
     private var number: some View {
-        Text("\(line.rank)")
+        Text(line.rank > 0 ? "\(line.rank)" : "")
             .mbText(.displayFigure, color: ink)
             .lineLimit(1)
             .contentTransition(.numericText(value: Double(line.rank)))

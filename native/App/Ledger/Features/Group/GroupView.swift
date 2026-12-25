@@ -73,6 +73,8 @@ struct GroupPageScreen: View {
             PartnersPage()
         case .giving:
             GivingView(inGroup: true)
+        case .more:
+            GroupMorePage(engine: e, onPage: { (p: GroupPage) in store.push(.groupPage(p), here: true) })
         case .companies:
             GroupCompaniesPage(engine: e, onAdd: { add() },
                                onPick: { (g: GroupEntity) in store.push(.entity(g.id, .overview)) })

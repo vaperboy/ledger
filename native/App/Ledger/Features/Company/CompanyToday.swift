@@ -158,8 +158,8 @@ struct CompanyToday: View {
         let s: CompanyTodaySummary = CompanyTodaySummary.make(engine, companyID: id, page: page)
         let cur: Currency = engine.currency(for: company)
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
-            if s.status == .sold || s.status == .bust {
-                CompanyHeadline(text: s.verdict)
+            if s.status == .sold || s.status == .bust || s.status == .closed {
+                CompanyStoppedToday(engine: engine, company: company, others: s.others, openMore: openMore)
             } else {
                 headline(s, cur)
                 mainCard(s.main)
@@ -178,10 +178,8 @@ struct CompanyToday: View {
     }
 
     private func headline(_ s: CompanyTodaySummary, _ cur: Currency) -> some View {
-        let closed: Bool = s.status == .closed
         let left: Double = s.week?.left ?? 0
-        return CompanyHeadline(text: closed ? "Closed for now." : CompanyTodayWords.headline(left: left, traded: s.traded),
-                               money: money(left, cur), good: left >= 0, line: closed ? s.verdict : s.line)
+        return CompanyHeadline(text: CompanyTodayWords.headline(left: left, traded: s.traded), money: money(left, cur), good: left >= 0, line: s.line)
     }
 
     @ViewBuilder private func mainCard(_ main: CompanyTodaySummary.Main) -> some View {

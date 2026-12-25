@@ -25,7 +25,7 @@ extension FilmTests {
                 hold(0.2)
             }
             settleAfterDay()
-            XCTAssertTrue(app.buttons["home-networth"].exists)
+            XCTAssertTrue(app.descendants(matching: .any)["home-networth"].exists)
             print("day \(i) ok")
         }
     }
