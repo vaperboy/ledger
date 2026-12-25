@@ -17,6 +17,8 @@ enum NavRoute: Hashable {
     case app(PhoneApp)
     case appTab(PhoneTab)
     case entity(String, GroupSection)
+    case entityOwners(String)
+    case groupPage(GroupPage)
     case franchising(Int)
     case galleryEmpire(String)
     case customise
@@ -78,6 +80,8 @@ enum NavRoute: Hashable {
         case .app(let app): return "app.\(app.rawValue)"
         case .appTab(let tab): return "app.\(tab.app.rawValue)"
         case .entity(let id, _): return "entity.\(id)"
+        case .entityOwners(let id): return "entityOwners.\(id)"
+        case .groupPage(let page): return "group.\(page.rawValue)"
         case .franchising(let id): return "franchising.\(id)"
         case .galleryEmpire(let id): return "galleryEmpire.\(id)"
         case .customise: return "customise"
