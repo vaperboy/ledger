@@ -260,6 +260,8 @@ jobs:
               if grep -qx "$v" live_versions.txt; then continue; fi
               echo "\\echo trial $(basename "$f")"
               echo "\\i $f"
+              echo "set constraints all immediate;"
+              echo "set constraints all deferred;"
             done
             echo "rollback;"
           } > trial.sql
