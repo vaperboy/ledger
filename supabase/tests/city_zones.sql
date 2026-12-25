@@ -73,9 +73,9 @@ begin
   perform pg_temp.verdicts(907522423);
   perform pg_temp.computers('NO');
   perform pg_temp.computers('UK');
-  perform pg_temp.firms('NO', 'oslo', 1727449429);
+  perform pg_temp.firms('NO', 'oslo', 1465093327);
   perform private.city_open('UK', 'lon', 0);
-  perform pg_temp.firms('UK', 'lon', 2047984867);
+  perform pg_temp.firms('UK', 'lon', 1258513304);
 
   for town in select * from public.city_cities loop
     for a in 0 .. 5 loop perform private.city_open(town.country_code, town.city_id, a); end loop;
