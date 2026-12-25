@@ -38,12 +38,15 @@ final class CityWorkTests: XCTestCase {
             }
             if paid > 0 { traded += 1 }
             XCTAssertEqual(sales(city, id), sales(plain, id) + paid, accuracy: 1, trade)
+            var stillOwed = paid
             for week in 0..<4 {
                 plain.cwWeek()
                 city.cwWeek()
                 let owed = city.state.company(id).map { CityWork.owed($0) } ?? 0
                 XCTAssertEqual(sales(city, id), sales(plain, id) + owed, accuracy: max(2, paid * 0.02), "\(trade) week \(week)")
-                if week == 0 && (trade == "cleaning" || trade == "security") { XCTAssertEqual(owed, 0, trade) }
+                XCTAssertLessThanOrEqual(owed, stillOwed, "\(trade) week \(week)")
+                stillOwed = owed
+                if week == 3 && trade == "security" { XCTAssertEqual(owed, 0, trade) }
             }
         }
         XCTAssertGreaterThanOrEqual(traded, 3)

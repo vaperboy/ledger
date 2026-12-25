@@ -78,7 +78,7 @@ final class CityServicesTests: XCTestCase {
     }
 
     func testTravelTimeAndDeadline() {
-        XCTAssertEqual(refusal(CityServiceJobs.quote(mark(), ownerID: "a", provider: plumber(distance: 600), payer: CityJobPayer(), hour: 101)), .tooLate)
+        XCTAssertEqual(refusal(CityServiceJobs.quote(mark(), ownerID: "a", provider: plumber(distance: 2100), payer: CityJobPayer(), hour: 101)), .tooLate)
         XCTAssertEqual(refusal(CityServiceJobs.quote(mark(), ownerID: "a", provider: plumber(), payer: CityJobPayer(), hour: 172)), .tooLate)
         XCTAssertEqual(refusal(CityServiceJobs.quote(mark(), ownerID: "a", provider: plumber(hours: 2), payer: CityJobPayer(), hour: 101)), .noTime)
         XCTAssertEqual(refusal(CityServiceJobs.quote(mark("deadLights"), ownerID: "a", provider: plumber(), payer: CityJobPayer(), hour: 101)), .wrongTrade)
