@@ -75,7 +75,7 @@ struct CompanyRouteDestination: View {
             case .franchises: FranchisesView()
             case .plot(let id): PlotScreen(plotID: id)
             case .buildProject(let id): ProjectScreen(projectID: id)
-            case .building(let id): BuildingScreen(buildingID: id)
+            case .building(let id): BuildingFloorsPage(buildingID: id)
             case .productionPlan(let recipe): ProductionPlanScreen(recipeID: recipe)
             case .factory(let line): FactoryScreen(lineID: line)
             case .contractDeal(let purchase): ContractDealScreen(purchase: purchase)

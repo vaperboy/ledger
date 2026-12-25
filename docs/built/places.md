@@ -131,3 +131,29 @@ No Mac build, no app tests, no UI tests, no pictures, large text and narrow phon
 
 Last run: 195 engine tests in the word scans, homes, floors, plots, cities and places suites, all passing after the scan fix. The full suite was not run.
 After joining the shared next build again: 195 tests, 1 failure. The clock words scan lists sentences in `PrivateOffersView`, `InboxMailRow`, `InboxWords` and `RankHeroView`. Those files are the same here as in the next build, so they are left to their owners.
+
+## One way in (D122)
+
+BuildingScreen and its premises page are gone. The route `.building(id)` (saved paths included) now opens `BuildingFloorsPage`.
+
+| Was on BuildingScreen | Now |
+|---|---|
+| Open my home, picture, floors, size, lets, condition, rent, upkeep, left, worth | `BuildingFloorsPage` |
+| Town rent (set, change, stop; unit by unit on floors, or Home by home on the rent page) | `BuildingFloorsPage` |
+| Use in a business, stop using it | `BuildingFloorsPage` |
+| Extend, see the work | `BuildingFloorsPage` |
+| Sell, insurance, contracts, frozen notice | `BuildingFloorsPage` |
+| Published for rent card | `BuildingFloorsPage` and the place page |
+| Production, stock, recipe, sell leftovers, move stock sheets | `BuildingFloorsPage` |
+| Whole building letting | row "Let it out in AirStay" (`AirStayLettingsPage.placeFocus`, `AirStayLettings.swift`) |
+| Premises with a city place: sale, lease, listing states, their buttons and hints | place page (`PlaceHoldingActions` in `CityPlacePanel.swift`) |
+| Premises without a city place | `CityPlaceScreen` (`UnmappedPlacePage`), with Let it out in AirStay and Sell it |
+
+`enum BuildingScreen` in `BuildingFloorsPage.swift` only keeps `monthlyCosts`, because `RentBuildingScreen.swift` calls it and was not ours to edit.
+
+- Second "Go inside" and "Open the property": hidden when the home part shows. The house "Go inside" button only worked for a home, so it is gone. The row is now "Open the building".
+- "Extend it" and "Sell it" after moving a business in: removed.
+- Tags on the home photo: labels. Rooms open from the room cards, the garage from the Garage row.
+- "Protect it": opens Protect the place only; hidden without a city place that is yours.
+
+Not done or not checked: no Mac build, no app or UI tests, no pictures. Swift files parse and design-guard passes.

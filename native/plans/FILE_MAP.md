@@ -9,13 +9,13 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 80 (tabs 5, phone apps 11, systems 60, screens 4).
 - Features with no files: 2.
-- Files read: app 1046, engine 1066, tours 87, migrations 318, server functions 12, SQL tests 219.
+- Files read: app 1045, engine 1066, tours 87, migrations 318, server functions 12, SQL tests 219.
 - Shared infrastructure files (design system, core, test kits; not a feature): 360.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Map | tab | 98 | 24 | 52 | 7 |
+| Map | tab | 97 | 24 | 52 | 7 |
 | Group | tab | 20 | 0 | 0 | 3 |
 | Home | tab | 46 | 0 | 2 | 23 |
 | Phone | tab | 6 | 0 | 0 | 1 |
@@ -100,7 +100,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Map (tab)
 - Screens and app logic:
-  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildHereParts, BuildHereScreen, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingFloorPage, BuildingFloorsPage, BuildingPicture, BuildingRebuildPage, BuildingScreen, BuildingShopPage, BuildingStylePage, BuildingUseSheets, BuyLandScreen, CentrePages, CityAreaCards, CityAreaPages, CityAwayPanel, CityContestPages, CityDealing, CityFlips, CityFreeCard, CityGroundTexture, CityLand, CityMapCache, CityMapCalm, CityMapData, CityMapLife, CityMapList, CityMapPainter, CityMapScene, CityMapSearch, CityMapStamps, CityMapSurface, CityMapTagLayer, CityMapVans, CityMapView, CityMorePage, CityMyPlaces, CityNeighbourActions, CityNeighbourShared, CityPartyPages, CityPersonCard, CityPictures, CityPlaceCard, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRareBidPage, CityRecordsSheet, CityStaffingCard, CityStreetscape, CityTerrain, CityUseChangePage, ExtendBuildingScreen, FactoryScreen, FoundersWallPage, FundingInviteScreen, FundingKit, FundingListScreen, FundingModel, FundingPlaceSection, FundingPlaqueScreen, FundingPledgeScreen, FundingScreens, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlaceLandSection, PlacePageKit, PlacePictures, PlotCards, PlotLook, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, SupplyContractPage, TownTenantChoice, WhoBuildsScreen
+  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildHereParts, BuildHereScreen, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingFloorPage, BuildingFloorsPage, BuildingPicture, BuildingRebuildPage, BuildingShopPage, BuildingStylePage, BuildingUseSheets, BuyLandScreen, CentrePages, CityAreaCards, CityAreaPages, CityAwayPanel, CityContestPages, CityDealing, CityFlips, CityFreeCard, CityGroundTexture, CityLand, CityMapCache, CityMapCalm, CityMapData, CityMapLife, CityMapList, CityMapPainter, CityMapScene, CityMapSearch, CityMapStamps, CityMapSurface, CityMapTagLayer, CityMapVans, CityMapView, CityMorePage, CityMyPlaces, CityNeighbourActions, CityNeighbourShared, CityPartyPages, CityPersonCard, CityPictures, CityPlaceCard, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRareBidPage, CityRecordsSheet, CityStaffingCard, CityStreetscape, CityTerrain, CityUseChangePage, ExtendBuildingScreen, FactoryScreen, FoundersWallPage, FundingInviteScreen, FundingKit, FundingListScreen, FundingModel, FundingPlaceSection, FundingPlaqueScreen, FundingPledgeScreen, FundingScreens, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlaceLandSection, PlacePageKit, PlacePictures, PlotCards, PlotLook, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, SupplyContractPage, TownTenantChoice, WhoBuildsScreen
   - `A:Features/Luxury/`: MuseumLendingPages, MuseumPages
   - `A:Features/Settings/`: CityHelp
 - Engine rules:
