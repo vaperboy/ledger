@@ -47,7 +47,7 @@ struct CityMapView: View {
                 if listed {
                     CityPlaceList(summary: held, filter: filter, need: need, top: headerHeight) { (id: String) in show(id) }
                 } else {
-                    CityMapSurface(scene: scene, selection: selection, aim: aim, pins: jobsOnly || filter == .all ? CityJobPin.pins(CityServicesModel.shared.jobs[key] ?? []) : [], vans: vans) { (id: String?) in pick(id) }
+                    CityMapSurface(scene: scene, selection: selection, aim: aim, pins: pins(scene), vans: vans) { (id: String?) in pick(id) }
                         .accessibilityLabel("City map")
                         .ignoresSafeArea()
                 }
@@ -91,6 +91,16 @@ struct CityMapView: View {
         .onChange(of: focus) { _, new in
             if let new { show(new) }
         }
+    }
+
+    private func pins(_ scene: CityMapScene) -> [CityJobPin] {
+        let jobs: [CityJobPin] = jobsOnly || filter == .all ? CityJobPin.pins(CityServicesModel.shared.jobs[key] ?? []) : []
+        guard !jobsOnly && filter == .all else { return jobs }
+        let shared: CityNeighbours = CityNeighbours.shared
+        let town = Set(shared.contests.map(\.mine).filter { scene.centre($0) != nil })
+        let near: [CityJobPin] = CityJobPin.neighbourPins(shared.contests, openings: shared.parties[key]?.near ?? [], town: town, now: Date().timeIntervalSince1970)
+        let taken = Set(jobs.map(\.placeID))
+        return jobs + near.filter { !taken.contains($0.placeID) }
     }
 
     private func onTheRoad(hour: Int) -> [CityVan] {

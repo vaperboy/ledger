@@ -63,7 +63,7 @@
   {"id": "flair.s1.inkcrest", "tier": 48, "premium": true, "kind": "richListFlair", "title": "Ink-gold crest", "detail": "A black and gold crest with a slow shimmer.", "colors": ["15161B", "F5D56B"], "rarity": "legendary", "art": "flair.s1.inkcrest", "animated": true, "animStyle": "cool", "anim": "flair.flair.s1.inkcrest.anim"},
   {"id": "xp.s1.p49", "tier": 49, "premium": true, "kind": "xp", "amount": 200, "rarity": "rare"},
   {"id": "outfit.s1.regalia", "tier": 50, "premium": true, "kind": "outfit", "title": "Founder's regalia", "detail": "A black and gold robe with a laurel on the back.", "colors": ["15161B", "F0CF73"], "rarity": "legendary", "art": "avatar.body.s1.regalia", "bound": true, "animated": true, "animStyle": "cool", "anim": "avatar.body.s1.regalia.anim"},
-  {"id": "outfit.s1.clerkvest", "tier": 33, "premium": false, "kind": "outfit", "title": "Ledger clerk vest", "detail": "A tidy waistcoat with ink-stained pockets.", "colors": ["6E7F8F", "EADFC8"], "rarity": "common", "art": "avatar.body.s1.clerkvest", "bound": true},
+  {"id": "outfit.s1.clerkvest", "tier": 33, "premium": false, "kind": "outfit", "title": "Magnate clerk vest", "detail": "A tidy waistcoat with ink-stained pockets.", "colors": ["6E7F8F", "EADFC8"], "rarity": "common", "art": "avatar.body.s1.clerkvest", "bound": true},
   {"id": "box.s1.f36", "tier": 36, "premium": false, "kind": "box", "amount": 1},
   {"id": "outfit.s1.dayone", "tier": 40, "premium": false, "kind": "outfit", "title": "Day-one cardigan", "detail": "A soft cardigan for the first morning.", "colors": ["8C6F55", "F0E8D6"], "rarity": "rare", "art": "avatar.body.s1.dayone", "bound": true},
   {"id": "gold.s1.f43", "tier": 43, "premium": false, "kind": "gold", "amount": 12},

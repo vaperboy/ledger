@@ -14,16 +14,16 @@
 "IT": {"utcOffset": 1, "lat": 41.9, "lon": 12.5, "customsZone": "EU", "region": "europe", "gdpr": true, "stormName": "a severe storm", "paper": "Il Bilancio", "groupWord": "Gruppo"},
 "DK": {"utcOffset": 1, "lat": 55.7, "lon": 12.6, "customsZone": "EU", "region": "europe", "gdpr": true, "paper": "Kvartalet", "cityPaper": "{city}s Dagblad", "groupWord": "Gruppen"},
 "FI": {"utcOffset": 2, "lat": 60.2, "lon": 24.9, "customsZone": "EU", "region": "europe", "gdpr": true, "paper": "Viikon Tase", "groupWord": "Konserni"},
-"IE": {"utcOffset": 0, "lat": 53.3, "lon": -6.3, "customsZone": "EU", "region": "europe", "gdpr": true, "paper": "The Monday Ledger"},
+"IE": {"utcOffset": 0, "lat": 53.3, "lon": -6.3, "customsZone": "EU", "region": "europe", "gdpr": true, "paper": "The Monday Magnate"},
 "AU": {"utcOffset": 10, "lat": -35.3, "lon": 149.1, "southernHemisphere": true, "stormName": "a severe storm", "paper": "The Weekly Bottom Line", "cityPaper": "The {city} Chronicle"},
 "BR": {"utcOffset": -3, "lat": -15.8, "lon": -47.9, "southernHemisphere": true, "stormName": "a severe storm", "paper": "O Balanco Semanal", "cityPaper": "Diário de {city}", "groupWord": "Grupo"},
-"SG": {"lat": 1.3, "lon": 103.8, "stormName": "a monsoon storm", "paper": "The Straits Ledger"},
+"SG": {"lat": 1.3, "lon": 103.8, "stormName": "a monsoon storm", "paper": "The Straits Magnate"},
 "US": {"utcOffset": -6, "lat": 38.9, "lon": -77.0, "region": "northAmerica", "stormName": "a hurricane", "mdirTitle": "CEO", "paper": "The Weekly Ticker"},
 "MX": {"lat": 19.4, "lon": -99.1, "region": "northAmerica", "stormName": "a hurricane", "paper": "El Balance Semanal", "groupWord": "Grupo"},
-"JP": {"utcOffset": 9, "lat": 35.7, "lon": 139.7, "stormName": "a typhoon", "mdirTitle": "President", "paper": "The Tokyo Ledger", "cityPaper": "The {city} Shimbun"},
-"KR": {"lat": 37.6, "lon": 127.0, "stormName": "a typhoon", "mdirTitle": "CEO", "paper": "The Seoul Ledger", "cityPaper": "{city} Ilbo"},
-"AE": {"lat": 24.5, "lon": 54.4, "stormName": "a sandstorm", "paper": "The Gulf Ledger"},
-"CA": {"utcOffset": -5, "lat": 45.4, "lon": -75.7, "region": "northAmerica", "mdirTitle": "CEO", "paper": "The Northern Ledger"}
+"JP": {"utcOffset": 9, "lat": 35.7, "lon": 139.7, "stormName": "a typhoon", "mdirTitle": "President", "paper": "The Tokyo Magnate", "cityPaper": "The {city} Shimbun"},
+"KR": {"lat": 37.6, "lon": 127.0, "stormName": "a typhoon", "mdirTitle": "CEO", "paper": "The Seoul Magnate", "cityPaper": "{city} Ilbo"},
+"AE": {"lat": 24.5, "lon": 54.4, "stormName": "a sandstorm", "paper": "The Gulf Magnate"},
+"CA": {"utcOffset": -5, "lat": 45.4, "lon": -75.7, "region": "northAmerica", "mdirTitle": "CEO", "paper": "The Northern Magnate"}
 },
 "politics": {
 "NO": {"enforcement": 1.3, "openness": 0.6},

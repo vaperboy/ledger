@@ -57,7 +57,8 @@
     "0049_grant_notices.sql",
     "0390_text_filter.sql",
     "0391_moderation.sql",
-    "0392_game_name.sql"
+    "0392_game_name.sql",
+    "0397_deleted_words.sql"
    ],
    "sqltests": [
     "admin_app.sql",
