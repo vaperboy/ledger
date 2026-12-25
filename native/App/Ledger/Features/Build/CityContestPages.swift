@@ -264,11 +264,18 @@ struct CityContestBars: View {
     var body: some View {
         let top: Int = max(1, (mine + theirs).max() ?? 1)
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack {
-                Text("Guests each day").mbFace(14, 800, MB.ink)
-                Spacer(minLength: MB.Space.s)
-                legend("You", MB.brass)
-                legend(them, MB.loss)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    Text("Guests each day").mbFace(14, 800, MB.ink)
+                    Spacer(minLength: MB.Space.s)
+                    legend("You", MB.brass)
+                    legend(them, MB.loss)
+                }
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text("Guests each day").mbFace(14, 800, MB.ink)
+                    legend("You", MB.brass)
+                    legend(them, MB.loss)
+                }
             }
             HStack(alignment: .bottom, spacing: MB.Space.s) {
                 ForEach(0..<7, id: \.self) { (day: Int) in
@@ -319,6 +326,7 @@ struct CitySticker: View {
                 Text("MOST GUESTS").mbFace(12, 800, MB.brassPale)
                 Text("this week").mbFace(11, 600, MB.brassHi)
             }
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
         }
         .frame(width: 160, height: 160)
         .accessibilityElement(children: .ignore)

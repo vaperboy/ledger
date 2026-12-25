@@ -48,7 +48,8 @@ private struct GrowthLadder: View {
                     node(i).frame(width: 22, height: 22)
                     Text(names[i]).mbText(.micro, color: i <= summary.current ? MB.ink : MB.inkFaint).lineLimit(1).minimumScaleFactor(0.7)
                 }
-                .frame(width: 64)
+                .frame(minWidth: 48, maxWidth: 72)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
         }
         .frame(maxWidth: .infinity)
