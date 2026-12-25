@@ -85,7 +85,7 @@ struct CompanyHoursCard: View {
     }
 
     private var chart: some View {
-        HStack(alignment: .bottom, spacing: MB.Space.xxs) {
+        HStack(alignment: .bottom, spacing: 0) {
             ForEach(open, id: \.self) { (h: Int) in column(h) }
         }
     }
@@ -101,10 +101,13 @@ struct CompanyHoursCard: View {
                 RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous)
                     .fill(accent.color.opacity(busy ? 1 : 0.5))
                     .frame(height: max(2, Self.barHeight * CGFloat(Double(value) / peak)))
+                    .padding(.horizontal, MB.Space.xxs / 2)
                 Rectangle()
                     .fill(MB.ink)
                     .frame(height: 2)
-                    .offset(y: -Self.barHeight * CGFloat(mean / peak))
+                    .padding(.vertical, MB.Space.xxs / 2)
+                    .background(palette.surface)
+                    .offset(y: MB.Space.xxs / 2 - Self.barHeight * CGFloat(mean / peak))
             }
             Text(label(h)).mbText(.micro, color: MB.inkSoft).lineLimit(1).fixedSize().frame(maxWidth: .infinity)
             if open.count <= Self.staffColumns && hours.staffTotal > 0 {
