@@ -163,7 +163,7 @@ public extension GameEngine {
             let p = loanPayoff(loanID: l.id)
             let inst = Banking.instalment(of: l, state: state, context: context)
             return BankLoan(id: l.id, name: l.name, kind: l.kind, balance: l.balance, originalAmount: l.originalAmount, monthlyPayment: l.kind == "start" ? l.monthlyPayment : inst.payment,
-                            yearlyRate: p?.yearlyRate ?? Banking.rate(of: l, state: state), monthsLeft: p?.monthsLeft)
+                            yearlyRate: p?.yearlyRate ?? Banking.rate(of: l, state: state), monthsLeft: loanMonthsLeft(loanID: l.id))
         }
     }
 

@@ -287,7 +287,7 @@ struct PresidentScreen: View {
     }
 
     private func supportDesk(_ s: PresidentSummary) -> some View {
-        let budget: Double? = CivicWords.number(budgetText)
+        let budget: Double? = s.currency.typed(budgetText)
         let name: String? = s.trades.first { $0.id == supportTrade }?.name
         let blocked: String? = supportTrade.isEmpty ? "Choose the trade to support."
             : s.openSupports >= GovPriceSupport.maxOpen ? "At most \(GovPriceSupport.maxOpen) supports can be open at once."

@@ -262,6 +262,8 @@ struct BrandMeetingSummary: ScreenSummary {
     var support: Int
     var termYears: Int
     var currencyCode: String
+    var currencyRate: Double
+    var currencySymbol: String
     var hasPremises: Bool
     var hasVehicles: Bool
 
@@ -275,7 +277,8 @@ struct BrandMeetingSummary: ScreenSummary {
         let bd = e.data.catalog[b.tradeID]
         return BrandMeetingSummary(brandID: brandID, name: b.name, subtitle: "\(b.tierDescription) · \(FranchiseBrands.brandWord(b.strength))", contact: b.contact,
                                    blocked: blocked, standardFee: e.franchiseEntryFee(b), royalty: b.royalty, marketing: b.marketingFund, support: b.support,
-                                   termYears: b.termYears, currencyCode: e.homeCurrency.country.currencyCode, hasPremises: (bd?.premisesM2 ?? 0) > 0,
+                                   termYears: b.termYears, currencyCode: e.homeCurrency.country.currencyCode, currencyRate: e.homeCurrency.rate,
+                                   currencySymbol: e.homeCurrency.country.currencySymbol, hasPremises: (bd?.premisesM2 ?? 0) > 0,
                                    hasVehicles: bd?.equipment.contains(where: { $0.vehicleModels != nil }) ?? false)
     }
 }
@@ -388,7 +391,7 @@ private final class BrandMeetingSession {
         if summary.hasPremises { details.append(MBChatOffer.Detail(label: "Rent covered", value: ["None", "6 months", "12 months"][min(2, max(0, rent))])) }
         if summary.hasVehicles { details.append(MBChatOffer.Detail(label: "Vehicles", value: vehicles == 0 ? "You buy" : "They cover half")) }
         return MBChatMessage(id: nextID(), kind: .offer, sender: nil,
-                             offer: MBChatOffer(kindLine: "Terms on the table", amount: fee, details: details, decision: decision))
+                             offer: MBChatOffer(kindLine: "Terms on the table", amount: fee / summary.currencyRate, symbol: summary.currencySymbol, details: details, decision: decision))
     }
 
     private func standardOffer() -> MBChatMessage {

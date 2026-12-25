@@ -726,7 +726,8 @@ struct AuctionPopup: View {
 
     private func limitStepper(_ a: Auction, floor: Int) -> some View {
         MBStepper(value: $amount, range: Double(floor)...Double(max(floor, session.spendableCash + (a.leader == GoldVault.meID ? a.currentPrice : 0))),
-                  step: Double(AuctionRules.increment(at: max(1, Int(amount)))), label: "Your highest bid")
+                  step: Double(AuctionRules.increment(at: max(1, Int(amount)))), label: "Your highest bid",
+                  text: { (v: Double) -> String in session.money(Int(v)) })
             .disabled(bidding)
     }
 
