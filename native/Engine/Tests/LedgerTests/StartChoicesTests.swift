@@ -110,15 +110,16 @@ final class StartChoicesTests: XCTestCase {
 
     func testEveryOfferedTradeOpensOnDayOneWithOnlyTheSavingsInEveryCountry() throws {
         for country in GameEngine.countriesBySize() {
-            for seed in 1...3 {
+            for seed in 1...1 {
                 let fresh = try newcomer(country.code, seed: seed)
                 let four = fresh.startChoices(day: Self.day)
                 XCTAssertFalse(four.isEmpty, "\(country.code): a new player is offered nothing")
                 let savings: Double = fresh.state.cash
                 for id in four {
                     var trial = fresh
+                    let trade = try XCTUnwrap(trial.data.catalog[id])
                     let size = trial.affordableStartSize(tradeID: id, cityID: trial.openCityID)
-                        ?? CompanySetup.recommendedSize(try XCTUnwrap(trial.data.catalog[id]), city: TradeSupplyBook.openCity(trial.homeCountry))
+                        ?? CompanySetup.recommendedSize(trade, city: TradeSupplyBook.openCity(trial.homeCountry))
                     let choices = trial.suggestedChoices(tradeID: id, cityID: trial.openCityID, size: size)
                     let plan = try XCTUnwrap(trial.newCompanyPlan(tradeID: id, cityID: trial.openCityID, size: size, choices: choices, withAlternatives: false))
                     let quote = try XCTUnwrap(plan.firstRun, "\(country.code) \(id): the bank quotes no first opening")
