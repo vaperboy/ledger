@@ -241,7 +241,7 @@ struct HomeSummary: Equatable, Sendable {
         if let goal = steps?.goal, goal.step == .setPrice || goal.step == .nextDay {
             return HomeWeekSummary(headline: "Your first business is open", total: total, currency: currency, started: false)
         }
-        return HomeWeekSummary(headline: HomeWords.weekHeadline(total: total, companies: named), total: total, currency: currency, started: true)
+        return HomeWeekSummary(headline: HomeDayWords.weekHeadline(total: total, companies: named), total: total, currency: currency, started: true)
     }
 
     private static func makeHeader(_ e: GameEngine, local: HomeLocal) -> HomeHeaderSummary {
