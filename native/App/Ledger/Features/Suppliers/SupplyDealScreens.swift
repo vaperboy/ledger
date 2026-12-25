@@ -12,7 +12,7 @@ enum SupplyDealWords {
 
     static func next(_ seconds: Double?, now: Date = Date()) -> String {
         guard let seconds else { return "" }
-        return "Next in \(RoadText.wait(until: seconds, now: now)), \(date(seconds))"
+        return "Next in \(RoadText.wait(until: seconds, now: now)), \(RealTimeWords.when(Date(timeIntervalSince1970: seconds)))"
     }
 
     static func goodName(_ good: String, _ e: GameEngine) -> String {
@@ -68,6 +68,7 @@ struct SupplyDealsScreen: View {
                         MBRow(title: d.sellerName ?? d.sellerPlayer ?? "", subtitle: SupplyDealWords.row(d.quantity, SupplyDealWords.goodName(d.good, e).lowercased(), to: d.buyerName ?? ""), chevron: true, leading: {
                             SupplierGoodPicture(good: GoodID(rawValue: d.good), name: SupplyDealWords.goodName(d.good, e))
                         })
+                        .subtitleClock(.real)
                     }
                     .buttonStyle(MBPressStyle())
                     .accessibilityIdentifier("supply-deal-\(d.id)")
@@ -111,7 +112,7 @@ struct SupplyDealScreen: View {
                         SupplierGoodPicture(good: good, name: name, size: 84)
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
                             Text("\(d.quantity) \(name.lowercased())").mbText(.cardTitle)
-                            Text(SupplyDealWords.every).mbText(.body, color: MB.ink)
+                            RealTimeLabel(SupplyDealWords.every, role: .body, color: MB.ink)
                             Text(DeliveryMoney.server(d.unitPrice, code: d.currency, e) + " each, at most").mbText(.caption, color: MB.inkSoft)
                         }
                     }
@@ -159,6 +160,7 @@ struct SupplyDealScreen: View {
             MBRow(title: offered, subtitle: d.answeredAt == nil ? nil : "On \(SupplyDealWords.date(d.answeredAt))", leading: { MBIconView(.check, size: 18, color: MB.brass) })
             if d.status == "live" {
                 MBRow(title: record, subtitle: SupplyDealWords.next(d.nextDue), leading: { MBIconView(.truck, size: 18, color: MB.brass) })
+                    .subtitleClock(.real)
             }
             MBRow(title: d.ending ? "Ends after the next delivery" : "Runs until one of you ends it", subtitle: d.ending ? nil : "The next delivery still comes",
                   leading: { MBIconView(.document, size: 18, color: MB.brass) })
@@ -249,7 +251,7 @@ struct SupplyOfferScreen: View {
             ForEach(e.state.companies.filter { (c: Company) -> Bool in c.status == .open }, id: \.id) { (c: Company) in
                 MBChoiceRow(title: c.name, selected: c.id == company) { company = c.id }
             }
-            Text(SupplyDealWords.every).mbText(.cardTitle)
+            RealTimeLabel(SupplyDealWords.every, role: .cardTitle, color: MB.ink)
             MBStepper(value: $quantity, range: 1 ... Double(max(1, l.quantity)), label: SupplyDealWords.unitsEvery)
             MBConfirmButton(title: "Send offer", doneTitle: "Sent", identifier: "supply-offer-send") { send(l) }
                 .direct()

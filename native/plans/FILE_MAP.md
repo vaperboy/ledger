@@ -9,14 +9,14 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 81 (tabs 6, phone apps 11, systems 61, screens 3).
 - Features with no files: 2.
-- Files read: app 996, engine 1040, tours 80, migrations 295, server functions 12, SQL tests 206.
-- Shared infrastructure files (design system, core, test kits; not a feature): 349.
-- Orphans (match no feature and no shared group): 3.
+- Files read: app 997, engine 1041, tours 80, migrations 295, server functions 12, SQL tests 206.
+- Shared infrastructure files (design system, core, test kits; not a feature): 351.
+- Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Map | tab | 86 | 24 | 44 | 4 |
-| Map | tab | 86 | 24 | 44 | 4 |
+| Map | tab | 86 | 24 | 45 | 4 |
+| Map | tab | 86 | 24 | 45 | 4 |
 | Group | tab | 20 | 0 | 0 | 2 |
 | Home | tab | 44 | 0 | 2 | 29 |
 | Phone | tab | 6 | 0 | 0 | 0 |
@@ -49,7 +49,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
 | Building together: shopping centre with anchor, joint build (land, builder, lender), old landmarks, pop-up places | system | 1 | 6 | 0 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
-| Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup) | system | 1 | 2 | 2 | 0 |
+| Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup) | system | 1 | 2 | 3 | 0 |
 | Traffic, jams, road money, road projects, taking a plot, lawsuits | system | 5 | 2 | 5 | 0 |
 | More businesses | system | 0 | 1 | 0 | 0 |
 | Chains (more locations) | system | 2 | 3 | 0 | 0 |
@@ -109,7 +109,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:LateGame/Resources/`: late_game.json
   - `E:Property/City/Life/`: AreaCrowds, AreaEnvironment, AreaInputs, AreaMapLayers, AreaResources, AreaRise, AreaRisk, AreaStreets, AreaTraffic, AreaTuning, AreaWhy
   - `E:Simulation/`: CityAreaLife, CityAreaView
-- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0321_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes, 0395_funding_pages, 0408_city_money_is_game_money, 0431_goods_deal_fee_game_money, 0432_city_link_holding, 0450_city_service_lapsed_jobs, 0460_museum_loans, 0461_agents_let_homes_and_sender_rating, 0462_company_card, 0490_service_job_poster, 0491_centre_shop_rents, 0492_funding_friend_towns, 0512_city_shop_tax_figures, 0516_city_surveys
+- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0321_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes, 0395_funding_pages, 0408_city_money_is_game_money, 0431_goods_deal_fee_game_money, 0432_city_link_holding, 0450_city_service_lapsed_jobs, 0460_museum_loans, 0461_agents_let_homes_and_sender_rating, 0462_company_card, 0490_service_job_poster, 0491_centre_shop_rents, 0492_funding_friend_towns, 0512_city_shop_tax_figures, 0516_city_surveys, 0542_landmark_paid_until
 - Server SQL tests: cheat_city_alts, cheat_city_auction, cheat_city_currency, cheat_city_sealed, cheat_city_sold_twice, cheat_city_stuck, city_actions, city_agent_letting, city_build, city_company_card, city_layout, city_link_holding, city_live, city_money, city_noise, city_race, city_service_deals, city_service_poster, city_services, city_shared_rules, city_shop_tax_figures, city_street_votes, city_trades_new, city_variety, city_work, city_zones, funding_friend_towns, funding_pages, goods_deal_fee_abroad, late_game, late_game_app_reads, late_game_pushes, museum_loans, shared_land, together, together_bargain_age, together_phone_reads, together_reads, together_social_pushes
 - Tours: FeatureToursBuild, ScreenShotsTests, MotionFilmTests, FeatureToursContracts
 
@@ -123,7 +123,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:LateGame/Resources/`: late_game.json
   - `E:Property/City/Life/`: AreaCrowds, AreaEnvironment, AreaInputs, AreaMapLayers, AreaResources, AreaRise, AreaRisk, AreaStreets, AreaTraffic, AreaTuning, AreaWhy
   - `E:Simulation/`: CityAreaLife, CityAreaView
-- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0321_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes, 0395_funding_pages, 0408_city_money_is_game_money, 0431_goods_deal_fee_game_money, 0432_city_link_holding, 0450_city_service_lapsed_jobs, 0460_museum_loans, 0461_agents_let_homes_and_sender_rating, 0462_company_card, 0490_service_job_poster, 0491_centre_shop_rents, 0492_funding_friend_towns, 0512_city_shop_tax_figures, 0516_city_surveys
+- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0321_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes, 0395_funding_pages, 0408_city_money_is_game_money, 0431_goods_deal_fee_game_money, 0432_city_link_holding, 0450_city_service_lapsed_jobs, 0460_museum_loans, 0461_agents_let_homes_and_sender_rating, 0462_company_card, 0490_service_job_poster, 0491_centre_shop_rents, 0492_funding_friend_towns, 0512_city_shop_tax_figures, 0516_city_surveys, 0542_landmark_paid_until
 - Server SQL tests: cheat_city_alts, cheat_city_auction, cheat_city_currency, cheat_city_sealed, cheat_city_sold_twice, cheat_city_stuck, city_actions, city_agent_letting, city_build, city_company_card, city_layout, city_link_holding, city_live, city_money, city_noise, city_race, city_service_deals, city_service_poster, city_services, city_shared_rules, city_shop_tax_figures, city_street_votes, city_trades_new, city_variety, city_work, city_zones, funding_friend_towns, funding_pages, goods_deal_fee_abroad, late_game, late_game_app_reads, late_game_pushes, museum_loans, shared_land, together, together_bargain_age, together_phone_reads, together_reads, together_social_pushes
 - Tours: FeatureToursBuild, ScreenShotsTests, MotionFilmTests, FeatureToursContracts
 
@@ -390,7 +390,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Property/`: BuildingFloors
   - `E:Simulation/`: BuildingFloorActions
 - Server migrations: 0345_building_floors, 0346_building_actions, 0411_city_sealed_and_twins, 0540_rebuild_game_weeks
-- Server SQL tests: building_floors
+- Server SQL tests: building_floors, rebuild_game_weeks
 
 ### Map: plots, construction, buildings, letting empty land (system)
 - Engine rules:
@@ -427,7 +427,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Businesses/`: DeliveryRules
   - `E:Simulation/`: DeliveryReads
-- Server migrations: 0353_standing_deals, 0412_social_money
+- Server migrations: 0353_standing_deals, 0412_social_money, 0543_supply_real_days
 - Server SQL tests: goods_deals
 
 ### Traffic, jams, road money, road projects, taking a plot, lawsuits (system)
@@ -786,7 +786,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Art/`: ArtLibrary, ArtLoader, ArtTone, BuildingArt, BuildingComposer, CosmeticArt, FaceSheet, ItemArt, MBArt, MBThumbnail, PlateInsets, ProductPicture, TileSet, TradeArt
   - `A:Design/Charts/`: MBBarSlots, MBGlowChart, MBGlowLine, MBProgressBar, MBRingGauge, MBShareBar, MBSparkline
   - `A:Design/Chat/`: MBChatBubble, MBChatComposer, MBChatFiguresCard, MBChatMessage, MBChatOfferCard, MBChatThread, MBChatTyping, MBChatVoteCard, MBTalk, MBTalkArchive, MBTalkRouter, MBTalkSamples
-  - `A:Design/Components/`: BusinessHealthStyle, ClaimMoment, CompanyCardFace, CompanyChrome, CompanyLook, CompanySign, FunderMedal, LogoTile, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFloorShadow, MBFounderCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBNetworkMap, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBStoreKit, MBTabBar, MBTabHost, MBTabTravel, MBTicker, MBTradeHero, PersonCutout, PictureFill, PlayerCardFace, PriceCup, ProfileFront, SeasonColor, WrapRow
+  - `A:Design/Components/`: BusinessHealthStyle, ClaimMoment, ClockLabels, CompanyCardFace, CompanyChrome, CompanyLook, CompanySign, FunderMedal, LogoTile, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFloorShadow, MBFounderCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBNetworkMap, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBStoreKit, MBTabBar, MBTabHost, MBTabTravel, MBTicker, MBTradeHero, PersonCutout, PictureFill, PlayerCardFace, PriceCup, ProfileFront, SeasonColor, WrapRow
   - `A:Design/Cosmetics/`: BackdropArt, FlairMark, RarityFrame
   - `A:Design/Events/`: MBAlarm, MBErrorSheet, MBEvent, MBEventCatalog, MBEventCenter, MBEventKit, MBEventRouter, MBMoment, MBMomentObject, MBToast
   - `A:Design/Events/Families/`: MBBoardEvents, MBBreakEvents, MBDealLostEvents, MBDealSignedEvents, MBDebtEvents, MBDecisionEvents, MBEconomyEvents, MBLawEvents, MBMoneyInEvents, MBMoneyOutEvents, MBPeopleJoinEvents, MBPeopleLeaveEvents, MBRewardEvents, MBRivalEvents, MBSeriousDecisionEvents, MBWeatherEvents
@@ -808,7 +808,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine:
   - `E:Countries/`: CityMarket, Country, CountryBook, CountryTraits, Currency, Figures, Taxes, TextTokens, VehicleRules
   - `E:Countries/Resources/`: city_market.json, countries.json, country_traits.json
-  - `E:GameCore/`: BusinessHealth, BusinessHealthWire, Celebrations, DeterministicRandom, EventQueue, Formula, GameCalendar, HashedRandom, JSMath, JSONRecord, JSONValue, JSONValueCoding, NameFilter, Notices, Policy, StoredWorldCache, TradeFacts, WorldRules
+  - `E:GameCore/`: BusinessHealth, BusinessHealthWire, Celebrations, ClockWords, DeterministicRandom, EventQueue, Formula, GameCalendar, HashedRandom, JSMath, JSONRecord, JSONValue, JSONValueCoding, NameFilter, Notices, Policy, StoredWorldCache, TradeFacts, WorldRules
   - `E:GameCore/Assets/`: AssetRef, GoodID, HoldingRecord+Lease, HoldingRecord+Security, HoldingRecord, Holdings+Reads, Holdings+Save, Holdings, HoldingsError, Lease+Save, Lease, LeaseTerms, MarketCalendar
   - `E:GameCore/State/`: ActivityFigures, BusinessPremises, Company, DayTrace, GameState+EquipmentHoldings, GameState+Holdings, GameState+Locations, GameState+MachineRecords, GameState+Premises, GameState+PremisesWrites, GameState+StaffContracts, GameState, LegacyHoldings, NetWorth, PeriodTotals, PlayerBills+Standing, PlayerBills, PlayerBooks, Receivable, Records, Rewards, SaveKeys, SignedDeed, Staff
 
@@ -821,12 +821,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-
-**Server migrations (2)**
-- `S:./`: 0542_landmark_paid_until.sql, 0543_supply_real_days.sql
-
-**Server SQL tests (1)**
-- `supabase/tests/./`: rebuild_game_weeks.sql
+- None.
 
 ## Duplicates and dead code
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import GameCore
 import Countries
 import Simulation
 
@@ -59,13 +60,17 @@ struct TakingPage: View {
             RoadRow(title: "Moving costs", value: store.roadMoney(key, t.moving), icon: .truck)
             if let free = t.free, t.open {
                 Button { shown = free.placeID } label: {
-                    RoadRow(title: "First pick of a free plot", detail: "\(free.address), \(free.landM2) m\u{00B2}, held for 4 real days after you are paid", value: "See", tint: MB.brass, icon: .home)
+                    RoadRow(title: "First pick of a free plot", detail: "\(free.address), \(free.landM2) m\u{00B2}, held for 4 real days after you are paid", value: "See", tint: MB.brass, icon: .home, detailMark: .real)
                 }
                 .buttonStyle(MBRowButtonStyle())
                 .accessibilityIdentifier("road-free-plot")
             }
             VStack(alignment: .leading, spacing: 0) {
-                BuildNote(text: headline(t))
+                if t.status == "offered" || t.status == "accepted" {
+                    RealTimeLabel(headline(t))
+                } else {
+                    BuildNote(text: headline(t))
+                }
                 Text(store.roadMoney(key, t.paid ?? (t.status == "moved" ? 0 : t.total))).mbFace(42, 300, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
             }
             .accessibilityElement(children: .combine)
@@ -74,7 +79,7 @@ struct TakingPage: View {
 
     private func headline(_ t: RoadTakingRead) -> String {
         switch t.status {
-        case "offered", "accepted": return "Paid to you in " + RoadText.wait(until: t.deadline) + ", " + CityNeighbourWords.when(t.deadline)
+        case "offered", "accepted": return "Paid to you in " + RoadText.wait(until: t.deadline) + ", " + RealTimeWords.when(Date(timeIntervalSince1970: t.deadline))
         case "sued": return "The offer, while the court decides"
         case "moved": return "The road moved, nothing is paid"
         default: return "Paid to you"
@@ -99,7 +104,7 @@ struct TakingPage: View {
         case "accepted":
             BuildNote(text: "You agreed to sell.")
         case "sued":
-            BuildNote(text: "Your case is in court. The answer comes in " + RoadText.wait(until: t.suitEnds ?? 0) + (t.suitEnds.map { ", " + CityNeighbourWords.when($0) } ?? "") + ".")
+            RealTimeLabel("Your case is in court. The answer comes in " + RoadText.wait(until: t.suitEnds ?? 0) + (t.suitEnds.map { ", " + RealTimeWords.when(Date(timeIntervalSince1970: $0)) } ?? "") + ".")
         case "moved":
             BuildNote(text: "You won. You keep the place.")
         case "more":

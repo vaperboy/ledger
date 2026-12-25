@@ -204,7 +204,8 @@
     "045*_city_service*.sql",
     "0431_goods_deal_fee_game_money.sql",
     "0432_city_link_holding.sql",
-    "0516_city_surveys.sql"
+    "0516_city_surveys.sql",
+    "0542_landmark_paid_until.sql"
    ],
    "sqltests": [
     "city_*.sql",
@@ -827,6 +828,16 @@
    ],
    "sqltests": [
     "import_freight_and_duty.sql"
+   ]
+  },
+  "Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup)": {
+   "migrations": [
+    "0543_supply_real_days.sql"
+   ]
+  },
+  "Your own building floor by floor: each floor shop, office or flats; your business moves in and pays the building, players rent it through AirStay (deposit, three missed payments), town tenants, or empty; divide the street floor or join next door; rebuild bigger (8 weeks notice, 20 weeks plus 5 a floor); style of the country, architect styles from the company look": {
+   "sqltests": [
+    "rebuild_game_weeks.sql"
    ]
   }
  },
