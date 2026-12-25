@@ -148,7 +148,7 @@ enum OnlineError: Error, Equatable, LocalizedError, Sendable {
         case .deviceNotVerified: return "This iPhone could not be verified, so online play is not available on it right now."
         case .cancelled: return nil
         case .rejected(let why): return why
-        case .identityTaken(let p): return "That \(p.title) account already has a Ledger account."
+        case .identityTaken(let p): return "That \(p.title) account already has a Magnate account."
         }
     }
 }
@@ -195,7 +195,7 @@ struct FriendActivityItem: Decodable, Equatable, Identifiable, Sendable {
 
     var sentence: String {
         switch kind {
-        case "joined": return "\(playerName) joined Ledger."
+        case "joined": return "\(playerName) joined Magnate."
         case "levelUp": return count.map { "\(playerName) reached level \($0)." } ?? "\(playerName) moved up a level."
         case "exchangeListed": return "\(playerName) listed a company on the stock exchange."
         case "auctionSold": return label.map { "\(playerName) sold \($0) at auction." } ?? "\(playerName) sold a piece at auction."
@@ -259,7 +259,7 @@ protocol OnlineWorldService: Sendable {
     func acknowledgeSettlements(_ ids: [String]) async throws
 }
 
-protocol OnlineService: AdminService, FeedbackService, OnlineWorldService, OnlineWriteService, FriendPlayService, HomesOnlineService, PushService, MarketplaceService, AccountService, AccountSyncService, CityService, LateGameService, Sendable {
+protocol OnlineService: AdminService, FeedbackService, OnlineWorldService, OnlineWriteService, FriendPlayService, HomesOnlineService, PushService, MarketplaceService, AccountService, AccountSyncService, CityService, LateGameService, SharedBuildService, Sendable {
     var createsAccountsItself: Bool { get }
     func currentAccount() async -> OnlineAccount?
     func startSession(createIfMissing: Bool) async throws -> OnlineAccount

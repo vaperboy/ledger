@@ -197,13 +197,12 @@ struct FactoryScreen: View {
                       MBSwitch(isOn: Binding(get: { factory.autoSells }, set: { (on: Bool) in setAutoSell(factory.good, on) }), label: "Sell automatically")
                           .accessibilityIdentifier("factory-auto-sell")
                   })
+            SellWhereChoice(good: factory.good, country: nil)
             MBHairline()
             MBRow(title: "\(factory.stock.buildQuantity) \(factory.unit.title) of \(factory.line.outputName.lowercased()) in stock",
                   subtitle: "Worth today",
                   leading: { MBIconView(.factory, size: MB.Icon.m, color: MB.brass) },
                   trailing: { Text(store.compact(factory.stockValue)).mbText(.rowFigure, color: MB.ink) })
-            MBHairline()
-            SellWhereChoice(good: factory.good, country: nil)
             MBHairline()
             if factory.soldAutomatically.units <= 0 && factory.soldByHand.units <= 0 {
                 BuildNote(text: "Nothing sold yet this week.")

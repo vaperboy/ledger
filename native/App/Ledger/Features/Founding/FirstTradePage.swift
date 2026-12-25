@@ -1,0 +1,118 @@
+import SwiftUI
+import Countries
+import Simulation
+
+enum FirstTradeWords {
+    private static let people: Set<String> = ["photo", "handy", "carclean"]
+
+    static func open(_ id: String, noun: String) -> String {
+        let thing: String = people.contains(id) ? noun + " business" : noun
+        let vowel: Bool = thing.first.map { (c: Character) -> Bool in "aeiou".contains(c.lowercased()) } ?? false
+        return "Open \(vowel ? "an" : "a") \(thing)"
+    }
+
+    static func pick(_ count: Int) -> String {
+        count == StartChoices.count ? "Pick one. All four are cheap to open." : "Pick one. They are cheap to open."
+    }
+}
+
+struct FirstTradePage: View {
+    var city: String
+    var choices: [TradeChoice]
+    var needs: [String: TradeSupply]
+    var currency: Currency
+    var startMoney: Double
+    @Binding var picked: String?
+    var open: (TradeChoice) -> Void
+    var seeAll: () -> Void
+    @Environment(\.dynamicTypeSize) private var type
+
+    private var chosen: TradeChoice? { choices.first { (t: TradeChoice) -> Bool in t.id == picked } ?? choices.first }
+
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: MB.Space.gutter, alignment: .top), count: type.isAccessibilitySize ? 1 : 2)
+    }
+
+    var body: some View {
+        VStack(spacing: MB.Space.l) {
+            CityPageHeading(title: "\(city) needs these", text: FirstTradeWords.pick(choices.count))
+            LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
+                ForEach(choices) { (t: TradeChoice) in
+                    FirstTradeCard(choice: t, need: needs[t.id]?.reason, price: t.cost.map { (c: Double) -> String in currency.amount(c) }, selected: t.id == chosen?.id) { pick(t) }
+                        .coachAnchor(.tradeList, enabled: picked == nil && t.id == choices.first?.id)
+                }
+            }
+            HStack {
+                Text("You start with").mbFace(14, 500, MB.inkSoft)
+                Spacer(minLength: MB.Space.s)
+                Text(currency.amount(startMoney)).mbFace(14, 650, MB.ink, .figure)
+            }
+            .accessibilityElement(children: .combine)
+            if let t = chosen {
+                Button { open(t) } label: { Text(FirstTradeWords.open(t.id, noun: needs[t.id]?.noun ?? t.name.lowercased())).mbFace(16, 650, MB.brassInk) }
+                    .buttonStyle(MBGoldButtonStyle(height: 50))
+                    .coachAnchor(.tradeOpen, enabled: picked != nil)
+                    .accessibilityIdentifier("first-trade-open")
+            }
+            Button { seeAll() } label: {
+                Text("See all trades").mbFace(14.5, 600, MB.inkSoft)
+                    .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityIdentifier("start-see-all")
+        }
+    }
+
+    private func pick(_ t: TradeChoice) {
+        MBHaptics.play(.tick)
+        MBSound.play(.select)
+        withAnimation(MBMotion.fade) { picked = t.id }
+    }
+}
+
+private struct FirstTradeCard: View {
+    let choice: TradeChoice
+    let need: String?
+    let price: String?
+    let selected: Bool
+    let action: () -> Void
+
+    private static let ring: CGFloat = 2.5
+    private static let badge: CGFloat = 26
+
+    private var spoken: String {
+        [choice.name, need, price.map { (p: String) -> String in "\(p) to open" }].compactMap { $0 }.joined(separator: ", ")
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: MBAppLook.city.radii.card, style: .continuous)
+        return Button(action: action) {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                TradeTilePicture(trade: choice.id, width: 120, height: 110).frame(maxWidth: .infinity)
+                Text(choice.name).mbFace(16.5, 650)
+                Text(need ?? " ").mbFace(12.8, 500, MB.inkSoft).lineLimit(2, reservesSpace: true)
+                Spacer(minLength: 0)
+                Text(price ?? " ").mbFace(15, 650, MB.brass, .figure)
+            }
+            .multilineTextAlignment(.leading)
+            .padding(MB.Space.fieldInset)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(shape.fill(selected ? MBAppLook.city.selected : MBAppLook.city.well))
+            .overlay { if selected { shape.strokeBorder(MBAppLook.city.accent, lineWidth: Self.ring) } }
+            .overlay(alignment: .topTrailing) {
+                if selected {
+                    MBIconView(.check, size: MB.Icon.s, color: MBAppLook.city.onAccent)
+                        .frame(width: Self.badge, height: Self.badge)
+                        .background(Circle().fill(MBAppLook.city.accent))
+                        .padding(MB.Space.gutter)
+                }
+            }
+            .contentShape(shape)
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityLabel(spoken)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("trade-\(choice.id)")
+    }
+}

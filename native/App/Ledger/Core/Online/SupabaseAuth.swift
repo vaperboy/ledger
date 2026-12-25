@@ -102,6 +102,7 @@ private final class WebSessionRunner: NSObject, ASWebAuthenticationPresentationC
 
 protocol IdentityTokenProvider: Sendable {
     func currentUserID() async -> String?
+    func holdsAccount() async -> Bool
     func establish(createIfMissing: Bool) async throws -> SupabaseSession
     func validSession() async throws -> SupabaseSession
     func renewed(rejected: SupabaseSession) async throws -> SupabaseSession
@@ -131,6 +132,8 @@ actor SupabaseIdentityProvider: IdentityTokenProvider {
     }
 
     func currentUserID() async -> String? { store.load()?.userID }
+
+    func holdsAccount() async -> Bool { store.load()?.provider != nil }
 
     func establish(createIfMissing: Bool) async throws -> SupabaseSession {
         if store.load() != nil {
