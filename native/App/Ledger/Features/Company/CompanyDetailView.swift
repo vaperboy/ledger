@@ -333,6 +333,7 @@ struct CompanyDetailView: View {
         case .marketing: store.openCompany(companyID, section: .marketing)
         case .station(let st): openStation(st)
         case .growth: growthOpen = true
+        case .services: store.push(.cityServices(.company(companyID)))
         }
     }
 

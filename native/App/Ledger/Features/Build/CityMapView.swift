@@ -21,6 +21,7 @@ struct CityMapView: View {
     var topInset: CGFloat = 0
     var focus: String? = nil
     @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var filter: CityMapFilter = .all
     @State private var layer: CityLayer?
     @State private var listed = false
@@ -37,7 +38,7 @@ struct CityMapView: View {
                 if listed {
                     CityPlaceList(summary: held, filter: filter, need: need, top: topInset + MB.Space.touch) { (id: String) in show(id) }
                 } else {
-                    CityMapSurface(scene: scene, selection: selection, aim: aim) { (id: String?) in pick(id) }
+                    CityMapSurface(scene: scene, selection: selection, aim: aim, pins: CityJobPin.pins(CityServicesModel.shared.jobs[key] ?? [])) { (id: String?) in pick(id) }
                         .accessibilityLabel("City map")
                 }
                 VStack(spacing: 0) {
@@ -67,6 +68,9 @@ struct CityMapView: View {
                 await CityShared.shared.register(store)
                 await store.cityRelink(key)
             }
+        }
+        .task(id: key) {
+            if let online { await CityServicesModel.shared.loadMap(key, online: online) }
         }
         .onChange(of: focus) { _, new in
             if let new { show(new) }
@@ -206,7 +210,10 @@ struct CityBottomPanel: View {
     var body: some View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: MBLandShape.sheet, topTrailingRadius: MBLandShape.sheet, style: .continuous)
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            if let read = summary.read, let id = selection, let place = read.place(id) {
+            if let read = summary.read, let id = selection, choose == nil,
+               let job = CityServicesModel.shared.job(at: id, in: CityKey(countryCode: read.countryCode, cityID: read.cityID)) {
+                CityJobMapCard(job: job) { selection = nil }
+            } else if let read = summary.read, let id = selection, let place = read.place(id) {
                 CityPlacePanel(summary: summary, place: place, choose: choose) { selection = nil }
             } else {
                 overview

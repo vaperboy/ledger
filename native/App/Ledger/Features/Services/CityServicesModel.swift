@@ -11,13 +11,19 @@ import Simulation
     private(set) var inbox: CityServiceInbox?
     private(set) var more: CityServiceMore?
     private(set) var jobs: [CityKey: [CityServiceJob]] = [:]
+    private(set) var agentJobs: [CityAgentJob] = []
     private(set) var unavailable = false
     private(set) var sending = false
     @ObservationIgnored private var owner: String?
     @ObservationIgnored private var tried: Set<String> = []
     @ObservationIgnored private var travelWeek: Int?
 
-    var waiting: Int { inbox?.waiting ?? 0 }
+    var waiting: Int { (inbox?.waiting ?? 0) + agentJobs.filter { $0.status == "asked" }.count }
+
+    func read<T: Sendable>(_ online: OnlineSession?, _ call: (SupabaseOnlineService) async throws -> T) async -> T? {
+        guard let online, let server = server(online) else { return nil }
+        return try? await call(server)
+    }
 
     private func server(_ online: OnlineSession) -> SupabaseOnlineService? {
         guard online.isSignedIn else { return nil }
@@ -30,6 +36,7 @@ import Simulation
             inbox = nil
             more = nil
             jobs = [:]
+            agentJobs = []
             tried = []
             travelWeek = nil
         }
@@ -45,6 +52,7 @@ import Simulation
         }
         inbox = held
         more = try? await server.cityServiceMore()
+        agentJobs = (try? await server.cityAgentJobs()) ?? agentJobs
         guard !store.isAdvancing, store.engine != nil else { return }
         wear(held, store: store)
         await matchAuthority(held, server: server, store: store)

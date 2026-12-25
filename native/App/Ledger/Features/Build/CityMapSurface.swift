@@ -38,6 +38,7 @@ struct CityMapSurface: UIViewRepresentable {
     var scene: CityMapScene
     var selection: String?
     var aim: CityMapAim
+    var pins: [CityJobPin] = []
     var pick: (String?) -> Void
 
     func makeCoordinator() -> CityMapCoordinator { CityMapCoordinator() }
@@ -53,6 +54,7 @@ struct CityMapSurface: UIViewRepresentable {
     func updateUIView(_ view: CityMapScrollView, context: Context) {
         context.coordinator.pick = pick
         view.show(scene, selection: selection, aim: aim)
+        view.pin(pins)
     }
 }
 
@@ -75,6 +77,7 @@ final class CityMapScrollView: UIScrollView {
     let canvas = UIView()
     private let tiles = CityMapTiles()
     private let marker = CAShapeLayer()
+    private let jobPins = CityJobPinLayer()
     private(set) var scene: CityMapScene?
     private var selection: String?
     private var aimed = -1
@@ -98,6 +101,8 @@ final class CityMapScrollView: UIScrollView {
         marker.lineJoin = .round
         canvas.layer.addSublayer(tiles)
         canvas.layer.addSublayer(marker)
+        jobPins.isUserInteractionEnabled = false
+        canvas.addSubview(jobPins)
         addSubview(canvas)
         canvas.accessibilityIdentifier = "city-map-canvas"
         isAccessibilityElement = false
@@ -145,7 +150,14 @@ final class CityMapScrollView: UIScrollView {
         setContentOffset(CGPoint(x: min(max(offset.x, 0), limit.x), y: min(max(offset.y, 0), limit.y)), animated: false)
     }
 
+    func pin(_ pins: [CityJobPin]) {
+        guard let scene else { return }
+        jobPins.show(pins, scene: scene)
+        jobPins.settle(zoom: zoomScale)
+    }
+
     func settleMarker() {
+        jobPins.settle(zoom: zoomScale)
         guard let scene, let selection else {
             marker.path = nil
             return

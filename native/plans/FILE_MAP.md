@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 64 (tabs 5, phone apps 11, systems 47, screens 1).
 - Features with no files: 0.
-- Files read: app 846, engine 952, tours 77, migrations 190, server functions 12, SQL tests 106.
+- Files read: app 853, engine 952, tours 77, migrations 190, server functions 12, SQL tests 106.
 - Shared infrastructure files (design system, core, test kits; not a feature): 332.
 - Orphans (match no feature and no shared group): 30.
 
@@ -33,7 +33,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Admin | phone app | 18 | 0 | 4 | 1 |
 | Found a business, trades (72) | system | 17 | 258 | 9 | 9 |
 | Run a business (sales, prices, products, customers, marketing) | system | 76 | 265 | 0 | 8 |
-| City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 4 | 12 | 0 | 0 |
+| City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
 | Set prices and marketing | system | 0 | 3 | 0 | 0 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 5 | 6 | 5 | 1 |
 | Hiring, staff, wages | system | 3 | 11 | 0 | 3 |
@@ -258,7 +258,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents (system)
 - Screens and app logic:
   - `A:Core/Online/`: CityServicesOnline
-  - `A:Features/Services/`: CityServiceReads, CityServicesModel, CityServicesPage
+  - `A:Features/Services/`: CityAgentPages, CityDealsPage, CityInboxSection, CityJobReminderPage, CityJobsNearbyPage, CityMapPins, CityNewOfferPage, CityServiceReads, CityServicesModel, CityServicesPage
 - Engine rules:
   - `E:Businesses/`: CityWork
   - `E:Property/City/Life/`: ServicesAgents, ServicesAreas, ServicesJobs, ServicesStreets, ServicesTuning, TogetherCentre, TogetherFunding, TogetherPlaces, TogetherSocial, TogetherVenture
