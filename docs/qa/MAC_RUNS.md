@@ -5,9 +5,14 @@
 - Compile: **9f51607cf does not compile as it is.** `native/App/Ledger/Features/Build/SupplyContractPage.swift:80` `cannot find 'Figures' in scope`. One line added: `import Countries` at the top of that file. With it the app and both test targets build. Everything below is 9f51607cf plus that line (commit "Candidate 9f51607cf: import for SupplyContractPage").
 - Start, five tabs, Next day x3 (upgraded game): **pass**. Home date turned after every day (8, 9, 10 Oct). Group is locked below level 7. No crash.
 - Upgrade from a build 74 save (main b19506a26): **pass**. Same player, company and money (net worth £7,596, bank £2,238), then three days.
-- Upgrade from a build 75 save (1269ab0b0): being redone, the first attempt's save had no company (script used the old founding steps).
+- Upgrade from a build 75 save (1269ab0b0): **pass**. Same player, company and money (net worth £7,103, bank £6,213). Build 75 itself still showed 5 Oct after two days (the old fault); the candidate opens on 7 Oct and turns to 8, 9, 10.
 - Fresh install as a guest, founding a first company: **pass**. Bakery, loan £40,216, grant £1,883, £3,714 from savings, £3,286 left; three days, date 6, 7, 8 Oct.
   - Smaller flaw: the first-company page says the bakery costs £94,250, the signing page totals £45,813 for the default choices.
+- Map, debug build on this Mac, measured on video (release is much faster):
+  - Small game: ground and plots first, buildings about 5 s later. No blank or black seen.
+  - Large game (test setup, `-showcase-rich`): a complete drawn map appears within a second of the skeleton, **but about 8 s later the whole map turns into a blur for about 9 s**, then redraws as ground and plots, buildings about 6 s after that (about 24 s from the tap). Nothing turns black on the Map. The first picture is a different state from the second (no home or business on it), so the scene is replaced, and replacing a scene throws away every drawn tile. **This is a fault against "the map never goes blank once shown"; I have not changed the candidate for it.**
+  - The black screen of about 20 s is at app launch of the large test game, before the splash, not on the Map.
+  - A release build of an earlier commit (f7232ba74) showed a new player's map fully drawn by the first picture after the tap. Release ignores the test setups, so the large game is not measured in release.
 
 ## Status, 25 Dec, about 11:00 (Mac clock)
 
