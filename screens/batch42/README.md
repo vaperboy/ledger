@@ -33,3 +33,21 @@ One small picture per screen: area/NN-screen.jpg. Listed below as each area fini
 - [map/04-build-rent-building.jpg](map/04-build-rent-building.jpg)
 - [map/05-build-extend.jpg](map/05-build-extend.jpg)
 - not reached: R06-build-rent-place: the places to rent did not open; 
+
+## company (testC2_Management)
+
+- [company/41-managed-overview.jpg](company/41-managed-overview.jpg)
+- [company/42-managed-team.jpg](company/42-managed-team.jpg)
+- [company/43-managed-manager.jpg](company/43-managed-manager.jpg)
+- [company/45-managed-manager-did.jpg](company/45-managed-manager-did.jpg)
+- [company/46-managed-manager-free.jpg](company/46-managed-manager-free.jpg)
+- [company/47-managed-manager-pay.jpg](company/47-managed-manager-pay.jpg)
+- [company/51-managed-manage.jpg](company/51-managed-manage.jpg)
+- [company/52-managed-suppliers.jpg](company/52-managed-suppliers.jpg)
+- [company/53-managed-supplier-list.jpg](company/53-managed-supplier-list.jpg)
+- [company/54-managed-supplier.jpg](company/54-managed-supplier.jpg)
+- [company/55-managed-manage-again.jpg](company/55-managed-manage-again.jpg)
+- [company/56-managed-equipment.jpg](company/56-managed-equipment.jpg)
+- [company/57-managed-equipment-item.jpg](company/57-managed-equipment-item.jpg)
+- [company/58-managed-sales.jpg](company/58-managed-sales.jpg)
+- not reached: C44-managed-manager-talk: no manager-answer row on the manager page; C48-managed-worker: no worker row in the roster; C49-managed-hire: no team-hire-workers button; C50-managed-hire-applicant: no applicant after the agency; C59-managed-campaign: no Marketing row; C60-managed-price: no sales-item row; 
