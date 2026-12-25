@@ -28,9 +28,12 @@ struct HomeScreen: View {
     var body: some View {
         let look: PlayerLook = PlayerLook.forBackground(id: backgroundID)
         VStack(spacing: 0) {
-            HomeTopBar(header: summary.header, unread: store.unreadCount, showsGold: store.levelOpen(.store))
+            HomeTopBar(header: summary.header, unread: store.unreadCount)
                 .background(alignment: .top) {
-                    LookTone.scrimColour.color.ignoresSafeArea(edges: .top).allowsHitTesting(false)
+                    headerFade(look)
+                        .padding(.bottom, -MB.Space.xl)
+                        .ignoresSafeArea(edges: .top)
+                        .allowsHitTesting(false)
                         .modifier(MBScrollEdgeReveal(edge: edge, shown: 0.92))
                 }
                 .zIndex(1)
@@ -70,6 +73,12 @@ struct HomeScreen: View {
         }
     }
 
+    private func headerFade(_ look: PlayerLook) -> LinearGradient {
+        let tone: Color = look.isDark ? look.solid : LookTone.scrimColour.color
+        return LinearGradient(stops: [.init(color: tone, location: 0), .init(color: tone, location: 0.7), .init(color: tone.opacity(0), location: 1)],
+                              startPoint: .top, endPoint: .bottom)
+    }
+
     private var worthCard: some View {
         WorthCard(cardID: cardID, summary: summary.card, width: cardWidth, openRecords: {
             MBHaptics.play(.tick)
@@ -98,11 +107,11 @@ struct HomeScreen: View {
         case .shortcuts:
             HomeShortcuts(goals: summary.goalsTile, look: look)
         case .businesses:
-            businesses(look)
             waiting(look)
+            businesses(look)
         case .today:
             HomeTodayCard(summary: summary.today, look: look)
-            HomeCityCard(news: summary.today.news, look: look)
+            HomeCityCard(look: look)
         case .profit:
             HomeProfitCard(summary: summary.profit, look: look, range: $range)
         case .goal:
