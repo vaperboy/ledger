@@ -157,6 +157,55 @@ final class MotionFilmTests: XCTestCase {
         if app.buttons["back-button"].firstMatch.exists { back(settle: 2) } else { tap("phone-home-button", settle: 2) }
     }
 
+    private func edgeSwipe() {
+        mark("edge swipe")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.001, dy: 0.45)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.45)), withVelocity: .default, thenHoldForDuration: 0.1)
+        pause(2)
+    }
+
+    func testK_HomeBank() {
+        start("k-bank")
+        tap("home-bank", settle: 2.5)
+        closeApp()
+        tap("home-bank", settle: 2.5)
+        edgeSwipe()
+        end()
+    }
+
+    func testL_MyLook() {
+        start("l-look")
+        tap("home-look", settle: 3)
+        dump("look")
+        edgeSwipe()
+        if !app.buttons["next-day"].firstMatch.exists { back(settle: 2) }
+        openPhoneApp("Profile")
+        tap(app.buttons["Change your look"].firstMatch, "change your look", settle: 3)
+        back(settle: 2)
+        end()
+    }
+
+    func testM_EdgeSwipe() {
+        start("m-swipe")
+        func page(_ name: String, _ steps: [XCUIElement]) {
+            mark("page " + name)
+            for step in steps where !tap(step, name, wait: 6, settle: 2.5) { return }
+            edgeSwipe()
+            mark("after swipe " + name)
+        }
+        page("bank", [app.buttons["home-bank"].firstMatch])
+        page("company", [first(prefix: "home-company-")])
+        page("phone bank", [app.buttons["tab-Phone"].firstMatch, app.buttons["phone-app-Bank"].firstMatch])
+        page("insurance", [app.buttons["phone-app-Insurance"].firstMatch])
+        page("invest", [app.buttons["phone-app-Invest"].firstMatch])
+        page("marketplace", [app.buttons["phone-app-Marketplace"].firstMatch])
+        page("inbox", [app.buttons["phone-app-Inbox"].firstMatch])
+        page("profile", [app.buttons["phone-app-Profile"].firstMatch])
+        page("settings", [app.buttons["phone-app-Settings"].firstMatch])
+        page("map records", [app.buttons["tab-Map"].firstMatch, app.buttons["build-overview-open"].firstMatch, app.buttons["city-records-open"].firstMatch])
+        page("city picker", [app.buttons["tab-Map"].firstMatch, app.buttons["build-city"].firstMatch])
+        end()
+    }
+
     func testC2_PhoneSubTabs() {
         start("c2-phonetabs")
         openPhoneApp("Rankings")
