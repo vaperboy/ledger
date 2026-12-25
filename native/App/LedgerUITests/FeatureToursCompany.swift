@@ -53,7 +53,7 @@ extension FeatureToursTests {
                 step("company \(label): section \(sec) switches in place") {
                     guard opened else { return .skip("company not opened") }
                     guard tapID("company-tab-\(sec)") else { return .fail("no company-tab-\(sec) button") }
-                    return isSelected("company-tab-\(sec)") ? .pass() : .fail("tapped but the section is not selected")
+                    return onSection(sec) ? .pass() : .fail("tapped but the section is not selected")
                 }
                 step("company \(label): section \(sec) health") { opened ? health("company \(label) \(sec)") : .skip("company not opened") }
             }
@@ -62,7 +62,7 @@ extension FeatureToursTests {
                     guard opened else { return .skip("company not opened") }
                     guard tapID("company-tab-sales") else { return .fail("no company-tab-sales button") }
                     guard tapID("sales-part-\(p)") else { return .fail("no sales-part-\(p) segment") }
-                    guard isSelected("company-tab-sales") else { return .fail("the \(p) part left the Sales section") }
+                    guard onSection("sales") else { return .fail("the \(p) part left the Sales section") }
                     return health("company \(label) sales \(p)")
                 }
             }
@@ -80,7 +80,7 @@ extension FeatureToursTests {
                     guard find(wait: 4, { $0.id.hasPrefix("perk-") }) != nil else { return .fail("the Perks page did not open: \(signature().text)") }
                     let h: R = health("perks")
                     guard tapBack() else { return .fail("no Back on the Perks page") }
-                    return isSelected("company-tab-team") ? h : .fail("Back did not return to the Team section: \(signature().text)")
+                    return onSection("team") ? h : .fail("Back did not return to the Team section: \(signature().text)")
                 }
                 do {
                     step("sheets: the manager and prices sheets close when present") {
@@ -110,6 +110,10 @@ extension FeatureToursTests {
                 return homeVisible(4) ? .pass() : .fail("Back did not land on Home: \(signature().text)")
             }
         }
+    }
+
+    private func onSection(_ sec: String) -> Bool {
+        sec == "team" || sec == "sales" ? has("company-page-" + sec, wait: 3) : isSelected("company-tab-" + sec)
     }
 
     func swipeSheetDown(_ card: Hit) {
@@ -148,7 +152,7 @@ extension FeatureToursTests {
             guard openHiring() else { return .skip("no company / Team section / Hire button") }
             let h: R = health("hire workers")
             guard tapBack() else { return .fail("no Back on the hiring screen") }
-            return isSelected("company-tab-team") ? h : .fail("Back did not return to the Team section: \(signature().text)")
+            return onSection("team") ? h : .fail("Back did not return to the Team section: \(signature().text)")
         }
         step("hire: the Post the ad button is in view without scrolling") {
             guard openHiring() else { return .skip("hiring screen not reachable") }
@@ -213,22 +217,22 @@ extension FeatureToursTests {
             guard has("worker-discuss", wait: 3) else { return .fail("the worker profile did not open: \(signature().text)") }
             let h: R = health("worker profile")
             guard tapBack() else { return .fail("no Back on the worker profile") }
-            return isSelected("company-tab-team") ? h : .fail("Back did not return to the Team section: \(signature().text)")
+            return onSection("team") ? h : .fail("Back did not return to the Team section: \(signature().text)")
         }
     }
 
     private func openManage() -> Bool { openCompany("Caf") && tapID("company-tab-manage") }
 
     func testT13_SettingsCloseAndLocks() {
-        step("company: Settings opens from the header and Back keeps the section") {
-            guard openCompany("Caf"), tapID("company-tab-team") else { return .skip("no company / Team section") }
-            guard tapID("company-settings", wait: 3) else { return .fail("no company-settings button in the header") }
+        step("company: Settings opens from Manage and Back returns to Manage") {
+            guard openManage() else { return .skip("no company / Manage section") }
+            guard tapID("company-settings", wait: 3, search: true) else { return .fail("no company-settings tile on Manage") }
             guard find(wait: 4, { ["settings-close", "settings-closed", "settings-wind-up"] .contains($0.id) }) != nil else {
                 return .fail("the settings page did not open: \(signature().text)")
             }
             let h: R = health("company settings")
             guard tapBack() else { return .fail("no Back on Settings") }
-            return isSelected("company-tab-team") ? h : .fail("Back did not return to Team: \(signature().text)")
+            return isSelected("company-tab-manage") ? h : .fail("Back did not return to Manage: \(signature().text)")
         }
         step("company: Results does not hide the settings") {
             guard openCompany("Caf"), tapID("company-tab-results") else { return .skip("no company / Results section") }
@@ -239,7 +243,7 @@ extension FeatureToursTests {
             return has("company-close", wait: 2) ? .fail("Close company is still at the foot of Manage") : .pass()
         }
         step("settings: Close down for good asks for a hold and Cancel keeps the company") {
-            guard openCompany("Caf"), tapID("company-settings", wait: 3) else { return .skip("no company settings") }
+            guard openManage(), tapID("company-settings", wait: 3, search: true) else { return .skip("no company settings") }
             guard bringIn({ $0.id == "settings-wind-up" }, wait: 4) != nil, tapID("settings-wind-up"), bringIn({ $0.id == "company-close" }, wait: 4) != nil, tapID("company-close") else { return .fail("no Close down for good in Settings: \(signature().text)") }
             guard has("company-close-hold", wait: 3) else { return .fail("closing did not ask for a hold") }
             guard tapID("confirm-cancel", wait: 2) else { return .fail("no Cancel on the close sheet") }
@@ -393,7 +397,7 @@ extension FeatureToursTests {
             guard openCompany("Fact"), tapID("company-tab-sales"), tapPrefix("sales-item-") else { return .skip("no factory product to open") }
             guard has("item-price-all", wait: 4) else { return .fail("no price page: \(signature().text)") }
             guard tapBack() else { return .fail("no Back on the price page") }
-            return isSelected("company-tab-sales") ? .pass() : .fail("Back did not return to Sales: \(signature().text)")
+            return onSection("sales") ? .pass() : .fail("Back did not return to Sales: \(signature().text)")
         }
     }
 }

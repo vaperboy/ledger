@@ -17,6 +17,10 @@ private struct MBHeaderHelpKey: EnvironmentKey {
     static let defaultValue: MBHeaderHelp? = nil
 }
 
+private struct MBQuietHeaderKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 private struct MBTrailKey: EnvironmentKey {
     static let defaultValue: [String] = []
 }
@@ -34,6 +38,11 @@ private struct MBPhoneHomeKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    var mbQuietHeader: Bool {
+        get { self[MBQuietHeaderKey.self] }
+        set { self[MBQuietHeaderKey.self] = newValue }
+    }
+
     var mbHeaderHelp: MBHeaderHelp? {
         get { self[MBHeaderHelpKey.self] }
         set { self[MBHeaderHelpKey.self] = newValue }
@@ -138,10 +147,13 @@ struct MBHeaderTools: View {
     @Binding var feedback: FeedbackModel?
     @Environment(\.mbHeaderHelp) private var help
     @Environment(OnlineSession.self) private var online: OnlineSession?
+    @Environment(\.mbQuietHeader) private var quiet
     private let access = FeedbackAccess.shared
 
     var body: some View {
-        if let help {
+        if quiet {
+            EmptyView()
+        } else if let help {
             MBHeaderMenuButton(help: help, onFeedback: send)
         } else {
             FeedbackHeaderButton(place: place, model: $feedback)

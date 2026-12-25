@@ -17,6 +17,7 @@ enum StaffIssue {
         if m.int("warn") > 0 { out.append("\(m.int("warn")) warning\(m.int("warn") == 1 ? "" : "s")") }
         return out
     }
+    static func worried(issue: String?, mood: String) -> Bool { issue != nil || mood == "Unhappy" || mood == "Leaving" }
     static func firstProblem(_ m: StaffMember) -> String? { list(m).first { !$0.hasSuffix("warning") && !$0.hasSuffix("warnings") } }
 }
 
@@ -102,7 +103,7 @@ struct TeamWallSummary: ScreenSummary {
             return Face(id: m.id, name: name, firstName: name.split(separator: " ").first.map(String.init) ?? name, role: m.role,
                         roleName: profile?.roleName ?? roleLabel(m.role), face: person?.faceKey, mood: MoodScale.value(word),
                         moodWord: word, monthlyWage: m.monthlyWage, onNotice: m.noticeWeeks > 0, issue: issue,
-                        note: note(word: word, issue: issue, reason: profile?.moodBad.first), worried: issue != nil || word == "Unhappy" || word == "Leaving",
+                        note: note(word: word, issue: issue, reason: profile?.moodBad.first), worried: StaffIssue.worried(issue: issue, mood: word),
                         skill: profile.map { WorkerProfileSummary.skillText($0.skillStars) + " skill" } ?? "")
         }
         let ordered = faces.sorted { ($0.role, $0.name) < ($1.role, $1.name) }

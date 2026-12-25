@@ -46,7 +46,7 @@
 - "Would cost less" appears only for a seller that covers as much of the need and saves at least 1 a week.
 - While the server lacks warehouse renting, the renting part is hidden without a message: there is nothing the player can do.
 # Rule choices
-
+# Rule choices made without the owner
 
 ## 25 Dec: cities
 # Rule choices, 25 Dec, package cities
@@ -78,6 +78,7 @@
 - "The day before" is only the calendar day before; if that day was not reported, no comparison is shown.
 - The week headline names the company that lost or earned most in the last 7 days.
 - The season uses one word, "step", everywhere. The names "Battle Pass" (page) and "Season Pass" (product) are unchanged until the owner picks one.
+
 ## 25 Dec, package map-calm
 - **Where names, tags and marks live.** In one layer above the map tiles (`CityMapTagLayer`), fed by one plan (`CityMapContent.callouts`). Tiles are drawn at a rounded zoom and cannot know the selection, so sizes, limits and "only the selected place" could not be right there.
 - **Every threshold is in `CityMapCalm`.** Far is under zoom 0.55, close is from 1.5. The map opens at 1.0, so a new player sees streets and their own places, and no price tag.
@@ -163,4 +164,3 @@
 - What fits a plot is what the town allows there; size no longer refuses a kind. A building larger than its plot is built smaller (homes, materials, crew cost and upkeep by the same share).
 - A plot bought under the zone rules may hold a kind that would have needed dearer land: the zone rules decide, as they already do for collected money.
 - Paying for a building at once costs the price without the 4% of paying over time, with nothing owed afterwards.
-

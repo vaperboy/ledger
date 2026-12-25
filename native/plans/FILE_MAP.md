@@ -7,11 +7,11 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 81 (tabs 6, phone apps 11, systems 61, screens 3).
+- Features mapped: 83 (tabs 6, phone apps 11, systems 63, screens 3).
 - Features with no files: 2.
-- Files read: app 1025, engine 1064, tours 87, migrations 318, server functions 12, SQL tests 219.
-- Shared infrastructure files (design system, core, test kits; not a feature): 358.
-- Orphans (match no feature and no shared group): 0.
+- Files read: app 1028, engine 1065, tours 87, migrations 318, server functions 12, SQL tests 219.
+- Shared infrastructure files (design system, core, test kits; not a feature): 360.
+- Orphans (match no feature and no shared group): 1.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -46,6 +46,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Decisions, events, news | system | 3 | 35 | 2 | 0 |
 | Your own building floor by floor: each floor shop, office or flats; your business moves in and pays the building, players rent it through AirStay (deposit, three missed payments), town tenants, or empty; divide the street floor or join next door; rebuild bigger (8 weeks notice, 20 weeks plus 5 a floor); style of the country, architect styles from the company look | system | 2 | 2 | 7 | 0 |
 | Map: plots, construction, buildings, letting empty land | system | 1 | 56 | 3 | 0 |
+| Map: plots, construction, buildings, letting empty land | system | 1 | 56 | 3 | 0 |
+| Company page: Today (one sentence, one main button, last 7 days), Manage, Results, More (switch company, grow, settings, feedback) | system | 0 | 1 | 0 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
 | Building together: shopping centre with anchor, joint build (land, builder, lender), old landmarks, pop-up places | system | 1 | 6 | 0 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
@@ -403,6 +405,20 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Property/Resources/`: area.json, buildings.json, city.json, city_points.json, city_services.json, people.json
   - `E:Simulation/`: BuildDistricts, BuildEffects, BuildPlotActions, BuildProjectActions, BuildProjectRecords, BuildProjectsWeek, BuildReadModels, BuildReadOptions, BuildRefusal, BuildRules, BuildWeek, BuildWorth, BuildingHoldings, BuildingUseActions, BuildingsWeek
 - Server migrations: 0108_player_account_tables, 0131_server_holdings_and_account, 0419_agreed_prices_machine_models_backed_supply
+
+### Map: plots, construction, buildings, letting empty land (system)
+- Screens and app logic:
+  - `A:Features/Build/`: CitiesPage
+- Engine rules:
+  - `E:Property/`: BuildStages, Building, BuildingCondition, BuildingKind, BuildingSpec, BuildingUse, BuildingValuation, ConstructionCompletion, ConstructionPlan, ConstructionProject, ConstructionRules, District, GoodID+BuildingMaterials, Plot, PropertyEffect, PropertyLoanRule, PropertySize, PropertyTuning+Scaling, PropertyTuning, TownTenants
+  - `E:Property/City/`: CityGeography, CityHoldingRules, CityLayout, CityLocalRules, CityLots, CityMaker, CityNeighbourhood, CityOpening, CityPlace, CityPlanType, CityStreets, CityTuning, CityZones, ReachCircle, ReachDistance
+  - `E:Property/Resources/`: area.json, buildings.json, city.json, city_points.json, city_services.json, people.json
+  - `E:Simulation/`: BuildDistricts, BuildEffects, BuildPlotActions, BuildProjectActions, BuildProjectRecords, BuildProjectsWeek, BuildReadModels, BuildReadOptions, BuildRefusal, BuildRules, BuildWeek, BuildWorth, BuildingHoldings, BuildingUseActions, BuildingsWeek
+- Server migrations: 0108_player_account_tables, 0131_server_holdings_and_account, 0419_agreed_prices_machine_models_backed_supply
+
+### Company page: Today (one sentence, one main button, last 7 days), Manage, Results, More (switch company, grow, settings, feedback) (system)
+- Engine rules:
+  - `E:Simulation/`: CompanyTodayReads
 
 ### Factories, farms, production chains, stock, warehouse (system)
 - Screens and app logic:
@@ -792,7 +808,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Art/`: ArtLibrary, ArtLoader, ArtTone, BuildingArt, BuildingComposer, CosmeticArt, FaceSheet, ItemArt, MBArt, MBThumbnail, PlateInsets, ProductPicture, TileSet, TradeArt
   - `A:Design/Charts/`: MBBarSlots, MBDayBars, MBGlowChart, MBGlowLine, MBProgressBar, MBRingGauge, MBShareBar, MBSparkline
   - `A:Design/Chat/`: MBChatBubble, MBChatComposer, MBChatFiguresCard, MBChatMessage, MBChatOfferCard, MBChatThread, MBChatTyping, MBChatVoteCard, MBTalk, MBTalkArchive, MBTalkRouter, MBTalkSamples
-  - `A:Design/Components/`: BusinessHealthStyle, ClaimMoment, ClockLabels, CompanyCardFace, CompanyChrome, CompanyLook, CompanySign, FunderMedal, LogoTile, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFloorShadow, MBFounderCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBNetworkMap, MBNumbers, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBStoreKit, MBTabBar, MBTabHost, MBTabTravel, MBTicker, MBTradeHero, PersonCutout, PictureFill, PlayerCardFace, PriceCup, ProfileFront, SeasonColor, WrapRow
+  - `A:Design/Components/`: BusinessHealthStyle, ClaimMoment, ClockLabels, CompanyCardFace, CompanyChrome, CompanyLook, CompanySign, FunderMedal, LogoTile, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFloorShadow, MBFounderCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBMore, MBNetworkMap, MBNumbers, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBStoreKit, MBTabBar, MBTabHost, MBTabTravel, MBTicker, MBTradeHero, PersonCutout, PictureFill, PlayerCardFace, PriceCup, PriceSlip, ProfileFront, SeasonColor, WrapRow
   - `A:Design/Cosmetics/`: BackdropArt, FlairMark, RarityFrame
   - `A:Design/Events/`: MBAlarm, MBErrorSheet, MBEvent, MBEventCatalog, MBEventCenter, MBEventKit, MBEventRouter, MBMoment, MBMomentObject, MBToast
   - `A:Design/Events/Families/`: MBBoardEvents, MBBreakEvents, MBDealLostEvents, MBDealSignedEvents, MBDebtEvents, MBDecisionEvents, MBEconomyEvents, MBLawEvents, MBMoneyInEvents, MBMoneyOutEvents, MBPeopleJoinEvents, MBPeopleLeaveEvents, MBRewardEvents, MBRivalEvents, MBSeriousDecisionEvents, MBWeatherEvents
@@ -827,7 +843,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-- None.
+
+**App (1)**
+- `A:Features/Company/`: CompanyToday
 
 ## Duplicates and dead code
 

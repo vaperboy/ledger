@@ -384,11 +384,6 @@ The screens draw today's pictures. The first row is shown larger than 1.5 times 
 |---|---|---|---|
 | `art/cells/premises/<kind>-<size>.jpg` | The premises pictures of "Start a company", steps 1, 3 and 4 | 1170 x 660 | 640 x 360 pictures |
 | `art/cells/contracts/desk.jpg` | Wooden desk seen from above, under the contract of step 5 | 1170 x 2000 | The page colour |
-## Start a company
-The screens draw today's pictures. The first row is shown larger than 1.5 times its size on a phone.
-| File | Shows | Pixels | Drawn now |
-| `art/cells/premises/<kind>-<size>.jpg` | The premises pictures of "Start a company", steps 1, 3 and 4 | 1170 x 660 | 640 x 360 pictures |
-| `art/cells/contracts/desk.jpg` | Wooden desk seen from above, under the contract of step 5 | 1170 x 2000 | The page colour |
 ## Trade pictures with damaged cut-outs
 Seen on a coloured ground, 25 Dec. Files are in `native/App/Ledger/Resources/Content/art/`, 512 x 512, to be cut out again with real transparency (`trade.tutor.webp` is done).
 | File | Fault |

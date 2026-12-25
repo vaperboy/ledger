@@ -25,7 +25,7 @@ final class RouteHitTests: XCTestCase {
         let tools = try [source("Features/Company/CompanyDetailView.swift"),
                          source("Features/Settings/FeedbackEntry.swift")].joined()
         let icons = tools.components(separatedBy: "Button(icon: .").dropFirst().map { String($0.prefix { $0.isLetter }) }
-        XCTAssertEqual(icons.count, 5)
+        XCTAssertEqual(icons.count, 3)
         XCTAssertEqual(Set(icons).count, icons.count, "\(icons)")
     }
 
