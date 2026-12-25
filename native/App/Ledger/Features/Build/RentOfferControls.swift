@@ -3,6 +3,7 @@ import Simulation
 
 struct GuestOutlookLine: View {
     var outlook: GuestOutlook
+    var chance: Int? = nil
 
     private var tint: Color {
         switch outlook {
@@ -13,12 +14,29 @@ struct GuestOutlookLine: View {
         }
     }
 
-    var body: some View {
-        Text(outlook.words)
-            .mbFace(13, 700, tint)
+    private var chanceWord: String {
+        let found: Int = chance ?? 0
+        return found >= 7 ? "Good chance" : found >= 4 ? "Fair chance" : "Small chance"
+    }
+
+    @ViewBuilder var body: some View {
+        if let chance, outlook != .never {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text("\(chanceWord): \(chance) of 10").mbText(.name, color: tint)
+                Text("that someone rents it within 2 weeks").mbText(.caption, color: tint)
+            }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .mbWell()
+            .accessibilityElement(children: .combine)
             .accessibilityIdentifier("rent-outlook")
+        } else {
+            Text(outlook.words)
+                .mbFace(13, 700, tint)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("rent-outlook")
+        }
     }
 }
 

@@ -545,6 +545,22 @@ struct CityMapPainter {
             if pin.kind == .home || pin.kind == .business { bubble(pin, unit: unit, context) }
             else if !pin.text.isEmpty { pill(pin, unit: unit, context) }
         }
+        if scene.layer == .traffic {
+            for line in scene.traffic where line.level == 2 && wide.contains(line.road.bend) { jamPill(line.road.bend, unit: unit, context) }
+        }
+    }
+
+    private func jamPill(_ at: CGPoint, unit: CGFloat, _ context: CGContext) {
+        let attributes: [NSAttributedString.Key: Any] = [.font: CityMapType.font(size: 13 * unit, weight: 800), .foregroundColor: UIColor(cgColor: CityMapTones.colour(CityMapTones.stop))]
+        let string = NSAttributedString(string: "\u{26A0}\u{FE0E} Jam", attributes: attributes)
+        let extent: CGSize = string.size()
+        let box = CGRect(x: at.x - extent.width / 2 - 10 * unit, y: at.y - 30 * unit, width: extent.width + 20 * unit, height: 27 * unit)
+        context.setFillColor(CityMapTones.colour(CityMapTones.paper))
+        context.addPath(CGPath(roundedRect: box, cornerWidth: box.height / 2, cornerHeight: box.height / 2, transform: nil))
+        context.fillPath()
+        UIGraphicsPushContext(context)
+        string.draw(at: CGPoint(x: box.midX - extent.width / 2, y: box.midY - extent.height / 2))
+        UIGraphicsPopContext()
     }
 
     private func pill(_ pin: CityMapPin, unit: CGFloat, _ context: CGContext) {

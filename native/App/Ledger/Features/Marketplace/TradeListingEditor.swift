@@ -143,14 +143,16 @@ struct TradeListingEditor: View {
                 MBSlider(value: Binding(get: { each }, set: { (v: Double) in price = min(max((v * 100).rounded() / 100, range.lowerBound), range.upperBound) }), range: range,
                          step: max(0.01, (range.upperBound - range.lowerBound) / 200), marks: [], label: spec.isRent ? "Monthly rent" : "Asking price")
                     .accessibilityIdentifier("trade-price")
-                if case .business = target {
-                    HStack {
-                        Text("Sells fast").mbText(.micro, color: MB.inkSoft)
-                        Spacer(minLength: MB.Space.s)
-                        Text("Waits long").mbText(.micro, color: MB.inkSoft)
-                    }
+                HStack {
+                    Text(isBusiness ? "Sells fast" : store.unitPrice(range.lowerBound)).mbText(.micro, color: MB.inkSoft)
+                    Spacer(minLength: MB.Space.s)
+                    Text(isBusiness ? "Waits long" : store.unitPrice(range.upperBound)).mbText(.micro, color: MB.inkSoft)
                 }
-                if case .place(let ref) = target, let rule = store.engine?.guestRent(building: ref) { GuestOutlookLine(outlook: rule.outlook(each)) }
+                if case .place(let ref) = target, let rule = store.engine?.guestRent(building: ref) {
+                    GuestOutlookLine(outlook: rule.outlook(each), chance: rule.chanceOfTen(each, weeks: 2))
+                    Text("The slider stops at \(store.unitPrice(range.upperBound)). Nobody here would pay more.").mbText(.caption, color: MB.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 HStack(spacing: MB.Space.s) {
                     MBChip(title: "Market price", isSelected: abs(each - spec.band.referencePrice) < 0.005) { price = min(max(spec.band.referencePrice, range.lowerBound), range.upperBound) }
                         .accessibilityIdentifier("trade-price-market")
@@ -176,6 +178,11 @@ struct TradeListingEditor: View {
                 .disabled(spec.block != nil || sending)
                 .accessibilityIdentifier("trade-list")
         }
+    }
+
+    private var isBusiness: Bool {
+        if case .business = target { return true }
+        return false
     }
 
     private var hasMarketStrip: Bool {
