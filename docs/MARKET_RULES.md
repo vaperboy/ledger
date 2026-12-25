@@ -49,8 +49,11 @@ Zero supply gives the top of the range. Zero demand gives the bottom.
 - What the seller keeps per unit: the other country's market price, times its exchange rate over the home one, minus freight (volume x rate by distance, plus 2% handling) and customs duty (raw 5%, processed 4%, finished 8%; a quarter of that inside the same region).
 - The units count as supply in the country where they land, so the price there falls like any local supply. One account can take at most one player share of a country's weekly trade in a good.
 - A good cannot be sent back to the country it came from within the same week.
-- The server holds the prices, freight, duty and the cap; the sale is booked in the game at those figures and reported to the server.
-- One table of freight and duty in the game and on the server. Imports still use the import markup, not this table.
+- The server decides the money. The game asks to sell; the server takes the goods it holds for the player, caps the units, prices them at its own quote, pays the wallet and answers. The game books exactly that answer; a refused line gives no money. A repeated request is answered again, not paid again.
+- Without the server goods sell in the home market only.
+- Paid at once. The quoted days are not waited for yet.
+- Home comes first for automatic selling: what the home market does not take this week is offered abroad at the next price sync.
+- One table of freight and duty in the game and on the server. Buying goods from a seller in another country pays the same freight and duty. The wholesale import keeps its import markup.
 
 ## Open points
 - Small countries buy little. Norway takes about 11 timber a week and one sawmill line makes 15; it takes 4 steel and one furnace line makes 8; 244 furniture against 280 from one workshop line; 1 car against 2. Trade between countries is the outlet: see below. There is no floor buyer.
