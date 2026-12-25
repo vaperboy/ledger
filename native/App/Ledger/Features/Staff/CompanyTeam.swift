@@ -94,23 +94,6 @@ struct CompanyTeam: View {
     }
 }
 
-struct WorkerProfilePage: View {
-    var worker: WorkerPopupRef
-    var companyName: String
-    @State private var step = WorkerProfileSheet.Step.profile
-
-    var body: some View {
-        MBScroll(lazy: false) {
-            WorkerProfileSheet(companyID: worker.companyID, employeeID: worker.id, step: $step)
-                .padding(.bottom, MB.Space.xl)
-        }
-        .mbScreen(title: step.title ?? worker.name, subtitle: step.title == nil ? companyName : worker.name)
-        .mbBack(step == .profile ? nil : { step = .profile })
-        .swipeBackEnabled(canStep: { step != .profile }, step: { step = .profile })
-        .modifier(CompanyColours(companyID: worker.companyID))
-    }
-}
-
 struct TeamNeedSummary: ScreenSummary {
     struct Role: Equatable, Sendable, Identifiable {
         var id: String

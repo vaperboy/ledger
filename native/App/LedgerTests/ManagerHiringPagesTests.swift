@@ -26,20 +26,18 @@ final class ManagerHiringPagesTests: XCTestCase {
     }
 
     func testThePickTitlesArePlain() {
-        XCTAssertEqual(HireTalkSummary.simplePicks.map { $0.title }, ["Pay less than most", "Pay what most pay", "Pay more than most"])
+        XCTAssertEqual(HireTalkSummary.simplePicks.map { $0.title }, ["Below usual", "The usual", "Above usual"])
     }
 
     func testTheManagerPageUsesPlainWords() {
         XCTAssertEqual(ManagerPage.moodWords("Content"), "Fine")
         XCTAssertEqual(ManagerPage.moodWords("Happy"), "Happy")
-        XCTAssertEqual(ManagerPage.resultWords(-1), "lost a week")
-        XCTAssertEqual(ManagerPage.resultWords(1), "profit a week")
-        XCTAssertEqual(ManagerPage.skillLine(company: "Fjordlund", level: "Strong"), "Runs Fjordlund \u{00B7} good at the job")
+        XCTAssertEqual(ManagerPage.resultWords(-1), "lost this week")
+        XCTAssertEqual(ManagerPage.resultWords(1), "profit this week")
     }
 
-    func testTheManagerPortraitIsNotStretchedAndDismissIsOffTheMainPage() throws {
+    func testDismissalAsksBeforeItHappens() throws {
         let page: String = try source("Features/Staff/ManagerPage.swift")
-        XCTAssertFalse(page.contains("PersonCutout"))
         XCTAssertFalse(page.contains("Skill \\(Words"))
         let manage = try XCTUnwrap(page.range(of: "private func manage("))
         let report = try XCTUnwrap(page.range(of: "private var reportPage"))

@@ -66,7 +66,7 @@ final class TeamPagesTests: XCTestCase {
         XCTAssertEqual(WorkerProfileSummary.moodReason(word: "Unhappy", reason: "tired"), "Tired")
         XCTAssertNil(WorkerProfileSummary.moodReason(word: "Happy", reason: "tired"))
         XCTAssertEqual(WorkerProfileSummary.moodHeading("Unhappy"), "Why they are unhappy")
-        XCTAssertEqual(WorkerProfileSheet.Step.course.title, "Send on a course")
+        XCTAssertEqual(WorkerProfileSheet.Step.course.title, "Course or extra duty")
         XCTAssertNil(WorkerProfileSheet.Step.profile.title)
     }
 
