@@ -1,14 +1,27 @@
 # Mac test runs
 
-## Build 76 candidate 9f51607cf
+## A new player CAN reach the first Home (the tour was wrong, not the game)
 
-- Compile: **9f51607cf does not compile as it is.** `native/App/Ledger/Features/Build/SupplyContractPage.swift:80` `cannot find 'Figures' in scope`. One line added: `import Countries` at the top of that file. With it the app and both test targets build. Everything below is 9f51607cf plus that line (commit "Candidate 9f51607cf: import for SupplyContractPage").
+- Stopped at: founding, step 5 of 5 "Sign". The button stayed "Sign above first".
+- Why: the test helper `signFounding()` drew on the signature box without scrolling to it. The box is below the first screen on a 6.3 inch phone; XCUI reported it "hittable" anyway, so the stroke landed outside the visible page.
+- Proof: with the helper scrolling until the box is clear of the bottom bar, the same walk on an erased simulator founds the cafe and reaches Home (pictures A12, A13). Tree `9f51607cf` + the `import Countries` line (already on newer heads) with `OnlineConfig.useServer = false` (stand-in server, nothing touches the live one).
+- Fixed in `LedgerUITests/LoopTourKit.swift`, committed here. A person has to scroll to sign; the yellow "Scroll down." coach line says so.
+- Still skipped after Home in the same walk (under study with the pictures): tutorial price, hire, equipment, suppliers.
+- Also seen: founding, face step, hair tab is 3 pt wider than the phone on each side (Back, STYLE, the swatches and Next run from -3 to 405 on a 402 wide screen).
 
-## Status, 25 Dec, about 11:00 (Mac clock)
+## Engine suite on `1269ab0b0` (group b): 3,975 tests ran, 42 skipped, 7 red, 6 classes cut off at 15 minutes
 
-- Engine suite on `1269ab0b0`: running, one process per test class, three at a time (both "one process per test" and "one process for all" were too slow: tests slow down on state left by earlier ones). Group (b) follows.
-- Group (a) on `1269ab0b0` (finished earlier): 205 tests, 1 red (`LateGameBalanceTests`, corrected in `17db01ebb`), no crashes.
-- App test targets: `build-for-testing` of `next-build` + `mac-map` + `mac-films` **succeeds, unit and UI test targets included**, after two fixes in the app itself. No test file needed a change. Unit tests finished: 6 red, listed below.
+| Class | Test | Reason from the log | Group |
+|---|---|---|---|
+| DayLoopTests | testTheBestMoveByExpectationEarnsMoreThanTheWorstOverManyDays | top -63 is not greater than bottom 511 | balance |
+| FailureAndGrowthTests | testCarelessPlayEndsInBankruptcyWhenTheAccountGoesRed | LT taxIgnored: no bankruptcy within 5 weeks of the account going red | balance |
+| ScenarioTests | testFranchisorGetsUnitsAndRoyalties | no applicant signed within three years | balance |
+| StoreForecastTests | testTheForecastStaysWithinTheBandOfTheRealYear | kiosk 7 oslo/4: -583,179 against -1,386,985, band 379,601 | setup |
+| MoneyLiteralLintTests | testNoUnscaledMoneyLiteralsInTheEngine | `BoardQuestions.swift:15` 1_000, `:16` 2_000 (money, to scale); `GroupYearGoals.swift:86` "2009" is the thin space `\u{2009}`, not money | lint |
+| GoldenSaveGeneratorTests | testTheCurrentFormatGoldenSaveIsWhatTheGeneratorWrites | saved golden file differs from the generator | golden save, last |
+| LateGameBalanceTests | testNewPlayerRulesNeverCostAndStopAfterSixtyDays | 60,300 < 62,847: the old test, already corrected in `17db01ebb` | done |
+
+Cut off at 900 s with three classes at a time (not known red or green, rerunning one at a time with an hour each): BalanceGuardCityTradesTests, BalanceGuardTests, CityInsightTests, PlaytestTests, StartChoicesTests. PriceCeilingTests too; CI leaves it out, so it is not rerun. BalanceProbe not run.
 
 ## App unit tests: 1,049 run, 6 tests red (87 failed assertions), no crash, 24 min
 
