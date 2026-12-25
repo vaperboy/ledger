@@ -146,7 +146,7 @@ struct PlotMorePage: View {
             if let reputation = store.engine?.state.areaReputationRead(cityID: spot.key.cityID, countryCode: spot.key.countryCode) {
                 CityReputationRows(read: reputation)
             }
-            FundingPlaceSection(countryCode: spot.key.countryCode, cityID: spot.key.cityID, placeID: spot.placeID, emptyPlot: plot.projectID == nil, mine: true)
+            FundingPlaceSection(countryCode: spot.key.countryCode, cityID: spot.key.cityID, placeID: spot.placeID, emptyPlot: CityPlaceWords.offersFunding(mine: true, floorM2: 0, ownLand: place.holder?.tenure == .own && place.holder?.companyKey == nil, building: plot.projectID != nil), mine: true)
             CityNeighbourActions(town: spot.key, place: place)
         }
     }

@@ -1622,3 +1622,8 @@ Branch claude/w-q-firsthour (engine tests run on Linux, app not compiled, app an
 - 11 The price page of an item opens with its name, picture and figures; only the crowd curve comes after.
 - 12 A perk nobody gets yet says when it starts to matter and what each person costs.
 - 25 Dec 2026, claude/w-f-tutorial (not compiled on a Mac): the first company picks its place on the city map (own page, "Show as a list", back to founding with monthly cost and what is paid at signing; guests too). Fixed: choosing Buy at founding disabled "Take this place". Not done: a signed-in player's founding place is not claimed on the city server.
+
+## 25 Dec: approved mockups, places, cities, homes and people (branch claude/w-m-places, app not compiled, in no build)
+- D115: the approved pages for your plot, about this plot, a rented place, no place yet, cities, the home card, who lives here and one person are built. Details and what differs: `docs/built/places.md`.
+- Owner, "Only buy": a whole house from the city has no rent button.
+- A home says the same words on the map card, the map list, the place page and who lives here.
