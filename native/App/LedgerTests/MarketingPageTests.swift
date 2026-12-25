@@ -52,7 +52,7 @@ final class MarketingPageTests: XCTestCase {
     func testStoppingOneAdAsksFirst() throws {
         let page: String = try source("Features/Marketing/MarketingPage.swift")
         XCTAssertFalse(page.contains("Button(\"Stop\") { stopChannel(r) }"))
-        let ask: String = try XCTUnwrap(page.components(separatedBy: "private func askToStop(").last?.components(separatedBy: "private func stopChannel(").first)
+        let ask: String = try XCTUnwrap(page.components(separatedBy: "private func askStop(").last?.components(separatedBy: "private func stopChannel(").first)
         XCTAssertTrue(ask.contains("PendingAction("))
         XCTAssertTrue(ask.contains("stopChannel(r)"))
     }
