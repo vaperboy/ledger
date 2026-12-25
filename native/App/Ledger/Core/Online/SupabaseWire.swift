@@ -180,7 +180,7 @@ enum SupabaseWire {
         case "link_account": return .linkAccount
         case "apple_required": return .appleRequired
         case "attest_required", "attest_unknown_key", "attest_replay": return .deviceNotVerified
-        case "apple_taken": return .rejected("That Apple ID already has a Ledger account. Sign in with it instead.")
+        case "apple_taken": return .rejected("That Apple ID already has a Magnate account. Sign in with it instead.")
         case "attest_device_full": return .rejected("Two accounts already use this iPhone.")
         case "attest_keys_full": return .rejected("This account has verified too many devices.")
         case "attest_challenge", "attest_known": return .rejected("Device check did not finish. Try again.")
@@ -279,7 +279,7 @@ enum SupabaseWire {
             return mine ? .rejected("This \(provider.title) account is already linked to you.") : .identityTaken(provider)
         }
         if code == "email_exists" || lower.contains("email address has already been registered") {
-            return .rejected("Another Ledger account already uses the email of this \(provider.title) account. Sign in the way you did before.")
+            return .rejected("Another Magnate account already uses the email of this \(provider.title) account. Sign in the way you did before.")
         }
         if code == "manual_linking_disabled" || lower.contains("manual linking") {
             return .rejected("Linking accounts is not switched on for the server yet.")

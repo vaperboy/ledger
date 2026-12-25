@@ -197,7 +197,7 @@ struct AccountChoiceHost: ViewModifier {
 
     private var title: String {
         switch online.accountChoice {
-        case .confirmSignIn(let provider)?: return "This \(provider.title) account already has a Ledger account"
+        case .confirmSignIn(let provider)?: return "This \(provider.title) account already has a Magnate account"
         case .chooseGame(let offer)?: return "Switch to " + (offer.name.map { "\($0)'s account" } ?? "your account") + "?"
         case nil: return ""
         }

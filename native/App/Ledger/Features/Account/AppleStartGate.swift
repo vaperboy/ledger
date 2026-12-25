@@ -16,7 +16,7 @@ struct AppleStartGate: View {
                     .accessibilityHidden(true)
                 Text("Sign in to play").mbText(.momentTitle, color: MB.ink)
                     .accessibilityAddTraits(.isHeader)
-                Text("Ledger is played online. One Apple ID is one account, and your game is kept on it.")
+                Text("Magnate is played online. One Apple ID is one account, and your game is kept on it.")
                     .mbText(.body, color: MB.inkSoft)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, MB.Space.xl)

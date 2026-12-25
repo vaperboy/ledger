@@ -140,7 +140,7 @@ begin
   perform public.submit_feedback('bug', E'Crash on the market screen @everyone\n`code`', null, 'iPhone 14', '26.1', '52 (1.0)');
   select * into logged from public.net_log;
   if (select count(*) from public.net_log) <> 1 or logged.url <> 'https://discord.invalid/api/webhooks/1/abc' then raise exception 'ping not sent once: %', to_jsonb(logged); end if;
-  if logged.body ->> 'content' not like 'New Ledger feedback (bug) from Quin Quick, build 52 (1.0):%Crash on the market screen%' then raise exception 'ping text wrong: %', logged.body; end if;
+  if logged.body ->> 'content' not like 'New Magnate feedback (bug) from Quin Quick, build 52 (1.0):%Crash on the market screen%' then raise exception 'ping text wrong: %', logged.body; end if;
   if logged.body ->> 'content' like '%`%' or logged.body -> 'allowed_mentions' -> 'parse' <> '[]'::jsonb then raise exception 'ping not safe: %', logged.body; end if;
 end $$;
 
@@ -174,7 +174,7 @@ begin
   perform pg_temp.as_user(p);
   notices := public.take_grant_notices();
   if jsonb_array_length(notices) <> 1 or (notices -> 0 ->> 'gold')::int <> 500 or notices -> 0 ->> 'item' <> 'gold.flair.tester'
-     or notices -> 0 ->> 'note' not like 'Thanks for helping build Ledger%' or char_length(notices -> 0 ->> 'note') > 120 then
+     or notices -> 0 ->> 'note' not like 'Thanks for helping build Magnate%' or char_length(notices -> 0 ->> 'note') > 120 then
     raise exception 'thank-you notice wrong: %', notices;
   end if;
   if public.take_grant_notices() <> '[]'::jsonb then raise exception 'the notice came twice'; end if;

@@ -250,11 +250,11 @@ struct StartView: View {
                 .trim(from: 0, to: drawn)
                 .stroke(MB.brassHi, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                 .frame(width: size, height: size)
-            Text("Ledger").mbText(.momentTitle, color: MB.ink)
+            Text(GameName.shown).mbText(.momentTitle, color: MB.ink)
         }
         .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.height } action: { (h: CGFloat) in if !settled { logoHeight = h } }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(settled ? "Ledger" : "Loading your game")
+        .accessibilityLabel(settled ? GameName.shown : "Loading your game")
         .accessibilityAddTraits(.isHeader)
     }
 

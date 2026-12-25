@@ -56,7 +56,7 @@ enum InviteLink {
         return comps.url
     }
 
-    static func message(link: URL) -> String { "Add me as a friend in Ledger: \(link.absoluteString)" }
+    static func message(link: URL) -> String { "Add me as a friend in Magnate: \(link.absoluteString)" }
 
     static func code(from url: URL) -> String? {
         if url.scheme == scheme, url.host == codeHost { return normalised(url.lastPathComponent) }
