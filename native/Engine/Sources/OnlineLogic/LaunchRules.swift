@@ -42,7 +42,16 @@ public enum StartSurface: Equatable, Sendable { case blocked, loading, title, me
 
 public enum StartEvent: Equatable, Sendable { case continued, deepLink, newGame, noSavedGame, returnedFromBackground, asked }
 
+public enum NewGameStep: Equatable, Sendable { case terms, signIn, founder }
+
 public enum StartRule {
+    public static func newGameStep(termsAccepted: Bool, mustSignIn: Bool) -> NewGameStep {
+        if !termsAccepted { return .terms }
+        return mustSignIn ? .signIn : .founder
+    }
+
+    public static func showsSignInGate(mustSignIn: Bool, surface: StartSurface) -> Bool { mustSignIn && surface == .game }
+
     public static func opensAtLaunch(testLaunch: Bool, asked: Bool) -> Bool { asked || !testLaunch }
 
     public static func menuOpen(_ open: Bool, after event: StartEvent) -> Bool {

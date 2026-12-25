@@ -25,6 +25,7 @@ struct NewPlayerHeadStart: View {
         .task {
             if let service = online?.service { server = try? await service.newPlayerState() }
         }
+        .closesOnRetap(of: .build) { opened = false }
     }
 
     private var banner: some View {

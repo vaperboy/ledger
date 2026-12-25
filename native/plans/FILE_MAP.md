@@ -9,8 +9,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 81 (tabs 6, phone apps 11, systems 61, screens 3).
 - Features with no files: 2.
-- Files read: app 1002, engine 1048, tours 86, migrations 315, server functions 12, SQL tests 217.
-- Shared infrastructure files (design system, core, test kits; not a feature): 352.
+- Files read: app 1003, engine 1048, tours 86, migrations 315, server functions 12, SQL tests 217.
+- Shared infrastructure files (design system, core, test kits; not a feature): 353.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
@@ -799,7 +799,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Identity/`: CompanyBanner, CompanyCrest, CompanyIdentity, CompanyStanding, PlayerBadgeLine, PlayerIdentity, PlayerRow, PosterColours, SenderMark
   - `A:Design/Look/`: LookPage, PlayerLook, TradeTint, WorthCard
   - `A:Design/Motion/`: MBAmbient, MBAnimations, MBCardIn, MBCountUp, MBDayTurn, MBLetterSet, MBLivePulse, MBMotion, MBRewardFlight, MBRollingFigure, MBSkySweep
-  - `A:Design/Navigation/`: MBInputGate, NavigationHomes, NavigationRoutes, PageChrome, SwipeBack
+  - `A:Design/Navigation/`: MBInputGate, NavigationHomes, NavigationRoutes, PageChrome, SwipeBack, TabRetap
   - `A:Design/Sound/`: MBSound, MBSoundCue
   - `A:Design/Surfaces/`: MBBackgroundDim, MBBankSurface, MBButtonGlass, MBCardGlass, MBCardSurface, MBChromeFrost, MBDockBackdrop, MBFeatureCard, MBGlass, MBGlassCard, MBGlassPanel, MBGlassTintTable, MBGoldDust, MBGround, MBHairline, MBLandSurfaces, MBLift, MBLiquidGlass, MBPaper, MBPictureBand, MBPopupCard, MBRays, MBTextScrim
   - `A:Design/Talk/`: TalkControls, TalkHeader, TalkModel, TalkReply, TalkScreen, TalkTray

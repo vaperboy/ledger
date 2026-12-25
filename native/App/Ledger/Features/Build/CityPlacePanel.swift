@@ -258,6 +258,7 @@ struct CityPlaceScreen: View {
         }
         .task { await CityShared.shared.load(key) }
         .navigationDestination(item: $renovating) { (id: String) in HomeFlipPage(flipID: id, country: countryCode) }
+        .closesOnRetap(of: .build) { renovating = nil }
     }
 
     private func isCityLand(_ place: CityPlaceRead) -> Bool {
