@@ -177,3 +177,13 @@ Walked so far: first launch and founding (cafe), Home (top), company pages, Home
 | Store | tab | - | ok; open-box button looks ready at 260 gold with 16 |
 | Group (locked) | tab | - | ok |
 | Day reports 4-10 | Next day | - | fault 15, 16 |
+
+## Batch 39
+
+Build: origin/claude/mac-fixes **28b0cc7e3**, iPhone 17e simulator, `-showcase`. It builds with `CODE_SIGNING_ALLOWED=NO` (the CI flag). With signing on, my local build fails at CodeSign on the `LedgerEngine_*.bundle` resource bundles.
+
+**The walk on this build is not done yet.** Checked so far: Play, terms, face, name, country. Then the Mac became overloaded (load average over 500, four simulators booted), so I shut mine down and am waiting.
+
+To check, not yet confirmed as a fault: after founder setup the app sat on the loading screen at 100% CPU, twice. A sample of the main thread showed it in `CoachAnchorKey.reduce` (`Core/Coach/TutorialTours.swift:18`) from `MBTabBar.body` (`Design/Components/MBTabBar.swift:108`), and batch 39 changed `MBTabBar.swift`. The load on the Mac may explain the slowness, so I will repeat it on a quiet machine before calling it a fault.
+
+The 11 old faults: none re-checked on this build yet.
