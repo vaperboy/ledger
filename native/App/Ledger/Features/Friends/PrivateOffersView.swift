@@ -91,7 +91,7 @@ struct MakeOfferSheet: View {
 enum PrivateOfferWords {
     static func daysLeft(_ days: Int) -> String {
         if days <= 0 { return "Ends today" }
-        return days == 1 ? "1 real day left" : "\(days) real days left"
+        return RealTimeWords.daysLeft(days)
     }
 
     static func headline(waiting: Int, count: Int) -> String {

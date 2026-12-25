@@ -25,14 +25,32 @@ final class HomeInboxFaultTests: XCTestCase {
         return e
     }
 
-    func testTheHomeHeaderHoldsOnlyTheProfileTheLookAndTheBell() throws {
+    func testEveryHomeFeatureHasOneWayIn() throws {
+        let cards = try source("Features/Home/HomeCards.swift")
+        let today = try source("Features/Home/HomeToday.swift")
+        let card = try source("Design/Look/HomeBankCard.swift")
+        XCTAssertFalse(card.contains("Button("))
+        XCTAssertFalse(cards.contains("home-all-apps"))
+        XCTAssertEqual(cards.components(separatedBy: "openApp(.bank)").count, 2)
+        XCTAssertEqual(cards.components(separatedBy: "request: .stats").count, 2)
+        XCTAssertEqual(cards.components(separatedBy: "push(.customise)").count, 2)
+        XCTAssertFalse(today.contains("openApp(.bank)"))
+        XCTAssertFalse(today.contains("request: .stats"))
+    }
+
+    func testTheNetWorthLineSaysMoreOrLess() {
+        XCTAssertEqual(ChangeWords.worth("48 100 kr", amount: 48_100, days: 30), "48 100 kr more than a month ago")
+        XCTAssertEqual(ChangeWords.worth("5 kr", amount: -5, days: 1), "5 kr less than yesterday")
+    }
+
+    func testTheHomeHeaderHoldsTheProfileGoldLookAndBell() throws {
         let bar = try part(source("Features/Home/HomeCards.swift"), from: "struct HomeTopBar", to: "struct HomeShortcuts")
         XCTAssertFalse(bar.contains("FeedbackHeaderButton"))
-        XCTAssertFalse(bar.contains("home-look"))
+        XCTAssertTrue(bar.contains("home-look"))
         XCTAssertTrue(bar.contains("home-gold"))
         XCTAssertTrue(bar.contains("home-bell"))
-        let more = try part(source("Features/Home/HomeCards.swift"), from: "struct HomeShortcuts", to: "struct HomeCompanyTile")
-        for id in ["home-look", "home-records", "home-feedback", "home-all-apps"] { XCTAssertTrue(more.contains(id), id) }
+        let more = try part(source("Features/Home/HomeCards.swift"), from: "struct HomeShortcuts", to: "struct HomeProfitRow")
+        for id in ["home-records", "home-feedback"] { XCTAssertTrue(more.contains(id), id) }
     }
 
     func testTheHeaderDateIsShort() throws {
@@ -142,7 +160,7 @@ final class HomeInboxFaultTests: XCTestCase {
         XCTAssertTrue(try source("Features/Home/HomeFirstSteps.swift").contains(".frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)"))
         XCTAssertTrue(try source("Features/Goals/MissionsPage.swift").contains("centre: \"\\(info.level)\""))
         XCTAssertTrue(try source("Design/Components/MBRow.swift").contains("leadingSize.width"))
-        XCTAssertTrue(try source("Design/Look/WorthCard.swift").contains("type.isAccessibilitySize"))
+        XCTAssertTrue(try source("Design/Look/HomeBankCard.swift").contains("type.isAccessibilitySize"))
     }
 
     func testHomeSaysWhatToOrderAndWhen() {
@@ -243,6 +261,7 @@ final class HomeInboxFaultTests: XCTestCase {
         let header = try source("Features/Inbox/InboxHeader.swift")
         XCTAssertTrue(header.contains("proxy.scrollTo(selected)"))
         XCTAssertTrue(header.contains("InboxOverviewLine(headline: headline"))
+        XCTAssertTrue(header.contains(".mbText(.screenTitle)"))
         let chip = try part(header, from: "struct InboxChip", to: "struct InboxChipFill")
         XCTAssertTrue(chip.contains(".mbText(.buttonS"))
     }

@@ -59,7 +59,7 @@ extension LivingWorld {
             for (h, n) in spread(r.units, w).enumerated() { sums[h] += Double(n) }
         }
         let tradingDays = Double(max(1, shape.filter { $0 > 0 }.count))
-        let shifts = shifts(s, co, p, tradingDays: tradingDays)
+        let shifts = covered(shifts(s, co, p, tradingDays: tradingDays), co, p)
         return CustomerHours(openFrom: p.from, openTo: p.to, daysAgo: now - last.stamp, lastDay: spread(last.units, w), average: sums.map { $0 / Double(rows.count) },
                              daysAveraged: rows.count, served: last.units, turnedAway: last.away, soldOut: last.soldOut, theyWait: DailyTrade.keepShare(bd, shape) > 0,
                              staffByHour: covered(shifts.byHour, total: shifts.total, co, p), staffTotal: shifts.total)
@@ -70,5 +70,16 @@ extension LivingWorld {
         var out = byHour
         for h in max(0, p.from)..<min(24, max(p.from, p.to)) where out[h] == 0 { out[h] = 1 }
         return out
+    }
+
+    private static func covered(_ crew: (byHour: [Int], total: Int), _ co: Company, _ p: Profile) -> (byHour: [Int], total: Int) {
+        guard co.managerID != nil || co.ownerHours > 0 else { return crew }
+        var byHour = crew.byHour
+        var filled = false
+        for h in p.from..<p.to where h >= 0 && h < 24 && byHour[h] == 0 {
+            byHour[h] = 1
+            filled = true
+        }
+        return (byHour, filled ? max(1, crew.total) : crew.total)
     }
 }

@@ -435,7 +435,7 @@ struct MessageDetail: View {
     static func dueWords(_ days: Int) -> String {
         if days < 0 { return "Late" }
         if days == 0 { return "Due today" }
-        return days == 1 ? "1 day left" : "\(days) days left"
+        return GameDaysWords.left(days)
     }
 
     private func figure(_ label: String, _ value: String) -> some View {

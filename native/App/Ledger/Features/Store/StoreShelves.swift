@@ -44,37 +44,43 @@ struct StoreItemTile: View {
     var tint: Color? = nil
     var mark: String = ""
     var caption: String = ""
-    var action: () -> Void
+    var action: (() -> Void)?
 
     private var glowColor: Color { tint ?? rarity.vivid.opacity(0.7) }
 
-    var body: some View {
-        Button { MBHaptics.play(.tick); action() } label: {
-            VStack(spacing: 0) {
-                ZStack {
-                    RadialGradient(colors: [glowColor, MBStoreTone.shelf], center: UnitPoint(x: 0.5, y: 0.38), startRadius: 0, endRadius: 120)
-                    StoreTileArt(reward: reward)
-                }
-                .frame(maxWidth: .infinity)
-                .frame(height: 150)
-                .clipped()
-                .overlay(alignment: .topLeading) {
-                    if !mark.isEmpty { StoreLimitedMark(text: mark).padding(MB.Space.xs) }
-                }
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text(reward.title).storeText(.note).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
-                    if !caption.isEmpty { Text(caption).storeText(.note, MBStoreTone.faint).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true) }
-                    prices
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(MB.Space.s)
-            }
-            .storeTile()
+    @ViewBuilder var body: some View {
+        if let action {
+            Button { MBHaptics.play(.tick); action() } label: { face }
+                .buttonStyle(MBPressStyle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spoken)
+                .accessibilityAddTraits(.isButton)
+        } else {
+            face
         }
-        .buttonStyle(MBPressStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spoken)
-        .accessibilityAddTraits(.isButton)
+    }
+
+    private var face: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                RadialGradient(colors: [glowColor, MBStoreTone.shelf], center: UnitPoint(x: 0.5, y: 0.38), startRadius: 0, endRadius: 120)
+                StoreTileArt(reward: reward)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 150)
+            .clipped()
+            .overlay(alignment: .topLeading) {
+                if !mark.isEmpty { StoreLimitedMark(text: mark).padding(MB.Space.xs) }
+            }
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text(reward.title).storeText(.note).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
+                if !caption.isEmpty { Text(caption).storeText(.note, MBStoreTone.faint).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true) }
+                prices
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(MB.Space.s)
+        }
+        .storeTile()
     }
 
     private var prices: some View {
@@ -155,7 +161,7 @@ struct StoreTodayShelf: View {
     private static let tints: [UInt32] = [0xC98A3A, 0xD9603F, 0x2E9A72]
     var deals: [StoreDeal]
     var ends: Date
-    var ask: (GoldGood) -> Void
+    var ask: ((GoldGood) -> Void)?
 
     private func was(_ d: StoreDeal) -> Int? {
         guard d.item.source == .store, d.basePrice > d.price, StoreRotation.price(d.item) == d.basePrice else { return nil }
@@ -179,7 +185,8 @@ struct StoreTodayShelf: View {
 
     private func tile(_ d: StoreDeal, at index: Int) -> some View {
         let tint: Color = MB.swatch(Self.tints[index % Self.tints.count])
-        return StoreItemTile(reward: d.item.item, rarity: MBRarity(d.item.rarity), price: d.price, was: was(d), tint: tint) { ask(.deal(d)) }
+        let buy: (() -> Void)? = ask == nil ? nil : { ask?(.deal(d)) }
+        return StoreItemTile(reward: d.item.item, rarity: MBRarity(d.item.rarity), price: d.price, was: was(d), tint: tint, action: buy)
             .accessibilityIdentifier("store-deal-" + d.id)
     }
 }

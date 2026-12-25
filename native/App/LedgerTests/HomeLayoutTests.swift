@@ -32,15 +32,14 @@ final class HomeWorthCardTests: XCTestCase {
     }
 
     private func size(width: CGFloat, amount: Double) -> CGSize {
-        let card = WorthCard(cardID: MBSkinCatalog.skin(nil).id, summary: summary(amount, cash: amount), width: width, openRecords: {}, openBank: {})
+        let card = HomeBankCard(cardID: MBSkinCatalog.skin(nil).id, summary: summary(amount, cash: amount), width: width)
         return UIHostingController(rootView: card.fixedSize(horizontal: false, vertical: true)).sizeThatFits(in: CGSize(width: width, height: 10_000))
     }
 
-    func testNetWorthSitsInASlimCard() {
-        let height: CGFloat = size(width: 362, amount: 123_456_789).height
-        XCTAssertGreaterThanOrEqual(height, WorthCard.lowest)
-        XCTAssertLessThanOrEqual(height, WorthCard.highest + 1)
-        XCTAssertLessThan(height, 362 / BankCardFace.ratio)
+    func testTheBankCardIsAsLargeAsTheDrawnOne() {
+        let height: CGFloat = size(width: 353, amount: 15_126_729).height
+        XCTAssertEqual(height, HomeBankCard.height(width: 353), accuracy: 1)
+        XCTAssertGreaterThan(height, 353 / 2)
     }
 
     func testTheCardNeverGrowsPastThePhone() {

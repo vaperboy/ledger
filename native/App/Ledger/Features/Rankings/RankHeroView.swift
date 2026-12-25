@@ -1,4 +1,5 @@
 import SwiftUI
+import GameCore
 import UIKit
 
 extension RankRowLine {
@@ -28,7 +29,7 @@ enum RankCount {
 
     static func played(weeksLeft: Int, daysLeft: Int) -> String {
         let done: Int = max(0, weeks - weeksLeft)
-        let real: String = daysLeft <= 0 ? "\(days) real days done" : (daysLeft == 1 ? "1 real day to go" : "\(daysLeft) real days to go")
+        let real: String = daysLeft <= 0 ? RealTimeWords.days(days) + " done" : RealTimeWords.days(daysLeft) + " to go"
         return "\(done) of \(weeks) game weeks played, " + real
     }
 

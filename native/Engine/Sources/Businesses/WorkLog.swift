@@ -112,6 +112,7 @@ public enum WorkLog {
     public struct Observation: Equatable, Sendable, Identifiable {
         public var aspect: String
         public var text: String
+        public var good: Bool = true
         public var id: String { aspect }
     }
 
@@ -147,19 +148,19 @@ public enum WorkLog {
         let guideRate = done > 0 ? Double(guide) / Double(done) : 0
         let n = worked.count
         var obs: [Observation] = []
-        func add(_ a: String, _ t: String) { obs.append(Observation(aspect: a, text: t)) }
+        func add(_ a: String, _ t: String, good: Bool = true) { obs.append(Observation(aspect: a, text: t, good: good)) }
         let tail = trial ? " in the trial week" : ""
         if ratio >= 0.95 { add("Completed work", "Completed all the work assigned\(tail).") }
         else if ratio >= 0.85 { add("Completed work", "Completed most assigned work\(tail)" + (guideRate >= 0.3 ? ", but needed regular guidance." : ".")) }
-        else if ratio >= 0.7 { add("Completed work", "Got through only part of the assigned work\(tail); some of it was left for others.") }
-        else { add("Completed work", "Left much of the assigned work undone\(tail).") }
+        else if ratio >= 0.7 { add("Completed work", "Got through only part of the assigned work\(tail); some of it was left for others.", good: false) }
+        else { add("Completed work", "Left much of the assigned work undone\(tail).", good: false) }
         let throughput = hoursC > 0 ? Double(done) / (hoursC / 5) : 1
         if throughput >= 1.0 && ratio >= 0.9 { add("Speed", "Works quickly; tasks are done well within the hours.") }
-        else if ratio < 0.8 { add("Speed", "Works slowly; the work piles up.") }
+        else if ratio < 0.8 { add("Speed", "Works slowly; the work piles up.", good: false) }
         if errRate <= 0.03 { add("Mistakes", "Made hardly any mistakes\(tail).") }
-        else if errRate <= 0.1 { add("Mistakes", "Made a few mistakes that had to be corrected\(tail).") }
-        else { add("Mistakes", "Made frequent mistakes\(tail): work often had to be redone.") }
-        if guideRate >= 0.3 { add("Independence", "Often needed guidance before moving on.") }
+        else if errRate <= 0.1 { add("Mistakes", "Made a few mistakes that had to be corrected\(tail).", good: false) }
+        else { add("Mistakes", "Made frequent mistakes\(tail): work often had to be redone.", good: false) }
+        if guideRate >= 0.3 { add("Independence", "Often needed guidance before moving on.", good: false) }
         else if guideRate <= 0.08 && done >= 6 { add("Independence", "Works independently and rarely needs checking.") }
         if !trial {
             var rel: [String] = []
@@ -167,11 +168,11 @@ public enum WorkLog {
             if sick >= 2 { rel.append("was off sick on \(sick) weeks") }
             if complaints >= 1 { rel.append("drew \(complaints == 1 ? "a complaint" : "complaints") from customers or colleagues") }
             if rel.isEmpty && hoursW >= hoursC * 0.95 { add("Reliability", "Reliable: turned up on time and put in the hours.") }
-            else if !rel.isEmpty { add("Reliability", "Mostly there, but " + rel.joined(separator: " and ") + ".") }
-        } else if late >= 1 { add("Reliability", "Arrived late in the trial week.") }
+            else if !rel.isEmpty { add("Reliability", "Mostly there, but " + rel.joined(separator: " and ") + ".", good: false) }
+        } else if late >= 1 { add("Reliability", "Arrived late in the trial week.", good: false) }
         if init0 >= max(2, n / 4) { add("Initiative", "Takes initiative: proposed improvements and covered extra work without being asked.") }
-        else if init0 == 0 && n >= 8 { add("Initiative", "Does what is asked and no more.") }
-        if silent >= max(2, n / 5) { add("Communication", "Often said nothing about problems until they had grown.") }
+        else if init0 == 0 && n >= 8 { add("Initiative", "Does what is asked and no more.", good: false) }
+        if silent >= max(2, n / 5) { add("Communication", "Often said nothing about problems until they had grown.", good: false) }
         else if informed >= max(2, n / 6) && silent <= 1 { add("Communication", "Keeps you informed and raises problems early.") }
         return Feedback(weeksObserved: n, observations: obs, summary: obs.map { $0.text }.joined(separator: " "), enoughToJudge: true)
     }

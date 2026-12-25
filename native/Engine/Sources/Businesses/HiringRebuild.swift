@@ -243,16 +243,13 @@ public enum RoleEffects {
     struct Extra { var id: String; var effect: String }
     static func points(_ v: Double) -> Int { Int((v * 100).rounded()) }
 
-    static let pairedRoles: [String: (other: String, words: String)] = [
-        "acct": ("cleaner", " Adds to the cleaner's help."), "cleaner": ("acct", " Adds to the accountant's help.")]
-
     static let table: [String: Extra] = [
-        "guard": Extra(id: "guard", effect: "Cuts losses from theft and shrinkage by 65%."),
-        "marketer": Extra(id: "marketer", effect: "Ads reach \(points(marketingGain))% more people. \(points(marketingGainOwnerAway))% more if you work here under \(Int(ownerAwayHours)) hours a week."),
-        "advisor": Extra(id: "advisor", effect: "Shows what a new item would do to profit and share. Does not set prices."),
-        "acct": Extra(id: "acct", effect: "Safety checks fine you less often (\(points(accountantInspection)) fewer in 100)."),
-        "cleaner": Extra(id: "cleaner", effect: "Safety checks fine you less often (\(points(cleanerInspection)) fewer in 100)."),
-        "recept": Extra(id: "recept", effect: "Ads and word of mouth make \(points(receptionistGain))% more people hear of you."),
+        "guard": Extra(id: "guard", effect: "Thieves take \(points(1 - guardLossFactor))% less."),
+        "marketer": Extra(id: "marketer", effect: "\(points(marketingGain))% more people see your ads. \(points(marketingGainOwnerAway))% more if you work here under \(Int(ownerAwayHours)) hours a week."),
+        "advisor": Extra(id: "advisor", effect: "Shows what something new would do to your profit and your share of the customers. Does not set prices."),
+        "acct": Extra(id: "acct", effect: "Tidy papers. Inspectors find faults \(points(accountantInspection)) fewer times in 100."),
+        "cleaner": Extra(id: "cleaner", effect: "Clean rooms. Inspectors find faults \(points(cleanerInspection)) fewer times in 100."),
+        "recept": Extra(id: "recept", effect: "\(points(receptionistGain))% more people get to know you."),
     ]
 
     public static func extraIDs(forTrade bd: Trade) -> [String] {
@@ -283,8 +280,7 @@ public enum RoleEffects {
         }
         let extras = extraIDs(forTrade: bd)
         for r in extras where seen.insert(r).inserted {
-            let pair = pairedRoles[r].flatMap { extras.contains($0.other) ? $0.words : nil } ?? ""
-            out.append(RoleOption(id: r, name: t[r]?.name ?? r, isCore: false, effect: (table[r]?.effect ?? "") + pair, filled: filled(state, co, r)))
+            out.append(RoleOption(id: r, name: t[r]?.name ?? r, isCore: false, effect: table[r]?.effect ?? "", filled: filled(state, co, r)))
         }
         return out
     }

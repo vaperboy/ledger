@@ -106,7 +106,8 @@ public extension GameEngine {
         let lost = last["lost"].double
         var queue = 0.0
         if co.hasLastWeek, salesLimit(co).kind == .capacity { queue = max(0, co.lastWeek.demand - co.lastWeek.units - lost) }
-        return LostCustomers(soldOutToday: Int(saturating: (facts?.stockLost ?? 0).rounded()), queueToday: Int(saturating: (facts?.leaving ?? 0).rounded()),
+        let empty: Double = (facts?.stockLost ?? 0).rounded()
+        return LostCustomers(soldOutToday: Int(saturating: empty), queueToday: Int(saturating: max(0, (facts?.leaving ?? 0).rounded() - empty)),
                              soldOutLastWeek: Int(saturating: lost.rounded()), soldOutDays: Int(saturating: last["so"].double),
                              queueLastWeek: Int(saturating: queue.rounded()))
     }
@@ -243,9 +244,9 @@ public extension GameEngine {
         var rows: [StockOutlookRow] = []
         for item in salesItems(companyID: companyID) {
             guard let record = ItemModels.record(co, itemID: item.id), record.model.holdsStock else { continue }
-            let pace = item.weeklyUnits / 7
+            let pace = item.recentUnits / 7
             let held = max(0, record.stock)
-            rows.append(StockOutlookRow(id: item.id, kind: .item, name: item.name, onHand: held, perDay: item.recentUnits / 7,
+            rows.append(StockOutlookRow(id: item.id, kind: .item, name: item.name, onHand: held, perDay: pace,
                                         daysLeft: pace > 0.001 ? Double(held) / pace : nil, onTheWay: record.onOrder))
         }
         if supplies {

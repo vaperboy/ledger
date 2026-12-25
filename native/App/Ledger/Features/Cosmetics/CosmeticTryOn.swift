@@ -548,8 +548,8 @@ private struct TryOnPage: View {
         }
     }
 
-    private func worthCard(_ summary: MBGlossCardSummary, width: CGFloat) -> WorthCard {
-        WorthCard(cardID: homeCard, summary: summary, width: width, openRecords: {}, openBank: {})
+    private func worthCard(_ summary: MBGlossCardSummary, width: CGFloat) -> HomeBankCard {
+        HomeBankCard(cardID: homeCard, summary: summary, width: width)
     }
 
     @ViewBuilder private var profile: some View {

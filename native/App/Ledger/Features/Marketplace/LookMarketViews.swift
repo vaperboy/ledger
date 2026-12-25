@@ -141,7 +141,7 @@ struct LookSellSection: View {
     @Environment(\.openLook) private var openLook
 
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: 0) {
             if !model.sellable.isEmpty {
                 MBCardSection("Looks, sold for gold") {
                     MBRowStack {
@@ -191,7 +191,7 @@ struct LookMineSection: View {
 
     var body: some View {
         let rows: [LookListing] = Self.rows(model.listings, auctionsOnly: auctionsOnly)
-        Group {
+        VStack(alignment: .leading, spacing: 0) {
             if !rows.isEmpty {
                 MBCardSection("Your looks for gold") {
                     MBRowStack {
@@ -259,7 +259,7 @@ struct LookSellLink: View {
     }
 
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: 0) {
             if LookTrade.trades(look), let own = model.owned(look) {
                 if let block = LookMarketWords.block(own) {
                     Text(block).storeText(.note, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true)

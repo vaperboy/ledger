@@ -48,6 +48,33 @@ struct GroupNameRow: View {
     }
 }
 
+enum GroupNameWords {
+    static func title(typed: String, problem: String?) -> String {
+        if problem != nil { return "That name does not work." }
+        return typed.isEmpty ? "Empty works too." : "What is your group called?"
+    }
+
+    static func line(typed: String, problem: String?) -> String {
+        if problem != nil { return "The old name stays until you save a new one." }
+        return typed.isEmpty ? "Then your group takes your own name." : "The name stands on Group, Home and your Profile."
+    }
+}
+
+private struct GroupNamePlaque: View {
+    var name: String
+
+    var body: some View {
+        Text(name)
+            .mbText(.cardTitle, color: MB.ink)
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
+            .minimumScaleFactor(0.6)
+            .frame(maxWidth: .infinity)
+            .mbWell()
+            .accessibilityHidden(true)
+    }
+}
+
 private struct GroupRenameHost: ViewModifier {
     @Binding var isPresented: Bool
     @Environment(GameStore.self) private var store
@@ -64,12 +91,19 @@ private struct GroupRenameHost: ViewModifier {
             let clean: String = GroupNaming.clean(name)
             let problem: String? = clean.isEmpty ? nil : GroupNaming.problem(with: clean)
             let fallback: String = GroupNaming.defaultName(playerName: e.state.player.name)
+            let current: String = e.groupName
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                MBField(text: $name)
+                GroupNamePlaque(name: problem != nil ? current : (clean.isEmpty ? fallback : clean))
+                Text(GroupNameWords.title(typed: clean, problem: problem)).mbText(.cardTitle, color: MB.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(GroupNameWords.line(typed: clean, problem: problem)).mbText(.body, color: MB.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                MBField(text: $name, placeholder: "Your group name")
                     .accessibilityIdentifier("group-name-field")
                 Text(problem ?? "Leave empty to use \(fallback).")
                     .mbText(.caption, color: problem == nil ? MB.inkSoft : MB.loss)
                     .fixedSize(horizontal: false, vertical: true)
+                Text("now " + current).mbText(.caption, color: MB.inkSoft)
             }
             .mbSheetFooter {
                 Button("Save") { MBHaptics.play(.tick); save(clean) }
