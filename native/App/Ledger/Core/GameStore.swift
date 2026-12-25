@@ -955,6 +955,8 @@ final class GameStore {
 
     func isBehind(_ route: NavRoute) -> Bool { path(for: tab).dropLast().contains { $0.key == route.key } }
 
+    func openFromPlan(building id: Int) { push(.building(id), above: isBehind(.building(id))) }
+
     func openCompany(_ id: Int, section: CompanySection? = nil, part: String? = nil) {
         if section == .market { openMarket(companyID: id); return }
         if section == .growth { openGroupEntity(companyID: id); return }

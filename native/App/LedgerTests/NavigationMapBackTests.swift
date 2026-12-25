@@ -66,7 +66,10 @@ final class NavigationMapBackTests: XCTestCase {
         XCTAssertTrue(store.isBehind(.building(3)))
         XCTAssertFalse(store.isBehind(.building(4)))
         XCTAssertFalse(store.isBehind(.productionPlan("bread")))
-        XCTAssertTrue(try source("Features/Build/ProductionPlanScreen.swift").contains("Back to the building"))
+        store.openFromPlan(building: 3)
+        XCTAssertEqual(store.path(for: .build), [.building(3), .factory(7), .productionPlan("bread"), .building(3)])
+        back(store)
+        XCTAssertEqual(store.path(for: .build).last, .productionPlan("bread"))
     }
 
     func testAContestResultDoesNotPromiseAMap() throws {
