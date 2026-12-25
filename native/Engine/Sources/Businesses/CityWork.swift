@@ -10,7 +10,7 @@ public enum CityWork {
     public static func owed(_ co: Company) -> Double { co.value(CompanyKey.cityWork)["owed"].double }
 
     public static func room(_ co: Company, sharePercent: Int) -> Double {
-        max(0, co.lastWeek.revenue * Double(min(max(sharePercent, 0), 100)) / 100 - owed(co))
+        max(0, (co.lastWeek.revenue - co.lastWeek.accountRevenue) * Double(min(max(sharePercent, 0), 100)) / 100 - owed(co))
     }
 
     @discardableResult

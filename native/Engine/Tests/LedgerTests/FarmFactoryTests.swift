@@ -174,3 +174,30 @@ extension FarmFactoryTests {
         XCTAssertGreaterThan(try XCTUnwrap(e.companyGoodSales(companyID: id).first).soldUnits, 0)
     }
 }
+
+extension FarmFactoryTests {
+    private func madeWithOneWorker(_ trade: String, role: String) throws -> Double {
+        var (e, id) = try company(trade, weeks: 3)
+        e.update { s, data, _ in
+            Payments.injectCash(&s, companyID: id, amount: 20_000_000)
+            if let i = s.companyIndex(id) { s.companies[i].ownerHours = 0 }
+            for member in s.staff(ofBusiness: id).filter({ FarmFactory.productionRoles.contains($0.role) }).sorted(by: { ($0.role == role ? 0 : 1, $0.id) < ($1.role == role ? 0 : 1, $1.id) }).dropFirst() {
+                _ = Dismissal.dismiss(&s, companyID: id, staffID: member.id, reason: .redundancy, data: data)
+            }
+        }
+        var batches = 0
+        for _ in 0..<12 {
+            for _ in 0..<7 { _ = e.nextDay() }
+            batches += FarmFactory.lines(e.state, companyID: id)[0].lastBatches
+        }
+        return Double(batches)
+    }
+
+    func testAFarmWithOneFarmHandStillGrows() throws {
+        XCTAssertGreaterThan(try madeWithOneWorker("farm", role: "farmh"), 0)
+    }
+
+    func testAFactoryShortOfACrewStillMakesGoods() throws {
+        XCTAssertGreaterThan(try madeWithOneWorker("factory", role: "operator"), 0)
+    }
+}

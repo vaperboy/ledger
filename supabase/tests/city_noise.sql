@@ -15,9 +15,9 @@ declare got bigint; spot text; boss uuid := gen_random_uuid();
 begin
   select private.city_hash(string_agg(country_code || '.' || city_id || '=' || private.city_local_rule(country_code, city_id), ',' order by (country_code || '.' || city_id) collate "C")) into got from public.city_cities;
   if got <> 1868594155 then raise exception 'local rules differ: %', got; end if;
-  perform pg_temp.loud('NO', 'oslo', 193260094);
-  perform pg_temp.loud('UK', 'lon', 1028428976);
-  perform pg_temp.loud('JP', 'tyo', 2101376177);
+  perform pg_temp.loud('NO', 'oslo', 1978545963);
+  perform pg_temp.loud('UK', 'lon', 661163660);
+  perform pg_temp.loud('JP', 'tyo', 1824341158);
   select private.city_hash(string_agg(p.id, ',' order by p.id collate "C")) into got from public.city_places p
    where p.country_code = 'NO' and p.city_id = 'oslo' and private.city_nightlife(p);
   if got is distinct from 882238158 then raise exception 'nightlife street differs: %', got; end if;

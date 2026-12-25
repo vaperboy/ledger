@@ -22,7 +22,7 @@ Promotional text (170): `Start with one small business. Hire, set prices, borrow
 ## Owner to-do list, in order
 
 Website
-1. Publish `docs/privacy.html`, `terms.html`, `support.html` to ledger.vitoma.no. The live pages are older (17 November and 10 November): they describe an anonymous account and Google sign-in. With guest mode in the build, `terms.html` also needs: "You can play on your own as a guest, and that game stays on this phone. The shared city, trades with other players, rankings, friends, gold and purchases need an account made with Sign in with Apple."
+1. Publish `docs/privacy.html`, `terms.html`, `support.html` to ledger.vitoma.no. The live pages are older (17 November and 10 November): they describe an anonymous account and Google sign-in. `terms.html` and `privacy.html` here describe guest play: publish them with a build that has it.
 2. Publish `docs/invite.html`. https://ledger.vitoma.no/invite.html returns 404 and the friend invite link points to it.
 3. Add the AdMob `app-ads.txt` file to the site.
 
@@ -34,6 +34,7 @@ Name
 
 Server
 4. Apply the new migrations to the live server, including `0390_text_filter.sql` and `0391_moderation.sql`. Without them there is no server text filter and no Reports page.
+   Also apply `0365_guest_plans.sql` and deploy the new `store-purchase` function, or plans bought as a guest do not move to the account.
 5. Check that your Apple account is listed as an administrator (Phone > Admin shows Reports).
 6. Set App Store server notifications and purchase checking to work in Apple's sandbox.
 7. Keep the Google sign-in provider switched off in Supabase.
@@ -78,7 +79,7 @@ Furnish homes, collect cars and art, and dress up your profile and companies.
 
 GOOD TO KNOW
 - For players aged 18 and over.
-- Play at once, no account needed. Sign in with Apple to join the shared city: other players, the map, rankings, friends, gold and purchases.
+- Play at once, no account needed. Sign in with Apple to join the shared city: other players, the map, rankings, friends and gold. Plans can be bought without an account.
 - Money in the game is made up. It cannot be cashed out.
 - Free to play, with ads. In-app purchases are optional. Boxes have random contents and show their odds before you open them.
 
@@ -155,15 +156,15 @@ Before submitting, make an Xcode privacy report from the archive and compare it 
 
 ```
 SIGN IN
-No account is needed to play. Tap Start, accept the terms, pick a face, name and country, and play the guide and your own company as a guest. The guest's game stays on the phone.
-Sign in with Apple is asked only when the player opens something shared with other players or kept on an account: buying or renting more places on the city map, trading with players, auctions, rankings, friends, chat, exchange, funding, gold, boxes and in-app purchases. The page says why and has a Back button, and the game is kept. No demo account is needed: any Apple Account creates a player at once. There is no other login.
-Purchases need an account because gold, Season Pass tiers and profile items are stored on the server for that account. Restore purchases works without one.
+No account is needed to play. Tap Play, accept the terms, pick a face, name and country, and play the guide and your own company as a guest. The guest's game stays on the phone.
+Sign in with Apple is asked only when the player opens something shared with other players or kept on an account: buying or renting more places on the city map, trading with players, auctions, rankings, friends, chat, exchange, funding, gold, boxes, gold packs and the Season Pass. Plans (Plus, Pro, Founder's Edition) do not need an account. The page says why and has "Not now, keep playing alone", and the game is kept. No demo account is needed: any Apple Account creates a player at once. There is no other login.
+Subscriptions and one-time plans can be bought and restored without an account. Gold packs and the Season Pass need an account, because gold and pass rewards are stored on the server for that account.
 
 HOW TO REACH THE STORE AND PURCHASES (a few minutes)
-1. Tap Start, choose a face, name and country, and confirm you are 18 or over.
+1. Tap Play, choose a face, name and country, and confirm you are 18 or over.
 2. Follow the short guide to start your first company.
 3. On Home, press "Next day" until the first weekly report appears (7 game days).
-4. That completes the first goal and reaches level 2. Open the Store and sign in with Apple when asked (Phone > Settings also has it): gold packs, boxes, Magnate Plus, Season Pass and Restore purchases.
+4. That completes the first goal and reaches level 2. Open the Store: plans and Restore purchases work at once. For gold packs and the Season Pass, sign in with Apple when the Store asks (Phone > Settings also has it).
 
 WHERE THINGS ARE
 - Store tab (opens at level 2, see above): gold packs, boxes, plans, Restore purchases.
@@ -229,7 +230,7 @@ Check captions 3 and the description numbers again if the trade or country lists
 ## 10. Open risks and server work
 
 Risks:
-- Guest mode answers guideline 5.1.1(v). It is merged but not yet compiled or tried on a phone: before submitting, delete the app, install the build and follow the review note as written. If the build has no guest mode, the SIGN IN note is wrong. Plans are not used up, and Apple can ask that they can be bought without an account; the review note gives the reason.
+- Guest mode, with plans that can be bought without an account, answers guideline 5.1.1(v). These notes are only true for a build that contains branch w-b-guest at 96135fa72 or later, with migration `0365_guest_plans.sql` applied and the new `store-purchase` function live. Not yet compiled or tried on a phone: before submitting, delete the app, install the build and follow the review note as written.
 - The pending USPTO application for MAGNATE (see Name).
 - The time to level 2 comes from the rules (first goal gives 60 XP, level 2 needs 50). It has not been timed on a device.
 - The privacy manifest says `NSPrivacyTracking` false and lists no tracking domains. Google's SDK declares Device ID tracking in its own manifest and publishes no tracking domains, and a listed domain is blocked for players who refuse tracking. Apple's text also reads "your app or third-party SDK uses data for tracking", so Apple could ask for the other choice; then set it to true and list the ad domain.
