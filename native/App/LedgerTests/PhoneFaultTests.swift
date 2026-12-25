@@ -97,3 +97,16 @@ final class PhonePageWordsTests: XCTestCase {
         XCTAssertEqual(MessageDetail.dueWords(0), "Due today")
     }
 }
+
+@MainActor
+final class PhoneNewsTests: XCTestCase {
+    func testAFrontPageOlderThanLastWeekIsNotTheTopStory() {
+        XCTAssertTrue(NewsFrontSummary.fresh(week: 9, now: 10))
+        XCTAssertFalse(NewsFrontSummary.fresh(week: 5, now: 10))
+    }
+
+    func testAStoryAboutNoCompanyStillHasAPicture() throws {
+        let engine = try GameEngine.newGame(countryCode: "NO", playerName: "Tester", seed: 7, story: .fresh, tradeID: "cafe")
+        XCTAssertEqual(NewsFrontSummary.picture(0, engine), MBArtKey.file("moment.board"))
+    }
+}

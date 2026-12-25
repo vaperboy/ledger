@@ -87,11 +87,16 @@ struct InboxLineRow: View {
     let caption: String
     var isNew = false
     var chevron = false
+    var picture: MBArtKey? = nil
 
     var body: some View {
         VStack(spacing: MB.Space.m) {
             HStack(alignment: .top, spacing: InboxMetrics.gap) {
-                InboxGlyphDisc(icon: icon)
+                if let picture {
+                    SenderMark(face: nil, crest: picture, name: title) { InboxGlyphDisc(icon: icon) }
+                } else {
+                    InboxGlyphDisc(icon: icon)
+                }
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(title).mbText(.name).fixedSize(horizontal: false, vertical: true)
                     Text(caption).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)

@@ -36,6 +36,9 @@ struct RootView: View {
         .mbSheet(isPresented: Binding(get: { store.reminderPromptOpen }, set: { store.reminderPromptOpen = $0 }), title: "Reminders", detent: .card) {
             ReminderPromptSheet(close: { store.reminderPromptOpen = false })
         }
+        .mbSheet(item: Binding(get: { online.leaseIssue }, set: { online.leaseIssue = $0 }), title: { (issue: LeaseIssue) -> String in issue == .otherDevice ? "Open on another device" : "A newer saved game" }, detent: .page) { (issue: LeaseIssue) in
+            DeviceLeaseSheet(issue: issue)
+        }
         .onChange(of: popups.hasVisible, initial: true) { _, open in
             MBAmbient.shared.covered = open
             if open { store.events.beginTask("sheet") } else { store.events.endTask("sheet") }

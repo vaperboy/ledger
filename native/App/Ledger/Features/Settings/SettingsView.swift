@@ -25,17 +25,16 @@ struct SettingsView: View {
     }
 
     private var screen: some View {
+        VStack(spacing: 0) {
+        HStack(spacing: MB.Space.s) {
+            MBAppBack(color: MB.brass)
+            Spacer(minLength: 0)
+            MBAppTools(place: "Settings")
+        }
+        .mbHeaderRow()
         ScrollView {
             VStack(alignment: .leading, spacing: MB.Space.xl) {
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    HStack(spacing: MB.Space.s) {
-                        MBAppBack(color: MB.brass)
-                        Spacer(minLength: 0)
-                        MBAppTools(place: "Settings")
-                    }
-                    .mbHeaderRow(inset: 0)
-                    SettingsTitle(title: "Settings")
-                }
+                SettingsTitle(title: "Settings")
                 root
             }
             .padding(.horizontal, MB.Space.page)
@@ -44,6 +43,7 @@ struct SettingsView: View {
         }
         .scrollIndicators(.hidden)
         .contentMargins(.bottom, MB.Space.l, for: .scrollContent)
+        }
         .mbAppPage()
         .navigationDestination(item: $page) { (p: SettingsPage) in SettingsPageScreen(page: p) }
     }
