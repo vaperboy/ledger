@@ -10,6 +10,7 @@ public struct StorePayback: Equatable, Sendable {
     public var percent: Int
     public var monthsLeft: Int?
     public var text: String
+    public var monthly: Double? = nil
 
     public var isPaying: Bool { earned < cost }
 
@@ -63,6 +64,8 @@ public struct StorePayback: Equatable, Sendable {
 
     static func make(cost: Double, earned: Double, days: [Double], currency: Currency) -> StorePayback {
         var out = StorePayback(cost: cost, earned: earned, percent: 0, monthsLeft: nil, text: "")
+        let recent = days.suffix(Int(PlaceFigures.daysPerMonth))
+        if recent.count >= fewestPaceDays { out.monthly = recent.reduce(0, +) / Double(recent.count) * PlaceFigures.daysPerMonth }
         if earned >= cost {
             out.percent = 100
             out.text = "Paid back in full. It has earned \(currency.change(earned))."
@@ -78,7 +81,7 @@ public struct StorePayback: Equatable, Sendable {
             out.text = head + ", too soon to say how long."
             return out
         }
-        let month = days.reduce(0, +) / Double(days.count) * PlaceFigures.daysPerMonth
+        let month = out.monthly ?? 0
         guard month > 0 else {
             out.text = head + ". It is losing money right now."
             return out

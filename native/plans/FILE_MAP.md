@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 80 (tabs 5, phone apps 11, systems 60, screens 4).
 - Features with no files: 2.
-- Files read: app 1041, engine 1066, tours 87, migrations 318, server functions 12, SQL tests 219.
+- Files read: app 1045, engine 1066, tours 87, migrations 318, server functions 12, SQL tests 219.
 - Shared infrastructure files (design system, core, test kits; not a feature): 360.
 - Orphans (match no feature and no shared group): 0.
 
@@ -17,17 +17,17 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 |---|---|---|---|---|---|
 | Map | tab | 98 | 24 | 52 | 7 |
 | Group | tab | 20 | 0 | 0 | 3 |
-| Home | tab | 46 | 0 | 2 | 24 |
+| Home | tab | 46 | 0 | 2 | 23 |
 | Phone | tab | 6 | 0 | 0 | 1 |
 | Store | tab | 54 | 0 | 12 | 9 |
 | Bank | phone app | 3 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
 | Invest (market) | phone app | 18 | 0 | 2 | 3 |
-| Luxury | phone app | 5 | 2 | 0 | 2 |
+| Luxury | phone app | 5 | 2 | 0 | 1 |
 | Marketplace | phone app | 36 | 33 | 39 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
-| Rankings | phone app | 15 | 0 | 14 | 1 |
-| Inbox | phone app | 16 | 0 | 1 | 3 |
+| Rankings | phone app | 16 | 0 | 14 | 1 |
+| Inbox | phone app | 19 | 0 | 1 | 3 |
 | Profile | phone app | 20 | 0 | 0 | 2 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 26 | 0 | 9 | 1 |
@@ -128,7 +128,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels, 0191_open_company_apps_feature_levels
 - Server SQL tests: feature_levels
-- Tours: FeatureToursFlows, LoopTourKit, ScreenShotsTests, FeatureToursNavHome, FeatureToursTests, TutorialTour, DeviceCheckTour, FeatureToursKit, FeatureToursPrivateDeals, FilmTests+10 (+14 more)
+- Tours: FeatureToursFlows, LoopTourKit, ScreenShotsTests, FeatureToursNavHome, TutorialTour, DeviceCheckTour, FeatureToursKit, FeatureToursTests, FilmTests+10, FilmTests (+13 more)
 
 ### Phone (tab)
 - Screens and app logic:
@@ -177,7 +177,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Luxury/`: LuxuryItemSheet, LuxuryPlates, LuxuryShowroom, LuxuryVault, LuxuryView
 - Engine rules:
   - `E:Businesses/`: Luxury, LuxuryExtras
-- Tours: PopupShotsTests, FilmTests+Luxury
+- Tours: FilmTests+Luxury
 
 ### Marketplace (phone app)
 - Screens and app logic:
@@ -204,7 +204,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Rankings (phone app)
 - Screens and app logic:
   - `A:Core/Online/`: PlayerCompetitors, SupabaseBoards
-  - `A:Features/Rankings/`: CompetitionApp, CompetitionReviews, HelpfulRanking, RankBoardList, RankHeader, RankHeroView, RankPieces, RankingRecords, RankingsApp, RankingsBoardSource, RankingsBoards, RankingsSummary, ReviewsSummary
+  - `A:Features/Rankings/`: CompetitionApp, CompetitionReviews, HelpfulRanking, RankBoardList, RankChooser, RankHeader, RankHeroView, RankPieces, RankingRecords, RankingsApp, RankingsBoardSource, RankingsBoards, RankingsSummary, ReviewsSummary
 - Server migrations: 0021_leaderboard_news_rules, 0142_net_worth_company_records, 0193_board_history, 0197_profile_extras, 0330_fair_time, 0333_fair_friends, 0334_fair_pass, 0442_friend_weeks_from_the_engine, 0511_rankings_waiting_moves_and_race_stake, 0532_race_counts_at_least_four_weeks, 0533_company_earnings_need_real_days, 0534_best_profit_counts_own_companies, 0571_race_stake_settles_itself, 0572_board_join_distance
 - Server SQL tests: board_history, board_join_distance, board_own_earnings, cheat_follow_growth_ceiling, company_real_days, fair_boards, fair_friends, fair_money, fair_pass, fair_time, friend_weeks_engine, net_worth_company_records, profile_extras, race_needs_weeks, rankings_waiting_and_stake
 - Tours: FeatureToursWorld
@@ -212,7 +212,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Inbox (phone app)
 - Screens and app logic:
   - `A:Core/Online/`: LiveFeedClient, MockNewsFeedService, NewsFeedService
-  - `A:Features/Inbox/`: InboxArrive, InboxDocumentView, InboxHeader, InboxKind, InboxList, InboxMailRow, InboxMessageView, InboxOverviewLine, InboxSummary, InboxView
+  - `A:Features/Inbox/`: InboxArrive, InboxDocumentView, InboxFilterPage, InboxHeader, InboxKind, InboxList, InboxMailRow, InboxMessageView, InboxOverviewLine, InboxQuestionCard, InboxSummary, InboxView, InboxWords
   - `A:Features/News/`: NewsView, NewsWeather, PlayerNewsSection
 - Server migrations: 0089_no_pass_news
 - Server SQL tests: pass_news

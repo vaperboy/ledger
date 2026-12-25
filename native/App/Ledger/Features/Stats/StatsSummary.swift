@@ -70,7 +70,7 @@ struct StatsSummary: Equatable, Sendable, ScreenSummary {
     static func make(_ e: GameEngine) -> StatsSummary {
         let s: GameState = e.state
         let m: MilestoneProgress = e.milestoneProgress
-        let weeks: [Week] = e.reports(.week).suffix(12).map { (r: PeriodReport) -> Week in Week(id: r.id, profit: r.group.pnl.netProfit) }
+        let weeks: [Week] = e.reports(.week).suffix(12).map { (r: PeriodReport) -> Week in Week(id: r.id + 1, profit: r.group.pnl.netProfit) }
         let worth: [Double] = e.dayHistory.netWorth
         var bestDay: Double = 0
         for i in worth.indices.dropFirst() { bestDay = max(bestDay, worth[i] - worth[i - 1]) }
@@ -85,7 +85,7 @@ struct StatsSummary: Equatable, Sendable, ScreenSummary {
             days: s.week * 7 + s.day,
             companies: live.map { (c: Company) -> CompanyCardSummary in HomeSummary.makeCompany(c, e, cards: []) },
             weeks: weeks, worstWeek: weeks.min { (a: Week, b: Week) -> Bool in a.profit < b.profit }, totals: totals,
-            records: Records(bestDay: bestDay, bestWeek: m.bestWeek, biggestSale: biggestSale, companiesSold: s.stats.companiesSold),
+            records: Records(bestDay: bestDay, bestWeek: m.bestWeekProfit, biggestSale: biggestSale, companiesSold: s.stats.companiesSold),
             reviewOpen: Gates.reviewOpen(s), insights: InsightsSummary.make(e))
     }
 }

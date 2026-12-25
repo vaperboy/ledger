@@ -172,7 +172,7 @@ struct CityUseChangeScreen: View {
         HStack(spacing: MB.Space.m) {
             if let e = store.engine, let company {
                 let look: BusinessLook = BusinessLook.of(e, company)
-                LogoTile(logoID: look.logo, tradeID: company.type, hue: look.hue, mark: look.mark, size: 56)
+                LogoTile(logoID: look.logo, tradeID: company.type, hue: look.banner, mark: "", size: 56)
             }
             PlaceHeadline(title: "\(name) is using it.", sentence: "Your \(trade)")
         }

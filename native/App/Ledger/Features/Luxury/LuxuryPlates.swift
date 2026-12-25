@@ -237,7 +237,6 @@ struct LuxuryCover: View {
                 .foregroundStyle(palette.look.ink)
                 .lineLimit(LuxuryTitle.lines(title))
                 .minimumScaleFactor(0.5)
-            Text(line).mbText(.caption)
             foot
         }
         .multilineTextAlignment(.leading)
@@ -254,14 +253,21 @@ struct LuxuryCover: View {
     private var foot: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: MB.Space.l) {
-                Text(price).mbText(.heroFigure).mbFixedUnlessLarge()
+                figures.mbFixedUnlessLarge()
                 Spacer(minLength: MB.Space.s)
                 call.mbFixedUnlessLarge()
             }
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                Text(price).mbText(.heroFigure)
+                figures
                 call
             }
+        }
+    }
+
+    private var figures: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(price).mbText(.heroFigure)
+            Text(line).mbText(.caption)
         }
     }
 

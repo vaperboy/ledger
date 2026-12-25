@@ -123,10 +123,10 @@ struct StatsPanel: View {
         } else {
             MBRowStack {
                 if s.records.bestDay > 0 {
-                    MBRow(title: "Best day", trailing: { Text(store.compact(s.records.bestDay)).mbText(.rowFigure, color: MB.inkBright) })
+                    MBRow(title: "Biggest rise in one day", trailing: { Text(store.compact(s.records.bestDay)).mbText(.rowFigure, color: MB.inkBright) })
                 }
                 if s.records.bestWeek > 0 {
-                    MBRow(title: "Best week", trailing: { Text(store.compact(s.records.bestWeek)).mbText(.rowFigure, color: MB.inkBright) })
+                    MBRow(title: "Best week profit", trailing: { Text(store.compact(s.records.bestWeek)).mbText(.rowFigure, color: MB.inkBright) })
                 }
                 if s.records.biggestSale > 0 {
                     MBRow(title: "Biggest sale", trailing: { Text(store.compact(s.records.biggestSale)).mbText(.rowFigure, color: MB.inkBright) })

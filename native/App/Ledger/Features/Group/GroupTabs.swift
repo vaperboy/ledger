@@ -35,6 +35,11 @@ struct GroupEntity: Identifiable, Equatable {
     var members: [Int]
     var profit: Double = 0
     var trend: [Double] = []
+    var yourValue: Double = 0
+    var ownership: Double = 100
+    var sales: Double = 0
+
+    var ownsPart: Bool { ownership < 99.5 }
 }
 
 enum GroupEntities {
@@ -58,10 +63,18 @@ enum GroupEntities {
         for i in ids { total += values[i] ?? 0 }
         let ch = change(e, ids: ids, values: values, days: days, hist: hist)
         var profit: Double = 0
-        for i in ids { profit += e.businessResults(companyID: i)?.month.estimatedProfit ?? 0 }
+        var sales: Double = 0
+        var yours: Double = 0
+        for i in ids {
+            let month = e.businessResults(companyID: i)?.lastThirtyDays
+            profit += month?.estimatedProfit ?? 0
+            sales += month?.sales ?? 0
+            yours += (values[i] ?? 0) * (e.state.company(i)?.ownership ?? 100) / 100
+        }
         return GroupEntity(id: id, companyID: companyID, name: name, kind: kind, value: total,
                            hasChange: ch != nil, changeAmount: ch?.amount ?? 0, changeShare: ch?.share, members: members,
-                           profit: profit, trend: series(hist, ids: ids))
+                           profit: profit, trend: series(hist, ids: ids), yourValue: yours,
+                           ownership: e.state.company(companyID)?.ownership ?? 100, sales: sales)
     }
 
     static func series(_ h: DayHistory, ids: [Int]) -> [Double] {
