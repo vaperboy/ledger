@@ -897,4 +897,5 @@ Seen on the simulator in the builds after 10b23d4c4 (candidate 1269ab0b0 and nex
 ## 25 Dec: why the day went that way, your win, payback countdown (branch claude/w-u-payoff, app not compiled on a Mac, in no build)
 - Owner decisions: one headline with the cause on the day report and a button to the page that caused it; a short stamp when a choice from the last week paid off; a countdown to payback on the store's page and on Home.
 - Built in the engine with tests (DayPayoffTests); the screens are written but not compiled and not seen.
+- Added from the fun audit (coordinating session, not an owner request): the day report shows your move, visitor, finds and XP; the first sale day is headlined "Your first sale.".
 - Not covered: opening hours (the game has none), stores and first places opened before this version (no opening cost was kept), stores opened by an event choice.
