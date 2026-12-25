@@ -105,6 +105,7 @@ struct BuildingScreen: View {
     @ViewBuilder private func content(_ building: BuildBuildingRead) -> some View {
         let wanted: Int = buildingID
         let lets: BuildingLets = store.summary("build.lets.\(wanted)") { (e: GameEngine) -> BuildingLets in BuildingLets.make(e, buildingID: wanted) } ?? BuildingLets()
+        if let place = store.engine?.state.cityPlaceID(of: ref) { BuildingJobRow(placeID: place) }
         if let art = store.buildingPicture(ref, kind: building.kind, floors: building.floors) {
             BuildingPicture(art: art)
         } else {

@@ -36,6 +36,7 @@ struct CityMapPainter {
         drawStreetColour(context)
         drawTraffic(context)
         drawPlannedRoad(context)
+        drawPlanned(context)
         drawCars(context)
         drawSites(context)
         for what in scene.order {
@@ -494,6 +495,12 @@ struct CityMapPainter {
             }
         }
         context.fillPath()
+    }
+
+    private func drawPlanned(_ context: CGContext) {
+        for line in scene.planned where near(line.road) {
+            pave([line.road], CityMapTones.colour(CityMapTones.lineYellow), width: 0.5 * CityMapMetrics.unit * 1.2, context)
+        }
     }
 
     private func drawTraffic(_ context: CGContext) {
