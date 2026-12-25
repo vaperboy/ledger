@@ -20,20 +20,8 @@ struct LateGameMapRow: View {
     var open: (LatePage) -> Void
 
     var body: some View {
-        HStack(spacing: MB.Space.s) {
-            Button("Landmarks") {
-                MBHaptics.play(.tick)
-                open(.landmarks)
-            }
-            .buttonStyle(BuildButtonStyle(kind: .outline))
-            .accessibilityIdentifier("build-landmarks")
-            Button("Events") {
-                MBHaptics.play(.tick)
-                open(.events)
-            }
-            .buttonStyle(BuildButtonStyle(kind: .outline))
-            .accessibilityIdentifier("build-events")
-        }
+        CityGlassChip(title: "Events", icon: .calendar, selected: false, identifier: "build-events") { open(.events) }
+        CityGlassChip(title: "Landmarks", icon: .trophy, selected: false, identifier: "build-landmarks") { open(.landmarks) }
     }
 }
 

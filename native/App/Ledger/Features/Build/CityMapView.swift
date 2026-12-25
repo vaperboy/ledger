@@ -46,7 +46,9 @@ struct CityMapView: View {
     var title: CityMapTitle? = nil
     var idle: AnyView? = nil
     @State private var opened = false
-    @State private var headerHeight: CGFloat = 0
+    @State private var cameFromList = false
+    @State private var listAt: String?
+    @State private var openGroups: Set<String> = []
     @Environment(GameStore.self) private var store
     @Environment(\.mbTabActive) private var tabActive
     @Environment(OnlineSession.self) private var online: OnlineSession?
@@ -64,7 +66,6 @@ struct CityMapView: View {
     @State private var centres: [CityCentreRow] = []
     @State private var showsVans = false
     @State private var vanTrip: String?
-    @State private var more = false
 
     var body: some View {
         let hour: Int = Calendar.current.component(.hour, from: Date())
@@ -74,14 +75,19 @@ struct CityMapView: View {
         let vans: [CityVan] = showsVans && !listed ? onTheRoad(hour: hour) : []
         ZStack(alignment: .top) {
             CityMapGlass.ground.ignoresSafeArea()
-            if let scene = drawn ?? CitySceneKeep.scene(key) {
-                if listed, let held {
-                    CityPlaceList(summary: held, filter: filter, need: need, top: headerHeight) { (id: String) in show(id) }
-                } else {
-                    CityMapSurface(scene: scene, selection: selection, aim: aim, pins: pins(scene, held), vans: vans, marks: vans.isEmpty ? [:] : vanMarks, ring: walkRing, keeps: key) { (id: String?) in pick(id) }
-                        .accessibilityLabel("City map")
-                        .ignoresSafeArea()
+            if listed, let held {
+                VStack(spacing: 0) {
+                    CityListHeader(title: title, filter: $filter, jobsOnly: $jobsOnly, jobs: jobCount, topInset: topInset, showJob: { nextJob() }, back: { closeList() })
+                    CityPlaceList(summary: held, filter: filter, need: need, position: $listAt, openGroups: $openGroups) { (id: String) in
+                        cameFromList = true
+                        opened = false
+                        show(id)
+                    }
                 }
+            } else if let scene = drawn ?? CitySceneKeep.scene(key) {
+                CityMapSurface(scene: scene, selection: selection, aim: aim, pins: pins(scene, held), vans: vans, marks: vans.isEmpty ? [:] : vanMarks, ring: walkRing, keeps: key) { (id: String?) in pick(id) }
+                    .accessibilityLabel("City map")
+                    .ignoresSafeArea()
             } else if let lastView, lastView.key == key {
                 Color.clear
                     .overlay { Image(uiImage: lastView.image).resizable().scaledToFill() }
@@ -93,13 +99,12 @@ struct CityMapView: View {
                     .padding(MB.Space.page)
                     .frame(maxHeight: .infinity)
             }
-            header(vans: vans.count)
-                .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.height } action: { (now: CGFloat) in headerHeight = now }
-            if let held {
-                if !listed {
-                    bottom(held)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                }
+            if !listed || held == nil {
+                header(vans: vans.count)
+            }
+            if let held, !listed {
+                bottom(held)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -120,6 +125,7 @@ struct CityMapView: View {
             let image: UIImage? = await Task.detached(priority: .userInitiated) { CityMapLastView.load(wanted) }.value
             if let image { lastView = (wanted, image) }
         }
+        .task(id: listed) { if choose == nil { store.mapShown = !listed } }
         .navigationDestination(item: $roadPage) { (page: RoadPage) in RoadPageView(page: page, key: key) }
         .onChange(of: store.topTap(.build)) { _, _ in roadPage = nil }
         .task(id: "roads." + key.text) { await RoadStore.shared.load(key, store: store) }
@@ -221,40 +227,40 @@ struct CityMapView: View {
             HStack(alignment: .top, spacing: MB.Space.xs) {
                 if let title { CityMapTitleButton(title: titled(title, vans: vans)) }
                 Spacer(minLength: MB.Space.xs)
-                CityMapRoundButton(icon: .more, label: "More", identifier: "city-more") { more.toggle() }
-                CityMapRoundButton(icon: listed ? .globe : .magnifier, label: listed ? "Map" : "List", identifier: "city-list") { listed.toggle() }
-                if !listed {
-                    CityMapRoundButton(icon: .pin, label: "Go to your place", identifier: "city-locate") {
-                        aim = CityMapAim(placeID: firstOwn(), serial: aim.serial + 1)
-                    }
+                CityMapRoundButton(icon: .list, label: "List", identifier: "city-list") {
+                    cameFromList = false
+                    listed = true
+                }
+                CityMapRoundButton(icon: .pin, label: "Go to your place", identifier: "city-locate") {
+                    aim = CityMapAim(placeID: firstOwn(), serial: aim.serial + 1)
                 }
             }
             .padding(.horizontal, MB.Space.page)
-            if listed {
-                CityFilterRow(filter: $filter, jobsOnly: $jobsOnly, jobs: jobCount) { nextJob() }
-            } else {
-                CityLayerRow(layer: $layer)
+            CityLayerRow(layer: $layer, vans: $showsVans, jobs: jobCount, jobsOnly: jobsOnly) { nextJob() }
+            if filter != .all || jobsOnly {
+                CityGlassChip(title: jobsOnly ? "Jobs only" : CityMapText.title(filter), icon: .close, selected: true, identifier: "city-filter-clear") {
+                    filter = .all
+                    jobsOnly = false
+                }
+                .padding(.horizontal, MB.Space.page)
             }
-            if more || !listed && (layer == .traffic || showsVans || jobsOnly) { moreRow }
-            if !listed {
-                if choose == nil, let taking = RoadStore.shared.openTaking(key) {
-                    BuildChip(title: "The city needs your place", selected: true, identifier: "road-taking-chip") { roadPage = .taking(taking.id) }
-                        .padding(.horizontal, MB.Space.page)
-                }
-                if layer == .traffic {
-                    RoadLegend(ink: CityMapGlass.ink)
-                        .padding(.horizontal, MB.Space.m)
-                        .padding(.vertical, MB.Space.s)
-                        .background(Capsule().fill(CityMapGlass.fill))
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .padding(.horizontal, MB.Space.page)
-                }
-                if let legend = layer.flatMap(CityMapText.legend) {
-                    CityLegendPill(text: legend)
-                        .padding(.vertical, MB.Space.xs)
-                        .background(Capsule().fill(CityMapGlass.card))
-                        .padding(.horizontal, MB.Space.page)
-                }
+            if choose == nil, let taking = RoadStore.shared.openTaking(key) {
+                BuildChip(title: "The city needs your place", selected: true, identifier: "road-taking-chip") { roadPage = .taking(taking.id) }
+                    .padding(.horizontal, MB.Space.page)
+            }
+            if layer == .traffic {
+                RoadLegend(ink: CityMapGlass.ink)
+                    .padding(.horizontal, MB.Space.m)
+                    .padding(.vertical, MB.Space.s)
+                    .background(Capsule().fill(CityMapGlass.fill))
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.horizontal, MB.Space.page)
+            }
+            if let shown = layer, let words = CityMapText.legendWords(shown) {
+                CityLegendPill(good: words.good, bad: words.bad, text: CityMapText.legend(shown) ?? "")
+                    .padding(.vertical, MB.Space.xs)
+                    .background(Capsule().fill(CityMapGlass.card))
+                    .padding(.horizontal, MB.Space.page)
             }
         }
         .padding(.top, topInset + MB.Space.xs)
@@ -266,25 +272,17 @@ struct CityMapView: View {
         }
     }
 
-    private var moreRow: some View {
-        MBHScroll(bleeds: false) {
-            if let title {
-                MBAppTools(place: "Map")
-                    .background(Capsule().fill(CityMapGlass.card))
-                if let showList = title.showList {
-                    CityMapRoundButton(icon: .store, label: "Show your property as a list", identifier: "build-show-list", action: showList)
-                }
-            }
-            if !listed {
-                CityGlassChip(title: CityMapText.layer(.traffic), icon: .truck, selected: layer == .traffic, identifier: "city-layer-\(CityLayer.traffic.rawValue)") {
-                    layer = layer == .traffic ? nil : .traffic
-                }
-                CityGlassChip(title: "Vans", icon: .truck, selected: showsVans, identifier: "city-layer-vans") { showsVans.toggle() }
-                if jobCount > 0 {
-                    CityGlassChip(title: "Jobs \(jobCount)", icon: nil, selected: jobsOnly, identifier: "city-filter-jobs") { nextJob() }
-                }
-            }
-        }
+    private func closeList() {
+        cameFromList = false
+        filter = .all
+        jobsOnly = false
+        listed = false
+    }
+
+    private func dismissed() {
+        guard cameFromList else { return }
+        cameFromList = false
+        listed = true
     }
 
     @ViewBuilder private func bottom(_ held: CityMapSummary) -> some View {
@@ -296,13 +294,18 @@ struct CityMapView: View {
         } else if layer == .traffic && selection == nil && !opened && choose == nil {
             RoadMapPanel(key: key, open: { roadPage = $0 }, close: { layer = nil })
         } else if selection != nil || opened {
-            CityBottomPanel(summary: held, selection: $selection, opened: $opened, header: panelHeader, choose: choose, show: { (id: String) in show(id) })
+            CityBottomPanel(summary: held, selection: $selection, opened: $opened, header: panelHeader, choose: choose, show: { (id: String) in show(id) }, dismissed: { dismissed() })
                 .padding(.horizontal, MB.Space.s)
                 .padding(.bottom, MB.Space.s)
         } else if choose == nil {
             VStack(alignment: .trailing, spacing: 0) {
-                CityMapRoundButton(icon: .list, label: "Your property and the city", identifier: "build-overview-open") { opened = true }
-                    .padding(MB.Space.page)
+                HStack(spacing: MB.Space.xs) {
+                    if let showList = title?.showList {
+                        CityGlassChip(title: "My property", icon: .store, selected: false, identifier: "build-show-list", action: showList)
+                    }
+                    CityGlassChip(title: "My city", icon: .building, selected: false, identifier: "build-overview-open") { opened = true }
+                }
+                .padding(MB.Space.page)
                 if let idle { idle }
             }
         }
@@ -324,7 +327,7 @@ struct CityMapView: View {
     }
 
     private func pick(_ id: String?) {
-        if id != nil { MBHaptics.play(.tick) }
+        if id != nil { MBHaptics.play(.tick) } else { cameFromList = false }
         if let id, id.hasPrefix("site:") {
             LandmarkShelf.shared.tapped = String(id.dropFirst(5))
             return
@@ -336,9 +339,6 @@ struct CityMapView: View {
         }
         vanTrip = nil
         selection = id
-        if choose == nil, let id, let place = store.cityMapSummary(key)?.read?.place(id), let request = store.cityListingRequest(place) {
-            store.openApp(.airStay, request: request)
-        }
     }
 
     private func show(_ id: String) {
@@ -358,15 +358,16 @@ struct CityMapTitle {
 
 struct CityMapTitleButton: View {
     var title: CityMapTitle
+    var ink: Color = CityMapGlass.ink
 
     var body: some View {
         Button(action: title.pickCity) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: MB.Space.xs) {
-                    Text(title.city).mbFace(28, 800, CityMapGlass.ink, .title).lineLimit(1).minimumScaleFactor(0.55)
-                    MBIconView(.chevronUpChevronDown, size: MB.Icon.s, color: CityMapGlass.ink)
+                    Text(title.city).mbFace(28, 800, ink, .title).lineLimit(1).minimumScaleFactor(0.55)
+                    MBIconView(.chevronUpChevronDown, size: MB.Icon.s, color: ink)
                 }
-                if !title.day.isEmpty { Text(title.day).mbFace(13, 600, CityMapGlass.ink).lineLimit(1).minimumScaleFactor(0.7) }
+                if !title.day.isEmpty { Text(title.day).mbFace(13, 600, ink).lineLimit(1).minimumScaleFactor(0.7) }
             }
             .frame(minHeight: MB.Space.touch, alignment: .leading)
             .contentShape(Rectangle())
@@ -434,6 +435,32 @@ struct CityGlassChip: View {
     }
 }
 
+struct CityPaperChip: View {
+    var title: String
+    var selected: Bool
+    var identifier: String
+    var action: () -> Void
+    @Environment(\.mbPalette) private var palette
+
+    var body: some View {
+        Button {
+            MBHaptics.play(.select)
+            action()
+        } label: {
+            Text(title)
+                .mbFace(13, 700, selected ? palette.look.onAccent : MB.ink)
+                .lineLimit(1)
+                .padding(.horizontal, MB.Space.m)
+                .frame(minHeight: MB.Space.touch)
+                .background(Capsule().fill(selected ? palette.look.accent : palette.surface).padding(.vertical, MB.Space.xs))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier(identifier)
+    }
+}
+
 struct CityFilterRow: View {
     @Binding var filter: CityMapFilter
     @Binding var jobsOnly: Bool
@@ -441,30 +468,75 @@ struct CityFilterRow: View {
     var showJob: () -> Void
 
     var body: some View {
-        MBHScroll {
-            HStack(spacing: MB.Space.s) {
+        ScrollViewReader { (proxy: ScrollViewProxy) in
+            MBHScroll(spacing: MB.Space.xs, bleeds: false) {
                 ForEach(CityMapFilter.allCases) { (f: CityMapFilter) in
-                    CityGlassChip(title: CityMapText.title(f), icon: nil, selected: f == filter && !jobsOnly, identifier: "city-filter-\(f.rawValue)") {
+                    CityPaperChip(title: CityMapText.title(f), selected: f == filter && !jobsOnly, identifier: "city-filter-\(f.rawValue)") {
                         jobsOnly = false
                         filter = f
                     }
+                    .id(f.rawValue)
                 }
                 if jobs > 0 {
-                    CityGlassChip(title: "Jobs \(jobs)", icon: nil, selected: jobsOnly, identifier: "city-filter-jobs", action: showJob)
+                    CityPaperChip(title: "Jobs \(jobs)", selected: jobsOnly, identifier: "city-filter-jobs", action: showJob)
                 }
             }
-            .padding(.horizontal, MB.Space.page)
+            .onAppear { proxy.scrollTo(filter.rawValue) }
+            .onChange(of: filter) { _, now in withAnimation { proxy.scrollTo(now.rawValue) } }
         }
+    }
+}
+
+struct CityListHeader: View {
+    var title: CityMapTitle?
+    @Binding var filter: CityMapFilter
+    @Binding var jobsOnly: Bool
+    var jobs: Int
+    var topInset: CGFloat
+    var showJob: () -> Void
+    var back: () -> Void
+    @Environment(\.mbPalette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            HStack(alignment: .center, spacing: MB.Space.xs) {
+                if let title { CityMapTitleButton(title: title, ink: MB.ink) }
+                Spacer(minLength: MB.Space.xs)
+                if title != nil { MBAppTools(place: "Map") }
+                CityPaperChip(title: "Map", selected: false, identifier: "city-list", action: back)
+            }
+            .padding(.horizontal, MB.Space.page)
+            CityFilterRow(filter: $filter, jobsOnly: $jobsOnly, jobs: jobs, showJob: showJob)
+        }
+        .padding(.top, topInset + MB.Space.xs)
+        .padding(.bottom, MB.Space.xs)
+        .background { palette.look.ground.ignoresSafeArea(edges: .top) }
     }
 }
 
 struct CityLayerRow: View {
     @Binding var layer: CityLayer?
+    @Binding var vans: Bool
+    var jobs: Int
+    var jobsOnly: Bool
+    var showJob: () -> Void
+
+    static let order: [CityLayer] = [.customers, .prices, .noise, .free, .traffic]
 
     var body: some View {
-        MBHScroll(spacing: MB.Space.xs, bleeds: false) {
-            ForEach(CityLayer.allCases.filter { $0 != .traffic }) { (l: CityLayer) in
-                CityGlassChip(title: CityMapText.layer(l), icon: icon(l), selected: l == layer, identifier: "city-layer-\(l.rawValue)") { layer = layer == l ? nil : l }
+        ScrollViewReader { (proxy: ScrollViewProxy) in
+            MBHScroll(spacing: MB.Space.xs, bleeds: false) {
+                ForEach(Self.order) { (l: CityLayer) in
+                    CityGlassChip(title: CityMapText.layer(l), icon: icon(l), selected: l == layer, identifier: "city-layer-\(l.rawValue)") { layer = layer == l ? nil : l }
+                        .id(l.rawValue)
+                }
+                CityGlassChip(title: "Vans", icon: .truck, selected: vans, identifier: "city-layer-vans") { vans.toggle() }
+                if jobs > 0 {
+                    CityGlassChip(title: "Jobs \(jobs)", icon: nil, selected: jobsOnly, identifier: "city-filter-jobs", action: showJob)
+                }
+            }
+            .onChange(of: layer) { _, now in
+                if let now { withAnimation { proxy.scrollTo(now.rawValue) } }
             }
         }
     }
@@ -484,10 +556,37 @@ struct CityPlaceList: View {
     var summary: CityMapSummary
     var filter: CityMapFilter
     var need: CityPlaceNeed?
-    var top: CGFloat
+    @Binding var position: String?
+    @Binding var openGroups: Set<String>
     var show: (String) -> Void
     @Environment(GameStore.self) private var store
     @Environment(\.mbPalette) private var palette
+
+    struct Listing {
+        var groups: [[CityPlaceRead]] = []
+        var suits: [String: String] = [:]
+        var paid: [String: Double] = [:]
+    }
+
+    static func grouped(_ places: [CityPlaceRead]) -> [[CityPlaceRead]] {
+        var out: [[CityPlaceRead]] = []
+        var at: [String: Int] = [:]
+        for place in places {
+            guard place.status == .free, place.offer == nil else {
+                out.append([place])
+                continue
+            }
+            let cost: Int = place.place.floorM2 == 0 || place.place.kind == .house ? place.price : place.monthlyRent
+            let key = "\(place.place.area.rawValue).\(place.place.kind.rawValue).\(place.place.floorM2).\(place.place.landM2).\(cost)"
+            if let index = at[key] {
+                out[index].append(place)
+            } else {
+                at[key] = out.count
+                out.append([place])
+            }
+        }
+        return out
+    }
 
     private var fits: [String: String] {
         guard let engine = store.engine, let read = summary.read,
@@ -502,15 +601,26 @@ struct CityPlaceList: View {
         return out
     }
 
+    private var paid: [String: Double] {
+        guard let engine = store.engine, let read = summary.read else { return [:] }
+        var out: [String: Double] = [:]
+        for place in read.places where place.status == .mine {
+            if let ref = engine.state.cityRecord(placeID: place.id)?.ref, let lease = engine.state.lease(on: ref) { out[place.id] = lease.monthlyRent }
+        }
+        return out
+    }
+
     private var places: [CityPlaceRead] {
         (summary.read?.places ?? []).filter { CityMapText.keeps($0, filter: filter, need: need) }
             .sorted { (a: CityPlaceRead, b: CityPlaceRead) -> Bool in (rank(a), cost(a), a.id) < (rank(b), cost(b), b.id) }
     }
 
-    private var ordered: (shown: [CityPlaceRead], suits: [String: String]) {
+    private var listing: Listing {
         let needText: String = need.map { "\($0.companyID ?? 0).\($0.trade ?? "").\($0.use ?? "")" } ?? "-"
         let town: String = summary.read.map { $0.countryCode + "." + $0.cityID } ?? "-"
-        return store.memo("map.list.\(town).\(filter.rawValue).\(needText).\(CityShared.shared.revision)") { (_: GameEngine) in (places, fits) } ?? (places, fits)
+        return store.memo("map.list.\(town).\(filter.rawValue).\(needText).\(CityShared.shared.revision)") { (_: GameEngine) -> Listing in
+            Listing(groups: Self.grouped(places), suits: fits, paid: paid)
+        } ?? Listing()
     }
 
     private func rank(_ p: CityPlaceRead) -> Int { p.status == .mine ? 0 : p.status == .free ? 1 : 2 }
@@ -518,42 +628,66 @@ struct CityPlaceList: View {
     private func cost(_ p: CityPlaceRead) -> Int { p.offer?.price ?? (p.place.floorM2 == 0 ? p.price : p.monthlyRent) }
 
     var body: some View {
-        let listing: (shown: [CityPlaceRead], suits: [String: String]) = ordered
-        let shown: [CityPlaceRead] = listing.shown
-        let suits: [String: String] = listing.suits
+        let made: Listing = listing
         ScrollView {
             LazyVStack(spacing: MB.Space.s) {
-                Color.clear.frame(height: top)
-                if shown.isEmpty { BuildNote(text: CityMapText.empty(filter)) }
-                ForEach(shown) { (p: CityPlaceRead) in row(p, fit: suits[p.id]) }
+                if made.groups.isEmpty { BuildNote(text: CityMapText.empty(filter)) }
+                ForEach(made.groups, id: \.first!.id) { (group: [CityPlaceRead]) in
+                    entry(group, made: made)
+                }
             }
+            .scrollTargetLayout()
             .padding(.horizontal, MB.Space.page)
-            .padding(.bottom, MB.Space.page)
+            .padding(.vertical, MB.Space.s)
         }
+        .scrollPosition(id: $position, anchor: .top)
         .background(palette.look.ground)
         .accessibilityIdentifier("city-place-list")
+    }
+
+    @ViewBuilder private func entry(_ group: [CityPlaceRead], made: Listing) -> some View {
+        if let first = group.first {
+            if group.count == 1 {
+                row(first, fit: made.suits[first.id], paid: made.paid[first.id])
+            } else {
+                VStack(spacing: MB.Space.xs) {
+                    row(first, fit: made.suits[first.id], paid: nil, count: group.count)
+                    Button(openGroups.contains(first.id) ? "Show fewer" : "Show all \(group.count)") {
+                        MBHaptics.play(.tick)
+                        openGroups.formSymmetricDifference([first.id])
+                    }
+                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                    .frame(minHeight: MB.Space.touch)
+                    .accessibilityIdentifier("city-group-\(first.id)")
+                    if openGroups.contains(first.id) {
+                        ForEach(group) { (p: CityPlaceRead) in row(p, fit: made.suits[p.id], paid: nil) }
+                    }
+                }
+            }
+        }
     }
 
     private func picture(_ p: CityPlaceRead) -> ArtShape? {
         store.memo("map.art.\(p.id).\(CityShared.shared.revision)") { CityMapPictures.art(p, slot: ArtSlot(side: CityPlan.footprint(p.place.side)), engine: $0) } ?? nil
     }
 
-    private func row(_ p: CityPlaceRead, fit: String?) -> some View {
+    private func row(_ p: CityPlaceRead, fit: String?, paid: Double?, count: Int = 1) -> some View {
         let shape = RoundedRectangle(cornerRadius: palette.look.radii.control, style: .continuous)
+        let title: String = count > 1 ? "\(count) \(CityMapText.many(p)) in \(p.place.area.name())" : p.place.address
+        let kind: String = count > 1 ? "\(CityMapText.size(p)) each" : "\(p.place.area.name()), \(CityMapText.kind(p.place.kind).lowercased()), \(CityMapText.size(p))"
+        let figure: String = CityMapText.figure(p, currency: summary.currency, paid: paid) + (count > 1 ? " each" : "")
         return Button { show(p.id) } label: {
             HStack(alignment: .center, spacing: MB.Space.s) {
-            if let art = picture(p) { BuildingPicture(art: art, height: 64).frame(width: 64) }
-            else if p.place.floorM2 == 0 { CityPlotThumb(id: p.place.id, narrow: p.place.area == .oldTown).frame(width: 64, height: 64) }
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    Text(p.place.address).mbFace(14, 700).lineLimit(1).minimumScaleFactor(0.7)
-                    Spacer(minLength: MB.Space.xs)
-                    Text(CityMapText.figure(p, currency: summary.currency)).mbFace(14, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.7).mbFixedUnlessLarge()
+                if let art = picture(p) { BuildingPicture(art: art, height: 56).frame(width: 56) }
+                else if p.place.floorM2 == 0 { CityPlotThumb(id: p.place.id, narrow: p.place.area == .oldTown).frame(width: 56, height: 56) }
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(title).mbFace(14, 700).lineLimit(2).minimumScaleFactor(0.8)
+                    Text(figure).mbFace(14, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.7).mbFixedUnlessLarge()
+                    Text(kind).mbFace(12, 500, MB.inkSoft).lineLimit(2)
+                    Text(CityMapText.state(p)).mbFace(12, 700, p.status == .mine ? MB.gain : MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
+                    if let fit { Text(fit).mbFace(12, 700, MB.gain).lineLimit(1).minimumScaleFactor(0.7) }
                 }
-                Text("\(p.place.area.name()), \(CityMapText.kind(p.place.kind).lowercased()), \(CityMapText.size(p))").mbFace(12, 500, MB.inkSoft).lineLimit(2)
-                Text(CityMapText.state(p)).mbFace(12, 700, p.status == .mine ? MB.gain : MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
-                if let fit { Text(fit).mbFace(12, 700, MB.gain).lineLimit(1).minimumScaleFactor(0.7) }
-            }
+                Spacer(minLength: 0)
             }
             .padding(MB.Space.m)
             .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
@@ -592,14 +726,15 @@ struct CityBottomPanel: View {
     var header: AnyView?
     var choose: ((CityPlaceChoice) -> Void)?
     var show: ((String) -> Void)? = nil
-    @State private var tall = false
+    var dismissed: () -> Void = {}
+    @State private var low = false
     @State private var natural: CGFloat = 0
     private static let peek: CGFloat = 220
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: MBLandShape.sheet, style: .continuous)
         let most: CGFloat = UIScreen.main.bounds.height * 0.6
-        let height: CGFloat = min(natural == 0 ? Self.peek : natural, tall ? most : Self.peek)
+        let height: CGFloat = min(natural == 0 ? Self.peek : natural, low ? Self.peek : most)
         VStack(spacing: 0) {
             grabber
             ScrollView {
@@ -611,11 +746,11 @@ struct CityBottomPanel: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(shape.fill(CityMapGlass.card).mbMapShadow())
         .clipShape(shape)
-        .onChange(of: selection) { tall = false }
+        .onChange(of: selection) { low = false }
     }
 
     private var grabber: some View {
-        Button { tall.toggle() } label: {
+        Button { low.toggle() } label: {
             Capsule()
                 .fill(MB.inkSoft.opacity(0.4))
                 .frame(width: 36, height: 5)
@@ -625,29 +760,39 @@ struct CityBottomPanel: View {
         .buttonStyle(MBPressStyle())
         .simultaneousGesture(DragGesture(minimumDistance: 12).onEnded { (drag: DragGesture.Value) in
             if drag.translation.height < -20 {
-                tall = true
+                low = false
             } else if drag.translation.height > 20 {
-                if tall {
-                    tall = false
+                if !low && natural > Self.peek {
+                    low = true
                 } else {
-                    opened = false
-                    selection = nil
+                    close()
                 }
             }
         })
-        .accessibilityLabel(tall ? "Show less" : "Show more")
+        .accessibilityLabel(low ? "Show more" : "Show less")
         .accessibilityIdentifier("city-panel-grab")
+    }
+
+    private func close() {
+        opened = false
+        selection = nil
+        dismissed()
+    }
+
+    private func closeCard() {
+        selection = nil
+        dismissed()
     }
 
     private var content: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             if let id = selection, id.hasPrefix("walker|") {
-                CityWalkerCard(selection: id, canOpen: choose == nil, close: { selection = nil })
+                CityWalkerCard(selection: id, canOpen: choose == nil, close: { closeCard() })
             } else if let read = summary.read, let id = selection, choose == nil,
                let job = CityServicesModel.shared.job(at: id, in: CityKey(countryCode: read.countryCode, cityID: read.cityID)) {
-                CityJobMapCard(job: job, map: read.neighbourhood()) { selection = nil }
+                CityJobMapCard(job: job, map: read.neighbourhood()) { closeCard() }
             } else if let read = summary.read, let id = selection, let place = read.place(id) {
-                CityPlacePanel(summary: summary, place: place, choose: choose, show: show, close: { selection = nil })
+                CityPlacePanel(summary: summary, place: place, choose: choose, show: show, close: { closeCard() })
             } else {
                 overview
             }
@@ -659,18 +804,19 @@ struct CityBottomPanel: View {
 
     @ViewBuilder private var overview: some View {
         let places: [CityPlaceRead] = summary.read?.places ?? []
-        HStack(alignment: .firstTextBaseline, spacing: MB.Space.l) {
-            HStack(alignment: .firstTextBaseline, spacing: MB.Space.l) {
-                count(places.filter { CityMapFilter.freePlots.keeps($0) }.count, "free plots")
-                count(places.filter { CityMapFilter.freeBuildings.keeps($0) }.count, "free buildings")
-                count(places.filter { $0.status == .mine }.count, "yours")
+        let mine: Int = places.filter { $0.status == .mine }.count
+        let free: Bool = places.contains { $0.status == .free }
+        HStack(alignment: .center, spacing: MB.Space.s) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(mine == 1 ? "1 place is yours" : "\(mine) places are yours").mbFace(17, 800, MB.ink, .title).lineLimit(1).minimumScaleFactor(0.7)
+                Text(free ? "Lots of free places. Tap one." : "No place is free right now.").mbFace(12, 500, MB.inkSoft).lineLimit(2)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("city-counts")
             Spacer(minLength: MB.Space.s)
+            MBAppTools(place: "Map")
             Button {
-                opened = false
-                selection = nil
+                close()
             } label: {
                 MBIconView(.close, size: MB.Icon.m, color: MB.ink)
                     .frame(width: MB.Space.touch, height: MB.Space.touch)
@@ -681,15 +827,7 @@ struct CityBottomPanel: View {
             .accessibilityIdentifier("build-overview-close")
         }
         CityAreaNotices(summary: summary, selection: $selection)
-        if !summary.shared { BuildNote(text: "Other players appear when the city is online.") }
+        if let read = summary.read, let why = CityShared.shared.trouble[CityKey(countryCode: read.countryCode, cityID: read.cityID)] { BuildNote(text: why) }
         header
-    }
-
-    private func count(_ value: Int, _ words: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("\(value)").mbFace(19, 800, MB.ink, .figure)
-            Text(words).mbFace(11, 600, MB.inkSoft)
-        }
-        .lineLimit(1)
     }
 }
