@@ -105,7 +105,6 @@ struct BoardSoleRoom: View {
     @State private var inviteOpen = false
     @State private var meetingsOpen = false
     @State private var rulesOpen = false
-    @State private var mapOpen = false
     @State private var syncedRevision = -1
 
     var body: some View {
@@ -144,7 +143,6 @@ struct BoardSoleRoom: View {
                 .mbText(.body, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .levelLadderPopup(isPresented: $mapOpen, engine: engine)
         .task(id: store.revision) {
             guard syncedRevision != store.revision else { return }
             syncedRevision = store.revision
@@ -201,7 +199,7 @@ struct BoardSoleRoom: View {
                 Text("\(progress.xpToGo) XP to go").mbText(.caption, color: MB.inkSoft)
             }
             MBProgressBar(fraction: progress.fraction, tint: MB.brass, height: 8)
-            Button { MBHaptics.play(.tick); mapOpen = true } label: { Text("See your level map").frame(maxWidth: .infinity) }
+            Button { MBHaptics.play(.tick); store.openGoals(tab: .missions) } label: { Text("See your level map").frame(maxWidth: .infinity) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("boardroom-level-map")
         }

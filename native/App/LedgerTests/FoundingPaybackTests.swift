@@ -61,7 +61,7 @@ final class FoundingPaybackTests: XCTestCase {
     }
 
     private func cafePlan(_ choices: SetupChoices = SetupChoices()) throws -> NewCompanyPlan {
-        let e = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 4, story: .loan)
+        let e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 4, story: .loan, computerPlayers: .none)
         let city: String = e.state.player.cityID
         let size: Double = try XCTUnwrap(e.openingSize(tradeID: "cafe", cityID: city))
         return try XCTUnwrap(e.newCompanyPlan(tradeID: "cafe", cityID: city, size: size, choices: choices))

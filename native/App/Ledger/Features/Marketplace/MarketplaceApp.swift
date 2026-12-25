@@ -584,7 +584,7 @@ struct MarketplaceApp: View {
     }
 
     private var foundHomes: [HomeCard] {
-        guard category == nil, focus == nil, !dealsOnly, !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
+        guard category == nil, focus == nil, !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
         let land: String = browsedCountry
         let offers: [HomeCard] = store.summary("homes.every.\(land)", { HomesBrowseSummary.everyOffer($0, country: land) })?.offers ?? []
         return HomeCard.ordered(HomeCard.found(offers, query: query), by: sort)

@@ -188,7 +188,6 @@ extension MarketWords {
         case .materials: return count == 1 ? "material" : "materials"
         case .machines: return count == 1 ? "machine" : "machines"
         case .vehicles: return count == 1 ? "vehicle" : "vehicles"
-        case .places: return count == 1 ? "place" : "places"
         case .businesses: return count == 1 ? "business" : "businesses"
         case .luxury: return count == 1 ? "luxury thing" : "luxury things"
         case .homes: return count == 1 ? "home" : "homes"

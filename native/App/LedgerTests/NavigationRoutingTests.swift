@@ -211,7 +211,7 @@ final class NavigationRoutingTests: XCTestCase {
         XCTAssertEqual(GameStore.pushed([], .customise), [.customise])
         XCTAssertEqual(GameStore.pushed([.app(.settings)], .customise), [.app(.settings), .customise])
         XCTAssertEqual(GameStore.pushed([.company(5)], .company(1)), [.company(5), .company(1)])
-        XCTAssertEqual(GameStore.pushed([], .market), [.app(.market)])
+        XCTAssertEqual(GameStore.pushed([], .app(.market)), [.app(.market)])
     }
 
     func testAnOperationsPartOpensOverItsSection() {

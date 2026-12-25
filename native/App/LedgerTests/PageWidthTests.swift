@@ -183,7 +183,7 @@ final class PageWidthTests: XCTestCase {
         assertFits(hosted(InboxTitleBar(title: long) { InboxTextButton(title: "Mark all read", action: {}) }, store), "inbox header")
         assertFits(hosted(LuxuryHeader(title: long, solid: true) { EmptyView() }, store), "luxury header")
         assertFits(hosted(SettingsTitle(title: long), store), "settings title")
-        assertFits(hosted(ProfileHeader(tab: .constant(.profile), card: nil), store), "profile header")
+        assertFits(hosted(ProfileHeader(tab: .constant(.profile)), store), "profile header")
     }
 
     func testWideArtAndRaysTakeNoRoom() {

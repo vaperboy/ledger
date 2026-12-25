@@ -61,7 +61,7 @@ final class PageMemoryTests: XCTestCase {
 
     func testNextDayForgetsEveryPageAndSection() async {
         let s = await makeStore()
-        s.setPath([.market], for: .company)
+        s.setPath([.app(.market)], for: .company)
         s.setPath([.entity("co1", .overview)], for: .group)
         s.setPath([.app(.bank)], for: .phone)
         s.dayMemory["bank"] = BankTab.loans.rawValue
