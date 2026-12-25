@@ -87,7 +87,7 @@ struct GroupCrewSummary: ScreenSummary {
 enum PayWords {
     static func group(pay: String, inAll: String) -> String { "Pay \(pay) a month, \(inAll) with employer costs" }
     static func team(_ headcount: Int, inAll: String) -> String {
-        "\(headcount.whole) \(headcount == 1 ? "person" : "people") \u{00B7} \(inAll) a month with employer costs"
+        "\(headcount.whole) \(headcount == 1 ? "person costs" : "people cost") \(inAll) a month."
     }
 }
 

@@ -141,7 +141,7 @@ final class LabourRulesTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testPayRulesInPlainWords() throws {
+    func testCardTextHasASeparateLinePerRule() throws {
         let book = try CountryBook.bundled()
         func rules(_ code: String) throws -> (LabourRules, Currency) {
             let c = try XCTUnwrap(book[code])
