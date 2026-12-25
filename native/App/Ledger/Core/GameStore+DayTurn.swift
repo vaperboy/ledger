@@ -237,6 +237,7 @@ extension GameStore {
             lastDayReport = d
             events.setCovered(true)
         }
+        queueDayDecisions()
         events.endHold()
         pendingHome = nil
         var spoken: String = ""
@@ -246,7 +247,6 @@ extension GameStore {
             spoken = MBMoneyFormat.parts(net, currency: e.currency(for: co), signed: true, short: false).spoken
         }
         turnPayload = nil
-        queueDayDecisions()
         postSeriousEvents()
         let work = idleWork
         idleWork = []

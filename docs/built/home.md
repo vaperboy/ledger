@@ -79,10 +79,12 @@ Engine: HomeWordsTests, DayReport, DayPayoff, DayMoves, DayLoop, Season and Cosm
 | 1 next day | not changed, on purpose (today's date animation stays; no harbour film) |
 | day report | already the approved page |
 | 2, 2c question and answer | built. The answer line is the game's own result lines; the price is shown only where the game has one |
-| 2b sure | built with a normal "Pay ..." button, not "Hold to buy": the design guard forbids hold buttons. The owner has to say which one holds |
+| 2b sure | built with a normal "Pay ..." button (owner: plain buttons, no holds) |
 | offer | built (from the first sheet), footer as here |
-| 4a to 4e alarms | one full page for all: company, date, seal, title, text, faces, cost, vote bars, priced choices as cards. The extra rows (bank sells first/last, two weeks cost in all, they are back) and "Open the team"/"Open the company" are not made |
-| 5 reward | partly: now a full page with a larger picture and the count; the page's own look is otherwise as before |
-| 3 big moment (deal, level, rank) | not rebuilt: the current moment cards stay |
-| 6 review, 6b targets | built as two pages in the sheet page; no Beat/Met stamps (existing pills) |
-| order after the day | unchanged: moments and alarms still come before questions |
+| 3 to 3c big moment, "Also won"/"Also today" | built as full pages (`Design/Events/MBMoment.swift`); the flying object and old card drawing are deleted (REMOVALS.md). Contract start/end stay as the game's own two words under the term capsules |
+| 4 alarm extra rows | built: "The bank sells first/last" (overdraft and forced sale), "Two weeks cost in all" and "They are back" (strike; the daily cost is the game's estimate). "Open the team" leads on the strike, "Open the company" added to the last warning. Vote choices, "Your bank", "Your group" and the sold price rows are not made: the sold and board messages do not carry those numbers |
+| 4 alarm priced choice | the card and Choose; the confirm is the game's own dialog, not the opened card with "has / left after" |
+| 5, 5b reward | full page with "Not now"; "Which company?" rows come from the existing use bar |
+| 6 marks | Beat, Met, Missed are seals |
+| order after the day | questions first, then alarms, then moments (test testQuestionsComeBeforeAlarmsAndMomentsAndNothingShowsTwice). An alarm still comes before a moment, as before. Rewards and the review open as before |
+| "Hold to buy" | plain Pay button (owner: no holds) |
