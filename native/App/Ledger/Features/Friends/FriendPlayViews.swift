@@ -232,7 +232,7 @@ struct RacePodium: View {
                     MBPill(text: Figures.percentChange(r.growth, decimals: 1), direction: r.growth > 0 ? .up : (r.growth < 0 ? .down : .flat))
                     Text("\(place)").mbText(.cardFigure, color: place == 1 ? MB.brassHi : nil)
                         .frame(maxWidth: .infinity)
-                        .frame(height: Self.heights[place] ?? 44)
+                        .frame(minHeight: Self.heights[place] ?? 44)
                         .mbFixedWell()
                 }
                 .frame(maxWidth: .infinity)
