@@ -8,6 +8,7 @@ struct DecisionPanel: View {
     var linksToInbox: Bool = true
     var animatesIn: Bool = true
     var answersFirst: Bool = false
+    var flat: Bool = false
     var onResolved: () -> Void = {}
 
     @Environment(GameStore.self) private var store
@@ -29,7 +30,8 @@ struct DecisionPanel: View {
                                popupClose?()
                                store.push(r)
                            },
-                           answersFirst: answersFirst)
+                           answersFirst: answersFirst,
+                           flat: flat)
         }
         .mbConfirm($pending)
         .transition(animatesIn ? .opacity.combined(with: .scale(scale: 0.97)) : .identity)

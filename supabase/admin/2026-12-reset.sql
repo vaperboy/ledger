@@ -15,7 +15,7 @@ drop table if exists pg_temp.reset_input, pg_temp.reset_owner, pg_temp.reset_kee
 create temp table reset_input as
 select lower(btrim('OWNER_EMAIL_HERE')) as owner_email,
        lower(btrim('OWNER_USER_ID_HERE')) as owner_id,
-       date '2026-09-28' as season_one_starts;
+       date '2027-01-01' as season_one_starts;
 
 create temp table reset_owner as
 select u.id

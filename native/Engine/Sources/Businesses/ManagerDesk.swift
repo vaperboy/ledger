@@ -37,6 +37,8 @@ public struct ManagerDesk: Equatable, Sendable {
     public var managerLine: String
     public var actions: [ManagerAction]
     public var asks: [ManagerModel.Ask]
+    public var help: [ManagerHelp]
+    public var timeUntilWeek: Int?
 }
 
 extension ManagerModel {
@@ -106,13 +108,16 @@ extension ManagerModel {
         ]
         let budgetOnTrack = spent <= budget + 1e-9
         let direction = direction(of: co)
+        let onTrack = budgetOnTrack && targets.allSatisfy { $0.onTrack }
+        let name = co.managerID.flatMap { s.people[$0]?.name.split(separator: " ").first.map(String.init) } ?? "The manager"
         return ManagerDesk(
             skill: (data.catalog[co.type].map { quality(co, $0, people: s.people) } ?? 0) * 100, mood: mood(co),
             authority: a, direction: direction, directionLine: directionLine(direction),
             powers: ManagerPower.allCases.map { p in let r = p.rule(a); return ManagerDesk.Power(id: p.rawValue, title: p.title, text: r.text, allowed: r.allowed) },
             weeklyBudget: budget, spent: spent, left: max(0, budget - spent), budgetStep: budgetStep(co, s, data: data),
-            targets: targets, budgetOnTrack: budgetOnTrack, onTrack: budgetOnTrack && targets.allSatisfy { $0.onTrack },
+            targets: targets, budgetOnTrack: budgetOnTrack, onTrack: onTrack,
             managerLine: ManagerVoice.scorecard(s, companyID: companyID, data: data)?.verdict ?? "",
-            actions: Array(actions(co).reversed().prefix(shownActions)), asks: pendingAsks(s, companyID: companyID))
+            actions: Array(actions(co).reversed().prefix(shownActions)), asks: pendingAsks(s, companyID: companyID),
+            help: onTrack ? [] : help(s, co, name: name, data: data), timeUntilWeek: timeUntil(co, week: s.week))
     }
 }

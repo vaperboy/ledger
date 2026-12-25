@@ -19,6 +19,12 @@ struct ClockMarkView: View {
     }
 }
 
+enum GraceWords {
+    static var blocked: String {
+        "Not open to you yet: you are new, or had money trouble. It opens within \(RealTimeWords.days(4)) of getting clear."
+    }
+}
+
 private struct ClockLine: View {
     var mark: ClockMark
     var text: String

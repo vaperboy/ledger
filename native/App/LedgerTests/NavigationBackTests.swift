@@ -109,7 +109,7 @@ final class NavigationBackTests: XCTestCase {
     }
 
     func testTheMapLeavesItsRoadPageWhenItsTabIsTappedAgain() throws {
-        XCTAssertTrue(try source("Features/Build/CityMapView.swift").contains("store.topTap(.build)) { _, _ in roadPage = nil }"))
+        XCTAssertTrue(try source("Features/Build/CityMapView.swift").contains(".closesOnRetap(of: .build) { roadPage = nil }"))
     }
 
     func testEveryPageOfTheShellDrawsASharedBackControl() throws {

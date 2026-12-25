@@ -12,6 +12,15 @@ public enum PlayMissions {
         public var easyCount: Int { 2 }
         public var hardCount: Int { 1 }
         var storeKey: String { self == .day ? "d" : "w" }
+        public func secondsLeft(from now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> Double {
+            let today: Int = calendar.ordinality(of: .day, in: .era, for: now) ?? 0
+            let ahead: Int = (today / days + 1) * days - today
+            let turns: Date = calendar.date(byAdding: .day, value: ahead, to: calendar.startOfDay(for: now)) ?? now
+            return max(0, turns.timeIntervalSince(now))
+        }
+        public func resetWords(from now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> String {
+            "Resets in " + RealTimeWords.wait(secondsLeft(from: now, calendar: calendar))
+        }
         var poolKey: String { self == .day ? "daily" : "weekly" }
         public var label: String { self == .day ? "Today" : "This week" }
         static let carryLimit = 12

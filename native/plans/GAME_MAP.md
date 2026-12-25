@@ -157,21 +157,21 @@ Funding any big project has one page, `A:Features/Build/FundingScreens.swift` (`
 - Every money movement has a clear reason that the player can read in the Bank statement.
 - Whole units: products and services sell in whole units (only goods sold by measure, litres or kilos, may be fractional). Money earned equals units sold times price charged.
 - A new business sells only its core product; the player turns on the rest, and each needs its equipment and staff (PRODUCT_REQUIREMENTS.md). Sales never exceed stock held. A business earns nothing while it is setting up.
-- The server holds the money. The phone sends decisions only, never amounts of money. Rent and leases run on real time on the server.
+- The server holds the money. The phone sends decisions only, never amounts of money. Rent (city, land tax, floors, shops, homes, warehouse space, buildings) is charged once per game month of the payer, when the payer's app reports month end; the server is the judge and computer tenants alone still pay by real time. Empty places (30 real days) and tax on empty plots run on real time.
 - One loan book, one income tax at home-country rates on all player profit, wealth tax where the country has it. No corporate tax, no VAT.
 - Loans up to about 5 times yearly income; buildings and machines can be mortgaged to 70 percent; insurance is required on a building that secures a loan.
 - Bankruptcy: a player who cannot pay gets a 4 week grace period, then the bank sells idle things first and running businesses last (75 percent of value, offered to players first). During grace, new loans and big purchases are blocked. [plan] A player who only presses Next day goes bankrupt within 8 game weeks, with clear warnings first.
 - Company value: a business younger than 26 weeks is worth only what it owns (premises, machines, stock). From 26 weeks its profit record counts at 2.5 times yearly profit. The server net worth uses the same rule. [plan]
 - Net worth drives levels, rankings and goals.
 - Marketplace: price band half to double the market price, 3 percent fee paid by the seller, listings last 4 weeks with free renewal. Goods from abroad are slower and cost shipping; buildings are local.
-- Rent between players: monthly, fixed term, one month notice, two missed payments allow eviction, no sub-letting.
+- Rent between players: per the tenant's game month, fixed term, one game month notice, two missed payments allow eviction, no payment for 30 real days lets the landlord end it at once, no sub-letting.
 - Pitch: all backers' money is held until the pitch converts at 80 percent of the goal or is refunded. Self-backing is allowed.
 - Co-owned companies run on the server, one game week per real day; profit is paid daily by share; votes need more than half of all shares.
 
 ## 5. Store and progression
 
 - Gold: bought with real money in gold packs (existing Apple products only), earned from goals, missions and free packs (twice a day). Deals, bundles and limited items are paid with gold only. 1 gold is about 1 NOK.
-- Plans: Ledger Plus (monthly, yearly: no ads, premium pass track), Ledger Pro (once or yearly: gold bundle, exclusive profile icon, no ads; save slots are removed), Founder's Edition (Season 1 only).
+- Plans (D111): Magnate Plus (4.99 monthly, 39.99 yearly: no ads, premium pass every season, 60 gold a month, Plus flair and icon, monthly club flair), Plus for life (99.99 once, id com.ledger.pro: all of Plus, 500 gold, gilded icon), Founder's Edition (199.99, Season 1 only: Plus for life, 2,500 gold, Founders' wall on the capital's map). Pro yearly is removed and still counts as Plus. Starter Pack 0.99 is the first offer. Server: grant_purchase, revoke_purchase, restore_purchase, store_state, founders_wall, admin_season_start, admin_set_season_start.
 - Battle Pass: seasons in `Content/season/season_N.json`, 30 tiers, free and premium tracks, daily, weekly and monthly missions give pass XP.
 - Boxes: Basic, Premium, Elite; themed boxes (own loot and pictures); rotating event boxes (12 sets, rotation every 14 days, Basic, Premium, Elite each). Odds are shown on the i sheet. Opening has a film, rarity glow and Open all. Weights add to 10000; paid boxes return less gold than their price.
 - X-ray boxes: Belgium and Netherlands only, paid boxes closed by device region (`xray_scans`).

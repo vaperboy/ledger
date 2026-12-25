@@ -47,8 +47,7 @@ GOOD TO KNOW
 - Free to play, with ads. In-app purchases are optional. Boxes have random contents and show their odds before you buy or open them.
 
 SUBSCRIPTIONS
-Magnate Plus (monthly or yearly): no ads, the premium Season Pass track every season and a profile flair.
-Magnate Pro yearly: a gold bundle once, a profile icon and no ads.
+Magnate Plus (monthly or yearly, first week free): no ads, the premium Season Pass track every season, 60 gold every month, a profile flair and icon and a club flair each month.
 Payment is charged to your Apple Account. Subscriptions renew automatically unless cancelled at least 24 hours before the period ends. Manage or cancel them in your App Store account settings.
 
 Terms of use: https://ledger.vitoma.no/terms.html

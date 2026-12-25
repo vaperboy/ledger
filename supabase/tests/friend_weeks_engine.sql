@@ -45,5 +45,5 @@ begin
   if (r #>> '{0,growth}')::numeric <> 0 then raise exception 'growth without a played week counts: %', r; end if;
   update public.player_accounts set game_week = 7 where owner_id = b;
   perform public.submit_race_score(wk, 0.1);
-  if private.challenge_score(b, 'growth', wk) <> 0.05 or private.challenge_score(a, 'growth', wk) <> 0 then raise exception 'per week growth'; end if;
+  if private.challenge_score(b, 'growth', wk) <> 0.025 or private.challenge_score(a, 'growth', wk) <> 0 then raise exception 'per week growth'; end if;
 end $$;

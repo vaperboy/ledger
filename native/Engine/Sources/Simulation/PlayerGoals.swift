@@ -42,11 +42,11 @@ public enum PlayerGoals {
         ("M1", "Get through your first week", "Tap Next day. Each day trades, each week ends with a report.", "", "", "You got through your first week.", "Your credit score goes up a little"),
         ("M2", "Set your prices", "Move a price up or down and see who still buys.", "Open sales", "sales", "You set your prices.", "More people know the name"),
         ("M3", "Hire your first worker", "Check what they claim before you hire.", "Find workers", "hire", "You hired your first worker.", "A better name as an employer"),
-        ("M4", "Answer a decision", "Now and then a question comes up on Home or in your Inbox. Pick an answer.", "", "", "You answered your first decision.", "A little better reputation"),
-        ("M5", "Word gets around", "Even a small campaign brings people in.", "Open marketing", "marketing", "Your first campaign ran.", ""),
-        ("M7", "Make a profit in a month", "Keep the costs in check and the customers coming.", "Open company", "company", "Your first profitable month.", "Your credit score goes up, and you can choose an ambition"),
+        ("M4", "Answer a decision", "Some days bring a choice after Next day. Pick what to do.", "", "", "You answered your first decision.", "A little better reputation"),
+        ("M5", "Word gets around", "Even a small campaign brings people in.", "Open marketing", "marketing", "Your first campaign ran.", "More people know your business"),
+        ("M7", "Make a profit in a month", "Keep the costs in check and the customers coming.", "Open company", "company", "Your first profitable month.", "Your credit score goes up"),
         ("M8", "Hire a manager", "They run it day to day while you grow.", "Open management", "management", "You hired a manager.", "A better reputation"),
-        ("M9", "Trade for a quarter", "Thirteen weeks of keeping the doors open.", "", "", "You traded for a quarter.", "World ranking unlocks"),
+        ("M9", "Trade for a quarter", "Thirteen weeks of keeping the doors open.", "", "", "You traded for a quarter.", ""),
         ("M10", "Survive a bad week", "Something will go wrong. Keep the lights on.", "", "", "You survived a bad week.", "Your credit score goes up a little"),
     ]
 
@@ -140,7 +140,7 @@ public enum PlayerGoals {
             return "A company that runs without you looks steadier: customers and suppliers think better of it."
         case "M9":
             var l = s.rest["ldr"] ?? .object([:]); l["rank"] = 1; s.rest["ldr"] = l
-            return "The world ranking is open to you."
+            return ""
         case "M10": s.credit = min(100, s.credit + 3); return "Lenders see that you came through a hard stretch: your credit score is a little better."
         default: return ""
         }

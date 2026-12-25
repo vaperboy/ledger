@@ -35,6 +35,7 @@ struct HomeMapCard: View {
         if let key = store.engine?.homeKey(cityPlaceID: cityPlaceID) {
             HomeEntry.peek(key, garage: { garageShown = true }, inside: { store.openHouse(key) })
                 .navigationDestination(isPresented: $garageShown) { HomeGarageScenePage(homeKey: key) }
+                .closesOnRetap(of: .build) { garageShown = false }
         }
     }
 }
@@ -155,7 +156,6 @@ enum HomeWords {
 }
 
 struct HouseListPage: View {
-    var insideAHomePage = false
     @Environment(GameStore.self) private var store
     @State private var opened: HomesRoute?
 
@@ -177,14 +177,14 @@ struct HouseListPage: View {
                 } else {
                     Text("Running costs \(s.weekly) a week").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
                     ForEach(s.homes) { (card: HomeCard) in
-                        HomeCardRow(card: card) { opened = .home(card.id) }
+                        HomeCardRow(card: card) { store.openListedHome(card.id) }
                     }
                     Button("Browse homes") { browse() }
                         .buttonStyle(MBQuietButtonStyle())
                         .accessibilityIdentifier("homes-browse-market")
                 }
                 Button("Build a home") {
-                    if insideAHomePage { opened = .designs } else { store.openHomesPage(.designs) }
+                    store.openHomesPage(.designs)
                 }
                     .buttonStyle(MBSecondaryButtonStyle())
                     .accessibilityIdentifier("homes-build")
@@ -229,6 +229,10 @@ struct HomesForSalePage: View {
 }
 
 extension GameStore {
+    func openAllHomes() { push(.house(""), hereWhenLocked: true, above: true) }
+
+    func openListedHome(_ id: String) { push(.house(id), hereWhenLocked: true, above: true) }
+
     @discardableResult func openHomesPage(_ page: HomesRoute) -> Bool {
         switch page {
         case .offer(let id): push(.homeOffer(id), hereWhenLocked: true)
@@ -267,7 +271,6 @@ struct HomesRouteView: View {
         case .home(let key): HouseScreen(homeKey: key)
         case .listing(let id): HomeListingPage(listingID: id, country: country.isEmpty ? (store.engine?.homeCountry.code ?? "") : country) { (key: String) in open(key) }
         case .designs: HomeDesignsPage { (classID: HomeClassID, plot: BuildingKind) in
-            done()
             store.buildHome(classID, plot: plot)
         }
         case .flip(let id): HomeFlipPage(flipID: id, country: country.isEmpty ? (store.engine?.homeCountry.code ?? "") : country)
@@ -278,7 +281,11 @@ struct HomesRouteView: View {
 
     private func open(_ key: String) {
         done()
-        store.openHouse(key)
+        let store: GameStore = store
+        Task { @MainActor in
+            await MBMotion.sleep(MBMotion.medium)
+            store.openHouse(key)
+        }
     }
 }
 

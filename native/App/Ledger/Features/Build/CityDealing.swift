@@ -53,7 +53,7 @@ enum CityWords {
         case _ where why.contains("insufficient_funds"): return "You do not have enough money for this."
         case _ where why.contains("unsuitable_place"): return "This business cannot use this place."
         case _ where why.contains("company_full"): return "This business already has all the places it can."
-        case _ where why.contains("in_grace"): return "New players cannot make a purchase this large yet."
+        case _ where why.contains("in_grace"): return GraceWords.blocked
         case _ where why.contains("outside_band"): return "That price is too far from what the place is worth."
         case _ where why.contains("place_listed"): return "Take it off the market first."
         case _ where why.contains("arrears"): return "Pay what you owe on this place first."

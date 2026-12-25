@@ -24,7 +24,7 @@ final class PurchasePageTests: XCTestCase {
     }
 
     func testEveryGoldPackAndPassSaysWhatYouGetAndOnWhatTerms() {
-        var items: [PurchaseItem] = [.seasonBundle, .seasonLevels]
+        var items: [PurchaseItem] = [.starterPack, .seasonBundle, .seasonLevels]
         items += GoldStore.packs.map { (p: GoldPack) -> PurchaseItem in .goldPack(p.id) }
         for item in items {
             let offer: PurchaseOffer = PurchaseOffer.of(item, firstPurchase: false)
