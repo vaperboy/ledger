@@ -25,6 +25,16 @@ create function pg_temp.own(u uuid, place text) returns void language sql as $$
   insert into public.city_holds (place_id, owner_id, tenure, source, paid, billed_until) values (place, u, 'own', 'player', 1, now() + interval '30 days');
 $$;
 
+create function pg_temp.pay_month(u uuid) returns jsonb language plpgsql as $$
+declare was text := current_setting('request.jwt.claim.sub', true); r jsonb; m int; w int;
+begin
+  select month, week into m, w from private.rent_months where owner_id = u order by month desc limit 1;
+  perform set_config('request.jwt.claim.sub', u::text, true), set_config('request.jwt.claim.role', 'authenticated', true);
+  r := public.rent_month(coalesce(m + 1, 24321), coalesce(w + 5, 5));
+  perform set_config('request.jwt.claim.sub', coalesce(was, ''), true);
+  return r;
+end $$;
+
 do $$
 declare
   ann uuid := pg_temp.mk('Ann Floors'); ben uuid := pg_temp.mk('Ben Floors'); poor uuid;
@@ -59,9 +69,11 @@ begin
   if not (r ->> 'duplicate')::boolean or private.money_balance(ben) <> bal - fair * 4 then raise exception 'retry charged twice'; end if;
 
   if jsonb_array_length(public.building_mine()) <> 1 then raise exception 'tenancy not listed'; end if;
-  update private.building_floors set billed_until = now() - interval '1 second' where place_id = p.id;
   ann_bal := private.money_balance(ann);
   perform private.building_tick();
+  perform pg_temp.pay_month(ben);
+  if private.money_balance(ann) <> ann_bal then raise exception 'the money paid at signing covers the first month end'; end if;
+  perform pg_temp.pay_month(ben);
   if private.money_balance(ann) <> ann_bal + fair then raise exception 'rent not paid'; end if;
 
   perform pg_temp.as_user(ann);
@@ -105,9 +117,8 @@ begin
   perform pg_temp.fund(poor, fair * 4);
   perform pg_temp.as_user(poor);
   perform public.building_take(gen_random_uuid(), p.id, 1, 0, fair);
-  for n in 1 .. 3 loop
-    update private.building_floors set billed_until = now() - interval '1 second' where place_id = p.id;
-    perform private.building_tick();
+  for n in 1 .. 4 loop
+    perform pg_temp.pay_month(poor);
   end loop;
   if exists (select 1 from private.building_floors where place_id = p.id and tenant_id = poor) then raise exception 'unpaid tenant stayed'; end if;
 

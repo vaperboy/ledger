@@ -37,6 +37,8 @@ public struct ManagerDesk: Equatable, Sendable {
     public var managerLine: String
     public var actions: [ManagerAction]
     public var asks: [ManagerModel.Ask]
+    public var help: [ManagerHelp]
+    public var timeUntilWeek: Int?
 }
 
 extension ManagerModel {
@@ -60,7 +62,21 @@ extension ManagerModel {
         let cur = World(state: s, data: data).currency(co)
         let recent = co.activityHistory.suffix(3).filter { $0.revenue > 0 }
         guard !recent.isEmpty else { return cur.scaledPrice(200) }
-        return cur.roundedStep(max(0, recent.reduce(0) { $0 + $1.profit } / Double(recent.count) / 4.33), about: 100)
+        let average = recent.reduce(0) { $0 + $1.profit } / Double(recent.count) / 4.33
+        return cur.roundedStep(average < 0 ? average / 2 : average, about: 100)
+    }
+
+    static let fittedRatingRise = 0.3
+
+    static func fitTargets(_ s: inout GameState, _ ci: Int) {
+        var t = s.companies[ci].value(targetsKey)
+        if !t.isNull { t["p"] = .null; t["r"] = .null }
+        let co = s.companies[ci]
+        if ManagerTargets.hasRating(co), Reviews.rating(co) + fittedRatingRise < defaultRatingTarget {
+            if t.isNull { t = .object([:]) }
+            t["r"] = .number(jsRound(clamp(floor(Reviews.rating(co) * 10 + 1e-6) / 10 + fittedRatingRise, 1, 5) * 10) / 10)
+        }
+        if !t.isNull { s.companies[ci].set(targetsKey, t) }
     }
 
     public static func ratingTarget(of co: Company) -> Double {
@@ -89,30 +105,37 @@ extension ManagerModel {
         s.companies[ci].set(targetsKey, t)
     }
 
-    public static func desk(_ s: GameState, companyID: Int, data: GameData) -> ManagerDesk? {
-        guard let co = s.company(companyID), co.managerID != nil else { return nil }
-        let a = authority(of: co)
-        let budget = weeklyBudget(of: co, s, data: data)
-        let spent = spentThisWeek(co, week: s.week)
-        let rows = StaffingPlan.plan(s, companyID: companyID, data: data).filter { !$0.seasonal && $0.role != StaffingPlan.managerRole }
+    static func deskTargets(_ co: Company, _ s: GameState, data: GameData, weekProfit: Double? = nil) -> [ManagerDesk.Target] {
+        let rows = StaffingPlan.plan(s, companyID: co.id, data: data).filter { !$0.seasonal && $0.role != StaffingPlan.managerRole }
         let teamTarget = Double(rows.reduce(0) { $0 + $1.target }), teamNow = Double(rows.reduce(0) { $0 + $1.filled })
-        let profitGoal = profitTarget(of: co, s, data: data), profitNow = weeklyProfit(co)
+        let profitGoal = profitTarget(of: co, s, data: data), profitNow = weekProfit ?? weeklyProfit(co)
         let hasRating = ManagerTargets.hasRating(co)
         let ratingGoal = ratingTarget(of: co), ratingNow = hasRating ? Reviews.rating(co) : 0
-        let targets = [
+        return [
             ManagerDesk.Target(id: "profit", title: "Profit", target: profitGoal, now: profitNow, known: true, onTrack: profitNow >= profitGoal),
             ManagerDesk.Target(id: "team", title: "Team size", target: teamTarget, now: teamNow, known: true, onTrack: teamNow >= teamTarget),
             ManagerDesk.Target(id: "rating", title: "Customer rating", target: ratingGoal, now: ratingNow, known: hasRating, onTrack: !hasRating || ratingNow >= ratingGoal),
         ]
+    }
+
+    public static func desk(_ s: GameState, companyID: Int, data: GameData, weekProfit: Double? = nil) -> ManagerDesk? {
+        guard let co = s.company(companyID), co.managerID != nil else { return nil }
+        let a = authority(of: co)
+        let budget = weeklyBudget(of: co, s, data: data)
+        let spent = spentThisWeek(co, week: s.week)
+        let targets = deskTargets(co, s, data: data, weekProfit: weekProfit)
         let budgetOnTrack = spent <= budget + 1e-9
         let direction = direction(of: co)
+        let onTrack = budgetOnTrack && targets.allSatisfy { $0.onTrack }
+        let name = co.managerID.flatMap { s.people[$0]?.name.split(separator: " ").first.map(String.init) } ?? "The manager"
         return ManagerDesk(
             skill: (data.catalog[co.type].map { quality(co, $0, people: s.people) } ?? 0) * 100, mood: mood(co),
             authority: a, direction: direction, directionLine: directionLine(direction),
             powers: ManagerPower.allCases.map { p in let r = p.rule(a); return ManagerDesk.Power(id: p.rawValue, title: p.title, text: r.text, allowed: r.allowed) },
             weeklyBudget: budget, spent: spent, left: max(0, budget - spent), budgetStep: budgetStep(co, s, data: data),
-            targets: targets, budgetOnTrack: budgetOnTrack, onTrack: budgetOnTrack && targets.allSatisfy { $0.onTrack },
-            managerLine: ManagerVoice.scorecard(s, companyID: companyID, data: data)?.verdict ?? "",
-            actions: Array(actions(co).reversed().prefix(shownActions)), asks: pendingAsks(s, companyID: companyID))
+            targets: targets, budgetOnTrack: budgetOnTrack, onTrack: onTrack,
+            managerLine: ManagerVoice.scorecard(s, companyID: companyID, data: data, weekProfit: weekProfit)?.verdict ?? "",
+            actions: Array(actions(co).reversed().prefix(shownActions)), asks: pendingAsks(s, companyID: companyID),
+            help: onTrack ? [] : help(s, co, name: name, data: data, weekProfit: weekProfit), timeUntilWeek: timeUntil(co, week: s.week))
     }
 }

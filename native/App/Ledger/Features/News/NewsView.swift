@@ -384,16 +384,20 @@ private struct NewsHeader: View {
     let sections: [NewsView.NewsSection]
     @Binding var section: NewsView.NewsSection
     @Environment(PhoneTabSelection.self) private var selection
+    @Environment(\.mbTabActive) private var tabActive
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             InboxTitleBar(title: "News") { EmptyView() }
-            InboxChipStrip(label: "News section") {
+                .mbBack(selection.stepsBackToInbox ? { selection.tab = .inbox } : nil)
+                .swipeBackEnabled(canStep: { tabActive && selection.stepsBackToInbox }, step: { selection.tab = .inbox })
+            InboxChipStrip(label: "News section", selected: "news-section-" + section.shortTitle.lowercased()) {
                 InboxChip(title: PhoneTab.inbox.title, identifier: "phone-tab-" + PhoneTab.inbox.title) { selection.tab = .inbox }
                 ForEach(sections) { (n: NewsView.NewsSection) in
                     InboxChip(title: n.shortTitle, isOn: section == n, identifier: "news-section-" + n.shortTitle.lowercased()) {
                         withAnimation(MBMotion.pill) { section = n }
                     }
+                    .id("news-section-" + n.shortTitle.lowercased())
                 }
             }
         }

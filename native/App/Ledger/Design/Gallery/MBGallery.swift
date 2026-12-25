@@ -269,7 +269,7 @@ private struct GalleryComponentsPage: View {
                 MBBankCard(summary: MBSample.bankCard(amount: 5_284_300), style: .group, size: .group)
                 MBBankCard(summary: MBSample.bankCard(amount: 1_284_300_550), style: .bank, size: .bank)
                 MBRow(title: "Team member", subtitle: "Hired", leading: {
-                    MBArt(.avatarHead(lookHash: MBSample.look.hashValue)).frame(width: 44, height: 44).clipShape(Circle())
+                    AvatarHead(look: MBSample.look, size: 44)
                 }, trailing: { EmptyView() })
                 HStack {
                     ForEach(MBSample.faces, id: \.self) { (face: String) in

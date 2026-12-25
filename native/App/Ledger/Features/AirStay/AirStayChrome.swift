@@ -99,11 +99,8 @@ struct AirStaySearchPill: View {
     }
 
     var body: some View {
-        HStack(spacing: MB.Space.xs) {
-            pill
-            MBAppTools(place: "AirStay")
-        }
-        .mbHeaderRow(inset: MB.Space.l)
+        pill
+            .mbHeaderRow(inset: MB.Space.l)
     }
 
     private var pill: some View {

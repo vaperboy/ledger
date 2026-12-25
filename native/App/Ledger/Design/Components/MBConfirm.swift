@@ -13,7 +13,7 @@ private struct MBConfirmModifier: ViewModifier {
         return content
             .onChange(of: pending?.id) { _, _ in settle() }
             .modifier(MBPopupModifier(key: current.map { (p: PendingAction) -> String in "confirm-" + p.id.uuidString } ?? "confirm", priority: .confirm,
-                                          active: current != nil, draw: .drawer(title: "", detent: .fit, bleed: false, paper: false),
+                                          active: current != nil, draw: .drawer(title: "", detent: .card, bleed: false, paper: false),
                                           onClose: { if let p = current { answer(p, go: false) } }, onDismiss: nil,
                                           card: { () -> AnyView in
                                               guard let p = current ?? last else { return AnyView(EmptyView()) }
@@ -102,11 +102,11 @@ struct MBConfirmCard: View {
             if let price = action.goldPrice {
                 HStack(spacing: 8) {
                     MBIconView(.coin, size: 22, color: MB.brassHi)
-                    Text(price.formatted()).mbText(.bigFigure)
+                    Text(price.whole).mbText(.bigFigure)
                     Text("gold").mbText(.caption)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Price \(price.formatted()) gold. " + balanceLine(price))
+                .accessibilityLabel("Price \(price.whole) gold. " + balanceLine(price))
                 Text(balanceLine(price))
                     .mbText(.caption, color: MB.inkSoft)
                     .multilineTextAlignment(.center)
@@ -139,7 +139,7 @@ struct MBConfirmCard: View {
 
     private func balanceLine(_ price: Int) -> String {
         let have: Int = StoreSession.shared.available
-        return "You have \(have.formatted()) gold, \((have - price).formatted()) after."
+        return "You have \(have.whole) gold, \((have - price).whole) after."
     }
 
     @ViewBuilder private var top: some View {

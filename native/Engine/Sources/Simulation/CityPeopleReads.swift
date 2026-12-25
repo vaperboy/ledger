@@ -23,6 +23,15 @@ public struct CityStaffFlat: Equatable, Sendable, Identifiable {
     public var id: String { placeID }
 }
 
+public struct CityEasierPlace: Equatable, Sendable, Identifiable {
+    public var placeID: String
+    public var address: String
+    public var minutes: Int
+    public var monthlyRent: Int
+
+    public var id: String { placeID }
+}
+
 public enum CityStaffBest: Equatable, Sendable { case flat, pay }
 
 public struct CityFlatOffer: Equatable, Sendable, Identifiable {
@@ -206,18 +215,48 @@ extension GameState {
 
 public extension GameEngine {
     func cityStaffing(placeID: String) -> CityStaffingRead? {
-        guard let view = cityView(ofPlace: placeID), let place = view.place(placeID), place.floorM2 > 0 else { return nil }
-        let homes = view.homes(view.houses.compactMap { house in view.map.metres(house.id, placeID).map { (place: house, distance: $0) } })
-        let tram = state.hasTramStop(near: placeID, view: view)
-        let drawn = (0..<15).compactMap { CityStaffHomes.home(staffKey: "new.\(placeID).\($0)", monthlyWage: 0, homes: homes, tramStop: tram) }
-        guard !drawn.isEmpty, let key = GameState.cityKey(ofPlace: placeID) else { return nil }
-        let middle = drawn.sorted { $0.minutes < $1.minutes }[drawn.count / 2]
-        let stops = view.read.customerInputs(for: placeID, transportStops: state.cityStops(key, map: view.map), in: view.map)?.transportStops ?? []
+        cityView(ofPlace: placeID).flatMap { staffing(placeID, view: $0, homes: houseHomes($0), typical: typicalRentPerMetre($0)) }
+    }
+
+    private func houseHomes(_ view: CityTownView) -> [PeopleHome] {
+        view.homes(view.houses.map { (place: $0, distance: 0) })
+    }
+
+    private func typicalRentPerMetre(_ view: CityTownView) -> Double {
         let perMetre = view.read.places.filter { $0.place.floorM2 > 0 && $0.place.baseRent > 0 }
             .map { Double($0.place.baseRent) / Double($0.place.floorM2) }.sorted()
-        let typical = perMetre.isEmpty ? 0 : perMetre[perMetre.count / 2]
-        return CityStaffingRead(minutes: middle.minutes, askPercent: middle.askPercent, hasStop: !stops.isEmpty,
+        return perMetre.isEmpty ? 0 : perMetre[perMetre.count / 2]
+    }
+
+    private func staffing(_ placeID: String, view: CityTownView, homes all: [PeopleHome], typical: Double) -> CityStaffingRead? {
+        guard let place = view.place(placeID), place.floorM2 > 0, let key = GameState.cityKey(ofPlace: placeID) else { return nil }
+        let homes = all.compactMap { home -> PeopleHome? in
+            guard let distance = view.map.metres(home.placeID, placeID) else { return nil }
+            var near = home
+            near.distance = distance
+            return near
+        }
+        let stops = view.read.customerInputs(for: placeID, transportStops: state.cityStops(key, map: view.map), in: view.map)?.transportStops ?? []
+        let tram = !stops.isEmpty
+        let drawn = (0..<15).compactMap { CityStaffHomes.home(staffKey: "new.\(placeID).\($0)", monthlyWage: 0, homes: homes, tramStop: tram) }
+        guard !drawn.isEmpty else { return nil }
+        let middle = drawn.sorted { $0.minutes < $1.minutes }[drawn.count / 2]
+        return CityStaffingRead(minutes: middle.minutes, askPercent: middle.askPercent, hasStop: tram,
                                 rentLow: Double(place.baseRent) / Double(place.floorM2) < typical)
+    }
+
+    func cityPlacesNearHomes(like placeID: String, limit: Int = 6) -> [CityEasierPlace] {
+        guard let view = cityView(ofPlace: placeID), let place = view.place(placeID) else { return [] }
+        let homes = houseHomes(view), typical = typicalRentPerMetre(view)
+        guard let current = staffing(placeID, view: view, homes: homes, typical: typical) else { return [] }
+        let uses = Set(place.uses)
+        let candidates = view.read.places.filter { $0.status == .free && $0.place.floorM2 > 0 && $0.id != placeID && !uses.isDisjoint(with: $0.place.uses) }
+            .map { (found: $0, gap: view.map.metres($0.id, placeID) ?? .max) }.sorted { ($0.gap, $0.found.id) < ($1.gap, $1.found.id) }.prefix(40)
+        return Array(candidates.compactMap { entry -> CityEasierPlace? in
+            let found = entry.found
+            guard let read = staffing(found.id, view: view, homes: homes, typical: typical), !read.hard, read.minutes < current.minutes else { return nil }
+            return CityEasierPlace(placeID: found.id, address: found.place.address, minutes: read.minutes, monthlyRent: found.monthlyRent)
+        }.sorted { ($0.minutes, $0.placeID) < ($1.minutes, $1.placeID) }.prefix(limit))
     }
 
     func cityReach(placeID: String) -> CityReachRead? {
@@ -247,13 +286,25 @@ public extension GameEngine {
         guard parts.count == 2, let index = Int(parts[1]), let view = cityView(ofPlace: parts[0]), let home = view.home(parts[0]),
               index >= 0, index < home.residents else { return nil }
         let person = CityResidents.person(home: home, index: index, names: cityNames(ofPlace: parts[0]))
+        return days([person], of: home, in: view).first
+    }
+
+    func cityPeopleDays(homeID: String) -> [PeopleDay] {
+        guard let view = cityView(ofPlace: homeID), let home = view.home(homeID) else { return [] }
+        return days(CityResidents.residents(of: home, names: cityNames(ofPlace: homeID)), of: home, in: view)
+    }
+
+    private func days(_ people: [CityPerson], of home: PeopleHome, in view: CityTownView) -> [PeopleDay] {
         let workplaces = view.read.places.map(\.place).filter { $0.workers() > 0 }.compactMap { place in
             view.map.metres(home.placeID, place.id).map { PeopleWorkplace(placeID: place.id, kind: place.kind, jobs: place.workers(), distance: $0) }
         }
-        var day = CityShopping.day(person, workplaces: workplaces, shops: view.reachable(from: home.placeID, shops: view.shops(state: state, data: data)))
-        day.homeAddress = view.place(home.placeID)?.address ?? ""
-        day.workAddress = day.workplaceID.flatMap { view.place($0)?.address }
-        return day
+        let shops = view.reachable(from: home.placeID, shops: view.shops(state: state, data: data))
+        return people.map { person in
+            var day = CityShopping.day(person, workplaces: workplaces, shops: shops)
+            day.homeAddress = view.place(home.placeID)?.address ?? ""
+            day.workAddress = day.workplaceID.flatMap { view.place($0)?.address }
+            return day
+        }
     }
 
     private func shopCatchments(companyID: Int) -> (placeID: String, catchments: [PeopleCatchment])? {

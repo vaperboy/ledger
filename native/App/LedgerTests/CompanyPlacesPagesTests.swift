@@ -53,8 +53,9 @@ final class CompanyPlacesPagesTests: XCTestCase {
             c.status == .open && e.tradeInfo(companyID: c.id)?.family != "rent" && !e.locationLines(companyID: c.id).isEmpty
                 && CompanyDetailView.availableSections(c, e).contains(.operations)
         })
-        let tiles: [ManageTile] = ManageTilesSummary.make(e, companyID: co.id).tiles
-        XCTAssertTrue(tiles.contains { (t: ManageTile) -> Bool in t.id == "manage-places" })
-        XCTAssertEqual(tiles.first { (t: ManageTile) -> Bool in t.id == "manage-growth" }?.target, .growth)
+        let summary = ManageTilesSummary.make(e, companyID: co.id)
+        XCTAssertTrue(summary.more.contains { (t: ManageTile) -> Bool in t.id == "manage-places" })
+        XCTAssertEqual(summary.more.first { (t: ManageTile) -> Bool in t.id == "manage-growth" }?.target, .growth)
+        XCTAssertFalse(summary.tiles.contains { (t: ManageTile) -> Bool in ManageTilesSummary.moreIDs.contains(t.id) })
     }
 }

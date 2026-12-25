@@ -18,7 +18,7 @@ enum MBSkinSource: Equatable, Sendable {
         case .free: return "Yours from the start"
         case .level(let n): return "Reach level \(n)"
         case .season(let number, let tier, let premium):
-            return "Season Pass season \(number), tier \(tier)" + (premium ? " (premium)" : "")
+            return "Season Pass season \(number), step \(tier)" + (premium ? " (premium)" : "")
         case .store(let gold): return "\(gold) gold in the Store"
         case .chest: return "Drops from chests"
         case .eventChest(let theme): return "Drops from the \(theme.capitalized) event chest"
@@ -52,7 +52,7 @@ enum MBSkinCatalog {
             var theme: String? = nil
             if case .eventChest(let t) = source { theme = t }
             out.append(MBSkinItem(id: r.id, kind: kind, title: r.title, rarity: MBRarity(r.rarity ?? .common), source: source,
-                                  art: r.art.isEmpty ? ownArt(r) : .file(artName(r.art)), theme: theme))
+                                  art: art(of: r), theme: theme))
         }
         return out
     }()
@@ -77,6 +77,13 @@ enum MBSkinCatalog {
         case .level(let n) where level >= n: return "Unlocked at level \(n)"
         default: return item.source.line
         }
+    }
+
+    private static func art(of r: SeasonReward) -> MBArtKey? {
+        #if canImport(UIKit)
+        if r.kind == .screenBackground, let tall = CosmeticArt.tallStem(r) { return .file(tall) }
+        #endif
+        return r.art.isEmpty ? ownArt(r) : .file(artName(r.art))
     }
 
     private static func ownArt(_ r: SeasonReward) -> MBArtKey? {

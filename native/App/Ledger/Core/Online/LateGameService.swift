@@ -27,6 +27,7 @@ struct LandmarkRow: Decodable, Equatable, Identifiable, Sendable {
     var materials: [LandmarkMaterial]
     var upkeep: Double
     var upkeepPaid: Bool
+    var paidUntil: Double?
     var openedAt: String?
     var funders: [LandmarkFunder]
     var suppliers: [String]
@@ -64,6 +65,13 @@ struct CityEventRow: Decodable, Equatable, Identifiable, Sendable {
     var fee: Double
     var openToAll: Bool
     var taken: [EventStandRow]
+    var youAreNew: Bool?
+    var yourFee: Double?
+}
+
+struct NewPlayerStateRead: Decodable, Equatable, Sendable {
+    var isNew: Bool
+    var realDaysLeft: Int
 }
 
 struct HelpfulRow: Decodable, Equatable, Identifiable, Sendable {
@@ -73,6 +81,7 @@ struct HelpfulRow: Decodable, Equatable, Identifiable, Sendable {
     var helped: Int
     var place: Int
     var mine: Bool
+    var moved: Int? = nil
 
     var id: String { player }
 }
@@ -82,6 +91,7 @@ struct HelpfulRead: Decodable, Equatable, Sendable {
         var points: Int
         var helped: Int
         var place: Int
+        var moved: Int? = nil
     }
 
     var rows: [HelpfulRow]
@@ -108,6 +118,8 @@ struct MuseumListing: Decodable, Equatable, Identifiable, Sendable {
     var mine: Bool
     var visits: Int
     var loans: [MuseumLoan]? = nil
+    var likes: Int? = nil
+    var liked: Bool? = nil
 
     var id: String { owner + "." + key }
 }
@@ -145,6 +157,10 @@ struct MuseumLendAnswer: Decodable, Equatable, Sendable {
     var until: String
 }
 
+struct SponsorCompanyCard: Decodable, Equatable, Sendable {
+    var day: Int
+}
+
 struct SponsorRoomRead: Decodable, Equatable, Sendable {
     var limit: Double
     var received: Double
@@ -165,6 +181,7 @@ struct MuseumVisitors: Decodable, Equatable, Sendable {
 }
 
 protocol LateGameService: Sendable {
+    func newPlayerState() async throws -> NewPlayerStateRead
     func sponsorRoom(owner: String) async throws -> SponsorRoomRead
     func museumVisitors() async throws -> MuseumVisitors
     func landmarks(country: String, city: String) async throws -> [LandmarkRow]
@@ -178,9 +195,12 @@ protocol LateGameService: Sendable {
     func museumLendTargets() async throws -> [MuseumLendTarget]
     func lendToMuseum(borrower: String, thing: String, title: String, kind: String, artItemID: String, days: Int) async throws -> MuseumLendAnswer
     func museumLoans() async throws -> MuseumLoansRead
+    func likeMuseum(owner: String) async throws
+    func sponsorCompanyCard(owner: String, company: String) async throws -> SponsorCompanyCard
 }
 
 extension LateGameService {
+    func newPlayerState() async throws -> NewPlayerStateRead { throw OnlineError.offline }
     func sponsorRoom(owner: String) async throws -> SponsorRoomRead { throw OnlineError.offline }
     func museumVisitors() async throws -> MuseumVisitors { throw OnlineError.offline }
     func landmarks(country: String, city: String) async throws -> [LandmarkRow] { throw OnlineError.offline }
@@ -194,9 +214,15 @@ extension LateGameService {
     func museumLendTargets() async throws -> [MuseumLendTarget] { throw OnlineError.offline }
     func lendToMuseum(borrower: String, thing: String, title: String, kind: String, artItemID: String, days: Int) async throws -> MuseumLendAnswer { throw OnlineError.offline }
     func museumLoans() async throws -> MuseumLoansRead { throw OnlineError.offline }
+    func likeMuseum(owner: String) async throws { throw OnlineError.offline }
+    func sponsorCompanyCard(owner: String, company: String) async throws -> SponsorCompanyCard { throw OnlineError.offline }
 }
 
 extension SupabaseOnlineService {
+    func newPlayerState() async throws -> NewPlayerStateRead {
+        try decode(NewPlayerStateRead.self, try await rpcData("new_player_state", read: true))
+    }
+
     func sponsorRoom(owner: String) async throws -> SponsorRoomRead {
         try decode(SponsorRoomRead.self, try await rpcData("sponsor_room", ["p_owner": owner], read: true))
     }
@@ -245,6 +271,14 @@ extension SupabaseOnlineService {
     func lendToMuseum(borrower: String, thing: String, title: String, kind: String, artItemID: String, days: Int) async throws -> MuseumLendAnswer {
         try decode(MuseumLendAnswer.self, try await rpcData("museum_lend", ["p_borrower": borrower, "p_thing": thing, "p_title": title, "p_kind": kind,
                                                                             "p_art": artItemID, "p_days": days]))
+    }
+
+    func likeMuseum(owner: String) async throws {
+        _ = try await rpcData("museum_like", ["p_owner": owner])
+    }
+
+    func sponsorCompanyCard(owner: String, company: String) async throws -> SponsorCompanyCard {
+        try decode(SponsorCompanyCard.self, try await rpcData("sponsor_company_card", ["p_owner": owner, "p_company": company], read: true))
     }
 
     func museumLoans() async throws -> MuseumLoansRead {

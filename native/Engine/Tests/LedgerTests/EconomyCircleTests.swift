@@ -107,6 +107,7 @@ final class EconomyCircleTests: XCTestCase {
 
     func testMissingStockIsBoughtOnTheOpenMarketAtFiftyPercentMore() throws {
         var (e, id) = try start("barber")
+        e.update { s, _, _ in for c in SupplierBook.contracts(s, companyID: id) { SupplierBook.remove(&s, companyID: id, good: c.good, key: c.key) } }
         var unit = 0.0
         var used = GoodsFlow.Used()
         e.update { s, d, _ in
@@ -144,6 +145,7 @@ final class EconomyCircleTests: XCTestCase {
 
     func testStockCoversNeedBeforeTheOpenMarket() throws {
         var (e, id) = try start("barber")
+        e.update { s, _, _ in for c in SupplierBook.contracts(s, companyID: id) { SupplierBook.remove(&s, companyID: id, good: c.good, key: c.key) } }
         var unit = 0.0
         var used = GoodsFlow.Used()
         e.update { s, d, _ in
@@ -201,15 +203,18 @@ final class EconomyCircleTests: XCTestCase {
         var (e, id) = try start("cardealer")
         var none = 0.0
         var supplied = 0.0
+        var landed = 0.0
         e.update { s, d, _ in
             let w = World(state: s, data: d)
             let co = s.company(id)!
             none = GoodsFlow.supplyFactor(s, co, good: self.good("car"), w)
             let unit = GoodsUse.unitPrice(self.good("car"), co, w)
+            landed = GoodsMarket.landedPrice(self.good("car"), unit) / unit
             s.addMarketStock(owner: s.playerOwner, good: self.good("car"), quantity: 2, unitCost: unit * 0.9, countryCode: co.countryCode)
             supplied = GoodsFlow.supplyFactor(s, co, good: self.good("car"), w)
         }
-        XCTAssertEqual(none, GoodsMarket.rules.importMarkupLow, accuracy: 0.0001)
+        XCTAssertEqual(none, landed, accuracy: 0.001)
+        XCTAssertGreaterThan(none, 1)
         XCTAssertEqual(supplied, 0.9, accuracy: 0.0001)
     }
 
@@ -233,15 +238,16 @@ final class EconomyCircleTests: XCTestCase {
         XCTAssertNil(FleetGoods.good(tradeID: "taxi", equipmentID: "mdt"))
     }
 
-    private func buyTaxiCar(stockQuantity: Int) throws -> (cash: Double, vehicles: Int, stockLeft: Double, price: Double) {
+    private func buyTaxiCar(stockQuantity: Int) throws -> (cash: Double, vehicles: Int, stockLeft: Double, price: Double, wholesale: Double) {
         var (e, id) = try start("taxi")
-        var before = 0.0, after = 0.0, vehicles = 0, left = 0.0, price = 0.0
+        var before = 0.0, after = 0.0, vehicles = 0, left = 0.0, price = 0.0, wholesale = 0.0
         e.update { s, d, _ in
             let co = s.company(id)!
             let w = World(state: s, data: d)
             let unit = GoodsUse.unitPrice(self.good("car"), co, w)
             if stockQuantity > 0 { s.addMarketStock(owner: s.playerOwner, good: self.good("car"), quantity: stockQuantity, unitCost: unit, countryCode: co.countryCode, forBusiness: id) }
             let had = s.vehicles(of: id).count
+            wholesale = GoodsMarket.importPrice(s, self.good("car"), countryCode: co.countryCode, listPrice: unit) / unit
             before = s.cash
             XCTAssertTrue(CompanySetup.buyEquipment(&s, companyID: id, equipmentID: "car", quantity: 1, data: d))
             after = s.cash
@@ -250,7 +256,7 @@ final class EconomyCircleTests: XCTestCase {
             left = GoodsFlow.stockOnHand(s, s.company(id)!, good: self.good("car"))
         }
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-        return (before - after, vehicles, left, price)
+        return (before - after, vehicles, left, price, wholesale)
     }
 
     func testFleetCarUsesSupplierStockBeforeCash() throws {
@@ -265,7 +271,8 @@ final class EconomyCircleTests: XCTestCase {
     func testFleetCarWithoutStockCostsFiftyPercentMore() throws {
         let none = try buyTaxiCar(stockQuantity: 0)
         XCTAssertGreaterThan(none.price, 0)
-        XCTAssertEqual(none.cash, none.price * 1.5, accuracy: 2)
+        XCTAssertEqual(none.cash, none.price * none.wholesale, accuracy: 2)
+        XCTAssertGreaterThan(none.cash, none.price)
     }
 
     func testContractUnitsReplaceBusinessDemandOfTheSeller() throws {

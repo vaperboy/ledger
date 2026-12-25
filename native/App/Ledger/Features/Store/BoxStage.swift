@@ -415,6 +415,8 @@ struct BoxStage: View {
     @State private var model: BoxStageModel
     @State private var opacity: Double = 0
     @State private var showShort = false
+    @State private var prizeAt = 0
+    @State private var showsAll = false
     @Environment(GameStore.self) private var store
     @Environment(\.mbMotion) private var motion
     private let session = StoreSession.shared
@@ -461,9 +463,17 @@ struct BoxStage: View {
             model.cancelAll()
             store.events.endTask("boxStage")
         }
-        .mbSheet(isPresented: $showShort, title: "Not enough gold", detent: .page) {
-            ShortOfGoldCard(needed: model.again.cost, onPacks: { showShort = false; leave { store.openStoreGold() } })
+        .onChange(of: model.openings) { _, _ in
+            prizeAt = 0
+            showsAll = false
         }
+        .onChange(of: model.phase) { _, now in
+            if now == .shown, !model.single, let first = model.grouped.first { model.pick = first.id }
+        }
+        .mbSheet(isPresented: $showShort, title: "Not enough gold", detent: .page) {
+            ShortOfGoldCard(needed: model.again.cost, art: BoxPicture.name(model.kind), what: model.kind.title, onPacks: { showShort = false; leave { store.openStoreGold() } })
+        }
+        .mbPopupHost()
         .environment(\.rewardPlaceOpener, { (place: RewardPlace) in
             leave {
                 switch place {
@@ -473,7 +483,6 @@ struct BoxStage: View {
                 }
             }
         })
-        .mbPopupHost()
     }
 
     private func leave(_ then: @escaping () -> Void) {
@@ -487,24 +496,30 @@ struct BoxStage: View {
     private var header: some View {
         HStack {
             MBRoundButton(icon: .close, label: "Close") { leave { } }
-                .opacity(model.canClose ? 1 : 0)
-                .allowsHitTesting(model.canClose)
-                .accessibilityHidden(true, isEnabled: !model.canClose)
+                .opacity(crossShown ? 1 : 0)
+                .allowsHitTesting(crossShown)
+                .accessibilityHidden(true, isEnabled: !crossShown)
             Spacer()
-            Text(headerLine).mbText(.micro, color: MB.inkFaint)
+            Text(headerLine).storeText(model.phase == .shown ? .section : .note, model.phase == .shown ? MBStoreTone.ink : MBStoreTone.faint)
+                .lineLimit(1).minimumScaleFactor(0.7)
                 .opacity(model.showsHeader ? 1 : 0)
             Spacer()
             MBGoldPill(id: "box", showsPlus: false)
-                .opacity(model.showsHeader ? 1 : 0)
-                .allowsHitTesting(model.showsHeader)
-                .accessibilityHidden(true, isEnabled: !model.showsHeader)
+                .opacity(pillShown ? 1 : 0)
+                .allowsHitTesting(pillShown)
+                .accessibilityHidden(true, isEnabled: !pillShown)
         }
         .animation(MBMotion.timed(.easeOut, MBMotion.short), value: model.showsHeader)
         .padding(.horizontal, MB.Space.page)
         .padding(.top, MB.Space.snug)
     }
 
+    private var crossShown: Bool { model.canClose && model.phase != .shown }
+
+    private var pillShown: Bool { model.showsHeader && model.phase != .shown }
+
     private var headerLine: String {
+        if model.phase == .shown { return BoxWords.opened(model.count, model.kind, mixed: model.isAll) }
         if model.isAll { return model.count == 1 ? "1 box" : "\(model.count) boxes" }
         if model.count > 1 { return "\(model.count) × " + model.kind.title }
         return model.kind.title
@@ -601,8 +616,8 @@ struct BoxStage: View {
 
     private var haulTitle: some View {
         VStack(spacing: MB.Space.xxs) {
-            Text("\(Figures.counted(model.count, "box", "boxes")) opened").storeText(.title).accessibilityAddTraits(.isHeader)
-            Text("Best: " + MBRarity(model.best).title).storeText(.name, MBRarity(model.best).color)
+            Text(BoxWords.got(model.count)).storeText(.title).accessibilityAddTraits(.isHeader)
+            Text("The best is " + MBRarity(model.best).title.lowercased() + ".").storeText(.name, MBRarity(model.best).color)
         }
     }
 
@@ -614,6 +629,8 @@ struct BoxStage: View {
                     VStack(spacing: MB.Space.s) {
                         if model.single, let r = model.results.first, let entry = model.entries.first {
                             single(r, entry)
+                        } else if let entry = current {
+                            onePrize(entry)
                         } else {
                             haulTitle
                             BoxHaulPanel(entry: model.entries.first { (e: HaulEntry) -> Bool in e.id == model.pick }, summary: model.summary,
@@ -639,11 +656,51 @@ struct BoxStage: View {
         .animation(MBMotion.enter, value: model.phase)
     }
 
+    private var current: HaulEntry? {
+        guard model.phase == .shown, !model.single, !showsAll, prizeAt < model.grouped.count else { return nil }
+        return model.grouped[prizeAt]
+    }
+
+    private func onePrize(_ e: HaulEntry) -> some View {
+        let rarity: MBRarity = MBRarity(e.rarity)
+        let total: Int = model.grouped.count
+        return VStack(spacing: MB.Space.xs) {
+            Text(prizeTitle(e)).storeText(.title).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+                .accessibilityAddTraits(.isHeader)
+            Text(e.line).storeText(.body, rarity.color).multilineTextAlignment(.center)
+            Text(prizeAt == 0 ? "Your best: prize 1 of \(total)." : "Prize \(prizeAt + 1) of \(total).")
+                .storeText(.note, MBStoreTone.soft)
+            if e.item.map({ model.desk.fates[$0.id] == nil }) ?? true {
+                RewardUseBar(item: e.unlockable, showsPlace: e.kind == .artifact).id(e.id)
+            }
+            if let item = e.item { PieceActions(item: item, desk: model.desk) }
+        }
+        .frame(maxWidth: 350)
+    }
+
+    private func prizeTitle(_ e: HaulEntry) -> String {
+        switch e.kind {
+        case .gold: return BoxWords.won(StoreText.gold(e.goldTotal))
+        case .cash: return BoxWords.won(e.count == 1 ? "a cash prize" : "\(e.count) cash prizes")
+        case .cosmetic, .artifact: return BoxWords.yours(e.title)
+        }
+    }
+
+    private func nextPrize() {
+        MBHaptics.play(.tick)
+        if prizeAt + 1 < model.grouped.count {
+            prizeAt += 1
+            model.pick = model.grouped[prizeAt].id
+        } else {
+            showsAll = true
+        }
+    }
+
     private func single(_ r: BoxResult, _ entry: HaulEntry) -> some View {
         let rarity: MBRarity = MBRarity(r.rarity)
         return VStack(spacing: MB.Space.xs) {
             if revealed == nil { Text(rarity.title).storeText(.section, rarity.color) }
-            Text(entry.title).storeText(.title).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+            Text(headline(r, entry)).storeText(.title).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
             Text(wonLine(r))
                 .storeText(.body, MBStoreTone.soft)
                 .multilineTextAlignment(.center)
@@ -654,12 +711,20 @@ struct BoxStage: View {
         }
     }
 
+    private func headline(_ r: BoxResult, _ entry: HaulEntry) -> String {
+        switch r.content {
+        case .gold(let g, _): return BoxWords.won(StoreText.gold(g))
+        case .money(let amount): return BoxWords.won(session.money(amount))
+        case .artifact, .cosmetic: return BoxWords.yours(entry.title)
+        }
+    }
+
     @ViewBuilder private func figure(_ r: BoxResult) -> some View {
         switch r.content {
         case .gold(let g, _):
             HStack(spacing: MB.Space.xs) {
                 MBIconView(.coin, size: 18, color: MB.brass)
-                BoxCountUp(value: g, calm: calm, format: { (v: Int) -> String in v.formatted() })
+                BoxCountUp(value: g, calm: calm, format: { (v: Int) -> String in v.whole })
                     .mbText(.cardFigure)
             }
         case .money(let amount):
@@ -703,10 +768,19 @@ struct BoxStage: View {
                         .accessibilityIdentifier("box-skip")
                 }
             case .shown:
-                againButton
-                Button { leave { } } label: { Text("Done") }
-                    .buttonStyle(MBQuietButtonStyle())
-                    .accessibilityIdentifier("box-done")
+                if current != nil {
+                    Button { nextPrize() } label: { Text(prizeAt + 1 < model.grouped.count ? "Next prize" : "See them all") }
+                        .buttonStyle(MBStoreGoldButtonStyle(wide: true))
+                        .accessibilityIdentifier("box-next-prize")
+                    Button { MBHaptics.play(.tick); showsAll = true } label: { Text("Skip to the end") }
+                        .buttonStyle(MBQuietButtonStyle())
+                        .accessibilityIdentifier("box-skip-end")
+                } else {
+                    againButton
+                    Button { leave { } } label: { Text("Done") }
+                        .buttonStyle(MBQuietButtonStyle())
+                        .accessibilityIdentifier("box-done")
+                }
             case .failed:
                 Button { model.retry() } label: { Text("Try again").frame(maxWidth: .infinity) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .compact))
@@ -871,4 +945,22 @@ struct BoxCountUp: View {
             finished = true
         }
     }
+}
+
+enum BoxWords {
+    static func opened(_ count: Int, _ kind: BoxKind, mixed: Bool) -> String {
+        if count > 1 { return "You opened \(count) boxes" }
+        if mixed { return "You opened 1 box" }
+        let name: String = kind.title
+        let article: String = "AEIOU".contains(name.prefix(1)) ? "an" : "a"
+        return "You opened \(article) \(name)"
+    }
+
+    static func got(_ count: Int) -> String { count == 1 ? "You got 1 prize" : "You got \(count) prizes" }
+
+    static func yours(_ title: String) -> String {
+        title.lowercased().hasPrefix("the ") ? title + " is yours" : "The " + title + " is yours"
+    }
+
+    static func won(_ amount: String) -> String { "You won " + amount }
 }

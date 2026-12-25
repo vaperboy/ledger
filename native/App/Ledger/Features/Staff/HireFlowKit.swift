@@ -80,6 +80,8 @@ struct HireLine: Identifiable, Equatable {
 }
 
 enum HireWords {
+    static let otherJob = "Another job"
+    static let otherJobHint = "Type the job, like gardener"
     static func hourly(_ v: Double, _ cur: Currency) -> String {
         let local: Double = v / cur.rate
         if local >= 100 { return cur.amount(v) }
@@ -90,7 +92,14 @@ enum HireWords {
 
     static func first(_ name: String) -> String { name.split(separator: " ").first.map(String.init) ?? name }
 
-    static func hours(_ h: Double) -> String { String(format: "%g", (h * 10).rounded() / 10) + " hours a week" }
+    static func hoursNumber(_ h: Double) -> String { String(format: "%g", (h * 10).rounded() / 10) }
+
+    static func hours(_ h: Double) -> String { hoursNumber(h) + " hours a week" }
+
+    static func tenure(_ weeks: Int) -> String {
+        if weeks <= 0 { return "started this week" }
+        return weeks >= 52 ? (Double(weeks) / 52).oneDecimal + " years here" : "\(weeksText(weeks)) here"
+    }
 
     static func percentText(_ p: Double) -> String { Figures.percentPoints(p, decimals: 1) }
 

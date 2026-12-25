@@ -44,6 +44,8 @@ enum PushPlanner {
         var waiting: [Waiting]
         var news: [News] = []
         var delivered: Set<String> = []
+        var facts: [String] = []
+        var streakDays: Int = 0
     }
 
     static let dailyCap: Int = 3
@@ -51,6 +53,7 @@ enum PushPlanner {
     static let quietUntilHour: Int = 8
     static let reminderHours: [Int] = [9, 12, 15, 18, 20, 21]
     static let reminderDays: Int = 3
+    static let streakDay: Int = 6
     static let seriousDelay: TimeInterval = 2 * 3600
     static let urgentNewsDelay: TimeInterval = 2 * 3600
     static let newsDelay: TimeInterval = 4 * 3600
@@ -58,6 +61,7 @@ enum PushPlanner {
     static let newsDaysAhead: Int = 3
     static let identifiers: [String] = ["ledger.serious", "ledger.expiry", "ledger.jv.urgent", "ledger.jv.planned", "ledger.goal", "ledger.idle"]
         + (1...reminderDays).map { (day: Int) -> String in "ledger.daily.\(day)" }
+        + ["ledger.streak"]
         + (1...newsSlots).map { (slot: Int) -> String in "ledger.news.\(slot)" }
 
     static func outsideQuietHours(_ date: Date, calendar: Calendar) -> Date {
@@ -81,7 +85,7 @@ enum PushPlanner {
         for w in input.waiting {
             switch w.id {
             case "ledger.expiry" where input.serious == nil:
-                add(1, w.id, .events, w.title, "A decision is about to expire.", input.now.addingTimeInterval(20 * 3600), w.message)
+                add(1, w.id, .events, w.title, "A decision is waiting for you.", input.now.addingTimeInterval(20 * 3600), w.message)
             case "ledger.jv.urgent":
                 add(0, w.id, .board, w.title, "An emergency board meeting waits for your vote.", input.now.addingTimeInterval(3 * 3600))
             case "ledger.jv.planned":
@@ -90,10 +94,16 @@ enum PushPlanner {
                 break
             }
         }
+        func reminderTime(_ day: Int) -> Date? {
+            input.calendar.date(byAdding: .day, value: day, to: input.now).flatMap { input.calendar.date(bySettingHour: input.reminderHour, minute: 0, second: 0, of: $0) }
+        }
         for day in 1...reminderDays {
-            guard let other = input.calendar.date(byAdding: .day, value: day, to: input.now),
-                  let at = input.calendar.date(bySettingHour: input.reminderHour, minute: 0, second: 0, of: other) else { continue }
-            add(2, "ledger.daily.\(day)", .daily, input.companyName, "Your company is waiting for its next day.", at)
+            guard let at = reminderTime(day) else { continue }
+            let body: String = input.facts.isEmpty ? "Your company is waiting for its next day." : input.facts[(day - 1) % input.facts.count]
+            add(2, "ledger.daily.\(day)", .daily, input.companyName, body, at)
+        }
+        if input.streakDays > 0, let at = reminderTime(streakDay) {
+            add(2, "ledger.streak", .daily, input.companyName, "Your \(input.streakDays)-day streak is still safe if you open today or tomorrow.", at)
         }
         var taken: [Date: Int] = [:]
         let today: Date = input.calendar.startOfDay(for: input.now)

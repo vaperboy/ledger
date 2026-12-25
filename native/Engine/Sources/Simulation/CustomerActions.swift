@@ -36,6 +36,7 @@ public struct CompetitorRow: Identifiable, Equatable, Sendable {
     public var sizeWord: String
     public var feel: String
     public var share: MarketMap.Estimate?
+    public var placeID: String = ""
 }
 
 public struct Fact: Identifiable, Equatable {
@@ -112,7 +113,7 @@ public extension GameEngine {
             var est: MarketMap.Estimate?
             if let truth = truth, let know = know, let p = truth.players.first(where: { $0.competitorID == r.id }) { est = MarketMap.estimate(p.share, key: "rv" + p.id, know, seed: state.seed, week: state.week) }
             return CompetitorRow(id: r.id, playerID: r.playerID, companyName: r.companyName, ownerName: r.ownerName, isComputer: r.isComputer, health: r.health,
-                                 priceLevel: Competitors.priceLevel(r), staff: Competitors.staffCount(bd, r), priceGap: gap, sizeWord: Competitors.sizeWord(r), feel: feel, share: est)
+                                 priceLevel: Competitors.priceLevel(r), staff: Competitors.staffCount(bd, r), priceGap: gap, sizeWord: Competitors.sizeWord(r), feel: feel, share: est, placeID: r.placeID)
         }
     }
 

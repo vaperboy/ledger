@@ -5,8 +5,12 @@ import Simulation
 @MainActor
 enum HomeSales {
     static func forSale(country: String, service: any HomesOnlineService) async -> [HomeListingRow] {
-        let open: [HomeListingRow] = (try? await service.browseHomes(country: country)) ?? []
-        let mine: [HomeListingRow] = (try? await service.myHomeListings()) ?? []
+        (try? await read(country: country, service: service)) ?? []
+    }
+
+    static func read(country: String, service: any HomesOnlineService) async throws -> [HomeListingRow] {
+        let open: [HomeListingRow] = try await service.browseHomes(country: country)
+        let mine: [HomeListingRow] = try await service.myHomeListings()
         let bidding = mine.filter { row in !row.mine && row.status != "sold" && !open.contains { $0.id == row.id } }
         return bidding + open
     }
@@ -116,6 +120,7 @@ struct HomeListControl: View {
     @State private var price: Double = 0
     @State private var message: String?
     @State private var pending: PendingAction?
+    @State private var failure: String?
 
     var body: some View {
         let key: String = homeKey
@@ -123,10 +128,15 @@ struct HomeListControl: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HomeHeading(text: "Sell to a player")
             if let l = listing {
-                HomeSaleSection(listingID: l.id, changed: { await load() })
-                if l.status == "open" {
-                    Button("Take it off the market") { withdraw() }.buttonStyle(MBQuietButtonStyle())
+                NavigationLink {
+                    SaleListingPage(subject: SaleSubject(kind: "home", listingID: l.id, title: l.title, picture: .photo(HomePictures.photo(design: l.package.design)),
+                                                         seller: l.seller ?? "A player", mine: true, asking: l.price, package: l.package),
+                                    changed: { await load() }, withdraw: { try await online.service.withdrawHome(l.id) })
+                } label: {
+                    PlotMoreRow(icon: .tag, title: "Your sale", detail: "Offers, bids and how it is sold, asking \(money(l.price))")
                 }
+                .buttonStyle(MBPressStyle())
+                .accessibilityIdentifier("home-sale-open")
             } else if let terms, let range = HomePriceRange(low: terms.low, high: terms.high) {
                 HomeFigure(label: "Asking", value: money(range.clamp(price)))
                 AveragePriceLine(read: s?.average, money: { (v: Double) -> String in money(v) })
@@ -137,6 +147,7 @@ struct HomeListControl: View {
                 Button("Offer to players") { confirm(range.clamp(price)) }.buttonStyle(MBSecondaryButtonStyle())
             }
             HomeNotice(text: message)
+            if let failure { MBEmptyState.error(title: failure, retry: { Task { await load() } }) }
         }
         .mbConfirm($pending)
         .task { await load() }
@@ -146,10 +157,15 @@ struct HomeListControl: View {
 
     private func load() async {
         let id: Int = HomeKey.buildingID(homeKey) ?? 0
-        listing = (try? await online.service.myHomeListings())?.first { $0.mine && ($0.status == "open" || $0.status == "agreed") && $0.buildingID == id }
-        guard listing == nil, let home = store.engine?.home(homeKey) else { return }
-        terms = try? await online.service.homeTerms(buildingID: id, design: home.designID, country: home.countryCode)
-        if price == 0 { price = terms?.value ?? 0 }
+        do {
+            listing = try await online.service.myHomeListings().first { $0.mine && ($0.status == "open" || $0.status == "agreed") && $0.buildingID == id }
+            failure = nil
+            guard listing == nil, let home = store.engine?.home(homeKey) else { return }
+            terms = try await online.service.homeTerms(buildingID: id, design: home.designID, country: home.countryCode)
+            if price == 0 { price = terms?.value ?? 0 }
+        } catch {
+            failure = OnlineWords.friendly(error)
+        }
     }
 
     private func confirm(_ asked: Double) {
@@ -168,14 +184,6 @@ struct HomeListControl: View {
         }
     }
 
-    private func withdraw() {
-        guard let id = listing?.id else { return }
-        Task {
-            try? await online.service.withdrawHome(id)
-            listing = nil
-            await load()
-        }
-    }
 }
 
 struct HomeListingPage: View {
@@ -186,42 +194,44 @@ struct HomeListingPage: View {
     @Environment(OnlineSession.self) private var online
     @State private var listing: HomeListingRow?
     @State private var loaded = false
+    @State private var failure: String?
 
     var body: some View {
-        MBScroll {
+        Group {
             if let l = listing {
-                HomePhoto(source: HomePictures.photo(design: l.package.design), ratio: 1, fills: true)
-                HomeFigure(label: "Price", value: store.engine?.homeCurrency.compact(l.price) ?? "")
-                HomeFigure(label: "Seller", value: l.seller ?? "")
-                HomeFigure(label: "District", value: l.package.district)
-                HomeSaleSection(listingID: l.id, bought: bought, changed: { await load() })
-                if l.mine && l.status == "open" {
-                    Button("Take it off the market") { withdraw(l.id) }.buttonStyle(MBQuietButtonStyle())
+                SaleListingPage(subject: subject(l), bought: bought, changed: { await load() }, withdraw: { try await online.service.withdrawHome(l.id) })
+            } else {
+                MBScroll {
+                    if let failure {
+                        MBEmptyState.error(title: failure, retry: { Task { await load() } })
+                    } else if loaded {
+                        MBEmptyState.nothingFound(title: HomeRefusal.gone.message)
+                    }
                 }
-                HomeListingRooms(package: l.package)
-            } else if loaded {
-                MBEmptyState.nothingFound(title: HomeRefusal.gone.message)
+                .mbScreen(title: "Home")
             }
         }
-        .mbScreen(title: listing?.title ?? "Home")
         .task { await load() }
     }
 
-    private func load() async {
-        let mine: [HomeListingRow] = (try? await online.service.myHomeListings()) ?? []
-        if let found = mine.first(where: { $0.id == listingID }) {
-            listing = found
-        } else {
-            listing = await HomeSales.forSale(country: country, service: online.service).first { $0.id == listingID }
-        }
-        loaded = true
+    private func subject(_ l: HomeListingRow) -> SaleSubject {
+        SaleSubject(kind: "home", listingID: l.id, title: l.title, picture: .photo(HomePictures.photo(design: l.package.design)),
+                    facts: [(l.package.district, "in \(l.city)")], seller: l.seller ?? "A player", mine: l.mine, asking: l.price, package: l.package)
     }
 
-    private func withdraw(_ id: String) {
-        Task {
-            try? await online.service.withdrawHome(id)
-            await load()
+    private func load() async {
+        do {
+            let mine: [HomeListingRow] = try await online.service.myHomeListings()
+            if let found = mine.first(where: { $0.id == listingID }) {
+                listing = found
+            } else {
+                listing = try await HomeSales.read(country: country, service: online.service).first { $0.id == listingID }
+            }
+            failure = nil
+        } catch {
+            failure = OnlineWords.friendly(error)
         }
+        loaded = true
     }
 }
 
@@ -231,40 +241,55 @@ struct HomeRentalPage: View {
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
     @State private var problem: String?
-    @State private var pending: PendingAction?
+    @State private var paper: SalePaper?
     @State private var requestID = UUID().uuidString
     @State private var working = false
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         let design: HomeDesign? = HomeCatalog.designs.first { $0.id == rental?.design }
         MBScroll {
             if let l = rental, let design {
                 let rent: String = store.engine?.homeCurrency.compact(l.unitPrice) ?? ""
-                HomePhoto(source: HomePictures.photo(design: design.id), ratio: 1, fills: true)
-                HomeFigure(label: "Rent a month", value: rent)
-                HomeFigure(label: "Length", value: "12 months")
-                HomeFigure(label: "Due now", value: rent + ", no deposit")
-                if let average = store.engine?.homeRentAverage(design.classID, countryCode: l.countryCode) {
-                    HomeFigure(label: "Average rent for this design", value: store.engine?.homeCurrency.compact(average) ?? "")
+                HomePhoto(source: HomePictures.photo(design: design.id), ratio: 1.6, fills: true)
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text(rent + " a month").mbText(.screenTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+                    if let average = store.engine?.homeRentAverage(design.classID, countryCode: l.countryCode) {
+                        Text("Homes like it rent for about \(store.engine?.homeCurrency.compact(average) ?? "").").mbText(.body, color: MB.inkSoft)
+                    }
                 }
-                HomeFigure(label: "Landlord", value: l.sellerName ?? "")
+                .frame(maxWidth: .infinity, alignment: .leading)
                 HomeFigure(label: "District", value: l.home?.district ?? "")
-                HomeFigure(label: "Parking", value: "\(design.garageSpaces) garage, \(design.driveSpaces) drive")
+                HomeFigure(label: "Length", value: "12 game months")
                 HomeNotice(text: problem)
                 Button("Rent for " + rent + " a month") { confirm(l, rent: rent) }
                     .buttonStyle(MBPrimaryButtonStyle())
                     .disabled(working)
                     .accessibilityIdentifier("home-rent-sign")
+                HomeFigure(label: "You pay now", value: rent + ", no deposit")
+                HomeFigure(label: "Drive", value: "\(design.driveSpaces) cars")
+                HomeFigure(label: "Garage", value: design.garageSpaces == 0 ? "None" : "\(design.garageSpaces) cars")
+                HomeFigure(label: "Kind of home", value: design.title)
+                HomeFigure(label: "Landlord", value: l.sellerName ?? "")
+                if l.mine != true { AuthorSafetyButton(author: ContentAuthor(kind: .home, ref: l.id, name: l.sellerName ?? "the landlord")) }
             } else {
-                MBEmptyState.nothingFound(title: HomeRefusal.gone.message)
+                Text("Somebody was faster").mbText(.screenTitle, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
+                Text("That home is no longer to rent.").mbText(.body, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
+                Button("See other homes to rent") { dismiss() }.buttonStyle(MBPrimaryButtonStyle())
             }
         }
         .mbScreen(title: rental?.home?.title ?? "Home", subtitle: design?.title ?? "")
-        .mbConfirm($pending)
+        .fullScreenCover(item: $paper) { (p: SalePaper) in
+            SalePaperPage(paper: p) { paper = nil }
+                .environment(store)
+                .environment(online)
+        }
     }
 
     private func confirm(_ l: HomeRentRow, rent: String) {
-        pending = PendingAction(title: "Sign the lease", message: rent + " a month for 12 months. The first month is paid now.", button: "Sign", alwaysAsk: true) {
+        paper = SalePaper(title: "Lease", heading: "You rent " + (l.home?.title ?? "this home"),
+                          message: rent + " a game month for 12 game months. The first month is paid now, the next ones when your game reaches month end.",
+                          button: "Sign and rent", amount: rent, document: "Lease") { (_: String) in
             working = true
             Task {
                 do {
@@ -299,16 +324,25 @@ struct HomeListingRooms: View {
 
 struct FriendHomeDoor: View {
     let placeID: String
+    var pale = false
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var home: HomeAtPlace?
     @State private var shown = false
 
+    @ViewBuilder private func door(_ title: String) -> some View {
+        if pale {
+            CityMapWideButton(title: title, main: false, pale: true, identifier: "city-visit-home") { shown = true }
+        } else {
+            Button(title) { shown = true }
+                .buttonStyle(BuildButtonStyle())
+                .accessibilityIdentifier("city-visit-home")
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             if let home {
-                Button("Visit " + (home.name ?? "their") + (home.name == nil ? " home" : " at home")) { shown = true }
-                    .buttonStyle(BuildButtonStyle())
-                    .accessibilityIdentifier("city-visit-home")
+                door("Visit " + (home.name ?? "their") + (home.name == nil ? " home" : " at home"))
                     .navigationDestination(isPresented: $shown) { HomeEntry.screen(home.key, visit: HouseVisit(ownerID: home.ownerID, name: home.name ?? "A friend")) }
             }
         }

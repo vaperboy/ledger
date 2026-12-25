@@ -158,7 +158,7 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
 }
 
 extension InboxRowSummary {
-    var needsAnswer: Bool { isOpen && (isDecision || isDue) }
+    var needsAnswer: Bool { isOpen }
 }
 
 struct InboxRowSection: Equatable, Sendable, Identifiable {

@@ -37,8 +37,8 @@ struct PremiumPassPage: View {
     @Environment(PurchaseManager.self) private var purchases
     @ObservedObject private var model = SeasonModel.shared
 
-    private var premium: Bool { model.premiumClaimable(plus: ent.isPlus, founder: ent.isFounder) }
-    private var waiting: Bool { model.premiumWaiting(plus: ent.isPlus, founder: ent.isFounder) }
+    private var premium: Bool { model.premiumClaimable(plus: ent.hasPlusPerks, founder: ent.isFounder) }
+    private var waiting: Bool { model.premiumWaiting(plus: ent.hasPlusPerks, founder: ent.isFounder) }
 
     var body: some View {
         let s: SeasonSummary = SeasonSummary.make(pass: model.pass, premium: premium, today: model.today, settled: nil)
@@ -62,7 +62,7 @@ struct PremiumPassPage: View {
         if let last = s.nodes.last, let reward = last.premium ?? last.free {
             VStack(spacing: MB.Space.s) {
                 Text("THE PRIZE AT TIER \(last.id)").mbText(.overline, color: MB.brassHi)
-                Button { store.showReward(reward.item, links: true, lock: "Reach tier \(last.id)") } label: {
+                Button { store.showReward(reward.item, links: true, lock: "Reach step \(last.id)") } label: {
                     PrizeStage(item: reward.item, skin: reward.skin, size: 184).contentShape(Circle())
                 }
                 .buttonStyle(MBPressStyle())
@@ -94,7 +94,7 @@ struct PremiumPassPage: View {
                             VStack(spacing: MB.Space.xxs) {
                                 RewardFace(item: p.reward.item, skin: p.reward.skin, size: 72)
                                 Text(p.reward.title).mbText(.caption).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                                Text("Tier \(p.tier)").mbText(.caption, color: MB.inkSoft).monospacedDigit()
+                                Text("Step \(p.tier)").mbText(.caption, color: MB.inkSoft).monospacedDigit()
                             }
                             .frame(maxWidth: .infinity)
                         }
@@ -132,13 +132,14 @@ struct PremiumPassPage: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
-        shelf("With \(GoldStore.seasonLevels.tiers) tiers at once", PassPiece.withTiers(s, count: GoldStore.seasonLevels.tiers))
+        shelf(GoldStore.seasonLevels.name, PassPiece.withTiers(s, count: GoldStore.seasonLevels.tiers))
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            buy(.seasonLevels, label: "Pass and \(GoldStore.seasonLevels.tiers) tiers at once", primary: false, identifier: "season-buy-levels")
+            buy(.seasonLevels, label: GoldStore.seasonLevels.name, primary: false, identifier: "season-buy-levels")
             terms(GoldStore.seasonLevels)
             Button("Other ways in the Store", action: openStoreOffer)
                 .buttonStyle(MBQuietButtonStyle(textOnly: true))
                 .frame(minHeight: MB.Space.touch)
+                .accessibilityIdentifier("season-other-ways")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
@@ -160,7 +161,7 @@ struct PremiumPassPage: View {
     }
 
     private func openStoreOffer() {
-        store.selectTab(.custom)
         StoreFocus.shared.target = "store-offer"
+        store.openStore()
     }
 }

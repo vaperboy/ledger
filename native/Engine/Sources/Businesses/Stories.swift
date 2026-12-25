@@ -157,7 +157,7 @@ public enum Stories {
             if idx == 0 {
                 let from = roleName(s, data, st.role)
                 s[staffAt: ci][k].set("role", to); s[staffAt: ci][k].monthlyWage = d["wage"].double
-                s[staffAt: ci][k].skillGain += 5; s[staffAt: ci][k].noticeWeeks = 0; s[staffAt: ci][k].raw.removeValue(forKey: Hiring.quitWeekKey); s[staffAt: ci][k].lastRaiseWeek = s.week
+                s[staffAt: ci][k].skillGain += 5; s[staffAt: ci][k].noticeWeeks = 0; s[staffAt: ci][k].raw.removeValue(forKey: Hiring.quitWeekKey); s[staffAt: ci][k].lastRaiseWeek = s.week; StaffTalks.noteRaise(&s[staffAt: ci][k], week: s.week)
                 s.people[id]?.role = to
                 addStory(&s, company: ci, staff: id, "Promoted from \(from) to \(roleName(s, data, to))")
                 bumpMood(&s, ci, 4)

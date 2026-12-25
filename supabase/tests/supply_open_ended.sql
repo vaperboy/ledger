@@ -116,6 +116,7 @@ begin
   perform pg_temp.as_user(pg_temp.id('normal'));
   perform pg_temp.expect_error(format('select public.end_desk_supply(%L)', rid), 'not_found');
   perform pg_temp.as_user(pg_temp.id('seller'));
+  perform private.money_post(private.money_wallet(pg_temp.id('seller')), 1000000, 'test_fund', 'end-fee');
   if (public.end_desk_supply(rid) ->> 'ended')::int <> 1 then raise exception 'the supplier could not end the supply'; end if;
   if (public.end_desk_supply(rid) ->> 'ended')::int <> 0 then raise exception 'ending twice ended something'; end if;
   if (pg_temp.contract('lean')).id is not null or (pg_temp.contract('normal')).id is null then raise exception 'ending one supply touched the wrong contracts'; end if;

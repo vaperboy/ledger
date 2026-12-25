@@ -73,8 +73,14 @@ final class ComputerPlayerWorldTests: XCTestCase {
         XCTAssertTrue(rows.allSatisfy { !$0.name.isEmpty && $0.netWorth > 0 })
         for kind in [ListingKind.goods, .equipmentOrVehicle] {
             for listing in e.marketListings(kind: kind) where !listing.isMine {
-                XCTAssertEqual(listing.sellerName, "Government imports")
-                XCTAssertEqual(listing.sellerKind, .government)
+                let seller = try XCTUnwrap(e.state.marketWorld.market.listing(listing.id)?.seller)
+                if kind == .goods && ComputerLandlords.isWholesaler(seller) {
+                    XCTAssertEqual(listing.sellerName, ComputerLandlords.wholesalerName(seller, countries: e.data.countries))
+                    XCTAssertEqual(listing.sellerKind, .player)
+                } else {
+                    XCTAssertEqual(listing.sellerName, listing.good.map(ServiceHelp.isService) == true ? "Government help desk" : "Government imports")
+                    XCTAssertEqual(listing.sellerKind, .government)
+                }
             }
         }
         XCTAssertEqual(e.computerLeaderboardRows(countryCode: "NO").map(\.playerID), ["cp-NO-1", "cp-NO-2"])
@@ -93,7 +99,7 @@ final class ComputerPlayerWorldTests: XCTestCase {
         let offer = try XCTUnwrap(e.firstListing(of: cement, country: "NO"))
         XCTAssertEqual(offer.seller, MarketFiller.owner)
         let band = try XCTUnwrap(e.marketReference(good: cement, countryCode: "NO"))
-        XCTAssertEqual(offer.unitPrice, band.referencePrice * GoodsMarket.rules.importMarkupLow, accuracy: 0.01)
+        XCTAssertEqual(offer.unitPrice, GoodsMarket.landedPrice(cement, band.referencePrice), accuracy: 0.01)
         XCTAssertFalse(e.buyFromMarket(listingID: offer.id, quantity: 2).isRefused)
     }
 

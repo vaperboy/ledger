@@ -6,7 +6,8 @@ final class CityMapDetailTests: XCTestCase {
     func testWholeCityAreaAndStreetShowMoreAsYouComeCloser() {
         XCTAssertEqual(CityMapDetail.of(zoom: 0.1), .city)
         XCTAssertEqual(CityMapDetail.of(zoom: 0.7), .area)
-        XCTAssertEqual(CityMapDetail.of(zoom: 1.2), .street)
+        XCTAssertEqual(CityMapDetail.of(zoom: 1.2), .area)
+        XCTAssertEqual(CityMapDetail.of(zoom: 1.6), .street)
         XCTAssertNil(CityMapDetail.pinRank(zoom: 0.2))
         XCTAssertEqual(CityMapDetail.pinRank(zoom: 0.6), 0)
         XCTAssertEqual(CityMapDetail.pinRank(zoom: 1.0), 1)

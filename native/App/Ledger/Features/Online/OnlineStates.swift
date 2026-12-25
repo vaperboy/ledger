@@ -3,6 +3,7 @@ import SwiftUI
 
 enum OnlineWords {
     static let loadFailed = "Could not load this. Check your connection and try again."
+    static let listMayBeOld = "This list may be old. Check your connection."
 
     static func friendly(_ error: Error) -> String {
         if let e = error as? OnlineError {

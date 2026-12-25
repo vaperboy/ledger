@@ -4,6 +4,7 @@ struct MBGoldPill: View {
     let id: String
     var showsPlus: Bool = true
     var short: Bool = false
+    var open: (() -> Void)?
 
     @Environment(GameStore.self) private var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
@@ -17,7 +18,8 @@ struct MBGoldPill: View {
         let amount: Int
     }
 
-    init(id: String, showsPlus: Bool = true, short: Bool = false) {
+    init(id: String, showsPlus: Bool = true, short: Bool = false, open: (() -> Void)? = nil) {
+        self.open = open
         self.id = id
         self.showsPlus = showsPlus
         self.short = short
@@ -25,18 +27,19 @@ struct MBGoldPill: View {
     }
 
     var body: some View {
-        Button(action: open) {
+        Button(action: tapped) {
             HStack(spacing: MB.Space.s) {
                 MBCoin(size: 24)
                 figure
                 if showsPlus {
-                    MBRoundButton(icon: .plus, label: "Get gold", size: 30, lit: true, action: open)
+                    MBRoundButton(icon: .plus, label: "Get gold", size: 30, lit: true, action: tapped)
                         .allowsHitTesting(false)
                 }
             }
             .padding(.leading, MB.Space.s)
             .padding(.trailing, 5)
-            .frame(height: 40)
+            .padding(.vertical, MB.Space.xxs)
+            .frame(minHeight: 40)
             .background(Capsule().fill(Color.clear).mbGlass(Capsule()))
             .overlay(Capsule().strokeBorder(MBEdge(MB.cardEdge), lineWidth: MB.Stroke.hair).allowsHitTesting(false))
             .scaleEffect(bump ? 1.08 : 1)
@@ -54,10 +57,12 @@ struct MBGoldPill: View {
 
     @ViewBuilder private var figure: some View {
         Group {
-            if session.adminPowers {
+            if !session.loaded && session.server == nil {
+                Text("\u{2026}").mbText(.button, color: MB.brassPale)
+            } else if session.adminPowers {
                 Text("Unlimited").mbText(.button, color: MB.brassPale)
             } else {
-                Text(amountText)
+                Text(Self.amountText(shown, short: short))
                     .mbText(.button, color: MB.brassPale)
                     .monospacedDigit()
                     .contentTransition(abs(delta?.amount ?? 100) < 10 ? .identity : .numericText(value: Double(shown)))
@@ -76,17 +81,20 @@ struct MBGoldPill: View {
         }
     }
 
-    private var amountText: String {
-        guard short, shown >= 1_000 else { return shown.formatted() }
-        let thousands = (Double(shown / 100) / 10).formatted(.number.precision(.fractionLength(0...1)))
-        return thousands + "k"
+    static func amountText(_ gold: Int, short: Bool) -> String {
+        guard short, gold >= 1_000 else { return gold.whole }
+        let million: Bool = gold >= 1_000_000
+        let tenths: Int = gold / (million ? 100_000 : 100)
+        let figure: String = (Double(tenths) / 10).atMostOneDecimal
+        return figure + (million ? "M" : "k")
     }
 
     private func deltaText(_ n: Int) -> String {
-        (n > 0 ? "+" : "\u{2212}") + abs(n).formatted()
+        (n > 0 ? "+" : "\u{2212}") + abs(n).whole
     }
 
-    private func open() {
+    private func tapped() {
+        if let open { open(); return }
         guard store.tab != .custom else { return }
         store.selectTab(.custom)
     }

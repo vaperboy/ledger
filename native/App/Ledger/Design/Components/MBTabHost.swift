@@ -127,9 +127,9 @@ enum MBTabOrder {
 }
 
 enum MBTabFade {
-    static let ramp: CGFloat = 14
+    static let ramp: CGFloat = 8
 
-    static func clearPoint(barTop: CGFloat) -> CGFloat { barTop + MBOrb.raise + MBTabBarMetrics.barHeight / 2 }
+    static func clearPoint(barTop: CGFloat) -> CGFloat { barTop }
 
     static func solidPoint(barTop: CGFloat) -> CGFloat { barTop - ramp }
 
@@ -191,14 +191,27 @@ private struct TabPageMotion: ViewModifier {
         let offset: Double? = slides ? travel.offset(of: tab) : (active ? 0 : nil)
         let shown: Bool = offset.map { (d: Double) -> Bool in abs(d) < 0.999 } ?? false
         let lane: CGFloat = shown ? CGFloat(offset ?? 0) : 0
-        let turn: CGFloat = min(1, abs(lane) * 2.2)
+        let dragged: Bool = travel.byFinger
+        let turn: CGFloat = dragged ? min(1, abs(lane) * 2.2) : 0
         content
             .clipShape(MBTabStage(turn: turn, insets: insets))
             .visualEffect { (view, proxy) in
-                view.offset(x: lane * proxy.size.width)
+                view.offset(x: lane * (dragged ? proxy.size.width : MBTabStep.distance))
             }
-            .opacity(shown ? 1 : 0)
+            .opacity(shown ? (dragged ? 1 : MBTabStep.opacity(lane: lane, incoming: tab == travel.heading)) : 0)
             .animation(slides ? nil : MBMotion.fade, value: shown)
+    }
+}
+
+enum MBTabStep {
+    static let distance: CGFloat = 34
+    static let opaqueAt: CGFloat = 0.6
+
+    static func opacity(lane: CGFloat, incoming: Bool) -> Double {
+        guard incoming else { return 1 }
+        let progress: CGFloat = min(max(1 - abs(lane), 0), 1)
+        let t: CGFloat = min(progress / opaqueAt, 1)
+        return Double(t * t * (3 - 2 * t))
     }
 }
 
@@ -305,6 +318,8 @@ struct MBTabHost<Content: View>: View {
             .onPreferenceChange(TabPaletteKey.self) { (palette: TabPalette?) in
                 MainActor.assumeIsolated { travel.setOverride(palette, for: tab) }
             }
+            .mbDepthFade(store.depth(tab))
+            .mbZoomScope()
             .mbTabLive()
             .environment(\.mbTabActive, active)
             .environment(\.mbTabTopTap, store.topTap(tab))
@@ -313,6 +328,6 @@ struct MBTabHost<Content: View>: View {
                 if !active { value = [:] }
             }
             .modifier(TabPageMotion(tab: tab, travel: travel, slides: slides, active: active, insets: insets))
-            .zIndex(active ? 1 : 0)
+            .zIndex(tab == travel.heading ? 1 : 0)
     }
 }

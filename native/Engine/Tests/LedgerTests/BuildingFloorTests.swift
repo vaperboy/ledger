@@ -34,6 +34,48 @@ final class BuildingFloorTests: XCTestCase {
         return (e, id, shop.id)
     }
 
+    func testEmptyFloorsCostUpkeepOnceAFloorIsLet() throws {
+        var game = try owned()
+        let read = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place))
+        let top = try XCTUnwrap(read.units.last)
+        game.engine.update { s, d, _ in XCTAssertEqual(BuildingFloorWeek.upkeep(s, placeID: game.place, data: d), 0) }
+        try game.engine.letFloorToTown(placeID: game.place, level: top.level, rent: Double(top.fairRent)).get()
+        let after = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place))
+        let empty = after.units.filter { $0.holder == nil }
+        XCTAssertEqual(empty.map(\.upkeep), empty.map { $0.fairRent * 8 / 100 })
+        game.engine.update { s, d, _ in XCTAssertEqual(BuildingFloorWeek.upkeep(s, placeID: game.place, data: d), empty.reduce(0) { $0 + $1.upkeep }) }
+    }
+
+    func testAShopIsClosedThreeWeeksWhileItIsDivided() throws {
+        var game = try owned()
+        let top = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place)?.units.first)
+        try game.engine.divideFloor(placeID: game.place, level: 0, divided: true).get()
+        XCTAssertEqual(game.engine.buildingFloors(placeID: game.place)?.closedWeeks, 3)
+        XCTAssertThrowsError(try game.engine.letFloorToTown(placeID: game.place, level: 0, rent: Double(top.fairRent / 2)).get())
+        game.engine.update { s, d, _ in
+            s.week += 3
+            BuildingFloorWeek.weekly(&s, data: d)
+        }
+        XCTAssertEqual(game.engine.buildingFloors(placeID: game.place)?.closedWeeks, 0)
+    }
+
+    func testAMoveTakesAWeekBeforeRentStarts() throws {
+        var game = try owned()
+        let top = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place)?.units.last)
+        try game.engine.moveCompanyToFloor(placeID: game.place, level: top.level, companyID: game.company).get()
+        XCTAssertEqual(game.engine.buildingFloors(placeID: game.place)?.units.last?.movingWeeks, 1)
+        let company = game.company
+        game.engine.update { s, _, _ in
+            let rent = { (state: GameState) -> Double in state.company(company)?.activity.week["rent"] ?? 0 }
+            let before = rent(s)
+            BuildingFloorWeek.monthly(&s)
+            XCTAssertEqual(rent(s), before)
+            s.week += 1
+            BuildingFloorWeek.monthly(&s)
+            XCTAssertGreaterThan(rent(s), before)
+        }
+    }
+
     func testFloorsAreLetOneByOneAndPayTheOwner() throws {
         var game = try owned()
         let read = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place))
@@ -95,6 +137,52 @@ final class BuildingFloorTests: XCTestCase {
             BuildingFloorWeek.weekly(&s, data: d)
         }
         XCTAssertEqual(game.engine.buildingFloors(placeID: game.place)?.floors, option.floors)
+    }
+
+    func testASharedRebuildIsBuiltOnlyWhenTheGameReachesTheReadyWeek() throws {
+        var game = try owned()
+        let option = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place)?.rebuild.first)
+        let ready = game.engine.state.week + option.weeks
+        let cash = game.engine.state.cash
+        XCTAssertFalse(game.engine.followSharedRebuild(placeID: game.place, floors: option.floors, readyWeek: ready, cost: option.cost))
+        XCTAssertEqual(game.engine.buildingFloors(placeID: game.place)?.works?.readyWeek, ready)
+        XCTAssertEqual(game.engine.state.cash, cash, accuracy: 0.01)
+        XCTAssertFalse(game.engine.followSharedRebuild(placeID: game.place, floors: option.floors, readyWeek: ready, cost: option.cost))
+        game.engine.update { s, d, _ in
+            s.week = ready
+            BuildingFloorWeek.weekly(&s, data: d)
+        }
+        XCTAssertTrue(game.engine.followSharedRebuild(placeID: game.place, floors: option.floors, readyWeek: ready, cost: option.cost))
+        XCTAssertEqual(game.engine.buildingFloors(placeID: game.place)?.floors, option.floors)
+    }
+
+    func testASharedRebuildWhoseWeeksHavePassedIsBuiltAtOnce() throws {
+        var game = try owned()
+        let option = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place)?.rebuild.first)
+        XCTAssertTrue(game.engine.followSharedRebuild(placeID: game.place, floors: option.floors, readyWeek: game.engine.state.week, cost: option.cost))
+        XCTAssertEqual(game.engine.buildingFloors(placeID: game.place)?.floors, option.floors)
+        XCTAssertNil(game.engine.buildingFloors(placeID: game.place)?.works)
+    }
+
+    func testAnOldRebuiltMessageLeavesNewerWorksAlone() throws {
+        var game = try owned()
+        let floors = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place)).floors
+        let option = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place)?.rebuild.first)
+        _ = try game.engine.rebuildBigger(placeID: game.place, floors: option.floors, charged: false).get()
+        let note = OnlineSettlement(id: "rb-old", amount: 0, currency: "NOK", kind: "city_rebuilt", label: "Rebuilding finished",
+                                    meta: .object(["place": .string(game.place), "floors": .number(Double(floors))]))
+        _ = game.engine.bookOnlineSettlements([note])
+        XCTAssertEqual(game.engine.buildingFloors(placeID: game.place)?.works?.floors, option.floors)
+        XCTAssertEqual(game.engine.buildingFloors(placeID: game.place)?.floors, floors)
+    }
+
+    func testARebuildIsRefusedBeforeTheCityIsAsked() throws {
+        var game = try owned()
+        let option = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place)?.rebuild.first)
+        XCTAssertNil(game.engine.rebuildRefusal(placeID: game.place, floors: option.floors))
+        XCTAssertEqual(game.engine.rebuildRefusal(placeID: game.place, floors: 99), .tooTall)
+        _ = try game.engine.rebuildBigger(placeID: game.place, floors: option.floors, charged: false).get()
+        XCTAssertEqual(game.engine.rebuildRefusal(placeID: game.place, floors: option.floors), .worksUnderWay)
     }
 
     private func gap(_ e: GameEngine) -> Double { Ledger.gaps(e.state).first?.difference ?? 0 }

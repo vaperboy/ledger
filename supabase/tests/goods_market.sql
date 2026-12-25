@@ -208,7 +208,7 @@ begin
   r := public.goods_market('NO');
   if r ->> 'currency' <> 'NOK' or jsonb_array_length(r -> 'goods') <> 57 or r -> 'classes' -> 'raw' ->> 'dailyLimit' <> '0.04' then raise exception 'market answer %', r; end if;
   select x into g from jsonb_array_elements(r -> 'goods') x where x ->> 'good' = 'steel';
-  if (g ->> 'price')::numeric <> 46000 or (g ->> 'importPrice')::numeric <> 57500 or (g ->> 'change7d')::numeric <> 0.15 then raise exception 'steel %', g; end if;
+  if (g ->> 'price')::numeric <> 46000 or (g ->> 'importPrice')::numeric <> 48850 or (g ->> 'change7d')::numeric <> 0.15 then raise exception 'steel %', g; end if;
   if private.goods_import_price(100, 0) <> 125 or private.goods_import_price(100, 0.5) <> 137.5 or private.goods_import_price(100, 1) <> 150 then raise exception 'import price'; end if;
   if pg_column_size(r) > 16000 or length(r::text) > 12000 then raise exception 'market answer too large: %', length(r::text); end if;
   r := public.goods_market_history('NO', 'steel');

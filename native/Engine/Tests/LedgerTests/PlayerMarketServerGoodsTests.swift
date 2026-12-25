@@ -30,6 +30,19 @@ final class PlayerMarketServerGoodsTests: XCTestCase {
         XCTAssertEqual(e.marketListingRow(id)?.daysLeft, 28)
     }
 
+    func testAnotherPlayersListingKeepsItsRealDaysHoweverOftenYouPressNextDay() throws {
+        var e = try engine()
+        e.mirrorServerGoods([listing("a1", days: 2)])
+        let id = try XCTUnwrap(e.localListingID(forServer: "a1"))
+        for _ in 0..<9 {
+            _ = e.nextDay()
+            XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+        }
+        let row = try XCTUnwrap(e.marketListingRow(id))
+        XCTAssertEqual(row.daysLeft, 2)
+        XCTAssertEqual(row.realDaysLeft, 2)
+    }
+
     func testTheOneGoodsMarketStepKeepsTheServerListingsItDoesNotRemove() throws {
         var e = try engine()
         let salmon = ServerGoodsListing(serverID: "keep", sellerName: "Kari Nord", mine: false, countryCode: "NO", good: "salmon", quantity: 10, unitPrice: 50, daysLeft: 9)
@@ -175,7 +188,8 @@ final class PlayerMarketServerGoodsTests: XCTestCase {
         e.mirrorServerGoods([listing("mine-1", seller: "T", mine: true, quantity: 20, price: 11)])
         XCTAssertNil(e.localListingID(forServer: "mine-1"))
         XCTAssertFalse(e.myMarketListings().contains { $0.kind == .goods })
-        XCTAssertEqual(e.state.marketStockQuantity(of: e.state.playerOwner, good: flour, countryCode: "NO"), held, accuracy: 0.001)
+        XCTAssertEqual(e.state.marketStockQuantity(of: e.state.playerOwner, good: flour, countryCode: "NO"), held - 20, accuracy: 0.001)
+        XCTAssertEqual(e.listedGoodsRows.map(\.quantity), [20])
     }
 
     func testASaleSettlementPaysTheNetAmountAndTakesTheGoodsOnce() throws {

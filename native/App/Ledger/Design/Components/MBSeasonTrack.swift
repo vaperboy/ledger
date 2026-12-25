@@ -86,7 +86,7 @@ struct MBSeasonTrack: View {
             .scaleEffect(here ? 1.2 : 1)
             .frame(height: Self.node * 1.3)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Tier \(n.id)")
+            .accessibilityLabel("Step \(n.id)")
             Text(here ? "You are here" : " ").mbText(.caption, color: MB.brass)
         }
     }
@@ -127,7 +127,7 @@ struct MBSeasonTrack: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(MBPressStyle())
-                .accessibilityLabel("Tier \(tier), \(label), \(r.title), \(stateText(r.state, tier: tier))")
+                .accessibilityLabel("Step \(tier), \(label), \(r.title), \(stateText(r.state, tier: tier))")
                 Text(r.title).mbText(.caption, color: dim ? MB.inkSoft : MB.ink)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -168,7 +168,7 @@ struct MBSeasonTrack: View {
         case .reached:
             Text("Reached").mbText(.caption, color: MB.inkSoft)
         case .locked:
-            Text("Reach tier \(tier)").mbText(.caption, color: MB.inkSoft)
+            Text("Reach step \(tier)").mbText(.caption, color: MB.inkSoft)
         case .premiumLocked:
             Text("Needs the premium track").mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
@@ -187,8 +187,8 @@ struct MBSeasonTrack: View {
     private func lockNote(_ s: NodeState, tier: Int) -> String? {
         switch s {
         case .claimed: return nil
-        case .ready, .reached: return "Claim this tier in the pass to use it."
-        case .locked: return "Reach tier \(tier)"
+        case .ready, .reached: return "Claim this step in the pass to use it."
+        case .locked: return "Reach step \(tier)"
         case .premiumLocked: return "Needs the premium track"
         }
     }

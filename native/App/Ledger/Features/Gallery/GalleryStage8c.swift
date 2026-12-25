@@ -175,7 +175,7 @@ private struct GalleryBellHost: View {
                     Text(row.id).mbText(.body)
                     Spacer()
                     if row.filled && settled > i { MBSeal(text: "Filled") }
-                    Text((settled > i ? row.after : row.before).formatted(.number.precision(.fractionLength(0))))
+                    Text((settled > i ? row.after : row.before).whole)
                         .mbText(.body, color: settled > i ? MB.ink : MB.inkSoft)
                         .contentTransition(.numericText())
                 }

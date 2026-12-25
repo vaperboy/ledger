@@ -11,9 +11,9 @@ struct CompanyRouteDestination: View {
         guard let e = store.engine else { return nil }
         switch route {
         case .company(let id), .companyAt(let id, _), .companyPart(let id, _, _), .hire(let id), .ops(let id, _),
-             .wardrobeBusiness(let id), .dealerAddons(let id), .companySettings(let id), .franchising(let id), .abroad(let id):
+             .wardrobeBusiness(let id), .dealerAddons(let id), .companySettings(let id), .franchising(let id), .abroad(let id), .companyShows(let id):
             return LookKit.companyGround(e, id)
-        case .entity(let id, _):
+        case .entity(let id, _), .entityOwners(let id):
             let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(e)
             return list.first(where: { (g: GroupEntity) -> Bool in g.id == id }).flatMap { (g: GroupEntity) -> SeasonReward? in LookKit.companyGround(e, g.companyID) }
         default:
@@ -50,6 +50,8 @@ struct CompanyRouteDestination: View {
             case .app(let app): PhoneAppScreen(app: app)
             case .appTab(let tab): PhoneAppScreen(app: tab.app, tab: tab)
             case .entity(let id, let section): GroupEntityScreen(entityID: id, section: section)
+            case .entityOwners(let id): GroupEntityOwnersScreen(entityID: id)
+            case .groupPage(let page): GroupPageScreen(page: page)
             case .franchising(let id): FranchisingScreen(companyID: id)
             #if DEBUG
             case .galleryEmpire(let id): GalleryEmpireStage(sampleID: id)
@@ -81,7 +83,7 @@ struct CompanyRouteDestination: View {
             case .findLand(let kind): BuyLandScreen(kind: kind)
             case .landPlot(let city, let district, let kind): LandPlotScreen(city: city, district: district, kind: kind)
             case .rentPlot(let id): RentPlotScreen(plotID: id)
-            case .designBuilding(let id): DesignBuildingScreen(plotID: id)
+            case .designBuilding(let id): BuildHereScreen(plotID: id)
             case .extendBuilding(let id): ExtendBuildingScreen(buildingID: id)
             case .whoBuilds(let purchase): WhoBuildsScreen(purchase: purchase)
             case .rentBuilding(let id): RentBuildingScreen(buildingID: id)
@@ -97,15 +99,26 @@ struct CompanyRouteDestination: View {
             case .cityStreet(let country, let city): CityStreetScreen(countryCode: country, cityID: city)
             case .cityMeasures(let place): CityMeasuresScreen(placeID: place)
             case .moneyTrouble: MoneyTroublePage()
+            case .bankLoans: BankLoansPage()
             case .allCompanies: HomeCompaniesRoute()
             case .house(let key): HomeEntry.screen(key)
             case .cityServices(let page): CityServicesPage(route: page)
             case .funding(let ref): FundProjectScreen(ref: ref)
+            case .stayListing(let id): AirStayApp(single: id)
+            case .homesForSale: HomesForSalePage()
+            case .homeOffer(let id): HomesRouteView(route: .offer(id), done: {})
+            case .homeDesigns: HomesRouteView(route: .designs, done: {})
+            case .companyShows(let id): CompanyShowsPage(companyID: id, open: { (place: CompanyShowPlace) in place.open(in: store, companyID: id) })
+            case .businessPlace(let id, let building): BusinessPlacePage(companyID: id, buildingID: building)
+            case .goldPacks: GoldPacksPage().storeGround()
+            case .storePage(let page): StoreSubPage(page: page).storeGround()
+            case .homeResults: HomeResultsPage()
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }
         .environment(\.mbCompanyBackdrop, companyGround)
         .environment(\.mbTrail, route.trail)
+        .environment(\.mbZoomRouted, true)
         .environment(\.mbPhoneHome, phoneHome)
         .environment(\.mbPlaceGround, route.placeGround)
         .mbArea(route.area)
@@ -122,6 +135,7 @@ private struct RouteDestinations: ViewModifier {
         content
             .navigationDestination(for: NavRoute.self) { route in
                 CompanyRouteDestination(route: route)
+                    .modifier(MBZoomPage(source: MBZoomTaps.shared.claimed(route)))
             }
     }
 }

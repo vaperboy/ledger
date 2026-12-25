@@ -176,7 +176,7 @@ struct MarketDestination: View {
                     MarketTaskPage(title: "List " + company.name) { ExchangeListingSheet(company: company, live: live) }
                 }
             case .pitchNew:
-                MBTaskPage(title: "Pitch a venture") { PitchBuilderSheet(open: replace, done: {}) }
+                PitchNewPage(open: replace)
             case .partner(let s):
                 PartnerDetailPage(sheet: s)
             case .dataAnalyst:
@@ -186,6 +186,18 @@ struct MarketDestination: View {
         }
         .id(route)
         .mbPhoneStyle(PhoneApp.market.look)
+    }
+}
+
+private struct PitchNewPage: View {
+    var open: (MarketRoute) -> Void
+    @State private var trade: PitchTradeOption?
+    @Environment(\.mbTabActive) private var tabActive
+
+    var body: some View {
+        MBTaskPage(title: "Pitch a venture") { PitchBuilderSheet(open: open, done: {}, trade: $trade) }
+            .mbBack(trade == nil ? nil : { trade = nil })
+            .swipeBackEnabled(canStep: { tabActive && trade != nil }, step: { trade = nil })
     }
 }
 

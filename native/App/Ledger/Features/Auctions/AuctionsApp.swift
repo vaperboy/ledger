@@ -419,7 +419,10 @@ struct MyAuctionsList: View {
         let items: [ArtifactItem] = session.state.cabinet.sorted.filter { (i: ArtifactItem) -> Bool in TradeRules.isSellable(i) }
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             MBCardSection("Put something up") {
-                if items.isEmpty {
+                if !StoreGate.lookTradeAllowed {
+                    Text(LookMarketWords.storefrontClosed).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("auction-storefront-closed")
+                } else if items.isEmpty {
                     Text("You own nothing that can be auctioned yet. Artifacts and cards come from boxes, the Season Pass, levelling and auctions.")
                         .mbText(.body, color: MB.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
@@ -765,7 +768,7 @@ struct AuctionPopup: View {
         let leading: Bool = a.leader == GoldVault.meID
         let unchanged: Bool = leading && Int(amount) <= (a.limit ?? a.currentPrice)
         let problem: String? = limitProblem(a)
-        let allowed: Bool = !unchanged && problem == nil && a.isLive(at: now) && StoreGate.access(countryCode: nil) != .hidden
+        let allowed: Bool = !unchanged && problem == nil && a.isLive(at: now) && StoreGate.access(countryCode: nil) != .hidden && StoreGate.lookTradeAllowed
         let title: String = leading ? (unchanged ? "You lead" : "Raise your highest bid") : "Bid \(session.money(AuctionRules.minimumBid(a)))"
         return Button(title) {
             MBHaptics.play(.pressMain)
@@ -837,6 +840,7 @@ struct ListingCard: View {
         let preview = AuctionRules.listingPreview(startPrice: startPrice, reserve: useReserve ? reserve : nil, buyNow: useBuyNow ? buyNow : nil, duration: duration, value: marketValue)
         VStack(alignment: .leading, spacing: MB.Space.m) {
             MBRow(title: AuctionLook.title(item), subtitle: ArtifactCatalog.label(item), leading: { AuctionArt(item: item, size: 48) })
+                .leadingPicture(width: 48, height: 48)
             Text("Market value \(session.money(marketValue)). The most you can ask is \(session.money(maxAsk)).").mbText(.caption, color: MB.inkSoft)
             field("Start price", $startPrice, id: "list-start")
             switchRow("Set a reserve", $useReserve)

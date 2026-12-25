@@ -88,7 +88,7 @@ struct ProfileView: View {
     }
 
     private var lookButton: some View {
-        Button { store.push(.customise) } label: { Text("Change your look").frame(maxWidth: .infinity) }
+        Button { store.push(.customise) } label: { Text("My look").frame(maxWidth: .infinity) }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
             .accessibilityIdentifier("profile-customise")
     }
@@ -108,7 +108,7 @@ struct ProfileView: View {
         if let e = store.engine, !s.companies.isEmpty { GroupNameRow(name: e.groupName) }
         ProfileLinks(summary: s, friends: friends)
         InviteAcceptCard()
-        ProfileShelfSection(trophyCount: s.trophyCount, trophyTotal: s.trophyTotal)
+        ProfileShelfSection()
         FunderProfileSection()
         ProfileCollectionRow(itemIDs: Self.collectionIDs(store.engine))
         ProfileSettingsCard(privacy: $privacy, plan: ent.planName)
@@ -170,6 +170,6 @@ struct ProfileView: View {
 
     private func loadFriends() async {
         guard online.isSignedIn else { friends = []; return }
-        friends = (try? await online.service.friends().friends) ?? []
+        friends = try? await online.service.friends().friends
     }
 }

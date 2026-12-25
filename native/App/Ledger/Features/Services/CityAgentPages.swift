@@ -1,5 +1,6 @@
 import SwiftUI
 import GameCore
+import Countries
 import Property
 import Simulation
 
@@ -66,6 +67,7 @@ struct CityAgentListPage: View {
                         }
                         .buttonStyle(MBPressStyle())
                         .accessibilityIdentifier("service-agent")
+                        AuthorSafetyButton(author: .player(a.ownerID, a.name))
                         MBHairline()
                     }
                 }
@@ -82,7 +84,7 @@ struct CityAgentListPage: View {
 
 enum CityAgentText {
     static func percent(_ mille: Int) -> String {
-        (Double(mille) / 1000).formatted(.percent.precision(.fractionLength(0...1)))
+        Figures.percentPoints(Double(mille) / 10, decimals: mille % 10 == 0 ? 0 : 1)
     }
 
     static func months(_ count: Int) -> String { count == 1 ? "1 month" : "\(count) months" }
@@ -168,7 +170,7 @@ struct CityAgentProfilePage: View {
                         .background(Capsule().fill(MB.cardTop))
                         .padding(MB.Space.xs)
                 }
-            Text("\(h.price.formatted(.number.precision(.fractionLength(0)))) \(h.currency)\(h.`let` == true ? " a month" : "")").mbText(.rowFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
+            Text("\(h.price.whole) \(h.currency)\(h.`let` == true ? " a month" : "")").mbText(.rowFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
             Text(h.title).mbText(.micro, color: MB.inkSoft).lineLimit(2)
         }
         .accessibilityElement(children: .combine)

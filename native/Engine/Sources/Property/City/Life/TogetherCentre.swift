@@ -7,6 +7,8 @@ public struct CityCentreUnit: Codable, Equatable, Sendable, Identifiable {
     public var trade: String?
     public var mine: Bool
     public var suggested: Int? = nil
+    public var paidAt: Double? = nil
+    public var unpaid: Bool? = nil
 
     public var id: Int { unit }
     public var free: Bool { company == nil }

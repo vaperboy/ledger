@@ -11,6 +11,7 @@ struct CompanyRenameHost: ViewModifier {
     @State private var name = ""
     @State private var pending: PendingAction?
     @State private var shortOfGold = false
+    @State private var showPacks = false
     @State private var shortNeed = 0
 
     static var skipPrice: Int { GoldPrices.service("companyNameSkip") }
@@ -18,6 +19,7 @@ struct CompanyRenameHost: ViewModifier {
     func body(content: Content) -> some View {
         content
             .mbConfirm($pending)
+            .goldPacksPage(isPresented: $showPacks)
             .mbSheet(isPresented: $isPresented, title: "Company name", detent: .page) { card }
             .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .page) { shortCard }
                 .onChange(of: isPresented) { _, now in if now { name = "" } }
@@ -60,7 +62,7 @@ struct CompanyRenameHost: ViewModifier {
     private var shortCard: some View {
         Text("You need \(StoreText.gold(shortNeed)) to change the name now.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             .mbSheetFooter {
-                Button("See gold packs") { shortOfGold = false; StorePurchase.afterPopup { store.openStoreGold() } }
+                Button("See gold packs") { shortOfGold = false; StorePurchase.afterPopup { showPacks = true } }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))
             }
     }
@@ -80,9 +82,13 @@ struct CompanyRenameHost: ViewModifier {
     }
 
     private func rename(_ name: String, skip: Bool) {
-        let id: Int = companyID
+        _ = Self.rename(store, companyID, to: name, skip: skip)
+    }
+
+    @discardableResult
+    static func rename(_ store: GameStore, _ id: Int, to name: String, skip: Bool) -> Bool {
         switch store.act({ $0.renameCompany(companyID: id, to: name, skipCooldown: skip) }) {
-        case .ok?: MBHaptics.play(.outcomeGood); store.show("Now called \(name).", tone: "good")
+        case .ok?: MBHaptics.play(.outcomeGood); store.show("Now called \(name).", tone: "good"); return true
         case .tooShort?: MBHaptics.play(.refuse); store.show("Choose a different name of at least two letters.", tone: "warn")
         case .nameTaken?: MBHaptics.play(.refuse); store.show("Another company already has that name.", tone: "warn")
         case .notEnoughCash?: MBHaptics.play(.refuse); store.show("You do not have the cash for new signs.", tone: "warn")
@@ -90,6 +96,7 @@ struct CompanyRenameHost: ViewModifier {
         case nil: break
         default: MBHaptics.play(.refuse); store.show("It cannot be renamed now.", tone: "warn")
         }
+        return false
     }
 }
 

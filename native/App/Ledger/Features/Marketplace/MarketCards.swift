@@ -4,25 +4,9 @@ import Businesses
 import PlayerMarket
 
 enum MarketPhoto {
-    static let goodProducts: [String: [String]] = [
-        "grain": ["wheat_and_barley_tonne"], "malt": ["wheat_and_barley_tonne"], "grapes": ["fresh_fruit_and_vegetables"],
-        "olives": ["fresh_fruit_and_vegetables"], "milk": ["milk_and_dairy_1_000_litres"], "cheese": ["dairy_and_eggs"],
-        "logs": ["timber_and_sheet_materials"], "timber": ["timber_and_sheet_materials"], "cocoa": ["tea_and_hot_chocolate"],
-        "chocolate": ["tea_and_hot_chocolate"], "bread": ["bread_rolls"], "flour": ["bread_rolls"], "beer": ["beer_wine_and_spirits"],
-        "wine": ["wine"], "fabric": ["clothing_and_goods_range"], "cotton": ["clothing_and_goods_range"], "clothes": ["everyday_clothing"],
-        "furniture": ["furniture.classic"], "steel": ["fixings_and_ironmongery"], "ironOre": ["fixings_and_ironmongery"],
-        "livestock": ["meat_and_fish_counter"], "meat": ["seasonal_meat"], "salmon": ["whole_fresh_salmon"], "soap": ["eco_cleaning_products"],
-        "medsupplies": ["dental_products"], "paper": ["newspapers_and_magazines"], "fuel": ["premium_fuel_grade"], "car": ["cardealer.everyday_range"],
-        "van": ["vans_and_light_commercials"], "truck": ["trucking.standard_run"], "legal": ["legal_templates_pack"], "accounting": ["annual_accounts_and_tax"],
-        "marketing": ["event_marketing"], "tempstaff": ["temp_staffing"], "guards": ["guarding_contract"], "power": ["power.standard_supply"],
-        "sand": ["building_supplies"], "clay": ["building_supplies"], "limestone": ["building_supplies"], "cement": ["building_supplies"],
-        "bricks": ["building_supplies"], "glass": ["building_supplies"], "windows": ["building_supplies"],
-        "copper": ["fixings_and_ironmongery"], "wiring": ["electrical_and_plumbing_fittings"], "pipes": ["electrical_and_plumbing_fittings"],
-        "oliveOil": ["fresh_fruit_and_vegetables"],
-    ]
+    static let goodProducts: [String: [String]] = SupplierArt.all
 
     static func good(_ id: String, name: String) -> ArtSource? {
-        if let own: String = GoodPictures.cell(id) { return ArtLibrary.productSource([own]) }
         return ArtLibrary.productSource(goodProducts[id] ?? ProductArt.keys(tradeID: "", name: name, brand: ""))
     }
 
@@ -45,7 +29,7 @@ enum MarketPhoto {
 
     private static let luxuryFallback: [String] = ["watches-1", "watches-2", "jewellery-1", "art-1", "yachtjet-1", "homes-2"]
 
-    static func player(kind: String, family: String, ref: String, seed: String) -> ArtSource? {
+    static func player(kind: String, family: String, ref: String, seed: String, title: String = "") -> ArtSource? {
         for id in [ref, family] where Luxury.item(id) != nil {
             if let found = ArtLibrary.luxurySource(itemID: id) { return found }
         }
@@ -55,9 +39,11 @@ enum MarketPhoto {
             }
             return ArtLibrary.cellSource(.luxury, luxuryFallback[Int(ArtLibrary.stableHash(seed) % UInt64(luxuryFallback.count))])
         }
+        if let model = MarketModelPictures.cell(kind: kind, title: title), let found = ArtLibrary.cellSource(.items, model) { return found }
         let group: String = ["car", "van", "plane", "boat"].contains(kind) ? "vehicle" : ""
         for name in [family, ref, family.lowercased()] where !name.isEmpty {
-            if let found = ArtAsset.source(ArtAsset.equipment(name)) { return found }
+            let wholeKind: Bool = (kind == "boat" || kind == "plane") && name.lowercased() == kind
+            if !wholeKind, let found = ArtAsset.source(ArtAsset.equipment(name)) { return found }
             if let key = ArtLibrary.itemKey(group: group, familyKey: name, seed: seed), let found = ArtLibrary.cellSource(.items, key) { return found }
             if let direct = ArtLibrary.cellSource(.items, name) { return direct }
         }
@@ -66,7 +52,8 @@ enum MarketPhoto {
         return ArtLibrary.cellSource(.items, pool[Int(ArtLibrary.stableHash(seed) % UInt64(pool.count))])
     }
 
-    static func engineEquipment(family: String, trade: String = "", isVehicle: Bool, seed: String) -> ArtSource? {
+    static func engineEquipment(family: String, trade: String = "", isVehicle: Bool, seed: String, title: String = "") -> ArtSource? {
+        if isVehicle, let model = MarketModelPictures.named(title), let found = ArtLibrary.cellSource(.items, model) { return found }
         if !trade.isEmpty, let own = ArtAsset.source(ArtAsset.equipment(family, trade: trade)) { return own }
         return source(family: family, art: "", seed: seed) ?? player(kind: isVehicle ? "van" : "equipment", family: "", ref: "", seed: seed)
     }

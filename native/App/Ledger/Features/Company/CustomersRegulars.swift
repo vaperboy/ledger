@@ -9,6 +9,7 @@ struct RegularsSummary: ScreenSummary {
     var read: PeopleRegularsRead?
     var jobs: [String: String] = [:]
     var days: [String: Int] = [:]
+    var faces: [String: String] = [:]
     var hintHour: Int?
     var hintRole = ""
 
@@ -19,6 +20,9 @@ struct RegularsSummary: ScreenSummary {
         out.read = read
         let shown: [CityPerson] = read.shown.filter(\.broughtFriend).prefix(3).map(\.person) + read.shownLost.prefix(3).map(\.person)
         for person in shown { out.jobs[person.id] = e.cityPersonCard(personID: person.id)?.job.lowercased() }
+        for home in Set(shown.map(\.homeID)) {
+            out.faces.merge(CityPeopleFaces.keys(e.cityResidents(homeID: home))) { first, _ in first }
+        }
         for lost in read.shownLost.prefix(3) { out.days[lost.id] = e.daysSinceVisit(companyID: company.id, personID: lost.id) }
         if let hint = e.cityQueueHint(companyID: company.id) {
             out.hintHour = hint.hour
@@ -35,6 +39,7 @@ struct RegularsSummary: ScreenSummary {
 
 struct CustomersRegulars: View {
     var company: Company
+    var jump: (CompanySection) -> Void
     @Environment(GameStore.self) private var store
     @State private var shown: String?
 
@@ -72,7 +77,7 @@ struct CustomersRegulars: View {
             section("Told friends", trailing: read.friends.countText("new face"))
             MBRowStack {
                 ForEach(friendly) { (regular: PeopleRegular) in
-                    entry(regular.person, job: held.jobs[regular.person.id], note: "Told " + regular.friendNames.joined(separator: " and "),
+                    entry(regular.person, job: held.jobs[regular.person.id], face: held.faces[regular.person.id], note: "Told " + regular.friendNames.joined(separator: " and "),
                           trailing: "+\(regular.friendNames.count)", tint: MB.ink)
                 }
             }
@@ -81,7 +86,7 @@ struct CustomersRegulars: View {
             section("Stopped coming", trailing: read.lostCount.countText("person", plural: "people"))
             MBRowStack {
                 ForEach(read.shownLost.prefix(3)) { (lost: PeopleLostRegular) in
-                    entry(lost.person, job: held.jobs[lost.person.id], note: PeopleTuning.bundled.text(lost.reason), trailing: held.days[lost.person.id].map { since($0) } ?? "", tint: MB.loss)
+                    entry(lost.person, job: held.jobs[lost.person.id], face: held.faces[lost.person.id], note: PeopleTuning.bundled.text(lost.reason), trailing: held.days[lost.person.id].map { since($0) } ?? "", tint: MB.loss)
                 }
             }
             ForEach(held.reasons, id: \.self) { (reason: CityPersonReason) in
@@ -112,17 +117,17 @@ struct CustomersRegulars: View {
         }
     }
 
-    private func entry(_ person: CityPerson, job: String?, note: String, trailing: String, tint: Color) -> some View {
+    private func entry(_ person: CityPerson, job: String?, face: String?, note: String, trailing: String, tint: Color) -> some View {
         let title: String = "\(person.name), \(person.age)" + (job.map { ", " + $0 } ?? "")
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             Button { MBHaptics.play(.tick); shown = shown == person.id ? nil : person.id } label: {
                 MBRow(title: title, subtitle: note,
-                      leading: { CityFace(art: CityFaces.art(person), name: person.name) },
+                      leading: { CityFace(art: CityFaces.art(face), name: person.name) },
                       trailing: { Text(trailing).mbText(.rowFigure, color: tint) })
             }
             .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier("regular-\(person.id)")
-            if shown == person.id { CityPersonCard(personID: person.id) }
+            if shown == person.id { CityPersonCard(personID: person.id, underRow: true) }
         }
     }
 
@@ -152,7 +157,7 @@ struct CustomersRegulars: View {
     }
 
     private func action(_ title: String, _ section: CompanySection) -> some View {
-        Button(title) { store.openCompany(company.id, section: section) }
+        Button(title) { jump(section) }
             .buttonStyle(MBPrimaryButtonStyle())
             .accessibilityIdentifier("regulars-fix")
     }

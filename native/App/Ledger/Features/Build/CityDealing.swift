@@ -36,6 +36,8 @@ extension CityShared {
 }
 
 enum CityWords {
+    static let unreachable = "The city can't be reached right now. Try again."
+
     static func refusal(_ result: CityDealResult?) -> String {
         switch result {
         case .notEnoughCash?: return "You do not have enough money for this."
@@ -53,7 +55,7 @@ enum CityWords {
         case _ where why.contains("insufficient_funds"): return "You do not have enough money for this."
         case _ where why.contains("unsuitable_place"): return "This business cannot use this place."
         case _ where why.contains("company_full"): return "This business already has all the places it can."
-        case _ where why.contains("in_grace"): return "New players cannot make a purchase this large yet."
+        case _ where why.contains("in_grace"): return GraceWords.blocked
         case _ where why.contains("outside_band"): return "That price is too far from what the place is worth."
         case _ where why.contains("place_listed"): return "Take it off the market first."
         case _ where why.contains("arrears"): return "Pay what you owe on this place first."
@@ -109,7 +111,13 @@ extension GameStore {
         guard !cityNeedsAccount(order) else { return .refused("The city needs your account first.") }
         let key = CityKey(countryCode: choice.countryCode, cityID: choice.cityID)
         if await cityTown(key) != nil { return await cityDealOnline(order, at: choice, online: online) }
+        if AccountGate.shared.cityIsShared() { return .refused(CityWords.unreachable) }
         return cityDealOffline(order, at: choice)
+    }
+
+    func cityReachable(for ref: AssetRef) async -> Bool {
+        guard AccountGate.shared.cityIsShared(), let spot = cityKey(of: ref) else { return true }
+        return await cityTown(spot.key) != nil
     }
 
     private func cityNeedsAccount(_ order: CityDealOrder) -> Bool {
@@ -186,7 +194,10 @@ extension GameStore {
         var hold: CityMineRead.Hold?
         if let spot, await cityTown(spot.key) != nil { hold = await cityHold(spot.placeID) }
         if let spot, let hold, hold.tenure == "lease" {
-            guard (try? await cityHandBack(spot.placeID)) != nil else { return }
+            do { try await cityHandBack(spot.placeID) } catch {
+                show("The old place is still rented. " + CityWords.refusal(error), tone: "warn")
+                return
+            }
             if hold.source != "saved" {
                 act { (e: inout GameEngine) in _ = e.releaseCityDeed(placeID: spot.placeID) }
                 return
@@ -204,7 +215,7 @@ extension GameStore {
         guard let held else { return act({ (e: inout GameEngine) -> Bool in e.giveUpPremises(companyID: companyID) }) == true }
         if held.source == "saved" {
             guard act({ (e: inout GameEngine) -> Bool in e.giveUpPremises(companyID: companyID) }) == true else { return false }
-            try? await cityHandBack(held.placeID)
+            do { try await cityHandBack(held.placeID) } catch { show("You left, but the city still lists you there. " + CityWords.refusal(error), tone: "warn") }
         } else {
             do { try await cityHandBack(held.placeID) } catch {
                 show(CityWords.refusal(error), tone: "warn")
@@ -223,8 +234,11 @@ extension GameStore {
     }
 
     func cityPermit(plot: Int, kind: BuildingKind, floors: Int) async -> String? {
-        guard let spot = cityKey(of: AssetRef(kind: .plot, id: plot)), await cityTown(spot.key) != nil else { return nil }
-        guard let hold = await cityHold(spot.placeID), hold.tenure == "own" else { return nil }
+        guard let spot = cityKey(of: AssetRef(kind: .plot, id: plot)) else { return nil }
+        let offPhone: String? = AccountGate.shared.cityIsShared() ? CityWords.unreachable : nil
+        guard await cityTown(spot.key) != nil else { return offPhone }
+        guard let mine = try? await CityShared.shared.service.cityMine() else { return offPhone }
+        guard let hold = mine.holds.first(where: { (h: CityMineRead.Hold) -> Bool in h.placeID == spot.placeID }), hold.tenure == "own" else { return nil }
         do { try await CityShared.shared.service.cityBuild(place: spot.placeID, kind: kind.rawValue, floors: floors) } catch { return CityWords.refusal(error) }
         if let style = engine?.state.buildStyle(plotID: plot) { try? await CityShared.shared.service.cityStyle(place: spot.placeID, style: style) }
         await CityShared.shared.load(spot.key)

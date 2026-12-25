@@ -96,6 +96,7 @@ struct BankLoansTab: View {
             running(s)
         }
         offers(s)
+        SignedDeedList()
         Button("Apply for a loan") { MBHaptics.play(.tick); applying = LoanApplyRequest(prefill: nil) }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
             .accessibilityIdentifier("bank-apply-loan")
@@ -193,7 +194,7 @@ struct BankLoansTab: View {
 
     private func spoken(_ c: LoanCardSummary) -> String {
         let percent: String = Figures.percent(c.repaid, decimals: 0)
-        let missed: String = c.missed > 0 ? ", \(c.missed) missed instalment\(c.missed == 1 ? "" : "s")" : ""
+        let missed: String = c.missed > 0 ? ", \(c.missed) missed payment\(c.missed == 1 ? "" : "s")" : ""
         return "\(c.name), \(c.securityText.lowercased()), \(percent) repaid, \(c.currency.compact(c.balance)) left to pay" + missed
     }
 }

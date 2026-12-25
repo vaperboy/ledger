@@ -5,7 +5,31 @@ import Countries
 import Finance
 import Businesses
 
+public struct DiscountRead: Equatable, Sendable {
+    public var options: [Int]
+    public var percent: Int
+    public var weeksLeft: Int
+    public var raisedWeeksAgo: Int
+}
+
 public extension GameEngine {
+    func discountRead(companyID: Int) -> DiscountRead? {
+        guard let co = state.company(companyID), co.status == .open else { return nil }
+        let options = PriceMoves.discountOptions(co.type)
+        guard !options.isEmpty else { return nil }
+        let percent = Int((Pricing.discount(co, state.week) * 100).rounded())
+        let end = co.value(CompanyKey.campaign)["end"].int
+        return DiscountRead(options: options, percent: percent, weeksLeft: percent > 0 ? max(0, end - state.week) : 0,
+                            raisedWeeksAgo: PriceMoves.raisedWeeksAgo(co, week: state.week, balance: data.balance))
+    }
+
+    @discardableResult
+    mutating func startDiscount(companyID: Int, percent: Int, weeks: Int) -> SettingResult {
+        var why: String?
+        update { s, d, _ in why = PriceMoves.startCampaign(&s, companyID: companyID, percent: percent, weeks: weeks, data: d) }
+        return why.map { .refused($0) } ?? .applied
+    }
+
     enum RenameResult: Equatable, Sendable { case ok, tooShort, nameTaken, notEnoughCash, cooldown, unknown }
     static let renameCooldownWeeks = 26
     enum CloseResult: Equatable, Sendable { case ok, unknown, notOpen, restricted(String) }
@@ -101,10 +125,11 @@ public extension GameEngine {
     private static func windUpTerms(_ co: Company, _ state: GameState, _ ctx: FinanceContext, keepingMachines: Bool) -> WindUpTerms {
         let s = withoutOwnedBuildings(state, co)
         let kept: Double = keepingMachines ? s.keptMachineValue(of: co.id) : 0
-        let sale: Double = max(0, CompanyFigures.assets(co, in: s) - kept) * 0.55
+        let lastDays: Double = jsRound(PeriodTotals.profit(DayAccrual.store(co).accrued))
+        let sale: Double = max(0, CompanyFigures.assets(co, in: s) - kept) * 0.55 + max(0, lastDays)
         let loans = s.loans(onAssetsOf: co.id)
         let owedOnLoans: Double = loans.reduce(0.0) { $0 + $1.balance + Banking.accruedInterest(of: $1, state: s, context: ctx) }
-        let bills: Double = CompanyFigures.billsOwed(co, bills: s.bills)
+        let bills: Double = CompanyFigures.billsOwed(co, bills: s.bills) + max(0, -lastDays)
         let debts = owedOnLoans + bills
         let fromAccount = jsRound(max(0, debts - sale))
         return WindUpTerms(saleValue: sale, loans: owedOnLoans, bills: bills, debts: debts, fromAccount: fromAccount, toOwner: max(0, sale - debts) * co.ownership / 100)
@@ -116,6 +141,7 @@ public extension GameEngine {
             guard let i = s.companyIndex(companyID), s.companies[i].status.isLive, Dismissal.closingRefusal(s, companyID: companyID) == nil else { return }
             let co = s.companies[i]
             let t = Self.windUpTerms(co, s, ctx, keepingMachines: keepingMachines)
+            DayAccrual.close(&s, openDaysOf: i)
             s.idleOwnedBuildings(of: co.id)
             let interest = s.loans(onAssetsOf: co.id).reduce(0.0) { $0 + Banking.accruedInterest(of: $1, state: s, context: ctx) }
             if interest > 0 { Payments.book(&s, companyID: co.id, category: "int", amount: interest) }
@@ -145,6 +171,7 @@ public extension GameEngine {
         var r = Hiring.HireResult.refused
         if let co = state.company(companyID), Workplaces.hireBlock(state, co, role: state.people[personID]?.role, data: data) != nil { return .refused }
         update { s, data, _ in r = Hiring.hire(personID, into: companyID, monthlyWage: monthlyWage, state: &s, data: data, terms: terms) }
+        if r == .ok { notePayoff(.hire, companyID: companyID, wage: monthlyWage) }
         return r
     }
     func busyMonths(companyID: Int) -> [Int] { state.company(companyID).map { StaffTalks.busyMonths($0, data: data) } ?? [] }

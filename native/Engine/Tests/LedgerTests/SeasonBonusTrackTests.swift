@@ -3,6 +3,9 @@ import GameCore
 @testable import Simulation
 
 final class SeasonBonusTrackTests: XCTestCase {
+
+    override func setUp() { SeasonStartForTests.runningNow() }
+    override func tearDown() { SeasonStartForTests.usual() }
     private var day: Int { (SeasonCatalog.firstSeasonStart ?? 0) + 10 }
     private var step: Int { SeasonBonusTrack.xpPerStep }
 

@@ -6,7 +6,7 @@ extension StoreError {
 }
 
 enum StoreText {
-    static func gold(_ n: Int) -> String { n == 1 ? "1 gold" : "\(n.formatted()) gold" }
+    static func gold(_ n: Int) -> String { n == 1 ? "1 gold" : "\(n.whole) gold" }
 
     static func timeLeft(_ seconds: Double) -> String {
         let s: Int = Int(saturating: seconds.rounded(.down))
@@ -16,7 +16,7 @@ enum StoreText {
         return "\(s)s"
     }
 
-    static let goldRule = "Gold buys cosmetics, boxes and in-game money. It cannot be cashed out, and money bought with gold stays in the game. Players can sell looks to each other for gold. Artifacts are traded for cash in auctions, which take a \(Figures.percentPoints(Double(AuctionRules.feePercent), decimals: 0)) fee out of the economy."
+    static let goldRule = "Gold buys cosmetics, boxes and in-game money. It cannot be cashed out, and money bought with gold stays in the game. Players can sell looks to each other for gold. You can sell artifacts for cash at auction. The auction keeps \(Figures.percentPoints(Double(AuctionRules.feePercent), decimals: 0)) of the price."
 }
 
 struct LockNote: View {

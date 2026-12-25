@@ -38,7 +38,7 @@ public enum ConstructionCompletion {
     }
 
     public static func newProject(id: Int, owner: OwnerRef, plot: Plot, kind: BuildingKind, floors: Int, luxury: Int, mode: ConstructionMode, floorRange: ClosedRange<Int>? = nil, tuning: PropertyTuning = .bundled) -> ConstructionProject? {
-        guard plot.fits(kind, tuning: tuning), (floorRange ?? tuning.spec(for: kind).floorRange()).contains(floors), (1...3).contains(luxury) else { return nil }
+        guard plot.compact == true || plot.fits(kind, tuning: tuning), (floorRange ?? tuning.spec(for: kind).floorRange()).contains(floors), (1...3).contains(luxury) else { return nil }
         return ConstructionProject(id: id, owner: owner, plot: plot, kind: kind, scope: .newBuilding(floors: floors), luxury: luxury, mode: mode, tuning: tuning)
     }
 }

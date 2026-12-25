@@ -33,6 +33,7 @@ struct SharedPlacePanel<Standard: View>: View {
     var place: CityPlaceRead
     var currency: Currency
     var close: () -> Void
+    var showsExtras = true
     @ViewBuilder var standard: Standard
     @Environment(GameStore.self) private var store
     @State private var city: SharedBuildCity?
@@ -53,7 +54,7 @@ struct SharedPlacePanel<Standard: View>: View {
                 centrePanel(seen)
             } else {
                 standard
-                ForEach(Array(options.enumerated()), id: \.offset) { (_: Int, option: SharedPlaceOption) in extra(option) }
+                if showsExtras { ForEach(Array(options.enumerated()), id: \.offset) { (_: Int, option: SharedPlaceOption) in extra(option) } }
             }
         }
         .task(id: place.id) { await load() }
@@ -85,6 +86,7 @@ struct SharedPlacePanel<Standard: View>: View {
             .accessibilityLabel("Close")
             .accessibilityIdentifier("city-place-close")
         }
+        if !row.mine { AuthorSafetyButton(author: ContentAuthor(kind: .centre, ref: place.id, name: row.owner ?? "this player")) }
         if let anchor = centre?.units.first(where: { $0.anchor && !$0.free }) {
             SharedRow(title: anchor.company ?? "A company", detail: "Anchor shop, brings people in", trade: anchor.trade) { EmptyView() }
         }
@@ -168,7 +170,7 @@ struct PopupPicker: View {
                     VStack(spacing: MB.Space.xxs) {
                         MBArt(.file(PopupWords.art(quote.kind)), contentMode: .fit).frame(height: 44).accessibilityHidden(true)
                         Text(PopupWords.name(quote.kind)).mbFace(12, 700, MB.ink).lineLimit(1).minimumScaleFactor(0.7)
-                        Text(quote.refusal == nil ? "\(money(quote.weekly)) a week" : "Not now").mbFace(11, 600, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(quote.refusal == nil ? "\(money(quote.weekly)) for \(RealTimeWords.days(1))" : "Not now").mbFace(11, 600, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.6)
                     }
                     .padding(MB.Space.xs)
                     .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
@@ -181,7 +183,7 @@ struct PopupPicker: View {
             }
         }
         if let picked {
-            Text("Weeks (1 game week is 1 real day)").mbFace(12, 600, MB.inkSoft)
+            RealTimeLabel("How long, in \(RealTimeWords.days(1)) steps")
             HStack(spacing: MB.Space.s) {
                 ForEach(1...max(1, picked.maxWeeks), id: \.self) { (count: Int) in
                     BuildChip(title: "\(count)", selected: min(weeks, picked.maxWeeks) == count, identifier: "popup-weeks-\(count)") { weeks = count }
@@ -233,6 +235,7 @@ struct PopupPage: View {
                 MBArt(.file(PopupWords.art(popup.kind)), contentMode: .fit).frame(height: 120).frame(maxWidth: .infinity).accessibilityHidden(true)
                 Text(PopupWords.name(popup.kind)).mbFace(20, 800, MB.ink, .title)
                 BuildNote(text: "\(popup.mine ? "Yours" : popup.owner ?? "A player"). \(PopupWords.left(popup)).")
+                if !popup.mine { AuthorSafetyButton(author: ContentAuthor(kind: .popup, ref: popup.id, name: popup.owner ?? "this player")) }
                 if popup.mine {
                     Button("Close it") { askClose(popup) }
                         .buttonStyle(BuildButtonStyle(kind: .outline))

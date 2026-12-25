@@ -12,8 +12,6 @@ enum WardrobeArt: Equatable, Sendable {
     case flair(SeasonReward)
     case swatch(Int)
     case skin(MBSkinItem)
-    case emblem(EmblemSpec)
-    case logo(String)
 }
 
 struct WardrobeItem: Equatable, Identifiable, Sendable {

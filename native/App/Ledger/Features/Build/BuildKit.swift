@@ -308,11 +308,13 @@ struct BuildLine: View {
     var value: String
     var tint: Color = MB.ink
     var ruled = true
+    var mark: ClockMark? = nil
     @Environment(\.mbPalette) private var palette
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                if let mark { ClockMarkView(mark: mark) }
                 Text(label).mbFace(13, 500, MB.inkSoft)
                 Spacer(minLength: MB.Space.s)
                 Text(value).mbFace(13, 700, tint).multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.6)
@@ -402,12 +404,13 @@ struct BuildReveal: ViewModifier {
 }
 
 struct BuildFloatingBack: View {
-    @Environment(\.mbPalette) private var palette
+    static let arrow = MB.mapArrow
+    static let plate = MB.mapPlate
 
     var body: some View {
-        MBAppBack()
+        MBAppBack(color: Self.arrow)
             .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(palette.surface))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(Self.plate))
             .mbMapShadow()
             .padding(.horizontal, MB.Space.page)
             .padding(.top, MB.Space.s)

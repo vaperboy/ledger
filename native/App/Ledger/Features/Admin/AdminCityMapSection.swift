@@ -39,7 +39,7 @@ struct AdminCityMapSection: View {
     private var map: some View {
         let hour: Int = Calendar.current.component(.hour, from: Date())
         let job: CitySceneJob? = store.cityMapSummary(key).flatMap {
-            store.citySceneJob(key, summary: $0, filter: .all, need: nil, hour: hour, layer: nil)
+            store.citySceneJob(key, summary: $0, hour: hour)
         }
         return ZStack {
             if let scene = drawn ?? CitySceneKeep.scene(key) {
@@ -68,8 +68,8 @@ struct AdminCityMapSection: View {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(tool.rawValue + ", " + place.place.address).mbText(.cardTitle, color: MB.ink)
                 if let reach {
-                    AdminFigureRow(title: "Homes within \(CityReachRead.minutes) minutes", value: reach.homes.formatted())
-                    if tool != .road { AdminFigureRow(title: "Shops that gain walkers", value: reach.shops.formatted()) }
+                    AdminFigureRow(title: "Homes within \(CityReachRead.minutes) minutes", value: reach.homes.whole)
+                    if tool != .road { AdminFigureRow(title: "Shops that gain walkers", value: reach.shops.whole) }
                 }
                 if tool == .tram {
                     AdminFigureRow(title: "Staff get to work faster", value: "Yes", tint: MB.gain)

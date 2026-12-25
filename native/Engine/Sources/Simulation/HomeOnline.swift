@@ -38,6 +38,8 @@ public struct HomeVisit: Codable, Equatable, Sendable {
         public var kind: String
         public var artItemID: String
         public var room: String
+        public var note: String? = nil
+        public var year: Int? = nil
     }
 
     public var homeKey: String
@@ -190,7 +192,8 @@ public extension GameEngine {
             rooms[room.rawValue] = Dictionary(uniqueKeysWithValues: read.chosen.map { ($0.key.rawValue, $0.value) })
         }
         let cars = parkedCars(in: key).map { HomeVisit.Car(title: $0.title, style: $0.style.rawValue, artItemID: $0.artItemID, onDrive: $0.onDrive) }
-        let things = homeThings().filter { $0.homeID == key }.map { HomeVisit.Thing(title: $0.title, kind: $0.kind.rawValue, artItemID: $0.artItemID, room: $0.room?.rawValue ?? "") }
+        let things = homeThings().filter { $0.homeID == key }.map { HomeVisit.Thing(title: $0.title, kind: $0.kind.rawValue, artItemID: $0.artItemID, room: $0.room?.rawValue ?? "",
+                                                                                                  note: Luxury.item($0.artItemID)?.detail, year: purchaseYear($0.id)) }
         let exhibited = museumHome == key && museumIsOpen
         return HomeVisit(homeKey: key, title: home.title, className: home.className, tier: home.tier, countryCode: home.countryCode, cityName: home.cityName, rooms: rooms,
                          cars: cars, things: exhibited ? things + museumTrophyThings() : things, plaques: state.homesRecord.plaques, garageLook: state.homesRecord.homes[key]?.garageLook,

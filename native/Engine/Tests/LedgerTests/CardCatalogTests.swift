@@ -3,6 +3,9 @@ import GameCore
 @testable import Simulation
 
 final class CardCatalogTests: XCTestCase {
+
+    override func setUp() { SeasonStartForTests.runningNow() }
+    override func tearDown() { SeasonStartForTests.usual() }
     private func game() throws -> GameEngine {
         try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7, story: .fresh, tradeID: "cafe", companyName: "Test")
     }
@@ -71,7 +74,7 @@ final class CardCatalogTests: XCTestCase {
         let item = CardCatalog.item(CardCatalog.def("card.c.skyline")!, roll: 0.5)
         XCTAssertEqual(item.id, "card.c.skyline#\(item.serial)")
         XCTAssertEqual(ArtifactCatalog.def(item.defID)?.rarity, .legendary)
-        XCTAssertEqual(ArtifactCatalog.label(item), "\(item.serial) of 100")
+        XCTAssertEqual(ArtifactCatalog.label(item), "No. \(item.serial) of 100")
         XCTAssertEqual(CardCatalog.def(forItem: item.id)?.id, "card.c.skyline")
         var c = Cabinet()
         c.add(item)

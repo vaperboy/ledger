@@ -6,23 +6,26 @@ struct CompetitorMarket: Hashable, Identifiable {
     var trade: String
     var city: String
     var countryCode: String
-    var computers: [PlayerCompetitor] = []
+    var inGame: [PlayerCompetitor] = []
+    var shared = false
     var id: String { [trade, city, countryCode].joined(separator: "|") }
 
     static func mine(_ e: GameEngine) -> [CompetitorMarket] {
         var seen: Set<String> = []
         return e.state.companies.filter { (co: Company) -> Bool in co.status.isLive }.compactMap { (co: Company) -> CompetitorMarket? in
-            let m = CompetitorMarket(trade: e.tradeName(co), city: e.cityName(co), countryCode: co.countryCode, computers: computerPlayers(e, co))
+            let m = CompetitorMarket(trade: e.tradeName(co), city: e.cityName(co), countryCode: co.countryCode,
+                                     inGame: inGame(e, co), shared: e.readsSharedRivals)
             return seen.insert(m.id).inserted ? m : nil
         }
     }
 
-    private static func computerPlayers(_ e: GameEngine, _ co: Company) -> [PlayerCompetitor] {
-        e.competitorRows(co).filter { (r: CompetitorRow) -> Bool in r.isComputer }.map { (r: CompetitorRow) -> PlayerCompetitor in
-            PlayerCompetitor(id: "\(r.playerID)|\(r.companyName)", name: r.companyName, trade: e.tradeName(co), city: e.cityName(co), countryCode: co.countryCode,
+    private static func inGame(_ e: GameEngine, _ co: Company) -> [PlayerCompetitor] {
+        let shared: Bool = e.readsSharedRivals
+        return e.competitorRows(co).filter { (r: CompetitorRow) -> Bool in shared || r.isComputer }.map { (r: CompetitorRow) -> PlayerCompetitor in
+            PlayerCompetitor(id: shared ? String(r.playerID.dropFirst("real:".count)) : "\(r.playerID)|\(r.companyName)", name: r.companyName, trade: e.tradeName(co), city: e.cityName(co), countryCode: co.countryCode,
                              health: r.health, sameCity: true, priceLevel: r.priceLevel, staff: r.staff,
-                             owner: PlayerCompetitor.Owner(id: r.playerID, code: "", displayName: r.ownerName, avatarColour: AvatarCatalog.colour(for: r.ownerName)),
-                             companyKey: nil)
+                             owner: PlayerCompetitor.Owner(id: shared ? "" : r.playerID, code: "", displayName: r.ownerName, avatarColour: AvatarCatalog.colour(for: r.ownerName)),
+                             companyKey: nil, placeID: r.placeID.isEmpty ? nil : r.placeID)
         }
     }
 }
@@ -39,6 +42,7 @@ private struct CompetitorLoad: Hashable {
 struct PlayerCompetitorsSection: View {
     var markets: [CompetitorMarket]
     @Environment(OnlineSession.self) private var online
+    @Environment(GameStore.self) private var store
     @State private var lists: [String: [PlayerCompetitor]] = [:]
     @State private var loaded = false
     @State private var fromCache = false
@@ -47,8 +51,7 @@ struct PlayerCompetitorsSection: View {
     private static let shown = 6
 
     private var hasRivals: Bool {
-        markets.contains { (m: CompetitorMarket) -> Bool in !m.computers.isEmpty }
-            || lists.values.contains { (l: [PlayerCompetitor]) -> Bool in l.contains { (c: PlayerCompetitor) -> Bool in c.sameCity } }
+        markets.contains { (m: CompetitorMarket) -> Bool in !listed(m).isEmpty }
     }
 
     var body: some View {
@@ -74,6 +77,16 @@ struct PlayerCompetitorsSection: View {
         }
     }
 
+    private func listed(_ m: CompetitorMarket) -> [PlayerCompetitor] {
+        let online: [PlayerCompetitor] = lists[m.id] ?? []
+        guard m.shared else { return online.filter { (c: PlayerCompetitor) -> Bool in c.sameCity } + m.inGame }
+        return m.inGame.map { (mine: PlayerCompetitor) -> PlayerCompetitor in
+            guard var found = online.first(where: { (c: PlayerCompetitor) -> Bool in c.id == mine.id }) else { return mine }
+            found.placeID = mine.placeID
+            return found
+        }
+    }
+
     private var offlineBanner: some View {
         HStack(spacing: MB.Space.m) {
             Text(emptyTitle).mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
@@ -90,7 +103,7 @@ struct PlayerCompetitorsSection: View {
     }
 
     @ViewBuilder private func market(_ m: CompetitorMarket) -> some View {
-        let list: [PlayerCompetitor] = (lists[m.id] ?? []).filter { (c: PlayerCompetitor) -> Bool in c.sameCity } + m.computers
+        let list: [PlayerCompetitor] = listed(m)
         if !list.isEmpty {
             let open: Bool = expanded.contains(m.id)
             let visible: [PlayerCompetitor] = open ? list : Array(list.prefix(Self.shown))
@@ -101,7 +114,10 @@ struct PlayerCompetitorsSection: View {
                         if pair.offset > 0 {
                             Rectangle().fill(MBInk(MB.hair)).frame(height: 1).padding(.leading, MBRowMetrics.separatorInset)
                         }
-                        row(pair.element)
+                        HStack(spacing: MB.Space.xs) {
+                            row(pair.element)
+                            if let place = pair.element.placeID { mapButton(pair.element, place) }
+                        }
                             .transition(.opacity.combined(with: .offset(y: 6)).animation(MBMotion.enter.delay(Double(max(pair.offset - Self.shown, 0)) * MBMotion.stagger)))
                     }
                 }
@@ -116,12 +132,26 @@ struct PlayerCompetitorsSection: View {
         }
     }
 
+    private func mapButton(_ c: PlayerCompetitor, _ placeID: String) -> some View {
+        Button {
+            MBHaptics.play(.tick)
+            store.openRivalPlace(placeID)
+        } label: {
+            MBIconView(.pin, size: MB.Icon.m, color: MB.brass)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityLabel("Show \(c.name) on the map")
+        .accessibilityIdentifier("competitor-map-\(c.id)")
+    }
+
     @ViewBuilder private func row(_ c: PlayerCompetitor) -> some View {
         if c.isComputer || (c.owner != nil && c.companyKey != nil) {
             NavigationLink { CompetitorCompanyPage(company: c).mbPhoneStyle(PhoneApp.market.look) } label: { rowBody(c, chevron: true) }
                 .buttonStyle(MBPressStyle())
                 .accessibilityIdentifier("competitor-\(c.id)")
-        } else if let o = c.owner {
+        } else if let o = c.owner, !o.id.isEmpty {
             NavigationLink { PlayerProfileView(playerID: o.id, knownName: o.displayName) } label: { rowBody(c, chevron: true) }
                 .buttonStyle(MBPressStyle())
                 .accessibilityIdentifier("competitor-\(c.id)")

@@ -95,6 +95,7 @@ struct ShadowScreen: View {
         .accessibilityIdentifier("world-shadow")
         .mbScreen(title: stepTitle, subtitle: stepSubtitle, accent: MBAccent.shadow)
         .environment(\.mbBack, goBack)
+        .swipeBackEnabled(canStep: { step != .list }, step: { goBack() })
     }
 
     private var stepTitle: String {

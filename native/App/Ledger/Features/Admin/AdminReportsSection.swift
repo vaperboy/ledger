@@ -5,6 +5,16 @@ struct AdminReports: Decodable, Equatable, Sendable {
     var rows: [AdminReport]
 }
 
+struct AdminCeilingList: Decodable, Equatable, Sendable {
+    struct Row: Decodable, Equatable, Identifiable, Sendable {
+        var id: String
+        var name: String
+        var days: Int
+    }
+
+    var rows: [Row]
+}
+
 struct AdminReport: Decodable, Equatable, Identifiable, Sendable {
     struct Written: Decodable, Equatable, Identifiable, Sendable {
         var kind: String
@@ -27,6 +37,9 @@ struct AdminReport: Decodable, Equatable, Identifiable, Sendable {
             case "home": return "Home title"
             case "brand": return "Brand name"
             case "office": return "Office name"
+            case "centre": return "Shopping centre name"
+            case "loan": return "Lent piece"
+            case "supply": return "Supplier name"
             default: return "Text"
             }
         }
@@ -68,6 +81,7 @@ struct AdminReportsSection: View {
     let model: AdminModel
     @Binding var pending: PendingAction?
     @State private var showClosed = false
+    @State private var showCeiling = false
 
     private var shown: AdminReports? { showClosed ? model.closedReports : model.reports }
 
@@ -95,6 +109,48 @@ struct AdminReportsSection: View {
                 }
             } else {
                 MBSkeletonCard(kind: .strip)
+            }
+            ceiling
+        }
+    }
+
+    private var ceiling: some View {
+        AdminCard {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Button {
+                    showCeiling.toggle()
+                    if showCeiling { Task { await model.loadCeiling() } }
+                } label: {
+                    HStack(spacing: MB.Space.s) {
+                        Text("Growth at the daily limit").mbText(.cardTitle, color: MB.ink)
+                        Spacer(minLength: MB.Space.s)
+                        Text("\u{203A}").mbText(.cardTitle, color: MB.inkSoft).rotationEffect(.degrees(showCeiling ? 90 : 0))
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("admin-ceiling")
+                if showCeiling {
+                    if let rows = model.ceiling?.rows {
+                        if rows.isEmpty {
+                            Text("No accounts.").mbText(.caption, color: MB.inkFaint)
+                                .accessibilityIdentifier("admin-ceiling-empty")
+                        } else {
+                            ForEach(rows) { (r: AdminCeilingList.Row) in
+                                HStack(spacing: MB.Space.s) {
+                                    Text(r.name).mbText(.body, color: MB.ink)
+                                    Spacer(minLength: MB.Space.s)
+                                    Text("\(r.days) of 7 days").mbText(.caption, color: MB.inkSoft)
+                                }
+                                .accessibilityElement(children: .combine)
+                                .accessibilityIdentifier("admin-ceiling-" + r.id)
+                            }
+                        }
+                    } else {
+                        MBSkeletonCard(kind: .strip)
+                    }
+                }
             }
         }
     }

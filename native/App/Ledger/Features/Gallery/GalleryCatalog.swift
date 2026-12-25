@@ -141,7 +141,7 @@ private struct GalleryRollingSample: View {
     @State private var high = false
 
     var body: some View {
-        MBRollingFigure(value: high ? 48_000 : 12_300, format: { (v: Double) -> String in Int(v.rounded()).formatted() }, tint: MB.ink,
+        MBRollingFigure(value: high ? 48_000 : 12_300, format: { (v: Double) -> String in Int(v.rounded()).whole }, tint: MB.ink,
                         delta: true, feedback: true)
             .mbText(.bigFigure)
             .padding(.top, MB.Space.l)
@@ -557,7 +557,7 @@ private struct GalleryChatHost: View {
 
     var body: some View {
         TalkScreen(talk: talk, branch: TalkBranch(answer: { (option: MBChatOption) -> MBTalkStep? in MBTalkSamples.advance(talk, with: option) },
-                                                  sendText: talk.allowsFreeText ? { (_: String) -> Void in } : nil, onBack: close))
+                                                  sendText: talk.allowsFreeText ? { (_: String, _: String) -> Void in } : nil, onBack: close))
     }
 }
 
@@ -732,7 +732,7 @@ private struct GalleryRollbackSample: View {
 
     var body: some View {
         GalleryOnlineFrame {
-            MBRollingFigure(value: value, format: { (v: Double) -> String in v.formatted(.number.precision(.fractionLength(0))) })
+            MBRollingFigure(value: value, format: { (v: Double) -> String in v.whole })
                 .mbText(.cardFigure)
         }
         .task {

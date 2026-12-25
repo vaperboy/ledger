@@ -63,7 +63,9 @@ struct LuxuryShowroom: View {
     @State private var highFirst = true
     @State private var position = ScrollPosition(edge: .top)
 
-    private static let coverHeight: CGFloat = 560
+    @State private var coverWidth: CGFloat = 390
+    @State private var coverTall: CGFloat = LuxuryFit.coverHeight
+    @Environment(\.displayScale) private var scale
 
     private var key: String { category + (highFirst ? "-high" : "-low") }
 
@@ -71,10 +73,16 @@ struct LuxuryShowroom: View {
         if let s = store.summary("luxury.showroom." + key, { (e: GameEngine) -> LuxuryShowroomSummary in
             LuxuryShowroomSummary.make(e, category: category, highFirst: highFirst)
         }), let e = store.engine {
+            let edge: CGFloat = passedAt(s.pages.first?.photo, top: top)
             ScrollView {
                 LazyVStack(spacing: MB.Space.l) {
-                    if let first = s.pages.first { cover(first, e.homeCurrency) }
-                    if !s.open { openingRow(s, e.homeCurrency).padding(.horizontal, MB.Space.xl) }
+                    if let first = s.pages.first {
+                        cover(first, e.homeCurrency)
+                            .onGeometryChange(for: CGSize.self) { (g: GeometryProxy) -> CGSize in g.size } action: { (now: CGSize) in
+                                coverWidth = now.width
+                                coverTall = now.height
+                            }
+                    }
                     categoryTabs
                     shelf(s, e.homeCurrency).padding(.horizontal, MB.Space.xl)
                 }
@@ -85,35 +93,54 @@ struct LuxuryShowroom: View {
             .scrollPosition($position)
             .contentMargins(.bottom, MB.Space.l, for: .scrollContent)
             .onChange(of: topTap) { _, _ in withAnimation(MBMotion.enter) { position.scrollTo(edge: .top) } }
-            .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y > Self.coverHeight - top } action: { (_: Bool, passed: Bool) in
+            .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y > edge } action: { (_: Bool, passed: Bool) in
                 onPassed(passed)
             }
             .animation(MBMotion.fade, value: key)
         }
     }
 
+    private func passedAt(_ source: ArtSource?, top: CGFloat) -> CGFloat {
+        let box = CGSize(width: coverWidth, height: LuxuryFit.coverHeight)
+        return LuxuryFit.fills(pixels: LuxuryFit.pixels(source), box: box, scale: scale) ? coverTall - top : MB.Space.s
+    }
+
     private func shelf(_ s: LuxuryShowroomSummary, _ currency: Currency) -> some View {
         LazyVStack(spacing: MB.Space.xl) {
-            count(s)
             if s.brands.isEmpty {
-                rows(Array(s.pages.dropFirst()), currency)
+                let pieces: [LuxuryShowroomSummary.Page] = Array(s.pages.dropFirst())
+                let laid: [LuxuryShelf.Row] = LuxuryShelf.rows(count: pieces.count + 1, wides: true)
+                if let first = laid.first { place(first, pieces, currency) }
+                gate(s, currency)
+                ForEach(laid.dropFirst()) { (row: LuxuryShelf.Row) in place(row, pieces, currency) }
             } else {
-                ForEach(s.brands) { (b: LuxuryShowroomSummary.Brand) in
+                ForEach(Array(s.brands.enumerated()), id: \.element.id) { (i: Int, b: LuxuryShowroomSummary.Brand) in
                     LuxuryBrandHeading(name: b.id)
                         .accessibilityIdentifier("luxury-brand-" + b.id)
                     rows(b.pages, currency)
+                    if i == 0 { gate(s, currency) }
                 }
             }
+            if s.brands.isEmpty && s.pages.count < 2 { gate(s, currency) }
+            count(s)
+        }
+    }
+
+    @ViewBuilder private func gate(_ s: LuxuryShowroomSummary, _ currency: Currency) -> some View {
+        if !s.open { openingRow(s, currency) }
+    }
+
+    @ViewBuilder private func place(_ row: LuxuryShelf.Row, _ pages: [LuxuryShowroomSummary.Page], _ currency: Currency) -> some View {
+        if row.wide {
+            plate(pages[row.indices[0] - 1], at: row.indices[0], currency)
+        } else {
+            pair(row, pages, currency)
         }
     }
 
     private func rows(_ pages: [LuxuryShowroomSummary.Page], _ currency: Currency) -> some View {
         ForEach(LuxuryShelf.rows(count: pages.count + 1, wides: true)) { (row: LuxuryShelf.Row) in
-            if row.wide {
-                plate(pages[row.indices[0] - 1], at: row.indices[0], currency)
-            } else {
-                pair(row, pages, currency)
-            }
+            place(row, pages, currency)
         }
     }
 
@@ -131,7 +158,8 @@ struct LuxuryShowroom: View {
     private func cover(_ p: LuxuryShowroomSummary.Page, _ currency: Currency) -> some View {
         piece(p, at: 0) {
             LuxuryCover(source: p.photo, title: p.name, line: p.category,
-                        price: currency.compact(p.price), tag: p.owned ? "In your vault" : nil, height: Self.coverHeight)
+                        price: currency.compact(p.price), tag: p.owned ? "In your vault" : nil, height: LuxuryFit.coverHeight,
+                        width: coverWidth, top: top)
         }
     }
 
@@ -174,8 +202,8 @@ struct LuxuryShowroom: View {
 
     private var categoryTabs: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: MB.Space.xl) {
-                ForEach(["all"] + Luxury.categories.map { $0.id }, id: \.self) { (id: String) in categoryTab(id) }
+            HStack(spacing: MB.Space.l) {
+                ForEach(LuxuryShelf.tabs(Luxury.categories.map { $0.id }), id: \.self) { (id: String) in categoryTab(id) }
             }
         }
         .contentMargins(.horizontal, MB.Space.xl, for: .scrollContent)
@@ -183,7 +211,7 @@ struct LuxuryShowroom: View {
     }
 
     private func categoryTab(_ id: String) -> some View {
-        let title: String = id == "all" ? "All" : (Luxury.categories.first { $0.id == id }?.name ?? id)
+        let title: String = LuxuryShelf.tabTitle(id, name: Luxury.categories.first { $0.id == id }?.name ?? id)
         let on: Bool = category == id
         return Button {
             MBHaptics.play(.select)
@@ -198,6 +226,7 @@ struct LuxuryShowroom: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("luxury-category-" + id)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

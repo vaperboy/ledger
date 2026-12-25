@@ -40,6 +40,7 @@ struct EquipmentSummary {
         var name: String
         var detail: String
         var price: String
+        var essential: Bool = false
     }
 
     var tradeID: String
@@ -65,9 +66,13 @@ struct EquipmentSummary {
         items.sorted { (a: Item, b: Item) -> Bool in (a.needsCare ? 0 : 1, -a.risk, a.name, a.id) < (b.needsCare ? 0 : 1, -b.risk, b.name, b.id) }
     }
 
-    static func headline(_ attention: Int) -> String {
-        attention == 0 ? "All in order" : attention == 1 ? "One thing needs care" : "\(attention) things need care"
+    static func headline(_ attention: Int, missing: Int = 0) -> String {
+        if attention == 0 { return "All in order" }
+        if attention == missing { return missing == 1 ? "1 thing is missing" : "\(missing) things are missing" }
+        return attention == 1 ? "One thing needs care" : "\(attention) things need care"
     }
+
+    var onlyMissing: Bool { !missing.isEmpty && attention == missing.count }
 
     static func make(_ e: GameEngine, _ co: Company) -> EquipmentSummary {
         let rel = e.equipmentRelevance(companyID: co.id)
@@ -116,7 +121,7 @@ struct EquipmentSummary {
         let vehicleItems: [Item] = vehicleOwned.flatMap { (o: EquipmentMarket.Owned) -> [Item] in
             o.vehicles.map { (v: EquipmentMarket.VehicleRow) -> Item in
                 var parts: [String] = []
-                if v.kilometres > 0 { parts.append("\(v.kilometres.formatted()) km") }
+                if v.kilometres > 0 { parts.append("\(v.kilometres.whole) km") }
                 if !v.driver.isEmpty { parts.append("driver " + v.driver) }
                 if parts.isEmpty { parts.append(v.mode == "fin" ? "Financed" : v.mode == "lease" ? "Leased" : "Owned") }
                 let name: String = o.equipmentID == CompanyCarPerk.equipmentID && !v.driver.isEmpty ? v.driver : v.name
@@ -143,11 +148,12 @@ struct EquipmentSummary {
             machineCount: machineOwned.reduce(0) { $0 + Int($1.count) + Int($1.leasedCount) },
             vehicleCount: owned.filter { $0.kind == "veh" }.reduce(0) { $0 + $1.vehicles.count },
             relevant: rel.machines || rel.vehicles || rel.software, machines: rel.machines, vehicles: rel.vehicles, software: rel.software,
-            attention: short.count + worn + owned.filter { $0.outdated }.count,
+            attention: short.filter { $0.essential }.count + worn + owned.filter { $0.outdated }.count,
             missing: short.map { (x: EquipmentMarket.Need) -> Missing in
                 let none: Bool = x.have < 1
-                let state: String = none ? (x.required ? "Blocks trading" : "Missing") : "\(Int(saturating: (x.have).rounded())) of \(Int(x.need))"
-                return Missing(id: x.id, equipmentID: x.equipmentID, name: x.name, detail: state, price: price(x))
+                let lack: String = none ? (x.required ? "Blocks trading" : "Missing") : "\(Int(saturating: (x.have).rounded())) of \(Int(x.need))"
+                let state: String = x.essential ? lack : "Optional extra"
+                return Missing(id: x.id, equipmentID: x.equipmentID, name: x.name, detail: state, price: price(x), essential: x.essential)
             },
             machineItems: careFirst(machineItems),
             machinePlans: machineOwned.filter { $0.subscription != nil || $0.licence != nil || $0.leasedCount > 0 }.map { plan($0) },
@@ -182,8 +188,9 @@ struct CompanyEquipmentScreen: View {
                     } else {
                         header(s)
                         let lead: EquipmentSummary.Item? = leading(s)
+                        if s.onlyMissing { missing(s) }
                         if let lead { hero(lead, s) }
-                        missing(s)
+                        if !s.onlyMissing { missing(s) }
                         if s.machines { units(title: "Machines", items: s.machineItems.filter { $0.id != lead?.id }, plans: s.machinePlans, total: s.machineItems.count, s) }
                         if s.vehicles { units(title: "Vehicles", items: s.vehicleItems.filter { $0.id != lead?.id }, plans: [], total: s.vehicleItems.count, s) }
                         spareSection(s)
@@ -216,10 +223,10 @@ struct CompanyEquipmentScreen: View {
 
     private func header(_ s: EquipmentSummary) -> some View {
         var parts: [String] = []
-        if s.machines { parts.append(s.machineCount.countText("machine")) }
+        if s.machines { parts.append(s.machineCount == 1 ? "1 piece of equipment" : "\(s.machineCount) pieces of equipment") }
         if s.vehicles { parts.append(s.vehicleCount.countText("vehicle")) }
         return VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(EquipmentSummary.headline(s.attention)).mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+            Text(EquipmentSummary.headline(s.attention, missing: s.missing.count)).mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
             Text(parts.joined(separator: " \u{00B7} ")).mbText(.caption, color: MB.inkSoft)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -227,15 +234,20 @@ struct CompanyEquipmentScreen: View {
     }
 
     @ViewBuilder private func missing(_ s: EquipmentSummary) -> some View {
-        if !s.missing.isEmpty {
+        shortList("Missing but needed", s.missing.filter { $0.essential }, s)
+        shortList("Optional extras", s.missing.filter { !$0.essential }, s)
+    }
+
+    @ViewBuilder private func shortList(_ title: String, _ rows: [EquipmentSummary.Missing], _ s: EquipmentSummary) -> some View {
+        if !rows.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack {
-                    Text("Missing but needed").mbText(.cardTitle, color: MB.ink)
+                    Text(title).mbText(.cardTitle, color: MB.ink)
                     Spacer(minLength: MB.Space.s)
-                    Text("Opens the Marketplace").mbText(.caption, color: MB.inkSoft)
+                    Text("Buy it in the Marketplace").mbText(.caption, color: MB.inkSoft)
                 }
                 MBRowStack {
-                    ForEach(s.missing) { (x: EquipmentSummary.Missing) in
+                    ForEach(rows) { (x: EquipmentSummary.Missing) in
                         Button {
                             MBHaptics.play(.tick)
                             store.openMachineMarket(companyID: companyID, equipmentID: x.equipmentID)

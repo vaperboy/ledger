@@ -22,7 +22,7 @@ final class AccessUnlockTests: XCTestCase {
         let ten: GameEngine = try engine(level: 5)
         XCTAssertTrue(FeatureUnlocks.canStartCompany(ten.state))
         XCTAssertFalse(FeatureUnlocks.isUnlocked(.group, ten.state))
-        XCTAssertEqual(FeatureUnlocks.visibility(.group, ten.state), .locked("Unlocks at level 7"))
+        XCTAssertEqual(FeatureUnlocks.visibility(.chain, ten.state), .locked("Unlocks at level 6"))
     }
 
     func testTheLauncherShowsEveryLockedFeatureWithItsLevel() throws {
@@ -46,8 +46,8 @@ final class AccessUnlockTests: XCTestCase {
     }
 
     func testProDoesNotIncludeTheSeasonPremiumTrack() {
-        XCTAssertTrue(PlanPerks.premiumUnlockLine(season: 3, ownsPro: true).hasSuffix("Magnate Pro does not include it."))
-        XCTAssertEqual(PlanPerks.premiumUnlockLine(season: 3, ownsPro: false), "The premium track opens with Magnate Plus or a premium pass for Season 3.")
-        XCTAssertEqual(PlanPerks.premiumUnlockLine(season: 1, ownsPro: false), "The premium track opens with Magnate Plus, a premium pass for Season 1 or the Founder's Edition.")
+        XCTAssertTrue(PlanPerks.premiumUnlockLine(season: 3, ownsPro: true).hasSuffix("You have Plus for life, so it is open."))
+        XCTAssertEqual(PlanPerks.premiumUnlockLine(season: 3, ownsPro: false), "The premium track opens with Magnate Plus, Plus for life or a premium pass for Season 3.")
+        XCTAssertEqual(PlanPerks.premiumUnlockLine(season: 1, ownsPro: false), "The premium track opens with Magnate Plus, Plus for life, a premium pass for Season 1 or the Founder's Edition.")
     }
 }

@@ -118,7 +118,7 @@ public extension GameEngine {
             if Payday.hasPayroll(state, co, bills: s.bills) {
                 let np = Payday.nextPay(co, config: cfg, today: today)
                 let est = s.bills.owed("wages", by: co.id) + context.weeklyPayroll(co, s) * Double(max(0, (np - today) / 7))
-                add("pay\(co.id)", "Payroll · \(co.name)", "Paid on the 15th", est, np, kind: .payroll, essential: true, company: co.id)
+                add("pay\(co.id)", "Next pay run · \(co.name)", "Paid on the 15th", est, np, kind: .payroll, essential: true, company: co.id)
             }
             let bills = s.bills.owed("rent", by: co.id) + s.bills.owed("other", by: co.id)
             add("bills\(co.id)", "Rent and supplier bills · \(co.name)", "Paid on the last day of the month", bills, monthEnd, kind: .bills, essential: true, company: co.id)
@@ -128,7 +128,7 @@ public extension GameEngine {
             let inst = Banking.instalment(of: l, state: s, context: context)
             let amount = l.kind == "start" ? l.monthlyPayment : inst.total
             let when = settled ? Payday.billDate(year: c.month == 12 ? c.year + 1 : c.year, month: c.month % 12) : monthEnd
-            add(id, "Loan instalment · \(l.name)", settled ? "This month's is paid; the next is at month end" : "Interest and repayment, at month end", amount, when, kind: .loan, essential: true, company: 0)
+            add(id, "Loan payment · \(l.name)", settled ? "This month's is paid; the next is at month end" : "Interest and repayment, at month end", amount, when, kind: .loan, essential: true, company: 0)
         }
         if companyID == nil { for l in s.loans where l.kind != "start" && l.balance > 1 { loanRow(l, id: "loan\(l.id)") } }
         if companyID == nil, let start = s.loans.first(where: { $0.kind == "start" && $0.balance > 1 }) { loanRow(start, id: "loan\(start.id)") }

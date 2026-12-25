@@ -51,7 +51,7 @@ public enum ConstructionPlanner {
         return max(1, Int((Double(rule.baseWeeks) * multiplier).rounded(.up)))
     }
 
-    public static func plan(kind: BuildingKind, scope: ConstructionScope, luxury: Int, country: String, existingFloors: Int = 0, tuning: PropertyTuning = .bundled) -> ConstructionPlan {
+    public static func plan(kind: BuildingKind, scope: ConstructionScope, luxury: Int, country: String, existingFloors: Int = 0, share: Double = 1, tuning: PropertyTuning = .bundled) -> ConstructionPlan {
         let spec = tuning.spec(for: kind)
         let work = workFloors(scope: scope, luxury: luxury, tuning: tuning)
         let costScale = tuning.luxuryStep(tuning.luxuryCostMultiplier, luxury: luxury)
@@ -62,19 +62,19 @@ public enum ConstructionPlanner {
         var materials: [GoodID: Int] = [:]
         var materialCost = 0.0
         for good in GoodID.buildingMaterials {
-            let quantity = Int((spec.materialsPerFloor(of: good) * work * costScale).rounded(.up))
+            let quantity = Int((spec.materialsPerFloor(of: good) * work * costScale * share).rounded(.up))
             guard quantity > 0 else { continue }
             materials[good] = quantity
             materialCost += Double(quantity) * tuning.materialPrice(good)
         }
         let rule = permitRule(kind: kind, scope: scope, tuning: tuning)
-        let height = heightCost(spec: spec, scope: scope, existingFloors: existingFloors, scale: costScale, tuning: tuning)
+        let height = heightCost(spec: spec, scope: scope, existingFloors: existingFloors, scale: costScale * share, tuning: tuning)
         return ConstructionPlan(
             weeks: weeks,
             crewNeeded: spec.crewSize,
             materials: materials,
             materialCost: materialCost,
-            crewCost: Double(spec.crewSize * weeks) * tuning.crewWeeklyWage,
+            crewCost: Double(spec.crewSize * weeks) * tuning.crewWeeklyWage * share,
             permit: rule,
             permitWeeks: rule.map { permitWeeks(rule: $0, country: country, tuning: tuning) } ?? 0,
             heightCost: height > 0 ? height : nil

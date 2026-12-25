@@ -13,7 +13,8 @@ public enum PlayerMarketRentSettlements {
         }
         let title = item.meta["title"].string
         let tone = item.meta["tone"].string
-        _ = s.addMessage(from: "Rent", title: title.isEmpty ? (amount > 0 ? "Rent received" : "Rent") : title, body: item.label,
+        let received = amount > 0 || item.accountAmount > 0
+        _ = s.addMessage(from: "Rent", title: title.isEmpty ? (received ? "Rent received" : "Rent") : title, body: item.label,
                          tone: tone.isEmpty ? "n" : tone, sev: tone == "bad" ? 2 : 1)
         return true
     }

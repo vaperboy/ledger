@@ -12,7 +12,8 @@ extension GameState {
         world.market = outcome.state
         world.market.leases = []
         var arrivals: [AssetRef: Int] = [:]
-        for case .deliveryScheduled(let delivery) in outcome.effects {
+        for case .deliveryScheduled(var delivery) in outcome.effects {
+            delivery.exchangeRate = exchangeRate(from: delivery.fromCountryCode)
             for asset in delivery.assets { arrivals[asset] = delivery.arrivesOnDay }
             world.deliveries.append(delivery)
             if delivery.buyer == playerOwner, !delivery.assets.isEmpty { books.add("oth", CentRounding.cents(delivery.shippingCost)) }

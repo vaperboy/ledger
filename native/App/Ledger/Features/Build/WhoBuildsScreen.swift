@@ -19,6 +19,7 @@ struct WhoBuildsSummary: ScreenSummary {
     var ownUpfront: Double = 0
     var ownWhy: String?
     var permitWeeks: Int = 0
+    var permitSaved: Int = 0
 
     var saving: Double {
         guard let contractPrice, let ownTotal else { return 0 }
@@ -31,7 +32,7 @@ struct WhoBuildsSummary: ScreenSummary {
         let own: BuildQuote?
         let why: BuildRefusal?
         switch purchase {
-        case .construction(let plot, let kind, let floors, let luxury):
+        case .construction(let plot, let kind, let floors, let luxury, _):
             let ref = AssetRef(kind: .plot, id: plot)
             contract = e.quoteConstructionContract(plot: ref, kind: kind, floors: floors, luxury: luxury)
             own = e.buildQuote(plot: ref, kind: kind, floors: floors, luxury: luxury, mode: .selfManaged)
@@ -65,6 +66,7 @@ struct WhoBuildsSummary: ScreenSummary {
             s.permitWeeks = own.permitWeeks
         }
         s.ownWhy = own == nil ? "This cannot be run by you." : why?.message
+        s.permitSaved = own.map { (q: BuildQuote) -> Int in max(0, e.plannedPermitWeeks(purchase) - q.permitWeeks) } ?? 0
         return s
     }
 }
@@ -75,7 +77,7 @@ struct WhoBuildsScreen: View {
     @State private var asking = false
 
     private var floorsText: String {
-        if case .construction(_, _, let floors, _) = purchase { return BuildText.floors(floors) }
+        if case .construction(_, _, let floors, _, _) = purchase { return BuildText.floors(floors) }
         return ""
     }
 
@@ -89,7 +91,9 @@ struct WhoBuildsScreen: View {
             MBScroll {
                 contractor(s)
                 myself(s)
-                if s.permitWeeks > 0 { BuildNote(text: "The permit takes \(BuildText.weeks(s.permitWeeks)) either way.") }
+                if s.permitWeeks > 0 {
+                    BuildNote(text: s.permitSaved > 0 ? "The permit takes \(BuildText.weeks(s.permitWeeks)). Your good name here saves \(BuildText.weeks(s.permitSaved))." : "The permit takes \(BuildText.weeks(s.permitWeeks)) either way.")
+                }
             }
         }
         .buildPage(print: true)
@@ -164,25 +168,27 @@ struct WhoBuildsScreen: View {
         asking = true
         Task { @MainActor in
             defer { asking = false }
-            if case .construction(let plot, let kind, let floors, _) = target, let why = await store.cityPermit(plot: plot, kind: kind, floors: floors) {
-                store.show(why, tone: "warn")
-                return
-            }
-            build(target)
+            await store.startOwnSite(target)
         }
     }
+}
 
-    private func build(_ target: ContractPurchase) {
-        store.buildAction("The work has started.", { (e: inout GameEngine) -> Result<Int, BuildRefusal> in
+extension GameStore {
+    func startOwnSite(_ target: ContractPurchase) async {
+        if case .construction(let plot, let kind, let floors, _, _) = target, let why = await cityPermit(plot: plot, kind: kind, floors: floors) {
+            show(why, tone: "warn")
+            return
+        }
+        buildAction("The work has started.", { (e: inout GameEngine) -> Result<Int, BuildRefusal> in
             switch target {
-            case .construction(let plot, let kind, let floors, let luxury):
+            case .construction(let plot, let kind, let floors, let luxury, _):
                 return e.startBuild(plot: AssetRef(kind: .plot, id: plot), kind: kind, floors: floors, luxury: luxury, mode: .selfManaged)
             case .upgrade(let building, let work, let luxury):
                 return e.upgradeBuilding(AssetRef(kind: .building, id: building), scope: work.scope, luxury: luxury, mode: .selfManaged)
             default:
                 return .failure(.notAllowedHere)
             }
-        }, then: { (projectID: Int) in store.replaceTop(with: .buildProject(projectID)) })
+        }, then: { (projectID: Int) in replaceFlow(with: .buildProject(projectID)) })
     }
 }
 
@@ -194,5 +200,14 @@ struct WhoCard<Content: View>: View {
             .padding(MB.Space.page)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: MBLandShape.printCard, style: .continuous).fill(MBPrintTone.card))
+    }
+}
+
+extension GameEngine {
+    func plannedPermitWeeks(_ purchase: ContractPurchase) -> Int {
+        guard case .construction(let plot, let kind, _, _, _) = purchase, let land = state.plot(AssetRef(kind: .plot, id: plot)) else { return 0 }
+        let tuning = PropertyTuning.bundled
+        let rule = ConstructionPlanner.permitRule(kind: kind, scope: .newBuilding(floors: 1), tuning: tuning)
+        return rule.map { ConstructionPlanner.permitWeeks(rule: $0, country: land.country, tuning: tuning) } ?? 0
     }
 }

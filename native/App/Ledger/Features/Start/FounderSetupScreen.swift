@@ -91,7 +91,7 @@ struct FounderSetupScreen: View {
             look: draft.look,
             flag: country?.flag ?? "",
             country: country?.name ?? "",
-            tradeLine: "",
+            tradeLine: nil,
             founderSince: Self.since,
             netWorth: nil, currencyCode: nil, level: nil, trophies: [])
     }
@@ -240,11 +240,18 @@ struct FounderSetupScreen: View {
             if shown.isEmpty {
                 MBEmptyState.nothingFound(title: "No country matches \u{201C}\(query)\u{201D}.")
             } else {
+                if draft.countryCode.isEmpty {
+                    Text("Tap your country").mbText(.name).frame(maxWidth: .infinity, alignment: .leading)
+                }
                 LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
                     ForEach(shown) { (c: Country) in countryCard(c) }
                 }
             }
         }
+    }
+
+    static func priceLine(code: String, currency: String, region: String?) -> String {
+        code == region ? "Your region, prices in \(currency)" : "Prices in \(currency)"
     }
 
     private var columns: [GridItem] { [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible(), spacing: MB.Space.gutter)] }
@@ -255,7 +262,7 @@ struct FounderSetupScreen: View {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(c.flag).mbText(.momentTitle)
                 Text(c.name).mbText(.name)
-                Text(c.code == Self.deviceRegion ? "Your region" : "Prices in \(c.currencyCode)").mbText(.caption, color: MB.inkSoft)
+                Text(Self.priceLine(code: c.code, currency: c.currencyCode, region: Self.deviceRegion)).mbText(.caption, color: MB.inkSoft)
             }
             .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
             .mbCard()

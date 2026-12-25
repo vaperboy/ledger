@@ -9,7 +9,9 @@ struct BankAccountScreen: View {
     @Environment(MBEventCenter.self) private var events
     @Environment(\.mbPhoneHome) private var phoneHome
     @Environment(\.mbTrail) private var parentTrail
+    @Environment(\.mbTabActive) private var tabActive
     @Binding var tab: BankTab
+    @Binding var linked: BankTab?
     @State private var givingOpen = false
     @State private var applying: LoanApplyRequest?
     @State private var picked: Int?
@@ -29,12 +31,14 @@ struct BankAccountScreen: View {
         }
         .accessibilityIdentifier("bank-app")
         .mbScreen(title: store.engine?.homeCountry.bankName ?? "Bank", accent: PhoneApp.bank.mbAccent, showsBack: true, pinned: {
-            if tab != .account { backToAccount }
+            if BankApp.showsAccountChip(tab, linked: linked) { backToAccount }
         }, trailing: {
             if tab == .account, let s, s.isOpen {
                 Text("Credit " + s.creditWord.lowercased()).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
             }
         })
+        .mbBack(stepsToAccount ? { tab = .account } : nil)
+        .swipeBackEnabled(canStep: { tabActive && stepsToAccount }, step: { tab = .account })
         .navigationDestination(item: $repaying) { (item: LoanSheetItem) in
             MBTaskPage(title: "Loan") { LoanDetailSheet(loanID: item.id) }
                 .environment(\.popupClose, { repaying = nil })
@@ -54,7 +58,8 @@ struct BankAccountScreen: View {
             store.push(.loanTalk(request.prefill), here: true)
         }
         .onAppear { clearLoanDot() }
-        .onChange(of: tab) { _, _ in
+        .onChange(of: tab) { _, now in
+            if now == .account { linked = nil }
             picked = nil
             clearLoanDot()
         }
@@ -63,6 +68,8 @@ struct BankAccountScreen: View {
         }
         .onDisappear { BankDisplay.shared.heldBalance = nil }
     }
+
+    private var stepsToAccount: Bool { BankApp.backGoesToAccount(tab, linked: linked) }
 
     private var backToAccount: some View {
         HStack {

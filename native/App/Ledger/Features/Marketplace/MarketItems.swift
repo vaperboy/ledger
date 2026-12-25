@@ -40,6 +40,8 @@ struct MarketItem: Equatable, Identifiable, Sendable {
     var tradeID = ""
     var usual = 0.0
     var place: PlacePictureKey? = nil
+    var realDaysLeft: Int? = nil
+    var onServer = false
 
     var subline: String {
         var parts: [String] = [mine ? "You" : seller]
@@ -104,7 +106,7 @@ enum MarketBrowse {
     }
 
     static func chip(_ row: MarketListingRow) -> String {
-        if row.isShopStock { return "In stock" }
+        if row.isShopStock { return TradeWords.age(0) }
         switch row.kind {
         case .equipmentOrVehicle: return row.quantity > 1 ? "\(row.quantity) available" : TradeWords.age(row.ageYears)
         case .buildingForSale, .buildingForRent: return "Building"
@@ -136,7 +138,8 @@ enum MarketBrowse {
                           amount: row.unitPrice, stock: row.kind == .equipmentOrVehicle ? row.buyableCount : 1,
                           inStock: row.isShopStock, chip: chip(row), mine: row.isMine, online: nil, daysListed: max(0, MarketCalendar.listingDurationDays - row.daysLeft),
                           daysLeft: row.daysLeft, photo: buildingPhoto(row, e) ?? TradePicture.source(row), groupIDs: row.groupIDs.isEmpty ? [row.id] : row.groupIDs, listingKind: row.kind,
-                          family: parsed.family, tradeID: parsed.tradeID, usual: row.referencePrice, place: placeKey(row))
+                          family: parsed.family, tradeID: parsed.tradeID, usual: row.referencePrice, place: placeKey(row), realDaysLeft: row.realDaysLeft,
+                          onServer: e.serverListingID(forLocal: row.id) != nil || e.serverBusinessListing(localID: row.id) != nil)
     }
 
     static func placeKey(_ row: MarketListingRow) -> PlacePictureKey? {
@@ -164,7 +167,7 @@ enum MarketBrowse {
             MarketItem(id: "p" + l.id, source: .player(l.id), category: playerCategory(l.kind), kind: l.kind, title: l.title, seller: l.mine ? "You" : l.sellerName,
                        amount: e.internalAmount(l.price, currency: l.currency), stock: 1,
                        inStock: false, chip: ListingFormat.condition(of: l), mine: l.mine, online: l.sellerOnline, daysListed: max(0, Int((now - l.postedAt) / 86_400)),
-                       daysLeft: 0, photo: MarketPhoto.player(kind: l.kind, family: l.family, ref: l.item["ref"].string, seed: l.itemID), groupIDs: [], listingKind: nil)
+                       daysLeft: 0, photo: MarketPhoto.player(kind: l.kind, family: l.family, ref: l.item["ref"].string, seed: l.itemID, title: l.title), groupIDs: [], listingKind: nil)
         }
     }
 

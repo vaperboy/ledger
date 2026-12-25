@@ -1,6 +1,8 @@
 import XCTest
 import SwiftUI
 import Observation
+import GameCore
+import Simulation
 @testable import Ledger
 
 @MainActor
@@ -37,6 +39,16 @@ final class NavigationCostTests: XCTestCase {
         await store.quitToMenu()
         XCTAssertFalse(store.hasEngine)
         XCTAssertTrue(flag.raised)
+    }
+
+    func testACompanyPageIsWorkedOutBeforeItIsOpened() async throws {
+        let store: GameStore = GameStore()
+        store.engine = try GameEngine.showcase(wealthy: true)
+        store.prepareCompanyScreens()
+        let id: Int = try XCTUnwrap(store.engine?.state.companies.first { $0.status.isLive }?.id)
+        let deadline = Date().addingTimeInterval(5)
+        while store.keptSummaries["company.\(id)"] == nil && Date() < deadline { try await Task.sleep(nanoseconds: 20_000_000) }
+        XCTAssertTrue(store.keptSummaries["company.\(id)"] is CompanyPageSummary)
     }
 
     func testARestingPageIsNotCutAndAMovingOneKeepsItsCornersOverTheSafeAreas() {

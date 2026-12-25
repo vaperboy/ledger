@@ -5,13 +5,16 @@ import SwiftUI
 @MainActor
 final class HomeLayoutTests: XCTestCase {
     func testEmptyProfitLineTakesNoChartSpace() {
-        XCTAssertEqual(HomeProfitCard.chartHeight(points: 0), 0)
-        XCTAssertEqual(HomeProfitCard.chartHeight(points: 1), 0)
+        let none = MBDayBars.scale([], height: MBDayBars.height)
+        XCTAssertEqual(none.above, 0)
+        XCTAssertEqual(none.below, 0)
     }
 
     func testProfitChartIsSmallWhenThereIsALine() {
-        XCTAssertEqual(HomeProfitCard.chartHeight(points: 2), HomeProfitCard.chartHeight)
-        XCTAssertLessThanOrEqual(HomeProfitCard.chartHeight, 64)
+        let both = MBDayBars.scale([300, -100], height: MBDayBars.height)
+        XCTAssertEqual(both.above + both.below, MBDayBars.height, accuracy: 0.01)
+        XCTAssertEqual(both.above, both.below * 3, accuracy: 0.01)
+        XCTAssertLessThanOrEqual(MBDayBars.height, 128)
     }
 
     func testContentBelowTheBarIsLiftedAboveIt() {

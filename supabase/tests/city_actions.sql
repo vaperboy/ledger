@@ -35,6 +35,16 @@ create function pg_temp.lease(place text, k uuid default gen_random_uuid()) retu
   select public.city_lease(k, place);
 $$;
 
+create function pg_temp.pay_month(u uuid) returns jsonb language plpgsql as $$
+declare was text := current_setting('request.jwt.claim.sub', true); r jsonb; m int; w int;
+begin
+  select month, week into m, w from private.rent_months where owner_id = u order by month desc limit 1;
+  perform set_config('request.jwt.claim.sub', u::text, true), set_config('request.jwt.claim.role', 'authenticated', true);
+  r := public.rent_month(coalesce(m + 1, 24321), coalesce(w + 5, 5));
+  perform set_config('request.jwt.claim.sub', coalesce(was, ''), true);
+  return r;
+end $$;
+
 do $$
 declare
   ann uuid := pg_temp.mk('Ann City'); ben uuid := pg_temp.mk('Ben City'); kid uuid := pg_temp.mk('Kid City', '0 days');
@@ -162,15 +172,17 @@ begin
   perform pg_temp.lease(p4);
   select monthly_rent into rent from public.city_holds where place_id = p4;
   update public.city_holds set billed_until = now() - interval '1 minute' where place_id = p4;
+  perform pg_temp.pay_month(ben);
   bal := private.money_balance(ben);
   perform public.city_mine();
+  if private.money_balance(ben) <> bal then raise exception 'the server clock must not bill rent'; end if;
+  perform pg_temp.pay_month(ben);
   if private.money_balance(ben) > bal - rent then raise exception 'rent not billed'; end if;
-  bal := private.money_balance(ben);
-  perform public.city_mine();
-  if private.money_balance(ben) <> bal then raise exception 'rent billed twice'; end if;
   perform pg_temp.set_wallet(ben, 0);
-  update public.city_holds set billed_until = now() - interval '30 days' where place_id = p4;
-  perform public.city_mine();
+  perform pg_temp.pay_month(ben);
+  perform pg_temp.pay_month(ben);
+  if not exists (select 1 from public.city_holds where place_id = p4) then raise exception 'two missed months must not end the lease'; end if;
+  perform pg_temp.pay_month(ben);
   if exists (select 1 from public.city_holds where place_id = p4) then raise exception 'unpaid lease kept'; end if;
 
   perform pg_temp.fund(ben, 1000000000000);
@@ -210,6 +222,8 @@ begin
   perform pg_temp.company(other, 'own.7', cafe.name);
   perform private.city_snapshot_companies();
   perform pg_temp.company(old, 'own.9', cafe.name);
+  perform private.city_is_open('NO', 'oslo');
+  insert into public.city_opened (country_code, city_id) values ('NO', 'bergen') on conflict do nothing;
 
   perform pg_temp.as_user(old);
   bal := private.money_balance(old);
@@ -262,7 +276,7 @@ begin
   select private.city_land_tax(p.base_price, private.city_held(boss, 'NO', 'oslo', 2), private.city_open_places('NO', 'oslo', 2), 0) * 3 into tax from public.city_places p where p.id = place;
   update public.city_holds set billed_until = now() - interval '1 second', company_key = null, empty_since = now() where place_id = place;
   bal := private.money_balance(boss);
-  perform public.city_mine();
+  perform private.rent_city_one(boss, place);
   if private.money_balance(boss) <> bal - tax then raise exception 'area tax charged % instead of %', bal - private.money_balance(boss), tax; end if;
 
   if jsonb_array_length(public.city_units(place)) <> (select floors from public.city_places where id = place and floor_m2 > 0) then raise exception 'units wrong'; end if;

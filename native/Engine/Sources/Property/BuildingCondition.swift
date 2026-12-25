@@ -1,10 +1,10 @@
 public enum BuildingCondition {
-    public static func fullUpkeepWeekly(kind: BuildingKind, floors: Int, luxury: Int, tuning: PropertyTuning = .bundled) -> Double {
-        tuning.spec(for: kind).upkeepPerFloorWeekly * Double(floors) * tuning.luxuryStep(tuning.luxuryCostMultiplier, luxury: luxury)
+    public static func fullUpkeepWeekly(kind: BuildingKind, floors: Int, luxury: Int, share: Double = 1, tuning: PropertyTuning = .bundled) -> Double {
+        tuning.spec(for: kind).upkeepPerFloorWeekly * Double(floors) * tuning.luxuryStep(tuning.luxuryCostMultiplier, luxury: luxury) * share
     }
 
     public static func weekly(_ building: Building, upkeepSpend: Double, tuning: PropertyTuning = .bundled) -> (Building, [PropertyEffect]) {
-        let full = fullUpkeepWeekly(kind: building.kind, floors: building.floors, luxury: building.luxury, tuning: tuning)
+        let full = fullUpkeepWeekly(kind: building.kind, floors: building.floors, luxury: building.luxury, share: building.plot.share(building.kind, tuning: tuning), tuning: tuning)
         let spend = max(upkeepSpend, 0)
         let share = full > 0 ? min(spend / full, 1) : 0
         let change = share * tuning.condition.restorePerFullUpkeep - tuning.condition.weeklyDecay

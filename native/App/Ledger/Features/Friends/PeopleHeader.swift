@@ -28,14 +28,20 @@ private struct PeoplePage<Header: View>: ViewModifier {
     let title: String
     let header: Header
     @Environment(\.mbTrail) private var trail
+    @State private var scrolled = false
 
     func body(content: Content) -> some View {
         VStack(spacing: 0) {
-            header.zIndex(1)
+            header
+                .background { if scrolled { MB.ground.ignoresSafeArea(edges: .top) } }
+                .zIndex(1)
             content
                 .environment(\.mbBack, nil)
                 .contentMargins(.bottom, MB.Space.l, for: .scrollContent)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .onPreferenceChange(MBScrolledKey.self) { (now: Bool) in
+            MainActor.assumeIsolated { scrolled = now }
         }
         .environment(\.mbTrail, trail + [title])
     }

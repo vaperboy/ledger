@@ -168,22 +168,27 @@ struct PurchasePage: View {
 private struct PlanPage: View {
     var plan: StorePlan
     var close: () -> Void
+    @Environment(Entitlements.self) private var ent
+
+    private var full: Bool { plan == .plus && !ent.isPlus && !ent.ownsPro }
 
     var body: some View {
         PurchasePageShell(close: close) {
             PurchasePagePicture(art: plan.art)
         } detail: {
-            Text(plan.title).storeText(.title).accessibilityAddTraits(.isHeader)
+            Text(plan.title).storeText(full ? .section : .title).accessibilityAddTraits(.isHeader)
             if let flair = plan.worn {
                 StoreNameTag(flair: flair)
             }
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                ForEach(PlanOptions.perks(plan), id: \.self) { (perk: String) in PurchaseGain(text: perk) }
+            if !full {
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    ForEach(PlanOptions.perks(plan), id: \.self) { (perk: String) in PurchaseGain(text: perk) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(MB.Space.m)
+                .storeTile()
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(MB.Space.m)
-            .storeTile()
-            PlanOptions(plan: plan)
+            PlanOptions(plan: plan, full: full)
             if AccountGate.shared.isGuest() {
                 Text("No account needed. The plan stays with your Apple ID. Gold and pass rewards are added when you make an account.")
                     .storeText(.note, MBStoreTone.soft)
@@ -218,8 +223,12 @@ struct PurchaseOffer: Equatable {
             guard let pack = GoldStore.packs.first(where: { (p: GoldPack) -> Bool in p.id == id }) else { break }
             let gold: String = StoreText.gold(GoldStore.totalGold(pack, firstPurchase: firstPurchase))
             var gains: [String] = [gold + " for your wallet"]
-            if firstPurchase { gains.append("Includes " + GoldStore.firstPurchaseBonus(pack).formatted() + " extra on your first pack") }
+            if firstPurchase { gains.append("Double gold, because this is your first of this size") }
             return PurchaseOffer(title: gold, gains: gains, terms: StoreText.goldRule, art: nil)
+        case .starterPack:
+            var gains: [String] = [StoreText.gold(GoldPrices.starterPackGold) + " for your wallet"]
+            if let look = GoldCosmetics.cosmetic(PlanPerks.starterLook) { gains.append("A look made for this pack: " + look.item.title) }
+            return PurchaseOffer(title: "Starter Pack", gains: gains, terms: "Once per player. " + StoreText.goldRule, art: nil)
         case .seasonBundle:
             return season(GoldStore.seasonBundle, art: "offer.battlepass")
         case .seasonLevels:
@@ -232,6 +241,10 @@ struct PurchaseOffer: Equatable {
 
     @MainActor private static func season(_ bundle: SeasonBundle, art: String) -> PurchaseOffer {
         var gains: [String] = ["The premium rewards of this season", StorePurchase.boxText(bundle)]
+        let climbed: Int = SeasonCatalog.active(SeasonModel.shared.pass.seasonNumber)?.rewards
+            .filter { (r: SeasonReward) -> Bool in r.premium && r.kind == .gold }
+            .reduce(0) { (sum: Int, r: SeasonReward) -> Int in sum + r.amount } ?? 0
+        if climbed > 0 { gains.append(StoreText.gold(climbed) + " on the premium steps as you reach them") }
         if bundle.gold > 0 { gains.append(StoreText.gold(bundle.gold)) }
         if bundle.tiers > 0 { gains.append("\(bundle.tiers) steps unlocked at once") }
         return PurchaseOffer(title: bundle.name, gains: gains, terms: StorePassShelf.termsLine(bundle), art: art)
@@ -243,7 +256,7 @@ private struct ItemPage: View {
     var close: () -> Void
     @Environment(PurchaseManager.self) private var purchases
 
-    private var offer: PurchaseOffer { PurchaseOffer.of(item, firstPurchase: !StoreSession.shared.state.firstPurchaseDone) }
+    private var offer: PurchaseOffer { PurchaseOffer.of(item, firstPurchase: pack.map { (p: GoldPack) -> Bool in StoreSession.shared.state.isFirst(p) } ?? false) }
 
     private var pack: GoldPack? {
         guard case .goldPack(let id) = item else { return nil }
@@ -256,6 +269,8 @@ private struct ItemPage: View {
                 PurchasePagePicture(art: art)
             } else if let pack {
                 GoldPackPicture(pack: pack, size: 200).frame(height: 240).frame(maxWidth: .infinity)
+            } else if item == .starterPack, let smallest = GoldStore.packs.first {
+                GoldPackPicture(pack: smallest, size: 200).frame(height: 240).frame(maxWidth: .infinity)
             }
         } detail: {
             Text(offer.title).storeText(.title).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)

@@ -30,7 +30,7 @@ struct CloseReceipt: Equatable {
     var total: Double
 
     static func make(_ t: GameEngine.WindUpTerms) -> CloseReceipt {
-        var lines: [Line] = [Line(label: "Equipment, stock and deposits sold", amount: t.saleValue)]
+        var lines: [Line] = [Line(label: "Equipment, stock, deposits and last takings", amount: t.saleValue)]
         if t.loans > 0.5 { lines.append(Line(label: "Loans paid back", amount: -t.loans)) }
         if t.bills > 0.5 { lines.append(Line(label: "Bills paid", amount: -t.bills)) }
         if t.fromAccount > 0 {
@@ -44,7 +44,6 @@ struct CloseReceipt: Equatable {
 
 struct CompanyCloseForGoodPage: View {
     @Environment(GameStore.self) var store
-    @Environment(\.dismiss) private var dismiss
     var companyID: Int
     @State private var ask: CloseAsk?
     @State private var keepMachines = false
@@ -141,9 +140,13 @@ struct CompanyCloseForGoodPage: View {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(80))
             store.show("\(a.name) is closed down, its things sold and its debts paid." + (a.alone ? " The other owners did not want this." : ""), tone: "n")
-            dismiss()
-            if keepMachines { store.push(.cityLife(.closingSale)) }
+            Self.leaveClosedCompany(store, keepMachines: keepMachines)
         }
+    }
+
+    static func leaveClosedCompany(_ store: GameStore, keepMachines: Bool) {
+        store.popToRoot(store.tab)
+        if keepMachines { store.push(.cityLife(.closingSale)) }
     }
 }
 

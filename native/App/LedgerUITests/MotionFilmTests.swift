@@ -88,7 +88,7 @@ final class MotionFilmTests: XCTestCase {
     private func clearCards() {
         for _ in 0..<8 {
             var closed = false
-            for id in ["confirm-go", "alarm-choice-0", "moment-continue", "home-decision-option-0", "report-continue", "Later"] {
+            for id in ["confirm-go", "alarm-choice-0", "moment-continue", "home-decision-option-0", "report-continue", "Decide later"] {
                 let b = app.buttons[id].firstMatch
                 if b.exists && b.isHittable { b.tap(); closed = true; pause(1) }
             }
@@ -248,12 +248,14 @@ final class MotionFilmTests: XCTestCase {
         start("f-box")
         tap("tab-Store", settle: 2.5)
         dump("store")
+        tap("store-door-boxes", wait: 4, settle: 1)
         if !tap(first(prefix: "store-box-"), "store-box", wait: 4, settle: 2) { tap("store-hero-open", settle: 2) }
         dump("box")
         tap("box-open", wait: 4, settle: 1)
         dump("opening")
         pause(6)
         dump("revealed")
+        if app.buttons["box-skip-end"].firstMatch.exists { tap("box-skip-end", settle: 1) }
         if app.buttons["box-done"].firstMatch.exists { tap("box-done", settle: 2) } else if app.buttons["box-keep"].firstMatch.exists { tap("box-keep", settle: 2) }
         end()
     }

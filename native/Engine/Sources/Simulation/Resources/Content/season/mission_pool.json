@@ -1,5 +1,5 @@
 {
-"about": "Daily and weekly goals. tier: easy or hard; a day draws two easy and one hard goal, a week the same. metric: a reading in PlayMissions (rev, profit, hire, mkt, mgr, cos, loans, recv, cmp, nw). scope: all, trade:ID or family:ID. target: a count, or a percent for nw. days: game days of normal takings or profit for money metrics, kept small so a goal asks for good trading, not for many days played. XP and gold come from the period and tier in code, never game cash. needs: what the player must run, have unlocked or have open.",
+"about": "Daily and weekly goals. tier: easy or hard; a day draws two easy and one hard goal, a week the same. metric: a reading in PlayMissions (rev, profit, hire, mkt, mgr, cos, loans, recv, cmp, nw). scope: all, trade:ID or family:ID. target: a count, or a percent for nw. days: game days of normal takings or profit for money metrics, kept small so a goal asks for good trading, not for many days played; a daily goal fits in a few presses of Next day. XP and gold come from the period and tier in code, never game cash. needs: what the player must run, have unlocked or have open.",
 "daily": [
 {
 "id": "d.e.rev.trade-cons.4",
@@ -7,7 +7,7 @@
 "metric": "rev",
 "scope": "trade:cons",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Earn {amt} from clients at your freelance consultant",
 "needs": {
 "trade": [
@@ -21,7 +21,7 @@
 "metric": "rev",
 "scope": "trade:cons",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Bill {amt} of work at your freelance consultant",
 "needs": {
 "trade": [
@@ -35,7 +35,7 @@
 "metric": "profit",
 "scope": "trade:cons",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your freelance consultant in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -52,7 +52,7 @@
 "metric": "rev",
 "scope": "trade:tutor",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Bill {amt} of work at your online tutoring",
 "needs": {
 "trade": [
@@ -66,7 +66,7 @@
 "metric": "rev",
 "scope": "trade:tutor",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from clients at your online tutoring",
 "needs": {
 "trade": [
@@ -80,7 +80,7 @@
 "metric": "profit",
 "scope": "trade:tutor",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your online tutoring",
 "needs": {
 "trade": [
@@ -97,7 +97,7 @@
 "metric": "rev",
 "scope": "trade:carclean",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Earn {amt} from clients at your mobile car cleaning",
 "needs": {
 "trade": [
@@ -111,7 +111,7 @@
 "metric": "rev",
 "scope": "trade:carclean",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Bill {amt} of work at your mobile car cleaning",
 "needs": {
 "trade": [
@@ -125,7 +125,7 @@
 "metric": "profit",
 "scope": "trade:carclean",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your mobile car cleaning: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -142,7 +142,7 @@
 "metric": "rev",
 "scope": "trade:photo",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Bill {amt} of work at your photography and video",
 "needs": {
 "trade": [
@@ -156,7 +156,7 @@
 "metric": "rev",
 "scope": "trade:photo",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from clients at your photography and video",
 "needs": {
 "trade": [
@@ -170,7 +170,7 @@
 "metric": "profit",
 "scope": "trade:photo",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your photography and video in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -187,7 +187,7 @@
 "metric": "rev",
 "scope": "trade:handy",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Earn {amt} from clients at your handyman",
 "needs": {
 "trade": [
@@ -201,7 +201,7 @@
 "metric": "rev",
 "scope": "trade:handy",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Bill {amt} of work at your handyman",
 "needs": {
 "trade": [
@@ -215,7 +215,7 @@
 "metric": "profit",
 "scope": "trade:handy",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your handyman",
 "needs": {
 "trade": [
@@ -232,7 +232,7 @@
 "metric": "rev",
 "scope": "trade:cleaning",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Bill {amt} of work at your cleaning company",
 "needs": {
 "trade": [
@@ -246,7 +246,7 @@
 "metric": "rev",
 "scope": "trade:cleaning",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from clients at your cleaning company",
 "needs": {
 "trade": [
@@ -260,7 +260,7 @@
 "metric": "profit",
 "scope": "trade:cleaning",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your cleaning company: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -277,7 +277,7 @@
 "metric": "rev",
 "scope": "trade:webdev",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Earn {amt} from clients at your software and web agency",
 "needs": {
 "trade": [
@@ -291,7 +291,7 @@
 "metric": "rev",
 "scope": "trade:webdev",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Bill {amt} of work at your software and web agency",
 "needs": {
 "trade": [
@@ -305,7 +305,7 @@
 "metric": "profit",
 "scope": "trade:webdev",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your software and web agency in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -322,7 +322,7 @@
 "metric": "rev",
 "scope": "trade:mktg",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Bill {amt} of work at your marketing agency",
 "needs": {
 "trade": [
@@ -336,7 +336,7 @@
 "metric": "rev",
 "scope": "trade:mktg",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from clients at your marketing agency",
 "needs": {
 "trade": [
@@ -350,7 +350,7 @@
 "metric": "profit",
 "scope": "trade:mktg",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your marketing agency",
 "needs": {
 "trade": [
@@ -367,7 +367,7 @@
 "metric": "rev",
 "scope": "trade:law",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Earn {amt} from clients at your law firm",
 "needs": {
 "trade": [
@@ -381,7 +381,7 @@
 "metric": "rev",
 "scope": "trade:law",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Bill {amt} of work at your law firm",
 "needs": {
 "trade": [
@@ -395,7 +395,7 @@
 "metric": "profit",
 "scope": "trade:law",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your law firm: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -412,7 +412,7 @@
 "metric": "rev",
 "scope": "trade:acctfirm",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Bill {amt} of work at your accounting firm",
 "needs": {
 "trade": [
@@ -426,7 +426,7 @@
 "metric": "rev",
 "scope": "trade:acctfirm",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from clients at your accounting firm",
 "needs": {
 "trade": [
@@ -440,7 +440,7 @@
 "metric": "profit",
 "scope": "trade:acctfirm",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your accounting firm in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -457,7 +457,7 @@
 "metric": "rev",
 "scope": "trade:staffing",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Earn {amt} from clients at your staffing agency",
 "needs": {
 "trade": [
@@ -471,7 +471,7 @@
 "metric": "rev",
 "scope": "trade:staffing",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Bill {amt} of work at your staffing agency",
 "needs": {
 "trade": [
@@ -485,7 +485,7 @@
 "metric": "profit",
 "scope": "trade:staffing",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your staffing agency",
 "needs": {
 "trade": [
@@ -502,7 +502,7 @@
 "metric": "rev",
 "scope": "trade:barber",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Bill {amt} of work at your hair salon",
 "needs": {
 "trade": [
@@ -516,7 +516,7 @@
 "metric": "rev",
 "scope": "trade:barber",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from clients at your hair salon",
 "needs": {
 "trade": [
@@ -530,7 +530,7 @@
 "metric": "profit",
 "scope": "trade:barber",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your hair salon: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -547,7 +547,7 @@
 "metric": "rev",
 "scope": "trade:drivsk",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Earn {amt} from clients at your driving school",
 "needs": {
 "trade": [
@@ -561,7 +561,7 @@
 "metric": "rev",
 "scope": "trade:drivsk",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Bill {amt} of work at your driving school",
 "needs": {
 "trade": [
@@ -575,7 +575,7 @@
 "metric": "profit",
 "scope": "trade:drivsk",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your driving school in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -592,7 +592,7 @@
 "metric": "rev",
 "scope": "trade:physio",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Bill {amt} of work at your physiotherapy clinic",
 "needs": {
 "trade": [
@@ -606,7 +606,7 @@
 "metric": "rev",
 "scope": "trade:physio",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from clients at your physiotherapy clinic",
 "needs": {
 "trade": [
@@ -620,7 +620,7 @@
 "metric": "profit",
 "scope": "trade:physio",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your physiotherapy clinic",
 "needs": {
 "trade": [
@@ -637,7 +637,7 @@
 "metric": "rev",
 "scope": "trade:estate",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Earn {amt} from clients at your estate agency",
 "needs": {
 "trade": [
@@ -651,7 +651,7 @@
 "metric": "rev",
 "scope": "trade:estate",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Bill {amt} of work at your estate agency",
 "needs": {
 "trade": [
@@ -665,7 +665,7 @@
 "metric": "profit",
 "scope": "trade:estate",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your estate agency: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -682,7 +682,7 @@
 "metric": "rev",
 "scope": "trade:pets",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Bill {amt} of work at your pet daycare and grooming",
 "needs": {
 "trade": [
@@ -696,7 +696,7 @@
 "metric": "rev",
 "scope": "trade:pets",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from clients at your pet daycare and grooming",
 "needs": {
 "trade": [
@@ -710,7 +710,7 @@
 "metric": "profit",
 "scope": "trade:pets",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your pet daycare and grooming in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -727,7 +727,7 @@
 "metric": "rev",
 "scope": "trade:carrepair",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Earn {amt} from clients at your car repair workshop",
 "needs": {
 "trade": [
@@ -741,7 +741,7 @@
 "metric": "rev",
 "scope": "trade:carrepair",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Bill {amt} of work at your car repair workshop",
 "needs": {
 "trade": [
@@ -755,7 +755,7 @@
 "metric": "profit",
 "scope": "trade:carrepair",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your car repair workshop",
 "needs": {
 "trade": [
@@ -772,7 +772,7 @@
 "metric": "rev",
 "scope": "trade:foodtruck",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Welcome guests and take in {amt} at your food truck",
 "needs": {
 "trade": [
@@ -786,7 +786,7 @@
 "metric": "rev",
 "scope": "trade:foodtruck",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Take in {amt} at the door of your food truck",
 "needs": {
 "trade": [
@@ -800,7 +800,7 @@
 "metric": "profit",
 "scope": "trade:foodtruck",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your food truck: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -817,7 +817,7 @@
 "metric": "rev",
 "scope": "trade:cafe",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Take in {amt} at the door of your café",
 "needs": {
 "trade": [
@@ -831,7 +831,7 @@
 "metric": "rev",
 "scope": "trade:cafe",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Welcome guests and take in {amt} at your café",
 "needs": {
 "trade": [
@@ -845,7 +845,7 @@
 "metric": "profit",
 "scope": "trade:cafe",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your café in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -862,7 +862,7 @@
 "metric": "rev",
 "scope": "trade:restaurant",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Welcome guests and take in {amt} at your restaurant",
 "needs": {
 "trade": [
@@ -876,7 +876,7 @@
 "metric": "rev",
 "scope": "trade:restaurant",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Take in {amt} at the door of your restaurant",
 "needs": {
 "trade": [
@@ -890,7 +890,7 @@
 "metric": "profit",
 "scope": "trade:restaurant",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your restaurant",
 "needs": {
 "trade": [
@@ -907,7 +907,7 @@
 "metric": "rev",
 "scope": "trade:nightclub",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Take in {amt} at the door of your bar and nightclub",
 "needs": {
 "trade": [
@@ -921,7 +921,7 @@
 "metric": "rev",
 "scope": "trade:nightclub",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Welcome guests and take in {amt} at your bar and nightclub",
 "needs": {
 "trade": [
@@ -935,7 +935,7 @@
 "metric": "profit",
 "scope": "trade:nightclub",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your bar and nightclub: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -952,7 +952,7 @@
 "metric": "rev",
 "scope": "trade:gym",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Welcome guests and take in {amt} at your gym",
 "needs": {
 "trade": [
@@ -966,7 +966,7 @@
 "metric": "rev",
 "scope": "trade:gym",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Take in {amt} at the door of your gym",
 "needs": {
 "trade": [
@@ -980,7 +980,7 @@
 "metric": "profit",
 "scope": "trade:gym",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your gym in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -997,7 +997,7 @@
 "metric": "rev",
 "scope": "trade:hotel",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Take in {amt} at the door of your hotel (50 rooms)",
 "needs": {
 "trade": [
@@ -1011,7 +1011,7 @@
 "metric": "rev",
 "scope": "trade:hotel",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Welcome guests and take in {amt} at your hotel (50 rooms)",
 "needs": {
 "trade": [
@@ -1025,7 +1025,7 @@
 "metric": "profit",
 "scope": "trade:hotel",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your hotel (50 rooms)",
 "needs": {
 "trade": [
@@ -1042,7 +1042,7 @@
 "metric": "rev",
 "scope": "trade:casino",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Welcome guests and take in {amt} at your casino",
 "needs": {
 "trade": [
@@ -1056,7 +1056,7 @@
 "metric": "rev",
 "scope": "trade:casino",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Take in {amt} at the door of your casino",
 "needs": {
 "trade": [
@@ -1070,7 +1070,7 @@
 "metric": "profit",
 "scope": "trade:casino",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your casino: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -1087,7 +1087,7 @@
 "metric": "rev",
 "scope": "trade:fun",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Take in {amt} at the door of your entertainment centre",
 "needs": {
 "trade": [
@@ -1101,7 +1101,7 @@
 "metric": "rev",
 "scope": "trade:fun",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Welcome guests and take in {amt} at your entertainment centre",
 "needs": {
 "trade": [
@@ -1115,7 +1115,7 @@
 "metric": "profit",
 "scope": "trade:fun",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your entertainment centre in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -1132,7 +1132,7 @@
 "metric": "rev",
 "scope": "trade:skires",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Welcome guests and take in {amt} at your ski resort",
 "needs": {
 "trade": [
@@ -1146,7 +1146,7 @@
 "metric": "rev",
 "scope": "trade:skires",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Take in {amt} at the door of your ski resort",
 "needs": {
 "trade": [
@@ -1160,7 +1160,7 @@
 "metric": "profit",
 "scope": "trade:skires",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your ski resort",
 "needs": {
 "trade": [
@@ -1177,7 +1177,7 @@
 "metric": "rev",
 "scope": "trade:indoorski",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Take in {amt} at the door of your indoor ski hall",
 "needs": {
 "trade": [
@@ -1191,7 +1191,7 @@
 "metric": "rev",
 "scope": "trade:indoorski",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Welcome guests and take in {amt} at your indoor ski hall",
 "needs": {
 "trade": [
@@ -1205,7 +1205,7 @@
 "metric": "profit",
 "scope": "trade:indoorski",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your indoor ski hall: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -1222,7 +1222,7 @@
 "metric": "rev",
 "scope": "trade:kiosk",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Ring up {amt} in sales at your convenience store",
 "needs": {
 "trade": [
@@ -1236,7 +1236,7 @@
 "metric": "rev",
 "scope": "trade:kiosk",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Sell {amt} of goods at your convenience store",
 "needs": {
 "trade": [
@@ -1250,7 +1250,7 @@
 "metric": "profit",
 "scope": "trade:kiosk",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your convenience store in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -1267,7 +1267,7 @@
 "metric": "rev",
 "scope": "trade:boutique",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Sell {amt} of goods at your clothing boutique",
 "needs": {
 "trade": [
@@ -1281,7 +1281,7 @@
 "metric": "rev",
 "scope": "trade:boutique",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Ring up {amt} in sales at your clothing boutique",
 "needs": {
 "trade": [
@@ -1295,7 +1295,7 @@
 "metric": "profit",
 "scope": "trade:boutique",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your clothing boutique",
 "needs": {
 "trade": [
@@ -1312,7 +1312,7 @@
 "metric": "rev",
 "scope": "trade:webshop",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Ring up {amt} in sales at your webshop",
 "needs": {
 "trade": [
@@ -1326,7 +1326,7 @@
 "metric": "rev",
 "scope": "trade:webshop",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Sell {amt} of goods at your webshop",
 "needs": {
 "trade": [
@@ -1340,7 +1340,7 @@
 "metric": "profit",
 "scope": "trade:webshop",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your webshop: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -1357,7 +1357,7 @@
 "metric": "rev",
 "scope": "trade:grocery",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Sell {amt} of goods at your supermarket",
 "needs": {
 "trade": [
@@ -1371,7 +1371,7 @@
 "metric": "rev",
 "scope": "trade:grocery",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Ring up {amt} in sales at your supermarket",
 "needs": {
 "trade": [
@@ -1385,7 +1385,7 @@
 "metric": "profit",
 "scope": "trade:grocery",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your supermarket in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -1402,7 +1402,7 @@
 "metric": "rev",
 "scope": "trade:hardware",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Ring up {amt} in sales at your building-supplies store",
 "needs": {
 "trade": [
@@ -1416,7 +1416,7 @@
 "metric": "rev",
 "scope": "trade:hardware",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Sell {amt} of goods at your building-supplies store",
 "needs": {
 "trade": [
@@ -1430,7 +1430,7 @@
 "metric": "profit",
 "scope": "trade:hardware",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your building-supplies store",
 "needs": {
 "trade": [
@@ -1447,7 +1447,7 @@
 "metric": "rev",
 "scope": "trade:cardealer",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Sell {amt} of goods at your vehicle dealership",
 "needs": {
 "trade": [
@@ -1461,7 +1461,7 @@
 "metric": "rev",
 "scope": "trade:cardealer",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Ring up {amt} in sales at your vehicle dealership",
 "needs": {
 "trade": [
@@ -1475,7 +1475,7 @@
 "metric": "profit",
 "scope": "trade:cardealer",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your vehicle dealership: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -1492,7 +1492,7 @@
 "metric": "rev",
 "scope": "trade:construction",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Invoice {amt} of jobs at your construction firm",
 "needs": {
 "trade": [
@@ -1506,7 +1506,7 @@
 "metric": "rev",
 "scope": "trade:construction",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Finish work worth {amt} at your construction firm",
 "needs": {
 "trade": [
@@ -1520,7 +1520,7 @@
 "metric": "profit",
 "scope": "trade:construction",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your construction firm in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -1537,7 +1537,7 @@
 "metric": "rev",
 "scope": "trade:electrician",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Finish work worth {amt} at your electrical contractor",
 "needs": {
 "trade": [
@@ -1551,7 +1551,7 @@
 "metric": "rev",
 "scope": "trade:electrician",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Invoice {amt} of jobs at your electrical contractor",
 "needs": {
 "trade": [
@@ -1565,7 +1565,7 @@
 "metric": "profit",
 "scope": "trade:electrician",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your electrical contractor",
 "needs": {
 "trade": [
@@ -1582,7 +1582,7 @@
 "metric": "rev",
 "scope": "trade:plumber",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Invoice {amt} of jobs at your plumbing firm",
 "needs": {
 "trade": [
@@ -1596,7 +1596,7 @@
 "metric": "rev",
 "scope": "trade:plumber",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Finish work worth {amt} at your plumbing firm",
 "needs": {
 "trade": [
@@ -1610,7 +1610,7 @@
 "metric": "profit",
 "scope": "trade:plumber",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your plumbing firm: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -1627,7 +1627,7 @@
 "metric": "rev",
 "scope": "trade:realdev",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Finish work worth {amt} at your real-estate development",
 "needs": {
 "trade": [
@@ -1641,7 +1641,7 @@
 "metric": "rev",
 "scope": "trade:realdev",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Invoice {amt} of jobs at your real-estate development",
 "needs": {
 "trade": [
@@ -1655,7 +1655,7 @@
 "metric": "profit",
 "scope": "trade:realdev",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your real-estate development in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -1672,7 +1672,7 @@
 "metric": "rev",
 "scope": "trade:event",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Invoice {amt} of jobs at your event and production agency",
 "needs": {
 "trade": [
@@ -1686,7 +1686,7 @@
 "metric": "rev",
 "scope": "trade:event",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Finish work worth {amt} at your event and production agency",
 "needs": {
 "trade": [
@@ -1700,7 +1700,7 @@
 "metric": "profit",
 "scope": "trade:event",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your event and production agency",
 "needs": {
 "trade": [
@@ -1717,7 +1717,7 @@
 "metric": "rev",
 "scope": "trade:engcons",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Finish work worth {amt} at your engineering and architecture office",
 "needs": {
 "trade": [
@@ -1731,7 +1731,7 @@
 "metric": "rev",
 "scope": "trade:engcons",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Invoice {amt} of jobs at your engineering and architecture office",
 "needs": {
 "trade": [
@@ -1745,7 +1745,7 @@
 "metric": "profit",
 "scope": "trade:engcons",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your engineering and architecture office: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -1762,7 +1762,7 @@
 "metric": "rev",
 "scope": "trade:bakery",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Sell {amt} of what your bakery and pastry makes",
 "needs": {
 "trade": [
@@ -1776,7 +1776,7 @@
 "metric": "rev",
 "scope": "trade:bakery",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Ship {amt} of products from your bakery and pastry",
 "needs": {
 "trade": [
@@ -1790,7 +1790,7 @@
 "metric": "profit",
 "scope": "trade:bakery",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your bakery and pastry in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -1807,7 +1807,7 @@
 "metric": "rev",
 "scope": "trade:brewery",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Ship {amt} of products from your craft brewery",
 "needs": {
 "trade": [
@@ -1821,7 +1821,7 @@
 "metric": "rev",
 "scope": "trade:brewery",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Sell {amt} of what your craft brewery makes",
 "needs": {
 "trade": [
@@ -1835,7 +1835,7 @@
 "metric": "profit",
 "scope": "trade:brewery",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your craft brewery",
 "needs": {
 "trade": [
@@ -1852,7 +1852,7 @@
 "metric": "rev",
 "scope": "trade:furniture",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Sell {amt} of what your furniture workshop makes",
 "needs": {
 "trade": [
@@ -1866,7 +1866,7 @@
 "metric": "rev",
 "scope": "trade:furniture",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Ship {amt} of products from your furniture workshop",
 "needs": {
 "trade": [
@@ -1880,7 +1880,7 @@
 "metric": "profit",
 "scope": "trade:furniture",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your furniture workshop: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -1897,7 +1897,7 @@
 "metric": "rev",
 "scope": "trade:salmon",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Ship {amt} of products from your salmon farm",
 "needs": {
 "trade": [
@@ -1911,7 +1911,7 @@
 "metric": "rev",
 "scope": "trade:salmon",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Sell {amt} of what your salmon farm makes",
 "needs": {
 "trade": [
@@ -1925,7 +1925,7 @@
 "metric": "profit",
 "scope": "trade:salmon",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your salmon farm in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -1942,7 +1942,7 @@
 "metric": "rev",
 "scope": "trade:factory",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Sell {amt} of what your manufacturing factory makes",
 "needs": {
 "trade": [
@@ -1956,7 +1956,7 @@
 "metric": "rev",
 "scope": "trade:factory",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Ship {amt} of products from your manufacturing factory",
 "needs": {
 "trade": [
@@ -1970,7 +1970,7 @@
 "metric": "profit",
 "scope": "trade:factory",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your manufacturing factory",
 "needs": {
 "trade": [
@@ -1987,7 +1987,7 @@
 "metric": "rev",
 "scope": "trade:farm",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Ship {amt} of products from your farm and forestry",
 "needs": {
 "trade": [
@@ -2001,7 +2001,7 @@
 "metric": "rev",
 "scope": "trade:farm",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Sell {amt} of what your farm and forestry makes",
 "needs": {
 "trade": [
@@ -2015,7 +2015,7 @@
 "metric": "profit",
 "scope": "trade:farm",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your farm and forestry: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -2032,7 +2032,7 @@
 "metric": "rev",
 "scope": "trade:taxi",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Earn {amt} in fares and freight at your taxi service",
 "needs": {
 "trade": [
@@ -2046,7 +2046,7 @@
 "metric": "rev",
 "scope": "trade:taxi",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Move {amt} of work through your taxi service",
 "needs": {
 "trade": [
@@ -2060,7 +2060,7 @@
 "metric": "profit",
 "scope": "trade:taxi",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your taxi service in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -2077,7 +2077,7 @@
 "metric": "rev",
 "scope": "trade:courier",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Move {amt} of work through your courier and last-mile delivery",
 "needs": {
 "trade": [
@@ -2091,7 +2091,7 @@
 "metric": "rev",
 "scope": "trade:courier",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} in fares and freight at your courier and last-mile delivery",
 "needs": {
 "trade": [
@@ -2105,7 +2105,7 @@
 "metric": "profit",
 "scope": "trade:courier",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your courier and last-mile delivery",
 "needs": {
 "trade": [
@@ -2122,7 +2122,7 @@
 "metric": "rev",
 "scope": "trade:trucking",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Earn {amt} in fares and freight at your freight trucking",
 "needs": {
 "trade": [
@@ -2136,7 +2136,7 @@
 "metric": "rev",
 "scope": "trade:trucking",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Move {amt} of work through your freight trucking",
 "needs": {
 "trade": [
@@ -2150,7 +2150,7 @@
 "metric": "profit",
 "scope": "trade:trucking",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your freight trucking: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -2167,7 +2167,7 @@
 "metric": "rev",
 "scope": "trade:shipping",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Move {amt} of work through your shipping company",
 "needs": {
 "trade": [
@@ -2181,7 +2181,7 @@
 "metric": "rev",
 "scope": "trade:shipping",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} in fares and freight at your shipping company",
 "needs": {
 "trade": [
@@ -2195,7 +2195,7 @@
 "metric": "profit",
 "scope": "trade:shipping",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your shipping company in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -2212,7 +2212,7 @@
 "metric": "rev",
 "scope": "trade:airline",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Earn {amt} in fares and freight at your regional airline",
 "needs": {
 "trade": [
@@ -2226,7 +2226,7 @@
 "metric": "rev",
 "scope": "trade:airline",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Move {amt} of work through your regional airline",
 "needs": {
 "trade": [
@@ -2240,7 +2240,7 @@
 "metric": "profit",
 "scope": "trade:airline",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your regional airline",
 "needs": {
 "trade": [
@@ -2257,7 +2257,7 @@
 "metric": "rev",
 "scope": "trade:wh3pl",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Move {amt} of work through your warehouse and fulfilment",
 "needs": {
 "trade": [
@@ -2271,7 +2271,7 @@
 "metric": "rev",
 "scope": "trade:wh3pl",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} in fares and freight at your warehouse and fulfilment",
 "needs": {
 "trade": [
@@ -2285,7 +2285,7 @@
 "metric": "profit",
 "scope": "trade:wh3pl",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your warehouse and fulfilment: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -2302,7 +2302,7 @@
 "metric": "rev",
 "scope": "trade:resrent",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Collect {amt} in rent at your residential rentals",
 "needs": {
 "trade": [
@@ -2316,7 +2316,7 @@
 "metric": "rev",
 "scope": "trade:resrent",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from tenants at your residential rentals",
 "needs": {
 "trade": [
@@ -2330,7 +2330,7 @@
 "metric": "profit",
 "scope": "trade:resrent",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your residential rentals in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -2347,7 +2347,7 @@
 "metric": "rev",
 "scope": "trade:comrent",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Earn {amt} from tenants at your commercial property",
 "needs": {
 "trade": [
@@ -2361,7 +2361,7 @@
 "metric": "rev",
 "scope": "trade:comrent",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Collect {amt} in rent at your commercial property",
 "needs": {
 "trade": [
@@ -2375,7 +2375,7 @@
 "metric": "profit",
 "scope": "trade:comrent",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your commercial property",
 "needs": {
 "trade": [
@@ -2392,7 +2392,7 @@
 "metric": "rev",
 "scope": "trade:parking",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Collect {amt} in rent at your parking and self-storage",
 "needs": {
 "trade": [
@@ -2406,7 +2406,7 @@
 "metric": "rev",
 "scope": "trade:parking",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from tenants at your parking and self-storage",
 "needs": {
 "trade": [
@@ -2420,7 +2420,7 @@
 "metric": "profit",
 "scope": "trade:parking",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your parking and self-storage: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -2437,7 +2437,7 @@
 "metric": "rev",
 "scope": "trade:insco",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Earn {amt} in fees and interest at your insurance company",
 "needs": {
 "trade": [
@@ -2451,7 +2451,7 @@
 "metric": "rev",
 "scope": "trade:insco",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Bring in {amt} at your insurance company",
 "needs": {
 "trade": [
@@ -2465,7 +2465,7 @@
 "metric": "profit",
 "scope": "trade:insco",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your insurance company in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -2482,7 +2482,7 @@
 "metric": "rev",
 "scope": "trade:bank",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Bring in {amt} at your bank",
 "needs": {
 "trade": [
@@ -2496,7 +2496,7 @@
 "metric": "rev",
 "scope": "trade:bank",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} in fees and interest at your bank",
 "needs": {
 "trade": [
@@ -2510,7 +2510,7 @@
 "metric": "profit",
 "scope": "trade:bank",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your bank",
 "needs": {
 "trade": [
@@ -2527,7 +2527,7 @@
 "metric": "rev",
 "scope": "trade:fund",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Earn {amt} in fees and interest at your investment fund",
 "needs": {
 "trade": [
@@ -2541,7 +2541,7 @@
 "metric": "rev",
 "scope": "trade:fund",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Bring in {amt} at your investment fund",
 "needs": {
 "trade": [
@@ -2555,7 +2555,7 @@
 "metric": "profit",
 "scope": "trade:fund",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your investment fund: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -2572,7 +2572,7 @@
 "metric": "rev",
 "scope": "trade:power",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Sell {amt} of power or fuel at your renewable power producer",
 "needs": {
 "trade": [
@@ -2586,7 +2586,7 @@
 "metric": "rev",
 "scope": "trade:power",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} at your renewable power producer",
 "needs": {
 "trade": [
@@ -2600,7 +2600,7 @@
 "metric": "profit",
 "scope": "trade:power",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your renewable power producer in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -2617,7 +2617,7 @@
 "metric": "rev",
 "scope": "trade:oilgas",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Earn {amt} at your oil and gas company",
 "needs": {
 "trade": [
@@ -2631,7 +2631,7 @@
 "metric": "rev",
 "scope": "trade:oilgas",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Sell {amt} of power or fuel at your oil and gas company",
 "needs": {
 "trade": [
@@ -2645,7 +2645,7 @@
 "metric": "profit",
 "scope": "trade:oilgas",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your oil and gas company",
 "needs": {
 "trade": [
@@ -2662,7 +2662,7 @@
 "metric": "rev",
 "scope": "trade:dental",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Bill {amt} of work at your dental clinic",
 "needs": {
 "trade": [
@@ -2676,7 +2676,7 @@
 "metric": "rev",
 "scope": "trade:dental",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from clients at your dental clinic",
 "needs": {
 "trade": [
@@ -2690,7 +2690,7 @@
 "metric": "profit",
 "scope": "trade:dental",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your dental clinic: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -2707,7 +2707,7 @@
 "metric": "rev",
 "scope": "trade:gamestudio",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Earn {amt} from clients at your game studio",
 "needs": {
 "trade": [
@@ -2721,7 +2721,7 @@
 "metric": "rev",
 "scope": "trade:gamestudio",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Bill {amt} of work at your game studio",
 "needs": {
 "trade": [
@@ -2735,7 +2735,7 @@
 "metric": "profit",
 "scope": "trade:gamestudio",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your game studio in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -2752,7 +2752,7 @@
 "metric": "rev",
 "scope": "trade:security",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Bill {amt} of work at your security company",
 "needs": {
 "trade": [
@@ -2766,7 +2766,7 @@
 "metric": "rev",
 "scope": "trade:security",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from clients at your security company",
 "needs": {
 "trade": [
@@ -2780,7 +2780,7 @@
 "metric": "profit",
 "scope": "trade:security",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your security company",
 "needs": {
 "trade": [
@@ -2797,7 +2797,7 @@
 "metric": "rev",
 "scope": "trade:vineyard",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Ship {amt} of products from your vineyard and winery",
 "needs": {
 "trade": [
@@ -2811,7 +2811,7 @@
 "metric": "rev",
 "scope": "trade:vineyard",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Sell {amt} of what your vineyard and winery makes",
 "needs": {
 "trade": [
@@ -2825,7 +2825,7 @@
 "metric": "profit",
 "scope": "trade:vineyard",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your vineyard and winery: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -2842,7 +2842,7 @@
 "metric": "rev",
 "scope": "trade:pcbang",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Welcome guests and take in {amt} at your PC gaming café",
 "needs": {
 "trade": [
@@ -2856,7 +2856,7 @@
 "metric": "rev",
 "scope": "trade:pcbang",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Take in {amt} at the door of your PC gaming café",
 "needs": {
 "trade": [
@@ -2870,7 +2870,7 @@
 "metric": "profit",
 "scope": "trade:pcbang",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your PC gaming café in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -2887,7 +2887,7 @@
 "metric": "rev",
 "scope": "trade:carrental",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Move {amt} of work through your car rental",
 "needs": {
 "trade": [
@@ -2901,7 +2901,7 @@
 "metric": "rev",
 "scope": "trade:carrental",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} in fares and freight at your car rental",
 "needs": {
 "trade": [
@@ -2915,7 +2915,7 @@
 "metric": "profit",
 "scope": "trade:carrental",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your car rental",
 "needs": {
 "trade": [
@@ -2932,7 +2932,7 @@
 "metric": "rev",
 "scope": "trade:club",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Bring in {amt} at your football club",
 "needs": {
 "trade": [
@@ -2946,7 +2946,7 @@
 "metric": "rev",
 "scope": "trade:club",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from fans at your football club",
 "needs": {
 "trade": [
@@ -2960,7 +2960,7 @@
 "metric": "profit",
 "scope": "trade:club",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your football club: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -2977,7 +2977,7 @@
 "metric": "rev",
 "scope": "trade:travel",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Earn {amt} from clients at your travel agency",
 "needs": {
 "trade": [
@@ -2991,7 +2991,7 @@
 "metric": "rev",
 "scope": "trade:travel",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Bill {amt} of work at your travel agency",
 "needs": {
 "trade": [
@@ -3005,7 +3005,7 @@
 "metric": "profit",
 "scope": "trade:travel",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your travel agency in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -3022,7 +3022,7 @@
 "metric": "rev",
 "scope": "trade:insbroker",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Bill {amt} of work at your insurance broker",
 "needs": {
 "trade": [
@@ -3036,7 +3036,7 @@
 "metric": "rev",
 "scope": "trade:insbroker",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from clients at your insurance broker",
 "needs": {
 "trade": [
@@ -3050,7 +3050,7 @@
 "metric": "profit",
 "scope": "trade:insbroker",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your insurance broker",
 "needs": {
 "trade": [
@@ -3067,7 +3067,7 @@
 "metric": "rev",
 "scope": "trade:finbroker",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Earn {amt} from clients at your mortgage and loan broker",
 "needs": {
 "trade": [
@@ -3081,7 +3081,7 @@
 "metric": "rev",
 "scope": "trade:finbroker",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Bill {amt} of work at your mortgage and loan broker",
 "needs": {
 "trade": [
@@ -3095,7 +3095,7 @@
 "metric": "profit",
 "scope": "trade:finbroker",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your mortgage and loan broker: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -3112,7 +3112,7 @@
 "metric": "rev",
 "scope": "trade:usedcar",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Ring up {amt} in sales at your used car dealer",
 "needs": {
 "trade": [
@@ -3126,7 +3126,7 @@
 "metric": "rev",
 "scope": "trade:usedcar",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Sell {amt} of goods at your used car dealer",
 "needs": {
 "trade": [
@@ -3140,7 +3140,7 @@
 "metric": "profit",
 "scope": "trade:usedcar",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your used car dealer in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -3157,7 +3157,7 @@
 "metric": "rev",
 "scope": "trade:wholesale",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Sell {amt} of goods at your wholesaler",
 "needs": {
 "trade": [
@@ -3171,7 +3171,7 @@
 "metric": "rev",
 "scope": "trade:wholesale",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Ring up {amt} in sales at your wholesaler",
 "needs": {
 "trade": [
@@ -3185,7 +3185,7 @@
 "metric": "profit",
 "scope": "trade:wholesale",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Make {amt} in profit at your wholesaler",
 "needs": {
 "trade": [
@@ -3202,7 +3202,7 @@
 "metric": "rev",
 "scope": "trade:fuelstation",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Ring up {amt} in sales at your filling station",
 "needs": {
 "trade": [
@@ -3216,7 +3216,7 @@
 "metric": "rev",
 "scope": "trade:fuelstation",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Sell {amt} of goods at your filling station",
 "needs": {
 "trade": [
@@ -3230,7 +3230,7 @@
 "metric": "profit",
 "scope": "trade:fuelstation",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your filling station: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -3247,7 +3247,7 @@
 "metric": "rev",
 "scope": "trade:laundry",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Earn {amt} from clients at your laundry service",
 "needs": {
 "trade": [
@@ -3261,7 +3261,7 @@
 "metric": "rev",
 "scope": "trade:laundry",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Bill {amt} of work at your laundry service",
 "needs": {
 "trade": [
@@ -3275,7 +3275,7 @@
 "metric": "profit",
 "scope": "trade:laundry",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your laundry service in the black and earn {amt} in profit",
 "needs": {
 "trade": [
@@ -3292,7 +3292,7 @@
 "metric": "rev",
 "scope": "family:svc",
 "target": 0,
-"days": 6,
+"days": 2,
 "title": "Take in {amt} across your service companies",
 "needs": {
 "family": [
@@ -3306,7 +3306,7 @@
 "metric": "rev",
 "scope": "family:svc",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Take in {amt} across your service companies",
 "needs": {
 "family": [
@@ -3320,7 +3320,7 @@
 "metric": "rev",
 "scope": "family:venue",
 "target": 0,
-"days": 7,
+"days": 2,
 "title": "Take in {amt} across your venues",
 "needs": {
 "family": [
@@ -3334,7 +3334,7 @@
 "metric": "rev",
 "scope": "family:venue",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Take in {amt} across your venues",
 "needs": {
 "family": [
@@ -3348,7 +3348,7 @@
 "metric": "rev",
 "scope": "family:retail",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Take in {amt} across your shops",
 "needs": {
 "family": [
@@ -3362,7 +3362,7 @@
 "metric": "rev",
 "scope": "family:retail",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Take in {amt} across your shops",
 "needs": {
 "family": [
@@ -3376,7 +3376,7 @@
 "metric": "rev",
 "scope": "family:project",
 "target": 0,
-"days": 9,
+"days": 3,
 "title": "Take in {amt} across your project companies",
 "needs": {
 "family": [
@@ -3390,7 +3390,7 @@
 "metric": "rev",
 "scope": "family:project",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Take in {amt} across your project companies",
 "needs": {
 "family": [
@@ -3404,7 +3404,7 @@
 "metric": "rev",
 "scope": "family:prod",
 "target": 0,
-"days": 6,
+"days": 2,
 "title": "Take in {amt} across your production companies",
 "needs": {
 "family": [
@@ -3418,7 +3418,7 @@
 "metric": "rev",
 "scope": "family:prod",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Take in {amt} across your production companies",
 "needs": {
 "family": [
@@ -3432,7 +3432,7 @@
 "metric": "rev",
 "scope": "family:logi",
 "target": 0,
-"days": 7,
+"days": 2,
 "title": "Take in {amt} across your transport companies",
 "needs": {
 "family": [
@@ -3446,7 +3446,7 @@
 "metric": "rev",
 "scope": "family:logi",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Take in {amt} across your transport companies",
 "needs": {
 "family": [
@@ -3460,7 +3460,7 @@
 "metric": "rev",
 "scope": "family:rent",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Take in {amt} across your rental companies",
 "needs": {
 "family": [
@@ -3474,7 +3474,7 @@
 "metric": "rev",
 "scope": "family:rent",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Take in {amt} across your rental companies",
 "needs": {
 "family": [
@@ -3488,7 +3488,7 @@
 "metric": "rev",
 "scope": "family:fin",
 "target": 0,
-"days": 9,
+"days": 3,
 "title": "Take in {amt} across your finance companies",
 "needs": {
 "family": [
@@ -3502,7 +3502,7 @@
 "metric": "rev",
 "scope": "family:fin",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Take in {amt} across your finance companies",
 "needs": {
 "family": [
@@ -3516,7 +3516,7 @@
 "metric": "rev",
 "scope": "family:energy",
 "target": 0,
-"days": 6,
+"days": 2,
 "title": "Take in {amt} across your energy companies",
 "needs": {
 "family": [
@@ -3530,7 +3530,7 @@
 "metric": "rev",
 "scope": "family:energy",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Take in {amt} across your energy companies",
 "needs": {
 "family": [
@@ -3544,7 +3544,7 @@
 "metric": "rev",
 "scope": "family:club",
 "target": 0,
-"days": 7,
+"days": 2,
 "title": "Take in {amt} across your football club",
 "needs": {
 "family": [
@@ -3558,7 +3558,7 @@
 "metric": "rev",
 "scope": "family:club",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Take in {amt} across your football club",
 "needs": {
 "family": [
@@ -3572,7 +3572,7 @@
 "metric": "rev",
 "scope": "all",
 "target": 0,
-"days": 6,
+"days": 2,
 "title": "Take in {amt} across all your companies"
 },
 {
@@ -3581,7 +3581,7 @@
 "metric": "rev",
 "scope": "all",
 "target": 0,
-"days": 8,
+"days": 2,
 "title": "Earn {amt} in sales across your companies"
 },
 {
@@ -3590,7 +3590,7 @@
 "metric": "rev",
 "scope": "all",
 "target": 0,
-"days": 10,
+"days": 3,
 "title": "Bring in {amt} in total"
 },
 {
@@ -3599,7 +3599,7 @@
 "metric": "rev",
 "scope": "all",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Take in {amt} across all your companies"
 },
 {
@@ -3608,7 +3608,7 @@
 "metric": "rev",
 "scope": "all",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Bring in {amt} in total sales"
 },
 {
@@ -3617,7 +3617,7 @@
 "metric": "profit",
 "scope": "all",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Earn {amt} in profit across all your companies",
 "needs": {
 "state": [
@@ -3631,7 +3631,7 @@
 "metric": "profit",
 "scope": "all",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Keep your companies in the black and make {amt}",
 "needs": {
 "state": [
@@ -3788,7 +3788,7 @@
 "metric": "rev",
 "scope": "trade:pharmacy",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Sell {amt} across the pharmacy counter",
 "needs": {
 "trade": [
@@ -3802,7 +3802,7 @@
 "metric": "rev",
 "scope": "trade:pharmacy",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from customers at your pharmacy",
 "needs": {
 "trade": [
@@ -3816,7 +3816,7 @@
 "metric": "profit",
 "scope": "trade:pharmacy",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your pharmacy: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -3833,7 +3833,7 @@
 "metric": "rev",
 "scope": "trade:optician",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Sell {amt} of eyewear and eye tests",
 "needs": {
 "trade": [
@@ -3847,7 +3847,7 @@
 "metric": "rev",
 "scope": "trade:optician",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from customers at your optician",
 "needs": {
 "trade": [
@@ -3861,7 +3861,7 @@
 "metric": "profit",
 "scope": "trade:optician",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your optician: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -3878,7 +3878,7 @@
 "metric": "rev",
 "scope": "trade:vet",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Bill {amt} of work at your veterinary clinic",
 "needs": {
 "trade": [
@@ -3892,7 +3892,7 @@
 "metric": "rev",
 "scope": "trade:vet",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from customers at your veterinary clinic",
 "needs": {
 "trade": [
@@ -3906,7 +3906,7 @@
 "metric": "profit",
 "scope": "trade:vet",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your veterinary clinic: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -3923,7 +3923,7 @@
 "metric": "rev",
 "scope": "trade:nursery",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Take in {amt} of nursery fees",
 "needs": {
 "trade": [
@@ -3937,7 +3937,7 @@
 "metric": "rev",
 "scope": "trade:nursery",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from customers at your nursery",
 "needs": {
 "trade": [
@@ -3951,7 +3951,7 @@
 "metric": "profit",
 "scope": "trade:nursery",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your nursery: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -3968,7 +3968,7 @@
 "metric": "rev",
 "scope": "trade:carehome",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Take in {amt} of care fees",
 "needs": {
 "trade": [
@@ -3982,7 +3982,7 @@
 "metric": "rev",
 "scope": "trade:carehome",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from customers at your care home",
 "needs": {
 "trade": [
@@ -3996,7 +3996,7 @@
 "metric": "profit",
 "scope": "trade:carehome",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your care home: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -4013,7 +4013,7 @@
 "metric": "rev",
 "scope": "trade:florist",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Sell {amt} of flowers",
 "needs": {
 "trade": [
@@ -4027,7 +4027,7 @@
 "metric": "rev",
 "scope": "trade:florist",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from customers at your florist",
 "needs": {
 "trade": [
@@ -4041,7 +4041,7 @@
 "metric": "profit",
 "scope": "trade:florist",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your florist: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -4058,7 +4058,7 @@
 "metric": "rev",
 "scope": "trade:butcher",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Sell {amt} over the meat and fish counter",
 "needs": {
 "trade": [
@@ -4072,7 +4072,7 @@
 "metric": "rev",
 "scope": "trade:butcher",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from customers at your butcher and fishmonger",
 "needs": {
 "trade": [
@@ -4086,7 +4086,7 @@
 "metric": "profit",
 "scope": "trade:butcher",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your butcher and fishmonger: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -4103,7 +4103,7 @@
 "metric": "rev",
 "scope": "trade:bookshop",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Sell {amt} of books",
 "needs": {
 "trade": [
@@ -4117,7 +4117,7 @@
 "metric": "rev",
 "scope": "trade:bookshop",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from customers at your bookshop",
 "needs": {
 "trade": [
@@ -4131,7 +4131,7 @@
 "metric": "profit",
 "scope": "trade:bookshop",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your bookshop: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -4148,7 +4148,7 @@
 "metric": "rev",
 "scope": "trade:jeweller",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Sell {amt} of jewellery",
 "needs": {
 "trade": [
@@ -4162,7 +4162,7 @@
 "metric": "rev",
 "scope": "trade:jeweller",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from customers at your jeweller",
 "needs": {
 "trade": [
@@ -4176,7 +4176,7 @@
 "metric": "profit",
 "scope": "trade:jeweller",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your jeweller: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -4193,7 +4193,7 @@
 "metric": "rev",
 "scope": "trade:bikeshop",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Sell {amt} of bikes and repairs",
 "needs": {
 "trade": [
@@ -4207,7 +4207,7 @@
 "metric": "rev",
 "scope": "trade:bikeshop",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from customers at your bicycle shop",
 "needs": {
 "trade": [
@@ -4221,7 +4221,7 @@
 "metric": "profit",
 "scope": "trade:bikeshop",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your bicycle shop: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -4238,7 +4238,7 @@
 "metric": "rev",
 "scope": "trade:phonerepair",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Repair and sell for {amt}",
 "needs": {
 "trade": [
@@ -4252,7 +4252,7 @@
 "metric": "rev",
 "scope": "trade:phonerepair",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from customers at your phone repair shop",
 "needs": {
 "trade": [
@@ -4266,7 +4266,7 @@
 "metric": "profit",
 "scope": "trade:phonerepair",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your phone repair shop: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -4283,7 +4283,7 @@
 "metric": "rev",
 "scope": "trade:pub",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Serve {amt} at the bar",
 "needs": {
 "trade": [
@@ -4297,7 +4297,7 @@
 "metric": "rev",
 "scope": "trade:pub",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from customers at your pub",
 "needs": {
 "trade": [
@@ -4311,7 +4311,7 @@
 "metric": "profit",
 "scope": "trade:pub",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your pub: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -4328,7 +4328,7 @@
 "metric": "rev",
 "scope": "trade:icecream",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Sell {amt} of ice cream",
 "needs": {
 "trade": [
@@ -4342,7 +4342,7 @@
 "metric": "rev",
 "scope": "trade:icecream",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from customers at your ice cream parlour",
 "needs": {
 "trade": [
@@ -4356,7 +4356,7 @@
 "metric": "profit",
 "scope": "trade:icecream",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your ice cream parlour: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -4373,7 +4373,7 @@
 "metric": "rev",
 "scope": "trade:cinema",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Sell {amt} of tickets and snacks",
 "needs": {
 "trade": [
@@ -4387,7 +4387,7 @@
 "metric": "rev",
 "scope": "trade:cinema",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from customers at your cinema",
 "needs": {
 "trade": [
@@ -4401,7 +4401,7 @@
 "metric": "profit",
 "scope": "trade:cinema",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your cinema: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -4418,7 +4418,7 @@
 "metric": "rev",
 "scope": "trade:theatre",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Sell {amt} of seats",
 "needs": {
 "trade": [
@@ -4432,7 +4432,7 @@
 "metric": "rev",
 "scope": "trade:theatre",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from customers at your theatre",
 "needs": {
 "trade": [
@@ -4446,7 +4446,7 @@
 "metric": "profit",
 "scope": "trade:theatre",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your theatre: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -4463,7 +4463,7 @@
 "metric": "rev",
 "scope": "trade:recycling",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Collect {amt} of recycling work",
 "needs": {
 "trade": [
@@ -4477,7 +4477,7 @@
 "metric": "rev",
 "scope": "trade:recycling",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from customers at your recycling service",
 "needs": {
 "trade": [
@@ -4491,7 +4491,7 @@
 "metric": "profit",
 "scope": "trade:recycling",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your recycling service: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -4508,7 +4508,7 @@
 "metric": "rev",
 "scope": "trade:moving",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Move homes and offices for {amt}",
 "needs": {
 "trade": [
@@ -4522,7 +4522,7 @@
 "metric": "rev",
 "scope": "trade:moving",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from customers at your moving company",
 "needs": {
 "trade": [
@@ -4536,7 +4536,7 @@
 "metric": "profit",
 "scope": "trade:moving",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your moving company: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -4553,7 +4553,7 @@
 "metric": "rev",
 "scope": "trade:solar",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Bill {amt} of solar work",
 "needs": {
 "trade": [
@@ -4567,7 +4567,7 @@
 "metric": "rev",
 "scope": "trade:solar",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from customers at your solar installer",
 "needs": {
 "trade": [
@@ -4581,7 +4581,7 @@
 "metric": "profit",
 "scope": "trade:solar",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your solar installer: {amt} more than you started with",
 "needs": {
 "trade": [
@@ -4598,7 +4598,7 @@
 "metric": "rev",
 "scope": "trade:printer",
 "target": 0,
-"days": 5,
+"days": 2,
 "title": "Print {amt} of orders",
 "needs": {
 "trade": [
@@ -4612,7 +4612,7 @@
 "metric": "rev",
 "scope": "trade:printer",
 "target": 0,
-"days": 14,
+"days": 3,
 "title": "Earn {amt} from customers at your print shop",
 "needs": {
 "trade": [
@@ -4626,7 +4626,7 @@
 "metric": "profit",
 "scope": "trade:printer",
 "target": 0,
-"days": 14,
+"days": 5,
 "title": "Turn a real profit at your print shop: {amt} more than you started with",
 "needs": {
 "trade": [

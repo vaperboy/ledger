@@ -3,91 +3,68 @@ import GameCore
 import Property
 import Simulation
 
-struct CityNeighbourPanel: View {
+struct CityAwayCard: View {
     var town: CityKey
-    var regular: AnyView
+    var read: CityMapRead?
+    var changes: [CityChange]
+    var fly: (String) -> Void
     @Environment(GameStore.self) private var store
-    @Environment(OnlineSession.self) private var online: OnlineSession?
-    @State private var looked = false
 
     private var shared: CityNeighbours { CityNeighbours.shared }
 
     var body: some View {
-        let away: [CityChange] = shared.away(town)
-        Group {
-            if !away.isEmpty {
-                awayCard(away)
-            } else if !looked, let opening = shared.openParty(town) {
-                CityPartyCard(town: town, opening: opening) {
-                    shared.closedParties.insert(opening.placeID)
+        CityMapCard(title: "While you were away",
+                    line: changes.count == 1 ? "One thing changed near your places." : "\(CityMapText.count(changes.count)) things changed near your places.",
+                    close: { shared.dismissAway(town) }, identifier: "city-away") {
+            CityMapCardFit(most: 0.4) {
+                VStack(spacing: 0) {
+                    ForEach(changes) { (change: CityChange) in
+                        let words: (String, String) = CityNeighbourWords.changeTitle(change, engine: store.engine)
+                        CityNewsRow(place: read?.place(change.placeID), title: words.0, line: words.1, identifier: "city-away-\(change.placeID)") {
+                            shared.dismissAway(town)
+                            fly(change.placeID)
+                        }
+                    }
                 }
-            } else {
-                regular
             }
-        }
-        .task(id: town) {
-            let now: Double = Date().timeIntervalSince1970
-            if store.engine?.dueCityUseChanges(now: now).isEmpty == false { store.act { (e: inout GameEngine) in e.finishCityUseChanges(now: now) } }
-            guard let online, online.isSignedIn else { return }
-            await shared.load(town, service: online.service)
+            CityMapWideButton(title: "Look around", identifier: "city-away-done") { shared.dismissAway(town) }
         }
     }
+}
 
-    private func awayCard(_ changes: [CityChange]) -> some View {
-        let read: CityMapRead? = store.cityMapSummary(town)?.read
-        return VStack(alignment: .leading, spacing: MB.Space.xs) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("While you were away").mbFace(17, 800, MB.ink, .title)
-                    Text("Near your places, closest first").mbFace(12, 500, MB.inkSoft)
-                }
-                Spacer(minLength: MB.Space.s)
-                Button {
-                    shared.dismissAway(town)
-                } label: {
-                    MBIconView(.close, size: MB.Icon.m, color: MB.ink)
-                        .frame(width: MB.Space.touch, height: MB.Space.touch)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(MBPressStyle())
-                .accessibilityLabel("Close")
-                .accessibilityIdentifier("city-away-close")
-            }
-            ForEach(changes) { (change: CityChange) in
-                MBHairline()
-                row(change, read: read)
-            }
-            Button("Look around") {
-                looked = true
-                shared.dismissAway(town)
-            }
-            .buttonStyle(BuildButtonStyle())
-            .accessibilityIdentifier("city-away-done")
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("city-away")
-    }
+struct CityLineCard: View {
+    var place: CityPlaceRead? = nil
+    var title: String
+    var line: String
+    var identifier: String
+    var close: (() -> Void)? = nil
+    var open: () -> Void
 
-    private func row(_ change: CityChange, read: CityMapRead?) -> some View {
-        let words: (String, String) = CityNeighbourWords.changeTitle(change, engine: store.engine)
-        return Button {
-            MBHaptics.play(.tick)
-            store.push(.cityPlace(countryCode: town.countryCode, cityID: town.cityID, placeID: change.placeID))
-        } label: {
-            HStack(spacing: MB.Space.s) {
-                CityPlacePicture(read: read?.place(change.placeID))
-                    .frame(width: MB.Space.touch)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(words.0).mbFace(14, 800, MB.ink).lineLimit(2)
-                    Text(words.1).mbFace(12, 500, MB.inkSoft).lineLimit(2)
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: MBLandShape.sheet, style: .continuous)
+        HStack(spacing: MB.Space.xs) {
+            Button {
+                MBHaptics.play(.tick)
+                open()
+            } label: {
+                HStack(spacing: MB.Space.m) {
+                    if let place { CityPlaceThumb(place: place, side: 48) }
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(title).mbFace(15, 800).lineLimit(2).minimumScaleFactor(0.8)
+                        Text(line).mbFace(12, 500, MB.inkSoft).lineLimit(2)
+                    }
+                    Spacer(minLength: MB.Space.xs)
+                    if close == nil { MBIconView(.chevron, size: MB.Icon.s, color: MB.inkSoft) }
                 }
-                Spacer(minLength: MB.Space.s)
-                MBIconView(.chevron, size: MB.Icon.s, color: MB.inkSoft)
+                .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .frame(minHeight: MB.Space.touch)
-            .contentShape(Rectangle())
+            .buttonStyle(MBPressStyle())
+            .accessibilityIdentifier(identifier)
+            if let close { CityMapCross(identifier: identifier + "-close", action: close) }
         }
-        .buttonStyle(MBPressStyle())
-        .accessibilityIdentifier("city-away-\(change.placeID)")
+        .padding(.horizontal, MB.Space.m)
+        .padding(.vertical, MB.Space.s)
+        .background(shape.fill(CityMapGlass.card).mbMapShadow())
     }
 }

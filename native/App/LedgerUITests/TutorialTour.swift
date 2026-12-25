@@ -5,19 +5,19 @@ final class TutorialTour: LoopTourCase {
     private static let interruptions: [String] = ["founding-continue", "moment-continue", "alarm-choice-0", "alert-continue", "report-continue", "day-event-skip"]
     private static let taps: [String: String] = [
         "Tap here to start your first business.": "home-start-business",
-        "Now tap the gold button.": "first-trade-open",
+        "Now tap Open.": "first-trade-open",
         "Tap Open my own to choose this one.": "new-company-start",
+        "Now tap Choose this place.": "city-choose",
         "Pick a place, then tap Take this place.": "new-company-review",
         "No place to pick here. Tap Next.": "new-company-review",
-        "Name your shop, pick a colour, tap Next.": "new-company-review",
-        "Pick how big, then tap Next.": "new-company-review",
-        "Now tap Found to open it!": "new-company-pay",
+        "Give it a name, then tap Next.": "new-company-review",
+        "Now tap Open to start!": "new-company-pay",
         "Tap your prices.": "company-tab-sales",
         "Tap Manage at the top.": "company-tab-manage",
         "Tap Results to see your money.": "company-tab-results",
         "Tap Next day and see who buys.": "next-day",
         "Tell people about your shop. Tap Marketing.": "manage-marketing",
-        "Read your wish, then tap Ask agencies for ideas.": "marketing-ask",
+        "Read your wish, then tap Ask three agencies.": "marketing-ask",
         "Read the deal, then tap this button.": "contract-continue",
         "Tap this button to sign the deal.": "contract-sign",
         "Tap Customers to see who buys.": "manage-customers",
@@ -51,7 +51,7 @@ final class TutorialTour: LoopTourCase {
     ]
     private static let order: [String] = [
         "Tap your business to open it.", "Tap what you sell to pick its price.", "Tap Next day and see who buys.",
-        "Read your wish, then tap Ask agencies for ideas.", "Customers are the people who buy from you.", "Money in and out. Profit: money you keep.", "This is your Bank. Your money lives here.",
+        "Read your wish, then tap Ask three agencies.", "Customers are the people who buy from you.", "Money in and out. Profit: money you keep.", "This is your Bank. Your money lives here.",
         "Tax: money you pay the country. Pay here.", "Goals give you prizes. Pick one to try.", "Here you rent or buy places in town.",
         "Now sell, earn and hire. Tap Next day.",
     ]
@@ -104,6 +104,13 @@ final class TutorialTour: LoopTourCase {
             element("item-price-done").tap()
             return true
         }
+        if words == "Tap a free place on the map." {
+            let row: XCUIElement = first(prefix: "city-row-free-")
+            if !row.exists { app.buttons["city-list"].firstMatch.tap() }
+            guard row.waitForExistence(timeout: 8) else { return false }
+            row.tap()
+            return true
+        }
         if words == Self.sign {
             app.signFounding()
             return true
@@ -123,6 +130,7 @@ final class TutorialTour: LoopTourCase {
             next.tap()
             return true
         }
+        if Self.taps[words] == "new-company-review" { app.leaveFoundingMap() }
         let target: XCUIElement
         if let id = Self.taps[words] { target = app.buttons[id].firstMatch } else if let prefix = Self.prefixTaps[words] { target = first(prefix: prefix) } else { return false }
         guard target.waitForExistence(timeout: 6) else { return false }
@@ -225,9 +233,20 @@ final class TutorialTour: LoopTourCase {
             bought = true
         }
         record(bought, "buy: the place can be bought at first start", heard.joined(separator: " | "))
+        record(heard.contains("Now tap Choose this place."), "map: the first place is chosen on the city map", heard.joined(separator: " | "))
         record(heard.contains("Tap this button to sign the deal."), "buy: the guide walks the contract to the signature", heard.joined(separator: " | "))
         record(says() == "Tap your business to open it." || says() == Self.pickRow, "buy: the tutorial goes on after the deal", says())
         shot("tutorial-bought")
+    }
+
+    func testTheFirstPlaceIsChosenOnTheMap() {
+        chooseFounderProfile()
+        follow(stopAt: ["Pick a place, then tap Take this place."])
+        record(heard.contains("Tap a free place on the map."), "map: founding opens the city map", heard.joined(separator: " | "))
+        record(heard.contains("Now tap Choose this place."), "map: a place can be chosen", heard.joined(separator: " | "))
+        record(element("premises-100").waitForExistence(timeout: 8), "map: the chosen place comes back to founding", says())
+        record(app.buttons["founding-on-map"].exists, "map: the map is one tap away from the list", says())
+        shot("founding-place-chosen")
     }
 
     func testTheHiringScreensOnPurpose() {
@@ -269,11 +288,12 @@ final class TutorialTour: LoopTourCase {
         let row: XCUIElement = first(prefix: "sales-item-")
         guard row.waitForExistence(timeout: 6) else { record(false, "menu: a product row to open", "none"); return }
         row.tap()
-        guard element("item-price-done").waitForExistence(timeout: 8) else { record(false, "menu: the sheet opened", "no price sheet"); return }
+        guard element("item-price-all").waitForExistence(timeout: 8) else { record(false, "menu: the sheet opened", "no price sheet"); return }
         record(says() != "Tap Next day and see who buys.", "menu: the next step waits", says())
         shot("tutorial-menu-open")
         expectGuide(Self.goBack, "menu: the way out is shown", within: 12)
-        app.buttons["popup-close"].firstMatch.tap()
+        let close: XCUIElement = app.buttons["popup-close"].firstMatch
+        (close.exists ? close : app.buttons["back-button"].firstMatch).tap()
     }
 
     private func goElsewhere() {

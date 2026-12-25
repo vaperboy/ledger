@@ -14,7 +14,7 @@ final class HomeTodayTests: XCTestCase {
     }
 
     func testHomeHasOneFixedOrderAndNoArrange() throws {
-        XCTAssertEqual(HomePart.allCases, [.shortcuts, .profit, .businesses, .today, .goal, .season, .offer])
+        XCTAssertEqual(HomePart.allCases, [.shortcuts, .businesses, .offer, .today, .goal, .season])
         let e = try played()
         let before = HomeSummary.make(e, cards: [], seasonReady: 0).parts
         UserDefaults.standard.set(Data(#"{"order":["offer","profit","businesses","shortcuts"],"hidden":["businesses"]}"#.utf8), forKey: "ledger.home.order")
@@ -29,7 +29,7 @@ final class HomeTodayTests: XCTestCase {
         let e = try played()
         let last: Double = try XCTUnwrap(e.recentDayProfits.last)
         let line = try XCTUnwrap(HomeTodaySummary.trading(e))
-        XCTAssertTrue(line.title.hasSuffix(e.homeCurrency.change(last)))
+        XCTAssertEqual(line.title, HomeTodaySummary.tradingTitle(last, amount: e.homeCurrency.amount(abs(last))))
     }
 
     func testNoTradingLineBeforeADayIsPlayed() throws {
@@ -94,5 +94,12 @@ final class HomeTodayTests: XCTestCase {
             XCTAssertTrue((0...1).contains(s.fraction))
             if !s.nextTitle.isEmpty { XCTAssertGreaterThan(s.nextTier, s.tier) }
         }
+    }
+
+    func testAnOpenOfferNeedsYouOnHome() throws {
+        var e = try played()
+        for _ in 0..<200 where e.dayOffer == nil { e.nextDay() }
+        let offer = try XCTUnwrap(e.dayOffer)
+        XCTAssertEqual(HomeSummary.make(e, cards: [], seasonReady: 0).dayOffer?.title, "Needs you: " + offer.title)
     }
 }

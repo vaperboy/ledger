@@ -21,11 +21,19 @@ extension GameStore {
         let cityPlace: CityPlace? = engine.cityPlace(of: ref)
         let side: Int = cityPlace?.side ?? 2
         if kind == .house || kind == .mansion {
-            return composer.home(country: place.country, floorM2: cityPlace?.floorM2 ?? (kind == .mansion ? 400 : 120), side: side)
+            let picks: [CityHomePictures.Choice] = CityHomePictures.ranked(country: place.country, floorM2: homeArea(ref, kind: kind, floors: floors, city: cityPlace),
+                                                                           floors: floors, id: spot?.placeID ?? "\(place.country).\(ref.id)")
+            return picks.lazy.compactMap { composer.home(country: $0.country, floorM2: CityHomePictures.sizes[$0.level - 1], side: side) }.first
         }
         let request = BuildingRequest(country: place.country, style: style, floors: floors, floorM2: cityPlace?.floorM2 ?? 0, side: side,
                                       seed: seed, tenants: trade.map { [$0] } ?? [])
         return composer.company(trade: trade, request: request) ?? composer.building(request, look: composer.look(request, near: []))
+    }
+
+    func homeArea(_ ref: AssetRef, kind: BuildingKind, floors: Int, city: CityPlace?) -> Int {
+        if let built = city?.floorM2, built > 0 { return built }
+        guard let land = engine?.state.plot(ref) ?? engine?.state.building(ref)?.plot else { return kind == .mansion ? 400 : 120 }
+        return Int(BuildingSize.make(land, kind: kind, floors: floors).floorAreaM2)
     }
 }
 
@@ -57,6 +65,12 @@ struct BuildingPicture: View {
         return Int(min(natural, needed))
     }
 
+    static let mostStretch: Double = 1.5
+
+    static func longest(natural: Double, scale: CGFloat) -> CGFloat {
+        CGFloat(natural * mostStretch) / max(1, scale)
+    }
+
     private var wanted: Int { Self.pixels(width: art.width, height: art.height, shown: height, scale: scale) }
 
     private var key: String { "\(art.name)|\(art.wear)|\(wanted)" }
@@ -70,6 +84,7 @@ struct BuildingPicture: View {
         ZStack {
             if let image = shown {
                 Image(decorative: image, scale: 1).resizable().scaledToFit()
+                    .frame(maxWidth: Self.longest(natural: art.width, scale: scale), maxHeight: Self.longest(natural: art.height, scale: scale))
             }
         }
         .frame(maxWidth: .infinity)

@@ -57,6 +57,7 @@ extension GameState {
         market.leases = leases
         let expired = ListingActions.expire(state: market, today: marketToday)
         applyMarketOutcome(MarketOutcome(state: expired.state, effects: expired.effects), world: &world)
+        releaseEndedLocalListings(world.market)
     }
 
     mutating func refreshImportOffers(world: inout MarketWorld, catalog: MarketCatalog, onlyCountry: String? = nil) {

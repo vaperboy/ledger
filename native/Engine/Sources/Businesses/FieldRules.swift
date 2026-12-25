@@ -126,6 +126,8 @@ public enum ForwardSales {
     public static let weeksAhead = 3
     public static let shortFine = 0.1
     static let buyerFamilies = ["retail", "venue", "prod"]
+    public static let contractWeeks = 2...12
+    public static let contractPremium = 0.03
 
     public struct Order: Identifiable, Equatable, Sendable {
         public var id: Int
@@ -153,7 +155,7 @@ public enum ForwardSales {
     }
 
     public static func promised(_ s: GameState, good: GoodID) -> Double {
-        s.liveCompanies.reduce(0) { total, co in total + orders(co).filter { $0.good == good }.reduce(0) { $0 + $1.units } }
+        s.liveCompanies.reduce(0) { total, co in total + orders(co).filter { $0.good == good && $0.dueWeek <= s.week + weeksAhead }.reduce(0) { $0 + $1.units } }
     }
 
     public static func offer(_ s: GameState, companyID: Int, good: GoodID, weeklyOutput: Double, marketPrice: Double, data: GameData) -> Offer? {
@@ -178,6 +180,39 @@ public enum ForwardSales {
                              "p": .number(offer.price), "w": .number(Double(offer.dueWeek)), "cc": .string(countryCode)]))
         sw["fwd"] = .array(list)
         VolumeContracts.addLog(&sw, week: s.week, "Sold ahead to \(offer.buyer).")
+        s.companies[i].set(CompanyKey.salesWays, sw)
+        return true
+    }
+
+    public static func contractBuyers(_ s: GameState, companyID: Int, good: GoodID, data: GameData) -> [String] {
+        guard let co = s.company(companyID) else { return [] }
+        let country = data.countries.resolve(co.countryCode, orHome: s.homeCountryCode)
+        var r = DeterministicRandom(seed: Int(HashedRandom.first("\(s.seed):fwdc:\(s.week / 4):\(companyID):\(good.rawValue)") * 1_000_000_000))
+        var names: [String] = []
+        for family in buyerFamilies {
+            let name = CompanySetup.generateName(country: country, family: family, &r)
+            if !names.contains(name) { names.append(name) }
+        }
+        return names
+    }
+
+    public static func highestPrice(marketPrice: Double, weeks: Int) -> Double {
+        let longer = Double(max(0, weeks - contractWeeks.lowerBound)) * 0.002
+        return (marketPrice * (1 + contractPremium - longer) * 100).rounded(.down) / 100
+    }
+
+    @discardableResult
+    public static func agreeContract(_ s: inout GameState, companyID: Int, buyer: String, good: GoodID, units: Double, price: Double, weeks: Int, countryCode: String) -> Bool {
+        guard let i = s.companyIndex(companyID), s.companies[i].status == .open, contractWeeks.contains(weeks), units >= 1, price > 0,
+              !orders(s.companies[i]).contains(where: { $0.good == good }) else { return false }
+        var sw = VolumeContracts.store(s.companies[i])
+        var list = sw["fwd"].array
+        for week in 1...weeks {
+            list.append(.object(["id": .number(Double(s.makeID())), "who": .string(buyer), "g": .string(good.rawValue), "u": .number(units),
+                                 "p": .number(price), "w": .number(Double(s.week + week)), "cc": .string(countryCode)]))
+        }
+        sw["fwd"] = .array(list)
+        VolumeContracts.addLog(&sw, week: s.week, "Supply contract with \(buyer) for \(weeks) weeks.")
         s.companies[i].set(CompanyKey.salesWays, sw)
         return true
     }

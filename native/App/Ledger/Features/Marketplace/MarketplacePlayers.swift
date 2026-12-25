@@ -47,7 +47,7 @@ enum ListingFormat {
         let age: Int = l.item["age"].int
         if age > 0 { parts.append(age == 1 ? "1 yr old" : "\(age) yrs old") }
         let km: Int = l.item["km"].int
-        if km > 0 { parts.append("\(km.formatted()) km") }
+        if km > 0 { parts.append("\(km.whole) km") }
         return parts.isEmpty ? l.kind.capitalized : parts.joined(separator: " \u{00B7} ")
     }
 
@@ -475,7 +475,8 @@ struct PlayerDealSummary: Equatable {
 
 extension MBTalkRouter {
     static func playerDeal(_ d: PlayerDealSummary, thread: [MBChatMessage]) -> MBTalk {
-        let party = MBTalkParty(name: d.seller, role: "Player seller")
+        let party = MBTalkParty(name: d.seller, role: "Player seller",
+                                player: MBTalkPlayer(colour: AvatarCatalog.colour(for: d.seller), seed: d.seller))
         var messages: [MBChatMessage] = thread
         if messages.isEmpty {
             messages.append(MBChatMessage(id: "mk-player-ask", kind: .offer, sender: party,
@@ -762,7 +763,7 @@ struct MarketSellView: View {
     }
 
     private func inventoryRow(_ e: GameEngine, _ i: InventoryItem) -> some View {
-        let photo: ArtSource? = MarketPhoto.player(kind: i.kind, family: i.family, ref: i.ref, seed: i.id)
+        let photo: ArtSource? = MarketPhoto.player(kind: i.kind, family: i.family, ref: i.ref, seed: i.id, title: i.title)
         return Button {
             MBHaptics.play(.tick)
             onOpenItem(i.id)
@@ -774,6 +775,7 @@ struct MarketSellView: View {
             }, trailing: {
                 MBMoney(amount: i.value, currency: e.homeCurrency, role: .rowFigure, kind: .amount)
             })
+            .leadingPicture()
         }
         .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier("mk-inv-\(i.id)")
@@ -791,6 +793,7 @@ struct MarketSellView: View {
             }, trailing: {
                 MBMoney(amount: p.value, currency: e.homeCurrency, role: .rowFigure, kind: .amount)
             })
+            .leadingPicture(width: 44)
         }
         .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier("mk-vault-\(p.id)")
@@ -826,7 +829,7 @@ struct InventoryItemPage: View {
     var body: some View {
         if let e = store.engine, let i = e.inventoryItem(itemID) {
             MBScroll {
-                MarketHero(source: MarketPhoto.player(kind: i.kind, family: i.family, ref: i.ref, seed: i.id), fallbackIcon: .cart)
+                MarketHero(source: MarketPhoto.player(kind: i.kind, family: i.family, ref: i.ref, seed: i.id, title: i.title), fallbackIcon: .cart)
                     .overlay(alignment: .bottomTrailing) {
                         if i.inRepair { MBStatusPill(text: "At the garage", state: .tight, overPicture: true).padding(MB.Space.m) }
                     }
@@ -861,7 +864,7 @@ struct InventoryItemPage: View {
     private func facts(_ e: GameEngine, _ i: InventoryItem) -> [(label: String, value: String)] {
         var f: [(label: String, value: String)] = [(label: "Condition", value: ListingFormat.condition(i.cond)), (label: "Paid", value: store.compact(i.paid))]
         if i.age > 0 { f.append((label: "Age", value: "\(Figures.counted(i.age, "year", "years"))")) }
-        if i.km > 0 { f.append((label: "Distance", value: "\(i.km.formatted()) km")) }
+        if i.km > 0 { f.append((label: "Distance", value: "\(i.km.whole) km")) }
         return f
     }
 

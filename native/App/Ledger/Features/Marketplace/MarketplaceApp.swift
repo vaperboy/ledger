@@ -11,6 +11,7 @@ enum MarketplaceRoute: Hashable {
     case material(String)
     case filter
     case needs
+    case deliveries
     case trade(TradeSheet)
     case deal(id: String, name: String, toSign: Bool)
     case auction(String)
@@ -25,6 +26,7 @@ enum MarketplaceRoute: Hashable {
         case .material: return "Material"
         case .filter: return "Filter"
         case .needs: return "What you need"
+        case .deliveries: return "On the way to you"
         case .trade(.sell(_)): return "Put it up for sale"
         case .trade(.picker): return "What do you want to sell?"
         case .trade(.country): return "Browse a country"
@@ -146,6 +148,10 @@ struct MarketplaceApp: View {
 
     private func after(_ seconds: Double, _ body: @escaping @MainActor () -> Void) {
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds / MBMotion.speed) { MainActor.assumeIsolated { body() } }
+    }
+
+    private func openHomes(_ route: HomesRoute) {
+        if !store.openHomesPage(route) { open(.home(route)) }
     }
 
     private func open(_ target: MarketplaceRoute) {
@@ -277,6 +283,8 @@ struct MarketplaceApp: View {
                 .mbPhoneStyle(PhoneApp.marketplace.look)
         case .needs:
             taskPage(r) { needsSheet }
+        case .deliveries:
+            taskPage(r) { MarketDeliveriesPage() }
         case .look(let route):
             taskPage(r) { LookRoutePage(route: route, close: { opened = nil }) }
         case .trade(let item):
@@ -379,14 +387,14 @@ struct MarketplaceApp: View {
         case .sell:
             MarketSellView(model: players, onSell: { (target: TradeSheet) in open(.trade(target)) }, onOpenItem: { (id: String) in open(.inventory(id)) })
         case .mine:
-            MarketMyListings(open: { (item: MarketItem) in open(item) }, sellSomething: { open(.trade(.picker)) }, model: players, openHome: { (route: HomesRoute) in open(.home(route)) })
+            MarketMyListings(open: { (item: MarketItem) in open(item) }, sellSomething: { open(.trade(.picker)) }, openDeliveries: { open(.deliveries) }, model: players, openHome: { (route: HomesRoute) in open(.home(route)) })
         }
     }
 
     private var filterOn: Bool { recentOnly || onlineOnly || category != nil || sort != .newest }
 
     private var categoryChips: some View {
-        MBHScroll {
+        MBHScroll(bleeds: false) {
             MBChip(title: "All", isSelected: category == nil) { category = nil }
                 .accessibilityIdentifier("mk-cat-all")
             ForEach(MarketCategory.allCases, id: \.self) { (c: MarketCategory) in
@@ -422,7 +430,7 @@ struct MarketplaceApp: View {
     }
 
     private func searchPrompt(_ n: Int) -> String {
-        n == 0 ? "Search the whole Marketplace" : (n == 1 ? "Search 1 listing" : "Search \(n.formatted()) listings")
+        n == 0 ? "Search the whole Marketplace" : (n == 1 ? "Search 1 listing" : "Search \(n.whole) listings")
     }
 
     @ViewBuilder private var browsePage: some View {
@@ -456,14 +464,20 @@ struct MarketplaceApp: View {
     }
 
     private func browseScroll(shelves: MarketShelves) -> some View {
+        VStack(spacing: 0) {
+            categoryChips.padding(.vertical, MB.Space.xs)
+            browseList(shelves: shelves)
+        }
+    }
+
+    private func browseList(shelves: MarketShelves) -> some View {
         MBScroll {
             shopBlock
             MarketSearchBar(query: $query, placeholder: searchPrompt(shelves.total), filterOn: filterOn, filter: { open(.filter) })
-            categoryChips
             activeFilters
             if category != .homes && category != .looks { dealShelf(shelves) }
             if category == .homes {
-                MarketHomesSection(country: browsedCountry, query: query, chooseCountry: { open(.trade(.country)) }, open: { (route: HomesRoute) in open(.home(route)) })
+                MarketHomesSection(country: browsedCountry, query: query, chooseCountry: { open(.trade(.country)) }, open: openHomes)
             } else if category == .looks {
                 LookBrowse(query: query, sort: sort)
             } else if category == .materials {

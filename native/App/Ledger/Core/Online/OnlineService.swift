@@ -56,6 +56,8 @@ struct PlayerProfile: Codable, Hashable, Identifiable, Sendable {
     var avatarIcon: String? = nil
     var lastSeen: Double? = nil
     var avatarLook: String? = nil
+    var placesHeld: Int? = nil
+    var about: String? = nil
 
     static let avatarColourCount = 8
     var initials: String {
@@ -103,6 +105,18 @@ struct FriendsOverview: Codable, Equatable, Sendable {
     var friends: [PlayerProfile]
     var incoming: [FriendRequest]
     var outgoing: [FriendRequest]
+}
+
+struct ContentAuthor: Equatable, Sendable {
+    enum Kind: String, Sendable { case player, place, centre, unit, popup, funding, home, warehouse, venture, group, loan }
+    var kind: Kind
+    var ref: String
+    var name: String
+    var about: String = ""
+
+    var isPlayer: Bool { kind == .player }
+
+    static func player(_ id: String, _ name: String, about: String = "") -> ContentAuthor { ContentAuthor(kind: .player, ref: id, name: name, about: about) }
 }
 
 enum ReportReason: String, Codable, CaseIterable, Sendable {
@@ -297,11 +311,21 @@ protocol OnlineService: AdminService, FeedbackService, OnlineWorldService, Onlin
     func blockPlayer(_ playerID: String) async throws
     func unblockPlayer(_ playerID: String) async throws
     func report(_ playerID: String, reason: ReportReason, note: String) async throws
+    func reportAuthor(_ author: ContentAuthor, reason: ReportReason, note: String) async throws
+    func blockAuthor(_ author: ContentAuthor) async throws
 
     func marketCompetitors(trade: String, city: String, countryCode: String) async throws -> [PlayerCompetitor]
 }
 
 extension OnlineService {
+    func reportAuthor(_ author: ContentAuthor, reason: ReportReason, note: String) async throws {
+        guard author.isPlayer else { throw OnlineError.offline }
+        try await report(author.ref, reason: reason, note: note)
+    }
+    func blockAuthor(_ author: ContentAuthor) async throws {
+        guard author.isPlayer else { throw OnlineError.offline }
+        try await blockPlayer(author.ref)
+    }
     func onlineAccess() async throws -> OnlineAccess { .open }
     func launchStatus(build: Int) async throws -> LaunchStatus { .open }
     func reportCrash(_ report: CrashReport) async throws {}

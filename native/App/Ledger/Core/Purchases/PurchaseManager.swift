@@ -108,7 +108,7 @@ final class PurchaseManager {
     }
 
     func start() {
-        StoreSession.shared.accountArrived = { [weak self] in Task { await self?.refreshEntitlements() } }
+        StoreSession.shared.accountArrived = { [weak self] in Task { await StoreGate.refreshStorefront(); await self?.refreshEntitlements() } }
         if updates == nil {
             updates = Task { [weak self] in
                 for await result in StoreKit.Transaction.updates { await self?.handle(result, interactive: false) }
@@ -246,8 +246,8 @@ final class PurchaseManager {
         }
         let fresh = EntitlementSnapshot(owned: owned, plusExpires: plusEnd, plusGraceUntil: await graceEnd())
         entitlements.apply(fresh, storeAnswered: storeAnswered)
-        SeasonModel.shared.plus = entitlements.isPlus
-        if entitlements.isPlus, let piece = SupporterClub.current() { SeasonModel.shared.grantOwned(piece.item.id) }
+        SeasonModel.shared.plus = entitlements.hasPlusPerks
+        if entitlements.hasPlusPerks, let piece = SupporterClub.current() { SeasonModel.shared.grantOwned(piece.item.id) }
         await grantPerks(owned, receipts: receipts)
     }
 
@@ -326,11 +326,12 @@ final class PurchaseManager {
             if transaction.revocationDate != nil, await StoreSession.shared.accountToken() != nil { await StoreSession.shared.revoke(signed) }
             await transaction.finish()
             await refreshEntitlements()
+            await StoreSession.shared.load()
             let granted: Int = takePerkGold()
             if interactive && transaction.revocationDate == nil { receiptShown = receipt(item, transactionID: transactionID, gold: granted) }
         case .perk:
             return
-        case .goldPack, .seasonBundle, .seasonLevels:
+        case .goldPack, .starterPack, .seasonBundle, .seasonLevels:
             if transaction.revocationDate != nil {
                 guard await StoreSession.shared.revoke(signed) else { return }
                 await transaction.finish()
@@ -348,6 +349,9 @@ final class PurchaseManager {
                 }
                 notice = Self.pending
                 return
+            }
+            if !delivery.delivered, item == .starterPack, StoreSession.shared.state.starterPackBought == true, interactive {
+                notice = PurchaseNotice(kind: .info, title: "Already yours", lines: ["The Starter Pack is once per player and this account already has it. If you were charged twice, ask Apple for a refund."])
             }
             if delivery.delivered {
                 if item == .seasonBundle || item == .seasonLevels { SeasonModel.shared.unlockPremium() }
@@ -379,14 +383,18 @@ final class PurchaseManager {
         case .goldPack:
             title = "Gold pack"
             rows.append(.init(name: product?.displayName ?? title, value: StoreText.gold(gold)))
+        case .starterPack:
+            title = "Starter Pack"
+            rows.append(.init(name: "Gold", value: StoreText.gold(gold)))
+            if let look = GoldCosmetics.cosmetic(PlanPerks.starterLook) { rows.append(.init(name: "Look", value: look.item.title)) }
         case .seasonBundle:
             title = "Season Pass"
             rows.append(.init(name: "Premium track", value: "Season \(SeasonModel.shared.pass.seasonNumber)"))
             rows.append(.init(name: "Gold", value: StoreText.gold(gold)))
             rows.append(.init(name: "Boxes", value: StorePurchase.boxText(GoldStore.seasonBundle)))
         case .seasonLevels:
-            title = "Season Pass"
-            rows.append(.init(name: "Premium track", value: "\(GoldStore.seasonLevels.tiers) tiers open"))
+            title = GoldStore.seasonLevels.name
+            rows.append(.init(name: "Premium track", value: "\(GoldStore.seasonLevels.tiers) steps open"))
             rows.append(.init(name: "Gold", value: StoreText.gold(gold)))
             rows.append(.init(name: "Boxes", value: StorePurchase.boxText(GoldStore.seasonLevels)))
         case .perk:

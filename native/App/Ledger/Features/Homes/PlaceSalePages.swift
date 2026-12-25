@@ -29,7 +29,7 @@ extension HomeListingRow {
 extension PlaceSaleRow {
     var card: MarketItem {
         MarketItem(id: id, source: .player(id), category: .places, kind: saleKind, title: name, seller: sellerName ?? "A player", amount: unitPrice, stock: 1, inStock: false,
-                   chip: kind == "plot" ? "Plot" : "Building", mine: mine ?? false, online: nil, daysListed: 0, daysLeft: 0, photo: nil, groupIDs: [], listingKind: nil)
+                   chip: kind == "plot" ? "Plot" : "Building", mine: mine ?? false, online: nil, daysListed: 0, daysLeft: 0, photo: kind == "plot" ? nil : ArtAsset.source("premises.none-medium.1"), groupIDs: [], listingKind: nil)
     }
 }
 
@@ -41,10 +41,12 @@ struct PlayerPlaceCards: View {
     let open: (HomesRoute) -> Void
     @Environment(OnlineSession.self) private var online
     @State private var rows: [PlaceSaleRow] = []
+    @State private var failure: String?
 
     var body: some View {
         let found: [PlaceSaleRow] = rows.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
         VStack(alignment: .leading, spacing: MB.Space.s) {
+            if let failure { MBEmptyState.error(title: failure, retry: { Task { await load() } }) }
             if !found.isEmpty {
                 HomeHeading(text: title)
                 HomeCardGrid(items: found.map(\.card)) { (id: String) in
@@ -52,9 +54,16 @@ struct PlayerPlaceCards: View {
                 }
             }
         }
-        .task(id: country) {
-            guard online.isSignedIn else { return }
-            rows = (try? await online.service.placesForSale(country: country, kind: kind)) ?? []
+        .task(id: country) { await load() }
+    }
+
+    private func load() async {
+        guard online.isSignedIn else { return }
+        do {
+            rows = try await online.service.placesForSale(country: country, kind: kind)
+            failure = nil
+        } catch {
+            failure = OnlineWords.friendly(error)
         }
     }
 }
@@ -63,35 +72,18 @@ struct PlaceSalePage: View {
     let row: PlaceSaleRow
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
-    @State private var problem: String?
-    @State private var withdrawn = false
 
     var body: some View {
-        MBScroll {
-            MarketCard(item: row.card)
-            HomeFigure(label: "Price", value: store.engine?.homeCurrency.compact(row.unitPrice) ?? "")
-            HomeSaleSection(kind: row.saleKind, listingID: row.id)
-            HomeNotice(text: problem)
-            if row.mine == true && !withdrawn {
-                Button("Take it off the market") { withdraw() }.buttonStyle(MBQuietButtonStyle())
-            }
-        }
-        .mbScreen(title: row.name)
-    }
-
-    private func withdraw() {
-        Task {
-            do {
-                try await online.service.withdrawPlace(row.id)
-                withdrawn = true
-                problem = nil
-                if let local = store.engine?.localListingID(forServer: row.id) {
-                    store.act { (e: inout GameEngine) in _ = e.withdrawMarketListing(local) }
-                }
-            } catch {
-                problem = (error as? OnlineError)?.errorDescription
-            }
-        }
+        SaleListingPage(subject: SaleSubject(kind: row.saleKind, listingID: row.id, title: row.name,
+                                             picture: row.kind == "plot" ? .plot(row.id) : .photo(ArtAsset.source("premises.none-medium.1")),
+                                             facts: [(row.kind == "plot" ? "Empty plot" : "Building", "what you buy")],
+                                             seller: row.sellerName ?? "A player", mine: row.mine ?? false, asking: row.unitPrice),
+                        withdraw: {
+                            try await online.service.withdrawPlace(row.id)
+                            if let local = store.engine?.localListingID(forServer: row.id) {
+                                store.act { (e: inout GameEngine) in _ = e.withdrawMarketListing(local) }
+                            }
+                        })
     }
 }
 
@@ -101,9 +93,11 @@ struct StateLandList: View {
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
     @State private var rows: [StateLandRow] = []
+    @State private var failure: String?
 
     var body: some View {
         VStack(spacing: MB.Space.s) {
+            if let failure { MBEmptyState.error(title: failure, retry: { Task { await load() } }) }
             if !rows.isEmpty {
                 HomeHeading(text: "State land, sealed bids")
                 ForEach(rows) { (l: StateLandRow) in
@@ -117,9 +111,16 @@ struct StateLandList: View {
                 }
             }
         }
-        .task(id: country) {
-            guard online.isSignedIn else { return }
-            rows = (try? await online.service.stateLand(country: country)) ?? []
+        .task(id: country) { await load() }
+    }
+
+    private func load() async {
+        guard online.isSignedIn else { return }
+        do {
+            rows = try await online.service.stateLand(country: country)
+            failure = nil
+        } catch {
+            failure = OnlineWords.friendly(error)
         }
     }
 }

@@ -29,7 +29,7 @@ struct MBFounderCard: View {
         var look: AvatarLook?
         var flag: String
         var country: String
-        var tradeLine: String
+        var tradeLine: String?
         var founderSince: String
         var netWorth: Double?
         var currencyCode: String?
@@ -70,7 +70,7 @@ struct MBFounderCard: View {
     }
 
     private var spoken: String {
-        var line = (foundersEdition ? "Player card, Founder's Edition. " : "Player card. ") + "\(summary.name), \(summary.country), \(summary.tradeLine)."
+        var line = (foundersEdition ? "Player card, Founder's Edition. " : "Player card. ") + "\(summary.name), \(summary.country)" + (summary.tradeLine.map { ", " + $0 } ?? "") + "."
         if let flair { line += " Flair: \(flair.title)." }
         if stage == .live {
             if let level = summary.level { line += ", level \(level)" }
@@ -99,8 +99,10 @@ struct MBFounderCard: View {
                         field(summary.country.isEmpty ? nil : summary.country, width: geo.size.width * 0.34, height: 14) {
                             Text("\(summary.flag) \(summary.country)").mbText(.caption, color: MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                         }
-                        field(summary.tradeLine.isEmpty ? nil : summary.tradeLine, width: geo.size.width * 0.4, height: 14) {
-                            Text(summary.tradeLine).mbText(.caption, color: MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                        if let trade = summary.tradeLine {
+                            field(trade.isEmpty ? nil : trade, width: geo.size.width * 0.4, height: 14) {
+                                Text(trade).mbText(.caption, color: MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                         Text("Founder since \(summary.founderSince)").mbText(.micro, color: MB.inkFaint).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     }

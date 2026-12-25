@@ -109,6 +109,7 @@ begin
   r := public.road_start(k, 'NO', 'oslo', st, 'widen');
   if not exists (select 1 from public.push_outbox where title like 'The city needs %' and page = 'map') then raise exception 'road offer not told'; end if;
   r2 := public.road_start(k, 'NO', 'oslo', st, 'widen');
+  if not exists (select 1 from public.settlements where kind = 'city_road' and label like '%You have 4 real days:%') then raise exception 'notice must say real days'; end if;
   if not (r2 ->> 'duplicate')::boolean then raise exception 'started twice'; end if;
   perform pg_temp.fails(format('select public.road_start(gen_random_uuid(), ''NO'', ''oslo'', %L, ''new'')', st), 'road_busy');
   pid := (r ->> 'project')::uuid;

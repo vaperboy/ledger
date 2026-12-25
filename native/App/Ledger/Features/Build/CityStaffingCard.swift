@@ -5,7 +5,9 @@ import Simulation
 struct CityStaffingCard: View {
     var placeID: String
     var town: String
+    var select: ((String) -> Void)? = nil
     @Environment(GameStore.self) private var store
+    @State private var nearby: [CityEasierPlace]?
 
     var body: some View {
         if let read = store.engine?.cityStaffing(placeID: placeID), read.hard {
@@ -21,6 +23,31 @@ struct CityStaffingCard: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("city-hard-to-staff")
+            Button("See places near homes") {
+                MBHaptics.play(.tick)
+                nearby = nearby == nil ? store.engine?.cityPlacesNearHomes(like: placeID) ?? [] : nil
+            }
+            .buttonStyle(MBQuietButtonStyle(textOnly: true))
+            .frame(minHeight: MB.Space.touch)
+            .accessibilityIdentifier("city-near-homes")
+            if let nearby {
+                if nearby.isEmpty { Text("No free place closer to homes right now.").mbFace(12, 500, MB.inkSoft) }
+                ForEach(nearby) { (found: CityEasierPlace) in
+                    Button {
+                        let parts: [String] = found.placeID.split(separator: ".").map(String.init)
+                        if let select {
+                            select(found.placeID)
+                        } else if parts.count > 2 {
+                            store.push(.cityPlace(countryCode: parts[0], cityID: parts[1], placeID: found.placeID))
+                        }
+                    } label: {
+                        CityAreaRow(icon: .check, tint: MB.gain, title: found.address, detail: "Staff travel about \(found.minutes) minutes",
+                                    value: store.compact(Double(found.monthlyRent)))
+                    }
+                    .buttonStyle(MBPressStyle())
+                    .accessibilityIdentifier("city-near-\(found.placeID)")
+                }
+            }
         }
     }
 
