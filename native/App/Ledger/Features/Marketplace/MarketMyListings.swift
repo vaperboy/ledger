@@ -83,7 +83,7 @@ struct MarketMyListings: View {
         MBRowStack {
             ForEach(rows) { (d: MarketDeliveryRow) in
                 MBRow(title: (d.quantity > 1 ? "\(d.quantity) \u{00D7} " : "") + d.title,
-                      subtitle: "From " + (store.engine?.marketCountryName(d.fromCountryCode) ?? d.fromCountryCode),
+                      subtitle: origin(d),
                       leading: { MBIconWell(icon: .truck) }) {
                     Text(arrival(d.daysLeft)).mbText(.rowFigure)
                 }
@@ -91,6 +91,12 @@ struct MarketMyListings: View {
         }
         .padding(.vertical, -MB.Space.xs)
         .mbCard()
+    }
+
+    private func origin(_ d: MarketDeliveryRow) -> String {
+        let from: String = "From " + (store.engine?.marketCountryName(d.fromCountryCode) ?? d.fromCountryCode)
+        guard let rate: Double = d.exchangeRate else { return from }
+        return from + ", 1 \(d.originCurrency) = \(rate.formatted(.number.precision(.significantDigits(3)))) \(d.homeCurrency)"
     }
 
     private func listingsCard(_ items: [MarketItem]) -> some View {
