@@ -61,7 +61,7 @@ enum TryOnStage {
 
     static func useTitle(_ r: SeasonReward) -> String {
         if r.isWearable { return "Wear it" }
-        return r.kind == .bankCard ? "Use this card" : "Use it"
+        return "Use it"
     }
 
     static func wornTitle(_ r: SeasonReward) -> String { r.isWearable ? "Wearing" : "In use" }

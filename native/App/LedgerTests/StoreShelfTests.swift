@@ -98,7 +98,7 @@ final class StoreShelfTests: XCTestCase {
         let card = try XCTUnwrap(SeasonRewards.item(try XCTUnwrap(StoreLooks.bankCards.first).id))
         XCTAssertEqual(TryOnSurface.list(card).map { $0.title(for: card) }, ["Close up", "On Home"])
         XCTAssertEqual(TryOnSurface.list(card).map(\.rawValue), ["Item", "Home"])
-        XCTAssertEqual(TryOnStage.useTitle(card), "Use this card")
+        XCTAssertEqual(TryOnStage.useTitle(card), "Use it")
         XCTAssertEqual(TryOnStage.wornTitle(card), "In use")
         XCTAssertEqual(TryOnStage.rarityLine(.bankCard, .common), MBRarity.common.title + " card")
     }
