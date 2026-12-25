@@ -207,6 +207,7 @@ final class GameStore {
     private(set) var tabRetaps: [AppTab: Int] = [:]
     private(set) var segmentRequest: SegmentRequest?
     @ObservationIgnored private var carriedSteps: CarriedSteps?
+    @ObservationIgnored var moreOrigin: CompanyMoreOrigin?
     @ObservationIgnored var coveredCompanies: Set<Int> = []
     var dayMemory: [String: String] = [:]
     @ObservationIgnored private var appPages: [PhoneApp: [NavRoute]] = [:]
@@ -935,9 +936,15 @@ final class GameStore {
         let t = tab
         var base = path(for: t)
         if case .companySettings? = base.last { base.removeLast() }
-        if base.last?.companyID != nil { base.removeLast() }
+        let left: Int? = base.last?.companyID
+        if left != nil { base.removeLast() }
         MBHaptics.play(.select)
-        setStack(t, base + [.company(companyID)])
+        var route: NavRoute = .company(companyID)
+        if let origin = moreOrigin, origin.companyID == left {
+            route = CompanyDetailView.switched(to: companyID, segment: origin.stop.tab, salesPart: origin.stop.part)
+            carriedSteps = CarriedSteps(companyID: companyID, steps: origin.steps.fromTheTop)
+        }
+        setStack(t, base + [route])
     }
 
     func takeCarriedSteps(for companyID: Int) -> CompanyBackSteps? {
