@@ -271,10 +271,11 @@ struct WorkerProfileSummary: ScreenSummary {
     }
 
     static func historyRows(_ history: [ContractHistory.Entry]) -> [InfoRow] {
-        history.suffix(4).reversed().enumerated().map { (n, h) -> InfoRow in
+        history.suffix(4).reversed().enumerated().map { item -> InfoRow in
+            let h: ContractHistory.Entry = item.element
             let date: String = GameCalendar.dateString(week: h.week)
             let hired: Bool = h.kind == "hired"
-            return InfoRow(id: "h\(n)", label: hired ? "Hired" : date, value: hired ? date : "", sub: h.text)
+            return InfoRow(id: "h\(item.offset)", label: hired ? "Hired" : date, value: hired ? date : "", sub: h.text)
         }
     }
 
