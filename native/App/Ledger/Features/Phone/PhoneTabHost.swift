@@ -74,23 +74,3 @@ struct PhoneTabHost: View {
         selection.tab = tab
     }
 }
-
-struct PhoneTabBar: View {
-    @Environment(GameStore.self) var store
-    @Environment(PhoneTabSelection.self) private var selection
-
-    private var shown: [PhoneTab] {
-        guard let e = store.engine else { return [selection.tab] }
-        return selection.tab.app.tabs.filter { (t: PhoneTab) -> Bool in t == selection.tab || t.visibility(e) == .open }
-    }
-
-    var body: some View {
-        let tabs: [PhoneTab] = shown
-        if tabs.count > 1 {
-            MBSegmented(selection: Binding(get: { selection.tab }, set: { selection.tab = $0 }), items: tabs,
-                        title: { (t: PhoneTab) -> String in t.title }, style: .tabs, label: selection.tab.app.title + " sections",
-                        identifier: { (t: PhoneTab) -> String in "phone-tab-" + t.title })
-                .padding(.horizontal, MB.Space.page)
-        }
-    }
-}

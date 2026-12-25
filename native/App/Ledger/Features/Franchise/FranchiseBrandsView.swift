@@ -302,26 +302,6 @@ private enum BrandTerm: String, CaseIterable {
         }
     }
 
-    var upTitle: String {
-        switch self {
-        case .fee: return "Lower the entry fee"
-        case .royalty: return "Lower the royalty"
-        case .cover: return "Cover more of the fit-out"
-        case .rent: return "Cover more of the rent"
-        case .vehicles: return "They cover half the vehicles"
-        }
-    }
-
-    var downTitle: String {
-        switch self {
-        case .fee: return "Raise the entry fee"
-        case .royalty: return "Raise the royalty"
-        case .cover: return "Cover less of the fit-out"
-        case .rent: return "Cover less of the rent"
-        case .vehicles: return "You buy the vehicles"
-        }
-    }
-
     func value(_ a: FranchiseBrands.Ask) -> Double {
         switch self {
         case .fee: return a.fee

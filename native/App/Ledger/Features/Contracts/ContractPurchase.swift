@@ -31,13 +31,6 @@ enum ContractPurchase: Hashable, Sendable {
     case listing(company: Int, offer: String)
     case cityPlace(CityPlaceChoice, shared: Bool)
 
-    var choosesPremisesFinancing: Bool {
-        switch self {
-        case .premises, .founding: return true
-        default: return false
-        }
-    }
-
     var homeTab: AppTab {
         switch self {
         case .plot, .construction, .upgrade, .cityPlace: return .build

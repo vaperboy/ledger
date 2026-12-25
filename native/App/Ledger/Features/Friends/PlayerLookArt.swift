@@ -16,18 +16,3 @@ enum PlayerLookArt {
         LookKit.item(SeasonModel.shared.pass.equipped[SeasonReward.Kind.richListFlair.rawValue] ?? "")
     }
 }
-
-@MainActor
-final class SupplierOwners: ObservableObject {
-    static let shared = SupplierOwners()
-    @Published private(set) var profiles: [String: PlayerProfile] = [:]
-    private var asked: Set<String> = []
-
-    func load(code: String, online: OnlineSession) async {
-        guard !code.isEmpty, online.isSignedIn, !asked.contains(code) else { return }
-        asked.insert(code)
-        if let p = try? await online.service.profile(code: code) { profiles[code] = p } else { asked.remove(code) }
-    }
-
-    func update(_ p: PlayerProfile) { profiles[p.code] = p }
-}

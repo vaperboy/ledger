@@ -26,7 +26,6 @@ struct AtlasSummary: ScreenSummary {
     var dateText: String
 
     var isEmpty: Bool { companies.isEmpty && buildings.isEmpty && claims.isEmpty }
-    var coveredCount: Int { companies.reduce(0) { $0 + $1.covered.count } }
     var openClaims: [InsuranceClaim] { claims.filter(\.isOpen).sorted { $0.due < $1.due } }
     var paidClaims: [InsuranceClaim] { claims.filter { !$0.isOpen }.sorted { ($0.paidDay ?? 0) > ($1.paidDay ?? 0) } }
 

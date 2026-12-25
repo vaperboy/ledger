@@ -6,33 +6,6 @@ import Businesses
 import Events
 import Simulation
 
-struct PageGroup<Content: View, Trailing: View>: View {
-    var title: String
-    var spacing: CGFloat = 0
-    @ViewBuilder var trailing: () -> Trailing
-    @ViewBuilder var content: () -> Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            if !title.isEmpty {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(title).mbText(.caption, color: MB.inkFaint)
-                    Spacer(minLength: MB.Space.s)
-                    trailing()
-                }
-            }
-            VStack(alignment: .leading, spacing: spacing) { content() }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-extension PageGroup where Trailing == EmptyView {
-    init(_ title: String, @ViewBuilder content: @escaping () -> Content) {
-        self.init(title: title, trailing: { EmptyView() }, content: content)
-    }
-}
-
 enum CompanyRunner {
     struct Reading { var short: String; var line: String; var nobody: Bool; var title: String; var why: String }
 

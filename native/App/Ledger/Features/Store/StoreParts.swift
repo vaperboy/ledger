@@ -2,9 +2,6 @@ import SwiftUI
 import Simulation
 import Countries
 
-extension StoreError {
-}
-
 enum StoreText {
     static func gold(_ n: Int) -> String { n == 1 ? "1 gold" : "\(n.formatted()) gold" }
 
@@ -28,30 +25,6 @@ struct LockNote: View {
             Text(text).mbText(.caption).fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-struct ArtifactRow: View {
-    var item: ArtifactItem
-    var trailing: String = ""
-
-    var body: some View {
-        let def: ArtifactDef? = ArtifactCatalog.def(item.defID)
-        MBRow(title: def?.name ?? "Artifact", subtitle: subtitle(def)) {
-            if let def { ItemArt(artifact: def, size: 40) }
-            else { RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous).fill(MB.well).frame(width: 40, height: 40) }
-        } trailing: {
-            if !trailing.isEmpty { Text(trailing).mbText(.rowFigure).monospacedDigit() }
-        }
-    }
-
-    private func subtitle(_ def: ArtifactDef?) -> String {
-        var parts: [String] = []
-        if let r = def?.rarity { parts.append(r.title) }
-        parts.append(ArtifactCatalog.label(item))
-        if item.isFirstOwner { parts.append("First owner") }
-        if item.isBound { parts.append("Bound") }
-        return parts.joined(separator: " \u{00B7} ")
     }
 }
 

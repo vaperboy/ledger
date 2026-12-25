@@ -212,3 +212,20 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/App/Ledger/Core/Online/HomeSaleOnlineService.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (isPlace).
 - `native/App/Ledger/Core/Online/StoreSession.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (eventsEnd).
 - `native/App/Ledger/Core/PushAlerts.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (isPlannedOnPhone).
+- `native/App/Ledger/Features/Bank/BankApp.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (BankFmt).
+- `native/App/Ledger/Features/Build/CityPlacePicker.swift`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (cityNeed, CityPlacePicker).
+- `native/App/Ledger/Features/Company/CompanyDashboard.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (PageGroup).
+- `native/App/Ledger/Features/Company/CompanyOperations.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (OpsWords).
+- `native/App/Ledger/Features/Contracts/ContractPurchase.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (choosesPremisesFinancing).
+- `native/App/Ledger/Features/Franchise/FranchiseBrandsView.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (downTitle, upTitle).
+- `native/App/Ledger/Features/Friends/PlayerLookArt.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (SupplierOwners).
+- `native/App/Ledger/Features/Goals/LevelLock.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (featureVisibility).
+- `native/App/Ledger/Features/Group/EmpireKit.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (EmpireSeenStore).
+- `native/App/Ledger/Features/Inbox/InboxMailRow.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (iconTint).
+- `native/App/Ledger/Features/Insurance/AtlasSummary.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (coveredCount).
+- `native/App/Ledger/Features/Marketplace/MarketplacePlayers.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (kindFilter).
+- `native/App/Ledger/Features/Phone/BrandKit.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (BrandPhotoCard, BrandPayerMenu).
+- `native/App/Ledger/Features/Phone/PhoneTabHost.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (PhoneTabBar).
+- `native/App/Ledger/Features/Staff/TeamRosterParts.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (TeamAction).
+- `native/App/Ledger/Features/Store/PieceGrid.swift`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (PieceGrid).
+- `native/App/Ledger/Features/Store/StoreParts.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (ArtifactRow).

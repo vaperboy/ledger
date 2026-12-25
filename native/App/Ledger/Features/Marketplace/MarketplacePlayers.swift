@@ -25,18 +25,6 @@ enum ListingFormat {
         }
     }
 
-    static func kindFilter(_ title: String) -> String? {
-        switch title {
-        case "Cars": return "car"
-        case "Vans and trucks": return "van"
-        case "Planes": return "plane"
-        case "Boats": return "boat"
-        case "Equipment": return "equipment"
-        case "Luxury": return "luxury"
-        default: return nil
-        }
-    }
-
     static func condition(of l: PlayerListing) -> String {
         condition(l.item["seen"].isNull ? l.item["cond"].double : l.item["seen"].double)
     }

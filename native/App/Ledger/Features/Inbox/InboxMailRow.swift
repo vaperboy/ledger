@@ -27,16 +27,6 @@ extension Message {
     }
 }
 
-extension InboxRowSummary {
-    var iconTint: Color {
-        switch tone {
-        case .bad: return MB.loss
-        case .warn: return MB.caution
-        default: return MB.brass
-        }
-    }
-}
-
 enum InboxMetrics {
     static let disc: CGFloat = 44
     static let gap: CGFloat = 12

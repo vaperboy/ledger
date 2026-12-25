@@ -9,12 +9,6 @@ enum OpsPart: String, CaseIterable, Hashable {
     case equipment = "Equipment", licences = "Licences"
 }
 
-enum OpsWords {
-    static func price(_ l: Double) -> String {
-        switch l { case ..<(-1.9): return "Bargain"; case ..<(-0.4): return "Below market"; case ..<0.4: return "At market"; case ..<1.9: return "Premium"; default: return "Luxury" }
-    }
-}
-
 struct StationSummary: Equatable, Sendable, Identifiable {
     var id: String
     var picture: MBArtKey?

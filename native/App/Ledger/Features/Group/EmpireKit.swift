@@ -138,13 +138,3 @@ struct OwnershipBar: View, Equatable {
         }
     }
 }
-
-enum EmpireSeenStore {
-    static func lastSeen(_ key: String) -> Int {
-        UserDefaults.standard.integer(forKey: "empire.seen." + key)
-    }
-
-    static func markSeen(_ key: String, _ value: Int) {
-        UserDefaults.standard.set(value, forKey: "empire.seen." + key)
-    }
-}

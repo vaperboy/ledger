@@ -122,18 +122,3 @@ extension TeamGroup where Trailing == EmptyView {
         self.init(title: title, trailing: { EmptyView() }, content: content)
     }
 }
-
-struct TeamAction: View {
-    var title: String
-    var action: () -> Void
-
-    var body: some View {
-        Button {
-            MBHaptics.play(.tick)
-            action()
-        } label: {
-            Text(title)
-        }
-        .buttonStyle(MBSecondaryButtonStyle(size: .small))
-    }
-}
