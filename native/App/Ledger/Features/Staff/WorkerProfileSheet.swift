@@ -244,7 +244,7 @@ struct WorkerProfileSheet: View {
     @Environment(\.popupClose) private var popupClose
     var companyID: Int
     var employeeID: Int
-    @State private var step = Step.profile
+    @Binding var step: Step
 
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
 

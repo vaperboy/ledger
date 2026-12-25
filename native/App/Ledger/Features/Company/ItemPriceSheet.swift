@@ -24,13 +24,14 @@ private struct PriceRival: Equatable, Sendable, Identifiable {
     var price: Double
 }
 
-private enum PriceSheetPage { case price, parts, menu }
+enum PriceSheetPage { case price, parts, menu }
 
 struct ItemPriceSheet: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     var itemID: String
     var onClose: () -> Void
+    @Binding var sheetPage: PriceSheetPage
     @State private var page: ItemPageData?
     @State private var cur: Currency?
     @State private var curve: PriceCurve?
@@ -48,7 +49,6 @@ struct ItemPriceSheet: View {
     @State private var showMore = false
     @State private var overriding = false
     @State private var pending: PendingAction?
-    @State private var sheetPage: PriceSheetPage = .price
     @State private var dearTop: Double = 0
     @State private var rivals: [PriceRival] = []
 
