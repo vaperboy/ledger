@@ -56,6 +56,33 @@ final class ManagerVoiceTests: XCTestCase {
         XCTAssertTrue(["Bold", "Cautious"].contains { card.traits.hasPrefix($0) })
     }
 
+    func testANewStrongManagerSaysTheyHaveJustStarted() throws {
+        var (e, id, _) = try managedCafe(seed: 9)
+        let mid = try XCTUnwrap(e.state.company(id)?.managerID)
+        e.update { s, _, _ in
+            var n = s.people[mid]!
+            n.set("stats", .object(["ops": .number(95), "people": .number(95), "sales": .number(95), "fin": .number(95), "risk": .number(95), "ethic": .number(95)]))
+            s.people[mid] = n
+        }
+        let card = try XCTUnwrap(e.managerVoiceCard(companyID: id))
+        XCTAssertFalse(card.verdict.contains("below where it should be"), card.verdict)
+        XCTAssertTrue(card.verdict.contains("just started"), card.verdict)
+        XCTAssertNotEqual(card.rows.first { $0.label == "Results" }?.word, "weak")
+    }
+
+    func testTheManagerNamesTheTargetThatReallyMisses() throws {
+        var (e, id, _) = try managedCafe(seed: 10)
+        e.update { s, _, _ in
+            let ci = s.companyIndex(id)!
+            s.companies[ci].set("mgrW0", -100)
+        }
+        e.setProfitTarget(companyID: id, amount: 900_000_000)
+        let desk = try XCTUnwrap(e.managerDesk(companyID: id))
+        XCTAssertFalse(desk.onTrack)
+        XCTAssertTrue(desk.managerLine.contains("money") || desk.managerLine.contains("Profit"), desk.managerLine)
+        XCTAssertFalse(desk.managerLine.lowercased().contains("turnover"), desk.managerLine)
+    }
+
     func testLevelZeroManagerAsksAndNeverReportsDoneWork() throws {
         var (e, id, _) = try managedCafe(seed: 5)
         e.setManagerAuthority(companyID: id, authority: Authority(rawValue: 0)!)

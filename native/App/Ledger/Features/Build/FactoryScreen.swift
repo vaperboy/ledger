@@ -205,7 +205,7 @@ struct FactoryScreen: View {
                             detail: read.savedPercent > 0 ? "Lower with \(sources(read))" : "Solar, filters and a park nearby lower it",
                             value: read.savedPercent > 0 ? CityAreaText.signed(-read.savedPercent) : "Full")
                 if read.homeDropPercent > 0 {
-                    CityAreaRow(icon: .cross, tint: MB.loss, title: "Homes next door", detail: "Worth less for the noise and smoke",
+                    CityAreaRow(icon: .close, tint: MB.loss, title: "Homes next door", detail: "Worth less for the noise and smoke",
                                 value: CityAreaText.signed(-read.homeDropPercent))
                 }
             }

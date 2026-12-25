@@ -102,7 +102,7 @@ struct BoxHaulPanel: View {
             if !all.isEmpty {
                 VStack(spacing: 0) {
                     ForEach(all) { (e: HaulEntry) in
-                        MBRow(title: e.count > 1 ? "\(e.count)x " + e.title : e.title, subtitle: e.kind == .gold ? "+" + e.goldTotal.formatted() : e.detail) {
+                        MBRow(title: e.count > 1 ? "\(e.count)x " + e.title : e.title, subtitle: e.kind == .gold ? "+" + e.goldTotal.whole : e.detail) {
                             RewardThumb(item: e.unlockable, size: 34, opensPreview: false)
                         } trailing: {
                             MBPill(text: MBRarity(e.rarity).title, tint: (fill: MBRarity(e.rarity).vivid, ink: MBRarity(e.rarity).ink))

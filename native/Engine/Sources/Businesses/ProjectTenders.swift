@@ -95,7 +95,7 @@ public enum ProjectTenders {
         let years = Double(week - co.foundedWeek) / 52
         let r = co.int(CompanyKey.reviewCount) >= 5 ? Pricing.rating(co) : 0
         if t.minimumYears > 0 && years < t.minimumYears { return Qualification(ok: false, reason: "Needs a year in business") }
-        if t.minimumRating > 0 && r < t.minimumRating { return Qualification(ok: false, reason: String(format: "Needs %.1f stars", t.minimumRating)) }
+        if t.minimumRating > 0 && r < t.minimumRating { return Qualification(ok: false, reason: "Needs \(NumberStyle.home.rating(t.minimumRating)) stars") }
         return Qualification(ok: true, reason: nil)
     }
 

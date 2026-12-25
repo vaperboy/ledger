@@ -7,6 +7,8 @@ struct LookPage<Content: View>: View {
     private let add: (() -> Void)?
     private let addIdentifier: String
     private let content: Content
+    @State private var scrolled = false
+    @State private var shown = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var type
 
@@ -29,9 +31,16 @@ struct LookPage<Content: View>: View {
                     .padding(.horizontal, -MB.Space.page)
                     .padding(.top, type.isAccessibilitySize ? 0 : sky)
             }
+            .mask(alignment: .top) { LookHeaderEdge(soft: scrolled) }
+            .onPreferenceChange(MBScrolledKey.self) { (now: Bool) in
+                MainActor.assumeIsolated { scrolled = now }
+            }
         }
         .mbClearsTabBar { LookBackdrop(backgroundID: background) }
         .environment(\.mbSheetLook, look)
+        .tabPalette(shown ? TabPalette(player: look) : nil)
+        .onAppear { shown = true }
+        .onDisappear { shown = false }
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .swipeBackEnabled()
@@ -90,5 +99,22 @@ struct LookPage<Content: View>: View {
         .buttonStyle(MBScalePressStyle(scale: 0.94))
         .accessibilityLabel("Add to group")
         .accessibilityIdentifier(addIdentifier)
+    }
+}
+
+struct LookHeaderEdge: View {
+    var soft: Bool
+
+    static let depth: CGFloat = 18
+    static let spill: CGFloat = 400
+
+    var body: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [Color.black.opacity(soft ? 0 : 1), Color.black], startPoint: .top, endPoint: .bottom)
+                .frame(height: Self.depth)
+            Color.black
+        }
+        .padding(.bottom, -Self.spill)
+        .animation(MBMotion.fade, value: soft)
     }
 }

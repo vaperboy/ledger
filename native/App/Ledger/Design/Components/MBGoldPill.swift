@@ -77,15 +77,15 @@ struct MBGoldPill: View {
     }
 
     static func amountText(_ gold: Int, short: Bool) -> String {
-        guard short, gold >= 1_000 else { return gold.formatted() }
+        guard short, gold >= 1_000 else { return gold.whole }
         let million: Bool = gold >= 1_000_000
         let tenths: Int = gold / (million ? 100_000 : 100)
-        let figure: String = (Double(tenths) / 10).formatted(.number.precision(.fractionLength(0...1)))
+        let figure: String = (Double(tenths) / 10).atMostOneDecimal
         return figure + (million ? "M" : "k")
     }
 
     private func deltaText(_ n: Int) -> String {
-        (n > 0 ? "+" : "\u{2212}") + abs(n).formatted()
+        (n > 0 ? "+" : "\u{2212}") + abs(n).whole
     }
 
     private func open() {

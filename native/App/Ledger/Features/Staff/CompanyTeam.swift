@@ -104,7 +104,7 @@ struct WorkerProfilePage: View {
             WorkerProfileSheet(companyID: worker.companyID, employeeID: worker.id, step: $step)
                 .padding(.bottom, MB.Space.xl)
         }
-        .mbScreen(title: worker.name, subtitle: companyName)
+        .mbScreen(title: step.title ?? worker.name, subtitle: step.title == nil ? companyName : worker.name)
         .mbBack(step == .profile ? nil : { step = .profile })
         .swipeBackEnabled(canStep: { step != .profile }, step: { step = .profile })
         .modifier(CompanyColours(companyID: worker.companyID))
@@ -248,7 +248,7 @@ private struct TeamHeadline: View {
                     .coachAnchor(.teamHire, enabled: summary.hireBlock == nil)
                     .accessibilityIdentifier("team-hire-workers")
             }
-            Text("\(summary.headcount) \(summary.headcount == 1 ? "person" : "people") \u{00B7} \(currency.compact(summary.monthlyCost)) a month")
+            Text(PayWords.team(summary.headcount, inAll: currency.compact(summary.monthlyCost)))
                 .mbText(.caption, color: MB.inkSoft)
                 .accessibilityIdentifier("people-cost-card")
             if let block = summary.hireBlock {
@@ -302,6 +302,8 @@ struct TeamPaySummary: ScreenSummary {
         var hours: Double
         var wage: Double
         var cityPay: Double?
+        var fairPay: Double?
+        var underpaid = false
     }
 
     var people: [Person]
@@ -311,8 +313,10 @@ struct TeamPaySummary: ScreenSummary {
         let people: [Person] = e.state.staff(of: co).map { (m) -> Person in
             let person = e.state.people[m.id]
             let profile = e.workerProfile(companyID: companyID, employeeID: m.id)
+            let standing = e.staffProfile(companyID: companyID, staffID: m.id)
             return Person(id: m.id, name: person?.name ?? roleLabel(m.role), face: person?.faceKey, roleName: profile?.roleName ?? roleLabel(m.role),
-                          hours: profile?.hoursPerWeek ?? 0, wage: m.monthlyWage, cityPay: e.staffCityPay(companyID: companyID, staffID: m.id))
+                          hours: profile?.hoursPerWeek ?? 0, wage: m.monthlyWage, cityPay: e.staffCityPay(companyID: companyID, staffID: m.id),
+                          fairPay: standing?.fairPay, underpaid: standing?.underpaid ?? false)
         }
         return TeamPaySummary(people: people.sorted { (a: Person, b: Person) -> Bool in (a.roleName, a.name) < (b.roleName, b.name) })
     }
@@ -330,7 +334,7 @@ struct TeamPayPage: View {
             let pay: TeamPaySummary = store.summary("teamPay.\(id)") { (held: GameEngine) -> TeamPaySummary in TeamPaySummary.make(held, companyID: id) } ?? TeamPaySummary(people: [])
             VStack(alignment: .leading, spacing: MB.Space.xl) {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text("\(currency.compact(team.monthlyCost)) a month").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
+                    Text("\(currency.compact(team.monthlyCost)) a month with employer costs").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     if !team.wagesLine.isEmpty { Text(team.wagesLine).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
                     if !team.placesLine.isEmpty { Text(team.placesLine).mbText(.caption, color: MB.inkSoft) }
@@ -355,13 +359,17 @@ struct TeamPayPage: View {
 
     private func row(_ p: TeamPaySummary.Person, _ currency: Currency) -> some View {
         let gap: String = p.cityPay.map { WorkerProfileSummary.payGap(p.wage, city: $0) } ?? ""
-        let low: Bool = p.cityPay.map { p.wage < $0 * 0.95 } ?? false
+        let good: String = p.fairPay.map { ": \(currency.compact($0)) a month" } ?? ""
         return HStack(spacing: MB.Space.m) {
             MBPortrait(face: p.face.map { MBArtKey.face($0) }, name: p.name, mood: nil, size: .m, label: p.name, ring: .none)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(p.name).mbText(.name)
-                Text("\(p.roleName), \(Int(saturating: p.hours.rounded())) h a week").mbText(.caption, color: MB.inkSoft)
-                if !gap.isEmpty { Text(gap).mbText(.caption, color: low ? MB.caution : MB.inkSoft) }
+                Text("\(p.roleName), \(HireWords.hours(p.hours))").mbText(.caption, color: MB.inkSoft)
+                if !gap.isEmpty { Text(gap).mbText(.caption, color: p.underpaid ? MB.caution : MB.inkSoft) }
+                if p.underpaid {
+                    Text(WorkerProfileSummary.cap(StaffProfile.underpaidReason) + good).mbText(.caption, color: MB.caution)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: MB.Space.s)
             MBMoney(amount: p.wage, currency: currency, role: .rowFigure, kind: .cost)

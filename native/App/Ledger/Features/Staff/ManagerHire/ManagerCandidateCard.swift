@@ -22,7 +22,7 @@ struct ManagerCandidateCard: View {
                     MBPortrait(face: person.faceKey.map { MBArtKey.face($0) }, name: person.name, mood: nil, size: .s, label: person.name, ring: .none)
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(person.name).mbText(.name).lineLimit(1)
-                        Text(presents).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                        Text(presents).mbText(.caption, color: MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                         Text(currency.compact(ask) + " a month").mbText(.caption, color: MB.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: MB.Space.xs)

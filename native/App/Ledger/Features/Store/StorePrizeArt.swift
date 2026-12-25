@@ -19,7 +19,7 @@ struct StorePrizeArt: View {
             } else if reward.kind == .backdrop || reward.kind == .screenBackground {
                 Color.clear
                     .frame(width: width, height: height)
-                    .overlay { BackdropPicture(reward: reward, tall: reward.kind == .screenBackground && height > width, moving: false) }
+                    .overlay { BackdropPicture(reward: reward, tall: reward.kind == .screenBackground && height > width, moving: false, crop: reward.previewCrop) }
                     .clipped()
             } else {
                 CosmeticScene(reward: reward)

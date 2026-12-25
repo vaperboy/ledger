@@ -27,3 +27,23 @@ public extension GameEngine {
                            totalMonthlyCost: c.totalMonthly, totalAnnualCost: c.totalAnnual, grossMonthlyWages: gross)
     }
 }
+
+public struct PayFigures: Equatable, Sendable {
+    public var pay: Double
+    public var withEmployerCosts: Double
+}
+
+public extension GameEngine {
+    func payFigures(_ overview: TeamOverview) -> PayFigures {
+        var figures = PayFigures(pay: 0, withEmployerCosts: 0)
+        for line in overview.companies {
+            figures.pay += line.monthlyWages
+            figures.withEmployerCosts += teamMetrics(companyID: line.id)?.totalMonthlyCost ?? line.monthlyWages
+        }
+        for member in overview.members where member.companyID == nil {
+            figures.pay += member.monthlyWage
+            figures.withEmployerCosts += EmployerCost.monthly(wage: member.monthlyWage, country: homeCountry).totalMonthly
+        }
+        return figures
+    }
+}

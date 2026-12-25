@@ -337,7 +337,7 @@ struct OrderBookLadder: View {
                     MBHaptics.play(.tick)
                     pick(l.price)
                 } label: {
-                    Text("\(l.shares.formatted()) at " + ExchangeLive.price(l.price, currency))
+                    Text("\(l.shares.whole) at " + ExchangeLive.price(l.price, currency))
                         .mbText(.smallFigure, color: MB.ink)
                         .frame(maxWidth: .infinity, minHeight: 24, alignment: leading ? .leading : .trailing)
                         .padding(.horizontal, MB.Space.s)
@@ -562,7 +562,7 @@ struct MarketOrderTicket: View {
         switch kind {
         case .buyAsset: return nil
         case .sellPosition: return { (v: Double) -> String in "\(Figures.percent(v, decimals: 0))" }
-        case .exchange, .live: return { (v: Double) -> String in "\(Int(v).formatted()) shares" }
+        case .exchange, .live: return { (v: Double) -> String in "\(Int(v).whole) shares" }
         case .fundCommit(let id):
             let minimum: Double = store.engine?.privateEquityOffersOnTable.first(where: { (x: PrivateEquity.Offer) -> Bool in x.id == id })?.minimum ?? 0
             return { (v: Double) -> String in
@@ -842,8 +842,8 @@ struct MarketOrderTicket: View {
             let remaining: Int = Self.count(answer.raw, "remaining")
             if Self.flag(answer.raw, "queued") { return .placed("Order placed. It is matched when the market opens.") }
             if filled > 0 {
-                if remaining > 0 { return .placed("\(filled.formatted()) of \((filled + remaining).formatted()) shares filled. The rest waits in the book.") }
-                return .filled("\(filled.formatted()) shares " + (buy ? "bought." : "sold."))
+                if remaining > 0 { return .placed("\(filled.whole) of \((filled + remaining).whole) shares filled. The rest waits in the book.") }
+                return .filled("\(filled.whole) shares " + (buy ? "bought." : "sold."))
             }
             return .placed(market ? "Nothing was on offer at a price you can trade at." : "Order placed. It waits in the book.")
         }
