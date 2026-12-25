@@ -52,7 +52,7 @@ final class AreaHookTests: XCTestCase {
     }
 
     func testAreaRiskMovesBuildingPremiumAndCompanyCover() throws {
-        let (engine, _) = try MoneyLoopSupport.withShop()
+        let (engine, _) = try MoneyLoop.withShop()
         XCTAssertEqual(Cover.areaFactor(try XCTUnwrap(engine.state.companies.first), .theft), 1)
     }
 
