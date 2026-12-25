@@ -103,6 +103,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | More businesses | Home > Start a business | `E:Businesses/Gates` | - | 5 |
 | Chains (more locations) | Business > Locations; `BusinessLocationsSection`, `A:Features/Company/OpenStoreFlow.swift` | `E:Businesses/BusinessLocations` `E:Businesses/Stores` `E:Businesses/StorePlans` | - | 17 |
 | Group view, boardroom, owners | Group tab | `E:Businesses/CoOwnership`, `CapTable`, `BoardMeetings` | treasuries, venture_meetings | 7 |
+| Group chain (own farm, factory, shops supply each other; gaps and three ways to close them) | Group > Chain | `E:Simulation/GroupChain`, `A:Features/Group/GroupChain` | | 8 |
 | Marketplace (machines, buildings, plots and whole businesses, the one place to sell a business; goods sell through Suppliers; renting out is in AirStay) | Phone > Marketplace; `A:Features/Marketplace` | `E:PlayerMarket` | player_market_listings, _trades, _leases, _rules; RPCs player_market_browse, _create, _buy, _withdraw, _start_lease, _pay_rent, _evict | 1 |
 | Computer players | no screen (they look like players) | `E:ComputerPlayers`, `E:Simulation/ComputerPlayer*` | computer_players, computer_player_* (private) | - |
 | Auctions (gold, cash) | Marketplace > Auctions; `A:Features/Auctions/AuctionsApp.swift` | `E:Simulation/AuctionRules` | auctions, auction_bids | 3 |

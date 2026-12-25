@@ -7,9 +7,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 76 (tabs 6, phone apps 11, systems 56, screens 3).
+- Features mapped: 77 (tabs 6, phone apps 11, systems 57, screens 3).
 - Features with no files: 2.
-- Files read: app 936, engine 1011, tours 77, migrations 220, server functions 12, SQL tests 133.
+- Files read: app 937, engine 1012, tours 77, migrations 220, server functions 12, SQL tests 133.
 - Shared infrastructure files (design system, core, test kits; not a feature): 342.
 - Orphans (match no feature and no shared group): 0.
 
@@ -17,7 +17,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 |---|---|---|---|---|---|
 | Map | tab | 71 | 21 | 32 | 3 |
 | Map | tab | 71 | 21 | 32 | 3 |
-| Group | tab | 17 | 0 | 0 | 2 |
+| Group | tab | 18 | 0 | 0 | 2 |
 | Home | tab | 43 | 0 | 2 | 26 |
 | Phone | tab | 6 | 0 | 0 | 0 |
 | Store | tab | 46 | 0 | 5 | 7 |
@@ -55,6 +55,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | More businesses | system | 0 | 1 | 0 | 0 |
 | Chains (more locations) | system | 2 | 3 | 0 | 0 |
 | Group view, boardroom, owners | system | 0 | 3 | 3 | 0 |
+| Group chain (own farm, factory, shops supply each other; gaps and three ways to close them) | system | 0 | 1 | 0 | 0 |
 | Computer players | system | 0 | 22 | 12 | 0 |
 | Auctions (gold, cash) | system | 2 | 1 | 4 | 1 |
 | Looks for gold (clothes, hair, bank cards, backdrops, flair and building styles bought in the Store, won in boxes or bought from a player; fixed price or auction; 5 percent fee that leaves the game; earned looks stay with the player) | system | 5 | 1 | 1 | 0 |
@@ -124,7 +125,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Group (tab)
 - Screens and app logic:
-  - `A:Features/Group/`: GroupAddMenu, GroupBlocks, GroupBoardroom, GroupBoards, GroupEntityBoard, GroupEntityDeals, GroupEntityManagement, GroupEntityOwners, GroupEntityPage, GroupHome, GroupName, GroupPeoplePage, GroupRunningCost, GroupStructureTab, GroupTabs, GroupTreemap, GroupView
+  - `A:Features/Group/`: GroupAddMenu, GroupBlocks, GroupBoardroom, GroupBoards, GroupChain, GroupEntityBoard, GroupEntityDeals, GroupEntityManagement, GroupEntityOwners, GroupEntityPage, GroupHome, GroupName, GroupPeoplePage, GroupRunningCost, GroupStructureTab, GroupTabs, GroupTreemap, GroupView
 - Tours: FeatureToursTests, FeatureToursLayout
 
 ### Home (tab)
@@ -455,6 +456,10 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Businesses/`: BoardMeetings, CapTable, CoOwnership
 - Server migrations: 0002_money_core, 0005_joint_ventures, 0079_board_scopes
 - Server SQL tests: board_scopes
+
+### Group chain (own farm, factory, shops supply each other; gaps and three ways to close them) (system)
+- Engine rules:
+  - `E:Simulation/`: GroupChain
 
 ### Computer players (system)
 - Engine rules:
