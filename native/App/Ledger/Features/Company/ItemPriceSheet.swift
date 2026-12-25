@@ -212,7 +212,6 @@ struct ItemPriceSheet: View {
         } else {
             managerRow("Your price", itemAmount(pg.item.price, cur))
             managerRow("Market price", itemAmount(pg.item.marketPrice, cur))
-            managerRow("Cost each", itemAmount(pg.unitCost, cur))
             MBSkeletonCard(kind: .wide)
         }
     }

@@ -266,4 +266,18 @@ final class CityRulesTests: XCTestCase {
     func testTheRiversideOfLithuaniaRunsInRings() throws {
         XCTAssertEqual(try plan("LT").0.type, .ringRadial)
     }
+
+    func testAPlotTooSmallForABuildingRefusesIt() throws {
+        var (e, ref) = try engineWithPlot()
+        var bought = try XCTUnwrap(e.state.plot(ref))
+        bought.zoned = nil
+        bought.compact = nil
+        e.update { s, _, _ in
+            s.removePlot(ref)
+            s.addPlot(bought, intendedKind: .office, value: bought.price)
+        }
+        let large = try XCTUnwrap(e.buildKinds(forPlot: ref).first { $0.plotSizeM2 > bought.sizeM2 })
+        XCTAssertFalse(large.fitsPlot, "a plot from an older save keeps its rule")
+        XCTAssertEqual(e.startBuild(plot: ref, kind: large.kind, floors: large.floorsMin, mode: .selfManaged).failure, .plotTooSmall)
+    }
 }
