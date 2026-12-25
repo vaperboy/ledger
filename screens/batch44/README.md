@@ -85,3 +85,20 @@ home/02, home/07 (after real trades show), home/18, map/03 to map/05 are from 36
 - [phonebank/15-rankings.jpg](phonebank/15-rankings.jpg)
 - [phonebank/16-abroad.jpg](phonebank/16-abroad.jpg)
 - not reached: M10-fund-manager: no fund manager card; 
+
+## money (testD_AppsMoneyAndMarket)
+
+- [money/01-app-bank.jpg](money/01-app-bank.jpg)
+- [money/02-app-bank-account.jpg](money/02-app-bank-account.jpg)
+- [money/03-app-bank-lower.jpg](money/03-app-bank-lower.jpg)
+- [money/04-app-bank-statements.jpg](money/04-app-bank-statements.jpg)
+- [money/05-app-stats.jpg](money/05-app-stats.jpg)
+- [money/06-app-stats-tab.jpg](money/06-app-stats-tab.jpg)
+- [money/07-app-stats-statements.jpg](money/07-app-stats-statements.jpg)
+- [money/08-app-insurance.jpg](money/08-app-insurance.jpg)
+- [money/09-app-market.jpg](money/09-app-market.jpg)
+- [money/10-app-market-invest.jpg](money/10-app-market-invest.jpg)
+- [money/11-app-market-exchange.jpg](money/11-app-market-exchange.jpg)
+- [money/12-app-luxury.jpg](money/12-app-luxury.jpg)
+- [money/13-app-luxury-showroom.jpg](money/13-app-luxury-showroom.jpg)
+- [money/14-app-luxury-vault.jpg](money/14-app-luxury-vault.jpg)
