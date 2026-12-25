@@ -54,6 +54,15 @@ public struct DayOwnLine: Equatable, Sendable, Identifiable {
     public var good: Bool
 }
 
+public struct DayReportRival: Equatable, Sendable, Identifiable {
+    public var id: String
+    public var name: String
+    public var owner: String
+    public var market: String
+    public var priceLevel: Int
+    public var placeID: String
+}
+
 public struct DayReport: Equatable, Sendable {
     public var week: Int
     public var day: Int
@@ -83,6 +92,7 @@ public struct DayReport: Equatable, Sendable {
     public var win: DayWin? = nil
     public var nextDay: NextDayPromise? = nil
     public var yours: [DayOwnLine] = []
+    public var rivals: [DayReportRival] = []
 
     public var costs: Double { max(0, sales - profit) }
     public var resultLines: [DayReportLine] { lines.filter(\.countsInResult) }
@@ -108,6 +118,7 @@ public extension GameEngine {
         report.recentProfits = kept.map { $0["p"].double }
         report.nextStep = dayNextStep()
         report.nextDay = nextDayPromise()
+        report.rivals = dayRivals()
         return report
     }
 
@@ -128,6 +139,18 @@ public extension GameEngine {
             out.append(DayOwnLine(id: "xp", text: left > 0 ? "+\(result.xp) XP. \(left) more for level \(info.level + 1)." : "+\(result.xp) XP.", good: true))
         }
         return out
+    }
+
+    func dayRivals() -> [DayReportRival] {
+        var seen: Set<String> = []
+        return state.companies.filter { $0.status == .open && $0.type != "club" }.flatMap { (co: Company) -> [DayReportRival] in
+            guard seen.insert(Competitors.key(co)).inserted else { return [] }
+            let market = tradeName(co) + " in " + cityName(co)
+            return Competitors.members(state, for: co).map { r in
+                DayReportRival(id: Competitors.key(co) + "|" + r.playerID + "|" + r.companyName, name: r.companyName, owner: r.ownerName,
+                               market: market, priceLevel: Competitors.priceLevel(r), placeID: r.placeID)
+            }
+        }
     }
 
     func dayReport(from before: GameEngine, fresh: [Message]) -> DayReport {

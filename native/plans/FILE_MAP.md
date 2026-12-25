@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 81 (tabs 6, phone apps 11, systems 61, screens 3).
 - Features with no files: 2.
-- Files read: app 997, engine 1044, tours 80, migrations 302, server functions 12, SQL tests 209.
+- Files read: app 997, engine 1044, tours 80, migrations 305, server functions 12, SQL tests 210.
 - Shared infrastructure files (design system, core, test kits; not a feature): 351.
 - Orphans (match no feature and no shared group): 0.
 
@@ -23,7 +23,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Store | tab | 49 | 0 | 11 | 8 |
 | Bank | phone app | 3 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
-| Invest (market) | phone app | 18 | 0 | 1 | 3 |
+| Invest (market) | phone app | 18 | 0 | 2 | 3 |
 | Luxury | phone app | 5 | 2 | 0 | 2 |
 | Marketplace | phone app | 33 | 33 | 37 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
@@ -57,7 +57,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Group chain (own farm, factory, shops supply each other; gaps and three ways to close them) | system | 0 | 1 | 0 | 0 |
 | Head office and directors (seats past 10 companies, own or rented office) | system | 0 | 2 | 0 | 0 |
 | Goals for the year | system | 0 | 1 | 0 | 0 |
-| Computer players | system | 0 | 22 | 18 | 0 |
+| Computer players | system | 0 | 22 | 20 | 0 |
 | Average price now (places, buildings, rents, businesses, card resale) | system | 1 | 1 | 2 | 0 |
 | Auctions (gold, cash) | system | 2 | 1 | 6 | 1 |
 | Report and block another player's text (exchange, map place, shopping centre and unit, pop-up, funding, rent and sale listing, warehouse, venture, player group, franchise offer, estate agent) | system | 1 | 0 | 3 | 0 |
@@ -182,7 +182,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Invest (market) (phone app)
 - Screens and app logic:
   - `A:Features/Market/`: DataAnalystCard, ExchangePrices, InvestFunds, InvestGroupStakes, MarketApp, MarketBandBar, MarketCompanies, MarketCompetitors, MarketData, MarketExchange, MarketExchangeLive, MarketInvest, MarketOrderTicket, MarketOverview, MarketParts, MarketStock, MarketTicker, PriceChart
-- Server migrations: 0047_market_competitors
+- Server migrations: 0047_market_competitors, 0555_rival_lists
 - Server SQL tests: market_competitors
 - Tours: FeatureToursFlows, ScreenShotsEmpty, FeatureToursMarket
 
@@ -474,8 +474,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:ComputerPlayers/`: BusinessPolicy, ComputerPlayerAction, ComputerPlayerHoldings, ComputerPlayerPlanner, ComputerPlayerProfile, ComputerPlayerRole, ComputerPlayerSeeder, CountryMarketView, DecisionGuard, EquipmentPolicy, LandlordPolicy, ListingMaintenance, PlanContext, PriceSetting, ProducerRecipe, RestockPolicy, SellerPolicy, StableHash, Temperament
   - `E:Simulation/`: ComputerPlayerExecutor, ComputerPlayerView, ComputerPlayerWorld
-- Server migrations: 0017_world_jobs_bots, 0071_company_offers_from_bots, 0072_bot_companies, 0074_bot_buyers_pay, 0076_admin_bots, 0078_bot_buyers, 0111_computer_player_data, 0112_computer_players, 0113_computer_player_week, 0114_computer_players_job, 0115_retire_server_bots, 0141_admin_computer_players, 0475_townsfolk, 0476_townsfolk_money, 0477_townsfolk_profiles, 0478_townsfolk_services, 0479_townsfolk_renting, 0480_townsfolk_bidding_and_hours
-- Server SQL tests: admin_computer_players, bots_retired, computer_players, townsfolk, townsfolk_bidding, townsfolk_money, townsfolk_profiles, townsfolk_renting, townsfolk_services
+- Server migrations: 0017_world_jobs_bots, 0071_company_offers_from_bots, 0072_bot_companies, 0074_bot_buyers_pay, 0076_admin_bots, 0078_bot_buyers, 0111_computer_player_data, 0112_computer_players, 0113_computer_player_week, 0114_computer_players_job, 0115_retire_server_bots, 0141_admin_computer_players, 0475_townsfolk, 0476_townsfolk_money, 0477_townsfolk_profiles, 0478_townsfolk_services, 0479_townsfolk_renting, 0480_townsfolk_bidding_and_hours, 0556_rivals_open_and_close, 0557_service_jobs_quiet_city
+- Server SQL tests: admin_computer_players, bots_retired, computer_players, rivals, townsfolk, townsfolk_bidding, townsfolk_money, townsfolk_profiles, townsfolk_renting, townsfolk_services
 
 ### Average price now (places, buildings, rents, businesses, card resale) (system)
 - Screens and app logic:
