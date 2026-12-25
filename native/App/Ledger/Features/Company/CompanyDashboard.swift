@@ -318,7 +318,7 @@ struct CompanyDashboard: View {
                     chartCard(chart, cur)
                 }
                 strip(s, cur)
-                urgent(s)
+                urgent(s, cur)
                 if let growth = s.growth { grow(growth) }
                 facts(s)
                 needs(s)
@@ -363,7 +363,7 @@ struct CompanyDashboard: View {
         .accessibilityIdentifier("company-month")
     }
 
-    @ViewBuilder private func urgent(_ s: CompanyDashboardSummary) -> some View {
+    @ViewBuilder private func urgent(_ s: CompanyDashboardSummary, _ cur: Currency) -> some View {
         if let offer = s.offer {
             CompanyAlertCard(text: offer.title, detail: offer.detail) {
                 HStack(spacing: MB.Space.s) {

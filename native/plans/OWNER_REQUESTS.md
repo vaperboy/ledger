@@ -108,6 +108,20 @@ On claude/w-p-staff-facts (not on main, engine tests run on Linux, app not compi
 - 51. "How they are doing" titled.
 - 52. One back control on that page.
 - 53. Indented "Profile" link gone.
+
+## 25 Dec: ways back, second round
+On claude/w-o-nav2 (app not compiled, tests not run on a Mac, in no build).
+- Item 1, tab tapped again on Map: every Map local page closes (head start, landmarks, garage, renovation, road). Test NavSecondRoundTests.
+- Item 2, company switcher: the new company page keeps the old page's in-company steps, so Back from Team or Sales goes to Manage. Test NavSecondRoundTests.
+- Item 3, VoiceOver escape: first the page's own step, then the shown page (path or local), then the path, then the previous tab. Test NavSecondRoundTests. Which handler VoiceOver reaches is not run.
+- Item 4, Production plan button: the building opens above the plan (Back returns to the plan) and the button says what it does again. Tests NavSecondRoundTests, NavigationMapBackTests (its old label assertion now checks the path).
+- Item 4, same shape on the plan's other buttons (factory, plot, project): the page behind the plan is no longer cut back to. Test NavSecondRoundTests.
+- Item 5, sign-in: the gate over the start menu is gone while the menu is up; over the game it has a close back to the menu. Playing still needs the sign-in (New game asks for it first). Tests LaunchRulesTests (run on Linux, pass), NavSecondRoundTests.
+- Item 6, Build a home from 'all homes': that list and the homes opened from it are pages of the tab; designs stay under Find land. Test NavSecondRoundTests.
+- Item 7, Homes for sale with Marketplace locked: 'Build a home' there already opens the designs as a page (first round's openHomesPage), now also never closes them; a bought listing closes before the house is pushed. Test NavSecondRoundTests.
+- Item 8, See all packs: the building look page, company rename and username change show Gold packs from their own page, so Back returns to the item. Test NavSecondRoundTests.
+- Same shapes found elsewhere and fixed: swipe in Off the books, a company section link from a page over the company, the franchise start form under its contract, a signed rental. List and what was left: docs/qa/WAY_BACK_CODE.md.
+
 ## 25 Dec: game-rule faults from the owner's screenshots
 3. "Closest" offered for hours: not offered.
 12. "Service, 0,1 a day": "about 1 a week".
@@ -1552,3 +1566,36 @@ Branch claude/w-q-firsthour (engine tests run on Linux, app not compiled, app an
 - 11 The price page of an item opens with its name, picture and figures; only the crowd curve comes after.
 - 12 A perk nobody gets yet says when it starts to matter and what each person costs.
 - 25 Dec 2026, claude/w-f-tutorial (not compiled on a Mac): the first company picks its place on the city map (own page, "Show as a list", back to founding with monthly cost and what is paid at signing; guests too). Fixed: choosing Buy at founding disabled "Take this place". Not done: a signed-in player's founding place is not claimed on the city server.
+## 25 Dec: the owner's screenshots of build 75, package company-pages
+On claude/w-o-company-pages (not on main, app not compiled, in no build). App tests: CompanyPagesBuild75Tests. Engine tests: SalesItemsTests.
+- 93: the signing page is gone; the papers are one "Papers" row on the setup list and one tap applies for all of them.
+- 94: licence rows apply straight from their price button, as in the approved picture.
+- 95: the chip says "Get" or the fee; "Fill in" and "Sign and send" are gone.
+- 96: "Answer expected" and "The authority" lines gone with the page.
+- 97: police certificate note rewritten for children and people in care.
+- 98: the sign popup circle uses the backdrop palette's well.
+- 99: no empty full-height signing page.
+- 100: the sign popup's two facts are one row stack with hairlines.
+- 158: the price page always shows the price, the people, the slider and the figures, also when a manager sets the price.
+- 159: the picture of what is sold is large at the top.
+- 160: "Use this price" shows only for a changed price (or in the set-price tutorial step).
+- 162: "Cost each" replaced by what is kept or lost on each sale after staff and rent.
+- 163: "Why it loses money" also shows when staff and rent make the loss, naming the biggest cost.
+- 164: one price; the breakdown link is "Where the money goes".
+- 165: picture, price, people, slider and figures fill the page.
+- 166: two quiet links in one row; chart, promotion and Stop selling sit under More.
+- 167: "Your manager ... sets this price. Move it to set it yourself." and no Change button.
+- 168: real service names for the service trades; default items in old saves are renamed.
+- 169: Back and swipe from Team or Sales return to Manage when nothing else opened them.
+- 170: the bar names the page (Team, Sales, Customers); the Team/Sales switch is gone.
+- 171: no empty chart before two weeks of history.
+- 172: the chart is labelled as weekly history.
+- 173: plain words for how known the name is; best seller only with two or more on sale.
+- 174: bought-in hours never "run out"; goods read "Name: 6 days left".
+- 175: bought-in hours are not in the Supplies list.
+- 176: tutoring items are one-to-one lesson, group class and exam course, with their pictures.
+- 177: "about 1 a week" under one a day; the word "Service" is dropped from the row.
+- 178: the company bar has back and the brush; Settings and Switch company are tiles in Manage.
+- 179: Team and Sales sit on the plain company ground.
+- 180: the add button uses the same slot and colour as the other rows.
+- From design-shared: a day offer's buttons are "Pay <cost>" and "No thanks". From phone-apps: "Shop / retail unit" is now "Shop".

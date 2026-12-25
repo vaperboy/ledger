@@ -6,7 +6,8 @@ import Simulation
 
 func itemAmount(_ v: Double, _ cur: Currency) -> String {
     let sym: String = cur.country.currencySymbol
-    let shown: String = NumberStyle.home.number(abs(v) / cur.rate, decimals: 2)
+    let size: Double = abs(v) / cur.rate
+    let shown: String = NumberStyle.home.number(size, decimals: size >= 10 ? 0 : 2)
     if shown == "0.00" && v != 0 { return "<" + MBMoneyFormat.placed("0.01", symbol: sym) }
     return MBMoneyFormat.placed(shown, symbol: sym)
 }
@@ -90,47 +91,62 @@ struct ItemPriceSheet: View {
     }
 
     private func content(_ pg: ItemPageData, _ cur: Currency) -> some View {
-        let setBy: String? = pg.item.priceSetter.isOwner || overriding ? nil : pg.item.priceSetter.label
+        let owner: Bool = pg.item.priceSetter.isOwner || overriding
+        let tutorial: Bool = store.tutorialStep == .setPrice
+        let shown: Double = draft * (1 - pg.item.discountPercent / 100)
+        let parts: PriceParts? = store.engine?.priceParts(companyID: companyID, price: shown, unitCost: pg.unitCost)
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            VStack(alignment: .leading, spacing: MB.Space.l) {
-                if let who = setBy {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(pg.item.priceSetter == .advisor ? "Your market advisor does not move prices" : "Set by \(who)").mbText(.caption, color: MB.inkSoft)
-                        Spacer(minLength: MB.Space.s)
-                        Button("Change") { MBHaptics.play(.tick); overriding = true }
-                            .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                            .accessibilityIdentifier("item-price-take-back")
-                    }
-                    managerRow("Price", itemAmount(pg.item.price, cur))
-                    managerRow("Market price", itemAmount(pg.item.marketPrice, cur))
-                    managerRow("Cost each", itemAmount(pg.unitCost, cur))
-                } else {
-                    priceHero(pg)
-                    priceControls(pg, cur)
-                    handBack()
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                if !owner {
+                    Text(Self.setterWords(pg.item.priceSetter))
+                        .mbText(.caption, color: MB.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("item-price-setter")
                 }
+                priceHero(pg)
+                priceControls(pg, cur)
+                handBack()
             }
-            .coachAnchor(.itemPrice, enabled: !(setBy == nil && store.tutorialStep == .setPrice))
-            pageLinks(cur, price: setBy == nil ? draft : pg.item.price)
-            moreSection(pg)
+            .coachAnchor(.itemPrice, enabled: !(owner && tutorial))
+            keepLine(parts, cur)
             lossBlock(pg, cur)
-            stopSelling(pg.item)
+            pageLinks()
+            moreSection(pg)
         }
         .mbConfirm($pending)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbSheetTitle(pg.item.name)
-        .mbSheetFooter(when: showsUsePrice(owner: setBy == nil, current: pg.item.price, cur: cur)) { footer(owner: setBy == nil, current: pg.item.price, cur: cur) }
+        .mbSheetFooter(when: showsUsePrice(owner: owner, current: pg.item.price, cur: cur)) { footer(owner: owner, current: pg.item.price, cur: cur) }
+    }
+
+    static func setterWords(_ setter: SalesItems.PriceSetter) -> String {
+        let who: String
+        switch setter {
+        case .owner: who = "You set"
+        case .advisor: return "Your market advisor does not move this price. Move it to set it yourself."
+        case .manager(let name): who = "Your manager " + (name.split(separator: " ").first.map(String.init) ?? name) + " sets"
+        }
+        return who + " this price. Move it to set it yourself."
     }
 
     @ViewBuilder private func priceHero(_ pg: ItemPageData) -> some View {
         if let co = store.engine?.state.company(companyID) {
-            ProductPicture(keys: ProductArt.keys(co, name: pg.item.name), name: pg.item.name, size: 96)
+            ProductPicture(keys: ProductArt.keys(co, name: pg.item.name), name: pg.item.name, size: 160)
                 .frame(maxWidth: .infinity)
         }
     }
 
-    private func managerRow(_ title: String, _ value: String) -> some View {
+    private func priceRow(_ title: String, _ value: String) -> some View {
         MBRow(title: title, leading: { EmptyView() }, trailing: { Text(value).mbText(.rowFigure, color: MB.ink) })
+    }
+
+    @ViewBuilder private func keepLine(_ parts: PriceParts?, _ cur: Currency) -> some View {
+        if let parts, parts.hasWeek {
+            Text((parts.keep < 0 ? "You lose " : "You keep ") + itemAmount(abs(parts.keep), cur) + (parts.keep < 0 ? " on" : " of") + " each sale after staff and rent")
+                .mbText(.bodyStrong, color: parts.keep < 0 ? MB.loss : MB.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("item-price-keep")
+        }
     }
 
     @ViewBuilder private func priceControls(_ pg: ItemPageData, _ cur: Currency) -> some View {
@@ -167,7 +183,7 @@ struct ItemPriceSheet: View {
             }
             PriceCrowdRow(crowd: PriceCrowd(unitsAtCheapest: curve.units(at: curve.lo), units: units, unitsIfDearer: dearerUnits(curve)))
             rivalRow(cur)
-            MBSlider(value: $draft, range: curve.lo...curve.hi, step: ItemPriceWords.step(market: curve.market, cur: cur),
+            MBSlider(value: Binding<Double>(get: { draft }, set: { (v: Double) in draft = v; overriding = true }), range: curve.lo...curve.hi, step: ItemPriceWords.step(market: curve.market, cur: cur),
                      marks: [MBSliderMark(value: curve.unitCost, label: "Cost"), MBSliderMark(value: curve.market, label: "Average here")]
                         + rivals.map { (r: PriceRival) -> MBSliderMark in MBSliderMark(value: r.price, label: "") },
                      label: "Price")
@@ -199,8 +215,7 @@ struct ItemPriceSheet: View {
                 ForEach(PriceTier.allCases, id: \.self) { (t: PriceTier) in quickChip(t, curve, cur) }
             }
         } else if curve != nil {
-            managerRow("Market price", itemAmount(pg.item.marketPrice, cur))
-            managerRow("Cost each", itemAmount(pg.unitCost, cur))
+            priceRow("Average here", itemAmount(pg.item.marketPrice, cur))
         } else {
             managerRow("Your price", itemAmount(pg.item.price, cur))
             managerRow("Market price", itemAmount(pg.item.marketPrice, cur))
@@ -225,6 +240,7 @@ struct ItemPriceSheet: View {
     private func quickChip(_ tier: PriceTier, _ curve: PriceCurve, _ cur: Currency) -> some View {
         let value: Double = roundedToCent(curve.market * tier.factor, cur, curve.lo, curve.hi)
         return MBChip(title: tier.title, isSelected: abs(value - draft) < 0.005 * cur.rate) {
+            overriding = true
             withAnimation(MBMotion.enter) { draft = value }
         }
         .accessibilityIdentifier("item-price-" + (tier == .fair ? "market" : tier.rawValue))
@@ -233,6 +249,7 @@ struct ItemPriceSheet: View {
     private func stepButton(_ icon: MBIcon, _ label: String, _ direction: Double, _ curve: PriceCurve, _ cur: Currency) -> some View {
         MBRoundButton(icon: icon, label: label, size: 36) {
             let step: Double = ItemPriceWords.step(market: curve.market, cur: cur)
+            overriding = true
             withAnimation(MBMotion.enter) { draft = roundedToCent(draft + direction * step, cur, curve.lo, curve.hi) }
         }
         .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
@@ -246,26 +263,22 @@ struct ItemPriceSheet: View {
         return span > 0 ? top + (dearTop - top) * min(1, (target - curve.hi) / span) : top
     }
 
-    private func pageLinks(_ cur: Currency, price: Double) -> some View {
-        VStack(spacing: 0) {
-            pageLink("What is in \(itemAmount(price, cur))", "item-price-parts", .parts)
-            MBHairline()
-            pageLink("All prices", "item-price-all", .menu)
+    private func pageLinks() -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: MB.Space.s) { links }
+            VStack(alignment: .leading, spacing: MB.Space.s) { links }
         }
     }
 
+    @ViewBuilder private var links: some View {
+        pageLink("Where the money goes", "item-price-parts", .parts)
+        pageLink("All prices", "item-price-all", .menu)
+    }
+
     private func pageLink(_ title: String, _ id: String, _ target: PriceSheetPage) -> some View {
-        Button { MBHaptics.play(.tick); sheetPage = target } label: {
-            HStack {
-                Text(title).mbText(.name)
-                Spacer(minLength: MB.Space.s)
-                MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
-            }
-            .frame(minHeight: MB.Space.touch)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(id)
+        Button(title) { MBHaptics.play(.tick); sheetPage = target }
+            .buttonStyle(MBSecondaryButtonStyle(size: .small))
+            .accessibilityIdentifier(id)
     }
 
     private func unitsFor(_ curve: PriceCurve) -> Double {
@@ -280,6 +293,7 @@ struct ItemPriceSheet: View {
 
     private func applyTyped(_ curve: PriceCurve, _ cur: Currency) {
         if let v = PriceInput.parse(typed, currency: cur, range: curve.lo...curve.hi)?.value {
+            overriding = true
             withAnimation(MBMotion.enter) { draft = v }
         }
         typing = false
@@ -422,7 +436,7 @@ struct ItemPriceSheet: View {
     }
 
     @ViewBuilder private func moreSection(_ pg: ItemPageData) -> some View {
-        if !discountOptions.isEmpty {
+        if !discountOptions.isEmpty || open {
             Button { MBHaptics.play(.tick); withAnimation(MBMotion.enter) { showMore.toggle() } } label: {
                 HStack {
                     Text("More").mbText(.name)
@@ -438,6 +452,7 @@ struct ItemPriceSheet: View {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     if let curve, curve.hi > curve.lo { PriceDemandCurve(curve: curve, price: draft).mbStagger(0) }
                     promotion(discountOptions, pg.item).mbStagger(1)
+                    stopSelling(pg.item).mbStagger(2)
                 }
             }
         }

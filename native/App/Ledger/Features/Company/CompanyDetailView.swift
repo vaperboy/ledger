@@ -93,6 +93,7 @@ struct CompanyDetailView: View {
     @Environment(\.mbBack) private var back
     @Environment(\.mbHidesBack) private var hidesBack
     @Environment(\.mbTrail) private var trail
+    @Environment(\.mbPhoneHome) private var phoneHome
     @Environment(\.dynamicTypeSize) private var type
 
     init(companyID: Int, initial: CompanyTab? = nil, part: String? = nil) {
@@ -170,8 +171,8 @@ struct CompanyDetailView: View {
         .onScrollGeometryChange(for: CGFloat.self) { (g: ScrollGeometry) -> CGFloat in g.contentOffset.y + g.contentInsets.top } action: { (_: CGFloat, y: CGFloat) in mark.offset = y }
         .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y + g.contentInsets.top > 4 } action: { (_: Bool, now: Bool) in scrolled = now }
         .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y + g.contentInsets.top > Self.titleDepth + air } action: { (_: Bool, now: Bool) in titleGone = now }
-        .safeAreaInset(edge: .top, spacing: 0) { topBar(co, e, palette, pageName: current == .team ? CompanyTab.team.rawValue : nil) }
-        .mbClearsTabBar { CompanyHeaderGround(face: look, dimmed: summary.header.lightsOff) }
+        .safeAreaInset(edge: .top, spacing: 0) { topBar(co, palette, current: current, pageName: pageName(current, summary)) }
+        .mbClearsTabBar { ground(current, look, palette, dimmed: summary.header.lightsOff) }
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .swipeBackEnabled(canStep: { returnSegment != nil }, step: { stepBack() })
@@ -184,6 +185,22 @@ struct CompanyDetailView: View {
         .mbPhoneStyle(palette.appLook)
         .onAppear { store.coveredCompanies.remove(companyID); applyPart(tabs); openSalesForGuide(tabs) }
         .onDisappear { store.coveredCompanies.insert(companyID) }
+    }
+
+    @ViewBuilder private func ground(_ current: CompanyTab, _ look: CompanyFace, _ palette: CompanyPalette, dimmed: Bool) -> some View {
+        if current == .team || current == .sales {
+            palette.appLook.ground.ignoresSafeArea()
+        } else {
+            CompanyHeaderGround(face: look, dimmed: dimmed)
+        }
+    }
+
+    private func pageName(_ current: CompanyTab, _ summary: CompanyPageSummary) -> String? {
+        switch current {
+        case .team: return CompanyTab.team.rawValue
+        case .sales: return title(salesPart == .work && !summary.hasProjects ? .sales : salesPart, summary)
+        case .dashboard, .manage, .results: return nil
+        }
     }
 
     private var staffShortage: String? {
@@ -208,7 +225,7 @@ struct CompanyDetailView: View {
             .padding(.top, MB.Space.l + air)
     }
 
-    private func topBar(_ co: Company, _ e: GameEngine, _ palette: CompanyPalette, pageName: String?) -> some View {
+    private func topBar(_ co: Company, _ palette: CompanyPalette, current: CompanyTab, pageName: String?) -> some View {
         HStack(spacing: MB.Space.s) {
             if !hidesBack {
                 PictureButton(icon: .back, label: "Back") { leave() }
@@ -217,11 +234,12 @@ struct CompanyDetailView: View {
             }
             if let pageName {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(pageName).mbText(.name, color: MB.ink).lineLimit(1).accessibilityAddTraits(.isHeader)
+                    Text(pageName).mbText(.name, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
                     Text(co.name).mbText(.caption, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("company-page-" + current.id)
             } else if titleGone {
                 Text(co.name)
                     .mbText(.name, color: MB.ink)
@@ -235,15 +253,7 @@ struct CompanyDetailView: View {
             }
             PictureButton(icon: .edit, label: "Change the company look") { store.push(.wardrobeBusiness(companyID)) }
                 .accessibilityIdentifier("company-customise")
-            if e.state.companies.count > 1 {
-                PictureButton(icon: .group, label: "Switch company") {
-                    peers = GroupPeers.make(store, e, companyID: companyID)
-                    switcherOpen = true
-                }
-            }
-            PictureButton(icon: .settings, label: "Company settings") { store.push(.companySettings(companyID)) }
-                .accessibilityIdentifier("company-settings")
-            MBAppTools(place: co.name)
+            if phoneHome != nil { MBAppTools(place: co.name) }
         }
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.xs)
@@ -257,7 +267,19 @@ struct CompanyDetailView: View {
         .animation(MBMotion.fade, value: titleGone)
     }
 
-    private var returnSegment: CompanyTab? { backSteps.canStepBack ? backSteps.stops.last?.tab : nil }
+    static func stepTarget(_ steps: CompanyBackSteps, current: CompanyTab, hasManage: Bool) -> CompanyStop? {
+        if let last = steps.stops.last { return last }
+        return (current == .team || current == .sales) && hasManage ? CompanyStop(tab: .manage) : nil
+    }
+
+    private var hasManage: Bool {
+        guard let e = store.engine, let co = e.state.company(companyID) else { return false }
+        return Self.tabs(co, e).contains(.manage)
+    }
+
+    private var returnSegment: CompanyTab? {
+        backSteps.canStepBack ? backSteps.stops.last?.tab : Self.stepTarget(backSteps, current: segment, hasManage: hasManage)?.tab
+    }
 
     private func leave() {
         if returnSegment != nil { stepBack() } else if let back { back() } else { dismiss() }
@@ -355,12 +377,10 @@ struct CompanyDetailView: View {
         case .dashboard:
             today(co, e)
         case .team:
-            partSwitch(.team, summary.tabs)
             CompanyTeam(engine: e, company: co)
         case .manage:
             manage(co, e)
         case .sales:
-            partSwitch(.sales, summary.tabs)
             salesContent(co, e, summary)
         case .results:
             BusinessResultsView(engine: e, company: co)
@@ -381,38 +401,14 @@ struct CompanyDetailView: View {
         if CompanySoftwareSection.applies(co, e) { CompanySoftwareRow(engine: e, company: co).id(co.id) }
     }
 
-    private func partSwitch(_ current: CompanyTab, _ tabs: [CompanyTab]) -> some View {
-        HStack(spacing: MB.Space.xs) {
-            Button { MBHaptics.play(.select); show(.manage) } label: {
-                MBIconView(.grid, size: MB.Icon.m, color: MB.ink)
-                    .frame(width: MB.Space.touch, height: MB.Space.touch)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(MBPressStyle())
-            .accessibilityLabel("Back to Manage")
-            .accessibilityIdentifier("company-part-back")
-            HStack(spacing: MB.Space.xs) {
-                ForEach([CompanyTab.team, .sales].filter { (t: CompanyTab) -> Bool in tabs.contains(t) }, id: \.self) { (t: CompanyTab) in
-                    CompanyPartButton(title: t.rawValue, isOn: t == current) { show(t) }
-                        .accessibilityIdentifier("company-tab-" + t.id)
-                }
-            }
-            .padding(MB.Space.xxs)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
-            .frame(maxWidth: 220)
-            Spacer(minLength: 0)
-        }
-    }
-
     @ViewBuilder private func manage(_ co: Company, _ e: GameEngine) -> some View {
         if Self.availableSections(co, e).contains(.operations) {
             runner(co, e)
             tiles(co, e)
         } else {
-            if Self.availableSections(co, e).contains(.staff) {
-                CompanyManageGrid(tiles: [ManageTile(id: "company-tab-team", icon: .team, title: "Team", state: "", warning: false, target: .team)],
-                                  open: { (t: ManageTile.Target) in open(t) })
-            }
+            let team: [ManageTile] = Self.availableSections(co, e).contains(.staff)
+                ? [ManageTile(id: "company-tab-team", icon: .team, title: "Team", state: "", warning: false, target: .team)] : []
+            CompanyManageGrid(tiles: team + ManageTile.housekeeping(companies: e.state.companies.count), open: { (t: ManageTile.Target) in open(t) })
             CompanyClub(engine: e, company: co)
         }
     }
@@ -450,7 +446,15 @@ struct CompanyDetailView: View {
         case .station(let st): openStation(st)
         case .growth: growthOpen = true
         case .services: store.push(.cityServices(.company(companyID)))
+        case .settings: store.push(.companySettings(companyID))
+        case .switchCompany: openSwitcher()
         }
+    }
+
+    private func openSwitcher() {
+        guard let e = store.engine else { return }
+        peers = GroupPeers.make(store, e, companyID: companyID)
+        switcherOpen = true
     }
 
     private func openStock() {
@@ -510,7 +514,7 @@ struct CompanyDetailView: View {
     }
 
     private func stepBack() {
-        guard let stop = backSteps.back() else { return }
+        guard let stop = backSteps.back() ?? Self.stepTarget(backSteps, current: segment, hasManage: hasManage) else { return }
         NavMeter.begin("section")
         salesPart = stop.part
         withAnimation(MBMotion.enter) { segment = stop.tab }

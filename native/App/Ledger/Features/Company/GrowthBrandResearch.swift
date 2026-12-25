@@ -358,6 +358,13 @@ enum BrandWords {
         return "Iconic"
     }
 
+    static func plain(score: Double) -> String {
+        if score < 10 { return "Nobody knows your name yet" }
+        if score < 25 { return "Few people know your name yet" }
+        if score < 55 { return "People nearby know your name" }
+        return "Your name is well known"
+    }
+
     static func level(value: Double, of most: Double) -> String {
         let share: Double = most > 0 ? value / most : 0
         if share < 0.25 { return "Weak" }

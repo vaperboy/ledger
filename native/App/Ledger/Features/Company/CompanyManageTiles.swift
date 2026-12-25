@@ -6,7 +6,7 @@ import Businesses
 
 struct ManageTile: Identifiable, Equatable, Sendable {
     enum Target: Equatable, Sendable {
-        case team, sales, stock, customers, work, marketing, growth, services
+        case team, sales, stock, customers, work, marketing, growth, services, settings, switchCompany
         case station(StationSummary)
     }
 
@@ -16,6 +16,12 @@ struct ManageTile: Identifiable, Equatable, Sendable {
     var state: String
     var warning: Bool
     var target: Target
+
+    static func housekeeping(companies: Int) -> [ManageTile] {
+        let settings = ManageTile(id: "company-settings", icon: .settings, title: "Settings", state: "Papers, name, look", warning: false, target: .settings)
+        guard companies > 1 else { return [settings] }
+        return [settings, ManageTile(id: "company-switch", icon: .group, title: "Switch company", state: "\(companies) companies", warning: false, target: .switchCompany)]
+    }
 }
 
 struct ManageTilesSummary: ScreenSummary {
@@ -41,7 +47,7 @@ struct ManageTilesSummary: ScreenSummary {
                 out.append(ManageTile(id: "manage-work", icon: .projects, title: CompanyDetailView.workTitle(co, e), state: "", warning: false, target: .work))
             }
         }
-        return ManageTilesSummary(tiles: out)
+        return ManageTilesSummary(tiles: out + ManageTile.housekeeping(companies: e.state.companies.count))
     }
 
     private static func team(_ e: GameEngine, _ co: Company, _ page: CompanyDashboardSummary) -> ManageTile {

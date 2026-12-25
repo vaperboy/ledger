@@ -61,7 +61,7 @@ struct PricePartsPage: View {
                 .accessibilityIdentifier("item-price-parts-back")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbSheetTitle("What is in \(itemAmount(price, cur))")
+        .mbSheetTitle("Where the money goes")
     }
 
     private func sourcing(_ s: ItemSource, _ local: Bool, _ parts: PriceParts?) -> some View {

@@ -527,7 +527,7 @@ final class ScreenShotsTests: FeatureTourCase {
             }
         }
         act {
-            _ = pressButton("item-price-done", wait: 1)
+            if !pressButton("item-price-done", wait: 1) { _ = tapBack() }
             pause(0.8)
         }
         screen("tutorial-hire") {
