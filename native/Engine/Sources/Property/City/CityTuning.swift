@@ -1,6 +1,16 @@
 import Foundation
 
 public struct CityTuning: Codable, Equatable, Sendable {
+    public struct LocalRules: Codable, Equatable, Sendable {
+        public var quietHour: Int
+        public var quietReach: Int
+        public var quietCategories: [String]
+        public var woodenStyles: [String]
+        public var calmColours: [String]
+        public var boldStyles: [String]
+        public var nightBlocks: Int
+    }
+
     public struct Rules: Codable, Equatable, Sendable {
         public var layoutVersion: Int
         public var lotsPerBlock: Int
@@ -169,6 +179,8 @@ public struct CityTuning: Codable, Equatable, Sendable {
     public var buildingCategories: [String: String]
     public var noisy: [String]
     public var extraRules: [ExtraRule]
+    public var noiseReach: [String: Int]
+    public var localRules: LocalRules
     public var inland: [String: [String]]
     public var geography: [String: Geography]
     public var plans: [String: String]

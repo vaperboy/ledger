@@ -59,9 +59,10 @@ public enum CityZones {
     }
 
     public static func noise(_ category: String, at place: CityPlace, country: String, city: String, tuning: CityTuning = .bundled) -> String? {
-        guard tuning.noisy.contains(category),
-              blockPlaces(place.area, block: place.block, country: country, city: city, tuning: tuning).contains(where: { $0.id != place.id && $0.kind == .house }) else { return nil }
-        return "\(label(category, tuning: tuning)): needs distance to homes, and a home is next door."
+        guard tuning.noisy.contains(category), !(category == "nightclub" && isNightlife(place, country: country, city: city, tuning: tuning)), let reach = tuning.noiseReach[category],
+              CityHomes.near(place, reach: reach, country: country, city: city, tuning: tuning) else { return nil }
+        let how = reach > 2 ? "closer than \(reach) plots" : "next door"
+        return "\(label(category, tuning: tuning)): needs distance to homes, and a home is \(how)."
     }
 
     public static func refusal(_ category: String, at place: CityPlace, country: String, city: String, tuning: CityTuning = .bundled) -> String? {
