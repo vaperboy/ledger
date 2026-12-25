@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 64 (tabs 5, phone apps 11, systems 47, screens 1).
 - Features with no files: 0.
-- Files read: app 843, engine 943, tours 77, migrations 190, server functions 12, SQL tests 105.
-- Shared infrastructure files (design system, core, test kits; not a feature): 332.
-- Orphans (match no feature and no shared group): 28.
+- Files read: app 847, engine 943, tours 77, migrations 190, server functions 12, SQL tests 105.
+- Shared infrastructure files (design system, core, test kits; not a feature): 333.
+- Orphans (match no feature and no shared group): 29.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -24,7 +24,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
 | Invest (market) | phone app | 18 | 0 | 1 | 3 |
 | Luxury | phone app | 5 | 2 | 0 | 2 |
-| Marketplace | phone app | 29 | 33 | 33 | 3 |
+| Marketplace | phone app | 32 | 33 | 33 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
 | Rankings | phone app | 14 | 0 | 4 | 0 |
 | Inbox | phone app | 16 | 0 | 1 | 3 |
@@ -159,7 +159,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: MarketPayments, MarketplaceBridge
   - `A:Core/Online/`: MarketplaceService, MockMarketplace, PlayerDealsService, PlayerMarketGateway, PlayerMarketService, SupabaseMarketplace
   - `A:Core/Online/Sim/`: FakeSupabase, NetSim, SimTokens
-  - `A:Features/Marketplace/`: MarketCards, MarketChrome, MarketFilterSheet, MarketItems, MarketListingPage, MarketMyListings, MarketShop, MarketThumbs, MarketplaceApp, MarketplaceMoves, MarketplacePlayers, MaterialsViews, TradeKit, TradeListingEditor, TradeMachinesSection, TradeSellPicker, TradeSummaries
+  - `A:Features/Marketplace/`: MarketCards, MarketChrome, MarketFilterSheet, MarketItems, MarketListingPage, MarketMyListings, MarketShop, MarketStripLoader, MarketStripPlaces, MarketStripReads, MarketThumbs, MarketplaceApp, MarketplaceMoves, MarketplacePlayers, MaterialsViews, TradeKit, TradeListingEditor, TradeMachinesSection, TradeSellPicker, TradeSummaries
   - `A:Features/Phone/`: BrandKit
 - Engine rules:
   - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketSearch, MarketState, ModelKey, MoneyMove, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice
@@ -352,11 +352,10 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Average price now (places, buildings, rents, businesses, card resale) (system)
 - Screens and app logic:
-  - `A:Core/Online/`: AveragesOnlineService
+  - `A:Features/Marketplace/`: MarketStrip
 - Engine rules:
   - `E:Simulation/`: CityMapReads
 - Server migrations: 0340_place_averages, 0341_property_company_look_averages
-- Server SQL tests: market_averages
 
 ### Auctions (gold, cash) (system)
 - Screens and app logic:
@@ -613,7 +612,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: GameStore, ScreenSummary, TabStack
   - `A:Core/Coach/`: CoachDirector, CoachScript
   - `A:Core/Diagnostics/`: EventProbe, MainThreadWatchdog, NavMeter
-  - `A:Core/Online/`: ActivePlayerCache, AppAttestClient, CityService, HomesOnlineService, MockOnlineService, OnlineActions, OnlineConfig, OnlineLink, OnlineLive, OnlineService, OnlineSession, OnlineWiring, PlayerBusinessMarketService, RealtimeSocket, ResilientTransport, SupabaseOnlineService, SupabasePlayerDealsService, SupabaseSocialTrade, SupabaseWire
+  - `A:Core/Online/`: ActivePlayerCache, AppAttestClient, AveragesOnlineService, CityService, HomesOnlineService, MockOnlineService, OnlineActions, OnlineConfig, OnlineLink, OnlineLive, OnlineService, OnlineSession, OnlineWiring, PlayerBusinessMarketService, RealtimeSocket, ResilientTransport, SupabaseOnlineService, SupabasePlayerDealsService, SupabaseSocialTrade, SupabaseWire
 - Server and tours: 0084_server_trust.sql, 0086_online_trust.sql, 0130_money_ledger.sql, 0135_server_derived_trust.sql, 0174_ledger_updates_known.sql, 0182_remove_notebook_feature_level.sql, 0189_wallet_amounts_are_game_money.sql, 0194_fines_fees_boards_game_money.sql
 
 ### Design system
@@ -665,8 +664,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 **Server migrations (17)**
 - `S:./`: 0207_city_zones_rules.sql, 0208_city_live.sql, 0300_together_base.sql, 0301_together_centres.sql, 0302_together_joint_building.sql, 0303_together_places.sql, 0305_together_gates.sql, 0306_together_funding.sql, 0307_together_owner_rounds.sql, 0308_together_backers.sql, 0310_late_game_rules.sql, 0311_helpful.sql, 0312_sponsorship.sql, 0313_landmarks.sql, 0314_hosted_events.sql, 0315_late_game_calls.sql, 0316_museum_visits.sql
 
-**Server SQL tests (3)**
-- `supabase/tests/./`: late_game.sql, shared_land.sql, together.sql
+**Server SQL tests (4)**
+- `supabase/tests/./`: late_game.sql, market_averages.sql, shared_land.sql, together.sql
 
 ## Duplicates and dead code
 

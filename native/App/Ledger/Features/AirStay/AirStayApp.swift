@@ -689,6 +689,10 @@ struct AirStayApp: View {
             MBFigureGrid(items: s.figures.map { (f: StayFigure) -> MBFigureItem in MBFigureItem(label: f.label, value: f.value, tint: MB.ink) })
                 .mbCard()
                 .mbStagger(2)
+            if !s.cityPlaceID.isEmpty {
+                PlaceMarketStrip(placeID: s.cityPlaceID, countryCode: s.countryCode, rent: !s.isSale, land: false,
+                                 yours: s.isSale ? nil : s.rentAsked, yoursWhat: "This rent", sales: true)
+            }
             VStack(spacing: MB.Space.xs) {
                 ForEach(s.lines) { (l: StayLine) in
                     MBRow(title: l.name) { MBMoney(amount: l.amount, currency: s.currency, role: .rowFigure, kind: .cost) }

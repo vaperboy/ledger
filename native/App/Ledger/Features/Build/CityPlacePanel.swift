@@ -127,6 +127,7 @@ struct CityPlaceScreen: View {
                     VStack(alignment: .leading, spacing: MB.Space.m) {
                         facts(place, currency: held.currency)
                         CityReasonList(reasons: store.cityWhy(read, placeID: placeID))
+                        marketStrips(place)
                         actions(place, held: held)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -145,6 +146,18 @@ struct CityPlaceScreen: View {
     @ViewBuilder private var lettingSheet: some View {
         if let ref = store.engine?.state.cityRecord(placeID: placeID)?.ref {
             TradeListingEditor(target: .place(ref), listed: { letting = false })
+        }
+    }
+
+    @ViewBuilder private func marketStrips(_ place: CityPlaceRead) -> some View {
+        let land: Bool = place.place.floorM2 == 0
+        if place.status != .mine {
+            let price: Double = place.holder?.askPrice.map { Double($0) } ?? Double(place.price)
+            PlaceMarketStrip(placeID: place.id, countryCode: countryCode, rent: false, land: land, yours: price,
+                             yoursWhat: land ? "This plot" : "This place", sales: true)
+            if place.status == .free && !land {
+                PlaceMarketStrip(placeID: place.id, countryCode: countryCode, rent: true, land: false, yours: Double(place.monthlyRent), yoursWhat: "This rent")
+            }
         }
     }
 

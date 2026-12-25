@@ -20,6 +20,8 @@ struct HomeSaleSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             if let sale {
+                ListingMarketStrip(listingID: listingID, noun: kind == "home" ? "home" : kind, yours: sale.bid ?? sale.asking,
+                                   yoursWhat: sale.bid == nil ? "Asking" : "Bid now")
                 if sale.selling { seller(sale) } else { buyer(sale) }
             }
             HomeNotice(text: problem)

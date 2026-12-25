@@ -238,6 +238,7 @@ struct CompanyOfferSummary: View {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Worth about \(store.amount(offer.value))").mbText(.cardTitle)
                 CompanyWorthRow(worth: offer.worth, currency: e.homeCurrency)
+                CompanyMarketStrip(tradeID: offer.tradeID, countryCode: offer.countryCode, value: offer.value, yours: offer.ask, yoursWhat: "Asking")
                 Text(offer.worth.debts > 0 ? "You take on debts of \(store.amount(offer.worth.debts))." : "No debts come with it.")
                     .mbText(.caption, color: offer.worth.debts > 0 ? MB.caution : MB.inkSoft)
                 Text(offer.bidCount == 0 ? "No bids yet." : Figures.counted(offer.bidCount, "bid", "bids")).mbText(.caption, color: MB.inkSoft)

@@ -1,5 +1,7 @@
 insert into public.player_market_rules (key, value, minimum, maximum) values
   ('average.days', 90, 7, 365),
+  ('average.days_land', 60, 7, 365),
+  ('average.days_lease', 30, 7, 365),
   ('average.floor', 0.7, 0.1, 1),
   ('average.ceiling', 1.5, 1, 10),
   ('demand.days', 30, 1, 365),
@@ -28,7 +30,9 @@ create table private.city_deals (
   tenure text not null check (tenure in ('own', 'lease')),
   buyer uuid references public.profiles (id) on delete set null,
   seller uuid references public.profiles (id) on delete set null,
-  mille int not null check (mille > 0)
+  mille int not null check (mille > 0),
+  place_id text,
+  amount bigint
 );
 create index city_deals_area on private.city_deals (country_code, city_id, area, at desc);
 create index city_deals_buyer on private.city_deals (buyer);
@@ -48,26 +52,49 @@ begin
   v := case when new.tenure = 'lease' then new.monthly_rent::numeric * 1000 / nullif(p.base_rent, 0)
             else new.paid::numeric * 1000 / nullif(p.base_price, 0) end;
   if v is null or v <= 0 then return new; end if;
-  insert into private.city_deals (country_code, city_id, area, kind, tenure, buyer, seller, mille)
-    values (p.country_code, p.city_id, p.area, p.kind, new.tenure, new.owner_id, before, greatest(1, least(100000, round(v)))::int);
+  insert into private.city_deals (country_code, city_id, area, kind, tenure, buyer, seller, mille, place_id, amount)
+    values (p.country_code, p.city_id, p.area, p.kind, new.tenure, new.owner_id, before, greatest(1, least(100000, round(v)))::int, p.id,
+      case when new.tenure = 'lease' then new.monthly_rent else new.paid end);
   return new;
 end $$;
 create trigger city_deal_note after insert or update of owner_id on public.city_holds for each row execute function private.city_deal_note();
 
-create function private.city_median(cc text, p_city text, p_area int, p_kind text, p_tenure text, out mille int, out pairs int)
-language sql stable security definer set search_path = '' as $$
-  with each_pair as (
-    select percentile_cont(0.5) within group (order by d.mille) as m
-      from private.city_deals d
-     where d.country_code = cc and d.city_id = p_city and d.area = p_area and d.kind = p_kind and d.tenure = p_tenure
-       and d.at > now() - make_interval(days => private.pm_num('average.days')::int)
-       and private.market_fair(d.seller, d.buyer)
-     group by private.market_party(d.buyer), private.market_party(d.seller)
+create function private.market_stats(v numeric[], b uuid[], s uuid[], t timestamptz[], p_days int, p_floor numeric default null, p_ceiling numeric default null)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  with fair as (
+    select x.v, x.b, x.s, x.t from unnest(v, b, s, t) as x(v, b, s, t)
+     where x.t > now() - make_interval(days => p_days) and x.v > 0 and private.market_fair(x.s, x.b)
+  ), pairs as (
+    select least(coalesce(p_ceiling, 'Infinity'), greatest(coalesce(p_floor, 0), percentile_cont(0.5) within group (order by f.v)::numeric)) as m, max(f.t) as at
+      from fair f group by private.market_party(f.b), private.market_party(f.s)
+  ), all_pairs as (
+    select count(*)::int as n, percentile_cont(0.5) within group (order by m) as price, min(m) as low, max(m) as high,
+           percentile_cont(0.25) within group (order by m) as q1, percentile_cont(0.75) within group (order by m) as q3
+      from pairs
+  ), lately as (
+    select count(*) filter (where at > now() - interval '30 days') as n_new, count(*) filter (where at <= now() - interval '30 days') as n_old,
+           percentile_cont(0.5) within group (order by m) filter (where at > now() - interval '30 days') as new,
+           percentile_cont(0.5) within group (order by m) filter (where at <= now() - interval '30 days') as old
+      from pairs
   )
-  select case when count(*) >= private.pm_num('reference.min_pairs') then
-           least(private.pm_num('average.ceiling') * 1000, greatest(private.pm_num('average.floor') * 1000, percentile_cont(0.5) within group (order by m)))::int end,
-         count(*)::int
-    from each_pair;
+  select jsonb_build_object('deals', a.n, 'days', p_days,
+      'price', case when a.n >= private.pm_num('reference.min_pairs') then round(a.price::numeric, 2) end,
+      'low', case when a.n >= private.pm_num('reference.min_pairs') then round(a.low, 2) end,
+      'high', case when a.n >= private.pm_num('reference.min_pairs') then round(a.high, 2) end,
+      'bandLow', case when a.n >= private.pm_num('reference.min_pairs') then round(a.q1::numeric, 2) end,
+      'bandHigh', case when a.n >= private.pm_num('reference.min_pairs') then round(a.q3::numeric, 2) end,
+      'change', case when l.n_new >= private.pm_num('reference.min_pairs') and l.n_old >= private.pm_num('reference.min_pairs') then round(((l.new / l.old - 1) * 100)::numeric) end)
+    from all_pairs a, lately l;
+$$;
+
+create function private.city_stats(cc text, p_city text, p_area int, p_kind text, p_tenure text, p_size_from bigint, p_days int) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select private.market_stats(array_agg(d.mille::numeric), array_agg(d.buyer), array_agg(d.seller), array_agg(d.at), p_days,
+      private.pm_num('average.floor') * 1000, private.pm_num('average.ceiling') * 1000)
+    from private.city_deals d left join public.city_places p on p.id = d.place_id
+   where d.country_code = cc and d.kind = p_kind and d.tenure = p_tenure
+     and (p_city is null or (d.city_id = p_city and d.area = p_area))
+     and (p_size_from is null or (p.land_m2 >= p_size_from and p.land_m2 < p_size_from + 100));
 $$;
 
 create function private.demand_mille(takers int, sellers int) returns int language sql stable security definer set search_path = '' as $$
@@ -84,27 +111,48 @@ create function private.city_demand_mille(cc text, p_city text, p_area int) retu
       where p.country_code = cc and p.city_id = p_city and p.area = p_area and h.ask_price is not null and not private.is_computer(h.owner_id)));
 $$;
 
-create function public.place_averages(p_country text, p_city text) returns jsonb language plpgsql stable security definer set search_path = '' as $$
-declare uid uuid := private.require_player();
+create function public.place_market(p_place text, p_tenure text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); p public.city_places; town text; days int; size_from bigint; got jsonb; scope text := 'area'; base bigint; asking numeric; demand int;
 begin
-  if not exists (select 1 from public.city_cities where country_code = p_country and city_id = p_city) then raise exception 'invalid_city' using errcode = 'P0001'; end if;
-  return coalesce((select jsonb_agg(jsonb_build_object('area', k.area, 'kind', k.kind,
-      'sale', s.mille, 'deals', s.pairs, 'rent', r.mille, 'lets', r.pairs, 'asking', a.mille, 'forSale', a.n,
-      'demand', private.city_demand_mille(p_country, p_city, k.area)) order by k.area, k.kind)
-    from (select distinct p.area, p.kind from public.city_places p where p.country_code = p_country and p.city_id = p_city) k
-    cross join lateral private.city_median(p_country, p_city, k.area, k.kind, 'own') s
-    cross join lateral private.city_median(p_country, p_city, k.area, k.kind, 'lease') r
-    cross join lateral (select count(*)::int as n,
-        least(private.pm_num('average.ceiling') * 1000, greatest(private.pm_num('average.floor') * 1000,
-          percentile_cont(0.5) within group (order by h.ask_price::numeric * 1000 / nullif(p.base_price, 0))))::int as mille
-      from (select distinct on (private.market_party(x.owner_id)) x.* from public.city_holds x join public.city_places q on q.id = x.place_id
-             where q.country_code = p_country and q.city_id = p_city and q.area = k.area and q.kind = k.kind and x.ask_price is not null
-             order by private.market_party(x.owner_id), x.place_id) h
-      join public.city_places p on p.id = h.place_id) a
-   ), '[]'::jsonb);
+  if p_tenure is null or p_tenure not in ('own', 'lease') then raise exception 'invalid_request' using errcode = 'P0001'; end if;
+  if not exists (select 1 from public.city_places where id = p_place) then perform private.city_lock_place(p_place); end if;
+  select * into p from public.city_places where id = p_place;
+  perform private.city_require_open(p.country_code, p.city_id);
+  select name into town from public.city_cities where country_code = p.country_code and city_id = p.city_id;
+  days := private.pm_num(case when p_tenure = 'lease' then 'average.days_lease' when p.floor_m2 = 0 then 'average.days_land' else 'average.days' end)::int;
+  if p.floor_m2 = 0 then size_from := p.land_m2 / 100 * 100; end if;
+  got := private.city_stats(p.country_code, p.city_id, p.area, p.kind, p_tenure, size_from, days);
+  if got ->> 'price' is null then
+    scope := 'country';
+    got := private.city_stats(p.country_code, null, null, p.kind, p_tenure, size_from, days);
+    if got ->> 'price' is null and size_from is not null then
+      size_from := null;
+      got := private.city_stats(p.country_code, null, null, p.kind, p_tenure, null, days);
+    end if;
+  end if;
+  if got ->> 'price' is null then scope := 'none'; end if;
+  base := case when p_tenure = 'lease' then p.base_rent else p.base_price end;
+  demand := private.city_demand_mille(p.country_code, p.city_id, p.area);
+  if p_tenure = 'own' then
+    select percentile_cont(0.5) within group (order by x.m) into asking from (
+      select distinct on (private.market_party(h.owner_id)) least(private.pm_num('average.ceiling') * 1000, greatest(private.pm_num('average.floor') * 1000, h.ask_price::numeric * 1000 / nullif(q.base_price, 0))) as m
+        from public.city_holds h join public.city_places q on q.id = h.place_id
+       where q.country_code = p.country_code and q.city_id = p.city_id and q.area = p.area and q.kind = p.kind and h.ask_price is not null
+       order by private.market_party(h.owner_id), h.place_id) x;
+  end if;
+  return got || jsonb_build_object('base', base, 'mille', demand, 'scope', scope, 'kind', p.kind, 'city', town, 'country', p.country_code,
+    'area', private.city_zone_name(p.country_code, p.city_id, p.area), 'sizeFrom', size_from, 'asking', round(asking),
+    'sales', coalesce((select jsonb_agg(jsonb_build_object('address', y.address, 'size', y.size, 'price', y.amount,
+        'daysAgo', greatest(0, floor(extract(epoch from now() - y.at) / 86400))) order by y.at desc) from (
+      select * from (
+        select distinct on (private.market_party(d.buyer), private.market_party(d.seller)) q.address, case when q.floor_m2 = 0 then q.land_m2 else q.floor_m2 end as size, d.amount, d.at
+          from private.city_deals d join public.city_places q on q.id = d.place_id
+         where d.country_code = p.country_code and d.city_id = p.city_id and d.area = p.area and d.tenure = p_tenure and d.kind = p.kind and d.amount > 0
+           and d.at > now() - make_interval(days => days) and private.market_fair(d.seller, d.buyer)
+         order by private.market_party(d.buyer), private.market_party(d.seller), d.at desc) z order by z.at desc limit 3) y), '[]'::jsonb));
 end $$;
-revoke all on function public.place_averages(text, text) from public, anon;
-grant execute on function public.place_averages(text, text) to authenticated;
+revoke all on function public.place_market(text, text) from public, anon;
+grant execute on function public.place_market(text, text) to authenticated;
 
 do $$
 declare def text; a text;
@@ -128,7 +176,8 @@ end $$;
 do $$
 declare f text;
 begin
-  foreach f in array array['market_party(uuid)', 'market_fair(uuid, uuid)', 'city_deal_note()', 'city_median(text, text, int, text, text)', 'demand_mille(int, int)', 'city_demand_mille(text, text, int)'] loop
+  foreach f in array array['market_party(uuid)', 'market_fair(uuid, uuid)', 'city_deal_note()', 'market_stats(numeric[], uuid[], uuid[], timestamptz[], int, numeric, numeric)',
+    'city_stats(text, text, int, text, text, bigint, int)', 'demand_mille(int, int)', 'city_demand_mille(text, text, int)'] loop
     execute format('revoke all on function private.%s from public, anon, authenticated', f);
   end loop;
 end $$;

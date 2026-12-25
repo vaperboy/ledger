@@ -1,89 +1,72 @@
 import Foundation
-import Property
-import Simulation
 
-struct PlaceAverageRow: Decodable, Equatable, Sendable {
-    var area: Int
-    var kind: String
-    var sale: Int?
-    var deals: Int
-    var rent: Int?
-    var lets: Int
-    var asking: Int?
-    var forSale: Int
-    var demand: Int
-
-    func sale(of place: CityPlaceRead) -> AveragePriceRead {
-        read(basePrice: Double(place.place.basePrice), mille: sale, asking: asking)
-    }
-
-    func rent(of place: CityPlaceRead) -> AveragePriceRead {
-        read(basePrice: Double(place.place.baseRent), mille: rent, asking: nil)
-    }
-
-    private func read(basePrice: Double, mille: Int?, asking: Int?) -> AveragePriceRead {
-        AveragePriceRead(price: basePrice * Double(mille ?? demand) / 1000, estimated: mille == nil,
-                         asking: asking.map { (m: Int) -> Double in basePrice * Double(m) / 1000 })
-    }
+struct MarketSaleRow: Decodable, Equatable, Sendable {
+    var address: String
+    var size: Double
+    var price: Double
+    var daysAgo: Int
 }
 
-struct RatioAverage: Decodable, Equatable, Sendable {
+struct MarketStats: Decodable, Equatable, Sendable {
+    var deals: Int
+    var days: Int
     var price: Double?
-    var estimate: Double?
+    var low: Double?
+    var high: Double?
+    var bandLow: Double?
+    var bandHigh: Double?
+    var change: Double?
+    var scope: String?
+    var mille: Double?
+    var base: Double?
+    var value: Double?
+    var kind: String?
+    var city: String?
+    var area: String?
+    var country: String?
+    var sizeFrom: Double?
     var asking: Double?
-    var deals: Int
-
-    func read(value: Double) -> AveragePriceRead {
-        AveragePriceRead(price: value * (price ?? estimate ?? 1000) / 1000, estimated: price == nil,
-                         asking: asking.map { (m: Double) -> Double in value * m / 1000 })
-    }
+    var sales: [MarketSaleRow]?
 }
 
-struct AmountAverage: Decodable, Equatable, Sendable {
-    var price: Double?
-    var estimate: Double?
-    var asking: Double?
-    var deals: Int
-
-    var read: AveragePriceRead? {
-        (price ?? estimate ?? asking).map { (amount: Double) -> AveragePriceRead in
-            AveragePriceRead(price: amount, estimated: price == nil, asking: asking)
-        }
-    }
-}
-
-enum PropertyAverageKind: String, Sendable {
-    case plot, buildingForSale, buildingForRent, company
+enum PropertyMarketKind: String, Sendable {
+    case plot, buildingForSale, buildingForRent
 }
 
 protocol AveragesOnlineService: Sendable {
-    func placeAverages(country: String, city: String) async throws -> [PlaceAverageRow]
-    func marketAverage(_ kind: PropertyAverageKind, subject: String) async throws -> RatioAverage
-    func listingAverage(_ listingID: String) async throws -> AmountAverage?
-    func lookAverage(_ defID: String) async throws -> AmountAverage
+    func placeMarket(placeID: String, rent: Bool) async throws -> MarketStats
+    func companyPrice(trade: String, country: String) async throws -> MarketStats
+    func propertyMarket(_ kind: PropertyMarketKind, country: String) async throws -> MarketStats
+    func listingMarket(_ listingID: String) async throws -> MarketStats?
+    func auctionMarket(_ defID: String) async throws -> MarketStats
 }
 
 extension SupabaseOnlineService {
-    func placeAverages(country: String, city: String) async throws -> [PlaceAverageRow] {
-        try decode([PlaceAverageRow].self, try await rpcData("place_averages", ["p_country": country, "p_city": city], read: true))
+    func placeMarket(placeID: String, rent: Bool) async throws -> MarketStats {
+        try decode(MarketStats.self, try await rpcData("place_market", ["p_place": placeID, "p_tenure": rent ? "lease" : "own"], read: true))
     }
 
-    func marketAverage(_ kind: PropertyAverageKind, subject: String) async throws -> RatioAverage {
-        try decode(RatioAverage.self, try await rpcData("market_average", ["p_kind": kind.rawValue, "p_subject": subject], read: true))
+    func companyPrice(trade: String, country: String) async throws -> MarketStats {
+        try decode(MarketStats.self, try await rpcData("company_price", ["p_trade": trade, "p_country": country], read: true))
     }
 
-    func listingAverage(_ listingID: String) async throws -> AmountAverage? {
-        try decode(AmountAverage?.self, try await rpcData("listing_average", ["p_listing": listingID], read: true))
+    func propertyMarket(_ kind: PropertyMarketKind, country: String) async throws -> MarketStats {
+        try decode(MarketStats.self, try await rpcData("property_market", ["p_kind": kind.rawValue, "p_country": country], read: true))
     }
 
-    func lookAverage(_ defID: String) async throws -> AmountAverage {
-        try decode(AmountAverage.self, try await rpcData("look_average", ["p_def": defID], read: true))
+    func listingMarket(_ listingID: String) async throws -> MarketStats? {
+        try decode(MarketStats?.self, try await rpcData("listing_market", ["p_listing": listingID], read: true))
+    }
+
+    func auctionMarket(_ defID: String) async throws -> MarketStats {
+        try decode(MarketStats.self, try await rpcData("auction_market", ["p_def": defID], read: true))
     }
 }
 
 extension AveragesOnlineService {
-    func placeAverages(country: String, city: String) async throws -> [PlaceAverageRow] { [] }
-    func marketAverage(_ kind: PropertyAverageKind, subject: String) async throws -> RatioAverage { throw OnlineError.offline }
-    func listingAverage(_ listingID: String) async throws -> AmountAverage? { nil }
-    func lookAverage(_ defID: String) async throws -> AmountAverage { throw OnlineError.offline }
+    func placeMarket(placeID: String, rent: Bool) async throws -> MarketStats { throw OnlineError.offline }
+    func companyPrice(trade: String, country: String) async throws -> MarketStats { throw OnlineError.offline }
+    func propertyMarket(_ kind: PropertyMarketKind, country: String) async throws -> MarketStats { throw OnlineError.offline }
+    func listingMarket(_ listingID: String) async throws -> MarketStats? { nil }
+    func auctionMarket(_ defID: String) async throws -> MarketStats { throw OnlineError.offline }
 }

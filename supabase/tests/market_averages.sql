@@ -29,7 +29,7 @@ do $$
 declare
   ann uuid := pg_temp.mk('Ann'); ben uuid := pg_temp.mk('Ben'); cat uuid := pg_temp.mk('Cat'); dan uuid := pg_temp.mk('Dan'); eve uuid := pg_temp.mk('Eve');
   twin uuid := pg_temp.mk('Twin A', 'same'); twin2 uuid := pg_temp.mk('Twin B', 'same');
-  r jsonb; p text; kd text; base bigint; charged bigint; i int; piece record; a jsonb; lid uuid; oid uuid; trade_key text;
+  r jsonb; p text; kd text; where_p text; base bigint; charged bigint; i int; piece record; a jsonb; lid uuid; oid uuid; trade_key text;
 begin
   perform pg_temp.as_user(ann);
   perform public.city_browse('NO', 'oslo');
@@ -41,20 +41,24 @@ begin
   select kind into kd from public.city_places where id = p;
 
   for i in 1 .. 20 loop
-    insert into private.city_deals (country_code, city_id, area, kind, tenure, buyer, seller, mille) values ('NO', 'oslo', 2, kd, 'own', twin, twin2, 1500);
-    insert into private.city_deals (country_code, city_id, area, kind, tenure, buyer, seller, mille) values ('NO', 'oslo', 2, kd, 'own', twin2, twin, 1500);
-    insert into private.city_deals (country_code, city_id, area, kind, tenure, buyer, seller, mille) values ('NO', 'oslo', 2, kd, 'own', ann, ben, 1500);
+    insert into private.city_deals (country_code, city_id, area, kind, tenure, buyer, seller, mille, place_id, amount) values ('NO', 'oslo', 2, kd, 'own', twin, twin2, 1500, p, 5);
+    insert into private.city_deals (country_code, city_id, area, kind, tenure, buyer, seller, mille, place_id, amount) values ('NO', 'oslo', 2, kd, 'own', twin2, twin, 1500, p, 5);
+    insert into private.city_deals (country_code, city_id, area, kind, tenure, buyer, seller, mille, place_id, amount) values ('NO', 'oslo', 2, kd, 'own', ann, ben, 1500, p, 5);
   end loop;
-  r := pg_temp.row(public.place_averages('NO', 'oslo'), 2, kd);
-  if r ->> 'sale' is not null or (r ->> 'deals')::int <> 1 then raise exception 'wash trades made an average %', r; end if;
+  r := public.place_market(p, 'own');
+  if r ->> 'price' is not null or r ->> 'scope' <> 'none' or (r ->> 'deals')::int > 1 or jsonb_array_length(r -> 'sales') <> 1 then raise exception 'wash trades made an average %', r; end if;
 
-  insert into private.city_deals (country_code, city_id, area, kind, tenure, buyer, seller, mille) values
-    ('NO', 'oslo', 2, kd, 'own', cat, dan, 1100), ('NO', 'oslo', 2, kd, 'own', eve, dan, 1200), ('NO', 'oslo', 2, kd, 'own', dan, ann, 900);
-  r := pg_temp.row(public.place_averages('NO', 'oslo'), 2, kd);
-  if (r ->> 'sale')::int <> 1150 or (r ->> 'deals')::int <> 4 then raise exception 'median wrong %', r; end if;
+  insert into private.city_deals (country_code, city_id, area, kind, tenure, buyer, seller, mille, place_id, amount) values
+    ('NO', 'oslo', 2, kd, 'own', cat, dan, 1100, p, 1100), ('NO', 'oslo', 2, kd, 'own', eve, dan, 1200, p, 1200), ('NO', 'oslo', 2, kd, 'own', dan, ann, 900, p, 900);
+  r := public.place_market(p, 'own');
+  if (r ->> 'price')::numeric <> 1150 or (r ->> 'deals')::int <> 4 or r ->> 'scope' <> 'area' or (r ->> 'low')::numeric <> 900 or (r ->> 'high')::numeric <> 1500
+     or jsonb_array_length(r -> 'sales') <> 3 then raise exception 'median wrong %', r; end if;
   update private.city_deals set mille = 9000 where seller is not null;
-  r := pg_temp.row(public.place_averages('NO', 'oslo'), 2, kd);
-  if (r ->> 'sale')::int <> 1500 then raise exception 'ceiling ignored %', r; end if;
+  r := public.place_market(p, 'own');
+  if (r ->> 'price')::numeric <> 1500 then raise exception 'ceiling ignored %', r; end if;
+  update private.city_deals set area = 3, place_id = null;
+  r := public.place_market(p, 'own');
+  if r ->> 'scope' <> 'country' or r ->> 'price' is null then raise exception 'did not widen to the country %', r; end if;
   delete from private.city_deals;
 
   if private.demand_mille(0, 0) <> 1000 or private.demand_mille(2, 2) <> 1000 or private.demand_mille(7, 2) <> 1100 or private.demand_mille(500, 0) <> 1300
@@ -80,19 +84,20 @@ begin
   delete from private.city_deals;
   perform pg_temp.as_user(ann);
   insert into private.company_deals (trade, country_code, buyer, seller, mille) values ('bakery', 'NO', twin, twin2, 1500), ('bakery', 'NO', twin2, twin, 1500), ('bakery', 'NO', ann, ben, 1500);
-  a := public.market_average('company', 'bakery');
-  if a ->> 'price' is not null or (a ->> 'deals')::int <> 1 then raise exception 'company wash %', a; end if;
+  a := public.company_price('bakery', 'NO');
+  if a ->> 'price' is not null or (a ->> 'deals')::int <> 1 or a ->> 'scope' <> 'none' then raise exception 'company wash %', a; end if;
   insert into private.company_deals (trade, country_code, buyer, seller, mille) values ('bakery', 'NO', cat, dan, 800), ('bakery', 'NO', eve, dan, 900);
-  a := public.market_average('company', 'bakery');
-  if (a ->> 'price')::int <> 900 or (a ->> 'deals')::int <> 3 then raise exception 'company median %', a; end if;
+  a := public.company_price('bakery', 'NO');
+  if (a ->> 'price')::numeric <> 900 or (a ->> 'deals')::int <> 3 or a ->> 'scope' <> 'country' then raise exception 'company median %', a; end if;
+  if public.company_price('bakery', 'SE') ->> 'scope' <> 'all' then raise exception 'company not widened'; end if;
 
   insert into public.company_listings (owner_id, company_key, company_name, trade, country, currency, value, ask, snapshot, expires_at)
     values (ben, 'own.1', 'Bake', 'cafe', 'NO', 'NOK', 1000, 1200, '{}', now() + interval '5 days') returning id into lid;
   insert into public.company_offers (listing_id, buyer_id, price) values (lid, cat, 1100) returning id into oid;
   update public.company_offers set status = 'accepted' where id = oid;
   if not exists (select 1 from private.company_deals where trade = 'cafe' and mille = 1100 and buyer = cat and seller = ben) then raise exception 'company sale not recorded'; end if;
-  a := public.market_average('company', 'cafe');
-  if (a ->> 'asking')::int <> 1200 then raise exception 'company asking %', a; end if;
+  a := public.company_price('cafe', 'NO');
+  if (a ->> 'asking')::numeric <> 1200 then raise exception 'company asking %', a; end if;
 
   for i in 1 .. 4 loop
     perform pg_temp.as_user(case i when 1 then ann when 2 then ben when 3 then cat else dan end);
@@ -106,17 +111,17 @@ begin
     end if;
   end loop;
   perform pg_temp.as_user(ann);
-  a := public.market_average('plot', 'NO');
-  if (a ->> 'deals')::int <> 3 or (a ->> 'price')::int <> 1200 or (a ->> 'asking')::int <> 1400 then raise exception 'plot average %', a; end if;
-  a := public.listing_average((r ->> 'id')::uuid);
+  a := public.property_market('plot', 'NO');
+  if (a ->> 'deals')::int <> 3 or (a ->> 'price')::numeric <> 1200 or (a ->> 'asking')::numeric <> 1400 then raise exception 'plot average %', a; end if;
+  a := public.listing_market((r ->> 'id')::uuid);
   if (a ->> 'price')::numeric <> 1200 then raise exception 'listing average %', a; end if;
 
   insert into public.auctions (def_id, serial, seller_id, start_price, ends_at, duration_hours, status, sold_for, winner_id, currency)
     select 'abacus', n, s, 10, now() - interval '1 day', 24, 'sold', price, w, private.wallet_currency(ann)
-      from (values (1, twin, twin2, 100000), (2, twin2, twin, 100000), (3, ann, ben, 500), (4, cat, dan, 300)) v(n, s, w, price);
-  a := public.look_average('abacus');
-  if (a ->> 'deals')::int <> 2 or (a ->> 'price')::numeric <> 400 then raise exception 'look average %', a; end if;
+      from (values (1, twin, twin2, 100000), (2, twin2, twin, 100000), (3, ann, ben, 500), (4, cat, dan, 300), (5, eve, dan, 400)) v(n, s, w, price);
+  a := public.auction_market('abacus');
+  if (a ->> 'deals')::int <> 3 or (a ->> 'price')::numeric <> 400 then raise exception 'auction average %', a; end if;
 
   if has_function_privilege('authenticated', 'private.city_demand_mille(text, text, int)', 'execute') then raise exception 'private function exposed'; end if;
-  if has_function_privilege('anon', 'public.place_averages(text, text)', 'execute') then raise exception 'anon can read'; end if;
+  if has_function_privilege('anon', 'public.place_market(text, text)', 'execute') then raise exception 'anon can read'; end if;
 end $$;
