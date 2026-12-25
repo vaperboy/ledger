@@ -407,3 +407,7 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testTheWardrobeHoldsTheChosenCompanyAndTabs`: D115 rebuild. Now testTheWardrobeAsksForThePageThatHoldsTheThing.
 - `native/App/Ledger/Design/Events/MBMomentObject.swift`: owner, 25 Dec 2026 (D118, sheet "home-day-turn" approved as drawn: big moments are full pages; D114 "old unused code needs to be deleted"). The flying object of the old moment card has no place on the full page (Design/Events/MBMoment.swift).
 - 25 Dec 2026, owner (D111): the product "Magnate Pro, yearly" (com.ledger.pro.yearly, 39.99) is removed; Pro once becomes Plus for life. The full-screen Pro offer after the first profitable month is replaced by the starter pack offer. The lock on the three Stats charts is removed (they are free).
+- `HomesForSalePage` and the route `.homesForSale`: owner, D122 and D123 (one page, one way in). Marketplace > Homes is the page; the Marketplace is open from level 1.
+- The "Places" kind in the Marketplace: D122. Buildings and plots from private sellers are under Homes.
+- The "Rent it out", "Sell it", "Dress it" and "Everything about this place" rows of a plot's More page: D122. The first page carries the three; the records are on More itself.
+- `BuildWayRow`, `PlotFigures`: D114, nothing used them.

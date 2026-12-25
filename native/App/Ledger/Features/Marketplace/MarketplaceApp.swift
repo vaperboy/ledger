@@ -477,7 +477,11 @@ struct MarketplaceApp: View {
             activeFilters
             if category != .homes && category != .looks { dealShelf(shelves) }
             if category == .homes {
-                MarketHomesSection(country: browsedCountry, query: query, chooseCountry: { open(.trade(.country)) }, open: openHomes)
+                MarketHomesSection(country: browsedCountry, query: query, sort: sort, chooseCountry: { open(.trade(.country)) }, open: openHomes)
+                if !shelves.rest.isEmpty {
+                    MarketSectionTitle(title: "Buildings and plots from private sellers")
+                    grid(shelves.rest)
+                }
             } else if category == .looks {
                 LookBrowse(query: query, sort: sort)
             } else if category == .materials {
@@ -507,11 +511,25 @@ struct MarketplaceApp: View {
     }
 
     @ViewBuilder private func listingShelf(_ shelves: MarketShelves) -> some View {
-        if shelves.shown == 0 {
+        let homes: [HomeCard] = foundHomes
+        if shelves.shown == 0 && homes.isEmpty {
             emptyState(totalCount: shelves.total)
         } else if !shelves.rest.isEmpty {
             grid(shelves.rest)
         }
+        if !homes.isEmpty {
+            MarketSectionTitle(title: "Homes for sale")
+            ForEach(homes) { (card: HomeCard) in
+                HomeCardRow(card: card) { openHomes(.offer(card.id)) }
+            }
+        }
+    }
+
+    private var foundHomes: [HomeCard] {
+        guard category == nil, focus == nil, !dealsOnly, !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
+        let land: String = browsedCountry
+        let offers: [HomeCard] = store.summary("homes.every.\(land)", { HomesBrowseSummary.everyOffer($0, country: land) })?.offers ?? []
+        return HomeCard.ordered(HomeCard.found(offers, query: query), by: sort)
     }
 
     private func grid(_ items: [MarketItem]) -> some View {

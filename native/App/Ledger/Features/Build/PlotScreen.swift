@@ -47,6 +47,8 @@ struct PlotPayments: ScreenSummary {
     }
 }
 
+enum PlotTile: Equatable { case seeLetting, rent, sell, dress }
+
 struct PlotScreen: View {
     let plotID: Int
     @Environment(GameStore.self) private var store
@@ -98,12 +100,10 @@ struct PlotScreen: View {
             .overlay(alignment: .top) { MBHairline() }
             .overlay(alignment: .bottom) { MBHairline() }
         main(plot, letting: letting, paying: paying, asking: asking, frozen: frozen)
-        if plot.projectID == nil && paying.contractID == nil {
-            tiles(plot, facts: facts, letting: letting, frozen: frozen)
-        }
+        tiles(plot, facts: facts, letting: letting, paying: paying, frozen: frozen)
         if let row = store.publishedListing(ref) { PublishedPlaceCard(row: row) }
         NavigationLink { PlotMoreScreen(plotID: plotID).mbDayNightLook() } label: {
-            PlotMoreRow(icon: nil, title: "More", detail: "Rent it out, sell it, dress it, protect it")
+            PlotMoreRow(icon: nil, title: "More", detail: "Protect it, build with friends, survey, land tax")
         }
         .buttonStyle(MBPressStyle())
         .accessibilityIdentifier("plot-ways")
@@ -154,16 +154,32 @@ struct PlotScreen: View {
         }
     }
 
-    private func tiles(_ plot: BuildPlotRead, facts: PlotFacts, letting: PlotLetRead?, frozen: Bool) -> some View {
+    static func offers(building: Bool, paying: Bool, letting: Bool) -> [PlotTile] {
+        let busy: Bool = building || paying
+        var out: [PlotTile] = []
+        if letting && busy { out.append(.seeLetting) }
+        if !letting && !building { out.append(.rent) }
+        if !building { out.append(.sell) }
+        out.append(.dress)
+        return out
+    }
+
+    private func tiles(_ plot: BuildPlotRead, facts: PlotFacts, letting: PlotLetRead?, paying: PlotPayments, frozen: Bool) -> some View {
+        let shown: [PlotTile] = Self.offers(building: plot.projectID != nil, paying: paying.contractID != nil, letting: letting != nil)
         let best: PlotUseRead? = store.engine?.plotUses(ref).first { $0.blocked == nil }
         let rent: String = best.map { (u: PlotUseRead) -> String in "\(store.buildMoney(u.fairRent)) a month" } ?? Self.rentDetail(farm: plot.intendedKind == .farm)
         return PlaceTiles {
-            if letting == nil {
+            if shown.contains(.seeLetting) {
+                PlaceTile(icon: .exchange, title: "See the letting", detail: store.buildMoney(letting?.monthlyRent ?? 0) + " a month", identifier: "plot-rent") { store.push(.rentPlot(plotID)) }
+            }
+            if shown.contains(.rent) {
                 PlaceTile(icon: .exchange, title: "Rent it out", detail: rent, identifier: "plot-rent") { store.push(.rentPlot(plotID)) }
                     .disabled(frozen)
             }
-            PlaceTile(icon: .tag, title: "Sell it", detail: store.buildMoney(plot.value), identifier: "plot-sell") { selling = true }
-                .disabled(frozen || letting != nil)
+            if shown.contains(.sell) {
+                PlaceTile(icon: .tag, title: "Sell it", detail: store.buildMoney(plot.value), identifier: "plot-sell") { selling = true }
+                    .disabled(frozen || letting != nil)
+            }
             PlaceTile(icon: .edit, title: "Dress it", detail: "looks only", identifier: "plot-dress") { dressing = true }
         }
     }
@@ -294,8 +310,6 @@ struct PlotMoreRow: View {
 struct PlotMoreScreen: View {
     let plotID: Int
     @Environment(GameStore.self) private var store
-    @State private var selling = false
-    @State private var dressing = false
     @State private var taxShown = false
 
     private var ref: AssetRef { AssetRef(kind: .plot, id: plotID) }
@@ -312,30 +326,12 @@ struct PlotMoreScreen: View {
             }
         }
         .buildPage()
-        .mbSheet(isPresented: $selling, title: "Sell it", detent: .page) {
-            TradeListingEditor(target: .property(ref), listed: {}).environment(store)
-        }
-        .mbSheet(isPresented: $dressing, title: "Dress your plot", detent: .page) {
-            PlotLookPage(plot: ref).environment(store)
-        }
     }
 
     @ViewBuilder private func content(_ plot: BuildPlotRead) -> some View {
-        let letting: PlotLetRead? = store.engine?.plotLetting(ref)
         let spot: (key: CityKey, placeID: String)? = store.cityKey(of: plot.ref)
-        let frozen: Bool = store.engine?.frozenReason(plot.ref) != nil
-        let best: PlotUseRead? = store.engine?.plotUses(ref).first { $0.blocked == nil }
-        let rent: String = letting.map { (l: PlotLetRead) -> String in ", \(store.buildMoney(l.monthlyRent)) a month" }
-            ?? best.map { (u: PlotUseRead) -> String in ", about \(store.buildMoney(u.fairRent)) a month" } ?? ""
-        Text("You can also earn on it as it is.").mbFace(22, 800, MB.ink, .title).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+        Text("More you can do with it.").mbFace(22, 800, MB.ink, .title).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
         VStack(spacing: 0) {
-            action(.exchange, letting == nil ? "Rent it out" : "See the letting", PlotScreen.rentDetail(farm: plot.intendedKind == .farm) + rent, "plot-rent", off: plot.projectID != nil || (frozen && letting == nil)) {
-                store.push(.rentPlot(plotID))
-            }
-            action(.tag, "Sell it", "Worth \(store.buildMoney(plot.value)) today", "plot-sell", off: frozen || letting != nil || plot.projectID != nil) { selling = true }
-            if store.engine?.plotLookRead(plot: ref) != nil {
-                action(.sun, "Dress it", "Fence, trees, sign and lights", "plot-dress", off: false) { dressing = true }
-            }
             if let spot {
                 action(.document, "Protect it", "Insurance, alarm and cameras", "plot-protect", off: false) {
                     store.push(.cityMeasures(placeID: spot.placeID))
@@ -365,11 +361,7 @@ struct PlotMoreScreen: View {
             .buttonStyle(MBPressStyle())
             .accessibilityIdentifier("plot-tax")
             if taxShown { BuildNote(text: CityPlaceWords.taxRules()) }
-            NavigationLink { CityPlaceScreen(countryCode: spot.key.countryCode, cityID: spot.key.cityID, placeID: spot.placeID, full: true) } label: {
-                PlotMoreRow(icon: .building, title: "Everything about this place", detail: "Survey, area, neighbours and offers")
-            }
-            .buttonStyle(MBPressStyle())
-            .accessibilityIdentifier("plot-everything")
+            PlotPlaceRecords(key: spot.key, placeID: spot.placeID)
         }
     }
 
