@@ -127,7 +127,7 @@ final class RealRulesTests: XCTestCase {
         let m = try XCTUnwrap(e.state.messages.first { $0.kind == "doc" }, "\(e.state.messages.prefix(4).map { $0.title }) \(e.state.company(id)!.value("res27"))")
         XCTAssertFalse(m.body.isEmpty, "the plain text stays as the fallback summary")
         let doc = try XCTUnwrap(e.messageDocument(messageID: m.id))
-        XCTAssertEqual(doc.issuer, "Ledger Market Research")
+        XCTAssertEqual(doc.issuer, "Magnate Market Research")
         XCTAssertTrue(doc.reference.hasPrefix("LMR-"))
         XCTAssertFalse(doc.date.isEmpty)
         XCTAssertEqual(doc.sections.map { $0.heading }.first, "Summary")

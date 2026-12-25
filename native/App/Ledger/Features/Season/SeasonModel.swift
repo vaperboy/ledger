@@ -100,6 +100,7 @@ final class SeasonModel: ObservableObject {
 
     func claim(_ track: SeasonPass.Track, tier: Int, isPlus: Bool) -> SeasonPass.ClaimResult {
         refreshSeason()
+        if AccountGate.shared.stops(.claimGold) { return .noReward }
         guard StoreSession.shared.canSpend else { StoreSession.shared.problem = StoreError.offline.errorDescription; return .noReward }
         var p: SeasonPass = pass
         let r: SeasonPass.ClaimResult = p.claim(track, tier: tier, isPlus: isPlus, today: today)
@@ -109,6 +110,7 @@ final class SeasonModel: ObservableObject {
 
     func claimAll(isPlus: Bool) -> [SeasonReward] {
         refreshSeason()
+        if AccountGate.shared.stops(.claimGold) { return [] }
         guard StoreSession.shared.canSpend else { StoreSession.shared.problem = StoreError.offline.errorDescription; return [] }
         var p: SeasonPass = pass
         let got: [SeasonReward] = p.claimAll(isPlus: isPlus, today: today)
@@ -125,6 +127,7 @@ final class SeasonModel: ObservableObject {
 
     func claimBonus(premium: Bool) -> SeasonBonusTrack.Prize? {
         refreshSeason()
+        if AccountGate.shared.stops(.claimGold) { return nil }
         guard StoreSession.shared.canSpend else { StoreSession.shared.problem = StoreError.offline.errorDescription; return nil }
         var p: SeasonPass = pass
         let before: Int = p.bonusClaimedSteps

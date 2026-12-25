@@ -8,7 +8,16 @@ public struct MuseumTrophy: Identifiable, Equatable, Sendable {
     public var shown: Bool
 }
 
+public struct MuseumTheme: Equatable, Sendable {
+    public var word: String
+    public var count: Int
+    public var needed: Int
+}
+
 public struct MuseumRead: Equatable, Sendable {
+    public var isOpen: Bool
+    public var shownCount: Int
+    public var theme: MuseumTheme?
     public var homeKey: String?
     public var homeTitle: String
     public var pieces: [HomeThing]
@@ -18,6 +27,31 @@ public struct MuseumRead: Equatable, Sendable {
 
 public extension GameEngine {
     static let museumTrophyLimit = 24
+    static let museumPiecesToOpen = 3
+
+    var museumShownCount: Int {
+        guard let key = museumHome else { return 0 }
+        return homeThings().filter { $0.homeID == key }.count + parkedCars(in: key).count + museumTrophyThings().count
+    }
+
+    var museumIsOpen: Bool {
+        guard let key = museumHome, let place = home(key), place.rooms.contains(.gallery) else { return false }
+        return museumShownCount >= Self.museumPiecesToOpen
+    }
+
+    func museumShows(_ thingID: String) -> Bool {
+        guard museumIsOpen else { return false }
+        return homeThings().contains { $0.id == thingID && $0.homeID == museumHome }
+    }
+
+    private func museumTheme(_ pieces: [HomeThing], cars: Int, trophies: Int) -> MuseumTheme? {
+        var counts: [(String, Int)] = [("car", cars), ("trophy", trophies)]
+        for (kind, word) in [(HomeItemKind.art, "art"), (.watches, "watch"), (.wine, "wine"), (.yacht, "yacht"), (.object, "object")] {
+            counts.append((word, pieces.filter { $0.kind == kind }.count))
+        }
+        guard let best = counts.max(by: { $0.1 < $1.1 }), best.1 > 0 else { return nil }
+        return MuseumTheme(word: best.0, count: min(best.1, Self.museumPiecesToOpen), needed: Self.museumPiecesToOpen)
+    }
 
     var museumHome: String? {
         state.homesRecord.museumHome.flatMap { key in home(key) == nil ? nil : key }
@@ -29,9 +63,10 @@ public extension GameEngine {
         let trophies = Trophies.entries(state).filter { $0.reachedWeek != nil }
             .sorted { ($0.reachedWeek ?? 0, $1.id) > ($1.reachedWeek ?? 0, $0.id) }
             .map { MuseumTrophy(id: $0.id, name: $0.name, shown: shown.contains($0.id)) }
-        return MuseumRead(homeKey: key, homeTitle: key.flatMap { home($0)?.title } ?? "",
-                          pieces: key.map { k in homeThings().filter { $0.homeID == k } } ?? [],
-                          cars: key.map { k in parkedCars(in: k).map(\.title) } ?? [], trophies: trophies)
+        let pieces: [HomeThing] = key.map { k in homeThings().filter { $0.homeID == k } } ?? []
+        let cars: [String] = key.map { k in parkedCars(in: k).map(\.title) } ?? []
+        return MuseumRead(isOpen: museumIsOpen, shownCount: museumShownCount, theme: museumTheme(pieces, cars: cars.count, trophies: trophies.filter(\.shown).count),
+                          homeKey: key, homeTitle: key.flatMap { home($0)?.title } ?? "", pieces: pieces, cars: cars, trophies: trophies)
     }
 
     func museumTrophyThings() -> [HomeVisit.Thing] {

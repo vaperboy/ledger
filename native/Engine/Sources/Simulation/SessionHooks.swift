@@ -45,7 +45,7 @@ public enum SessionHooks {
     public static func reminders(_ s: GameState, now: Date = Date()) -> [Reminder] {
         var out: [Reminder] = []
         if let hit = expiring(s) {
-            let who: String = s.companies.first(where: { $0.id == hit.message.companyID })?.name ?? s.companies.first?.name ?? "Ledger"
+            let who: String = s.companies.first(where: { $0.id == hit.message.companyID })?.name ?? s.companies.first?.name ?? "Magnate"
             let weeks: String = hit.weeksLeft == 1 ? "1 week left" : "\(hit.weeksLeft) weeks left"
             out.append(Reminder(id: "ledger.expiry", title: who, body: "\(who): \(hit.message.title). \(weeks).", after: 20 * 3600))
         }

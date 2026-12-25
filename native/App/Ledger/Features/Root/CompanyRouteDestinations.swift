@@ -88,10 +88,16 @@ struct CompanyRouteDestination: View {
             case .rentPlaces: RentPlacesScreen()
             case .cityPlace(let country, let city, let place): CityPlaceScreen(countryCode: country, cityID: city, placeID: place)
             case .cityResidents(let placeID): CityResidentsPage(placeID: placeID)
+            case .workerHome(let company, let person): WorkerHomePage(companyID: company, employeeID: person)
+            case .tenants(let building): TownTenantPage(buildingID: building)
             case .cityRecords(let country, let city): CityRecordsScreen(countryCode: country, cityID: city)
+            case .sharedBuild(let shared): SharedBuildScreen(route: shared)
+            case .cityStreet(let country, let city): CityStreetScreen(countryCode: country, cityID: city)
+            case .cityMeasures(let place): CityMeasuresScreen(placeID: place)
             case .moneyTrouble: MoneyTroublePage()
             case .allCompanies: HomeCompaniesRoute()
             case .house(let key): HomeEntry.screen(key)
+            case .cityServices(let id): CityServicesPage(companyID: id)
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }

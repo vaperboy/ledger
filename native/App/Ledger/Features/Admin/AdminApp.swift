@@ -3,7 +3,7 @@ import Simulation
 
 struct AdminApp: View {
     enum Section: String, CaseIterable, Identifiable {
-        case overview = "Overview", usage = "Usage", launch = "Launch", prices = "Prices", limits = "Limits", gifts = "Gift codes", grant = "Grant", feedback = "Feedback", events = "Events", tools = "Test tools", rules = "Rules", queue = "Queue", computers = "Computers", world = "World", log = "Log"
+        case overview = "Overview", usage = "Usage", reports = "Reports", launch = "Launch", prices = "Prices", limits = "Limits", gifts = "Gift codes", grant = "Grant", feedback = "Feedback", events = "Events", tools = "Test tools", rules = "Rules", queue = "Queue", computers = "Computers", world = "World", log = "Log"
         var id: String { rawValue }
     }
 
@@ -90,7 +90,10 @@ struct AdminApp: View {
     }
 
     private var badges: [Section: Int] {
-        model.confirmations.isEmpty ? [:] : [.queue: model.confirmations.count]
+        var found: [Section: Int] = [:]
+        if !model.confirmations.isEmpty { found[.queue] = model.confirmations.count }
+        if let open = model.reports?.open, open > 0 { found[.reports] = open }
+        return found
     }
 
     private var header: some View {
@@ -160,6 +163,7 @@ struct AdminApp: View {
         case .world: EmptyView()
         case .log: AdminLogSection(model: model)
         case .usage: AdminUsageSection(model: model)
+        case .reports: AdminReportsSection(model: model, pending: $pending)
         }
     }
 }

@@ -50,10 +50,41 @@ public struct CityVenture: Codable, Equatable, Sendable, Identifiable {
     public var buyOut: Int?
     public var readyAt: Double?
     public var sellToCityAt: Double?
+    public var closesAt: Double?
+    public var buildingAt: Double?
     public var saleNet: Int?
     public var ownerGot: Int?
     public var builderGot: Int?
     public var lenderGot: Int?
+
+    public init(id: String, placeID: String, address: String, kind: BuildingKind, floors: Int, status: Status, cost: Int, builderFee: Int, loan: Int, landValue: Int, owner: String? = nil, builder: String? = nil, lender: String? = nil, role: Role, builderSigned: Bool, lenderSigned: Bool, fundingID: String? = nil, buyOut: Int? = nil, readyAt: Double? = nil, sellToCityAt: Double? = nil, closesAt: Double? = nil, buildingAt: Double? = nil, saleNet: Int? = nil, ownerGot: Int? = nil, builderGot: Int? = nil, lenderGot: Int? = nil) {
+        self.id = id
+        self.placeID = placeID
+        self.address = address
+        self.kind = kind
+        self.floors = floors
+        self.status = status
+        self.cost = cost
+        self.builderFee = builderFee
+        self.loan = loan
+        self.landValue = landValue
+        self.owner = owner
+        self.builder = builder
+        self.lender = lender
+        self.role = role
+        self.builderSigned = builderSigned
+        self.lenderSigned = lenderSigned
+        self.fundingID = fundingID
+        self.buyOut = buyOut
+        self.readyAt = readyAt
+        self.sellToCityAt = sellToCityAt
+        self.closesAt = closesAt
+        self.buildingAt = buildingAt
+        self.saleNet = saleNet
+        self.ownerGot = ownerGot
+        self.builderGot = builderGot
+        self.lenderGot = lenderGot
+    }
 
     public var needsMySignature: Bool {
         guard status == .open else { return false }
@@ -66,6 +97,22 @@ public struct CityVenture: Codable, Equatable, Sendable, Identifiable {
 
     public func split(net: Int) -> CityVentureSplit {
         CityVentureSplit.of(net: net, loan: loan, landValue: landValue, work: builderFee > 0 ? cost : 0)
+    }
+
+    public func daysOpen(now: Double) -> Int? {
+        closesAt.map { max(0, Int((($0 - now) / 86_400).rounded(.up))) }
+    }
+
+    public func builtShare(now: Double) -> Double? {
+        guard status == .building, let buildingAt, let readyAt, readyAt > buildingAt else { return nil }
+        return min(1, max(0, (now - buildingAt) / (readyAt - buildingAt)))
+    }
+
+    public var exampleSale: Int {
+        let base = (loan + landValue) / 5 * 6
+        var step = 1
+        while base / step >= 100 { step *= 10 }
+        return base / step * step
     }
 
     public var canBuyOut: Bool { status == .built && role == .owner && buyOut != nil }

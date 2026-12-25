@@ -256,3 +256,13 @@ begin
   update public.store_requests set created_at = now() where user_id = s;
   perform pg_temp.expect_error('select public.look_list(''outfit.aviator'', 60, ''price'', null, ''limit-rate-1'')', 'rate_limited');
 end $$;
+
+do $$
+declare s uuid := pg_temp.mk_player('Mod Stopped', 100);
+begin
+  if to_regclass('private.sanctions') is null then return; end if;
+  perform pg_temp.give(s, 'outfit.aviator', 'store');
+  insert into private.sanctions (user_id, scope, until) values (s, 'listing', now() + interval '1 day');
+  perform pg_temp.as_user(s);
+  perform pg_temp.expect_error('select public.look_list(''outfit.aviator'', 60, ''price'', null, ''stopped-list-1'')', 'suspended');
+end $$;

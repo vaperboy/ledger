@@ -6,7 +6,7 @@ final class CityServicesTests: XCTestCase {
     private let tuning = CityServicesTuning.bundled
 
     private func mark(_ kind: String = "burstPipe", opened: Int = 100) -> CityJobMark {
-        CityJobMark(id: "p#1", placeID: "p", kind: kind, openedHour: opened, dueHour: opened + (tuning.kind(kind)?.deadlineHours ?? 0))
+        CityJobMark(id: "p#1", placeID: "p", kind: kind, openedHour: opened, dueHour: opened + tuning.jobs.offerWaitHours)
     }
 
     private func plumber(owner: String = "b", distance: Int = 5, hours: Double = 40, weekly: Double = 6, done: Double = 0, ask: Int = 100) -> CityJobProvider {
@@ -59,8 +59,6 @@ final class CityServicesTests: XCTestCase {
     func testCityJobsReplaceOrdinaryDemandAndNeverAddToIt() throws {
         let deal = try CityServiceJobs.quote(mark(), ownerID: "a", provider: plumber(), payer: CityJobPayer(), hour: 101).get()
         XCTAssertEqual(deal.displacedJobs * 210, deal.price, accuracy: 0.001)
-        let left = CityServiceJobs.ordinaryJobs(weekly: 6, cityJobs: [deal, deal])
-        XCTAssertEqual(left * 210 + deal.price * 2, 6 * 210, accuracy: 0.001)
         XCTAssertEqual(refusal(CityServiceJobs.quote(mark(), ownerID: "a", provider: plumber(done: 3), payer: CityJobPayer(), hour: 101)), .noDemand)
         XCTAssertEqual(refusal(CityServiceJobs.quote(mark(), ownerID: "a", provider: plumber(weekly: 0), payer: CityJobPayer(), hour: 101)), .noDemand)
     }
@@ -81,17 +79,21 @@ final class CityServicesTests: XCTestCase {
 
     func testTravelTimeAndDeadline() {
         XCTAssertEqual(refusal(CityServiceJobs.quote(mark(), ownerID: "a", provider: plumber(distance: 600), payer: CityJobPayer(), hour: 101)), .tooLate)
-        XCTAssertEqual(refusal(CityServiceJobs.quote(mark(), ownerID: "a", provider: plumber(), payer: CityJobPayer(), hour: 112)), .tooLate)
+        XCTAssertEqual(refusal(CityServiceJobs.quote(mark(), ownerID: "a", provider: plumber(), payer: CityJobPayer(), hour: 172)), .tooLate)
         XCTAssertEqual(refusal(CityServiceJobs.quote(mark(), ownerID: "a", provider: plumber(hours: 2), payer: CityJobPayer(), hour: 101)), .noTime)
         XCTAssertEqual(refusal(CityServiceJobs.quote(mark("deadLights"), ownerID: "a", provider: plumber(), payer: CityJobPayer(), hour: 101)), .wrongTrade)
     }
 
     func testNobodyComingWearsTheBuilding() {
-        let late = mark()
-        XCTAssertTrue(CityServiceJobs.overdue([late], hour: late.dueHour).isEmpty)
-        XCTAssertEqual(CityServiceJobs.overdue([late], hour: late.dueHour + 1), [late])
-        XCTAssertEqual(CityServiceJobs.conditionAfterMissing(late, condition: 90), 84)
-        XCTAssertEqual(CityServiceJobs.conditionAfterMissing(late, condition: 2), 0)
+        let job = mark()
+        XCTAssertTrue(CityServiceJobs.expired([job], hour: job.dueHour - 1).isEmpty)
+        XCTAssertEqual(CityServiceJobs.expired([job], hour: job.dueHour), [job])
+        XCTAssertEqual(CityServiceJobs.wear(job, hour: 123), 0)
+        XCTAssertEqual(CityServiceJobs.wear(job, hour: 124), 2)
+        XCTAssertEqual(CityServiceJobs.wear(job, hour: 1000), 6)
+        XCTAssertEqual(CityServiceJobs.conditionWaiting(job, condition: 90, from: 100, to: 1000), 84)
+        XCTAssertEqual(CityServiceJobs.conditionWaiting(job, condition: 1, from: 100, to: 1000), 0)
+        XCTAssertEqual(CityServiceJobs.advertFee(market: 210), 11)
     }
 
     private func customers(_ company: Int, _ count: Int, street: String = "0:High Street") -> [CityServiceCustomer] {
@@ -144,7 +146,7 @@ final class CityServicesTests: XCTestCase {
     }
 
     func testResidentsWalkByTimeOfDay() {
-        let homes = [CityHomes(street: "a", residents: 50), CityHomes(street: "a", residents: 50), CityHomes(street: "b", residents: 0)]
+        let homes = [CityStreetHomes(street: "a", residents: 50), CityStreetHomes(street: "a", residents: 50), CityStreetHomes(street: "b", residents: 0)]
         XCTAssertEqual(tuning.streets.walkPercentByHour.count, 24)
         XCTAssertEqual(CityStreetLife.walkers(homes, hour: 8), ["a": 12])
         XCTAssertEqual(CityStreetLife.walkers(homes, hour: 6), ["a": 4])

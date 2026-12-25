@@ -13,7 +13,7 @@ enum FeedbackKind: String, Codable, CaseIterable, Sendable, Identifiable {
     var prompt: String {
         switch self {
         case .bug: return "What went wrong, and what were you doing?"
-        case .idea: return "What would make Ledger better?"
+        case .idea: return "What would make Magnate better?"
         case .other: return "What is on your mind?"
         }
     }
