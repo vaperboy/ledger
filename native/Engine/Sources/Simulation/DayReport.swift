@@ -48,6 +48,12 @@ public struct DayReportReason: Equatable, Sendable, Identifiable {
     public var missedSales: Double?
 }
 
+public struct DayOwnLine: Equatable, Sendable, Identifiable {
+    public var id: String
+    public var text: String
+    public var good: Bool
+}
+
 public struct DayReport: Equatable, Sendable {
     public var week: Int
     public var day: Int
@@ -76,6 +82,7 @@ public struct DayReport: Equatable, Sendable {
     public var why: DayWhy? = nil
     public var win: DayWin? = nil
     public var nextDay: NextDayPromise? = nil
+    public var yours: [DayOwnLine] = []
 
     public var costs: Double { max(0, sales - profit) }
     public var resultLines: [DayReportLine] { lines.filter(\.countsInResult) }
@@ -92,6 +99,8 @@ public extension GameEngine {
     mutating func dayReportKept(from before: GameEngine, fresh: [Message]) -> DayReport {
         var report: DayReport = dayReport(from: before, fresh: fresh)
         dayPayoff(report: &report)
+        report.yours = dayOwnLines()
+        if !FirstSale.happened(before.state) && FirstSale.happened(state) { report.why = DayWhy(text: "Your first sale.") }
         let today: Int = state.week * 7 + state.day
         var kept: [JSONValue] = (state.rest[Self.dayProfitKey]?.array ?? []).filter { $0["d"].int < today && $0["d"].int > today - Self.recentDays }
         kept.append(.object(["d": .number(Double(today)), "p": .number(report.profit)]))
@@ -100,6 +109,25 @@ public extension GameEngine {
         report.nextStep = dayNextStep()
         report.nextDay = nextDayPromise()
         return report
+    }
+
+    func dayOwnLines() -> [DayOwnLine] {
+        guard let result = DayLoop.result(state), result.week == state.week, result.day == state.day else { return [] }
+        var out: [DayOwnLine] = result.effects.map { DayOwnLine(id: "move\($0.companyID)", text: $0.line, good: $0.good) }
+        for drop in result.drops {
+            switch drop {
+            case .customer(let v): out.append(DayOwnLine(id: "visit\(v.companyID)", text: "\(v.company): \(v.line)", good: v.money >= 0))
+            case .gold(let amount, _): out.append(DayOwnLine(id: "gold", text: "You found \(amount) gold.", good: true))
+            case .box: out.append(DayOwnLine(id: "box", text: "You found a box.", good: true))
+            case .offer: break
+            }
+        }
+        if result.xp > 0 {
+            let info = PlayerLevel.info(state)
+            let left = PlayerLevel.threshold(info.level + 1) - info.xp
+            out.append(DayOwnLine(id: "xp", text: left > 0 ? "+\(result.xp) XP. \(left) more for level \(info.level + 1)." : "+\(result.xp) XP.", good: true))
+        }
+        return out
     }
 
     func dayReport(from before: GameEngine, fresh: [Message]) -> DayReport {
