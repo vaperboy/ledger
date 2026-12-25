@@ -142,6 +142,28 @@ public enum SalesItems {
         "wholesale": [("food and drink range", 1.0, 4), ("household and care range", 0.9, 2), ("clothing and goods range", 1.3, 1.5)],
         "fuelstation": [("petrol", 1.0, 4), ("diesel", 1.1, 3), ("shop basket", 0.3, 2)],
         "laundry": [("hotel linen", 1.0, 4), ("restaurant linen", 0.7, 2), ("uniform wash", 0.5, 2)],
+        "tutor": [("one-to-one lesson", 1.0, 4), ("group class", 1.6, 2), ("exam course", 2.4, 1)],
+        "carclean": [("exterior wash", 1.0, 4), ("full valet", 1.6, 2), ("interior deep clean", 2.4, 1)],
+        "photo": [("portrait session", 1.0, 4), ("wedding day", 1.6, 2), ("product shoot", 2.4, 1)],
+        "handy": [("flat-pack assembly", 1.0, 4), ("small repairs visit", 1.6, 2), ("painting job", 2.4, 1)],
+        "cleaning": [("home cleaning", 1.0, 4), ("office cleaning", 1.6, 2), ("kitchen deep clean", 2.4, 1)],
+        "mktg": [("campaign setup", 1.0, 4), ("monthly retainer", 1.6, 2), ("content pack", 2.4, 1)],
+        "law": [("contract review", 1.0, 4), ("company formation", 1.6, 2), ("dispute case", 2.4, 1)],
+        "acctfirm": [("bookkeeping", 1.0, 4), ("annual accounts", 1.6, 2), ("business advice", 2.4, 1)],
+        "staffing": [("temp staffing", 1.0, 4), ("permanent placement", 1.6, 2), ("executive search", 2.4, 1)],
+        "drivsk": [("driving lesson", 1.0, 4), ("automatic lesson", 1.6, 2), ("10-lesson block", 2.4, 1)],
+        "physio": [("first assessment", 1.0, 4), ("treatment session", 1.6, 2), ("sports massage", 2.4, 1)],
+        "estate": [("property valuation", 1.0, 4), ("lettings management", 1.6, 2), ("sales listing", 2.4, 1)],
+        "pets": [("dog walk", 1.0, 4), ("grooming", 1.6, 2), ("daycare day", 2.4, 1)],
+        "carrepair": [("annual service", 1.0, 4), ("brake and tyre job", 1.6, 2), ("inspection check", 2.4, 1)],
+        "dental": [("check-up", 1.0, 4), ("filling", 1.6, 2), ("emergency visit", 2.4, 1)],
+        "gamestudio": [("contract coding", 1.0, 4), ("PC game", 1.6, 2), ("mobile game", 2.4, 1)],
+        "security": [("guard contract", 1.0, 4), ("site security", 1.6, 2), ("event security", 2.4, 1)],
+        "travel": [("package holiday", 1.0, 4), ("flight booking", 1.6, 2), ("hotel stay", 2.4, 1)],
+        "insbroker": [("car insurance", 1.0, 4), ("home insurance", 1.6, 2), ("work insurance", 2.4, 1)],
+        "finbroker": [("home loan", 1.0, 4), ("buy-to-let loan", 1.6, 2), ("personal loan", 2.4, 1)],
+        "optician": [("eye test", 1.0, 4), ("glasses", 1.6, 2), ("designer glasses", 2.4, 1)],
+        "vet": [("consultation", 1.0, 4), ("pet vaccination", 1.6, 2), ("operation", 2.4, 1)],
     ]
     static let familyNouns: [String: [(String, Double, Double)]] = [
         "prod": [("classic", 1.0, 4), ("signature", 1.5, 2), ("premium", 2.4, 1)],
@@ -195,7 +217,17 @@ public enum SalesItems {
 
     static func stored(_ co: Company, _ bd: Trade) -> [Item] {
         let raw = co.value(key)
-        return raw.isNull ? defaults(co, bd) : raw.array.map(decode)
+        return raw.isNull ? defaults(co, bd) : raw.array.map { renamed(decode($0), bd) }
+    }
+
+    static func renamed(_ item: Item, _ bd: Trade) -> Item {
+        guard isPlaceholderID(item.id), let nouns = tradeNouns[bd.id], let filler = familyNouns["svc"], bd.family == "svc" else { return item }
+        for (old, new) in zip(filler, nouns) where item.name.hasSuffix(" " + old.0) {
+            var out = item
+            out.name = String(item.name.dropLast(old.0.count)) + new.0
+            return out
+        }
+        return item
     }
 
     public static func items(_ co: Company, _ bd: Trade) -> [Item] { shaped(co, stored(co, bd)) }

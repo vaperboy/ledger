@@ -38,6 +38,42 @@ final class SalesItemsTests: XCTestCase {
         XCTAssertFalse(items[0].isService)
     }
 
+    func testServiceTradesNameWhatTheySell() throws {
+        let filler = ["standard service", "extended service", "premium service"]
+        let data = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7).data
+        for bd in ["tutor", "carclean", "photo", "handy", "cleaning", "mktg", "law", "acctfirm", "staffing", "drivsk", "physio", "estate", "pets",
+                   "carrepair", "dental", "gamestudio", "security", "travel", "insbroker", "finbroker", "optician", "vet"].compactMap({ data.catalog[$0] }) {
+            let names = SalesItems.tradeNouns[bd.id]?.map { $0.0 } ?? []
+            XCTAssertEqual(names.count, 3, bd.id)
+            XCTAssertTrue(Set(names).isDisjoint(with: filler), bd.id)
+        }
+        let (e, id) = try engine("tutor", weeks: 0)
+        XCTAssertTrue(e.salesItems(companyID: id).contains { $0.name.hasSuffix(" one-to-one lesson") })
+    }
+
+    func testOldSavesWithFillerNamesAreRenamed() throws {
+        var (e, id) = try engine("tutor", weeks: 0)
+        let before = e.salesItems(companyID: id)
+        e.update { s, d, _ in
+            guard let i = s.companyIndex(id), let bd = d.catalog[s.companies[i].type] else { return }
+            var old = SalesItems.defaults(s.companies[i], bd)
+            for (k, noun) in ["standard service", "extended service", "premium service"].enumerated() { old[k].name = "Fjordlund " + noun }
+            SalesItems.store(&s, i, old)
+        }
+        let after = e.salesItems(companyID: id)
+        XCTAssertEqual(after.map { $0.name }, ["Fjordlund one-to-one lesson", "Fjordlund group class", "Fjordlund exam course"])
+        XCTAssertEqual(after.map { $0.id }, before.map { $0.id })
+        XCTAssertEqual(after.map { $0.price }, before.map { $0.price })
+    }
+
+    func testBoughtInHoursAreMarkedAsServicesInTheStockOutlook() throws {
+        let (e, id) = try engine("tutor", weeks: 3)
+        let hours = e.supplierGoods(companyID: id).filter { $0.isService && $0.weeklyUnits > 0 }
+        XCTAssertFalse(hours.isEmpty)
+        let rows = e.stockOutlook(companyID: id, supplies: true).filter { $0.kind == .supply }
+        XCTAssertEqual(Set(rows.filter { $0.isService }.map { $0.id }), Set(hours.map { "supply." + $0.good.rawValue }))
+    }
+
     func testDefaultsAreRevenueNeutral() throws {
         let (e, id) = try engine("estate", weeks: 12)
         let co = e.state.company(id)!, bd = e.data.catalog[co.type]!
