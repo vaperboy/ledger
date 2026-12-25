@@ -1,4 +1,14 @@
 # What's new
+- This is the first test build of the new game, now called Magnate: Business Tycoon. It is for testing: many pages are new, and some are rough or unfinished.
+- In this build, not yet checked page by page on a phone: the city map, rebuilt company and group pages, the new way to start a company, homes, nineteen new trades, new Home and Store pages, Missions and the Battle Pass, and a rewritten tutorial.
+- Everything shared with other players switches on with the server update that follows this build. Until then those parts may say "Not available yet".
+- What is unfinished or rough is listed in docs/qa/BUILD_75_KNOWN.md.
+- Known: the date at the top of Home can stay on an old day after Next day, and the Map can stay black for many seconds after opening on a large game. Both are being fixed for the next build.
+- Fixed: saving a card picture could close the game.
+- Fixed: a forced sale could clear a loan without taking the money.
+- Fixed: road tax outside Norway follows that country's prices.
+
+# Build 74
 - Everything is smaller and calmer, and no page is wider than your iPhone.
 - Home: your net worth sits inside a slimmer card. Tap Arrange to move or hide parts of the page.
 - Every background has its own colours, and pages, popups and buttons follow the one you pick.

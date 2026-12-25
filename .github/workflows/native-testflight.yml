@@ -106,7 +106,7 @@ jobs:
                   break
               if line.strip():
                   notes.append(line)
-          text = "**Ledger build " + os.environ["BUILD"] + " is on TestFlight**\n" + "\n".join(notes)
+          text = "**Magnate build " + os.environ["BUILD"] + " is on TestFlight**\n" + "\n".join(notes)
           if len(text) > 1900:
               text = text[:1900].rsplit("\n", 1)[0]
           json.dump({"content": text}, open("announce.json", "w"))
