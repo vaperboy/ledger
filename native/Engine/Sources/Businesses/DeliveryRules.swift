@@ -41,21 +41,21 @@ public enum DeliveryRules {
 
     public static func feePerUnit(_ good: GoodID, price: Double, speed: DeliverySpeed, imported: Bool) -> Double {
         guard price > 0, speed != .normal, imported || speed == .cheap else { return 0 }
-        let freight = TradeRoutes.freight(volume: GoodsMarket.good(good)?.volume ?? 0, price: price, distance: imported ? "regional" : "near")
+        let freight = TradeRoutes.table.freight(volume: GoodsMarket.good(good)?.volume ?? 0, price: price, distance: imported ? "regional" : "near")
         return speed == .fast ? min(freight, price * fastMostShare) : -min(freight / 2, price * cheapMostShare)
     }
 
     public static func carriagePerUnit(_ good: GoodID, price: Double, speed: DeliverySpeed, imported: Bool) -> Double {
         guard price > 0 else { return 0 }
-        let freight = TradeRoutes.freight(volume: GoodsMarket.good(good)?.volume ?? 0, price: price, distance: imported ? "regional" : "near")
+        let freight = TradeRoutes.table.freight(volume: GoodsMarket.good(good)?.volume ?? 0, price: price, distance: imported ? "regional" : "near")
         return CentRounding.cents(min(freight, price / 2) + feePerUnit(good, price: price, speed: speed, imported: imported))
     }
 
     public static func importParts(_ good: GoodID, price: Double) -> (goods: Double, freight: Double, customs: Double) {
         let volume = GoodsMarket.good(good)?.volume ?? 0
         let priceClass = GoodsMarket.good(good).flatMap { GoodsMarket.rules.kinds[$0.kind.rawValue] } ?? ""
-        let freight = CentRounding.cents(min(TradeRoutes.freight(volume: volume, price: price, distance: "regional"), price / 2))
-        let customs = CentRounding.cents(min(TradeRoutes.duty(priceClass: priceClass, price: price, distance: "regional"), price - freight))
+        let freight = CentRounding.cents(min(TradeRoutes.table.freight(volume: volume, price: price, distance: "regional"), price / 2))
+        let customs = CentRounding.cents(min(TradeRoutes.table.customs(priceClass: priceClass, price: price, distance: "regional"), price - freight))
         return (CentRounding.cents(price - freight - customs), freight, customs)
     }
 
