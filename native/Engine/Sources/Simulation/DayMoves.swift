@@ -259,6 +259,9 @@ public enum DayMoves {
         let today: Int = s.week * 7 + s.day
         let last: Int? = s.rest[cadenceKey]?.int
         if let last, today - last < minGap { return }
+        for co in s.companies where co.status == .open && ItemTradeGroups.food.contains(co.type) {
+            FoodRecipes.apply(&s, companyID: co.id, data: data)
+        }
         let mine = eligible(s, data: data).filter { (e: (company: Company, trade: Trade, outlook: DayOutlook)) -> Bool in
             ownerRun(s, e.company, data: data) && worthAsking(e.outlook, cash: s.cash)
         }
