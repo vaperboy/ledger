@@ -6,7 +6,7 @@ import Ventures
 
 struct VentureTradeSheet: View {
     @Environment(GameStore.self) var store
-    var page: VenturePage
+    var page: Simulation.VenturePage
     var currency: Currency
     var side: VentureTradeSide
     var done: () -> Void
@@ -71,7 +71,7 @@ struct VentureTradeSheet: View {
 
 struct VentureDividendSheet: View {
     @Environment(GameStore.self) var store
-    var page: VenturePage
+    var page: Simulation.VenturePage
     var currency: Currency
     var done: () -> Void
     @State private var amount = 0.0
