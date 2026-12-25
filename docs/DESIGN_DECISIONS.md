@@ -6,6 +6,7 @@ Newest first. Only decisions the owner approved are listed as decided.
 One line each. The number points to the dated entry below. Entries marked **[...]** there were replaced or changed. Open questions for the owner are in `IMPROVEMENT_ROADMAP.md`.
 
 ### Name and store
+- Website at https://magnate.mdpartner.no, on the owner's own server; pages in `site/` (D105)
 - Name "Magnate: Business Tycoon"; trademark risk accepted (D078, D087)
 - Icon: gold skyline on dark navy (D094)
 - The owner will buy a new web address for the new name (D087)
@@ -104,6 +105,7 @@ One line each. The number points to the dated entry below. Entries marked **[...
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see". **[Probably overtaken: the company pages were redrawn and approved on 24 Dec. Please confirm and close.]**
 
 ## Decided
+- **D105** 25 Dec 2026, owner: the game's website moves to the owner's own domain: "i have a domain mdpartner.no on heltzner or something like that you can use that however you want and all the neccessarry and sexy website for this game should be through there not vitoma domain". Built as https://magnate.mdpartner.no on the owner's server beside the MD Partner site (which is not touched); the pages live in `site/` in this repository and the server publishes that folder. This replaces the plan to buy a new address (D087).
 - **D094** 25 Dec 2026, owner: app icon = option 2, the gold skyline of five towers on dark navy with a teal horizon (docs/mockups/app-icon-magnate.jpg).
 - **D093** 25 Dec 2026, owner approved the Group strategy sheet as drawn (docs/mockups/city-life/group-strategy.jpg). Chains work "just like in mockups": your farm's goods go to your factory and your factory's goods to your cafés and shops by themselves, gaps are shown in red with three ways to close them (make it yourself, buy a company from a player, a supply deal with a player). Quarterly board targets stay; year goals are added on the Group page; a missed goal costs nothing. Open details follow the sheet: directors are built on the existing head office roles plus a new property director, seats open past 10 companies, rewards are good name plus a sign or flag.
 - **D092** 25 Dec 2026, coordinator decision (owner may overrule): a new hire who quits within 8 weeks is replaced without a second recruitment fee, as recruiters' guarantees work in real life, so hiring in a full shop cannot lose money through an early resignation.
