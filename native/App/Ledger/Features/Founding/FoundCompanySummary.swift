@@ -26,12 +26,12 @@ struct NewCompanyDraft: Equatable {
         e.startUpCostBreakdown(tradeID: tradeID, cityID: cityID, premises: pick)
     }
     func monthly(_ e: GameEngine) -> MonthlyFixedCostEstimate? {
-        e.monthlyFixedCostEstimate(tradeID: tradeID, cityID: cityID, premises: pick)
+        e.monthlyFixedCostEstimate(tradeID: tradeID, cityID: cityID, premises: pick, team: choices.team)
     }
 }
 
 extension NewCompanyPlan {
-    var payToday: Double { firstRun?.paidFromSavings ?? (intoCompany + estimate.shareCapital + estimate.registration + estimate.abroad) }
+    var payToday: Double { payNow }
 }
 
 struct CityChoice: Equatable, Identifiable, Sendable {

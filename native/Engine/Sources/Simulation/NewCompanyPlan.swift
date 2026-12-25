@@ -93,6 +93,10 @@ public struct NewCompanyPlan: Equatable {
     public var registrationShortfall: Double
     public var risks: [String]
     public var isFunded: Bool { shortfall <= 0 && registrationShortfall <= 0 }
+    public var feesNow: Double { estimate.registration + estimate.abroad }
+    public var ownMoneyIn: Double { intoCompany + estimate.shareCapital }
+    public var payNow: Double { firstRun?.paidFromSavings ?? (ownMoneyIn + feesNow) }
+    public var isShortOfMoney: Bool { available < total + registrationAndCapital }
     public var choices = SetupChoices()
     public var lines: [PlanLine] = []
     public var neededNow = 0.0
@@ -118,6 +122,10 @@ public struct NewCompanyOutcome: Equatable {
 }
 
 public extension GameEngine {
+    func suggestedCompanyName(tradeID: String) -> String? {
+        CompanySetup.suggestedName(tradeID: tradeID, state: state, data: data)
+    }
+
     func previewCompany(tradeID: String, cityID: String, size: Double, countryCode: String? = nil) -> (state: GameState, companyID: Int)? {
         var tmp = state
         tmp.cash += Double(Int32.max)

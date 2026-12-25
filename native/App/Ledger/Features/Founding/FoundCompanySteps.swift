@@ -8,6 +8,10 @@ enum ShopLook {
     static let signs = ["board", "painted", "neon"]
 
     static func signTitle(_ s: String) -> String { s == "painted" ? "Painted" : s == "neon" ? "Neon" : "Board" }
+
+    static func asksForSign(_ premisesKind: String?) -> Bool {
+        premisesKind != nil && premisesKind != "none" && premisesKind != "home"
+    }
 }
 
 enum OpeningSize: String, CaseIterable {
@@ -34,38 +38,71 @@ struct ShopFront: View {
     var name: String
     var colour: String
     var sign: String
+    var tradeID: String = ""
+    var premisesKey: String = "shop-small"
+    var atHome = false
+    var height: CGFloat = 220
 
     var body: some View {
-        let pair = PosterColours.pair(colour)
         VStack(spacing: MB.Space.s) {
-            Text(name)
-                .mbText(.cardTitle, color: sign == "neon" ? pair.0 : .white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .padding(.horizontal, MB.Space.m)
-                .padding(.vertical, MB.Space.xs)
-                .frame(maxWidth: .infinity)
-                .background(sign == "board" ? pair.1 : (sign == "painted" ? pair.0 : MB.picturePlate))
-            HStack(spacing: MB.Space.s) {
-                Rectangle().fill(MB.well)
-                Rectangle().fill(pair.1).frame(width: 44)
-                Rectangle().fill(MB.well)
-            }
-            .frame(height: 64)
+            picture
+            CompanySign(name: name, logoID: "", tradeID: tradeID, hue: colour, mark: "", style: SignStyle(rawValue: sign) ?? .board, lettering: .clean)
         }
-        .padding(MB.Space.m)
-        .background(pair.0.opacity(0.35), in: RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Shop front with the sign \(name), \(ShopLook.signTitle(sign))")
+    }
+
+    @ViewBuilder private var picture: some View {
+        let art: MBArtKey = .cell(sheet: "premises", cell: premisesKey)
+        if atHome || tradeID.isEmpty {
+            MBPictureBand(art: art, kind: "", height: height)
+        } else {
+            CompanyTradeScene(tradeID: tradeID, fallback: art, height: height)
+        }
+    }
+}
+
+struct OpeningOptions: Equatable {
+    var team: Bool
+    var equipment: Bool
+    var stock: Bool
+    var equipmentCost: Double
+
+    var any: Bool { team || equipment || stock }
+
+    init(_ plan: NewCompanyPlan) {
+        equipmentCost = (plan.lines + plan.notChosen).first { $0.id == "optEq" }?.amount ?? 0
+        team = plan.estimate.firstPayroll - plan.estimate.minimumPayroll > 0
+        equipment = equipmentCost > 0
+        stock = plan.estimate.stock > 0
+    }
+
+    static func teamLine(heads: Int, monthly: String, hiredLater: Bool) -> String {
+        let people: String = heads == 0 ? "Only you" : "\(heads) \(heads == 1 ? "person" : "people"), \(monthly) a month"
+        return hiredLater ? people + ". Hire the extra ones after opening." : people
+    }
+
+    static func stockLine(_ stock: SetupChoices.Stock, amount: String) -> String {
+        switch stock {
+        case .full: return "Full shelves: \(amount), bought the day you open."
+        case .half: return "Half shelves: \(amount), bought the day you open."
+        case .none: return "Nothing to sell until you buy goods."
+        }
+    }
+
+    static func next(_ stock: SetupChoices.Stock) -> SetupChoices.Stock {
+        stock == .full ? .half : stock == .half ? .none : .full
     }
 }
 
 extension FoundCompanyScreen {
     private var trade: Trade? { store.engine?.data.catalog[draft.tradeID] }
 
-    private var shownName: String {
+    private var suggestedName: String {
+        store.engine?.suggestedCompanyName(tradeID: draft.tradeID) ?? "Your company"
+    }
+
+    var shownName: String {
         let typed = draft.name.trimmingCharacters(in: .whitespaces)
-        return typed.isEmpty ? (trade?.name ?? "Your company") : typed
+        return typed.isEmpty ? suggestedName : typed
     }
 
     private var waiting: some View {
@@ -132,7 +169,6 @@ extension FoundCompanyScreen {
     @ViewBuilder var placeStep: some View {
         if let s = summary, let plan = s.plan, trade != nil {
             MBScroll {
-                Text(picksPlace ? "Pick a place" : "Where you work").mbText(.cardTitle).frame(maxWidth: .infinity, alignment: .leading)
                 cityChip("City: \(s.cityName)").frame(maxWidth: .infinity, alignment: .leading)
                 if mapNeed != nil { FoundingMapDoor { onMap = true } }
                 SalesChannelPicker(tradeID: draft.tradeID, channel: Binding(get: { draft.choices.channel ?? .consumers }, set: { draft.choices.channel = $0 }))
@@ -144,65 +180,69 @@ extension FoundCompanyScreen {
     }
 
     var lookStep: some View {
-        MBScroll {
-            Text("Make it yours").mbText(.cardTitle).frame(maxWidth: .infinity, alignment: .leading)
-            ShopFront(name: shownName, colour: draft.choices.colour.isEmpty ? PosterColours.shop[0] : draft.choices.colour,
-                      sign: draft.choices.sign.isEmpty ? ShopLook.signs[0] : draft.choices.sign)
+        let asksForSign: Bool = ShopLook.asksForSign(trade?.premisesKind)
+        let sign: String = draft.choices.sign.isEmpty ? ShopLook.signs[0] : draft.choices.sign
+        let premisesKey: String = summary?.trades.first { $0.id == draft.tradeID }?.premisesKey ?? "home-small"
+        return MBScroll {
+            ShopFront(name: shownName, colour: draft.choices.colour, sign: sign, tradeID: draft.tradeID, premisesKey: premisesKey, atHome: !asksForSign)
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text("Name on the sign").mbText(.name)
-                MBField(text: $draft.name, placeholder: trade?.name ?? "").accessibilityIdentifier("new-company-name")
-                Text("Leave it empty and one is chosen for you.").mbText(.caption, color: MB.inkFaint)
+                Text(asksForSign ? "Name on the sign" : "Company name").mbText(.name)
+                MBField(text: $draft.name, placeholder: suggestedName).accessibilityIdentifier("new-company-name")
                 if NameFilter.isBlocked(draft.name) { Text("That name is not allowed.").mbText(.caption, color: MB.loss) }
             }
-            HStack(spacing: MB.Space.xs) {
-                ForEach(Array(PosterColours.shop.enumerated()), id: \.element) { (i: Int, id: String) in
-                    let chosen: Bool = draft.choices.colour == id
-                    Button { MBHaptics.play(.select); draft.choices.colour = id } label: {
-                        Circle()
-                            .fill(LinearGradient(colors: [PosterColours.pair(id).0, PosterColours.pair(id).1], startPoint: .topLeading, endPoint: .bottomTrailing))
-                            .frame(width: 30, height: 30)
-                            .overlay { Circle().strokeBorder(chosen ? MB.ink : Color.clear, lineWidth: 2) }
-                            .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
-                            .contentShape(Rectangle())
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text("Colour").mbText(.name).frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: MB.Space.xs) {
+                    ForEach(Array(PosterColours.shop.enumerated()), id: \.element) { (i: Int, id: String) in
+                        colourDot(i, id)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Colour \(i + 1)")
-                    .accessibilityAddTraits(chosen ? .isSelected : [])
-                    .accessibilityIdentifier("shop-colour-\(id)")
                 }
             }
-            MBSegmented(selection: Binding(get: { draft.choices.sign.isEmpty ? ShopLook.signs[0] : draft.choices.sign }, set: { draft.choices.sign = $0 }),
-                        items: ShopLook.signs, title: ShopLook.signTitle, style: .tabs, label: "Sign")
+            if asksForSign {
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text("Sign").mbText(.name).frame(maxWidth: .infinity, alignment: .leading)
+                    MBSegmented(selection: Binding(get: { sign }, set: { draft.choices.sign = $0 }),
+                                items: ShopLook.signs, title: ShopLook.signTitle, style: .tabs, label: "Sign")
+                }
+            }
         }
     }
 
+    private func colourDot(_ i: Int, _ id: String) -> some View {
+        let chosen: Bool = draft.choices.colour == id
+        return Button { MBHaptics.play(.select); draft.choices.colour = id } label: {
+            Circle()
+                .fill(LinearGradient(colors: [PosterColours.pair(id).0, PosterColours.pair(id).1], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .frame(width: 30, height: 30)
+                .overlay { Circle().strokeBorder(chosen ? MBInk(MB.ink) : MBInk(Color.clear), lineWidth: 2) }
+                .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Colour \(i + 1)")
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+        .accessibilityIdentifier("shop-colour-\(id)")
+    }
+
     @ViewBuilder var readyStep: some View {
-        if let s = summary, let plan = s.plan {
+        if let s = summary, let plan = s.plan, let choice = s.trades.first(where: { $0.id == draft.tradeID }) {
+            let options = OpeningOptions(plan)
+            let short: Bool = plan.shortfall > 0 || plan.isShortOfMoney
             MBScroll {
-                Text("Ready to open").mbText(.cardTitle).frame(maxWidth: .infinity, alignment: .leading)
-                MBSegmented(selection: Binding(get: { OpeningSize.of(draft.choices)?.rawValue ?? "" }, set: { OpeningSize(rawValue: $0)?.apply(&draft.choices) }),
-                            items: OpeningSize.allCases.map(\.rawValue), title: { OpeningSize(rawValue: $0)?.title ?? $0 }, style: .tabs, label: "How big to open",
-                            identifier: { "opening-size-" + $0 })
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text("Team").mbText(.name)
-                    MBSegmented(selection: Binding(get: { draft.choices.team == .standard }, set: { draft.choices.team = $0 ? .standard : .minimum }),
-                                items: [false, true], title: { $0 ? "Full team" : "Core team" }, style: .tabs, label: "Team")
+                MBPictureBand(art: .cell(sheet: "premises", cell: choice.premisesKey), kind: "", height: 150)
+                if options.any {
+                    openingSizes
+                    openingRows(plan, options)
                 }
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text("Extra equipment").mbText(.name)
-                    MBSegmented(selection: Binding(get: { draft.choices.optionalEquipment }, set: { draft.choices.optionalEquipment = $0 }),
-                                items: [false, true], title: { $0 ? "Buy it now" : "Later" }, style: .tabs, label: "Extra equipment")
-                }
-                if plan.estimate.stock > 0 { stockCard(plan) }
                 HStack(alignment: .firstTextBaseline) {
                     Text("You pay now").mbText(.body, color: MB.inkSoft)
                     Spacer(minLength: MB.Space.s)
                     MBMoney(amount: plan.payToday, currency: s.currency, role: .cardFigure, kind: .cost)
                 }
-                FoundingOpenCost(toOpen: s.trades.first { $0.id == draft.tradeID }?.cost, payNow: plan.payToday, staysWithYou: plan.firstRun == nil, currency: s.currency)
+                FoundingPayParts(plan: plan, currency: s.currency)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Text(plan.risks.first ?? (plan.shortfall > 0 ? "Short by \(short(plan.shortfall)): opening waits for money." : "The money covers it."))
-                    .mbText(.caption, color: plan.shortfall > 0 || !plan.risks.isEmpty ? MB.caution : MB.inkSoft)
+                Text(readyNote(plan))
+                    .mbText(.caption, color: short ? MB.caution : MB.inkSoft)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -211,31 +251,59 @@ extension FoundCompanyScreen {
         }
     }
 
+    private func readyNote(_ plan: NewCompanyPlan) -> String {
+        if plan.shortfall > 0 { return "Short by \(short(plan.shortfall)): opening waits for money." }
+        if plan.isShortOfMoney, let risk = plan.risks.first { return risk }
+        return "The money covers it. It earns nothing until it is open."
+    }
+
+    private var openingSizes: some View {
+        let chosen: OpeningSize? = OpeningSize.of(draft.choices)
+        let items: [String] = OpeningSize.allCases.map(\.rawValue) + (chosen == nil ? ["own"] : [])
+        return MBSegmented(selection: Binding(get: { chosen?.rawValue ?? "own" }, set: { OpeningSize(rawValue: $0)?.apply(&draft.choices) }),
+                           items: items, title: { OpeningSize(rawValue: $0)?.title ?? "Yours" }, style: .tabs, label: "How big to open",
+                           identifier: { "opening-size-" + $0 })
+    }
+
+    private func openingRows(_ plan: NewCompanyPlan, _ options: OpeningOptions) -> some View {
+        let full: Bool = draft.choices.team == .standard
+        let extra: Bool = draft.choices.optionalEquipment
+        let later: Bool = plan.firstRun == nil
+        return card {
+            if options.team {
+                openingRow(full ? "Full team" : "Core team",
+                           OpeningOptions.teamLine(heads: full ? plan.estimate.heads : plan.estimate.coreHeads,
+                                                   monthly: short(full ? plan.estimate.firstPayroll : plan.estimate.minimumPayroll), hiredLater: full && later),
+                           id: "opening-team") { draft.choices.team = full ? .minimum : .standard }
+            }
+            if options.equipment {
+                openingRow(extra ? "Extra equipment: yes" : "Extra equipment: later",
+                           short(options.equipmentCost) + (extra && later ? ". Buy it after opening." : ""),
+                           id: "opening-equipment") { draft.choices.optionalEquipment = !extra }
+            }
+            if options.stock {
+                openingRow("Opening goods",
+                           OpeningOptions.stockLine(draft.choices.stock, amount: short(plan.lines.first { $0.id == "stock" }?.amount ?? 0)),
+                           id: "opening-stock") { draft.choices.stock = OpeningOptions.next(draft.choices.stock) }
+            }
+        }
+    }
+
+    private func openingRow(_ title: String, _ detail: String, id: String, change: @escaping () -> Void) -> some View {
+        Button {
+            MBHaptics.play(.select)
+            change()
+        } label: {
+            MBRow(title: title, subtitle: detail) { Text("Change").mbText(.caption, color: MB.brass) }
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier(id)
+    }
+
     @ViewBuilder var signStep: some View {
         if let s = summary, let plan = s.plan {
             MBScroll(lazy: false) {
-                Text("Sign").mbText(.cardTitle).frame(maxWidth: .infinity, alignment: .leading)
-                Text(shownName).mbText(.name).frame(maxWidth: .infinity, alignment: .leading)
-                if let quote = plan.firstRun { MoneySources(quote: quote, currency: s.currency) }
-                FoundingTotalCard(plan: plan, currency: s.currency, toOpen: s.trades.first { $0.id == draft.tradeID }?.cost) { showDetails = true }
-                card {
-                    if let monthly = s.monthly { MBRow(title: "Each month after opening") { Text("about " + short(monthly.total)).mbText(.rowFigure, color: MB.ink) } }
-                    MBRow(title: "Premises") { Text(premisesText(plan)).mbText(.body, color: MB.ink).multilineTextAlignment(.trailing) }
-                    MBRow(title: "How you sell") { Text((draft.choices.channel ?? .consumers).title).mbText(.body, color: MB.ink) }
-                }
-                if plan.shortfall > 0 || !plan.risks.isEmpty {
-                    card {
-                        Text("Risks").mbText(.cardTitle, color: MB.ink)
-                        ForEach(Array(plan.risks.enumerated()), id: \.offset) { (_: Int, r: String) in
-                            Text(r).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                        }
-                        if plan.shortfall > 0 {
-                            Text("Short by \(short(plan.shortfall)): opening waits for money.").mbText(.caption, color: MB.caution)
-                        }
-                    }
-                }
-                MBSignaturePad(ink: $signature)
-                    .coachAnchor(.foundSign, enabled: !signature.isReal)
+                FoundingTotalCard(plan: plan, currency: s.currency, name: shownName, monthly: s.monthly?.total, signature: $signature) { showDetails = true }
             }
         } else {
             waiting
@@ -252,28 +320,5 @@ struct FoundingPlaceStep: View {
 
     var body: some View {
         PremisesPicker(plan: plan, cur: currency, refusal: refusal, rentIndex: $rentIndex, buying: $buying)
-    }
-}
-
-private struct MoneySources: View {
-    var quote: FirstRunQuote
-    var currency: Currency
-
-    var body: some View {
-        let parts: [(String, Double, Color)] = [("Your savings", quote.savings, MB.brass), ("Bank loan", quote.loan, MB.caution), ("Grant", quote.grant, MB.gain)]
-        let total: Double = parts.reduce(0) { $0 + max(0, $1.1) }
-        GeometryReader { (g: GeometryProxy) in
-            HStack(spacing: MB.Space.xxs) {
-                ForEach(parts.indices, id: \.self) { (i: Int) in
-                    if parts[i].1 > 0 && total > 0 {
-                        Rectangle().fill(parts[i].2).frame(width: max(2, (g.size.width - MB.Space.s) * parts[i].1 / total))
-                    }
-                }
-            }
-        }
-        .frame(height: 12)
-        .clipShape(Capsule())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Savings \(currency.amount(quote.savings)), bank loan \(currency.amount(quote.loan)), grant \(currency.amount(quote.grant))")
     }
 }
