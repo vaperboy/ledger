@@ -168,22 +168,27 @@ struct PurchasePage: View {
 private struct PlanPage: View {
     var plan: StorePlan
     var close: () -> Void
+    @Environment(Entitlements.self) private var ent
+
+    private var full: Bool { plan == .plus && !ent.isPlus && !ent.ownsPro }
 
     var body: some View {
         PurchasePageShell(close: close) {
             PurchasePagePicture(art: plan.art)
         } detail: {
-            Text(plan.title).storeText(.title).accessibilityAddTraits(.isHeader)
+            Text(plan.title).storeText(full ? .section : .title).accessibilityAddTraits(.isHeader)
             if let flair = plan.worn {
                 StoreNameTag(flair: flair)
             }
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                ForEach(PlanOptions.perks(plan), id: \.self) { (perk: String) in PurchaseGain(text: perk) }
+            if !full {
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    ForEach(PlanOptions.perks(plan), id: \.self) { (perk: String) in PurchaseGain(text: perk) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(MB.Space.m)
+                .storeTile()
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(MB.Space.m)
-            .storeTile()
-            PlanOptions(plan: plan)
+            PlanOptions(plan: plan, full: full)
             if AccountGate.shared.isGuest() {
                 Text("No account needed. The plan stays with your Apple ID. Gold and pass rewards are added when you make an account.")
                     .storeText(.note, MBStoreTone.soft)

@@ -1736,3 +1736,8 @@ Branch claude/w-q-firsthour (engine tests run on Linux, app not compiled, app an
 ## 25 Dec: decided by the owner: supplies by hand without a manager
 "You only find suppliers the stock is auto ordered if a manager is hired. If no manager you order a day or two before depending what shipping is chosen."
 On claude/w-m-supplies (engine tests run on Linux, app not compiled, app and UI tests not run, in no build). What was built and what was not: docs/built/supplies.md.
+
+## Store rebuilt after the approved mockups (branch claude/w-m-store, not in a build)
+
+- Front page with four doors, sub pages for looks, boxes, gold, free gold, swap, plans and More. What is and is not built: docs/built/store.md.
+- Store faults 14, 153, 155, 156, 159, 161, 163, 164: fixed in the branch, not compiled.

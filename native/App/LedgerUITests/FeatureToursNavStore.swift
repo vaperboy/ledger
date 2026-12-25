@@ -25,7 +25,7 @@ extension FeatureToursTests {
             return find(wait: 3, { (h: Hit) -> Bool in h.id == chips[1] && h.selected }) != nil ? .pass() : .fail("the second business is no longer chosen")
         }
         step("store: See all packs opens over the box and Back returns to it") {
-            guard goTab("Store"), tapID("store-hero-prizes", wait: 4, search: true), tapID("box-open-ten", wait: 4) else { return .skip("no box page from the Store front") }
+            guard goTab("Store"), tapID("store-door-boxes", wait: 4), tapID("store-box-elite", wait: 4, search: true), tapID("box-open-ten", wait: 4) else { return .skip("no box page from the Store front") }
             guard tapID("short-see-packs", wait: 3) else { return .waiting("enough gold, so no short of gold card") }
             guard has("gold-packs-page", wait: 4), tapBack() else { return .fail("no gold page with a Back: \(signature().text)") }
             return has("box-open-ten", wait: 4) ? .pass() : .fail("Back did not return to the box: \(signature().text)")

@@ -19,8 +19,8 @@ final class PageWidthTests: XCTestCase {
     }
 
     private func hero(_ boxes: [EventBox]) -> StoreHero {
-        StoreHero(boxes: boxes, next: nil, paidAllowed: true, selected: .eventElite,
-                  select: { _ in }, open: { _ in }, see: { _ in }, prize: { _ in }, info: {})
+        StoreHero(boxes: boxes, paidAllowed: true, selected: .eventElite,
+                  select: { _ in }, open: { _ in }, see: { _ in }, openAll: {})
     }
 
     private var purchases: PurchaseManager { PurchaseManager(entitlements: Entitlements()) }
