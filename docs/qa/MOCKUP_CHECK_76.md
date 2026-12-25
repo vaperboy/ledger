@@ -1,0 +1,17 @@
+# Real screens next to their mockups, build 76
+
+Looked at side by side. Pictures: branch `claude/mac-shots`, `screens/batch44`.
+
+| Screen | Mockup | Result |
+|---|---|---|
+| Home, top and scrolled | round2, 24 Dec | same layout; bank, invest and goals circles, no More (D123) |
+| Store front | round2, 24 Dec | same layout |
+| Phone front | approved phone/home | text was dark on light backdrops, fixed |
+| Building page | city-life/own-buildings | was blue with another house picture, fixed; new picture to be seen |
+| My places on the map | approved map/mine | same, with filter chips added; own home and plot rows only when owned |
+| Company Today, Manage | company-pages-1, 24 Dec | same layout; long questions put the button under the text |
+| Team | company-pages-1, 24 Dec | same layout |
+| Manager | approved people/manager | content differs: actions first, facts at the bottom; the face is a framed photo, not cut out |
+| Suppliers | approved company/supplies | same idea; stock bars added; price instead of days on the right |
+
+Not compared yet: every other page.
