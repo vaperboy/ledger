@@ -61,6 +61,7 @@ enum ForcedSale {
         case .businessStock(let id):
             guard let i = s.companyIndex(id) else { return 0 }
             s.companies[i].inventory = 0
+            s.removeMarketStock(ofBusiness: id)
         case .businessEquipment(let id):
             let refs = s.holdings.used(by: id).filter { $0.ref.kind == .equipment || $0.ref.kind == .vehicle }.map(\.ref)
             securedLoans = s.loans.filter { loan in loan.security.map(refs.contains) ?? false }.map(\.id)
@@ -81,6 +82,7 @@ enum ForcedSale {
         s.endContracts(ofBusiness: id)
         EquipmentMarket.endAllLeases(&s, companyIndex: i)
         s.releaseEquipmentAndVehicles(of: id)
+        s.removeMarketStock(ofBusiness: id)
         s.removeOwnedBuildings(of: id)
         s.endLeasedBuildings(of: id)
         s.bills.receivables.removeAll { $0.business == id }
