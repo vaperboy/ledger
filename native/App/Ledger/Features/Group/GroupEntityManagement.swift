@@ -67,7 +67,7 @@ struct GroupEntityManagement: View {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(crew.empty > 0 ? "\(crew.staff) of \(crew.staff + crew.empty) places filled" : "\(crew.staff) on the team")
                     .mbText(.caption, color: MB.inkSoft)
-                PeopleDots(staff: crew.staff, empty: crew.empty)
+                PeopleFaces(people: crew.people, staff: crew.staff, empty: crew.empty)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("management-people")

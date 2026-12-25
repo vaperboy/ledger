@@ -20,11 +20,11 @@ struct CompanyManagement: View {
         var id: String { "a" }
     }
 
-    static func showsRoster(_ co: Company) -> Bool { co.type != "club" }
+    nonisolated static func showsRoster(_ co: Company) -> Bool { co.type != "club" }
 
     var body: some View {
         thinList
-        .mbSheet(item: $sheet, detent: .fit) { s in
+        .mbSheet(item: $sheet, detent: .page) { s in
             Group {
                 switch s {
                 case .assistant: AssistantSheet(companyID: company.id, candidates: $assistantCands)

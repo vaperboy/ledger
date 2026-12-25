@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       which:
-        description: 'Manual job: build (compile only), launch (build and launch check), proof (unit tests and filmstrips), popup (popup screenshots), perf (performance metrics), screens (screenshot of every main screen)'
+        description: 'Manual job: engine (engine package tests on the rented Mac, see filter), check (error finder on a standard Mac, not proof), build (compile only), launch (build and launch check), proof (unit tests and filmstrips), popup (popup screenshots), perf (performance metrics), screens (screenshot of every main screen)'
         default: 'popup'
       only:
         description: 'proof: FilmTests methods to film, separated by spaces (empty films every line of LedgerUITests/film-list.txt); perf: PerfMetricsTests methods to run (empty runs all); popup: small or large (empty runs both); screens: small or pro (empty is large)'
@@ -12,6 +12,19 @@ on:
       units:
         description: 'proof only: LedgerTests classes to run, separated by spaces (empty runs every unit test and the accessibility audit)'
         default: ''
+      filter:
+        description: 'engine only: LedgerTests classes of the engine package, separated by spaces (empty runs all but BalanceProbe and PriceCeiling); runs on the rented Mac'
+        default: ''
+      film:
+        description: 'proof only: yes records a video per method, one at a time; no runs the methods without video on three simulators at once (fast check, asserts only)'
+        type: choice
+        options: [ 'yes', 'no' ]
+        default: 'yes'
+      runner:
+        description: 'Mac for build and proof: github (xcode-27) or ledger-mac (rented Mac, build and test only, never signing)'
+        type: choice
+        options: [ github, ledger-mac ]
+        default: github
   push:
     branches: [ main ]
     paths: [ 'native/**' ]
@@ -48,93 +61,110 @@ jobs:
         run: python3 native/tools/ops/file_map.py --check
 
   engine-tests:
-    if: github.event_name == 'never'
+    if: github.event_name == 'workflow_dispatch' && inputs.which == 'engine'
     concurrency:
-      group: native-engine-tests-${{ github.ref }}
-      cancel-in-progress: true
-    runs-on: macos-15
+      group: ledger-mac-engine
+      cancel-in-progress: false
+    runs-on: [ self-hosted, ledger-mac ]
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - name: Use the newest installed Xcode
-        run: |
-          X=$(ls -d /Applications/Xcode_16*.app | sort -V | tail -n 1)
-          sudo xcode-select -s "$X/Contents/Developer"
       - name: Swift version
         run: swift --version
+      - name: Build the engine and its tests (build folder kept between runs)
+        working-directory: native/Engine
+        run: |
+          B="$HOME/ledger-ci/engine-build"
+          mkdir -p "$B"
+          echo "B=$B" >> "$GITHUB_ENV"
+          T0=$(date +%s)
+          c=0
+          swift build --build-tests --build-path "$B" > build.log 2>&1 || c=$?
+          grep "error:" build.log | sort -u | head -n 60
+          tail -n 3 build.log
+          echo "engine build $(( $(date +%s) - T0 )) s, exit $c"
+          exit $c
       - name: Test the game engine
-        timeout-minutes: 110
         working-directory: native/Engine
         env:
-          LEDGER_PROGRESS: "1"
+          FILTER: ${{ inputs.filter }}
           LEDGER_DEBUG_TOOLS: "1"
         run: |
-          set -o pipefail
-          # Failures and suite starts are shown as they happen, so a run that times out still says where it was.
-          SHOW="error: -\[|error:|Test Suite '[A-Za-z]+' started|Fatal error|signal code"
-          FAILED=0
-          swift test -c release -Xswiftc -enable-testing 2>&1 | tee test.log | grep --line-buffered -E "$SHOW" || FAILED=1
-          # A crash ends the whole run: carry on with the suites after the one that crashed, so one trap never hides the rest.
-          cp test.log part.log
-          for round in 1 2 3 4 5 6; do
-            grep -q "unexpected signal code" part.log || break
-            LAST=$(grep -oE "Test Suite '[A-Za-z0-9_]+' started" part.log | tail -n 1 | cut -d"'" -f2 || true)
-            REST=$(swift test -c release -Xswiftc -enable-testing list 2>/dev/null | grep -oE "^LedgerTests\.[A-Za-z0-9_]+" | cut -d. -f2 | LC_ALL=C sort -u | LC_ALL=C awk -v last="$LAST" '$0 > last' | paste -sd'|' - || true)
-            if [ -z "$LAST" ] || [ -z "$REST" ]; then break; fi
-            echo "== crashed in $LAST; continuing after it"
-            swift test -c release -Xswiftc -enable-testing --filter "LedgerTests\.($REST)/" 2>&1 | tee part.log | grep --line-buffered -E "$SHOW" || true
-            cat part.log >> test.log
-          done
-          if [ "$FAILED" = 1 ]; then
-            { grep -E "error:" test.log | grep -v "error: -\[" | sed -E "s#.*/native/##" | sort -u | head -n 60; } || true
-            { grep -E "error: -\[" test.log | sed -E "s#.*Tests/LedgerTests/##" | head -n 400; } || true
-            # Failure messages that run over several lines, and the tables the balance tests print.
-            { grep -E -A14 "error: -\[.* - $" test.log | cut -c1-400 | head -n 120; } || true
-            { grep -E -A16 "^STARTERS " test.log | head -n 40; } || true
-            { grep -E "^(ROLE|FIRST90|NEGO) " test.log | head -n 60; } || true
-            { grep -E "^(STARTTRACE|DIAG|YEAR) " test.log | cut -c1-900 | head -n 170; } || true
-            { grep -E -A24 "^PLAYTEST (passive|hoarder)" test.log | head -n 60; } || true
-            { grep -nE "Fatal error|fatalError|Exited with|signal|crash" test.log | tail -n 10; } || true
-            { grep -n "PROGRESS" test.log | tail -n 8; } || true
-            tail -n 40 test.log
-            R=$(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -n 1)
-            if [ -n "$R" ]; then echo "== crash report $R"; python3 -c "
-          import json,sys
-          t=open(sys.argv[1]).read().split('\\n',1)[1]; d=json.loads(t)
-          print('exception:', d.get('exception'), d.get('termination',{}).get('indicator'))
-          imgs=d.get('usedImages',[])
-          for th in d.get('threads',[]):
-              if th.get('triggered'):
-                  for f in th.get('frames',[])[:40]:
-                      im=imgs[f.get('imageIndex',0)].get('name','?') if imgs else '?'
-                      print(' ', im, f.get('symbol','?'), f.get('sourceFile',''), f.get('sourceLine',''))
-          " "$R" || head -c 4000 "$R"; fi
+          BUNDLE=$(find "$B" -name "LedgerEnginePackageTests.xctest" -maxdepth 4 | head -n 1)
+          X=$(xcrun -f xctest)
+          [ -n "$BUNDLE" ] || { echo "no test bundle in $B"; exit 1; }
+          C="$FILTER"
+          [ -n "$C" ] || C=$(grep -rhoE "class [A-Za-z0-9_]+: XCTestCase" Tests/LedgerTests | sed 's/class //;s/:.*//' | grep -vE "BalanceProbe|PriceCeiling" | LC_ALL=C sort -u | tr '\n' ' ')
+          O="$RUNNER_TEMP/engine-out"; rm -rf "$O"; mkdir -p "$O"
+          one() {
+            T0=$(date +%s)
+            "$X" -XCTest "LedgerTests.$1" "$BUNDLE" > "$O/$1.txt" 2>&1; c=$?
+            echo "$1 exit=$c $(( $(date +%s) - T0 ))s $(grep Executed "$O/$1.txt" | tail -n 1 | sed 's/^[ \t]*//' | cut -c1-70)"
+          }
+          export -f one; export X BUNDLE O
+          echo $C | tr ' ' '\n' | grep -v '^$' | xargs -P 4 -I{} bash -c 'one "$@"' _ {} | tee "$O/all"
+          echo "classes $(wc -l < "$O/all" | tr -d ' '), failed: $(grep -vc 'exit=0' "$O/all")"
+          if grep -qv "exit=0" "$O/all"; then
+            grep -v "exit=0" "$O/all"
+            grep -h "error:" "$O"/*.txt | sed -E "s#.*Tests/LedgerTests/##" | sort -u | cut -c1-400 | head -n 200
+            grep -hE "Fatal error|signal" "$O"/*.txt | sort -u | head -n 20
             exit 1
           fi
-          tail -n 5 test.log
+      - name: Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-tests
+          path: ${{ runner.temp }}/engine-out
+          retention-days: 3
+          if-no-files-found: ignore
 
-      - name: Backtrace of the crashing test (only if the tests failed)
-        if: failure()
-        timeout-minutes: 6
-        working-directory: native/Engine
+  quick-compile:
+    needs: design-guard
+    if: github.event_name == 'workflow_dispatch' && inputs.which == 'check'
+    concurrency:
+      group: native-quick-compile-${{ github.ref }}
+      cancel-in-progress: true
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest released Xcode on this image
         run: |
-          B=$(find .build -name "LedgerEnginePackageTests.xctest" -maxdepth 4 | head -n 1)
-          X=$(xcrun -f xctest)
-          echo "bundle=$B xctest=$X"
-          LEDGER_PROGRESS=1 lldb --batch -o "process handle SIGILL SIGTRAP SIGSEGV SIGBUS SIGABRT -s true -n true" -o run -o "bt 60" -o "thread list" \
-            -- "$X" -XCTest LedgerTests.BalanceGuardTests/testCapitalHeavyTradesEarnModestReturns "$B" 2>&1 | grep -vE "^PROGRESS" | tail -n 90
+          ls -d /Applications/Xcode_*.app
+          X=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -n 1)
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate the Xcode project
+        working-directory: native/App
+        run: xcodegen generate
+      - name: Find compile errors in the app and its tests
+        working-directory: native/App
+        run: |
+          if ! xcodebuild build-for-testing -project Ledger.xcodeproj -scheme Ledger \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO > build.log 2>&1; then
+            grep -E "error:" build.log | sort -u | head -200
+            tail -n 25 build.log
+            exit 1
+          fi
+          tail -n 3 build.log
 
   app-build:
     needs: design-guard
     if: github.event_name != 'workflow_dispatch' || inputs.which == 'build'
     concurrency:
-      group: native-app-build-${{ github.ref }}
-      cancel-in-progress: true
-    runs-on: xcode-27
+      group: ${{ (github.event_name == 'workflow_dispatch' && inputs.runner == 'ledger-mac') && 'ledger-mac' || format('native-app-build-{0}', github.ref) }}
+      cancel-in-progress: ${{ !(github.event_name == 'workflow_dispatch' && inputs.runner == 'ledger-mac') }}
+    runs-on: ${{ (github.event_name == 'workflow_dispatch' && inputs.runner == 'ledger-mac') && fromJSON('["self-hosted","ledger-mac"]') || 'xcode-27' }}
     steps:
       - uses: actions/checkout@v4
       - name: "Old design kit names are gone"
         run: python3 native/tools/ci/legacy-names.py
       - name: Use the newest released Xcode 27
+        if: runner.environment == 'github-hosted'
         run: |
           # App Store uploads need the iOS 27 SDK from April 2027; screenshots and builds use the same Xcode as the upload.
           X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -n 1)
@@ -142,7 +172,19 @@ jobs:
           xcodebuild -version
           xcodebuild -version | grep -q "^Xcode 27" || { echo "Xcode 27 is not the selected Xcode on this runner"; exit 1; }
       - name: Install XcodeGen
+        if: runner.environment == 'github-hosted'
         run: brew install xcodegen
+      - name: Build folder (kept between runs on the rented Mac)
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" = "self-hosted" ]; then
+            xcodebuild -version
+            xcodebuild -version | grep -q "^Xcode 27" || { echo "Xcode 27 is not the selected Xcode on this runner"; exit 1; }
+            mkdir -p "$HOME/ledger-ci"
+            echo "DD=$HOME/ledger-ci/DerivedData" >> "$GITHUB_ENV"
+            df -h "$HOME" | tail -n 1
+          else
+            echo "DD=$RUNNER_TEMP/dd" >> "$GITHUB_ENV"
+          fi
       - name: Generate the Xcode project
         working-directory: native/App
         run: xcodegen generate
@@ -150,7 +192,7 @@ jobs:
         working-directory: native/App
         run: |
           if ! xcodebuild build -project Ledger.xcodeproj -scheme Ledger \
-            -destination 'generic/platform=iOS Simulator' \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DD" \
             CODE_SIGNING_ALLOWED=NO > build.log 2>&1; then
             grep -E "error:" build.log | sort -u | head -80
             grep -E "\.swift:[0-9]+|PLEASE|Stack dump|Segmentation|crash|Assertion|SIG" build.log | sort -u | head -40
@@ -159,6 +201,16 @@ jobs:
           fi
           grep -E "warning:" build.log | grep "/native/App/" | sort -u | head -30 || true
           tail -n 3 build.log
+      - name: Tidy the rented Mac
+        if: always() && runner.environment == 'self-hosted'
+        run: |
+          for U in "$UDID" "Ledger CI 2" "Ledger CI 3"; do [ -n "$U" ] && xcrun simctl shutdown "$U" 2>/dev/null || true; done
+          xcrun simctl delete unavailable || true
+          find "$HOME/ledger-ci/DerivedData/Logs" -mindepth 2 -mtime +2 -delete 2>/dev/null || true
+          find "$HOME/Library/Logs/DiagnosticReports" -type f -mtime +2 -delete 2>/dev/null || true
+          rm -rf "$HOME/Library/Developer/Xcode/DerivedData"/* 2>/dev/null || true
+          du -sh "$HOME/ledger-ci" 2>/dev/null || true
+          df -h "$HOME" | tail -n 1
 
   launch-smoke:
     needs: design-guard
@@ -573,13 +625,14 @@ jobs:
     needs: design-guard
     if: github.event_name == 'workflow_dispatch' && inputs.which == 'proof'
     concurrency:
-      group: proof-${{ github.ref }}
-      cancel-in-progress: true
-    runs-on: xcode-27
+      group: ${{ (github.event_name == 'workflow_dispatch' && inputs.runner == 'ledger-mac') && 'ledger-mac' || format('proof-{0}', github.ref) }}
+      cancel-in-progress: ${{ !(github.event_name == 'workflow_dispatch' && inputs.runner == 'ledger-mac') }}
+    runs-on: ${{ (github.event_name == 'workflow_dispatch' && inputs.runner == 'ledger-mac') && fromJSON('["self-hosted","ledger-mac"]') || 'xcode-27' }}
     timeout-minutes: 140
     steps:
       - uses: actions/checkout@v4
       - name: Use the newest released Xcode 27
+        if: runner.environment == 'github-hosted'
         run: |
           # App Store uploads need the iOS 27 SDK from April 2027; screenshots and builds use the same Xcode as the upload.
           X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -n 1)
@@ -587,7 +640,19 @@ jobs:
           xcodebuild -version
           xcodebuild -version | grep -q "^Xcode 27" || { echo "Xcode 27 is not the selected Xcode on this runner"; exit 1; }
       - name: Install XcodeGen
+        if: runner.environment == 'github-hosted'
         run: brew install xcodegen
+      - name: Build folder (kept between runs on the rented Mac)
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" = "self-hosted" ]; then
+            xcodebuild -version
+            xcodebuild -version | grep -q "^Xcode 27" || { echo "Xcode 27 is not the selected Xcode on this runner"; exit 1; }
+            mkdir -p "$HOME/ledger-ci"
+            echo "DD=$HOME/ledger-ci/DerivedData" >> "$GITHUB_ENV"
+            df -h "$HOME" | tail -n 1
+          else
+            echo "DD=$RUNNER_TEMP/dd" >> "$GITHUB_ENV"
+          fi
       - name: Generate the Xcode project
         working-directory: native/App
         run: xcodegen generate
@@ -604,20 +669,27 @@ jobs:
         working-directory: native/App
         run: |
           xcodebuild build-for-testing -project Ledger.xcodeproj -scheme Ledger \
-            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
+            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$DD" \
             CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -80; exit 1; }
       - name: Unit tests
         working-directory: native/App
         env:
           UNITS: ${{ inputs.units }}
+          FILMING: ${{ inputs.film }}
         run: |
           SELECT="-only-testing:LedgerTests -only-testing:LedgerUITests/AccessibilityAuditTests"
           if [ -n "$UNITS" ]; then SELECT=""; for u in $UNITS; do SELECT="$SELECT -only-testing:LedgerTests/$u"; done; fi
+          PARALLEL="-parallel-testing-enabled NO"
+          if [ "$FILMING" = "no" ]; then PARALLEL="-parallel-testing-enabled YES -parallel-testing-worker-count 3"; fi
+          T0=$(date +%s)
           xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
-            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
-            $SELECT -parallel-testing-enabled NO \
+            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$DD" \
+            $SELECT $PARALLEL -collect-test-diagnostics never \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 180 \
             -resultBundlePath "$RUNNER_TEMP/unit.xcresult" > "$RUNNER_TEMP/unit.log" 2>&1 || echo "UNIT_FAILED=1" >> "$GITHUB_ENV"
-          grep -E "Executed [0-9]+ tests|error: -\[" "$RUNNER_TEMP/unit.log" | head -400
+          grep -E "Executed [0-9]+ tests|error: -\[|exceeded execution time allowance" "$RUNNER_TEMP/unit.log" | head -400
+          grep -E "^Test Case .* (passed|failed) \([0-9.]+ seconds\)" "$RUNNER_TEMP/unit.log" | sed -E 's/.*\[(.*)\]. (passed|failed) \(([0-9.]+) seconds\).*/\3 \2 \1/' | sort -rn | head -12
+          echo "unit tests $(( $(date +%s) - T0 )) s"
       - name: Export the accessibility audit pages
         if: always()
         run: |
@@ -649,23 +721,67 @@ jobs:
           perl -e 'alarm shift; exec @ARGV' 180 xcrun simctl boot "$UDID" || true
           perl -e 'alarm shift; exec @ARGV' 300 xcrun simctl bootstatus "$UDID" -b || true
           perl -e 'alarm shift; exec @ARGV' 600 xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
-            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
-            -only-testing:LedgerUITests/FilmTests/testF00_Warm -parallel-testing-enabled NO \
+            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$DD" \
+            -only-testing:LedgerUITests/FilmTests/testF00_Warm -parallel-testing-enabled NO -collect-test-diagnostics never \
             > "$RUNNER_TEMP/warm.log" 2>&1 || echo "warm failed or ran over 10 minutes"
       - name: Film the clips
         working-directory: native/App
         timeout-minutes: 80
         env:
           ONLY: ${{ inputs.only }}
+          FILMING: ${{ inputs.film }}
         run: |
           FILM="$GITHUB_WORKSPACE/film"
           mkdir -p "$FILM"
           cp LedgerUITests/film-list.txt "$FILM/"
           if [ -n "$ONLY" ]; then CLIPS="$ONLY"; else CLIPS=$(grep -vE '^[[:space:]]*(#|$)' LedgerUITests/film-list.txt | tr ',' ' ' | awk '{print $1}'); fi
           capped() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          if [ "$FILMING" = "no" ]; then
+            T0=$(date +%s)
+            TYPE=$(xcrun simctl list devices -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['deviceTypeIdentifier']+' '+r for r,l in d.items() for x in l if x['udid']==sys.argv[1]))" "$UDID")
+            SIMS="$UDID"
+            for N in 2 3; do
+              U=$(xcrun simctl list devices -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next((x['udid'] for l in d.values() for x in l if x['name']==sys.argv[1] and x.get('isAvailable')), ''))" "Ledger CI $N")
+              [ -n "$U" ] || U=$(xcrun simctl create "Ledger CI $N" $TYPE)
+              xcrun simctl boot "$U" 2>/dev/null || true
+              SIMS="$SIMS $U"
+            done
+            for U in $SIMS; do capped 300 xcrun simctl bootstatus "$U" -b > /dev/null || true; done
+            I=0
+            for U in $SIMS; do : > "$RUNNER_TEMP/lane-$I.txt"; I=$((I+1)); done
+            I=0
+            for CLIP in $CLIPS; do echo "$CLIP" >> "$RUNNER_TEMP/lane-$((I % 3)).txt"; I=$((I+1)); done
+            lane() {
+              while read -r CLIP; do
+                SUITE=FilmTests
+                case "$CLIP" in
+                  */*) SUITE="${CLIP%%/*}"; CLIP="${CLIP##*/}" ;;
+                  testT[0-9]*|testL[0-9]*) SUITE=FeatureToursTests ;;
+                esac
+                S0=$(date +%s)
+                rm -rf "$RUNNER_TEMP/$CLIP.xcresult"
+                TEST_RUNNER_TOUR_OUT="$FILM/$CLIP.result.txt" capped 600 xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
+                  -destination "platform=iOS Simulator,id=$1" -derivedDataPath "$DD" \
+                  -only-testing:LedgerUITests/$SUITE/$CLIP -parallel-testing-enabled NO -collect-test-diagnostics never \
+                  -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300 \
+                  -resultBundlePath "$RUNNER_TEMP/$CLIP.xcresult" > "$FILM/$CLIP.log" 2>&1 < /dev/null; C=$?
+                if [ $C = 0 ]; then echo "PASS $CLIP $(( $(date +%s) - S0 )) s"; else echo "FAIL $CLIP $(( $(date +%s) - S0 )) s"; grep -E "error: -\[|: error:|Timed out|exceeded execution time" "$FILM/$CLIP.log" | sed -E "s#.*LedgerUITests/##" | cut -c1-600 | head -n 12; fi
+                capped 120 xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$CLIP.xcresult" --output-path "$FILM/$CLIP-att" > /dev/null 2>&1 || true
+                tail -n 30 "$FILM/$CLIP.log" > "$FILM/$CLIP.tail.txt"; rm "$FILM/$CLIP.log"
+              done < "$2" > "$2.out" 2>&1
+            }
+            I=0; PIDS=""
+            for U in $SIMS; do lane "$U" "$RUNNER_TEMP/lane-$I.txt" & PIDS="$PIDS $!"; I=$((I+1)); done
+            for P in $PIDS; do wait "$P" || true; done
+            cat "$RUNNER_TEMP"/lane-*.txt.out
+            echo "ui methods without video $(( $(date +%s) - T0 )) s"
+            for N in 2 3; do xcrun simctl shutdown "Ledger CI $N" 2>/dev/null || true; done
+            if grep -q "^FAIL " "$RUNNER_TEMP"/lane-*.txt.out; then echo "FILM_FAILED=1" >> "$GITHUB_ENV"; fi
+            exit 0
+          fi
           stop() {
             for P in "$@"; do kill -INT "$P" 2>/dev/null || true; done
-            for _ in $(seq 1 480); do
+            for _ in $(seq 1 90); do
               ALIVE=""
               for P in "$@"; do if kill -0 "$P" 2>/dev/null; then ALIVE=1; fi; done
               [ -z "$ALIVE" ] && break
@@ -723,17 +839,19 @@ jobs:
               reboot_sim
               start_recorders || echo "film $M: recorder did not start after a reboot"
             fi
+            TEST_FAILED=""
             : > "$FILM/$M.log"
             "$GITHUB_WORKSPACE/native/tools/ci/hang-watch.sh" "$FILM/$M.log" "$FILM/hang/$M" 60 3 &
             WATCH=$!
             run_film() {
               rm -rf "$RUNNER_TEMP/$M.xcresult"
-              capped 900 xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
-                -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
-                -only-testing:LedgerUITests/FilmTests/$M -parallel-testing-enabled NO \
+              TEST_RUNNER_TOUR_OUT="$FILM/$M.result.txt" capped 600 xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
+                -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$DD" \
+                -only-testing:LedgerUITests/$SUITE/$M -parallel-testing-enabled NO -collect-test-diagnostics never \
+                -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300 \
                 -resultBundlePath "$RUNNER_TEMP/$M.xcresult" >> "$FILM/$M.log" 2>&1
             }
-            run_film || { grep -q "Timed out while launching application" "$FILM/$M.log" && echo "film $M: the simulator did not launch the app, trying once more" && run_film; } || { echo "film $M: test failed or ran over 15 minutes"; echo "FILM_FAILED=1" >> "$GITHUB_ENV"; }
+            run_film || { grep -q "Timed out while launching application" "$FILM/$M.log" && echo "film $M: the simulator did not launch the app, trying once more" && run_film; } || { echo "film $M: test failed or ran over 10 minutes"; echo "FILM_FAILED=1" >> "$GITHUB_ENV"; TEST_FAILED=1; }
             kill "$WATCH" 2>/dev/null || true
             wait "$WATCH" 2>/dev/null || true
             stop $RECS
@@ -741,7 +859,13 @@ jobs:
             tail -n 30 "$FILM/$M.log" > "$FILM/$M.tail.txt"; rm "$FILM/$M.log"
           }
           for CLIP in $CLIPS; do
+            SUITE=FilmTests
+            case "$CLIP" in
+              */*) SUITE="${CLIP%%/*}"; CLIP="${CLIP##*/}" ;;
+              testT[0-9]*|testL[0-9]*) SUITE=FeatureToursTests ;;
+            esac
             film "$CLIP"
+            [ -n "$TEST_FAILED" ] && continue
             plays "$FILM/$CLIP.mp4" && continue
             echo "film $CLIP: the video is empty, filming it once more"
             rm -rf "$RUNNER_TEMP/$CLIP.xcresult" "$FILM/$CLIP-att" "$FILM/$CLIP".mp4*
@@ -783,3 +907,13 @@ jobs:
       - name: Fail when a film's test failed
         if: env.FILM_FAILED == '1'
         run: exit 1
+      - name: Tidy the rented Mac
+        if: always() && runner.environment == 'self-hosted'
+        run: |
+          for U in "$UDID" "Ledger CI 2" "Ledger CI 3"; do [ -n "$U" ] && xcrun simctl shutdown "$U" 2>/dev/null || true; done
+          xcrun simctl delete unavailable || true
+          find "$HOME/ledger-ci/DerivedData/Logs" -mindepth 2 -mtime +2 -delete 2>/dev/null || true
+          find "$HOME/Library/Logs/DiagnosticReports" -type f -mtime +2 -delete 2>/dev/null || true
+          rm -rf "$HOME/Library/Developer/Xcode/DerivedData"/* 2>/dev/null || true
+          du -sh "$HOME/ledger-ci" 2>/dev/null || true
+          df -h "$HOME" | tail -n 1

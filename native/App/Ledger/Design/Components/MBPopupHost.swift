@@ -243,7 +243,11 @@ struct MBPopupLayer: View {
     }
 
     private func transition(for e: MBPopupEntry) -> AnyTransition {
-        if case .drawer(_, let detent, _, _) = e.draw, Self.detent(detent, priority: e.priority) != .card { return .mbSheet }
+        if case .drawer(_, let detent, _, _) = e.draw {
+            let shown: MBSheetDetent = Self.detent(detent, priority: e.priority)
+            if shown == .page { return .mbPage }
+            if shown != .card { return .mbSheet }
+        }
         return e.priority == .celebration ? .mbReward : .mbCard
     }
 
@@ -355,7 +359,7 @@ struct MBPopupModifier<Card: View>: ViewModifier {
     @Environment(\.mbArea) private var area
     @Environment(\.mbPalette) private var palette
     @Environment(\.mbSheetLook) private var sheetLook
-    @Environment(\.mbSheetForced) private var forcedLook
+    @Environment(\.mbPlaceLook) private var placeLook
     @State private var box = MBPopupBox()
     @State private var registered: String?
     @State private var uid = UUID().uuidString
@@ -380,10 +384,11 @@ struct MBPopupModifier<Card: View>: ViewModifier {
 
     func body(content view: Content) -> some View {
         let make: () -> Card = card
-        let phone: MBAppLook? = palette.isPhone && forcedLook == nil ? palette.look : nil
+        let found: MBPopupLook? = MBPopupLook.resolve(palette: palette, sheet: sheetLook, place: placeLook)
+        let phone: MBAppLook? = found?.phone
         let carried: MBPopupCarried = MBPopupCarried(openHire: openHire, phone: phone)
         let drawn: MBPopupDraw = draw
-        let player: PlayerLook? = phone == nil ? (forcedLook ?? palette.player ?? sheetLook) : nil
+        let player: PlayerLook? = found?.player
         box.make = { AnyView(make().modifier(carried)) }
         box.close = onClose
         if registered != nil { box.queueRefresh() }

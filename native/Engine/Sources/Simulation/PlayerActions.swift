@@ -240,6 +240,13 @@ public extension GameEngine {
     }
 
     @discardableResult
+    mutating func orderOpeningStock(companyID: Int) -> Bool {
+        var done = false
+        update { s, data, _ in if let i = s.companyIndex(companyID) { done = OpeningChecklist.orderStock(&s, companyIndex: i, data: data) } }
+        return done
+    }
+
+    @discardableResult
     mutating func openCompany(companyID: Int) -> OpeningChecklist.OpenResult {
         var r = OpeningChecklist.OpenResult.missing
         update { s, data, _ in if let i = s.companyIndex(companyID) { r = OpeningChecklist.open(&s, companyIndex: i, data: data) } }

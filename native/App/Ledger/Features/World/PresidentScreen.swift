@@ -134,7 +134,7 @@ struct PresidentScreen: View {
                     .transition(.opacity)
             }
         }
-        .mbSheet(isPresented: $choosingTrade, title: "Choose a trade", detent: .fit) {
+        .mbSheet(isPresented: $choosingTrade, title: "Choose a trade", detent: .page) {
             VStack(spacing: 0) {
                 ForEach(summary?.trades ?? []) { (t: TradeOption) in
                     Button {

@@ -16,7 +16,6 @@ struct VentureListScreen: ScreenSummary {
 struct VentureExchangeSection: View {
     @Environment(GameStore.self) var store
     var open: (MarketRoute) -> Void
-    @State private var pitching = false
 
     var body: some View {
         if let s = store.summary("venture.rows", { VentureListScreen.make($0) }) {
@@ -24,7 +23,7 @@ struct VentureExchangeSection: View {
                 HStack {
                     Text("Ventures").mbText(.cardTitle, color: MB.ink)
                     Spacer(minLength: MB.Space.s)
-                    Button("Pitch a venture") { pitching = true }
+                    Button("Pitch a venture") { open(.pitchNew) }
                         .buttonStyle(MBSecondaryButtonStyle(size: .small))
                         .accessibilityIdentifier("pitch-start")
                 }
@@ -43,9 +42,6 @@ struct VentureExchangeSection: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("venture-section")
-            .mbSheet(isPresented: $pitching, title: "Pitch a venture", detent: .full) {
-                PitchBuilderSheet(open: open) { pitching = false }
-            }
         }
     }
 

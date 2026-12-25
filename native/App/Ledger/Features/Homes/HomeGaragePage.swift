@@ -76,7 +76,7 @@ struct HomeGaragePage: View {
             }
         }
         .accessibilityIdentifier("homes-garage")
-        .mbSheet(item: $picked, title: { (car: HomeCar) -> String in car.title }) { (car: HomeCar) in sheet(car, spots: s?.spots ?? []) }
+        .mbSheet(item: $picked, title: { (car: HomeCar) -> String in car.title }, detent: .page) { (car: HomeCar) in sheet(car, spots: s?.spots ?? []) }
     }
 
     private func sheet(_ car: HomeCar, spots: [HomeGarageSpot]) -> some View {

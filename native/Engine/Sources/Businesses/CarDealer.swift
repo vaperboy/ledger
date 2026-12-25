@@ -32,12 +32,31 @@ public struct CarDealerOffer: Sendable, Identifiable, Equatable {
     public var leadWeeks: Int
 }
 
+public struct CarDealerSale: Sendable, Equatable {
+    public var title: String
+    public var body: String
+    public var price: Double
+    public var cost: Double
+    public var week: Int
+    public var profit: Double { price - cost }
+}
+
+public struct CarDealerMonth: Sendable, Equatable {
+    public var sold = 0
+    public var profit = 0.0
+    public var recent: [CarDealerSale] = []
+    public init() {}
+}
+
 public enum CarDealer {
     public static let tradeID = "cardealer"
     static let m2PerSpace = 60.0
     static let holding = 0.0012
     static let depreciation = 0.003
     static let looks = 3
+    static let onOrderTake = 0.8
+    static let monthWeeks = 4
+    static let recentSales = 3
 
     public static func spaces(_ s: GameState, _ co: Company, _ bd: Trade) -> Int {
         let m2 = s.premises(of: co).squareMetres
@@ -114,6 +133,30 @@ public enum CarDealer {
         return cars + orders
     }
 
+    public static func month(_ co: Company, week: Int) -> CarDealerMonth {
+        let cd = co.value(CompanyKey.carDealer)
+        var out = CarDealerMonth()
+        for w in cd["weeks"].array where week - w["wk"].int <= monthWeeks {
+            out.sold += w["n"].int
+            out.profit += w["p"].double
+        }
+        out.recent = cd["sales"].array.map { c in
+            CarDealerSale(title: c["name"].string, body: c["body"].string, price: c["price"].double, cost: c["cost"].double, week: c["wk"].int)
+        }.filter { week - $0.week <= monthWeeks }
+        return out
+    }
+
+    static func logSales(_ cd: inout JSONValue, _ sales: [CarDealerSale], week: Int) {
+        guard !sales.isEmpty else { return }
+        var weeks = cd["weeks"].array.filter { week - $0["wk"].int < monthWeeks }
+        weeks.append(.object(["wk": .number(Double(week)), "n": .number(Double(sales.count)), "p": .number(sales.reduce(0) { $0 + $1.profit })]))
+        cd["weeks"] = .array(weeks)
+        let newest: [JSONValue] = sales.reversed().prefix(recentSales).map { c in
+            .object(["name": .string(c.title), "body": .string(c.body), "price": .number(c.price), "cost": .number(c.cost), "wk": .number(Double(c.week))])
+        }
+        cd["sales"] = .array(Array((newest + cd["sales"].array).prefix(recentSales)))
+    }
+
     static func bodyOf(_ c: JSONValue) -> String { CarBrands.brand(c["b"].string)?.models.first { $0.id == c["m"].string }?.body ?? "" }
 
     public static func order(_ s: inout GameState, companyID: Int, brandID: String, modelID: String, data: GameData) -> String? {
@@ -153,6 +196,32 @@ public enum CarDealer {
 
     static func accept(_ ratio: Double) -> Double { 1 / (1 + exp((ratio - 1.03) / 0.05)) }
 
+    static func ask(_ c: JSONValue) -> Double { c["ask"].isNull ? c["list"].double : c["ask"].double }
+
+    static func priceRatio(_ c: JSONValue) -> Double {
+        let fair = c["fair"].isNull ? c["list"].double : c["fair"].double
+        return ask(c) / max(1, fair * (0.92 + brandStrength(c["b"].string) / 100 * 0.16))
+    }
+
+    public static func shoppers(_ s: GameState, _ co: Company, data: GameData) -> Double {
+        guard co.status == .open, let bd = data.catalog[tradeID] else { return 0 }
+        return DemandModel.compute(co, bd, World(state: s, data: data)).customers
+    }
+
+    public static func looking(_ s: GameState, _ co: Company, data: GameData) -> [Int: Double] {
+        let demand = shoppers(s, co, data: data)
+        let cd = co.value(CompanyKey.carDealer)
+        let cars = cd["cars"].array
+        let open = cd["orders"].array.filter { !$0["res"].bool }
+        let pool = cars.count + open.count
+        guard demand > 0, pool > 0 else { return [:] }
+        let seen = demand * min(1, Double(looks) / Double(pool))
+        var out: [Int: Double] = [:]
+        for c in cars where !c["rsv"].bool { out[c["id"].int] = seen * accept(priceRatio(c)) }
+        for o in open { out[o["id"].int] = seen * accept(priceRatio(o)) * onOrderTake }
+        return out
+    }
+
     static func week(_ s: inout GameState, _ i: Int, _ bd: Trade, _ data: GameData) -> CompanyWeek.WeekContext {
         let w = World(state: s, data: data)
         var co = s.companies[i]
@@ -169,12 +238,8 @@ public enum CarDealer {
         var shoppers = Int(D)
         if rnd.next() < D - Double(Int(D)) { shoppers += 1 }
         var units = 0.0, rev = 0.0, cogs = 0.0
+        var sold: [CarDealerSale] = []
         let room = Int(saturating: cap.rounded(.down)) + (rnd.next() < cap - cap.rounded(.down) ? 1 : 0)
-        func ask(_ c: JSONValue) -> Double { c["ask"].isNull ? c["list"].double : c["ask"].double }
-        func ratio(_ c: JSONValue) -> Double {
-            let fair = c["fair"].isNull ? c["list"].double : c["fair"].double
-            return ask(c) / max(1, fair * (0.92 + brandStrength(c["b"].string) / 100 * 0.16))
-        }
         @discardableResult
         func sell(_ k: Int) -> Bool {
             let c = list[k]
@@ -186,10 +251,11 @@ public enum CarDealer {
             list.remove(at: k)
             rev += price; cogs += c["cost"].double; units += 1
             CarBrandContract.recordSale(&co, brand: c["b"].string, list: c["list"].double)
+            sold.append(CarDealerSale(title: c["name"].string, body: bodyOf(c), price: price, cost: c["cost"].double, week: s.week))
             return true
         }
         for k in list.indices.reversed() where list[k]["rsv"].bool && Int(units) < room {
-            if rnd.next() < accept(ratio(list[k])) { if !sell(k) { list[k] = JSONValue.object(list[k].object.filter { $0.key != "rsv" }) } } else { list[k] = JSONValue.object(list[k].object.filter { $0.key != "rsv" }) }
+            if rnd.next() < accept(priceRatio(list[k])) { if !sell(k) { list[k] = JSONValue.object(list[k].object.filter { $0.key != "rsv" }) } } else { list[k] = JSONValue.object(list[k].object.filter { $0.key != "rsv" }) }
         }
         var orders = dd["orders"].array
         for _ in 0..<shoppers where Int(units) < room {
@@ -200,16 +266,18 @@ public enum CarDealer {
             for _ in 0..<min(looks, pool) {
                 let n = min(pool - 1, Int(rnd.next() * Double(pool)))
                 let c = n < list.count ? list[n] : orders[open[n - list.count]]
-                let r = ratio(c)
+                let r = priceRatio(c)
                 if r < bestRatio { bestRatio = r; best = n }
             }
-            guard best >= 0, rnd.next() < accept(bestRatio) * (best < list.count ? 1 : 0.8) else { continue }
+            guard best >= 0, rnd.next() < accept(bestRatio) * (best < list.count ? 1 : onOrderTake) else { continue }
             if best < list.count { _ = sell(best) } else { orders[open[best - list.count]]["res"] = .bool(true) }
         }
         for k in list.indices where s.week - list[k]["wk"].int > 13 { list[k]["fair"] = .number(list[k]["fair"].double * (1 - depreciation)) }
         co.inventory = max(0, co.inventory - cogs)
+        dd = co.value(CompanyKey.carDealer)
         dd["cars"] = .array(list)
         dd["orders"] = .array(orders)
+        logSales(&dd, sold, week: s.week)
         co.set(CompanyKey.carDealer, dd)
         let hold = co.inventory * holding
         var books = co.activity

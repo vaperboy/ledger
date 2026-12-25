@@ -1,7 +1,22 @@
+public struct CityLodger: Codable, Equatable, Sendable {
+    public var kind: String
+    public var name: String
+    public var sinceWeek: Int
+    public var stayMonths: Int
+
+    public init(kind: String, name: String, sinceWeek: Int, stayMonths: Int) {
+        self.kind = kind
+        self.name = name
+        self.sinceWeek = sinceWeek
+        self.stayMonths = stayMonths
+    }
+}
+
 public struct TownTenancy: Codable, Equatable, Sendable {
     public var rentPerUnitMonthly: Double
     public var occupancy: Double
     public var marketTerms: Int?
+    public var lodger: CityLodger?
 
     public static let currentTerms = 2
 

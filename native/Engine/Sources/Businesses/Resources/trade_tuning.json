@@ -155,7 +155,7 @@
    "cogs": 0.72
   }
  },
- "demandLevel": {
+ "demandLevel": {"printer": 6, "moving": 8, "recycling": 5, "theatre": 2.9, "cinema": 3.4, "carehome": 3.1, "nursery": 2.4, "vet": 5.5, "optician": 6, "jeweller": 7, 
   "boutique": 3.6,
   "brewery": 2.98,
   "cardealer": 3.1,

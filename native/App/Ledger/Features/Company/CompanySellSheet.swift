@@ -5,25 +5,123 @@ import Businesses
 import Events
 import Simulation
 
-struct CompanySellSheet: View {
+struct SellPartPage: View {
     @Environment(GameStore.self) var store
-    @Environment(MBEventCenter.self) private var events
-    @Environment(\.dismiss) private var systemDismiss
-    @Environment(\.popupClose) private var popupClose
-    private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
     var companyID: Int
-    @State private var percent = 100.0
-    @State private var quote: CompanySale.PublicQuote?
+    @State private var percent: Double = 10
+    @State private var toPlayers = false
+    @State private var toPublic = false
+    @State private var onExchange = false
 
     var body: some View {
-        Group {
-            if let e = store.engine, let co = e.state.company(companyID) {
+        let co: Company? = store.engine?.state.company(companyID)
+        LookPage(title: "Sell a part", detail: co?.name ?? "", sky: 180) {
+            if let e = store.engine, let co {
                 content(e, co)
             } else {
                 MBEmptyState.nothingYet(title: "This company is no longer yours.", action: nil)
             }
         }
-        .mbSheetTitle("Go public")
+        .navigationDestination(isPresented: $toPlayers) {
+            MBTaskPage(title: "Sell to players", subtitle: co?.name ?? "") {
+                TradeListingEditor(target: .business(companyID), listed: { toPlayers = false }, startShare: chosen).environment(store)
+            }
+        }
+        .navigationDestination(isPresented: $toPublic) { GoPublicPage(companyID: companyID).environment(store) }
+        .navigationDestination(isPresented: $onExchange) { PublicCompanyPage(companyID: companyID).environment(store) }
+    }
+
+    private var largest: Int {
+        store.engine.map { (e: GameEngine) -> Int in CompanySale.largestShareSold(e.state, companyID: companyID) } ?? 0
+    }
+
+    private var chosen: Int { min(max(Int(percent.rounded()), 1), max(largest, 1)) }
+
+    private func content(_ e: GameEngine, _ co: Company) -> some View {
+        let cur: Currency = e.currency(for: co)
+        let most: Int = largest
+        let pct: Int = chosen
+        let block: String? = e.businessShareBlock(companyID: companyID, percent: pct)
+        let price: Double? = e.businessShareBand(companyID: companyID, percent: pct)?.referencePrice
+        let gets: Double? = price.flatMap { (p: Double) -> Double? in e.businessSaleQuote(companyID: companyID, percent: pct, price: p)?.youKeepAfterTax }
+        let after: Double = max(0, co.ownership - Double(pct))
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text(headline(after: after, gets: most > 0 ? gets : nil, cur: cur)).mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            Text(after > PublicRules.controlAbove ? "You still decide. At \(Figures.percentPoints(PublicRules.controlAbove, decimals: 0)) or less others could outvote you." : "Others could outvote you.")
+                .mbText(.body, color: after > PublicRules.controlAbove ? MB.inkSoft : MB.caution)
+                .fixedSize(horizontal: false, vertical: true)
+            if most > 0 {
+                HStack {
+                    Text("Part you sell").mbText(.name, color: MB.ink)
+                    Spacer(minLength: MB.Space.s)
+                    Text(Figures.percentPoints(Double(pct), decimals: 0)).mbText(.rowFigure, color: MB.inkSoft).monospacedDigit()
+                }
+                MBSlider(value: $percent, range: 1...Double(max(most, 2)), step: 1, marks: [], label: "Part you sell")
+                    .accessibilityIdentifier("sell-part-percent")
+                HStack {
+                    Text(Figures.percentPoints(1, decimals: 0)).mbText(.caption, color: MB.inkSoft)
+                    Spacer(minLength: MB.Space.s)
+                    Text(Figures.percentPoints(Double(most), decimals: 0)).mbText(.caption, color: MB.inkSoft)
+                }
+                OwnershipBar(segments: segments(e, co, sold: Double(pct)), highlight: "new", labelled: true)
+            }
+            if let block { Text(block).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
+            MBRowStack {
+                if e.jvCanStart(companyID: companyID) {
+                    OwnerInviteRow(companyID: companyID, title: "Offer it to a friend", detail: "New shares. The company gets the money")
+                }
+                row(icon: .cart, title: "Sell to players", detail: "Price limits keep it fair", identifier: "sell-part-players") { toPlayers = true }
+                    .disabled(block != nil)
+                if e.isListed(companyID: companyID) {
+                    row(icon: .chartUp, title: "On the stock exchange", detail: "Share price and results", identifier: "sell-part-exchange") { onExchange = true }
+                } else {
+                    row(icon: .chartUp, title: "Go public", detail: "Needs \(e.homeCurrency.compact(e.goingPublicMinimum)) value", identifier: "sell-open-public") { toPublic = true }
+                }
+            }
+        }
+    }
+
+    private func headline(after: Double, gets: Double?, cur: Currency) -> String {
+        let kept: String = "Keep \(Figures.percentPoints(after, decimals: 0))"
+        guard let gets else { return kept }
+        return "\(kept), get about \(cur.compact(gets))"
+    }
+
+    private func segments(_ e: GameEngine, _ co: Company, sold: Double) -> [OwnershipBar.Segment] {
+        var out: [OwnershipBar.Segment] = [OwnershipBar.Segment(id: "you", label: "You", percent: max(0, co.ownership - sold), isYou: true, text: "You \(Figures.percentPoints(max(0, co.ownership - sold), decimals: 0))")]
+        for h in e.owners(companyID: co.id).sorted(by: { $0.pct > $1.pct }) {
+            out.append(OwnershipBar.Segment(id: h.name, label: h.name, percent: h.pct, isYou: false))
+        }
+        out.append(OwnershipBar.Segment(id: "new", label: "New", percent: sold, isYou: false, color: MB.gain))
+        return out
+    }
+
+    private func row(icon: MBIcon, title: String, detail: String, identifier: String, action: @escaping () -> Void) -> some View {
+        Button { MBHaptics.play(.tick); action() } label: {
+            OwnerActionRow(icon: icon, title: title, detail: detail)
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+struct GoPublicPage: View {
+    @Environment(GameStore.self) var store
+    @Environment(MBEventCenter.self) private var events
+    @Environment(\.dismiss) private var dismiss
+    var companyID: Int
+    @State private var percent = 100.0
+    @State private var quote: CompanySale.PublicQuote?
+
+    var body: some View {
+        let co: Company? = store.engine?.state.company(companyID)
+        LookPage(title: "Go public", detail: co?.name ?? "") {
+            if let e = store.engine, let co {
+                content(e, co)
+            } else {
+                MBEmptyState.nothingYet(title: "This company is no longer yours.", action: nil)
+            }
+        }
         .task(id: Int(saturating: percent.rounded())) {
             try? await Task.sleep(for: .milliseconds(50))
             guard !Task.isCancelled, let e = store.engine else { return }

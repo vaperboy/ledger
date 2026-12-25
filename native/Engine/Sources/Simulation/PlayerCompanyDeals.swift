@@ -137,7 +137,7 @@ enum PlayerCompanyDeals {
         var bought = name
         if item.meta["package"] != .null {
             var trial = s
-            guard let id = CompanyPackage.add(&trial, package: item.meta["package"], keepTeam: item.meta["keepTeam"] == .bool(true)) else { return failedBuy(&s, offer: offer, name: name) }
+            guard let id = CompanyPackage.add(&trial, package: item.meta["package"], keepTeam: true) else { return failedBuy(&s, offer: offer, name: name) }
             s = trial
             newID = id
             bought = s.company(id)?.name ?? name
@@ -152,6 +152,7 @@ enum PlayerCompanyDeals {
             guard case .ok(let id) = result else { return failedBuy(&s, offer: offer, name: name) }
             newID = id
             bought = listing.companyName
+            Dismissal.promiseTeam(&s, companyID: id)
         }
         record(&s, key: "bought", offer: offer, .number(Double(newID)))
         if tax > 0 { Payments.playerPays(&s, tax, label: "Transfer tax on \(bought)") }

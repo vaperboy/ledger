@@ -9,7 +9,7 @@ struct InventorySectionSummary {
         var id: String
         var title: String
         var detail: String
-        var art: String
+        var art: MBArtKey
         var paidText: String
         var repairPriceText: String
         var repairWeeks: Int
@@ -33,7 +33,7 @@ struct InventorySectionSummary {
                 guard offer != nil else { continue }
             }
             rows.append(Row(id: i.id, title: i.title, detail: ListingFormat.condition(i.cond) + " \u{00B7} worth " + short(i.value),
-                            art: ListingFormat.photo(i.family), paidText: short(i.paid), repairPriceText: offer.map { short($0.price) } ?? "",
+                            art: i.kind == "car" || i.kind == "van" ? VehiclePhotos.car(family: i.family) : .file(ListingFormat.photo(i.family)), paidText: short(i.paid), repairPriceText: offer.map { short($0.price) } ?? "",
                             repairWeeks: offer?.weeks ?? 0, repairGainText: offer.map { short($0.valueGain) } ?? "", repairPrice: offer?.price ?? 0,
                             canRepair: offer != nil))
         }
@@ -56,13 +56,13 @@ struct CompanyInventorySection: View {
         if let summary, !summary.rows.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text(isDealer ? "From your inventory" : "Your inventory to repair").mbText(.overline, color: MB.inkSoft)
-                VStack(alignment: .leading, spacing: 0) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(summary.rows) { (r: InventorySectionSummary.Row) in
+                        MBHairline()
                         row(r).transition(.opacity)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .mbCard()
                 .animation(MBMotion.exit, value: summary.rows.map { (r: InventorySectionSummary.Row) -> String in r.id })
             }
             .mbConfirm($pending)
@@ -71,8 +71,7 @@ struct CompanyInventorySection: View {
 
     private func row(_ r: InventorySectionSummary.Row) -> some View {
         MBRow(title: r.title, subtitle: r.detail, leading: {
-            MBArt(.file(r.art), contentMode: .fill)
-                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
+            MBArt(r.art, contentMode: .fit)
         }, trailing: {
             if isDealer {
                 Button("Stock it") { askStock(r) }

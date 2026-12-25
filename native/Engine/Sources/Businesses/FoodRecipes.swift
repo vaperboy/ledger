@@ -4,7 +4,7 @@ import Countries
 import Finance
 
 public enum FoodRecipes {
-    public static let trades: Set<String> = ["bakery", "cafe", "restaurant", "foodtruck", "brewery", "vineyard", "farm"]
+    public static let trades: Set<String> = ["bakery", "cafe", "restaurant", "foodtruck", "brewery", "vineyard", "farm", "pub", "icecream"]
     static let prefix = "w3-"
     static let planKind = "w3"
 

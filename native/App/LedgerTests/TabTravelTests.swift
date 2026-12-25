@@ -214,6 +214,41 @@ final class TabTravelTests: XCTestCase {
         XCTAssertTrue(bar.mounted.contains(.phone))
     }
 
+    private func clocked(_ bar: TabTravel, to tab: AppTab, every interval: Double, frame: Double) -> (seconds: Double, largest: Double) {
+        var last: Double? = lane(bar, tab)
+        var largest: Double = 0
+        var now: Double = 100
+        var seconds: Double = 0
+        while bar.moving && seconds < 3 {
+            now += interval
+            seconds += interval
+            bar.tick(at: now, frame: frame)
+            let at: Double? = lane(bar, tab)
+            if let at, let last { largest = max(largest, abs(at - last)) }
+            last = at ?? last
+        }
+        return (seconds, largest)
+    }
+
+    func testEveryTabPairSettlesInTimeOnAFullAndASlowClock() {
+        let clocks: [(interval: Double, limit: Double)] = [(1.0 / 120, largestStep), (1.0 / 30, 0.25)]
+        for (from, to) in pairs {
+            for clock in clocks {
+                for built in [true, false] {
+                    let bar: TabTravel = settledTravel(from, built: built)
+                    bar.go(to: to, animated: true)
+                    let result: (seconds: Double, largest: Double) = clocked(bar, to: to, every: clock.interval, frame: 1.0 / 120)
+                    let name: String = "\(from.title) \(to.title) every \(clock.interval) built \(built)"
+                    XCTAssertFalse(bar.moving, name)
+                    XCTAssertEqual(bar.settled, to, name)
+                    XCTAssertEqual(bar.offset(of: to) ?? 9, 0, accuracy: 0.0001, name)
+                    XCTAssertLessThanOrEqual(result.seconds, 0.6, name)
+                    XCTAssertLessThanOrEqual(result.largest, clock.limit, name)
+                }
+            }
+        }
+    }
+
     private var palettes: [TabShades] {
         var all: [TabPalette] = MBAppLook.all.map { (look: MBAppLook) -> TabPalette in TabPalette(look: look) }
         all.append(.store)

@@ -87,6 +87,10 @@ enum MBFont {
         return Font(f)
     }
 
+    static func classic(size: CGFloat) -> Font { Font.custom("Georgia-Bold", fixedSize: size) }
+
+    static func hand(size: CGFloat) -> Font { Font.custom("Noteworthy-Bold", fixedSize: size) }
+
     static func checkInstalled() {
         #if DEBUG
         assert(UIFont(name: postScriptName, size: 12) != nil, "Plus Jakarta Sans is not registered")

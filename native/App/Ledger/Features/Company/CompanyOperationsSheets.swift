@@ -28,18 +28,46 @@ struct OpsPageDestination: View {
         switch part {
         case .premises: premisesPage(e, co)
         case .equipment: CompanyEquipmentScreen(companyID: co.id)
-        case .licences: MBScroll(lazy: false) { CompanyLicences(engine: e, company: co) }.mbScreen(title: "Licences", subtitle: co.name)
+        case .licences: licencesPage(e, co)
         }
+    }
+
+    private func licencesPage(_ e: GameEngine, _ co: Company) -> some View {
+        let lines: [LicenceLine] = store.summary("licences.\(co.id)") {
+            LicencesSummary(lines: $0.licences(companyID: co.id))
+        }?.lines ?? []
+        return MBScroll(lazy: false) { CompanyLicences(engine: e, company: co) }
+            .mbScreen(title: "Licences", subtitle: LicenceWords.held(lines))
     }
 
     @ViewBuilder private func premisesPage(_ e: GameEngine, _ co: Company) -> some View {
         if e.tradeInfo(companyID: co.id)?.family == "rent" {
             CompanyProperties(engine: e, company: co).mbScreen(title: "Properties", subtitle: co.name)
-        } else {
+        } else if e.locationLines(companyID: co.id).isEmpty {
             MBEmptyState.nothingYet(title: "Premises are in AirStay", actionTitle: "Find a place in AirStay", action: { store.openAirStay(companyID: co.id) })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .mbScreen(title: "Premises", subtitle: co.name)
+                .mbScreen(title: "Places", subtitle: co.name)
+        } else {
+            MBScroll(lazy: false) { BusinessLocationsSection(companyID: co.id, page: true) }
+                .mbScreen(title: "Places", subtitle: co.name)
         }
+    }
+}
+
+struct CompanyPageArt<Art: View>: View {
+    var height: CGFloat = 200
+    @ViewBuilder var art: Art
+
+    var body: some View {
+        Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .overlay { art }
+            .clipped()
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.6), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+            .padding(.horizontal, -MB.Space.page)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
@@ -47,12 +75,12 @@ struct CompanyColours: ViewModifier {
     @Environment(GameStore.self) private var store
     let companyID: Int
 
-    private var look: MBAppLook? {
-        guard let e = store.engine, let co = e.state.company(companyID) else { return nil }
+    static func look(_ e: GameEngine, _ companyID: Int) -> MBAppLook? {
+        guard let co = e.state.company(companyID) else { return nil }
         return CompanyPalette.of(hue: e.companyStyle(companyID: companyID).theme, tradeID: co.type).appLook
     }
 
     func body(content: Content) -> some View {
-        content.mbPhoneStyle(look)
+        content.mbPhoneStyle(store.engine.flatMap { (e: GameEngine) -> MBAppLook? in Self.look(e, companyID) })
     }
 }

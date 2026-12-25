@@ -67,7 +67,7 @@ public enum Shareholders {
         guard let k = list.firstIndex(where: { $0["name"].string == name }) else { return false }
         let h = list[k]
         Payments.playerPays(&s, price, label: "Bought \(name)'s stake in \(s.companies[i].name)", companyID: companyID)
-        CapTable.buyFromHolder(&s, i, holder: name)
+        CapTable.buyFromHolder(&s, i, holder: name, paid: price)
         if h["pct"].double >= 20 {
             var f = s.companies[i].value(CompanyKey.flags); f["boardSeat"] = .number(max(0, (f["boardSeat"].isNull ? 1 : f["boardSeat"].double) - 1)); s.companies[i].set(CompanyKey.flags, f)
         }
@@ -75,7 +75,11 @@ public enum Shareholders {
         return true
     }
 
-    static func quarterProfit(_ co: Company) -> Double { co.activityHistory.suffix(3).reduce(0) { $0 + $1.profit } }
+    public static func quarterProfit(_ co: Company) -> Double { co.activityHistory.suffix(3).reduce(0) { $0 + $1.profit } }
+    public static func dividendDue(_ co: Company, policy p: String) -> Double {
+        let profit = quarterProfit(co), rate = payout[p] ?? 0
+        return rate > 0 && profit > 0 ? (profit * rate / 1000).rounded() * 1000 : 0
+    }
     static func yearOnYear(_ co: Company) -> Double? {
         let h = co.activityHistory
         if h.count < 15 { return nil }
@@ -94,7 +98,7 @@ public enum Shareholders {
         let pol = policy(co), pr = quarterProfit(co)
         var paid = 0.0
         if (payout[pol] ?? 0) > 0 && pr > 0 {
-            let amt = (pr * payout[pol]! / 1000).rounded() * 1000
+            let amt = dividendDue(co, policy: pol)
             if amt > 0, JointVenture.isShared(co) {
                 let pay = min(amt, JointVenture.payoutRoom(s, co, fc))
                 if pay > 0, Payments.payDividend(&s, companyID: co.id, amount: pay) == .ok {
@@ -231,7 +235,7 @@ public enum Shareholders {
                 let amt = d["amt"].double
                 if Payments.liquid(s) >= amt, CapTable.table(co).holders.contains(where: { $0.name == hn }) {
                     Payments.playerPays(&s, amt, label: "Bought \(hn)'s stake in \(co.name)", companyID: id)
-                    CapTable.buyFromHolder(&s, i, holder: hn)
+                    CapTable.buyFromHolder(&s, i, holder: hn, paid: amt)
                     s.note("You bought \(hn)'s stake in \(co.name) before it could be sold on. You now own \(Figures.percentPoints(s.companies[i].ownership, decimals: 0)).", tone: "good", companyID: id)
                     return
                 }
@@ -245,7 +249,7 @@ public enum Shareholders {
                 let h = list[k], amt = d["amt"].double
                 if Payments.liquid(s) < amt { s.note("You do not have \(fc.currency(co.countryCode, s).amount(amt)) to buy the stake.", tone: "bad", companyID: id); refused(&s, i, d, data: data, context: fc); return }
                 Payments.playerPays(&s, amt, label: "Bought \(hn)'s stake in \(co.name)", companyID: id)
-                CapTable.buyFromHolder(&s, i, holder: hn)
+                CapTable.buyFromHolder(&s, i, holder: hn, paid: amt)
                 s.note("You bought back \(Figures.percentPoints(h["pct"].double, decimals: 1)) of \(co.name). You now own \(Figures.percentPoints(s.companies[i].ownership, decimals: 0)).", tone: "good", companyID: id)
                 return
             }

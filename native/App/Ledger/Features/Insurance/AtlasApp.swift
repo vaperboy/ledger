@@ -37,9 +37,15 @@ struct AtlasApp: View {
             .coachAnchor(.insuranceHome)
             .mbScreen(title: "Atlas", accent: app.mbAccent, showsBack: true, trailing: { headerTools })
             .environment(\.mbPhoneHome, nil)
-            .mbSheet(item: $opened, title: { (p: AtlasCoverPick) -> String in title(p) }, detent: .fit) { (p: AtlasCoverPick) in sheet(p) }
-            .mbSheet(isPresented: $showsClaims, title: "Claims", detent: .full) { claimsPage }
-            .mbSheet(isPresented: $showsCompanies, title: "Company", detent: .fit) { companyList }
+            .navigationDestination(item: $opened) { (p: AtlasCoverPick) in
+                MBTaskPage(title: title(p)) { sheet(p) }.mbPhoneStyle(app.look)
+            }
+            .navigationDestination(isPresented: $showsClaims) {
+                MBTaskPage(title: "Claims") { claimsPage }.mbPhoneStyle(app.look)
+            }
+            .navigationDestination(isPresented: $showsCompanies) {
+                MBTaskPage(title: "Company") { companyList }.mbPhoneStyle(app.look)
+            }
             .onAppear { start() }
             .onChange(of: store.appRequest) { _, _ in take() }
             .onChange(of: center.current?.id) { _, id in
@@ -115,7 +121,7 @@ struct AtlasApp: View {
             }
             .padding(.horizontal, MB.Space.page)
         } else if let s = summary, !s.isEmpty, let cur = currency {
-            MBScroll { page(s, cur) }
+            MBScroll(lazy: false) { page(s, cur) }
         } else {
             MBEmptyState(drawing: .emptyPolicies, title: "Once you run a company, you insure it here.")
                 .frame(maxWidth: .infinity, minHeight: 360)

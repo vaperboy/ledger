@@ -20,6 +20,7 @@ public struct HomeLeaseRow: Codable, Equatable, Sendable, Identifiable {
     public var active: Bool
     public var otherName: String
     public var evictable: Bool
+    public var noticeGiven: Bool? = nil
 
     public init(id: String, tenant: Bool, buildingID: Int, design: String, countryCode: String, city: String, district: String, title: String, monthlyRent: Double, termMonths: Int,
                 periodsPaid: Int, missed: Int, arrears: Double, active: Bool, otherName: String, evictable: Bool) {

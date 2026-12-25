@@ -82,7 +82,7 @@ final class WhatsNewTests: XCTestCase {
 
     func testTheShippedFileHasTheNextBuildAndItsPaintings() throws {
         let updates = WhatsNewCatalog.updates
-        XCTAssertEqual(updates.map(\.fromBuild), [74, 73, 72, 71])
+        XCTAssertEqual(updates.map(\.fromBuild), [75, 74, 73, 72, 71])
         for feature in updates.flatMap(\.features) {
             XCTAssertNotNil(ArtAsset.source(feature.painting), feature.painting)
         }

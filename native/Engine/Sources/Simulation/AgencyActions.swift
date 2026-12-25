@@ -30,6 +30,21 @@ public extension GameEngine {
         return result
     }
 
+    func agencyOffer(companyID: Int, brief: Agencies.Brief, bid: Agencies.Bid, slot: Int) -> Agencies.Offer? {
+        Agencies.offer(state, companyID: companyID, brief: brief, bid: bid, slot: slot, data: data, tables: marketing)
+    }
+
+    func agencyListings() -> [(key: String, name: String, quality: Double)] {
+        Agencies.agencies(state).map { (key: "own.\($0.id)", name: $0.name, quality: jsRound(Agencies.quality(state, $0))) }
+    }
+
+    @discardableResult
+    mutating func rateCampaign(companyID: Int, stars: Int) -> Bool {
+        var ok = false
+        update { s, _, _ in ok = Agencies.rate(&s, companyID: companyID, stars: stars) }
+        return ok
+    }
+
     mutating func stopCampaign(companyID: Int) {
         update { s, _, _ in Agencies.stop(&s, companyID: companyID) }
         markOwnerAction(companyID)

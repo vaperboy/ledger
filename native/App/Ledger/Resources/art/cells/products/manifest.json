@@ -157,6 +157,39 @@
   "bike_courier": {
    "file": "products/bike_courier.jpg"
   },
+  "bikeshop.bicycle_service": {
+   "file": "products/bike_service.jpg"
+  },
+  "bikeshop.childrens_bikes": {
+   "file": "products/kids_bike.jpg"
+  },
+  "bikeshop.city_bicycles": {
+   "file": "products/city_bike.jpg"
+  },
+  "bikeshop.electric_bicycles": {
+   "file": "products/electric_bike.jpg"
+  },
+  "bikeshop.everyday_range": {
+   "file": "products/city_bike.jpg"
+  },
+  "bikeshop.parts_and_accessories": {
+   "file": "products/bike_parts.jpg"
+  },
+  "bikeshop.premium_range": {
+   "file": "products/kids_bike.jpg"
+  },
+  "bikeshop.puncture_and_quick_repair": {
+   "file": "products/bike_service.jpg"
+  },
+  "bikeshop.refurbished_bikes": {
+   "file": "products/city_bike.jpg"
+  },
+  "bikeshop.signature_range": {
+   "file": "products/electric_bike.jpg"
+  },
+  "bikeshop.winter_tyres_and_ski_waxing": {
+   "file": "products/bike_service.jpg"
+  },
   "birthday_package": {
    "file": "products/birthday_party_package.jpg"
   },
@@ -189,6 +222,39 @@
   },
   "bookkeeping_plan": {
    "file": "items/accounting_software.jpg"
+  },
+  "bookshop.childrens_books": {
+   "file": "products/childrens_books.jpg"
+  },
+  "bookshop.coffee_and_cake": {
+   "file": "products/coffee_and_hot_snacks.jpg"
+  },
+  "bookshop.everyday_range": {
+   "file": "products/novel_stack.jpg"
+  },
+  "bookshop.fiction": {
+   "file": "products/novel_stack.jpg"
+  },
+  "bookshop.non_fiction": {
+   "file": "products/novel_stack.jpg"
+  },
+  "bookshop.paperbacks": {
+   "file": "products/novel_stack.jpg"
+  },
+  "bookshop.premium_range": {
+   "file": "products/stationery_set.jpg"
+  },
+  "bookshop.school_and_study_books": {
+   "file": "products/school_books.jpg"
+  },
+  "bookshop.signature_range": {
+   "file": "products/childrens_books.jpg"
+  },
+  "bookshop.signed_and_art_editions": {
+   "file": "products/art_books.jpg"
+  },
+  "bookshop.stationery_and_gifts": {
+   "file": "products/stationery_set.jpg"
   },
   "bottle_service_table": {
    "file": "products/bottle_service_table.jpg"
@@ -286,6 +352,39 @@
   "business_travel_desk": {
    "file": "products/business_travel_desk.jpg"
   },
+  "butcher.deli_and_cold_cuts": {
+   "file": "products/sausages.jpg"
+  },
+  "butcher.everyday_range": {
+   "file": "products/meat_cuts.jpg"
+  },
+  "butcher.fresh_fish_fillets": {
+   "file": "products/fish_fillets.jpg"
+  },
+  "butcher.fresh_meat_cuts": {
+   "file": "products/meat_cuts.jpg"
+  },
+  "butcher.homemade_sausages": {
+   "file": "products/sausages.jpg"
+  },
+  "butcher.mince_and_burgers": {
+   "file": "products/meat_cuts.jpg"
+  },
+  "butcher.party_platters": {
+   "file": "products/deli_platter.jpg"
+  },
+  "butcher.premium_range": {
+   "file": "products/fish_fillets.jpg"
+  },
+  "butcher.season_specials": {
+   "file": "products/meat_cuts.jpg"
+  },
+  "butcher.shellfish": {
+   "file": "products/shellfish.jpg"
+  },
+  "butcher.signature_range": {
+   "file": "products/sausages.jpg"
+  },
   "buy_to_let_mortgage": {
    "file": "products/buy_to_let_mortgage.jpg"
   },
@@ -327,6 +426,33 @@
   },
   "cardealer.signature_range": {
    "file": "products/finance_packages.jpg"
+  },
+  "carehome.day_care_visit": {
+   "file": "products/senior_daycare.jpg"
+  },
+  "carehome.dementia_care_room": {
+   "file": "products/dementia_care.jpg"
+  },
+  "carehome.favourite": {
+   "file": "products/dementia_care.jpg"
+  },
+  "carehome.long_term_care_room": {
+   "file": "products/care_room.jpg"
+  },
+  "carehome.physiotherapy_and_extras": {
+   "file": "products/senior_physio.jpg"
+  },
+  "carehome.private_suite": {
+   "file": "products/senior_suite.jpg"
+  },
+  "carehome.respite_week": {
+   "file": "products/care_room.jpg"
+  },
+  "carehome.special": {
+   "file": "products/senior_suite.jpg"
+  },
+  "carehome.standard": {
+   "file": "products/care_room.jpg"
   },
   "cargo_hold": {
    "file": "products/cargo_in_the_hold.jpg"
@@ -423,6 +549,39 @@
   },
   "childrens_check_up": {
    "file": "products/check_up_and_scale.jpg"
+  },
+  "cinema.cinema_club_card": {
+   "file": "products/film_ticket.jpg"
+  },
+  "cinema.family_ticket": {
+   "file": "products/film_ticket.jpg"
+  },
+  "cinema.favourite": {
+   "file": "products/cinema_recliner.jpg"
+  },
+  "cinema.popcorn_and_soft_drink": {
+   "file": "products/popcorn_drink.jpg"
+  },
+  "cinema.premium_seat_ticket": {
+   "file": "products/cinema_recliner.jpg"
+  },
+  "cinema.private_screening": {
+   "file": "products/cinema_hall.jpg"
+  },
+  "cinema.special": {
+   "file": "products/popcorn_drink.jpg"
+  },
+  "cinema.standard": {
+   "file": "products/film_ticket.jpg"
+  },
+  "cinema.sweets_and_snacks": {
+   "file": "products/cinema_sweets.jpg"
+  },
+  "cinema.weekday_film_ticket": {
+   "file": "products/film_ticket.jpg"
+  },
+  "cinema.weekend_film_ticket": {
+   "file": "products/film_ticket.jpg"
   },
   "city_breaks": {
    "file": "products/city_breaks.jpg"
@@ -994,6 +1153,39 @@
   "flight_bookings": {
    "file": "products/flight_bookings.jpg"
   },
+  "florist.cards_and_small_gifts": {
+   "file": "products/gift_cases.jpg"
+  },
+  "florist.cut_stems": {
+   "file": "products/cut_stems.jpg"
+  },
+  "florist.everyday_range": {
+   "file": "products/bouquet.jpg"
+  },
+  "florist.flower_delivery": {
+   "file": "products/bouquet.jpg"
+  },
+  "florist.funeral_arrangement": {
+   "file": "products/funeral_wreath.jpg"
+  },
+  "florist.hand_tied_bouquet": {
+   "file": "products/bouquet.jpg"
+  },
+  "florist.office_flower_subscription": {
+   "file": "products/bouquet.jpg"
+  },
+  "florist.potted_plants": {
+   "file": "products/potted_plant.jpg"
+  },
+  "florist.premium_range": {
+   "file": "products/potted_plant.jpg"
+  },
+  "florist.signature_range": {
+   "file": "products/cut_stems.jpg"
+  },
+  "florist.wedding_flowers": {
+   "file": "products/wedding_flowers.jpg"
+  },
   "food_and_drink": {
    "file": "products/food_and_drink.jpg"
   },
@@ -1327,6 +1519,36 @@
   "ice_bar_event": {
    "file": "products/apres_ski_bar.jpg"
   },
+  "icecream.coffee_and_hot_drinks": {
+   "file": "products/tea_and_hot_chocolate.jpg"
+  },
+  "icecream.favourite": {
+   "file": "products/soft_serve.jpg"
+  },
+  "icecream.milkshakes": {
+   "file": "products/scoop_cone.jpg"
+  },
+  "icecream.scoops_of_ice_cream": {
+   "file": "products/scoop_cone.jpg"
+  },
+  "icecream.soft_serve": {
+   "file": "products/soft_serve.jpg"
+  },
+  "icecream.special": {
+   "file": "products/sundae.jpg"
+  },
+  "icecream.standard": {
+   "file": "products/scoop_cone.jpg"
+  },
+  "icecream.sundaes": {
+   "file": "products/sundae.jpg"
+  },
+  "icecream.take_home_tubs": {
+   "file": "products/ice_tub.jpg"
+  },
+  "icecream.waffles": {
+   "file": "products/waffle_plate.jpg"
+  },
   "iced_and_cold_brew": {
    "file": "products/iced_and_cold_brew.jpg"
   },
@@ -1401,6 +1623,39 @@
   },
   "inventory_reporting": {
    "file": "items/analytics_chart.jpg"
+  },
+  "jeweller.custom_made_piece": {
+   "file": "products/gold_jewellery.jpg"
+  },
+  "jeweller.diamond_rings": {
+   "file": "products/diamond_ring.jpg"
+  },
+  "jeweller.engraving_service": {
+   "file": "products/wedding_rings.jpg"
+  },
+  "jeweller.everyday_range": {
+   "file": "products/silver_jewellery.jpg"
+  },
+  "jeweller.gold_jewellery": {
+   "file": "products/gold_jewellery.jpg"
+  },
+  "jeweller.jewellery_and_watch_repair": {
+   "file": "products/wristwatch.jpg"
+  },
+  "jeweller.premium_range": {
+   "file": "products/wristwatch.jpg"
+  },
+  "jeweller.signature_range": {
+   "file": "products/gold_jewellery.jpg"
+  },
+  "jeweller.silver_jewellery": {
+   "file": "products/silver_jewellery.jpg"
+  },
+  "jeweller.watches": {
+   "file": "products/wristwatch.jpg"
+  },
+  "jeweller.wedding_rings": {
+   "file": "products/wedding_rings.jpg"
   },
   "keg_service_for_pubs": {
    "file": "products/kegs_to_pubs_30_l.jpg"
@@ -1672,6 +1927,45 @@
   "mountain_restaurant": {
    "file": "products/mountain_restaurant.jpg"
   },
+  "moving.clearance_and_disposal": {
+   "file": "products/moving_boxes.jpg"
+  },
+  "moving.extended_service": {
+   "file": "products/moving_van.jpg"
+  },
+  "moving.family_home_move": {
+   "file": "products/moving_van.jpg"
+  },
+  "moving.large_house_move": {
+   "file": "products/moving_van.jpg"
+  },
+  "moving.move_out_cleaning": {
+   "file": "products/moving_van.jpg"
+  },
+  "moving.office_relocation": {
+   "file": "products/office_move.jpg"
+  },
+  "moving.packing_service": {
+   "file": "products/moving_boxes.jpg"
+  },
+  "moving.piano_move": {
+   "file": "products/piano_move.jpg"
+  },
+  "moving.premium_service": {
+   "file": "products/office_move.jpg"
+  },
+  "moving.single_heavy_item": {
+   "file": "products/piano_move.jpg"
+  },
+  "moving.standard_service": {
+   "file": "products/moving_boxes.jpg"
+  },
+  "moving.storage_month": {
+   "file": "products/storage_unit.jpg"
+  },
+  "moving.studio_or_one_room_move": {
+   "file": "products/moving_boxes.jpg"
+  },
   "new_build_houses": {
    "file": "products/family_houses.jpg"
   },
@@ -1714,6 +2008,33 @@
   "nightclub.standard": {
    "file": "products/early_entry_before_2300.jpg"
   },
+  "nursery.cooked_lunch_plan": {
+   "file": "products/child_lunch.jpg"
+  },
+  "nursery.extended_hours_add_on": {
+   "file": "products/daycare.jpg"
+  },
+  "nursery.favourite": {
+   "file": "products/infant_care.jpg"
+  },
+  "nursery.full_time_place": {
+   "file": "products/child_place.jpg"
+  },
+  "nursery.infant_place": {
+   "file": "products/infant_care.jpg"
+  },
+  "nursery.special": {
+   "file": "products/daycare.jpg"
+  },
+  "nursery.standard": {
+   "file": "products/child_place.jpg"
+  },
+  "nursery.summer_camp_week": {
+   "file": "products/summer_camp.jpg"
+  },
+  "nursery.three_day_place": {
+   "file": "products/child_place.jpg"
+  },
   "nutrition_coaching": {
    "file": "products/nutrition_coaching.jpg"
   },
@@ -1746,6 +2067,45 @@
   },
   "online_shop_build": {
    "file": "items/e_commerce_screen.jpg"
+  },
+  "optician.childrens_glasses": {
+   "file": "products/glasses_pair.jpg"
+  },
+  "optician.complete_glasses": {
+   "file": "products/glasses_pair.jpg"
+  },
+  "optician.computer_glasses": {
+   "file": "products/glasses_pair.jpg"
+  },
+  "optician.contact_lens_fitting": {
+   "file": "products/initial_assessment.jpg"
+  },
+  "optician.contact_lenses": {
+   "file": "products/contact_lenses.jpg"
+  },
+  "optician.driving_licence_vision_test": {
+   "file": "products/eye_exam.jpg"
+  },
+  "optician.extended_service": {
+   "file": "products/glasses_pair.jpg"
+  },
+  "optician.eye_examination": {
+   "file": "products/eye_exam.jpg"
+  },
+  "optician.frame_adjustment_and_repair": {
+   "file": "products/frame_repair.jpg"
+  },
+  "optician.premium_service": {
+   "file": "products/accessories_fashion.jpg"
+  },
+  "optician.progressive_lenses": {
+   "file": "products/accessories_fashion.jpg"
+  },
+  "optician.standard_service": {
+   "file": "products/eye_exam.jpg"
+  },
+  "optician.sunglasses_with_prescription": {
+   "file": "products/sunglasses_pair.jpg"
   },
   "organic_dairy": {
    "file": "products/organic_dairy.jpg"
@@ -1897,8 +2257,74 @@
   "pets.standard_service": {
    "file": "products/dog_walking.jpg"
   },
+  "pharmacy.everyday_range": {
+   "file": "products/prescription_bag.jpg"
+  },
+  "pharmacy.health_screening": {
+   "file": "products/diagnostics.jpg"
+  },
+  "pharmacy.mobility_and_care_aids": {
+   "file": "products/mobility_aids.jpg"
+  },
+  "pharmacy.over_the_counter_medicine": {
+   "file": "products/medicine_boxes.jpg"
+  },
+  "pharmacy.premium_dermatology_range": {
+   "file": "products/dental_products.jpg"
+  },
+  "pharmacy.premium_range": {
+   "file": "products/household_and_care_range.jpg"
+  },
+  "pharmacy.prescriptions": {
+   "file": "products/prescription_bag.jpg"
+  },
+  "pharmacy.signature_range": {
+   "file": "products/medicine_boxes.jpg"
+  },
+  "pharmacy.skincare_and_hygiene": {
+   "file": "products/household_and_care_range.jpg"
+  },
+  "pharmacy.vaccination": {
+   "file": "products/vaccine_shot.jpg"
+  },
+  "pharmacy.vitamins_and_supplements": {
+   "file": "products/vitamin_jars.jpg"
+  },
   "phone_top_ups": {
    "file": "products/phone_top_ups.jpg"
+  },
+  "phonerepair.battery_replacement": {
+   "file": "products/phone_battery.jpg"
+  },
+  "phonerepair.charging_port_repair": {
+   "file": "products/screen_swap.jpg"
+  },
+  "phonerepair.data_recovery": {
+   "file": "products/board_repair.jpg"
+  },
+  "phonerepair.everyday_range": {
+   "file": "products/screen_swap.jpg"
+  },
+  "phonerepair.phone_accessories": {
+   "file": "products/phone_accessories.jpg"
+  },
+  "phonerepair.premium_range": {
+   "file": "products/board_repair.jpg"
+  },
+  "phonerepair.refurbished_phone": {
+   "file": "products/refurb_phone.jpg"
+  },
+  "phonerepair.screen_replacement": {
+   "file": "products/screen_swap.jpg"
+  },
+  "phonerepair.signature_range": {
+   "file": "products/phone_battery.jpg"
+  },
+  "phonerepair.tablet_and_laptop_repair": {
+   "file": "products/board_repair.jpg"
+  },
+  "phonerepair.water_damage_treatment": {
+   "file": "products/board_repair.jpg"
   },
   "photo.extended_service": {
    "file": "products/wedding_day.jpg"
@@ -1990,6 +2416,39 @@
   "pressure_washing": {
    "file": "products/pressure_washing.jpg"
   },
+  "printer.brochures_and_reports": {
+   "file": "products/flyer_stack.jpg"
+  },
+  "printer.business_cards": {
+   "file": "products/business_cards.jpg"
+  },
+  "printer.copying_and_scanning": {
+   "file": "products/flyer_stack.jpg"
+  },
+  "printer.everyday_range": {
+   "file": "products/business_cards.jpg"
+  },
+  "printer.flyers_and_leaflets": {
+   "file": "products/flyer_stack.jpg"
+  },
+  "printer.graphic_design": {
+   "file": "products/business_cards.jpg"
+  },
+  "printer.posters_and_banners": {
+   "file": "products/banner_print.jpg"
+  },
+  "printer.premium_range": {
+   "file": "products/banner_print.jpg"
+  },
+  "printer.printed_clothing_and_gifts": {
+   "file": "products/printed_merch.jpg"
+  },
+  "printer.signature_range": {
+   "file": "products/flyer_stack.jpg"
+  },
+  "printer.signs_and_vehicle_lettering": {
+   "file": "products/shop_sign.jpg"
+  },
   "prints_and_albums": {
    "file": "products/prints_and_albums.jpg"
   },
@@ -2056,6 +2515,36 @@
   "prototype_run": {
    "file": "products/prototype_run.jpg"
   },
+  "pub.bar_snacks": {
+   "file": "products/bar_snacks.jpg"
+  },
+  "pub.bottled_beer_and_cider": {
+   "file": "products/draught_pint.jpg"
+  },
+  "pub.draught_beer": {
+   "file": "products/draught_pint.jpg"
+  },
+  "pub.favourite": {
+   "file": "products/wine_and_drinks.jpg"
+  },
+  "pub.pub_burger_and_plates": {
+   "file": "products/pub_burger.jpg"
+  },
+  "pub.soft_drinks_and_alcohol_free": {
+   "file": "products/soft_drinks_and_water.jpg"
+  },
+  "pub.special": {
+   "file": "products/spirit_mix.jpg"
+  },
+  "pub.spirits_and_mixed_drinks": {
+   "file": "products/spirit_mix.jpg"
+  },
+  "pub.standard": {
+   "file": "products/draught_pint.jpg"
+  },
+  "pub.wine_by_the_glass": {
+   "file": "products/wine_and_drinks.jpg"
+  },
   "publishing_deal_advance": {
    "file": "products/publishing_deal_advance.jpg"
   },
@@ -2088,6 +2577,36 @@
   },
   "recruitment_process_outsourcing": {
    "file": "products/recruitment_process_outsourcing.jpg"
+  },
+  "recycling.bulk_run": {
+   "file": "products/glass_metal.jpg"
+  },
+  "recycling.cardboard_and_paper_collection": {
+   "file": "products/cardboard_bales.jpg"
+  },
+  "recycling.confidential_shredding": {
+   "file": "products/shredded_paper.jpg"
+  },
+  "recycling.construction_waste_skip": {
+   "file": "products/construction_skip.jpg"
+  },
+  "recycling.electrical_waste_pick_up": {
+   "file": "products/glass_metal.jpg"
+  },
+  "recycling.express_run": {
+   "file": "products/waste_containers.jpg"
+  },
+  "recycling.glass_and_metal_collection": {
+   "file": "products/glass_metal.jpg"
+  },
+  "recycling.mixed_commercial_waste": {
+   "file": "products/waste_containers.jpg"
+  },
+  "recycling.sorting_audit_and_report": {
+   "file": "products/waste_containers.jpg"
+  },
+  "recycling.standard_run": {
+   "file": "products/cardboard_bales.jpg"
   },
   "reefer_lane": {
    "file": "products/reefer_lane.jpg"
@@ -2425,6 +2944,42 @@
   "soft_drinks_and_water": {
    "file": "products/soft_drinks_and_water.jpg"
   },
+  "solar.battery_retrofit": {
+   "file": "products/home_battery.jpg"
+  },
+  "solar.commercial_rooftop_system": {
+   "file": "products/commercial_array.jpg"
+  },
+  "solar.home_solar_system": {
+   "file": "products/solar_roof.jpg"
+  },
+  "solar.home_solar_with_battery": {
+   "file": "products/home_battery.jpg"
+  },
+  "solar.inverter_fault_and_replacement": {
+   "file": "products/home_battery.jpg"
+  },
+  "solar.large_job": {
+   "file": "products/commercial_array.jpg"
+  },
+  "solar.monitoring_agreement": {
+   "file": "products/solar_roof.jpg"
+  },
+  "solar.panel_cleaning_and_inspection": {
+   "file": "products/panel_cleaning.jpg"
+  },
+  "solar.roof_check_and_design_survey": {
+   "file": "products/solar_roof.jpg"
+  },
+  "solar.small_job": {
+   "file": "products/solar_roof.jpg"
+  },
+  "solar.standard_job": {
+   "file": "products/home_battery.jpg"
+  },
+  "solar.wallbox_install_with_solar": {
+   "file": "products/wallbox_charger.jpg"
+  },
   "solar_installation": {
    "file": "products/solar_panel_connection.jpg"
   },
@@ -2629,6 +3184,39 @@
   "test_day_package": {
    "file": "products/test_day_package.jpg"
   },
+  "theatre.balcony_ticket": {
+   "file": "products/balcony_view.jpg"
+  },
+  "theatre.favourite": {
+   "file": "products/balcony_view.jpg"
+  },
+  "theatre.front_row_ticket": {
+   "file": "products/stalls_seat.jpg"
+  },
+  "theatre.hall_rental_evening": {
+   "file": "products/balcony_view.jpg"
+  },
+  "theatre.interval_drinks": {
+   "file": "products/interval_drinks.jpg"
+  },
+  "theatre.matinee_ticket": {
+   "file": "products/stalls_seat.jpg"
+  },
+  "theatre.programme_booklet": {
+   "file": "products/playbill.jpg"
+  },
+  "theatre.season_subscription": {
+   "file": "products/theatre_season.jpg"
+  },
+  "theatre.special": {
+   "file": "products/theatre_season.jpg"
+  },
+  "theatre.stalls_ticket": {
+   "file": "products/stalls_seat.jpg"
+  },
+  "theatre.standard": {
+   "file": "products/stalls_seat.jpg"
+  },
   "themed_night": {
    "file": "products/themed_night.jpg"
   },
@@ -2772,6 +3360,48 @@
   },
   "vegetable_boxes_tonne": {
    "file": "products/veg_boxes.jpg"
+  },
+  "vet.consultation": {
+   "file": "products/vet_consult.jpg"
+  },
+  "vet.dental_cleaning_under_anaesthesia": {
+   "file": "products/filling.jpg"
+  },
+  "vet.extended_service": {
+   "file": "products/pet_vaccine.jpg"
+  },
+  "vet.home_visit_for_animals": {
+   "file": "products/vet_consult.jpg"
+  },
+  "vet.microchip_and_pet_passport": {
+   "file": "products/pet_cover.jpg"
+  },
+  "vet.nail_and_ear_care": {
+   "file": "products/grooming.jpg"
+  },
+  "vet.neutering": {
+   "file": "products/animal_surgery.jpg"
+  },
+  "vet.pet_health_plan": {
+   "file": "products/membership_plan.jpg"
+  },
+  "vet.premium_service": {
+   "file": "products/animal_surgery.jpg"
+  },
+  "vet.special_diet_and_medicine": {
+   "file": "products/pet_medicine.jpg"
+  },
+  "vet.standard_service": {
+   "file": "products/vet_consult.jpg"
+  },
+  "vet.surgery": {
+   "file": "products/animal_surgery.jpg"
+  },
+  "vet.vaccination_and_check_up": {
+   "file": "products/pet_vaccine.jpg"
+  },
+  "vet.x_ray_or_ultrasound": {
+   "file": "products/pet_xray.jpg"
   },
   "vet_visit_transport": {
    "file": "products/home_visit.jpg"

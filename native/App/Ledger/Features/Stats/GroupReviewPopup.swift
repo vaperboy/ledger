@@ -27,9 +27,13 @@ extension GameStore {
 extension View {
     func groupReviewPopup(_ store: GameStore) -> some View {
         let offer: ReviewOffer? = store.groupReviewReady
-        return mbPopup(key: "review-" + (offer?.label ?? ""), priority: .report, active: offer != nil, onClose: { store.deferGroupReview() }) {
-            if let o = store.groupReviewReady { GroupReviewSheet(offer: o).environment(store) }
-        }
+        return modifier(MBPopupModifier(key: "review-" + (offer?.label ?? ""), priority: .report, active: offer != nil,
+                                        draw: .drawer(title: "", detent: .page, bleed: false, paper: false),
+                                        onClose: { store.deferGroupReview() }, onDismiss: nil,
+                                        card: { () -> AnyView in
+                                            guard let o = store.groupReviewReady else { return AnyView(EmptyView()) }
+                                            return AnyView(GroupReviewSheet(offer: o).environment(store))
+                                        }))
     }
 }
 
@@ -44,21 +48,16 @@ struct GroupReviewSheet: View {
     private var p: QuarterFigures? { offer.previous }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: MB.Space.l) {
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text("Quarterly review").mbText(.cardTitle, color: MB.ink)
-                    Text(offer.label).mbText(.caption, color: MB.inkSoft)
-                }
-                quarter
-                if let g = offer.graded { lastTargets(g) }
-                choose
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text("Quarterly review").mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+                Text(offer.label).mbText(.caption, color: MB.inkSoft)
             }
-            .padding(.horizontal, MB.Space.page)
-            .padding(.top, MB.Space.m)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            quarter
+            if let g = offer.graded { lastTargets(g) }
+            choose
         }
-        .scrollIndicators(.hidden)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .mbSheetFooter {
             Button("Set targets") { set() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))

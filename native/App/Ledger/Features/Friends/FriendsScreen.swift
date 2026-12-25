@@ -47,7 +47,7 @@ struct FriendsScreen: View {
         }
         .peoplePage(title: "Friends") { PeopleHeader(title: "Friends") }
         .navigationDestination(item: $chat) { (f: PlayerProfile) in chatScreen(f) }
-        .mbSheet(isPresented: $inviting, title: "Invite a friend", detent: .fit) { FriendInviteSheet(service: online.service) }
+        .mbSheet(isPresented: $inviting, title: "Invite a friend", detent: .page) { FriendInviteSheet(service: online.service) }
         .overlay { flightLayer }
         .task(id: online.isSignedIn) { await reload() }
         .task(id: online.accountID) { await watchLive() }

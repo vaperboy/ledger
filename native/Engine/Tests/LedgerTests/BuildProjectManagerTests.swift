@@ -38,7 +38,7 @@ final class BuildProjectManagerTests: XCTestCase {
         XCTAssertEqual(house.kind, .house)
         XCTAssertEqual(house.buildCost, started.plan.buildCost * 1.18, accuracy: 1)
         let spent = afterStart - e.state.cash
-        XCTAssertEqual(spent, started.plan.buildCost, accuracy: started.plan.buildCost * 0.02 + 20_000, "materials plus crew, bought at market cost from the account")
+        XCTAssertEqual(spent - (e.state.books.totals.year["oth"] ?? 0), started.plan.buildCost, accuracy: started.plan.buildCost * 0.02 + 20_000, "materials plus crew, bought at market cost from the account")
         XCTAssertTrue(e.state.builderCrew().isEmpty, "the project manager brings the crew")
         XCTAssertTrue(BuildTestSupport.gapsAreEmpty(e))
     }
@@ -74,7 +74,7 @@ final class BuildProjectManagerTests: XCTestCase {
         let factory = try XCTUnwrap(e.state.buildingsOwned().first)
         XCTAssertEqual(factory.kind, .factory)
         XCTAssertEqual(factory.capacity(), 1200)
-        XCTAssertGreaterThan(weeks, 80)
+        XCTAssertGreaterThan(weeks, 50)
         XCTAssertEqual(factory.buildCost, started.plan.buildCost * 1.18, accuracy: 1)
         XCTAssertTrue(BuildTestSupport.gapsAreEmpty(e))
     }

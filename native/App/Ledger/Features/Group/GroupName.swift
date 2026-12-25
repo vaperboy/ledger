@@ -55,7 +55,7 @@ private struct GroupRenameHost: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .mbSheet(isPresented: $isPresented, title: "Group name", detent: .fit) { card }
+            .mbSheet(isPresented: $isPresented, title: "Group name", detent: .page) { card }
             .onChange(of: isPresented) { _, now in if now { name = store.engine.map { (e: GameEngine) -> String in e.hasOwnGroupName ? e.groupName : "" } ?? "" } }
     }
 

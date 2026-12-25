@@ -5,94 +5,42 @@ import Businesses
 import Events
 import Simulation
 
-struct EntityOwnersSummary: ScreenSummary {
-    struct Owner: Identifiable, Equatable, Sendable {
-        var id: String
-        var name: String
-        var percent: Double
-        var payoutText: String?
-    }
-
-    struct DividendLine: Identifiable, Equatable, Sendable {
-        var id: Int { companyID }
-        var companyID: Int
-        var name: String
-        var policyName: String
-        var lastText: String
-        var owners: [Owner]
-    }
-
-    var dividends: [DividendLine]
-
-    static func make(_ e: GameEngine, entity: GroupEntity) -> EntityOwnersSummary {
-        var lines: [DividendLine] = []
-        let live = entity.members.compactMap { (id: Int) -> Company? in e.state.company(id) }.filter { (c: Company) -> Bool in c.status.isLive }
-        for c in live {
-            if e.isListed(companyID: c.id) || Shareholders.outside(c) <= 0 { continue }
-            let cur = e.currency(for: c)
-            let last = e.lastDividendDecision(companyID: c.id)
-            let paid: Double = last?.paid ?? 0
-            func payout(_ percent: Double) -> String? { paid > 0 ? cur.compact(paid * percent / 100) : nil }
-            var owners = [Owner(id: "you", name: "You", percent: c.ownership, payoutText: payout(c.ownership))]
-            for h in e.owners(companyID: c.id).sorted(by: { $0.pct > $1.pct }) {
-                owners.append(Owner(id: h.name, name: h.name, percent: h.pct, payoutText: payout(h.pct)))
-            }
-            let policy = e.dividendPolicy(companyID: c.id)
-            let lastText: String
-            if let last {
-                lastText = (last.paid > 0 ? "Last payout \(cur.compact(last.paid))" : "Last quarter skipped") + " on profit \(cur.compact(last.profit))"
-            } else {
-                lastText = "No dividend paid yet"
-            }
-            lines.append(DividendLine(companyID: c.id, name: c.name, policyName: Shareholders.policyNames[policy] ?? policy, lastText: lastText, owners: owners))
-        }
-        return EntityOwnersSummary(dividends: lines)
-    }
+enum OwnerPage: Hashable {
+    case pay(Int)
+    case sell(Int)
+    case exchange(Int)
+    case history(Int)
 }
 
 struct GroupEntityOwners: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var entity: GroupEntity
-    @State private var policyFor: PolicyTarget?
+    @State private var page: OwnerPage?
 
-    private struct PolicyTarget: Identifiable { var id: Int }
+    private var live: [Company] {
+        entity.members.compactMap { (id: Int) -> Company? in engine.state.company(id) }.filter { (c: Company) -> Bool in c.status.isLive }
+    }
 
     var body: some View {
-        let key = "entityOwners.\(entity.id)"
-        let s = store.summary(key) { EntityOwnersSummary.make($0, entity: entity) } ?? EntityOwnersSummary.make(engine, entity: entity)
-        VStack(alignment: .leading, spacing: MB.Space.l) {
-            ForEach(s.dividends) { line in
-                OwnersCard(line: line) { policyFor = PolicyTarget(id: line.companyID) }
+        VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            ForEach(live) { (c: Company) in
+                CompanyOwnershipSection(engine: engine, company: c, titled: live.count > 1) { (p: OwnerPage) in page = p }
             }
         }
-        .mbSheet(item: $policyFor) { (t: PolicyTarget) in DividendPolicySheet(companyID: t.id).environment(store) }
+        .navigationDestination(item: $page) { (p: OwnerPage) in OwnerPageView(page: p).environment(store) }
     }
 }
 
-private struct OwnersCard: View {
-    var line: EntityOwnersSummary.DividendLine
-    var openPolicy: () -> Void
+struct OwnerPageView: View {
+    var page: OwnerPage
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("Dividends \u{00B7} \(line.name)").mbText(.cardTitle, color: MB.ink)
-            Button(action: openPolicy) {
-                MBRow(title: "Policy", chevron: true) {
-                    Text(line.policyName).mbText(.rowFigure, color: MB.inkBright)
-                }
-            }
-            .buttonStyle(.plain)
-            Text(line.lastText).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-            ForEach(line.owners.filter { (o: EntityOwnersSummary.Owner) -> Bool in o.payoutText != nil }) { (o: EntityOwnersSummary.Owner) in
-                HStack(spacing: MB.Space.s) {
-                    Text(o.name).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-                    Spacer(minLength: MB.Space.s)
-                    Text(o.payoutText ?? "").mbText(.rowFigure, color: MB.gain).fixedSize()
-                }
-                .accessibilityElement(children: .combine)
-            }
+        switch page {
+        case .pay(let id): DividendPage(companyID: id)
+        case .sell(let id): SellPartPage(companyID: id)
+        case .exchange(let id): PublicCompanyPage(companyID: id)
+        case .history(let id): ShareHistoryPage(companyID: id)
         }
-        .mbCard()
     }
 }

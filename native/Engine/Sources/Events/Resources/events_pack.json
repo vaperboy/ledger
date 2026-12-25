@@ -13,15 +13,7 @@
 "wx": [
 "heat"
 ],
-"tr": [
-"foodtruck",
-"cafe",
-"restaurant",
-"kiosk",
-"fun",
-"hotel",
-"pets"
-],
+"tr": ["foodtruck", "cafe", "restaurant", "kiosk", "fun", "hotel", "pets", "icecream", "pub"],
 "opts": [
 {
 "l": "Let it run",
@@ -436,13 +428,7 @@
 "wx": [
 "snow"
 ],
-"tr": [
-"hardware",
-"carrepair",
-"grocery",
-"kiosk",
-"handy"
-],
+"tr": ["hardware", "carrepair", "grocery", "kiosk", "handy", "moving"],
 "opts": [
 {
 "l": "Make the most of it",
@@ -534,11 +520,7 @@
 "wx": [
 "rain"
 ],
-"tr": [
-"webshop",
-"boutique",
-"grocery"
-],
+"tr": ["webshop", "boutique", "grocery", "bookshop", "phonerepair"],
 "opts": [
 {
 "l": "Let it run",
@@ -582,14 +564,7 @@
 "wx": [
 "rain"
 ],
-"tr": [
-"fun",
-"indoorski",
-"pcbang",
-"gym",
-"cafe",
-"hotel"
-],
+"tr": ["fun", "indoorski", "pcbang", "gym", "cafe", "hotel", "cinema", "theatre", "pub"],
 "opts": [
 {
 "l": "Let it run",
@@ -890,14 +865,7 @@
 "wx": [
 "sun"
 ],
-"tr": [
-"cafe",
-"restaurant",
-"foodtruck",
-"brewery",
-"hotel",
-"fun"
-],
+"tr": ["cafe", "restaurant", "foodtruck", "brewery", "hotel", "fun", "icecream", "pub"],
 "opts": [
 {
 "l": "Let it run",
@@ -989,11 +957,7 @@
 "wx": [
 "sun"
 ],
-"tr": [
-"gym",
-"pcbang",
-"indoorski"
-],
+"tr": ["gym", "pcbang", "indoorski", "cinema"],
 "opts": [
 {
 "l": "Soften the blow",
@@ -1359,15 +1323,7 @@
 "8",
 "9"
 ],
-"tr": [
-"tutor",
-"drivsk",
-"boutique",
-"grocery",
-"hardware",
-"barber",
-"kiosk"
-],
+"tr": ["tutor", "drivsk", "boutique", "grocery", "hardware", "barber", "kiosk", "bookshop", "bikeshop", "optician", "printer"],
 "opts": [
 {
 "l": "Make the most of it",
@@ -1411,14 +1367,7 @@
 "mo": [
 "2"
 ],
-"tr": [
-"restaurant",
-"hotel",
-"boutique",
-"cafe",
-"webshop",
-"barber"
-],
+"tr": ["restaurant", "hotel", "boutique", "cafe", "webshop", "barber", "florist", "jeweller", "cinema", "theatre"],
 "opts": [
 {
 "l": "Let it run",
@@ -1464,14 +1413,7 @@
 "6",
 "7"
 ],
-"tr": [
-"photo",
-"event",
-"hotel",
-"restaurant",
-"boutique",
-"barber"
-],
+"tr": ["photo", "event", "hotel", "restaurant", "boutique", "barber", "florist", "jeweller", "printer"],
 "opts": [
 {
 "l": "Make the most of it",
@@ -1637,15 +1579,7 @@
 "4",
 "12"
 ],
-"tr": [
-"taxi",
-"carrental",
-"hotel",
-"travel",
-"airline",
-"fun",
-"restaurant"
-],
+"tr": ["taxi", "carrental", "hotel", "travel", "airline", "fun", "restaurant", "cinema", "icecream"],
 "opts": [
 {
 "l": "Make the most of it",
@@ -1691,16 +1625,7 @@
 "7",
 "8"
 ],
-"tr": [
-"cafe",
-"restaurant",
-"foodtruck",
-"hotel",
-"nightclub",
-"taxi",
-"kiosk",
-"brewery"
-],
+"tr": ["cafe", "restaurant", "foodtruck", "hotel", "nightclub", "taxi", "kiosk", "brewery", "pub", "icecream"],
 "opts": [
 {
 "l": "Let it run",
@@ -2684,17 +2609,7 @@
 }
 ],
 "goods": true,
-"tr": [
-"cafe",
-"restaurant",
-"grocery",
-"bakery",
-"foodtruck",
-"hotel",
-"brewery",
-"salmon",
-"kiosk"
-],
+"tr": ["cafe", "restaurant", "grocery", "bakery", "foodtruck", "hotel", "brewery", "salmon", "kiosk", "butcher", "pharmacy", "florist", "icecream", "carehome"],
 "ign": {
 "opt": 1,
 "t": "Nobody answered in time, so it played out as: Sell what you can, quickly."
@@ -3507,17 +3422,7 @@
 "cat": "none",
 "cool": 30,
 "exp": 2,
-"tr": [
-"cafe",
-"restaurant",
-"kiosk",
-"boutique",
-"hotel",
-"taxi",
-"foodtruck",
-"fun",
-"carrental"
-],
+"tr": ["cafe", "restaurant", "kiosk", "boutique", "hotel", "taxi", "foodtruck", "fun", "carrental", "icecream", "pub", "theatre", "bookshop"],
 "opts": [
 {
 "l": "Make the most of it",
@@ -3981,16 +3886,7 @@
 "cat": "none",
 "cool": 26,
 "exp": 2,
-"tr": [
-"cafe",
-"restaurant",
-"foodtruck",
-"hotel",
-"nightclub",
-"taxi",
-"kiosk",
-"brewery"
-],
+"tr": ["cafe", "restaurant", "foodtruck", "hotel", "nightclub", "taxi", "kiosk", "brewery", "pub", "icecream", "cinema"],
 "opts": [
 {
 "l": "Make the most of it",
@@ -4084,15 +3980,7 @@
 "cat": "none",
 "cool": 50,
 "exp": 2,
-"tr": [
-"gym",
-"physio",
-"pets",
-"dental",
-"barber",
-"drivsk",
-"tutor"
-],
+"tr": ["gym", "physio", "pets", "dental", "barber", "drivsk", "tutor", "optician", "nursery"],
 "opts": [
 {
 "l": "Let it run",
@@ -4163,19 +4051,7 @@
 "fx": {}
 }
 ],
-"tr": [
-"cafe",
-"restaurant",
-"barber",
-"gym",
-"taxi",
-"cleaning",
-"carclean",
-"physio",
-"dental",
-"hotel",
-"courier"
-],
+"tr": ["cafe", "restaurant", "barber", "gym", "taxi", "cleaning", "carclean", "physio", "dental", "hotel", "courier", "florist", "printer", "moving", "recycling", "optician"],
 "ign": {
 "opt": 1,
 "t": "Nobody answered in time, so it was left as it was: Decline."
@@ -5598,16 +5474,7 @@
 }
 }
 ],
-"tr": [
-"cafe",
-"restaurant",
-"foodtruck",
-"bakery",
-"brewery",
-"hotel",
-"grocery",
-"kiosk"
-],
+"tr": ["cafe", "restaurant", "foodtruck", "bakery", "brewery", "hotel", "grocery", "kiosk", "butcher", "icecream", "pub", "nursery", "carehome"],
 "ign": {
 "opt": 1,
 "t": "Nobody answered in time, so it was left as it was: Carry on as usual."
@@ -5703,16 +5570,7 @@
 }
 }
 ],
-"tr": [
-"nightclub",
-"restaurant",
-"cafe",
-"brewery",
-"gym",
-"fun",
-"pcbang",
-"hotel"
-],
+"tr": ["nightclub", "restaurant", "cafe", "brewery", "gym", "fun", "pcbang", "hotel", "pub", "cinema"],
 "ign": {
 "opt": 1,
 "t": "Nobody answered in time, so it was left as it was: Carry on."
@@ -5771,14 +5629,7 @@
 }
 }
 ],
-"tr": [
-"nightclub",
-"casino",
-"restaurant",
-"hotel",
-"taxi",
-"foodtruck"
-],
+"tr": ["nightclub", "casino", "restaurant", "hotel", "taxi", "foodtruck", "pub"],
 "ign": {
 "opt": 1,
 "t": "Nobody answered in time, so it played out as: Respond yourself."
@@ -7468,18 +7319,7 @@
 "cool": 80,
 "exp": 2,
 "macro": true,
-"tr": [
-"cafe",
-"restaurant",
-"hotel",
-"taxi",
-"kiosk",
-"boutique",
-"carrental",
-"fun",
-"foodtruck",
-"travel"
-],
+"tr": ["cafe", "restaurant", "hotel", "taxi", "kiosk", "boutique", "carrental", "fun", "foodtruck", "travel", "icecream", "pub", "theatre"],
 "opts": [
 {
 "l": "Make the most of it",
@@ -7521,18 +7361,7 @@
 "cool": 104,
 "exp": 2,
 "macro": true,
-"tr": [
-"construction",
-"electrician",
-"plumber",
-"realdev",
-"estate",
-"furniture",
-"hardware",
-"finbroker",
-"handy",
-"engcons"
-],
+"tr": ["construction", "electrician", "plumber", "realdev", "estate", "furniture", "hardware", "finbroker", "handy", "engcons", "solar", "moving"],
 "opts": [
 {
 "l": "Soften the blow",
@@ -7574,18 +7403,7 @@
 "cool": 104,
 "exp": 2,
 "macro": true,
-"tr": [
-"construction",
-"electrician",
-"plumber",
-"realdev",
-"estate",
-"furniture",
-"hardware",
-"finbroker",
-"handy",
-"engcons"
-],
+"tr": ["construction", "electrician", "plumber", "realdev", "estate", "furniture", "hardware", "finbroker", "handy", "engcons", "solar", "moving"],
 "opts": [
 {
 "l": "Make the most of it",
@@ -7843,16 +7661,7 @@
 "cool": 80,
 "exp": 2,
 "macro": true,
-"tr": [
-"cardealer",
-"usedcar",
-"furniture",
-"construction",
-"boutique",
-"hardware",
-"electrician",
-"plumber"
-],
+"tr": ["cardealer", "usedcar", "furniture", "construction", "boutique", "hardware", "electrician", "plumber", "solar", "jeweller"],
 "opts": [
 {
 "l": "Let it run",
@@ -7945,14 +7754,7 @@
 "cool": 80,
 "exp": 2,
 "macro": true,
-"tr": [
-"restaurant",
-"hotel",
-"nightclub",
-"boutique",
-"casino",
-"cardealer"
-],
+"tr": ["restaurant", "hotel", "nightclub", "boutique", "casino", "cardealer", "jeweller"],
 "opts": [
 {
 "l": "Make the most of it",
@@ -7994,17 +7796,7 @@
 "cool": 130,
 "exp": 2,
 "macro": true,
-"tr": [
-"restaurant",
-"hotel",
-"nightclub",
-"boutique",
-"casino",
-"cardealer",
-"realdev",
-"finbroker",
-"fund"
-],
+"tr": ["restaurant", "hotel", "nightclub", "boutique", "casino", "cardealer", "realdev", "finbroker", "fund", "jeweller"],
 "opts": [
 {
 "l": "Soften the blow",
@@ -9046,16 +8838,7 @@
 "cat": "none",
 "cool": 60,
 "exp": 2,
-"tr": [
-"cafe",
-"restaurant",
-"nightclub",
-"brewery",
-"foodtruck",
-"kiosk",
-"hotel",
-"taxi"
-],
+"tr": ["cafe", "restaurant", "nightclub", "brewery", "foodtruck", "kiosk", "hotel", "taxi", "pub"],
 "opts": [
 {
 "l": "Let it run",
@@ -9362,15 +9145,7 @@
 "6",
 "7"
 ],
-"tr": [
-"cafe",
-"restaurant",
-"foodtruck",
-"brewery",
-"hotel",
-"kiosk",
-"fun"
-],
+"tr": ["cafe", "restaurant", "foodtruck", "brewery", "hotel", "kiosk", "fun", "pub", "icecream"],
 "opts": [
 {
 "l": "Make the most of it",
@@ -9945,11 +9720,7 @@
 "wx": [
 "rain"
 ],
-"tr": [
-"cafe",
-"restaurant",
-"kiosk"
-],
+"tr": ["cafe", "restaurant", "kiosk", "bikeshop"],
 "opts": [
 {
 "l": "Let it run",

@@ -107,8 +107,8 @@ struct CompanySales: View {
             productsArea(s, cur)
             shortcutRow("Marketing", detail: s.marketing > 0 ? cur.compact(s.marketing) + " a week" : "No campaigns", icon: .bell,
                         trailing: s.marketing > 0 ? "" : "Start one", id: "sales-marketing") { store.openCompany(company.id, section: .marketing) }
-            if s.supportsAddons {
-                shortcutRow("Sale add-ons", detail: "", icon: .shield, trailing: "", id: "sales-addons") { store.push(.dealerAddons(company.id)) }
+            if s.supportsAddons && company.type != CarDealer.tradeID {
+                shortcutRow("Sale extras", detail: "", icon: .shield, trailing: "", id: "sales-addons") { store.push(.dealerAddons(company.id)) }
             }
         }
         .navigationDestination(item: $sheet) { (p: SalesSheet) in

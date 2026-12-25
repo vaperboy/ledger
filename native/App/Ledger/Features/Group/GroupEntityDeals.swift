@@ -44,12 +44,8 @@ struct GroupEntityOwnership: View {
     }
 
     var body: some View {
-        let cos: [Company] = live
-        let list: [Company] = cos
+        let list: [Company] = live
         VStack(alignment: .leading, spacing: MB.Space.xl) {
-            ForEach(list) { (c: Company) in
-                CompanyOwnershipSection(engine: engine, company: c)
-            }
             ForEach(list) { (c: Company) in
                 CompanySaleSection(engine: engine, company: c)
             }
@@ -113,11 +109,9 @@ struct GroupBids: View {
                             Text(a.body).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    HStack(spacing: MB.Space.s) {
-                        ForEach(Array(a.options.enumerated()), id: \.offset) { (p: (offset: Int, element: String)) in
-                            MBChip(title: p.element) { ask(a.id, p.offset) }
-                                .accessibilityIdentifier("group-deal-\(p.offset)")
-                        }
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: MB.Space.s) { options(a) }
+                        VStack(alignment: .leading, spacing: MB.Space.s) { options(a) }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -125,6 +119,13 @@ struct GroupBids: View {
             }
         }
         .mbConfirm($pending)
+    }
+
+    private func options(_ a: GroupDealsSummary.Ask) -> some View {
+        ForEach(Array(a.options.enumerated()), id: \.offset) { (p: (offset: Int, element: String)) in
+            MBChip(title: p.element) { ask(a.id, p.offset) }
+                .accessibilityIdentifier("group-deal-\(p.offset)")
+        }
     }
 
     private func ask(_ messageID: Int, _ i: Int) {

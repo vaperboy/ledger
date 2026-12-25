@@ -151,6 +151,8 @@ struct InboxEmpty: View {
     private var emptyTitle: String {
         switch tab {
         case .needsYou: return "Nothing needs you."
+        case .people: return "Nothing from your team or customers yet."
+        case .money: return "Nothing about money yet."
         case .handled: return "Nothing handled yet."
         case .all: return "No messages yet. Staff, customers and the bank write to you here."
         }

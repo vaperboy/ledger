@@ -98,11 +98,16 @@ struct HallOfFameMark: View {
 
 struct OnlineCompanyList: View {
     var companies: [OnlineCompany]
+    var looks: [CompanyLookShare] = []
 
     var body: some View {
         ForEach(Array(companies.enumerated()), id: \.element.id) { (i: Int, c: OnlineCompany) in
             VStack(alignment: .leading, spacing: 0) {
                 if i > 0 { Divider().overlay(MB.hair) }
+                if let look = looks.first(where: { (l: CompanyLookShare) -> Bool in l.id == c.id }) {
+                    CompanySign(name: c.name, logoID: look.logo, tradeID: look.trade, hue: look.hue, mark: look.mark, style: look.signStyle, lettering: look.signLettering)
+                        .padding(.top, MB.Space.s)
+                }
                 CompanyRow(identity: CompanyIdentity.make(c, ownerName: ""),
                            detail: c.trade + " \u{00B7} " + c.city + ", " + OnlineCountry.name(c.countryCode)) { EmptyView() }
             }

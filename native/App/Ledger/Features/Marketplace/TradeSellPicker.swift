@@ -58,3 +58,15 @@ struct TradeSellPicker: View {
         .accessibilityIdentifier("trade-pick-" + id)
     }
 }
+
+struct TradeSellPickerPage<Editor: View>: View {
+    @ViewBuilder var editor: (TradeSellTarget) -> Editor
+    @State private var chosen: TradeSellTarget?
+
+    var body: some View {
+        MBTaskPage(title: "What do you want to sell?", subtitle: "Marketplace") {
+            TradeSellPicker(choose: { (t: TradeSellTarget) in chosen = t })
+        }
+        .navigationDestination(item: $chosen) { (t: TradeSellTarget) in editor(t) }
+    }
+}

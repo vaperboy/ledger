@@ -246,6 +246,7 @@ final class PurchaseManager {
         let fresh = EntitlementSnapshot(owned: owned, plusExpires: plusEnd, plusGraceUntil: await graceEnd())
         entitlements.apply(fresh, storeAnswered: storeAnswered)
         SeasonModel.shared.plus = entitlements.isPlus
+        if entitlements.isPlus, let piece = SupporterClub.current() { SeasonModel.shared.grantOwned(piece.item.id) }
         await grantPerks(owned, receipts: receipts)
     }
 

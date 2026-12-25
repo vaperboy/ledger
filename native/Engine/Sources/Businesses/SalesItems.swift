@@ -15,6 +15,8 @@ public enum SalesItems {
         "parking": 1.5, "brewery": 1.6, "barber": 1.6, "carclean": 1.5, "cleaning": 1.5, "handy": 1.6, "gym": 1.7,
         "hotel": 2.2, "nightclub": 2.2, "boutique": 2.2, "cardealer": 1.6, "airline": 2.0, "event": 2.2, "photo": 2.2, "vineyard": 2.2,
         "law": 2.5, "acctfirm": 2.2, "cons": 2.5, "mktg": 2.3, "webdev": 2.2, "dental": 2.2, "physio": 2.0, "security": 1.8, "gamestudio": 2.2,
+        "pharmacy": 1.3, "optician": 2.0, "vet": 2.0, "nursery": 1.5, "carehome": 1.5, "florist": 2.0, "butcher": 1.5, "bookshop": 1.3, "jeweller": 2.2,
+        "bikeshop": 1.6, "phonerepair": 1.8, "pub": 1.8, "icecream": 1.7, "cinema": 1.6, "theatre": 2.0, "recycling": 1.5, "moving": 1.8, "solar": 1.6, "printer": 1.8,
     ]
     static let familyCeilings: [String: Double] = ["prod": 1.6, "venue": 1.7, "project": 2.0, "logi": 1.5]
 
@@ -33,6 +35,7 @@ public enum SalesItems {
         public var priceMultiplier: Double
         public var discountPercent: Double
         public var discountWeeks: Int
+        public var isLocal = false
         public var revenueWeight: Double { unitShare * ratio }
         public var effectiveMultiplier: Double { priceMultiplier * (1 - discountPercent / 100) }
     }
@@ -152,7 +155,7 @@ public enum SalesItems {
         "energy": [("standard supply", 1.0, 4), ("green supply", 1.3, 2)],
         "club": [("entry", 1.0, 4), ("night out", 1.5, 2), ("table", 3.5, 0.5)],
     ]
-    static let goodsVenues: Set<String> = ["cafe", "restaurant", "foodtruck"]
+    static let goodsVenues: Set<String> = ["cafe", "restaurant", "foodtruck", "pub", "icecream"]
     static let productFamilies: Set<String> = ["prod", "retail"]
 
     public static func isService(_ bd: Trade) -> Bool {
@@ -180,12 +183,14 @@ public enum SalesItems {
 
     static func decode(_ j: JSONValue) -> Item {
         Item(id: j["id"].string, name: j["n"].string, isService: j["svc"].bool, unitShare: j["q"].double, ratio: j["r"].double,
-             priceMultiplier: j["pm"].isNull ? 1 : j["pm"].double, discountPercent: j["dp"].double, discountWeeks: j["dw"].int)
+             priceMultiplier: j["pm"].isNull ? 1 : j["pm"].double, discountPercent: j["dp"].double, discountWeeks: j["dw"].int, isLocal: j["loc"].bool)
     }
 
     static func encode(_ it: Item) -> JSONValue {
-        .object(["id": .string(it.id), "n": .string(it.name), "svc": .bool(it.isService), "q": .number(it.unitShare), "r": .number(it.ratio),
-                 "pm": .number(it.priceMultiplier), "dp": .number(it.discountPercent), "dw": .number(Double(it.discountWeeks))])
+        var out: [String: JSONValue] = ["id": .string(it.id), "n": .string(it.name), "svc": .bool(it.isService), "q": .number(it.unitShare), "r": .number(it.ratio),
+                                        "pm": .number(it.priceMultiplier), "dp": .number(it.discountPercent), "dw": .number(Double(it.discountWeeks))]
+        if it.isLocal { out["loc"] = .bool(true) }
+        return .object(out)
     }
 
     static func stored(_ co: Company, _ bd: Trade) -> [Item] {
@@ -210,6 +215,7 @@ public enum SalesItems {
             kept.priceMultiplier = was.priceMultiplier
             kept.discountPercent = was.discountPercent
             kept.discountWeeks = was.discountWeeks
+            kept.isLocal = was.isLocal
             return kept
         }
     }

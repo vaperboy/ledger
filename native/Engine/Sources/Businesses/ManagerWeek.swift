@@ -5,7 +5,7 @@ import Employees
 import Finance
 
 extension ManagerModel {
-    public static func weekly(_ s: inout GameState, companyIndex ci: Int, _ bd: Trade, data: GameData, revenue rev: Double, utilisation util: Double, demand D: Double, capacity cap: Double) {
+    public static func weekly(_ s: inout GameState, companyIndex ci: Int, _ bd: Trade, data: GameData, revenue rev: Double, utilisation util: Double, demand D: Double, capacity cap: Double, marketing: MarketingTables? = nil) {
         noticeWeek(&s, companyIndex: ci, data: data)
         assistantWeek(&s, companyIndex: ci, data: data)
         retireLegacyProposals(&s, companyID: s.companies[ci].id)
@@ -42,11 +42,38 @@ extension ManagerModel {
         }
         rivalOffer(&s, companyIndex: ci, data: data)
         staffWork(&s, ci, bd, n, q, data: data, revenue: rev)
+        serviceWork(&s, ci, bd, data: data)
         PremisesProposals.managerWeek(&s, ci, n, data: data)
-        ManagerStore.week(&s, ci, manager: n, quality: q, bd, utilisation: util, data: data)
+        ManagerStore.week(&s, ci, manager: n, quality: q, bd, utilisation: util, data: data, tables: marketing)
         ManagerVoice.digestWeek(&s, companyIndex: ci, manager: n, bd: bd, utilisation: util)
         guard s.week % 3 == 0, s.companies[ci].value(CompanyKey.flags)["mgrCool"].double <= 0 else { return }
         if let dp = decideProposal(s, ci, bd, data: data, quality: q, utilisation: util, demand: D, capacity: cap) { propose(&s, ci, dp, n, q, data: data) }
+    }
+
+    static let servicesKey = "mgrSvc"
+
+    public static func ordersServices(_ co: Company) -> Bool { co.value(servicesKey).bool }
+
+    public static func setOrdersServices(_ s: inout GameState, companyID: Int, on: Bool) {
+        guard let ci = s.companyIndex(companyID) else { return }
+        s.companies[ci].set(servicesKey, .bool(on))
+    }
+
+    static func serviceWork(_ s: inout GameState, _ ci: Int, _ bd: Trade, data: GameData) {
+        guard ordersServices(s.companies[ci]) else { return }
+        let id = s.companies[ci].id
+        let cur = World(state: s, data: data).currency(s.companies[ci])
+        for o in EquipmentMarket.owned(s, companyID: id, data: data) where o.serviceCost > 0 && o.subscription == nil && o.licence == nil {
+            guard o.units.contains(where: { $0.daysInRepair == 0 && $0.seenCondition < EquipmentMarket.careCondition }) else { continue }
+            let co = s.companies[ci]
+            if authority(of: co) != .fullTrust && o.serviceCost > budgetLeft(of: co, s, data: data) + 1e-9 { continue }
+            let before = s
+            let avoided = WeekEstimate.repairsAvoided(s, companyID: id, equipmentID: o.equipmentID, data: data)
+            guard s.cash - o.serviceCost - max(0, TaxBills.owed(s) - TaxBills.billDue(s)) >= GoodsFlow.committedCash(s, data: data, weeks: guardWeeks),
+                  EquipmentMarket.serviceAll(&s, companyID: id, equipmentID: o.equipmentID, data: data) == .ok else { continue }
+            recordAction(&s, companyIndex: ci, kind: "service", title: "Had the \(o.name.lowercased()) serviced for \(cur.amount(o.serviceCost))", amount: o.serviceCost, reason: "it was worn",
+                         gain: WeekEstimate.gain(from: before, to: s, companyID: id, data: data).map { $0 + avoided })
+        }
     }
 
     static func weekCost(_ s: GameState, _ co: Company, data: GameData) -> Double {
@@ -172,9 +199,10 @@ extension ManagerModel {
         let co = s.companies[ci]
         guard s.staff(of: co).contains(where: { $0.id == staffID }) else { return }
         let name = s.people[staffID]?.name ?? "A team member"
+        let before = s
         guard Dismissal.dismiss(&s, companyID: co.id, staffID: staffID, reason: .redundancy, data: data) != nil else { return }
         s.note("\(n.name) reduced staffing at \(co.name).", tone: "n", companyID: co.id)
-        recordAction(&s, companyIndex: ci, kind: "letgo", title: "Let \(name) go", reason: reason)
+        recordAction(&s, companyIndex: ci, kind: "letgo", title: "Let \(name) go", reason: reason, gain: WeekEstimate.gain(from: before, to: s, companyID: co.id, data: data))
     }
 
     static func exec(_ s: inout GameState, _ ci: Int, _ dp: Proposal, _ n: Person, _ q: Double, data: GameData) {

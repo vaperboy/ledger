@@ -18,9 +18,18 @@ extension BuildRules {
         guard let district = s.district(country: countryCode, city: cityID, name: districtName) else { return .failure(.unknownDistrict) }
         let spec = property.spec(for: intendedKind)
         let size = max(sizeM2 ?? s.wantedPlotSize(intendedKind) ?? spec.plotSizeM2, spec.plotSizeM2)
-        let plot = PlotPricing.plot(id: s.makeID(), country: countryCode, city: cityID, district: district, sizeM2: size, cityPriceLevel: city.rent, landPriceFactor: spec.landPriceFactor, tuning: property)
+        var plot = PlotPricing.plot(id: s.makeID(), country: countryCode, city: cityID, district: district, sizeM2: size, cityPriceLevel: city.rent, landPriceFactor: spec.landPriceFactor, tuning: property)
+        plot.zoned = true
+        let area = GameState.area(district: districtName, kind: intendedKind)
+        if let why = Self.zoneRefusal(intendedKind, area: area, sizeM2: size, country: countryCode, city: cityID) { return .failure(.zone(why)) }
         guard size <= LandRules.totalSquareMetres(populationMillions: country.populationMillions) * LandRules.released(countryCode: countryCode, state: s) - s.landUsedM2(country: countryCode) else { return .failure(.noLandLeft) }
         return .success(PlotOffer(plot: plot, district: district, intendedKind: intendedKind))
+    }
+
+    static func zoneRefusal(_ kind: BuildingKind, area: CityArea, sizeM2: Double, country: String, city: String) -> String? {
+        CityZones.category(kind).flatMap {
+            CityZones.refusal($0, area: area, m2: Int(sizeM2), side: CityPlace.side(landM2: Int(sizeM2)), country: country, city: city)
+        }
     }
 
     func takePlot(_ s: inout GameState, _ offer: PlotOffer) {

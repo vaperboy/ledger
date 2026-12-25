@@ -632,7 +632,7 @@ final class ScreenShotsTests: FeatureTourCase {
                 when(entity, off: "the group company page did not open", "no group-tab-\(part)") { tapInStrip("group-tab-" + part, stripPrefix: "group-tab-") }
             }
         }
-        popup("group-add-menu") {
+        page("group-add-menu") {
             guard goGroup("Overview") else { return "no Group overview" }
             return ok(tapID("group-add", wait: 2), "no group-add button")
         }
@@ -678,12 +678,12 @@ final class ScreenShotsTests: FeatureTourCase {
             look = seekID("company-customise") && buttonUp(prefix: "company-look-", wait: 4)
             return ok(look, "no company-customise button, or its page did not open")
         }
-        for part in ["name", "colour", "icon", "banner"] {
+        for part in ["colour", "icon", "banner", "name"] {
             screen("company-customise-" + part) {
                 when(look, off: "the company customise page did not open", "no company-look-\(part) segment") { tapInStrip("company-look-" + part, stripPrefix: "company-look-") }
             }
         }
-        act { if look { _ = tapBack() } }
+        act { if look { _ = tapBack(); _ = tapBack() } }
         screen("second-company-overview") {
             companyOpen = openCompanyRow(1)
             return ok(companyOpen, "no second company row on Home")

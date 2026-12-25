@@ -70,7 +70,7 @@ struct CompanyProductionCard: View {
                 ProductionSection(building: site, open: { (_: BuildingSheet) in starting = ProductionSiteSheet(id: site.id) })
             }
         }
-        .mbSheet(item: $starting, title: { (_: ProductionSiteSheet) -> String in "Start a production line" }, detent: .full) { (s: ProductionSiteSheet) in
+        .mbSheet(item: $starting, title: { (_: ProductionSiteSheet) -> String in "Start a production line" }, detent: .page) { (s: ProductionSiteSheet) in
             RecipeSheet(buildingID: s.id)
         }
     }
@@ -191,5 +191,71 @@ struct RecipeSheet: View {
         store.buildAction("The production line is set up. Add a machine and workers.", { (e: inout GameEngine) -> Result<Int, BuildRefusal> in
             e.startProductionLine(building: ref, recipeID: recipeID)
         }, then: { (_: Int) in popupClose?() })
+    }
+}
+
+struct CompanyGoodSalesSection: View {
+    let companyID: Int
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        let goods: [CompanyGoodSales] = store.engine?.companyGoodSales(companyID: companyID) ?? []
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            if goods.isEmpty {
+                BuildNote(text: "No production line yet, so there is nothing to sell.")
+            }
+            ForEach(goods) { (item: CompanyGoodSales) in
+                card(item)
+            }
+            Button("Open Marketplace") { MBHaptics.play(.tick); store.openApp(.marketplace) }
+                .buttonStyle(BuildButtonStyle(kind: .outline))
+                .accessibilityIdentifier("company-goods-marketplace")
+        }
+    }
+
+    private func card(_ item: CompanyGoodSales) -> some View {
+        BuildSection(title: item.row.name) {
+            MaterialRow(row: item.row)
+            BuildLine(label: "Average price", value: store.unitPrice(item.average))
+            BuildLine(label: "Sold this week", value: soldText(item))
+            BuildLine(label: "In stock", value: "\(item.stock.buildQuantity) \(item.row.unit.title)", ruled: false)
+            HStack(spacing: MB.Space.m) {
+                Text("Sell automatically").mbFace(15, 700)
+                Spacer(minLength: MB.Space.s)
+                MBSwitch(isOn: Binding(get: { item.autoSells }, set: { (on: Bool) in setAutoSell(item.row.good, on) }), label: "Sell automatically")
+                    .accessibilityIdentifier("company-goods-auto-sell-" + item.row.good.rawValue)
+            }
+            HStack(spacing: MB.Space.m) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text("Lowest price").mbFace(15, 700)
+                    BuildNote(text: item.lowestPrice > 0 ? "Not sold below \(store.unitPrice(item.lowestPrice))." : "Sold at any price.")
+                }
+                Spacer(minLength: MB.Space.s)
+                MBStepper(value: Binding(get: { item.lowestPrice }, set: { (v: Double) in setLowest(item.row.good, v) }),
+                          range: 0...max(item.lowestPrice, item.average * 3), step: item.priceStep, decimals: 2, label: "Lowest price to sell at")
+                    .accessibilityIdentifier("company-goods-lowest-" + item.row.good.rawValue)
+            }
+        }
+    }
+
+    private func soldText(_ item: CompanyGoodSales) -> String {
+        if item.soldUnits <= 0 { return "Nothing yet" }
+        return "\(item.soldUnits.buildQuantity) for \(store.compact(item.soldRevenue))"
+    }
+
+    private func setAutoSell(_ good: GoodID, _ on: Bool) {
+        if store.act({ (e: inout GameEngine) -> Bool in
+            e.setAutoSell(good, on: on)
+            return true
+        }) == true {
+            MBHaptics.play(.select)
+        }
+    }
+
+    private func setLowest(_ good: GoodID, _ price: Double) {
+        _ = store.act({ (e: inout GameEngine) -> Bool in
+            e.setAutoSellFloor(good, price: price)
+            return true
+        })
     }
 }

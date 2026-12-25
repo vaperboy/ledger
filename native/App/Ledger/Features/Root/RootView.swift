@@ -49,6 +49,7 @@ struct RootView: View {
             await CrashReporter.shared.flush(service: online.service)
         }
         .environment(\.mbScreenBackground, MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]))
+        .modifier(PopupPlace())
         .mbInputGated()
     }
 
@@ -98,6 +99,21 @@ struct RootView: View {
     private var startShown: Bool { LaunchState.shared.surface(store) != .game }
 
     private var firstScreenShown: Bool { LaunchState.shared.phase == .done && !store.isLoadingSave && !LaunchState.shared.menuOpen && !FoundingCenter.shared.isActive }
+}
+
+private struct PopupPlace: ViewModifier {
+    @Environment(GameStore.self) private var store
+
+    private var place: MBPopupLook? {
+        guard LaunchState.shared.surface(store) == .game else { return nil }
+        return MBPopupLook.place(tab: store.tab, path: store.path(for: store.tab), company: { (id: Int) -> MBAppLook? in
+            store.engine.flatMap { (e: GameEngine) -> MBAppLook? in CompanyColours.look(e, id) }
+        })
+    }
+
+    func body(content: Content) -> some View {
+        content.environment(\.mbPlaceLook, place)
+    }
 }
 
 private struct StartStateSync: ViewModifier {

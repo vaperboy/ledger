@@ -32,7 +32,10 @@ struct HomeFlipPhoto: View {
 }
 
 struct HomeFlipList: View {
+    enum Part: Sendable { case offers, mine }
+
     let country: String
+    var part: Part = .offers
     let open: (String) -> Void
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
@@ -40,16 +43,19 @@ struct HomeFlipList: View {
     @State private var problem: String?
 
     var body: some View {
-        MBScroll {
+        VStack(spacing: MB.Space.m) {
             HomeNotice(text: problem)
             if !online.isSignedIn {
-                MBEmptyState.nothingFound(title: "Sign in to flip homes.")
+                if part == .offers { MBEmptyState.nothingFound(title: "Sign in to see run-down homes.") }
             } else if let board {
                 let running: [HomeFlip] = board.mine.filter { $0.status != "sold" }
                 let sold: [HomeFlip] = board.mine.filter { $0.status == "sold" }
-                if !running.isEmpty { section("Your projects", running) }
-                section("Run-down homes", board.offers)
-                if !sold.isEmpty { section("Sold", sold) }
+                switch part {
+                case .offers: section("Run-down homes", board.offers)
+                case .mine:
+                    if !running.isEmpty { section("Your renovations", running) }
+                    if !sold.isEmpty { section("Sold", sold) }
+                }
             }
         }
         .task(id: country) { await refresh() }
@@ -97,6 +103,7 @@ struct HomeFlipPage: View {
     @Environment(OnlineSession.self) private var online
     @State private var flip: HomeFlip?
     @State private var contractors: [HomeFlipContractor] = []
+    @State private var warehouse = false
     @State private var contractor: HomeFlipContractor?
     @State private var problem: String?
     @State private var pending: PendingAction?
@@ -171,6 +178,10 @@ struct HomeFlipPage: View {
                 }
             }
         }
+        MBRow(title: "Use my warehouse", subtitle: "Materials you hold come off the price", trailing: {
+            MBSwitch(isOn: $warehouse, label: "Use my warehouse")
+                .accessibilityIdentifier("home-flip-warehouse")
+        })
         ForEach(f.plans) { (plan: HomeFlipPlan) in
             HomeHeading(text: HomeFlipPlan.title(plan.level))
             VStack(spacing: 0) {
@@ -183,7 +194,7 @@ struct HomeFlipPage: View {
                 HomeFigure(label: "Worth after", value: money(plan.after))
             }
             Button("Start " + HomeFlipPlan.title(plan.level).lowercased()) {
-                ask(f, .start(level: plan.level, contractor: contractor), HomeFlipPlan.title(plan.level), "No money comes back if you stop the work.", "Start")
+                ask(f, .start(level: plan.level, contractor: contractor, warehouse: warehouse), HomeFlipPlan.title(plan.level), "No money comes back if you stop the work.", "Start")
             }
             .buttonStyle(MBSecondaryButtonStyle())
             .disabled(busy)

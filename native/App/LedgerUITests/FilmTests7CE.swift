@@ -48,9 +48,9 @@ final class FilmTests7CE: XCTestCase {
         let structure = app.buttons["group-structure"]
         for _ in 0..<6 where !structure.isHittable { app.swipeUp() }
         structure.tap()
-        let chevron = first("group-expand-")
-        XCTAssertTrue(chevron.waitForExistence(timeout: 10))
-        chevron.tap()
+        let node = first("group-entity-")
+        XCTAssertTrue(node.waitForExistence(timeout: 10))
+        node.tap()
         hold(2.5)
     }
 
