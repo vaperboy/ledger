@@ -9,8 +9,9 @@ public struct AreaWhyInput: Equatable, Sendable {
     public var streetName: String?
     public var traffic: AreaTrafficReading
     public var plaque: Bool
+    public var home: Bool
 
-    public init(neighbours: [AreaNeighbour], trade: String? = nil, footfallPercent: Int = 100, pricePercent: Int = 100, air: AreaAir = AreaAir(), risk: AreaRiskReading = AreaRiskReading(), riseLevel: Int = 0, streetName: String? = nil, traffic: AreaTrafficReading = AreaTrafficReading(), plaque: Bool = false) {
+    public init(neighbours: [AreaNeighbour], trade: String? = nil, footfallPercent: Int = 100, pricePercent: Int = 100, air: AreaAir = AreaAir(), risk: AreaRiskReading = AreaRiskReading(), riseLevel: Int = 0, streetName: String? = nil, traffic: AreaTrafficReading = AreaTrafficReading(), plaque: Bool = false, home: Bool = false) {
         self.neighbours = neighbours
         self.trade = trade
         self.footfallPercent = footfallPercent
@@ -21,6 +22,7 @@ public struct AreaWhyInput: Equatable, Sendable {
         self.streetName = streetName
         self.traffic = traffic
         self.plaque = plaque
+        self.home = home
     }
 }
 
@@ -56,7 +58,7 @@ public enum AreaWhy {
                 add("\(many) close by", false, min(70, 20 + same * 12))
             }
         }
-        if count(["parking"]) == 0 { add("No parking", false, 22) } else { add("Parking close by", true, 14) }
+        if count(["parking"]) == 0 { add(input.home ? "No car park nearby" : "No parking", false, 22) } else { add("Parking close by", true, 14) }
         if count(["leisure"]) > 0 { add("Event venue nearby", true, 30) }
         if input.neighbours.contains(where: { $0.category == "nightclub" && $0.distance <= tuning.nextDoor }) { add("Next to a nightclub", false, 45) }
         if input.air.smoke >= tuning.map.quietBelow { add("Factory smoke nearby", false, input.air.smoke + 20) }
