@@ -65,7 +65,8 @@ private final class SwipeBackHookController: UIViewController {
     }
     func register() {
         guard viewIfLoaded?.window != nil else { return }
-        SwipeBackSteps.shared.set(token, canStep: canStep, step: step)
+        let asked: () -> Bool = canStep
+        SwipeBackSteps.shared.set(token, canStep: { [weak self] in self?.viewIfLoaded?.window != nil && asked() }, step: step)
     }
 }
 

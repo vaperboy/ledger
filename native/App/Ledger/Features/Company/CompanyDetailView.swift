@@ -30,6 +30,34 @@ enum CompanyTab: String, CaseIterable, Hashable {
 
 enum SalesPart: String, CaseIterable, Hashable { case sales, work, customers }
 
+struct CompanyStop: Equatable {
+    var tab: CompanyTab
+    var part: SalesPart = .sales
+    var offset: CGFloat = 0
+}
+
+struct CompanyBackSteps: Equatable {
+    private(set) var stops: [CompanyStop] = []
+
+    var canStepBack: Bool { !stops.isEmpty }
+
+    mutating func move(from: CompanyStop, to: CompanyTab) {
+        guard to == .team || to == .sales else {
+            stops = []
+            return
+        }
+        if from.tab != .team && from.tab != .sales { stops.append(from) }
+    }
+
+    mutating func jump(from: CompanyStop) { stops.append(from) }
+
+    mutating func back() -> CompanyStop? { stops.popLast() }
+}
+
+private final class CompanyScrollMark {
+    var offset: CGFloat = 0
+}
+
 enum CompanyLanding: String, Hashable, Identifiable {
     case sales = "Sales", run = "Run the place", results = "Results", customers = "Customers", work = "Work"
     var id: String { rawValue }
@@ -52,6 +80,9 @@ struct CompanyDetailView: View {
     @State private var growthOpen = false
     @State private var scrolled = false
     @State private var titleGone = false
+    @State private var backSteps = CompanyBackSteps()
+    @State private var position = ScrollPosition(edge: .top)
+    @State private var mark = CompanyScrollMark()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.mbBack) private var back
     @Environment(\.mbHidesBack) private var hidesBack
@@ -108,7 +139,7 @@ struct CompanyDetailView: View {
 
     private func page(_ summary: CompanyPageSummary, _ co: Company, _ e: GameEngine) -> some View {
         let tabs: [CompanyTab] = summary.tabs
-        let current: CompanyTab = tabs.contains(segment) ? segment : .dashboard
+        let current: CompanyTab = Self.shown(segment, in: tabs)
         let look: CompanyFace = face(summary, co, e)
         let palette: CompanyPalette = CompanyPalette.of(hue: look.hue, tradeID: look.tradeID)
         let air: CGFloat = headingAir(current)
@@ -128,18 +159,20 @@ struct CompanyDetailView: View {
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
+        .scrollPosition($position)
+        .onScrollGeometryChange(for: CGFloat.self) { (g: ScrollGeometry) -> CGFloat in g.contentOffset.y + g.contentInsets.top } action: { (_: CGFloat, y: CGFloat) in mark.offset = y }
         .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y + g.contentInsets.top > 4 } action: { (_: Bool, now: Bool) in scrolled = now }
         .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y + g.contentInsets.top > Self.titleDepth + air } action: { (_: Bool, now: Bool) in titleGone = now }
         .safeAreaInset(edge: .top, spacing: 0) { topBar(co, e, palette, pageName: current == .team ? CompanyTab.team.rawValue : nil) }
         .mbClearsTabBar { CompanyHeaderGround(face: look, dimmed: summary.header.lightsOff) }
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
-        .swipeBackEnabled()
+        .swipeBackEnabled(canStep: { backSteps.canStepBack }, step: { stepBack() })
         .environment(\.mbTrail, trail + [summary.title])
         .mbSheet(isPresented: $switcherOpen, title: "Your companies", detent: .page) {
             if let peers { switcherSheet(peers, e) }
         }
-        .companyGrowthPage(isPresented: $growthOpen, companyID: companyID)
+        .companyGrowthPage(isPresented: $growthOpen, companyID: companyID, customers: { jump(to: .customers, co, e) })
         .mbPhoneStyle(palette.appLook)
         .onAppear { applyPart(tabs); openSalesForGuide(tabs) }
     }
@@ -169,7 +202,7 @@ struct CompanyDetailView: View {
     private func topBar(_ co: Company, _ e: GameEngine, _ palette: CompanyPalette, pageName: String?) -> some View {
         HStack(spacing: MB.Space.s) {
             if !hidesBack {
-                PictureButton(icon: .back, label: "Back") { if let back { back() } else { dismiss() } }
+                PictureButton(icon: .back, label: "Back") { if backSteps.canStepBack { stepBack() } else if let back { back() } else { dismiss() } }
                     .accessibilityIdentifier("back-button")
                     .coachAnchor(.back)
             }
@@ -401,8 +434,36 @@ struct CompanyDetailView: View {
 
     private func show(_ t: CompanyTab) {
         guard store.engine?.state.company(companyID) != nil else { return }
+        backSteps.move(from: here, to: t)
         if t != segment { NavMeter.begin("section") }
         withAnimation(MBMotion.enter) { segment = t }
+    }
+
+    private var here: CompanyStop { CompanyStop(tab: segment, part: salesPart, offset: mark.offset) }
+
+    private func jump(to section: CompanySection, _ co: Company, _ e: GameEngine) {
+        guard let t = Self.tab(for: section, co, e) else {
+            store.openCompany(companyID, section: section)
+            return
+        }
+        let from: CompanyStop = here
+        if section == .customers { salesPart = .customers }
+        if section == .salesMarket { salesPart = .sales }
+        guard t != from.tab || salesPart != from.part else { return }
+        backSteps.jump(from: from)
+        NavMeter.begin("section")
+        withAnimation(MBMotion.enter) {
+            segment = t
+            position.scrollTo(edge: .top)
+        }
+    }
+
+    private func stepBack() {
+        guard let stop = backSteps.back() else { return }
+        NavMeter.begin("section")
+        salesPart = stop.part
+        withAnimation(MBMotion.enter) { segment = stop.tab }
+        Task { @MainActor in position.scrollTo(y: stop.offset) }
     }
 
     @ViewBuilder private func salesContent(_ co: Company, _ e: GameEngine, _ summary: CompanyPageSummary) -> some View {
@@ -423,7 +484,7 @@ struct CompanyDetailView: View {
             switch current {
             case .sales: CompanySales(engine: e, company: co)
             case .work: CompanyProjectsPage(engine: e, company: co)
-            case .customers: CompanyCustomers(engine: e, company: co).coachAnchor(.customersPage)
+            case .customers: CompanyCustomers(engine: e, company: co, jump: { (s: CompanySection) in jump(to: s, co, e) }).coachAnchor(.customersPage)
             }
         }
         .mbSectionSlide(current, in: parts, spacing: MB.Space.gutter)
@@ -462,9 +523,13 @@ struct CompanyDetailView: View {
         return out
     }
 
+    static func shown(_ segment: CompanyTab, in tabs: [CompanyTab]) -> CompanyTab {
+        tabs.contains(segment) ? segment : .dashboard
+    }
+
     static func isLeaf(_ s: CompanySection) -> Bool {
         switch s {
-        case .market, .setup, .energy, .salmon, .club, .growth, .suppliers, .marketing: return true
+        case .market, .setup, .energy, .salmon, .club, .growth, .suppliers, .marketing, .software: return true
         default: return false
         }
     }
