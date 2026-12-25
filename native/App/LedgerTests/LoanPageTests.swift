@@ -23,3 +23,12 @@ final class LoanPageTests: XCTestCase {
         XCTAssertEqual(LoanWords.number(1, term: 36, monthsLeft: 22), "15 of 36")
     }
 }
+
+@MainActor
+final class GroupNameWordsTests: XCTestCase {
+    func testTheNamePageSaysWhatWillHappen() {
+        XCTAssertEqual(GroupNameWords.title(typed: "Nilsen", problem: nil), "What is your group called?")
+        XCTAssertEqual(GroupNameWords.title(typed: "", problem: nil), "Empty works too.")
+        XCTAssertEqual(GroupNameWords.title(typed: "x.com", problem: "A name cannot be a web address."), "That name does not work.")
+    }
+}
