@@ -29,6 +29,24 @@ private struct ShareWidth: Layout {
     }
 }
 
+enum MBPartyMark: Equatable {
+    case face(MBArtKey)
+    case player(MBTalkPlayer)
+    case crest(MBArtKey)
+    case icon(MBIcon)
+    case initial(String)
+    case none
+
+    static func of(_ party: MBTalkParty?) -> MBPartyMark {
+        guard let party else { return .none }
+        if let face = party.face { return .face(face) }
+        if let player = party.player { return .player(player) }
+        if let crest = party.crest { return .crest(crest) }
+        if let icon = party.icon { return .icon(icon) }
+        return party.initial.isEmpty ? .none : .initial(party.initial)
+    }
+}
+
 struct MBChatBubble: View {
     let message: MBChatMessage
     var showsBadge = false
@@ -38,6 +56,15 @@ struct MBChatBubble: View {
     @ScaledMetric(relativeTo: .caption) private var badgeSize: CGFloat = 24
 
     private var share: CGFloat { typeSize.isAccessibilitySize ? 0.88 : 0.78 }
+
+    static func deliveryWords(_ delivery: MBChatMessage.Delivery) -> String? {
+        switch delivery {
+        case .sending: return "Sending"
+        case .local: return "Waiting for a connection"
+        case .failed: return "Not sent. Tap to retry"
+        case .sent: return nil
+        }
+    }
 
     var body: some View {
         switch message.kind {
@@ -63,18 +90,37 @@ struct MBChatBubble: View {
         }
         .padding(.leading, 30)
         .overlay(alignment: .bottomLeading) {
-            if showsBadge { initialBadge }
+            if showsBadge { badge }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(message.sender?.name ?? "Them") says: \(message.text)")
     }
 
-    private var initialBadge: some View {
-        Text(message.sender?.initial ?? "")
-            .mbText(.caption, color: MB.brass).fontWeight(.bold)
-            .frame(width: badgeSize, height: badgeSize)
-            .background(Circle().fill(MB.well))
-            .overlay(Circle().strokeBorder(MB.brass.opacity(0.4), lineWidth: 1.5))
+    @ViewBuilder private var badge: some View {
+        let name: String = message.sender?.name ?? ""
+        switch MBPartyMark.of(message.sender) {
+        case .face(let key):
+            MBPortrait(face: key, name: name, mood: nil, size: .xs, label: name, ring: .none)
+        case .player(let p):
+            PlayerFace(identity: PlayerIdentity(id: p.seed, name: p.seed, isYou: false,
+                                                face: .seeded(colour: p.colour, seed: p.seed, look: p.look), lookCode: p.look), size: badgeSize)
+        case .crest(let art):
+            CompanyCrest(art: art, size: .s44, label: name)
+                .scaleEffect(badgeSize / 44)
+                .frame(width: badgeSize, height: badgeSize)
+        case .icon(let icon):
+            MBIconView(icon, size: badgeSize * 0.6, color: MB.brass)
+                .frame(width: badgeSize, height: badgeSize)
+                .background(Circle().fill(MB.well))
+        case .initial(let letter):
+            Text(letter)
+                .mbText(.caption, color: MB.brass).fontWeight(.bold)
+                .frame(width: badgeSize, height: badgeSize)
+                .background(Circle().fill(MB.well))
+                .overlay(Circle().strokeBorder(MB.brass.opacity(0.4), lineWidth: 1.5))
+        case .none:
+            EmptyView()
+        }
     }
 
     private var yours: some View {
@@ -86,19 +132,23 @@ struct MBChatBubble: View {
                     .padding(.vertical, 10)
                     .background(bubbleShape(nearTrailing: true).fill(MB.buttonTintSoft))
                     .overlay(bubbleShape(nearTrailing: true).strokeBorder(MB.brass, lineWidth: 1.5))
-                    .opacity(message.delivery == .sending ? 0.6 : 1)
+                    .opacity(message.delivery == .sending || message.delivery == .local ? 0.6 : 1)
             }
-            if message.delivery == .failed {
+            if message.delivery == .failed, let words = Self.deliveryWords(message.delivery) {
                 Button { onRetry?() } label: {
-                    Text("Not sent. Tap to retry").mbText(.micro, color: MB.loss)
+                    Text(words).mbText(.micro, color: MB.loss)
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("chat-retry")
+            } else if let words = Self.deliveryWords(message.delivery) {
+                Text(words).mbText(.micro, color: MB.inkSoft)
             } else if let receipt = message.receipt {
                 Text(receipt).mbText(.micro, color: MB.inkSoft)
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("You said: \(message.text)" + (message.receipt.map { ". " + $0 } ?? ""))
+        .accessibilityLabel("You said: \(message.text)" + ((Self.deliveryWords(message.delivery) ?? message.receipt).map { ". " + $0 } ?? ""))
+        .accessibilityAction { if message.delivery == .failed { onRetry?() } }
     }
 
     private var system: some View {

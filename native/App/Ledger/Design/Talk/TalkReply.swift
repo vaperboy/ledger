@@ -4,6 +4,7 @@ import GameCore
 struct TalkReply: View {
     let model: TalkModel
     var scrolls = true
+    var onRetry: ((String) -> Void)? = nil
     @State private var expanded = false
 
     @ViewBuilder var body: some View {
@@ -35,10 +36,10 @@ struct TalkReply: View {
                     .transition(.mbCard)
             }
             ForEach(turn.attachments) { (m: MBChatMessage) in
-                MBChatRow(message: m, animatesVote: false)
+                MBChatRow(message: m, animatesVote: false, onRetry: onRetry)
                     .transition(.mbCard)
             }
-            if let echo = turn.echo { MBChatRow(message: echo) }
+            if let echo = turn.echo { MBChatRow(message: echo, onRetry: onRetry) }
             if turn.reply == nil && turn.echo == nil && turn.attachments.isEmpty {
                 Text("Nothing said yet").mbText(.caption, color: MB.inkFaint)
             }
@@ -67,7 +68,7 @@ struct TalkReply: View {
             .accessibilityIdentifier("talk-earlier")
             if expanded {
                 ForEach(list) { (m: MBChatMessage) in
-                    MBChatRow(message: m, last: m.kind == .theirs, animatesVote: false)
+                    MBChatRow(message: m, last: m.kind == .theirs, animatesVote: false, onRetry: onRetry)
                 }
             }
         }

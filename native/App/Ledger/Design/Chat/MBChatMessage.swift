@@ -13,7 +13,7 @@ struct MBChatMessage: Identifiable, Equatable, Codable {
     var payTrack: MBPayTrackModel? = nil
     var vote: MBChatVote? = nil
     var day: Int = 0
-    var delivery: Delivery = .local
+    var delivery: Delivery = .sent
     var receipt: String? = nil
 }
 
