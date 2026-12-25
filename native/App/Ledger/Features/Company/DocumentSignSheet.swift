@@ -21,6 +21,8 @@ enum LicenceWords {
         "Unlocks " + l.unlocks.joined(separator: ", ")
     }
 
+    static func need(_ l: LicenceLine) -> String { l.required ? "Required" : "Optional extra" }
+
     static func detail(_ l: LicenceLine) -> String {
         let answer: String = l.form.weeks == 0 ? "" : " \u{00B7} answer in about \(Figures.counted(l.form.weeks, "week", "weeks"))"
         switch l.form.status {
@@ -131,6 +133,7 @@ struct CompanyLicences: View {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(l.form.name).mbText(.name)
                 Text(LicenceWords.detail(l)).mbText(.caption, color: MB.inkSoft)
+                if !held { Text(LicenceWords.need(l)).mbText(.caption, color: l.required ? MB.loss : MB.inkFaint) }
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: MB.Space.s)

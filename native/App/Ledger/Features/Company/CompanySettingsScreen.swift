@@ -7,7 +7,6 @@ struct CompanySettingsScreen: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     @State private var page: CompanySettingsPage?
-    @State private var candidates: [Int] = []
     @State private var growthOpen = false
 
     var body: some View {
@@ -149,7 +148,7 @@ struct CompanySettingsScreen: View {
         switch p {
         case .documents: CompanyDocumentsPage(companyID: companyID)
         case .owners: CompanyOwnersPage(companyID: companyID)
-        case .manager: ManagerPage(companyID: companyID, candidates: $candidates)
+        case .manager: ManagerPage(companyID: companyID)
         case .closing: CompanyClosingPage(companyID: companyID)
         case .sale: CompanySalePage(companyID: companyID)
         case .closeForGood: CompanyCloseForGoodPage(companyID: companyID)

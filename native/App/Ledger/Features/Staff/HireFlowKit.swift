@@ -96,7 +96,7 @@ enum HireWords {
 
     static func tenure(_ weeks: Int) -> String {
         if weeks <= 0 { return "started this week" }
-        return weeks >= 52 ? String(format: "%.1f years here", Double(weeks) / 52) : "\(weeksText(weeks)) here"
+        return weeks >= 52 ? (Double(weeks) / 52).oneDecimal + " years here" : "\(weeksText(weeks)) here"
     }
 
     static func percentText(_ p: Double) -> String { Figures.percentPoints(p, decimals: 1) }

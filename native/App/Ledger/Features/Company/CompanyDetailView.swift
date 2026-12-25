@@ -100,9 +100,10 @@ struct CompanyDetailView: View {
 
     var body: some View {
         if let e = store.engine {
-            let summary: CompanyPageSummary = store.summary("company.\(companyID)", live: tabActive) { (engine: GameEngine) -> CompanyPageSummary in
-                CompanyPageSummary.make(engine, companyID: companyID)
-            } ?? CompanyPageSummary.make(e, companyID: companyID)
+            let id: Int = companyID
+            let summary: CompanyPageSummary = store.refreshedSummary("company.\(id)", live: tabActive) { (engine: GameEngine) -> CompanyPageSummary in
+                CompanyPageSummary.make(engine, companyID: id)
+            } ?? CompanyPageSummary.make(e, companyID: id)
             if !summary.exists {
                 MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
                     .frame(maxWidth: .infinity, minHeight: 360)
@@ -374,8 +375,8 @@ struct CompanyDetailView: View {
     private func tiles(_ co: Company, _ e: GameEngine) -> some View {
         let id: Int = co.id
         let summary: ManageTilesSummary = store.summary("manageTiles.\(id)", live: tabActive) { (engine: GameEngine) -> ManageTilesSummary in
-            ManageTilesSummary.make(engine, companyID: id, page: store.summary("coDashboard\(id)", live: tabActive) { (held: GameEngine) -> CompanyDashboardSummary in
-                CompanyDashboardSummary.make(held, companyID: id, team: store.teamOverviewNow)
+            ManageTilesSummary.make(engine, companyID: id, page: store.refreshedSummary("coDashboard\(id)", live: tabActive) { (held: GameEngine) -> CompanyDashboardSummary in
+                CompanyDashboardSummary.make(held, companyID: id)
             })
         } ?? ManageTilesSummary.make(e, companyID: id)
         return CompanyManageGrid(tiles: summary.tiles, open: { (t: ManageTile.Target) in open(t) })

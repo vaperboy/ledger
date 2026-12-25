@@ -99,7 +99,7 @@ struct ManageTilesSummary: ScreenSummary {
     }
 
     private static func customers(_ page: CompanyDashboardSummary) -> ManageTile {
-        let state: String = page.rating.map { (r: Double) -> String in r.formatted(.number.precision(.fractionLength(1))) + " of 5" }
+        let state: String = page.rating.map { (r: Double) -> String in r.oneDecimal + " of 5" }
             ?? (page.reviews == 0 ? "No reviews yet" : page.reviews.countText("review"))
         return ManageTile(id: "manage-customers", icon: .star, title: "Customers", state: state, warning: false, target: .customers)
     }

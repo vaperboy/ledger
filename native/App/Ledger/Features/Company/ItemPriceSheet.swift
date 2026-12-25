@@ -37,6 +37,17 @@ enum PriceSheetPage {
     }
 }
 
+struct ItemPriceFirstLook {
+    var page: ItemPageData
+    var currency: Currency
+    var open: Bool
+
+    static func make(_ e: GameEngine, companyID: Int, itemID: String) -> ItemPriceFirstLook? {
+        guard let page = e.itemPage(companyID: companyID, itemID: itemID), let co = e.state.company(companyID) else { return nil }
+        return ItemPriceFirstLook(page: page, currency: e.currency(for: co), open: co.status == .open)
+    }
+}
+
 struct ItemPriceSheet: View {
     @Environment(GameStore.self) var store
     var companyID: Int
@@ -87,6 +98,7 @@ struct ItemPriceSheet: View {
                 MBSkeletonCard(kind: .wide)
             }
         }
+        .onAppear { showFirstLook() }
         .task(id: itemID) { await load() }
         .onChange(of: draft) { _, _ in scheduleExact() }
         .onDisappear { refine?.cancel() }
@@ -198,6 +210,9 @@ struct ItemPriceSheet: View {
         } else if curve != nil {
             managerRow("Average here", itemAmount(pg.item.marketPrice, cur))
         } else {
+            managerRow("Your price", itemAmount(pg.item.price, cur))
+            managerRow("Market price", itemAmount(pg.item.marketPrice, cur))
+            managerRow("Cost each", itemAmount(pg.unitCost, cur))
             MBSkeletonCard(kind: .wide)
         }
     }
@@ -374,6 +389,14 @@ struct ItemPriceSheet: View {
             await load()
             draft = kept
         }
+    }
+
+    private func showFirstLook() {
+        guard page == nil, let e = store.engine, let first = ItemPriceFirstLook.make(e, companyID: companyID, itemID: itemID) else { return }
+        page = first.page
+        cur = first.currency
+        draft = first.page.item.price
+        open = first.open
     }
 
     private func load() async {

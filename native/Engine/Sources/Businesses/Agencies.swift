@@ -320,7 +320,7 @@ public enum Agencies {
 
         var by: String {
             guard let rating, ratings > 0 else { return "A player's agency" }
-            return "A player's agency, rated \(String(format: "%.1f", rating)) of 5"
+            return "A player's agency, rated \(NumberStyle.home.rating(rating)) of 5"
         }
     }
 

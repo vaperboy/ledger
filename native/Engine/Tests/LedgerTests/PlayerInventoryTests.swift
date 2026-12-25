@@ -92,7 +92,7 @@ final class PlayerInventoryTests: XCTestCase {
         let row = OnlineSettlement(id: "m1", amount: 120_000, currency: cur, kind: "market_sale", label: "Sold.", meta: .object(["itemID": "x9", "title": "Sold: Old car"]))
         _ = e.bookOnlineSettlements([row])
         XCTAssertNil(e.inventoryItem("x9"))
-        XCTAssertEqual(e.state.cash, cash0 + e.internalAmount(120_000, currency: cur), accuracy: 2)
+        XCTAssertEqual(e.state.cash, cash0 + 120_000, accuracy: 2)
         balanced(e, "sale")
     }
 

@@ -291,7 +291,7 @@ struct MarketListingPage: View {
         let cond: Double = l.item["seen"].isNull ? l.item["cond"].double : l.item["seen"].double
         var facts: [(label: String, icon: MBIcon, value: String)] = [(label: "Condition", icon: .wrench, value: ListingFormat.condition(cond))]
         if l.item["age"].int > 0 { facts.append((label: "Age", icon: .calendar, value: "\(l.item["age"].int) years")) }
-        if l.item["km"].int > 0 { facts.append((label: "Distance", icon: .truck, value: "\(l.item["km"].int.formatted()) km")) }
+        if l.item["km"].int > 0 { facts.append((label: "Distance", icon: .truck, value: "\(l.item["km"].int.whole) km")) }
         facts.append((label: "Posted", icon: .hourglass, value: ListingFormat.posted(l.postedAt)))
         let amount: Double = store.engine.map { (e: GameEngine) -> Double in e.internalAmount(l.price, currency: l.currency) } ?? l.price
         return MBScroll {

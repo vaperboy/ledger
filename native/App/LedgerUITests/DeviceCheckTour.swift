@@ -40,6 +40,7 @@ final class DeviceCheckTour: LoopTourCase {
         pause(0.6)
         _ = chooseFirstTrade()
         _ = press("new-company-start")
+        app.leaveFoundingMap()
         pause(1.6)
         shot("step6-setup")
         _ = press("new-company-review")
@@ -115,6 +116,7 @@ final class DeviceCheckTour: LoopTourCase {
         pause(2)
         shot("02-trade-chosen")
         _ = press("new-company-start")
+        app.leaveFoundingMap()
         pause(0.8)
         let business: XCUIElement = app.staticTexts["Business customers"].firstMatch
         if business.waitForExistence(timeout: 4) { business.tap() }

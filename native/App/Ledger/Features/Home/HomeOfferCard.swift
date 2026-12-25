@@ -26,7 +26,7 @@ struct HomeOfferCard: View {
                             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
                             Text(deal.item.item.title).mbText(.name).lineLimit(type.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.8)
-                            Text("\(Figures.percentPoints(Double(deal.percent), decimals: 0)) off, \(deal.price.formatted()) gold").mbText(.caption, color: MB.brass).lineLimit(2)
+                            Text("\(Figures.percentPoints(Double(deal.percent), decimals: 0)) off, \(deal.price.whole) gold").mbText(.caption, color: MB.brass).lineLimit(2)
                         }
                         Spacer(minLength: MB.Space.s)
                     }

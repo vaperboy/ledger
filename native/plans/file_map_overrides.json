@@ -211,7 +211,8 @@
     "0542_landmark_paid_until.sql",
     "0560_city_service_posting.sql",
     "0551_city_job_supply.sql",
-    "0565_city_functions_joined.sql"
+    "0565_city_functions_joined.sql",
+    "0570_city_register_open_towns.sql"
    ],
    "sqltests": [
     "city_*.sql",

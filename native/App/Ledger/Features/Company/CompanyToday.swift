@@ -152,8 +152,8 @@ struct CompanyToday: View {
 
     var body: some View {
         let id: Int = company.id
-        let page: CompanyDashboardSummary = store.summary("coDashboard\(id)", live: tabActive) { (e: GameEngine) -> CompanyDashboardSummary in
-            CompanyDashboardSummary.make(e, companyID: id, team: store.teamOverviewNow)
+        let page: CompanyDashboardSummary = store.refreshedSummary("coDashboard\(id)", live: tabActive) { (e: GameEngine) -> CompanyDashboardSummary in
+            CompanyDashboardSummary.make(e, companyID: id)
         } ?? CompanyDashboardSummary.make(engine, companyID: id)
         let s: CompanyTodaySummary = CompanyTodaySummary.make(engine, companyID: id, page: page)
         let cur: Currency = engine.currency(for: company)
@@ -295,8 +295,8 @@ struct CompanyDayByDay: View {
 
     var body: some View {
         let id: Int = company.id
-        let s: CompanyDashboardSummary = store.summary("coDashboard\(id)", live: tabActive) { (e: GameEngine) -> CompanyDashboardSummary in
-            CompanyDashboardSummary.make(e, companyID: id, team: store.teamOverviewNow)
+        let s: CompanyDashboardSummary = store.refreshedSummary("coDashboard\(id)", live: tabActive) { (e: GameEngine) -> CompanyDashboardSummary in
+            CompanyDashboardSummary.make(e, companyID: id)
         } ?? CompanyDashboardSummary.make(engine, companyID: id)
         let cur: Currency = engine.currency(for: company)
         if let chart = s.chart { bars(chart, cur) }
@@ -327,8 +327,8 @@ struct CompanyManageHeadline: View {
 
     var body: some View {
         let id: Int = company.id
-        let page: CompanyDashboardSummary = store.summary("coDashboard\(id)", live: tabActive) { (e: GameEngine) -> CompanyDashboardSummary in
-            CompanyDashboardSummary.make(e, companyID: id, team: store.teamOverviewNow)
+        let page: CompanyDashboardSummary = store.refreshedSummary("coDashboard\(id)", live: tabActive) { (e: GameEngine) -> CompanyDashboardSummary in
+            CompanyDashboardSummary.make(e, companyID: id)
         } ?? CompanyDashboardSummary.make(engine, companyID: id)
         let s: CompanyTodaySummary = CompanyTodaySummary.make(engine, companyID: id, page: page)
         if let shortage = s.shortage {

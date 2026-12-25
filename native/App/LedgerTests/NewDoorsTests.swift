@@ -16,11 +16,6 @@ final class NewDoorsTests: XCTestCase {
         return store
     }
 
-    private func source(_ path: String) throws -> String {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger")
-        return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
-    }
-
     private func sent(_ request: URLRequest) -> [String: Any] {
         (try? JSONSerialization.jsonObject(with: request.httpBody ?? Data())) as? [String: Any] ?? [:]
     }
@@ -62,12 +57,30 @@ final class NewDoorsTests: XCTestCase {
         XCTAssertNil(store.engine?.state.holdings.record(ref))
     }
 
-    func testTheSellPageShowsLeasedMachines() throws {
-        XCTAssertTrue(try source("Features/Marketplace/MarketplacePlayers.swift").contains("TradeLeasedMachinesSection()"))
+    func testTheSellPageShowsLeasedMachines() async throws {
+        let store = await makeStore()
+        XCTAssertTrue(TradeLeasedMachinesSummary.make(try XCTUnwrap(store.engine)).machines.isEmpty)
+        let ref = AssetRef(kind: .equipment, id: 9_003)
+        store.act { (e: inout GameEngine) in
+            e.update { s, _, _ in
+                try? s.holdings.add(HoldingRecord(ref: ref, owner: s.playerOwner, detail: ["leaseMonthly": .number(900), "leasePrice": .number(30_000), "leaseEndWeek": .number(Double(s.week + 10)), "leaseName": .string("Press")]))
+            }
+        }
+        let row = try XCTUnwrap(TradeLeasedMachinesSummary.make(try XCTUnwrap(store.engine)).machines.first)
+        XCTAssertEqual(row.monthly, 900)
+        XCTAssertEqual(row.weeksLeft, 10)
+        XCTAssertEqual(row.returnFee, 2_700)
     }
 
-    func testTheDayReportOffersToDoubleTheGrant() throws {
-        XCTAssertTrue(try source("Features/Reports/DayReportScreen.swift").contains("DoubleGrantLink()"))
+    func testTheDayReportOffersToDoubleTheGrant() async throws {
+        let store = await makeStore()
+        store.act { (e: inout GameEngine) in
+            e.update { s, _, _ in Payments.playerReceives(&s, 5_000, label: "Job centre: first hire") }
+        }
+        let engine = try XCTUnwrap(store.engine)
+        XCTAssertEqual(AdRewards.grantCash(engine.state, doubledThrough: nil), 5_000)
+        XCTAssertGreaterThan(AdRewards.doubleExtra(engine.state, currency: engine.homeCurrency, doubledThrough: nil), 0)
+        XCTAssertEqual(AdRewards.doubleExtra(engine.state, currency: engine.homeCurrency, doubledThrough: engine.state.week), 0)
     }
 
     func testAJointBuildCanCollectFromFriendsWithoutABuilder() async throws {
