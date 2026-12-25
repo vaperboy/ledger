@@ -16,8 +16,12 @@ enum ForcedSale {
 
     static func run(_ s: inout GameState) -> ForcedSaleOutcome {
         var outcome = ForcedSaleOutcome()
-        for stale in s.homesRecord.repossessions where s.week - stale.week >= auctionWeeks {
-            sellWaiting(&s, buildingID: stale.buildingID)
+        for waiting in s.homesRecord.repossessions {
+            if s.holdings.record(AssetRef(kind: .building, id: waiting.buildingID))?.owner != s.playerOwner {
+                s.endRepossession(waiting.buildingID)
+            } else if !waiting.sent && s.week - waiting.week >= auctionWeeks {
+                sellWaiting(&s, buildingID: waiting.buildingID)
+            }
         }
         for candidate in ForcedSaleCandidates.all(s) {
             if s.cash + s.repossessionsAwaited >= 0 { break }
