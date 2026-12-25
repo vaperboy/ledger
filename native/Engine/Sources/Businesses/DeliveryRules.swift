@@ -64,7 +64,7 @@ public enum DeliveryRules {
     }
 }
 
-public enum LocalGoods {
+extension LocalGoods {
     public static let pleasing: Set<String> = [
         "bread", "flour", "grain", "milk", "cheese", "meat", "salmon", "vegetables", "fruit", "greens", "potatoes", "citrus",
         "coffee", "chocolate", "wine", "beer", "oliveOil", "furniture", "clothes", "fabric",
