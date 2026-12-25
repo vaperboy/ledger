@@ -39,7 +39,7 @@ extension CityMapPainter {
         let cells: CGFloat = near ? CityGroundTexture.cells : CityGroundTexture.farCells
         context.draw(image, in: CGRect(x: 0, y: 0, width: cells, height: cells), byTiling: true)
         if scene.light.evening {
-            context.setFillColor(CityMapTones.colour(CityMapTones.glass, alpha: 0.22 * alpha))
+            context.setFillColor(CityMapTones.colour(CityMapTones.glass, alpha: CityMapTones.eveningWash * alpha))
             context.fill(context.boundingBoxOfClipPath)
         }
         context.restoreGState()

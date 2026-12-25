@@ -56,6 +56,7 @@ final class MBTalkTests: XCTestCase {
         for screen: CGFloat in [667, 852, 932] {
             XCTAssertEqual(TalkTray.cap(forScreen: screen), screen / 3, accuracy: 0.001)
         }
+        XCTAssertFalse(TalkTray.scrollsAsOnePage(hasTerms: true, hasComposer: false, hasTrack: false))
     }
 
     func testContinueStaysOutsideTheScrollingAnswers() {

@@ -252,7 +252,7 @@ struct PlayerProfileView: View {
                             pending = PendingAction.online(title: "Block \(p.displayName)?", effect: "they are removed from your friends and requests, and cannot find you in search or send you requests.",
                                                            button: "Block", destructive: true, tone: .danger, icon: "hand.raised") { run(done: "Blocked.") { try await online.service.blockPlayer(p.id) } }
                         } label: {
-                            MBRow(title: "Block player", subtitle: "They cannot find you or send requests", leading: { MBIconView(.xmarkCircle, size: 22, color: MB.loss) })
+                            MBRow(title: "Block player", subtitle: "They cannot find you or send requests", leading: { MBIconView(.close, size: 22, color: MB.loss) })
                         }
                         .buttonStyle(MBRowButtonStyle())
                         .accessibilityIdentifier("profile-block")
