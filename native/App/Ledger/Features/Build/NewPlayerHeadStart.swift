@@ -20,6 +20,7 @@ struct NewPlayerHeadStart: View {
             }
         }
         .navigationDestination(isPresented: $opened) { page }
+        .closesOnRetap(of: .build) { opened = false }
     }
 
     private var banner: some View {
