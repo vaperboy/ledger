@@ -49,7 +49,7 @@ struct MarketShopBlock: View {
             .accessibilityElement(children: .combine)
             Button("Shop", action: shop)
                 .buttonStyle(MBPrimaryButtonStyle(size: .compact))
-                .fixedSize()
+                .mbFixedUnlessLarge()
                 .accessibilityLabel("Shop what you need")
                 .accessibilityIdentifier("mk-shop")
         }
