@@ -453,5 +453,6 @@ struct MBPopupStack<Page: Hashable, Root: View, Destination: View>: View {
                 .navigationDestination(for: Page.self) { (page: Page) in destination(page) }
         }
         .environment(\.popupClose, stepBack)
+        .mbZoomScope()
     }
 }

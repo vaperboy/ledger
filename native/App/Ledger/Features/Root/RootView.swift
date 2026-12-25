@@ -33,8 +33,11 @@ struct RootView: View {
             MBErrorSheet(title: store.errorIsSave ? "Not saved" : "Could not open", text: store.errorText ?? "", canRetry: store.errorIsSave,
                          onRetry: { store.errorText = nil; store.saveNow() }, onClose: { store.errorText = nil })
         }
-        .mbSheet(isPresented: Binding(get: { store.reminderPromptOpen }, set: { store.reminderPromptOpen = $0 }), title: "Reminders", detent: .card) {
+        .fullScreenCover(isPresented: Binding(get: { store.reminderPromptOpen }, set: { store.reminderPromptOpen = $0 })) {
             ReminderPromptSheet(close: { store.reminderPromptOpen = false })
+        }
+        .mbSheet(item: Binding(get: { online.leaseIssue }, set: { online.leaseIssue = $0 }), title: { (issue: LeaseIssue) -> String in issue == .otherDevice ? "Open on another device" : "A newer saved game" }, detent: .page) { (issue: LeaseIssue) in
+            DeviceLeaseSheet(issue: issue)
         }
         .onChange(of: popups.hasVisible, initial: true) { _, open in
             MBAmbient.shared.covered = open
@@ -231,7 +234,7 @@ struct TabDock: View {
             var map: TabPalette = TabPalette(look: .land)
             map.floor = MBAppLook.land.raised
             return map
-        case .phone: return TabPalette(look: .phoneHome)
+        case .phone: return store.phonePath.isEmpty ? own : TabPalette(look: .phoneHome)
         case .custom: return .store
         case .company, .group: return own
         }
@@ -325,6 +328,7 @@ struct SidebarShell: View {
             ZStack {
                 TabContent(tab: store.tab).id(store.tab).transition(.opacity)
             }
+            .mbZoomScope()
             .animation(MBMotion.fade, value: store.tab)
         }
     }

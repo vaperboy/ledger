@@ -27,15 +27,31 @@ struct InboxView: View {
     @State private var detailID: Int?
     @State private var opened: InboxRowSummary?
     @State private var scrollTarget: Int?
+    @State private var messageOptions = false
     @State private var showOptions = false
     @State private var groupKey: String?
     @State private var searching = false
     @State private var showOffers = false
+    @State private var showFilter = false
+    @State private var helpShown = false
+    @State private var feedback: FeedbackModel?
+    @State private var wantsFeedback = false
     @Environment(OnlineSession.self) private var online
     @AppStorage("inboxPinned") private var pinnedText = ""
 
     static let page = 40
     static let opening: InboxFilter = .needsYou
+
+    static func isFiltering(_ tab: InboxFilter, company: Int?, kind: InboxKind?) -> Bool {
+        company != nil || kind != nil || (tab != .all && tab != .needsYou)
+    }
+
+    private var isFiltering: Bool { Self.isFiltering(tab, company: companyFilter, kind: kind) }
+
+    private var shownCount: Int {
+        guard let e = store.engine else { return 0 }
+        return InboxSummary.count(e, filter: tab == .needsYou ? .all : tab, companyFilter: companyFilter, kind: kind)
+    }
 
     private var pinned: Set<Int> { Set(pinnedText.split(separator: ",").compactMap { Int($0) }) }
 
@@ -113,6 +129,7 @@ struct InboxView: View {
         guard let id = store.takeMessageRequest() else { return }
         query = ""
         searching = false
+        showFilter = false
         companyFilter = nil
         kind = nil
         tab = .all
@@ -126,14 +143,23 @@ struct InboxView: View {
             .onAppear { takeRequest() }
             .onChange(of: store.appRequest) { _, _ in takeRequest() }
             .onChange(of: query) { _, _ in limit = Self.page }
-            .onChange(of: tab) { _, _ in
+            .onChange(of: tab) { _, now in
                 limit = Self.page
-                kind = nil
+                if now == .needsYou {
+                    kind = nil
+                    companyFilter = nil
+                }
             }
             .onChange(of: kind) { _, _ in limit = Self.page }
             .onChange(of: store.depth(.phone)) { _, _ in detailID = nil }
-            .mbSheet(isPresented: sheetShown, title: sheetTitle, detent: .page) { sheetContent }
-            .mbSheet(isPresented: $showOptions, title: "Inbox", detent: .page) { optionsSheet(summary) }
+            .navigationDestination(isPresented: sheetShown) { messagePage }
+            .mbSheet(isPresented: $showOptions, title: "Inbox", detent: .page, onDismiss: sendFeedback) { optionsSheet(summary) }
+            .mbSheet(isPresented: $showFilter, title: "Filter", detent: .page) {
+                InboxFilterPage(tab: $tab, companyFilter: $companyFilter, kind: $kind, companies: summary?.companies ?? [],
+                                count: shownCount, close: { showFilter = false })
+                    .environment(store)
+            }
+            .mbFeedbackHost($feedback)
             .mbConfirm($pending)
             .mbSheet(isPresented: $showOffers, title: "Private offers", detent: .page) { PrivateOffersList().environment(store).environment(online) }
             .task { await PrivateOffersModel.shared.refresh(online, store: store) }
@@ -154,13 +180,41 @@ struct InboxView: View {
         })
     }
 
-    private var sheetTitle: String {
-        detailID == nil ? (groupRows.first?.groupLabel ?? "Messages") : "Message"
+    private var header: some View {
+        let count: Int = shownCount
+        let company: String? = companyFilter.map { (id: Int) -> String in summary?.companies.first { $0.id == id }?.name ?? "A former company" }
+        let headline: String = isFiltering ? InboxWords.filtered(count: count, filter: tab, kind: kind) : InboxWords.headline(waiting: summary?.waiting ?? 0)
+        let line: String = isFiltering
+            ? InboxWords.filteredLine(company: company, unread: summary?.unread ?? 0)
+            : InboxWords.line(waiting: summary?.waiting ?? 0, dueToday: summary?.dueToday ?? 0, unread: summary?.unread ?? 0)
+        return InboxHeader(tab: $tab, headline: headline, line: line, waiting: summary?.waiting ?? 0, isFiltering: isFiltering,
+                           chips: filterChips(company), onShowAll: showAll, onFilter: { showFilter = true }, onOptions: {
+            helpShown = false
+            showOptions = true
+        })
     }
 
-    private var header: some View {
-        InboxHeader(tab: $tab, waiting: summary?.waiting ?? 0, unread: summary?.unread ?? 0, searching: searching,
-                    onSearch: toggleSearch, onReadAll: markAllRead, onOptions: { showOptions = true })
+    private func filterChips(_ company: String?) -> [InboxFilterChip] {
+        var out: [InboxFilterChip] = []
+        if tab != .all && tab != .needsYou {
+            let title: String = tab == .handled ? "Answered" : (tab == .people ? "From people" : tab.rawValue)
+            out.append(InboxFilterChip(id: "tab", title: title) { tab = .all })
+        }
+        if let company { out.append(InboxFilterChip(id: "company", title: company) { companyFilter = nil }) }
+        if let k = kind { out.append(InboxFilterChip(id: "kind", title: k.rawValue) { kind = nil }) }
+        return out
+    }
+
+    private func showAll() {
+        tab = .all
+        companyFilter = nil
+        kind = nil
+    }
+
+    private func sendFeedback() {
+        guard wantsFeedback else { return }
+        wantsFeedback = false
+        feedback = FeedbackModel(service: online.service, device: FeedbackDevice.current(), screenshot: FeedbackScreenMemory.shared.take(), place: PhoneApp.inbox.title)
     }
 
     private var inbox: some View {
@@ -169,6 +223,7 @@ struct InboxView: View {
                 if let s = summary {
                     list(s)
                 } else {
+                    dayOfferRow
                     offersRow
                     CityInboxSection()
                 }
@@ -181,10 +236,24 @@ struct InboxView: View {
         }
     }
 
+    @ViewBuilder private var dayOfferRow: some View {
+        if let e = store.engine, let offer = e.dayOffer {
+            Button { store.reopenOffer() } label: {
+                MBRow(title: offer.title, subtitle: OfferChoice.warning(daysLeft: e.dayOfferDaysLeft), chevron: true,
+                      leading: { EmptyView() }, trailing: { EmptyView() })
+                    .frame(minHeight: MB.Space.touch)
+            }
+            .buttonStyle(MBRowButtonStyle())
+            .mbCard()
+            .accessibilityIdentifier("inbox-day-offer")
+        }
+    }
+
     @ViewBuilder private var offersRow: some View {
-        let count: Int = PrivateOffersModel.shared.offers.count
+        let model = PrivateOffersModel.shared
+        let count: Int = model.offers.count
         if count > 0 {
-            let waiting: Int = PrivateOffersModel.shared.waiting
+            let waiting: Int = model.waiting
             Button { showOffers = true } label: {
                 MBRow(title: "Private offers", subtitle: waiting > 0 ? "\(waiting) waiting for you" : (count == 1 ? "1 offer" : "\(count) offers"), chevron: true,
                       leading: { EmptyView() }, trailing: { EmptyView() })
@@ -197,11 +266,13 @@ struct InboxView: View {
     }
 
     private func list(_ s: InboxSummary) -> some View {
-        InboxList(summary: s, tab: tab, searching: searching, query: $query, kind: $kind, companyFilter: $companyFilter,
+        InboxList(summary: s, tab: tab, searching: searching, query: $query, kind: kind,
                   onOpen: { (r: InboxRowSummary) in show(r) },
                   onAnswer: { (r: InboxRowSummary, a: InboxAnswer) in answer(r, a) },
                   onGroup: { (k: String) in groupKey = k },
-                  onMore: { limit += Self.page }) {
+                  onMore: { limit += Self.page },
+                  onEndSearch: toggleSearch) {
+            dayOfferRow
             offersRow
             CityInboxSection()
         }
@@ -212,69 +283,135 @@ struct InboxView: View {
         if !searching { query = "" }
     }
 
-    @ViewBuilder private var sheetContent: some View {
-        if detailID != nil {
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                if groupKey != nil {
-                    Button("Back") { detailID = nil }.buttonStyle(MBQuietButtonStyle())
-                }
-                detailSheet
+    private var messagePage: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: MB.Space.xs) {
+                MBAppBack().environment(\.mbBack, { stepBack() })
+                Spacer(minLength: MB.Space.xs)
+                MBRoundButton(icon: .more, label: "Message options", size: 32) { messageOptions = true }
+                    .accessibilityIdentifier("message-options")
             }
-        } else {
-            groupSheet
+            .overlay {
+                Text(pageName).mbText(.screenTitle).lineLimit(1).minimumScaleFactor(0.7)
+                    .padding(.horizontal, MB.Space.touch * 2)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .mbHeaderRow(inset: MB.Space.s)
+            pageContent
         }
+        .mbAppPage()
+        .mbPhoneStyle(PhoneApp.inbox.look)
+        .mbSheet(isPresented: $messageOptions, title: pageName, detent: .fit, onDismiss: sendFeedback) { messageMenu }
     }
 
-    private var groupSheet: some View {
-        VStack(spacing: MB.Space.s) {
-            ForEach(groupRows) { (r: InboxRowSummary) in
-                InboxMessageView(row: r, onOpen: { show(r) }, onAnswer: { (a: InboxAnswer) in answer(r, a) })
-            }
-        }
-        .onChange(of: groupRows.isEmpty) { _, empty in if empty && detailID == nil { groupKey = nil } }
+    private var openedDocument: InboxDocument? {
+        guard let id = detailID else { return nil }
+        return store.engine?.state.messages.first { $0.id == id }?.doc
     }
 
-    @ViewBuilder private var detailSheet: some View {
-        if let e = store.engine, let id = detailID, let m = e.state.messages.first(where: { $0.id == id }), let d = m.doc {
-            InboxDocumentView(doc: d, close: { detailID = nil })
-                .onAppear { store.markRead(m.id) }
+    private var pageName: String {
+        if detailID == nil { return groupRows.first?.groupLabel ?? "Messages" }
+        return openedDocument == nil ? "Message" : "Report"
+    }
+
+    private func stepBack() {
+        if groupKey != nil && detailID != nil { detailID = nil } else { closeSheet() }
+    }
+
+    @ViewBuilder private var pageContent: some View {
+        if let id = detailID, let d = openedDocument {
+            ScrollView {
+                InboxDocumentView(doc: d, close: { detailID = nil })
+                    .padding(.horizontal, MB.Space.page)
+                    .padding(.vertical, MB.Space.m)
+            }
+            .onAppear { store.markRead(id) }
         } else if let id = detailID, let r = row(id) {
-            MessageDetail(row: r, onPin: { togglePin(r.id) }, leave: closeSheet)
+            MessageDetail(row: r, onAnswer: { (a: InboxAnswer) in answer(r, a) }, leave: closeSheet)
+                .onAppear { store.markRead(id) }
+        } else if detailID == nil {
+            ScrollView {
+                groupPage.padding(.horizontal, MB.Space.page).padding(.vertical, MB.Space.m)
+            }
         } else {
             Color.clear.onAppear { detailID = nil }
         }
     }
 
-    @ViewBuilder private func optionsSheet(_ s: InboxSummary?) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.l) {
-            if let s, s.companies.count > 1 {
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    Text("Show").mbText(.caption, color: MB.inkFaint)
-                    WrapRow(spacing: MB.Space.s) {
-                        MBChip(title: "Every company", isSelected: companyFilter == nil) { companyFilter = nil }
-                        ForEach(s.companies) { (c: InboxCompany) in
-                            MBChip(title: c.name, isSelected: companyFilter == c.id) { companyFilter = c.id }
-                        }
-                    }
-                }
+    private var groupPage: some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text(InboxWords.group(groupRows.first?.groupLabel ?? "Messages", count: groupRows.count))
+                .mbText(.pageTitle)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(groupRows) { (r: InboxRowSummary) in
+                InboxMessageView(row: r, onOpen: { show(r) }, onAnswer: { (a: InboxAnswer) in answer(r, a) })
             }
-            if let s, s.kinds.count > 1 || kind != nil {
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    Text("About").mbText(.caption, color: MB.inkFaint)
-                    WrapRow(spacing: MB.Space.s) {
-                        MBChip(title: "Everything", isSelected: kind == nil) { kind = nil }
-                            .accessibilityIdentifier("inbox-kind-everything")
-                        ForEach(s.kinds) { (k: InboxKind) in
-                            MBChip(title: k.rawValue, isSelected: kind == k) { kind = k }
-                                .accessibilityIdentifier("inbox-kind-" + k.rawValue)
-                        }
-                    }
-                }
-            }
-            Button("Mark all read") { markAllRead() }
-                .buttonStyle(MBSecondaryButtonStyle(size: .compact))
-                .disabled((s?.unread ?? 0) == 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onChange(of: groupRows.isEmpty) { _, empty in if empty && detailID == nil { groupKey = nil } }
+    }
+
+    private var messageMenu: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let id = detailID, let r = row(id) {
+                option(r.isPinned ? "Unpin this message" : "Pin this message", icon: r.isPinned ? .unpin : .pin, id: "message-pin") {
+                    togglePin(id)
+                    messageOptions = false
+                }
+            }
+            option("Help with messages", icon: .inbox, id: "message-help") { helpShown.toggle() }
+            if helpShown, let text = PhoneApp.inbox.helpText {
+                Text(text).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, MB.Space.m)
+            }
+            if FeedbackAccess.shared.canSend {
+                option("Send feedback", icon: .newspaper, id: "header-feedback") {
+                    wantsFeedback = true
+                    messageOptions = false
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private func optionsSheet(_ s: InboxSummary?) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            option("Search messages", icon: .search, id: "inbox-search-toggle") {
+                if !searching { toggleSearch() }
+                showOptions = false
+            }
+            option("Mark all as read", icon: .check, id: "inbox-read-all") { markAllRead() }
+                .disabled((s?.unread ?? 0) == 0)
+            option("Help with the Inbox", icon: .inbox, id: "inbox-help") { helpShown.toggle() }
+            if helpShown, let text = PhoneApp.inbox.helpText {
+                Text(text).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, MB.Space.m)
+            }
+            if FeedbackAccess.shared.canSend {
+                option("Send feedback", icon: .newspaper, id: "header-feedback") {
+                    wantsFeedback = true
+                    showOptions = false
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func option(_ title: String, icon: MBIcon, id: String, action: @escaping () -> Void) -> some View {
+        Button {
+            MBHaptics.play(.tick)
+            action()
+        } label: {
+            HStack(spacing: MB.Space.m) {
+                MBIconView(icon, size: MB.Icon.m, color: MB.brass)
+                Text(title).mbText(.name, color: MB.ink)
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch + MB.Space.s, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier(id)
     }
 }

@@ -2,9 +2,29 @@ import SwiftUI
 
 struct MBMoreLine: View {
     var detail: String
+    private var id: String?
+    private var action: (() -> Void)?
     @Environment(\.dynamicTypeSize) private var type
 
+    init(detail: String) { self.detail = detail }
+
+    init(hint: String, id: String, action: @escaping () -> Void) {
+        detail = hint
+        self.id = id
+        self.action = action
+    }
+
     var body: some View {
+        if let action, let id {
+            Button { MBHaptics.play(.select); action() } label: { row }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityIdentifier(id)
+        } else {
+            row
+        }
+    }
+
+    private var row: some View {
         VStack(spacing: 0) {
             MBHairline()
             HStack(spacing: MB.Space.s) {
@@ -16,7 +36,7 @@ struct MBMoreLine: View {
                     Spacer(minLength: MB.Space.s)
                     line
                 }
-                MBIconView(.chevron, size: 14, color: MB.inkFaint)
+                MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
             }
             .padding(.vertical, MB.Space.m)
             .frame(minHeight: MB.Space.row)
@@ -29,27 +49,7 @@ struct MBMoreLine: View {
     private var title: some View { Text("More").mbText(.name, color: MB.ink) }
 
     private var line: some View {
-        Text(detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-struct MBFeedbackRow: View {
-    var place: String
-    @Environment(OnlineSession.self) private var online: OnlineSession?
-    @State private var model: FeedbackModel?
-    private let access = FeedbackAccess.shared
-
-    var body: some View {
-        if let online, access.canSend {
-            Button {
-                model = FeedbackModel(service: online.service, device: FeedbackDevice.current(), screenshot: FeedbackScreenMemory.shared.take(), place: place)
-            } label: {
-                MBRow(title: "Send feedback", subtitle: "About this page", chevron: true)
-            }
-            .buttonStyle(MBPressStyle())
-            .accessibilityIdentifier("more-feedback")
-            .mbFeedbackHost($model)
-        }
+        Text(detail).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(type.isAccessibilitySize ? .leading : .trailing).fixedSize(horizontal: false, vertical: true)
     }
 }
 

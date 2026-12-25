@@ -22,6 +22,7 @@ struct WarehouseScreen: View {
     }
 
     static func goodsLine(_ goods: [String]) -> String {
+        if goods.count > 3 { return goodsLine([goods[0], goods[1], "\(goods.count - 2) more"]) }
         let text: String = goods.count > 1 ? goods.dropLast().joined(separator: ", ") + " and " + goods[goods.count - 1] : goods.first ?? "Goods from abroad"
         return text.prefix(1).uppercased() + text.dropFirst()
     }

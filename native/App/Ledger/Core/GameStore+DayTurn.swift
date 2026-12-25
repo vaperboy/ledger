@@ -78,15 +78,23 @@ struct DayTurnPayload: Sendable {
 extension GameStore {
     func finishDayReport(ads: AdCoordinator? = nil) {
         guard let report = dayReport else { return }
-        let closed: Bool = report.closedWeek
+        let closed: Bool = report.closedWeek && !report.again
         dayReport = nil
         holdNextDay()
         events.setCovered(false)
+        if report.again { return }
         postSeriousEvents()
         if tab != .company || depth(.company) > 0 { selectTab(.company, resetRoot: true) }
         if closed { weekClosed(ads: ads) }
         noteFirstDays()
         requestRatingIfDue()
+    }
+
+    func reopenDayReport() {
+        guard var again = lastDayReport, dayReport == nil, !isDayTurning, !isAdvancing else { return }
+        again.again = true
+        dayReport = again
+        events.setCovered(true)
     }
 
     func holdNextDay() {
@@ -226,8 +234,10 @@ extension GameStore {
         }
         if let d = turnPayload?.day {
             dayReport = d
+            lastDayReport = d
             events.setCovered(true)
         }
+        queueDayDecisions()
         events.endHold()
         pendingHome = nil
         var spoken: String = ""
@@ -237,7 +247,6 @@ extension GameStore {
             spoken = MBMoneyFormat.parts(net, currency: e.currency(for: co), signed: true, short: false).spoken
         }
         turnPayload = nil
-        queueDayDecisions()
         postSeriousEvents()
         let work = idleWork
         idleWork = []

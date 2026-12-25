@@ -374,9 +374,14 @@ Files go in `native/App/Ledger/Resources/Content/art/`, replacing the file of th
 | File | Shows | Pixels | Today |
 |---|---|---|---|
 | `premises.<kind>-<band>.<n>.jpg` (all 92) | The same room or unit, sharper | 1200 x 760 | 512 x 288, about 2.3 times stretched on a card |
+
+
 ## Start a company
+
 The screens draw today's pictures. The first row is shown larger than 1.5 times its size on a phone.
+
 | File | Shows | Pixels | Drawn now |
+|---|---|---|---|
 | `art/cells/premises/<kind>-<size>.jpg` | The premises pictures of "Start a company", steps 1, 3 and 4 | 1170 x 660 | 640 x 360 pictures |
 | `art/cells/contracts/desk.jpg` | Wooden desk seen from above, under the contract of step 5 | 1170 x 2000 | The page colour |
 ## Trade pictures with damaged cut-outs
@@ -399,3 +404,10 @@ Seen on a coloured ground, 25 Dec. Files are in `native/App/Ledger/Resources/Con
 The approved pictures show a large person across the top of 'Your manager', 'Hire someone' and 'Your offer'. The face sheets are about 148 px and opaque, so these pages draw a small round portrait.
 | one cut-out per face in the face sheets | head and shoulders, transparent background | 900 x 900 |
 |---|---|---|---|
+
+## Building tiles
+Town buildings are assembled from tiles of 40 px per bay and per storey. A card shows them no more than 1.5 times their own size, so they stand smaller than the space. Larger tiles are needed to fill it sharply.
+
+| File | What is needed | Size |
+|---|---|---|
+| building sprite tiles | the same shapes and styles at three times the pixels | 120 px per bay and per storey |

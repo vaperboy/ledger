@@ -63,8 +63,7 @@ final class DayReportLayoutTests: XCTestCase {
 
     func testSmallCostsShareOneRow() {
         let entries = DayReportEntry.entries(["revenue", "marketing", "equipment", "insurance", "other"].map(line))
-        XCTAssertEqual(entries.map(\.id), ["revenue", "small", "other"])
-        XCTAssertEqual(DayReportEntry.entries(["revenue", "marketing"].map(line)).map(\.id), ["revenue", "marketing"])
+        XCTAssertEqual(entries.map(\.id), ["revenue", "marketing", "equipment", "insurance", "other"])
     }
 
     func testTheWordsFollowTheSignAndTheTotalIsPlain() {

@@ -21,9 +21,9 @@ final class CompanyItemsFaultTests: XCTestCase {
     }
 
     func testOnlyFoodTradesHaveAMenu() {
-        XCTAssertEqual(ManageTile.salesTitle(tradeID: "cafe", sellsServices: false), "Menu and prices")
+        XCTAssertTrue(GameEngine.menuTradeIDs.contains("cafe"))
         for trade in ["gym", "hotel", "cinema", "nursery"] {
-            XCTAssertNotEqual(ManageTile.salesTitle(tradeID: trade, sellsServices: true), "Menu and prices", trade)
+            XCTAssertFalse(GameEngine.menuTradeIDs.contains(trade), trade)
         }
     }
 
@@ -34,9 +34,9 @@ final class CompanyItemsFaultTests: XCTestCase {
     }
 
     func testARunningOutLineFitsPluralNames() {
-        let line: String = OfferedItemsSection.runsOutLine("Espresso drinks", days: 1.4)
-        XCTAssertEqual(line, "Espresso drinks: runs out tomorrow")
-        XCTAssertFalse(line.contains("drinks runs"))
+        XCTAssertEqual(OfferedItemsSection.stock(1.4), "Runs out tomorrow")
+        XCTAssertEqual(OfferedItemsSection.stock(3.2), "Runs out in 3 days")
+        XCTAssertEqual(OfferedItemsSection.stock(6), "")
     }
 
     func testEveryGoodHasOnePictureAndTheCafeGoodsDiffer() {

@@ -51,6 +51,11 @@ struct PlacesSummary: ScreenSummary {
                 figure = (profit < 0 ? "-" : "+") + currency.compact(abs(profit))
                 note = "a month"
             }
+            let back: StorePayback? = e.storePayback(companyID: companyID, building: l.id)
+            if let recent = back?.monthly, mine?.profit != nil {
+                figure = (recent < 0 ? "-" : "+") + currency.compact(abs(recent))
+                note = "a month"
+            }
             var closed = false
             switch l.status {
             case .trading: break
@@ -68,7 +73,7 @@ struct PlacesSummary: ScreenSummary {
             }
             return PlaceRow(line: l, picture: TradeArt.hero(tradeID: trade, premisesKind: kind, squareMetres: l.squareMetres, companyID: companyID + pair.offset),
                             detail: parts.joined(separator: " \u{00B7} "), figure: figure, figureNote: note, closed: closed,
-                            payback: e.storePayback(companyID: companyID, building: l.id)?.text ?? "")
+                            payback: back?.text ?? "")
         }
         var months: Int?
         if let main = lines.first(where: { (l: BusinessLocations.Line) -> Bool in l.isFlagship }), !main.owned,
@@ -101,7 +106,6 @@ struct BusinessLocationsSection: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     var page: Bool = false
-    @State private var picked: BusinessLocations.Line?
     @State private var adding = false
 
     var body: some View {
@@ -112,13 +116,10 @@ struct BusinessLocationsSection: View {
             layout(summary, e)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("business-locations")
-                .mbSheet(item: $picked, title: { (l: BusinessLocations.Line) -> String in l.title }, detent: .page) { (l: BusinessLocations.Line) in
-                    LocationSheet(companyID: companyID, line: l)
-                        .environment(store)
-                }
-                .mbSheet(isPresented: $adding, title: "Add a location", detent: .page) {
+                .mbSheet(isPresented: $adding, title: "Add a location" + (store.engine?.state.company(companyID).map { " \u{00B7} \($0.name)" } ?? ""), detent: .page) {
                     OpenStoreFlow(companyID: companyID, done: { adding = false })
                         .environment(store)
+                        .modifier(CompanyColours(companyID: companyID))
                 }
         }
     }
@@ -163,7 +164,7 @@ struct BusinessLocationsSection: View {
         VStack(spacing: 0) {
             ForEach(summary.rows) { (r: PlaceRow) in
                 MBHairline()
-                Button { MBHaptics.play(.tick); picked = r.line } label: { row(r) }
+                Button { MBHaptics.play(.tick); store.push(.businessPlace(companyID, r.line.building.id)) } label: { row(r) }
                     .buttonStyle(MBRowButtonStyle())
                     .accessibilityIdentifier("location-\(r.id)")
             }
@@ -243,56 +244,6 @@ struct BusinessLocationsSection: View {
         let p: LevelGates.Progress = LevelGates.progress(.chain, e.state)
         return MBLockedCard(title: "More locations", requirement: LevelGates.lockLine(.chain), progress: p.fraction, progressText: "\(p.xpToGo) XP to go") {
             MBIconView(.store, size: 28, color: MB.inkFaint).padding(MB.Space.l)
-        }
-    }
-}
-
-private struct LocationSheet: View {
-    @Environment(GameStore.self) var store
-    var companyID: Int
-    var line: BusinessLocations.Line
-    @State private var confirming = false
-    private var building: AssetRef { line.building }
-
-    var body: some View {
-        if let e = store.engine {
-            let isLast: Bool = e.locationLines(companyID: companyID).count < 2
-            VStack(alignment: .leading, spacing: MB.Space.l) {
-                MBFigureList(rows: [
-                    MBFigureItem(label: "Place", value: line.cityName.isEmpty ? line.title : line.cityName),
-                    MBFigureItem(label: "Size", value: "\(Int(line.squareMetres.rounded())) m\u{00B2}"),
-                    MBFigureItem(label: line.owned ? "Premises" : "Rent", value: line.owned ? "Owned" : e.homeCurrency.compact(line.monthlyRent) + " / month"),
-                ], identifier: "location-figures")
-                FrozenNotice(asset: building)
-                if !isLast { closing(e) }
-            }
-        }
-    }
-
-    @ViewBuilder private func closing(_ e: GameEngine) -> some View {
-        if case .success(let plan) = e.locationClosurePlan(companyID: companyID, building: building) {
-            let cur: Currency = e.homeCurrency
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text("Close this location").mbText(.cardTitle, color: MB.inkBright)
-                MBFigureList(rows: [
-                    MBFigureItem(label: "Deposit back", value: cur.compact(plan.depositBack)),
-                    MBFigureItem(label: "Sale of the building", value: cur.compact(plan.premisesSale)),
-                    MBFigureItem(label: "Mortgage repaid", value: cur.compact(plan.mortgageRepaid)),
-                    MBFigureItem(label: "Lease exit cost", value: cur.compact(plan.leaseExit)),
-                    MBFigureItem(label: "Net", value: cur.change(plan.net, compact: true), tint: MB.change(plan.net)),
-                ], identifier: "location-close-figures")
-                MBConfirmButton(title: "Close", doneTitle: "Closed", tone: .danger, identifier: "location-close") { close() }
-            }
-        } else if case .failure(.unpaidContract) = e.locationClosurePlan(companyID: companyID, building: building) {
-            Text(BusinessLocations.CloseRefusal.unpaidContract.text).mbText(.caption, color: MB.caution)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func close() {
-        switch store.act({ (e: inout GameEngine) in e.closeLocation(companyID: companyID, building: building) }) {
-        case .success?: store.show("The location is closed.", tone: "good")
-        default: MBHaptics.play(.refuse); store.show("This location cannot be closed.", tone: "warn")
         }
     }
 }

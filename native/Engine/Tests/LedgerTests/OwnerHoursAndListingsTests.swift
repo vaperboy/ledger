@@ -41,8 +41,11 @@ final class OwnerHoursAndListingsTests: XCTestCase {
         let cand = try XCTUnwrap(e.placeCandidates(for: pick).first { $0.canRent })
         let listingBefore = pick.listingID
         let cash = e.state.cash
+        let mover = try XCTUnwrap(e.state.company(cand.companyID))
+        let old = e.state.premises(of: mover)
+        let due = pick.price + e.state.moveInCharges(mover, offer: pick, data: e.data) - (old.hasPlace && !old.owned ? old.deposit : 0)
         XCTAssertEqual(e.takePlace(companyID: cand.companyID, offer: pick, buy: false, receiptCompanyID: cand.companyID).result, .ok)
-        XCTAssertLessThanOrEqual(cash - e.state.cash, pick.price + 1)
+        XCTAssertEqual(cash - e.state.cash, due, accuracy: 1)
         XCTAssertGreaterThan(cash - e.state.cash, 0)
         let r = try XCTUnwrap(e.rentedPlaces().first { $0.companyID == cand.companyID })
         XCTAssertEqual(r.monthlyRent, pick.price, accuracy: 0.01)

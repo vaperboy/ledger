@@ -61,7 +61,7 @@ enum TryOnStage {
 
     static func useTitle(_ r: SeasonReward) -> String {
         if r.isWearable { return "Wear it" }
-        return r.kind == .bankCard ? "Use this card" : "Use it"
+        return "Use it"
     }
 
     static func wornTitle(_ r: SeasonReward) -> String { r.isWearable ? "Wearing" : "In use" }
@@ -74,6 +74,13 @@ enum TryOnStage {
         case .richListFlair: return rarity.title + " emblem"
         default: return rarity.title + " look"
         }
+    }
+
+    static func boxLine(_ itemID: String, kind: BoxKind, day: Int? = nil) -> String? {
+        guard let odds = EventBoxes.odds(of: itemID, in: kind, day: day), let tier = kind.eventTier else { return nil }
+        let chance: String = odds.percent == odds.percent.rounded() ? String(Int(odds.percent)) : String(format: "%.1f", odds.percent)
+        let article: String = odds.rarity == .epic ? "an" : "a"
+        return "\(tier.title) box, \(kind.price) gold: \(chance) in 100 win \(article) \(odds.rarity.title), one of \(odds.among)"
     }
 
     static var pickerPalette: MBPalette {
@@ -141,7 +148,7 @@ struct CosmeticTryOn: View {
 
     private var dressed: AvatarLook { Wearing.look(local.avatar, wearing: r) ?? local.avatar }
 
-    private var eventKind: BoxKind? { StoreSession.shared.eventBoxes.first { $0.items.contains(r.id) }?.kind }
+    private var eventKind: BoxKind? { StoreSession.shared.eventBoxes.last { $0.items.contains(r.id) }?.kind }
 
     private var related: [GoldCosmetic] {
         let ids: [String] = StoreSession.shared.eventBoxes.last?.items ?? []
@@ -349,7 +356,7 @@ struct CosmeticTryOn: View {
                 MBStatusPill(text: "Owned", state: .ok)
             }
         } else {
-            Text(WardrobeSummary.how(r)).storeText(.body, MBStoreTone.gold)
+            Text(eventKind.flatMap { (k: BoxKind) -> String? in TryOnStage.boxLine(r.id, kind: k) } ?? WardrobeSummary.how(r)).storeText(.body, MBStoreTone.gold)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -517,7 +524,7 @@ private struct TryOnPage: View {
 
     @ViewBuilder private var home: some View {
         HomeTopBar(header: HomeHeaderSummary(name: name, level: level, levelProgress: store.engine?.playerLevel.progress ?? 0, dateText: "Today", avatar: nil),
-                   unread: 0)
+                   waiting: 0, openBell: {})
             .background(LookBackdrop(backgroundID: homeBackground))
             .padding(.horizontal, -MB.Space.page)
             .allowsHitTesting(false)

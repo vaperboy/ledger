@@ -27,15 +27,22 @@ struct SupplierPage {
     var average: Double? { GameEngine.averageSupplierPrice(offers) }
     var currentOffer: SupplierOffer? { offers.first { $0.sellerID == current?.sellerID } }
 
+    var standing: (title: String, detail: String) {
+        SupplyWords.standing(current: currentOffer?.priceAfterGroup,
+                             others: offers.filter { $0.listedPrice > 0 && (!$0.isFull || $0.sellerID == current?.sellerID) }.map(\.priceAfterGroup))
+    }
+
+    static func averageLabel(_ shown: Int, unit: String) -> String { "average for " + SupplierListModel.amountWords(shown, unit: unit) }
+
     func title(_ o: SupplierOffer) -> String {
-        guard o.source == .government, let place = places.lines[o.sellerID]?.components(separatedBy: ", ").first else { return o.sellerName }
+        guard o.source == .government, !o.isService, let place = places.lines[o.sellerID]?.components(separatedBy: ", ").first else { return o.sellerName }
         return place
     }
 
     func about(_ o: SupplierOffer) -> String {
         let who: String = o.source == .government ? "Government" : o.source == .ownCompany ? "Your company" : "A player"
         let parts: [String] = places.lines[o.sellerID]?.components(separatedBy: ", ") ?? []
-        let far: String? = parts.count > 1 ? parts.last : nil
+        let far: String? = !o.isService && parts.count > 1 ? parts.last : nil
         let days: String? = o.isService ? nil : SupplyWords.left(max(1, o.deliveryDays))
         return [who, far, days].compactMap { $0 }.joined(separator: ", ")
     }
@@ -107,7 +114,7 @@ struct SupplierListScreen: View {
     }
 
     private func header(_ page: SupplierPage) -> some View {
-        let standing = SupplyWords.standing(current: page.currentOffer?.priceAfterGroup, others: page.offers.filter { $0.listedPrice > 0 }.map(\.priceAfterGroup))
+        let standing = page.standing
         var title: String = standing.title
         var detail: String = standing.detail
         if let line = page.line, line.isShort {
@@ -148,7 +155,7 @@ struct SupplierListScreen: View {
                 let percent: Int = Int((c * 100).rounded())
                 return percent == 0 ? "same as last week" : "\(percent > 0 ? "up" : "down") \(Figures.percentPoints(Double(abs(percent)), decimals: 0)) this week"
             }
-            out.append(MBFact(value: SupplierWords.money(average * Double(page.shown), page.currency), label: "average for " + SupplierListModel.amountWords(page.shown, unit: page.unit), note: change))
+            out.append(MBFact(value: SupplierWords.money(average * Double(page.shown), page.currency), label: SupplierPage.averageLabel(page.shown, unit: page.unit), note: change))
         }
         if page.line == nil, let rate = page.current?.groupRate, rate > 0 {
             out.append(MBFact(value: Figures.percent(rate, decimals: 0), label: "group discount", note: "already taken off", tone: MB.gain))

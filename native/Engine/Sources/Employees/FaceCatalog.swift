@@ -103,6 +103,11 @@ public enum FaceCatalog {
     static let workerTags: [Tag] = parse(workerRows)
     static let managerTags: [Tag] = parse(managerRows)
 
+    public static func gender(face: String?, name: String) -> Character {
+        if let key = FaceKey(face), tags(key.sheet).indices.contains(key.cell) { return tags(key.sheet)[key.cell].gender }
+        return FaceTraits.gender(firstName: FaceTraits.firstName(name), seed: 0)
+    }
+
     public static func tags(_ sheet: FaceSheetID) -> [Tag] {
         switch sheet {
         case .casual: return casualTags
@@ -133,6 +138,15 @@ public enum FaceCatalog {
         out.append(g)
         out.append(all)
         return out.filter { !$0.isEmpty }.map { $0.map { (sheet: $0.sheet, cell: $0.cell) } }
+    }
+
+    public static func together(_ people: [FaceTraits], style: FaceStyle) -> [FaceKey?] {
+        var taken: Set<FaceKey> = []
+        return people.map { traits in
+            let key = pick(traits, style: style, isTaken: { taken.contains($0) })
+            if let key { taken.insert(key) }
+            return key
+        }
     }
 
     public static func pick(_ traits: FaceTraits, style: FaceStyle, salt: String = "", isTaken: (FaceKey) -> Bool) -> FaceKey? {

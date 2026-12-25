@@ -134,6 +134,7 @@ struct MBStoreGoldButtonStyle: ButtonStyle {
             .shadow(color: MBStoreTone.goldLo.opacity(enabled ? 0.35 : 0), radius: 12, y: 6)
             .opacity(enabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
             .contentShape(Capsule())
+            .mbPressSource(configuration.isPressed, radius: height / 2)
     }
 }
 
@@ -154,6 +155,7 @@ struct MBStoreQuietButtonStyle: ButtonStyle {
             .background(Capsule().fill(fill))
             .opacity(enabled ? (configuration.isPressed ? 0.8 : 1) : 0.45)
             .contentShape(Capsule())
+            .mbPressSource(configuration.isPressed, radius: height / 2)
     }
 }
 

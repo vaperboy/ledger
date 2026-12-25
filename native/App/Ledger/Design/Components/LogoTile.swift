@@ -1,4 +1,5 @@
 import SwiftUI
+import Businesses
 
 struct LogoTile: View {
     var logoID: String
@@ -10,6 +11,10 @@ struct LogoTile: View {
 
     private var inner: CGFloat { size * 0.8 }
 
+    static func drawn(logoID: String, tradeID: String) -> String {
+        LogoCatalogue.logo(logoID) == nil ? LogoCatalogue.fitting(family: EmblemCatalog.trades[tradeID]?.2 ?? "") : logoID
+    }
+
     var body: some View {
         RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
             .fill(Color(hex: CompanyCrest.plateHex))
@@ -19,30 +24,8 @@ struct LogoTile: View {
     }
 
     @ViewBuilder private var art: some View {
-        if let key = TradeArt.logo(logoID) {
+        if let key = TradeArt.logo(Self.drawn(logoID: logoID, tradeID: tradeID)) {
             PictureContain(source: MBArt.source(key), side: inner, still: still)
-        } else if !hue.isEmpty || !mark.isEmpty {
-            symbol
-        } else if let source = MBArt.source(.file("trade." + tradeID)) {
-            trade(source)
-        } else {
-            symbol
         }
-    }
-
-    @ViewBuilder private func trade(_ source: ArtSource) -> some View {
-        if CompanyCrest.photoTrades.contains("trade." + tradeID) {
-            PictureFill(source: source, still: still)
-                .frame(width: inner, height: inner)
-                .clipShape(RoundedRectangle(cornerRadius: inner * 0.22, style: .continuous))
-        } else {
-            PictureContain(source: source, side: inner, still: still)
-        }
-    }
-
-    private var symbol: some View {
-        let spec: EmblemSpec = BusinessEmblem.spec(tradeID: tradeID, hue: hue, mark: mark) ?? EmblemCatalog.trade(tradeID) ?? EmblemCatalog.neutral
-        let palette: CompanyPalette = CompanyPalette.of(hue: hue, tradeID: tradeID)
-        return MBSymbolView(spec.symbol, size: size * 0.46, weight: .semibold).foregroundStyle(Color(hex: palette.bottom))
     }
 }

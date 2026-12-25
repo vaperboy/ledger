@@ -1,5 +1,6 @@
 import SwiftUI
 import Businesses
+import Countries
 
 enum CompanyPlaceWords {
     static func filled(_ p: StaffingPlan.Places) -> String { "\(p.filled) of \(p.total) \(p.total == 1 ? "place" : "places")" }
@@ -32,12 +33,20 @@ enum CompanyHourWords {
         if let away = h.turnedAway, away > 0 {
             let who: String = away == 1 ? "1 customer was" : "\(away) customers were"
             parts.append(who + (h.theyWait ? " still waiting at closing." : " turned away."))
-        } else if h.served == 0 {
+        } else if h.served == 0 && h.soldOut == 0 {
             parts.append("No one came.")
-        } else if h.turnedAway == 0 {
+        } else if h.turnedAway == 0 && h.soldOut == 0 {
             parts.append("Everyone who came was served.")
         }
+        if h.soldOut > 0 { parts.append(soldOut(h.soldOut) + ".") }
         return parts.joined(separator: " ")
+    }
+
+    static func soldOut(_ count: Int) -> String { Figures.counted(count, "customer", "customers") + " found it sold out" }
+
+    static func row(_ hour: Int, customers: Int, staff: Int?) -> String {
+        let words: String = clock(hour) + ": " + Figures.counted(customers, "customer", "customers")
+        return staff.map { words + ", \($0) staff" } ?? words
     }
 
     static func average(_ days: Int) -> String { days == 1 ? "1 day average" : "\(days) day average" }
@@ -117,7 +126,7 @@ struct CompanyHoursCard: View {
             }
             Text(label(h)).mbText(.micro, color: MB.inkSoft).lineLimit(1).fixedSize().frame(maxWidth: .infinity)
             if open.count <= Self.staffColumns && hours.staffTotal > 0 {
-                Text("\(hours.staffByHour[h])").mbText(.micro, color: MB.ink).lineLimit(1).minimumScaleFactor(0.5)
+                Text("\(hours.staffByHour[h])").mbText(.caption, color: MB.ink).lineLimit(1).fixedSize()
             }
         }
         .frame(maxWidth: .infinity)
@@ -139,14 +148,8 @@ struct CompanyHoursCard: View {
     private var list: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             ForEach(open, id: \.self) { (h: Int) in
-                Text(row(h)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Text(CompanyHourWords.row(h, customers: hours.lastDay[h], staff: hours.staffTotal > 0 ? hours.staffByHour[h] : nil)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-
-    private func row(_ h: Int) -> String {
-        var words: String = CompanyHourWords.clock(h) + ": \(hours.lastDay[h]) customers"
-        if hours.staffTotal > 0 { words += ", \(hours.staffByHour[h]) staff" }
-        return words
     }
 }

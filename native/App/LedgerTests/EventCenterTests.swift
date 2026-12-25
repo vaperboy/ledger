@@ -144,6 +144,24 @@ final class EventCenterTests: XCTestCase {
         XCTAssertEqual(c.stage?.id, "a")
     }
 
+    func testQuestionsComeBeforeAlarmsAndMomentsAndNothingShowsTwice() {
+        let c = MBEventCenter()
+        var asking = true
+        c.questionsPending = { asking }
+        c.post(ev(.companySold, .moment, "m"))
+        c.post(ev(.forcedSale, .alarm, "a"))
+        XCTAssertNil(c.stage)
+        XCTAssertFalse(c.alarmPending)
+        asking = false
+        c.questionsChanged()
+        XCTAssertEqual(c.stage?.id, "a")
+        c.resolve("a")
+        XCTAssertEqual(c.stage?.id, "m")
+        c.resolve("m")
+        c.questionsChanged()
+        XCTAssertNil(c.stage)
+    }
+
     func testMomentGroupsOrder() {
         let c = MBEventCenter()
         c.hold()

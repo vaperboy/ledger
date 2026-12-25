@@ -29,7 +29,7 @@ extension HomeListingRow {
 extension PlaceSaleRow {
     var card: MarketItem {
         MarketItem(id: id, source: .player(id), category: .places, kind: saleKind, title: name, seller: sellerName ?? "A player", amount: unitPrice, stock: 1, inStock: false,
-                   chip: kind == "plot" ? "Plot" : "Building", mine: mine ?? false, online: nil, daysListed: 0, daysLeft: 0, photo: nil, groupIDs: [], listingKind: nil)
+                   chip: kind == "plot" ? "Plot" : "Building", mine: mine ?? false, online: nil, daysListed: 0, daysLeft: 0, photo: kind == "plot" ? nil : ArtAsset.source("premises.none-medium.1"), groupIDs: [], listingKind: nil)
     }
 }
 
@@ -72,35 +72,18 @@ struct PlaceSalePage: View {
     let row: PlaceSaleRow
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
-    @State private var problem: String?
-    @State private var withdrawn = false
 
     var body: some View {
-        MBScroll {
-            MarketCard(item: row.card)
-            HomeFigure(label: "Price", value: store.engine?.homeCurrency.compact(row.unitPrice) ?? "")
-            HomeSaleSection(kind: row.saleKind, listingID: row.id)
-            HomeNotice(text: problem)
-            if row.mine == true && !withdrawn {
-                Button("Take it off the market") { withdraw() }.buttonStyle(MBQuietButtonStyle())
-            }
-        }
-        .mbScreen(title: row.name)
-    }
-
-    private func withdraw() {
-        Task {
-            do {
-                try await online.service.withdrawPlace(row.id)
-                withdrawn = true
-                problem = nil
-                if let local = store.engine?.localListingID(forServer: row.id) {
-                    store.act { (e: inout GameEngine) in _ = e.withdrawMarketListing(local) }
-                }
-            } catch {
-                problem = (error as? OnlineError)?.errorDescription
-            }
-        }
+        SaleListingPage(subject: SaleSubject(kind: row.saleKind, listingID: row.id, title: row.name,
+                                             picture: row.kind == "plot" ? .plot(row.id) : .photo(ArtAsset.source("premises.none-medium.1")),
+                                             facts: [(row.kind == "plot" ? "Empty plot" : "Building", "what you buy")],
+                                             seller: row.sellerName ?? "A player", mine: row.mine ?? false, asking: row.unitPrice),
+                        withdraw: {
+                            try await online.service.withdrawPlace(row.id)
+                            if let local = store.engine?.localListingID(forServer: row.id) {
+                                store.act { (e: inout GameEngine) in _ = e.withdrawMarketListing(local) }
+                            }
+                        })
     }
 }
 

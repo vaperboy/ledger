@@ -185,7 +185,7 @@ struct GrowthPage: View {
             MBHairline()
             stronger(.team, "Customers", "What they think of you", "growth-customers") { openCustomers() }
             MBHairline()
-            stronger(.edit, "Company look", "Name, colours and logo", "growth-look") { store.push(.wardrobeBusiness(companyID)) }
+            stronger(.edit, "Company look", "Logo, banner and name", "growth-look") { store.push(.wardrobeBusiness(companyID)) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -356,6 +356,13 @@ enum BrandWords {
         if score < 70 { return "Respected" }
         if score < 85 { return "Trusted" }
         return "Iconic"
+    }
+
+    static func plain(score: Double) -> String {
+        if score < 10 { return "Nobody knows your name yet" }
+        if score < 25 { return "Few people know your name yet" }
+        if score < 55 { return "People nearby know your name" }
+        return "Your name is well known"
     }
 
     static func level(value: Double, of most: Double) -> String {

@@ -10,6 +10,15 @@
   "accessory": {
    "file": "products/accessories_fashion.jpg"
   },
+  "acctfirm.annual_accounts": {
+   "file": "products/annual_accounts_and_tax.jpg"
+  },
+  "acctfirm.bookkeeping": {
+   "file": "items/accounting_software.jpg"
+  },
+  "acctfirm.business_advice": {
+   "file": "products/business_advisory.jpg"
+  },
   "acctfirm.extended_service": {
    "file": "products/annual_accounts_and_tax.jpg"
   },
@@ -412,6 +421,15 @@
   "carclean.extended_service": {
    "file": "products/full_valet.jpg"
   },
+  "carclean.exterior_wash": {
+   "file": "products/exterior_wash.jpg"
+  },
+  "carclean.full_valet": {
+   "file": "products/full_valet.jpg"
+  },
+  "carclean.interior_deep_clean": {
+   "file": "products/interior_deep_clean.jpg"
+  },
   "carclean.premium_service": {
    "file": "products/interior_deep_clean.jpg"
   },
@@ -475,8 +493,17 @@
   "carrental.standard_run": {
    "file": "items/car_insurance_card.jpg"
   },
+  "carrepair.annual_service": {
+   "file": "products/annual_service.jpg"
+  },
+  "carrepair.brake_and_tyre_job": {
+   "file": "products/brake_and_tyre_package.jpg"
+  },
   "carrepair.extended_service": {
    "file": "products/brake_and_tyre_package.jpg"
+  },
+  "carrepair.inspection_check": {
+   "file": "products/mot_preparation.jpg"
   },
   "carrepair.premium_service": {
    "file": "products/mot_preparation.jpg"
@@ -590,6 +617,15 @@
    "file": "products/class_pack.jpg"
   },
   "cleaning.extended_service": {
+   "file": "products/office_contract_per_month.jpg"
+  },
+  "cleaning.home_cleaning": {
+   "file": "products/regular_home_cleaning_plan.jpg"
+  },
+  "cleaning.kitchen_deep_clean": {
+   "file": "products/kitchen_deep_clean.jpg"
+  },
+  "cleaning.office_cleaning": {
    "file": "products/office_contract_per_month.jpg"
   },
   "cleaning.premium_service": {
@@ -820,7 +856,16 @@
   "delicatessen_counter": {
    "file": "products/delicatessen_counter.jpg"
   },
+  "dental.check_up": {
+   "file": "products/check_up_and_scale.jpg"
+  },
+  "dental.emergency_visit": {
+   "file": "products/emergency_call_out.jpg"
+  },
   "dental.extended_service": {
+   "file": "products/filling.jpg"
+  },
+  "dental.filling": {
    "file": "products/filling.jpg"
   },
   "dental.premium_service": {
@@ -878,6 +923,15 @@
    "file": "products/study_guides_and_workbooks.jpg"
   },
   "driving_lesson_45_min": {
+   "file": "products/driving_lesson_45_min.jpg"
+  },
+  "drivsk.10_lesson_block": {
+   "file": "products/block_of_10_lessons.jpg"
+  },
+  "drivsk.automatic_lesson": {
+   "file": "products/automatic_lesson.jpg"
+  },
+  "drivsk.driving_lesson": {
    "file": "products/driving_lesson_45_min.jpg"
   },
   "drivsk.extended_service": {
@@ -979,7 +1033,16 @@
   "estate.extended_service": {
    "file": "products/lettings_management.jpg"
   },
+  "estate.lettings_management": {
+   "file": "products/lettings_management.jpg"
+  },
   "estate.premium_service": {
+   "file": "products/sales_listing_package.jpg"
+  },
+  "estate.property_valuation": {
+   "file": "products/property_valuation.jpg"
+  },
+  "estate.sales_listing": {
    "file": "products/sales_listing_package.jpg"
   },
   "estate.standard_service": {
@@ -1114,8 +1177,17 @@
   "finance_packages": {
    "file": "products/finance_packages.jpg"
   },
+  "finbroker.buy_to_let_loan": {
+   "file": "products/buy_to_let_mortgage.jpg"
+  },
   "finbroker.extended_service": {
    "file": "products/buy_to_let_mortgage.jpg"
+  },
+  "finbroker.home_loan": {
+   "file": "products/residential_mortgage.jpg"
+  },
+  "finbroker.personal_loan": {
+   "file": "products/personal_loan.jpg"
   },
   "finbroker.premium_service": {
    "file": "products/personal_loan.jpg"
@@ -1270,7 +1342,16 @@
   "game_engine_licence": {
    "file": "items/licence.jpg"
   },
+  "gamestudio.contract_coding": {
+   "file": "items/developer_laptop.jpg"
+  },
   "gamestudio.extended_service": {
+   "file": "products/premium_pc_and_console_game.jpg"
+  },
+  "gamestudio.mobile_game": {
+   "file": "items/mobile_app_phone.jpg"
+  },
+  "gamestudio.pc_game": {
    "file": "products/premium_pc_and_console_game.jpg"
   },
   "gamestudio.premium_service": {
@@ -1414,8 +1495,17 @@
   "handy.extended_service": {
    "file": "products/small_repairs_visit.jpg"
   },
+  "handy.flat_pack_assembly": {
+   "file": "products/flat_pack_assembly.jpg"
+  },
+  "handy.painting_job": {
+   "file": "products/painting_and_decorating.jpg"
+  },
   "handy.premium_service": {
    "file": "products/painting_and_decorating.jpg"
+  },
+  "handy.small_repairs_visit": {
+   "file": "products/small_repairs_visit.jpg"
   },
   "handy.standard_service": {
    "file": "products/flat_pack_assembly.jpg"
@@ -1594,7 +1684,13 @@
   "initial_assessment": {
    "file": "products/initial_assessment.jpg"
   },
+  "insbroker.car_insurance": {
+   "file": "items/car_insurance_card.jpg"
+  },
   "insbroker.extended_service": {
+   "file": "items/home_building_hero.jpg"
+  },
+  "insbroker.home_insurance": {
    "file": "items/home_building_hero.jpg"
   },
   "insbroker.premium_service": {
@@ -1602,6 +1698,9 @@
   },
   "insbroker.standard_service": {
    "file": "items/car_insurance_card.jpg"
+  },
+  "insbroker.work_insurance": {
+   "file": "items/workers_card.jpg"
   },
   "insco.basic_plan": {
    "file": "items/home_building_hero.jpg"
@@ -1725,6 +1824,15 @@
   },
   "late_entry_peak": {
    "file": "products/early_entry_before_2300.jpg"
+  },
+  "law.company_formation": {
+   "file": "products/company_formation.jpg"
+  },
+  "law.contract_review": {
+   "file": "products/contract_review.jpg"
+  },
+  "law.dispute_case": {
+   "file": "products/dispute_resolution.jpg"
   },
   "law.extended_service": {
    "file": "products/company_formation.jpg"
@@ -1888,7 +1996,16 @@
   "mixed_use_block": {
    "file": "products/mixed_use_block.jpg"
   },
+  "mktg.campaign_setup": {
+   "file": "products/campaign_setup.jpg"
+  },
+  "mktg.content_pack": {
+   "file": "products/content_pack.jpg"
+  },
   "mktg.extended_service": {
+   "file": "products/monthly_retainer.jpg"
+  },
+  "mktg.monthly_retainer": {
    "file": "products/monthly_retainer.jpg"
   },
   "mktg.premium_service": {
@@ -2092,6 +2209,9 @@
   "optician.contact_lenses": {
    "file": "products/contact_lenses.jpg"
   },
+  "optician.designer_glasses": {
+   "file": "products/accessories_fashion.jpg"
+  },
   "optician.driving_licence_vision_test": {
    "file": "products/eye_exam.jpg"
   },
@@ -2101,8 +2221,14 @@
   "optician.eye_examination": {
    "file": "products/eye_exam.jpg"
   },
+  "optician.eye_test": {
+   "file": "products/eye_exam.jpg"
+  },
   "optician.frame_adjustment_and_repair": {
    "file": "products/frame_repair.jpg"
+  },
+  "optician.glasses": {
+   "file": "products/glasses_pair.jpg"
   },
   "optician.premium_service": {
    "file": "products/accessories_fashion.jpg"
@@ -2257,7 +2383,16 @@
   "petrol": {
    "file": "products/premium_fuel_grade.jpg"
   },
+  "pets.daycare_day": {
+   "file": "products/daycare.jpg"
+  },
+  "pets.dog_walk": {
+   "file": "products/dog_walking.jpg"
+  },
   "pets.extended_service": {
+   "file": "products/grooming.jpg"
+  },
+  "pets.grooming": {
    "file": "products/grooming.jpg"
   },
   "pets.premium_service": {
@@ -2338,11 +2473,20 @@
   "photo.extended_service": {
    "file": "products/wedding_day.jpg"
   },
+  "photo.portrait_session": {
+   "file": "products/portrait_session.jpg"
+  },
   "photo.premium_service": {
+   "file": "products/product_shoot_with_editing.jpg"
+  },
+  "photo.product_shoot": {
    "file": "products/product_shoot_with_editing.jpg"
   },
   "photo.standard_service": {
    "file": "products/portrait_session.jpg"
+  },
+  "photo.wedding_day": {
+   "file": "products/wedding_day.jpg"
   },
   "photo_package": {
    "file": "products/prints_and_albums.jpg"
@@ -2350,11 +2494,20 @@
   "physio.extended_service": {
    "file": "products/treatment_session.jpg"
   },
+  "physio.first_assessment": {
+   "file": "products/initial_assessment.jpg"
+  },
   "physio.premium_service": {
+   "file": "products/sports_massage.jpg"
+  },
+  "physio.sports_massage": {
    "file": "products/sports_massage.jpg"
   },
   "physio.standard_service": {
    "file": "products/initial_assessment.jpg"
+  },
+  "physio.treatment_session": {
+   "file": "products/treatment_session.jpg"
   },
   "pick_and_pack": {
    "file": "products/pick_and_pack.jpg"
@@ -2812,11 +2965,20 @@
   "seasonal_workforce": {
    "file": "products/temp_staffing.jpg"
   },
+  "security.event_security": {
+   "file": "products/event_security.jpg"
+  },
   "security.extended_service": {
    "file": "items/security.jpg"
   },
+  "security.guard_contract": {
+   "file": "products/guarding_contract.jpg"
+  },
   "security.premium_service": {
    "file": "products/event_security.jpg"
+  },
+  "security.site_security": {
+   "file": "items/security.jpg"
   },
   "security.standard_service": {
    "file": "products/guarding_contract.jpg"
@@ -3034,13 +3196,22 @@
   "stadium_tour": {
    "file": "products/stadium_tour.jpg"
   },
+  "staffing.executive_search": {
+   "file": "products/executive_search.jpg"
+  },
   "staffing.extended_service": {
+   "file": "products/permanent_placement.jpg"
+  },
+  "staffing.permanent_placement": {
    "file": "products/permanent_placement.jpg"
   },
   "staffing.premium_service": {
    "file": "products/executive_search.jpg"
   },
   "staffing.standard_service": {
+   "file": "products/temp_staffing.jpg"
+  },
+  "staffing.temp_staffing": {
    "file": "products/temp_staffing.jpg"
   },
   "standard_component": {
@@ -3292,6 +3463,15 @@
   "travel.extended_service": {
    "file": "products/flight_bookings.jpg"
   },
+  "travel.flight_booking": {
+   "file": "products/flight_bookings.jpg"
+  },
+  "travel.hotel_stay": {
+   "file": "products/hotel_stays.jpg"
+  },
+  "travel.package_holiday": {
+   "file": "products/package_holidays.jpg"
+  },
   "travel.premium_service": {
    "file": "products/hotel_stays.jpg"
   },
@@ -3319,8 +3499,17 @@
   "trunk_route_economy": {
    "file": "products/trunk_route_economy.jpg"
   },
+  "tutor.exam_course": {
+   "file": "products/exam_preparation_course.jpg"
+  },
   "tutor.extended_service": {
    "file": "products/group_class.jpg"
+  },
+  "tutor.group_class": {
+   "file": "products/group_class.jpg"
+  },
+  "tutor.one_to_one_lesson": {
+   "file": "products/lesson_1_1.jpg"
   },
   "tutor.premium_service": {
    "file": "products/exam_preparation_course.jpg"
@@ -3391,8 +3580,14 @@
   "vet.neutering": {
    "file": "products/animal_surgery.jpg"
   },
+  "vet.operation": {
+   "file": "products/animal_surgery.jpg"
+  },
   "vet.pet_health_plan": {
    "file": "products/membership_plan.jpg"
+  },
+  "vet.pet_vaccination": {
+   "file": "products/pet_vaccine.jpg"
   },
   "vet.premium_service": {
    "file": "products/animal_surgery.jpg"

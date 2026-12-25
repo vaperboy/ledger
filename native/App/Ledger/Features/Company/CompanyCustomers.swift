@@ -631,7 +631,7 @@ private struct CustomerAccountCard: View {
         let runs: String = "Runs a \(profile.tradeName.lowercased())" + (profile.inputName.map { profile.canBuy ? ". You can buy \($0.lowercased()) from them." : ". Get to know them to buy \($0.lowercased()) from them." } ?? "")
         VStack(alignment: .leading, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text("\(KeyAccounts.relationshipWord(account.relationship)) \u{00B7} since week \(account.sinceWeek) \u{00B7} paid you \(cur.compact(account.totalPaid))")
+                Text("\(KeyAccounts.relationshipWord(account.relationship)) \u{00B7} since week \(GameCalendar.weekNumber(account.sinceWeek)) \u{00B7} paid you \(cur.compact(account.totalPaid))")
                     .mbText(.caption, color: MB.inkSoft)
                 if account.owed > 0 || account.lateRun > 0 {
                     Text((account.owed > 0 ? "Still owes you \(cur.compact(account.owed)) on invoices" : "Nothing owed now")

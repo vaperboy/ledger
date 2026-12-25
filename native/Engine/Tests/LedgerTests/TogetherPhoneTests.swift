@@ -19,8 +19,11 @@ final class TogetherPhoneTests: XCTestCase {
         var (e, place, ref) = try shopBuilding()
         let cash = e.state.cash
         XCTAssertNil(e.cityUseBlock(placeID: place))
+        XCTAssertNil(e.cityUseHold(placeID: place))
+        XCTAssertEqual(e.cityUseHold(placeID: "nowhere"), .notOwned)
         XCTAssertTrue(e.beginCityUseChange(placeID: place, kind: .apartments, cost: 50_000, readyAt: 1000))
         XCTAssertNotNil(e.cityUseBlock(placeID: place))
+        XCTAssertEqual(e.cityUseHold(placeID: place), .underWay)
         e.finishCityUseChanges(now: 999)
         XCTAssertNil(e.state.building(ref))
         e.finishCityUseChanges(now: 1000)

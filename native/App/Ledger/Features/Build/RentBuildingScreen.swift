@@ -36,26 +36,42 @@ struct RentBuildingScreen: View {
     private var ref: AssetRef { AssetRef(kind: .building, id: buildingID) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            BuildHeader(title: store.buildBuildingNow(buildingID).map { "Rent out the \($0.kind.title.lowercased())" } ?? "Rent it out")
-            MBScroll {
-                if let engine = store.engine, let building = store.buildBuildingNow(buildingID) {
-                    MBSegmented(selection: $way, items: RentWay.allCases, title: { (w: RentWay) -> String in w.rawValue }, style: .range, label: "Way to rent",
-                                identifier: { (w: RentWay) -> String in w == .homes ? "rent-homes" : "rent-whole" })
-                    if way == .homes {
-                        homes(engine, building)
+        page
+            .onAppear { if store.engine?.rentOffer(ref) != nil || store.engine?.placeLease(ref) != nil { way = .whole } }
+            .mbSheet(isPresented: $listing, title: "Let it out", detent: .page) {
+                TradeListingEditor(target: .place(ref), listed: {}).environment(store)
+            }
+            .mbDayNightLook()
+    }
+
+    private var letsAsOne: Bool {
+        guard let engine = store.engine, let building = store.buildBuildingNow(buildingID), !building.rentable else { return false }
+        return engine.rentOffer(ref) == nil && engine.placeLease(ref) == nil && engine.placeLettables().contains { $0.ref == ref }
+    }
+
+    @ViewBuilder private var page: some View {
+        if letsAsOne {
+            MBTaskPage(title: "Let it out") {
+                TradeListingEditor(target: .place(ref), listed: { dismiss() }).environment(store)
+            }
+        } else {
+            VStack(spacing: 0) {
+                BuildHeader(title: store.buildBuildingNow(buildingID).map { "Rent out the \($0.kind.title.lowercased())" } ?? "Rent it out")
+                MBScroll {
+                    if let engine = store.engine, let building = store.buildBuildingNow(buildingID) {
+                        MBSegmented(selection: $way, items: RentWay.allCases, title: { (w: RentWay) -> String in w.rawValue }, style: .range, label: "Way to rent",
+                                    identifier: { (w: RentWay) -> String in w == .homes ? "rent-homes" : "rent-whole" })
+                        if way == .homes {
+                            homes(engine, building)
+                        } else {
+                            whole(engine)
+                        }
                     } else {
-                        whole(engine)
+                        MBEmptyState.nothingYet(title: "This building is gone.")
                     }
-                } else {
-                    MBEmptyState.nothingYet(title: "This building is gone.")
                 }
             }
-        }
-        .buildPage(print: true)
-        .onAppear { if store.engine?.rentOffer(ref) != nil || store.engine?.placeLease(ref) != nil { way = .whole } }
-        .mbSheet(isPresented: $listing, title: "Let out a place", detent: .page) {
-            TradeListingEditor(target: .place(ref), listed: {}).environment(store)
+            .buildPage()
         }
     }
 
@@ -66,7 +82,12 @@ struct RentBuildingScreen: View {
             let forecast: RentForecastRead? = engine.rentForecast(building: ref, rentPerUnit: current)
             let occupancy: Double = forecast?.occupancy ?? 0
             BuildNote(text: "People in town rent one \(building.unitSingular) each. \(building.unitLabel.prefix(1).uppercased() + building.unitLabel.dropFirst()) fill up over a few weeks.")
-            units(building, occupancy: occupancy)
+            if building.units > 1 {
+                units(building, occupancy: occupancy)
+            } else {
+                if let art = store.buildingPicture(ref, kind: building.kind, floors: building.floors) { BuildingPicture(art: art, height: 140) }
+                Text("Let about \(Figures.percent(occupancy, decimals: 0)) of the time").mbFace(15, 700)
+            }
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     Text(store.buildMoney(current)).mbFace(29, 700, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
@@ -82,6 +103,10 @@ struct RentBuildingScreen: View {
                 }
             }
             VStack(spacing: 0) {
+                let asked: Double = current * Double(building.units)
+                let coming: Double = forecast?.monthlyIncome ?? 0
+                let empty: Double = store.engine?.homeCurrency.shownDifference(asked, [coming]) ?? asked - coming
+                if empty > 0 { BuildLine(label: "Empty weeks", value: "-\(store.buildMoney(empty))") }
                 BuildLine(label: "Rent coming in", value: "\(store.buildMoney(forecast?.monthlyIncome ?? 0)) a month")
                 BuildLine(label: "Left after upkeep", value: "\(store.buildMoney((forecast?.monthlyIncome ?? 0) - BuildingScreen.monthlyCosts(weeklyUpkeep: building.weeklyUpkeep, insured: building.insured, premium: building.monthlyPremium))) a month", ruled: false)
             }

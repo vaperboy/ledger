@@ -82,9 +82,13 @@ struct CompanyRenameHost: ViewModifier {
     }
 
     private func rename(_ name: String, skip: Bool) {
-        let id: Int = companyID
+        _ = Self.rename(store, companyID, to: name, skip: skip)
+    }
+
+    @discardableResult
+    static func rename(_ store: GameStore, _ id: Int, to name: String, skip: Bool) -> Bool {
         switch store.act({ $0.renameCompany(companyID: id, to: name, skipCooldown: skip) }) {
-        case .ok?: MBHaptics.play(.outcomeGood); store.show("Now called \(name).", tone: "good")
+        case .ok?: MBHaptics.play(.outcomeGood); store.show("Now called \(name).", tone: "good"); return true
         case .tooShort?: MBHaptics.play(.refuse); store.show("Choose a different name of at least two letters.", tone: "warn")
         case .nameTaken?: MBHaptics.play(.refuse); store.show("Another company already has that name.", tone: "warn")
         case .notEnoughCash?: MBHaptics.play(.refuse); store.show("You do not have the cash for new signs.", tone: "warn")
@@ -92,6 +96,7 @@ struct CompanyRenameHost: ViewModifier {
         case nil: break
         default: MBHaptics.play(.refuse); store.show("It cannot be renamed now.", tone: "warn")
         }
+        return false
     }
 }
 

@@ -40,13 +40,13 @@ struct DonateScreen: View {
     }
 
     private func amount() -> Double? {
-        guard let v = CivicWords.number(text) else { return nil }
-        let a: Double = v.rounded()
+        guard let v = r.cur.typed(text, upTo: summary.cash) else { return nil }
+        let a: Double = v.rounded(.down)
         return a >= 1 ? a : nil
     }
 
     private func blocked(_ s: DonateSummary) -> String? {
-        guard let a = amount() else { return "Type an amount of at least \(r.cur.amount(1))." }
+        guard let a = amount() else { return "Type an amount of at least \(r.cur.amount(r.cur.rate))." }
         if a > s.cash { return "You hold \(r.cur.amount(s.cash)) in cash." }
         return nil
     }
@@ -76,12 +76,12 @@ struct DonateScreen: View {
             MBField(text: $text, prefix: r.cur.country.currencySymbol, message: text.isEmpty ? nil : reason, isAmount: true)
             HStack(spacing: MB.Space.s) {
                 ForEach([0.01, 0.05, 0.25], id: \.self) { (f: Double) in
-                    let v: Double = (s.cash * f).rounded()
-                    MBChip(title: CivicWords.pct(f) + " of cash", isSelected: a == v && v >= 1) {
+                    let v: String = r.cur.fieldText(s.cash * f)
+                    MBChip(title: CivicWords.pct(f) + " of cash", isSelected: text == v && !v.isEmpty) {
                         MBHaptics.play(.tick)
-                        text = String(Int(v))
+                        text = v
                     }
-                    .disabled(v < 1)
+                    .disabled(v.isEmpty)
                 }
                 Spacer(minLength: 0)
             }

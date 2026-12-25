@@ -10,7 +10,7 @@ extension ManagerModel {
         ("ops", "Day-to-day operations"), ("people", "Leading people"), ("sales", "Winning customers"),
         ("fin", "Numbers and cost control"), ("risk", "Compliance and risk"), ("ethic", "Integrity")]
     public static let typeTitles: [String: String] = [
-        "gen": "General manager", "ops": "Operations manager", "host": "Restaurant and kitchen manager", "site": "Site foreman",
+        "gen": "General manager", "ops": "Operations manager", "host": "Guest manager", "site": "Site foreman",
         "sales": "Sales-driven manager", "tech": "Technical manager", "fin": "Financial / compliance manager", "ind": "Industrial plant manager",
         "fleet": "Fleet manager", "prop": "Property manager", "fund": "Investment manager", "energy": "Energy / asset manager",
         "pro": "Professional-services partner", "retail": "Store manager", "game": "Gaming and licence manager", "clin": "Clinic manager"]
@@ -27,22 +27,42 @@ extension ManagerModel {
         return pay
     }
 
-    public static func managerGoingRate(company co: Company?, state s: GameState, data: GameData) -> Double {
+    static let overBestPaid = 1.1
+
+    public static func bestPaidOnTeam(_ co: Company, _ s: GameState) -> Double {
+        s.staff(of: co).map(\.monthlyWage).max() ?? 0
+    }
+
+    static func sizeRate(company co: Company?, state s: GameState, data: GameData) -> Double {
         let w = World(state: s, data: data)
         let country = co.map { w.country($0) } ?? w.countries[s.homeCountryCode]!
         let cityWage = (co.flatMap { w.city($0) }?.wage) ?? 1
         let cur = Currency(country: country, rates: w.rates)
         return cur.roundedStep(payBase(heads: Double(co.map { s.staff(of: $0).count } ?? 3)) * cityWage * w.inflationIndex, about: 500)
     }
+
+    public static func managerGoingRate(company co: Company?, state s: GameState, data: GameData) -> Double {
+        let bySize = sizeRate(company: co, state: s, data: data)
+        guard let co else { return bySize }
+        return max(bySize, aboveBestPaid(co, s, data: data, share: overBestPaid))
+    }
+
+    static func aboveBestPaid(_ co: Company, _ s: GameState, data: GameData, share: Double) -> Double {
+        let best = bestPaidOnTeam(co, s)
+        guard best > 0 else { return 0 }
+        let w = World(state: s, data: data)
+        let rounded = Currency(country: w.country(co), rates: w.rates).roundedStep(best * share, about: 500)
+        return rounded > best ? rounded : best * share
+    }
     static let assistantPayShare = 0.5
     public static func assistantGoingRate(company co: Company?, state s: GameState, data: GameData) -> Double {
         let w = World(state: s, data: data)
         let country = co.map { w.country($0) } ?? w.countries[s.homeCountryCode]!
-        return Currency(country: country, rates: w.rates).roundedStep(managerGoingRate(company: co, state: s, data: data) * assistantPayShare, about: 500)
+        return Currency(country: country, rates: w.rates).roundedStep(sizeRate(company: co, state: s, data: data) * assistantPayShare, about: 500)
     }
 
     @discardableResult
-    public static func generateCandidate(company co: Company?, type: String, faces: Bool = true, state s: inout GameState, data: GameData) -> Person {
+    public static func generateCandidate(company co: Company?, type: String, faces: Bool = true, leads: Bool = true, state s: inout GameState, data: GameData) -> Person {
         let w = World(state: s, data: data)
         let tier = s.random.weightedPick([("mid", 6.0), ("senior", 6.0), ("young", 3.0)], weight: { $0.1 })!.0
         let T = Hiring.tiers[tier]!
@@ -68,7 +88,9 @@ extension ManagerModel {
         p.set("stats", .object(st.mapValues { .number($0) })); p.set("claimed", .object(claimed.mapValues { .number($0) }))
         p.set("lie", liar); p.skill = skill
         p.claimedSkill = (claimed["ops"]! + claimed["people"]! + claimed["sales"]! + claimed["fin"]!) / 4
-        p.askingMonthlyWage = cur.roundedStep(pay, about: 500)
+        let lift = leads ? managerGoingRate(company: co, state: s, data: data) / max(1, sizeRate(company: co, state: s, data: data)) : 1
+        let least = leads ? co.map { aboveBestPaid($0, s, data: data, share: 1.02) } ?? 0 : 0
+        p.askingMonthlyWage = max(cur.roundedStep(pay * lift, about: 500), least)
         p.set("exp", exp); p.employerID = 0; p.set("q", .object([:])); p.set("qLeft", 3)
         p.set("pers", s.random.pick(Hiring.personalities)); p.set("resume", s.random.pick(resumes))
         p.set("golden", exp < 3 && s.random.chance(0.12))
@@ -170,6 +192,7 @@ extension ManagerModel {
         if co.status == .closed, co.flag(CompanyKey.idle) { co.status = .open; co.set(CompanyKey.idle, 0); co.set(CompanyKey.closedWeeksLeft, 0) }
         s.companies[ci] = co
         s.appointManager(personID: n.id, ofBusiness: co.id, monthlyWage: wage)
+        fitTargets(&s, ci)
         var p = n; p.employerID = co.id; s.people[n.id] = p
         FaceBook.assign(personID: n.id, countryCode: co.countryCode, style: .suit, state: &s)
     }
@@ -296,7 +319,7 @@ extension ManagerModel {
         guard s.cash >= fee || Payments.liquid(s) >= fee else { return nil }
         Payments.companyPays(&s, companyID: companyID, amount: fee, category: "oth", label: "Job ad: assistant manager")
         return (0..<3).map { _ in
-            var n = generateCandidate(company: s.companies[ci], type: "gen", state: &s, data: data)
+            var n = generateCandidate(company: s.companies[ci], type: "gen", leads: false, state: &s, data: data)
             let st = n.value("stats")
             n.set("asst", true)
             n.skill = jsRound((st["ops"].double + st["people"].double) / 2)
