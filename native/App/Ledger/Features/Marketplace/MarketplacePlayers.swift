@@ -475,7 +475,8 @@ struct PlayerDealSummary: Equatable {
 
 extension MBTalkRouter {
     static func playerDeal(_ d: PlayerDealSummary, thread: [MBChatMessage]) -> MBTalk {
-        let party = MBTalkParty(name: d.seller, role: "Player seller")
+        let party = MBTalkParty(name: d.seller, role: "Player seller",
+                                player: MBTalkPlayer(colour: AvatarCatalog.colour(for: d.seller), seed: d.seller))
         var messages: [MBChatMessage] = thread
         if messages.isEmpty {
             messages.append(MBChatMessage(id: "mk-player-ask", kind: .offer, sender: party,

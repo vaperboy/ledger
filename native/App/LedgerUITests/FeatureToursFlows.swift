@@ -604,7 +604,7 @@ extension FeatureToursTests {
             pause(1.0)
             attachSettledScreen("chat-offer-card")
             stage = "agreement: Use the name"
-            guard answerWith("Use ", wait: 25) else { return failed("the agreement asks for no name") }
+            guard answerWith("Put the loan in my name", wait: 25) else { return failed("the agreement asks for no name") }
             let signs: (Hit) -> Bool = { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Sign the loan") }
             stage = "papers: proof of income"
             if find(wait: 3, { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Bank statements") }) != nil {

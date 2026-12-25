@@ -44,4 +44,12 @@ final class ManagerHiringPagesTests: XCTestCase {
         XCTAssertFalse(page[manage.lowerBound..<report.lowerBound].contains("replaceControl("))
         XCTAssertFalse(page.contains("Run a search to see candidates."))
     }
+
+    func testTheManagerPortraitIsNotStretchedAndDismissIsOffTheMainPage() throws {
+        let page: String = try source("Features/Staff/ManagerPage.swift")
+        XCTAssertFalse(page.contains("PersonCutout"))
+        let main = try XCTUnwrap(page.range(of: "private func manage("))
+        let report = try XCTUnwrap(page.range(of: "private var reportPage"))
+        XCTAssertFalse(page[main.lowerBound..<report.lowerBound].contains("manager-replace"))
+    }
 }

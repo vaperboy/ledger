@@ -81,8 +81,58 @@ final class TeamPagesTests: XCTestCase {
         let e = try GameEngine.showcase(wealthy: false)
         for co in e.state.liveCompanies where co.status == .open {
             let s = try XCTUnwrap(TeamWallSummary.make(e, companyID: co.id))
-            XCTAssertEqual(s.openRoles, TeamNeedSummary.openRoles(e, companyID: co.id, options: e.recommendedRoles(companyID: co.id)), co.name)
+            XCTAssertEqual(s.openRoles, TeamNeedSummary.openRoles(e, companyID: co.id), co.name)
             XCTAssertEqual(TeamPaySummary.make(e, companyID: co.id).people.count, s.headcount, co.name)
         }
+    }
+
+    func testSoldOutPeopleDidNotGiveUpWaiting() {
+        var need = TeamNeedSummary(roles: [], candidates: [], lost: 0, soldOut: 4, block: nil)
+        XCTAssertEqual(need.reason, "4 customers found it sold out on the last day. Order more stock.")
+        need.lost = 2
+        XCTAssertEqual(need.reason, "2 customers gave up waiting on the last day.")
+        var team = wall(open: 0, toCheck: [])
+        team.soldOut = 1
+        XCTAssertEqual(team.subline, "1 customer found it sold out on the last day. Order more stock.")
+        XCTAssertEqual(HireWorkersView.headline(0), "Who do you need?")
+    }
+
+    func testTheManagerIsCountedInThePeopleLine() {
+        var team = wall(open: 0, toCheck: [])
+        team.headcount = 1
+        team.manager = face(2)
+        XCTAssertTrue(PayWords.team(team.people, inAll: "7").hasPrefix("2 people"))
+    }
+
+    func testSuggestedRolesAreNotCalledEmptyPlaces() {
+        var team = wall(open: 0, toCheck: [])
+        team.openRoles = [TeamNeedSummary.Role(id: "cleaner", name: "Cleaner", count: 1, pay: 2000, suggested: true)]
+        XCTAssertEqual(team.openPlaces, 0)
+        XCTAssertEqual(team.headline, "Everyone is in place")
+    }
+
+    func testOneCustomerIsSingular() {
+        XCTAssertEqual(CompanyHourWords.row(9, customers: 1, staff: nil), "9:00: 1 customer")
+        XCTAssertEqual(CompanyHourWords.row(9, customers: 2, staff: 1), "9:00: 2 customers, 1 staff")
+    }
+
+    func testRoleNamesDoNotBreakInTheMiddle() throws {
+        let e = try GameEngine.showcase(wealthy: false)
+        let words: [String] = e.data.catalog.tables.roles.values.flatMap { $0.name.split(separator: " ").map(String.init) }
+        XCTAssertFalse(words.isEmpty)
+        for screen: CGFloat in [375, 402, 440] {
+            let room = screen - 2 * MB.Space.page
+            let columns = max(1, floor((room + MB.Space.s) / (HireWorkersView.roleCardMinimum + MB.Space.s)))
+            let text = (room - (columns - 1) * MB.Space.s) / columns - 2 * MB.Space.m
+            for word in words {
+                XCTAssertLessThanOrEqual(MBFont.width(word, size: MBTextRole.name.size, weight: MBTextRole.name.weight), text, "\(word) at \(screen)")
+            }
+        }
+    }
+
+    func testTheHirePageSaysWhatToTypeAndKeepsTheLogoOffTheBar() {
+        XCTAssertEqual(HireWords.otherJob, "Another job")
+        XCTAssertEqual(HireWords.otherJobHint, "Type the job, like gardener")
+        XCTAssertGreaterThanOrEqual(HireWorkersView.titleAir, 12)
     }
 }

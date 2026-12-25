@@ -116,7 +116,7 @@ final class PopupShotsTests: FeatureTourCase {
         }
         popupStep("loan-1-offer", requiresPopup: false) { openLoans() && self.tapID("bank-apply-loan", wait: 3) && self.find(wait: 25, { $0.id.hasPrefix("chat-answer-") }) != nil }
         popupStep("loan-2-amount", requiresPopup: false) { pick("Choose an amount") && self.find(wait: 6, { $0.type == .button && $0.label.hasPrefix("50%") }) != nil }
-        popupStep("loan-3-agreement", requiresPopup: false) { pick("50%", wait: 4) && pick("Continue", wait: 4) && pick("Use ", wait: 25) }
+        popupStep("loan-3-agreement", requiresPopup: false) { pick("50%", wait: 4) && pick("Continue", wait: 4) && pick("Put the loan in my name", wait: 25) }
         step("popup loan-4-papers") {
             if self.find(wait: 3, { $0.type == .button && $0.label.hasPrefix("Bank statements") }) != nil { _ = pick("Bank statements", wait: 3) }
             var papers = 0
