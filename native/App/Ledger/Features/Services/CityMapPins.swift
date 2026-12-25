@@ -32,8 +32,23 @@ struct CityJobPin: Equatable {
 
     static func pins(_ jobs: [CityServiceJob]) -> [CityJobPin] {
         jobs.map { (j: CityServiceJob) -> CityJobPin in
-            CityJobPin(placeID: j.placeID, text: j.government ? "Town job" : CityServiceReads.jobName(j.kind), government: j.government)
+            CityJobPin(placeID: j.placeID, text: j.government ? "Town job" : CityServiceReads.jobName(j.kind), government: j.government, icon: icon(j.kind))
         }
+    }
+
+    static func icon(_ kind: String?) -> MBIcon {
+        switch kind {
+        case "burstPipe": return .rain
+        case "deadLights": return .sun
+        case "brokenLift": return .warning
+        case "brokenDoor": return .lock
+        case "alarm": return .bell
+        default: return .wrench
+        }
+    }
+
+    static func runDownPins(_ placeIDs: [String]) -> [CityJobPin] {
+        placeIDs.sorted().map { (id: String) -> CityJobPin in CityJobPin(placeID: id, text: "Run-down", government: false) }
     }
 }
 

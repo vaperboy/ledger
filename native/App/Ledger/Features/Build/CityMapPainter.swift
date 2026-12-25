@@ -365,6 +365,7 @@ struct CityMapPainter {
             plot(item, context)
             return
         }
+        if scene.bare && item.shade != .mine { return }
         if zoom >= 0.2, let art = item.art, standing(item, art: art, x: x, y: y, side: side, context) { return }
         let base: UInt32 = body(item)
         let height: Double = item.height

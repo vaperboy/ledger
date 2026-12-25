@@ -42,6 +42,7 @@ struct CityMapSurface: UIViewRepresentable {
     var pins: [CityJobPin] = []
     var vans: [CityVan] = []
     var marks: [String: CityVanMark] = [:]
+    var ring: Double? = nil
     var pick: (String?) -> Void
 
     func makeCoordinator() -> CityMapCoordinator { CityMapCoordinator() }
@@ -56,6 +57,7 @@ struct CityMapSurface: UIViewRepresentable {
 
     func updateUIView(_ view: CityMapScrollView, context: Context) {
         context.coordinator.pick = pick
+        view.ring = ring
         view.show(scene, selection: selection, aim: aim)
         view.pin(pins)
         view.drive(vans, marks: marks)
@@ -86,6 +88,8 @@ final class CityMapScrollView: UIScrollView {
     let canvas = UIView()
     private let tiles = CityMapTiles()
     private let marker = CAShapeLayer()
+    private let reach = CAShapeLayer()
+    var ring: Double?
     private let rim = CAShapeLayer()
     private let jobPins = CityJobPinLayer()
     private let vanLayer = CityVanLayer()
@@ -113,7 +117,10 @@ final class CityMapScrollView: UIScrollView {
         marker.fillColor = CityMapTones.colour(CityMapTones.glassLit, alpha: 0.18)
         marker.strokeColor = CityMapTones.colour(CityMapTones.glassLit)
         marker.lineJoin = .round
+        reach.fillColor = CityMapTones.colour(CityMapTones.glassLit, alpha: 0.14)
+        reach.strokeColor = CityMapTones.colour(CityMapTones.lineYellow)
         canvas.layer.addSublayer(tiles)
+        canvas.layer.addSublayer(reach)
         canvas.layer.addSublayer(rim)
         canvas.layer.addSublayer(marker)
         jobPins.isUserInteractionEnabled = false
@@ -184,6 +191,13 @@ final class CityMapScrollView: UIScrollView {
     func settleMarker() {
         jobPins.settle(zoom: zoomScale)
         vanLayer.settle(zoom: zoomScale)
+        if let ring, let around = scene.flatMap({ made in selection.flatMap { made.ring($0, radius: ring) } }) {
+            reach.lineWidth = 2 / max(zoomScale, 0.02)
+            reach.lineDashPattern = [NSNumber(value: Double(6 / max(zoomScale, 0.02))), NSNumber(value: Double(4 / max(zoomScale, 0.02)))]
+            reach.path = CGPath(ellipseIn: around, transform: nil)
+        } else {
+            reach.path = nil
+        }
         let points: [CGPoint] = scene.flatMap { made in selection.map { made.footprint($0) } } ?? []
         guard !points.isEmpty else {
             marker.path = nil
