@@ -903,7 +903,7 @@ struct AirStayApp: View {
                     ForEach(shownRentals) { (l: HomeRentRow) in rentalCard(l) }
                 }
             }
-            if filterLine == nil { AirStayCentres(companyID: focusCompany) }
+            if category == nil && city == nil && query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { AirStayCentres(companyID: focusCompany) }
         }
         .accessibilityIdentifier("stay-explore")
     }
