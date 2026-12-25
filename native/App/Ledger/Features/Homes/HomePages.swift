@@ -350,9 +350,7 @@ struct HomePage: View {
         let driven: [HomeCar] = read.cars.filter(\.onDrive)
         let onPhoto: Bool = h.luxuryItemID.isEmpty && HomeArt.photoAspect(design: h.design) != nil
         if h.luxuryItemID.isEmpty {
-            HomeTaggedPhoto(design: h.design, tags: bare ? [] : read.tags, cars: driven) { (id: String) in
-                if id == "garage" { part = .garage } else { room = HomeRoomID(rawValue: id) }
-            }
+            HomeTaggedPhoto(design: h.design, tags: bare ? [] : read.tags, cars: driven)
         } else {
             HomePhoto(source: HomePictures.home(countryCode: h.countryCode, tier: h.tier, luxuryItemID: h.luxuryItemID))
         }

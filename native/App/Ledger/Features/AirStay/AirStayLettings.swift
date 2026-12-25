@@ -29,6 +29,10 @@ struct AirStayLettingsPage: View {
 
     static func placeFocus(_ buildingID: Int) -> Int { -buildingID }
 
+    static func isFocused(_ row: MarketListingRow, _ focus: Int) -> Bool {
+        focus > 0 ? row.id == focus : focus < 0 && row.assets.contains(AssetRef(kind: .building, id: -focus))
+    }
+
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var refusals: [Int: String] = [:]
@@ -43,14 +47,18 @@ struct AirStayLettingsPage: View {
                 if summary.places.isEmpty && summary.listings.isEmpty && summary.leases.isEmpty && summary.homes.isEmpty && summary.homeLets.isEmpty {
                     MBEmptyState.nothingYet(title: "You own no building to let out yet.")
                 } else {
-                    let picked: [MarketListingRow] = summary.listings.filter { $0.id == focus }
+                    let picked: [MarketListingRow] = summary.listings.filter { Self.isFocused($0, focus) }
                     if !picked.isEmpty { listings(picked, title: "Your listing") }
+                    let pickedLease: Int? = focus < 0 ? store.engine?.placeLease(AssetRef(kind: .building, id: -focus))?.leaseID : nil
+                    let held: [MarketLeaseRow] = summary.leases.filter { $0.id == pickedLease }
+                    if !held.isEmpty { leases(held, title: "This building") }
                     income(summary)
                     if !summary.places.isEmpty { places(summary.places) }
                     if !summary.homes.isEmpty { guestHomes(summary.homes) }
-                    let others: [MarketListingRow] = summary.listings.filter { $0.id != focus }
+                    let others: [MarketListingRow] = summary.listings.filter { !Self.isFocused($0, focus) }
                     if !others.isEmpty { listings(others, title: "Waiting for a tenant") }
-                    if !summary.leases.isEmpty { leases(summary.leases) }
+                    let rest: [MarketLeaseRow] = summary.leases.filter { $0.id != pickedLease }
+                    if !rest.isEmpty { leases(rest, title: "Lettings") }
                     if !summary.homeLets.isEmpty { homeLets(summary.homeLets) }
                 }
             }
@@ -62,7 +70,8 @@ struct AirStayLettingsPage: View {
     private func openPlace() {
         guard focus < 0 else { return }
         let ref = AssetRef(kind: .building, id: -focus)
-        if store.engine?.rentOffer(ref) == nil { letPlace(StayLettingPick(id: -focus, ref: ref)) }
+        guard store.engine?.rentOffer(ref) == nil, store.engine?.placeLease(ref) == nil else { return }
+        letPlace(StayLettingPick(id: -focus, ref: ref))
         placeOpened()
     }
 
@@ -148,7 +157,11 @@ struct AirStayLettingsPage: View {
                         }
                         TradeFigure(label: row.title, value: store.unitPrice(row.unitPrice) + " a game month")
                         Text(TradeWords.daysLeft(row.daysLeft)).mbText(.caption, color: row.daysLeft <= 5 ? MB.caution : MB.inkSoft)
-                        if let rule = store.engine?.guestRent(listingID: row.id) { outlook(row, rule) }
+                        if let offer = buildingOffer(row), let rule = store.engine?.guestRent(listingID: row.id) {
+                            RentOfferControls(current: offer.monthlyRent, lowest: offer.lowestRent, rule: rule) { (value: Double) in lower(row, to: value) }
+                        } else if let rule = store.engine?.guestRent(listingID: row.id) {
+                            outlook(row, rule)
+                        }
                         HStack(spacing: MB.Space.s) {
                             Button("Renew") { renew(row) }
                                 .buttonStyle(MBSecondaryButtonStyle(size: .regular))
@@ -163,6 +176,11 @@ struct AirStayLettingsPage: View {
                 }
             }
         }
+    }
+
+    private func buildingOffer(_ row: MarketListingRow) -> PlaceOfferRead? {
+        guard let ref = row.assets.first, ref.kind == .building, let offer = store.engine?.rentOffer(ref), offer.listingID == row.id else { return nil }
+        return offer
     }
 
     @ViewBuilder private func outlook(_ row: MarketListingRow, _ rule: GuestRentRule) -> some View {
@@ -180,8 +198,8 @@ struct AirStayLettingsPage: View {
         refusals[id] = store.tradeAct("The rent was changed.", { (e: inout GameEngine) -> MarketActionResult in e.repriceMarketListing(id, unitPrice: value) })
     }
 
-    private func leases(_ rows: [MarketLeaseRow]) -> some View {
-        MBCardSection("Lettings") {
+    private func leases(_ rows: [MarketLeaseRow], title: String) -> some View {
+        MBCardSection(title) {
             MBRowStack(inset: 0) {
                 ForEach(rows) { (l: MarketLeaseRow) in
                     VStack(alignment: .leading, spacing: MB.Space.s) {

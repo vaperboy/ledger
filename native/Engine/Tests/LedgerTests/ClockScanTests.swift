@@ -28,7 +28,7 @@ final class ClockScanTests: XCTestCase {
         "Features/Suppliers/SupplyDealScreens.swift": ["real days"],
         "Design/Gallery/MBGallery.swift": ["decision expires"],
         "Design/Sound/MBSoundCue.swift": ["or expires"],
-        "Features/AirStay/AirStayApp.swift": ["Notice given, ends in"],
+        "Features/AirStay/AirStayApp.swift": ["Notice given, ends in", "30 real days"],
         "Features/Build/CentrePages.swift": ["paid every 4 real days", "30 real days"],
         "Features/Build/CityAwayPanel.swift": ["closest first"],
         "Features/Build/CityRareBidPage.swift": ["Closes 24 hours after"],

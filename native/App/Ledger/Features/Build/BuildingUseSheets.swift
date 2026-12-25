@@ -10,7 +10,6 @@ struct AssignBusinessSheet: View {
     @Environment(\.popupClose) private var popupClose
     @State private var movedIn = false
     @State private var changing = false
-    @State private var selling = false
 
     private var ref: AssetRef { AssetRef(kind: .building, id: buildingID) }
 
@@ -18,17 +17,13 @@ struct AssignBusinessSheet: View {
         let choices: [BuildBusinessChoice] = store.engine?.buildBusinessChoices() ?? []
         let current: BuildBusinessChoice? = choices.first { $0.id == store.engine?.state.businessUsing(ref) }
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            if selling {
-                TradeListingEditor(target: .property(ref), listed: {}).environment(store)
+            picture
+            if let current, movedIn, !changing {
+                moved(current)
+            } else if choices.isEmpty {
+                noBusiness
             } else {
-                picture
-                if let current, movedIn, !changing {
-                    moved(current)
-                } else if choices.isEmpty {
-                    noBusiness
-                } else {
-                    pick(choices, current: current)
-                }
+                pick(choices, current: current)
             }
         }
     }
@@ -133,15 +128,6 @@ struct AssignBusinessSheet: View {
         .accessibilityIdentifier("assign-open-business")
         VStack(spacing: 0) {
             PlaceLinkRow(icon: .group, title: "Change who works here", detail: "Another business, or stop using it", identifier: "assign-change") { changing = true }
-            if store.engine?.frozenReason(ref) == nil {
-                if store.buildBuildingNow(buildingID)?.upgradeProjectID == nil {
-                    PlaceLinkRow(icon: .wrench, title: "Extend it", detail: "More floors or a finer finish", identifier: "assign-extend") {
-                        popupClose?()
-                        store.push(.extendBuilding(buildingID))
-                    }
-                }
-                PlaceLinkRow(icon: .tag, title: "Sell it", detail: "In Marketplace", identifier: "assign-sell") { selling = true }
-            }
             PlaceLinkRow(icon: .info, title: "More about this building", detail: "Insurance, size, condition, what you earn", identifier: "assign-more") { popupClose?() }
         }
     }

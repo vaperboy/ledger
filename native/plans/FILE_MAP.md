@@ -7,7 +7,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 84 (tabs 5, phone apps 11, systems 64, screens 4).
+- Features mapped: 85 (tabs 5, phone apps 11, systems 65, screens 4).
 - Features with no files: 2.
 - Files read: app 1053, engine 1069, tours 87, migrations 319, server functions 12, SQL tests 220.
 - Shared infrastructure files (design system, core, test kits; not a feature): 364.
@@ -15,7 +15,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Map | tab | 98 | 24 | 52 | 6 |
+| Map | tab | 97 | 24 | 52 | 6 |
 | Group | tab | 20 | 0 | 0 | 3 |
 | Home | tab | 46 | 0 | 2 | 23 |
 | Phone | tab | 6 | 0 | 0 | 1 |
@@ -25,7 +25,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Invest (market) | phone app | 18 | 0 | 2 | 3 |
 | Luxury | phone app | 5 | 2 | 0 | 1 |
 | Marketplace | phone app | 36 | 33 | 39 | 3 |
-| AirStay | phone app | 4 | 1 | 1 | 2 |
+| AirStay | phone app | 5 | 1 | 1 | 2 |
 | Rankings | phone app | 16 | 0 | 14 | 1 |
 | Inbox | phone app | 19 | 0 | 1 | 3 |
 | Profile | phone app | 20 | 0 | 0 | 2 |
@@ -44,6 +44,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
 | Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 3 |
 | Decisions, events, news | system | 3 | 35 | 2 | 0 |
+| Your own building floor by floor: each floor shop, office or flats; your business moves in and pays the building, players rent it through AirStay (deposit, three missed payments), town tenants, or empty; divide the street floor or join next door; rebuild bigger (8 weeks notice, 20 weeks plus 5 a floor); style of the country, architect styles from the company look | system | 2 | 2 | 7 | 0 |
 | Your own building floor by floor: each floor shop, office or flats; your business moves in and pays the building, players rent it through AirStay (deposit, three missed payments), town tenants, or empty; divide the street floor or join next door; rebuild bigger (8 weeks notice, 20 weeks plus 5 a floor); style of the country, architect styles from the company look | system | 2 | 2 | 7 | 0 |
 | Map: plots, construction, buildings, letting empty land | system | 1 | 56 | 3 | 0 |
 | Company page: Today (one sentence, one main button, last 7 days), Manage, Results, More (switch company, grow, settings, feedback) | system | 1 | 1 | 0 | 0 |
@@ -104,7 +105,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Map (tab)
 - Screens and app logic:
-  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildHereParts, BuildHereScreen, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingFloorPage, BuildingFloorsPage, BuildingPicture, BuildingRebuildPage, BuildingScreen, BuildingShopPage, BuildingStylePage, BuildingUseSheets, BuyLandScreen, CentrePages, CityAreaCards, CityAreaPages, CityAwayPanel, CityContestPages, CityDealing, CityFlips, CityFreeCard, CityGroundTexture, CityLand, CityMapCache, CityMapCalm, CityMapData, CityMapLife, CityMapList, CityMapPainter, CityMapScene, CityMapSearch, CityMapStamps, CityMapSurface, CityMapTagLayer, CityMapVans, CityMapView, CityMorePage, CityMyPlaces, CityMyProperty, CityNeighbourActions, CityNeighbourShared, CityPartyPages, CityPersonCard, CityPictures, CityPlaceCard, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRareBidPage, CityRecordsSheet, CityStaffingCard, CityStreetscape, CityTerrain, CityUseChangePage, ExtendBuildingScreen, FactoryScreen, FoundersWallPage, FundingInviteScreen, FundingKit, FundingListScreen, FundingModel, FundingPlaceSection, FundingPlaqueScreen, FundingPledgeScreen, FundingScreens, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlaceLandSection, PlacePageKit, PlacePictures, PlotCards, PlotLook, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, SupplyContractPage, TownTenantChoice, WhoBuildsScreen
+  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildHereParts, BuildHereScreen, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingFloorPage, BuildingFloorsPage, BuildingPicture, BuildingRebuildPage, BuildingShopPage, BuildingStylePage, BuildingUseSheets, BuyLandScreen, CentrePages, CityAreaCards, CityAreaPages, CityAwayPanel, CityContestPages, CityDealing, CityFlips, CityFreeCard, CityGroundTexture, CityLand, CityMapCache, CityMapCalm, CityMapData, CityMapLife, CityMapList, CityMapPainter, CityMapScene, CityMapSearch, CityMapStamps, CityMapSurface, CityMapTagLayer, CityMapVans, CityMapView, CityMorePage, CityMyPlaces, CityMyProperty, CityNeighbourActions, CityNeighbourShared, CityPartyPages, CityPersonCard, CityPictures, CityPlaceCard, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRareBidPage, CityRecordsSheet, CityStaffingCard, CityStreetscape, CityTerrain, CityUseChangePage, ExtendBuildingScreen, FactoryScreen, FoundersWallPage, FundingInviteScreen, FundingKit, FundingListScreen, FundingModel, FundingPlaceSection, FundingPlaqueScreen, FundingPledgeScreen, FundingScreens, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlaceLandSection, PlacePageKit, PlacePictures, PlotCards, PlotLook, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, SupplyContractPage, TownTenantChoice, WhoBuildsScreen
   - `A:Features/Luxury/`: MuseumLendingPages, MuseumPages
   - `A:Features/Settings/`: CityHelp
 - Engine rules:
@@ -198,7 +199,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### AirStay (phone app)
 - Screens and app logic:
-  - `A:Features/AirStay/`: AirStayApp, AirStayChrome, AirStayLettings, MoneyPeopleActions
+  - `A:Features/AirStay/`: AirStayApp, AirStayCentres, AirStayChrome, AirStayLettings, MoneyPeopleActions
 - Engine rules:
   - `E:Businesses/`: PlaceMarket
 - Server migrations: 0027_marketplace
@@ -416,6 +417,16 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Events/Resources/`: country_events.json, decisions.json, events.json, events_pack.json
 - Server migrations: 0009_news_feed, 0067_live_feed
 - Server SQL tests: live_feed
+
+### Your own building floor by floor: each floor shop, office or flats; your business moves in and pays the building, players rent it through AirStay (deposit, three missed payments), town tenants, or empty; divide the street floor or join next door; rebuild bigger (8 weeks notice, 20 weeks plus 5 a floor); style of the country, architect styles from the company look (system)
+- Screens and app logic:
+  - `A:Features/AirStay/`: AirStayFloors
+  - `A:Features/Build/`: OwnBuildingModel
+- Engine rules:
+  - `E:Property/`: BuildingFloors
+  - `E:Simulation/`: BuildingFloorActions
+- Server migrations: 0345_building_floors, 0346_building_actions, 0411_city_sealed_and_twins, 0517_place_looks, 0520_rent_by_game_month, 0540_rebuild_game_weeks, 0565_city_functions_joined
+- Server SQL tests: building_floors, place_looks, rebuild_game_weeks
 
 ### Your own building floor by floor: each floor shop, office or flats; your business moves in and pays the building, players rent it through AirStay (deposit, three missed payments), town tenants, or empty; divide the street floor or join next door; rebuild bigger (8 weeks notice, 20 weeks plus 5 a floor); style of the country, architect styles from the company look (system)
 - Screens and app logic:

@@ -415,13 +415,23 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `screen Company look > Lettering`: owner, 25 Dec 2026 (D121, D122). Lettering moved onto Name and sign, the one page for the sign.
 - `test testARowWhereEverythingIsOwnedSaysOnlyWhatIsInUse`: owner, 25 Dec 2026 (D115, My look built as drawn: a tick marks what is used, only unowned things carry a price). Now testTheRowSaysOnlyWhatCostsGold.
 - `test testPriceTagsComeWhenYouAreClose`: owner, 25 Dec 2026 (D121, the Map opens close with no price tags until a search or a tap). Now testNoPriceTagUntilYouAsk.
+- `CityPersonPage` (in CityPersonCard.swift): owner, 25 Dec 2026 (D121, D122). One card for a person, `CityPersonCard`, opened from the map, Customers and Who lives here.
+- `BuildCityPicker` (in BuildTabView.swift): owner, 25 Dec 2026 (D122). One city chooser, `CitiesPage`, also used by Buy land.
+- The second like button on a museum visit (likes for the gallery room): approved picture city-life/museum-fairness.jpg 3, one heart count (D120). The museum heart stays; room likes stay on the house visit page.
 - 25 Dec 2026, owner (D111): the product "Magnate Pro, yearly" (com.ledger.pro.yearly, 39.99) is removed; Pro once becomes Plus for life. The full-screen Pro offer after the first profitable month is replaced by the starter pack offer. The lock on the three Stats charts is removed (they are free).
+- `native/App/Ledger/Features/Build/BuildingScreen.swift`: D122 owner 25 Dec (BuildingScreen page and PremisesPlacePage). Now BuildingFloorsPage.swift, and the place page in CityPlacePanel.swift.
+- "Extend it" and "Sell it" rows after moving a business in (BuildingUseSheets.swift): D122 owner 25 Dec. Extend and Sell on the building page.
+- Second "Go inside" and "Open the property" for a home on the place page: D122 owner 25 Dec. The home part's Go inside; the home page leads to the building.
+- Tapping the tags on the home photo (HomeScenePages.swift): D122 owner 25 Dec. Room cards and the Garage row.
+- "Protect it" opening Insurance (BusinessPlacePage.swift): D122 owner 25 Dec. Insurance stays on the Phone.
+- "D122 owner 25 Dec": whole-building half of `RentBuildingScreen` (`RentWay`, fair rent, "List the whole building", change the rent, withdraw, end the letting). Now AirStay > Let out, opened by "Let it out in AirStay".
+- "D122 owner 25 Dec": the letting sheet on the Map place page. Now AirStay > Let out, opened at that building.
+- "D122 owner 25 Dec": "Published for rent" card for a building on the Map place page (plots keep it). Now the listing under AirStay > Let out.
+- "D122 owner 25 Dec": renting at once from the Map place page, and its deposit and month-end notes. Now the AirStay listing, opened with the company filled in.
 - `native/App/Ledger/Design/Look/WorthCard.swift`: owner, 25 Dec 2026 (D121, the older Home top). The net worth is large on the page (HomeNetWorth) and the card under it is the bank card (Design/Look/HomeBankCard.swift).
 - `test testNetWorthSitsInASlimCard`: D121, the slim card is replaced by the large one. Now testTheBankCardIsAsLargeAsTheDrawnOne.
 - `test testTheHomeHeaderHoldsOnlyTheProfileTheLookAndTheBell`: D121 puts the look button in the header. Now testTheHomeHeaderHoldsTheProfileGoldLookAndBell.
 - Home, one way in (owner, 25 Dec 2026, D122 and D121). Nothing lost: "All apps" under More is the Phone tab; "Change look" under More is the brush in the header; tapping the net worth (Records) is More, Records; tapping the bank card or the day's money line (Bank) is the Bank circle; tapping the day's figure (Records) is More, Records; "See results" and the week headline are the profit line, with the week headline on Results under 7 days; "Your companies, last 7 days" is the "7 days" on each card; the country flag beside the date is not in the drawn header.
-- `CityPersonPage` (in CityPersonCard.swift): owner, 25 Dec 2026 (D121, D122). One card for a person, `CityPersonCard`, opened from the map, Customers and Who lives here.
-- `BuildCityPicker` (in BuildTabView.swift): owner, 25 Dec 2026 (D122). One city chooser, `CitiesPage`, also used by Buy land.
 - 25 Dec 2026, owner (D122, "Also make sure there aren't duplicates screen and two ways into same features in other entrances"), Store: the event card on the Boxes page (`StoreEventCard`) is now the event scene on the Store's front, "More free gold" on the Gold page is now "Free gold" at the top of the Store, and the wardrobe door at the bottom of Store, More is the row "Clothes and hair are in My look" on the Looks page.
 - `native/App/Ledger/Features/Store/StoreBeyond.swift`: owner, 25 Dec 2026 (D122, same words; both approved pictures of Store, More, `more.jpg` and `5a-more.jpg`, end with Terms and Privacy). The second doors at the bottom of Store, More are gone: homes for sale and looks from other players are in Phone, Marketplace; the car showroom is Phone, Luxury.
 - 25 Dec 2026, owner (D121, D122): the company Today page no longer repeats prices, supplies, the manager or a More line; each opens from Manage. Replaced by CompanyToday.swift and the tiles of CompanyManageTiles.swift.
@@ -435,7 +445,6 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `test testAReadyGoalCanBeClaimedOnHome`: D123, claimed in Goals.
 - `test testTheSeasonRowNamesTheKindOfReward`: D123, no season row on Home.
 - `test testTheHomeHeaderHoldsTheProfileGoldLookAndBell`: D123, the header holds the face and the bell. Covered by testEveryHomeFeatureHasOneWayIn.
-- The second like button on a museum visit (likes for the gallery room): approved picture city-life/museum-fairness.jpg 3, one heart count (D120). The museum heart stays; room likes stay on the house visit page.
 - `HomesForSalePage` and the route `.homesForSale`: owner, D122 and D123 (one page, one way in). Marketplace > Homes is the page; the Marketplace is open from level 1.
 - The "Places" kind in the Marketplace: D122. Buildings and plots from private sellers are under Homes.
 - The "Rent it out", "Sell it", "Dress it" and "Everything about this place" rows of a plot's More page: D122. The first page carries the three; the records are on More itself.
