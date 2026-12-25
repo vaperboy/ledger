@@ -95,6 +95,17 @@ public extension GameEngine {
 
     private var accountCurrency: Currency { context.currency(state.homeCountryCode, state) }
 
+    func wholeLoanAmount(_ v: Double) -> Double {
+        let cur = accountCurrency
+        return (v / cur.rate).rounded() * cur.rate
+    }
+
+    func loanShare(_ share: Double, of a: LoanAssessment) -> Double {
+        let cur = accountCurrency
+        let whole = (a.maximum * share / cur.rate).rounded(.down) * cur.rate
+        return min(a.maximum, max(a.minimum, whole))
+    }
+
     static func monthEndDate(fromWeek week: Int) -> (week: Int, day: Int) {
         var w = week
         while !GameCalendar.isMonthEnd(week: w) { w += 1 }
@@ -110,7 +121,7 @@ public extension GameEngine {
         let q = loanQuote(kind: kind, amount: amount, termMonths: term, security: security)
         let cur = accountCurrency
         let feeRate = Banking.arrangementFeeRate(credit: state.credit)
-        let fee = (max(0, amount) * feeRate).rounded()
+        let fee = wholeLoanAmount(max(0, amount) * feeRate)
         let minimum = cur.scaledPrice(5000)
         var rows: [LoanScheduleRow] = []
         var balance = max(0, amount)
@@ -143,15 +154,15 @@ public extension GameEngine {
         let q = loanApplicationQuote(kind: kind, amount: amount, termMonths: termMonths, security: security)
         let cur = accountCurrency
         let borrower = state.player.name
-        let pct = { (r: Double) in Figures.percent(r, decimals: 2) }
+        let pct = { (r: Double) in Figures.percent(r, decimals: 3) }
         let securityClause: [LoanClause] = kind == "secured"
-            ? [LoanClause(title: "6. Security", body: "The loan is secured on what you pledged. A building must stay insured while it secures the loan; if it is not, the bank can call the loan.")] : []
+            ? [LoanClause(title: "6. What you promised", body: "If you cannot pay, the bank can take what you promised it for this loan. A building must stay insured while the loan runs. If it is not, the bank can ask for all the money back.")] : []
         return [
-            LoanClause(title: "1. The loan", body: "The bank lends \(borrower) \(cur.amount(q.amount)) for \(q.termMonths) months. The loan owed is the full \(cur.amount(q.amount))."),
-            LoanClause(title: "2. Fee and disbursal", body: "An arrangement fee of \(cur.amount(q.fee)) (\(pct(q.feeRate))) is taken when the money is paid out, so \(cur.amount(q.disbursal)) reaches the account."),
-            LoanClause(title: "3. Interest", body: "Interest is the central bank rate plus the bank's margin for your credit, which is \(Banking.creditWord(state.credit).lowercased()): \(pct(q.yearlyRate)) a year today. The rate follows the central bank and the bank re-works the monthly payment each month so the loan ends on time."),
-            LoanClause(title: "4. Repayment", body: "\(cur.amount(q.monthlyPayment)) a month at today's rate, \(cur.amount(q.totalRepaid)) in all, of which \(cur.amount(q.totalInterest)) interest. Payments are taken on the \(q.paymentDayText.lowercased()), the first on \(q.firstPaymentText)."),
-            LoanClause(title: "5. Missed payments", body: "A payment the account cannot cover lowers the credit score. A player who cannot pay gets a grace period of four weeks, then the bank sells assets until the debt is paid."),
+            LoanClause(title: "1. The loan", body: "The bank lends you, \(borrower), \(cur.amount(q.amount)) for \(q.termMonths) months. You owe the full \(cur.amount(q.amount))."),
+            LoanClause(title: "2. The fee", body: "The bank keeps \(cur.amount(q.fee)) as its fee. That is \(pct(q.feeRate)) of the loan. You get \(cur.amount(q.disbursal))."),
+            LoanClause(title: "3. Interest", body: "You pay \(pct(q.yearlyRate)) a year today. This depends on your credit, which is \(Banking.creditWord(state.credit).lowercased()). It goes up or down when the country's main interest rate moves. Then your monthly payment changes, and the loan still ends on time."),
+            LoanClause(title: "4. Paying it back", body: "You pay \(cur.amount(q.monthlyPayment)) a month at today's rate. In all you pay \(cur.amount(q.totalRepaid)), and \(cur.amount(q.totalInterest)) of that is interest. You pay on the \(q.paymentDayText.lowercased()), starting on \(q.firstPaymentText)."),
+            LoanClause(title: "5. If you cannot pay", body: "If you miss a payment, your credit goes down. If you cannot pay, you get four more weeks. After that the bank sells things you own until the debt is paid."),
         ] + securityClause
     }
 

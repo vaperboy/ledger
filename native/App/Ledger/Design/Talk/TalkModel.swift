@@ -100,6 +100,10 @@ struct TalkModel: Equatable {
         }
         for m in tail where keep.contains(m.id) && m.kind != .theirs && m.kind != .payTrack { attachments.append(m) }
         if let e = echo { keep.insert(e.id) }
+        for m in messages where m.kind == .yours && m.delivery == .failed && !keep.contains(m.id) {
+            keep.insert(m.id)
+            attachments.append(m)
+        }
         let earlier: [MBChatMessage] = messages.filter { (m: MBChatMessage) -> Bool in !keep.contains(m.id) && m.kind != .payTrack }
         return TalkTurn(reply: reply, attachments: attachments, track: track, echo: echo, earlier: earlier)
     }
@@ -125,8 +129,8 @@ struct TalkModel: Equatable {
         activeTermID = termID
     }
 
-    mutating func say(_ text: String, id: String = UUID().uuidString) {
-        messages.append(MBChatMessage(id: id, kind: .yours, text: text, delivery: .sent))
+    mutating func say(_ text: String, id: String = UUID().uuidString, delivery: MBChatMessage.Delivery = .sent) {
+        messages.append(MBChatMessage(id: id, kind: .yours, text: text, delivery: delivery))
     }
 
     mutating func apply(_ step: MBTalkStep) {
@@ -189,6 +193,7 @@ struct TalkModel: Equatable {
             guard let i = messages.firstIndex(where: { (x: MBChatMessage) -> Bool in x.id == m.id }) else { continue }
             if messages[i].payTrack != m.payTrack { messages[i].payTrack = m.payTrack }
             if messages[i].offer != m.offer { messages[i].offer = m.offer }
+            if messages[i].delivery != m.delivery { messages[i].delivery = m.delivery }
         }
         if let marked = next.messages.last(where: { (m: MBChatMessage) -> Bool in m.kind == .yours && m.receipt != nil }) {
             let mine: Int? = messages.lastIndex { (m: MBChatMessage) -> Bool in m.kind == .yours }
@@ -208,7 +213,8 @@ struct TalkBranch {
     var answer: (MBChatOption) -> MBTalkStep? = { (_: MBChatOption) -> MBTalkStep? in nil }
     var select: (TalkModel, String, String) -> MBTalkStep? = { (_: TalkModel, _: String, _: String) -> MBTalkStep? in nil }
     var send: (TalkModel) -> MBTalkStep? = { (_: TalkModel) -> MBTalkStep? in nil }
-    var sendText: ((String) -> Void)? = nil
+    var sendText: ((String, String) -> Void)? = nil
+    var retry: ((String) -> Void)? = nil
     var trackMoved: (String, Double) -> Void = { (_: String, _: Double) -> Void in }
     var walkAway: (() -> Void)? = nil
     var onBack: (() -> Void)? = nil

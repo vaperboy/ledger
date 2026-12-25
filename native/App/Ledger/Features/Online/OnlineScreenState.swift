@@ -22,6 +22,8 @@ struct OnlineScreenBody<Value: Equatable, Content: View>: View {
         return false
     }
 
+    static func failureWords(_ text: String, hasStale: Bool) -> String { hasStale ? OnlineWords.listMayBeOld : text }
+
     var body: some View {
         Group {
             switch phase {
@@ -44,8 +46,11 @@ struct OnlineScreenBody<Value: Equatable, Content: View>: View {
                     VStack(alignment: .leading, spacing: MB.Space.s) {
                         MBStaleStamp(updated: updated)
                         MBStatusPill(text: "Could not refresh", state: .tight)
-                        Text(text)
+                        Text(Self.failureWords(text, hasStale: true))
                             .mbText(.caption, color: MB.inkFaint)
+                        Button("Try again", action: retry)
+                            .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                            .accessibilityIdentifier("online-retry")
                         content(stale)
                     }
                 } else {
