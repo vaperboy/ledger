@@ -190,7 +190,7 @@ final class MotionFilmTests: XCTestCase {
     func testC4_Auctions() {
         start("c4-auctions")
         openPhoneApp("Marketplace")
-        tap("phone-tab-auctions", settle: 2.5)
+        tap("phone-tab-Auctions", settle: 2.5)
         dump("auctions")
         tap(app.buttons["Mine"].firstMatch, "Mine")
         tap(app.buttons["Live"].firstMatch, "Live")
