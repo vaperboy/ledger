@@ -128,6 +128,10 @@ extension StorePlan {
     }
 
     var art: String { "offer." + rawValue }
+
+    var worn: SeasonReward? {
+        self == .plus ? SupporterClub.current()?.item.item : nil
+    }
 }
 
 struct PlanOptions: View {

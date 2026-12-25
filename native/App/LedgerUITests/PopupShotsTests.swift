@@ -142,7 +142,7 @@ final class PopupShotsTests: FeatureTourCase {
         step("popup store-confirm-deal") {
             self.clearPopups()
             guard self.goTab("Store"), self.tapWhere(wait: 6, search: true, { $0.type == .button && ($0.id.hasPrefix("store-deal-") || $0.id.hasPrefix("store-season-") || $0.id.hasPrefix("store-set-")) }) else { return .fail("no deal to buy: \(self.signature().text)") }
-            guard self.find(wait: 8, { $0.id == "confirm-go" || $0.id == "store-celebrate-done" || $0.id == "popup-card" }) != nil else { return .fail("buying a deal showed no confirm card and no celebration: \(self.signature().text)") }
+            guard self.find(wait: 8, { $0.id == "confirm-go" || $0.id == "store-celebrate-done" || $0.id == "popup-card" || $0.id == "store-offer-buy" }) != nil else { return .fail("buying a deal showed no confirm card and no celebration: \(self.signature().text)") }
             self.pause(1.2)
             return self.health("store-confirm-deal", title: false)
         }

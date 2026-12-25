@@ -39,6 +39,7 @@ struct StoreApp: View {
     @State private var feedback: FeedbackModel?
     @State private var edge = MBScrollEdge()
     @State private var jump: StoreRow?
+    @State private var offer: StorePageOffer?
 
     private var summaryKey: Int {
         var h = Hasher()
@@ -71,6 +72,13 @@ struct StoreApp: View {
             }
             .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .page, bleed: true) {
                 LootBoxInfoSheet(kind: infoKind, others: infoOthers)
+            }
+            .fullScreenCover(item: $offer) { (o: StorePageOffer) in
+                StoreOfferPage(offer: o, close: { offer = nil }, buy: { (good: GoldGood) in
+                    offer = nil
+                    StorePurchase.afterPopup { ask(good) }
+                })
+                .presentationBackground(MBStoreTone.navy)
             }
             .boxStage($stageRequest)
             .cosmeticTryOn($tryOn, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, onBox: { (kind: BoxKind) in store.push(.box(kind)) })
@@ -178,6 +186,7 @@ struct StoreApp: View {
                     moneyShelf.id(StoreRow.money)
                     StorePassShelf(offer: summary.offer, openPass: { store.openGoals(tab: .pass) }).id(StoreRow.pass)
                     planShelves.id(StoreRow.plans)
+                    endShelf
                 }
                 .frame(maxWidth: 560)
                 .containerRelativeFrame(.horizontal)
@@ -213,7 +222,7 @@ struct StoreApp: View {
 
     private func matchingShelf(_ sets: [ItemBundle]) -> some View {
         let matching: [ItemBundle] = sets.filter { $0.isMatching }
-        return StoreBundleShelf(title: "Matching sets", starter: nil, sets: matching, bundles: [], ask: ask)
+        return StoreBundleShelf(title: "Matching sets", starter: nil, sets: matching, bundles: [], ask: ask, open: { (o: StorePageOffer) in offer = o })
             .storeScene(top: MBStoreTone.matchTop, ray: MBStoreTone.matchRay, empty: matching.isEmpty)
     }
 
@@ -229,7 +238,7 @@ struct StoreApp: View {
 
     private func outfitShelves(_ sets: [ItemBundle]) -> some View {
         VStack(spacing: MB.Space.l) {
-            StoreBundleShelf(title: "Complete sets", starter: nil, sets: sets.filter { !$0.isMatching && $0.kind != .backdrop }, bundles: [], ask: ask)
+            StoreBundleShelf(title: "Complete sets", starter: nil, sets: sets.filter { !$0.isMatching && $0.kind != .backdrop }, bundles: [], ask: ask, open: { (o: StorePageOffer) in offer = o })
             StorePicksShelf(picks: session.limited, daysLeft: session.limitedDaysLeft, ask: ask).id(StoreRow.featured)
         }
         .storeScene(top: MBStoreTone.outfitTop, ray: MBStoreTone.outfitRay, empty: session.limited.isEmpty && !sets.contains { !$0.isMatching && $0.kind != .backdrop })
@@ -239,14 +248,14 @@ struct StoreApp: View {
         VStack(spacing: MB.Space.l) {
             StoreLookShelf(part: .backdrops, tryOn: preview)
                 .padding(.horizontal, -MB.Space.page)
-            StoreBundleShelf(title: "Backdrop sets", starter: nil, sets: sets.filter { $0.kind == .backdrop }, bundles: [], ask: ask)
+            StoreBundleShelf(title: "Backdrop sets", starter: nil, sets: sets.filter { $0.kind == .backdrop }, bundles: [], ask: ask, open: { (o: StorePageOffer) in offer = o })
         }
         .storeScene(top: MBStoreTone.backdropTop, ray: MBStoreTone.backdropRay)
     }
 
     private var boxShelves: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            StoreBundleShelf(starter: summary.paidBoxesAllowed ? session.starter : nil, sets: [], bundles: summary.bundles, ask: ask)
+            StoreBundleShelf(starter: summary.paidBoxesAllowed ? session.starter : nil, sets: [], bundles: summary.bundles, ask: ask, open: { (o: StorePageOffer) in offer = o })
                 .id(StoreRow.bundles)
             StoreBoxesShelf(title: "Boxes", kinds: summary.boxes,
                             note: summary.paidBoxesAllowed ? "" : "Where you are, boxes are sold with X-ray: you see the item inside first and buy that item.",
@@ -262,11 +271,16 @@ struct StoreApp: View {
     }
 
     private var planShelves: some View {
+        ProPlansView()
+            .storeScene(top: MBStoreTone.planTop, ray: MBStoreTone.planRay)
+    }
+
+    private var endShelf: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            ProPlansView()
+            StoreBeyondShelf()
             footer
         }
-        .storeScene(top: MBStoreTone.planTop, ray: MBStoreTone.planRay)
+        .storeScene(top: MBStoreTone.collectionTop, ray: MBStoreTone.collectionRay)
     }
 
     @ViewBuilder private var celebrationLayer: some View {
