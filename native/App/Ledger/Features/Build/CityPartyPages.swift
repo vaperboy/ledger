@@ -105,7 +105,7 @@ struct CityPartyCard: View {
             do {
                 try await online.service.cityPartyVisit(placeID: opening.placeID)
                 await CityNeighbours.shared.loadParties(town, service: online.service)
-                MBHaptics.play(.success)
+                MBHaptics.play(.outcomeGood)
                 store.push(.cityPlace(countryCode: town.countryCode, cityID: town.cityID, placeID: opening.placeID))
             } catch {
                 problem = CityNeighbourWords.refusal(error)
@@ -123,7 +123,7 @@ struct CityPartyCard: View {
                 _ = try await OnlineBackend.shared.runOnce(key: RequestKey.make(), op: "party_gift", args: ["place": .string(opening.placeID), "gift": .string(gift)], device: DeviceIdentity.current)
                 await online.bookSettlements(store: store)
                 await CityNeighbours.shared.loadParties(town, service: online.service)
-                MBHaptics.play(.success)
+                MBHaptics.play(.outcomeGood)
                 store.show("Gift sent to \(opening.company)")
                 close()
             } catch {

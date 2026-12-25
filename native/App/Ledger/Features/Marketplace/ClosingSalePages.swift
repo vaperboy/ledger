@@ -116,7 +116,7 @@ struct ClosingSaleScreen: View {
                 store.act { (e: inout GameEngine) in apply(&e, serverID) }
                 try? await online.service.cityBargainName(listingID: serverID, company: company)
                 problem = nil
-                MBHaptics.play(.success)
+                MBHaptics.play(.outcomeGood)
                 store.show("Listed in Bargains for \(ClosingSaleRules.days) days")
             } catch {
                 problem = CityNeighbourWords.refusal(error)
@@ -273,7 +273,7 @@ struct MarketBargainsPage: View {
                 _ = try await online.service.cityBargainBuy(listingID: item.id, quantity: item.quantity, requestID: requestID)
                 await online.bookSettlements(store: store)
                 problem = nil
-                MBHaptics.play(.success)
+                MBHaptics.play(.outcomeGood)
                 store.show("Bought")
                 await load()
             } catch {
