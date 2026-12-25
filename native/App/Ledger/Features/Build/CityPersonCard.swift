@@ -136,7 +136,7 @@ struct CityPersonCard: View {
         .accessibilityIdentifier("person-close")
     }
 
-    private func line(icon: MBGlyph, tint: Color, title: String, note: String) -> some View {
+    private func line(icon: MBIcon, tint: Color, title: String, note: String) -> some View {
         VStack(spacing: 0) {
             Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
             HStack(spacing: MB.Space.l) {

@@ -1028,6 +1028,7 @@ final class GameStore {
 
     var pendingLoanApply: Double?
     var mapFocus: String?
+    var mapShown = true
 
     func openMarket(companyID: Int? = nil) {
         openApp(.market, request: .market(companyID: companyID ?? 0))

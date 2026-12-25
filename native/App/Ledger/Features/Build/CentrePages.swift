@@ -186,7 +186,7 @@ struct CentrePage: View {
             if let why = await work() {
                 store.show(why, tone: "warn")
             } else {
-                MBHaptics.play(.success)
+                MBHaptics.play(.outcomeGood)
                 await load()
             }
         }
@@ -280,7 +280,7 @@ struct CentreRentPage: View {
             if let why = await store.rentCentreUnit(place: placeID, unit: unit, companyID: company.id, atMost: rent, online: online) {
                 store.show(why, tone: "warn")
             } else {
-                MBHaptics.play(.success)
+                MBHaptics.play(.outcomeGood)
                 store.show("\(company.name) moved in.", tone: "good")
                 dismiss()
             }
@@ -346,7 +346,7 @@ struct CentreSetupPage: View {
                 _ = try await OnlineBackend.shared.centreOpen(place: placeID, name: name.trimmingCharacters(in: .whitespaces), units: units,
                                                               unitRent: quote.unitRent, anchorRent: quote.anchorRent)
                 SharedBuildCache.held = [:]
-                MBHaptics.play(.success)
+                MBHaptics.play(.outcomeGood)
                 dismiss()
             } catch {
                 store.show(SharedBuildWords.refusal(error), tone: "warn")
