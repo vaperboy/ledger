@@ -38,6 +38,8 @@ create function pg_temp.age_lease(lid uuid, periods int) returns void language s
   update public.player_market_leases set started_at = started_at - make_interval(days => periods * private.pm_num('lease.period_days')::int) where id = lid;
 $$;
 
+create or replace function private.rent_by_clock(uid uuid) returns boolean language sql stable set search_path = '' as $$ select true $$;
+
 do $$
 declare sid uuid := pg_temp.id('seller'); bid uuid := pg_temp.id('buyer'); lid uuid; lease jsonb; cid uuid; i int; total numeric; booked jsonb; first_run int; second_run int;
 begin

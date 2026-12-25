@@ -228,6 +228,7 @@
     "together_phone_reads.sql",
     "cheat_city_*.sql",
     "goods_deal_fee_abroad.sql",
+    "rent_game_month.sql",
     "rebuild_game_weeks.sql"
    ],
    "engine": [

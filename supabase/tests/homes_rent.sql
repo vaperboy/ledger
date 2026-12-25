@@ -37,6 +37,8 @@ create function pg_temp.fund(u uuid, amount numeric) returns void language sql a
   select private.money_post(private.money_wallet(u), amount - private.money_balance(u), 'test_fund', gen_random_uuid()::text);
 $$;
 
+create or replace function private.rent_by_clock(uid uuid) returns boolean language sql stable set search_path = '' as $$ select true $$;
+
 do $$
 declare
   ann uuid := pg_temp.mk('Ann Landlord'); ben uuid := pg_temp.mk('Ben Tenant'); cat uuid := pg_temp.mk('Cat Third');
