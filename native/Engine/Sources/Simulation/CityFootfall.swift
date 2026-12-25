@@ -122,7 +122,7 @@ extension GameState {
             let company = self.companies[index]
             let foot = !Competition.isFootTraffic(premisesKind(company)) ? 1 : cityParkLift(key, placeID: placeID, map: held.map,
                                      on: CityFootfall.factor(inputs, trade: company.type, price: Pricing.priceIndex(company, world), people: held.town.people, passing: held.town.passing)) * cityLandmarkLift(key)
-            let area = CityAreaView(read: held.read, map: held.map, built: areaBuilt(), rise: areaRiseLevels(key), week: week).footfallPercent(placeID, trade: company.type) * 0 + 100
+            let area = CityAreaView(read: held.read, map: held.map, built: areaBuilt(), rise: areaRiseLevels(key), week: week).footfallPercent(placeID, trade: company.type)
             let inCentre = premisesRecord(ofBusiness: company.id)?.detail[BuildingDetail.centre] != nil
             let pull = inCentre && !company.value(CompanyKey.cityCentre).isNull ? company.value(CompanyKey.cityCentre).double / 1000 : 1
             let total = min(CityFootfall.highest, max(CityFootfall.lowest, foot * pull * Double(area) / 100))
