@@ -22,7 +22,7 @@ struct CityAreaRow: View {
                     if !detail.isEmpty { Text(detail).mbFace(12, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: MB.Space.s)
-                if !value.isEmpty { Text(value).mbFace(15, 800, MB.ink, .figure).lineLimit(1).fixedSize() }
+                if !value.isEmpty { Text(value).mbFace(15, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.7).mbFixedUnlessLarge() }
             }
             .frame(minHeight: MB.Space.touch)
         }

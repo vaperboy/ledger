@@ -93,7 +93,7 @@ struct BuildingStylePage: View {
         } label: {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(item.name).mbFace(12, 700, MB.ink).lineLimit(2).minimumScaleFactor(0.8)
-                Text(gold.map { "\($0) gold" } ?? "From boxes").mbFace(11, 600, MB.inkSoft).lineLimit(1)
+                Text(gold.map { "\($0) gold" } ?? "From boxes").mbFace(11, 600, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
             }
             .padding(MB.Space.s)
             .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)

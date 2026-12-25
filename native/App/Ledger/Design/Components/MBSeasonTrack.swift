@@ -33,6 +33,7 @@ struct MBSeasonTrack: View {
         }
         .scrollPosition(id: $position, anchor: .center)
         .scrollIndicators(.hidden)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .onAppear { position = min(summary.tierCount, max(1, focus ?? summary.tier)) }
         .onChange(of: focus) { _, target in
             guard let target else { return }

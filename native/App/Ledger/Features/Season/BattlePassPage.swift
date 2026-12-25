@@ -205,7 +205,7 @@ struct BattlePassPage: View {
                 if b.ready > 0 {
                     Button("Claim (\(b.ready))") { claimBonus() }
                         .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                        .fixedSize()
+                        .mbFixedUnlessLarge()
                         .accessibilityIdentifier("season-bonus-claim")
                         .transition(.opacity.combined(with: .scale(scale: 0.9)))
                 }

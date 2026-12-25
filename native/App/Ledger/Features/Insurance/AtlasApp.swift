@@ -63,7 +63,7 @@ struct AtlasApp: View {
                 Text("Claims")
                     .mbText(.name, color: MB.brass)
                     .lineLimit(1)
-                    .fixedSize()
+                    .mbFixedUnlessLarge()
                     .frame(minHeight: MB.Space.touch)
                     .contentShape(Rectangle())
             }

@@ -215,8 +215,8 @@ struct MBFounderCard: View {
 
     private var liveStrip: some View {
         HStack(spacing: MB.Space.s) {
-            if let worth = summary.netWorth, let currency { MBMoney(amount: worth, currency: currency, role: .cardFigure).fixedSize() }
-            if let level = summary.level { Text("Level \(level)").mbText(.caption, color: MB.brass).fixedSize() }
+            if let worth = summary.netWorth, let currency { MBMoney(amount: worth, currency: currency, role: .cardFigure).mbFixedUnlessLarge() }
+            if let level = summary.level { Text("Level \(level)").mbText(.caption, color: MB.brass).mbFixedUnlessLarge() }
             Spacer(minLength: 0)
             ViewThatFits(in: .horizontal) {
                 shelf(6)

@@ -35,7 +35,7 @@ struct ManagerCandidateCard: View {
             .accessibilityIdentifier("manager-candidate-\(person.id)")
             Button("Hire") { openHire?(request) }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                .fixedSize()
+                .mbFixedUnlessLarge()
                 .accessibilityIdentifier("hire-talk-terms")
         }
         .mbCard(lift: .flat)

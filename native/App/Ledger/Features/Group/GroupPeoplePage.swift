@@ -142,7 +142,7 @@ private struct CrewRow: View {
                 if crew.empty > 0 {
                     Button("Hire") { MBHaptics.play(.tick); store.openHire(companyID: crew.id) }
                         .buttonStyle(MBPrimaryButtonStyle(size: .small))
-                        .fixedSize()
+                        .mbFixedUnlessLarge()
                         .accessibilityIdentifier("group-crew-hire-\(crew.id)")
                 }
             }

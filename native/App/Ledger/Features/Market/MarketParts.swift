@@ -141,9 +141,9 @@ struct MarketValueRow<Figure: View>: View {
             Text(label).mbText(.caption, color: MB.inkSoft)
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    figure().fixedSize()
+                    figure().mbFixedUnlessLarge()
                     Spacer(minLength: MB.Space.s)
-                    changeText.fixedSize()
+                    changeText.mbFixedUnlessLarge()
                 }
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     figure().lineLimit(1).minimumScaleFactor(0.5)

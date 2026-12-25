@@ -497,7 +497,7 @@ struct FranchisingBody: View {
                     Spacer(minLength: MB.Space.s)
                     NavigationLink { talk(first.id) } label: { Text("Meet") }
                         .buttonStyle(MBPrimaryButtonStyle(size: .compact))
-                        .fixedSize()
+                        .mbFixedUnlessLarge()
                         .accessibilityIdentifier("franchise-meet")
                 }
                 .mbCard()

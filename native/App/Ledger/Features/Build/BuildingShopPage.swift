@@ -89,7 +89,7 @@ struct BuildingShopPage: View {
                 Spacer(minLength: MB.Space.s)
                 Button("See") { change = .join }
                     .buttonStyle(BuildButtonStyle(kind: .outline))
-                    .fixedSize()
+                    .mbFixedUnlessLarge()
                     .accessibilityIdentifier("shop-see-join")
             }
         }

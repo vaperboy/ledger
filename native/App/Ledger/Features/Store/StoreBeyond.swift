@@ -85,7 +85,7 @@ struct StoreBeyondShelf: View {
                     .clipped()
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(c.brand).storeText(.button)
-                    Text(c.car).storeText(.note, MBStoreTone.soft).lineLimit(1)
+                    Text(c.car).storeText(.note, MBStoreTone.soft).lineLimit(1).minimumScaleFactor(0.7)
                     Text(price).storeText(.name, MBStoreTone.gold)
                 }
                 .padding(MB.Space.s)

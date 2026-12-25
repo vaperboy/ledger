@@ -88,7 +88,7 @@ struct BoxPrizeBar: View {
         HStack(spacing: MB.Space.s) {
             Text(line.text).mbText(.caption, color: MB.gain).multilineTextAlignment(.center).lineLimit(2)
             if let place = line.place, let opener {
-                Button { MBHaptics.play(.tick); opener(place) } label: { Text("Show me").mbText(.caption, color: MB.inkSoft).fontWeight(.semibold).frame(minHeight: 30).contentShape(Rectangle()) }
+                Button { MBHaptics.play(.tick); opener(place) } label: { Text("Show me").mbText(.caption, color: MB.inkSoft).fontWeight(.semibold).frame(minHeight: 30).padding(.vertical, MB.Space.s).contentShape(Rectangle()).padding(.vertical, -MB.Space.s) }
                     .buttonStyle(MBPressStyle())
                     .accessibilityIdentifier("reward-show-me")
             }

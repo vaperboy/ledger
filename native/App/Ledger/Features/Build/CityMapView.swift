@@ -260,7 +260,7 @@ struct CityMapTitleButton: View {
                     Text(title.city).mbFace(28, 800, CityMapGlass.ink, .title).lineLimit(1).minimumScaleFactor(0.55)
                     MBIconView(.chevronUpChevronDown, size: MB.Icon.s, color: CityMapGlass.ink)
                 }
-                if !title.day.isEmpty { Text(title.day).mbFace(13, 600, CityMapGlass.ink).lineLimit(1) }
+                if !title.day.isEmpty { Text(title.day).mbFace(13, 600, CityMapGlass.ink).lineLimit(1).minimumScaleFactor(0.7) }
             }
             .frame(minHeight: MB.Space.touch, alignment: .leading)
             .contentShape(Rectangle())
@@ -314,7 +314,7 @@ struct CityGlassChip: View {
         } label: {
             HStack(spacing: MB.Space.xs) {
                 if let icon { MBIconView(icon, size: MB.Icon.s, color: selected ? CityMapGlass.dark : CityMapGlass.ink) }
-                Text(title).mbFace(13, 700, selected ? CityMapGlass.dark : CityMapGlass.ink).lineLimit(1)
+                Text(title).mbFace(13, 700, selected ? CityMapGlass.dark : CityMapGlass.ink).lineLimit(1).minimumScaleFactor(0.7)
             }
             .padding(.horizontal, MB.Space.m)
             .frame(minHeight: MB.Space.touch)
@@ -446,13 +446,13 @@ struct CityPlaceList: View {
             else if p.place.floorM2 == 0 { CityPlotThumb(id: p.place.id, narrow: p.place.area == .oldTown).frame(width: 64, height: 64) }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    Text(p.place.address).mbFace(14, 700).lineLimit(1)
+                    Text(p.place.address).mbFace(14, 700).lineLimit(1).minimumScaleFactor(0.7)
                     Spacer(minLength: MB.Space.xs)
-                    Text(CityMapText.figure(p, currency: summary.currency)).mbFace(14, 800, MB.ink, .figure).lineLimit(1).fixedSize()
+                    Text(CityMapText.figure(p, currency: summary.currency)).mbFace(14, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.7).mbFixedUnlessLarge()
                 }
                 Text("\(p.place.area.name()), \(CityMapText.kind(p.place.kind).lowercased()), \(CityMapText.size(p))").mbFace(12, 500, MB.inkSoft).lineLimit(2)
-                Text(CityMapText.state(p)).mbFace(12, 700, p.status == .mine ? MB.gain : MB.inkSoft).lineLimit(1)
-                if let fit { Text(fit).mbFace(12, 700, MB.gain).lineLimit(1) }
+                Text(CityMapText.state(p)).mbFace(12, 700, p.status == .mine ? MB.gain : MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
+                if let fit { Text(fit).mbFace(12, 700, MB.gain).lineLimit(1).minimumScaleFactor(0.7) }
             }
             }
             .padding(MB.Space.m)

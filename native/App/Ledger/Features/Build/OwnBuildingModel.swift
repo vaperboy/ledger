@@ -134,7 +134,7 @@ struct OwnBuildingChoice: View {
                     Text(detail).mbFace(12, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if !value.isEmpty { Text(value).mbFace(14, 800, MB.ink, .figure).lineLimit(1) }
+                if !value.isEmpty { Text(value).mbFace(14, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.7) }
             }
             .padding(MB.Space.m)
             .mbCard()

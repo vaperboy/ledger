@@ -96,7 +96,7 @@ struct CityJobsNearbyPage: View {
             open = open == job.id ? nil : job.id
         } label: {
             HStack(spacing: MB.Space.m) {
-                Text("\(number)").mbText(.smallFigure, color: MB.brass).frame(width: 26, height: 26).background(Circle().fill(MB.well))
+                Text("\(number)").mbText(.smallFigure, color: MB.brass).frame(width: 26, height: 26).background(Circle().fill(MB.well)).dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(job.address).mbText(.name, color: MB.ink).lineLimit(2)
                     let place: String = job.government ? "Town hall, first offer wins" : yours ? "Your street" : area
@@ -155,6 +155,7 @@ struct CityJobSketch: View {
                     }
                     Text("\(index + 1)").mbText(.smallFigure, color: MB.ground)
                         .frame(width: 24, height: 24)
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                         .background(Circle().fill(MB.brass))
                         .position(shown[index])
                 }
