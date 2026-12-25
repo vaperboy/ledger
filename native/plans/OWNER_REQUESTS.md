@@ -1676,3 +1676,8 @@ Branch claude/w-o-map (engine suites CityInsightTests and AreaLifeTests pass; ap
 - 90 No second amount that contradicts "You pay now".
 - 91 The monthly figure reads "You pay each month".
 - 92 Monthly wages follow Core team or Full team.
+
+## 25 Dec: build pages second round and homes and plots from players (branch claude/w-m-build, app not compiled, in no build)
+- D116: plot pages are cream by day and dark by night. Pay now says who builds, offers two friends, and warns when the daily payments empty the account. Land tax is on the contract for plots bought from the city.
+- D118 sheet map-property-homes-market built; what differs is in docs/built/build.md.
+

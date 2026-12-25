@@ -1,5 +1,6 @@
 import SwiftUI
 import GameCore
+import Countries
 import Simulation
 
 enum SaleStage: Equatable {
@@ -293,11 +294,17 @@ struct SaleListingPage: View {
 
     @ViewBuilder private func main(_ sale: HomeSaleState) -> some View {
         let stage: SaleStage = SaleStage.of(sale)
-        picture(tag: withdrawn ? "Off the market" : { if case .sold = stage { return "Sold" }; return sale.selling ? "Yours" : nil }())
+        picture(tag: tag(sale, stage))
         title(stage.headline(asking: sale.asking, money: money), sentence(sale, stage))
         if !subject.facts.isEmpty, !sale.selling { facts(sale) }
         actions(sale, stage)
         if sale.selling { sellerRows(sale) } else { buyerRows(sale) }
+    }
+
+    private func tag(_ sale: HomeSaleState, _ stage: SaleStage) -> String? {
+        if withdrawn { return "Off the market" }
+        if case .sold = stage { return "Sold" }
+        return sale.selling ? "Yours" : nil
     }
 
     private func facts(_ sale: HomeSaleState) -> some View {

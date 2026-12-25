@@ -61,3 +61,20 @@ Merged claude/w-m-places (it owns the plot's first page and `.mbDayNightLook()`)
 
 ## For the join
 - Likely compile errors: BuildHereScreen.swift, CityFreeCard.swift, PlotScreen.swift, FundingPlaceSection.swift (FundingStartScreen), WhoBuildsScreen.swift, ContractPurchase.swift.
+
+## Second stage: map-property-homes-market
+App not compiled, no screenshots, no UI tour. `SaleStageTests` (app, not run) covers which state a sale is in.
+| Mockup | State | Where / differs |
+|---|---|---|
+| 1, 2, 7a, 7b, 7i browse | built | MarketHomesSection. Ready built keeps its list and city chips. Tabs are chips. Buildings from players use one plain picture; plots from players have no picture. State land rows have no picture |
+| 3 country | not rebuilt | the existing country sheet |
+| 4, 4b to 4e, 4k, 4l, 7c, 7g, 7m, 7q | built | SaleListingPage, one page for homes, plots and buildings. No "usual price" line on the page (it is under the seller row), no seller level, no "7 real days" |
+| 4f contract | not rebuilt | SalePaperPage as before |
+| 4g rooms | built as a list | HomeListingRooms, not the two-column grid |
+| 4h price and seller | built | market strip, how it is sold, report or block |
+| 4i, 4j, 4n, 4o, 7d, 7e, 7h, 7n, 7p | built | same page. Your own home's page in the house now has a "Your sale" row that opens it |
+| 5, 5b, 7f rent and lease | built | HomeRentalPage, signature on the lease paper |
+| 6, 6b, 6c, 6d plots and buildings | built | SaleListingPage. No district, area or month change (the server sends none) |
+
+Likely compile errors: HomeSalePage.swift, HomeVisits.swift, HouseScreen.swift, PlaceSalePages.swift.
+
