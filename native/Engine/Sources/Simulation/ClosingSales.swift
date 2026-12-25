@@ -19,6 +19,7 @@ public struct ClosingSaleMachine: Equatable, Identifiable, Sendable {
     public var ref: AssetRef
     public var model: String
     public var name: String
+    public var companyID: Int
     public var companyName: String
     public var ageYears: Int
     public var reference: Double
@@ -109,7 +110,7 @@ public extension GameEngine {
                   let key = state.marketMachineKey(record.ref) else { return nil }
             let age = state.marketAgeYears(record.ref)
             guard let band = marketReference(machineModel: key.rawValue, ageYears: age, countryCode: state.homeCountryCode) else { return nil }
-            return ClosingSaleMachine(ref: record.ref, model: key.rawValue, name: catalog.modelName(key.rawValue), companyName: state.company(company)?.name ?? "",
+            return ClosingSaleMachine(ref: record.ref, model: key.rawValue, name: catalog.modelName(key.rawValue), companyID: company, companyName: state.company(company)?.name ?? "",
                                       ageYears: age, reference: band.referencePrice)
         }.sorted { ($0.name, $0.ref.id) < ($1.name, $1.ref.id) }
     }
@@ -136,4 +137,10 @@ public extension GameEngine {
     mutating func receiveMarketMachine(tradeID: String, model: String, kind: String, serverID: Int, ageYears: Int, price: Double) {
         update { s, _, _ in s.receiveMarketMachine(tradeID: tradeID, model: model, kind: kind, serverID: serverID, ageYears: ageYears, price: price) }
     }
+}
+
+public extension GameEngine {
+    func marketModelName(_ model: String) -> String { MarketCatalog(state: state, data: data).modelName(model) }
+
+    func marketGoodName(_ good: String) -> String { MarketCatalog(state: state, data: data).production.good(GoodID(rawValue: good))?.name ?? good }
 }

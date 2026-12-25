@@ -69,6 +69,7 @@ struct CityPlacePanel: View {
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("city-see")
             }
+            if choose == nil, let read = summary.read { CityNeighbourActions(town: CityKey(countryCode: read.countryCode, cityID: read.cityID), place: place) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("city-place")
@@ -128,6 +129,7 @@ struct CityPlaceScreen: View {
                         facts(place, currency: held.currency)
                         CityReasonList(reasons: store.cityWhy(read, placeID: placeID))
                         actions(place, held: held)
+                        CityNeighbourActions(town: key, place: place)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, MB.Space.page)

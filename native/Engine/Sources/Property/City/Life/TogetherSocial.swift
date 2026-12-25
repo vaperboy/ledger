@@ -47,6 +47,7 @@ public struct CityOpeningNear: Codable, Equatable, Sendable, Identifiable {
     public var openedAt: Double
     public var visited: Bool
     public var gift: String?
+    public var endsAt: Double? = nil
 
     public var id: String { placeID }
 }
@@ -68,6 +69,12 @@ public struct CityRivalry: Codable, Equatable, Sendable, Identifiable {
     public var endsAt: Double?
     public var won: Bool?
     public var stickerUntil: Double?
+    public var askedAt: Double? = nil
+    public var myDays: [Int]? = nil
+    public var theirDays: [Int]? = nil
+    public var myCompany: String? = nil
+    public var theirCompany: String? = nil
+    public var myPrice: Int? = nil
 
     public func hasSticker(now: Double) -> Bool { stickerUntil.map { now < $0 } == true }
 

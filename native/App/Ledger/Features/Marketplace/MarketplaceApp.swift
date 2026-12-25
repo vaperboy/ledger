@@ -36,7 +36,7 @@ enum MarketplaceRoute: Hashable {
 }
 
 enum MarketSection: String, CaseIterable, Hashable {
-    case browse = "Browse", auctions = "Auctions", deals = "Deals", sell = "Sell", mine = "My listings"
+    case browse = "Browse", auctions = "Auctions", bargains = "Bargains", deals = "Deals", sell = "Sell", mine = "My listings"
 
     var mode: MarketMode? {
         switch self {
@@ -44,17 +44,19 @@ enum MarketSection: String, CaseIterable, Hashable {
         case .deals: return .deals
         case .sell: return .sell
         case .mine: return .mine
+        case .bargains: return .bargains
         case .auctions: return nil
         }
     }
 }
 
 enum MarketMode: String, CaseIterable, Hashable {
-    case browse = "Browse", deals = "Deals", sell = "Sell", mine = "My listings"
+    case browse = "Browse", bargains = "Bargains", deals = "Deals", sell = "Sell", mine = "My listings"
 
     var section: MarketSection {
         switch self {
         case .browse: return .browse
+        case .bargains: return .bargains
         case .deals: return .deals
         case .sell: return .sell
         case .mine: return .mine
@@ -341,6 +343,8 @@ struct MarketplaceApp: View {
             LevelGuard(feature: .auctions) {
                 AuctionsApp(open: { (id: String) in opened = .auction(id) }, list: { (item: ArtifactItem) in opened = .auctionListing(item) })
             }
+        case .bargains:
+            MarketBargainsPage(openAuctions: { selection.open(.auctions) })
         case .deals:
             MarketDealsView(model: players, open: { (d: MarketDeal, toSign: Bool) in open(.deal(id: d.id, name: d.otherName, toSign: toSign)) })
         case .sell:

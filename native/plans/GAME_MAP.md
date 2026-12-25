@@ -191,3 +191,10 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 10. `OWNER_REQUESTS.md` exists only on the local `engine/player-company`, not on origin; this branch carries a copy.
 11. `FeatureUnlocks.startingFeatures` opens Invest, Exchange and Ventures at level 1, matching F12.
 12. Suppliers: the Suppliers page is in the app with one supplier per good, chosen from a list (seller, price per pack, share of the weekly need covered, Choose; full sellers greyed). No talk, no Sell goods button, no separate supplier price; selling is automatic. The Marketplace Goods tab is gone. Contracts renew on the same terms when their term runs, with an Inbox note; goods are paid when ordered. A contract buy is held inside the market price band. Below level 6 a business still tops up on the open market by itself; from level 6 goods arrive only through a supplier contract or a one-off order. Level 6 opens two features (Insurance and Suppliers). Not built yet: real-player sellers (stage 4), the farm and factory product-list price, computer players picking suppliers for their own businesses.
+
+## Together, the small things (one home each)
+- Map panel: "While you were away" and a neighbour's opening party (CityNeighbourPanel).
+- A place on the map: Change use, Ask for a contest, Opening party, Sealed bids (CityNeighbourActions).
+- City records page: Contests, Rare places.
+- Marketplace, Bargains tab: closed companies' machines and stock; "Sell what your closed business left". Close for good has the choice to keep the machines.
+- Inbox: a City message about a contest opens the contest.

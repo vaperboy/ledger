@@ -177,7 +177,7 @@ struct CityBuildPage: View {
         let city: PropertyCityView = summary.city(cityID)
         VStack(spacing: MB.Space.xs) {
             BuildTopControls(cityName: city.name, showsList: !summary.isEmpty, pickCity: pickCity, showList: showList)
-            CityMapView(key: store.cityKey(city.id), panelHeader: AnyView(panel), focus: cityFocus)
+            CityMapView(key: store.cityKey(city.id), panelHeader: AnyView(CityNeighbourPanel(town: store.cityKey(city.id), regular: AnyView(panel))), focus: cityFocus)
         }
     }
 

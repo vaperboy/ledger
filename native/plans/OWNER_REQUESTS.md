@@ -773,3 +773,11 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 ## 24 Dec: the map is finished only when all of it is there
 - Owner: "I don't wanna see half ass everything done properly and checked with the mockups and correctly connected to engines." No early cut. Not in a build yet: the city map (layers, price tags, place pages, records page, town rules on building) is on branch ui-mapdraw and has not been compiled on a Mac.
 
+
+## 25 Dec: together, the small things (branch b-together2, not compiled, in no build)
+- While you were away: a card on the Map with what happened near your places, closest first.
+- Opening party: visit free or send a gift; the gift money is taken by the server.
+- Friendly contest: ask from the other shop's place; the server counts each day's guests; invitation, score and result pages; pushes. The sticker is shown only to the winner (the map does not draw it yet).
+- Closing a business: you can keep its machines and list them and its stock at 50 to 70% of usual for 3 days; Marketplace has a Bargains tab. A closed company's premises appear there when they are up for auction.
+- Rare places: sealed bids page (cinema, main-square corner, lighthouse).
+- Change use: an empty building you own becomes another kind after a permit and works; the server takes the money.
