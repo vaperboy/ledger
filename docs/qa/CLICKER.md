@@ -5,64 +5,84 @@ Real taps through a temporary driver test; nothing in the game was changed.
 
 Builds that do not compile: eaedb692a (`SupplyDealScreens.swift:220` cannot find 'deals'), 9fb12bbd7 (`DayReportLines.swift:115` DayAccrual has no member 'oneOffBooks'). b549e491e builds the app, but `LedgerTests/NavCompanyBackTests.swift:71` (cannot find 'text') stops the unit tests; I set that one file aside to build.
 
-Walked so far: first launch and founding (cafe), Home (top), company pages
+Walked so far: first launch and founding (cafe), Home (top), company pages, Home shortcuts, days 2-3
 
 ## Faults, worst first
 
-1. **Founding charges for a two-person team that is never hired**  
+1. **First day report says 'Cash changed today −£4,173' when cash went up £140**  
+   Pictures: [e01-next](clicker/e01-next.jpg), [e03-more](clicker/e03-more.jpg)  
+   Steps: New player, press Next day the first time: '+£103 earned today', 'Cash after £2,827' (was £2,687), 'Cash changed today −£4,173' (that is £7,000 start money minus £2,827). Home then says net worth 'Up £855 since yesterday' when it went £7,715 to £7,855.  
+   Code: native/App/Ledger/Features/ day report (DayReportLines.swift) and Home bank card
+
+2. **Founding charges for a two-person team that is never hired**  
    Pictures: [n25-step4](clicker/n25-step4.jpg), [c11-team](clicker/c11-team.jpg)  
    Steps: New player, open a café with Standard size: step 4 says 'Core team 2 people, £6,500 a month'. After opening, Manage > Team says 'No staff yet'.  
    Code: native/App/Ledger/Features/Founding/ and the engine opening code
 
-2. **'You pay each month £1,869' leaves out the wages**  
+3. **'You pay each month £1,869' leaves out the wages**  
    Pictures: [n26-sign](clicker/n26-sign.jpg), [n27-details](clicker/n27-details.jpg)  
    Steps: Founding step 5 and 'See details': rent, running costs, filings and loan only, while step 4 listed £6,500 a month for the team.  
    Code: native/App/Ledger/Features/Founding/
 
-3. **The new-player place offered on the map cannot be afforded, and the next step says 'Rent instead' for a rental**  
+4. **The new-player place offered on the map cannot be afforded, and the next step says 'Rent instead' for a rental**  
    Pictures: [n20-placetap](clicker/n20-placetap.jpg), [n22-after](clicker/n22-after.jpg)  
    Steps: Founding > Pick a place > tap the 'Reserved for new players' shop (30 Walker Road, £3k a month) > Choose this place: 'You are £3,604 short', 'Take this place' is greyed.  
    Code: native/App/Ledger/Features/Founding/ (premises step)
 
-4. **Edge swipe on the price page changes the price instead of going back**  
+5. **Edge swipe on the price page changes the price instead of going back**  
    Pictures: [n34-price](clicker/n34-price.jpg), [n35-back](clicker/n35-back.jpg)  
    Steps: Café > Manage > Sales > coffee, swipe from the left edge at mid-height: the slider takes it and £7 becomes £11. A swipe lower down does go back.  
    Code: native/App/Ledger/Features/Company/ price page
 
-5. **The first-run hint points at Back while the player is doing the right thing**  
+6. **The first-run hint points at Back while the player is doing the right thing**  
    Pictures: [n13-coach](clicker/n13-coach.jpg)  
    Steps: Founding > See all trades > Food and leisure: the hint says 'Go back. Tap the arrow at the top.'  
    Code: native/App/Ledger/Features/Home/CoachTourHost.swift
 
-6. **'Pick a place' map leaves the top third of the screen black**  
+7. **'Pick a place' map leaves the top third of the screen black**  
    Pictures: [n19-sign](clicker/n19-sign.jpg)  
    Steps: Founding step 2 on the map (iPhone 17e).  
    Code: native/App/Ledger/Features/Founding/ map step
 
-7. **Home top bar has no background: figures run under the name and date**  
+8. **Home top bar has no background: figures run under the name and date**  
    Pictures: [n32-home-low](clicker/n32-home-low.jpg)  
    Steps: Home with one company, scroll up a little.  
    Code: native/App/Ledger/Features/Home/HomeCards.swift (HomeTopBar)
 
-8. **Every trade card shows the same empty room as its picture; locked trades show £0**  
+9. **Every trade card shows the same empty room as its picture; locked trades show £0**  
    Pictures: [n11-all](clicker/n11-all.jpg), [n12-food](clicker/n12-food.jpg)  
    Steps: Founding > See all trades; filter Food and leisure.  
    Code: native/App/Ledger/Features/Founding/ trade grid
 
-9. **Jobs and offers is an empty page with one line and no button; the bottom bar turns white**  
+10. **Jobs and offers is an empty page with one line and no button; the bottom bar turns white**  
    Pictures: [c25-services](clicker/c25-services.jpg)  
    Steps: Café > Manage > Jobs and offers (guest).  
    Code: native/App/Ledger/Features/Company/ services page
 
-10. **Licences show an American court with US flags in a London game; both say 'Unlocks Beer and wine'**  
+11. **Licences show an American court with US flags in a London game; both say 'Unlocks Beer and wine'**  
    Pictures: [c13-licences](clicker/c13-licences.jpg)  
    Steps: Café > Manage > Licences.  
    Code: native/App/Ledger/Features/Company/ licences page
 
-11. **Licence counts disagree: tile '0 of 2 held', settings '2 of 4 held'**  
+12. **Licence counts disagree: tile '0 of 2 held', settings '2 of 4 held'**  
    Pictures: [c04-manage](clicker/c04-manage.jpg), [c37-settings](clicker/c37-settings.jpg)  
    Steps: Compare Manage tiles with Settings.  
    Code: native/App/Ledger/Features/Company/
+
+13. **Closing a decision opened from the day report lands in Inbox**  
+   Pictures: [e04-decide](clicker/e04-decide.jpg), [e08](clicker/e08.jpg)  
+   Steps: Day report > Decide > (celebrations) > close: you are in Inbox > All, not the day report or Home. The two answer cards are cut: '−£2 profi...'.  
+   Code: native/App/Ledger/Features/Home/ and Inbox
+
+14. **Tapping the weather line opens News on the World tab, not Weather**  
+   Pictures: [d17-weather](clicker/d17-weather.jpg)  
+   Steps: Home, scroll to 'Rainy, 11°C in London', tap.  
+   Code: native/App/Ledger/Features/Home/
+
+15. **Small: 'More' jumps to the Phone tab with no Back; bell shows 'Nothing needs you' while Phone shows a 1 badge; season tiers read 'Premium: No reward'; card says 'step 0' and the page says 'Tier 0'**  
+   Pictures: [d09-more](clicker/d09-more.jpg), [d10-bell](clicker/d10-bell.jpg), [d16-season](clicker/d16-season.jpg)  
+   Steps: Home on day 1.  
+   Code: native/App/Ledger/Features/Home/
 
 ## Pages visited
 
@@ -106,3 +126,15 @@ Walked so far: first launch and founding (cafe), Home (top), company pages
 | Manager | settings | arrow ok | ok |
 | Sell the company | settings | arrow ok | ok; says Debts £0 while the £32,043 opening loan is running (check whose debt it is) |
 | Close for good | settings | arrow ok | ok; does not mention the loan |
+| Bank | Home Bank | arrow ok | ok |
+| Invest | Home Invest | arrow ok | ok; own dark style |
+| Goals | Home Goals | arrow ok | ok |
+| Phone (from More) | Home More | no arrow | fault 14 |
+| Inbox | bell | arrow ok | fault 14 |
+| Change your look | pencil | arrow ok | ok |
+| Profile | avatar | arrow ok | ok |
+| Battle Pass | season card | arrow ok | fault 14 |
+| News | weather line | arrow ok | fault 13 |
+| Day report | Next day | Continue only | fault 1 |
+| Decision | Decide | close goes to Inbox | fault 12 |
+| Cheaper rent offer | after Next day | Decide later ok | ok |
