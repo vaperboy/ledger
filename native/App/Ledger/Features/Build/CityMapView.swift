@@ -13,6 +13,29 @@ struct CityPlaceChoice: Hashable, Sendable {
     var price: Int
 }
 
+struct CityMapEntry: Equatable {
+    static let refreshGap: TimeInterval = 60
+
+    private(set) var aimed: CityKey?
+    private var fetched: String?
+    private var fetchedAt: Date = .distantPast
+
+    mutating func aims(_ key: CityKey) -> Bool {
+        if aimed == key { return false }
+        aimed = key
+        return true
+    }
+
+    mutating func fetches(_ stamp: String, now: Date = Date()) -> Bool {
+        if fetched == stamp && now.timeIntervalSince(fetchedAt) < Self.refreshGap { return false }
+        fetched = stamp
+        fetchedAt = now
+        return true
+    }
+
+    mutating func interrupted() { fetched = nil }
+}
+
 struct CityMapView: View {
     var key: CityKey
     var need: CityPlaceNeed? = nil
@@ -32,6 +55,7 @@ struct CityMapView: View {
     @State private var listed = false
     @State private var selection: String?
     @State private var aim = CityMapAim()
+    @State private var entry = CityMapEntry()
     @State private var drawn: CityMapScene?
     @State private var jobsOnly = false
     @State private var centres: [CityCentreRow] = []
@@ -80,9 +104,13 @@ struct CityMapView: View {
             await CityFlips.shared.load(country: key.countryCode, service: online.service)
         }
         .task(id: key) {
-            selection = focus ?? selection
-            aim = CityMapAim(placeID: focus ?? firstOwn(), serial: aim.serial + 1)
+            if entry.aims(key) {
+                selection = focus ?? selection
+                aim = CityMapAim(placeID: focus ?? firstOwn(), serial: aim.serial + 1)
+            }
             store.act { (e: inout GameEngine) in e.settleCity() }
+            guard entry.fetches(fetchStamp) else { return }
+            defer { if Task.isCancelled { entry.interrupted() } }
             await CityShared.shared.load(key)
             if CityShared.shared.town(key) != nil {
                 await CityShared.shared.register(store)
@@ -97,6 +125,12 @@ struct CityMapView: View {
         .onChange(of: focus) { _, new in
             if let new { show(new) }
         }
+    }
+
+    private var fetchStamp: String {
+        let own: [String] = store.cityMapSummary(key)?.read?.places.filter { $0.status == .mine }.map(\.id).sorted() ?? []
+        let week: Int = store.engine?.state.week ?? 0
+        return key.text + "." + String(week) + "." + own.joined(separator: ",")
     }
 
     private func pins(_ scene: CityMapScene) -> [CityJobPin] {
