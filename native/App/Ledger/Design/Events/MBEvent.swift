@@ -158,6 +158,11 @@ struct MBAlarmContent: Equatable, Sendable {
         var no: Double
     }
 
+    struct Row: Equatable, Sendable {
+        var label: String
+        var value: String
+    }
+
     struct Vote: Equatable, Sendable {
         var label: String
         var count: Int
@@ -174,6 +179,7 @@ struct MBAlarmContent: Equatable, Sendable {
     var votes: [Vote] = []
     var seal: String? = nil
     var picture: MBArtKey? = nil
+    var rows: [Row] = []
 }
 
 struct MBTeamStrip: Equatable, Sendable {
