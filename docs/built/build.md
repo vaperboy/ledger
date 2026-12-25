@@ -49,7 +49,15 @@ The server's venture quote does not know about smaller buildings: Collect money 
 
 "none" means view-only and no test was written; no fix in the app half was seen to fail first.
 
+## D116 and the clickers' five "build" items
+Merged claude/w-m-places (it owns the plot's first page and `.mbDayNightLook()`); this branch keeps one plot page and one More page.
+| Item | State | Test |
+|---|---|---|
+| one set of plot and building pages | done: What, How big, Pay use the day and night look; so does Collect money | PlotPageReadsTests (fixed hours) |
+| warn when daily payments empty the account | done: counts every running payment, the plot's too | PayOutlookTests |
+| Build with two friends as a way to pay | done: a row on Pay, opens today's chooser | none |
+| building it yourself | done: "Who builds it?" on Pay; "You" shows due today, materials, builders and Start building | tour steps updated, not run |
+| land tax before signing | done for plots bought from the city. Not on a district plot: its place, and so its tax, is known only after buying | none |
+
 ## For the join
-- claude/w-m-places also rebuilt the empty plot and its More page (PlotScreen, PlotMorePage), the property filters, the back arrow and the extended house. This branch has its own versions. Plot-to-building wins for the empty plot.
-- next-build was merged here; the map files took claude/w-m-places' way of joining place pages with the calm map.
-- Likely compile errors: BuildHereScreen.swift, CityFreeCard.swift, PlotScreen.swift, FundingPlaceSection.swift (FundingStartScreen), CityPlacePanel.swift, and the joined map files.
+- Likely compile errors: BuildHereScreen.swift, CityFreeCard.swift, PlotScreen.swift, FundingPlaceSection.swift (FundingStartScreen), WhoBuildsScreen.swift, ContractPurchase.swift.
