@@ -61,6 +61,7 @@ struct CityMapView: View {
     @State private var drawn: CityMapScene?
     @State private var drawnKey: CityKey?
     @State private var lastView: (key: CityKey, image: UIImage)?
+    @State private var live: CityKey?
     @State private var centres: [CityCentreRow] = []
     @State private var vanTrip: String?
     @State private var more = false
@@ -78,16 +79,16 @@ struct CityMapView: View {
                     CityPlaceList(summary: held, filter: filter, need: need, top: headerHeight) { (id: String) in show(id) }
                 } else {
                     CityMapSurface(scene: scene, selection: selection, aim: aim, pins: pins(scene, held), vans: vans, marks: vans.isEmpty ? [:] : vanMarks, ring: walkRing, keeps: key,
-                                   mode: choice.mode, band: headerFoot) { (id: String?) in pick(id) }
+                                   mode: choice.mode, band: headerFoot, pick: { (id: String?) in pick(id) }, ready: { live = key })
                         .accessibilityLabel("City map")
                         .ignoresSafeArea()
+                    if live != key, let lastView, lastView.key == key {
+                        savedView(lastView.image)
+                            .transition(.opacity)
+                    }
                 }
             } else if let lastView, lastView.key == key {
-                Color.clear
-                    .overlay { Image(uiImage: lastView.image).resizable().scaledToFill() }
-                    .clipped()
-                    .ignoresSafeArea()
-                    .accessibilityHidden(true)
+                savedView(lastView.image)
             } else {
                 MBSkeletonCard(kind: .strip)
                     .padding(MB.Space.page)
@@ -104,6 +105,7 @@ struct CityMapView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(MBMotion.fade, value: live)
         .background { Color(cgColor: CityMapTones.colour(CityMapTones.ground)).ignoresSafeArea() }
         .mbPhoneStyle(MBAppLook.land)
         .mbLive(topics: [.city(key.text)], screen: .other) { await CityShared.shared.load(key) }
@@ -157,6 +159,15 @@ struct CityMapView: View {
         .onChange(of: focus) { _, new in
             if let new { show(new) }
         }
+    }
+
+    private func savedView(_ image: UIImage) -> some View {
+        Color.clear
+            .overlay { Image(uiImage: image).resizable().scaledToFill() }
+            .clipped()
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     private func present(_ scene: CityMapScene) {

@@ -183,6 +183,10 @@ extension GameState {
 }
 
 public extension GameEngine {
+    func warmCityTown(countryCode: String, cityID: String) {
+        _ = state.cityTown(countryCode + "." + cityID, engine: self)
+    }
+
     func cityNeighboursChange(_ key: String, holders: [CityHolder]) -> Bool {
         state.cityNeighbours(key) != Self.neighbourTrades(holders)
     }

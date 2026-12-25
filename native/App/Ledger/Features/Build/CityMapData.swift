@@ -175,6 +175,7 @@ extension CityMapOwn {
     }
 
     private static var running: [String: Task<CityMapScene, Never>] = [:]
+    static let citiesKept = 2
 
     static func early(_ key: CityKey, job: CitySceneJob) async -> CityMapScene? {
         if let first = running[key.text] { return await first.value }
@@ -199,7 +200,10 @@ extension CityMapOwn {
         let work: Task<CityMapScene, Never> = Task.detached(priority: .userInitiated) { job.build(serial: serial) }
         running[key.text] = work
         let made: CityMapScene = await work.value
-        if (held[key.text]?.scene.serial ?? 0) < serial { held = [key.text: (stamp: job.stamp, scene: made)] }
+        if (held[key.text]?.scene.serial ?? 0) < serial {
+            held[key.text] = (stamp: job.stamp, scene: made)
+            while held.count > citiesKept, let oldest = held.min(by: { $0.value.scene.serial < $1.value.scene.serial })?.key { held[oldest] = nil }
+        }
         if running[key.text] == work { running[key.text] = nil }
         return Task.isCancelled ? nil : made
     }
