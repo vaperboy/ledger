@@ -8,10 +8,12 @@ struct AirStayLettingsSummary: ScreenSummary {
     var listings: [MarketListingRow] = []
     var leases: [MarketLeaseRow] = []
     var homes: [Home] = []
+    var homeLets: [HomeLeaseRow] = []
 
     static func make(_ e: GameEngine) -> AirStayLettingsSummary {
         AirStayLettingsSummary(places: e.placeLettables(), listings: e.myPlaceListings(), leases: e.marketLeases(),
-                               homes: e.homes().filter { (h: Home) -> Bool in h.isLuxury && !h.isMain && !h.isRented })
+                               homes: e.homes().filter { (h: Home) -> Bool in h.isLuxury && !h.isMain && !h.isRented },
+                               homeLets: e.homeLettingsToPlayers())
     }
 }
 
@@ -28,7 +30,9 @@ struct AirStayLettingsPage: View {
     static func placeFocus(_ buildingID: Int) -> Int { -buildingID }
 
     @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var refusals: [Int: String] = [:]
+    @State private var homeLetProblem: [String: String] = [:]
     @State private var homeRefusals: [String: String] = [:]
 
     var body: some View {
@@ -36,7 +40,7 @@ struct AirStayLettingsPage: View {
         MBScroll {
             AirStayFloors()
             if let summary {
-                if summary.places.isEmpty && summary.listings.isEmpty && summary.leases.isEmpty && summary.homes.isEmpty {
+                if summary.places.isEmpty && summary.listings.isEmpty && summary.leases.isEmpty && summary.homes.isEmpty && summary.homeLets.isEmpty {
                     MBEmptyState.nothingYet(title: "You own no building to let out yet.")
                 } else {
                     let picked: [MarketListingRow] = summary.listings.filter { $0.id == focus }
@@ -47,6 +51,7 @@ struct AirStayLettingsPage: View {
                     let others: [MarketListingRow] = summary.listings.filter { $0.id != focus }
                     if !others.isEmpty { listings(others, title: "Waiting for a tenant") }
                     if !summary.leases.isEmpty { leases(summary.leases) }
+                    if !summary.homeLets.isEmpty { homeLets(summary.homeLets) }
                 }
             }
         }
@@ -64,12 +69,14 @@ struct AirStayLettingsPage: View {
     private func income(_ s: AirStayLettingsSummary) -> some View {
         let lets: [MarketLeaseRow] = s.leases.filter { (l: MarketLeaseRow) -> Bool in !l.iAmTenant }
         let monthly: Double = lets.reduce(0) { (sum: Double, l: MarketLeaseRow) -> Double in sum + l.monthlyRent }
-        let counts: String = (lets.count == 1 ? "1 letting" : "\(lets.count) lettings") + (s.listings.isEmpty ? "" : ", \(s.listings.count) waiting for a tenant")
+            + s.homeLets.reduce(0) { (sum: Double, l: HomeLeaseRow) -> Double in sum + l.monthlyRent }
+        let total: Int = lets.count + s.homeLets.count
+        let counts: String = (total == 1 ? "1 letting" : "\(total) lettings") + (s.listings.isEmpty ? "" : ", \(s.listings.count) waiting for a tenant")
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
             MBHeadline(label: "Rent you receive") {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     Text(store.unitPrice(monthly)).mbText(.dashFigure)
-                    Text("a month").mbText(.caption, color: MB.ink)
+                    Text("a game month").mbText(.caption, color: MB.ink)
                 }
             }
             Text(counts).mbText(.caption, color: MB.inkSoft)
@@ -139,7 +146,7 @@ struct AirStayLettingsPage: View {
                         } else {
                             AirStayPhoto(source: TradePicture.premises(title: row.title, seed: String(row.id)), ratio: 1.6, place: row.assets.first.map { PlacePictureKey.asset($0) })
                         }
-                        TradeFigure(label: row.title, value: store.unitPrice(row.unitPrice) + " a month")
+                        TradeFigure(label: row.title, value: store.unitPrice(row.unitPrice) + " a game month")
                         Text(TradeWords.daysLeft(row.daysLeft)).mbText(.caption, color: row.daysLeft <= 5 ? MB.caution : MB.inkSoft)
                         if let rule = store.engine?.guestRent(listingID: row.id) { outlook(row, rule) }
                         HStack(spacing: MB.Space.s) {
@@ -178,7 +185,7 @@ struct AirStayLettingsPage: View {
             MBRowStack(inset: 0) {
                 ForEach(rows) { (l: MarketLeaseRow) in
                     VStack(alignment: .leading, spacing: MB.Space.s) {
-                        TradeFigure(label: l.title, value: store.unitPrice(l.monthlyRent) + " a month")
+                        TradeFigure(label: l.title, value: store.unitPrice(l.monthlyRent) + " a game month")
                         Text((l.iAmTenant ? "You rent from " : "You let to ") + (l.counterpartKind == .government ? "the government" : l.counterpartName) + ". "
                              + StayWords.lease(noticeGiven: l.noticeGiven, endsInDays: l.endsInDays, missed: l.missedPayments, nextRentInDays: l.nextRentDueInDays, months: l.termMonths))
                             .mbText(.caption, color: l.missedPayments > 0 ? MB.caution : MB.inkSoft)
@@ -192,6 +199,50 @@ struct AirStayLettingsPage: View {
                     }
                     .padding(.vertical, MB.Space.s)
                 }
+            }
+        }
+    }
+
+    private func homeLets(_ rows: [HomeLeaseRow]) -> some View {
+        MBCardSection("Homes let to players") {
+            MBRowStack(inset: 0) {
+                ForEach(rows) { (l: HomeLeaseRow) in
+                    VStack(alignment: .leading, spacing: MB.Space.s) {
+                        TradeFigure(label: l.title, value: store.unitPrice(l.monthlyRent) + " a game month")
+                        Text("You let to \(l.otherName). They pay when their game reaches month end.")
+                            .mbText(.caption, color: MB.inkSoft)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let at = l.arrivedAt {
+                            RealTimeLabel("\(store.unitPrice(l.arrived ?? 0)) has arrived, the last on \(RealTimeWords.when(Date(timeIntervalSince1970: at))).", identifier: "stay-home-arrived-\(l.id)")
+                        }
+                        if l.missed > 0 { Text("\(l.missed) missed \(l.missed == 1 ? "payment" : "payments").").mbText(.caption, color: MB.caution) }
+                        if l.unpaid == true || l.noticeGiven != true {
+                            Button(l.unpaid == true ? "End it, no rent for 30 real days" : "Give notice") { giveHomeNotice(l) }
+                                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                                .accessibilityIdentifier("stay-home-notice-\(l.id)")
+                        } else {
+                            Text("Notice given.").mbText(.caption, color: MB.inkSoft)
+                        }
+                        if let why = homeLetProblem[l.id] { Text(why).mbText(.caption, color: MB.caution) }
+                    }
+                    .padding(.vertical, MB.Space.s)
+                }
+            }
+        }
+    }
+
+    private func giveHomeNotice(_ lease: HomeLeaseRow) {
+        guard let online, online.isSignedIn else {
+            homeLetProblem[lease.id] = "Giving notice needs a connection."
+            return
+        }
+        Task {
+            do {
+                try await online.service.endHomeLease(lease.id)
+                await HomeRentals.sync(store: store, service: online.service)
+                homeLetProblem[lease.id] = nil
+            } catch {
+                homeLetProblem[lease.id] = (error as? OnlineError)?.errorDescription ?? "That did not work. Try again."
             }
         }
     }

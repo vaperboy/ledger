@@ -142,7 +142,8 @@ struct CityPlacePanel: View {
     private var home: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             title
-            HomeEntry.mapCard(cityPlaceID: place.id)
+            CityEmptyNote(placeID: place.id)
+        HomeEntry.mapCard(cityPlaceID: place.id)
             if floorsRead != nil {
                 Button("Open the building") { store.push(.ownBuilding(place.id, .floors)) }
                     .buttonStyle(BuildButtonStyle(kind: .outline))
@@ -304,7 +305,7 @@ struct CityPlaceScreen: View {
                 figure("\(place.place.footfall)", "pass a day")
                 figure(currency.compact(Double(place.landValue)), "land about")
                 figure(currency.compact(Double(place.buildingValue)), "building about")
-                figure(currency.compact(Double(place.monthlyLandTax)), "land tax a month")
+                figure(currency.compact(Double(place.monthlyLandTax)), "land tax a game month")
             }
             if !place.allowed.isEmpty { BuildNote(text: "Allowed here: \(place.allowed.joined(separator: ", ")).") }
             if place.place.starter && place.status != .taken {
@@ -447,11 +448,12 @@ struct CityPlaceScreen: View {
         let terms: CityDealTerms? = store.engine?.cityDealTerms(placeID: place.id, companyID: company.id, cityID: cityID, countryCode: countryCode,
                                                                rent: place.monthlyRent, price: place.price)
         if let terms {
-            Button("Rent for \(company.name), \(currency.amount(terms.monthlyRent)) a month") { deal(.rent(company: company.id, replacing: false), place: place, price: place.price, currency: currency) }
+            Button("Rent for \(company.name), \(currency.amount(terms.monthlyRent)) a game month") { deal(.rent(company: company.id, replacing: false), place: place, price: place.price, currency: currency) }
                 .buttonStyle(BuildButtonStyle())
                 .disabled(sending)
                 .accessibilityIdentifier("city-rent-\(company.id)")
             BuildNote(text: "\(currency.amount(terms.toRent)) now for the deposit and fit-out.")
+            BuildNote(text: "Rent is paid when your game reaches month end. Left unused for 30 real days, the place goes back to the city.")
             if place.place.floorM2 > 0 {
                 Button("Buy for \(company.name), \(currency.amount(terms.price))") { deal(.buyFor(company: company.id), place: place, price: place.price, currency: currency) }
                     .buttonStyle(BuildButtonStyle(kind: .outline))
@@ -493,6 +495,26 @@ struct CityPlaceScreen: View {
         Task { @MainActor in
             defer { sending = false }
             if let why = await store.cityAsk(ref, price: nil) { store.show(why, tone: "warn") }
+        }
+    }
+}
+
+private struct CityEmptyNote: View {
+    var placeID: String
+    @State private var hold: CityMineRead.Hold?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            if let returns = hold?.returnsAt {
+                RealTimeLabel("Empty. Returns to the city on \(RealTimeWords.day(Date(timeIntervalSince1970: returns))).", color: MB.caution, identifier: "city-empty-returns")
+            }
+            if let rises = hold?.taxRisesAt {
+                RealTimeLabel("Tax is rising while empty: next rise on \(RealTimeWords.day(Date(timeIntervalSince1970: rises))).", color: MB.caution, identifier: "city-empty-tax")
+            }
+        }
+        .task(id: placeID) {
+            let mine: CityMineRead? = try? await CityShared.shared.service.cityMine()
+            hold = mine?.holds.first { (h: CityMineRead.Hold) -> Bool in h.placeID == placeID }
         }
     }
 }

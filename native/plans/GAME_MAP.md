@@ -157,14 +157,14 @@ Funding any big project has one page, `A:Features/Build/FundingScreens.swift` (`
 - Every money movement has a clear reason that the player can read in the Bank statement.
 - Whole units: products and services sell in whole units (only goods sold by measure, litres or kilos, may be fractional). Money earned equals units sold times price charged.
 - A new business sells only its core product; the player turns on the rest, and each needs its equipment and staff (PRODUCT_REQUIREMENTS.md). Sales never exceed stock held. A business earns nothing while it is setting up.
-- The server holds the money. The phone sends decisions only, never amounts of money. Rent and leases run on real time on the server.
+- The server holds the money. The phone sends decisions only, never amounts of money. Rent (city, land tax, floors, shops, homes, warehouse space, buildings) is charged once per game month of the payer, when the payer's app reports month end; the server is the judge and computer tenants alone still pay by real time. Empty places (30 real days) and tax on empty plots run on real time.
 - One loan book, one income tax at home-country rates on all player profit, wealth tax where the country has it. No corporate tax, no VAT.
 - Loans up to about 5 times yearly income; buildings and machines can be mortgaged to 70 percent; insurance is required on a building that secures a loan.
 - Bankruptcy: a player who cannot pay gets a 4 week grace period, then the bank sells idle things first and running businesses last (75 percent of value, offered to players first). During grace, new loans and big purchases are blocked. [plan] A player who only presses Next day goes bankrupt within 8 game weeks, with clear warnings first.
 - Company value: a business younger than 26 weeks is worth only what it owns (premises, machines, stock). From 26 weeks its profit record counts at 2.5 times yearly profit. The server net worth uses the same rule. [plan]
 - Net worth drives levels, rankings and goals.
 - Marketplace: price band half to double the market price, 3 percent fee paid by the seller, listings last 4 weeks with free renewal. Goods from abroad are slower and cost shipping; buildings are local.
-- Rent between players: monthly, fixed term, one month notice, two missed payments allow eviction, no sub-letting.
+- Rent between players: per the tenant's game month, fixed term, one game month notice, two missed payments allow eviction, no payment for 30 real days lets the landlord end it at once, no sub-letting.
 - Pitch: all backers' money is held until the pitch converts at 80 percent of the goal or is refunded. Self-backing is allowed.
 - Co-owned companies run on the server, one game week per real day; profit is paid daily by share; votes need more than half of all shares.
 
