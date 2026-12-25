@@ -64,10 +64,11 @@ struct MBPayTrackModel: Equatable, Codable {
         var value: Double
     }
 
-    var theirAsk: Double
+    var theirAsk: Double? = nil
     var yourOffer: Double
     var range: ClosedRange<Double>
     var marks: [Mark] = []
     var currency: String = ""
     var asPercent: Bool? = nil
+    var gapUnit: String? = nil
 }

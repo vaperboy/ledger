@@ -6,14 +6,16 @@ struct TalkHeader: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var statusText: String {
-        switch model.status {
-        case .needsAnswer: return model.kind.isTrade ? "Your move" : "Needs decision"
-        case .waiting: return "Waiting"
+    static func statusWords(_ status: MBTalkStatus, kind: MBTalkKind) -> String {
+        switch status {
+        case .needsAnswer: return kind.isTrade ? "Your move" : "Needs decision"
+        case .waiting: return kind == .pay ? "Your move" : "Waiting"
         case .resolved: return "Resolved"
         case .closed: return "Closed"
         }
     }
+
+    private var statusText: String { Self.statusWords(model.status, kind: model.kind) }
 
     private var statusColour: Color {
         switch model.status {

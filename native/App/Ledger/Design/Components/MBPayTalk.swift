@@ -2,6 +2,25 @@ import SwiftUI
 import QuartzCore
 import Countries
 
+extension MBPayTrackModel {
+    var leftLabel: String { theirAsk == nil ? (marks.first?.label ?? "Now") : "Their ask" }
+    var leftValue: Double { theirAsk ?? marks.first?.value ?? yourOffer }
+
+    func words(_ v: Double) -> String {
+        if asPercent == true { return Figures.percent(v) + " a year" }
+        return MBMoneyFormat.amount(v, symbol: currency)
+    }
+
+    func gapText(offer: Double) -> String {
+        let gap: Double = offer - leftValue
+        if words(abs(gap)) == words(0) { return "Same" }
+        let way: String = gap > 0 ? "more" : "less"
+        if asPercent == true { return "\(Figures.percent(abs(gap))) \(way) a year" }
+        if gapUnit == "%" { return "\(words(abs(gap)))% \(way) of a week" }
+        return "\(words(abs(gap))) \(way) \(gapUnit ?? "a month")"
+    }
+}
+
 struct MBPayTalk: View {
     let track: MBPayTrackModel
     let onChange: (Double) -> Void
@@ -20,19 +39,16 @@ struct MBPayTalk: View {
 
     private var span: Double { max(track.range.upperBound - track.range.lowerBound, .leastNonzeroMagnitude) }
     private func fraction(_ v: Double) -> Double { min(max((v - track.range.lowerBound) / span, 0), 1) }
-    private func text(_ v: Double) -> String {
-        if track.asPercent == true { return Figures.percent(v) + " a year" }
-        return MBMoneyFormat.amount(v, symbol: track.currency)
-    }
+    private func text(_ v: Double) -> String { track.words(v) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(alignment: .top) {
-                figure("Their ask", track.theirAsk, .leading)
+                figure(track.leftLabel, track.leftValue, .leading)
                 Spacer(minLength: MB.Space.s)
-                Text(text(abs(track.theirAsk - offer)))
+                Text(track.gapText(offer: offer))
                     .mbText(.caption, color: MB.inkSoft)
-                    .accessibilityLabel("Gap \(text(abs(track.theirAsk - offer)))")
+                    .multilineTextAlignment(.center)
                 Spacer(minLength: MB.Space.s)
                 figure("Your offer", offer, .trailing)
             }
@@ -57,7 +73,7 @@ struct MBPayTalk: View {
                 })
             }
             .frame(height: disc)
-            if !track.marks.isEmpty {
+            if !track.marks.isEmpty, track.theirAsk != nil {
                 HStack {
                     ForEach(track.marks, id: \.label) { (mark: MBPayTrackModel.Mark) in
                         Text("\(mark.label) \(text(mark.value))").mbText(.micro, color: MB.inkFaint)
@@ -69,7 +85,7 @@ struct MBPayTalk: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard(lift: .flat)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Pay talk. Their ask \(text(track.theirAsk)). Your offer \(text(offer)).")
+        .accessibilityLabel("Pay talk. \(track.leftLabel) \(text(track.leftValue)). Your offer \(text(offer)). \(track.gapText(offer: offer)).")
         .accessibilityAdjustableAction { (direction: AccessibilityAdjustmentDirection) -> Void in
             let step = span / 20
             switch direction {

@@ -275,9 +275,16 @@ extension MBTalkRouter {
         for (i, l) in history.enumerated() {
             messages.append(MBChatMessage(id: "\(id).h\(i)", kind: l.mine ? .yours : .theirs, sender: l.mine ? nil : party, text: l.text, delivery: .sent))
         }
-        messages += contractOffer(s, id: id + ".o", request: false)
+        if s.input.chosen || s.request?.isRequest == true || (s.request?.amount ?? 0) > 0 {
+            messages += contractOffer(s, id: id + ".o", request: false)
+        }
         return MBTalk(id: id, kind: .pay, party: party, title: "Pay and contract",
-                      status: s.isEmployee ? .needsAnswer : .closed, messages: messages, options: contractOptions(s))
+                      status: contractStatus(s), messages: messages, options: contractOptions(s))
+    }
+
+    static func contractStatus(_ s: ContractTalkSummary) -> MBTalkStatus {
+        guard s.isEmployee else { return .closed }
+        return s.request?.isRequest == true ? .needsAnswer : .waiting
     }
 
     static func contractOpening(_ s: ContractTalkSummary, id: String) -> [MBChatMessage] {
@@ -290,7 +297,7 @@ extension MBTalkRouter {
             line = "You wanted a word?"
         }
         out.append(MBChatMessage(id: id + ".t", kind: .theirs, sender: party, text: line))
-        var figures = [MBChatFigure(label: "Pay now", value: s.pay, currency: s.currencySymbolText)]
+        var figures = [MBChatFigure(label: "Pay now, a month", value: s.pay / (s.rate > 0 ? s.rate : 1), currency: s.currencySymbolText)]
         if s.hoursNow > 0 { figures.append(MBChatFigure(label: "Hours a week", value: s.hoursNow)) }
         out.append(MBChatMessage(id: id + ".f", kind: .figures, figures: figures))
         out.append(MBChatMessage(id: id + ".s", kind: .system, text: s.hoursLine.isEmpty ? s.handlerLine : s.hoursLine + " \u{00B7} " + s.handlerLine))
@@ -329,27 +336,28 @@ extension MBTalkRouter {
         let rate = s.rate > 0 ? s.rate : 1
         let q = s.request.flatMap { $0.isRequest || $0.amount > 0 ? $0 : nil }
         let match = q?.topic == i.topic ? q : nil
-        func model(ask: Double, offer: Double, low: Double, high: Double, mark: Double, label: String, currency: String) -> MBPayTrackModel? {
+        func model(ask: Double?, offer: Double, low: Double, high: Double, mark: Double, label: String, currency: String, unit: String? = nil) -> MBPayTrackModel? {
             guard high > low else { return nil }
-            let lo = min(low, offer, ask), hi = max(high, offer, ask)
-            return MBPayTrackModel(theirAsk: ask, yourOffer: offer, range: lo...hi, marks: [MBPayTrackModel.Mark(label: label, value: mark)], currency: currency)
+            let lo = min(low, offer, ask ?? offer), hi = max(high, offer, ask ?? offer)
+            return MBPayTrackModel(theirAsk: ask, yourOffer: offer, range: lo...hi, marks: [MBPayTrackModel.Mark(label: label, value: mark)], currency: currency, gapUnit: unit)
         }
         switch i.topic {
         case .payRise:
             let base = s.pay / rate
-            let ask = match.map { base * (1 + $0.amount) } ?? base
-            return model(ask: ask, offer: base * (1 + i.percent), low: base * 1.005, high: base * 1.5, mark: base, label: "Now", currency: s.symbol)
+            let ask: Double? = match.map { base * (1 + $0.amount) }
+            return model(ask: ask, offer: base * (1 + i.percent), low: base * 1.005, high: base * 1.5, mark: base, label: "Pay now", currency: s.symbol)
         case .promotion:
             let offer = i.pay / rate
-            let ask = match.map { $0.amount / rate } ?? offer
-            guard ask > 0 else { return nil }
-            return model(ask: ask, offer: offer, low: ask * 0.5, high: ask * 1.6, mark: s.pay / rate, label: "Now", currency: s.symbol)
+            let ask: Double? = match.map { $0.amount / rate }
+            let anchor = ask ?? offer
+            guard anchor > 0 else { return nil }
+            return model(ask: ask, offer: offer, low: anchor * 0.5, high: anchor * 1.6, mark: s.pay / rate, label: "Pay now", currency: s.symbol)
         case .hours:
             if i.choice == "hours" {
-                return model(ask: match?.amount ?? s.hoursNow, offer: i.hours, low: 5, high: 60, mark: s.hoursNow, label: "Now", currency: "")
+                return model(ask: match?.amount, offer: i.hours, low: 5, high: 60, mark: s.hoursNow, label: "Now", currency: "", unit: "hours a week")
             }
             if i.choice == "percent" {
-                return model(ask: match?.amount ?? s.workPercentNow, offer: i.workPercent, low: 10, high: 100, mark: s.workPercentNow, label: "Now", currency: "")
+                return model(ask: match?.amount, offer: i.workPercent, low: 10, high: 100, mark: s.workPercentNow, label: "Now", currency: "", unit: "%")
             }
             return nil
         default:
@@ -584,7 +592,7 @@ struct ContractDiscussionHost: View {
         let base = "contract.\(personID).a\(acts)"
         let cur = e.currency(for: co)
         var lead: [MBChatMessage] = []
-        var status = MBTalkStatus.needsAnswer
+        var status = MBTalkStatus.waiting
         var ended = false
         func their(_ t: String) {
             lines.append(HireLine(mine: false, text: t))
@@ -706,6 +714,7 @@ struct ContractDiscussionHost: View {
         input = i
         guard let next = refresh(i) else { return nil }
         if ended { return MBTalkStep(messages: lead, options: [], status: status) }
+        status = MBTalkRouter.contractStatus(next)
         let follow = MBTalkRouter.contractOffer(next, id: base + ".o", request: false)
         let tail = next.request?.isRequest == true || next.input.chosen ? follow : []
         return MBTalkStep(messages: lead + (key == "contract" || key == "promise" ? [] : tail), options: MBTalkRouter.contractOptions(next), status: status)
