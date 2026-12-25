@@ -66,6 +66,7 @@ struct StorePassShelf: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 188)
                 .clipShape(shape)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .overlay(shape.strokeBorder(MBStoreTone.gold.opacity(0.7), lineWidth: 1))
                 .mbSheen(cornerRadius: MBStoreTone.radius)
             }

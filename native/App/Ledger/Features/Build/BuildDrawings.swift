@@ -180,8 +180,8 @@ struct PlotSurvey: View {
 
     private var label: some View {
         VStack(spacing: MB.Space.xxs) {
-            if !headline.isEmpty { Text(headline).mbFace(22, 800, MBLandTone.label, .figure).lineLimit(1) }
-            if !caption.isEmpty { Text(caption).mbFace(12, 600, MBLandTone.labelSoft).lineLimit(1) }
+            if !headline.isEmpty { Text(headline).mbFace(22, 800, MBLandTone.label, .figure).lineLimit(1).minimumScaleFactor(0.7) }
+            if !caption.isEmpty { Text(caption).mbFace(12, 600, MBLandTone.labelSoft).lineLimit(1).minimumScaleFactor(0.7) }
         }
         .minimumScaleFactor(0.6)
         .frame(maxWidth: 160)

@@ -37,7 +37,7 @@ struct BuildingRebuildPage: View {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 HStack(spacing: MB.Space.s) {
                     picture(read, floors: read.floors, label: "Now, \(read.floors) floors")
-                    Text("\u{203A}").mbFace(24, 800, MB.brassInk).frame(width: 36, height: 36).background(Circle().fill(MB.brass)).accessibilityHidden(true)
+                    Text("\u{203A}").mbFace(24, 800, MB.brassInk).frame(width: 36, height: 36).background(Circle().fill(MB.brass)).accessibilityHidden(true).dynamicTypeSize(...DynamicTypeSize.xxLarge)
                     picture(read, floors: option.floors, label: "New, \(option.floors) floors")
                 }
                 MBSegmented(selection: Binding(get: { option.floors }, set: { (n: Int) in floors = n }), items: read.rebuild.map(\.floors),

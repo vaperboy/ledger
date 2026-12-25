@@ -18,7 +18,7 @@ struct PlotFigures: View {
             ForEach(figures) { (figure: PlotFigure) in
                 VStack(alignment: .leading, spacing: 0) {
                     Text(figure.value).mbFace(18, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
-                    Text(figure.label).mbFace(12, 500, MB.inkSoft).lineLimit(1)
+                    Text(figure.label).mbFace(12, 500, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)

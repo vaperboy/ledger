@@ -441,7 +441,7 @@ struct GroupDirectorHirePage: View {
 
     private func figure(_ value: String, _ words: String, _ color: Color, _ look: PlayerLook) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(value).mbText(.name, color: color).lineLimit(1).fixedSize()
+            Text(value).mbText(.name, color: color).lineLimit(1).mbFixedUnlessLarge()
             Text(words).mbText(.caption, color: look.soft)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

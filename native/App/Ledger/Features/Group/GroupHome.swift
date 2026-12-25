@@ -400,8 +400,8 @@ struct GroupResultsPage: View {
 
     private func fact(_ figure: String, _ words: String, _ look: PlayerLook) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(figure).mbText(.cardFigure, color: look.ink).lineLimit(1).fixedSize()
-            Text(words).mbText(.caption, color: look.soft).fixedSize()
+            Text(figure).mbText(.cardFigure, color: look.ink).lineLimit(1).mbFixedUnlessLarge()
+            Text(words).mbText(.caption, color: look.soft).mbFixedUnlessLarge()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)

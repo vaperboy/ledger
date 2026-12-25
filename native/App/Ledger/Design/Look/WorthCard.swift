@@ -58,7 +58,7 @@ struct WorthCard: View {
                 Spacer(minLength: MB.Space.xs)
                 Text("\u{2022}\u{2022}\u{2022}\u{2022} " + String(summary.digits.suffix(4)))
                     .mbText(.caption, color: .white)
-                    .fixedSize()
+                    .mbFixedUnlessLarge()
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)

@@ -269,7 +269,7 @@ private struct TeamOpenPlaces: View {
                     Spacer(minLength: MB.Space.s)
                     Button("Hire") { onHire(r.id) }
                         .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                        .fixedSize()
+                        .mbFixedUnlessLarge()
                         .disabled(blocked)
                         .accessibilityLabel("Hire \(r.name)")
                         .accessibilityIdentifier("team-need-\(r.id)")

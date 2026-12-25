@@ -89,7 +89,7 @@ struct HomeTopBar: View {
                     Text("Level \(header.level)").mbText(.caption, color: .white)
                     Text(date).mbText(.caption, color: .white).contentTransition(.numericText())
                 }
-                .fixedSize()
+                .mbFixedUnlessLarge()
             }
         }
     }

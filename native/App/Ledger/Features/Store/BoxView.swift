@@ -178,6 +178,7 @@ struct BoxView: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: height)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             .storeTile(edge: tone.vivid.opacity(0.7))
         }
         .buttonStyle(MBPressStyle())
