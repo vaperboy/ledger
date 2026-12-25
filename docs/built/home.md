@@ -43,6 +43,13 @@ Left for the coordinator: Results (from the profit line) and Records (Profile) b
 - Kept: paid-off stamp (green line on the company's row), bank line under the figure, "Next day" line, The whole day (lines open there, D107), the day animation and what follows (unchanged).
 - Differs: colours stay the app's own, not the cream of that sheet; rows are one per company (name, reason, that company's result) because the game does not price each reason; the button is the report's next step, with Continue on the arrow; with no next step the button is Continue and there is no arrow; bars appear from three days.
 
+## Player walk faults (docs/qa/CLICKER.md, seen on b549e491e)
+- 1 fixed. The first trading day compares with the money and net worth after opening, in the report and on Home. Test testTheFirstDayComparesWithTheMoneyAfterOpening (failed before).
+- 14 fixed. A choice taken from the day report is asked over the page the player is on, not in the Inbox; its button says Decide. Tests testAChoiceFromTheDayReportIsAskedWhereThePlayerIs (app, not run), testAnOpenDecisionIsTheNextStepAndIsDecidedFromTheReport. After closing it you are on Home, not back on the report. The cut answer cards: already gone (the Inbox question card was rebuilt after that build).
+- 15 fixed. The weather line opens News on Weather. Test testTheWeatherLineOpensTheWeatherPage (app, not run).
+- 16 "More" jumping to Phone: already gone (More opens a row on Home). Bell against Phone badge: the Phone now shows a dot for something new, the bell counts what waits for an answer; already changed. "step 0" fixed: Home says "Season N, 50 steps" before the first step; test testASeasonNotYetBegunNeverSaysStepZero (app, not run). "Tier" wording: the one left (wardrobe source line) now says step. "Premium: No reward" on empty steps: not done (season contents, not this package).
+- 20 two ways in: Home's own are done (D122, above). The bell, the face and the Bank and Invest circles stay as drawn; the matching Phone tiles belong to the Phone package.
+
 ## Faults (docs/qa/screens34/home-goals-pass.md)
 Fixed with a test: 5/232, 6/248, 15/245, 132/149, 158, 244, 7/157 (word "step"; SeasonPassTests, MBSkinCatalogTests). 8, 9, 10, 235, 275/281 have source checks in HomeInboxFaultTests, not measured layouts.
 Fixed without a test: 230 (banner stacks at large text; covered only by the width test), 160 (tiles print the reward title).

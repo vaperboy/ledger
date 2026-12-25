@@ -51,6 +51,18 @@ extension GameStore {
         return decisionQueue.first { (item: DecisionPopupItem) -> Bool in isOpen(item, in: e) }
     }
 
+    func followReport(_ action: Suggestion.Action) {
+        guard case .openMessage(let id) = action, let e = engine,
+              e.state.messages.contains(where: { (m: Message) -> Bool in m.id == id && m.status == "open" && !m.options.isEmpty }) else {
+            go(popup: action)
+            return
+        }
+        decisionQueue.removeAll { (x: DecisionPopupItem) -> Bool in x == .message(id) }
+        decisionQueue.insert(.message(id), at: 0)
+        decisionTotal = decisionQueue.count
+        decisionAnswered = nil
+    }
+
     func reopenOffer() {
         guard engine?.dayOffer != nil else { return }
         decisionQueue.removeAll { (x: DecisionPopupItem) -> Bool in x == .offer }

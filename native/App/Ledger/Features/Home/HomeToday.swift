@@ -255,6 +255,10 @@ struct HomeSeasonSummary: Equatable, Sendable {
     var nextTitle: String
     var nextKind: String = ""
 
+    static func title(number: Int, tier: Int, tiers: Int) -> String {
+        "Season \(number), " + (tier == 0 ? "\(tiers) steps" : "step \(tier) of \(tiers)")
+    }
+
     var detail: String {
         let days: String = RealTimeWords.daysLeft(daysLeft)
         guard !nextTitle.isEmpty else { return days }
@@ -400,7 +404,7 @@ struct HomeTodayCard: View {
         switch line.kind {
         case .supply: store.openCompany(line.companyID, section: .suppliers)
         case .trading: break
-        case .weather: store.openApp(.inbox, tab: .news)
+        case .weather: store.openApp(.inbox, tab: .news, request: .newsWeather)
         case .delivery: store.push(.company(line.companyID))
         case .team:
             if line.companyID != 0 { store.push(.company(line.companyID)) } else { store.openApp(.inbox) }
@@ -502,7 +506,7 @@ struct HomeSeasonCard: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
-        HomeRewardRow(look: look, title: "Season \(summary.number), step \(summary.tier) of \(summary.tiers)", detail: summary.detail, mark: .real,
+        HomeRewardRow(look: look, title: HomeSeasonSummary.title(number: summary.number, tier: summary.tier, tiers: summary.tiers), detail: summary.detail, mark: .real,
                       fraction: summary.fraction, reward: LookKit.item(summary.nextID).map { (r: SeasonReward) -> Unlockable in Unlockable(r) },
                       identifier: "home-season", action: { store.openGoals(tab: .pass) }) {
             MBIconView(.chevron, size: MB.Icon.s, color: look.soft).accessibilityHidden(true)

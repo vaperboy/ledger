@@ -807,7 +807,7 @@ struct DayReportHost: ViewModifier {
         Task { @MainActor in
             await MBMotion.sleep(reduceMotion ? 0.15 : 0.28)
             store.finishDayReport(ads: ads)
-            if let step { store.go(popup: step) }
+            if let step { store.followReport(step) }
             after?()
         }
     }

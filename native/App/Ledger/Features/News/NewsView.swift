@@ -332,6 +332,7 @@ struct NewsView: View {
 
     private func take() {
         if store.takeNewsPlayersRequest() { section = .players }
+        if store.takeNewsWeatherRequest() { section = .weather }
     }
 }
 

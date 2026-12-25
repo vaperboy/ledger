@@ -25,6 +25,34 @@ final class HomeInboxFaultTests: XCTestCase {
         return e
     }
 
+    func testTheWeatherLineOpensTheWeatherPage() throws {
+        XCTAssertEqual(PhoneApp.requested(by: .newsWeather), .news)
+        XCTAssertTrue(try source("Features/Home/HomeToday.swift").contains("openApp(.inbox, tab: .news, request: .newsWeather)"))
+        XCTAssertTrue(try source("Features/News/NewsView.swift").contains("takeNewsWeatherRequest() { section = .weather }"))
+    }
+
+    func testAChoiceFromTheDayReportIsAskedWhereThePlayerIs() throws {
+        var e = try played()
+        let company = try XCTUnwrap(e.state.liveCompanies.first?.id)
+        e.update { s, _, _ in
+            s.addMessage(kind: "decision", from: "Maria", title: "Weekend shift?", body: "It adds a wage.", companyID: company, status: "open",
+                         options: [.option("No", ""), .option("Yes", "")], expiresWeek: s.week + 2, route: .decision)
+        }
+        let id = try XCTUnwrap(e.state.messages.last { $0.title == "Weekend shift?" }?.id)
+        let store = GameStore()
+        store.engine = e
+        let tab = store.tab
+        store.followReport(.openMessage(id))
+        XCTAssertEqual(store.decisionQueue.first, .message(id))
+        XCTAssertEqual(store.tab, tab)
+        XCTAssertNil(store.appRequest)
+    }
+
+    func testASeasonNotYetBegunNeverSaysStepZero() {
+        XCTAssertEqual(HomeSeasonSummary.title(number: 1, tier: 0, tiers: 50), "Season 1, 50 steps")
+        XCTAssertEqual(HomeSeasonSummary.title(number: 1, tier: 21, tiers: 50), "Season 1, step 21 of 50")
+    }
+
     func testEveryHomeFeatureHasOneWayIn() throws {
         let cards = try source("Features/Home/HomeCards.swift")
         let today = try source("Features/Home/HomeToday.swift")
