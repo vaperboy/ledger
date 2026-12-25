@@ -1,0 +1,108 @@
+# Clicker walk: menus seen with a player's eyes (25 Dec)
+
+Build: origin/claude/next-build **b549e491e**, debug, iPhone 17e simulator. Test server only (`-showcase`). Pictures are in `docs/qa/clicker/`.
+Real taps through a temporary driver test; nothing in the game was changed.
+
+Builds that do not compile: eaedb692a (`SupplyDealScreens.swift:220` cannot find 'deals'), 9fb12bbd7 (`DayReportLines.swift:115` DayAccrual has no member 'oneOffBooks'). b549e491e builds the app, but `LedgerTests/NavCompanyBackTests.swift:71` (cannot find 'text') stops the unit tests; I set that one file aside to build.
+
+Walked so far: first launch and founding (cafe), Home (top), company pages
+
+## Faults, worst first
+
+1. **Founding charges for a two-person team that is never hired**  
+   Pictures: [n25-step4](clicker/n25-step4.jpg), [c11-team](clicker/c11-team.jpg)  
+   Steps: New player, open a café with Standard size: step 4 says 'Core team 2 people, £6,500 a month'. After opening, Manage > Team says 'No staff yet'.  
+   Code: native/App/Ledger/Features/Founding/ and the engine opening code
+
+2. **'You pay each month £1,869' leaves out the wages**  
+   Pictures: [n26-sign](clicker/n26-sign.jpg), [n27-details](clicker/n27-details.jpg)  
+   Steps: Founding step 5 and 'See details': rent, running costs, filings and loan only, while step 4 listed £6,500 a month for the team.  
+   Code: native/App/Ledger/Features/Founding/
+
+3. **The new-player place offered on the map cannot be afforded, and the next step says 'Rent instead' for a rental**  
+   Pictures: [n20-placetap](clicker/n20-placetap.jpg), [n22-after](clicker/n22-after.jpg)  
+   Steps: Founding > Pick a place > tap the 'Reserved for new players' shop (30 Walker Road, £3k a month) > Choose this place: 'You are £3,604 short', 'Take this place' is greyed.  
+   Code: native/App/Ledger/Features/Founding/ (premises step)
+
+4. **Edge swipe on the price page changes the price instead of going back**  
+   Pictures: [n34-price](clicker/n34-price.jpg), [n35-back](clicker/n35-back.jpg)  
+   Steps: Café > Manage > Sales > coffee, swipe from the left edge at mid-height: the slider takes it and £7 becomes £11. A swipe lower down does go back.  
+   Code: native/App/Ledger/Features/Company/ price page
+
+5. **The first-run hint points at Back while the player is doing the right thing**  
+   Pictures: [n13-coach](clicker/n13-coach.jpg)  
+   Steps: Founding > See all trades > Food and leisure: the hint says 'Go back. Tap the arrow at the top.'  
+   Code: native/App/Ledger/Features/Home/CoachTourHost.swift
+
+6. **'Pick a place' map leaves the top third of the screen black**  
+   Pictures: [n19-sign](clicker/n19-sign.jpg)  
+   Steps: Founding step 2 on the map (iPhone 17e).  
+   Code: native/App/Ledger/Features/Founding/ map step
+
+7. **Home top bar has no background: figures run under the name and date**  
+   Pictures: [n32-home-low](clicker/n32-home-low.jpg)  
+   Steps: Home with one company, scroll up a little.  
+   Code: native/App/Ledger/Features/Home/HomeCards.swift (HomeTopBar)
+
+8. **Every trade card shows the same empty room as its picture; locked trades show £0**  
+   Pictures: [n11-all](clicker/n11-all.jpg), [n12-food](clicker/n12-food.jpg)  
+   Steps: Founding > See all trades; filter Food and leisure.  
+   Code: native/App/Ledger/Features/Founding/ trade grid
+
+9. **Jobs and offers is an empty page with one line and no button; the bottom bar turns white**  
+   Pictures: [c25-services](clicker/c25-services.jpg)  
+   Steps: Café > Manage > Jobs and offers (guest).  
+   Code: native/App/Ledger/Features/Company/ services page
+
+10. **Licences show an American court with US flags in a London game; both say 'Unlocks Beer and wine'**  
+   Pictures: [c13-licences](clicker/c13-licences.jpg)  
+   Steps: Café > Manage > Licences.  
+   Code: native/App/Ledger/Features/Company/ licences page
+
+11. **Licence counts disagree: tile '0 of 2 held', settings '2 of 4 held'**  
+   Pictures: [c04-manage](clicker/c04-manage.jpg), [c37-settings](clicker/c37-settings.jpg)  
+   Steps: Compare Manage tiles with Settings.  
+   Code: native/App/Ledger/Features/Company/
+
+## Pages visited
+
+| Page | Reached by | Back | Verdict |
+|---|---|---|---|
+| Start menu | launch | - | ok |
+| Terms | Play | arrow ok | ok, very long text for a child |
+| Face, hair, outfit | Accept | arrow | ok |
+| Name | Next | arrow | ok |
+| Country | Next | arrow | ok |
+| Home, day 1 | Start | - | ok; hint bubble pushes the page down; date has no year |
+| First company (four trades) | Start a business | arrow ok | ok |
+| All trades | See all trades | arrow and edge ok | fault 5, 8 |
+| Trade page (café) | Café card | edge ok | ok |
+| Pick a place (map) | Open my own | arrow | fault 6 |
+| Pick a place (list) | Choose this place | arrow | fault 3 |
+| Make it yours | Take this place | arrow | ok |
+| Ready to open | Next | arrow | fault 1 |
+| Sign | Next | arrow | fault 2 |
+| Price details | See details | close ok | fault 2 |
+| Company founded | Found | - | ok |
+| Company: Manage > Sales | company card | arrow ok | ok, three rows of switches |
+| Price page | coffee row | arrow ok, edge faulty | fault 4 |
+| Company: Today | Today tab | arrow ok | ok; a locked level 19 card fills half |
+| Company: Manage tiles | Manage tab | arrow ok | ok |
+| Team | Team tile | arrow ok | fault 1 |
+| Menu and prices | tile | arrow ok | ok |
+| Licences | tile | arrow ok | fault 10 |
+| Places | tile | arrow ok | ok; lock ring overlaps its text |
+| Equipment | tile | arrow ok | ok |
+| Suppliers | tile | arrow ok | ok |
+| Marketing | tile | arrow ok | ok; suggested spend £4,500 is more than the player has |
+| Customers | tile | arrow ok | ok |
+| Growth | tile | arrow ok | ok |
+| Jobs and offers | tile | arrow ok | fault 9 |
+| Company: Results | Results tab | arrow ok | ok |
+| Company look | pencil | arrow ok | ok |
+| Company settings | cog | arrow ok | fault 11 |
+| Papers and licences | settings | arrow ok | fault 10 |
+| Owners and dividends | settings | arrow ok | ok |
+| Manager | settings | arrow ok | ok |
+| Sell the company | settings | arrow ok | ok; says Debts £0 while the £32,043 opening loan is running (check whose debt it is) |
+| Close for good | settings | arrow ok | ok; does not mention the loan |
