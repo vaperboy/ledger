@@ -97,6 +97,7 @@ struct MBAlarmCard: View {
                     if alarm.cost != nil || alarm.ring != nil { costRow }
                     if !alarm.votes.isEmpty { votes }
                     if let tally = alarm.tally { tallyBar(tally) }
+                    if !alarm.rows.isEmpty { facts }
                     ForEach(Array(event.choices.enumerated()).filter { $0.element.amount != nil }, id: \.offset) { (i: Int, choice: MBEventChoice) in
                         choiceCard(choice, index: i)
                     }
@@ -167,6 +168,21 @@ struct MBAlarmCard: View {
     private var happened: some View {
         Text(alarm.paragraph).mbText(.body, color: MB.alarmInk).fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var facts: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(alarm.rows.enumerated()), id: \.offset) { (i: Int, row: MBAlarmContent.Row) in
+                if i > 0 { Rectangle().fill(MB.alarmInk.opacity(0.15)).frame(height: 1) }
+                HStack(spacing: MB.Space.s) {
+                    Text(row.label).mbText(.body, color: MB.alarmInk)
+                    Spacer(minLength: MB.Space.s)
+                    Text(row.value).mbText(.name, color: MB.alarmInk).multilineTextAlignment(.trailing)
+                }
+                .frame(minHeight: MB.Space.row)
+                .accessibilityElement(children: .combine)
+            }
+        }
     }
 
     private var votes: some View {

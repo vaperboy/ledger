@@ -95,7 +95,7 @@ public enum CompanyWeek {
 
     static func adviserFees(_ s: inout GameState, _ i: Int, data: GameData) {
         let w = World(state: s, data: data)
-        Payments.companyPays(&s, companyID: s.companies[i].id, amount: CompanyCosts.filings(s.companies[i], w), category: "acc", label: "Filings and bookkeeping")
+        Payments.companyPays(&s, companyID: s.companies[i].id, amount: CompanyCosts.filings(s.companies[i], w), category: "acc", label: "Bookkeeping")
         Advisers.weekly(&s, i)
     }
 

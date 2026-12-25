@@ -405,3 +405,5 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testEveryLookPartKeepsItsIdentifierAndPageTitle`: D114 and D115. Now testCompanyLookHasThreePartsAndNoColourPart.
 - `test testEditorPreviewStaysSmallEnoughForTheRows`: D115, the fixed preview editor is replaced by scrolling pages.
 - `test testTheWardrobeHoldsTheChosenCompanyAndTabs`: D115 rebuild. Now testTheWardrobeAsksForThePageThatHoldsTheThing.
+- `native/App/Ledger/Design/Events/MBMomentObject.swift`: owner, 25 Dec 2026 (D118, sheet "home-day-turn" approved as drawn: big moments are full pages; D114 "old unused code needs to be deleted"). The flying object of the old moment card has no place on the full page (Design/Events/MBMoment.swift).
+- 25 Dec 2026, owner (D111): the product "Magnate Pro, yearly" (com.ledger.pro.yearly, 39.99) is removed; Pro once becomes Plus for life. The full-screen Pro offer after the first profitable month is replaced by the starter pack offer. The lock on the three Stats charts is removed (they are free).

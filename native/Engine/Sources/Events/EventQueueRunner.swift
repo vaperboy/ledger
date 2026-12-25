@@ -26,6 +26,11 @@ public enum EventQueueRunner {
         entry.severity ?? EventCatalogue.severity(of: entry.eventID)
     }
 
+    static func tone(of entry: QueuedEvent) -> String {
+        let isBad: Bool = severity(of: entry) == .serious || EventCatalogue.definition(entry.eventID)?.tone == "bad"
+        return isBad ? "bad" : "n"
+    }
+
     public static func due(_ s: GameState) -> [DueEvent] {
         s.pendingEvents.compactMap { (item: (event: QueuedEvent, message: Message)) -> DueEvent? in
             guard let exp = item.message.expiresWeek, s.week >= exp else { return nil }
@@ -82,6 +87,6 @@ public enum EventQueueRunner {
             s.messages[k].isRead = true
         }
         s.dequeueEvent(due.message.id)
-        s.note("No answer in time on \"\(due.message.title)\". \(due.outcome.line)", tone: "bad", companyID: due.message.companyID)
+        s.note("No answer in time on \"\(due.message.title)\". \(due.outcome.line)", tone: tone(of: due.entry), companyID: due.message.companyID)
     }
 }

@@ -15,6 +15,15 @@ public enum PlaceMarket {
         }
     }
 
+    public static func priceWord(perMetre: Double, among others: [Double]) -> String? {
+        let sorted: [Double] = others.filter { $0 > 0 }.sorted()
+        guard perMetre > 0, sorted.count >= 3 else { return nil }
+        let middle: Double = sorted.count % 2 == 1 ? sorted[sorted.count / 2] : (sorted[sorted.count / 2 - 1] + sorted[sorted.count / 2]) / 2
+        if perMetre < middle * 0.9 { return "low price" }
+        if perMetre > middle * 1.1 { return "high price" }
+        return "normal price"
+    }
+
     public struct Offer: Identifiable, Equatable {
         public var id: String
         public var originCompanyID: Int

@@ -123,14 +123,14 @@ struct FoundCompanyScreen: View {
         starts = chosen
     }
 
-    private var firstChoices: [TradeChoice] {
+    var firstChoices: [TradeChoice] {
         guard let s = summary else { return [] }
         return (starts ?? []).compactMap { id in s.trades.first { $0.id == id } }
     }
 
-    private var choosingStarts: Bool { !showAllTrades && starts == nil && store.engine?.isFirstFounding == true }
+    var choosingStarts: Bool { !showAllTrades && starts == nil && store.engine?.isFirstFounding == true }
 
-    private var onlyFour: Bool { !showAllTrades && !firstChoices.isEmpty }
+    var onlyFour: Bool { !showAllTrades && !firstChoices.isEmpty }
 
     private var firstPage: Bool { step == .trade && (onlyFour || choosingStarts) }
 

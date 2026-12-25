@@ -57,6 +57,7 @@ public struct ExchangeRow: Identifiable, Equatable, Sendable {
 
 public enum PublicExchange {
     public static let worldBank = "srv:wb"
+    public static let worldBankName = "Meridian Union Bank"
     public static let worldIndex = "srv:wi"
     public static let commodityPrefix = "com:"
 
@@ -77,7 +78,8 @@ public enum PublicExchange {
     }
 
     static func ensureServerStocks(_ s: GameState, _ book: inout ExchangeBook) {
-        let listed = [(worldBank, "World Bank", "srv"), (worldIndex, "World Index", "srv")] + CommodityMarket.listed.map { (commodityID($0.id), $0.name, "com") }
+        let listed = [(worldBank, worldBankName, "srv"), (worldIndex, "World Index", "srv")] + CommodityMarket.listed.map { (commodityID($0.id), $0.name, "com") }
+        if book.instruments[worldBank]?.name == "World Bank" { book.instruments[worldBank]?.name = worldBankName }
         for (id, name, kind) in listed where book.instruments[id] == nil {
             guard let f = fair(s, id) else { continue }
             book.instruments[id] = ExchangeInstrument(id: id, name: name, kind: kind, shares: Int(1e9), nav: f, close: f, previousClose: f, closeDay: -1, listedDay: 0,
