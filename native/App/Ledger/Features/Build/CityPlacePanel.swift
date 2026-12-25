@@ -288,7 +288,7 @@ struct CityPlacePanel: View {
                     .buttonStyle(BuildButtonStyle())
                     .accessibilityIdentifier("city-see")
             }
-            if place.place.residents() > 0 && choose == nil && place.status != .free { residents }
+            if place.place.residents() > 0 && choose == nil { residents }
         }
     }
 
