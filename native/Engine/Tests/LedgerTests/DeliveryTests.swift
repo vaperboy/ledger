@@ -82,6 +82,20 @@ final class DeliveryTests: XCTestCase {
         }
     }
 
+    func testAWholesaleImportPaysTheFreightAndDutyTableAndNoMarkup() throws {
+        let table = TradeRoutes.table
+        for good in [GoodID(rawValue: "flour"), GoodID(rawValue: "cement"), GoodID(rawValue: "furniture")] {
+            let volume = try XCTUnwrap(GoodsMarket.good(good)).volume
+            let kind = try XCTUnwrap(GoodsMarket.rules.kinds[try XCTUnwrap(GoodsMarket.good(good)).kind.rawValue])
+            let expected = 1_000 + table.freight(volume: volume, price: 1_000, distance: "regional") + table.customs(priceClass: kind, price: 1_000, distance: "regional")
+            XCTAssertEqual(GoodsMarket.importPrice(record: .null, good, countryCode: "NO", listPrice: 1_000), expected, accuracy: 0.001, good.rawValue)
+            let parts = DeliveryRules.importParts(good, price: expected)
+            XCTAssertEqual(parts.goods, 1_000, accuracy: 0.02, good.rawValue)
+            XCTAssertEqual(parts.goods + parts.freight + parts.customs, expected, accuracy: 0.02, good.rawValue)
+        }
+        XCTAssertEqual(GoodsMarket.landedPrice(GoodID(rawValue: "power"), 100), 100, "a service is not carried or taxed at the border")
+    }
+
     func testImportPriceSplitsIntoGoodsFreightAndCustoms() throws {
         let parts = DeliveryRules.importParts(GoodID(rawValue: "flour"), price: 1000)
         XCTAssertEqual(parts.goods + parts.freight + parts.customs, 1000, accuracy: 0.02)

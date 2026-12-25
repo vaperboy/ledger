@@ -57,7 +57,7 @@ extension GameState {
     func supplierStandingOrder(_ listing: Listing) -> Listing {
         guard listing.seller == MarketFiller.owner, let good = listing.good, GoodsMarket.priceClass(of: good) != nil else { return listing }
         var standing = listing
-        standing.unitPrice = CentRounding.cents(GoodsMarket.standingOrderPrice(self, good, countryCode: listing.countryCode, importPrice: listing.unitPrice) * DeliveryRules.importFactor(self, countryCode: listing.countryCode))
+        standing.unitPrice = CentRounding.cents(listing.unitPrice * DeliveryRules.importFactor(self, countryCode: listing.countryCode))
         return standing
     }
 

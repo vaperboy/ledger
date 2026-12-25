@@ -93,7 +93,7 @@ final class ComputerPlayerWorldTests: XCTestCase {
         let offer = try XCTUnwrap(e.firstListing(of: cement, country: "NO"))
         XCTAssertEqual(offer.seller, MarketFiller.owner)
         let band = try XCTUnwrap(e.marketReference(good: cement, countryCode: "NO"))
-        XCTAssertEqual(offer.unitPrice, band.referencePrice * GoodsMarket.rules.importMarkupLow, accuracy: 0.01)
+        XCTAssertEqual(offer.unitPrice, GoodsMarket.landedPrice(cement, band.referencePrice), accuracy: 0.01)
         XCTAssertFalse(e.buyFromMarket(listingID: offer.id, quantity: 2).isRefused)
     }
 
