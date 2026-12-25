@@ -2,6 +2,16 @@ import SwiftUI
 import Countries
 import Simulation
 
+struct HomeDateSight: Equatable {
+    var text: String
+    var seen: Bool
+
+    func rolls(over shown: String) -> String? {
+        guard !text.isEmpty, text != shown, seen || shown.isEmpty else { return nil }
+        return text
+    }
+}
+
 struct HomeTopBar: View {
     let header: HomeHeaderSummary
     let unread: Int
@@ -9,6 +19,11 @@ struct HomeTopBar: View {
     @Environment(GameStore.self) private var store
     @Environment(\.dynamicTypeSize) private var type
     @State private var feedback: FeedbackModel?
+    @State private var rolledDate = ""
+
+    private var date: String { rolledDate.isEmpty ? header.dateText : rolledDate }
+
+    private var dateSight: HomeDateSight { HomeDateSight(text: header.dateText, seen: store.dayCover == nil && store.dayReport == nil) }
 
     private static let circle = LookTone.scrimColour.color.opacity(0.55)
 
@@ -35,6 +50,10 @@ struct HomeTopBar: View {
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.xxs)
         .mbFeedbackHost($feedback)
+        .onChange(of: dateSight, initial: true) { _, now in
+            guard let next = now.rolls(over: rolledDate) else { return }
+            withAnimation(MBMotion.roll) { rolledDate = next }
+        }
     }
 
     private var profile: some View {
@@ -62,13 +81,13 @@ struct HomeTopBar: View {
 
     @ViewBuilder private var levelLine: some View {
         if type.isAccessibilitySize {
-            Text("Level \(header.level), \(header.dateText)").mbText(.caption, color: .white)
+            Text("Level \(header.level), \(date)").mbText(.caption, color: .white).contentTransition(.numericText())
         } else {
             ViewThatFits(in: .horizontal) {
-                Text("Level \(header.level), \(header.dateText)").mbText(.caption, color: .white).fixedSize()
+                Text("Level \(header.level), \(date)").mbText(.caption, color: .white).contentTransition(.numericText()).fixedSize()
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Level \(header.level)").mbText(.caption, color: .white)
-                    Text(header.dateText).mbText(.caption, color: .white)
+                    Text(date).mbText(.caption, color: .white).contentTransition(.numericText())
                 }
                 .fixedSize()
             }
