@@ -280,6 +280,16 @@ actor SupabaseOnlineService: OnlineService {
         _ = try await raw(path: "/rest/v1/reports", method: "POST", body: try JSONSerialization.data(withJSONObject: body), prefer: "return=minimal")
     }
 
+    func reportAuthor(_ author: ContentAuthor, reason: ReportReason, note: String) async throws {
+        if author.isPlayer { return try await report(author.ref, reason: reason, note: note) }
+        _ = try await rpcData("report_author", ["p_kind": author.kind.rawValue, "p_ref": author.ref, "p_reason": reason.rawValue, "p_note": String(note.prefix(500))])
+    }
+
+    func blockAuthor(_ author: ContentAuthor) async throws {
+        if author.isPlayer { return try await blockPlayer(author.ref) }
+        _ = try await rpcData("block_author", ["p_kind": author.kind.rawValue, "p_ref": author.ref])
+    }
+
     func heartbeat() async throws -> WorldPulse {
         let sent = Date()
         let pulse: WorldPulse = try decode(WorldPulse.self, try await rpcData("heartbeat", read: true))

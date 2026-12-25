@@ -34,7 +34,7 @@ COMPUTER-RUN COMPANIES
 Some companies in the city are run by the game. This is stated in the terms and in the Rankings help.
 
 ADS
-Google AdMob. Rewarded ads are optional. Free players see at most one full-screen ad a week. Subscribers see none. Apple's tracking prompt appears shortly after the first screen, before any ad is loaded. The game is the same either way. The app is iPhone only.
+Google AdMob. Rewarded ads are optional. Free players see at most one full-screen ad a week. Subscribers see none. Only non-personalised ads are requested. The app does not track, so it shows no tracking prompt and never reads the advertising identifier. The app is iPhone only.
 
 MODERATION
 Every text a player can show to others is filtered on the server. Players can report and block. Reports reach a moderation page where text can be hidden and players warned or paused, within 24 hours. Contact: <contact email>.

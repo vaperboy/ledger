@@ -105,6 +105,7 @@ struct CityPlacePanel: View {
                 }
             }
             if place.place.residents() > 0 { residents }
+            holderSafety(place)
             if place.status == .free, place.place.floorM2 > 0 { CityStaffingCard(placeID: place.id, town: summary.read?.cityName ?? "") }
             if choose != nil {
                 chooser
@@ -115,6 +116,12 @@ struct CityPlacePanel: View {
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("city-see")
             }
+        }
+    }
+
+    @ViewBuilder private func holderSafety(_ place: CityPlaceRead) -> some View {
+        if let holder = place.holder, !holder.mine {
+            AuthorSafetyButton(author: ContentAuthor(kind: .place, ref: place.id, name: holder.name))
         }
     }
 
@@ -281,6 +288,7 @@ struct CityPlaceScreen: View {
                 figure(currency.compact(Double(place.monthlyLandTax)), "land tax a month")
             }
             if !place.allowed.isEmpty { BuildNote(text: "Allowed here: \(place.allowed.joined(separator: ", ")).") }
+            if let holder = place.holder, !holder.mine { AuthorSafetyButton(author: ContentAuthor(kind: .place, ref: place.id, name: holder.name)) }
         }
     }
 

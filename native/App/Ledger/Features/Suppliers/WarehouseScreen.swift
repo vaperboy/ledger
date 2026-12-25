@@ -98,6 +98,7 @@ struct WarehouseScreen: View {
 
     private func offer(_ s: WarehouseSpaceWire, _ e: GameEngine) -> some View {
         MBRow(title: s.ownerName, subtitle: "\(s.address), \(DeliveryMoney.server(Double(s.price), code: "NOK", e)) a week") {
+            if !s.mine { AuthorSafetyButton(author: ContentAuthor(kind: .warehouse, ref: s.id, name: s.ownerName), compact: true) }
             if s.rented {
                 Button("Leave") { run { try await $0.warehouseSpaceLeave(s.id) } }
                     .buttonStyle(MBSecondaryButtonStyle(size: .compact))

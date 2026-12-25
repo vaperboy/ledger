@@ -121,6 +121,7 @@ struct CentrePage: View {
         SharedHero(trade: "grocery")
         Text(centre.name).mbFace(22, 800, MB.ink, .title).accessibilityAddTraits(.isHeader)
         BuildNote(text: ownerLine(centre, mine: mine))
+        if !centre.mine { AuthorSafetyButton(author: ContentAuthor(kind: .centre, ref: placeID, name: centre.owner ?? "this player")) }
         SharedFigures(items: [(CentreWords.percent(shown), centre.anchored ? "people, thanks to the anchor" : "people, thanks to the neighbours"),
                               ("\(centre.occupied) of \(centre.units.count)", "units taken"),
                               ("\(centre.units.reduce(0) { $0 + $1.m2 }) m\u{00B2}", "floor")])
@@ -163,8 +164,10 @@ struct CentrePage: View {
             }
         } else {
             SharedRow(title: (unit.company ?? "A company") + (unit.mine ? " (yours)" : ""),
-                      detail: unit.anchor ? "Anchor, \(unit.m2) m\u{00B2}" : "Unit \(unit.unit + 1), \(unit.m2) m\u{00B2}", trade: unit.trade) { EmptyView() }
-                .accessibilityElement(children: .combine)
+                      detail: unit.anchor ? "Anchor, \(unit.m2) m\u{00B2}" : "Unit \(unit.unit + 1), \(unit.m2) m\u{00B2}", trade: unit.trade) {
+                if !unit.mine { AuthorSafetyButton(author: ContentAuthor(kind: .unit, ref: "\(placeID)|\(unit.unit)", name: unit.company ?? "this company"), compact: true) }
+            }
+                .accessibilityElement(children: .contain)
         }
     }
 

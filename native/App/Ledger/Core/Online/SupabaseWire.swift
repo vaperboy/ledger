@@ -125,6 +125,7 @@ enum SupabaseWire {
              "company_band", "bid_too_low", "bid_limit", "bid_age", "same_device", "pair_limit", "sales_limit", "just_bought", "company_listed", "frozen", "hidden_debt", "value_not_backed", "no_value", "company_has_bids", "company_jump", "company_invalid", "round_limit":
             return .rejected(ConflictVoice.voice(serverKey: key, amount: amount, context: .none).text)
         case _ where LookMarketWords.problems[key] != nil: return .rejected(LookMarketWords.problems[key] ?? key)
+        case "boxes_unavailable": return .rejected("Paid boxes are not offered where you are.")
         case "text_not_allowed": return .rejected("Those words are not allowed. Change them and try again.")
         case "suspended": return .rejected("Moderators have paused this for your account. Contact support if you think that is wrong.")
         case "reason_required": return .rejected("Give a reason of at least three characters.")

@@ -23,6 +23,7 @@ struct HomeSaleSection: View {
                 ListingMarketStrip(listingID: listingID, noun: kind == "home" ? "home" : kind, yours: sale.bid ?? sale.asking,
                                    yoursWhat: sale.bid == nil ? "Asking" : "Bid now")
                 if sale.selling { seller(sale) } else { buyer(sale) }
+                if !sale.selling { AuthorSafetyButton(author: ContentAuthor(kind: .home, ref: listingID, name: "the seller")) }
             }
             HomeNotice(text: problem)
         }

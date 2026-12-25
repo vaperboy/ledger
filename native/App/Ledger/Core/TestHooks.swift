@@ -17,7 +17,6 @@ final class TestHooks {
     let coachUnpaced: Bool
     let noPrompts: Bool
     let automated: Bool
-    let trackingPromptSkipped: Bool
     var showGameOver: Bool
     var gallerySection: String?
     let urlsAllowed: Bool
@@ -71,7 +70,6 @@ final class TestHooks {
         coachUnpaced = a.contains("-showcase") && a.contains("-ui-coach-unpaced")
         noPrompts = a.contains("-showcase") && a.contains("-ui-no-prompts")
         automated = a.contains { $0.hasPrefix("-showcase") || $0.hasPrefix("-ui-") || $0.hasPrefix("-seedSave") || $0 == "-gallery" || $0 == "-popupGallery" } || NSClassFromString("XCTestCase") != nil
-        trackingPromptSkipped = a.contains("-showcase") || a.contains("-ui-no-tracking") || NSClassFromString("XCTestCase") != nil
         showGameOver = a.contains("-showcase-gameover")
         gallerySection = nil
         urlsAllowed = a.contains("-showcase")

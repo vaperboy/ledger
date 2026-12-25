@@ -47,6 +47,7 @@ struct CityAgentListPage: View {
                         }
                         .buttonStyle(MBPressStyle())
                         .accessibilityIdentifier("service-agent")
+                        AuthorSafetyButton(author: .player(a.ownerID, a.name))
                         MBHairline()
                     }
                 }

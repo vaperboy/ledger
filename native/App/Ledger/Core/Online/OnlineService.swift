@@ -105,6 +105,18 @@ struct FriendsOverview: Codable, Equatable, Sendable {
     var outgoing: [FriendRequest]
 }
 
+struct ContentAuthor: Equatable, Sendable {
+    enum Kind: String, Sendable { case player, place, centre, unit, popup, funding, home, warehouse, venture, group }
+    var kind: Kind
+    var ref: String
+    var name: String
+    var about: String = ""
+
+    var isPlayer: Bool { kind == .player }
+
+    static func player(_ id: String, _ name: String, about: String = "") -> ContentAuthor { ContentAuthor(kind: .player, ref: id, name: name, about: about) }
+}
+
 enum ReportReason: String, Codable, CaseIterable, Sendable {
     case offensiveName, impersonation, harassment, cheating, spam, other
     var title: String {
@@ -293,11 +305,21 @@ protocol OnlineService: AdminService, FeedbackService, OnlineWorldService, Onlin
     func blockPlayer(_ playerID: String) async throws
     func unblockPlayer(_ playerID: String) async throws
     func report(_ playerID: String, reason: ReportReason, note: String) async throws
+    func reportAuthor(_ author: ContentAuthor, reason: ReportReason, note: String) async throws
+    func blockAuthor(_ author: ContentAuthor) async throws
 
     func marketCompetitors(trade: String, city: String, countryCode: String) async throws -> [PlayerCompetitor]
 }
 
 extension OnlineService {
+    func reportAuthor(_ author: ContentAuthor, reason: ReportReason, note: String) async throws {
+        guard author.isPlayer else { throw OnlineError.offline }
+        try await report(author.ref, reason: reason, note: note)
+    }
+    func blockAuthor(_ author: ContentAuthor) async throws {
+        guard author.isPlayer else { throw OnlineError.offline }
+        try await blockPlayer(author.ref)
+    }
     func onlineAccess() async throws -> OnlineAccess { .open }
     func launchStatus(build: Int) async throws -> LaunchStatus { .open }
     func reportCrash(_ report: CrashReport) async throws {}

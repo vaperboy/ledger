@@ -419,7 +419,10 @@ struct MyAuctionsList: View {
         let items: [ArtifactItem] = session.state.cabinet.sorted.filter { (i: ArtifactItem) -> Bool in TradeRules.isSellable(i) }
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             MBCardSection("Put something up") {
-                if items.isEmpty {
+                if !StoreGate.lookTradeAllowed {
+                    Text(LookMarketWords.storefrontClosed).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("auction-storefront-closed")
+                } else if items.isEmpty {
                     Text("You own nothing that can be auctioned yet. Artifacts and cards come from boxes, the Season Pass, levelling and auctions.")
                         .mbText(.body, color: MB.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
@@ -740,7 +743,7 @@ struct AuctionPopup: View {
     private func bidButton(_ a: Auction, now: Double) -> some View {
         let leading: Bool = a.leader == GoldVault.meID
         let p = AuctionRules.preview(a, amount: Int(amount), bidder: GoldVault.meID, cash: session.cash, held: session.heldCash, now: now)
-        let allowed: Bool = !leading && p.allowed && StoreGate.access(countryCode: nil) != .hidden
+        let allowed: Bool = !leading && p.allowed && StoreGate.access(countryCode: nil) != .hidden && StoreGate.lookTradeAllowed
         return Button(leading ? "You lead" : "Bid \(session.money(max(0, Int(amount))))") {
             MBHaptics.play(.pressMain)
             Task { await placeBid(a) }
