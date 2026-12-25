@@ -330,6 +330,7 @@ final class CityMapScene: Sendable {
     var traffic: [CityMapTrafficLine] = []
     var bare = false
     var tags: [CityMapTag] = []
+    var takenRoads: [CityMapRoad] = []
     var overview: CGImage?
 
     init(places: [CityPlaceRead], filtering: Bool, matches: (CityPlaceRead) -> Bool, price: (CityPlaceRead) -> String,
@@ -694,6 +695,15 @@ final class CityMapScene: Sendable {
         self.light = light
         self.filtering = filtering
         self.serial = serial
+    }
+
+    static func roadsBy(_ spots: [CGPoint], roads: [CityMapRoad], most: Int = 3, at: (CGPoint) -> CGPoint) -> [CityMapRoad] {
+        spots.flatMap { (spot: CGPoint) -> [CityMapRoad] in
+            Array(roads.sorted { (a: CityMapRoad, b: CityMapRoad) -> Bool in
+                let one: CGPoint = at(a.bend), two: CGPoint = at(b.bend)
+                return hypot(one.x - spot.x, one.y - spot.y) < hypot(two.x - spot.x, two.y - spot.y)
+            }.prefix(most))
+        }
     }
 
     static func ownName(_ own: CityMapOwn, landOnly: Bool) -> String {

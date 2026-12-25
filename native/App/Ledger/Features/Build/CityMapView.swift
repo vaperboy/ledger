@@ -156,7 +156,7 @@ struct CityMapView: View {
                         show(id)
                     }
                 } else {
-                    CityMapSurface(scene: scene, selection: selection, aim: aim, pins: pins(scene, held), vans: vans, marks: vans.isEmpty ? [:] : vanMarks, ring: walkRing, keeps: key,
+                    CityMapSurface(scene: scene, selection: selection, aim: aim, pins: pins(scene, held), vans: vans, marks: vans.isEmpty ? [:] : vanMarks, ring: walkRing, around: ownStore, keeps: key,
                                    mode: choice.mode, band: headerFoot, pick: { (id: String?) in pick(id) }, ready: { live = key }, seen: { (now: CityMapSeen) in seen = now })
                         .accessibilityLabel("City map")
                         .ignoresSafeArea()
@@ -273,6 +273,11 @@ struct CityMapView: View {
     private var walkRing: Double? {
         guard let selection, let place = store.cityMapSummary(key)?.read?.place(selection), place.place.floorM2 > 0, place.place.kind != .house else { return nil }
         return Double(CityNeighbourhood.walkMetres()) / Double(CityPlace.cellM2).squareRoot()
+    }
+
+    private var ownStore: String? {
+        guard let company = need?.companyID else { return nil }
+        return store.engine?.cityPlaceID(ofCompany: company)
     }
 
     private var fetchStamp: String {
@@ -444,7 +449,7 @@ struct CityMapView: View {
             CityAwayCard(town: key, read: held.read, changes: away, fly: { (id: String) in show(id) })
         } else if !looked && choice.isEmpty, let opening = shared.openParty(key) {
             CityMapCard(identifier: "city-party") {
-                CityPartyCard(town: key, opening: opening, close: { shared.closedParties.insert(opening.placeID) }, short: true)
+                CityPartyCard(town: key, opening: opening) { shared.closedParties.insert(opening.placeID) }
             }
         } else {
             explanation(held)

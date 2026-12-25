@@ -35,6 +35,7 @@ struct CityMapPainter {
         drawRoads(bridges: true, context)
         drawStreetColour(context)
         drawTraffic(context)
+        drawPlannedRoad(context)
         drawCars(context)
         drawSites(context)
         for what in scene.order {
@@ -501,6 +502,13 @@ struct CityMapPainter {
             let tone: UInt32 = line.level == 0 ? CityMapTones.go : line.level == 1 ? CityMapTones.lineYellow : CityMapTones.stop
             pave([line.road], CityMapTones.colour(tone), width: 0.3 * CityMapMetrics.unit * 1.2, context)
         }
+    }
+
+    private func drawPlannedRoad(_ context: CGContext) {
+        let planned: [CityMapRoad] = scene.takenRoads.filter { near($0) }
+        let wide: Double = 0.22 * CityMapMetrics.unit
+        pave(planned, CityMapTones.colour(CityMapTones.paper), width: wide, context)
+        pave(planned, CityMapTones.colour(CityMapTones.plotLine), width: wide, dash: [9, 7], context)
     }
 
     private func word(_ text: String, at: CGPoint, size: CGFloat, _ context: CGContext) { CityMapInk.word(text, at: at, size: size, context) }

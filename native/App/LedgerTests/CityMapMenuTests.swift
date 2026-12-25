@@ -199,4 +199,23 @@ final class CityMapMenuTests: XCTestCase {
         XCTAssertLessThanOrEqual(scene.props.filter { $0.art.name.hasPrefix("car.") && window.contains(scene.point($0.x, $0.y)) }.count, 60)
         XCTAssertEqual(CityMapCrowdLimit.thin(Array(0..<20), cell: 6, most: 3) { _ in (x: 1, y: 1) }.count, 3)
     }
+
+    func testYourHomeSaysItsCarsAsOnTheOlderCard() {
+        XCTAssertEqual(CityCardWords.homeLine(cars: 4, outside: 2), "Your home, 4 cars, 2 parked outside")
+        XCTAssertEqual(CityCardWords.homeLine(cars: 1, outside: 0), "Your home, 1 car")
+        XCTAssertEqual(CityCardWords.homeLine(cars: 0, outside: 0), "Your home")
+    }
+
+    func testTheFactsOfACardAreOneLine() {
+        let facts = [CityCardFact(value: "260 m2", words: "floor space"), CityCardFact(value: "17k", words: "rent a month", verdict: "cheap")]
+        XCTAssertEqual(CityCardWords.factLine(facts), "260 m2 floor space \u{00B7} 17k rent a month, cheap")
+    }
+
+    func testAPlannedRoadRunsPastThePlaceTheCityNeeds() {
+        let roads = [0, 100, 200, 300, 900].map { (x: Int) -> CityMapRoad in
+            CityMapRoad(from: CGPoint(x: x, y: 0), bend: CGPoint(x: x, y: 5), to: CGPoint(x: x, y: 10), main: true, bridge: false)
+        }
+        XCTAssertEqual(CityMapScene.roadsBy([CGPoint(x: 90, y: 5)], roads: roads) { $0 }.map(\.bend.x), [100, 0, 200])
+        XCTAssertTrue(CityMapScene.roadsBy([], roads: roads) { $0 }.isEmpty)
+    }
 }
