@@ -85,9 +85,9 @@ public extension GameEngine {
         public var toOwner: Double
     }
 
-    func windUpTerms(companyID: Int) -> WindUpTerms? {
+    func windUpTerms(companyID: Int, keepingMachines: Bool = false) -> WindUpTerms? {
         guard let co = state.company(companyID), co.status.isLive else { return nil }
-        return Self.windUpTerms(co, state, context)
+        return Self.windUpTerms(co, state, context, keepingMachines: keepingMachines)
     }
 
     private static func withoutOwnedBuildings(_ s: GameState, _ co: Company) -> GameState {
@@ -98,9 +98,10 @@ public extension GameEngine {
 
     func windUpEstimate(companyID: Int) -> Double { windUpTerms(companyID: companyID)?.toOwner ?? 0 }
 
-    private static func windUpTerms(_ co: Company, _ state: GameState, _ ctx: FinanceContext) -> WindUpTerms {
+    private static func windUpTerms(_ co: Company, _ state: GameState, _ ctx: FinanceContext, keepingMachines: Bool) -> WindUpTerms {
         let s = withoutOwnedBuildings(state, co)
-        let sale: Double = max(0, CompanyFigures.assets(co, in: s)) * 0.55
+        let kept: Double = keepingMachines ? s.keptMachineValue(of: co.id) : 0
+        let sale: Double = max(0, CompanyFigures.assets(co, in: s) - kept) * 0.55
         let loans = s.loans(onAssetsOf: co.id)
         let owedOnLoans: Double = loans.reduce(0.0) { $0 + $1.balance + Banking.accruedInterest(of: $1, state: s, context: ctx) }
         let bills: Double = CompanyFigures.billsOwed(co, bills: s.bills)
@@ -109,12 +110,12 @@ public extension GameEngine {
         return WindUpTerms(saleValue: sale, loans: owedOnLoans, bills: bills, debts: debts, fromAccount: fromAccount, toOwner: max(0, sale - debts) * co.ownership / 100)
     }
 
-    @discardableResult mutating func windUpCompany(companyID: Int) -> Bool {
+    @discardableResult mutating func windUpCompany(companyID: Int, keepingMachines: Bool = false) -> Bool {
         var done = false
         update { s, _, ctx in
             guard let i = s.companyIndex(companyID), s.companies[i].status.isLive, Dismissal.closingRefusal(s, companyID: companyID) == nil else { return }
             let co = s.companies[i]
-            let t = Self.windUpTerms(co, s, ctx)
+            let t = Self.windUpTerms(co, s, ctx, keepingMachines: keepingMachines)
             s.idleOwnedBuildings(of: co.id)
             let interest = s.loans(onAssetsOf: co.id).reduce(0.0) { $0 + Banking.accruedInterest(of: $1, state: s, context: ctx) }
             if interest > 0 { Payments.book(&s, companyID: co.id, category: "int", amount: interest) }
@@ -126,6 +127,7 @@ public extension GameEngine {
             }
             s.endContracts(ofBusiness: co.id)
             EquipmentMarket.endAllLeases(&s, companyIndex: i)
+            if keepingMachines { s.keepMachines(of: co.id) }
             s.releaseEquipmentAndVehicles(of: co.id)
             s.endLeasedBuildings(of: co.id)
             s.companies[i].status = .sold
