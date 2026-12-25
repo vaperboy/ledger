@@ -13,7 +13,7 @@ struct HomeSaleSection: View {
     @State private var friends: [PlayerProfile] = []
     @State private var amount: Double = 0
     @State private var problem: String?
-    @State private var pending: PendingAction?
+    @State private var paper: SalePaper?
     @State private var requestID = UUID().uuidString
     @State private var busy = false
 
@@ -27,7 +27,11 @@ struct HomeSaleSection: View {
             HomeNotice(text: problem)
         }
         .disabled(busy)
-        .mbConfirm($pending)
+        .fullScreenCover(item: $paper) { (p: SalePaper) in
+            SalePaperPage(paper: p) { paper = nil }
+                .environment(store)
+                .environment(online)
+        }
         .task(id: listingID) { await load() }
     }
 
@@ -55,7 +59,7 @@ struct HomeSaleSection: View {
             }
             if offer.status == "open" {
                 Button("Accept " + money(offer.amount)) {
-                    ask("Accept the offer", "It is sold for " + money(offer.amount) + ".", "Accept", .answer(offerID: offer.id, action: "accept", counter: nil))
+                    ask("Accept the offer", "It is sold for " + money(offer.amount) + ".", "Accept", offer.amount, .answer(offerID: offer.id, action: "accept", counter: nil))
                 }
                 .buttonStyle(MBPrimaryButtonStyle())
                 if let high = sale.high, high > offer.amount {
@@ -69,7 +73,7 @@ struct HomeSaleSection: View {
             }
         }
         if sale.isBidding, sale.status == "open", sale.secondsLeft == 0, sale.belowReserve == true, let bid = sale.bid {
-            Button("Take " + money(bid)) { ask("Take the bid", "It is sold for " + money(bid) + ".", "Take it", .seller(accept: true)) }
+            Button("Take " + money(bid)) { ask("Take the bid", "It is sold for " + money(bid) + ".", "Take it", bid, .seller(accept: true)) }
                 .buttonStyle(MBPrimaryButtonStyle())
             Button("Refuse the bids") { send(.seller(accept: false)) }.buttonStyle(MBSecondaryButtonStyle())
         }
@@ -90,7 +94,7 @@ struct HomeSaleSection: View {
                     let top: Double = clamped(from...high)
                     Button("Bid up to " + money(top)) {
                         let held: String = sale.method == "auction" ? "A tenth is held until the auction ends." : "The money is held until the bidding ends."
-                        ask("Bid up to " + money(top), "We bid for you, one step at a time. " + held, "Bid", .bid(top, requestID: requestID))
+                        ask("Bid up to " + money(top), "We bid for you, one step at a time. " + held, "Bid", top, .bid(top, requestID: requestID))
                     }
                     .buttonStyle(MBPrimaryButtonStyle())
                     .accessibilityIdentifier("home-bid")
@@ -101,7 +105,7 @@ struct HomeSaleSection: View {
                     HomeFigure(label: "Your offer", value: money(mine.amount))
                     if mine.status == "countered", let counter = mine.counter {
                         Button("Pay " + money(counter)) {
-                            ask("Accept the price", "You buy it for " + money(counter) + ".", "Buy", .answer(offerID: mine.id, action: "accept_counter", counter: nil))
+                            ask("Accept the price", "You buy it for " + money(counter) + ".", "Buy", counter, .answer(offerID: mine.id, action: "accept_counter", counter: nil))
                         }
                         .buttonStyle(MBPrimaryButtonStyle())
                         Button("Say no") { send(.answer(offerID: mine.id, action: "decline_counter", counter: nil)) }.buttonStyle(MBSecondaryButtonStyle())
@@ -111,7 +115,7 @@ struct HomeSaleSection: View {
                 picker(low...high, label: "Your offer")
                 let offered: Double = clamped(low...high)
                 Button("Offer " + money(offered)) {
-                    ask("Make an offer", money(offered) + " is held until the seller answers. An accepted offer is final.", "Offer", .offer(offered, requestID: requestID))
+                    ask("Make an offer", money(offered) + " is held until the seller answers. An accepted offer is final.", "Offer", offered, .offer(offered, requestID: requestID))
                 }
                 .buttonStyle(MBSecondaryButtonStyle())
                 .accessibilityIdentifier("home-offer")
@@ -119,7 +123,7 @@ struct HomeSaleSection: View {
         }
         if sale.status == "agreed", let rest = sale.restToPay {
             HomeFigure(label: "Time to pay", value: HomeSaleState.timeLeft(sale.paySecondsLeft ?? 0))
-            Button("Pay the rest, " + money(rest)) { ask("Pay the rest", money(rest) + " and it is yours.", "Pay", .pay) }
+            Button("Pay the rest, " + money(rest)) { ask("Pay the rest", money(rest) + " and it is yours.", "Pay", rest, .pay) }
                 .buttonStyle(MBPrimaryButtonStyle())
         }
     }
@@ -148,12 +152,12 @@ struct HomeSaleSection: View {
         }
     }
 
-    private func ask(_ title: String, _ message: String, _ button: String, _ step: HomeSaleStep) {
-        pending = PendingAction(title: title, message: message, button: button, alwaysAsk: true) { send(step) }
+    private func ask(_ title: String, _ message: String, _ button: String, _ amount: Double, _ step: HomeSaleStep) {
+        sheet(title, message, button, amount) { send(step) }
     }
 
     private func buy(_ price: Double) {
-        pending = PendingAction(title: "Buy for " + money(price), message: sale?.title ?? "", button: "Buy", alwaysAsk: true) {
+        sheet("Buy for " + money(price), "You pay " + money(price) + " and it is yours.", "Buy", price) {
             run {
                 if kind == "home" {
                     _ = try await online.service.buyPlayerHome(listingID, requestID: requestID)
@@ -162,6 +166,10 @@ struct HomeSaleSection: View {
                 }
             }
         }
+    }
+
+    private func sheet(_ title: String, _ message: String, _ button: String, _ amount: Double, _ act: @escaping @MainActor () -> Void) {
+        paper = SalePaper(title: title, heading: sale?.title ?? "", message: message, button: "Sign and " + button.lowercased(), amount: money(amount), act: act)
     }
 
     private func send(_ step: HomeSaleStep) {
@@ -199,6 +207,76 @@ struct HomeSaleSection: View {
     private func load() async {
         sale = try? await online.service.sale(kind, listingID)
         if amount == 0 { amount = sale?.asking ?? 0 }
+    }
+}
+
+struct SalePaper: Identifiable {
+    let id = UUID()
+    var title: String
+    var heading: String
+    var message: String
+    var button: String
+    var amount: String
+    var act: @MainActor () -> Void
+}
+
+struct SalePaperPage: View {
+    let paper: SalePaper
+    let close: () -> Void
+    @Environment(GameStore.self) private var store
+    @State private var signing = ContractSigning()
+    @State private var stamped = false
+
+    var body: some View {
+        PaperSignPage(title: "Contract of sale", heading: paper.heading.isEmpty ? paper.title : paper.heading) {
+            VStack(spacing: 0) {
+                PaperRow(line: ContractRowLine("Amount", paper.amount))
+            }
+            Text(paper.message).mbFace(14, 400, MB.ink, .title).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: MB.Space.s) {
+                Text("Draw your signature").mbFace(14, 600, MB.ink, .title)
+                Spacer(minLength: MB.Space.s)
+                Button("Start over") { signing.ink = SignatureInk() }
+                    .mbFace(13, 600, MB.brass)
+                    .frame(minHeight: MB.Space.touch)
+                    .disabled(signing.signed)
+                    .accessibilityIdentifier("sale-sign-clear")
+            }
+            if signing.signed {
+                PaperSignature(ink: signing.ink)
+                    .overlay { if stamped { PaperStamp().mbSealLand(true) } }
+                    .accessibilityIdentifier("sale-stamped")
+            } else {
+                MBSignaturePad(ink: $signing.ink)
+                    .mbPaperInk()
+            }
+            HStack(spacing: MB.Space.s) {
+                Text(store.engine?.state.player.name ?? "").mbFace(14, 400, MB.inkSoft, .title)
+                Spacer(minLength: MB.Space.s)
+                Text(today).mbFace(14, 400, MB.inkSoft, .title)
+            }
+            Button(paper.button) { sign() }
+                .buttonStyle(BuildButtonStyle())
+                .disabled(!signing.canSign)
+                .accessibilityIdentifier("sale-sign")
+        }
+        .mbBack(close)
+        .accessibilityIdentifier("sale-contract")
+    }
+
+    private var today: String { store.engine.map { (e: GameEngine) -> String in BuildText.day(e.state.contractDay) } ?? "" }
+
+    private func sign() {
+        let signed: Bool? = signing.sign { () -> Bool? in true }
+        guard signed == true else { return }
+        MBSound.play(.signature)
+        Task { @MainActor in
+            await MBMotion.sleep(MBMotion.medium)
+            stamped = true
+            await MBMotion.sleep(MBMotion.sweep)
+            close()
+            paper.act()
+        }
     }
 }
 
