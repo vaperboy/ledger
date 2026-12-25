@@ -11,7 +11,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Features with no files: 2.
 - Files read: app 930, engine 1011, tours 77, migrations 219, server functions 12, SQL tests 133.
 - Shared infrastructure files (design system, core, test kits; not a feature): 342.
-- Orphans (match no feature and no shared group): 8.
+- Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -27,7 +27,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Luxury | phone app | 5 | 2 | 0 | 2 |
 | Marketplace | phone app | 30 | 33 | 33 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
-| Rankings | phone app | 15 | 0 | 4 | 0 |
+| Rankings | phone app | 15 | 0 | 7 | 0 |
 | Inbox | phone app | 16 | 0 | 1 | 3 |
 | Profile | phone app | 20 | 0 | 0 | 1 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
@@ -213,8 +213,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/Online/`: PlayerCompetitors, SupabaseBoards
   - `A:Features/Rankings/`: CompetitionApp, CompetitionReviews, HelpfulRanking, RankBoardList, RankHeader, RankHeroView, RankPieces, RankingRecords, RankingsApp, RankingsBoardSource, RankingsBoards, RankingsSummary, ReviewsSummary
-- Server migrations: 0021_leaderboard_news_rules, 0142_net_worth_company_records, 0193_board_history, 0197_profile_extras
-- Server SQL tests: board_history, net_worth_company_records, profile_extras
+- Server migrations: 0021_leaderboard_news_rules, 0142_net_worth_company_records, 0193_board_history, 0197_profile_extras, 0330_fair_time, 0333_fair_friends, 0334_fair_pass
+- Server SQL tests: board_history, fair_boards, fair_friends, fair_money, fair_pass, fair_time, net_worth_company_records, profile_extras
 
 ### Inbox (phone app)
 - Screens and app logic:
@@ -782,12 +782,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-
-**Server migrations (3)**
-- `S:./`: 0330_fair_time.sql, 0333_fair_friends.sql, 0334_fair_pass.sql
-
-**Server SQL tests (5)**
-- `supabase/tests/./`: fair_boards.sql, fair_friends.sql, fair_money.sql, fair_pass.sql, fair_time.sql
+- None.
 
 ## Duplicates and dead code
 

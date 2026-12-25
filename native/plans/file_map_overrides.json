@@ -532,12 +532,20 @@
     "0021_leaderboard_news_rules.sql",
     "0142_net_worth_company_records.sql",
     "0197_profile_extras.sql",
-    "0193_board_history.sql"
+    "0193_board_history.sql",
+    "0330_fair_time.sql",
+    "0333_fair_friends.sql",
+    "0334_fair_pass.sql"
    ],
    "sqltests": [
     "net_worth_company_records.sql",
     "board_history.sql",
-    "profile_extras.sql"
+    "profile_extras.sql",
+    "fair_boards.sql",
+    "fair_friends.sql",
+    "fair_money.sql",
+    "fair_pass.sql",
+    "fair_time.sql"
    ]
   },
   "Run a business (sales, prices, products, customers, marketing)": {
