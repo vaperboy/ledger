@@ -203,11 +203,9 @@ struct WhoCard<Content: View>: View {
 
 extension GameEngine {
     func plannedPermitWeeks(_ purchase: ContractPurchase) -> Int {
-        guard case .construction(let plot, let kind, _, _, _) = purchase, let land = buildPlot(plot),
-              let country = data.countries[state.homeCountryCode] else { return 0 }
+        guard case .construction(let plot, let kind, _, _, _) = purchase, let land = state.plot(AssetRef(kind: .plot, id: plot)) else { return 0 }
         let tuning = PropertyTuning.bundled
         let rule = ConstructionPlanner.permitRule(kind: kind, scope: .newBuilding(floors: 1), tuning: tuning)
-        let code: String = state.plot(AssetRef(kind: .plot, id: land.id))?.country ?? country.code
-        return rule.map { ConstructionPlanner.permitWeeks(rule: $0, country: code, tuning: tuning) } ?? 0
+        return rule.map { ConstructionPlanner.permitWeeks(rule: $0, country: land.country, tuning: tuning) } ?? 0
     }
 }
