@@ -46,3 +46,6 @@ Branch `claude/w-m-money`. The app was not compiled (no Mac). App and UI tests w
 
 ## Not checked
 How any page looks; large text; iPhone 17e and 18 Pro Max widths; edge swipes on a device; UI tests changed for the new "More" row and loan tiles.
+
+## Engine tests (Linux)
+Run filtered: the new money suites and those matching LoanFlow, MoneyTrouble, Milestone, Bank, PlayerMarket, GroupEntit, Exchange, DayPayoff. 266 tests; all pass except two that fail the same way on `claude/next-build` without this branch: `SpecialModelMoneyTests.testBankYear` and `FailureAndGrowthTests.testCarelessPlayEndsInBankruptcyWhenTheAccountGoesRed`. The one failure caused here (`PlayerMarketBuyTests`, goods on the money move) is fixed and passes. The full engine suite was not run.
