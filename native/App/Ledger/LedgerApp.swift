@@ -47,7 +47,7 @@ struct LedgerApp: App {
                 .task { await store.loadInitialSave() }
                 .task { purchases.start() }
                 .task { await TourWorld.seed(store) }
-                .task { OnlineWiring.install(events: store.events); await online.start(); await OnlineDirectoryCache.refresh(from: online.service); await OnlineDirectoryCache.refreshShared(from: online.service, countries: store.companyCountries); store.syncPlayerCompanies(); await FunderShared.shared.load() }
+                .task { OnlineWiring.install(events: store.events); await online.start(); await OnlineDirectoryCache.refresh(from: online.service); await store.refreshRivals(from: online.service); await FunderShared.shared.load() }
                 .task(id: online.isSignedIn && scenePhase == .active) {
                     await online.runPresence(store: store)
                 }
@@ -59,6 +59,7 @@ struct LedgerApp: App {
                 }
                 .onOpenURL { url in if TestHookRunner.handle(url, store: store, ent: entitlements) { return }; if let ref = FundingLink.ref(url) { store.push(.funding(ref)); return }; if online.receive(url: url) { LaunchState.shared.note(.deepLink); store.openApp(.profile) } }
                 .tint(MB.brass)
+                .onChange(of: store.companyCountries) { _, _ in Task { await store.refreshRivals(from: online.service) } }
                 .onChange(of: scenePhase) { _, phase in
                     OnlineLive.shared.setScene(phase)
                     if phase == .background { Analytics.shared.background() }
@@ -68,7 +69,7 @@ struct LedgerApp: App {
                         store.noteLeaving(); store.saveForBackground()
                         Task { await PushAlerts.report(alerts, service: online.service, signedIn: online.isSignedIn); await online.shareProgress(from: store.engine) }
                     }
-                    if phase == .active { store.syncPlayerCompanies(); store.syncMissions(); Reminders.cancelAll(); Task { await PushAlerts.report([], service: online.service, signedIn: online.isSignedIn) }; if !LaunchState.shared.menuOpen { UserDefaults.standard.removeObject(forKey: GameStore.leftAtKey) }; Task { await purchases.refreshEntitlements() } }
+                    if phase == .active { Task { await store.refreshRivals(from: online.service) }; store.syncMissions(); Reminders.cancelAll(); Task { await PushAlerts.report([], service: online.service, signedIn: online.isSignedIn) }; if !LaunchState.shared.menuOpen { UserDefaults.standard.removeObject(forKey: GameStore.leftAtKey) }; Task { await purchases.refreshEntitlements() } }
                 }
         }
     }
