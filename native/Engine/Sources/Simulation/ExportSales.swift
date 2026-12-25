@@ -7,22 +7,7 @@ import PlayerMarket
 
 extension GameState {
     func exportQuotes(_ good: GoodID, from: String, data: GameData) -> [ExportQuote] {
-        let catalog = MarketCatalog(state: self, data: data)
-        guard let info = catalog.production.good(good), let priceClass = GoodsMarket.rules.kinds[info.kind.rawValue] else { return [] }
-        let quoted: [ExportQuote]
-        if let server = TradeRoutes.serverQuotes(self, good, from: from) {
-            quoted = server
-        } else {
-            quoted = data.countries.countries.compactMap { country -> ExportQuote? in
-                guard country.code != from, let list = catalog.listPrice(good, countryCode: country.code) else { return nil }
-                let price = GoodsMarket.price(self, good, countryCode: country.code, listPrice: list)
-                let rate = SharedEconomy.country(self, country.code)?.fx ?? 1
-                let home = SharedEconomy.country(self, from)?.fx ?? 1
-                let room = GoodsMarket.householdDemand(good, countryCode: country.code, countries: data.countries) * TradeRoutes.rules.roomShare
-                return TradeRoutes.quote(to: country.code, price: price * rate / home, volume: info.volume, priceClass: priceClass,
-                                         distance: catalog.regions.distance(from: from, to: country.code).rawValue, room: max(1, room.rounded(.down)))
-            }
-        }
+        guard let quoted = TradeRoutes.serverQuotes(self, good, from: from) else { return [] }
         return quoted.map { q in
             var left = q
             left.room = max(0, q.room - TradeRoutes.sold(self, good, to: q.to))
@@ -37,26 +22,47 @@ extension GameState {
         return exportQuotes(good, from: from, data: data).filter { $0.net >= floor && $0.room >= 1 }
     }
 
-    mutating func sellBest(good: GoodID, quantity: Double, countryCode: String, building: AssetRef? = nil, data: GameData, automatic: Bool) -> (units: Double, revenue: Double) {
-        var left = quantity
-        var total: (units: Double, revenue: Double) = (0, 0)
-        func add(_ sale: (units: Double, revenue: Double)) {
-            left -= sale.units
-            total.units += sale.units
-            total.revenue += sale.revenue
-        }
-        let home = MarketCatalog(state: self, data: data).listPrice(good, countryCode: countryCode)
+    func homePrice(_ good: GoodID, _ countryCode: String, data: GameData) -> Double {
+        MarketCatalog(state: self, data: data).listPrice(good, countryCode: countryCode)
             .map { GoodsMarket.price(self, good, countryCode: countryCode, listPrice: $0) } ?? 0
-        var soldHome = false
-        for quote in worthwhileExports(good, from: countryCode, data: data) where left > 0.000001 {
-            if !soldHome && quote.net <= home {
-                add(sellOnMarket(good: good, quantity: left, countryCode: countryCode, building: building, data: data, automatic: automatic))
-                soldHome = true
-            }
-            if left > 0.000001 { add(sellOnMarket(good: good, quantity: left, countryCode: countryCode, building: building, data: data, automatic: automatic, export: quote)) }
+    }
+
+    func exportLines(_ good: GoodID, from: String, units: Double, building: AssetRef? = nil, aboveHomePrice: Bool, data: GameData) -> [ExportLine] {
+        var left = units.rounded(.down)
+        let floor = aboveHomePrice ? homePrice(good, from, data: data) : 0
+        var lines: [ExportLine] = []
+        for quote in worthwhileExports(good, from: from, data: data) where left >= 1 && quote.net > floor {
+            let taken = min(left, quote.room.rounded(.down))
+            guard taken >= 1 else { continue }
+            left -= taken
+            lines.append(ExportLine(good: good, from: from, to: quote.to, units: taken, building: building?.id))
         }
-        if !soldHome && left > 0.000001 { add(sellOnMarket(good: good, quantity: left, countryCode: countryCode, building: building, data: data, automatic: automatic)) }
-        return total
+        return lines
+    }
+
+    mutating func bookExport(_ line: ExportLine, units: Double, amount: Double, data: GameData) {
+        var remaining = units
+        var cost = 0.0
+        var made: [Int: MadeSales] = [:]
+        let price = units > 0 ? amount / units : 0
+        let ref = line.building.map { AssetRef(kind: .building, id: $0) }
+        for entry in saleLots(of: line.good, countryCode: line.from, building: ref) where remaining > 0.000001 {
+            let taken = takeLot(entry.lot, up: remaining)
+            remaining -= taken
+            cost += taken * entry.lot.unitCost
+            if let maker = entry.lot.makerID, company(maker) != nil {
+                var part = made[maker] ?? MadeSales()
+                part.units += taken
+                part.revenue += taken * price
+                part.cost += taken * entry.lot.unitCost
+                made[maker] = part
+            }
+        }
+        creditSale(revenue: amount, cost: cost, made: made, label: "Goods sold abroad", subsidised: false, data: data)
+        GoodsMarket.offered(&self, line.good, line.to, units: units)
+        GoodsMarket.sold(&self, line.good, line.to, units: units)
+        TradeRoutes.record(&self, line.good, to: line.to, units: units)
+        GoodsMarket.recordSale(&self, line.good, line.from, units: units, revenue: amount, cost: cost, automatic: line.building == nil)
     }
 
     func exportRoom(_ good: GoodID, from: String, data: GameData) -> Double {
@@ -77,10 +83,61 @@ public extension GameEngine {
         return ExportOfferRead(countryName: country.name, left: best.net, days: best.days)
     }
 
-    var unreportedExports: [(good: String, from: String, to: String, units: Double)] { TradeRoutes.unreported(state) }
+    var pendingExport: ExportRequest? { TradeRoutes.pending(state) }
 
-    mutating func markExportsReported() {
-        update { s, _, _ in TradeRoutes.markReported(&s) }
+    mutating func requestExport(id: String, good: GoodID, quantity: Double, building: AssetRef? = nil, countryCode: String? = nil, aboveHomePrice: Bool) {
+        update { s, data, _ in
+            guard TradeRoutes.pending(s) == nil else { return }
+            let code = countryCode ?? building.flatMap { s.storageBuilding($0)?.plot.country } ?? s.homeCountryCode
+            let units = min(quantity, s.sellableUnits(of: good, countryCode: code, building: building))
+            let lines = s.exportLines(good, from: code, units: units, building: building, aboveHomePrice: aboveHomePrice, data: data)
+            if !lines.isEmpty { TradeRoutes.setPending(&s, ExportRequest(id: id, lines: lines)) }
+        }
+    }
+
+    mutating func requestLeftoverExports(id: String) {
+        update { s, data, _ in
+            guard TradeRoutes.pending(s) == nil else { return }
+            var lines: [ExportLine] = []
+            for good in GoodsMarket.autoSellGoods(s).sorted(by: { $0.rawValue < $1.rawValue }) {
+                for code in Set(s.playerLots(of: good).compactMap(\.lot.countryCode)).sorted() {
+                    let left = s.sellableUnits(of: good, countryCode: code) - GoodsMarket.demandLeft(s, good, countryCode: code, countries: data.countries)
+                    lines += s.exportLines(good, from: code, units: left, aboveHomePrice: false, data: data)
+                }
+            }
+            if !lines.isEmpty { TradeRoutes.setPending(&s, ExportRequest(id: id, lines: Array(lines.prefix(200)))) }
+        }
+    }
+
+    @discardableResult
+    mutating func bookExports(_ answer: JSONValue) -> (units: Double, amount: Double) {
+        var total: (units: Double, amount: Double) = (0, 0)
+        update { s, data, _ in
+            guard let pending = TradeRoutes.pending(s), pending.id.lowercased() == answer["request"].string.lowercased() else { return }
+            TradeRoutes.setPending(&s, nil)
+            let currency = answer["currency"].string
+            let rate = OnlineSettlements.rate(currency, s, data)
+            var asked = pending.lines
+            for row in answer["lines"].array {
+                let paid = row["amount"].double, units = row["units"].double
+                guard paid > 0, units > 0,
+                      let at = asked.firstIndex(where: { $0.good.rawValue == row["good"].string && $0.from == row["from"].string && $0.to == row["to"].string }) else { continue }
+                let line = asked.remove(at: at)
+                s.bookExport(line, units: units, amount: paid * rate, data: data)
+                OnlineSettlements.noteWalletMovement(&s, OnlineSettlement(id: pending.id, amount: paid, currency: currency, kind: "export_sale", accountAmount: paid), data: data)
+                total.units += units
+                total.amount += paid * rate
+            }
+        }
+        return total
+    }
+
+    mutating func dropExportRequest() {
+        update { s, _, _ in TradeRoutes.setPending(&s, nil) }
+    }
+
+    mutating func clearExportQuotes() {
+        update { s, _, _ in TradeRoutes.clearQuotes(&s) }
     }
 
     func exportQuotes(_ good: GoodID, from: String? = nil) -> [ExportQuote] {
