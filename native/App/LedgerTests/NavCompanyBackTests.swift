@@ -68,7 +68,7 @@ final class NavCompanyBackTests: XCTestCase {
     }
 
     func testHireTalkGoesBackToThePageItWasOpenedFrom() throws {
-        let source: String = try text("Features/Staff/ManagerPage.swift")
+        let source: String = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger/Features/Staff/ManagerPage.swift"), encoding: .utf8)
         XCTAssertTrue(source.contains(".navigationDestination(item: $talkRequest)"), "the hire talk is not pushed on top of the page it was opened from")
         XCTAssertTrue(source.contains(".navigationDestination(isPresented: $payOpen)"), "the pay talk is not pushed on top of the manager page")
         XCTAssertFalse(source.contains("func subpage"))

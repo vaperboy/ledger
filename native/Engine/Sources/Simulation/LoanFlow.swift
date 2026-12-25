@@ -126,7 +126,7 @@ public extension GameEngine {
         var cursor = Self.monthEndDate(fromWeek: week)
         var balance = l.balance
         var rows: [LoanScheduleRow] = []
-        let n = max(1, inst.monthsLeft)
+        let n = max(1, loanMonthsLeft(loanID: loanID) ?? inst.monthsLeft)
         for k in 1...n {
             if k > 1 { cursor = Self.monthEndDate(fromWeek: cursor.week + 1) }
             let interest = balance * inst.yearlyRate / 12
@@ -150,7 +150,7 @@ public extension GameEngine {
             let app = l.value("app")
             return LoanRecord(id: l.id, number: "LN-\(String(format: "%05d", l.id))", name: l.name, kind: l.kind, lender: "Bank",
                               borrowerName: state.player.name, security: l.security,
-                              principal: l.originalAmount, balance: l.balance, yearlyRate: inst.yearlyRate, termMonths: l.termMonths, monthsLeft: inst.monthsLeft,
+                              principal: l.originalAmount, balance: l.balance, yearlyRate: inst.yearlyRate, termMonths: l.termMonths, monthsLeft: loanMonthsLeft(loanID: l.id) ?? inst.monthsLeft,
                               startWeek: l.startWeek, startDateText: GameCalendar.dateString(week: l.startWeek), instalment: inst.total,
                               nextInstalmentText: GameCalendar.dateString(week: next.week, dayOffset: next.day), thisMonthSettled: settled,
                               arrangementFee: app["fee"].double, payoutAccount: app["into"].isNull ? "current" : app["into"].string)

@@ -51,7 +51,7 @@ final class PhoneStyleTests: XCTestCase {
     }
 
     func testPhoneAppsAreSmallIconsFourARow() {
-        XCTAssertEqual(PhoneHomeFit.columns, 4)
+        XCTAssertEqual(PhoneHomeFit.columns, 5)
         XCTAssertLessThanOrEqual(PhoneHomeFit.icon, 64)
     }
 

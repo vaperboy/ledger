@@ -1,17 +1,20 @@
 import SwiftUI
 
 struct InboxOverviewLine: View {
-    let overview: InboxOverview
-
-    private var text: String {
-        "\(overview.waiting) to answer, \(overview.unread) unread, next deadline: \(overview.deadline)"
-    }
+    let headline: String
+    let line: String
 
     var body: some View {
-        Text(text)
-            .mbText(.caption, color: MB.inkSoft)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityIdentifier("inbox-overview")
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(headline).mbText(.pageTitle)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("inbox-headline")
+            if !line.isEmpty {
+                Text(line).mbText(.body, color: MB.inkSoft)
+                    .accessibilityIdentifier("inbox-overview")
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

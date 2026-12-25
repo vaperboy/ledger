@@ -7,30 +7,27 @@ struct InboxList<Below: View>: View {
     let tab: InboxFilter
     let searching: Bool
     @Binding var query: String
-    @Binding var kind: InboxKind?
-    @Binding var companyFilter: Int?
+    let kind: InboxKind?
     let onOpen: (InboxRowSummary) -> Void
     let onAnswer: (InboxRowSummary, InboxAnswer) -> Void
     let onGroup: (String) -> Void
     let onMore: () -> Void
+    let onEndSearch: () -> Void
     @ViewBuilder var below: () -> Below
-    @Environment(GameStore.self) private var store
 
     var body: some View {
         if searching {
-            MBField(text: $query, placeholder: "Search inbox")
-                .accessibilityIdentifier("inbox-search")
+            HStack(spacing: MB.Space.s) {
+                MBField(text: $query, placeholder: "Search inbox")
+                    .accessibilityIdentifier("inbox-search")
+                InboxTextButton(title: "Done", icon: .close, action: onEndSearch)
+            }
         }
-        if let k = kind { filterLine(k.rawValue) { kind = nil } }
-        if let f = companyFilter { filterLine(summary.companies.first { $0.id == f }?.name ?? "A former company") { companyFilter = nil } }
         if !summary.pinnedAsking.isEmpty { group(title: "Pinned", rows: summary.pinnedAsking, index: 0) }
         ForEach(summary.askingSections) { (sec: InboxRowSection) in
             group(title: sec.title, rows: sec.rows, index: 0)
         }
         below()
-        if let o = store.summary("inbox.overview", { (e: GameEngine) -> InboxOverview in InboxOverview.make(e) }) {
-            InboxOverviewLine(overview: o)
-        }
         if summary.isEmpty { InboxEmpty(tab: tab, kind: kind, query: query) }
         ForEach(Array(summary.payroll.enumerated()), id: \.offset) { (p: (offset: Int, element: String)) in payrollCard(p.element) }
         if !summary.pinnedOther.isEmpty { group(title: "Pinned", rows: summary.pinnedOther, index: 1) }
@@ -54,13 +51,6 @@ struct InboxList<Below: View>: View {
         .mbCard()
     }
 
-    private func filterLine(_ name: String, clear: @escaping () -> Void) -> some View {
-        HStack {
-            Text("Only " + name).mbText(.caption, color: MB.inkSoft)
-            Spacer()
-            InboxTextButton(title: "Show all", action: clear)
-        }
-    }
 }
 
 private enum InboxChunk: Identifiable {

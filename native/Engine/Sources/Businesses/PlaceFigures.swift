@@ -12,7 +12,7 @@ public struct PlaceFigures: Equatable, Sendable {
 
     public static func seats(squareMetres: Double, extra: Int, _ bd: Trade) -> Int? {
         let spaceEach = PremisesLooks.catalogue.seatSpaceM2
-        guard PremisesLooks.givesSeats(bd), spaceEach > 0, squareMetres > 0 else { return nil }
+        guard PremisesLooks.seatedTrades.contains(bd.id), spaceEach > 0, squareMetres > 0 else { return nil }
         return Int(saturating: (squareMetres * seatingFloorShare / spaceEach).rounded(.down)) + extra
     }
 

@@ -19,11 +19,11 @@ struct MarketTickerSummary: ScreenSummary {
         if exchangeOpen {
             let rows = e.exchangeMarket
             if let w = rows.first(where: { $0.id == PublicExchange.worldIndex }) {
-                out.append(MBTickerItem(id: w.id, label: "World Index", value: w.close, currency: cur, unit: "",
+                out.append(MBTickerItem(id: w.id, label: "World Index, today", value: w.close, currency: cur, unit: "",
                                         decimals: MBMoneyFormat.priceDecimals(w.close, cur), change: w.change, headline: nil))
             }
             if let r = rows.filter({ $0.id != PublicExchange.worldIndex }).max(by: { abs($0.change) < abs($1.change) }) {
-                out.append(MBTickerItem(id: r.id, label: r.name, value: r.close, currency: cur, unit: "",
+                out.append(MBTickerItem(id: r.id, label: r.name + ", today", value: r.close, currency: cur, unit: "",
                                         decimals: MBMoneyFormat.priceDecimals(r.close, cur), change: r.change, headline: nil))
             }
         }
