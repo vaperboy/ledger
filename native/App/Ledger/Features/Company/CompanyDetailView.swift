@@ -205,10 +205,9 @@ struct CompanyDetailView: View {
 
     private var staffShortage: String? {
         guard let e = store.engine, let co = e.state.company(companyID), co.status != .setup,
-              CompanyManagement.showsRoster(co), Self.availableSections(co, e).contains(.staff), e.state.staff(of: co).isEmpty,
-              let bd = e.data.catalog[co.type], let need = CompanySetup.minimumTeam(co, bd), need.count > 0
+              CompanyManagement.showsRoster(co), Self.availableSections(co, e).contains(.staff)
         else { return nil }
-        return "No staff yet"
+        return e.noStaffWords(companyID: companyID)
     }
 
     private func headingAir(_ current: CompanyTab) -> CGFloat {
