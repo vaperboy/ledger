@@ -248,8 +248,6 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/Engine/Sources/Businesses/Gates.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (richMultiple).
 - `native/Engine/Sources/Businesses/Luxury.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (isEstate).
 - `native/Engine/Sources/Businesses/LuxuryExtras.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (tirednessWord).
-- `native/Engine/Sources/Businesses/ManagerDesk.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (profitStep, ratingStep).
-- `native/Engine/Sources/Businesses/ManagerMeetings.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (managersDueMeeting, weeksSinceMeeting).
 - `native/Engine/Sources/Businesses/Personas.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (isNamed).
 - `native/Engine/Sources/Businesses/PlaceMarket.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (shelfTiers).
 - `native/Engine/Sources/Businesses/PlayerDeals.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (isStake).
@@ -285,7 +283,6 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/Engine/Sources/Simulation/FranchiseActions.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (franchiseCountry).
 - `native/Engine/Sources/Simulation/Government.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (accountShare).
 - `native/Engine/Sources/Simulation/GovernmentCore.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (windowLimit, singleMintLimit).
-- `native/Engine/Sources/Simulation/GroupReview.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (reviewStanding, reviewTargetsLabel).
 - `native/Engine/Sources/Simulation/HomeCatalog.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (buyingYield).
 - `native/Engine/Sources/Simulation/HomeTenancy.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (homeTenancy, isPlayerTenant).
 - `native/Engine/Sources/Simulation/IllegalRoutes.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (perAccountPerWeek, penaltyText, watchlistLevel, closureLevel).
@@ -298,7 +295,6 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/Engine/Sources/Simulation/Monetisation.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (firstLadderGoalWithAds, proGroupID, plusGroupID).
 - `native/Engine/Sources/Simulation/MonetisationCosmetics.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (defaultThemeID, defaultBadgeID).
 - `native/Engine/Sources/Simulation/MoneyProjectsReadModels.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (depositTermChoices).
-- `native/Engine/Sources/Simulation/OfficeActions.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (managersDueMeeting, managerScorecard, deskUse, officeStaff, officeTier, officeTiers, groupOfficeMonthlyCost, groupOfficeEmployer, groupOfficeEstablished, weeksSinceMeeting).
 - `native/Engine/Sources/Simulation/PlayerDealsActions.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (liquidCash).
 - `native/Engine/Sources/Simulation/RentalFinanceActions.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (gainOnCost).
 - `native/Engine/Sources/Simulation/ReportModels.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (hasActivity, netWorthShare, valueChange, reputationChange).

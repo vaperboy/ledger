@@ -6,7 +6,7 @@ import Countries
 
 enum GroupPage: Hashable, Identifiable {
     case people, work, brand, structure, results, partners, giving
-    case companies
+    case companies, chain, office, goals
 
     var id: Self { self }
 }
@@ -206,11 +206,15 @@ struct GroupHome: View {
                          detail: sum.offers == 0 ? BrandWords.label(score: engine.groupBrandValue().score) : (sum.offers == 1 ? "1 offer" : "\(sum.offers) offers"),
                          look: look, identifier: "group-brand") { onPage(.brand) }
             if sum.companies > 1 {
+                GroupLinkRow(icon: .suppliers, title: "Chain", detail: "", look: look, identifier: "group-chain") { onPage(.chain) }
+                GroupLinkRow(icon: .building, title: "Head office", detail: "", look: look, identifier: "group-head-office") { onPage(.office) }
+                GroupLinkRow(icon: .star, title: "Goals for the year", detail: "", look: look, identifier: "group-goals") { onPage(.goals) }
                 GroupLinkRow(icon: .group, title: "Who owns what", detail: "", look: look, identifier: "group-structure") { onPage(.structure) }
             }
             GroupLinkRow(icon: .handshake, title: "Partners", detail: "", look: look, identifier: "group-partners") { onPage(.partners) }
             GroupLinkRow(icon: .gift, title: "Giving back", detail: "", look: look, identifier: "group-giving") { onPage(.giving) }
-            GroupRunningCostCard(look: look)
+            Button { onPage(.office) } label: { GroupRunningCostCard(look: look) }
+                .buttonStyle(MBPressStyle())
         }
     }
 }

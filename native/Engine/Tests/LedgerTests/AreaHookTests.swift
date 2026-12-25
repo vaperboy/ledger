@@ -52,7 +52,8 @@ final class AreaHookTests: XCTestCase {
     }
 
     func testAreaRiskMovesBuildingPremiumAndCompanyCover() throws {
-        XCTAssertEqual(Cover.areaFactor(try XCTUnwrap(try BuildTestSupport.engine().state.companies.first), .theft), 1)
+        let (engine, _) = try MoneyLoop.withShop()
+        XCTAssertEqual(Cover.areaFactor(try XCTUnwrap(engine.state.companies.first), .theft), 1)
     }
 
     func testBankLendsByWhatTheAreaIsWorth() throws {
@@ -66,5 +67,11 @@ final class AreaHookTests: XCTestCase {
         let tables = e.data.balance.weather
         XCTAssertGreaterThan(tables.tradeSensitivity["cafe"]?.demandByKind["rain"] ?? 0, 1)
         XCTAssertLessThan(tables.tradeSensitivity["kiosk"]?.demandByKind["rain"] ?? 2, 1)
+    }
+
+    func testAWellKeptHouseAloneDoesNotShortenPermits() {
+        let rules = AreaTuning.bundled.reputation
+        XCTAssertLessThan(rules.start + (100 - 70) / 2, rules.good)
+        XCTAssertGreaterThanOrEqual(rules.start + rules.jobMost, rules.good)
     }
 }

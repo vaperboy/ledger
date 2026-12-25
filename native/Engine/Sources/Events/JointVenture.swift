@@ -185,8 +185,7 @@ public enum JointVenture {
     }
     public static func venture(_ s: GameState) -> [Company] { s.companies.filter { $0.status.isLive && isVenture($0) } }
     public static func payoutRoom(_ s: GameState, _ co: Company, _ fc: FinanceContext) -> Double {
-        let year = co.activityHistory.suffix(12).reduce(0) { $0 + $1.profit }
-        return max(0, min(year, s.cash - fc.weeklyCost(co, s) * 2)).rounded(.down)
+        Payments.payoutRoom(s, co, fc)
     }
     public static func payoutBlock(_ s: GameState, companyID: Int) -> String? {
         guard let co = boardCompany(s, companyID: companyID) else { return nil }

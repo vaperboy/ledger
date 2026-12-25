@@ -73,6 +73,11 @@ public enum Payments {
         s.companies[i].injectedCapital += amount
     }
 
+    public static func payoutRoom(_ s: GameState, _ co: Company, _ fc: FinanceContext) -> Double {
+        let year = co.activityHistory.suffix(12).reduce(0) { $0 + $1.profit }
+        return max(0, min(year, s.cash - fc.weeklyCost(co, s) * 2)).rounded(.down)
+    }
+
     public enum DividendResult: Equatable, Sendable { case ok, notEnoughCash }
 
     public static func payDividend(_ s: inout GameState, companyID: Int, amount: Double) -> DividendResult {

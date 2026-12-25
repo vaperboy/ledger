@@ -146,7 +146,7 @@ struct CitySealedScreen: View {
                     try await online.service.sealedBid(land.placeID, amount: value, requestID: requestID)
                     sent[land.placeID] = value
                     problem = nil
-                    MBHaptics.play(.success)
+                    MBHaptics.play(.outcomeGood)
                 } catch {
                     problem = CityNeighbourWords.refusal(error)
                     MBHaptics.play(.refuse)

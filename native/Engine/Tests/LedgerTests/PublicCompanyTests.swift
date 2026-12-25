@@ -51,6 +51,7 @@ final class PublicCompanyTests: XCTestCase {
         XCTAssertEqual(first.name, PublicCompany.investors)
         XCTAssertEqual(first.percent, 30, accuracy: 0.01)
         XCTAssertGreaterThan(first.amount, 0)
+        e.update { s, _, _ in Ledger.move(&s, 5_000_000_000, why: "Test funds") }
         XCTAssertTrue(e.buyBackStake(companyID: id, holder: PublicCompany.investors))
         XCTAssertEqual(e.shareEvents(companyID: id).first?.kind, .boughtBack)
         e.update { s, _, _ in

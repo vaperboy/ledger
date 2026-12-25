@@ -137,11 +137,10 @@ struct HomeScreen: View {
     private func post() {
         guard let next = store.pendingHome else { return }
         summary.header = next.header
-        let old: HomeSummary = summary
         for (i, company) in next.companies.enumerated() {
             guard let k = summary.companies.firstIndex(where: { $0.id == company.id }) else { continue }
             let delay: Double = 0.05 + Double(min(i, 5)) * 0.06
-            let change: Double = company.weekProfit - old.companies[k].weekProfit
+            let change: Double = company.today ?? 0
             withAnimation(MBMotion.roll.delay(delay)) { summary.companies[k] = company }
             if abs(change) > 0.5 {
                 let flash: HomeCompanyTile.Flash = change > 0 ? .gain : .loss

@@ -50,7 +50,7 @@ public extension GameEngine {
     }
 
     func storeForecast(companyID: Int, site: StorePlans.Site, choices: StorePlans.Choices, purchase: StoreForecast.Purchase? = nil) -> StoreForecast? {
-        StoreForecast.make(state, companyID: companyID, site: site, choices: choices, purchase: purchase, data: data)
+        StoreForecast.make(state, companyID: companyID, site: site, choices: choices, purchase: purchase, data: data, tables: marketing)
     }
 
     @discardableResult

@@ -20,7 +20,7 @@ public enum WorldWeek {
             E.weeksLeftInPhase = s.random.int(20, 80)
             s.news("The economy shifts to a \"\(E.phase)\" phase.", tone: E.phase == "recession" ? "bad" : E.phase == "boom" ? "good" : "n")
         }
-        if !shared { E.demand = EconomyPhases.step(E.demand, phase: E.phase) + s.random.gauss() * 0.002 }
+        if !shared { E.demand += EconomyPhases.drift(E.demand, phase: E.phase) + s.random.gauss() * 0.002 }
         func meanRevert(_ x: Double, _ m: Double, _ k: Double, _ v: Double, _ r: inout DeterministicRandom) -> Double { x + (m - x) * k + r.gauss() * v }
         E.power = EnergyMarket.step(index: E.power, target: EnergyMarket.prepare(&s, data: data), noise: s.random.gauss(), band: s.worldRules.powerBand)
         CommodityMarket.step(&s, economy: &E)

@@ -156,4 +156,10 @@ extension ManagerModel {
         let w = Double(week) - max(lastMeeting, started) - 8
         return w <= 0 ? 0 : min(0.12, w * 0.005)
     }
+    public static func weeksSinceMeeting(_ co: Company, week: Int) -> Int {
+        let lastMeeting = co.value(CompanyKey.lastMeetingWeek).isNull ? -1e9 : co.num(CompanyKey.lastMeetingWeek)
+        let started = co.value(CompanyKey.managerStartWeek).isNull ? Double(co.openedWeek ?? 0) : co.num(CompanyKey.managerStartWeek)
+        return week - Int(max(lastMeeting, started))
+    }
+    public static func managersDueMeeting(_ s: GameState) -> [Company] { s.companies.filter { attentionDrift($0, week: s.week) > 0 || ($0.managerID != nil && $0.status == .open && weeksSinceMeeting($0, week: s.week) >= 8) } }
 }

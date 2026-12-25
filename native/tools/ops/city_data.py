@@ -96,7 +96,7 @@ BUILDING_CATEGORY = {"house": "house", "apartments": "flats", "mansion": "house"
                      "restaurant": "food", "shop": "shop", "office": "office", "dataCentre": "factory", "factory": "factory",
                      "warehouse": "warehouse", "farm": "farm", "parking": "parking"}
 NOISY = ["nightclub", "workshop", "factory"]
-NOISE_REACH = {"nightclub": 2, "workshop": 2, "factory": 6}
+NOISE_REACH = {"nightclub": 1, "workshop": 2, "factory": 6}
 LOCAL_RULES = {"quietHour": 23, "quietReach": 2, "quietCategories": ["food", "nightclub", "casino"],
                "woodenStyles": ["wooden", "falured", "fiwood", "timber", "chalet", "halftimber", "colombage", "tudor", "hanok", "machiya"],
                "calmColours": ["white", "cream", "ochre", "sage", "grey", "terracotta"],

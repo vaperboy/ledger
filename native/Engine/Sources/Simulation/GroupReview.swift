@@ -268,6 +268,19 @@ public extension GameEngine {
     var reviewHistory: [QuarterRecord] { GroupReview.load(state).hist }
 
     var reviewTargets: [ReviewTarget] { GroupReview.load(state).act?.targets ?? [] }
+    var reviewTargetsLabel: String { GroupReview.load(state).act?.label ?? "" }
+
+    var reviewStanding: (words: String, trend: Int)? {
+        let h = reviewHistory.filter { $0.score != nil }
+        guard !h.isEmpty else { return nil }
+        let recent = h.suffix(4).compactMap { $0.score }
+        let avg = recent.reduce(0, +) / Double(recent.count)
+        let words = avg >= 1.3 ? "Your board and lenders think well of how you run the group."
+            : (avg >= 0.7 ? "Your board and lenders see a steady hand." : "Your board and lenders are watching and want to see more follow-through.")
+        var trend = 0
+        if h.count >= 2, let a = h[h.count - 1].score, let b = h[h.count - 2].score { trend = a > b ? 1 : (a < b ? -1 : 0) }
+        return (words, trend)
+    }
 
     @discardableResult
     mutating func setReviewTargets(_ kinds: [TargetKind]) -> ReviewChoice? {

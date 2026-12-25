@@ -8,12 +8,14 @@ public struct DayAccrualMark: Sendable {
     var interest: [Int: Double] = [:]
     var unbooked: [Int: Double] = [:]
     var totals: [Int: [String: Double]] = [:]
+    var dayEnds: [Int: [Double]] = [:]
 }
 
 public enum DayAccrual {
     static let key = CompanyKey.dayAccrual
     static let daysPerMonth = 30.0
     static let daysKept = 8
+    public static let windowDays = 7
 
     struct Store {
         var week = 0.0
@@ -24,6 +26,7 @@ public enum DayAccrual {
         var lastInterestDay: Int?
         var slotInterest = 0.0
         var days: [Double] = []
+        var dayEnds: [Double] = []
 
         init(_ v: JSONValue) {
             week = v["w"].double
@@ -34,6 +37,7 @@ public enum DayAccrual {
             lastInterestDay = v["il"].isNull ? nil : v["il"].int
             slotInterest = v["si"].double
             days = v["dp"].array.map { $0.double }
+            dayEnds = v["pe"].array.map { $0.double }
         }
 
         var json: JSONValue {
@@ -41,6 +45,7 @@ public enum DayAccrual {
                                           "ir": .number(dailyInterest), "si": .number(slotInterest)]
             if let d = lastInterestDay { o["il"] = .number(Double(d)) }
             if !days.isEmpty { o["dp"] = .array(days.map { .number($0) }) }
+            if !dayEnds.isEmpty { o["pe"] = .array(dayEnds.map { .number($0) }) }
             return .object(o)
         }
 
@@ -57,6 +62,32 @@ public enum DayAccrual {
 
     static func profit(_ co: Company) -> Double { PeriodTotals.profit(co.activity.total) }
 
+    static func profitSoFar(_ co: Company) -> Double { profit(co) + unbooked(co) }
+
+    static func profitBeforeWindow(_ co: Company) -> Double {
+        let st = store(co)
+        if let start = st.dayEnds.first { return start }
+        if st.days.isEmpty { return profit(co) - co.activity.estimatedProfit(.week) }
+        return profitSoFar(co) - st.days.suffix(windowDays).reduce(0, +)
+    }
+
+    static func dayEndsNow(_ co: Company) -> [Double] {
+        let st = store(co)
+        let now: Double = profitSoFar(co)
+        var ends: [Double] = st.dayEnds
+        if ends.isEmpty {
+            if st.days.isEmpty { return [profitBeforeWindow(co), now] }
+            var end: Double = now
+            for made in st.days.suffix(windowDays - 1).reversed() {
+                end -= made
+                ends.insert(end, at: 0)
+            }
+        }
+        return Array((ends + [now]).suffix(windowDays))
+    }
+
+    public static func lastSevenDays(_ co: Company) -> Double { profitSoFar(co) - profitBeforeWindow(co) }
+
     public static func mark(_ s: GameState) -> DayAccrualMark {
         var m = DayAccrualMark()
         for co in s.companies where co.status.isLive {
@@ -64,6 +95,7 @@ public enum DayAccrual {
             m.interest[co.id] = co.activity.total["int"] ?? 0
             m.unbooked[co.id] = unbooked(co)
             m.totals[co.id] = co.activity.total
+            m.dayEnds[co.id] = dayEndsNow(co)
         }
         return m
     }
@@ -88,6 +120,7 @@ public enum DayAccrual {
             let co = s.companies[i]
             guard let p0 = mark.profit[co.id], let u0 = mark.unbooked[co.id] else { continue }
             var st = store(co)
+            st.dayEnds = mark.dayEnds[co.id] ?? st.dayEnds
             let slotToday: Bool = GameCalendar.slot(ofCompany: co.id) == s.day
             let interestBooked: Double = (co.activity.total["int"] ?? 0) - (mark.interest[co.id] ?? 0) - (slotToday ? st.slotInterest : 0)
             if interestBooked > 0.5 {
