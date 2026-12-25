@@ -1,7 +1,7 @@
 # Server go-live list
 
 This list belongs to the commit it is in: it is written from the files of that commit before every push.
-Live today: every migration up to 0185, plus 0189, 0190 and 0191 (146 files). To apply at go-live, in this order: 145 files.
+Live today: every migration up to 0185, plus 0189, 0190 and 0191 (146 files). To apply at go-live, in this order: 147 files.
 
 ## Order of the go-live
 1. The Mac proves this commit: compile, start, old save, fresh start, five tabs, Next day.
@@ -20,7 +20,7 @@ Live today: every migration up to 0185, plus 0189, 0190 and 0191 (146 files). To
 - 0201_city_data.sql, 0296_store_catalog.sql and 0297_store_catalog.sql are generated files that empty and refill their tables; 0297 replaces 0296.
 - Files changed after they were first written, never live, so they apply as they are: 0355_city_work.sql, 0403_one_dividend_per_window.sql, 0461_agents_let_homes_and_sender_rating.sql.
 - Edge functions that differ from the live game's code: _shared, admob-ssv, apple-revoke, send-push, store-notify, store-purchase; shared code: admob_ssv.ts, apple_jws.ts, apple_jws_test.ts.
-- Numbers not used from 0400 on: 0423 to 0429, 0436, 0443 to 0449, 0452 to 0454, 0458 to 0459, 0463 to 0464, 0467 to 0474, 0481 to 0489, 0493 to 0499, 0502 to 0504, 0507 to 0509, 0513 to 0514.
+- Numbers not used from 0400 on: 0423 to 0429, 0436, 0443 to 0449, 0452 to 0454, 0458 to 0459, 0463 to 0464, 0467 to 0474, 0481 to 0484, 0486 to 0489, 0493 to 0499, 0503 to 0504, 0507 to 0509, 0513 to 0514.
 
 ## Migrations in order
   1. 0192_private_offers.sql
@@ -156,15 +156,17 @@ Live today: every migration up to 0185, plus 0189, 0190 and 0191 (146 files). To
 131. 0478_townsfolk_services.sql
 132. 0479_townsfolk_renting.sql
 133. 0480_townsfolk_bidding_and_hours.sql
-134. 0490_service_job_poster.sql
-135. 0491_centre_shop_rents.sql
-136. 0492_funding_friend_towns.sql
-137. 0500_export_arrival.sql
-138. 0501_import_freight_and_duty.sql
-139. 0505_import_quotes.sql
-140. 0506_world_event_length.sql
-141. 0510_auction_highest_bid.sql
-142. 0511_rankings_waiting_moves_and_race_stake.sql
-143. 0512_city_shop_tax_figures.sql
-144. 0515_city_tram_opening.sql
-145. 0516_city_surveys.sql
+134. 0485_place_looks.sql
+135. 0490_service_job_poster.sql
+136. 0491_centre_shop_rents.sql
+137. 0492_funding_friend_towns.sql
+138. 0500_export_arrival.sql
+139. 0501_import_freight_and_duty.sql
+140. 0502_warehouse_floor_area.sql
+141. 0505_import_quotes.sql
+142. 0506_world_event_length.sql
+143. 0510_auction_highest_bid.sql
+144. 0511_rankings_waiting_moves_and_race_stake.sql
+145. 0512_city_shop_tax_figures.sql
+146. 0515_city_tram_opening.sql
+147. 0516_city_raw_goods_land.sql
