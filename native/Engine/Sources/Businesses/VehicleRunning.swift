@@ -45,7 +45,7 @@ public enum VehicleRunning {
 
     static func roadTaxYear(model: String, tables: TradeTables, country: Country) -> Double {
         let kind = tables.vehicles[model]?.kind ?? ""
-        return country.vehicleRules.roadTaxPerYear[kind] ?? tables.raw["RUNNING"]["cityRoadTaxPerYear"].double * country.fx
+        return country.vehicleRules.roadTaxPerYear[kind] ?? tables.raw["RUNNING"]["cityRoadTaxPerYear"].double
     }
 
     public static func weeklyCharges(_ s: GameState, _ co: Company, data: GameData) -> Charges {
