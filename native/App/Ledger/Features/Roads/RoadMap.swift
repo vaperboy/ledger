@@ -1,0 +1,183 @@
+import SwiftUI
+import GameCore
+import Businesses
+import Countries
+import Property
+import Simulation
+
+struct CityMapTrafficLine: Equatable, Sendable {
+    var road: CityMapRoad
+    var level: Int
+}
+
+enum RoadLines {
+    static func make(levels: [String: Int], places: [CityPlaceRead], items: [CityMapItem], roads: [CityMapRoad]) -> [CityMapTrafficLine] {
+        if roads.isEmpty || levels.isEmpty { return [] }
+        let spots: [String: CGPoint] = Dictionary(items.map { ($0.id, CGPoint(x: $0.x + $0.side / 2, y: $0.y + $0.side / 2)) }, uniquingKeysWith: { first, _ in first })
+        var found: [Int: Int] = [:]
+        for read in places {
+            guard let at = spots[read.id], let level = levels[CityServiceAreas.street(address: read.place.address, area: read.place.area)] else { continue }
+            func far(_ i: Int) -> CGFloat { hypot(roads[i].bend.x - at.x, roads[i].bend.y - at.y) }
+            guard let near = roads.indices.min(by: { far($0) < far($1) }) else { continue }
+            found[near] = max(found[near] ?? 0, level)
+        }
+        return found.keys.sorted().map { CityMapTrafficLine(road: roads[$0], level: found[$0] ?? 0) }.sorted { $0.level < $1.level }
+    }
+}
+
+extension RoadStore {
+    func levels(_ key: CityKey) -> [String: Int] {
+        Dictionary((state(key)?.streets ?? []).map { ($0.street, $0.level) }, uniquingKeysWith: max)
+    }
+
+    func openTaking(_ key: CityKey) -> RoadTakingRead? {
+        state(key)?.takings.first { $0.open }
+    }
+}
+
+enum RoadPage: Hashable {
+    case jam(String)
+    case roads
+    case taking(String)
+    case suit(String)
+}
+
+struct RoadPageView: View {
+    var page: RoadPage
+    var key: CityKey
+
+    var body: some View {
+        switch page {
+        case .jam(let street): JamPage(key: key, street: street)
+        case .roads: CityRoadsPage(key: key)
+        case .taking(let id): TakingPage(key: key, takingID: id)
+        case .suit(let id): SuitPage(key: key, takingID: id)
+        }
+    }
+}
+
+extension GameStore {
+    func roadMoney(_ key: CityKey, _ value: Int) -> String {
+        cityMapSummary(key)?.currency.amount(Double(value)) ?? amount(Double(value))
+    }
+}
+
+struct RoadCard<Content: View>: View {
+    var title: String = ""
+    var side: String = ""
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            if !title.isEmpty {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(title).mbText(.cardTitle)
+                    Spacer(minLength: MB.Space.s)
+                    Text(side).mbText(.caption, color: MB.inkSoft)
+                }
+            }
+            content
+        }
+        .padding(MB.Space.page)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+}
+
+struct RoadRow: View {
+    var title: String
+    var detail: String = ""
+    var value: String = ""
+    var tint: Color = MB.ink
+
+    var body: some View {
+        HStack(alignment: .center, spacing: MB.Space.s) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(title).mbText(.bodyStrong).fixedSize(horizontal: false, vertical: true)
+                if !detail.isEmpty { Text(detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+            }
+            Spacer(minLength: MB.Space.s)
+            Text(value).mbText(.rowFigure, color: tint).lineLimit(1)
+        }
+        .frame(minHeight: MB.Space.touch)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct RoadLegend: View {
+    var body: some View {
+        HStack(spacing: MB.Space.m) {
+            dot(CityMapTones.go, "Free")
+            dot(CityMapTones.lineYellow, "Slow")
+            dot(CityMapTones.stop, "Jam")
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("road-legend")
+    }
+
+    private func dot(_ tone: UInt32, _ words: String) -> some View {
+        HStack(spacing: MB.Space.xs) {
+            Circle().fill(Color(cgColor: CityMapTones.colour(tone))).frame(width: MB.Space.s, height: MB.Space.s)
+            Text(words).mbText(.caption, color: MB.inkSoft)
+        }
+    }
+}
+
+struct RoadMapPanel: View {
+    var key: CityKey
+    var open: (RoadPage) -> Void
+    @Environment(GameStore.self) private var store
+    @Environment(\.mbPalette) private var palette
+
+    var body: some View {
+        let shape = UnevenRoundedRectangle(topLeadingRadius: MBLandShape.sheet, topTrailingRadius: MBLandShape.sheet, style: .continuous)
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            RoadLegend()
+            if let state = RoadStore.shared.state(key) {
+                content(state)
+            } else if RoadStore.shared.failed.contains(key.text) {
+                BuildNote(text: "Traffic appears when the city is online.")
+            } else {
+                MBSkeletonCard(kind: .strip)
+            }
+        }
+        .padding(MB.Space.page)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(shape.fill(palette.player?.solid ?? palette.look.raised).mbSheetShadow())
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("road-panel")
+        .task(id: key) { await RoadStore.shared.load(key, store: store) }
+    }
+
+    @ViewBuilder private func content(_ state: RoadStateRead) -> some View {
+        let jams: [RoadStreetRead] = state.streets.filter { $0.level > 0 }
+        if let worst = jams.first(where: { $0.mine }) ?? jams.first {
+            Text("\(worst.level == 2 ? "Jam" : "Slow traffic") on \(worst.name)").mbText(.cardTitle)
+            BuildNote(text: since(worst) + "\(worst.trips) trips a day, room for \(worst.room).")
+            effects(worst)
+            Button(worst.mine ? "See why and what you can do" : "See who is on the road") { open(.jam(worst.street)) }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("road-see-why")
+        } else {
+            Text("No jams").mbText(.cardTitle)
+            BuildNote(text: "Every street has room right now.")
+        }
+        Button("Road works and money") { open(.roads) }
+            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+            .accessibilityIdentifier("road-works")
+    }
+
+    private func since(_ street: RoadStreetRead) -> String {
+        guard let since = street.since else { return "" }
+        return "Since " + Date(timeIntervalSince1970: since).formatted(.dateTime.weekday(.wide)) + ". "
+    }
+
+    @ViewBuilder private func effects(_ street: RoadStreetRead) -> some View {
+        let level: TrafficLevel = TrafficLevel(rawValue: street.level) ?? .free
+        let mine: String = street.companies.first { $0.mine }?.name ?? "businesses here"
+        RoadRow(title: "Deliveries to \(mine)", detail: "Slower and a bit dearer", value: "+\(Figures.percent(TrafficRules.timeExtra[level.rawValue], decimals: 0)) time", tint: MB.loss)
+        RoadRow(title: "Customers who drive", detail: "Fewer stop by", value: "-" + Figures.percent(TrafficRules.driveCut[level.rawValue], decimals: 0), tint: MB.loss)
+        RoadRow(title: "Customers on foot", value: "Not affected", tint: MB.gain)
+    }
+}

@@ -23,13 +23,13 @@ end $$;
 do $$
 declare c public.city_cities; a int; t record; n int; before text[];
 begin
-  perform pg_temp.expect('NO', 'oslo', 3320, 1857961043);
-  perform pg_temp.expect('NO', 'bergen', 1780, 1570569805);
-  perform pg_temp.expect('NO', 'small', 720, 1027931370);
-  perform pg_temp.expect('JP', 'tyo', 4100, 1408387514);
-  perform pg_temp.expect('UK', 'lon', 4000, 474466399);
-  perform pg_temp.expect('US', 'nyc', 2200, 449572508);
-  perform pg_temp.expect('PL', 'zakopane', 720, 1338902703);
+  perform pg_temp.expect('NO', 'oslo', 3320, 1098173132);
+  perform pg_temp.expect('NO', 'bergen', 1780, 2099073319);
+  perform pg_temp.expect('NO', 'small', 720, 1815305893);
+  perform pg_temp.expect('JP', 'tyo', 4100, 1241259004);
+  perform pg_temp.expect('UK', 'lon', 4000, 37777834);
+  perform pg_temp.expect('US', 'nyc', 2200, 417040075);
+  perform pg_temp.expect('PL', 'zakopane', 720, 1835819184);
 
   for c in select * from public.city_cities where city_id in ('small', 'oslo', 'keswick', 'giethoorn') loop
     for a in 0 .. 5 loop perform private.city_open(c.country_code, c.city_id, a); end loop;

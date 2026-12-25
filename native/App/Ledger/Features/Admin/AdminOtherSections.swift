@@ -144,31 +144,59 @@ struct AdminToolsSection: View {
 }
 
 struct AdminLogSection: View {
+    enum Kind: String, CaseIterable, Identifiable {
+        case all = "All", city = "City", money = "Money", players = "Players"
+        var id: String { rawValue }
+
+        func keeps(_ action: String) -> Bool {
+            switch self {
+            case .all: return true
+            case .city: return action.hasPrefix("city_")
+            case .money: return ["store_price", "offer_limit", "gift_created", "player_grant", "tester_reward"].contains(action)
+            case .players: return action.hasPrefix("report_") || ["player_grant", "admin_granted", "computer_player_pause", "computer_players_pause_all", "tester_reward"].contains(action)
+            }
+        }
+    }
+
     let model: AdminModel
+    @State private var kind: Kind = .all
 
     var body: some View {
-        let rows: [AuditEntry] = model.audit
+        let rows: [AuditEntry] = model.audit.filter { (e: AuditEntry) -> Bool in kind.keeps(e.action) }
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            AdminHeading(title: "Audit log", note: "Every change an administrator makes is written here and can never be edited or removed.")
+            MBSegmented(selection: $kind, items: Kind.allCases, title: { (k: Kind) -> String in k.rawValue }, label: "Kind of action",
+                        identifier: { (k: Kind) -> String in "admin-log-" + k.rawValue.lowercased() })
             if rows.isEmpty {
                 AdminCard { Text("No entries yet.").mbText(.body, color: MB.inkSoft) }
             } else {
-                AdminCard {
+                ForEach(days(rows), id: \.day) { (group: (day: Date, rows: [AuditEntry])) in
+                    Text(dayTitle(group.day)).mbText(.caption, color: MB.brass)
                     VStack(spacing: 0) {
-                        ForEach(Array(rows.enumerated()), id: \.element.id) { (i: Int, e: AuditEntry) in
+                        ForEach(Array(group.rows.enumerated()), id: \.element.id) { (i: Int, e: AuditEntry) in
                             if i > 0 { MBHairline() }
                             row(e)
                         }
                     }
                 }
-                if !model.noOlder {
-                    Button("Load older entries") { Task { await model.loadOlder() } }
-                        .buttonStyle(MBQuietButtonStyle())
-                        .disabled(model.busy)
+            }
+            if !model.audit.isEmpty, !model.noOlder {
+                Button("Load older entries") { Task { await model.loadOlder() } }
+                    .buttonStyle(MBQuietButtonStyle())
+                    .disabled(model.busy)
                     .accessibilityIdentifier("admin-log-older")
-                }
             }
         }
+    }
+
+    private func days(_ rows: [AuditEntry]) -> [(day: Date, rows: [AuditEntry])] {
+        let grouped = Dictionary(grouping: rows) { (e: AuditEntry) -> Date in Calendar.current.startOfDay(for: e.at) }
+        return grouped.keys.sorted(by: >).map { (day: Date) in (day: day, rows: grouped[day] ?? []) }
+    }
+
+    private func dayTitle(_ day: Date) -> String {
+        if Calendar.current.isDateInToday(day) { return "TODAY" }
+        if Calendar.current.isDateInYesterday(day) { return "YESTERDAY" }
+        return day.formatted(.dateTime.day().month(.wide)).uppercased()
     }
 
     private func row(_ e: AuditEntry) -> some View {
@@ -182,7 +210,7 @@ struct AdminLogLine: View {
     @Environment(\.dynamicTypeSize) private var type
 
     private var time: String {
-        Calendar.current.isDateInToday(entry.at) ? entry.at.formatted(date: .omitted, time: .shortened) : entry.at.formatted(.dateTime.day().month(.abbreviated))
+        full || Calendar.current.isDateInToday(entry.at) ? entry.at.formatted(date: .omitted, time: .shortened) : entry.at.formatted(.dateTime.day().month(.abbreviated))
     }
 
     var body: some View {
@@ -204,7 +232,6 @@ struct AdminLogLine: View {
     }
 
     @ViewBuilder private var detail: some View {
-        Text(entry.at.formatted(date: .abbreviated, time: .shortened)).mbText(.caption)
         if entry.before != nil || entry.after != nil {
             Text((entry.before ?? "none") + "  \u{2192}  " + (entry.after ?? "none")).mbText(.smallFigure, color: MB.brass)
         }

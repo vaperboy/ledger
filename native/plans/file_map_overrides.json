@@ -192,7 +192,8 @@
     "together_reads.sql",
     "together_bargain_age.sql",
     "together_social_pushes.sql",
-    "funding_pages.sql"
+    "funding_pages.sql",
+    "together_phone_reads.sql"
    ],
    "engine": [
     "LateGame"
@@ -559,7 +560,8 @@
     "Features/Company/BreakRiskLine.swift",
     "Features/Company/ItemSourceWords.swift",
     "Features/Company/StoreForecastPanel.swift",
-    "Features/Company/CustomersRegulars.swift"
+    "Features/Company/CustomersRegulars.swift",
+    "Features/Company/CustomersNearby.swift"
    ],
    "tours": [
     "CompanyBatchTourTests.swift",
@@ -706,6 +708,11 @@
    ],
    "sqltests": [
     "world_reset*.sql"
+   ]
+  },
+  "Traffic, jams, road money, road projects, taking a plot, lawsuits": {
+   "sqltests": [
+    "roads.sql"
    ]
   }
  },

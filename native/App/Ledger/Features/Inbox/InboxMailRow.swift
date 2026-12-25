@@ -228,6 +228,7 @@ struct MessageDetail: View {
     private var link: (title: String, run: () -> Void)? {
         guard let e = store.engine, let m = e.state.messages.first(where: { $0.id == row.id }) else { return nil }
         if m.actionID == TaxBills.noticeAction { return ("Pay in Bank", { store.openBank(tab: .tax) }) }
+        if m.from == "City" && m.title.localizedCaseInsensitiveContains("contest") { return ("See the contest", { store.push(.cityLife(.contest(id: nil))) }) }
         guard let target = InboxLayout.target(m, in: e.state) else { return nil }
         guard case .app(let key) = target else { return nil }
         if key == "profile" { return ("Open your profile", { store.openProfile() }) }

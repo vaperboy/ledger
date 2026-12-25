@@ -43,6 +43,7 @@ final class PlayerMarketGateway {
         await syncPrices(store: store)
         guard isOnline, let service = ServerWorldStore.shared.service else { return }
         await GoodsDealsStore.shared.sync(store: store, service: service)
+        await RoadStore.shared.sync(store: store)
         guard let rows = try? await service.playerMarketBrowse(country: nil, kind: "goods") else { return }
         let now: Date = clock()
         let listings: [ServerGoodsListing] = rows.compactMap { (r: ServerListingWire) -> ServerGoodsListing? in r.goodsListing(now: now) }
