@@ -143,7 +143,7 @@ struct PhoneHomeSummary: ScreenSummary {
             gates: gates,
             progress: progress,
             question: question,
-            waiting: waiting.count,
+            waiting: e.pendingDecisionCount,
             dueToday: waiting.filter { daysLeft($0) <= 1 }.count,
             bankNote: note.words,
             bankIsUp: note.isUp

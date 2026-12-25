@@ -158,7 +158,7 @@ struct RankHeroSkeleton: View {
             }
             if slow {
                 Button("Try again", action: retry)
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .accessibilityIdentifier("rank-retry")
             }
         }
