@@ -366,6 +366,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .swipeBackEnabled()
+        .modifier(MBScreenZoom(pushed: showsBack))
         .environment(\.mbTrail, parentTrail + [title])
     }
 

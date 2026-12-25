@@ -2,7 +2,7 @@
 
 Most builders write nothing. A page pushed with `store.push(route)` grows out of the button that was just pressed, if that button uses a shared style (`MBPressStyle`, `MBRowButtonStyle`, `MBScalePressStyle`, `MBTouchPressStyle`, `MBPrimaryButtonStyle` and the other `MB…ButtonStyle`s), and shrinks back into it.
 
-Five lines for everything else:
+Pages you push yourself that use `mbScreen` grow by themselves too. Five lines for everything else (a page without `mbScreen`, or a source without a shared button style):
 
 ```swift
 SomeRow().buttonStyle(MBPressStyle())                        // shared style: the source, nothing to add

@@ -64,7 +64,16 @@ private struct MBZoomSpaceKey: EnvironmentKey {
     static let defaultValue: Namespace.ID? = nil
 }
 
+private struct MBZoomRoutedKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
+    var mbZoomRouted: Bool {
+        get { self[MBZoomRoutedKey.self] }
+        set { self[MBZoomRoutedKey.self] = newValue }
+    }
+
     var mbZoomSpace: Namespace.ID? {
         get { self[MBZoomSpaceKey.self] }
         set { self[MBZoomSpaceKey.self] = newValue }
@@ -161,6 +170,19 @@ private struct MBOpened: ViewModifier {
     private var found: MBZoomID? {
         guard let name else { return MBZoomTaps.shared.recent() }
         return space.flatMap { (s: Namespace.ID) -> MBZoomID? in MBZoomTaps.shared.source(named: name, in: s) }
+    }
+}
+
+struct MBScreenZoom: ViewModifier {
+    let pushed: Bool
+    @Environment(\.mbZoomRouted) private var routed
+
+    func body(content: Content) -> some View {
+        if pushed && !routed {
+            content.mbOpened()
+        } else {
+            content
+        }
     }
 }
 
