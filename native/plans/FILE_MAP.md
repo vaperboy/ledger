@@ -18,7 +18,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Map | tab | 87 | 24 | 51 | 5 |
 | Map | tab | 87 | 24 | 51 | 5 |
 | Group | tab | 20 | 0 | 0 | 3 |
-| Home | tab | 45 | 0 | 2 | 30 |
+| Home | tab | 45 | 0 | 2 | 22 |
 | Phone | tab | 6 | 0 | 0 | 1 |
 | Store | tab | 50 | 0 | 12 | 9 |
 | Bank | phone app | 3 | 0 | 1 | 3 |
@@ -143,7 +143,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels, 0191_open_company_apps_feature_levels
 - Server SQL tests: feature_levels
-- Tours: FeatureToursFlows, LoopTourKit, FeatureToursNavHome, ScreenShotsTests, FeatureToursKit, MotionFilmTests, FeatureToursCompany, FeatureToursTests, FilmTests, PopupShotsTests (+20 more)
+- Tours: FeatureToursFlows, LoopTourKit, ScreenShotsTests, FeatureToursNavHome, MotionFilmTests, FeatureToursKit, FeatureToursTests, ScreenShotsApps, TutorialTour, AlarmConfirmTests (+12 more)
 
 ### Phone (tab)
 - Screens and app logic:

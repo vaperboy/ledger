@@ -9,6 +9,7 @@ struct MBDecisionCard: View {
     let onOpenInbox: () -> Void
     let onOpenLink: (NavRoute) -> Void
     var answersFirst: Bool = false
+    var flat: Bool = false
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -29,8 +30,8 @@ struct MBDecisionCard: View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             if let band = summary.look.band {
                 MBPictureBand(art: .painting(band), kind: "", height: 84)
-                    .padding(.horizontal, -MB.Space.card)
-                    .padding(.top, -MB.Space.card)
+                    .padding(.horizontal, flat ? 0 : -MB.Space.card)
+                    .padding(.top, flat ? 0 : -MB.Space.card)
             }
             HStack(spacing: MB.Space.m) {
                 senderMark
@@ -67,9 +68,9 @@ struct MBDecisionCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
+        .modifier(MBDecisionSurface(flat: flat))
         .overlay {
-            if summary.look.goldEdge || summary.isStrategic {
+            if !flat && (summary.look.goldEdge || summary.isStrategic) {
                 RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MBEdge(MB.brassEdge), lineWidth: MB.Stroke.hair)
             }
         }
@@ -181,5 +182,13 @@ struct MBDecisionCard: View {
 
     static func signed(_ v: Double, code: String) -> String {
         NumberStyle.home.number(v, signed: true) + "\u{00A0}" + (code.isEmpty ? "USD" : code)
+    }
+}
+
+private struct MBDecisionSurface: ViewModifier {
+    let flat: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if flat { content } else { content.mbCard() }
     }
 }
