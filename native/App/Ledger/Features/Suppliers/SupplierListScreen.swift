@@ -32,6 +32,13 @@ struct SupplierPage {
                              others: offers.filter { $0.listedPrice > 0 && (!$0.isFull || $0.sellerID == current?.sellerID) }.map(\.priceAfterGroup))
     }
 
+    static let harbourPictures: [String] = ["prop.harbourwarehouse", "backdrop.backdrop.harbour", "collection.harbour", "backdrop.gold.backdrop.harbourdusk", "backdrop.gold.coll.harbour"]
+
+    static func harbourArt(_ sellerID: String, among sellers: [String]) -> String {
+        let index: Int = sellers.sorted().firstIndex(of: sellerID) ?? 0
+        return harbourPictures[index % harbourPictures.count]
+    }
+
     static func averageLabel(_ shown: Int, unit: String) -> String { "average for " + SupplierListModel.amountWords(shown, unit: unit) }
 
     func title(_ o: SupplierOffer) -> String {
@@ -187,7 +194,8 @@ struct SupplierListScreen: View {
 
     @ViewBuilder private func seller(_ page: SupplierPage, _ o: SupplierOffer) -> some View {
         if o.source == .government {
-            MBArt(.file("prop.harbourwarehouse"), contentMode: .fit).frame(width: 44, height: 44)
+            let art: String = SupplierPage.harbourArt(o.sellerID, among: page.offers.filter { $0.source == .government }.map(\.sellerID))
+            MBArt(.file(art)).frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
         } else if let e = store.engine, let id = o.companyID, let co = e.state.company(id) {
             CompanyCrest(art: TradeArt.crest(logoID: e.companyLogoID(companyID: id), tradeID: co.type), mark: e.businessMark(co), size: .s44, label: o.sellerName)
         } else {

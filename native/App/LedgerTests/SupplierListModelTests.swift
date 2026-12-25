@@ -185,6 +185,11 @@ final class SupplierPageFaultTests: XCTestCase {
         XCTAssertEqual(shown.about(o), "Government")
     }
 
+    func testGovernmentSellersAreToldApartByTheirPicture() {
+        let sellers: [String] = ["a", "b", "c"]
+        XCTAssertEqual(Set(sellers.map { SupplierPage.harbourArt($0, among: sellers) }).count, 3)
+    }
+
     func testTheHeaderSaysWhatItsFigureIs() {
         XCTAssertEqual(SupplierPage.averageLabel(1, unit: "h"), "average for 1 hour")
     }

@@ -36,6 +36,7 @@ final class HiringPaybackTests: XCTestCase {
             e.ensureDayCard()
             if let card = e.pendingDecision, !card.options.isEmpty { e.deferDecision(messageID: card.id) }
             if e.dayOffer != nil { e.answerDayOffer(take: false) }
+            e.orderWhatIsShort()
             let r = e.nextDay()
             e.payTaxBillIfAffordable()
             if day % 7 == 6 {
