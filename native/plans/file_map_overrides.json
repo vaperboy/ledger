@@ -820,6 +820,14 @@
     "company_sale_stock.sql"
    ]
   },
+  "Your own building floor by floor: each floor shop, office or flats; your business moves in and pays the building, players rent it through AirStay (deposit, three missed payments), town tenants, or empty; divide the street floor or join next door; rebuild bigger (8 weeks notice, 20 weeks plus 5 a floor); style of the country, architect styles from the company look": {
+   "migrations": [
+    "0485_place_looks.sql"
+   ],
+   "sqltests": [
+    "place_looks.sql"
+   ]
+  },
   "Trade between countries": {
    "migrations": [
     "0500_export_arrival.sql",

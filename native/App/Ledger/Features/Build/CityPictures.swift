@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Businesses
 import Property
 import Simulation
 
@@ -26,6 +27,14 @@ enum CityMapPictures {
             var home: ArtShape? = composer.home(country: country, floorM2: read.place.floorM2, side: slot.side)
             home?.wear = flips[read.id] ?? 0
             return home
+        }
+        if read.status != .mine, let look = read.holder?.look, !look.isEmpty, let trade = read.holder?.trade {
+            var worn = PremisesLook()
+            worn.chosen = look
+            let request = BuildingRequest(country: country, style: read.style, floors: floors, floorM2: read.place.floorM2, side: slot.side,
+                                          seed: CityHash.text(read.id), tenants: [trade])
+            return PremisesArt.shape(PremisesArtBase(trade: trade, request: request), shown: PremisesLookShown(look: worn, week: engine.state.week),
+                                     composer: composer, month: GameCalendar.month(week: engine.state.week))
         }
         let chosen: String? = record.flatMap { engine.buildStyle(of: $0.ref)?.style }
         let working: String? = read.place.kind == .warehouse ? "wholesale" : read.place.kind == .farm ? "farm" : nil

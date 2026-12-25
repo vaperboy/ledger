@@ -19,8 +19,13 @@ public struct CityHolder: Codable, Equatable, Sendable {
     public var trade: String?
     public var company: String?
     public var style: String?
+    public var floors: Int? = nil
+    public var floorM2: Int? = nil
+    public var joined: String? = nil
+    public var look: [String: String]? = nil
 
-    public init(placeID: String, name: String, mine: Bool, tenure: CityTenure, companyKey: String? = nil, askPrice: Int? = nil, trade: String? = nil, company: String? = nil, style: String? = nil) {
+    public init(placeID: String, name: String, mine: Bool, tenure: CityTenure, companyKey: String? = nil, askPrice: Int? = nil, trade: String? = nil, company: String? = nil, style: String? = nil,
+                floors: Int? = nil, floorM2: Int? = nil, joined: String? = nil, look: [String: String]? = nil) {
         self.placeID = placeID
         self.name = name
         self.mine = mine
@@ -30,6 +35,10 @@ public struct CityHolder: Codable, Equatable, Sendable {
         self.trade = trade
         self.company = company
         self.style = style
+        self.floors = floors
+        self.floorM2 = floorM2
+        self.joined = joined
+        self.look = look
     }
 }
 
@@ -190,6 +199,13 @@ public extension GameEngine {
         placed.settleCityPlaces(data: data)
         var byPlace = Dictionary(placed.localCityHolders().map { ($0.placeID, $0) }, uniquingKeysWith: { first, _ in first })
         for holder in holders { byPlace[holder.placeID] = holder }
+        for holder in holders {
+            guard let other = holder.joined, byPlace[other] == nil else { continue }
+            var same = holder
+            same.placeID = other
+            (same.floors, same.floorM2, same.joined, same.look, same.askPrice) = (nil, nil, nil, nil, nil)
+            byPlace[other] = same
+        }
         let offers = placed.cityOfferPlaces(profile, taken: Set(byPlace.keys), data: data)
 
         var blocks: [CityArea: Int] = [:]
@@ -212,8 +228,13 @@ public extension GameEngine {
             for place in places {
                 let holder = byPlace[place.id]
                 let mine = holder?.mine == true
+                var shown = place
+                if let holder, !holder.mine, let floors = holder.floors, floors > place.floors, place.floors > 0 {
+                    shown.floors = floors
+                    shown.floorM2 = max(place.floorM2, holder.floorM2 ?? place.floorM2)
+                }
                 reads.append(CityPlaceRead(
-                    place: place,
+                    place: shown,
                     status: mine ? .mine : holder == nil && offers[place.id] == nil && !place.role.heldByState ? .free : .taken,
                     holder: holder,
                     price: CityHoldingRules.demanded(CityHoldingRules.askingPrice(place, heldAlready: held, open: places.count), mille: demandMille[area]),
