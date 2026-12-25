@@ -95,6 +95,18 @@ enum PerkWords {
     }
 }
 
+struct TeamPageArt: View {
+    var key: MBArtKey
+
+    var body: some View {
+        MBArtCover(key: key)
+            .frame(height: 190)
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0.6), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+            .padding(.horizontal, -MB.Space.page)
+            .accessibilityHidden(true)
+    }
+}
+
 struct CompanyPerksPopup: View {
     @Environment(GameStore.self) var store
     var companyID: Int
@@ -109,10 +121,7 @@ struct CompanyPerksPopup: View {
             let saved: Set<String> = Set(summary.rows.filter { $0.isOn }.map { $0.id })
             let picked: Set<String> = chosen ?? saved
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                MBArtCover(key: summary.picture)
-                    .frame(height: 190)
-                    .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
-                    .accessibilityHidden(true)
+                TeamPageArt(key: summary.picture)
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text(preview.map { PerksSummary.headline($0) } ?? "Perks").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)

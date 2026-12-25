@@ -42,7 +42,9 @@ extension ManagerModel {
     }
 
     public static func managerGoingRate(company co: Company?, state s: GameState, data: GameData) -> Double {
-        let bySize = sizeRate(company: co, state: s, data: data)
+        let w = World(state: s, data: data)
+        let floor = Wages.leastPay(country: co.map { w.country($0) } ?? w.countries[s.homeCountryCode]!, state: s, rates: w.rates)
+        let bySize = max(sizeRate(company: co, state: s, data: data), floor)
         guard let co else { return bySize }
         return max(bySize, aboveBestPaid(co, s, data: data, share: overBestPaid))
     }
@@ -58,7 +60,8 @@ extension ManagerModel {
     public static func assistantGoingRate(company co: Company?, state s: GameState, data: GameData) -> Double {
         let w = World(state: s, data: data)
         let country = co.map { w.country($0) } ?? w.countries[s.homeCountryCode]!
-        return Currency(country: country, rates: w.rates).roundedStep(sizeRate(company: co, state: s, data: data) * assistantPayShare, about: 500)
+        let rounded = Currency(country: country, rates: w.rates).roundedStep(sizeRate(company: co, state: s, data: data) * assistantPayShare, about: 500)
+        return max(rounded, Wages.leastPay(country: country, state: s, rates: w.rates))
     }
 
     @discardableResult

@@ -227,7 +227,8 @@ struct CompanyDetailView: View {
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("company-page-" + current.id)
-                if phoneHome != nil { MBAppTools(place: co.name) } else { Color.clear.frame(width: 46, height: 1).accessibilityHidden(true) }
+                if current == .team { TeamHireButton(companyID: co.id) }
+                if phoneHome != nil { MBAppTools(place: co.name) } else if current != .team { Color.clear.frame(width: 46, height: 1).accessibilityHidden(true) }
             } else {
                 if titleGone {
                     Text(co.name)

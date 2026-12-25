@@ -13,8 +13,8 @@ final class TeamPagesTests: XCTestCase {
     }
 
     private func wall(open: Int, toCheck: [TeamWallSummary.Face]) -> TeamWallSummary {
-        TeamWallSummary(companyID: 1, currencyCode: "GBP", headcount: 3, monthlyCost: 3000, wagesLine: "", manager: nil, toCheck: toCheck, everyone: [], groups: [],
-                        hireBlock: nil, placesLine: "", perksOn: 0, perksMonthly: 0, canLayOff: true, layoffCounts: [1],
+        TeamWallSummary(companyID: 1, currencyCode: "GBP", headcount: 3, monthlyCost: 3000, manager: nil, toCheck: toCheck, everyone: [], groups: [],
+                        hireBlock: nil, canLayOff: true, layoffCounts: [1],
                         openRoles: open > 0 ? [TeamNeedSummary.Role(id: "barista", name: "Barista", count: open, pay: 2000)] : [])
     }
 
@@ -83,15 +83,17 @@ final class TeamPagesTests: XCTestCase {
         for co in e.state.liveCompanies where co.status == .open {
             let s = try XCTUnwrap(TeamWallSummary.make(e, companyID: co.id))
             XCTAssertEqual(s.openRoles, TeamNeedSummary.openRoles(e, companyID: co.id), co.name)
-            XCTAssertEqual(TeamPaySummary.make(e, companyID: co.id).people.count, s.headcount, co.name)
+            XCTAssertEqual(TeamPaySummary.make(e, companyID: co.id).people.count, s.people, co.name)
         }
     }
 
     func testSoldOutPeopleDidNotGiveUpWaiting() {
         var need = TeamNeedSummary(roles: [], candidates: [], lost: 0, soldOut: 4, block: nil)
         XCTAssertEqual(need.reason, "4 customers found it sold out on the last day. Order more stock.")
+        XCTAssertEqual(need.headline, "No staff yet")
         need.lost = 2
-        XCTAssertEqual(need.reason, "2 customers gave up waiting on the last day.")
+        XCTAssertEqual(need.headline, "2 customers gave up waiting")
+        XCTAssertEqual(need.reason, "That was yesterday. You have no staff yet.")
         var team = wall(open: 0, toCheck: [])
         team.soldOut = 1
         XCTAssertEqual(team.subline, "1 customer found it sold out on the last day. Order more stock.")
@@ -110,6 +112,45 @@ final class TeamPagesTests: XCTestCase {
         team.openRoles = [TeamNeedSummary.Role(id: "cleaner", name: "Cleaner", count: 1, pay: 2000, suggested: true)]
         XCTAssertEqual(team.openPlaces, 0)
         XCTAssertEqual(team.headline, "Everyone is in place")
+    }
+
+    func testYouRunItIsSaidOnlyWhenNothingElseIsWrong() {
+        var team = wall(open: 0, toCheck: [])
+        team.ownHours = 20
+        XCTAssertEqual(team.subline, "You run it yourself, 20 hours of your week.")
+        team.lost = 3
+        XCTAssertEqual(team.subline, "3 customers gave up waiting on the last day.")
+    }
+
+    func testAPersonWhoWantsMorePaySaysSoWithoutASkill() {
+        var who = face(1)
+        who.skill = "4 of 5 skill"
+        XCTAssertEqual(who.line, "Content, 4 of 5 skill")
+        who.wantsPay = true
+        who.note = "Would like more pay"
+        XCTAssertEqual(who.line, "Would like more pay")
+    }
+
+    func testMissingPeopleAreSaidPlainly() {
+        XCTAssertEqual(TeamWords.missing([]), "Nobody is missing")
+        XCTAssertEqual(TeamWords.missing([(name: "Barista", count: 1)]), "One barista is missing")
+        XCTAssertEqual(TeamWords.missing([(name: "Barista", count: 2)]), "Two baristas are missing")
+        XCTAssertEqual(TeamWords.missing([(name: "Barista", count: 1), (name: "Cook", count: 1)]), "A barista and a cook are missing")
+        XCTAssertEqual(TeamWords.missing([(name: "Barista", count: 2), (name: "Cook", count: 1)]), "3 people are missing")
+        XCTAssertEqual(TeamWords.plural("Salesperson"), "Salespeople")
+        XCTAssertEqual(TeamWords.finding(2, fee: "7"), "Finding both costs 7, once.")
+        XCTAssertEqual(TeamWords.cityGap(0), "City average")
+        XCTAssertEqual(TeamWords.cityGap(-6), "6% below average")
+        XCTAssertEqual(TeamWords.emptyPlaces(4), "4 places are empty")
+        XCTAssertEqual(TeamWords.fullLine(home: false, capacity: 2), "It has 2 desks and both are taken.")
+        XCTAssertEqual(TeamWords.deskUsers(["Piotr", "Eva"]), "Piotr and Eva use one each")
+    }
+
+    func testPayRulesHeadlinesOnlyPraiseWhenItIsTrue() {
+        XCTAssertEqual(PayRulesWords.headline(hasMinimum: true, below: 0, hasStaff: true), "You follow the pay rules")
+        XCTAssertEqual(PayRulesWords.headline(hasMinimum: true, below: 1, hasStaff: true), "1 person gets less than the least pay")
+        XCTAssertEqual(PayRulesWords.headline(hasMinimum: true, below: 0, hasStaff: false), "These are the pay rules")
+        XCTAssertEqual(PayRulesWords.headline(hasMinimum: false, below: 0, hasStaff: true), "This country has no least pay")
     }
 
     func testOneCustomerIsSingular() {
