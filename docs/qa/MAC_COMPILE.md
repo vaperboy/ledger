@@ -69,6 +69,79 @@
 - Where: fresh install, new game, founding, after "3 set up" while leaving the founding map (`testA_FirstLaunch`, Debug, 25 Dec 22:28).
 - What: `NSException CALayerInvalidGeometry`: "CALayer bounds contains NaN: [-0 -0; nan nan]". The layer is a `SwiftUI.GradientLayer`, 52 x 30 before the change, corner radius 15, white 0.06 / 0.03 / 0.
 - The compile of this batch is green (`88262a745`).
+- `501797d1c` and the house style fix: compile green at `6273c0100`; `MacShotFaultTests` and `StartWorldFaultTests`: 16 tests, 0 failures.
+- Full stack of the exception below. The only app frame is `main`: it was raised while SwiftUI was drawing, so no app view is named.
+
+```
+0 CoreFoundation __exceptionPreprocess
+1 libobjc.A.dylib objc_exception_throw
+2 CoreFoundation -[NSException initWithCoder:]
+3 QuartzCore -[CALayer setBounds:]
+4 SwiftUICore ShapeLayerHelper.visitPaint<A>(_:)
+5 SwiftUICore _AnyResolvedPaint.visit<A>(_:)
+6 SwiftUICore DisplayList.ViewUpdater.Platform.updateShapeView(_:state:size:path:paint:style:contentsChanged:)
+7 SwiftUICore DisplayList.ViewUpdater.Platform.updateItemView(_:index:item:state:)
+8 SwiftUICore DisplayList.ViewUpdater.ViewCache.update(item:platform:state:tag:in:)
+9 SwiftUICore DisplayList.ViewUpdater.updateItemView(container:from:localState:)
+10 SwiftUICore DisplayList.ViewUpdater.updateInheritedView(container:from:parentState:)
+11 SwiftUICore DisplayList.ViewUpdater.update(container:from:parentState:)
+12 SwiftUICore DisplayList.ViewUpdater.updateInheritedView(container:from:parentState:)
+13 SwiftUICore DisplayList.ViewUpdater.update(container:from:parentState:)
+14 SwiftUICore DisplayList.ViewUpdater.updateInheritedView(container:from:parentState:)
+15 SwiftUICore DisplayList.ViewUpdater.update(container:from:parentState:)
+16 SwiftUICore DisplayList.ViewUpdater.updateInheritedView(container:from:parentState:)
+17 SwiftUICore DisplayList.ViewUpdater.update(container:from:parentState:)
+18 SwiftUICore DisplayList.ViewUpdater.updateInheritedView(container:from:parentState:)
+19 SwiftUICore DisplayList.ViewUpdater.update(container:from:parentState:)
+20 SwiftUICore DisplayList.ViewUpdater.updateInheritedView(container:from:parentState:)
+21 SwiftUICore DisplayList.ViewUpdater.update(container:from:parentState:)
+22 SwiftUICore DisplayList.ViewUpdater.updateInheritedView(container:from:parentState:)
+23 SwiftUICore DisplayList.ViewUpdater.update(container:from:parentState:)
+24 SwiftUICore DisplayList.ViewUpdater.render(rootView:from:time:version:maxVersion:environment:)
+25 SwiftUICore closure #1 in renderOnMainThread #1 () in ViewGraph.renderDisplayList(_:asynchronously:time:nextTime:targetTimestamp:version:maxVersion:)
+26 UIKitCore ?
+27 UIKitCore ?
+28 UIKitCore ?
+29 UIKitCore +[UIView(Animation) performWithoutAnimation:]
+30 UIKitCore ?
+31 SwiftUICore ViewGraph.renderDisplayList(_:asynchronously:time:nextTime:targetTimestamp:version:maxVersion:)
+32 SwiftUICore protocol witness for ViewGraphRenderHost.renderDisplayList(_:asynchronously:time:nextTime:targetTimestamp:version:maxVersion:) in conformance ViewGraph
+33 SwiftUICore closure #1 in ViewGraphRootValueUpdater.render(interval:updateDisplayList:targetTimestamp:)
+34 SwiftUICore ViewGraphRootValueUpdater.render(interval:updateDisplayList:targetTimestamp:)
+35 UIKitCore ?
+36 SwiftUI _UIHostingView.layoutSubviews()
+37 SwiftUI @objc _UIHostingView.layoutSubviews()
+38 UIKitCore ?
+39 UIKitCore ?
+40 UIKitCore -[UIView(CALayerDelegate) layoutSublayersOfLayer:]
+41 QuartzCore -[CALayer layoutSublayers]
+42 QuartzCore CA::Layer::perform_update_(CA::Layer*, CALayer*, unsigned int, CA::LayerUpdateReason, CA::Transaction*)
+43 QuartzCore CA::Layer::update_if_needed_(CA::Transaction*, CA::LayerUpdateReason)
+44 QuartzCore CA::Layer::layout_and_display_if_needed(CA::Transaction*)
+45 QuartzCore CA::Context::commit_transaction(CA::Transaction*, double, double*)
+46 QuartzCore CA::Transaction::commit()
+47 QuartzCore CA::Transaction::flush()
+48 QuartzCore CA::Transaction::flush_as_runloop_observer(bool)
+49 UIKitCore _UIApplicationFlushCATransaction
+50 UIKitCore __setupUpdateSequence_block_invoke_2
+51 UIKitCore _UIUpdateSequenceRunNext
+52 UIKitCore schedulerStepScheduledMainSectionContinue
+53 UpdateCycle UC::DriverCore::continueProcessing()
+54 CoreFoundation __CFMachPortPerform
+55 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE1_PERFORM_FUNCTION__
+56 CoreFoundation __CFRunLoopDoSource1
+57 CoreFoundation __CFRunLoopRun
+58 CoreFoundation _CFRunLoopRunSpecificWithOptions
+59 GraphicsServices GSEventRunModal
+60 UIKitCore UIApplicationMain
+61 SwiftUI closure #1 in KitRendererCommon(_:)
+62 SwiftUI runApp<A>(_:)
+63 SwiftUI static App.main()
+64 Ledger.debug.dylib static LedgerApp.$main() (/<compiler-generated>:None)
+65 Ledger.debug.dylib __debug_main_executable_dylib_entry_point (LedgerApp.swift:None)
+66 dyld_sim start_sim
+67 dyld start
+```
 
 ## Crash tries, old TestFlight save, Continue
 
