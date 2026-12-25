@@ -330,6 +330,16 @@ final class FriendPlayModel {
         var counted: [Int] = []
         var mine = 0.0
         var claimedGoalWeek = 0
+        var baseWeek: Int? = nil
+        var span: Int? = nil
+        var pendingSpan: Int? = nil
+
+        var average: Double { FriendRace.perWeek(growth, weeks: span ?? 1) }
+        var pendingAverage: Double { FriendRace.perWeek(pendingGrowth, weeks: pendingSpan ?? 1) }
+        var mineAverage: Double {
+            let weeks: Int = (counted.last ?? 0) - (counted.first ?? 0) + 1
+            return FriendRace.perWeek(mine, weeks: weeks).rounded()
+        }
     }
 
     private(set) var saved: Saved
@@ -364,17 +374,23 @@ final class FriendPlayModel {
         if let e = engine {
             let nw: Double = e.leaderboardSubmission(playerID: "me").netWorth
             if saved.raceWeek != week {
-                if saved.raceWeek != 0 { saved.pendingWeek = saved.raceWeek; saved.pendingGrowth = saved.growth }
+                if saved.raceWeek != 0 { saved.pendingWeek = saved.raceWeek; saved.pendingGrowth = saved.growth; saved.pendingSpan = saved.span }
                 saved.raceWeek = week
                 saved.base = nw
                 saved.growth = 0
+                saved.baseWeek = e.state.week
+                saved.span = 0
                 changed = true
             } else if saved.base <= 0, nw > 0 {
                 saved.base = nw
+                saved.baseWeek = e.state.week
                 changed = true
             } else {
                 let g: Double = FriendRace.growth(base: saved.base, now: nw)
                 if g != saved.growth { saved.growth = g; changed = true }
+                if saved.baseWeek == nil { saved.baseWeek = e.state.week; changed = true }
+                let played: Int = e.state.week - (saved.baseWeek ?? e.state.week)
+                if played != saved.span { saved.span = played; changed = true }
             }
             if saved.goalWeek != week {
                 saved.goalWeek = week
@@ -383,8 +399,9 @@ final class FriendPlayModel {
                 changed = true
             }
             if !saved.counted.contains(e.state.week) {
+                let gap: Int = max(1, e.state.week - (saved.counted.last ?? e.state.week - 1))
                 saved.counted.append(e.state.week)
-                saved.mine += SharedGoalRules.contribution(e.state)
+                saved.mine += SharedGoalRules.contribution(e.state) * Double(gap)
                 changed = true
             }
         }
@@ -401,10 +418,10 @@ final class FriendPlayModel {
         let week: Int = FriendRace.week(ofDay: today)
         await submitWeek(engine: engine, service: service)
         let others: [RaceEntry] = (try? await service.raceEntries(week: week, day: today, friends: friends)) ?? []
-        race = FriendRace.standings([RaceEntry(id: "me", name: "You", growth: saved.growth, isYou: true)] + others)
+        race = FriendRace.standings([RaceEntry(id: "me", name: "You", growth: saved.average, isYou: true)] + others)
         if saved.pendingWeek != 0 {
             let past: [RaceEntry] = (try? await service.raceEntries(week: saved.pendingWeek, day: saved.pendingWeek * 7 + 6, friends: friends)) ?? []
-            let field: [RaceEntry] = past + [RaceEntry(id: "me", name: "You", growth: saved.pendingGrowth, isYou: true)]
+            let field: [RaceEntry] = past + [RaceEntry(id: "me", name: "You", growth: saved.pendingAverage, isYou: true)]
             lastPlace = FriendRace.place(of: "me", in: field)
             lastReward = FriendRace.reward(place: lastPlace, racers: field.count)
             if lastReward == 0 { saved.pendingWeek = 0; persist() }
@@ -413,7 +430,7 @@ final class FriendPlayModel {
             lastReward = 0
         }
         let mates: [Double] = (try? await service.groupContributions(week: week, day: today, friends: friends)) ?? []
-        goal = SharedGoalRules.state(week: week, members: friends.count + 1, contributions: [saved.mine] + mates, owned: SeasonModel.shared.pass.owned)
+        goal = SharedGoalRules.state(week: week, members: friends.count + 1, contributions: [saved.mineAverage] + mates, owned: SeasonModel.shared.pass.owned)
         await refreshChallenges(service: service)
         loaded = true
     }

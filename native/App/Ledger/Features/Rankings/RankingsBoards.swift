@@ -17,7 +17,7 @@ struct RankingsBoards: View {
     @Environment(\.mbMotion) private var motion
     @Environment(PhoneTabSelection.self) private var selection
 
-    @DayKept("rankings.kind") private var kind: LeaderboardKind = .netWorth
+    @DayKept("rankings.kind") private var kind: LeaderboardKind = .weekProfit
     @DayKept("rankings.view") private var view: RankView = .nearby
     @State private var friends: [PlayerProfile] = []
     @State private var friendRows: [LeaderboardSubmission]?
@@ -119,7 +119,35 @@ struct RankingsBoards: View {
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
-    private static func title(_ k: LeaderboardKind) -> String { k == .netWorth ? "Net worth" : "Trading result" }
+    private static func title(_ k: LeaderboardKind) -> String {
+        switch k {
+        case .weekProfit: return "Profit per week"
+        case .netWorth: return "Richest"
+        case .tradingResult: return "Trading result"
+        }
+    }
+
+    private var caption: String {
+        switch kind {
+        case .weekProfit: return "Profit for each game week played. Counts after 26 game weeks and 7 real days."
+        case .netWorth: return "Net worth counts companies you cannot sell in a day for less."
+        case .tradingResult: return "Trading result is what you made on the exchange: shares sold and shares still held, fees included."
+        }
+    }
+
+    private func moves(_ k: LeaderboardKind) -> [String: Int] {
+        switch k {
+        case .weekProfit: return changes.weekProfit ?? [:]
+        case .netWorth: return changes.netWorth
+        case .tradingResult: return changes.tradingResult
+        }
+    }
+
+    private func ownRow(_ e: GameEngine) -> LeaderboardSubmission {
+        var row: LeaderboardSubmission = e.shownLeaderboardRow(playerID: online.profile?.id ?? "me")
+        row.weekProfit = changes.mine
+        return row
+    }
 
     private func content(_ e: GameEngine) -> some View {
         MBScroll {
@@ -132,7 +160,7 @@ struct RankingsBoards: View {
                     MBEmptyState.error(title: "You are offline, so other players could not be loaded.", retry: { Task { await load(e) } })
                 }
                 if loaded, let b = board {
-                    if b.count <= 1 && (view != .friends || friends.isEmpty) { alone }
+                    if b.count <= 1 && (view != .friends || friends.isEmpty) && (kind != .weekProfit || b.you != nil) { alone }
                     board(b)
                     unlisted
                 } else if !loaded {
@@ -182,10 +210,9 @@ struct RankingsBoards: View {
     @ViewBuilder private func board(_ b: RankBoardSummary) -> some View {
         RankBoardList(title: view == .world ? "Top players" : view.rawValue,
                       lines: showBefore ? (replay?.before ?? b.top) : b.top, around: showBefore ? [] : b.around,
-                      tradingResult: kind == .tradingResult, onOpen: { (o: RankOpened) in opened = o })
+                      tradingResult: kind != .netWorth, onOpen: { (o: RankOpened) in opened = o })
             .id("\(kind.rawValue).\(scope.rawValue).\(view.rawValue)")
-        Text(kind == .netWorth ? "Net worth counts companies you cannot sell in a day for less."
-                               : "Trading result is what you made on the exchange: shares sold and shares still held, fees included.")
+        Text(caption)
             .mbText(.caption, color: MB.inkSoft)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -207,7 +234,7 @@ struct RankingsBoards: View {
     @ViewBuilder private var hero: some View {
         if loaded, let b = board {
             RankHeroView(rank: heroShown, count: b.count, moved: moved, you: b.you, next: b.next,
-                         caption: scopeLine, tradingResult: kind == .tradingResult)
+                         caption: scopeLine, tradingResult: kind != .netWorth)
         } else {
             MBSkeletonCard(kind: .hero)
                 .padding(.horizontal, MB.Space.stageSide)
@@ -222,7 +249,7 @@ struct RankingsBoards: View {
                            valueText: kind == .netWorth ? cur.compact(x.value) : MarketFormat.money(x.value, cur),
                            isYou: x.isYou, avatar: avatar,
                            showsFigure: ProfileVisibility.showsBoardFigure(privacy),
-                           moved: (kind == .netWorth ? changes.netWorth : changes.tradingResult)[x.id])
+                           moved: moves(kind)[x.id])
     }
 
     private func summarise(_ e: GameEngine, _ me: LeaderboardSubmission) -> RankBoardSummary {
@@ -265,7 +292,7 @@ struct RankingsBoards: View {
 
     private func refresh(_ e: GameEngine) async {
         guard loaded else { return }
-        let me: LeaderboardSubmission = e.shownLeaderboardRow(playerID: online.profile?.id ?? "me")
+        let me: LeaderboardSubmission = ownRow(e)
         let b: RankBoardSummary = summarise(e, me)
         board = b
         let stored: Int? = view == .friends ? nil : b.you.flatMap { (you: RankRowLine) -> Int? in RankWeek.moved(kind, scope: scope, week: e.state.week, rank: you.rank) }
@@ -350,7 +377,7 @@ struct RankingsBoards: View {
         }
         guard !found.isEmpty else { return }
         for p in found { profiles[p.id] = p }
-        let me: LeaderboardSubmission = e.shownLeaderboardRow(playerID: online.profile?.id ?? "me")
+        let me: LeaderboardSubmission = ownRow(e)
         board = summarise(e, me)
     }
 }
