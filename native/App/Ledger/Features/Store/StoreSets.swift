@@ -271,7 +271,7 @@ struct StoreBundleShelf: View {
     }
 
     private func off(_ percent: Int, was: Int) -> String {
-        Figures.percentPoints(Double(percent), decimals: 0) + " less than buying one by one (" + was.formatted() + ")"
+        Figures.percentPoints(Double(percent), decimals: 0) + " less than buying one by one (" + was.whole + ")"
     }
 
     private func starterCard(_ s: StarterPack) -> some View {

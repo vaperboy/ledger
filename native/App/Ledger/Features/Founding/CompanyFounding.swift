@@ -41,7 +41,7 @@ enum FoundingResult {
         }
     }
 
-    static func celebrate(companyID id: Int, tradeID: String, cityID: String, cost: Double?, cashBefore: Double, first: Bool, store: GameStore) {
+    static func celebrate(companyID id: Int, tradeID: String, cityID: String, cost: Double?, funded: Bool, cashBefore: Double, first: Bool, store: GameStore) {
         guard let e = store.engine else { return }
         let state = e.state
         let company = state.companies.first { $0.id == id }
@@ -49,9 +49,13 @@ enum FoundingResult {
         let cityName: String = e.homeCountry.cities.first { $0.id == cityID }?.name ?? "Home city"
         let cashAfter: Double = Payments.liquid(state)
         if first { Analytics.shared.funnel(.funnelCompany) }
+        let loan: Double = funded ? OpeningLoan.amount(state) : 0
+        let grant: Double = funded ? StartGrant.amount(state) : 0
+        let spent: Double = max(0, cashBefore - cashAfter) + loan + grant
+        let inAll: Double = funded ? spent : cost ?? spent
         FoundingCenter.shared.begin(FoundingMoment.Summary(
-            companyName: company?.name ?? tradeName, tradeID: tradeID, tradeName: tradeName, cityName: cityName, cost: cost ?? max(0, cashBefore - cashAfter),
-            cashBefore: cashBefore, cashAfter: cashAfter, loan: OpeningLoan.amount(state), grant: StartGrant.amount(state), currency: e.homeCurrency,
+            companyName: company?.name ?? tradeName, tradeID: tradeID, tradeName: tradeName, cityName: cityName, cost: inAll,
+            cashBefore: cashBefore, cashAfter: cashAfter, loan: loan, grant: grant, currency: e.homeCurrency,
             dateText: GameCalendar.dateString(week: state.week, dayOffset: state.day), first: first, companyID: id,
             opensLine: company?.status == .open ? "Opens today" : "Opens when set-up is done"), events: store.events)
     }

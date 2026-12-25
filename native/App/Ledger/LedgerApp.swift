@@ -33,6 +33,7 @@ struct LedgerApp: App {
                 .modifier(TestWindowWidth())
                 .modifier(ReduceMotionSource())
                 .modifier(PhoneStatusBar())
+                .modifier(CountryNumbers())
                 .environment(store)
                 .environment(entitlements)
                 .environment(purchases)

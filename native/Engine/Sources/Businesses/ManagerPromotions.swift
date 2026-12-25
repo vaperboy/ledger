@@ -159,7 +159,7 @@ extension ManagerModel {
             let role = String(post.id.dropFirst(5))
             guard let k = s.staff(of: co).firstIndex(where: { $0.id == n.id }) else { return "Something went wrong." }
             var staff = s.staff(of: co)
-            staff[k].set("role", role); staff[k].monthlyWage = w; staff[k].set("nr", 8); staff[k].set("promo", staff[k].num("promo") + 1); staff[k].lastRaiseWeek = s.week
+            staff[k].set("role", role); staff[k].monthlyWage = w; staff[k].set("nr", 8); staff[k].set("promo", staff[k].num("promo") + 1); staff[k].lastRaiseWeek = s.week; StaffTalks.noteRaise(&staff[k], week: s.week)
             s[staffAt: ci] = staff
             n.role = role; n.set("k11", k11); n.set("p11", .null)
             s.people[n.id] = n

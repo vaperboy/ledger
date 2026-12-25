@@ -157,10 +157,10 @@ struct CityContestScreen: View {
     }
 
     @ViewBuilder private func score(_ c: CityRivalry) -> some View {
-        sides(c, mine: c.myCompany ?? "Your shop", theirs: c.theirCompany ?? "Their shop", mineFigure: c.myGuests.formatted(), theirFigure: c.theirGuests.formatted())
+        sides(c, mine: c.myCompany ?? "Your shop", theirs: c.theirCompany ?? "Their shop", mineFigure: c.myGuests.whole, theirFigure: c.theirGuests.whole)
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             let gap: Int = c.myGuests - c.theirGuests
-            Text(gap == 0 ? "You are level" : gap > 0 ? "You lead by \(gap.formatted()) guests" : "You are \((-gap).formatted()) guests behind").mbFace(15, 800, MB.ink)
+            Text(gap == 0 ? "You are level" : gap > 0 ? "You lead by \(gap.whole) guests" : "You are \((-gap).whole) guests behind").mbFace(15, 800, MB.ink)
             if let ends = c.endsAt {
                 RealTimeLabel("Ends \(CityNeighbourWords.when(ends)). The guests are counted in 7 parts.")
             }
@@ -187,9 +187,9 @@ struct CityContestScreen: View {
             RealTimeLabel("The sticker is in your window until \(CityNeighbourWords.when(until)). Everyone who passes can see it.")
         }
         HStack(alignment: .top) {
-            figure(c.myGuests.formatted(), "your guests")
-            figure(c.theirGuests.formatted(), c.theirCompany ?? "their guests")
-            figure((c.myGuests - c.theirGuests).formatted(.number.sign(strategy: .always(includingZero: false))), "the gap")
+            figure(c.myGuests.whole, "your guests")
+            figure(c.theirGuests.whole, c.theirCompany ?? "their guests")
+            figure(Double(c.myGuests - c.theirGuests).signedWhole, "the gap")
         }
         if won, c.hasSticker(now: Date().timeIntervalSince1970) {
             CityNeighbourFacts(icon: .star, title: "On the map", detail: "\(c.myCompany ?? "Your business") wears the sticker")

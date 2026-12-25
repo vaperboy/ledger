@@ -199,7 +199,7 @@ struct MissionRow: View {
     private var progressWords: String {
         if summary.done { return "Done" }
         return MissionCardSummary.words(progress: summary.progress, target: summary.target, money: summary.entry.money) { (v: Double) -> String in
-            store.engine?.homeCurrency.amount(v) ?? Int(v).formatted()
+            store.engine?.homeCurrency.amount(v) ?? Int(v).whole
         }
     }
 

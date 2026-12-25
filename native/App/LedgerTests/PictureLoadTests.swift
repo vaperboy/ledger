@@ -44,11 +44,10 @@ final class PictureLoadTests: XCTestCase {
     }
 
     func testEveryScreenBackgroundHasATallPictureOfItsOwn() {
-        let wideOnly: Set<String> = ["screen.velvetvault", "screen.aurorapeaks"]
         let grounds: [SeasonReward] = MBSkinCatalog.backgrounds
-            .filter { $0.id != MBSkinCatalog.defaultBackground.id && !wideOnly.contains($0.id) }
+            .filter { $0.id != MBSkinCatalog.defaultBackground.id }
             .compactMap { SeasonRewards.item($0.id) }
-        XCTAssertEqual(grounds.count, MBSkinCatalog.backgrounds.count - wideOnly.count - 1)
+        XCTAssertEqual(grounds.count, MBSkinCatalog.backgrounds.count - 1)
         XCTAssertEqual(grounds.filter { CosmeticArt.tallSource($0) == nil }.map(\.id), [])
         XCTAssertEqual(Set(grounds.compactMap { CosmeticArt.tallStem($0) }).count, grounds.count)
         XCTAssertEqual(grounds.filter { CosmeticArt.source($0) != CosmeticArt.tallSource($0) }.map(\.id), [])

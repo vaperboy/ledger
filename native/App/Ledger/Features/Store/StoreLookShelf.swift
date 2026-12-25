@@ -15,6 +15,16 @@ enum StoreLooks {
             .sorted { (a: MBSkinItem, b: MBSkinItem) -> Bool in price(a.id) != nil && price(b.id) == nil }
     }
 
+    static let backgroundsHeading = "Home backgrounds"
+
+    static func isOwned(_ id: String, _ owned: Set<String>) -> Bool {
+        owned.contains(id) || GoldCosmetics.cosmetic(id)?.source == .free
+    }
+
+    static func shelf(_ items: [MBSkinItem], owned: Set<String>) -> [MBSkinItem] {
+        items.filter { !isOwned($0.id, owned) } + items.filter { isOwned($0.id, owned) }
+    }
+
     static func price(_ id: String) -> Int? {
         guard let c = GoldCosmetics.cosmetic(id), c.source == .store else { return nil }
         return StoreRotation.price(c)
@@ -58,7 +68,8 @@ struct StoreLookShelf: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(alignment: .top) { glow }
             case .backdrops:
-                grounds(StoreLooks.featuredMiddle(StoreLooks.backgrounds), featured: StoreLooks.backgrounds.first?.id, owned: owned)
+                let row: [MBSkinItem] = StoreLooks.shelf(StoreLooks.backgrounds, owned: owned)
+                grounds(StoreLooks.featuredMiddle(row), featured: row.first?.id, owned: owned)
                     .padding(.top, MB.Space.l)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -86,10 +97,6 @@ struct StoreLookShelf: View {
             .accessibilityHidden(true)
     }
 
-    private func isOwned(_ id: String, _ owned: Set<String>) -> Bool {
-        owned.contains(id) || GoldCosmetics.cosmetic(id)?.source == .free
-    }
-
     private func heading(_ text: String, face: MBStoreFace) -> some View {
         Text(text).storeText(face)
             .lineLimit(1)
@@ -105,7 +112,7 @@ struct StoreLookShelf: View {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 heading("Cards worth showing", face: .title)
                 fan(items, at: at)
-                cardFacts(shown, owned: isOwned(shown.id, owned))
+                cardFacts(shown, owned: StoreLooks.isOwned(shown.id, owned))
             }
         }
     }
@@ -191,10 +198,10 @@ struct StoreLookShelf: View {
     @ViewBuilder private func grounds(_ items: [MBSkinItem], featured: String?, owned: Set<String>) -> some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                heading("Your Home could be here", face: .section)
+                heading(StoreLooks.backgroundsHeading, face: .section)
                 ScrollView(.horizontal) {
                     HStack(alignment: .top, spacing: MB.Space.page) {
-                        ForEach(items) { (item: MBSkinItem) in preview(item, big: item.id == featured, owned: isOwned(item.id, owned)) }
+                        ForEach(items) { (item: MBSkinItem) in preview(item, big: item.id == featured, owned: StoreLooks.isOwned(item.id, owned)) }
                     }
                     .padding(.horizontal, MBStoreTone.side)
                     .padding(.vertical, MB.Space.xs)
@@ -215,7 +222,7 @@ struct StoreLookShelf: View {
                 VStack(spacing: 0) {
                     Text(item.title).storeText(.body).multilineTextAlignment(.center)
                     LookDots(backgroundID: item.id).padding(.vertical, MB.Space.xxs)
-                    Text(note).storeText(.body, MBStoreTone.gold).multilineTextAlignment(.center)
+                    Text(note).storeText(.body, owned ? MBStoreTone.soft : MBStoreTone.gold).multilineTextAlignment(.center)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -242,14 +249,17 @@ struct StoreHomeFrame: View {
     var ring: Color
     @ObservedObject private var season = SeasonModel.shared
 
+    static let cardShare: CGFloat = 0.6
+    static let panelShare: CGFloat = 0.32
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: MBStoreTone.radius, style: .continuous)
         let card: String = MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]).id
         return ZStack(alignment: .top) {
             if let r = SeasonRewards.item(backgroundID) { StorePrizeArt(reward: r, width: width, height: height) }
-            BankCardFace(cardID: card, balance: "", digits: "", width: width * 0.8, holder: StorePlayer.name)
+            BankCardFace(cardID: card, balance: "", digits: "", width: width * Self.cardShare, holder: StorePlayer.name)
                 .padding(.top, height * 0.22)
-            LookMiniPanel(backgroundID: backgroundID, height: height * 0.46)
+            LookMiniPanel(backgroundID: backgroundID, height: height * Self.panelShare)
                 .frame(maxHeight: .infinity, alignment: .bottom)
         }
         .frame(width: width, height: height)

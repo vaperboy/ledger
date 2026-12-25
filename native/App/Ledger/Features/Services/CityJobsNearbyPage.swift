@@ -1,5 +1,6 @@
 import SwiftUI
 import GameCore
+import Countries
 import Businesses
 import Property
 import Simulation
@@ -80,7 +81,7 @@ struct CityJobsNearbyPage: View {
                 Text(mine.count == 1 ? "1 street is yours" : "\(mine.count) streets are yours").mbText(.name, color: MB.ink)
                 Spacer(minLength: MB.Space.s)
                 if percent < 100 {
-                    Text("Trips there cost \((Double(100 - percent) / 100).formatted(.percent.precision(.fractionLength(0)))) less")
+                    Text("Trips there cost \(Figures.percentPoints(Double(100 - percent), decimals: 0)) less")
                         .mbText(.caption, color: MB.inkSoft)
                 }
             }
@@ -100,7 +101,7 @@ struct CityJobsNearbyPage: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(job.address).mbText(.name, color: MB.ink).lineLimit(2)
                     let place: String = job.government ? "Town hall, first offer wins" : yours ? "Your street" : area
-                    Text(metres.map { "\(place), \($0.formatted()) m, \(CityStaffHomes.minutes(distance: $0)) min away" } ?? place)
+                    Text(metres.map { "\(place), \($0.whole) m, \(CityStaffHomes.minutes(distance: $0)) min away" } ?? place)
                         .mbText(.caption, color: MB.inkSoft).lineLimit(2)
                 }
                 Spacer(minLength: MB.Space.s)
@@ -331,7 +332,7 @@ struct CityJobMapCard: View {
                     CityServiceFigure(value: CityServiceText.money(job.market(for: trade), engine), label: "price offered")
                     CityServiceFigure(value: CityServiceText.left(CityServiceReads.hoursLeft(job.expiresAt, now: Date())), label: "left of " + RealTimeWords.days(3), clock: .real)
                     if !mine, let near = nearest(engine) {
-                        CityServiceFigure(value: "\(near.formatted()) m", label: "\(CityStaffHomes.minutes(distance: near)) min away")
+                        CityServiceFigure(value: "\(near.whole) m", label: "\(CityStaffHomes.minutes(distance: near)) min away")
                     }
                 }
             }

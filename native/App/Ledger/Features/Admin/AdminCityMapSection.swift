@@ -68,8 +68,8 @@ struct AdminCityMapSection: View {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(tool.rawValue + ", " + place.place.address).mbText(.cardTitle, color: MB.ink)
                 if let reach {
-                    AdminFigureRow(title: "Homes within \(CityReachRead.minutes) minutes", value: reach.homes.formatted())
-                    if tool != .road { AdminFigureRow(title: "Shops that gain walkers", value: reach.shops.formatted()) }
+                    AdminFigureRow(title: "Homes within \(CityReachRead.minutes) minutes", value: reach.homes.whole)
+                    if tool != .road { AdminFigureRow(title: "Shops that gain walkers", value: reach.shops.whole) }
                 }
                 if tool == .tram {
                     AdminFigureRow(title: "Staff get to work faster", value: "Yes", tint: MB.gain)

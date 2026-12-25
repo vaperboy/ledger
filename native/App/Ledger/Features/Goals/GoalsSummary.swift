@@ -19,7 +19,7 @@ struct MissionCardSummary: Equatable, Identifiable {
     static func words(progress: Double, target: Double, money: Bool, amount: (Double) -> String) -> String {
         let shown: Double = progress.rounded(.down)
         let goal: Double = target.rounded(.up)
-        if !money { return "\(Int(shown).formatted()) of \(Int(goal).formatted())" }
+        if !money { return "\(Int(shown).whole) of \(Int(goal).whole)" }
         return goal <= 1 ? "Not done yet" : amount(shown) + " of " + amount(goal)
     }
 }
@@ -82,7 +82,7 @@ struct GoalsSummary: ScreenSummary {
     var firstSteps: GoalsCount { Self.finished(ladder) }
 
     var xpLine: String {
-        level.xpForNext == 0 ? "You reached the highest level." : "\(level.xpIntoLevel.formatted()) of \(level.xpForNext.formatted()) XP to level \(level.level + 1)"
+        level.xpForNext == 0 ? "You reached the highest level." : "\(level.xpIntoLevel.whole) of \(level.xpForNext.whole) XP to level \(level.level + 1)"
     }
 
     static func claimed(_ rows: [MissionCardSummary]) -> GoalsCount {

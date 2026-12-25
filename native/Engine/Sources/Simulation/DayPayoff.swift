@@ -141,6 +141,26 @@ enum DayPayoff {
         return min(gain, own)
     }
 
+    static let billWords: [String: String] = [
+        "wages": "wages were the biggest bill", "rent": "rent was the biggest bill", "supplies": "supplies were the biggest bill",
+        "marketing": "marketing was the biggest bill", "equipment": "equipment wear was the biggest cost",
+        "insurance": "insurance was the biggest bill", "interest": "loan interest was the biggest bill",
+        "other": "running costs were the biggest bill", "oneoff": "one-off payments were the biggest bill",
+        "fines": "fines were the biggest bill", "losses": "refunds and losses were the biggest cost"
+    ]
+
+    static func biggestBill(_ report: DayReport) -> String? {
+        report.resultLines.filter { $0.amount < 0 && $0.id != "revenue" }.min { $0.amount < $1.amount }.flatMap { billWords[$0.id] }
+    }
+
+    static func lossWhy(_ report: DayReport, cause: String? = nil) -> String {
+        let bill = biggestBill(report)
+        if let cause {
+            return "You lost money because \(cause)." + (bill.map { " " + $0.prefix(1).uppercased() + String($0.dropFirst()) + "." } ?? "")
+        }
+        return bill.map { "You lost money: \($0)." } ?? "You lost money today."
+    }
+
     static func standsOut(_ change: Double, history: [Double]) -> Bool {
         abs(change) > max(DayCauses.swing(history), standOutShare * abs(DayCauses.mean(history)), 1)
     }
@@ -182,7 +202,6 @@ public extension GameEngine {
         }
         let totals = DayPayoff.store(state)["t"].array.filter { $0["d"].int < now && $0["d"].int > now - DayPayoff.totalDays }
         report.why = why(report: report, rows: rows, totals: totals.map { (day: $0["d"].int, profit: $0["p"].double) }, home: home)
-        if let loss = lossReason(report, found: report.why, home: home) { report.why = loss }
         let choices = DayPayoff.store(state)["c"].array
         var won: [DayPayoff.Gain] = []
         for (i, c) in choices.enumerated() {
@@ -212,26 +231,14 @@ public extension GameEngine {
         } }
     }
 
-    private func lossReason(_ report: DayReport, found: DayWhy?, home: Currency) -> DayWhy? {
-        guard report.profit < -0.5 else { return nil }
-        if let found, let amount = found.amount, amount < 0 { return nil }
-        let costs = report.resultLines.filter { $0.amount < 0 }
-        guard let biggest = costs.min(by: { $0.amount < $1.amount }) else { return nil }
-        let cameIn = report.resultLines.filter { $0.amount > 0 }.reduce(0) { $0 + $1.amount }
-        let wentOut = -costs.reduce(0) { $0 + $1.amount }
-        let named = biggest.label.prefix(1).lowercased() + biggest.label.dropFirst()
-        let text = "A loss today: \(home.change(report.profit)), because \(home.amount(wentOut)) went out and only \(home.amount(cameIn)) came in; "
-            + "the biggest cost was \(named) at \(home.amount(-biggest.amount))."
-        return DayWhy(text: text, companyID: found?.companyID, section: found?.section)
-    }
-
     private func why(report: DayReport, rows: [(co: Company, sample: DaySample, past: [DaySample], rate: Double)],
                      totals: [(day: Int, profit: Double)], home: Currency) -> DayWhy? {
         let history = totals.suffix(DayPayoff.historyDays).map(\.profit)
-        guard history.count >= DayPayoff.fewestDays else { return nil }
-        let money = home.change(report.profit)
+        let loss = report.profit < -0.5
+        let plain: DayWhy? = loss ? DayWhy(text: DayPayoff.lossWhy(report)) : nil
+        guard history.count >= DayPayoff.fewestDays else { return plain }
         let change = report.profit - DayCauses.mean(history)
-        guard DayPayoff.standsOut(change, history: history) else { return DayWhy(text: "A normal day: \(money).") }
+        guard DayPayoff.standsOut(change, history: history) else { return plain ?? DayWhy(text: "A normal day.") }
         let best = totals.count >= DayPayoff.historyDays && totals.allSatisfy { report.profit > $0.profit }
         let mood = best ? "Best day this month" : change > 0 ? "A good day" : "Slow day"
         let moved = rows.compactMap { row -> (id: Int, name: String, sample: DaySample, past: [DaySample], change: Double, rate: Double)? in
@@ -241,16 +248,18 @@ public extension GameEngine {
             guard delta * change > 0, DayPayoff.standsOut(delta, history: made) else { return nil }
             return (row.co.id, row.co.name, row.sample, row.past, delta, row.rate)
         }.max { abs($0.change * $0.rate) < abs($1.change * $1.rate) }
-        guard let moved else { return DayWhy(text: "\(mood): \(money).") }
+        if loss && change > 0 { return plain }
+        guard let moved else { return plain ?? DayWhy(text: "\(mood).") }
         let found = DayCauses.contributions(moved.sample, normal: moved.past)
             .filter { $0.amount * moved.change > 0 && abs($0.amount) >= DayPayoff.fewestCauseShare * abs(moved.change) }
             .max { abs($0.amount) < abs($1.amount) }
-        guard let found else { return DayWhy(text: "\(mood): \(money).", companyID: moved.id, section: "results") }
+        guard let found else { return DayWhy(text: plain?.text ?? "\(mood).", companyID: moved.id, section: "results") }
         let amount = found.amount * moved.rate
         let words = DayWords.cause(found.group, up: found.amount > 0, today: moved.sample, normal: moved.past,
                                    weekday: GameCalendar.date(week: state.week, dayOffset: state.day).weekday)
         let place = rows.count > 1 ? " That was at \(moved.name)." : ""
-        return DayWhy(text: "\(mood): \(money), because \(words) (\(home.change(amount))).\(place)", companyID: moved.id,
+        let said = loss ? DayPayoff.lossWhy(report, cause: words) : "\(mood), because \(words)."
+        return DayWhy(text: said + place, companyID: moved.id,
                       section: found.group.section, amount: amount)
     }
 }

@@ -157,7 +157,7 @@ struct StoreMoneyShelf: View {
                         Text("Free").storeText(.name, MBStoreTone.gold)
                     } else {
                         MBCoin(size: 16)
-                        Text(m.pack.gold.formatted()).storeText(.name, MBStoreTone.gold).monospacedDigit()
+                        Text(m.pack.gold.whole).storeText(.name, MBStoreTone.gold).monospacedDigit()
                     }
                 }
             }

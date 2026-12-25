@@ -192,7 +192,7 @@ struct OwnerReviewSummary: ScreenSummary {
             out.append(ReviewFigure(value: currency.compact(q.sales), label: "sales", change: 0))
         }
         if let rating = q.rating {
-            out.append(ReviewFigure(value: String(format: "%.1f of 5", rating), label: "from buyers", change: 0))
+            out.append(ReviewFigure(value: rating.oneDecimal + " of 5", label: "from buyers", change: 0))
         }
         return out
     }

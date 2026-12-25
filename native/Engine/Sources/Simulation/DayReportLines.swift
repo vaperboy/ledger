@@ -5,9 +5,9 @@ import Businesses
 
 extension GameEngine {
     static let dayLineOrder: [(id: String, label: String)] = [
-        ("revenue", "Revenue"), ("wages", "Wages"), ("rent", "Rent"), ("supplies", "Supplies"), ("marketing", "Marketing"),
-        ("equipment", "Equipment"), ("insurance", "Insurance"), ("interest", "Loan interest"), ("other", "Running costs"),
-        ("oneoff", "One-off costs"), ("fines", "Fines"), ("losses", "Refunds and losses"), ("settled", "Last week's final count")
+        ("revenue", "Sales"), ("wages", "Wages"), ("rent", "Rent"), ("supplies", "Supplies"), ("marketing", "Marketing"),
+        ("equipment", "Equipment wear"), ("insurance", "Insurance"), ("interest", "Loan interest"), ("other", "Running costs"),
+        ("oneoff", "One-off payments"), ("fines", "Fines"), ("losses", "Refunds and losses"), ("settled", "Last week's final count")
     ]
 
     static let dayLineOfBook: [String: String] = [
@@ -19,6 +19,14 @@ extension GameEngine {
         "rev": "Other sales", "cogs": "Supplies used", "wages": "Pay", "rent": "Rent for your premises", "mkt": "Advertising", "ins": "Insurance premiums",
         "oth": "Other running costs", "acc": "Accounting", "fin": "Finance fees", "dep": "Wear on equipment and vehicles", "int": "Interest",
         "fine": "Fines", "loss": "Money lost or written off"
+    ]
+
+    static let dayLineNotes: [String: String] = [
+        "rent": "One day\u{2019}s share of the rent.",
+        "equipment": "Wear on equipment you already own. No money left today.",
+        "interest": "Today\u{2019}s share of the interest on your loans.",
+        "other": "One day\u{2019}s share of what it costs each week to keep going.",
+        "oneoff": "Paid once. It does not come back every day."
     ]
 
     static let weekdayNames: [String] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]

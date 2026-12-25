@@ -118,7 +118,7 @@ struct EquipmentDetailSummary {
             guard let v = o.vehicles.first(where: { (x: EquipmentMarket.VehicleRow) -> Bool in x.id == vid }) else { return nil }
             let perk: Bool = o.equipmentID == CompanyCarPerk.equipmentID
             if !v.driver.isEmpty { lines.append(Line(label: "Driver", value: v.driver)) }
-            if v.kilometres > 0 { lines.append(Line(label: "Distance", value: "\(v.kilometres.formatted()) km")) }
+            if v.kilometres > 0 { lines.append(Line(label: "Distance", value: "\(v.kilometres.whole) km")) }
             if life > 0 { lines.append(Line(label: "Expected life", value: "about \(Int(saturating: life.rounded())) years")) }
             lines.append(Line(label: "Wear", value: v.daysInRepair > 0 ? "In repair \(Figures.counted(v.daysInRepair, "day", "days"))" : v.wear))
             lines.append(Line(label: "Ownership", value: v.mode == "fin" ? "Financed" : v.mode == "lease" ? "Leased" : "Owned"))

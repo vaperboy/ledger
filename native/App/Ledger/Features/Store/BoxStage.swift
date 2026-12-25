@@ -659,7 +659,7 @@ struct BoxStage: View {
         case .gold(let g, _):
             HStack(spacing: MB.Space.xs) {
                 MBIconView(.coin, size: 18, color: MB.brass)
-                BoxCountUp(value: g, calm: calm, format: { (v: Int) -> String in v.formatted() })
+                BoxCountUp(value: g, calm: calm, format: { (v: Int) -> String in v.whole })
                     .mbText(.cardFigure)
             }
         case .money(let amount):
