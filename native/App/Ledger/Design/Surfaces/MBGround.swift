@@ -23,6 +23,7 @@ enum MBPlaceGround: Equatable {
     case picture(MBArtKey)
     case phone
     case plain(Color)
+    case room(CompanyFace)
 }
 
 private struct MBPlaceGroundKey: EnvironmentKey {
@@ -108,7 +109,9 @@ struct MBGround: View {
     }
 
     var body: some View {
-        if case .plain(let colour) = placeGround {
+        if case .room(let face) = placeGround {
+            CompanyHeaderGround(face: face, dimmed: false).allowsHitTesting(false)
+        } else if case .plain(let colour) = placeGround {
             colour.ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
         } else if !showsPicture && (palette.isPhone || placeGround == .phone) {
             phoneGround

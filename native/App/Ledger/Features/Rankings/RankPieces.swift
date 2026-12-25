@@ -68,7 +68,6 @@ struct RankCaptionRow: View {
         HStack(spacing: MB.Space.s) {
             Text(caption).mbText(.caption, color: MB.inkSoft)
             Spacer(minLength: MB.Space.s)
-            MBAppTools(place: "Rankings")
         }
         .frame(minHeight: MB.Space.touch)
     }
@@ -97,25 +96,6 @@ private struct RankBlock: View {
 
     var body: some View {
         Rectangle().fill(palette.well).frame(width: width, height: height)
-    }
-}
-
-struct RankHeroSkeleton: View {
-    let caption: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            RankCaptionRow(caption: caption)
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                RankBlock(width: 180, height: 100)
-                RankBlock(width: 220, height: MB.Space.l)
-                RankBlock(height: MB.Space.s)
-            }
-            .modifier(RankBreathe())
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, MB.Space.stageSide)
-        .padding(.bottom, MB.Space.page)
     }
 }
 

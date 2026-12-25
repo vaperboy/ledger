@@ -2,8 +2,12 @@ import SwiftUI
 
 extension MBTalkRouter {
     static func dealTalk(deal: String, otherName: String, thread: [MBChatMessage]) -> MBTalk {
-        MBTalk(id: "deal.\(deal)", kind: .deal, party: MBTalkParty(name: otherName, role: "Player", icon: .signature), title: otherName,
-               status: .waiting, messages: thread)
+        let party: MBTalkParty = dealParty(otherName)
+        return MBTalk(id: "deal.\(deal)", kind: .deal, party: party, title: otherName, status: .waiting, messages: spoken(thread, by: party))
+    }
+
+    static func dealParty(_ name: String) -> MBTalkParty {
+        MBTalkParty(name: name, role: "Player", player: MBTalkPlayer(colour: AvatarCatalog.colour(for: name), seed: name))
     }
 }
 

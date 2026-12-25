@@ -198,7 +198,7 @@ final class DeliveryTests: XCTestCase {
     func testTheChosenDeliverySpeedSetsThePricePaidAndTheDayItArrives() throws {
         var e = try BuildTestSupport.engine()
         let id = ScenarioTests.start(&e, "cafe")
-        e.update { s, _, _ in SupplierBook.removeAll(&s, companyID: id) }
+        e.update { s, _, _ in SupplierBook.removeAll(&s, companyID: id); s.appointManager(personID: 999_999, ofBusiness: id, monthlyWage: 0) }
         let good = GoodID(rawValue: "flour")
         let seller = MarketFiller.owner.computerID
         func buy(_ speed: DeliverySpeed) -> (paid: Double, days: Int) {

@@ -34,6 +34,7 @@ enum BuildingSheet: Identifiable, Equatable {
 struct PremisesPlace: Equatable {
     var item: PropertyItemRead
     var district: String
+    var city: String
 }
 
 struct BuildingLets: ScreenSummary {
@@ -59,7 +60,7 @@ struct BuildingScreen: View {
         let building: BuildBuildingRead? = store.buildBuildingNow(buildingID)
         let place: PremisesPlace? = building == nil ? premises : nil
         VStack(spacing: 0) {
-            BuildHeader(title: building.map { "\($0.kind.title) in \($0.district)" } ?? place.map { "\($0.item.kind.title) in \($0.district)" } ?? "Building")
+            if place == nil { BuildHeader(title: building.map { "\($0.kind.title) in \($0.district)" } ?? "Building") }
             MBScroll {
                 if let building {
                     if store.engine?.home(buildingID: buildingID) != nil {
@@ -69,13 +70,14 @@ struct BuildingScreen: View {
                     }
                     content(building)
                 } else if let place {
-                    PremisesPlacePage(item: place.item, district: place.district)
+                    PremisesPlacePage(place: place)
                 } else {
                     MBEmptyState.nothingYet(title: "You no longer own this building.")
                 }
             }
         }
-        .buildPage(print: true)
+        .buildPage(print: place == nil)
+        .mbDayNightLook(if: place != nil)
         .mbSheet(item: $sheet, title: { (s: BuildingSheet) -> String in s.title }, detent: .page) { (s: BuildingSheet) in
             BuildingSheetContent(buildingID: buildingID, sheet: s)
         }
@@ -86,7 +88,7 @@ struct BuildingScreen: View {
         let map: PropertyMapRead? = store.engine?.propertyMap()
         for city in map?.cities ?? [] {
             for district in city.districts {
-                if let item = district.items.first(where: { $0.ref == wanted }) { return PremisesPlace(item: item, district: district.name) }
+                if let item = district.items.first(where: { $0.ref == wanted }) { return PremisesPlace(item: item, district: district.name, city: city.name) }
             }
         }
         return nil
@@ -212,6 +214,191 @@ struct BuildingScreen: View {
     private func release() {
         let target: AssetRef = ref
         store.buildAction("The building is empty again.", { (e: inout GameEngine) -> Result<Void, BuildRefusal> in e.assignBusiness(building: target, businessID: nil) })
+    }
+}
+
+private enum PremisesState {
+    case empty
+    case listedForRent(MarketListingRow)
+    case rentedOut
+    case business(Int, String)
+    case listedForSale(MarketListingRow)
+}
+
+struct PremisesPlacePage: View {
+    var place: PremisesPlace
+    @Environment(GameStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var type
+    @State private var selling = false
+    @State private var letting = false
+
+    private var item: PropertyItemRead { place.item }
+    private var spot: CityPlace? { store.engine?.cityPlace(of: item.ref) }
+
+    private var noun: String {
+        guard let spot else { return item.kind.title.lowercased() }
+        switch spot.kind {
+        case .shopBuilding: return "shop"
+        case .emptyPlot: return "plot"
+        default: return CityMapText.kind(spot.kind).lowercased()
+        }
+    }
+
+    private var current: PremisesState {
+        if store.engine?.placeLease(item.ref) != nil { return .rentedOut }
+        if let row = store.publishedListing(item.ref) { return .listedForRent(row) }
+        if let row = store.engine?.myMarketListings().first(where: { $0.assets.contains(item.ref) }) { return .listedForSale(row) }
+        switch item.status {
+        case .usedByBusiness(let name): return .business(store.engine?.state.holdings.record(item.ref)?.usedBy ?? 0, name)
+        case .rentedOut: return .rentedOut
+        default: return .empty
+        }
+    }
+
+    var body: some View {
+        let state: PremisesState = current
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            hero(state)
+            headline(state)
+            FrozenNotice(asset: item.ref)
+            PlaceFacts(facts: facts)
+                .padding(.vertical, MB.Space.s)
+                .overlay(alignment: .top) { MBHairline() }
+                .overlay(alignment: .bottom) { MBHairline() }
+            rentLine
+            actions(state)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbSheet(isPresented: $letting, title: "Let out a place", detent: .page) {
+            TradeListingEditor(target: .place(item.ref), listed: {}).environment(store)
+        }
+        .mbSheet(isPresented: $selling, title: "Sell the building", detent: .page) {
+            TradeListingEditor(target: .property(item.ref), listed: {}).environment(store)
+        }
+    }
+
+    private func hero(_ state: PremisesState) -> some View {
+        PlaceHero(title: "Your \(noun)", subtitle: "\(spot?.address ?? item.title), \(place.city)") {
+            PlaceArtLayer(key: .asset(item.ref)) {
+                MBIconView(.storefront, size: MB.Icon.l, color: MB.inkSoft).frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .overlay(alignment: .top) { tag(state).padding(.top, MB.Space.touch + MB.Space.xl) }
+        }
+    }
+
+    @ViewBuilder private func tag(_ state: PremisesState) -> some View {
+        switch state {
+        case .listedForRent(let row): priceTag("For rent", store.buildMoney(row.unitPrice))
+        case .listedForSale(let row): priceTag("For sale", store.buildMoney(row.unitPrice))
+        case .empty, .rentedOut, .business: EmptyView()
+        }
+    }
+
+    private func priceTag(_ title: String, _ price: String) -> some View {
+        HStack(spacing: MB.Space.s) {
+            Text(title).mbFace(14, 700, MB.ink)
+            Text(price).mbFace(14, 800, MB.gain, .figure)
+        }
+        .padding(.horizontal, MB.Space.m)
+        .padding(.vertical, MB.Space.s)
+        .background(Capsule().fill(MB.well))
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private func headline(_ state: PremisesState) -> some View {
+        switch state {
+        case .empty:
+            PlaceHeadline(title: "Your \(noun) is empty.", sentence: "It earns nothing until somebody rents it.")
+        case .listedForRent(let row):
+            PlaceHeadline(title: "Waiting for a tenant.", sentence: "You ask \(store.buildMoney(row.unitPrice)) a month. \(life(row)).")
+        case .rentedOut:
+            PlaceHeadline(title: "Your \(noun) is rented out.", sentence: "Somebody works here now, and pays you every month.")
+        case .business(let id, let name):
+            HStack(spacing: MB.Space.m) {
+                if let e = store.engine, let company = e.state.company(id) {
+                    let look: BusinessLook = BusinessLook.of(e, company)
+                    LogoTile(logoID: look.logo, tradeID: company.type, hue: look.banner, mark: "", size: 48)
+                }
+                PlaceHeadline(title: "\(name) works here.", sentence: "You own the \(noun), so it pays no rent.")
+            }
+        case .listedForSale(let row):
+            PlaceHeadline(title: "Your \(noun) is for sale.", sentence: "You ask \(store.buildMoney(row.unitPrice))\(against(row)).")
+        }
+    }
+
+    private func life(_ row: MarketListingRow) -> String {
+        TradeWords.listingLife(days: row.daysLeft, realDays: row.realDaysLeft, onServer: false).text
+    }
+
+    private func against(_ row: MarketListingRow) -> String {
+        guard row.referencePrice > 0 else { return "" }
+        let percent: Int = Int(((row.unitPrice / row.referencePrice - 1) * 100).rounded())
+        if percent == 0 { return ", the market price" }
+        return ", \(Figures.percentPoints(Double(abs(percent)), decimals: 0)) \(percent > 0 ? "above" : "below") the market"
+    }
+
+    private var facts: [PlaceFact] {
+        var out: [PlaceFact] = [PlaceFact(value: place.district, label: "the district")]
+        if item.sizeM2 > 0 { out.append(PlaceFact(value: BuildText.size(item.sizeM2), label: "floor space")) }
+        out.append(PlaceFact(value: store.buildMoney(item.value), label: "worth now"))
+        return out
+    }
+
+    private var rentLine: some View {
+        HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+            Text("Rent coming in a month").mbFace(15, 500, MB.inkSoft)
+            Spacer(minLength: MB.Space.s)
+            Text(store.buildMoney(item.monthlyRent)).mbFace(16, 800, item.monthlyRent > 0 ? MB.gain : MB.ink, .figure)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private func actions(_ state: PremisesState) -> some View {
+        switch state {
+        case .empty:
+            if type.isAccessibilitySize {
+                VStack(spacing: MB.Space.s) { letAndSell }
+            } else {
+                HStack(spacing: MB.Space.s) { letAndSell }
+            }
+        case .listedForRent(let row):
+            main("Open it in AirStay", "build-open-listing") { store.openApp(.airStay, request: .airStayLetting(row.id)) }
+            hint("Want to sell it? Take it off the rent list in AirStay first.")
+        case .rentedOut:
+            main("See the lease", "premises-lease") { store.openApp(.airStay, request: .airStayLetting(0)) }
+            hint("You can sell it when the lease is over.")
+        case .business(let id, let name):
+            main("Open \(name)", "premises-open-business") { store.openCompany(id) }
+            hint("To let it out or sell it, move \(name) out first.")
+        case .listedForSale(let row):
+            main("Open My listings", "premises-listings") { store.openApp(.marketplace, tab: .buy, request: .marketMode(.mine)) }
+            hint("\(life(row)). Renew it or take it down there.")
+        }
+    }
+
+    @ViewBuilder private var letAndSell: some View {
+        let frozen: Bool = store.engine?.frozenReason(item.ref) != nil
+        Button("Let it out") { letting = true }
+            .buttonStyle(BuildButtonStyle())
+            .disabled(frozen)
+            .accessibilityIdentifier("premises-let")
+        Button("Sell it") { selling = true }
+            .buttonStyle(BuildButtonStyle(kind: .outline))
+            .disabled(frozen)
+            .accessibilityIdentifier("premises-sell")
+    }
+
+    private func main(_ title: String, _ identifier: String, action: @escaping () -> Void) -> some View {
+        Button(title) {
+            MBHaptics.play(.tick)
+            action()
+        }
+        .buttonStyle(BuildButtonStyle())
+        .accessibilityIdentifier(identifier)
+    }
+
+    private func hint(_ text: String) -> some View {
+        Text(text).mbFace(13, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

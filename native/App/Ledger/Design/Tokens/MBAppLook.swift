@@ -122,6 +122,26 @@ struct MBAppLook: Equatable, Sendable {
         radii: MBLookRadii(card: 18, control: 22, button: 24, segment: 20, photo: 16), shadow: 0.12, bordered: true,
         fonts: MBLookFonts(.game))
 
+    static let plotDay = MBAppLook(
+        id: "plotDay", isLight: true,
+        ground: Color(hex: 0xFAF8F0), surface: Color(hex: 0xFFFFFF), raised: Color(hex: 0xFFFFFF), well: Color(hex: 0xF0EDE2),
+        hair: Color(hex: 0xE4E0D2), edge: Color(hex: 0xD3CEBC), track: Color(hex: 0xE4E0D2),
+        ink: Color(hex: 0x12211A), inkSoft: Color(hex: 0x4A584F), accent: Color(hex: 0x18603C), onAccent: Color(hex: 0xFFFFFF),
+        gain: Color(hex: 0x156641), loss: Color(hex: 0xA8261C), warn: Color(hex: 0x855300), barTint: Color(hex: 0xF2C458),
+        selected: Color(hex: 0xDCE8D2),
+        radii: MBLookRadii(card: 18, control: 18, button: 25, segment: 14, photo: 16), shadow: 0, bordered: false,
+        fonts: MBLookFonts(.game))
+
+    static let plotNight = MBAppLook(
+        id: "plotNight", isLight: false,
+        ground: Color(hex: 0x1C2A28), surface: Color(hex: 0xFFFFFF, opacity: 0.09), raised: Color(hex: 0x26332F), well: Color(hex: 0xFFFFFF, opacity: 0.08),
+        hair: Color(hex: 0xFFFFFF, opacity: 0.11), edge: Color(hex: 0xFFFFFF, opacity: 0.16), track: Color(hex: 0xFFFFFF, opacity: 0.13),
+        ink: Color(hex: 0xFFFFFF), inkSoft: Color(hex: 0xBCD0C8), accent: Color(hex: 0x7DE8B8), onAccent: Color(hex: 0x0F231C),
+        gain: Color(hex: 0x7FE0A8), loss: Color(hex: 0xFFB3A8), warn: Color(hex: 0xFFD58A), barTint: Color(hex: 0x7DE8B8),
+        selected: Color(hex: 0x7DE8B8, opacity: 0.15),
+        radii: MBLookRadii(card: 18, control: 18, button: 25, segment: 14, photo: 16), shadow: 0, bordered: false,
+        fonts: MBLookFonts(.game))
+
     static let land = MBAppLook(
         id: "land", isLight: true,
         ground: Color(hex: 0xEEF2EA), surface: Color(hex: 0xFFFFFF), raised: Color(hex: 0xF7FAF5), well: Color(hex: 0xE3EADF),

@@ -5,9 +5,21 @@ import Businesses
 import Simulation
 
 extension MBTalkRouter {
+    static func friendParty(_ f: PlayerProfile) -> MBTalkParty {
+        MBTalkParty(name: f.displayName, role: "Friend", player: MBTalkPlayer(colour: f.avatarColour, seed: f.displayName, look: f.avatarLook))
+    }
+
+    static func spoken(_ thread: [MBChatMessage], by party: MBTalkParty) -> [MBChatMessage] {
+        thread.map { (m: MBChatMessage) -> MBChatMessage in
+            var line: MBChatMessage = m
+            if line.kind == .theirs { line.sender = party }
+            return line
+        }
+    }
+
     static func friendTalk(_ f: PlayerProfile, thread: [MBChatMessage]) -> MBTalk {
-        MBTalk(id: "friend.\(f.id)", kind: .friend, party: MBTalkParty(name: f.displayName, role: "Friend"), title: f.displayName,
-               status: .needsAnswer, messages: thread,
+        MBTalk(id: "friend.\(f.id)", kind: .friend, party: friendParty(f), title: f.displayName,
+               status: .needsAnswer, messages: spoken(thread, by: friendParty(f)),
                options: [MBChatOption(id: "gift", title: "Send a gift"), MBChatOption(id: "race", title: "Race you")],
                allowsFreeText: true)
     }
@@ -244,7 +256,7 @@ struct FriendsScreen: View {
     }
 
     private func openChat(_ p: PlayerProfile) {
-        if let me = online.accountID { thread = ServerChatThread(thread: .friend(me, p.id), me: me, other: p.id, otherName: p.displayName) }
+        if let me = online.accountID { thread = ServerChatThread(thread: .friend(me, p.id), me: me, other: p.id, otherName: p.displayName, party: MBTalkRouter.friendParty(p)) }
         chat = p
     }
 
@@ -252,7 +264,8 @@ struct FriendsScreen: View {
         let talk: MBTalk = MBTalkRouter.friendTalk(f, thread: thread?.shown ?? [])
         let live: MBTalk? = thread.map { (t: ServerChatThread) -> MBTalk in MBTalkRouter.friendTalk(f, thread: t.shown) }
         return TalkScreen(talk: talk, branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in answer(o, friend: f) },
-                                                         sendText: { (text: String) in Task { await thread?.send(text) } },
+                                                         sendText: { (text: String, id: String) in Task { await thread?.send(text, id: id) } },
+                                                         retry: { (id: String) in Task { await thread?.retry(id) } },
                                                          report: { safety = f }), live: live)
             .id(f.id)
             .onAppear { thread?.open() }
@@ -262,9 +275,9 @@ struct FriendsScreen: View {
 
     private func giftChoices(_ f: PlayerProfile) -> MBTalkStep {
         let items: [ArtifactItem] = StoreSession.shared.state.cabinet.items
-        let party: MBTalkParty = MBTalkParty(name: f.displayName, role: "Friend")
+        let party: MBTalkParty = MBTalkRouter.friendParty(f)
         if items.isEmpty {
-            return MBTalkStep(messages: [MBChatMessage(id: "gift.empty", kind: .system, text: "Your trophy shelf is empty. Open a box in the Store to find something to give.")],
+            return MBTalkStep(messages: [MBChatMessage(id: "gift.empty", kind: .system, text: "You have no cards or collectibles yet. Open a box in the Store to find something to give.")],
                               options: [MBChatOption(id: "store", title: "Open the Store")], status: .needsAnswer)
         }
         return MBTalkStep(messages: [MBChatMessage(id: "gift.pick", kind: .theirs, sender: party, text: "Choose a gift for \(f.displayName)")],

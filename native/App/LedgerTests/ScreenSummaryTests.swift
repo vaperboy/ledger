@@ -48,4 +48,9 @@ final class BuildingPictureSizeTests: XCTestCase {
         XCTAssertEqual(BuildingPicture.pixels(width: 1200, height: 600, shown: 64, scale: 3), 384)
         XCTAssertEqual(BuildingPicture.pixels(width: 300, height: 300, shown: 260, scale: 3), 300)
     }
+
+    func testABuildingPictureIsNeverShownMoreThanHalfAsBigAgain() {
+        XCTAssertEqual(BuildingPicture.longest(natural: 120, scale: 3), 60)
+        XCTAssertEqual(BuildingPicture.longest(natural: 600, scale: 3), 300)
+    }
 }

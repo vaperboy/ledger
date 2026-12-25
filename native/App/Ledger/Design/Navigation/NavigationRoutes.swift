@@ -71,7 +71,10 @@ enum NavRoute: Hashable {
     case homeOffer(String)
     case homeDesigns
     case companyShows(Int)
+    case businessPlace(Int, Int)
     case goldPacks
+    case storePage(StorePage)
+    case homeResults
 
     var key: String {
         switch self {
@@ -130,7 +133,10 @@ enum NavRoute: Hashable {
         case .homeOffer(let id): return "homes.offer.\(id)"
         case .homeDesigns: return "homes.designs"
         case .companyShows(let id): return "company.\(id).shows"
+        case .businessPlace(let id, let building): return "company.\(id).place.\(building)"
         case .goldPacks: return "store.gold"
+        case .storePage(let page): return "store." + page.rawValue
+        case .homeResults: return "home.results"
         case .allCompanies: return "companies.all"
         case .house(let key): return key.isEmpty ? "house" : "house.\(key)"
         case .cityServices(let page): return "services.\(page.key)"
@@ -163,7 +169,7 @@ enum NavRoute: Hashable {
 
     var coloursOf: Int? {
         switch self {
-        case .ops(let id, _), .hire(let id): return id
+        case .ops(let id, _), .hire(let id), .cityServices(.company(let id)): return id
         default: return companyID
         }
     }

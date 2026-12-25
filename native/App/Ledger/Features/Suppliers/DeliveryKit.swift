@@ -22,16 +22,6 @@ enum DeliveryWords {
     }
 
     static func days(_ n: Int) -> String { n == 0 ? "same day" : n == 1 ? "1 day" : "\(n) days" }
-
-    static func savedGoods(_ goods: [String]) -> String {
-        let lead: String = "Pays less for "
-        switch goods.count {
-        case 0: return lead + "goods from abroad"
-        case 1: return lead + goods[0]
-        case 2: return lead + goods[0] + " and " + goods[1]
-        default: return lead + goods[0] + ", " + goods[1] + " and \(goods.count - 2) more"
-        }
-    }
 }
 
 enum DeliveryMoney {

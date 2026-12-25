@@ -2,7 +2,7 @@ import Countries
 import XCTest
 import GameCore
 import Property
-import Simulation
+@testable import Simulation
 @testable import Ledger
 
 final class SupplierListModelTests: XCTestCase {
@@ -31,9 +31,6 @@ final class SupplierListModelTests: XCTestCase {
         XCTAssertEqual(SupplierListModel.noticeLine(weeks: 1), "Contract ends in 1 week")
         XCTAssertEqual(SupplierListModel.noticeLine(weeks: 3), "Contract ends in 3 weeks")
         XCTAssertEqual(SupplierListModel.noticeLine(weeks: 0), "Contract ends this week")
-        XCTAssertEqual(SupplierListModel.signLabel(isCurrent: false, isFull: false), "Sign contract")
-        XCTAssertEqual(SupplierListModel.signLabel(isCurrent: true, isFull: false), "Current supplier")
-        XCTAssertEqual(SupplierListModel.signLabel(isCurrent: false, isFull: true), "Full")
         XCTAssertEqual(SupplierListModel.buyLabel("Cakes", isFull: false), "Buy cakes here")
         XCTAssertEqual(SupplierListModel.buyLabel("Cakes", isFull: true), "Full")
         XCTAssertEqual(SupplierListModel.perUnit("kg"), "a kg")
@@ -64,12 +61,6 @@ final class SupplierListModelTests: XCTestCase {
 }
 
 final class SupplierNeedOrderTests: XCTestCase {
-    func testTheHeadlineNamesTheOneMissingGood() {
-        XCTAssertEqual(SupplierListModel.headline([]), "Every need has a supplier.")
-        XCTAssertEqual(SupplierListModel.headline(["Cakes"]), "Cakes needs a supplier")
-        XCTAssertEqual(SupplierListModel.headline(["Cakes", "Milk"]), "2 needs have no supplier")
-    }
-
     func testAPriceIsComparedWithTheAverage() {
         XCTAssertEqual(SupplierListModel.comparison(9, average: 10), "10% below average")
         XCTAssertEqual(SupplierListModel.comparison(11, average: 10), "10% above average")
@@ -97,22 +88,6 @@ final class SupplierPageFaultTests: XCTestCase {
         return try XCTUnwrap(SupplierListModel.rows(offers: [o], current: nil, cur: DeliveryMoney.home(e), places: place.map { [o.sellerID: $0] } ?? [:]).first)
     }
 
-    func testHoursShowNoHarbourAndNoDistance() throws {
-        let e = try engine()
-        let hours = try model(try someOffer(e), service: true, place: "Harbour and industry, 2.1 km", e: e)
-        for sort in SupplierSort.allCases {
-            XCTAssertEqual(SupplierListModel.detail(hours, sort: sort), "100% on time")
-        }
-    }
-
-    func testGoodsShowOneShortFact() throws {
-        let e = try engine()
-        let goods = try model(try someOffer(e), service: false, place: "Bergen harbour, 2.1 km", e: e)
-        XCTAssertEqual(SupplierListModel.detail(goods, sort: .price), "Bergen harbour, 2.1 km")
-        XCTAssertEqual(SupplierListModel.detail(goods, sort: .closest), "Bergen harbour, 2.1 km")
-        XCTAssertEqual(SupplierListModel.detail(goods, sort: .reliability), "100% on time")
-    }
-
     func testHoursAreNeverSortedByDistance() {
         XCTAssertEqual(SupplierSort.offered(isService: true), [.reliability, .price])
         XCTAssertEqual(SupplierSort.offered(isService: false), SupplierSort.allCases)
@@ -121,8 +96,6 @@ final class SupplierPageFaultTests: XCTestCase {
     func testAPriceIsShownEachWhenTheWeeklyOrderIsSmallerThanThePack() throws {
         XCTAssertEqual(SupplierListModel.shownUnits(weekly: 2, pack: 10), 1)
         XCTAssertEqual(SupplierListModel.shownUnits(weekly: 40, pack: 10), 10)
-        XCTAssertEqual(SupplierListModel.usualLine(shownUnits: 10, unit: "h"), "Usual price now for 10 hours")
-        XCTAssertEqual(SupplierListModel.usualLine(shownUnits: 1, unit: "pcs"), "Usual price now for 1 piece")
         let e = try engine()
         var o = try someOffer(e)
         o.priceAfterGroup = 43.6
@@ -136,56 +109,21 @@ final class SupplierPageFaultTests: XCTestCase {
         XCTAssertEqual(SupplierListModel.rowPrice(o, cur), SupplierWords.money(436, cur), "the pack is named once, in the header")
     }
 
-    func testTheHeaderSaysWhatItsFigureIs() throws {
-        XCTAssertEqual(SupplierListModel.usualLine(shownUnits: 1, unit: "h"), "Usual price now for 1 hour")
-        let screen: String = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Ledger/Features/Suppliers/SupplierListScreen.swift"), encoding: .utf8)
-        XCTAssertTrue(screen.contains("SupplierListModel.usualLine(shownUnits: shown"))
-        XCTAssertFalse(screen.contains("goodWeeklyChange"), "the header figure is the price, not the week's change")
-    }
-
-    func testTheScreenIsToldWhenAnotherSupplierIsCheaper() throws {
-        var e = try engine()
-        for co in e.state.liveCompanies {
-            for row in e.supplierGoods(companyID: co.id) {
-                let offers = e.supplierOffers(companyID: co.id, good: row.good).filter { !$0.isFull && $0.listedPrice > 0 }.sorted { $0.priceAfterGroup < $1.priceAfterGroup }
-                guard let best = offers.first, let dearest = offers.last, dearest.priceAfterGroup > best.priceAfterGroup + 1,
-                      case .signed = e.supplierChoose(companyID: co.id, good: row.good, sellerID: dearest.sellerID),
-                      let signed = e.supplierGoods(companyID: co.id).first(where: { $0.good == row.good })?.contracts.first(where: { $0.sellerID == dearest.sellerID && $0.noticeWeeksLeft == nil }) else { continue }
-                XCTAssertNotNil(SupplierListModel.cheaper(than: signed, in: e.supplierOffers(companyID: co.id, good: row.good)))
-                return
-            }
-        }
-        throw XCTSkip("no good in the showcase has two prices")
-    }
-
-    func testTheContractSaysWhatAndHowMuchInOneLine() throws {
-        let e = try engine()
-        var found: SupplierContractRow?
-        for co in e.state.liveCompanies where found == nil {
-            found = e.supplierGoods(companyID: co.id).flatMap(\.contracts).first
-        }
-        var c = try XCTUnwrap(found)
-        c.isOwn = false
-        c.unitsPerWeek = 2
-        c.priceAfterGroup = 580
-        let cur = DeliveryMoney.home(e)
-        XCTAssertEqual(SupplierListModel.weeklyLine(c, unit: "h", cur: cur), "2 hours a week, about " + SupplierWords.money(1160, cur))
-        XCTAssertNil(SupplierListModel.coverageLine(1))
-        XCTAssertEqual(SupplierListModel.coverageLine(0.5), "Covers 50% of the weekly need")
-        XCTAssertEqual(SupplierListModel.groupLine(0.01), "1% off for buying together")
+    private func page(_ offers: [SupplierOffer], signed: String?, e: GameEngine, place: String? = nil) throws -> SupplierPage {
+        var row: SupplierGoodRow?
+        for co in e.state.liveCompanies where row == nil { row = e.supplierGoods(companyID: co.id).first { !$0.contracts.isEmpty } }
+        var need = try XCTUnwrap(row)
+        need.contracts = signed == nil ? [] : [need.contracts[0]]
+        if let signed { need.contracts[0].sellerID = signed }
+        var lines: [String: String] = [:]
+        if let place { for o in offers { lines[o.sellerID] = place } }
+        return SupplierPage(companyName: "A", currency: DeliveryMoney.home(e), row: need, offers: offers,
+                            places: SupplierPlacesSummary(lines: lines),
+                            line: nil, byHand: true)
     }
 
     func testADearerSupplierIsPointedOutWithTheCheaperOne() throws {
         let e = try engine()
-        var found: SupplierContractRow?
-        for co in e.state.liveCompanies where found == nil {
-            found = e.supplierGoods(companyID: co.id).flatMap(\.contracts).first
-        }
-        var c = try XCTUnwrap(found)
-        c.isOwn = false
-        c.sellerID = "mine"
-        c.noticeWeeksLeft = nil
         var mine = try someOffer(e)
         mine.sellerID = "mine"
         mine.priceAfterGroup = 675
@@ -198,10 +136,75 @@ final class SupplierPageFaultTests: XCTestCase {
         full.sellerID = "full"
         full.priceAfterGroup = 100
         full.isFull = true
-        XCTAssertEqual(SupplierListModel.cheaper(than: c, in: [mine, cheap, full])?.sellerID, "cheap")
-        XCTAssertNil(SupplierListModel.cheaper(than: c, in: [mine, full]))
-        c.noticeWeeksLeft = 1
-        XCTAssertNil(SupplierListModel.cheaper(than: c, in: [mine, cheap]))
+        var dear = mine
+        dear.sellerID = "dear"
+        dear.priceAfterGroup = 900
+        XCTAssertEqual(try page([mine, cheap, full, dear], signed: "mine", e: e).standing.title, "One seller asks less.")
+        XCTAssertEqual(try page([mine, full, dear], signed: "mine", e: e).standing.title, "You have the cheapest seller.")
+        XCTAssertEqual(try page([mine, cheap], signed: "mine", e: e).standing.title, "You pay the most.")
+    }
+
+    func testTheHeadlineNamesTheOneMissingGood() throws {
+        let e = try engine()
+        XCTAssertEqual(try page([someOffer(e)], signed: nil, e: e).standing.title, "Pick a seller.")
+        XCTAssertEqual(try page([someOffer(e)], signed: nil, e: e).standing.detail, "Nobody brings this yet.")
+    }
+
+    func testTheScreenIsToldWhenAnotherSupplierIsCheaper() throws {
+        var e = try engine()
+        for co in e.state.liveCompanies {
+            for row in e.supplierGoods(companyID: co.id) {
+                let offers = e.supplierOffers(companyID: co.id, good: row.good).filter { !$0.isFull && $0.listedPrice > 0 }.sorted { $0.priceAfterGroup < $1.priceAfterGroup }
+                guard let best = offers.first, let dearest = offers.last, dearest.priceAfterGroup > best.priceAfterGroup + 1,
+                      case .signed = e.supplierChoose(companyID: co.id, good: row.good, sellerID: dearest.sellerID) else { continue }
+                let now = e.supplierOffers(companyID: co.id, good: row.good)
+                XCTAssertNotEqual(try page(now, signed: dearest.sellerID, e: e).standing.title, "You have the cheapest seller.")
+                return
+            }
+        }
+        throw XCTSkip("no good in the showcase has two prices")
+    }
+
+    func testGoodsShowOneShortFact() throws {
+        let e = try engine()
+        var o = try someOffer(e)
+        o.isService = false
+        o.source = .government
+        let shown = try page([o], signed: nil, e: e, place: "Bergen harbour, 2.1 km")
+        XCTAssertEqual(shown.title(o), "Bergen harbour")
+        XCTAssertTrue(shown.about(o).contains("2.1 km"))
+    }
+
+    func testHoursShowNoHarbourAndNoDistance() throws {
+        let e = try engine()
+        var o = try someOffer(e)
+        o.isService = true
+        o.source = .government
+        let shown = try page([o], signed: nil, e: e, place: "Harbour and industry, 2.1 km")
+        XCTAssertEqual(shown.title(o), o.sellerName)
+        XCTAssertEqual(shown.about(o), "Government")
+    }
+
+    func testTheHeaderSaysWhatItsFigureIs() {
+        XCTAssertEqual(SupplierPage.averageLabel(1, unit: "h"), "average for 1 hour")
+    }
+
+    func testTheContractSaysWhatAndHowMuchInOneLine() throws {
+        XCTAssertEqual(SupplierListModel.amountWords(2, unit: "h"), "2 hours")
+        let more: String = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Ledger/Features/Suppliers/SupplierMoreScreen.swift"), encoding: .utf8)
+        for part in ["\\(c.unitsPerWeek) a week", "c.priceAfterGroup * Double(shown)", "SupplierListModel.coverageLine(c.coverage)", "group discount"] {
+            XCTAssertTrue(more.contains(part), part)
+        }
+    }
+
+    func testAContractThatCoversOnlyPartSaysSo() {
+        XCTAssertNil(SupplierListModel.coverageLine(1))
+        XCTAssertEqual(SupplierListModel.coverageLine(0.5), "Covers 50% of the weekly need")
+    }
+
+    func testImportsSayWhatTheyCostInQuality() throws {
+        let e = try engine()
         var reads: [LocalImportRead] = []
         for co in e.state.liveCompanies {
             reads += e.supplierGoods(companyID: co.id).compactMap { e.localImport(companyID: co.id, good: $0.good) }
@@ -226,10 +229,15 @@ final class SupplierPageFaultTests: XCTestCase {
         XCTAssertFalse(DeliveryMoney.total(64.57 * cur.rate, cur).contains(".57"))
     }
 
+    @MainActor
+    func testAWarehouseSaverNamesItsGoods() {
+        XCTAssertEqual(WarehouseScreen.goodsLine(["fabric"]), "Fabric")
+        XCTAssertEqual(WarehouseScreen.goodsLine(["furniture", "paper", "office goods"]), "Furniture, paper and office goods")
+    }
+
+    @MainActor
     func testAWarehouseSaverNamesTwoGoodsAndCountsTheRest() {
-        XCTAssertEqual(DeliveryWords.savedGoods(["fabric"]), "Pays less for fabric")
-        XCTAssertEqual(DeliveryWords.savedGoods(["fabric", "cars"]), "Pays less for fabric and cars")
-        XCTAssertEqual(DeliveryWords.savedGoods(["fabric", "cars", "paper", "glass", "soap"]), "Pays less for fabric, cars and 3 more")
+        XCTAssertEqual(WarehouseScreen.goodsLine(["fabric", "cars", "paper", "glass", "soap"]), "Fabric, cars and 3 more")
     }
 
     func testOnlyASignedOutPlayerIsToldToSignIn() {
@@ -258,7 +266,7 @@ final class SupplierPageSourceTests: XCTestCase {
     func testTheListPadsOnceAndEndsASupplierOnItsOwnPage() throws {
         let list = try source("SupplierListScreen.swift")
         XCTAssertFalse(list.contains(".padding(.horizontal, MB.Space.page)"))
-        XCTAssertTrue(list.contains("supplier-cancel-"), "the tour finds the signed supplier by this id")
+        XCTAssertTrue(list.contains("suppliers-yours"), "the tour finds the signed supplier by this id")
         XCTAssertFalse(list.contains("MBIconView(.building"), "a seller row has a picture, not a building glyph")
     }
 
@@ -268,5 +276,39 @@ final class SupplierPageSourceTests: XCTestCase {
         XCTAssertFalse(warehouse.contains(".padding(.horizontal, MB.Space.page)"))
         XCTAssertTrue(warehouse.contains("warehouse-find"))
         XCTAssertTrue(warehouse.contains("size: MBRowMetrics.slot"))
+    }
+}
+
+@MainActor
+final class SupplyWordsTests: XCTestCase {
+    private func line(_ name: String, short: Bool, runsOut: Int, lead: Int) -> SupplyLine {
+        SupplyLine(good: GoodID(rawValue: name.lowercased()), name: name, unitName: "", sellerID: "s", sellerName: "S", perWeek: 2, onHand: 0, onTheWay: 0,
+                   arrivesInDays: nil, runsOutInDays: runsOut, leadDays: lead, isShort: short, orderUnits: 3)
+    }
+
+    private func outlook(_ lines: [SupplyLine], byHand: Bool = true) -> SupplyOutlook {
+        SupplyOutlook(companyID: 1, companyName: "A", byHand: byHand, lines: lines)
+    }
+
+    func testThePageSaysWhatRunsOutAndTheLastDayToOrder() {
+        let one = outlook([line("Clothes", short: true, runsOut: 3, lead: 2)])
+        XCTAssertEqual(SupplyWords.headline(one), "Clothes: runs out in 3 days.")
+        XCTAssertFalse(SupplyWords.headline(one).contains("Clothes runs"))
+        XCTAssertEqual(SupplyWords.detail(one), "Last day to order: tomorrow.")
+        XCTAssertEqual(SupplyWords.button(one), "Order clothes")
+        let three = outlook([line("A", short: true, runsOut: 1, lead: 2), line("B", short: true, runsOut: 1, lead: 1), line("C", short: true, runsOut: 1, lead: 1)])
+        XCTAssertEqual(SupplyWords.headline(three), "3 run out tomorrow.")
+        XCTAssertEqual(SupplyWords.detail(three), "Too late to get it in time. Order now.")
+        XCTAssertEqual(SupplyWords.button(three), "Order all three")
+        XCTAssertEqual(SupplyWords.headline(outlook([], byHand: false)), "Your manager orders the goods.")
+    }
+}
+
+final class RentStepperTests: XCTestCase {
+    func testTheStepperShowsTheSameNumberAsTheHeading() {
+        XCTAssertEqual(RentStepper.shown(2000, rate: 0.075), 150)
+        XCTAssertEqual(RentStepper.server(150, rate: 0.075), 2000)
+        XCTAssertEqual(RentStepper.shown(2000, rate: 1), 2000)
+        XCTAssertEqual(RentStepper.step(rate: 1), 500)
     }
 }

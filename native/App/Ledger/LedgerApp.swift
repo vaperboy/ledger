@@ -48,7 +48,7 @@ struct LedgerApp: App {
                 .task { await store.loadInitialSave() }
                 .task { purchases.start() }
                 .task { await TourWorld.seed(store) }
-                .task { OnlineWiring.install(events: store.events); await online.start(); await OnlineDirectoryCache.refresh(from: online.service); await store.refreshRivals(from: online.service); await FunderShared.shared.load() }
+                .task { OnlineWiring.install(events: store.events); await online.start(); await StoreSession.shared.load(); await OnlineDirectoryCache.refresh(from: online.service); await store.refreshRivals(from: online.service); await FunderShared.shared.load() }
                 .task(id: online.isSignedIn && scenePhase == .active) {
                     await online.runPresence(store: store)
                 }

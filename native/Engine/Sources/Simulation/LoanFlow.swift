@@ -91,7 +91,7 @@ public extension GameEngine {
             return LoanExample(termMonths: t, monthlyPayment: q.monthlyPayment, totalInterest: q.totalInterest)
         } : []
         var conditions = [
-            "The loan owed is the full amount you choose; the arrangement fee of \(Figures.percent(probe.feeRate, decimals: 2)) is taken when the money is paid out.",
+            "The loan owed is the full amount you choose; the arrangement fee of \(Figures.percent(probe.feeRate, decimals: 3)) is taken when the money is paid out.",
             "Interest follows the central bank rate plus the bank's margin for credit band \(offer.creditBand). The instalment is re-worked every month at that month's rate.",
             "Instalments are taken on the last day of each month. A payment the account cannot cover lowers the credit score.",
         ]

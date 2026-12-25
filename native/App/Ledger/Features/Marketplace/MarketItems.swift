@@ -106,7 +106,7 @@ enum MarketBrowse {
     }
 
     static func chip(_ row: MarketListingRow) -> String {
-        if row.isShopStock { return "In stock" }
+        if row.isShopStock { return TradeWords.age(0) }
         switch row.kind {
         case .equipmentOrVehicle: return row.quantity > 1 ? "\(row.quantity) available" : TradeWords.age(row.ageYears)
         case .buildingForSale, .buildingForRent: return "Building"

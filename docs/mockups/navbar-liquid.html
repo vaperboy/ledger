@@ -1,0 +1,100 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ledger: navigation bar</title>
+<meta name="claude:search" content="Playable prototype of a new navigation bar and Home button for the Ledger game. Drag a finger along the bar and the pages and colours follow. Three bar styles to compare: Liquid, Wave and Island.">
+<style>
+:root{--g:#101225;--ink:#eef0fa;--acc:#f5c04e;--ai:#221a06}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--g);color:var(--ink);font:16px/1.45 "Figtree",system-ui,sans-serif;overflow-x:clip}
+main{max-width:920px;margin:auto;padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:36px;align-items:center}
+h1{font-size:34px;line-height:1.05;margin:0 0 10px;font-weight:700}p{margin:0 0 18px;max-width:44ch}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}.row button{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid color-mix(in srgb,var(--ink) 35%,transparent);background:none;color:inherit;font:600 15px Figtree,system-ui;cursor:pointer}
+.row button[aria-pressed=true]{background:var(--acc);color:var(--ai);border-color:transparent}
+h2{font-size:16px;margin:0 0 8px}
+#ph{position:relative;width:390px;height:844px;overflow:hidden;border-radius:46px;background:var(--g);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 25%,transparent);transform-origin:0 0;user-select:none;-webkit-user-select:none}
+.pg{position:absolute;inset:0;overflow:hidden;will-change:transform}.pg img{width:390px;height:844px;display:block;pointer-events:none}
+#shade{position:absolute;left:0;right:0;bottom:0;height:130px;pointer-events:none}
+#bar{position:absolute;left:0;bottom:0;width:390px;height:130px;touch-action:none;cursor:grab}
+.ic{position:absolute;left:0;top:0;width:72px;height:56px;margin:-28px 0 0 -36px;display:grid;justify-items:center;align-content:center;align-items:center;gap:3px;font:600 11px/1 Figtree,system-ui;pointer-events:none;will-change:transform}
+.ic svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
+.ic i{display:block;position:relative;width:26px;height:26px}.ic i svg{position:absolute;inset:0;width:26px;height:26px}
+#wrap{width:390px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);gap:14px;justify-items:center;padding-top:14px}main>div:first-child{width:100%;order:2}h1{font-size:28px}}
+</style><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap" rel="stylesheet"></head><body>
+<main><div><h1>Drag along the bar</h1><p>Put a finger on the bar and slide. The page, the colour and the Home button follow it, and settle where you let go. Tapping works too.</p>
+<h2>Bar style</h2><div class="row" id="st"></div><h2>Open an app on the Phone page</h2><div class="row" id="ap"></div></div>
+<div id="wrap"><div id="ph"><div id="pages"></div><div id="shade"></div><div id="bar"><svg id="sv" width="390" height="130" style="position:absolute;inset:0"></svg><div id="ics"></div></div></div></div></main>
+<script>{
+const IMG=/*IMG*/{};
+const h=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16)),P=(...a)=>a.map(h);
+const C={build:P('#f6f9f1','#1d3a2a','#1c6b43','#ffffff','#f1f6ec'),group:P('#1b2036','#dfe3f0','#f5c04e','#221a06','#0e1122'),home:P('#1a1f38','#e6e8f5','#f5c04e','#221a06','#0d1020'),store:P('#1c3967','#dce9ff','#f7c544','#2a1c02','#0d1d3a'),
+bank:P('#17284f','#dfe8ff','#8db8ff','#0c1733','#eef2fb'),invest:P('#1b1e20','#cfd3d6','#35e08a','#04140b','#0a0b0c'),airstay:P('#ffffff','#3a3335','#d92f4b','#ffffff','#fbf7f6'),rankings:P('#17150b','#f6e7a5','#ffd21c','#17150b','#ffd21c'),profile:P('#38216a','#e3d6ff','#cdb6f5','#22103f','#251344'),luxury:P('#241e18','#e8ddc9','#d9bc84','#1b1713','#0f0c0a'),marketplace:P('#ffffff','#2a3a30','#1c6b43','#ffffff','#eff4ef'),insurance:P('#ffffff','#223463','#1f5be0','#ffffff','#eaf1fe')};
+const APP={bank:'Bank',invest:'Invest',luxury:'Luxury',airstay:'AirStay',marketplace:'Marketplace',rankings:'Rankings',profile:'Profile',insurance:'Insurance'};
+const I={Build:'<path d="M4 20V9l6-3v14M10 20V4h9v16M3 20h18M14 8h1M14 12h1M14 16h1"/>',Group:'<path d="M12 4 4 8l8 4 8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/>',Phone:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',Store:'<path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/>'};
+const T=['Build','Group','Home','Phone','Store'],key=['build','group','home','bank','store'];
+const $=i=>document.getElementById(i),X=i=>51+i*72,mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),css=(c,o=1)=>`rgba(${c.map(Math.round)},${o})`,cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),sm=t=>t*t*(3-2*t);
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let style=0,p=2,v=0,to=2,from=2,drag=null,phone=C.bank.map(x=>[...x]),pop=1;
+$('pages').innerHTML=T.map((t,i)=>`<div class="pg"><img alt="${t} page" src="${IMG[key[i]]}"></div>`).join('');
+const pg=[...document.querySelectorAll('.pg')];
+$('ics').innerHTML=T.map((t,i)=>`<div class="ic">${i==2?'<i><svg viewBox="0 0 24 24" id="hs"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><svg viewBox="0 0 24 24" id="pl"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></i>':`<svg viewBox="0 0 24 24">${I[t]}</svg>`}<span>${t}</span></div>`).join('');
+const ic=[...document.querySelectorAll('.ic')];
+$('st').innerHTML=['Liquid','Wave','Island'].map((n,i)=>`<button data-i="${i}" id="s${i}">${n}</button>`).join('');
+$('ap').innerHTML=Object.keys(APP).map(k=>`<button data-k="${k}">${APP[k]}</button>`).join('');
+const marks=()=>{$('st').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.i==style));$('ap').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==key[3]))};
+$('st').onclick=e=>{const b=e.target.closest('button');if(b){style=+b.dataset.i;marks();wake()}};
+$('ap').onclick=e=>{const b=e.target.closest('button');if(!b)return;key[3]=b.dataset.k;pg[3].firstChild.src=IMG[key[3]];pop=0;marks();go(3)};
+const go=i=>{from=p;to=i;wake()};
+const pal=()=>{const q=i=>i==3?phone:C[key[i]],a=Math.floor(cl(p,0,4)),b=Math.min(4,a+1),t=sm(cl(p-a));
+ if(!drag&&Math.abs(to-from)>1.01){const f=Math.round(from),u=sm(cl((p-from)/(to-from)));return q(f).map((c,i)=>mix(c,q(to)[i],u))}
+ return q(a).map((c,i)=>mix(c,q(b)[i],t))};
+const cap=(x,y,w,ht,r)=>`M${x+r} ${y}H${x+w-r}A${r} ${r} 0 0 1 ${x+w-r} ${y+ht}H${x+r}A${r} ${r} 0 0 1 ${x+r} ${y}Z`;
+function draw(){
+ const W=390,far=!drag&&Math.abs(to-from)>1.01;
+ pg.forEach((e,i)=>{let d=i-p,z=1;if(far){const a=Math.round(from),t=cl((p-from)/(to-from)),s=Math.sign(to-from);d=i==a?-s*t:i==to?s*(1-t):9;if(i==to&&t>.999)d=0}
+  const on=Math.abs(d)<1;e.style.visibility=on?'visible':'hidden';if(!on)return;const m=Math.min(1,Math.abs(d)*2.2);z=1-.05*sm(m);if(i==3&&pop<1)z*=.9+.1*sm(pop);
+  if(calm){e.style.transform='none';e.style.opacity=1-Math.abs(d)}else{e.style.transform=`translateX(${d*W}px) scale(${z})`;e.style.borderRadius=36*m+'px';e.style.opacity=i==3?.4+.6*sm(pop):1}});
+ const [bar,ink,acc,ai,gr]=pal(),light=bar[0]+bar[1]+bar[2]>380,R=document.documentElement.style,hm=1-cl(Math.abs(p-2)),H=sm(hm),st=cl(Math.abs(v)*2.6,0,1),x=X(p);
+ $('shade').style.background=`linear-gradient(${css(gr,0)},${css(gr,.85)} 62%,${css(gr)})`;
+ R.setProperty('--g',css(mix(gr,[0,0,0],light?0:.12)));const gl=gr[0]*.3+gr[1]*.59+gr[2]*.11>140;R.setProperty('--ink',gl?'#17181d':'#f2f3fa');R.setProperty('--acc',css(acc));R.setProperty('--ai',css(ai));
+ const edge=css(light?[0,0,0]:[255,255,255],light?.08:.14);let s='<defs><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+css(mix(bar,[255,255,255],light?.0:.1))+'"/><stop offset="1" stop-color="'+css(bar)+'"/></linearGradient><linearGradient id="ac" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+css(mix(acc,[255,255,255],.2))+'"/><stop offset="1" stop-color="'+css(mix(acc,[0,0,0],.04))+'"/></linearGradient><filter id="sh" x="-20%" y="-60%" width="140%" height="240%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity="'+(light?.16:.42)+'"/></filter><filter id="gw" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9"/></filter></defs>';
+ const ring=(cx,cy,r,o)=>{if(o<.02)return'';const c=2*Math.PI*r;return`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${css(acc,.25*o)}" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${css(acc,o)}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${c*.43*o} ${c}" transform="rotate(-90 ${cx} ${cy})"/>`};
+ let Y=82,pos=T.map((_,i)=>[X(i),Y,1]),col=T.map((_,i)=>mix(ink,ai,cl(1-Math.abs(i-p)*1.8))),lab=T.map(()=>1);
+ if(style==0){
+  const r=27+2*H,w=62*(1-H)+2*r*H+st*30*(1-cl(Math.abs(p-2)-1)),ht=(46*(1-H)+2*r*H)*(1-st*.16),cy=Y-20*H;
+  s+=`<path d="${cap(12,Y-30,366,60,30)}" fill="url(#gl)" stroke="${edge}" filter="url(#sh)"/>`;
+  const n=1-H,cr=22;s+=`<circle cx="195" cy="${Y-17*n*0-0}" r="${cr}" fill="${css(acc,.16*n)}"/>`;
+  s+=`<rect x="${x-w/2}" y="${cy-ht/2+4}" width="${w}" height="${ht}" rx="${ht/2}" fill="${css(acc,.5)}" filter="url(#gw)"/><rect x="${x-w/2}" y="${cy-ht/2}" width="${w}" height="${ht}" rx="${ht/2}" fill="url(#ac)"/>`+ring(195,cy,r+6,cl(H*2-1));
+  pos[2]=[195,Y-20*H,1+.18*H];lab[2]=1-cl(H*2);
+ }else if(style==1){
+  const top=Y-28,b=Y+30,wd=46+st*16,ht=20+6*H-st*5,cy=top-2-7*H,r=25+4*H;
+  const L=Math.max(34,x-wd),Rr=Math.min(356,x+wd);
+  s+=`<path d="M40 ${top}H${L}C${L+(x-L)*.5} ${top} ${x-26} ${top-ht} ${x} ${top-ht-6}C${x+26} ${top-ht} ${Rr-(Rr-x)*.5} ${top} ${Rr} ${top}H350A29 29 0 0 1 350 ${b}H40A29 29 0 0 1 40 ${top}Z" fill="url(#gl)" stroke="${edge}" filter="url(#sh)"/>`;
+  s+=`<ellipse cx="${x}" cy="${cy+7}" rx="${r}" ry="${r*.8}" fill="${css(acc,.5)}" filter="url(#gw)"/><ellipse cx="${x}" cy="${cy+4}" rx="${r*(1+st*.12)}" ry="${r*(1-st*.1)}" fill="url(#ac)"/>`+ring(195,cy+4,r+5,cl(H*2-1));
+  T.forEach((_,i)=>{const n=sm(cl(1-Math.abs(i-p)));pos[i]=[X(i),Y+2+(cy+4-Y-2)*n,1+.12*n];lab[i]=1-cl(n*1.6)});
+ }else{
+  const wN=T.map((_,i)=>{const n=sm(cl(1-Math.abs(i-p)));return i==2?64:46+52*n}),tot=wN.reduce((a,b)=>a+b),x0=195-tot/2-8;let c=x0+8;const cx=wN.map(w=>{const m=c+w/2;c+=w;return m});
+  const a=Math.floor(cl(p,0,3.999)),t=p-a,lx=cx[a]+(cx[a+1]-cx[a])*t,n2=1-H,lw=(90+st*24)*n2+60*H,lh=(44-st*6)*n2+60*H;
+  s+=`<path d="${cap(x0,Y-28,tot+16,56,28)}" fill="url(#gl)" stroke="${edge}" filter="url(#sh)"/><rect x="${lx-lw/2}" y="${Y-lh/2+4}" width="${lw}" height="${lh}" rx="${lh/2}" fill="${css(acc,.5)}" filter="url(#gw)"/><rect x="${lx-lw/2}" y="${Y-lh/2}" width="${lw}" height="${lh}" rx="${lh/2}" fill="url(#ac)"/>`+ring(cx[2],Y,36,cl(H*2-1));
+  T.forEach((_,i)=>{pos[i]=[cx[i],Y,i==2?1+.2*H:1];lab[i]=i==2?0:sm(cl(1.6*(1-Math.abs(i-p))-.6))});
+ }
+ if(style<2)s+=`<text x="195" y="107" text-anchor="middle" font-size="11" font-weight="700" fill="${css(ink,cl(H*3-2))}">Next day</text>`;
+ $('sv').innerHTML=s;
+ ic.forEach((e,i)=>{const [a,b,k]=pos[i];e.style.transform=`translate(${a}px,${b}px) scale(${k})`;e.style.color=css(col[i]);const g=e.firstElementChild,l=e.lastElementChild;
+  if(style==2){e.style.gridAutoFlow='column';e.style.justifyContent='center';e.style.width='110px';e.style.marginLeft='-55px';e.style.gap=5*lab[i]+'px';l.style.display=i==2?'none':'block';l.style.maxWidth=lab[i]*48+'px';l.style.overflow='hidden';l.style.fontSize='12px';g.style.transform='none'}
+  else{e.style.gridAutoFlow='row';e.style.justifyContent='normal';e.style.width='72px';e.style.marginLeft='-36px';e.style.gap='3px';l.style.display='block';l.style.maxWidth='none';l.style.overflow='visible';l.style.fontSize='11px';g.style.transform=`translateY(${(1-lab[i])*7}px)`}
+  l.style.opacity=lab[i]});
+ $('hs').style.opacity=1-H;$('hs').style.transform=`rotate(${-50*H}deg) scale(${1-.5*H})`;$('pl').style.opacity=H;$('pl').style.transform=`rotate(${50*(1-H)}deg) scale(${.5+.5*H})`;
+}
+let live=false,last=0;const wake=()=>{if(!live){live=true;last=performance.now();requestAnimationFrame(tick)}};
+function tick(n){const dt=Math.min(.032,(n-last)/1000)||.016;last=n;let busy=false;
+ const g=drag?drag.p:to,k=drag?900:210,c=drag?60:25;for(let i=0;i<4;i++){const d=dt/4;vel+=((g-p)*k-vel*c)*d;p+=vel*d}v=vel/30;
+ if(Math.abs(g-p)>.0008||Math.abs(vel)>.004)busy=true;else{p=g;vel=0;v=0;if(!drag)from=to}
+ const q=C[key[3]],e=1-Math.exp(-dt*9);phone=phone.map((a,i)=>mix(a,q[i],e));if(phone.some((a,i)=>a.some((z,j)=>Math.abs(z-q[i][j])>.6)))busy=true;else phone=q.map(a=>[...a]);
+ if(pop<1){pop=Math.min(1,pop+dt*3);busy=true}
+ draw();if(busy||drag)requestAnimationFrame(tick);else live=false}
+let vel=0;const B=$('bar');const loc=e=>{const r=B.getBoundingClientRect();return cl(((e.clientX-r.left)*390/r.width-51)/72,-.12,4.12)};
+B.onpointerdown=e=>{const r=B.getBoundingClientRect();if((e.clientY-r.top)*130/r.height<26)return;B.setPointerCapture(e.pointerId);B._d={x:e.clientX,l:loc(e)};e.preventDefault()};
+B.onpointermove=e=>{if(!B._d)return;if(!drag&&Math.abs(e.clientX-B._d.x)>7)drag={p};if(drag){drag.p=loc(e);wake()}};
+B.onpointerup=B.onpointercancel=e=>{if(!B._d)return;const l=loc(e);if(drag){const t=Math.round(cl(l+cl(vel*.05,-.4,.4),0,4));drag=null;from=p;to=t}else go(Math.round(cl(B._d.l,0,4)));B._d=null;wake()};
+const fit=()=>{const m=Math.min(1,(innerWidth-32)/390,Math.max(.62,(innerHeight-24)/844));$('ph').style.transform=`scale(${m})`;$('wrap').style.width=390*m+'px';$('wrap').style.height=844*m+'px'};addEventListener('resize',fit);fit();marks();draw();
+window.dbg=(s,a,b)=>{style=s;p=a;v=b||0;to=from=a;if(a%1)drag={p:a};draw();drag=null;marks()};
+}</script></body></html>

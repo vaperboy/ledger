@@ -17,6 +17,7 @@ enum StaffIssue {
         if m.int("warn") > 0 { out.append("\(m.int("warn")) warning\(m.int("warn") == 1 ? "" : "s")") }
         return out
     }
+    static func worried(issue: String?, mood: String) -> Bool { issue != nil || mood == "Unhappy" || mood == "Leaving" }
     static func firstProblem(_ m: StaffMember) -> String? { list(m).first { !$0.hasSuffix("warning") && !$0.hasSuffix("warnings") } }
 }
 
@@ -64,8 +65,11 @@ struct TeamWallSummary: ScreenSummary {
     var layoffCounts: [Int]
     var openRoles: [TeamNeedSummary.Role] = []
     var lost: Int = 0
+    var soldOut: Int = 0
 
-    var openPlaces: Int { openRoles.reduce(0) { $0 + $1.count } }
+    var openPlaces: Int { openRoles.filter { !$0.suggested }.reduce(0) { $0 + $1.count } }
+
+    var people: Int { headcount + (manager == nil ? 0 : 1) }
 
     var headline: String {
         if openPlaces > 0 { return openPlaces == 1 ? "1 place is empty" : "\(openPlaces) places are empty" }
@@ -77,6 +81,7 @@ struct TeamWallSummary: ScreenSummary {
 
     var subline: String {
         if lost > 0 { return "\(lost.countText("customer")) gave up waiting on the last day." }
+        if soldOut > 0 { return "\(CompanyHourWords.soldOut(soldOut)) on the last day. Order more stock." }
         if let f = toCheck.first { return "\(f.firstName): \(f.note.prefix(1).lowercased() + f.note.dropFirst())." }
         return placesLine.isEmpty ? "" : placesLine + "."
     }
@@ -102,7 +107,7 @@ struct TeamWallSummary: ScreenSummary {
             return Face(id: m.id, name: name, firstName: name.split(separator: " ").first.map(String.init) ?? name, role: m.role,
                         roleName: profile?.roleName ?? roleLabel(m.role), face: person?.faceKey, mood: MoodScale.value(word),
                         moodWord: word, monthlyWage: m.monthlyWage, onNotice: m.noticeWeeks > 0, issue: issue,
-                        note: note(word: word, issue: issue, reason: profile?.moodBad.first), worried: issue != nil || word == "Unhappy" || word == "Leaving",
+                        note: note(word: word, issue: issue, reason: profile?.moodBad.first), worried: StaffIssue.worried(issue: issue, mood: word),
                         skill: profile.map { WorkerProfileSummary.skillText($0.skillStars) + " skill" } ?? "")
         }
         let ordered = faces.sorted { ($0.role, $0.name) < ($1.role, $1.name) }
@@ -130,14 +135,15 @@ struct TeamWallSummary: ScreenSummary {
             places = (free == 1 ? "1 of \(cap) places is free" : "\(free) of \(cap) places are free") + taken
         }
         let perksOn = e.staffPerkOptions.filter { e.staffPerkIsOn(companyID: companyID, perk: $0.id) }.count
+        let hours = e.customerHours(companyID: companyID)
         return TeamWallSummary(
             companyID: companyID, currencyCode: cur.country.currencyCode, headcount: e.state.staff(of: co).count, monthlyCost: metrics?.totalMonthlyCost ?? 0,
             wagesLine: wages, manager: manager, toCheck: ordered.filter { $0.issue != nil }, everyone: everyone, groups: groups,
             hireBlock: e.hireBlock(companyID: companyID), placesLine: places, perksOn: perksOn,
             perksMonthly: e.staffPerksMonthlyTotal(companyID: companyID), canLayOff: e.state.staff(of: co).count > 1,
             layoffCounts: [1, 2, 3, 5].filter { $0 < e.state.staff(of: co).count },
-            openRoles: TeamNeedSummary.openRoles(e, companyID: companyID, options: e.recommendedRoles(companyID: companyID)),
-            lost: e.customerHours(companyID: companyID)?.turnedAway ?? 0)
+            openRoles: TeamNeedSummary.openRoles(e, companyID: companyID),
+            lost: hours?.turnedAway ?? 0, soldOut: hours?.soldOut ?? 0)
     }
 }
 

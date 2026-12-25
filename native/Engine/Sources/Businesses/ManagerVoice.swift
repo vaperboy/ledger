@@ -50,15 +50,15 @@ public enum ManagerVoice {
 
     struct Vocab { var kpi: String; var close: String }
     static let vocab: [Family: Vocab] = [
-        .general: Vocab(kpi: "sales", close: "Your call."),
-        .ops: Vocab(kpi: "throughput", close: "I would like a yes by Friday."),
-        .kitchen: Vocab(kpi: "covers", close: "Chef's view: do it."),
-        .store: Vocab(kpi: "footfall", close: "I can have it on the floor by Monday."),
-        .sales: Vocab(kpi: "pipeline", close: "Give me the green light and I will close it."),
-        .fin: Vocab(kpi: "cash conversion", close: "I recommend we act before month end."),
-        .site: Vocab(kpi: "programme", close: "Every week we wait is a week of slip."),
-        .fleet: Vocab(kpi: "vehicle utilisation", close: "Standing vehicles earn nothing."),
-        .clinic: Vocab(kpi: "appointment book", close: "Patients first; this helps.")]
+        .general: Vocab(kpi: "trade", close: "Your call."),
+        .ops: Vocab(kpi: "the work", close: "I would like a yes by Friday."),
+        .kitchen: Vocab(kpi: "trade", close: "Chef's view: do it."),
+        .store: Vocab(kpi: "trade", close: "I can have it on the floor by Monday."),
+        .sales: Vocab(kpi: "selling", close: "Give me the green light and I will close it."),
+        .fin: Vocab(kpi: "cash", close: "I recommend we act before month end."),
+        .site: Vocab(kpi: "the job", close: "Every week we wait is a week of slip."),
+        .fleet: Vocab(kpi: "fleet work", close: "Standing vehicles earn nothing."),
+        .clinic: Vocab(kpi: "the diary", close: "Patients first; this helps.")]
 
     static let lines: [Situation: [Family: [String]]] = [
         .hire: [
@@ -66,10 +66,10 @@ public enum ManagerVoice {
                        "Demand is ahead of us at {util}% load. I want one more {role} ({cost}/yr) before we lose regulars.",
                        "Short of a {role}; at {util}% we are stretching people thin. Recommend hiring."],
             .ops: ["Capacity is {util}% used and the shifts are stacked. A {role} ({cost}/yr) unblocks the bottleneck. Approve?",
-                   "Overtime is creeping up at {util}% utilisation. Add a {role} for {cost} a year or throughput stalls.",
+                   "Overtime is creeping up at {util}% load. Add a {role} for {cost} a year or the work stalls.",
                    "I cannot cover every shift with the current crew. One {role}, {cost}/yr, and the rota closes."],
             .kitchen: ["Service is {util}% full and tickets are backing up. I need a {role} ({cost}/yr) on the line.",
-                       "We are turning covers away on busy nights. One more {role} and waste drops too: {cost}/yr.",
+                       "We are turning guests away on busy nights. One more {role} and waste drops too: {cost}/yr.",
                        "The pass is jammed at {util}%. Hire a {role}, {cost} a year, before the weekend rush."],
             .store: ["Footfall is fine but the floor is thin at {util}%. A {role} ({cost}/yr) fixes the rota gaps.",
                      "Queues at peak and nobody to cover breaks. One {role}, {cost} a year.",
@@ -80,7 +80,7 @@ public enum ManagerVoice {
             .fin: ["Headcount case: a {role} at {cost}/yr is covered by the extra margin at {util}% load. Approve.",
                    "Utilisation {util}%. Marginal hire of a {role} ({cost}/yr) clears payback within the year.",
                    "I ran the numbers: one {role} for {cost} a year is accretive. Recommend approval."],
-            .site: ["The gang is stretched at {util}% and we are losing days. A {role} ({cost}/yr) keeps the programme.",
+            .site: ["The gang is stretched at {util}% and we are losing days. A {role} ({cost}/yr) keeps us on time.",
                     "Short of a {role} on site; slip is building. {cost} a year to catch up.",
                     "I need one more {role} or the next phase starts late. {cost}/yr."],
             .fleet: ["Jobs are queuing at {util}% and drivers are on max hours. One {role}, {cost}/yr, keeps vehicles moving.",
@@ -93,10 +93,10 @@ public enum ManagerVoice {
             .general: ["We are turning customers away because of {role}. {cost} fixes it; I think it pays back within the year.",
                        "The limit is {role}. Spend of {cost} lifts what we can serve. Approve?",
                        "Sales are capped by {role}. {cost} to remove the cap."],
-            .ops: ["{role} is the bottleneck at {util}% utilisation. {cost} lifts capacity; downtime drops too.",
-                   "The line is constrained by {role}. Investment {cost}: I expect throughput up and rework down.",
+            .ops: ["{role} is the bottleneck at {util}% load. {cost} lifts capacity; downtime drops too.",
+                   "The line is constrained by {role}. Investment {cost}: I expect output up and rework down.",
                    "We keep queuing at {role}. {cost} clears it. Recommend yes."],
-            .kitchen: ["The kitchen is held up by {role}. {cost} and service speeds up, covers go up.",
+            .kitchen: ["The kitchen is held up by {role}. {cost} and service speeds up, more guests are served.",
                        "I am losing tickets at {role}. {cost} and we stop turning guests away.",
                        "Service times suffer without better {role}. It is {cost}; worth it."],
             .store: ["The floor is limited by {role}. {cost} and customers stop walking out.",
@@ -104,13 +104,13 @@ public enum ManagerVoice {
                      "Shoppers queue at {role}. {cost}; I would do it before the next sale."],
             .sales: ["I could sell more if {role} were not capping us. {cost} unlocks it.",
                      "Orders are waiting on {role}. {cost}: the extra revenue covers it.",
-                     "Capacity ({role}) is now the limit on the pipeline. {cost}."],
+                     "Capacity ({role}) is now the limit on new work. {cost}."],
             .fin: ["Capex request: {role}, {cost}. Return is inside the year on current volume; cash holds after it.",
                    "Recommend {cost} for {role}: payback under twelve months, within our cash cover.",
                    "{role} caps revenue. {cost} spend is justified by the marginal margin."],
             .site: ["We are stuck without proper {role}. {cost} and we stop losing days.",
                     "Kit shortfall: {role}. {cost}; hiring in costs more than owning.",
-                    "{role} is holding the programme. {cost}, bought once, saves every job."],
+                    "{role} is holding the job. {cost}, bought once, saves every job."],
             .fleet: ["More {role} puts loads on the road that I turn down today. {cost}.",
                      "Vehicle capacity is the limit: {role}, {cost}. Utilisation justifies it.",
                      "Jobs are waiting for {role}. {cost} and they move."],
@@ -126,12 +126,12 @@ public enum ManagerVoice {
                    "Idle time at {util}%. Cut one position and rebalance."],
             .kitchen: ["Covers are down and the kitchen is overstaffed at {util}%. One fewer on the rota.",
                        "Quiet service, {util}% load. I would drop one prep shift.",
-                       "Labour cost is high against covers at {util}%. Release one."],
+                       "Too many people for the guests we have at {util}%. Release one."],
             .store: ["Footfall does not justify the rota ({util}%). I suggest cutting one position.",
                      "The floor is overstaffed at {util}%. One less on the rota.",
                      "Quiet weeks and {util}% load. Reduce hours by one head."],
-            .sales: ["Not enough pipeline for the team at {util}%. I would release one rep until it fills.",
-                     "Capacity exceeds demand ({util}%). One position goes unless pipeline grows.",
+            .sales: ["Not enough orders for the team at {util}%. I would release one rep until it fills.",
+                     "Capacity exceeds demand ({util}%). One position goes unless orders grow.",
                      "We carry one more seller than the leads support. Reduce."],
             .fin: ["Labour is {util}% productive. Cutting one head saves the annual cost with no revenue loss.",
                    "Payroll to revenue is out of band at {util}% load. Recommend one redundancy.",
@@ -153,7 +153,7 @@ public enum ManagerVoice {
                    "Utilisation lags because nobody knows us. {cost} on a campaign.",
                    "Spare capacity, low awareness. Recommend {cost} in ads."],
             .kitchen: ["The dining room has empty tables. A local campaign at {cost} would fill them.",
-                       "Nobody knows we are here. {cost} on ads to put covers on the book.",
+                       "Nobody knows we are here. {cost} on ads to bring guests in.",
                        "Quiet service, low awareness. Approve {cost} for promotion."],
             .store: ["Footfall is thin because awareness is low. {cost} on ads to bring people in.",
                      "Few people know the shop. A campaign at {cost}.",
@@ -265,7 +265,7 @@ public enum ManagerVoice {
     }
     static func word(_ x: Double) -> String { x < 30 ? "weak" : x < 45 ? "shaky" : x < 60 ? "steady" : x < 75 ? "solid" : x < 88 ? "strong" : "outstanding" }
 
-    public static func scorecard(_ s: GameState, companyID: Int, data: GameData) -> Scorecard? {
+    public static func scorecard(_ s: GameState, companyID: Int, data: GameData, weekProfit: Double? = nil) -> Scorecard? {
         guard let co = s.company(companyID), let mid = co.managerID, let n = s.people[mid] else { return nil }
         let st = n.value("stats")
         var rows: [(label: String, word: String)] = ManagerModel.skillKeys.map { ($0.label, word(st[$0.key].double)) }
@@ -276,13 +276,13 @@ public enum ManagerVoice {
         rows.append(("Morale", mood < 30 ? "ready to leave" : mood < 50 ? "restless" : mood < 75 ? "content" : "keen"))
         let q = data.catalog[co.type].map { ManagerModel.quality(co, $0, people: s.people) } ?? 0.5
         rows.append(("Results", word(q * 100)))
-        return Scorecard(rows: rows, traits: traits(n).label, verdict: verdict(s, co, data: data, mood: mood, payRatio: ratio, quality: q))
+        return Scorecard(rows: rows, traits: traits(n).label, verdict: verdict(s, co, data: data, mood: mood, payRatio: ratio, quality: q, weekProfit: weekProfit))
     }
 
-    static func verdict(_ s: GameState, _ co: Company, data: GameData, mood: Double, payRatio: Double, quality q: Double) -> String {
+    static func verdict(_ s: GameState, _ co: Company, data: GameData, mood: Double, payRatio: Double, quality q: Double, weekProfit: Double? = nil) -> String {
         if mood < 35 || payRatio < 0.8 { return "I do not feel I am paid for this work. Talk to me before a rival does." }
         if !co.value(CompanyKey.managerStartWeek).isNull && s.week - co.int(CompanyKey.managerStartWeek) < 1 { return "I have just started. Give me a week to settle in." }
-        if let missed = ManagerModel.deskTargets(co, s, data: data).first(where: { !$0.onTrack }) {
+        if let missed = ManagerModel.deskTargets(co, s, data: data, weekProfit: weekProfit).first(where: { !$0.onTrack }) {
             switch missed.id {
             case "profit": return missed.now < 0 ? "We are losing money. Change the plan or give me time." : "Profit is under the target. I am working on it."
             case "team": return "The team is short. I need more people."

@@ -45,7 +45,10 @@
 - With no premises of your own, distance in your town is measured from the city centre.
 - "Would cost less" appears only for a seller that covers as much of the need and saves at least 1 a week.
 - While the server lacks warehouse renting, the renting part is hidden without a message: there is nothing the player can do.
+# Rule choices
+# Rule choices made without the owner
 
+## 25 Dec: cities
 # Rule choices, 25 Dec, package cities
 
 - A saved company whose town is closed stays unplaced by city_register, not moved to the capital. A capital place would move the premises the player already has in that town; unplaced changes nothing of theirs. Such a company is not placed later, because registration happens once.
@@ -71,6 +74,11 @@
 - Branches that only share the plan documents with this one were not merged: it would have pulled other teams' unfinished work into this package.
 - Commit messages carry the model that wrote them, not the line quoted in the brief.
 
+## 25 Dec: Home (package w-m-home)
+- "The day before" is only the calendar day before; if that day was not reported, no comparison is shown.
+- The week headline names the company that lost or earned most in the last 7 days.
+- The season uses one word, "step", everywhere. The names "Battle Pass" (page) and "Season Pass" (product) are unchanged until the owner picks one.
+
 ## 25 Dec, package map-calm
 - **Where names, tags and marks live.** In one layer above the map tiles (`CityMapTagLayer`), fed by one plan (`CityMapContent.callouts`). Tiles are drawn at a rounded zoom and cannot know the selection, so sizes, limits and "only the selected place" could not be right there.
 - **Every threshold is in `CityMapCalm`.** Far is under zoom 0.55, close is from 1.5. The map opens at 1.0, so a new player sees streets and their own places, and no price tag.
@@ -87,6 +95,9 @@
 - **Traffic's icon is the hourglass** (waiting). There is no road or car icon and design files belong to design-kit.
 - **Dead street ends are left out of the drawing only.** The plan, the places and the server's city are the same.
 - **Main roads and the railway are not extended past the plan's edge.** They would run through mountains and water that are drawn there.
+- Branch claude/w-o-map was not merged, and neither was claude/w-p-place-pages, which contains it. It redraws the same tags, layers and map page in another way, takes out the More button and the city rentals popup, and changes the engine's price colours. This package may not remove anything or change the engine. Worth taking from it later: closing a card opened from the list returns to the list, identical free places share one row, your pin shows the trade picture, and Prices judged by rent per square metre.
+- claude/next-build at 9fb12bbd was not merged: its engine does not compile (DayReportLines.swift uses DayAccrual.oneOffBooks, which no file defines). claude/w-p-map-plots, which holds the build before it, was merged instead.
+- In a list of free places, those that fit one of your companies come first, then the cheapest.
 
 ## 25 Dec, package staff-facts
 
@@ -109,6 +120,8 @@
 - A closed town where you hold or run something shows a page listing it, not a map.
 - The map list shows your own towns, the home town, open towns and only the next closed one (plus towns that already had places for rent). Buy land and founding list the home country's towns.
 - Without an answer from the server only the capital counts as open. The last answer is kept for the session.
+
+# Rule choices
 
 ## 25 Dec: what-to-build (claude/w-p-what-to-build)
 - The preselected kind is the first allowed one in list order. Reason: a fixed 'Flats' can be forbidden, and no engine rule ranks kinds.
@@ -149,3 +162,8 @@
 - Turned away: the sentence comes from the last trading day's count and replaces "Room for more customers"; it suggests stock if stock ran out, a hire if there is no staff, otherwise more staff or equipment.
 - Pay figures are not forced to one number: pay is contract pay, "with employer costs" adds employer charges, perks and expenses, and the next pay run is what has built up by pay day.
 - A perk with nobody to get it shows the price per person at the country's price level (the car lease is an estimate until a car is chosen).
+
+## 25 Dec: from plot to building
+- What fits a plot is what the town allows there; size no longer refuses a kind. A building larger than its plot is built smaller (homes, materials, crew cost and upkeep by the same share).
+- A plot bought under the zone rules may hold a kind that would have needed dearer land: the zone rules decide, as they already do for collected money.
+- Paying for a building at once costs the price without the 4% of paying over time, with nothing owed afterwards.

@@ -43,34 +43,66 @@ struct GroupReviewSheet: View {
     var offer: ReviewOffer
     @State private var picked: [TargetKind] = []
     @State private var graded: Int = 0
+    @State private var picking = false
 
     private var f: QuarterFigures { offer.figures }
     private var p: QuarterFigures? { offer.previous }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text("Quarterly review").mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
-                Text(offer.label).mbText(.caption, color: MB.inkSoft)
-            }
-            quarter
-            if let g = offer.graded { lastTargets(g) }
-            choose
+            if picking { choose } else { results }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbSheetFooter {
-            Button("Set targets") { set() }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .opacity(picked.isEmpty ? 0.45 : 1)
-                .accessibilityIdentifier("review-set")
-            Button("Not this quarter") { store.skipGroupReview() }
-                .buttonStyle(MBQuietButtonStyle())
-                .accessibilityIdentifier("review-skip")
+            if picking {
+                Button(Self.setWords(picked.count)) { set() }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .opacity(picked.isEmpty ? 0.45 : 1)
+                    .accessibilityIdentifier("review-set")
+                Button("Not this quarter") { store.skipGroupReview() }
+                    .buttonStyle(MBQuietButtonStyle())
+                    .accessibilityIdentifier("review-skip")
+            } else {
+                Button("Pick new targets") { withAnimation(MBMotion.enter) { picking = true } }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("review-pick")
+            }
             Button("Later") { store.deferGroupReview() }
                 .buttonStyle(MBQuietButtonStyle())
                 .accessibilityIdentifier("review-later")
         }
         .task { await reveal() }
+    }
+
+    static func setWords(_ count: Int) -> String {
+        count == 1 ? "Set 1 target" : (count == 0 ? "Set targets" : "Set \(count) targets")
+    }
+
+    static func headline(sales: Double, salesBefore: Double?, profit: Double, profitBefore: Double?) -> String {
+        if profit < 0 { return "A hard quarter: you lost money." }
+        guard let salesBefore, let profitBefore else { return "Your first quarter is in." }
+        if sales >= salesBefore && profit >= profitBefore { return "A good quarter: you sold more and kept more." }
+        if sales >= salesBefore { return "You sold more but kept less." }
+        return profit >= profitBefore ? "You sold less but kept more." : "A weaker quarter: you sold less and kept less."
+    }
+
+    private var results: some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text("Quarterly review, " + offer.label).mbText(.overline, color: MB.inkSoft)
+                Text(Self.headline(sales: f.sales, salesBefore: p?.sales, profit: f.profit, profitBefore: p?.profit))
+                    .mbText(.momentTitle, color: MB.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(store.compact(f.profit)).mbText(.displayFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.5)
+                HStack(spacing: MB.Space.s) {
+                    Text("profit after tax").mbText(.caption, color: MB.inkSoft)
+                    if let pill = move(f.profit, p?.profit) { pill }
+                }
+            }
+            if let g = offer.graded { lastTargets(g) }
+            quarter
+        }
     }
 
     private func set() {
@@ -117,12 +149,10 @@ struct GroupReviewSheet: View {
 
     private var quarter: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Last quarter").mbText(.cardTitle, color: MB.ink)
             MBRowStack {
                 row("Sales", store.compact(f.sales), move(f.sales, p?.sales))
-                row("Profit after tax", store.compact(f.profit), move(f.profit, p?.profit))
                 if let share = f.costShare {
-                    row("Costs against sales", Figures.percent(share, decimals: 0), move(share, p?.costShare, lowerIsBetter: true))
+                    row("Costs for every 100 of sales", "\(Int((share * 100).rounded()))", move(share, p?.costShare, lowerIsBetter: true))
                 }
                 row("Cash in the group", store.compact(f.cashEnd), move(f.cashEnd, p?.cashEnd))
                 row("People on the payroll", "\(f.staff)", move(Double(f.staff), p.map { Double($0.staff) }))
@@ -143,27 +173,63 @@ struct GroupReviewSheet: View {
         }
     }
 
-    private func gradePill(_ grade: ReviewGrade?) -> MBStatusPill {
-        switch grade {
-        case .beat: return MBStatusPill(text: "Beat", state: .ok)
-        case .met: return MBStatusPill(text: "Met", state: .live)
-        default: return MBStatusPill(text: "Missed", state: .bad)
-        }
+    private func gradePill(_ grade: ReviewGrade?) -> MBSeal {
+        let word: ReviewGrade = grade ?? .missed
+        return MBSeal(text: word.word, tone: word == .missed ? .alarm : .gold, feel: nil, cue: nil)
     }
 
     private var choose: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Targets for \(offer.nextLabel)").mbText(.cardTitle, color: MB.ink)
-            Text("Pick one or two. They are graded when the quarter closes.").mbText(.caption, color: MB.inkSoft)
-            ForEach(offer.options) { (t: ReviewTarget) in
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    MBChip(title: t.title, isSelected: picked.contains(t.kind), action: { toggle(t.kind) })
-                        .accessibilityIdentifier("review-target-" + t.kind.rawValue)
-                    Text(t.goalText + ". " + t.stretchText + ". Now: " + t.nowText).mbText(.caption, color: MB.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: MB.Space.s) {
+                Button {
+                    MBHaptics.play(.tick)
+                    withAnimation(MBMotion.enter) { picking = false }
+                } label: {
+                    MBIconView(.back, size: MB.Icon.m, color: MB.ink)
+                        .frame(width: MB.Space.touch, height: MB.Space.touch)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(MBScalePressStyle(scale: 0.94))
+                .accessibilityLabel("Back")
+                .accessibilityIdentifier("review-back")
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("New targets").mbText(.screenTitle)
+                    Text(offer.nextLabel).mbText(.caption, color: MB.inkSoft)
                 }
             }
+            Text("Pick one or two targets").mbText(.momentTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            Text("You see how you did when the quarter closes.").mbText(.caption, color: MB.inkSoft)
+            ForEach(offer.options) { (t: ReviewTarget) in target(t) }
         }
+    }
+
+    private func target(_ t: ReviewTarget) -> some View {
+        let on: Bool = picked.contains(t.kind)
+        return Button {
+            toggle(t.kind)
+        } label: {
+            HStack(alignment: .top, spacing: MB.Space.m) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(t.title).mbText(.name, color: MB.ink)
+                    Text("Now: " + t.nowText).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    Text(t.goalText).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(t.stretchText).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: MB.Space.s)
+                Circle().strokeBorder(on ? MB.gain : MB.inkFaint, lineWidth: 2)
+                    .overlay { if on { MBIconView(.check, size: MB.Icon.s, color: MB.gain) } }
+                    .frame(width: 26, height: 26)
+            }
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MBInk(MB.well)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("review-target-" + t.kind.rawValue)
     }
 
     private func toggle(_ k: TargetKind) {

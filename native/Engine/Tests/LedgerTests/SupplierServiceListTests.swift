@@ -94,6 +94,7 @@ extension SupplierServiceListTests {
         let cash = e.state.cash
         let revenue = e.state.company(ids[0])?.activity.week["rev"] ?? 0
         e.update { s, d, _ in SupplierRestock.run(&s, companyIndex: s.companyIndex(ids[1])!, data: d) }
+        e.useHelp(companyID: ids[1], good: good, units: 2)
         let contract = try XCTUnwrap(SupplierBook.contract(e.state, companyID: ids[1], good: good, key: offer.sellerID))
         XCTAssertGreaterThan(contract.spent, 0)
         XCTAssertEqual((e.state.company(ids[0])?.activity.week["rev"] ?? 0) - revenue, contract.spent, accuracy: 1.01)

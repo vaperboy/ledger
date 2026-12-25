@@ -74,7 +74,11 @@ final class NavGroupHomeUITests: TourCase {
         press(element("group-add-company"), "Start a new company")
         press(first("trade-"), "a trade")
         press(app.buttons["new-company-start"], "Open my own")
-        for _ in 0..<3 { press(app.buttons["new-company-review"], "Next") }
+        for _ in 0..<3 {
+            app.leaveFoundingMap()
+            if app.buttons["new-company-pay"].exists { break }
+            press(app.buttons["new-company-review"], "Next")
+        }
         XCTAssertTrue(app.buttons["new-company-pay"].waitForExistence(timeout: 10))
         let pad: XCUIElement = element("signature-pad")
         XCTAssertTrue(pad.waitForExistence(timeout: 8))

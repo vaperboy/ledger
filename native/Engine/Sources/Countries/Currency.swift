@@ -44,6 +44,17 @@ public struct Currency: Sendable {
         return v < 0 ? -r : r
     }
 
+    public func shownDifference(_ total: Double, _ parts: [Double]) -> Double {
+        (jsRound(total / rate) - parts.reduce(0) { $0 + jsRound($1 / rate) }) * rate
+    }
+
+    public func shownParts(_ parts: [Double], total: Double) -> [Double] {
+        guard let biggest = parts.indices.max(by: { parts[$0] < parts[$1] }) else { return parts }
+        var out = parts
+        out[biggest] = shownDifference(total, parts.indices.filter { $0 != biggest }.map { parts[$0] })
+        return out
+    }
+
     public func tidy(_ v: Double) -> Double { Currency.nicePrice(v / rate) * rate }
 
     public func roundedStep(_ v: Double, about n: Double) -> Double {

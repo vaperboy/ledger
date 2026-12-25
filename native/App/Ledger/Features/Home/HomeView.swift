@@ -17,34 +17,37 @@ struct HomeScreen: View {
     @State private var flashes: [Int: HomeCompanyTile.Flash] = [:]
     @State private var edge = MBScrollEdge()
     @State private var pageWidth: CGFloat = 390
-    @DayKept("home.range") private var range: HomeProfitRange = .week
 
     private var backgroundID: String { MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]).id }
     private var cardID: String { MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]).id }
     private var cardWidth: CGFloat { Self.cardWidth(page: pageWidth) }
+
+    static let headerShown: Double = 1
 
     static func cardWidth(page: CGFloat) -> CGFloat { max(200, min(page, 560) - MB.Space.page * 2) }
 
     var body: some View {
         let look: PlayerLook = PlayerLook.forBackground(id: backgroundID)
         VStack(spacing: 0) {
-            HomeTopBar(header: summary.header, unread: store.unreadCount)
+            HomeTopBar(header: summary.header, waiting: summary.bell, openBell: { openBell() })
                 .background(alignment: .top) {
                     headerFade(look)
                         .padding(.bottom, -MB.Space.xl)
                         .ignoresSafeArea(edges: .top)
                         .allowsHitTesting(false)
-                        .modifier(MBScrollEdgeReveal(edge: edge, shown: 0.92))
+                        .modifier(MBScrollEdgeReveal(edge: edge, shown: Self.headerShown))
                 }
                 .zIndex(1)
             MBScroll(lazy: false) {
-                worthCard
+                opening(look)
                     .background(MBNoTopBounce().frame(width: 0, height: 0))
+                worthCard
                 if summary.isReady {
                     LookPanel(look: look) { panel(look) }
                         .padding(.horizontal, -MB.Space.page)
                 }
             }
+            .mask { Rectangle().ignoresSafeArea(edges: [.bottom, .horizontal]) }
         }
         .frame(minWidth: 0, maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
@@ -73,10 +76,13 @@ struct HomeScreen: View {
         }
     }
 
-    private func headerFade(_ look: PlayerLook) -> LinearGradient {
+    private func headerFade(_ look: PlayerLook) -> some View {
         let tone: Color = look.isDark ? look.solid : LookTone.scrimColour.color
-        return LinearGradient(stops: [.init(color: tone, location: 0), .init(color: tone, location: 0.7), .init(color: tone.opacity(0), location: 1)],
-                              startPoint: .top, endPoint: .bottom)
+        return VStack(spacing: 0) {
+            tone
+            LinearGradient(colors: [tone, tone.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: MB.Space.xl)
+        }
     }
 
     private var worthCard: some View {
@@ -89,16 +95,45 @@ struct HomeScreen: View {
         }, recordsFrame: { (frame: CGRect) in store.events.heroFrame = frame })
     }
 
-    private func panel(_ look: PlayerLook) -> some View {
-        VStack(spacing: MB.Space.l) {
-            if let debt = summary.debt { HomeDebtCard(summary: debt) }
-            if !summary.parts.contains(.businesses) { waiting(look) }
-            if let steps = summary.firstSteps {
-                if let goal = steps.goal { HomeFirstGoalCard(summary: steps, line: goal) }
-                if !steps.pastOpening && !steps.asksForFirstBusiness { HomeFirstStepsCard(summary: steps) }
+    @ViewBuilder private func opening(_ look: PlayerLook) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            HomeDateLine(header: summary.header, color: .white)
+            if let debt = summary.debt {
+                Text(debt.title).mbText(.momentTitle, color: .white).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(debt.because).mbText(.body, color: .white).fixedSize(horizontal: false, vertical: true)
+            } else if summary.isReady {
+                HomeWeekHeadline(week: summary.week, look: pictureLook(look))
             }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbPictureText()
+        .padding(MB.Space.s)
+        .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(LookTone.scrimColour.color.opacity(0.4)))
+    }
+
+    private var firstDays: Bool {
+        guard summary.debt == nil else { return false }
+        return summary.firstSteps?.goal != nil || (summary.isReady && summary.companies.isEmpty)
+    }
+
+    private var firstFrame: some View {
+        HomeFirstSteps(summary: summary.firstSteps, company: summary.companies.first, look: PlayerLook.forBackground(id: backgroundID))
+    }
+
+    private func pictureLook(_ look: PlayerLook) -> PlayerLook {
+        var out: PlayerLook = look.isDark ? look : PlayerLook.forBackground(id: MBSkinCatalog.background(nil).id)
+        out.ink = LookTone.white.color
+        out.soft = LookTone.white.color
+        return out
+    }
+
+    private func panel(_ look: PlayerLook) -> some View {
+        VStack(spacing: MB.Space.m) {
+            if let debt = summary.debt { HomeDebtCard(summary: debt, look: look) }
+            if firstDays { firstFrame }
             ForEach(summary.parts) { (part: HomePart) in section(part, look) }
-            if let steps = summary.firstSteps, steps.pastOpening { HomeFirstStepsCard(summary: steps) }
+            if !firstDays, let steps = summary.firstSteps { HomeFirstSteps(summary: steps, company: summary.companies.first, look: look) }
         }
     }
 
@@ -107,36 +142,44 @@ struct HomeScreen: View {
         case .shortcuts:
             HomeShortcuts(goals: summary.goalsTile, look: look)
         case .businesses:
-            waiting(look)
             businesses(look)
-        case .today:
-            HomeTodayCard(summary: summary.today, look: look)
-            HomeCityCard(look: look)
-        case .profit:
-            HomeProfitCard(summary: summary.profit, look: look, range: $range)
-        case .goal:
-            if let goal = summary.goal { HomeGoalCard(summary: goal, look: look) }
-        case .season:
-            if let season = summary.season { HomeSeasonCard(summary: season, look: look) }
         case .offer:
             HomeOfferCard()
+        case .today:
+            HomeTodayCard(summary: summary.today, look: look)
+        case .goal:
+            goalsHeading(look)
+            if let goal = summary.goal { HomeGoalCard(summary: goal, look: look) }
+        case .season:
+            if !summary.parts.contains(.goal) { goalsHeading(look) }
+            if let season = summary.season { HomeSeasonCard(summary: season, look: look) }
         }
     }
 
-    @ViewBuilder private func waiting(_ look: PlayerLook) -> some View {
-        if let waiting = summary.waitingDecisions { HomeWaitingCard(summary: waiting, look: look) }
-        if let offer = summary.dayOffer {
-            HomeLineRow(icon: .handshake, tint: look.accent, title: offer.title, detail: offer.detail, look: look) { store.reopenOffer() }
-                .padding(.horizontal, MB.Space.m)
-                .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(look.tile))
-                .accessibilityIdentifier("home-day-offer")
-        }
+    private func goalsHeading(_ look: PlayerLook) -> some View {
+        Text("Goals").mbText(.momentTitle, color: look.ink)
+            .accessibilityAddTraits(.isHeader)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func businesses(_ look: PlayerLook) -> some View {
         HomeCompaniesSection(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,
                              canStart: summary.canStartCompany, look: look, flashes: flashes, groupName: summary.groupName, showAll: { store.push(.allCompanies) })
             .equatable()
+    }
+
+    private func openBell() {
+        guard let waiting = summary.waitingDecisions else {
+            if summary.dayOffer != nil { store.reopenOffer() } else { store.openApp(.inbox, tab: .inbox) }
+            return
+        }
+        if waiting.onlyJobs && summary.dayOffer == nil {
+            store.openHiring()
+        } else if let id = waiting.messageID, waiting.count == 1, summary.dayOffer == nil {
+            store.openMessage(id)
+        } else {
+            store.openApp(.inbox, tab: .inbox)
+        }
     }
 
     private var ready: Bool {
@@ -181,6 +224,7 @@ struct HomeScreen: View {
             summary.today = next.today
             summary.waitingDecisions = next.waitingDecisions
             summary.dayOffer = next.dayOffer
+            summary.week = next.week
         }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(0.70))

@@ -110,7 +110,7 @@ struct AuctionsApp: View {
     private var cashLine: some View {
         HStack(spacing: MB.Space.s) {
             if let currency {
-                MBCashPill(label: "Cash", amount: AuctionCash.shown(cash: store.engine?.state.cash ?? 0, locked: Double(session.lockedCash) * currency.rate), currencyCode: currency.country.currencyCode)
+                MBCashPill(label: "Cash", amount: AuctionPillCash.shown(cash: store.engine?.state.cash ?? 0, locked: Double(session.lockedCash) * currency.rate), currencyCode: currency.country.currencyCode)
             }
             if session.heldCash > 0 {
                 Text("\(session.money(session.heldCash)) held in bids").mbText(.caption, color: MB.inkSoft).lineLimit(2)
@@ -410,7 +410,7 @@ enum AuctionWords {
     static let couldNotLoad = "The auctions could not load. Check your connection."
 }
 
-enum AuctionCash {
+enum AuctionPillCash {
     static func shown(cash: Double, locked: Double) -> Double { max(0, cash - locked) }
 }
 

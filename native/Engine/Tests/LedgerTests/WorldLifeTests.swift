@@ -4,6 +4,7 @@ import Countries
 import Finance
 @testable import Businesses
 import Simulation
+@testable import Events
 
 final class WorldLifeTests: XCTestCase {
     private func trading(seed: Int = 777) throws -> (GameEngine, Int) {
@@ -197,6 +198,35 @@ final class WorldLifeTests: XCTestCase {
         }
         XCTAssertEqual(try a.state.cash, cash)
         XCTAssertNil(DailyOrders.active(a.state))
+    }
+
+    func testACafeOrGrocerOrderIsCountedInItsOwnWord() throws {
+        var e = try trading().0
+        XCTAssertTrue(offerOne(&e))
+        let m = try XCTUnwrap(e.openDecisions.first { $0.actionID == DailyOrders.action })
+        let texts = [m.body] + m.options.map { $0["c"].string + $0["d"].string + $0["desc"].string }
+        XCTAssertFalse(texts.joined(separator: " ").contains("units"), texts.joined(separator: " "))
+        XCTAssertTrue(m.body.contains("baskets"), m.body)
+        XCTAssertTrue(e.answer(messageID: m.id, option: 0))
+        XCTAssertFalse(e.state.messages.contains { $0.title.contains("units") })
+        for unit in ["member-week", "room-night", "kilogram", "fill-up", "unit sold", "buildUnit", "order", "policy"] {
+            let text = DailyOrders.counted(12, unit)
+            XCTAssertFalse(text.contains("-") || text.contains("units sold"), text)
+        }
+    }
+
+    func testAnOrderThatLapsesIsNotAWarningAndALawsuitStillIs() throws {
+        var e = try trading().0
+        XCTAssertTrue(offerOne(&e))
+        e.update { s, _, _ in s.week += 3 }
+        let due = try XCTUnwrap(EventQueueRunner.due(e.state).first { $0.message.actionID == DailyOrders.action })
+        e.update { s, _, _ in EventQueueRunner.close(&s, due: due, pick: -1) }
+        let note = try XCTUnwrap(e.state.messages.last { $0.title.hasPrefix("No answer in time on") })
+        XCTAssertNotEqual(note.tone, "bad")
+        var suit = due.entry
+        suit.eventID = "sue16"
+        suit.severity = nil
+        XCTAssertEqual(EventQueueRunner.tone(of: suit), "bad")
     }
 
     func testAcceptingPaysABonusOnlyWhenTheWeekReachesTheTarget() throws {

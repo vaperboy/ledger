@@ -10,8 +10,7 @@ extension FilmTests {
         let apply = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'licence-apply-'")).firstMatch
         expect(apply)
         apply.tap()
-        hold(1)
-        expect(app.buttons["licence-sign"])
-        app.buttons["licence-sign"].tapConfirming(app)
+        hold(2.5)
+        XCTAssertFalse(app.buttons["licence-sign"].exists, "a licence is applied for from its price chip, with no signing page")
     }
 }

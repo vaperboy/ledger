@@ -227,7 +227,10 @@ struct PresidentScreen: View {
     private func rateRow(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, full: ClosedRange<Double>) -> some View {
         HStack(spacing: MB.Space.m) {
             MBRingGauge(value: fraction(value.wrappedValue, full), label: title, tone: .brass, size: .s64, centre: CivicWords.pct1(value.wrappedValue))
-            Text(title).mbText(.name)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(title).mbText(.name)
+                Text("highest \(CivicWords.pct1(full.upperBound))").mbText(.caption, color: MB.inkSoft)
+            }
             Spacer(minLength: MB.Space.s)
             MBStepper(value: value.percentPoints, range: range.percentPoints, step: GovPolicy.step * 100, unit: "%", decimals: 1, label: title)
         }
@@ -241,15 +244,15 @@ struct PresidentScreen: View {
             HStack(spacing: MB.Space.xl) {
                 VStack(spacing: MB.Space.s) {
                     MBRingGauge(value: fraction(t, GovPolicy.transferRange), label: "Transfer tax", tone: .brass, size: .s64, centre: CivicWords.pct1(t))
-                    Text("Transfer tax").mbText(.caption, color: MB.inkSoft)
+                    Text("Transfer tax, highest \(CivicWords.pct1(GovPolicy.transferRange.upperBound))").mbText(.caption, color: MB.inkSoft)
                 }
                 VStack(spacing: MB.Space.s) {
                     MBRingGauge(value: fraction(g, GovPolicy.gainsRange), label: "Gains tax", tone: .brass, size: .s64, centre: CivicWords.pct1(g))
-                    Text("Gains tax").mbText(.caption, color: MB.inkSoft)
+                    Text("Gains tax, highest \(CivicWords.pct1(GovPolicy.gainsRange.upperBound))").mbText(.caption, color: MB.inkSoft)
                 }
             }
             .frame(maxWidth: .infinity)
-            Text(s.live ? "These are the same for every player in the country, and the game uses them." : "These are the rates the game uses now, for every tax in it.")
+            Text(s.live ? "These are the same for every player in the country, and the game uses them." : "The game uses these two rates now.")
                 .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

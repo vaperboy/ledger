@@ -26,23 +26,27 @@ struct TradeListingEditor: View {
     var listed: () -> Void
     var heading = true
     var startShare: Int? = nil
-    @Environment(GameStore.self) private var store
-    @Environment(\.popupClose) private var popupClose
-    @Environment(\.dynamicTypeSize) private var type
-    @State private var price: Double?
+    @Environment(GameStore.self) var store
+    @Environment(\.popupClose) var popupClose
+    @Environment(\.dynamicTypeSize) var type
+    @State var price: Double?
     @State private var quantity: Double?
     @State private var sharePercentValue: Double?
-    @State private var term = 12
-    @State private var refusal: String?
-    @State private var sending = false
-    @State private var market: Double?
-
-    private static let terms: [Int] = [6, 12, 24, 36]
+    @State var term = 12
+    @State var refusal: String?
+    @State var sending = false
+    @State var market: Double?
 
     var body: some View {
         let summary = store.summary("trade.sell") { TradeSellSummary.make($0) }
         if let summary, let spec = spec(summary) {
-            form(spec)
+            if let ref = dealtPlace {
+                placeDeal(spec, ref: ref)
+            } else {
+                form(spec)
+            }
+        } else if dealtPlace != nil {
+            placeGone
         } else {
             MBEmptyState.nothingFound(title: "That is no longer yours to sell.", actionTitle: "Close", action: { popupClose?() })
         }
@@ -61,7 +65,7 @@ struct TradeListingEditor: View {
         }
     }
 
-    private var photo: ArtSource? {
+    var photo: ArtSource? {
         guard let e = store.engine, let summary = store.summary("trade.sell", { TradeSellSummary.make($0) }) else { return nil }
         return MarketPictures.sell(target, summary, e)
     }
@@ -102,7 +106,7 @@ struct TradeListingEditor: View {
         }
     }
 
-    private func bounds(_ spec: TradeEditorSpec) -> ClosedRange<Double> {
+    func bounds(_ spec: TradeEditorSpec) -> ClosedRange<Double> {
         var lowest: Double = spec.band.lowestPrice
         var highest: Double = spec.band.highestPrice
         if case .business(let id) = target, let worth = store.engine?.companyWorth(companyID: id), worth.value > 0 {
@@ -154,11 +158,6 @@ struct TradeListingEditor: View {
                     Spacer(minLength: MB.Space.s)
                     Text(isBusiness ? "Waits long" : store.unitPrice(range.upperBound)).mbText(.micro, color: MB.inkSoft)
                 }
-                if case .place(let ref) = target, let rule = store.engine?.guestRent(building: ref) {
-                    GuestOutlookLine(outlook: rule.outlook(each), chance: rule.chanceOfTen(each, weeks: 2))
-                    Text("The slider stops at \(store.unitPrice(range.upperBound)). Nobody here would pay more.").mbText(.caption, color: MB.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
                 HStack(spacing: MB.Space.s) {
                     MBChip(title: "Market price", isSelected: abs(each - spec.band.referencePrice) < 0.005) { price = min(max(spec.band.referencePrice, range.lowerBound), range.upperBound) }
                         .accessibilityIdentifier("trade-price-market")
@@ -172,7 +171,6 @@ struct TradeListingEditor: View {
                 }
             }
             if spec.shareCeiling > 1 { sharePicker(spec) }
-            if spec.isRent { termPicker(spec) }
             if case .business(let id) = target, let engine = store.engine, let company = engine.state.company(id) {
                 let profit: Double = Valuation.tradingProfit(company, week: engine.state.week)
                 MBRow(title: "Profit, last 12 months", subtitle: "What buyers look at first",
@@ -206,7 +204,7 @@ struct TradeListingEditor: View {
         }
     }
 
-    @ViewBuilder private func marketStrip(_ spec: TradeEditorSpec, each: Double) -> some View {
+    @ViewBuilder func marketStrip(_ spec: TradeEditorSpec, each: Double) -> some View {
         let what: String = spec.isRent ? "Your rent" : "Your price"
         let summary: TradeSellSummary? = store.summary("trade.sell") { TradeSellSummary.make($0) }
         switch target {
@@ -262,19 +260,6 @@ struct TradeListingEditor: View {
         }
     }
 
-    private func termPicker(_ spec: TradeEditorSpec) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Lease term").mbText(.overline, color: MB.inkFaint)
-            HStack(spacing: MB.Space.s) {
-                ForEach(Self.terms, id: \.self) { (months: Int) in
-                    MBChip(title: "\(months) months", isSelected: months == term) { term = months }
-                }
-            }
-            Text(spec.paidTo.map { "Paid to \($0) each week for the fixed term." } ?? "Paid monthly, fixed term, one month of notice. The tenant pays the first month when they sign.").mbText(.caption, color: MB.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
     private func figures(spec: TradeEditorSpec, each: Double, count: Int, total: Double, fee: Double) -> some View {
         let tax: Double = gainsTax(spec, total: total)
         return VStack(spacing: MB.Space.s) {
@@ -301,7 +286,7 @@ struct TradeListingEditor: View {
         }
     }
 
-    private func gainsTax(_ spec: TradeEditorSpec, total: Double) -> Double {
+    func gainsTax(_ spec: TradeEditorSpec, total: Double) -> Double {
         guard case .business(let id) = target else { return 0 }
         let percent: Int? = spec.sharePercent < 100 ? spec.sharePercent : nil
         return store.engine?.businessSaleQuote(companyID: id, percent: percent, price: total)?.capitalGainsTax ?? 0
@@ -312,7 +297,7 @@ struct TradeListingEditor: View {
         return store.engine?.marketSellMoves(companyID: id)
     }
 
-    private func submit(_ spec: TradeEditorSpec, each: Double, count: Int) {
+    func submit(_ spec: TradeEditorSpec, each: Double, count: Int) {
         guard !sending else { return }
         sending = true
         Task { @MainActor in

@@ -67,6 +67,7 @@ struct LuxuryVaultTab: View {
         if let e = store.engine, let s = store.summary("luxury.vault", { (e: GameEngine) -> LuxuryVaultSummary in LuxuryVaultSummary.make(e) }) {
             ScrollView {
                 LazyVStack(spacing: MB.Space.xl) {
+                LuxurySections(pieces: LuxurySections.total, tab: .vault, show: { (t: LuxuryView.Tab) in if t == .showroom { onShowroom() } })
                 header(s, e.homeCurrency)
                 MuseumEntryRow()
                 if s.pieces.isEmpty {
