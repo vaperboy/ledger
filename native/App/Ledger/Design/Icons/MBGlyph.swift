@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 
 enum MBGlyph {
-    static let ledgerMark = "M7 3.5 V17.5 C7 18.83 7.67 19.5 9 19.5 H21"
+    static let ledgerMark = "M4 19.5 V4.5 L12 13.5 L20 4.5 V19.5"
     static let rocket = "M12 3 C14.8 5 16.3 8.2 16.3 11.8 L14.8 16 H9.2 L7.7 11.8 C7.7 8.2 9.2 5 12 3 Z M12 8.3 A1.7 1.7 0 1 0 12 11.7 A1.7 1.7 0 1 0 12 8.3 M9.2 16 L7.5 19.5 L12 18 L16.5 19.5 L14.8 16"
     static let coin = "M11 4 A6 8 0 1 0 11 20 A6 8 0 1 0 11 4 M11 4 H13 A6 8 0 0 1 13 20 H11 M11 8.5 V15.5"
     static let coinIn = "M12 3 A3 3 0 1 0 12 9 A3 3 0 1 0 12 3 M12 11 V16 M9.5 13.5 L12 16 L14.5 13.5 M4 15 V20 H20 V15"
