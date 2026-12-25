@@ -807,3 +807,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - Battle Pass showed "No reward" on every step before the season's start day; corrected and tested in the engine.
 - Weekly statement and profit chart left out part of the week's takings; corrected, the ten tests that caught it pass.
 - Open question to the owner: should the daily question disappear once its day has passed?
+- Owner, 25 Dec evening: build 77 is the one sent in for Apple review, planned for 26 Dec (D124).
