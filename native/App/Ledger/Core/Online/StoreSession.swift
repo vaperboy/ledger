@@ -55,6 +55,7 @@ final class StoreSession {
     @ObservationIgnored private let remote: ServerStore?
     @ObservationIgnored private let vault: GoldVault
     @ObservationIgnored private var settledAccount: String?
+    @ObservationIgnored var accountArrived: (() -> Void)?
     @ObservationIgnored private var levelAsked = 0
     @ObservationIgnored private var loading = false
 
@@ -209,6 +210,7 @@ final class StoreSession {
                let data = try? await remote.online.storeClaimRefunds(), let snap = try? remote.snapshot(data) {
                 adopt(snap)
             }
+            accountArrived?()
         }
         await payOwedMoney()
         if UserDefaults.standard.string(forKey: Self.adClaimKey) != nil { _ = await claimAdGold() }

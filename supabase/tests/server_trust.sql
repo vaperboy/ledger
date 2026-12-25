@@ -28,10 +28,10 @@ declare u uuid := pg_temp.mk('Shop Buyer', 'NO'); t uuid := pg_temp.mk('Shop Tes
 begin
   perform pg_temp.fails(format('select public.grant_purchase(%L, ''s-1'', ''com.ledger.gold.pouch'', %L)', u, pg_temp.tx('s-1', 'Sandbox')), 'sandbox_purchase');
   perform pg_temp.fails(format('select public.grant_purchase(%L, ''s-2'', ''com.ledger.gold.pouch'', %L)', u, pg_temp.tx('s-2', 'Xcode')), 'sandbox_purchase');
-  r := public.grant_purchase(u, 'p-1', 'com.ledger.gold.pouch', pg_temp.tx('p-1', 'Production'));
+  r := public.grant_purchase(u, 'p-1', 'com.ledger.gold.pouch', pg_temp.tx('p-1', 'Production') || jsonb_build_object('appAccountToken', u));
   if not (r ->> 'granted')::boolean then raise exception 'production purchase refused: %', r - 'state'; end if;
   insert into private.store_testers (user_id) values (t);
-  r := public.grant_purchase(t, 's-3', 'com.ledger.gold.pouch', pg_temp.tx('s-3', 'Sandbox'));
+  r := public.grant_purchase(t, 's-3', 'com.ledger.gold.pouch', pg_temp.tx('s-3', 'Sandbox') || jsonb_build_object('appAccountToken', t));
   if not (r ->> 'granted')::boolean then raise exception 'tester sandbox refused'; end if;
   update private.store_flags set enabled = true where key = 'sandbox_open';
   perform pg_temp.fails(format('select public.grant_purchase(%L, ''s-4'', ''com.ledger.gold.pouch'', %L)', u, pg_temp.tx('s-4', 'Sandbox')), 'sandbox_purchase');
