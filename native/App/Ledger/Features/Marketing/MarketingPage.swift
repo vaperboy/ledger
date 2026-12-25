@@ -56,8 +56,10 @@ struct MarketingPage: View {
                 .frame(maxWidth: .infinity, alignment: .topLeading)
                 .padding(.bottom, MB.Space.xl)
             }
-            .mbScreen(title: "Marketing", subtitle: m.companyName)
             .safeAreaInset(edge: .bottom, spacing: 0) { bar(m) }
+            .mbScreen(title: "Marketing", subtitle: m.companyName)
+            .mbBack(offers == nil ? nil : { backToRequest() })
+            .swipeBackEnabled(canStep: { offers != nil }, step: { backToRequest() })
             .mbConfirm($pending)
             .modifier(CompanyColours(companyID: companyID))
         } else {
@@ -81,16 +83,19 @@ struct MarketingPage: View {
             CampaignRunning(campaign: c, week: m.week, currency: m.currency,
                             channels: m.running.filter { c.channels.contains($0.id) }.map(\.name),
                             onExtend: { extend(c, m) }, onStop: { stop(c) })
+                .coachAnchor(.marketingRunning)
             others(m.running.filter { !c.channels.contains($0.id) }, m)
         } else if !m.running.isEmpty {
             others(m.running, m)
+                .coachAnchor(.marketingRunning)
         } else {
             if let c = m.campaign, !asking {
-                CampaignResult(campaign: c, week: m.week, currency: m.currency, companyName: m.companyName, art: m.art) {
+                CampaignResult(campaign: c, week: m.week, currency: m.currency, companyName: m.companyName, art: m.art, onRate: { stars in rate(stars, c) }) {
                     goal = c.goal
                     crowd = c.crowd
                     asking = true
                 }
+                .coachAnchor(.marketingRunning)
             } else {
                 brief(m)
             }
@@ -112,8 +117,9 @@ struct MarketingPage: View {
             VStack(spacing: MB.Space.xs) {
                 Button("Go with this one") { choose(o, m) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .coachAnchor(.marketingChoose)
                     .accessibilityIdentifier("marketing-offer-\(o.id)")
-                Button("Change what you asked for") { MBHaptics.play(.tick); self.offers = nil; asking = true }
+                Button("Change what you asked for") { MBHaptics.play(.tick); backToRequest() }
                     .buttonStyle(MBQuietButtonStyle(role: .cancel))
                     .accessibilityIdentifier("marketing-back")
             }
@@ -125,6 +131,7 @@ struct MarketingPage: View {
             Button("Ask agencies for ideas") { ask(budgets[min(budgetStep, max(0, budgets.count - 1))]) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(budgets.isEmpty)
+                .coachAnchor(.marketingAsk, enabled: !budgets.isEmpty)
                 .accessibilityIdentifier("marketing-ask")
                 .padding(.horizontal, MB.Space.page)
                 .padding(.vertical, MB.Space.s)
@@ -139,21 +146,21 @@ struct MarketingPage: View {
             phrase("I want", "marketing-goal", goal.words, Agencies.Goal.allCases.map(\.words)) { i in goal = Agencies.Goal.allCases[i] }
             phrase("from", "marketing-crowd", crowd.words, Agencies.Crowd.allCases.map(\.words)) { i in crowd = Agencies.Crowd.allCases[i] }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text("for").mbText(.body, color: MB.inkSoft)
-                Text(m.companyName).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                Text("for").mbText(.momentTitle, color: MB.inkSoft)
+                Text(m.companyName).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
             }
             if !budgets.isEmpty {
                 phrase("and spend at most", "marketing-budget", m.currency.amount(budgets[step]), budgets.map { m.currency.amount($0) }) { i in budgetStep = i }
             }
         }
-        .padding(.top, MB.Space.l)
+        .padding(.top, MB.Space.xxl)
     }
 
     private func phrase(_ lead: String, _ id: String, _ value: String, _ choices: [String], pick: @escaping (Int) -> Void) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(lead).mbText(.body, color: MB.inkSoft)
+            Text(lead).mbText(.momentTitle, color: MB.inkSoft)
             Button { MBHaptics.play(.tick); withAnimation(MBMotion.enter) { open = open == id ? nil : id } } label: {
-                Text(value).mbText(.screenTitle, color: MB.brass).underline()
+                Text(value).mbText(.pageTitle, color: MB.brass).underline()
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
                     .frame(minHeight: MB.Space.touch, alignment: .leading)
@@ -174,6 +181,11 @@ struct MarketingPage: View {
                 }
             }
         }
+    }
+
+    private func backToRequest() {
+        offers = nil
+        asking = true
     }
 
     private func ask(_ budget: Double) {
@@ -209,7 +221,7 @@ struct MarketingPage: View {
     private func offerPage(_ found: [Agencies.Offer], _ m: MarketingLoad) -> some View {
         let o: Agencies.Offer? = found.first(where: { $0.id == shown }) ?? found.first
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            Text("Three ideas for you").mbText(.cardTitle)
+            Text("Three ideas for you").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: MB.Space.m) {
                     ForEach(found) { (o: Agencies.Offer) in
@@ -260,7 +272,7 @@ struct MarketingPage: View {
                             Text("\(m.currency.amount(r.weekly)) a week. \(r.note)").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: MB.Space.s)
-                        Button("Stop") { stopChannel(r) }
+                        Button("Stop") { askStop(r) }
                             .buttonStyle(MBSecondaryButtonStyle(size: .small))
                             .accessibilityLabel("Stop " + r.name)
                             .accessibilityIdentifier("marketing-stop-" + r.id)
@@ -331,6 +343,44 @@ struct MarketingPage: View {
             store.act { $0.stopCampaign(companyID: id) }
             store.show("The campaign is stopped.")
         }
+    }
+
+    private func rate(_ stars: Int, _ c: Agencies.Campaign) {
+        guard let order: String = c.orderID else { keepRating(stars); return }
+        Task {
+            guard await reachedAgency(order, stars) else {
+                MBHaptics.play(.refuse)
+                store.show("The rating did not reach the agency. Try again.", tone: "warn")
+                return
+            }
+            keepRating(stars)
+        }
+    }
+
+    private func reachedAgency(_ order: String, _ stars: Int) async -> Bool {
+        guard let service = ServerWorldStore.shared.service else { return false }
+        do {
+            try await service.rateAgency(orderID: order, stars: stars)
+            return true
+        } catch OnlineError.rejected {
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    private func keepRating(_ stars: Int) {
+        let id: Int = companyID
+        if store.act({ (e: inout GameEngine) -> Bool in e.rateCampaign(companyID: id, stars: stars) }) == true { store.saved("agency rated") }
+    }
+
+    private func askStop(_ r: MarketingLoad.Row) {
+        guard let q = store.engine?.channelStopQuestion(companyID: companyID, channel: r.id) else {
+            stopChannel(r)
+            return
+        }
+        MBHaptics.play(.tick)
+        pending = PendingAction(title: q.title, message: q.message, button: "Stop it", alwaysAsk: true, tone: .warning, icon: "megaphone") { stopChannel(r) }
     }
 
     private func stopChannel(_ r: MarketingLoad.Row) {

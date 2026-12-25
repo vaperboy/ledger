@@ -24,6 +24,8 @@ public struct StaffMember: JSONRecord, Identifiable {
     public var homeAsk: Double { get { num("homeAsk") / 100 } set { raw["homeAsk"] = newValue > 0 ? .number((newValue * 100).rounded()) : nil } }
     public var homeAskIsRent: Bool { get { flag("homeRent") } set { raw["homeRent"] = newValue ? .bool(true) : nil } }
     public var looksForCloserJob: Bool { get { flag("homeLooks") } set { raw["homeLooks"] = newValue ? .bool(true) : nil } }
+    public var homeRent: Double? { get { value("hrent").isNull ? nil : value("hrent").double } set { raw["hrent"] = newValue.map { .number($0) } } }
+    public var homeRentWas: Double? { get { value("hrentWas").isNull ? nil : value("hrentWas").double } set { raw["hrentWas"] = newValue.map { .number($0) } } }
     public var staffFlat: String? { get { value("flat").isNull ? nil : value("flat").string } set { raw["flat"] = newValue.map { .string($0) } } }
 }
 

@@ -320,9 +320,9 @@ enum CompanyShowPlace: String, CaseIterable, Identifiable {
             } else {
                 store.selectTab(.build, resetRoot: true)
             }
-        case .profile: store.openApp(.profile)
-        case .rankings: store.openApp(.rankings, tab: .board)
-        case .marketplace: store.openApp(.marketplace)
+        case .profile: store.openApp(.profile, above: true)
+        case .rankings: store.openApp(.rankings, tab: .board, above: true)
+        case .marketplace: store.openApp(.marketplace, above: true)
         case .group: store.selectTab(.group, resetRoot: true)
         }
     }
@@ -389,7 +389,7 @@ struct CompanyShowsPage: View {
         return MBScroll(lazy: false) {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 CompanyHeroPicture(company: co, look: look, neighbours: e.state.companies.filter { (c: Company) -> Bool in c.status.isLive && c.id != co.id }.map { (c: Company) -> Int in c.id })
-                Text("One look, everywhere").mbText(.momentTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+                Text("One look, everywhere").mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
                 VStack(spacing: 0) {
                     ForEach(CompanyShowPlace.allCases) { (place: CompanyShowPlace) in
                         MBHairline()

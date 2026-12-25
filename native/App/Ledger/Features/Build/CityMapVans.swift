@@ -1,10 +1,29 @@
 import SwiftUI
 import UIKit
+import GameCore
 import Property
 import Simulation
 
+struct CityVanMark: Equatable, Sendable {
+    var logoID: String
+    var trade: String
+    var hue: String
+    var mark: String
+}
+
 struct CityVanTrips: ScreenSummary {
     var trips: [CityTrip]
+    var marks: [String: CityVanMark] = [:]
+
+    static func marks(_ e: GameEngine) -> [String: CityVanMark] {
+        var out: [String: CityVanMark] = [:]
+        for company in e.state.companies where company.status.isLive {
+            guard let record = e.state.premisesRecord(ofBusiness: company.id), let placeID = e.state.cityPlaceID(of: record.ref) else { continue }
+            let style: (theme: String, badge: String) = e.companyStyle(companyID: company.id)
+            out[placeID] = CityVanMark(logoID: e.companyLogoID(companyID: company.id), trade: company.type, hue: style.theme, mark: style.badge)
+        }
+        return out
+    }
 
     var owned: [Int: Int] { Dictionary(trips.map { ($0.companyID, 1) }, uniquingKeysWith: +) }
 
@@ -29,24 +48,55 @@ private struct CityVanBadge: View {
     }
 }
 
+private struct CityVanEnd: View {
+    var icon: MBIcon
+    var company: CityVanMark? = nil
+
+    var body: some View {
+        Group {
+            if let company {
+                LogoTile(logoID: company.logoID, tradeID: company.trade, hue: company.hue, mark: company.mark, size: 30, still: true)
+            } else {
+                MBIconView(icon, size: MB.Icon.m, color: CityMapGlass.dark)
+            }
+        }
+            .frame(width: 34, height: 34)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).fill(CityMapGlass.card))
+            .overlay(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).strokeBorder(CityMapGlass.lit, lineWidth: 2))
+    }
+}
+
 final class CityVanLayer: UIView {
     private var shown: [CityVan] = []
     private var serial = -1
     private var routes: [CAShapeLayer] = []
     private var badges: [(tripID: String, view: UIImageView)] = []
+    private var ends: [UIImageView] = []
 
-    func show(_ vans: [CityVan], scene: CityMapScene) {
+    func show(_ vans: [CityVan], marks: [String: CityVanMark] = [:], scene: CityMapScene) {
         if vans.map(\.trip.id) == shown.map(\.trip.id) && serial == scene.serial { return }
         shown = vans
         serial = scene.serial
         for route in routes { route.removeFromSuperlayer() }
         for held in badges { held.view.removeFromSuperview() }
+        for end in ends { end.removeFromSuperview() }
+        ends = []
         routes = []
         badges = []
         let renderer = ImageRenderer(content: CityVanBadge())
         renderer.scale = UIScreen.main.scale
         guard let image = renderer.uiImage else { return }
+        var marked: Set<String> = []
         for van in vans {
+            for (placeID, icon) in [(van.trip.fromPlaceID, MBIcon.factory), (van.trip.toPlaceID, MBIcon.store)] where marked.insert(placeID).inserted {
+                let maker = ImageRenderer(content: CityVanEnd(icon: icon, company: marks[placeID]))
+                maker.scale = UIScreen.main.scale
+                guard let centre = scene.centre(placeID), let picture = maker.uiImage else { continue }
+                let end = UIImageView(image: picture)
+                end.center = centre
+                addSubview(end)
+                ends.append(end)
+            }
             let points: [CGPoint] = scene.drive(from: van.trip.fromPlaceID, to: van.trip.toPlaceID)
             guard points.count > 1 else { continue }
             let route = CAShapeLayer()
@@ -94,6 +144,7 @@ final class CityVanLayer: UIView {
     func settle(zoom: CGFloat) {
         let scale: CGFloat = 1 / max(zoom, 0.2)
         for held in badges { held.view.transform = CGAffineTransform(scaleX: scale, y: scale) }
+        for end in ends { end.transform = CGAffineTransform(scaleX: scale, y: scale) }
         for route in routes {
             route.lineWidth = 4 * scale
             route.lineDashPattern = [NSNumber(value: Double(10 * scale)), NSNumber(value: Double(8 * scale))]

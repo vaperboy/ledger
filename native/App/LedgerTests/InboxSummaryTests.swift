@@ -71,6 +71,35 @@ final class InboxSummaryTests: XCTestCase {
         XCTAssertTrue(pinned.sections.flatMap { $0.rows }.contains { $0.id == 901 })
     }
 
+    func testAPinnedQuestionStaysOnTopAndOtherPinsGoBelow() throws {
+        var e = try GameEngine.showcase(wealthy: false)
+        var handled = question(id: 902)
+        handled.status = "done"
+        let messages: [Message] = [question(id: 901), handled]
+        e.update { s, _, _ in s.messages = messages }
+        let s = summary(e, pinned: [901, 902])
+        XCTAssertEqual(s.pinnedAsking.map { $0.id }, [901])
+        XCTAssertEqual(s.pinnedOther.map { $0.id }, [902])
+    }
+
+    func testNothingUnansweredSitsBelowPinnedMessages() throws {
+        var e = try GameEngine.showcase(wealthy: false)
+        var plain = question(id: 903)
+        plain.kind = "info"
+        plain.raw["opts"] = .array([])
+        var done = question(id: 904)
+        done.status = "done"
+        let messages: [Message] = [question(id: 901), question(id: 902), plain, done]
+        e.update { s, _, _ in s.messages = messages }
+        for filter in InboxFilter.allCases {
+            for pinned: Set<Int> in [[], [901], [903, 904], [901, 902, 903, 904]] {
+                let s = summary(e, filter: filter, pinned: pinned)
+                let below = s.pinnedOther + s.otherSections.flatMap { $0.rows }
+                XCTAssertTrue(below.allSatisfy { !$0.isOpen }, "\(filter.rawValue) pinned \(pinned.sorted())")
+            }
+        }
+    }
+
     func testHeaderAndHeroAgree() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let messages: [Message] = [question(id: 901)]

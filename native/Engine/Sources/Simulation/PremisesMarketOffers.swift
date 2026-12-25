@@ -130,7 +130,7 @@ public extension GameEngine {
             return PlaceMarket.RentOutcome(result: .ok, reference: recordPlaceLease(companyID: companyID, offer: offer, building: building,
                                                                                     receiptCompanyID: receiptCompanyID, amount: max(0, before - state.cash)))
         case .notEnoughCash: return PlaceMarket.RentOutcome(result: .notEnoughCash, reference: "")
-        case .taken, .unsuitable, .refused: return bad
+        case .taken, .unsuitable, .refused, .reserved: return bad
         }
     }
 

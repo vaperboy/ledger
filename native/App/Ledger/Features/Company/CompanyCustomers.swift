@@ -109,6 +109,7 @@ struct CompanyCustomers: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
+    var jump: (CompanySection) -> Void
     @State private var showReviews = false
     @State private var showBusiness = false
 
@@ -116,8 +117,7 @@ struct CompanyCustomers: View {
         let summary: CustomersSummary? = store.summary("customers.\(company.id)") { CustomersSummary.make($0, company: company) }
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             if let s = summary {
-                CustomersRegulars(company: company)
-                Text(s.headline).mbText(.screenTitle)
+                Text(s.headline).mbText(.pageTitle)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("customers-headline")
                 if let mix = s.mix { WhoBuysCard(mix: mix, salesADay: s.salesADay) }
@@ -127,6 +127,7 @@ struct CompanyCustomers: View {
                     reviewsRow(s)
                     businessRow(s)
                 }
+                CustomersRegulars(company: company, jump: jump)
                 CompanyPerformance(figures: s.performance)
                 if let mix = s.mix { CustomerSalesCard(mix: mix, currency: engine.currency(for: company)) }
             }
@@ -402,7 +403,7 @@ private struct WhyTheyLeftSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(alignment: .firstTextBaseline) {
-                Text(leaving.total == 0 ? "Why some left" : "Why some left " + (leaving.today ? "today" : "last week")).mbText(.name)
+                Text(leaving.total == 0 ? "Why some left" : "Why some left " + (leaving.today ? "today" : "in the last 7 days")).mbText(.name)
                 Spacer(minLength: MB.Space.s)
                 if leaving.total > 0 {
                     Text(Figures.counted(leaving.total, "person", "people")).mbText(.caption, color: MB.inkSoft)
@@ -420,8 +421,8 @@ private struct WhyTheyLeftSection: View {
 
     private func note(_ kind: LostCause.Kind) -> String? {
         if leaving.today {
-            if kind == .queue { return lost.queueLastWeek > 0 ? "\(lost.queueLastWeek) last week" : nil }
-            return lost.soldOutLastWeek > 0 ? "\(lost.soldOutLastWeek) last week" : nil
+            if kind == .queue { return lost.queueLastWeek > 0 ? "\(lost.queueLastWeek) in the last 7 days" : nil }
+            return lost.soldOutLastWeek > 0 ? "\(lost.soldOutLastWeek) in the last 7 days" : nil
         }
         if kind == .queue || kind == .staff { return lost.queueToday > 0 ? "\(lost.queueToday) today" : nil }
         guard kind == .soldOut else { return nil }
@@ -468,7 +469,7 @@ private struct CustomerSalesCard: View {
                     Text(caption).mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer()
-                Text(weeks.last.map { currency.compact($0) + " last week" } ?? "No sales yet").mbText(.caption, color: MB.inkSoft)
+                Text(weeks.last.map { currency.compact($0) + " in the last 7 days" } ?? "No sales yet").mbText(.caption, color: MB.inkSoft)
             }
             if weeks.count >= 2 { MBSparkline(points: weeks, spoken: title + " sales by week").frame(height: 40) }
         }
@@ -489,7 +490,7 @@ struct CompanyBusinessPage: View {
                 ?? CustomersSummary.make(e, company: co)
             MBScroll {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
-                    Text(s.businessHeadline).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                    Text(s.businessHeadline).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                     if s.accountsAllowed || !s.accounts.isEmpty { accounts(e, co, s) }
                     else if s.businessCount == 0 && s.requests.isEmpty {
                         MBEmptyState(drawing: .emptyCustomers, title: "No business customers yet.").accessibilityIdentifier("empty-customers")

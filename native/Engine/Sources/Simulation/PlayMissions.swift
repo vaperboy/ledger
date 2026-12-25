@@ -12,6 +12,15 @@ public enum PlayMissions {
         public var easyCount: Int { 2 }
         public var hardCount: Int { 1 }
         var storeKey: String { self == .day ? "d" : "w" }
+        public func secondsLeft(from now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> Double {
+            let today: Int = calendar.ordinality(of: .day, in: .era, for: now) ?? 0
+            let ahead: Int = (today / days + 1) * days - today
+            let turns: Date = calendar.date(byAdding: .day, value: ahead, to: calendar.startOfDay(for: now)) ?? now
+            return max(0, turns.timeIntervalSince(now))
+        }
+        public func resetWords(from now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> String {
+            "Resets in " + RealTimeWords.wait(secondsLeft(from: now, calendar: calendar))
+        }
         var poolKey: String { self == .day ? "daily" : "weekly" }
         public var label: String { self == .day ? "Today" : "This week" }
         static let carryLimit = 12
@@ -92,32 +101,44 @@ public enum PlayMissions {
         return Double(max(0, s.week - from) * 7 + s.day)
     }
 
+    static func takingsSoFar(_ s: GameState, _ c: Company) -> Double {
+        DayAccrual.point(c, week: s.week, day: s.day)[DayAccrual.pointSales] ?? 0
+    }
+
+    static func measuredDay(_ s: GameState, _ data: GameData, _ c: Company) -> Double {
+        let booked: Double = c.activity.total["rev"] ?? 0
+        let unbooked: Double = max(0, takingsSoFar(s, c) - booked)
+        let average: Double = booked / max(7, daysTrading(s, c))
+        if c.lastWeek.revenue > 0 { return average > 0 ? min(c.lastWeek.revenue / 7, average) : c.lastWeek.revenue / 7 }
+        if average > 0 { return average }
+        if unbooked > 0 { return unbooked / 7 }
+        guard daysTrading(s, c) < 1, let bd = data.catalog[c.type], DailyTrade.tradesDaily(c, bd) else { return 0 }
+        return bd.ticket * 6
+    }
+
     static func dailyTakings(_ s: GameState, _ data: GameData, _ scope: String) -> Double {
-        var sum: Double = 0
-        for c in scoped(s, data, scope) {
-            let d: Double = daysTrading(s, c)
-            let rev: Double = c.activity.total["rev"] ?? 0
-            if d >= 7, rev > 0 { sum += rev / d } else { sum += (data.catalog[c.type]?.ticket ?? 0) * 6 }
-        }
-        return sum
+        scoped(s, data, scope).reduce(0) { (n: Double, c: Company) -> Double in n + measuredDay(s, data, c) }
     }
 
     static func dailyProfit(_ s: GameState, _ data: GameData, _ scope: String) -> Double {
         var sum: Double = 0
         for c in scoped(s, data, scope) {
             let d: Double = daysTrading(s, c)
-            if d >= 7 { sum += PeriodTotals.profit(c.activity.total) / d }
+            guard d >= 7 else { continue }
+            let average: Double = PeriodTotals.profit(c.activity.total) / d
+            let recent: Double = DayAccrual.lastSevenDays(c) / Double(DayAccrual.windowDays)
+            sum += DayAccrual.dayProfits(c).isEmpty ? average : min(average, recent)
         }
         return sum
     }
 
-    static func reading(_ key: String, _ s: GameState, _ data: GameData) -> Double {
+    static func reading(_ key: String, _ s: GameState, _ data: GameData, booked: Bool = false) -> Double {
         let parts: [String] = key.split(separator: "|", maxSplits: 1).map { (p: Substring) -> String in String(p) }
         let metric: String = parts.first ?? ""
         let scope: String = parts.count > 1 ? parts[1] : "all"
         switch metric {
-        case "rev": return scoped(s, data, scope).reduce(0) { (n: Double, c: Company) -> Double in n + (c.activity.total["rev"] ?? 0) }
-        case "profit": return scoped(s, data, scope).reduce(0) { (n: Double, c: Company) -> Double in n + PeriodTotals.profit(c.activity.total) }
+        case "rev": return scoped(s, data, scope).reduce(0) { (n: Double, c: Company) -> Double in n + (booked ? c.activity.total["rev"] ?? 0 : takingsSoFar(s, c)) }
+        case "profit": return scoped(s, data, scope).reduce(0) { (n: Double, c: Company) -> Double in n + (booked ? PeriodTotals.profit(c.activity.total) : DayAccrual.profitSoFar(c)) }
         case "mkt": return scoped(s, data, scope).reduce(0) { (n: Double, c: Company) -> Double in n + (c.activity.total["mkt"] ?? 0) }
         case "hire": return Double(scoped(s, data, scope).reduce(0) { (n: Int, c: Company) -> Int in n + s.staff(of: c).count })
         case "mgr": return Double(openCompanies(s).filter { (c: Company) -> Bool in c.managerID != nil }.count)
@@ -132,6 +153,7 @@ public enum PlayMissions {
 
     static func fits(_ d: Def, _ s: GameState, _ data: GameData, live: [Company], days: Int) -> Bool {
         if live.isEmpty { return false }
+        if d.metric == "rev", dailyTakings(s, data, d.scope) <= 0 { return false }
         if d.metric == "nw", Valuation.netWorth(s, trades: data.catalog).total * d.target / 100 > dailyProfit(s, data, "all") * Double(days) { return false }
         if !d.trades.isEmpty, !live.contains(where: { (c: Company) -> Bool in d.trades.contains(c.type) }) { return false }
         if !d.families.isEmpty, !live.contains(where: { (c: Company) -> Bool in d.families.contains(data.catalog[c.type]?.family ?? "") }) { return false }
@@ -207,19 +229,21 @@ public enum PlayMissions {
         return max(1, (x / p).rounded() * p)
     }
 
+    static func headroom(_ d: Def) -> Double { d.days < Double(Period.week.days) ? 0.8 : 1 }
+
     static func entry(_ d: Def, _ s: GameState, _ data: GameData, _ cur: Currency) -> JSONValue {
         let rk: String = d.metric + "|" + d.scope
         var target: Double = d.target
         var title: String = d.title
         switch d.metric {
-        case "rev": target = tidy(d.days * dailyTakings(s, data, d.scope))
+        case "rev": target = tidy(d.days * dailyTakings(s, data, d.scope) * headroom(d))
         case "profit": target = tidy(d.days * dailyProfit(s, data, d.scope) * 0.6)
         case "nw": target = tidy(max(0, Valuation.netWorth(s, trades: data.catalog).total) * d.target / 100)
         default: break
         }
         if title.contains("{amt}") { title = title.replacingOccurrences(of: "{amt}", with: cur.amount(target)) }
         return .object(["id": .string(d.id), "t": .string(d.tier.rawValue), "rk": .string(rk), "n": .number(target), "x": .number(0),
-                        "b": .number(reading(rk, s, data)), "ti": .string(title), "c": .number(0)])
+                        "b": .number(reading(rk, s, data)), "ti": .string(title), "c": .number(0), "s": .number(1)])
     }
 
     public static let storeKey = "msn"
@@ -242,9 +266,14 @@ public enum PlayMissions {
                 set = .object(["i": .number(Double(idx)), "l": .array(picked), "k": .array(carry)])
             }
             var list: [JSONValue] = set["l"].array
+            if list.count < p.easyCount + p.hardCount, !list.contains(where: { (e: JSONValue) -> Bool in e["c"].int != 0 }) {
+                let held: Set<String> = Set(set["k"].array.map { (e: JSONValue) -> String in e["id"].string })
+                let fresh: [Def] = draw(p, s, data, index: idx, key: who, excluding: held)
+                if fresh.count > list.count { list = fresh.map { (d: Def) -> JSONValue in entry(d, s, data, cur) } }
+            }
             for i in list.indices where !isDone(list[i]) {
                 let rk: String = list[i]["rk"].string
-                let r: Double = reading(rk, s, data)
+                let r: Double = reading(rk, s, data, booked: list[i]["s"].int == 0)
                 let metric: String = String(rk.split(separator: "|").first ?? "")
                 let delta: Double = downMetrics.contains(metric) ? list[i]["b"].double - r : r - list[i]["b"].double
                 let n: Double = list[i]["n"].double

@@ -38,30 +38,40 @@ struct LookPage<Content: View>: View {
     }
 
     private var header: some View {
-        HStack(spacing: MB.Space.m) {
-            Button {
-                MBHaptics.play(.tick)
-                dismiss()
-            } label: {
-                MBIconView(.back, size: MB.Icon.m, color: .white)
-                    .frame(width: MB.Space.touch, height: MB.Space.touch)
-                    .background(Circle().fill(LookTone.scrimColour.color.opacity(0.55)))
-                    .contentShape(Circle())
+        ZStack {
+            VStack(spacing: 0) {
+                if !title.isEmpty {
+                    Text(title)
+                        .mbText(.screenTitle, color: .white)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                if !detail.isEmpty {
+                    Text(detail).mbText(.caption, color: .white).lineLimit(1).minimumScaleFactor(0.8)
+                }
             }
-            .buttonStyle(MBScalePressStyle(scale: 0.94))
-            .accessibilityLabel("Back")
-            .accessibilityIdentifier("back-button")
-            Text(title)
-                .mbText(.pageTitle, color: .white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .mbPictureText()
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: MB.Space.s)
-            if !detail.isEmpty {
-                Text(detail).mbText(.body, color: .white).lineLimit(1).mbPictureText()
+            .multilineTextAlignment(.center)
+            .mbPictureText()
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, MB.Space.touch + MB.Space.s)
+            HStack(spacing: MB.Space.m) {
+                Button {
+                    MBHaptics.play(.tick)
+                    dismiss()
+                } label: {
+                    MBIconView(.back, size: MB.Icon.m, color: .white)
+                        .frame(width: MB.Space.touch, height: MB.Space.touch)
+                        .background(Circle().fill(LookTone.scrimColour.color.opacity(0.55)))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(MBScalePressStyle(scale: 0.94))
+                .accessibilityLabel("Back")
+                .accessibilityIdentifier("back-button")
+                Spacer(minLength: MB.Space.s)
+                if let add { addButton(add) }
             }
-            if let add { addButton(add) }
         }
         .mbHeaderRow()
     }

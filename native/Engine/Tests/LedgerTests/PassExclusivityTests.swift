@@ -3,6 +3,9 @@ import GameCore
 @testable import Simulation
 
 final class PassExclusivityTests: XCTestCase {
+
+    override func setUp() { SeasonStartForTests.runningNow() }
+    override func tearDown() { SeasonStartForTests.usual() }
     private var seasons: [SeasonDef] { SeasonCatalog.all }
 
     private func passCosmetics(_ d: SeasonDef) -> [SeasonReward] {

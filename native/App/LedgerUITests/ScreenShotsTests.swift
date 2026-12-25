@@ -522,7 +522,7 @@ final class ScreenShotsTests: FeatureTourCase {
         }
         screen("tutorial-price") {
             inCompany("no product row on Sales") {
-                tapInStrip("company-tab-sales", stripPrefix: "company-tab-") && tapPrefix("sales-item-", wait: 4) && has("item-price-done", wait: 5)
+                tapInStrip("company-tab-sales", stripPrefix: "company-tab-") && tapPrefix("sales-item-", wait: 4) && has("item-price-all", wait: 5)
             }
         }
         act {
@@ -755,6 +755,7 @@ extension ScreenShotsTests {
 
     private func buildList() -> Bool {
         guard openBuild() else { return false }
+        if !has("build-show-list", wait: 1) { _ = tapID("city-more", wait: 3) }
         if has("build-show-list", wait: 2) { _ = tapID("build-show-list") }
         return has("build-show-map", wait: 6)
     }
@@ -804,7 +805,7 @@ extension ScreenShotsTests {
         }
         screen("build-own-plot") {
             guard landContract(), tapID("contract-pay-cash", wait: 4, search: true), tapID("contract-continue", wait: 3, search: true) else { return "could not buy a plot for cash" }
-            return ok(has("plot-build", wait: 8), "the plot page did not open")
+            return ok(has("plot-ways", wait: 8), "the plot page did not open")
         }
         screen("build-rent-plot") {
             ok(tapID("plot-rent", wait: 3, search: true) && has("plot-let-apply", wait: 6), "the plot letting page did not open")

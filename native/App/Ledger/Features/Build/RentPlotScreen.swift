@@ -159,7 +159,7 @@ struct RentPlotScreen: View {
                     Text(store.buildMoney(u.fairRent)).mbFace(13, 700, MB.gain, .figure).lineLimit(1).minimumScaleFactor(0.6)
                         .accessibilityLabel("\(store.buildMoney(u.fairRent)) a month")
                 } else if Self.unsuited(u) {
-                    Text("Not here").mbFace(12, 500, MB.inkSoft).lineLimit(1)
+                    Text("Not here").mbFace(12, 500, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
             .padding(MB.Space.m)

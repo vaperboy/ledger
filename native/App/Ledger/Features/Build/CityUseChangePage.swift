@@ -14,6 +14,7 @@ struct CityUseChangeScreen: View {
     @State private var state: LoadState = .loading
     @State private var chosen: BuildingKind?
     @State private var problem: String?
+    @State private var failure: String?
     @State private var sending = false
     @State private var pending: PendingAction?
 
@@ -27,7 +28,7 @@ struct CityUseChangeScreen: View {
                 if let work = store.engine?.cityUseWork(placeID: placeID) {
                     hero(work.kind)
                     Text("Becoming \(work.kind.title.lowercased())").mbFace(24, 800, MB.ink, .title)
-                    Text("Ready \(CityNeighbourWords.when(work.readyAt)).").mbFace(14, 500, MB.inkSoft)
+                    RealTimeLabel("Ready \(CityNeighbourWords.when(work.readyAt)).")
                 } else if let block = store.engine?.cityUseBlock(placeID: placeID) {
                     hero(store.engine?.cityUseKind(placeID: placeID) ?? .shop)
                     BuildNote(text: block)
@@ -35,6 +36,8 @@ struct CityUseChangeScreen: View {
                     choices
                 } else if state == .loading {
                     BuildNote(text: "Asking the town what it allows.")
+                } else if let failure {
+                    MBEmptyState.error(title: failure, retry: { Task { await load() } })
                 } else {
                     MBEmptyState.nothingYet(title: "Changing a building is not available yet.")
                 }
@@ -50,9 +53,15 @@ struct CityUseChangeScreen: View {
 
     private func load() async {
         await CityShared.shared.load(town)
-        guard let online, online.isSignedIn, let found = try? await online.service.cityUseQuotes(placeID: placeID) else { state = .unavailable; return }
-        quotes = found
-        state = .ready
+        guard let online, online.isSignedIn else { state = .unavailable; return }
+        do {
+            quotes = try await online.service.cityUseQuotes(placeID: placeID)
+            failure = nil
+            state = .ready
+        } catch {
+            failure = OnlineWords.friendly(error)
+            state = .unavailable
+        }
     }
 
     private func money(_ value: Double) -> String { store.engine?.homeCurrency.amount(value) ?? "" }
@@ -66,10 +75,7 @@ struct CityUseChangeScreen: View {
         if let art = art(kind) { BuildingPicture(art: art) }
     }
 
-    private func readyText(_ days: Int) -> String {
-        let weeks: Int = max(1, days / 7)
-        return weeks == 1 ? "Ready in 1 week" : "Ready in \(weeks) weeks"
-    }
+    private func readyText(_ days: Int) -> String { "Ready in " + RealTimeWords.days(max(1, days / 7)) }
 
     @ViewBuilder private var choices: some View {
         let now: BuildingKind? = store.engine?.cityUseKind(placeID: placeID)
@@ -91,7 +97,7 @@ struct CityUseChangeScreen: View {
                     figure(money(Double(permit)), "permit")
                     figure(money(Double(max(0, quote.cost - permit))), "building work")
                 }
-                figure("\(max(1, quote.days / 7)) days", "real time")
+                figure(RealTimeWords.days(max(1, quote.days / 7)), "waiting")
             }
             Button("Apply and start work") { ask(quote) }
                 .buttonStyle(MBPrimaryButtonStyle())
@@ -124,7 +130,11 @@ struct CityUseChangeScreen: View {
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(kind.title).mbFace(14, 800, MB.ink)
-                    Text(q.refusal == nil ? readyText(q.days) : "Not allowed in this area").mbFace(12, 500, MB.inkSoft)
+                    if q.refusal == nil {
+                        RealTimeLabel(readyText(q.days))
+                    } else {
+                        Text("Not allowed in this area").mbFace(12, 500, MB.inkSoft)
+                    }
                 }
                 Spacer(minLength: MB.Space.s)
                 if q.refusal == nil { Text(money(Double(q.cost))).mbFace(14, 800, MB.ink, .figure) }
@@ -160,7 +170,7 @@ struct CityUseChangeScreen: View {
                 let ready: Double = done.raw["readyAt"].double
                 store.act { (e: inout GameEngine) in _ = e.beginCityUseChange(placeID: placeID, kind: kind, cost: charged, readyAt: ready) }
                 problem = nil
-                MBHaptics.play(.success)
+                MBHaptics.play(.outcomeGood)
             } catch {
                 problem = CityNeighbourWords.refusal(error)
                 MBHaptics.play(.refuse)

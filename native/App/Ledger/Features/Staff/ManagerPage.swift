@@ -30,12 +30,13 @@ struct ManagerPage: View {
     @State private var page: Page = .main
 
     @State private var talkRequest: HireRequest?
+    @State private var talkFrom: Page = .main
     @State private var explained: Int?
 
-    enum Page: Equatable { case main, talk, did, free, pay, staffing, candidate(Int), hireTalk(Int) }
+    enum Page: Equatable { case main, talk, did, free, pay, staffing, meeting, report, candidate(Int), hireTalk(Int) }
 
     var body: some View {
-        Group {
+        ZStack {
             switch page {
             case .pay: payPage.padding(.horizontal, MB.Space.page).mbScreen(title: "", showsBack: false)
             case .hireTalk(let id): hireTalkPage(id).padding(.horizontal, MB.Space.page).mbScreen(title: "", showsBack: false)
@@ -44,23 +45,34 @@ struct ManagerPage: View {
                     scrolled.frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, MB.Space.xl)
                 }
                 .mbScreen(title: title, subtitle: summary?.companyName ?? "")
-                .mbBack(page == .main ? nil : { page = .main })
+                .mbBack(page == .main ? nil : { stepBack() })
             }
         }
         .modifier(CompanyColours(companyID: companyID))
         .environment(\.openHire, { (r: HireRequest) -> Void in
             talkRequest = r
+            talkFrom = page
             page = .hireTalk(r.personID)
         })
         .animation(MBMotion.fade, value: page)
+        .swipeBackEnabled(canStep: { page != .main }, step: { stepBack() })
     }
+
+    static func back(from page: Page, talkFrom: Page) -> Page {
+        if case .hireTalk = page, case .candidate = talkFrom { return talkFrom }
+        return .main
+    }
+
+    private func stepBack() { page = Self.back(from: page, talkFrom: talkFrom) }
 
     @ViewBuilder private var scrolled: some View {
         switch page {
         case .talk: deskPage { desk, co, cur in talk(desk, co, cur) }
-        case .did: deskPage { desk, _, cur in did(desk, cur) }
+        case .did: deskPage { desk, co, cur in did(desk, co.id, cur) }
         case .free: deskPage { desk, co, cur in free(desk, co, cur) }
         case .staffing: StaffingPlanView(companyID: companyID)
+        case .meeting: ManagerMeetingIdeas(companyID: companyID)
+        case .report: if let id = summary?.managerID { PersonReportBody(companyID: companyID, personID: id) }
         case .candidate(let id): candidatePage(id)
         default: mainPage
         }
@@ -72,6 +84,8 @@ struct ManagerPage: View {
         case .did: return "What \(summary?.firstName ?? "they") did"
         case .free: return "How free \(summary?.firstName ?? "they") is"
         case .staffing: return "Staffing plan"
+        case .meeting: return "Meeting with \(summary?.firstName ?? "them")"
+        case .report: return "Report on \(summary?.firstName ?? "them")"
         default: return "Manager"
         }
     }
@@ -128,7 +142,7 @@ struct ManagerPage: View {
 
     private func subpage<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Button { page = .main } label: { Text("\u{2039} Manager") }
+            Button { stepBack() } label: { Text("\u{2039} Manager") }
                 .buttonStyle(MBQuietButtonStyle())
                 .accessibilityLabel("Back to the manager")
             content().environment(\.mbHidesBack, true)
@@ -147,7 +161,7 @@ struct ManagerPage: View {
             }
         }
         VStack(spacing: MB.Space.xs) {
-            Text(Self.headline(onTrack: desk.onTrack, questions: desk.asks.count)).mbText(.cardTitle).multilineTextAlignment(.center)
+            Text(Self.headline(desk, questions: desk.asks.count)).mbText(.pageTitle).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("manager-headline")
             if !desk.managerLine.isEmpty {
@@ -158,6 +172,7 @@ struct ManagerPage: View {
         }
         .frame(maxWidth: .infinity)
         week(desk, cur)
+        if !desk.onTrack { helpBlock(s, desk) }
         MBRowStack(inset: 0) {
             if !desk.asks.isEmpty {
                 row("Answer \(s.firstName)", desk.asks.count.countText("question"), id: "manager-answer") { page = .talk }
@@ -165,6 +180,8 @@ struct ManagerPage: View {
             row("What \(s.firstName) did", desk.actions.isEmpty ? "Nothing yet" : desk.actions.count.countText("thing"), id: "manager-did") { page = .did }
             row("How free \(s.firstName) is", desk.authority.title, id: "manager-free") { page = .free }
             row("Pay and bonus", cur.compact(s.wage) + " a month", id: "manager-pay-talk") { page = .pay }
+            row("Meet \(s.firstName)", ManagerMeeting.detail(e, companyID), id: "manager-meet") { if ManagerMeeting.hold(store, companyID, s.firstName) { page = .meeting } }
+            row("Report on \(s.firstName)", "Results and how they are doing", id: "manager-report") { page = .report }
         }
         replaceControl(s, co, cur)
     }
@@ -186,10 +203,51 @@ struct ManagerPage: View {
         .accessibilityElement(children: .combine)
     }
 
-    static func headline(onTrack: Bool, questions: Int) -> String {
-        let week: String = onTrack ? "Good week." : "Behind target."
-        let ask: String = questions == 0 ? "Nothing to ask you." : questions == 1 ? "One question for you." : "\(questions) questions for you."
+    static func headline(_ desk: ManagerDesk, questions: Int) -> String {
+        let losing: Bool = desk.targets.contains { (t: ManagerDesk.Target) -> Bool in t.id == "profit" && t.now < 0 }
+        let week: String = !desk.onTrack ? "Behind target." : losing ? "On target, still losing money." : "Good week."
+        let quiet: String = desk.onTrack ? "Nothing to ask you." : desk.timeUntilWeek != nil ? "You gave them more time." : "You can help."
+        let ask: String = questions == 0 ? quiet : questions == 1 ? "One question for you." : "\(questions) questions for you."
         return week + " " + ask
+    }
+
+    private func helpBlock(_ s: ManagerSheetSummary, _ desk: ManagerDesk) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("What you can do").mbText(.overline, color: MB.inkFaint)
+            if let until = desk.timeUntilWeek {
+                Text("\(s.firstName) has until \(GameCalendar.dateString(week: until, dayOffset: 0)). That month end does not count against them.")
+                    .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("manager-time-given")
+            }
+            ForEach(desk.help) { (h: ManagerHelp) in
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    if h.id == desk.help.first?.id {
+                        Button(h.title) { give(h) }
+                            .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                            .accessibilityIdentifier("manager-help-" + h.id)
+                    } else {
+                        Button(h.title) { give(h) }
+                            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                            .accessibilityIdentifier("manager-help-" + h.id)
+                    }
+                    Text(h.detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Button("Change targets and budget") { MBHaptics.play(.tick); page = .free }
+                .buttonStyle(MBQuietButtonStyle())
+                .accessibilityIdentifier("manager-help-plan")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func give(_ h: ManagerHelp) {
+        let id: Int = companyID
+        MBHaptics.play(.tick)
+        withAnimation(MBMotion.enter) {
+            if store.act({ (e: inout GameEngine) -> Bool in e.giveManagerHelp(companyID: id, kind: h.kind) }) == true {
+                store.show(h.done, tone: "good")
+            }
+        }
     }
 
     private func row(_ title: String, _ detail: String, id: String, _ open: @escaping () -> Void) -> some View {
@@ -267,9 +325,9 @@ struct ManagerPage: View {
         }
     }
 
-    @ViewBuilder private func did(_ desk: ManagerDesk, _ cur: Currency) -> some View {
+    @ViewBuilder private func did(_ desk: ManagerDesk, _ cid: Int, _ cur: Currency) -> some View {
         HStack(alignment: .center) {
-            Text("This week vs your targets").mbText(.overline, color: MB.inkFaint)
+            Text("Last 7 days vs your targets").mbText(.overline, color: MB.inkFaint)
             Spacer(minLength: MB.Space.s)
             MBStatusPill(text: desk.onTrack ? "On track" : "Off track", state: desk.onTrack ? .ok : .tight)
                 .accessibilityIdentifier("manager-on-track")
@@ -280,7 +338,7 @@ struct ManagerPage: View {
             }
             progressRow(title: "Budget used", value: cur.amount(desk.spent), goal: "of " + cur.amount(desk.weeklyBudget), fraction: desk.weeklyBudget > 0 ? desk.spent / desk.weeklyBudget : (desk.spent > 0 ? 1 : 0), good: desk.budgetOnTrack)
         }
-        section("What they did") { actions(desk, cur) }
+        section("What they did") { actions(desk, cid, cur) }
     }
 
     private func free(_ desk: ManagerDesk, _ co: Company, _ cur: Currency) -> some View {
@@ -290,12 +348,17 @@ struct ManagerPage: View {
             section("Weekly budget") { budgetBlock(desk, cid, cur) }
             section("Direction") { directionBlock(desk, cid) }
             section("Targets") { targetsBlock(desk, cid, cur) }
+            section("Duties") { ManagerPremisesDuty(companyID: cid) }
         }
     }
 
     private func header(_ s: ManagerSheetSummary, _ desk: ManagerDesk, _ cur: Currency) -> some View {
         VStack(spacing: MB.Space.xs) {
-            SeatPortrait(personID: s.managerID, face: s.face, mood: desk.mood, size: .hero)
+            if let face = s.face, FaceKey(face) != nil {
+                PersonCutout(key: .face(face), name: s.managerName, leaving: s.notice != nil)
+            } else {
+                SeatPortrait(personID: s.managerID, face: s.face, mood: desk.mood, size: .hero)
+            }
             Text(s.managerName).mbText(.screenTitle).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             Text("\(s.role) at \(s.companyName)").mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -388,7 +451,7 @@ struct ManagerPage: View {
             if let t = profit {
                 MBRow(title: "Profit", subtitle: "a week") {
                     MBStepper(value: Binding<Double>(get: { t.target }, set: { (v: Double) in store.change { $0.setProfitTarget(companyID: cid, amount: v) } }),
-                              range: 0...max(t.target * 10, desk.budgetStep * 100), step: desk.budgetStep, label: "Profit target")
+                              range: min(0, t.target * 2)...max(t.target * 10, desk.budgetStep * 100), step: desk.budgetStep, label: "Profit target")
                 }
                 .accessibilityIdentifier("manager-target-profit")
             }
@@ -429,7 +492,7 @@ struct ManagerPage: View {
 
     private func fraction(_ t: ManagerDesk.Target) -> Double {
         guard t.known else { return 1 }
-        return t.target > 0 ? max(0, t.now) / t.target : 1
+        return t.target > 0 ? max(0, t.now) / t.target : t.onTrack ? 1 : 0
     }
 
     private func progressRow(title: String, value: String, goal: String, fraction: Double, good: Bool) -> some View {
@@ -453,7 +516,35 @@ struct ManagerPage: View {
         }
     }
 
-    @ViewBuilder private func actions(_ desk: ManagerDesk, _ cur: Currency) -> some View {
+    private func verdicts(_ a: ManagerAction, _ cid: Int) -> some View {
+        HStack(spacing: MB.Space.l) {
+            verdictButton("Good call", .goodCall, a, cid)
+            verdictButton("Ask me next time", .askNextTime, a, cid)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func verdictButton(_ title: String, _ verdict: ManagerVerdict, _ a: ManagerAction, _ cid: Int) -> some View {
+        let chosen: Bool = a.verdict == verdict
+        return Button {
+            MBHaptics.play(.select)
+            if store.act({ (e: inout GameEngine) -> Bool in e.judgeManagerAction(companyID: cid, actionID: a.id, verdict: verdict) }) == true {
+                store.saved("manager told")
+            }
+        } label: {
+            HStack(spacing: MB.Space.xs) {
+                if chosen { MBIconView(.check, size: MB.Icon.s, color: MB.brass) }
+                Text(title).mbText(.buttonS, color: chosen ? MB.brass : MB.inkSoft)
+            }
+            .frame(minHeight: MB.Space.touch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+        .accessibilityIdentifier("manager-action-\(a.id)-\(verdict == .goodCall ? "good" : "ask")")
+    }
+
+    @ViewBuilder private func actions(_ desk: ManagerDesk, _ cid: Int, _ cur: Currency) -> some View {
         if desk.actions.isEmpty {
             Text("Nothing yet. Everything they do on their own shows here with its reason.").mbText(.body, color: MB.inkSoft)
         } else {
@@ -492,6 +583,8 @@ struct ManagerPage: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("manager-action-\(a.id)")
+                    if a.teachable { verdicts(a, cid) }
+                    MBHairline()
                 }
             }
         }
@@ -539,6 +632,10 @@ struct ManagerPage: View {
         }
         .frame(maxWidth: .infinity)
         Text("Runs \(s.companyName) day to day: hires, prices and stock. You set direction and budget. Check in on them or they slip.").mbText(.caption)
+        if let warning = e.managerWarning(companyID: cid) {
+            Text(warning).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("manager-warning")
+        }
         Button(candidates.isEmpty ? "Search \u{00B7} \(fee)" : "Search again \u{00B7} \(fee)") {
             if let list = store.act({ $0.searchManagers(companyID: cid) }) ?? nil {
                 candidates = list.map { $0.id }

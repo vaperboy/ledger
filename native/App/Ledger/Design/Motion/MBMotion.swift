@@ -39,6 +39,11 @@ enum MBMotion {
         case gauge, reward, flashIn, flashOut, delta, draw, fade, reveal, dim
     }
 
+    nonisolated static let tabStiffness: Double = 400
+    nonisolated static let tabDamping: Double = 40
+    nonisolated static let tabStretchPerSpeed: Double = 0.087
+    nonisolated static let loopStart: Double = 0.05
+
     static let slide: Animation = .spring(response: 0.26, dampingFraction: 0.9)
     static let slideSeconds: Double = 0.5
 

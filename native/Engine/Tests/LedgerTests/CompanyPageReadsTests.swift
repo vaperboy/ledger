@@ -56,11 +56,11 @@ final class CompanyPageReadsTests: XCTestCase {
         XCTAssertEqual(e.state.company(id)?.status, .open)
     }
 
-    static func founded() throws -> (GameEngine, Int) {
+    static func founded(size: Double? = nil) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11, story: .loan, tutorial: false)
         e.update { s, _, _ in Ledger.move(&s, 5_000_000, why: "Test") }
         let city = e.state.player.cityID
-        guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: city, quickSetup: false) else { throw CocoaError(.fileReadUnknown) }
+        guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: city, size: size, quickSetup: false) else { throw CocoaError(.fileReadUnknown) }
         return (e, id)
     }
 }

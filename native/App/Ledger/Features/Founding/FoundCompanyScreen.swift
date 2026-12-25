@@ -5,6 +5,16 @@ import Businesses
 import Finance
 import Simulation
 
+enum FoundingBack: Equatable {
+    case leave, firstChoices
+    case step(FoundCompanyScreen.Step)
+
+    static func from(_ step: FoundCompanyScreen.Step, seeingAll: Bool, hasFirstChoices: Bool) -> FoundingBack {
+        if let earlier = FoundCompanyScreen.Step(rawValue: step.rawValue - 1) { return .step(earlier) }
+        return seeingAll && hasFirstChoices ? .firstChoices : .leave
+    }
+}
+
 struct FoundCompanyScreen: View {
     enum Step: Int { case trade, about, place, look, ready, sign }
 
@@ -52,6 +62,8 @@ struct FoundCompanyScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         .mbScreen(title: firstPage ? "Your first company" : "Found a company", subtitle: firstPage ? firstDay : "Step \(max(1, step.rawValue)) of 5", showsBack: step == .trade)
+        .mbBack(backMove == .firstChoices ? { back() } : nil)
+        .swipeBackEnabled(canStep: { backMove != .leave }, step: { back() })
         .mbPageLook(firstPage ? MBAppLook.city : nil)
         .mbSheet(isPresented: $showCities, title: "City", detent: .page) { cityList }
         .mbSheet(isPresented: $showDetails, title: "Price details", detent: .page) {
@@ -112,8 +124,17 @@ struct FoundCompanyScreen: View {
         withAnimation(MBMotion.enter) { step = next }
     }
 
+    private var backMove: FoundingBack {
+        FoundingBack.from(step, seeingAll: showAllTrades, hasFirstChoices: !firstChoices.isEmpty)
+    }
+
     private func back() {
-        withAnimation(MBMotion.enter) { step = Step(rawValue: step.rawValue - 1) ?? .trade }
+        guard !founding else { return }
+        switch backMove {
+        case .leave: break
+        case .firstChoices: withAnimation(MBMotion.enter) { showAllTrades = false }
+        case .step(let earlier): withAnimation(MBMotion.enter) { step = earlier }
+        }
     }
 
     private var filtering: Bool {
@@ -328,6 +349,8 @@ struct FoundCompanyScreen: View {
         return summary?.placeBlocks == true ? summary?.placeRefusal : nil
     }
 
+    var picksPlace: Bool { summary?.plan?.premisesKind == .place }
+
     var selectedChoice: TradeChoice? {
         summary?.trades.first { $0.id == draft.tradeID && $0.choosable }
     }
@@ -366,7 +389,7 @@ struct FoundCompanyScreen: View {
                 .coachAnchor(.foundContinue, enabled: selectedChoice != nil)
                 .accessibilityIdentifier("new-company-start")
         case .place:
-            nextButton("Take this place", .look, blocked: summary?.plan == nil || (summary?.placeBlocks == true))
+            nextButton(picksPlace ? "Take this place" : "Next", .look, blocked: summary?.plan == nil || blockedReason != nil)
         case .look:
             nextButton("Next, get ready to open", .ready, blocked: false)
         case .ready:
@@ -375,7 +398,7 @@ struct FoundCompanyScreen: View {
             Button(signature.isReal ? "Found" : "Sign above first") { found() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(blockedReason != nil || founding || !signature.isReal)
-                .coachAnchor(.foundPay, enabled: blockedReason == nil && !founding)
+                .coachAnchor(.foundPay, enabled: signature.isReal && !founding)
                 .accessibilityIdentifier("new-company-pay")
         }
     }
@@ -384,7 +407,7 @@ struct FoundCompanyScreen: View {
         Button(title) { go(next) }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
             .disabled(blocked)
-            .coachAnchor(.foundReview, enabled: !blocked)
+            .coachAnchor(next == .look ? (picksPlace ? CoachStop.foundPlace : CoachStop.foundWork) : next == .ready ? CoachStop.foundLook : CoachStop.foundReady)
             .accessibilityIdentifier("new-company-review")
     }
 

@@ -168,7 +168,7 @@ public enum Marketing {
         return clamp(0.12 + 0.88 * min(1, log2(n) / 4), 0.12, 1)
     }
 
-    public static func weekly(_ s: inout GameState, companyIndex i: Int, _ bd: Trade, data: GameData, tables: MarketingTables) {
+    public static func weekly(_ s: inout GameState, companyIndex i: Int, _ bd: Trade, data: GameData, tables: MarketingTables, withLuck: Bool = true) {
         var campaign = Agencies.begin(&s, companyIndex: i)
         var co = s.companies[i]
         let w = World(state: s, data: data)
@@ -198,7 +198,9 @@ public enum Marketing {
         for (k, m) in co.value(CompanyKey.marketing).object.sorted(by: { $0.key < $1.key }) {
             guard !paused || prepaid.contains(k), let c = tables.channels[k] else { continue }
             var eff = strength(co, bd, w, channel: c, budget: m["b"].double, since: m["since"].double, tables: tables)
-            if c.isHighVariance {
+            if !withLuck {
+                eff *= usualStrength(c)
+            } else if c.isHighVariance {
                 if c.isPrimeTime { eff *= s.random.chance(0.18) ? 1.7 : (s.random.chance(0.6) ? 0.55 : 0.9) }
                 else { eff *= s.random.chance(0.12) ? 3.0 : (s.random.chance(0.55) ? 0.35 : 0.9) }
             }
@@ -255,7 +257,7 @@ public enum Marketing {
             }
             spill(&s, from: co, gain: gain)
             s.companies[i] = co
-            viralRoll(&s, companyIndex: i, bd, w, primeTimeActive: primeTimeActive, tables: tables)
+            if withLuck { viralRoll(&s, companyIndex: i, bd, w, primeTimeActive: primeTimeActive, tables: tables) }
             return
         }
         co.awareness = clamp(co.awareness * decay(co) + gain, 0, ceiling)
@@ -268,7 +270,7 @@ public enum Marketing {
         }
         spill(&s, from: co, gain: gain)
         s.companies[i] = co
-        viralRoll(&s, companyIndex: i, bd, w, primeTimeActive: primeTimeActive, tables: tables)
+        if withLuck { viralRoll(&s, companyIndex: i, bd, w, primeTimeActive: primeTimeActive, tables: tables) }
         co = s.companies[i]
         if co.status == .open {
             let a = organicAwareness(co, bd, w)
@@ -288,18 +290,19 @@ public enum Marketing {
         public var atCapacity: Bool
     }
 
+    static func usualStrength(_ ch: MarketingChannel) -> Double { ch.isPrimeTime ? 0.872 : ch.isHighVariance ? 0.886 : 1 }
+
     public static func estimate(_ co: Company, channel: String, weeklyBudget: Double, state s: GameState, data: GameData, tables: MarketingTables) -> Estimate? {
         guard let c = tables.channels[channel], let bd = data.catalog[co.type] else { return nil }
         let w = World(state: s, data: data)
         let mkt = co.value(CompanyKey.marketing)
-        func expected(_ ch: MarketingChannel) -> Double { ch.isPrimeTime ? 0.872 : ch.isHighVariance ? 0.886 : 1 }
         var others = 0.0
         for (k, m) in mkt.object.sorted(by: { $0.key < $1.key }) where k != channel {
             guard let oc = tables.channels[k] else { continue }
-            others += strength(co, bd, w, channel: oc, budget: m["b"].double, since: m["since"].double, tables: tables) * expected(oc)
+            others += strength(co, bd, w, channel: oc, budget: m["b"].double, since: m["since"].double, tables: tables) * usualStrength(oc)
         }
         let since = mkt[channel]["since"].isNull ? Double(w.week) - 99 : mkt[channel]["since"].double
-        let mine = weeklyBudget > 0 ? strength(co, bd, w, channel: c, budget: weeklyBudget, since: since, tables: tables) * expected(c) : 0
+        let mine = weeklyBudget > 0 ? strength(co, bd, w, channel: c, budget: weeklyBudget, since: since, tables: tables) * usualStrength(c) : 0
         let d = decay(co)
         let organic = organicAwareness(co, bd, w) * w.balance.mastery.organicScale
         let ceiling = CityMarket.awarenessCeiling(co, bd, w)

@@ -13,8 +13,11 @@ final class AdminModel {
     private(set) var launch: LaunchConfig?
     private(set) var crashes: [CrashBuild] = []
     private(set) var usage: AdminUsageReport?
+    private(set) var health: AdminHealth?
+    private(set) var activity: AdminActivity?
     private(set) var reports: AdminReports?
     private(set) var closedReports: AdminReports?
+    private(set) var ceiling: AdminCeilingList?
     private(set) var loading = false
     private(set) var busy = false
     private(set) var noOlder = false
@@ -44,8 +47,14 @@ final class AdminModel {
         } catch {
             failure = text(error)
         }
-        usage = try? await server.adminUsageReport()
-        reports = try? await server.adminReports(open: true)
+        do {
+            usage = try await server.adminUsageReport()
+            health = try await server.adminHealth()
+            activity = try await server.adminActivity()
+            reports = try await server.adminReports(open: true)
+        } catch {
+            failure = text(error)
+        }
         do {
             computers = try await server.adminComputerPlayers()
             computersUnavailable = false
@@ -71,6 +80,11 @@ final class AdminModel {
     func loadClosedReports() async {
         guard let server else { return }
         do { closedReports = try await server.adminReports(open: false) } catch { failure = text(error) }
+    }
+
+    func loadCeiling() async {
+        guard let server else { return }
+        do { ceiling = try await server.adminGrowthCeiling() } catch { failure = text(error) }
     }
 
     @discardableResult

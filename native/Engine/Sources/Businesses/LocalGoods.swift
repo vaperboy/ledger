@@ -40,7 +40,7 @@ public enum LocalGoods {
 
     private static func localWeight(_ plan: GoodsUse.Plan) -> Double { plan.share * plan.weights.filter { canBeLocal($0.good) }.reduce(0) { $0 + $1.weight } }
 
-    private static var surcharge: Double { rules.markup / GoodsMarket.rules.importMarkupHigh - 1 }
+    private static var surcharge: Double { rules.markup - 1 }
 
     static func costFactor(_ co: Company, _ bd: Trade) -> Double {
         let share = share(co)

@@ -10,10 +10,11 @@ enum AppLookTab: String, CaseIterable, Hashable {
 struct WardrobeLookPart: View {
     @Binding var pending: PendingAction?
     @Binding var tryOn: TryOnRequest?
+    @Binding var tab: AppLookTab
+    @Binding var wanted: String?
 
     @Environment(GameStore.self) private var store
     @ObservedObject private var season = SeasonModel.shared
-    @State private var tab: AppLookTab = .background
     @State private var pickedID: String?
 
     private var summary: SkinEquipSummary {
@@ -51,6 +52,11 @@ struct WardrobeLookPart: View {
                 .id(tab)
         }
         .onChange(of: tab) { _, _ in pickedID = nil }
+        .onChange(of: wanted, initial: true) { _, id in
+            guard let id else { return }
+            pickedID = id
+            wanted = nil
+        }
     }
 
     private func previewBackground(_ picked: WardrobeItem?) -> String {
@@ -82,26 +88,23 @@ struct HomeLookPreview: View {
     var cardID: String
     @Environment(GameStore.self) private var store
 
-    private static let panelTop: CGFloat = 228
+    private static let panelTop: CGFloat = 156
+    private static let cardFull: CGFloat = 362
+    private static let cardShown: CGFloat = 216
 
     var body: some View {
         let e: GameEngine? = store.engine
-        let currency: Currency? = e?.homeCurrency
-        let worth: String = e.map { (g: GameEngine) -> String in g.homeCurrency.compact(g.netWorth.total) } ?? ""
-        let balance: String = e.map { (g: GameEngine) -> String in g.homeCurrency.amount(g.state.accountBalance) } ?? (currency?.amount(0) ?? "")
-        let digits: String = e.map { (g: GameEngine) -> String in HomeSummary.cardDigits(g) } ?? "0000"
+        let card = MBGlossCardSummary(label: "Net worth", amount: e?.netWorth.total ?? 0, currency: e?.homeCurrency ?? MBSample.currency,
+                                      change: nil, changeShare: nil, changeCaption: "", cash: e?.state.accountBalance ?? 0,
+                                      digits: e.map { (g: GameEngine) -> String in HomeSummary.cardDigits(g) } ?? "0000", spoken: "Net worth")
         return ZStack(alignment: .top) {
             LookBackdrop(backgroundID: backgroundID)
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text("Net worth").font(MBFont.fixed(size: 11, weight: 500))
-                Text(worth).font(MBFont.fixed(size: 22, weight: 300)).lineLimit(1).minimumScaleFactor(0.6)
-                BankCardFace(cardID: cardID, balance: balance, digits: digits, width: 212)
-                    .padding(.top, MB.Space.l)
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(LookTone.white.color)
-            .padding(.horizontal, MB.Space.l)
-            .padding(.top, MB.Space.stageFoot)
+            WorthCard(cardID: cardID, summary: card, width: Self.cardFull, openRecords: {}, openBank: {})
+                .fixedSize(horizontal: false, vertical: true)
+                .scaleEffect(Self.cardShown / Self.cardFull, anchor: .top)
+                .frame(width: Self.cardShown, alignment: .top)
+                .allowsHitTesting(false)
+                .padding(.top, MB.Space.stageFoot)
             LookMiniPanel(backgroundID: backgroundID, height: 372 - Self.panelTop)
                 .padding(.top, Self.panelTop)
         }

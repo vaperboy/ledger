@@ -89,10 +89,7 @@ struct CompanyClub: View {
         let c: FootballModel.Summary = s.club
         let tier: String = c.division == 1 ? "Top flight" : "Second tier"
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBArt(.file("club.stadium"), contentMode: .fit)
-                .frame(maxWidth: .infinity)
-                .frame(height: 200)
-                .accessibilityHidden(true)
+            CompanyPageArt(height: 240) { MBArt(.file("club.stadium"), contentMode: .fit) }
             Text("\(c.leagueName) \u{00B7} season \(c.season) \u{00B7} \(tier)").mbText(.overline, color: MB.inkSoft)
             Text(ClubSummary.headline(position: c.position, played: c.played, weeksAway: s.next?.weeksAway, opponentPosition: s.next?.opponentPosition ?? 0))
                 .mbText(.pageTitle, color: MB.ink)
@@ -255,11 +252,14 @@ private struct ClubPages: View {
             case .club:
                 MBSegmented(selection: $tab, items: CompanyClub.Tab.allCases, title: { (t: CompanyClub.Tab) -> String in t.rawValue }, style: .tabs, label: "Club",
                             identifier: { (t: CompanyClub.Tab) -> String in "club-tab-" + t.rawValue.lowercased() })
-                switch tab {
-                case .squad: squad(s, e, cur)
-                case .tickets: tickets(s, cur)
-                case .staff: people(s, e, cur)
+                VStack(alignment: .leading, spacing: MB.Space.l) {
+                    switch tab {
+                    case .squad: squad(s, e, cur)
+                    case .tickets: tickets(s, cur)
+                    case .staff: people(s, e, cur)
+                    }
                 }
+                .mbSectionSlide(tab, in: CompanyClub.Tab.allCases)
             case .sponsors: sponsors(s.club, cur)
             case .table: table(s.club)
             }

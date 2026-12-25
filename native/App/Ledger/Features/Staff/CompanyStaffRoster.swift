@@ -390,7 +390,7 @@ struct LayoffPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text("Cut the wage bill").mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                Text("Cut the wage bill").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Text("Think twice. The others notice.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }

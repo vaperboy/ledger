@@ -333,7 +333,8 @@ begin
     'suitEnds', extract(epoch from t.suit_ends), 'paid', t.paid,
     'free', case when free.id is null then null else jsonb_build_object('placeID', free.id, 'address', free.address, 'landM2', free.land_m2) end,
     'courtFee', private.road_fee(t.value, 'roadCourtPercent', 'roadCourtMin'), 'firmFee', private.road_fee(t.value, 'roadFirmPercent', 'roadFirmMin'),
-    'facts', f, 'more', coalesce(t.odds_more, plain.more), 'moved', coalesce(t.odds_moved, plain.moved), 'firmMore', firm.more, 'firmMoved', firm.moved,
+    'facts', f, 'points', jsonb_build_object('busy', private.city_num('roadOddsBusy')::int, 'jobs', private.city_num('roadOddsJobs')::int,
+      'landmark', private.city_num('roadOddsLandmark')::int), 'more', coalesce(t.odds_more, plain.more), 'moved', coalesce(t.odds_moved, plain.moved), 'firmMore', firm.more, 'firmMoved', firm.moved,
     'firms', case when t.status <> 'offered' then '[]'::jsonb else coalesce((select jsonb_agg(jsonb_build_object('ownerID', x.owner_id, 'companyKey', x.company_key, 'name', x.name, 'owner', private.display_name(x.owner_id)) order by x.name, x.owner_id)
         from (select c.owner_id, c.company_key, c.name from public.companies_public c
                where c.country = j.country_code and private.city_trade_id(c.trade) = 'law' and c.owner_id <> uid and c.updated_at > now() - interval '30 days'

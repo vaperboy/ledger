@@ -5,12 +5,30 @@ import Simulation
 
 struct CityAgentRow: View {
     var listingID: String
+    var identifier = "home-sale-agent"
     @Environment(GameStore.self) private var store
 
     var body: some View {
         Button("Use an estate agent") { store.push(.cityServices(.agents(listingID))) }
             .buttonStyle(MBSecondaryButtonStyle(size: .large))
-            .accessibilityIdentifier("home-sale-agent")
+            .accessibilityIdentifier(identifier)
+    }
+}
+
+struct HomeLetAgentRow: View {
+    var buildingID: Int
+    @Environment(OnlineSession.self) private var online: OnlineSession?
+    @State private var listingID: String?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if let listingID { CityAgentRow(listingID: listingID, identifier: "home-let-agent") }
+        }
+        .task(id: buildingID) {
+            guard let online, online.isSignedIn else { return }
+            let mine: [HomeRentRow] = (try? await online.service.myHomeRentals()) ?? []
+            listingID = mine.first { $0.buildingID == buildingID }?.id
+        }
     }
 }
 
@@ -25,10 +43,11 @@ struct CityAgentListPage: View {
         CityServiceScreen(title: "Estate agents", identifier: "service-agents-page") {
             if let list {
                 if let mandate = list.mandate {
-                    CityServiceNote(text: mandate.status == "accepted" ? "\(mandate.name ?? "An agency") is selling this home."
+                    CityServiceNote(text: mandate.status == "accepted" ? "\(mandate.name ?? "An agency") is \(list.letting == true ? "letting" : "selling") this home."
                                     : "Waiting for \(mandate.name ?? "the agency") to answer.")
                 }
-                CityServiceNote(text: "\(CityAgentText.percent(list.feeMille)) fee, paid only when the home is sold.")
+                CityServiceNote(text: list.letting == true ? "\(CityAgentText.months(list.letMonths ?? 1)) rent, paid only when the home is let."
+                                : "\(CityAgentText.percent(list.feeMille)) fee, paid only when the home is sold.")
                 if list.agents.isEmpty { CityServiceNote(text: "No player runs an estate agency here yet.") }
                 VStack(spacing: 0) {
                     ForEach(list.agents) { (a: CityAgentList.Agent) in
@@ -37,7 +56,7 @@ struct CityAgentListPage: View {
                                 CityServiceTradeArt(trade: "estate")
                                 VStack(alignment: .leading, spacing: 0) {
                                     Text(a.name).mbText(.name, color: MB.ink).lineLimit(2)
-                                    Text(a.deals > 0 ? "\(a.deals) sold in this area" : "None sold in this area yet").mbText(.caption, color: MB.inkSoft)
+                                    Text(a.deals > 0 ? "\(a.deals) homes done in this area" : "None done in this area yet").mbText(.caption, color: MB.inkSoft)
                                 }
                                 Spacer(minLength: MB.Space.s)
                                 MBIconView(.chevron, size: MB.Icon.s, color: MB.inkSoft)
@@ -47,6 +66,7 @@ struct CityAgentListPage: View {
                         }
                         .buttonStyle(MBPressStyle())
                         .accessibilityIdentifier("service-agent")
+                        AuthorSafetyButton(author: .player(a.ownerID, a.name))
                         MBHairline()
                     }
                 }
@@ -65,6 +85,8 @@ enum CityAgentText {
     static func percent(_ mille: Int) -> String {
         (Double(mille) / 1000).formatted(.percent.precision(.fractionLength(0...1)))
     }
+
+    static func months(_ count: Int) -> String { count == 1 ? "1 month" : "\(count) months" }
 }
 
 struct CityAgentProfilePage: View {
@@ -101,7 +123,8 @@ struct CityAgentProfilePage: View {
         }
         HStack(alignment: .top, spacing: MB.Space.m) {
             CityServiceFigure(value: CityAgentText.percent(agent.feeMille), label: "fee when a home is sold")
-            CityServiceFigure(value: "\(agent.done)", label: "homes sold, last 6 months")
+            CityServiceFigure(value: CityAgentText.months(agent.letMonths ?? 1), label: "rent, fee when let")
+            CityServiceFigure(value: "\(agent.done)", label: "homes done, last 6 months")
         }
         if !agent.homes.isEmpty {
             CityServiceHeading(title: "Homes on its list", trailing: "\(agent.listed) in all")
@@ -129,7 +152,7 @@ struct CityAgentProfilePage: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        Button("Ask them to sell my home") { ask(agent) }
+        Button(agent.letting == true ? "Ask them to let my home" : "Ask them to sell my home") { ask(agent) }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
             .disabled(CityServicesModel.shared.sending)
             .accessibilityIdentifier("service-agent-ask")
@@ -140,7 +163,13 @@ struct CityAgentProfilePage: View {
             MBArtCover(key: .file("home." + h.design + ".photo"))
                 .frame(height: 86)
                 .clipShape(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous))
-            Text("\(h.price.formatted(.number.precision(.fractionLength(0)))) \(h.currency)").mbText(.rowFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
+                .overlay(alignment: .topLeading) {
+                    Text(h.`let` == true ? "To let" : "For sale").mbText(.micro, color: MB.ink)
+                        .padding(.horizontal, MB.Space.s).padding(.vertical, MB.Space.xxs)
+                        .background(Capsule().fill(MB.cardTop))
+                        .padding(MB.Space.xs)
+                }
+            Text("\(h.price.formatted(.number.precision(.fractionLength(0)))) \(h.currency)\(h.`let` == true ? " a month" : "")").mbText(.rowFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
             Text(h.title).mbText(.micro, color: MB.inkSoft).lineLimit(2)
         }
         .accessibilityElement(children: .combine)

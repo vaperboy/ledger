@@ -81,7 +81,8 @@ final class StoreSession {
     var available: Int { state.wallet.available }
     var cash: Int { purse?()?.cash ?? 0 }
     var heldCash: Int { AuctionRules.held(by: GoldVault.meID, in: auctions?.auctions ?? []) }
-    var spendableCash: Int { max(0, cash - heldCash) }
+    var lockedCash: Int { isServerBacked ? 0 : heldCash }
+    var spendableCash: Int { max(0, cash - lockedCash) }
     var priceLevel: Double { purse?()?.priceLevel ?? 1 }
     func money(_ n: Int) -> String { purse?()?.format(n) ?? n.formatted() }
 
@@ -164,6 +165,7 @@ final class StoreSession {
     }
 
     private func applyPrices(_ info: ServerStoreInfo) {
+        SeasonStart.shared.replace(info.seasonStart)
         var groups: [String: [String: Int]] = info.prices ?? [:]
         if let ev = info.events { groups["events"] = ["rotation": ev.rotation, "nextDay": ev.nextDay] }
         guard groups != appliedPrices else { return }
@@ -556,6 +558,17 @@ final class StoreSession {
         await claimFriendGold { (online: SupabaseOnlineService) async throws -> Data in try await online.storeClaimRace(week: week) }
     }
 
+    func joinRaceStake() async -> Bool {
+        problem = nil
+        let key: String = OnlineActions.shared.makeKey()
+        return await claimFriendGold { (online: SupabaseOnlineService) async throws -> Data in try await online.storeJoinRaceStake(request: key) }.settled
+    }
+
+    func claimRaceStake(week: Int) async -> (gold: Int, settled: Bool) {
+        problem = nil
+        return await claimFriendGold { (online: SupabaseOnlineService) async throws -> Data in try await online.storeClaimRaceStake(week: week) }
+    }
+
     func claimChallengeGold(_ id: String) async -> (gold: Int, settled: Bool) {
         await claimFriendGold { (online: SupabaseOnlineService) async throws -> Data in try await online.storeClaimChallenge(id) }
     }
@@ -896,7 +909,7 @@ final class StoreSession {
     private func apply(_ snap: AuctionsSnapshot) {
         auctions = snap
         if remote == nil { state = snap.state } else if let server = snap.server { adopt(server) }
-        holdHandler?(heldCash)
+        holdHandler?(lockedCash)
         for s in snap.settled {
             grantCollections(s.completed)
             if s.cash != 0 { cashHandler?(s.cash, s.auctionID + "|" + s.status.rawValue, cashLabel(for: s)) }
@@ -950,6 +963,17 @@ final class StoreSession {
         let spec = WriteSpec(op: "place_bid", args: ["auction": .string(auctionID), "amount": .number(Double(amount)), "cash": .number(Double(p.cash))],
                              label: "Bid \(money(amount)) on \(title)", scope: "auction:" + auctionID, overlay: .figure(delta: Double(amount)))
         return await settle(await OnlineActions.shared.perform(spec), cash: p.cash)
+    }
+
+    @discardableResult
+    func setLimit(_ auctionID: String, limit: Int) async -> Bool {
+        problem = nil
+        guard let p = purse?() else { problem = "Open a game to bid."; return false }
+        do {
+            let key: String = OnlineActions.shared.makeKey()
+            apply(try await market.setLimit(auctionID: auctionID, limit: limit, cash: p.cash, key: key))
+            return true
+        } catch { problem = problemText(error); return false }
     }
 
     @discardableResult

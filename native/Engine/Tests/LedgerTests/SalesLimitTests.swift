@@ -48,13 +48,15 @@ final class SalesLimitTests: XCTestCase {
         setLastWeek(&e, id, units: 97, demand: 150, capacity: 100)
         var limit = try XCTUnwrap(e.operationsFigures(companyID: id)).limit
         XCTAssertEqual(limit.kind, .capacity)
-        XCTAssertEqual(limit.text, "Capacity is the limit: customers are turned away")
+        XCTAssertTrue(limit.text.hasPrefix("Full: people are turned away."), limit.text)
         var h = e.companyHealth(try XCTUnwrap(e.state.company(id)))
+        if let weak = h.bottleneck { XCTAssertTrue(limit.text.hasSuffix("Short of: \(weak.prefix(1).lowercased() + weak.dropFirst())."), limit.text) }
         XCTAssertEqual(h.limitedBy, h.bottleneck ?? "Capacity")
 
         setLastWeek(&e, id, units: 40, demand: 45, capacity: 100)
         limit = try XCTUnwrap(e.operationsFigures(companyID: id)).limit
         XCTAssertEqual(limit.kind, .demand)
+        XCTAssertEqual(limit.text, "Room for more customers.")
         h = e.companyHealth(try XCTUnwrap(e.state.company(id)))
         XCTAssertEqual(h.limitedBy, "Demand")
 

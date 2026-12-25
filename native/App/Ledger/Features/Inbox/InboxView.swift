@@ -16,7 +16,8 @@ private struct InboxKey: Hashable {
 
 struct InboxView: View {
     @Environment(GameStore.self) var store
-    @DayKept("inbox") private var tab: InboxFilter = .all
+    @Environment(\.mbTabActive) private var tabActive
+    @DayKept("inbox") private var tab: InboxFilter = InboxView.opening
     @State private var query = ""
     @State private var companyFilter: Int? = nil
     @State private var kind: InboxKind? = nil
@@ -34,6 +35,7 @@ struct InboxView: View {
     @AppStorage("inboxPinned") private var pinnedText = ""
 
     static let page = 40
+    static let opening: InboxFilter = .needsYou
 
     private var pinned: Set<Int> { Set(pinnedText.split(separator: ",").compactMap { Int($0) }) }
 
@@ -120,7 +122,7 @@ struct InboxView: View {
 
     var body: some View {
         inbox
-            .task(id: key) { await build() }
+            .task(id: tabActive ? key : nil) { if tabActive { await build() } }
             .onAppear { takeRequest() }
             .onChange(of: store.appRequest) { _, _ in takeRequest() }
             .onChange(of: query) { _, _ in limit = Self.page }
@@ -136,6 +138,11 @@ struct InboxView: View {
             .mbSheet(isPresented: $showOffers, title: "Private offers", detent: .page) { PrivateOffersList().environment(store).environment(online) }
             .task { await PrivateOffersModel.shared.refresh(online, store: store) }
             .peoplePage(title: PhoneApp.inbox.title) { header }
+    }
+
+    private func closeSheet() {
+        detailID = nil
+        groupKey = nil
     }
 
     private var sheetShown: Binding<Bool> {
@@ -159,9 +166,12 @@ struct InboxView: View {
     private var inbox: some View {
         ScrollViewReader { (proxy: ScrollViewProxy) in
             MBScroll {
-                offersRow
-                CityInboxSection()
-                if let s = summary { list(s) }
+                if let s = summary {
+                    list(s)
+                } else {
+                    offersRow
+                    CityInboxSection()
+                }
             }
             .onChange(of: scrollTarget) { _, id in
                 guard let id else { return }
@@ -191,7 +201,10 @@ struct InboxView: View {
                   onOpen: { (r: InboxRowSummary) in show(r) },
                   onAnswer: { (r: InboxRowSummary, a: InboxAnswer) in answer(r, a) },
                   onGroup: { (k: String) in groupKey = k },
-                  onMore: { limit += Self.page })
+                  onMore: { limit += Self.page }) {
+            offersRow
+            CityInboxSection()
+        }
     }
 
     private func toggleSearch() {
@@ -226,7 +239,7 @@ struct InboxView: View {
             InboxDocumentView(doc: d, close: { detailID = nil })
                 .onAppear { store.markRead(m.id) }
         } else if let id = detailID, let r = row(id) {
-            MessageDetail(row: r, onPin: { togglePin(r.id) })
+            MessageDetail(row: r, onPin: { togglePin(r.id) }, leave: closeSheet)
         } else {
             Color.clear.onAppear { detailID = nil }
         }

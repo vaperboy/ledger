@@ -15,10 +15,11 @@ struct MissionsPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
+            NextUpCard(summary: summary, folded: folded, settle: settle)
             level
             GoalsPassStrip(pass: summary.pass, open: openPass)
-            MissionSection(title: "Today \u{00B7} " + summary.today.text, rows: summary.daily, period: "today", flash: flash, folded: folded, settle: settle)
-            MissionSection(title: "This week \u{00B7} " + summary.thisWeek.text, rows: summary.weekly, period: "this week", flash: flash, folded: folded, settle: settle)
+            MissionSection(title: "Today \u{00B7} " + summary.today.text, rows: summary.daily, period: "today", resets: .day, flash: flash, folded: folded, settle: settle)
+            MissionSection(title: "Weekly goals \u{00B7} " + summary.thisWeek.text, rows: summary.weekly, period: "this week", resets: .week, flash: flash, folded: folded, settle: settle)
             WeekPlanner(days: summary.weekDays, current: store.engine?.state.day ?? 0)
             StreakCard(streak: summary.streak)
             steps
@@ -60,12 +61,11 @@ struct MissionsPage: View {
         if !summary.ladder.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.gutter) {
                 if !lines.isEmpty {
-                    MBCardSection("First steps \u{00B7} " + summary.firstSteps.text) {
-                        GoalCardList(ids: lines.map { (l: GoalLineSummary) -> String in l.id }) { (id: String) in
-                            if let l = lines.first(where: { (x: GoalLineSummary) -> Bool in x.id == id }) {
-                                LadderGoalRow(line: l, folded: folded[l.id], flash: flash == l.id, settle: settle)
-                            }
-                        }
+                    Text("Long-term \u{00B7} " + summary.firstSteps.text).mbText(.cardTitle).monospacedDigit().accessibilityAddTraits(.isHeader)
+                    ForEach(Array(lines.enumerated()), id: \.element.id) { (i: Int, l: GoalLineSummary) in
+                        LadderGoalRow(line: l, folded: folded[l.id], flash: flash == l.id, settle: settle)
+                            .mbStagger(i)
+                            .transition(.opacity.combined(with: .scale(scale: 0.9)))
                     }
                 }
                 if ready.count > 1 {

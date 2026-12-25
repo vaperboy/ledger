@@ -211,6 +211,19 @@ public struct CityPlan: Sendable {
         index(tuning.hoodNames[countryCode] ?? [])
     }
 
+    public static let crossingReach = 8000
+
+    public func bankCrossing() -> CityStreetPoint? {
+        let middle = (x: bounds.width / 2, y: bounds.depth / 2)
+        return crossings.min { (abs($0.x - middle.x) + abs($0.y - middle.y), $0.x, $0.y) < (abs($1.x - middle.x) + abs($1.y - middle.y), $1.x, $1.y) }
+    }
+
+    public func nearRiverCrossing(_ id: String) -> Bool {
+        guard banks[id] != nil, let spot = spots[id], let crossing = bankCrossing() else { return false }
+        let half = spot.side * Self.cell / 2
+        return abs(spot.x + half - crossing.x) + abs(spot.y + half - crossing.y) <= Self.crossingReach
+    }
+
     public func across(_ a: String, _ b: String) -> Bool { banks[a] != nil && banks[b] != nil && banks[a] != banks[b] }
 
     private mutating func finish(_ maker: CityMaker, wanted: Set<String>) {

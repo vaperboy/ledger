@@ -35,6 +35,7 @@ struct HomeMapCard: View {
         if let key = store.engine?.homeKey(cityPlaceID: cityPlaceID) {
             HomeEntry.peek(key, garage: { garageShown = true }, inside: { store.openHouse(key) })
                 .navigationDestination(isPresented: $garageShown) { HomeGarageScenePage(homeKey: key) }
+                .closesOnRetap(of: .build) { garageShown = false }
         }
     }
 }
@@ -157,17 +158,15 @@ enum HomeWords {
 struct HouseListPage: View {
     @Environment(GameStore.self) private var store
     @State private var opened: HomesRoute?
-    @State private var browsing = false
 
     var body: some View {
         list
             .mbScreen(title: "My home")
             .navigationDestination(item: $opened) { (route: HomesRoute) in HomesRouteView(route: route) { opened = nil } }
-            .navigationDestination(isPresented: $browsing) { HomesForSalePage() }
     }
 
     private func browse() {
-        if store.appOpen(.marketplace) { store.openMarketHomes() } else { browsing = true }
+        if store.appOpen(.marketplace) { store.openMarketHomes() } else { store.push(.homesForSale, hereWhenLocked: true) }
     }
 
     @ViewBuilder private var list: some View {
@@ -178,13 +177,15 @@ struct HouseListPage: View {
                 } else {
                     Text("Running costs \(s.weekly) a week").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
                     ForEach(s.homes) { (card: HomeCard) in
-                        HomeCardRow(card: card) { opened = .home(card.id) }
+                        HomeCardRow(card: card) { store.openListedHome(card.id) }
                     }
                     Button("Browse homes") { browse() }
                         .buttonStyle(MBQuietButtonStyle())
                         .accessibilityIdentifier("homes-browse-market")
                 }
-                Button("Build a home") { opened = .designs }
+                Button("Build a home") {
+                    store.openHomesPage(.designs)
+                }
                     .buttonStyle(MBSecondaryButtonStyle())
                     .accessibilityIdentifier("homes-build")
                 HomeFlipList(country: store.engine?.homeCountry.code ?? "", part: .mine) { (id: String) in opened = .flip(id) }
@@ -197,26 +198,48 @@ struct HouseListPage: View {
 
 struct HomesForSalePage: View {
     @Environment(GameStore.self) private var store
+    @Environment(\.mbTabActive) private var tabActive
     @State private var opened: HomesRoute?
     @State private var country = ""
     @State private var choosing = false
 
     var body: some View {
         let code: String = country.isEmpty ? (store.engine?.homeCountry.code ?? "") : country
+        let countries: [(code: String, name: String)] = store.engine?.marketCountryChoices ?? []
         MBScroll {
-            if choosing {
-                ForEach(store.engine?.marketCountryChoices ?? [], id: \.code) { (c: (code: String, name: String)) in
+            MarketHomesSection(country: code, chooseCountry: { choosing = true }, open: { (route: HomesRoute) in
+                if !store.openHomesPage(route) { opened = route }
+            })
+        }
+        .mbScreen(title: "Homes for sale")
+        .mbBack(choosing ? { choosing = false } : nil)
+        .swipeBackEnabled(canStep: { tabActive && choosing }, step: { choosing = false })
+        .mbSheet(isPresented: $choosing, title: "Country", detent: .page) {
+            VStack(spacing: 0) {
+                ForEach(countries, id: \.code) { (c: (code: String, name: String)) in
                     MBChoiceRow(title: c.name, selected: c.code == code) {
                         country = c.code
                         choosing = false
                     }
                 }
-            } else {
-                MarketHomesSection(country: code, chooseCountry: { choosing = true }, open: { (route: HomesRoute) in opened = route })
             }
         }
-        .mbScreen(title: "Homes for sale")
         .navigationDestination(item: $opened) { (route: HomesRoute) in HomesRouteView(route: route, country: code) { opened = nil } }
+    }
+}
+
+extension GameStore {
+    func openAllHomes() { push(.house(""), hereWhenLocked: true, above: true) }
+
+    func openListedHome(_ id: String) { push(.house(id), hereWhenLocked: true, above: true) }
+
+    @discardableResult func openHomesPage(_ page: HomesRoute) -> Bool {
+        switch page {
+        case .offer(let id): push(.homeOffer(id), hereWhenLocked: true)
+        case .designs: push(.homeDesigns, hereWhenLocked: true)
+        default: return false
+        }
+        return true
     }
 }
 
@@ -244,11 +267,10 @@ struct HomesRouteView: View {
 
     var body: some View {
         switch route {
-        case .offer(let id): HomeOfferPage(offerID: id) { (key: String) in open(key) }
+        case .offer(let id): HomeOfferDeal(offerID: id, done: done)
         case .home(let key): HouseScreen(homeKey: key)
         case .listing(let id): HomeListingPage(listingID: id, country: country.isEmpty ? (store.engine?.homeCountry.code ?? "") : country) { (key: String) in open(key) }
         case .designs: HomeDesignsPage { (classID: HomeClassID, plot: BuildingKind) in
-            done()
             store.buildHome(classID, plot: plot)
         }
         case .flip(let id): HomeFlipPage(flipID: id, country: country.isEmpty ? (store.engine?.homeCountry.code ?? "") : country)
@@ -259,7 +281,32 @@ struct HomesRouteView: View {
 
     private func open(_ key: String) {
         done()
-        store.openHouse(key)
+        let store: GameStore = store
+        Task { @MainActor in
+            await MBMotion.sleep(MBMotion.medium)
+            store.openHouse(key)
+        }
+    }
+}
+
+struct HomeOfferDeal: View {
+    let offerID: String
+    let done: () -> Void
+    @Environment(GameStore.self) private var store
+    @State private var deal: ContractPurchase?
+
+    var body: some View {
+        HomeOfferPage(offerID: offerID) { deal = .home(offer: offerID) }
+            .navigationDestination(item: $deal) { (purchase: ContractPurchase) in
+                ContractDealPush(purchase: purchase) { (made: NavRoute) in
+                    deal = nil
+                    done()
+                    Task { @MainActor in
+                        await MBMotion.sleep(MBMotion.medium)
+                        store.replaceFlow(with: made)
+                    }
+                }
+            }
     }
 }
 
@@ -275,6 +322,7 @@ struct MarketHomesSection: View {
     @State private var filter: MarketHomesFilter = .ready
     @State private var city = ""
     @State private var listings: [HomeListingRow] = []
+    @State private var failure: String?
 
     var body: some View {
         VStack(spacing: MB.Space.m) {
@@ -284,6 +332,7 @@ struct MarketHomesSection: View {
                         .accessibilityIdentifier("mk-homes-" + f.rawValue)
                 }
             }
+            if let failure { MBEmptyState.error(title: failure, retry: { Task { await loadListings() } }) }
             switch filter {
             case .ready: ready
             case .players: players
@@ -298,7 +347,17 @@ struct MarketHomesSection: View {
         .accessibilityIdentifier("homes-browse")
         .task(id: country) {
             await HomeUpkeep.run(store: store, online: online)
-            if online.isSignedIn { listings = await HomeSales.forSale(country: country, service: online.service) }
+            await loadListings()
+        }
+    }
+
+    private func loadListings() async {
+        guard online.isSignedIn else { return }
+        do {
+            listings = try await HomeSales.read(country: country, service: online.service)
+            failure = nil
+        } catch {
+            failure = OnlineWords.friendly(error)
         }
     }
 
@@ -349,18 +408,27 @@ struct MarketHomeListings: View {
     @Environment(OnlineSession.self) private var online
     @State private var rows: [HomeListingRow] = []
     @State private var places: [PlaceSaleRow] = []
+    @State private var failure: String?
 
     var body: some View {
         VStack(spacing: MB.Space.s) {
+            if let failure { MBEmptyState.error(title: failure, retry: { Task { await load() } }) }
             placeSection("Your places for sale", places.filter { $0.mine == true && $0.status != "sold" })
             placeSection("Places you want", places.filter { $0.mine != true && $0.status != "sold" })
             section("Your homes for sale", rows.filter { $0.mine && $0.status != "sold" })
             section("Homes you want", rows.filter { !$0.mine && $0.status != "sold" })
         }
-        .task {
-            guard online.isSignedIn else { return }
-            rows = (try? await online.service.myHomeListings()) ?? []
-            places = (try? await online.service.myPlaceSales()) ?? []
+        .task { await load() }
+    }
+
+    private func load() async {
+        guard online.isSignedIn else { return }
+        do {
+            rows = try await online.service.myHomeListings()
+            places = try await online.service.myPlaceSales()
+            failure = nil
+        } catch {
+            failure = OnlineWords.friendly(error)
         }
     }
 

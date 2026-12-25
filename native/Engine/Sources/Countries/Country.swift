@@ -55,6 +55,7 @@ public struct Country: Equatable, Sendable, Identifiable {
 
     public var code: String
     public var name: String
+    public var bankName: String
     public var flag: String
     public var region: String
     public var currencyCode: String
@@ -151,6 +152,7 @@ extension Country {
 
         code = p["code"].string
         name = p["name"].string
+        bankName = p["bank"].string
         flag = p["flag"].string
         region = p["region"].isNull ? "Europe" : p["region"].string
         currencyCode = p["currency"].string

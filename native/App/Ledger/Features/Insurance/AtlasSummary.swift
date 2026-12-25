@@ -8,6 +8,7 @@ struct AtlasCompany: Equatable, Identifiable, Sendable {
     let id: Int
     let name: String
     let policies: [InsurancePolicyRow]
+    let others: [OtherCoverRow]
     let alarmsFitted: Bool
     let alarmsCost: Double
 
@@ -70,7 +71,7 @@ struct AtlasSummary: ScreenSummary {
         let live: [Company] = e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }
         let companies: [AtlasCompany] = live.compactMap { (c: Company) -> AtlasCompany? in
             guard let o = e.coverageOverview(companyID: c.id) else { return nil }
-            return AtlasCompany(id: c.id, name: c.name, policies: o.policies, alarmsFitted: o.alarmsFitted, alarmsCost: o.alarmsCost)
+            return AtlasCompany(id: c.id, name: c.name, policies: o.policies, others: e.coversNotApplying(companyID: c.id), alarmsFitted: o.alarmsFitted, alarmsCost: o.alarmsCost)
         }
         let cur: Currency = e.homeCurrency
         return AtlasSummary(companies: companies, buildings: e.insuredBuildings, claims: e.insuranceClaims(),

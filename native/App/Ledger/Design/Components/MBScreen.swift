@@ -9,6 +9,8 @@ struct MBHeaderHelp: Equatable {
     var title: String
     var text: String
     var key: String
+
+    static let feedback = MBHeaderHelp(title: "More", text: "Something wrong or missing on this page? Tell us.", key: "header.feedback")
 }
 
 private struct MBHeaderHelpKey: EnvironmentKey {
@@ -61,14 +63,16 @@ extension EnvironmentValues {
 struct MBHeaderMenuButton: View {
     let help: MBHeaderHelp
     let onFeedback: (() -> Void)?
+    let feedbackOnly: Bool
     @State private var open = false
     @State private var wantsFeedback = false
     @State private var seen: Bool
     @State private var dim = false
 
-    init(help: MBHeaderHelp, onFeedback: (() -> Void)? = nil) {
+    init(help: MBHeaderHelp, onFeedback: (() -> Void)? = nil, feedbackOnly: Bool = false) {
         self.help = help
         self.onFeedback = onFeedback
+        self.feedbackOnly = feedbackOnly
         _seen = State(initialValue: FirstRunFlags.seen(help.key))
     }
 
@@ -80,7 +84,7 @@ struct MBHeaderMenuButton: View {
         }
         .accessibilityIdentifier("header-menu")
         .overlay {
-            if !seen && !CoachFocus.shared.guiding {
+            if !feedbackOnly && !seen && !CoachFocus.shared.guiding {
                 Circle()
                     .strokeBorder(MBInk(MB.brassHi), lineWidth: 1.5)
                     .opacity(dim ? 0.4 : 1)
@@ -100,17 +104,26 @@ struct MBHeaderMenuButton: View {
 
     private var footer: some View {
         VStack(spacing: MB.Space.s) {
-            Button("Got it") { open = false }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-            if onFeedback != nil {
-                Button("Send feedback") {
-                    wantsFeedback = true
-                    open = false
+            if feedbackOnly {
+                sendFeedback.buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                Button("Close") { open = false }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+            } else {
+                Button("Got it") { open = false }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                if onFeedback != nil {
+                    sendFeedback.buttonStyle(MBSecondaryButtonStyle(size: .regular))
                 }
-                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                .accessibilityIdentifier("header-feedback")
             }
         }
+    }
+
+    private var sendFeedback: some View {
+        Button("Send feedback") {
+            wantsFeedback = true
+            open = false
+        }
+        .accessibilityIdentifier("header-feedback")
     }
 
     private func leave() {
@@ -317,6 +330,14 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
     @Environment(\.mbArea) private var area
     @Environment(\.mbPalette) private var palette
     @Environment(\.mbAccent) private var inherited
+    @Environment(\.mbPaper) private var paper
+    @Environment(\.mbCompanyBackdrop) private var companyBackdrop
+    @Environment(\.mbPlaceGround) private var placeGround
+
+    private var dress: PlayerLook? {
+        guard !palette.isPhone, !paper, companyBackdrop == nil, placeGround == nil else { return nil }
+        return palette.player ?? PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID())
+    }
 
     private var tint: MBAccent { palette.isPhone ? inherited : (accent ?? area.accent) }
 
@@ -333,6 +354,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
         }
         .mbClearsTabBar { MBGround() }
         .environment(\.mbAccent, tint)
+        .mbPlayerStyle(dress)
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .swipeBackEnabled()

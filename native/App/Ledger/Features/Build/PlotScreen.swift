@@ -1,5 +1,6 @@
 import SwiftUI
 import GameCore
+import Businesses
 import Countries
 import Property
 import Simulation
@@ -51,6 +52,7 @@ struct PlotScreen: View {
     @Environment(GameStore.self) private var store
     @State private var selling = false
     @State private var dressing = false
+    @State private var showsWays = false
 
     private var ref: AssetRef { AssetRef(kind: .plot, id: plotID) }
 
@@ -68,28 +70,51 @@ struct PlotScreen: View {
         .mbSheet(isPresented: $selling, title: "Sell the plot", detent: .page) {
             TradeListingEditor(target: .property(ref), listed: {}).environment(store)
         }
-        .mbSheet(isPresented: $dressing, title: "Dress your plot", detent: .full) {
+        .mbSheet(isPresented: $dressing, title: "Dress your plot", detent: .page) {
             PlotLookPage(plot: ref).environment(store)
         }
     }
 
     @ViewBuilder private func content(_ plot: BuildPlotRead) -> some View {
         let letting: PlotLetRead? = store.engine?.plotLetting(ref)
-        PlotSurvey(tenant: letting?.use.tenant ?? .bare, ground: plot.ground, headline: BuildText.size(plot.sizeM2), caption: "Yours")
-            .padding(.horizontal, -MB.Space.page)
-            .overlay(alignment: .topLeading) { BuildFloatingBack() }
+        let spot: (key: CityKey, placeID: String)? = store.cityKey(of: plot.ref)
+        let pieces: [PremisesLookItem] = spot.map { (s: (key: CityKey, placeID: String)) -> [PremisesLookItem] in
+            store.engine?.plotDressing(placeID: s.placeID, area: store.engine?.cityPlace(of: ref)?.area ?? .suburbs) ?? []
+        } ?? []
+        if let spot, letting == nil {
+            PlotBanner(placeID: spot.placeID, squareMetres: plot.sizeM2, pieces: pieces, narrow: store.engine.map { PlotArt.narrow($0, plot: ref) } ?? false,
+                       logoCompany: store.engine?.state.companies.first { $0.status == .open })
+                .overlay(alignment: .topLeading) { BuildFloatingBack() }
+        } else {
+            PlotSurvey(tenant: letting?.use.tenant ?? .bare, ground: plot.ground, headline: BuildText.size(plot.sizeM2), caption: "Yours")
+                .padding(.horizontal, -MB.Space.page)
+                .overlay(alignment: .topLeading) { BuildFloatingBack() }
+        }
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text("Your plot in \(plot.district)").mbFace(22, 800, MB.ink, .title).accessibilityAddTraits(.isHeader)
-            BuildNote(text: "Worth \(store.buildMoney(plot.value)) today, the price you paid was \(store.buildMoney(plot.paid))")
+            Text("Your plot, \(store.engine?.cityPlace(of: ref)?.address ?? plot.district)").mbFace(22, 800, MB.ink, .title).accessibilityAddTraits(.isHeader)
+            BuildNote(text: "\(BuildText.size(plot.sizeM2)) of land. \(letting == nil ? "Looks only, it earns nothing." : "")")
             if let letting {
                 Text("Let as \(letting.use.buildTitle.lowercased()), +\(store.buildMoney(letting.monthlyRent)) a month").mbFace(13, 700, MB.gain)
             }
+        }
+        if plot.projectID == nil && spot != nil { BuildNote(text: CityPlaceWords.taxRules()) }
+        PlotFigures(figures: PlotWords.dressing(pieces))
+        HStack(spacing: MB.Space.s) {
+            Button("Sell or build") {
+                MBHaptics.play(.tick)
+                showsWays.toggle()
+            }
+            .buttonStyle(MBSecondaryButtonStyle(size: .large))
+            .accessibilityIdentifier("plot-ways")
+            Button("Dress plot") { dressing = true }
+                .buttonStyle(MBPrimaryButtonStyle())
+                .accessibilityIdentifier("plot-dress")
         }
         let target: AssetRef = ref
         let s: PlotPayments = store.summary("build.plotPayments.\(plotID)") { (e: GameEngine) -> PlotPayments in PlotPayments.make(e, plot: target) } ?? PlotPayments()
         payments(s)
         FrozenNotice(asset: plot.ref)
-        if let spot = store.cityKey(of: plot.ref) {
+        if let spot {
             FundingPlaceSection(countryCode: spot.key.countryCode, cityID: spot.key.cityID, placeID: spot.placeID, emptyPlot: plot.projectID == nil, mine: true)
         }
         if let projectID = plot.projectID {
@@ -98,7 +123,7 @@ struct PlotScreen: View {
                 .accessibilityIdentifier("plot-open-project")
         } else if let row = store.publishedListing(ref) {
             PublishedPlaceCard(row: row)
-        } else {
+        } else if showsWays {
             ways(plot, letting: letting, buildDetail: s.buildDetail)
         }
     }
@@ -144,6 +169,7 @@ struct PlotScreen: View {
             ?? best.map { (u: PlotUseRead) -> String in store.compact(u.fairRent) + "/mo" } ?? ""
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("What will you do with it?").mbFace(14, 700).accessibilityAddTraits(.isHeader)
+            BuildNote(text: "Worth \(store.buildMoney(plot.value)) today, the price you paid was \(store.buildMoney(plot.paid))")
             BuildWayRow(icon: .wrench, title: "Build on it", detail: letting != nil ? "End the letting first" : (buildDetail.isEmpty ? plot.intendedKind.title : buildDetail), value: "Design", main: true, identifier: "plot-build") {
                 store.push(.designBuilding(plotID))
             }
@@ -152,9 +178,6 @@ struct PlotScreen: View {
                 store.push(.rentPlot(plotID))
             }
             .disabled(frozen && letting == nil)
-            BuildWayRow(icon: .eye, title: "Dress the plot", detail: "Lawn, trees, fence and more", value: "Looks", identifier: "plot-dress") {
-                dressing = true
-            }
             BuildWayRow(icon: .tag, title: "Sell it", detail: "To players in Marketplace", value: store.compact(plot.value), identifier: "plot-sell") {
                 selling = true
             }

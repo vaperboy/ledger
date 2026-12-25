@@ -88,7 +88,7 @@ struct MarketListingPage: View {
 
     @ViewBuilder private func engine(_ id: Int) -> some View {
         let q: Int = quantity
-        let summary = store.summary("mk.page.\(id).\(q)") { MarketPageSummary.make($0, listingID: id, quantity: q) }
+        let summary = store.summary("mk.page.\(id)", stamp: "\(q)") { MarketPageSummary.make($0, listingID: id, quantity: q) }
         if let summary, let row = summary.row {
             engineContent(id, row, summary)
         } else {
@@ -118,7 +118,10 @@ struct MarketListingPage: View {
                 AveragePriceLine(read: average(row), money: { (v: Double) -> String in store.unitPrice(v) })
                 if row.kind == .equipmentOrVehicle { fact("Price each", .stats, value: store.unitPrice(row.unitPrice)) }
                 if s.shipping > 0 { fact("Shipping", .truck, value: store.unitPrice(s.shipping)) }
-                if !item.inStock { fact("Left", .hourglass, value: TradeWords.daysLeft(row.daysLeft)) }
+                if !item.inStock {
+                    let life = TradeWords.listingLife(days: row.daysLeft, realDays: item.realDaysLeft, onServer: item.onServer)
+                    fact("Left", life.mark.icon, value: life.text)
+                }
                 fact("Your balance after", .bank, value: store.unitPrice(cash - s.total), tint: cash >= s.total ? MB.ink : MB.caution)
             }
             .padding(.vertical, -MB.Space.xs)

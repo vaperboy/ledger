@@ -2,6 +2,7 @@ import SwiftUI
 import GameCore
 import LateGame
 import OnlineLogic
+import Simulation
 
 struct HelpfulBoard: View {
     @Environment(OnlineSession.self) private var online
@@ -20,7 +21,8 @@ struct HelpfulBoard: View {
                 }
                 rules
             } else {
-                MBSkeletonCard(kind: .hero)
+                RankRowsSkeleton()
+                    .padding(.horizontal, -MB.Space.stageSide)
             }
         }
         .task { await load() }
@@ -42,7 +44,10 @@ struct HelpfulBoard: View {
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                 Text("\(mine.place)").mbFace(72, 800, MB.ink, .figure)
-                Text("You helped \(mine.helped) new \(mine.helped == 1 ? "player" : "players")").mbText(.name)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text("You helped \(mine.helped) new \(mine.helped == 1 ? "player" : "players")").mbText(.name)
+                    if let moved = FriendRace.movedThisMonth(mine.moved) { Text(moved).mbText(.caption, color: MB.inkSoft) }
+                }
             }
             if let above {
                 let gap: Int = above.points - mine.points + 1
@@ -56,16 +61,25 @@ struct HelpfulBoard: View {
     private func row(_ r: HelpfulRow) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: MB.Space.s) {
-                Text("\(r.place)").mbText(.dashFigure).frame(minWidth: 36, alignment: .leading)
+                Text("\(r.place)").mbText(.dashFigure, color: r.mine ? MB.ground : MB.ink).frame(minWidth: 36, alignment: .leading)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(r.mine ? "You" : r.name).mbText(.name)
-                    Text("Helped \(r.helped) new \(r.helped == 1 ? "player" : "players")").mbText(.caption, color: MB.inkSoft)
+                    Text(r.mine ? "You" : r.name).mbText(.name, color: r.mine ? MB.ground : MB.ink)
+                    Text("Helped \(r.helped) new \(r.helped == 1 ? "player" : "players")").mbText(.caption, color: r.mine ? MB.ground : MB.inkSoft)
                 }
                 Spacer(minLength: MB.Space.s)
-                Text("\(r.points)").mbText(.dashFigure)
+                if let moved = r.moved, moved != 0 {
+                    HStack(spacing: MB.Space.xxs) {
+                        MBIconView(moved > 0 ? .chartUp : .chartDown, size: 14, color: r.mine ? MB.ground : MB.ink)
+                        Text("\(abs(moved))").mbText(.caption, color: r.mine ? MB.ground : MB.ink)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(FriendRace.movedThisMonth(moved) ?? "")
+                }
+                Text("\(r.points)").mbText(.dashFigure, color: r.mine ? MB.ground : MB.ink)
             }
             .padding(.vertical, MB.Space.s)
-            .background(r.mine ? MB.ink.opacity(0.08) : Color.clear)
+            .padding(.horizontal, MB.Space.s)
+            .background(r.mine ? AnyShapeStyle(MBInk(MB.ink)) : AnyShapeStyle(Color.clear))
             MBHairline()
         }
         .accessibilityElement(children: .combine)

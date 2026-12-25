@@ -16,6 +16,7 @@ struct NicheCell: View {
     var rarity: MBRarity? = nil
     var isNew: Bool = false
     var locked: Bool = false
+    var waiting: String? = nil
 
     @State private var measured: CGFloat = 100
     @State private var crossing: CGFloat = -1
@@ -44,7 +45,7 @@ struct NicheCell: View {
     }
 
     private var spoken: String {
-        if locked { return "Locked: \(name). Not won yet." }
+        if locked { return "Locked: \(name). " + (waiting ?? "Not won yet.") }
         var parts: [String] = [name]
         if let rarity { parts.append(String(describing: rarity)) }
         parts.append(plate)
@@ -95,7 +96,7 @@ struct NicheCell: View {
     }
 
     private var plateView: some View {
-        Text(locked ? "Not yet" : plate)
+        Text(locked ? (waiting ?? "Not yet") : plate)
             .mbText(.micro, color: MB.brass)
             .monospacedDigit()
             .lineLimit(1)

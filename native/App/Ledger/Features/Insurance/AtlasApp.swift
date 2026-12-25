@@ -12,6 +12,7 @@ struct AtlasApp: View {
     @State private var opened: AtlasCoverPick?
     @State private var showsClaims = false
     @State private var showsProtection = false
+    @State private var showsOthers = false
     @State private var showsCompanies = false
     @State private var choosing: Advisers.Kind?
     @State private var choosingCompany = 0
@@ -63,7 +64,7 @@ struct AtlasApp: View {
                 Text("Claims")
                     .mbText(.name, color: MB.brass)
                     .lineLimit(1)
-                    .fixedSize()
+                    .mbFixedUnlessLarge()
                     .frame(minHeight: MB.Space.touch)
                     .contentShape(Rectangle())
             }
@@ -191,6 +192,36 @@ struct AtlasApp: View {
                         AtlasRow(icon: .home, filled: true, title: b.name, detail: "Up to \(cur.amount(b.insuredAmount))",
                                  trailing: cur.amount(b.weeklyPremium), trailingNote: nil)
                     }
+                    if let company, !company.others.isEmpty { moreCovers(company) }
+                }
+            }
+        }
+    }
+
+    private func moreCovers(_ company: AtlasCompany) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            MBHairline()
+            Button {
+                MBHaptics.play(.tick)
+                withAnimation(reduceMotion ? nil : MBMotion.enter) { showsOthers.toggle() }
+            } label: {
+                HStack(spacing: MB.Space.s) {
+                    Text("More covers").mbText(.cardTitle, color: MB.brass)
+                    Spacer(minLength: MB.Space.s)
+                    MBIconView(.chevron, size: MB.Icon.s, color: palette.look.accent)
+                        .rotationEffect(.degrees(showsOthers ? 90 : 0))
+                }
+                .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
+                .padding(.vertical, MB.Space.s)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityIdentifier("atlas-more-covers")
+            if showsOthers {
+                ForEach(company.others) { (o: OtherCoverRow) in
+                    AtlasRow(icon: AtlasRow.icon(o.id), filled: false, title: o.name, detail: o.blurb + " " + o.reason,
+                             trailing: "", trailingNote: nil)
+                        .accessibilityIdentifier("atlas-other-" + o.id)
                 }
             }
         }

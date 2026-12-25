@@ -5,7 +5,31 @@ import Countries
 import Finance
 import Businesses
 
+public struct DiscountRead: Equatable, Sendable {
+    public var options: [Int]
+    public var percent: Int
+    public var weeksLeft: Int
+    public var raisedWeeksAgo: Int
+}
+
 public extension GameEngine {
+    func discountRead(companyID: Int) -> DiscountRead? {
+        guard let co = state.company(companyID), co.status == .open else { return nil }
+        let options = PriceMoves.discountOptions(co.type)
+        guard !options.isEmpty else { return nil }
+        let percent = Int((Pricing.discount(co, state.week) * 100).rounded())
+        let end = co.value(CompanyKey.campaign)["end"].int
+        return DiscountRead(options: options, percent: percent, weeksLeft: percent > 0 ? max(0, end - state.week) : 0,
+                            raisedWeeksAgo: PriceMoves.raisedWeeksAgo(co, week: state.week, balance: data.balance))
+    }
+
+    @discardableResult
+    mutating func startDiscount(companyID: Int, percent: Int, weeks: Int) -> SettingResult {
+        var why: String?
+        update { s, d, _ in why = PriceMoves.startCampaign(&s, companyID: companyID, percent: percent, weeks: weeks, data: d) }
+        return why.map { .refused($0) } ?? .applied
+    }
+
     enum RenameResult: Equatable, Sendable { case ok, tooShort, nameTaken, notEnoughCash, cooldown, unknown }
     static let renameCooldownWeeks = 26
     enum CloseResult: Equatable, Sendable { case ok, unknown, notOpen, restricted(String) }
@@ -129,6 +153,7 @@ public extension GameEngine {
             EquipmentMarket.endAllLeases(&s, companyIndex: i)
             if keepingMachines { s.keepMachines(of: co.id) }
             s.releaseEquipmentAndVehicles(of: co.id)
+            s.removeMarketStock(ofBusiness: co.id)
             s.endLeasedBuildings(of: co.id)
             s.companies[i].status = .sold
             s.stats.companiesSold += 1
@@ -144,6 +169,7 @@ public extension GameEngine {
         var r = Hiring.HireResult.refused
         if let co = state.company(companyID), Workplaces.hireBlock(state, co, role: state.people[personID]?.role, data: data) != nil { return .refused }
         update { s, data, _ in r = Hiring.hire(personID, into: companyID, monthlyWage: monthlyWage, state: &s, data: data, terms: terms) }
+        if r == .ok { notePayoff(.hire, companyID: companyID, wage: monthlyWage) }
         return r
     }
     func busyMonths(companyID: Int) -> [Int] { state.company(companyID).map { StaffTalks.busyMonths($0, data: data) } ?? [] }

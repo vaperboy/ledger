@@ -1,4 +1,4 @@
-import { ADMOB_KEYS_URL, type AdMobKey, AdMobSSVError, verifyAdMobReward } from "../_shared/admob_ssv.ts";
+import { ADMOB_KEYS_URL, type AdMobKey, AdMobSSVError, ownAdUnit, verifyAdMobReward } from "../_shared/admob_ssv.ts";
 
 const env = (k: string): string => Deno.env.get(k) ?? "";
 
@@ -28,6 +28,7 @@ Deno.serve(async (req: Request) => {
       return new Response("Rejected", { status: 400 });
     }
   }
+  if (!ownAdUnit(reward.adUnit, env("ADMOB_AD_UNITS") || "9022681069")) return new Response("Ignored", { status: 200 });
   const rpc = await fetch(`${env("SUPABASE_URL")}/rest/v1/rpc/record_ad_view`, {
     method: "POST",
     headers: {

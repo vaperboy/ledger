@@ -33,6 +33,10 @@ extension SupabaseOnlineService {
                          funnel: try decode(AdminFunnel.self, try await rpcData("admin_analytics_funnel", ["p_days": 30], read: true)))
     }
 
+    func adminHealth() async throws -> AdminHealth { try decode(AdminHealth.self, try await rpcData("admin_health", ["p_days": 30], read: true)) }
+
+    func adminActivity() async throws -> AdminActivity { try decode(AdminActivity.self, try await rpcData("admin_activity", ["p_days": 30], read: true)) }
+
     func adminConsole() async throws -> AdminConsole { try decode(AdminConsole.self, try await rpcData("admin_console")) }
 
     func adminSetLimit(kind: String, id: String, cap: Int?, period: String?) async throws -> Data {
@@ -63,6 +67,8 @@ extension SupabaseOnlineService {
     }
 
     func adminReports(open: Bool) async throws -> AdminReports { try decode(AdminReports.self, try await rpcData("admin_reports", ["p_open": open])) }
+
+    func adminGrowthCeiling() async throws -> AdminCeilingList { try decode(AdminCeilingList.self, try await rpcData("admin_growth_ceiling", read: true)) }
 
     func adminReportAct(_ report: String, action: String, kind: String?, ref: String?) async throws {
         let k: Any = kind.map { (t: String) -> Any in t } ?? NSNull()

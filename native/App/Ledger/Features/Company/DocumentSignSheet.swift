@@ -77,8 +77,14 @@ enum LicenceWords {
     static func canApply(_ status: String) -> Bool { ["", "rejected", "lapsed"].contains(status) }
 
     static func renewal(_ f: DocumentForm) -> (label: String, value: String) {
-        guard let week = f.renewsWeek else { return ("Valid", "No expiry") }
-        return (f.renewalDue ? "Renewal due" : "Renews", GameCalendar.dateString(week: week))
+        guard let week = f.validUntilWeek else { return ("Valid", "No expiry") }
+        return ("Valid until", GameCalendar.dateString(week: week))
+    }
+
+    static func coming(_ f: DocumentForm, fee: String) -> String? {
+        guard let weeks = f.weeksValid else { return nil }
+        if f.renewalDue { return "Unpaid: \(fee), lapses in \(Figures.counted(weeks, "week", "weeks"))" }
+        return f.renewalSoon ? "Renews in \(Figures.counted(weeks, "week", "weeks")), \(fee)" : nil
     }
 }
 
@@ -145,6 +151,9 @@ struct CompanyLicences: View {
             MBHairline()
             fact(renewal.label, renewal.value)
             if l.form.renewalFee > 0 { fact("Renewal each year", store.compact(l.form.renewalFee, in: company)) }
+            if let note = LicenceWords.coming(l.form, fee: store.compact(l.form.renewalFee, in: company)) {
+                Text(note).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -178,14 +187,16 @@ struct CompanyLicences: View {
                 let renewal = LicenceWords.renewal(l.form)
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     Text(renewal.value).mbText(.rowFigure)
-                    if l.form.renewsWeek != nil {
-                        Text(l.form.renewalDue ? "renewal due" : "renews, " + store.compact(l.form.renewalFee, in: company)).mbText(.caption, color: MB.inkSoft)
+                    if let note = LicenceWords.coming(l.form, fee: store.compact(l.form.renewalFee, in: company)) {
+                        Text(note).mbText(.caption, color: MB.caution)
+                    } else if l.form.validUntilWeek != nil {
+                        Text("renews then, " + store.compact(l.form.renewalFee, in: company)).mbText(.caption, color: MB.inkSoft)
                     }
                 }
             } else if LicenceWords.canApply(l.form.status) {
                 Button(price) { signing = l.id }
                     .buttonStyle(MBPrimaryButtonStyle(size: .small))
-                    .fixedSize()
+                    .mbFixedUnlessLarge()
                     .accessibilityLabel("\(l.form.status == "" ? "Apply" : "Apply again") for \(l.form.name), \(price)")
                     .accessibilityIdentifier("licence-apply-\(l.id)")
             } else {

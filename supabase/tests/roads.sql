@@ -10,6 +10,7 @@ begin
   insert into auth.users (id, aud, role) values (u, 'authenticated', 'authenticated');
   insert into public.profiles (id, display_name, adult_confirmed, country_code, created_at, last_seen_at) values (u, nm, true, 'NO', now() - age, now());
   perform pg_temp.fund(u, 1000000000000);
+  insert into public.device_tokens (token, user_id, environment, categories) values (replace(u::text, '-', '') || replace(u::text, '-', ''), u, 'production', array['auction', 'bid', 'property']);
   return u;
 end $$;
 
@@ -78,7 +79,8 @@ begin
   perform pg_temp.fails('select public.road_night_set(''benshop'', true)', 'not_found');
   perform public.road_night_set('annshop', false);
 
-  if (public.road_vehicle_tax('NO', 'oslo', 900000000) ->> 'counted')::bigint <> 50000 then raise exception 'vehicle tax not clamped'; end if;
+  insert into public.player_holdings (owner_id, kind, item_id, value) values (ann, 'vehicle', 1, 1000), (ann, 'vehicle', 2, 1000), (ann, 'vehicle', 3, 1000);
+  if (public.road_vehicle_tax('NO', 'oslo', 900000000) ->> 'counted')::bigint <> 914 then raise exception 'vehicle tax not bounded by the fleet'; end if;
   if (public.road_vehicle_tax('NO', 'oslo', 900) ->> 'counted')::bigint <> 0 then raise exception 'vehicle tax twice'; end if;
   update private.road_paid set paid_until = now() - interval '1 minute' where what = 'toll';
   bal := private.money_balance(ann);
@@ -105,7 +107,9 @@ begin
   update public.city_holds set ask_price = 900000000000, paid = 900000000000 where place_id = place;
   select base_price into value from public.city_places where id = place;
   r := public.road_start(k, 'NO', 'oslo', st, 'widen');
+  if not exists (select 1 from public.push_outbox where title like 'The city needs %' and page = 'map') then raise exception 'road offer not told'; end if;
   r2 := public.road_start(k, 'NO', 'oslo', st, 'widen');
+  if not exists (select 1 from public.settlements where kind = 'city_road' and label like '%You have 4 real days:%') then raise exception 'notice must say real days'; end if;
   if not (r2 ->> 'duplicate')::boolean then raise exception 'started twice'; end if;
   perform pg_temp.fails(format('select public.road_start(gen_random_uuid(), ''NO'', ''oslo'', %L, ''new'')', st), 'road_busy');
   pid := (r ->> 'project')::uuid;

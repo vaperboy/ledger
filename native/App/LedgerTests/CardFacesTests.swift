@@ -1,5 +1,6 @@
 import XCTest
 import Businesses
+import Simulation
 @testable import Ledger
 
 @MainActor
@@ -9,6 +10,12 @@ final class CardFacesTests: XCTestCase {
 
     private func reads(_ ink: UInt32, _ back: UInt32, _ what: String) {
         XCTAssertGreaterThanOrEqual(LookContrast.ratio(ink, back), LookContrast.reading, what)
+    }
+
+    func testEveryCardThumbnailHasAPicture() {
+        for def in CardCatalog.everything {
+            XCTAssertNotNil(CardThumb.art(def), def.id)
+        }
     }
 
     func testEveryCompanyColourReadsOnItsOwnPage() {
@@ -60,6 +67,13 @@ final class CardFacesTests: XCTestCase {
         for (id, trade) in try TradeCatalog.bundled().trades {
             guard let kind = trade.premisesKind, !homeRun.contains(kind), !shownElsewhere.contains(id) else { continue }
             XCTAssertEqual(CompanyBackdrop.place(tradeID: id), kind, id)
+        }
+    }
+
+    func testNewTradesNeverBorrowAnotherTradesPicture() {
+        for trade in ["theatre", "cinema", "pharmacy", "vet", "butcher", "printer", "wholesale", "solar"] {
+            XCTAssertEqual(CompanyBackdrop.fallbackStem(tradeID: trade), "trade." + trade)
+            XCTAssertEqual(TradeArt.hero(tradeID: trade, premisesKind: "shop", squareMetres: 100, companyID: 1), .file("trade." + trade))
         }
     }
 

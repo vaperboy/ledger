@@ -147,9 +147,7 @@ enum PartnerShareText {
         let left: Int = Int(end.timeIntervalSince(now))
         if left <= 0 { return "Voting has closed" }
         let hours: Int = left / 3600, minutes: Int = (left % 3600) / 60
-        if hours >= 48 { return "Closes in \(hours / 24) days" }
-        if hours >= 1 { return "Closes in \(hours) h \(minutes) min" }
-        return "Closes in \(max(1, minutes)) min"
+        return "Closes in " + RealTimeWords.wait(Double(max(60, hours * 3600 + minutes * 60)))
     }
 
     static func policy(_ p: String?) -> String {
@@ -209,6 +207,7 @@ struct PartnerSharesSection: View {
                 .navigationDestination(item: $page) { (s: PartnerSheet) in
                     PartnerDetailPage(sheet: s).environment(store).environment(online)
                 }
+                .onChange(of: store.topTap(.group)) { _, _ in page = nil }
         } else {
             section
         }
@@ -237,6 +236,7 @@ struct PartnerSharesSection: View {
                                           if let pill = r.pill { MBStatusPill(text: pill, state: r.pillState) }
                                       }
                                   })
+                                .subtitleClock(r.real ? .real : nil)
                         }
                         .buttonStyle(MBPressStyle())
                         .accessibilityIdentifier(r.identifier)
@@ -260,6 +260,7 @@ struct PartnerSharesSection: View {
         var pillState: MBStatusPill.State = .ok
         var identifier: String
         var action: () -> Void
+        var real: Bool = false
     }
 
     private var rows: [Row] {
@@ -270,7 +271,7 @@ struct PartnerSharesSection: View {
                 out.append(Row(id: "o" + o.id, icon: .inbox, title: "\(PartnerShareText.percent(o.pct)) of \(o.companyName)",
                                subtitle: "\(o.chairName ?? "A player") invites you \u{00B7} answer by \(JVClock.text(o.expiresAt))",
                                value: PartnerShareText.money(o.price, o.currency), pill: "Offer", pillState: .live,
-                               identifier: "partner-offer", action: { show(.offer(o.id)) }))
+                               identifier: "partner-offer", action: { show(.offer(o.id)) }, real: true))
             }
             for v in model.held {
                 let pct: Double = v.partner(me)?.percent ?? 0
@@ -286,15 +287,15 @@ struct PartnerSharesSection: View {
             let title: String = selling ? "\(b.buyerName ?? "The owner") offers to buy your shares in \(b.companyName)" : "\(b.sellerName ?? "A partner") asks you to buy their shares in \(b.companyName)"
             out.append(Row(id: "b" + b.id, icon: .arrowUpRight, title: title, subtitle: "Answer by \(JVClock.text(b.expiresAt))",
                            value: PartnerShareText.money(b.price, b.currency), pill: "Answer", pillState: .tight,
-                           identifier: "partner-buyback", action: { show(.buyback(b.id)) }))
+                           identifier: "partner-buyback", action: { show(.buyback(b.id)) }, real: true))
         }
         for m in model.meetings {
             let name: String = model.venture(m.ventureID)?.name ?? "the company"
             let open: Bool = m.items.contains { (i: VentureMeetingItem) -> Bool in i.myVote == nil }
-            out.append(Row(id: "m" + m.id, icon: .calendar, title: m.planned ? "Board meeting of \(name)" : "Emergency vote at \(name)",
+            out.append(Row(id: "m" + m.id, icon: .team, title: m.planned ? "Board meeting of \(name)" : "Emergency vote at \(name)",
                            subtitle: "\(m.items.count == 1 ? "1 item" : "\(m.items.count) items") \u{00B7} \(PartnerShareText.countdown(to: m.deadline))",
                            pill: open ? "Vote" : "Voted", pillState: open ? .tight : .closed,
-                           identifier: "partner-meeting", action: { show(.meeting(m.id)) }))
+                           identifier: "partner-meeting", action: { show(.meeting(m.id)) }, real: true))
         }
         return out
     }
@@ -360,6 +361,7 @@ struct PartnerOfferSheet: View {
                     let price: String = PartnerShareText.money(o.price, o.currency)
                     let lockEnd: Date = Date().addingTimeInterval(Double(o.lockWeeks ?? JVRules.lockUpWeeks) * 86400)
                     Text("\(o.chairName ?? "A player") invites you into \(o.companyName)").mbText(.cardTitle)
+                    AuthorSafetyButton(author: ContentAuthor(kind: .venture, ref: o.ventureID, name: o.chairName ?? "this player"))
                     PartnerTerms(terms: [
                         PartnerTerm(label: "Your share", value: PartnerShareText.percent(o.pct)),
                         PartnerTerm(label: "Price", value: price),
@@ -368,11 +370,12 @@ struct PartnerOfferSheet: View {
                     MBRowStack {
                         MBRow(title: "You pay \(price) from your cash when you accept. The money goes into the company.")
                         MBRow(title: o.price < o.fair ? "The price is below what this share is worth today." : o.price > o.fair ? "The price is above what this share is worth today." : "The price is what this share is worth today.")
-                        MBRow(title: "You cannot sell or leave before \(JVClock.text(lockEnd)). After that you can ask the owner to buy your shares.")
+                        RealTimeLabel("You cannot sell or leave for \(RealTimeWords.days(o.lockWeeks ?? JVRules.lockUpWeeks)), until \(JVClock.text(lockEnd)). After that you can ask the owner to buy your shares.", role: .body)
+                            .padding(.vertical, MB.Space.m)
                         MBRow(title: "You vote at its board meetings. A proposal passes with yes votes from more than half of all shares.")
                         MBRow(title: "Dividends are paid to all owners by their shares.")
                     }
-                    Text("The offer is open until \(JVClock.text(o.expiresAt)).").mbText(.caption, color: MB.inkSoft)
+                    RealTimeLabel("The offer is open until \(JVClock.text(o.expiresAt)).")
                     Color.clear.frame(height: 0)
                         .mbSheetFooter {
                             VStack(spacing: MB.Space.s) {
@@ -446,7 +449,7 @@ struct PartnerBuybackSheet: View {
                 } else {
                     Text("If you accept, you pay \(price) from your cash and their \(share) of \(b.companyName) becomes yours. If you decline, they stay a partner.").mbText(.body, color: MB.inkSoft)
                 }
-                Text("Open until \(JVClock.text(b.expiresAt)).").mbText(.caption, color: MB.inkSoft)
+                RealTimeLabel("Open until \(JVClock.text(b.expiresAt)).")
                 Color.clear.frame(height: 0)
                     .mbSheetFooter {
                         VStack(spacing: MB.Space.s) {
@@ -505,8 +508,7 @@ struct PartnerMeetingSheet: View {
                 Text(m.planned ? "Weekly board meeting of \(v?.name ?? "the company")" : "\(m.calledBy ?? "A co-owner") called an emergency vote at \(v?.name ?? "the company")")
                     .mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
                 TimelineView(.periodic(from: Date(), by: 30)) { context in
-                    Text("\(PartnerShareText.countdown(to: m.deadline, from: context.date)) \u{00B7} \(JVClock.text(m.deadline))")
-                        .mbText(.caption, color: MB.caution)
+                    RealTimeLabel("\(PartnerShareText.countdown(to: m.deadline, from: context.date)) \u{00B7} \(JVClock.text(m.deadline))", color: MB.caution)
                         .monospacedDigit()
                 }
                 Text("You vote with \(PartnerShareText.percent(pct)) of the shares. An item passes only with yes votes from more than half of all shares; a vote you do not cast counts as an abstention.")
@@ -573,6 +575,7 @@ struct PartnerHoldingSheet: View {
                 let fair: Double = v.totalShares > 0 ? (v.value * Double(me.shares) / Double(v.totalShares) * 100).rounded() / 100 : 0
                 Text(v.name).mbText(.cardTitle)
                 Text("Run by \(v.chairName ?? "a player"). \(PartnerShareText.policy(v.dividendPolicy)).").mbText(.caption, color: MB.inkSoft)
+                if v.chairID != online.accountID { AuthorSafetyButton(author: ContentAuthor(kind: .venture, ref: v.id, name: v.chairName ?? "this player")) }
                 PartnerTerms(terms: [
                     PartnerTerm(label: "Your share", value: PartnerShareText.percent(pct)),
                     PartnerTerm(label: "Worth now", value: PartnerShareText.money(fair, v.currency)),
@@ -587,7 +590,7 @@ struct PartnerHoldingSheet: View {
                               trailing: { Text(PartnerShareText.percent(p.percent ?? 0)).mbText(.rowFigure) })
                     }
                 }
-                if let next = v.nextMeetingAt { Text("Next board meeting: \(JVClock.text(next)).").mbText(.caption, color: MB.inkSoft) }
+                if let next = v.nextMeetingAt { RealTimeLabel("Next board meeting: \(JVClock.text(next)).") }
                 selling(v, me, fair: fair)
             } else {
                 Text("You no longer hold shares in this company.").mbText(.body, color: MB.inkSoft)
@@ -600,14 +603,13 @@ struct PartnerHoldingSheet: View {
         let price: Double = min(max((fair * factor * 100).rounded() / 100, (fair * band.lowerBound * 100).rounded(.up) / 100), (fair * band.upperBound * 100).rounded(.down) / 100)
         Text("Selling your shares").mbText(.overline, color: MB.inkSoft)
         if let asked = model.asked.first(where: { (b: VentureBuyback) -> Bool in b.ventureID == v.id }) {
-            Text("You asked \(v.chairName ?? "the owner") to buy your shares for \(PartnerShareText.money(asked.price, asked.currency)). They can accept or decline until \(JVClock.text(asked.expiresAt)).")
-                .mbText(.body, color: MB.inkSoft)
+            RealTimeLabel("You asked \(v.chairName ?? "the owner") to buy your shares for \(PartnerShareText.money(asked.price, asked.currency)). They can accept or decline until \(JVClock.text(asked.expiresAt)).", role: .body)
             Button("Take the request back") { withdraw(asked) }
                 .buttonStyle(MBQuietButtonStyle())
                 .disabled(model.busy)
                 .accessibilityIdentifier("partner-exit-withdraw")
         } else if let lock = me.lockUntil, lock > Date() {
-            Text("You cannot sell or leave before \(JVClock.text(lock)).").mbText(.caption, color: MB.inkSoft)
+            RealTimeLabel("You cannot sell or leave before \(JVClock.text(lock)).")
         } else if fair <= 0 {
             Text("The company is worth nothing right now, so its shares cannot be priced.").mbText(.caption, color: MB.inkSoft)
         } else {

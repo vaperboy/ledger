@@ -35,6 +35,8 @@ enum DeliveryMoney {
     }
 
     static func text(_ value: Double, _ cur: Currency) -> String { MBMoneyFormat.price(value, cur).text }
+
+    static func monthly(_ weekly: Double, _ cur: Currency) -> String { cur.monthly(weekly: weekly) }
 }
 
 struct DeliveryFigure: View {
@@ -52,8 +54,18 @@ struct DeliveryFigure: View {
 }
 
 struct DeliveryUnavailable: View {
+    var problem: ServerFeatureProblem? = nil
+    var retry: (() -> Void)? = nil
+
     var body: some View {
-        MBEmptyState.nothingYet(title: "Not available yet. Sign in and try again soon.")
-            .accessibilityIdentifier("delivery-unavailable")
+        Group {
+            switch problem {
+            case .failed?:
+                MBEmptyState.error(title: ServerFeatureProblem.failed.line, retry: retry)
+            default:
+                MBEmptyState.nothingYet(title: (problem ?? .missing).line)
+            }
+        }
+        .accessibilityIdentifier("delivery-unavailable")
     }
 }

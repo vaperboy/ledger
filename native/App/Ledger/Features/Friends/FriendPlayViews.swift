@@ -206,7 +206,7 @@ enum ChallengeText {
         case .ahead: return "ahead: " + scores
         case .behind: return "behind: " + scores
         case .level: return "level: " + scores
-        case .deciding: return "result tomorrow"
+        case .deciding: return "result within \(RealTimeWords.days(1))"
         case .won: return "you won: " + scores
         case .lost: return "you lost: " + scores
         case .draw: return "draw: " + scores
@@ -232,7 +232,7 @@ struct RacePodium: View {
                     MBPill(text: Figures.percentChange(r.growth, decimals: 1), direction: r.growth > 0 ? .up : (r.growth < 0 ? .down : .flat))
                     Text("\(place)").mbText(.cardFigure, color: place == 1 ? MB.brassHi : nil)
                         .frame(maxWidth: .infinity)
-                        .frame(height: Self.heights[place] ?? 44)
+                        .frame(minHeight: Self.heights[place] ?? 44)
                         .mbFixedWell()
                 }
                 .frame(maxWidth: .infinity)

@@ -27,6 +27,11 @@ struct EntityOverviewSummary: ScreenSummary {
 
     func yourPart(of value: Double) -> Double { value * ownership / 100 }
 
+    static func asking(_ d: ManagerModel.BoardDecision) -> String {
+        guard d.kind == "space" || d.kind == "eq", let name = d.advisor.split(separator: " ").first else { return d.title }
+        return name.trimmingCharacters(in: .punctuationCharacters) + " wants to " + d.title.prefix(1).lowercased() + d.title.dropFirst()
+    }
+
     @MainActor static func make(_ e: GameEngine, entity: GroupEntity) -> EntityOverviewSummary {
         let cos: [Company] = entity.members.compactMap { (id: Int) -> Company? in e.state.company(id) }.filter { (c: Company) -> Bool in c.status.isLive }
         var staff: Int = 0
@@ -66,7 +71,7 @@ struct EntityOverviewSummary: ScreenSummary {
         }
         return EntityOverviewSummary(place: place, picture: picture, crest: crest, ownership: ownership, profit: profit, revenue: revenue,
                                      staff: staff, isOpen: open > 0, openText: openText, franchised: franchised, waiting: waiting,
-                                     question: first?.title ?? "", currency: e.homeCurrency)
+                                     question: first.map { (d: ManagerModel.BoardDecision) -> String in asking(d) } ?? "", currency: e.homeCurrency)
     }
 }
 
@@ -150,13 +155,21 @@ struct GroupEntityPage: View {
                 GroupEntityManagement(engine: e, entity: entity)
             }
         case .board: GroupBoardroom(engine: e, entity: entity).padding(.top, MB.Space.s)
-        case .owners:
-            VStack(alignment: .leading, spacing: MB.Space.gutter) {
-                GroupEntityOwners(engine: e, entity: entity)
-                VStack(alignment: .leading, spacing: MB.Space.m) {
-                    Text("Owners and sales").mbText(.cardTitle, color: MB.inkBright)
-                    GroupEntityOwnership(engine: e, entity: entity)
-                }
+        case .owners: GroupEntityOwnersContent(engine: e, entity: entity)
+        }
+    }
+}
+
+struct GroupEntityOwnersContent: View {
+    var engine: GameEngine
+    var entity: GroupEntity
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            GroupEntityOwners(engine: engine, entity: entity)
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                Text("Owners and sales").mbText(.cardTitle, color: MB.inkBright)
+                GroupEntityOwnership(engine: engine, entity: entity)
             }
         }
     }
@@ -218,7 +231,7 @@ struct GroupEntityOverview: View {
     private var worth: some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text("Worth").mbText(.caption, color: MB.inkSoft)
-            Text(summary.currency.amount(entity.value)).mbText(.dashFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
+            Text(summary.currency.amount(entity.value)).mbText(.pageFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
         }
         .accessibilityElement(children: .combine)
     }

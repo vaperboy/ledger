@@ -126,12 +126,14 @@ private struct MBLoop: ViewModifier {
             .onScrollVisibilityChange(threshold: 0.2) { visible = $0 }
             .onAppear { visible = true }
             .onDisappear { visible = false }
-            .onChange(of: running, initial: true) { _, on in
-                if on {
-                    withAnimation(.easeInOut(duration: duration).repeatForever(autoreverses: true)) { value = 1 }
-                } else {
+            .task(id: running) {
+                guard running else {
                     withAnimation(.easeOut(duration: 0.2)) { value = 0 }
+                    return
                 }
+                await MBMotion.sleep(MBMotion.loopStart)
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeInOut(duration: duration).repeatForever(autoreverses: true)) { value = 1 }
             }
     }
 }
@@ -151,12 +153,12 @@ private struct MBTickerLoop: ViewModifier {
             .onScrollVisibilityChange(threshold: 0.2) { visible = $0 }
             .onAppear { visible = true }
             .onDisappear { visible = false }
-            .onChange(of: running, initial: true) { _, on in
-                if on {
-                    withAnimation(.linear(duration: rowWidth / speed).repeatForever(autoreverses: false)) { offset = -rowWidth }
-                } else {
-                    withTransaction(Transaction(animation: nil)) { offset = 0 }
-                }
+            .task(id: running) {
+                withTransaction(Transaction(animation: nil)) { offset = 0 }
+                guard running else { return }
+                await MBMotion.sleep(MBMotion.loopStart)
+                guard !Task.isCancelled else { return }
+                withAnimation(.linear(duration: rowWidth / speed).repeatForever(autoreverses: false)) { offset = -rowWidth }
             }
     }
 }
@@ -237,6 +239,12 @@ extension View {
                     .scaleEffect(1 + (scale - 1) * v)
                     .opacity(1 + (opacity - 1) * v)
             )
+        })
+    }
+
+    func mbBob(period: Double, rise: CGFloat = 7) -> some View {
+        modifier(MBLoop(duration: period / 2, enabled: true) { content, v in
+            AnyView(content.offset(y: -rise * v))
         })
     }
 

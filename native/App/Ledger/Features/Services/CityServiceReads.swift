@@ -43,7 +43,7 @@ enum CityServiceReads {
 
     static func reminders(_ inbox: CityServiceInbox, engine: GameEngine, now: Date = Date()) -> [CityServiceReminder] {
         inbox.jobs.map { (job: CityServiceJob) -> CityServiceReminder in
-            let fee = CityServiceJobs.advertFee(market: engine.cityServiceMoney(nok: Double(job.market)))
+            let fee = job.freeToPost ? 0 : CityServiceJobs.advertFee(market: engine.cityServiceMoney(nok: Double(job.market)))
             return CityServiceReminder(job: job, name: jobName(job.kind), trades: job.trades.map { engine.cityServiceTradeName($0) },
                                        hoursLeft: hoursLeft(job.expiresAt, now: now), advertFee: fee)
         }
@@ -95,11 +95,9 @@ enum CityServiceReads {
         return found
     }
 
-    static func minutesAway(placeID: String, company: Company, engine: GameEngine, map: CityNeighbourhood) -> Int? {
-        guard let record = engine.state.premisesRecord(ofBusiness: company.id),
-              let from = engine.cityPlaceID(of: record.ref),
-              let distance = map.distance(from, placeID) else { return nil }
-        return CityStaffHomes.minutes(distance: distance)
+    static func metresAway(placeID: String, company: Company, engine: GameEngine, map: CityNeighbourhood) -> Int? {
+        guard let record = engine.state.premisesRecord(ofBusiness: company.id), let from = engine.state.cityPlaceID(of: record.ref) else { return nil }
+        return map.metres(from, placeID)
     }
 
     static func travelPercent(companyID: Int, trade: String, rows: [CityServiceCustomerRow]) -> Int {

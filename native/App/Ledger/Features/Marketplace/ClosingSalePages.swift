@@ -30,7 +30,7 @@ struct ClosingSaleScreen: View {
     var body: some View {
         MBScroll {
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                Text("Sell what the closed business left, at 50 to 70% of the usual price. It stays up for \(ClosingSaleRules.days) days.")
+                Text("Sell what the closed business left, at 50 to 70% of the usual price. It stays up for \(RealTimeWords.days(ClosingSaleRules.days)).")
                     .mbFace(14, 500, MB.inkSoft)
                 if machines.isEmpty && stock.isEmpty {
                     MBEmptyState.nothingYet(title: "Nothing left from a closed business to sell.")
@@ -116,8 +116,8 @@ struct ClosingSaleScreen: View {
                 store.act { (e: inout GameEngine) in apply(&e, serverID) }
                 try? await online.service.cityBargainName(listingID: serverID, company: company)
                 problem = nil
-                MBHaptics.play(.success)
-                store.show("Listed in Bargains for \(ClosingSaleRules.days) days")
+                MBHaptics.play(.outcomeGood)
+                store.show("Listed in Bargains for \(RealTimeWords.days(ClosingSaleRules.days))")
             } catch {
                 problem = CityNeighbourWords.refusal(error)
                 MBHaptics.play(.refuse)
@@ -133,8 +133,11 @@ struct MarketBargainsPage: View {
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var read: CityBargainRead?
     @State private var loaded = false
+    @State private var failure: String?
     @State private var problem: String?
     @State private var pending: PendingAction?
+    @State private var picked: CityBargainRead.Item?
+    @State private var units = 1.0
 
     private struct Seller: Identifiable {
         var id: String
@@ -164,12 +167,15 @@ struct MarketBargainsPage: View {
                     Button {
                         store.push(.cityLife(.closingSale), here: true)
                     } label: {
-                        MBRow(title: "Sell what your closed business left", subtitle: "50 to 70% of usual, for \(ClosingSaleRules.days) days", chevron: true) { EmptyView() }
+                        MBRow(title: "Sell what your closed business left", subtitle: "50 to 70% of usual, for \(RealTimeWords.days(ClosingSaleRules.days))", chevron: true) { EmptyView() }
+                            .subtitleClock(.real)
                     }
                     .buttonStyle(MBRowButtonStyle())
                     .accessibilityIdentifier("bargains-mine")
                 }
-                if sellers.isEmpty {
+                if let failure {
+                    MBEmptyState.error(title: failure, retry: { Task { await load() } })
+                } else if sellers.isEmpty {
                     if loaded {
                         MBEmptyState.nothingYet(title: read == nil ? "Bargains are not available yet." : "No business is clearing out right now.")
                     } else {
@@ -196,7 +202,14 @@ struct MarketBargainsPage: View {
     }
 
     private func load() async {
-        if let online, online.isSignedIn { read = try? await online.service.cityBargains(country: country) }
+        if let online, online.isSignedIn {
+            do {
+                read = try await online.service.cityBargains(country: country)
+                failure = nil
+            } catch {
+                failure = OnlineWords.friendly(error)
+            }
+        }
         loaded = true
     }
 
@@ -211,21 +224,19 @@ struct MarketBargainsPage: View {
         return "\(e.marketGoodName(good)), \(item.quantity) left"
     }
 
-    private func left(_ epoch: Double) -> String {
-        let hours: Int = max(0, Int((epoch - Date().timeIntervalSince1970) / 3600))
-        return hours >= 24 ? "\(hours / 24) days, \(hours % 24) hours" : "\(hours) hours"
-    }
+    private func left(_ epoch: Double) -> String { RealTimeWords.wait(max(0, epoch - Date().timeIntervalSince1970)) }
 
     private func section(_ seller: Seller) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(seller.title).mbFace(15, 800, MB.ink)
-                Text("Everything must go in \(left(seller.ends))").mbFace(12, 500, MB.inkSoft)
+                RealTimeLabel("Everything must go in \(left(seller.ends))")
             }
             .accessibilityElement(children: .combine)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.s), GridItem(.flexible())], alignment: .leading, spacing: MB.Space.s) {
                 ForEach(seller.items) { (item: CityBargainRead.Item) in tile(item) }
             }
+            if let picked, seller.items.contains(where: { $0.id == picked.id }) { part(picked) }
         }
     }
 
@@ -258,22 +269,49 @@ struct MarketBargainsPage: View {
         .accessibilityIdentifier("bargain-\(item.id)")
     }
 
+    private func part(_ item: CityBargainRead.Item) -> some View {
+        let count: Int = min(item.quantity, max(1, Int(units)))
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text(name(item)).mbFace(14, 800, MB.ink)
+            HStack {
+                Text("\(count) of \(item.quantity)").mbFace(13, 600, MB.inkSoft)
+                Spacer(minLength: MB.Space.s)
+                MBStepper(value: $units, range: 1...Double(item.quantity), label: "How many to buy")
+                    .accessibilityIdentifier("bargain-quantity")
+            }
+            Button("Buy \(count) for \(money(item.unitPrice * Double(count)))") { confirm(item, count: count) }
+                .buttonStyle(MBPrimaryButtonStyle())
+                .accessibilityIdentifier("bargain-buy-part")
+        }
+        .padding(MB.Space.l)
+        .mbCard(lift: .flat)
+    }
+
     private func ask(_ item: CityBargainRead.Item) {
-        let total: Double = item.unitPrice * Double(item.quantity)
-        pending = PendingAction(title: "Buy for " + money(total), message: "\(name(item)). You pay the server now.", button: "Buy", alwaysAsk: true) {
-            buy(item)
+        guard item.quantity == 1 else {
+            picked = item
+            units = Double(item.quantity)
+            return
+        }
+        confirm(item, count: 1)
+    }
+
+    private func confirm(_ item: CityBargainRead.Item, count: Int) {
+        pending = PendingAction(title: "Buy for " + money(item.unitPrice * Double(count)), message: "\(name(item)). You pay the server now.", button: "Buy", alwaysAsk: true) {
+            buy(item, count: count)
         }
     }
 
-    private func buy(_ item: CityBargainRead.Item) {
+    private func buy(_ item: CityBargainRead.Item, count: Int) {
         guard let online else { return }
         let requestID: String = RequestKey.make()
         Task {
             do {
-                _ = try await online.service.cityBargainBuy(listingID: item.id, quantity: item.quantity, requestID: requestID)
+                _ = try await online.service.cityBargainBuy(listingID: item.id, quantity: count, requestID: requestID)
+                picked = nil
                 await online.bookSettlements(store: store)
                 problem = nil
-                MBHaptics.play(.success)
+                MBHaptics.play(.outcomeGood)
                 store.show("Bought")
                 await load()
             } catch {

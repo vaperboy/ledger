@@ -30,7 +30,7 @@ public extension GameEngine {
         let around = home.surroundings
         let rules = PeopleTuning.bundled.residents
         func nearest(_ wanted: (CityPlace) -> Bool) -> Int? {
-            view.read.places.map(\.place).filter(wanted).compactMap { view.map.distance(placeID, $0.id) }.min()
+            view.read.places.map(\.place).filter(wanted).compactMap { view.map.metres(placeID, $0.id) }.min()
         }
         func note(_ stage: CityLifeStage) -> String {
             switch stage {
@@ -62,7 +62,7 @@ public extension GameEngine {
             return total
         }
         let complaints = months == 0 ? 0 : (1...months).filter {
-            CityTenants.complains(kind, key: "\(building.id)|\(lodger.name)|\(lodger.sinceWeek)", monthsStayed: $0)
+            CityTenants.complains(kind, key: "\(building.id)|\(lodger.name)|\(lodger.sinceWeek)", monthsStayed: $0, talkedMonth: lodger.talkedMonth)
         }.count
         let full = BuildingCondition.fullUpkeepWeekly(kind: building.kind, floors: building.floors, luxury: building.luxury, tuning: rules.property)
         let restore = rules.property.condition.restorePerFullUpkeep
@@ -76,6 +76,16 @@ public extension GameEngine {
         guard let status = cityTenantStatus(building: ref), status.monthsLeft > Self.tenantNoticeMonths,
               var building = state.building(ref), case .rentedToTown(var tenancy) = building.use else { return false }
         tenancy.lodger?.stayMonths = status.monthsStayed + Self.tenantNoticeMonths
+        building.use = .rentedToTown(tenancy)
+        update { s, _, _ in s.writeBuilding(building, value: s.buildingValue(ref)) }
+        return true
+    }
+
+    @discardableResult
+    mutating func talkToCityTenant(building ref: AssetRef) -> Bool {
+        guard let status = cityTenantStatus(building: ref), var building = state.building(ref), case .rentedToTown(var tenancy) = building.use,
+              tenancy.lodger?.talkedMonth.map({ status.monthsStayed > $0 + CityTenants.calmMonths }) ?? true else { return false }
+        tenancy.lodger?.talkedMonth = status.monthsStayed
         building.use = .rentedToTown(tenancy)
         update { s, _, _ in s.writeBuilding(building, value: s.buildingValue(ref)) }
         return true

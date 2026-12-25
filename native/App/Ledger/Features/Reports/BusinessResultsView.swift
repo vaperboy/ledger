@@ -5,12 +5,13 @@ import Simulation
 
 struct BusinessResultsView: View {
     @Environment(GameStore.self) var store
+    @Environment(\.mbTabActive) private var tabActive
     var engine: GameEngine
     var company: Company
     @State private var period: CompanyStatsPeriod = .month
 
     var body: some View {
-        if let s = store.summary("businessResults.\(company.id).\(period.rawValue)", { (e: GameEngine) -> BusinessResultsBox in
+        if let s = store.summary("businessResults.\(company.id).\(period.rawValue)", live: tabActive, { (e: GameEngine) -> BusinessResultsBox in
             BusinessResultsBox(value: BusinessResultsSummary.make(e, companyID: company.id, period: period))
         })?.value {
             VStack(alignment: .leading, spacing: MB.Space.gutter) {
@@ -23,12 +24,12 @@ struct BusinessResultsView: View {
     }
 
     private func hero(_ s: BusinessResultsSummary) -> some View {
-        let profit: Double = s.results.month.estimatedProfit
+        let profit: Double = s.results.lastThirtyDays.estimatedProfit
         let tint: Color = profit > 0.5 ? MB.gain : (profit < -0.5 ? MB.loss : MB.inkSoft)
         let shown: String = MBMoneyFormat.parts(profit, currency: s.currency, signed: true, short: false).text
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Profit this month, estimated").mbText(.body, color: MB.inkSoft)
+                Text("Profit, last 30 days, estimated").mbText(.body, color: MB.inkSoft)
                 Text(shown).mbText(.dashFigure, color: tint).lineLimit(1).minimumScaleFactor(0.5)
             }
             .accessibilityElement(children: .combine)
@@ -44,8 +45,8 @@ struct BusinessResultsView: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Sales and estimated profit").mbText(.cardTitle, color: MB.ink)
             MBRowStack {
-                periodRow("week", 0, "This week", s.results.week, s.currency)
-                periodRow("month", 1, "This month", s.results.month, s.currency)
+                periodRow("week", 0, "Last 7 days", s.results.lastSevenDays, s.currency)
+                periodRow("month", 1, "Last 30 days", s.results.lastThirtyDays, s.currency)
                 periodRow("year", 2, "This year", s.results.year, s.currency)
             }
             Text("The profit is an estimate from the sales and costs of this business. Your money is in your account, in the Bank.")

@@ -18,7 +18,7 @@ enum BuildingLookPart: String, CaseIterable, Hashable {
 }
 
 enum BuildingLookText {
-    static let stays = "It stays with the building when you leave."
+    static let stays = "If you leave, they stay in the building and you get no money back."
     static let onlyLooks = "Only looks. It never earns more than another roof."
     static let asBuilt = "As built"
 
@@ -99,6 +99,9 @@ struct CompanyBuildingLookPage: View {
     @State private var autoLights: Bool?
     @State private var followSeason: Bool?
     @State private var pending: PendingAction?
+    @State private var shortOfGold = false
+    @State private var showPacks = false
+    @State private var shortNeed = 0
 
     init(companyID: Int, part: BuildingLookPart = .walls) {
         self.companyID = companyID
@@ -110,6 +113,10 @@ struct CompanyBuildingLookPage: View {
         content(summary)
             .modifier(CompanyColours(companyID: companyID))
             .mbConfirm($pending)
+            .goldPacksPage(isPresented: $showPacks)
+            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .page) {
+                ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; StorePurchase.afterPopup { showPacks = true } })
+            }
     }
 
     @ViewBuilder private func content(_ summary: BuildingLookSummary?) -> some View {
@@ -255,10 +262,11 @@ struct CompanyBuildingLookPage: View {
         let shownPrice: String = special ? price.map { "\($0) gold" } ?? "" : money
         let title: String = owned ? "Use it" : locked ? BuildingLookText.fromBoxes : BuildingLookText.buy(slot, special: special, price: shownPrice)
         VStack(spacing: MB.Space.s) {
-            if read.rented && !owned {
+            if read.rented {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Upgrades stay with the landlord").mbText(.bodyStrong, color: MB.caution)
-                    Text(BuildingLookText.stays).mbText(.caption, color: MB.ink)
+                    let spent: Double = store.engine?.state.buildingSpend(read.building) ?? 0
+                    Text(BuildingLookText.stays + (spent > 0 ? " Spent here so far: \(s.currency.compact(spent))." : "")).mbText(.caption, color: MB.ink)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(MB.Space.m)
@@ -309,7 +317,7 @@ struct CompanyBuildingLookPage: View {
             if owns(choice) {
                 use(itemID, styles: [itemID])
             } else if let cosmetic = GoldCosmetics.cosmetic(itemID) {
-                StorePurchase.ask(.cosmetic(cosmetic), pending: $pending, onShort: { _ in store.openStoreGold() }, then: { (done: Bool) in
+                StorePurchase.ask(.cosmetic(cosmetic), pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, then: { (done: Bool) in
                     if done { use(itemID, styles: [itemID]) }
                 })
             }
@@ -337,7 +345,7 @@ struct CompanyBuildingLookPage: View {
                     title: { (x: PremisesScene) -> String in BuildingLookText.sceneTitle(x) }, label: "Look at",
                     identifier: { (x: PremisesScene) -> String in "building-look-scene-" + x.rawValue })
         VStack(spacing: 0) {
-            MBRow(title: "Lights go on by themselves", subtitle: "In the evening", leading: {
+            MBRow(title: "Lights go on by themselves", subtitle: store.engine?.sunsetTime().map { (at: String) -> String in "At sunset in your city, about " + at } ?? "In the evening", leading: {
                 MBIconView(.sun, size: MB.Icon.m, color: MB.brass)
             }, trailing: {
                 MBSwitch(isOn: Binding<Bool>(get: { lights }, set: { (v: Bool) in autoLights = v }), label: "Lights go on by themselves")

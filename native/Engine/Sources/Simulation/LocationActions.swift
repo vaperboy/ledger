@@ -3,6 +3,11 @@ import GameCore
 import Finance
 import Businesses
 
+public struct StoreGrowth: Equatable, Sendable {
+    public var turnedAwayPerDay: Int
+    public var cost: Double
+}
+
 public extension GameEngine {
     func locationLines(companyID: Int) -> [BusinessLocations.Line] {
         BusinessLocations.lines(state, businessID: companyID, data: data)
@@ -18,13 +23,19 @@ public extension GameEngine {
 
     var canOpenLocations: Bool { levelOpen(.chain) }
 
+    func placeFigures(companyID: Int) -> [Int: PlaceFigures] { PlaceFigures.all(state, companyID: companyID, data: data) }
+
     func settlingLocations(companyID: Int) -> [(building: AssetRef, known: Double)] { Stores.settling(state, businessID: companyID) }
 
     @discardableResult
     mutating func openLocation(companyID: Int, cityID: String, listing: CompanySetup.Listing, buy: Bool = false) -> CompanySetup.PremisesResult {
         guard canOpenLocations else { return .bad }
         var r = CompanySetup.PremisesResult.bad
-        update { s, d, _ in r = BusinessLocations.open(&s, businessID: companyID, cityID: cityID, listing: listing, buy: buy, data: d) }
+        update { s, d, _ in
+            let had = s.cash
+            r = BusinessLocations.open(&s, businessID: companyID, cityID: cityID, listing: listing, buy: buy, data: d)
+            if r == .ok { StorePayback.open(&s, companyID: companyID, building: listing.building.id, cost: had - s.cash) }
+        }
         return r
     }
 
@@ -43,6 +54,22 @@ public extension GameEngine {
 public extension GameEngine {
     func storeNeed(companyID: Int) -> StorePlans.Need? { StorePlans.need(state, companyID: companyID, data: data) }
 
+    func storeSigningCost(companyID: Int, site: StorePlans.Site, choices: StorePlans.Choices) -> Double? {
+        StorePlans.signingCost(state, companyID: companyID, site: site, choices: choices, data: data)
+    }
+
+    func readyToGrow(companyID: Int) -> StoreGrowth? {
+        guard canOpenLocations, let co = state.company(companyID), co.status == .open, let bd = data.catalog[co.type],
+              !SpecialFamilies.handles(bd), let kind = bd.premisesKind, kind != "home", kind != "none",
+              !Stores.isMoving(state, businessID: companyID),
+              locationLines(companyID: companyID).allSatisfy({ $0.status == .trading }) else { return nil }
+        let week = co.lastWeek
+        let turned = max(0, week.demand - week.units) / 7
+        guard turned >= 1, SalesLimit.reading(units: week.units, demand: week.demand, capacity: week.capacity) == .capacity,
+              let cost = StorePlans.openingCost(state, companyID: companyID, data: data), state.cash >= cost else { return nil }
+        return StoreGrowth(turnedAwayPerDay: Int(turned.rounded()), cost: cost)
+    }
+
     func storeSites(companyID: Int) -> [StorePlans.Site] { StorePlans.sites(state, companyID: companyID, data: data) }
 
     func storePreparation(companyID: Int, site: StorePlans.Site, pace: Stores.FitOutPace) -> StorePlans.Preparation? {
@@ -50,14 +77,18 @@ public extension GameEngine {
     }
 
     func storeForecast(companyID: Int, site: StorePlans.Site, choices: StorePlans.Choices, purchase: StoreForecast.Purchase? = nil) -> StoreForecast? {
-        StoreForecast.make(state, companyID: companyID, site: site, choices: choices, purchase: purchase, data: data)
+        StoreForecast.make(state, companyID: companyID, site: site, choices: choices, purchase: purchase, data: data, tables: marketing)
     }
 
     @discardableResult
     mutating func openStore(companyID: Int, site: StorePlans.Site, choices: StorePlans.Choices) -> CompanySetup.PremisesResult {
         guard canOpenLocations else { return .bad }
         var r = CompanySetup.PremisesResult.bad
-        update { s, d, _ in r = StorePlans.open(&s, companyID: companyID, site: site, choices: choices, data: d) }
+        update { s, d, _ in
+            let had = s.cash
+            r = StorePlans.open(&s, companyID: companyID, site: site, choices: choices, data: d)
+            if r == .ok { StorePayback.open(&s, companyID: companyID, building: site.listing.building.id, cost: had - s.cash) }
+        }
         return r
     }
 }

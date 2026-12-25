@@ -7,12 +7,21 @@ import Businesses
 import Investments
 import Events
 
+public struct ChannelStopQuestion: Equatable, Sendable {
+    public var title: String
+    public var message: String
+}
+
 public extension GameEngine {
     enum ActionResult: Equatable { case done, refused(String) }
 
     mutating func markOwnerAction(_ companyID: Int) {
         guard state.company(companyID) != nil else { return }
         update { s, _, _ in OwnerAttention.stamp(&s, companyID: companyID) }
+    }
+
+    mutating func notePayoff(_ kind: PayoffChoice, companyID: Int, wage: Double = 0, cost: Double = 0, days: Int = 0) {
+        update { s, _, _ in DayPayoff.record(&s, kind, companyID: companyID, wage: wage, cost: cost, days: days) }
     }
 
     mutating func startCompany(tradeID: String, cityID: String, size: Double? = nil, name: String? = nil, countryCode: String? = nil,
@@ -141,6 +150,14 @@ public extension GameEngine {
             s.companies[i].set("mktEnd", mktEnd)
         }
         return result
+    }
+
+    func channelStopQuestion(companyID: Int, channel: String) -> ChannelStopQuestion? {
+        guard let co = state.company(companyID), let c = marketing.channels[channel] else { return nil }
+        let running = co.value(CompanyKey.marketing)[channel]
+        guard !running.isNull, running["lock"].isNull || Double(state.week) >= running["lock"].double else { return nil }
+        let lost = c.isSlow ? "It has been building up, and started again it begins from nothing." : "Fewer new people will hear about you."
+        return ChannelStopQuestion(title: "Stop \(c.name)?", message: "It ends today and nothing more is spent. " + lost)
     }
 
     func marketingChannels(companyID: Int) -> [MarketingChannel] {

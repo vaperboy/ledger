@@ -11,6 +11,7 @@ enum HomeFlipStage: String {
         return .worn
     }
 
+    var pictureSuffix: String? { self == .worn ? "worn" : (self == .working ? "work" : nil) }
     var saturation: Double { self == .worn ? 0.25 : (self == .working ? 0.6 : 1) }
     var brightness: Double { self == .worn ? -0.08 : 0 }
 }
@@ -21,9 +22,10 @@ struct HomeFlipPhoto: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            HomePhoto(source: HomePictures.photo(design: design), ratio: 1.6, fills: true)
-                .saturation(stage.saturation)
-                .brightness(stage.brightness)
+            let own: ArtSource? = HomePictures.photo(design: design, stage: stage.pictureSuffix)
+            HomePhoto(source: own ?? HomePictures.photo(design: design), ratio: 1.6, fills: true)
+                .saturation(own == nil ? stage.saturation : 1)
+                .brightness(own == nil ? stage.brightness : 0)
             Text(stage.rawValue).mbText(.caption, color: MB.inkSoft)
         }
         .accessibilityElement(children: .ignore)
@@ -105,6 +107,8 @@ struct HomeFlipPage: View {
     @State private var contractors: [HomeFlipContractor] = []
     @State private var warehouse = false
     @State private var contractor: HomeFlipContractor?
+    @State private var quoted: [HomeFlipPlan] = []
+    @State private var quotedFor: String?
     @State private var problem: String?
     @State private var pending: PendingAction?
     @State private var busy = false
@@ -119,6 +123,7 @@ struct HomeFlipPage: View {
         .mbScreen(title: flip?.title ?? "Home", subtitle: flip?.district ?? "")
         .mbConfirm($pending)
         .task { await refresh() }
+        .task(id: contractor?.id) { await quote() }
     }
 
     private func money(_ value: Double) -> String { store.engine?.homeCurrency.compact(value) ?? "" }
@@ -182,7 +187,8 @@ struct HomeFlipPage: View {
             MBSwitch(isOn: $warehouse, label: "Use my warehouse")
                 .accessibilityIdentifier("home-flip-warehouse")
         })
-        ForEach(f.plans) { (plan: HomeFlipPlan) in
+        let plans: [HomeFlipPlan] = contractor == nil ? f.plans : (quotedFor == contractor?.id ? quoted : [])
+        ForEach(plans) { (plan: HomeFlipPlan) in
             HomeHeading(text: HomeFlipPlan.title(plan.level))
             VStack(spacing: 0) {
                 ForEach(plan.materials) { (m: HomeFlipMaterial) in
@@ -190,11 +196,13 @@ struct HomeFlipPage: View {
                 }
                 HomeFigure(label: "Labour", value: money(plan.labour))
                 if plan.faultCost > 0 { HomeFigure(label: "Known faults", value: money(plan.faultCost)) }
-                HomeFigure(label: "Time", value: plan.weeks == 1 ? "1 week" : "\(plan.weeks) weeks")
+                HomeFigure(label: "To pay now", value: money(plan.total + plan.faultCost))
+                HomeFigure(label: "Time", value: RealTimeWords.days(plan.weeks))
                 HomeFigure(label: "Worth after", value: money(plan.after))
             }
             Button("Start " + HomeFlipPlan.title(plan.level).lowercased()) {
-                ask(f, .start(level: plan.level, contractor: contractor, warehouse: warehouse), HomeFlipPlan.title(plan.level), "No money comes back if you stop the work.", "Start")
+                ask(f, .start(level: plan.level, contractor: contractor, warehouse: warehouse), HomeFlipPlan.title(plan.level),
+                    money(plan.total + plan.faultCost) + (warehouse ? " less your materials" : "") + ". No money comes back if you stop the work.", "Start")
             }
             .buttonStyle(MBSecondaryButtonStyle())
             .disabled(busy)
@@ -203,9 +211,8 @@ struct HomeFlipPage: View {
     }
 
     @ViewBuilder private func working(_ f: HomeFlip) -> some View {
-        let left: Int = Int(((f.secondsLeft ?? 0) / 3600).rounded(.up))
-        if (f.secondsLeft ?? 0) > 0 {
-            HomeFigure(label: "Ready in", value: left == 1 ? "1 hour" : "\(left) hours")
+        if let seconds = f.secondsLeft, seconds > 0 {
+            RealTimeLabel("Ready in " + RealTimeWords.wait(seconds), role: .body, color: MB.ink)
         }
         if f.extraDue > 0 { HomeFigure(label: "Extra for faults found", value: money(f.extraDue)) }
         if (f.secondsLeft ?? 0) <= 0 {
@@ -247,8 +254,22 @@ struct HomeFlipPage: View {
         }
     }
 
+    private func quote() async {
+        guard online.isSignedIn, let picked = contractor else { return }
+        do {
+            let plans: [HomeFlipPlan] = try await online.service.homeFlipPlans(flipID, contractor: picked)
+            guard contractor == picked else { return }
+            quoted = plans
+            quotedFor = picked.id
+            problem = nil
+        } catch {
+            problem = (error as? OnlineError)?.errorDescription
+        }
+    }
+
     private func refresh() async {
         guard online.isSignedIn else { return }
+        await quote()
         do {
             let board: HomeFlipBoard = try await online.service.homeFlips(country: country)
             flip = (board.mine + board.offers).first { $0.id == flipID }

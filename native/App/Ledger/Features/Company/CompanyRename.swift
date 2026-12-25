@@ -11,6 +11,7 @@ struct CompanyRenameHost: ViewModifier {
     @State private var name = ""
     @State private var pending: PendingAction?
     @State private var shortOfGold = false
+    @State private var showPacks = false
     @State private var shortNeed = 0
 
     static var skipPrice: Int { GoldPrices.service("companyNameSkip") }
@@ -18,8 +19,9 @@ struct CompanyRenameHost: ViewModifier {
     func body(content: Content) -> some View {
         content
             .mbConfirm($pending)
+            .goldPacksPage(isPresented: $showPacks)
             .mbSheet(isPresented: $isPresented, title: "Company name", detent: .page) { card }
-            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .card) { shortCard }
+            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .page) { shortCard }
                 .onChange(of: isPresented) { _, now in if now { name = "" } }
     }
 
@@ -60,7 +62,7 @@ struct CompanyRenameHost: ViewModifier {
     private var shortCard: some View {
         Text("You need \(StoreText.gold(shortNeed)) to change the name now.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             .mbSheetFooter {
-                Button("See gold packs") { shortOfGold = false; StorePurchase.afterPopup { store.openStoreGold() } }
+                Button("See gold packs") { shortOfGold = false; StorePurchase.afterPopup { showPacks = true } }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))
             }
     }

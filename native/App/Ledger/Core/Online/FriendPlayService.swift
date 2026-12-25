@@ -16,8 +16,8 @@ protocol FriendPlayService: Sendable {
     func acknowledgeGifts(_ ids: [String]) async throws
     func sendPassNotice(to playerIDs: [String], text: String) async throws
     func passNotices() async throws -> [String]
-    func submitRaceScore(week: Int, growth: Double) async throws
-    func submitGoalUnits(week: Int, units: Double) async throws
+    func submitRaceScore(week: Int, growth: Double, gameWeek: Int) async throws
+    func submitGoalUnits(week: Int, units: Double, gameWeek: Int) async throws
     func claimGoalReward(week: Int) async throws -> Bool
     func inviteToken() async throws -> String?
     func renewInvite() async throws -> String?
@@ -27,9 +27,13 @@ protocol FriendPlayService: Sendable {
     func sendChallenge(to playerID: String, goal: ChallengeGoal) async throws
     func answerChallenge(_ id: String, accept: Bool) async throws
     func cancelChallenge(_ id: String) async throws
+    func waitingFriends() async throws -> [WaitingFriend]
+    func raceStake(week: Int) async throws -> RaceStake
 }
 
 extension FriendPlayService {
+    func waitingFriends() async throws -> [WaitingFriend] { [] }
+    func raceStake(week: Int) async throws -> RaceStake { throw OnlineError.offline }
     func raceEntries(week: Int, day: Int, friends: [PlayerProfile]) async throws -> [RaceEntry] { [] }
     func groupContributions(week: Int, day: Int, friends: [PlayerProfile]) async throws -> [Double] { [] }
     func sendGift(to playerID: String, item: ArtifactItem, fromName: String) async throws { throw OnlineError.offline }
@@ -37,8 +41,8 @@ extension FriendPlayService {
     func acknowledgeGifts(_ ids: [String]) async throws {}
     func sendPassNotice(to playerIDs: [String], text: String) async throws {}
     func passNotices() async throws -> [String] { [] }
-    func submitRaceScore(week: Int, growth: Double) async throws {}
-    func submitGoalUnits(week: Int, units: Double) async throws {}
+    func submitRaceScore(week: Int, growth: Double, gameWeek: Int) async throws {}
+    func submitGoalUnits(week: Int, units: Double, gameWeek: Int) async throws {}
     func claimGoalReward(week: Int) async throws -> Bool { true }
     func inviteToken() async throws -> String? { nil }
     func renewInvite() async throws -> String? { throw OnlineError.offline }

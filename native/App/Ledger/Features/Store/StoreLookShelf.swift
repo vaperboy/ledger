@@ -128,9 +128,9 @@ struct StoreLookShelf: View {
     }
 
     private func front(_ item: MBSkinItem) -> some View {
-        let figures: (balance: String, digits: String) = StoreLooks.homeFigures(store?.engine)
+        let figures: (balance: String, digits: String) = store?.homeCardFigures ?? StoreLooks.homeFigures(nil)
         return Button { open(item.id) } label: {
-            BankCardFace(cardID: item.id, balance: figures.balance, digits: figures.digits, width: 240)
+            BankCardFace(cardID: item.id, balance: figures.balance, digits: figures.digits, width: 240, holder: StorePlayer.name)
                 .mbDrop(0.45, radius: 16, y: 10)
         }
         .buttonStyle(MBPressStyle())
@@ -207,7 +207,7 @@ struct StoreLookShelf: View {
 
     private func preview(_ item: MBSkinItem, big: Bool, owned: Bool) -> some View {
         let price: Int? = StoreLooks.price(item.id)
-        let note: String = owned ? "Yours" : price.map { StoreText.gold($0) } ?? StoreLooks.how(item.id)
+        let note: String = owned ? "Yours" : price.map { StoreText.gold($0) } ?? "See how"
         let width: CGFloat = big ? 134 : 116
         return Button { open(item.id) } label: {
             VStack(spacing: MB.Space.m) {
@@ -247,7 +247,7 @@ struct StoreHomeFrame: View {
         let card: String = MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]).id
         return ZStack(alignment: .top) {
             if let r = SeasonRewards.item(backgroundID) { StorePrizeArt(reward: r, width: width, height: height) }
-            BankCardFace(cardID: card, balance: "", digits: "", width: width * 0.8)
+            BankCardFace(cardID: card, balance: "", digits: "", width: width * 0.8, holder: StorePlayer.name)
                 .padding(.top, height * 0.22)
             LookMiniPanel(backgroundID: backgroundID, height: height * 0.46)
                 .frame(maxHeight: .infinity, alignment: .bottom)

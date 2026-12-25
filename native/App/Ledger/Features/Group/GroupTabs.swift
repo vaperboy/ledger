@@ -94,7 +94,12 @@ enum GroupEntities {
         return top
     }
 
-    @MainActor static func cached(_ store: GameStore) -> [GroupEntity]? { store.memo("groupEntities") { build($0) } }
+    @MainActor static func cached(_ store: GameStore, live: Bool = true) -> [GroupEntity]? {
+        if !live, let held = store.keptSummaries["groupEntities"] as? [GroupEntity] { return held }
+        let made: [GroupEntity]? = store.memo("groupEntities") { build($0) }
+        if let made { store.keptSummaries["groupEntities"] = made }
+        return made
+    }
 
     static func find(_ list: [GroupEntity], companyID: Int) -> GroupEntity? {
         if let own = list.first(where: { (g: GroupEntity) -> Bool in g.companyID == companyID }) { return own }

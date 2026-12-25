@@ -10,6 +10,10 @@ enum LookEditorMetrics {
 
     static func previewHeight(room: CGFloat) -> CGFloat { min(232, max(104, room * 0.4)) }
 
+    static let roomForFixedRows: CGFloat = 340
+
+    static func scrollsEverything(room: CGFloat, largeText: Bool) -> Bool { largeText || room < roomForFixedRows }
+
     static func previewScale(natural: CGFloat, height: CGFloat) -> CGFloat { natural > height && natural > 0 ? height / natural : 1 }
 }
 
@@ -51,11 +55,12 @@ struct LookEditor<Preview: View, Tabs: View, Choices: View>: View {
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
         }
+        .clipped()
         .ignoresSafeArea(.keyboard, edges: .bottom)
     }
 
     @ViewBuilder private func layout(room: CGFloat) -> some View {
-        if type.isAccessibilitySize {
+        if LookEditorMetrics.scrollsEverything(room: room, largeText: type.isAccessibilitySize) {
             largeText
         } else {
             regular(room: room)
@@ -127,7 +132,7 @@ struct LookEditor<Preview: View, Tabs: View, Choices: View>: View {
         if item.owned && (!item.worn || changed) {
             Button("Use it") { onUse() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .fixedSize()
+                .mbFixedUnlessLarge()
                 .accessibilityIdentifier("wardrobe-use")
         } else if item.owned {
             if canTakeOff {

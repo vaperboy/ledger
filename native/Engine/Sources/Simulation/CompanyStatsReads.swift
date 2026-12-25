@@ -41,7 +41,7 @@ public extension GameEngine {
     func companyOverviewStats(companyID: Int, period: ReportPeriodKind = .year) -> CompanyOverviewStats? {
         guard let co = state.company(companyID) else { return nil }
         let b: [String: Double]
-        switch period { case .month: b = co.activity.month; case .year: b = co.activity.year; case .week: b = co.activity.week }
+        switch period { case .month: b = co.activity.month; case .year: b = co.activity.year; case .lastThirtyDays: b = lastThirtyDaysBooked(co) }
         let costKeys = PeriodTotals.expenseCategories
         let total = costKeys.reduce(0) { $0 + max(0, b[$1] ?? 0) }
         let lines = Self.costLabels.filter { costKeys.contains($0.key) }.compactMap { c -> ExpenseLine? in
@@ -61,7 +61,7 @@ public extension GameEngine {
             return pct > 0 ? "\(h["name"].string.isEmpty ? "Shareholder" : h["name"].string) \(Figures.percentPoints(pct, decimals: 0))" : nil
         }
         let periodName: String
-        switch period { case .month: periodName = "This month"; case .year: periodName = "This year"; case .week: periodName = "This week" }
+        switch period { case .month: periodName = "This month"; case .year: periodName = "This year"; case .lastThirtyDays: periodName = "Last 30 days" }
         var stats = CompanyOverviewStats(companyID: companyID, name: co.name, cash: state.cash, runwayWeeks: weekly > 0 && state.cash > 0 ? state.cash / weekly : nil,
                                     period: periodName, revenue: revenue,
                                     operatingExpenses: total, profit: profit, margin: revenue > 0 ? profit / revenue : nil, taxBooked: b["tax"] ?? 0, expenses: lines,
@@ -77,5 +77,5 @@ public extension GameEngine {
     }
 }
 
-public enum ReportPeriodKind: Sendable { case week, month, year }
+public enum ReportPeriodKind: Sendable { case month, year, lastThirtyDays }
 

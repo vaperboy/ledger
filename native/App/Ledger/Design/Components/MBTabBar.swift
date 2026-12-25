@@ -31,33 +31,42 @@ struct TabHomeState: Equatable {
     var badge: Int = 0
 }
 
+struct TabDrop: Equatable {
+    static let tail: Double = 34
+    static let squash: Double = 0.16
+
+    var x: Double
+    var width: Double
+    var height: Double
+
+    static func make(at finger: Double, raised: Double, velocity: Double, reduceMotion: Bool) -> TabDrop {
+        let pace: Double = reduceMotion ? 0 : min(1, max(-1, velocity * MBMotion.tabStretchPerSpeed))
+        let disc: Double = 50 + 4 * raised
+        let pulled: Double = tail * (1 - 0.5 * raised)
+        let width: Double = 58 * (1 - raised) + disc * raised + abs(pace) * pulled
+        let height: Double = (44 * (1 - raised) + disc * raised) * (1 - abs(pace) * squash)
+        return TabDrop(x: finger - pace * pulled / 2, width: width, height: height)
+    }
+}
+
 struct TabBarShape: View {
     let width: CGFloat
-    let drop: CGFloat
-    let home: CGFloat
+    let drop: TabDrop
     let raised: Double
-    let stretch: Double
     let shades: TabShades
 
     var body: some View {
-        let near: Double = min(max(Double(abs(drop - home) / max(MBTabBarMetrics.slot(width: width), 1)) - 1, 0), 1)
-        let disc: Double = 50 + 4 * raised
-        let wide: Double = 58 * (1 - raised) + disc * raised + stretch * 30 * (1 - near)
-        let tall: Double = (44 * (1 - raised) + disc * raised) * (1 - stretch * 0.16)
         let y: Double = Double(MBTabBarMetrics.midline) - Double(MBOrb.raise) * raised
         ZStack {
             plate
-            Circle().fill(shades.accent.color.opacity(0.14 * (1 - raised)))
-                .frame(width: 44, height: 44)
-                .position(x: home, y: MBTabBarMetrics.midline)
             Ellipse()
                 .fill(EllipticalGradient(colors: [shades.accent.color.opacity(0.55), shades.accent.color.opacity(0)]))
-                .frame(width: wide + 30, height: tall + 30)
-                .position(x: drop, y: y + 4)
+                .frame(width: drop.width + 30, height: drop.height + 30)
+                .position(x: drop.x, y: y + 4)
             Capsule()
                 .fill(LinearGradient(colors: [shades.accent.mix(.white, 0.2).color, shades.accent.mix(.black, 0.04).color], startPoint: .top, endPoint: .bottom))
-                .frame(width: wide, height: tall)
-                .position(x: drop, y: y)
+                .frame(width: drop.width, height: drop.height)
+                .position(x: drop.x, y: y)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -111,10 +120,10 @@ struct MBTabBar: View {
         let homeAt: Int = tabs.firstIndex(of: .company) ?? 0
         let near: Double = min(max(1 - abs(position - Double(homeAt)), 0), 1)
         let raised: Double = home.rootHome ? near * near * (3 - 2 * near) : 0
-        let stretch: Double = motion.reduceMotion ? 0 : min(1, abs(travel.velocity) * 0.087)
+        let drop: TabDrop = TabDrop.make(at: TabTrack.x(position: position, centers: centers), raised: raised,
+                                         velocity: travel.velocity, reduceMotion: motion.reduceMotion)
         return ZStack {
-            TabBarShape(width: width, drop: CGFloat(TabTrack.x(position: position, centers: centers)),
-                        home: MBTabBarMetrics.center(of: .company, width: width), raised: raised, stretch: stretch, shades: shades)
+            TabBarShape(width: width, drop: drop, raised: raised, shades: shades)
             ForEach(Array(tabs.enumerated()), id: \.element) { (i: Int, tab: AppTab) in
                 let lit: Bool = abs(position - Double(i)) < 0.5
                 if tab == .company {

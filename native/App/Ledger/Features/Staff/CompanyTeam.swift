@@ -26,6 +26,7 @@ struct CompanyTeam: View {
                 } else {
                     TeamHeadline(summary: summary, currency: currency, onHire: { hireRole = nil; hiring = true })
                 }
+                TeamThankYous(companyID: id)
                 if CompanyManagement.showsRoster(company) {
                     VStack(spacing: 0) {
                         MBHairline()
@@ -79,12 +80,7 @@ struct CompanyTeam: View {
             .modifier(CompanyColours(companyID: id))
         }
         .navigationDestination(item: Binding<WorkerPopupRef?>(get: { store.workerPopup }, set: { store.workerPopup = $0 })) { w in
-            MBScroll(lazy: false) {
-                WorkerProfileSheet(companyID: w.companyID, employeeID: w.id)
-                    .padding(.bottom, MB.Space.xl)
-            }
-            .mbScreen(title: w.name, subtitle: company.name)
-            .modifier(CompanyColours(companyID: w.companyID))
+            WorkerProfilePage(worker: w, companyName: company.name)
         }
     }
 
@@ -95,6 +91,23 @@ struct CompanyTeam: View {
         Button { showPay = true } label: { Text("Pay and hours").frame(maxWidth: .infinity) }
             .buttonStyle(MBSecondaryButtonStyle(size: .large))
             .accessibilityIdentifier("team-pay")
+    }
+}
+
+struct WorkerProfilePage: View {
+    var worker: WorkerPopupRef
+    var companyName: String
+    @State private var step = WorkerProfileSheet.Step.profile
+
+    var body: some View {
+        MBScroll(lazy: false) {
+            WorkerProfileSheet(companyID: worker.companyID, employeeID: worker.id, step: $step)
+                .padding(.bottom, MB.Space.xl)
+        }
+        .mbScreen(title: worker.name, subtitle: companyName)
+        .mbBack(step == .profile ? nil : { step = .profile })
+        .swipeBackEnabled(canStep: { step != .profile }, step: { step = .profile })
+        .modifier(CompanyColours(companyID: worker.companyID))
     }
 }
 
@@ -156,7 +169,7 @@ private struct TeamEmpty: View {
         let s: TeamNeedSummary? = store.summary("teamNeed.\(id)") { (e: GameEngine) -> TeamNeedSummary in TeamNeedSummary.make(e, companyID: id) }
         VStack(alignment: .leading, spacing: MB.Space.xl) {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text("No staff yet").mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                Text("No staff yet").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Text(s.map { (n: TeamNeedSummary) -> String in n.lost > 0 ? "\(n.lost.countText("customer")) gave up waiting on the last day." : "Hire people to cover the work." } ?? "Hire people to cover the work.")
                     .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -223,7 +236,7 @@ private struct TeamHeadline: View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .top, spacing: MB.Space.m) {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text(summary.headline).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                    Text(summary.headline).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     if !summary.subline.isEmpty {
                         Text(summary.subline).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -269,7 +282,7 @@ private struct TeamOpenPlaces: View {
                     Spacer(minLength: MB.Space.s)
                     Button("Hire") { onHire(r.id) }
                         .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                        .fixedSize()
+                        .mbFixedUnlessLarge()
                         .disabled(blocked)
                         .accessibilityLabel("Hire \(r.name)")
                         .accessibilityIdentifier("team-need-\(r.id)")
@@ -317,7 +330,7 @@ struct TeamPayPage: View {
             let pay: TeamPaySummary = store.summary("teamPay.\(id)") { (held: GameEngine) -> TeamPaySummary in TeamPaySummary.make(held, companyID: id) } ?? TeamPaySummary(people: [])
             VStack(alignment: .leading, spacing: MB.Space.xl) {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text("\(currency.compact(team.monthlyCost)) a month").mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                    Text("\(currency.compact(team.monthlyCost)) a month").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     if !team.wagesLine.isEmpty { Text(team.wagesLine).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
                     if !team.placesLine.isEmpty { Text(team.placesLine).mbText(.caption, color: MB.inkSoft) }

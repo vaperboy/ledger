@@ -1,9 +1,18 @@
 import XCTest
+import StoreKit
 import Simulation
 @testable import Ledger
 
 @MainActor
 final class PurchasePageTests: XCTestCase {
+    func testPlusOutlivesItsPeriodOnlyInsideApplesGracePeriod() {
+        let end = Date(timeIntervalSince1970: 2_000_000_000)
+        XCTAssertEqual(PurchaseManager.graceEnd(state: .inGracePeriod, expires: end), end)
+        XCTAssertNil(PurchaseManager.graceEnd(state: .inBillingRetryPeriod, expires: end))
+        XCTAssertNil(PurchaseManager.graceEnd(state: .inGracePeriod, expires: nil))
+        XCTAssertNil(PurchaseManager.graceEnd(state: .expired, expires: end))
+    }
+
     func testEveryPlanProductOpensItsOwnPage() {
         XCTAssertEqual(PurchasePageRequest.of(.plan(.plusMonthly)), .plan(.plus))
         XCTAssertEqual(PurchasePageRequest.of(.plan(.plusYearly)), .plan(.plus))
@@ -15,7 +24,7 @@ final class PurchasePageTests: XCTestCase {
     }
 
     func testEveryGoldPackAndPassSaysWhatYouGetAndOnWhatTerms() {
-        var items: [PurchaseItem] = [.seasonBundle, .seasonLevels]
+        var items: [PurchaseItem] = [.starterPack, .seasonBundle, .seasonLevels]
         items += GoldStore.packs.map { (p: GoldPack) -> PurchaseItem in .goldPack(p.id) }
         for item in items {
             let offer: PurchaseOffer = PurchaseOffer.of(item, firstPurchase: false)

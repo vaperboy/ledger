@@ -44,6 +44,7 @@ final class ManagementTests: XCTestCase {
         var (e, id) = try gameWithCafe(seed: 9)
         let cands = try XCTUnwrap(e.searchManagers(companyID: id))
         _ = e.hireManager(personID: cands[0].id, companyID: id, monthlyWage: cands[0].askingMonthlyWage * 1.2)
+        e.hireOpeningTeam(companyID: id)
         e.update { s, _, _ in ManagerModel.resign(&s, companyIndex: s.companyIndex(id)!, why: "test") }
         XCTAssertFalse(e.state.company(id)!.value("mgrNotice").isNull)
         for _ in 0..<(32 * 7) { e.nextDay() }

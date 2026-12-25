@@ -47,6 +47,7 @@ public extension GameEngine {
     var publicImageWord: String { Press.imageWord(state) }
 
     func weatherForecast(countryCode: String) -> (now: WeekWeather, ahead: [WeatherEvents.Forecast]) { WeatherEvents.forecast(state, data, country: countryCode) }
+    func weatherDays(countryCode: String) -> [DayWeather] { Weather.forecast(country: countryCode, week: state.week, day: state.day, seed: state.seed, tables: data.balance.weather) }
     func bigWeatherWarnings() -> [WeatherEvents.BigWarning] { WeatherEvents.bigWarnings(state, data) }
     func touristEvents(countryCode: String) -> [(text: String, factor: Double, from: Int, until: Int, city: String?)] { WeatherEvents.touristEvents(state, country: countryCode) }
     func weatherLine(companyID: Int) -> (weather: Double, tourists: Double, workingTime: Double, kind: String)? { WeatherEvents.companyLine(state, data, companyID: companyID) }

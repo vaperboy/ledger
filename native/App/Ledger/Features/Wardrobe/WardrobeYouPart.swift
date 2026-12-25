@@ -5,13 +5,14 @@ import Simulation
 struct WardrobeYouPart: View {
     @Binding var pending: PendingAction?
     @Binding var tryOn: TryOnRequest?
+    @Binding var tab: WardrobeTab
+    @Binding var wanted: String?
 
     @Environment(GameStore.self) var store
     @ObservedObject private var season = SeasonModel.shared
     @ObservedObject private var avatars = AvatarModel.shared
     @ObservedObject private var local = ProfileLocal.shared
     private let session = StoreSession.shared
-    @State private var tab: WardrobeTab = .outfit
     @State private var summary: WardrobeSummary?
     @State private var pickedID: String?
     @State private var changeKey = 0
@@ -63,7 +64,7 @@ struct WardrobeYouPart: View {
         }
         .task(id: buildKey) {
             summary = WardrobeSummary.make(local: local, season: season, avatars: avatars, cabinet: session.state.cabinet, look: shownLook)
-            if picked == nil { place() }
+            if let id = wanted { show(id) } else if picked == nil { place() }
         }
         .onChange(of: tab) { _, _ in place() }
     }
@@ -115,6 +116,20 @@ struct WardrobeYouPart: View {
         case .backdrop, .card, .flair: return true
         default: return false
         }
+    }
+
+    private func show(_ id: String) {
+        wanted = nil
+        guard let item = items.first(where: { (i: WardrobeItem) -> Bool in i.id == id }) else {
+            if let swatch = swatches.first(where: { (i: WardrobeItem) -> Bool in i.id == id }) {
+                pickedID = id
+                try_(look: shownLook.applying(swatch))
+            } else {
+                place()
+            }
+            return
+        }
+        pick(item)
     }
 
     private func place() {

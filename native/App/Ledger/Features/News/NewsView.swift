@@ -144,6 +144,7 @@ struct NewsView: View {
     @DayKept("news") private var section: NewsSection = .world
     @State private var story: NewsReadItem?
     @State private var showCountry = false
+    @State private var showWorld = false
 
     enum NewsSection: String, CaseIterable, Identifiable {
         case world, players, weather
@@ -174,6 +175,7 @@ struct NewsView: View {
             .peoplePage(title: "News") { NewsHeader(sections: shownSections, section: $section) }
             .navigationDestination(isPresented: $showPaper) { NewsPaperPage() }
             .countryPageEntry(isPresented: $showCountry, countryCode: store.engine?.state.homeCountryCode ?? "")
+            .navigationDestination(isPresented: $showWorld) { WorldEconomyScreen() }
             .mbSheet(item: $story, title: { (_: NewsReadItem) -> String in "Story" }, detent: .page) { (n: NewsReadItem) in storySheet(n) }
             .onAppear { take() }
             .onChange(of: store.appRequest) { _, _ in take() }
@@ -212,6 +214,7 @@ struct NewsView: View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             masthead(s)
             countryLink
+            worldLink
             if let lead = s.lead {
                 newsGroup(title: "Top story", items: [leadItem(lead)])
                 if !s.week.isEmpty { newsGroup(title: "This week", items: s.week.map { readItem($0) }) }
@@ -298,6 +301,15 @@ struct NewsView: View {
         .mbCard(lift: .flat)
     }
 
+    private var worldLink: some View {
+        Button { showWorld = true } label: {
+            MBRow(title: "World economy and trade", chevron: true) { EmptyView() }
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("news-world-link")
+        .mbCard(lift: .flat)
+    }
+
     private func paperLink(_ s: NewsFrontSummary) -> some View {
         Button { showPaper = true } label: {
             MBRow(title: "How the paper sees you", chevron: true) {
@@ -372,16 +384,20 @@ private struct NewsHeader: View {
     let sections: [NewsView.NewsSection]
     @Binding var section: NewsView.NewsSection
     @Environment(PhoneTabSelection.self) private var selection
+    @Environment(\.mbTabActive) private var tabActive
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             InboxTitleBar(title: "News") { EmptyView() }
-            InboxChipStrip(label: "News section") {
+                .mbBack(selection.stepsBackToInbox ? { selection.tab = .inbox } : nil)
+                .swipeBackEnabled(canStep: { tabActive && selection.stepsBackToInbox }, step: { selection.tab = .inbox })
+            InboxChipStrip(label: "News section", selected: "news-section-" + section.shortTitle.lowercased()) {
                 InboxChip(title: PhoneTab.inbox.title, identifier: "phone-tab-" + PhoneTab.inbox.title) { selection.tab = .inbox }
                 ForEach(sections) { (n: NewsView.NewsSection) in
                     InboxChip(title: n.shortTitle, isOn: section == n, identifier: "news-section-" + n.shortTitle.lowercased()) {
                         withAnimation(MBMotion.pill) { section = n }
                     }
+                    .id("news-section-" + n.shortTitle.lowercased())
                 }
             }
         }

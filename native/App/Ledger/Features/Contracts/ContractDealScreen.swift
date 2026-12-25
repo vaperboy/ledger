@@ -4,12 +4,24 @@ import Finance
 import Property
 import Simulation
 
+struct ContractDealPush: View {
+    let purchase: ContractPurchase
+    let finish: (NavRoute) -> Void
+
+    var body: some View {
+        ContractDealScreen(purchase: purchase, finish: finish)
+            .mbPhoneStyle(MBAppLook.contractPaper)
+    }
+}
+
 struct ContractDealScreen: View {
     let purchase: ContractPurchase
+    var finish: ((NavRoute) -> Void)? = nil
 
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var paying = false
+    @State private var cityRetry: (() -> Void)?
     @State private var pay: ContractPayChoice = .contract
     @State private var signing = ContractSigning()
     @State private var signingSheet = false
@@ -34,6 +46,7 @@ struct ContractDealScreen: View {
     var body: some View {
         let s: ContractDealSummary = summary ?? ContractDealSummary()
         ContractDesk(title: onPaper ? "Sign the contract" : s.desk) {
+            if let cityRetry { MBEmptyState.error(title: CityWords.unreachable, retry: cityRetry) }
             if let why = s.failure {
                 MBEmptyState.nothingFound(title: why)
             } else if onPaper {
@@ -70,6 +83,7 @@ struct ContractDealScreen: View {
         Button(s.actionTitle) { proceed(s) }
             .buttonStyle(BuildButtonStyle())
             .disabled(!s.canContinue)
+            .coachAnchor(.dealNext, enabled: s.canContinue)
             .accessibilityIdentifier("contract-continue")
     }
 
@@ -89,6 +103,7 @@ struct ContractDealScreen: View {
         }
         if sealed == nil {
             MBSignaturePad(ink: $signing.ink)
+                .coachAnchor(.foundSign, enabled: !signing.ink.isReal)
                 .mbPaperInk()
         } else {
             PaperSignature(ink: signing.ink)
@@ -104,6 +119,7 @@ struct ContractDealScreen: View {
         Button(s.paper.button) { sign(s) }
             .buttonStyle(BuildButtonStyle())
             .disabled(!signing.canSign || !s.canContinue)
+            .coachAnchor(.dealSign, enabled: signing.ink.isReal)
             .accessibilityIdentifier("contract-sign")
     }
 
@@ -139,14 +155,19 @@ struct ContractDealScreen: View {
         }
         guard !paying else { return }
         paying = true
+        cityRetry = nil
         Task { @MainActor in
             defer { paying = false }
             if let why = await store.cityPermit(plot: plot, kind: kind, floors: floors) {
-                store.show(why, tone: "warn")
+                if why == CityWords.unreachable { cityRetry = { permitThenSign() } } else { store.show(why, tone: "warn") }
                 return
             }
             signingSheet = true
         }
+    }
+
+    private func land(_ made: NavRoute) {
+        if let finish { finish(made) } else { store.replaceFlow(with: made) }
     }
 
     private func buyNow() {
@@ -154,22 +175,41 @@ struct ContractDealScreen: View {
             buyFromCity(choice)
             return
         }
+        if case .home(let offer) = purchase {
+            buyHome(offer)
+            return
+        }
         guard case .plot(let city, let district, let kind) = purchase else { return }
         store.buildAction("Plot bought.", { (e: inout GameEngine) -> Result<AssetRef, BuildRefusal> in
             e.buyPlot(cityID: city, district: district, intendedKind: kind)
-        }, then: { (ref: AssetRef) in store.replaceTop(with: .plot(ref.id)) })
+        }, then: { (ref: AssetRef) in land(.plot(ref.id)) })
+    }
+
+    private func buyHome(_ offer: String) {
+        let result: Result<String, HomeRefusal>? = store.act { (e: inout GameEngine) -> Result<String, HomeRefusal> in e.buyHome(offerID: offer) }
+        switch result {
+        case .success(let key)?:
+            MBHaptics.play(.sealThud)
+            land(.house(key))
+        case .failure(let why)?:
+            MBHaptics.play(.refuse)
+            store.show(why.message, tone: "warn")
+        case nil: break
+        }
     }
 
     private func buyFromCity(_ choice: CityPlaceChoice) {
         guard !paying else { return }
         paying = true
+        cityRetry = nil
         Task { @MainActor in
             defer { paying = false }
             switch await store.cityDeal(.buy, at: choice, online: online) {
             case .done(let ref):
                 MBHaptics.play(.outcomeGood)
                 store.show("\(choice.address) is yours.", tone: "good")
-                if let ref { store.replaceTop(with: ref.kind == .plot ? .plot(ref.id) : .building(ref.id)) }
+                if let ref { land(ref.kind == .plot ? .plot(ref.id) : .building(ref.id)) }
+            case .refused(let why) where why == CityWords.unreachable: cityRetry = { buyFromCity(choice) }
             case .refused(let why): store.show(why, tone: "warn")
             }
         }
@@ -207,11 +247,11 @@ struct ContractDealScreen: View {
             await MBMotion.sleep(MBMotion.medium)
             stamped = true
             await MBMotion.sleep(MBMotion.sweep)
-            if case .founding(let order) = target, let company = outcome.companyID {
-                CompanyFounding.celebrate(companyID: company, tradeID: order.tradeID, cityID: order.cityID, cost: nil, cashBefore: cashBefore, first: first, store: store)
+            if let company = outcome.companyID, let made = store.engine.flatMap({ (e: GameEngine) -> ContractPurchase.Founded? in target.founded(e) }) {
+                CompanyFounding.celebrate(companyID: company, tradeID: made.tradeID, cityID: made.cityID, cost: nil, cashBefore: cashBefore, first: first, store: store)
                 store.popToRoot(store.tab)
             } else {
-                store.replaceTop(with: .contract(outcome.contractID))
+                land(.contract(outcome.contractID))
             }
         }
     }

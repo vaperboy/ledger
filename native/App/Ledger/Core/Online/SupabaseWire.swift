@@ -93,12 +93,25 @@ enum SupabaseWire {
 
     static func makeEncoder() -> JSONEncoder { JSONEncoder() }
 
+    private static let missingCodes: Set<String> = ["PGRST202", "PGRST204", "PGRST205", "42883", "42P01", "42703"]
+
+    static func serverLacksCall(code: String, message: String) -> Bool {
+        missingCodes.contains(code) || message == "unknown_action" || message.hasPrefix("permission denied for")
+            || message == "Requested function was not found"
+    }
+
+    static func isBlankReply(_ data: Data) -> Bool {
+        let text: String = String(decoding: data.prefix(8), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty || text == "null"
+    }
+
     static func mapError(status: Int, body: Data) -> OnlineError {
         let json: [String: Any] = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] ?? [:]
         let message: String = ((json["message"] ?? json["msg"] ?? json["error_description"]) as? String) ?? ""
         let code: String = (json["code"] as? String) ?? (json["error_code"] as? String) ?? ""
         let hint: String = (json["details"] as? String) ?? ""
 
+        if serverLacksCall(code: code, message: message) { return .notAvailable }
         if message.hasPrefix("name_rejected") {
             let why: String = message.drop(while: { $0 != ":" }).dropFirst().trimmingCharacters(in: .whitespaces)
             return .nameRejected(why.isEmpty ? "That name is not allowed." : why)
@@ -122,9 +135,10 @@ enum SupabaseWire {
         case "zone_refused", "not_built", "still_building": return .rejected(hint.isEmpty ? "The town rules do not allow this." : hint)
         case "not_live", "auction_low", "auction_cash", "too_low", "already_leading", "market_refund", "listing_closed", "offer_expired", "not_enough_gold", "rate_limited",
              "other_device", "save_conflict", "changed_meanwhile", "gone", "message_rejected", "not_your_thread",
-             "company_band", "bid_too_low", "bid_limit", "bid_age", "same_device", "pair_limit", "sales_limit", "just_bought", "company_listed", "frozen", "hidden_debt", "value_not_backed", "no_value", "company_has_bids", "company_jump", "company_invalid", "round_limit":
+             "company_band", "bid_too_low", "bid_limit", "bid_age", "same_device", "pair_limit", "sales_limit", "just_bought", "company_listed", "frozen", "hidden_debt", "value_not_backed", "no_value", "company_has_bids", "company_jump", "company_invalid", "round_limit", "buyer_cannot_pay":
             return .rejected(ConflictVoice.voice(serverKey: key, amount: amount, context: .none).text)
         case _ where LookMarketWords.problems[key] != nil: return .rejected(LookMarketWords.problems[key] ?? key)
+        case "boxes_unavailable": return .rejected("Paid boxes are not offered where you are.")
         case "text_not_allowed": return .rejected("Those words are not allowed. Change them and try again.")
         case "suspended": return .rejected("Moderators have paused this for your account. Contact support if you think that is wrong.")
         case "reason_required": return .rejected("Give a reason of at least three characters.")
@@ -149,7 +163,6 @@ enum SupabaseWire {
         case "invalid_gift_box": return .rejected("That box cannot be given.")
         case "invalid_gift_gold", "invalid_gift_uses": return .rejected("Check the gold and the number of accounts.")
         case "unknown_player": return .rejected("That player no longer exists.")
-        case "unknown_action": return .rejected("That tool does not exist.")
         case "already_rewarded": return .rejected("This player already got the tester reward.")
         case "unknown_feedback": return .rejected("That feedback is not from this player.")
         case "tester_item_missing": return .rejected("The Tester badge is not in the store catalogue yet.")
@@ -183,6 +196,7 @@ enum SupabaseWire {
         case "has_bids": return .rejected("Someone has bid, so the listing cannot be taken back.")
         case "already_listed": return .rejected("This is already on offer.")
         case "gift_limit": return .rejected("You have already sent a gift today.")
+        case "item_held": return .rejected("Items from a recent App Store purchase can be sent or sold after a week.")
         case "link_account": return .linkAccount
         case "apple_required": return .appleRequired
         case "attest_required", "attest_unknown_key", "attest_replay": return .deviceNotVerified
@@ -204,6 +218,7 @@ enum SupabaseWire {
         case "rent_owed": return .rejected("You still owe rent on an earlier lease.")
         case "already_leased": return .rejected("Someone already rents this home.")
         case "listing_expired": return .rejected("This home is no longer to let.")
+        case "implausible_rent_month": return .rejected(key)
         case "eviction_not_allowed": return .rejected("A tenant can only be removed after missed rent.")
         case "insufficient_funds": return .rejected("You do not have the first month\u{2019}s rent.")
         case "not_ready": return .rejected("The work is not finished yet.")
@@ -247,7 +262,7 @@ enum SupabaseWire {
         case "barred": return .rejected("Your account cannot trade with other players right now.")
         case "in_debt": return .rejected("A refunded purchase left \(amount.isEmpty ? "some" : amount) gold owed. Spending opens again once new gold has covered it.")
         case "weekly_limit": return .rejected(amount == "0" || amount.isEmpty ? "You have bought all the money allowed this week. Try again in a few days." : "This week you can spend \(amount) more gold on money.")
-        case "daily_limit": return .rejected("That is all for today. Come back tomorrow.")
+        case "daily_limit": return .rejected("That is all for now. Come back after midnight, real time.")
         case "offer_limit": return .rejected(amount == "week" ? "You have bought this offer as often as it sells this week." : "You have bought this offer as often as it sells today.")
         case "already_owned": return .rejected("You already have this.")
         case "already_bought": return .rejected("You have already bought this.")

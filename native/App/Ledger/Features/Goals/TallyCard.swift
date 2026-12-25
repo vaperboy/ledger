@@ -19,7 +19,7 @@ struct TallyCard: View {
                         .contentTransition(.numericText(value: Double(done)))
                         .animation(MBMotion.roll, value: done)
                 }
-                .frame(maxWidth: .infinity, minHeight: 64 - 2 * MB.Space.l, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 64 - 2 * MB.Space.card, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(MBPressStyle())

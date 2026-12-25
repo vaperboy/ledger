@@ -58,9 +58,9 @@ final class TutorialTests: XCTestCase {
     }
 
     func testStepsTeachTheLoopInOrder() {
-        XCTAssertEqual(TutorialStep.allCases, [.chooseTrade, .setUpCompany, .signCompany, .setPrice, .nextDay, .customers, .suppliers, .hire, .team,
-                                               .money, .phone, .bank, .tax, .insurance, .goal, .finish])
-        XCTAssertEqual(Tutorial.stepCount, 16)
+        XCTAssertEqual(TutorialStep.allCases, [.chooseTrade, .setUpCompany, .signCompany, .setPrice, .nextDay, .marketing, .customers, .suppliers, .hire, .team,
+                                               .money, .phone, .bank, .tax, .insurance, .goal, .map, .finish])
+        XCTAssertEqual(Tutorial.stepCount, 18)
     }
 
     func testFreshGameStartsOnPricingAndOtherStartsHaveNone() throws {
@@ -88,7 +88,7 @@ final class TutorialTests: XCTestCase {
     func testCafeShowsTheWholeStoryOfAnOpenCompany() throws {
         var e = try fresh()
         let shown = try walk(&e, trade: "cafe")
-        XCTAssertEqual(Array(shown.prefix(3)), [.setPrice, .nextDay, .customers])
+        XCTAssertEqual(Array(shown.prefix(3)), [.setPrice, .nextDay, .marketing])
         for step in [TutorialStep.suppliers, .hire, .money, .bank, .tax, .goal] { XCTAssertTrue(shown.contains(step), "\(step): \(shown)") }
         XCTAssertEqual(shown.last, .finish)
         XCTAssertTrue(e.tutorialComplete)
@@ -154,6 +154,8 @@ final class TutorialTests: XCTestCase {
     func testNextDayMovesOnToTheCustomers() throws {
         var e = try at(.nextDay)
         e.nextDay()
+        XCTAssertEqual(e.tutorialStep, .marketing)
+        e.tutorialAdvance(from: .marketing)
         XCTAssertEqual(e.tutorialStep, .customers)
     }
 

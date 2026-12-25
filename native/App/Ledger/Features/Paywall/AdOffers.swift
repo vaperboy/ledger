@@ -9,7 +9,7 @@ struct DoubleGrantLink: View {
     var body: some View {
         if let extra = ads.doubleOffer(store), let currency = store.engine?.homeCurrency {
             HStack(spacing: MB.Space.s) {
-                Button("Watch an ad: double this week's grant") {
+                Button(ads.doubleIsFree ? "Double this week's grant, once a week" : "Watch an ad: double this week's grant") {
                     Task {
                         let amount: Double = await ads.watchForDouble(store)
                         if amount > 0 { paid = amount } else { store.tell("", "The ad did not finish. Nothing was paid.", tone: "n") }

@@ -92,6 +92,7 @@ struct MBPager<T: Hashable, Content: View>: View {
                         if near && (pair.element == selection || warm.contains(pair.element)) {
                             content(pair.element)
                                 .safeAreaPadding(.bottom, bottom)
+                                .geometryGroup()
                                 .accessibilityElement(children: .contain)
                                 .accessibilityIdentifier("segment-page-\(pair.offset)")
                         } else {
@@ -145,5 +146,41 @@ struct MBPager<T: Hashable, Content: View>: View {
             }
         }
         .ignoresSafeArea(edges: .bottom)
+    }
+}
+
+struct MBSectionSlide<Key: Hashable>: ViewModifier {
+    let selection: Key
+    let items: [Key]
+    var spacing: CGFloat
+
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @State private var last: Key?
+
+    static func edge(from: Key?, to: Key, items: [Key]) -> Edge {
+        guard let from, let old = items.firstIndex(of: from), let new = items.firstIndex(of: to) else { return .trailing }
+        return new < old ? .leading : .trailing
+    }
+
+    private var arriving: AnyTransition {
+        guard !reduceMotion, !TestHooks.shared.calm else { return .opacity }
+        return .asymmetric(insertion: .move(edge: Self.edge(from: last, to: selection, items: items)).combined(with: .opacity), removal: .opacity)
+    }
+
+    func body(content: Content) -> some View {
+        ZStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: spacing) { content }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .id(selection)
+                .transition(arriving)
+        }
+        .animation(MBMotion.tabContent, value: selection)
+        .onChange(of: selection, initial: true) { (_: Key, now: Key) in last = now }
+    }
+}
+
+extension View {
+    func mbSectionSlide<Key: Hashable>(_ selection: Key, in items: [Key], spacing: CGFloat = MB.Space.l) -> some View {
+        modifier(MBSectionSlide(selection: selection, items: items, spacing: spacing))
     }
 }

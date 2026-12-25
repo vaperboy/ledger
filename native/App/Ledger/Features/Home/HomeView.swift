@@ -6,16 +6,18 @@ import Businesses
 
 struct HomeScreen: View {
     @Environment(GameStore.self) private var store
+    @Environment(\.mbTabActive) private var tabActive
     @Environment(Entitlements.self) private var ent
     @Environment(\.mbAmbient) private var ambient
     @Environment(\.mbMotion) private var motion
+    @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var streak = StreakModel.shared
     @ObservedObject private var season = SeasonModel.shared
     @State private var summary = HomeSummary.placeholder
     @State private var flashes: [Int: HomeCompanyTile.Flash] = [:]
-    @State private var scrolled = false
+    @State private var edge = MBScrollEdge()
     @State private var pageWidth: CGFloat = 390
-    @DayKept("home.range") private var range: HomeProfitRange = .month
+    @DayKept("home.range") private var range: HomeProfitRange = .week
 
     private var backgroundID: String { MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]).id }
     private var cardID: String { MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]).id }
@@ -26,10 +28,13 @@ struct HomeScreen: View {
     var body: some View {
         let look: PlayerLook = PlayerLook.forBackground(id: backgroundID)
         VStack(spacing: 0) {
-            HomeTopBar(header: summary.header, unread: store.unreadCount, showsGold: store.levelOpen(.store))
+            HomeTopBar(header: summary.header, unread: store.unreadCount)
                 .background(alignment: .top) {
-                    LookTone.scrimColour.color.opacity(scrolled ? 0.92 : 0).ignoresSafeArea(edges: .top).allowsHitTesting(false)
-                        .animation(MBMotion.fade, value: scrolled)
+                    headerFade(look)
+                        .padding(.bottom, -MB.Space.xl)
+                        .ignoresSafeArea(edges: .top)
+                        .allowsHitTesting(false)
+                        .modifier(MBScrollEdgeReveal(edge: edge, shown: 0.92))
                 }
                 .zIndex(1)
             MBScroll(lazy: false) {
@@ -43,14 +48,16 @@ struct HomeScreen: View {
         }
         .frame(minWidth: 0, maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
-        .onPreferenceChange(MBScrolledKey.self) { scrolled = $0 }
+        .onPreferenceChange(MBScrolledKey.self) { (now: Bool) in
+            MainActor.assumeIsolated { edge.note(now) }
+        }
         .mbClearsTabBar { LookBackdrop(backgroundID: backgroundID) }
         .environment(\.mbSheetLook, look)
-        .task(id: store.revision) { refresh() }
+        .task(id: tabActive ? store.revision : -1) { if tabActive || !summary.isReady { refresh() } }
         .onChange(of: store.isDayTurning) { _, turning in if !turning { refresh() } }
         .onChange(of: store.dayTurn.gate) { _, _ in post() }
-        .task(id: ready) {
-            guard ready, !streak.openedToday else { return }
+        .task(id: ready && scenePhase == .active) {
+            guard ready, scenePhase == .active, !streak.openedToday else { return }
             await MBMotion.sleep(0.8)
             guard !Task.isCancelled else { return }
             let reward: LoginReward? = await streak.openToday()
@@ -59,11 +66,17 @@ struct HomeScreen: View {
         .onAppear {
             store.ambient = ambient
             store.motion = motion
-            store.premiumOpen = SeasonModel.shared.premiumClaimable(plus: ent.isPlus, founder: ent.isFounder)
+            store.premiumOpen = SeasonModel.shared.premiumClaimable(plus: ent.hasPlusPerks, founder: ent.isFounder)
         }
-        .onChange(of: ent.isPlus) { _, plus in
+        .onChange(of: ent.hasPlusPerks) { _, plus in
             store.premiumOpen = SeasonModel.shared.premiumClaimable(plus: plus, founder: ent.isFounder)
         }
+    }
+
+    private func headerFade(_ look: PlayerLook) -> LinearGradient {
+        let tone: Color = look.isDark ? look.solid : LookTone.scrimColour.color
+        return LinearGradient(stops: [.init(color: tone, location: 0), .init(color: tone, location: 0.7), .init(color: tone.opacity(0), location: 1)],
+                              startPoint: .top, endPoint: .bottom)
     }
 
     private var worthCard: some View {
@@ -78,8 +91,8 @@ struct HomeScreen: View {
 
     private func panel(_ look: PlayerLook) -> some View {
         VStack(spacing: MB.Space.l) {
-            if let waiting = summary.waitingDecisions { HomeWaitingCard(summary: waiting, look: look) }
             if let debt = summary.debt { HomeDebtCard(summary: debt) }
+            if !summary.parts.contains(.businesses) { waiting(look) }
             if let steps = summary.firstSteps {
                 if let goal = steps.goal { HomeFirstGoalCard(summary: steps, line: goal) }
                 if !steps.pastOpening && !steps.asksForFirstBusiness { HomeFirstStepsCard(summary: steps) }
@@ -94,9 +107,11 @@ struct HomeScreen: View {
         case .shortcuts:
             HomeShortcuts(goals: summary.goalsTile, look: look)
         case .businesses:
+            waiting(look)
             businesses(look)
         case .today:
             HomeTodayCard(summary: summary.today, look: look)
+            HomeCityCard(look: look)
         case .profit:
             HomeProfitCard(summary: summary.profit, look: look, range: $range)
         case .goal:
@@ -105,6 +120,16 @@ struct HomeScreen: View {
             if let season = summary.season { HomeSeasonCard(summary: season, look: look) }
         case .offer:
             HomeOfferCard()
+        }
+    }
+
+    @ViewBuilder private func waiting(_ look: PlayerLook) -> some View {
+        if let waiting = summary.waitingDecisions { HomeWaitingCard(summary: waiting, look: look) }
+        if let offer = summary.dayOffer {
+            HomeLineRow(icon: .handshake, tint: look.accent, title: offer.title, detail: offer.detail, look: look) { store.reopenOffer() }
+                .padding(.horizontal, MB.Space.m)
+                .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(look.tile))
+                .accessibilityIdentifier("home-day-offer")
         }
     }
 
@@ -137,11 +162,10 @@ struct HomeScreen: View {
     private func post() {
         guard let next = store.pendingHome else { return }
         summary.header = next.header
-        let old: HomeSummary = summary
         for (i, company) in next.companies.enumerated() {
             guard let k = summary.companies.firstIndex(where: { $0.id == company.id }) else { continue }
             let delay: Double = 0.05 + Double(min(i, 5)) * 0.06
-            let change: Double = company.weekProfit - old.companies[k].weekProfit
+            let change: Double = company.today ?? 0
             withAnimation(MBMotion.roll.delay(delay)) { summary.companies[k] = company }
             if abs(change) > 0.5 {
                 let flash: HomeCompanyTile.Flash = change > 0 ? .gain : .loss
@@ -155,6 +179,8 @@ struct HomeScreen: View {
             summary.card = next.card
             summary.profit = next.profit
             summary.today = next.today
+            summary.waitingDecisions = next.waitingDecisions
+            summary.dayOffer = next.dayOffer
         }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(0.70))

@@ -39,9 +39,9 @@ struct OneNameCard: View {
         let look: PlayerLook = PlayerLook.current(store)
         if let made, let s = made {
             card(s, look)
-                .padding(MB.Space.l)
+                .padding(MB.Space.card)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.panel))
+                .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.tile))
                 .mbConfirm($pending)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("one-name")
@@ -94,7 +94,7 @@ struct OneNameCard: View {
     }
 
     @ViewBuilder private func pair(_ offer: OneName.Offer, _ s: OneNameSummary, _ look: PlayerLook) -> some View {
-        capsule("Not now", fill: look.tile, ink: look.ink, id: "one-name-not-now") { withAnimation(MBMotion.fade) { folded = true } }
+        capsule("Not now", fill: look.line, ink: look.ink, id: "one-name-not-now") { withAnimation(MBMotion.fade) { folded = true } }
         if s.helps { capsule("Try it on \(s.short)", fill: look.button, ink: look.buttonInk, id: "one-name-try") { ask(offer, s) } }
     }
 

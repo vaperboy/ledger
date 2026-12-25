@@ -461,9 +461,10 @@ struct BoxStage: View {
             model.cancelAll()
             store.events.endTask("boxStage")
         }
-        .mbSheet(isPresented: $showShort, title: "Not enough gold", detent: .card) {
+        .mbSheet(isPresented: $showShort, title: "Not enough gold", detent: .page) {
             ShortOfGoldCard(needed: model.again.cost, onPacks: { showShort = false; leave { store.openStoreGold() } })
         }
+        .mbPopupHost()
         .environment(\.rewardPlaceOpener, { (place: RewardPlace) in
             leave {
                 switch place {
@@ -473,7 +474,6 @@ struct BoxStage: View {
                 }
             }
         })
-        .mbPopupHost()
     }
 
     private func leave(_ then: @escaping () -> Void) {
@@ -577,7 +577,7 @@ struct BoxStage: View {
                 .mask(LinearGradient(stops: [.init(color: .black, location: 0.66), .init(color: .clear, location: 0.94)],
                                      startPoint: .top, endPoint: .bottom))
         } else if reward.kind == .bankCard {
-            let figures: (balance: String, digits: String) = StoreLooks.homeFigures(store.engine)
+            let figures: (balance: String, digits: String) = store.homeCardFigures
             BankCardFace(cardID: reward.id, balance: figures.balance, digits: figures.digits, width: min(figure, 240))
                 .padding(.vertical, MB.Space.xl)
         } else if reward.kind == .screenBackground {
@@ -648,7 +648,7 @@ struct BoxStage: View {
                 .storeText(.body, MBStoreTone.soft)
                 .multilineTextAlignment(.center)
             figure(r)
-            BoxPrizeBar(item: Unlockable(r), piece: entry.item, desk: model.desk)
+            BoxPrizeBar(item: Unlockable(r), piece: entry.item, desk: model.desk, sellLook: revealed?.id, leave: { leave {} })
                 .padding(.top, MB.Space.xs)
             if r.guaranteed { Text("This was your guaranteed rare.").mbText(.caption, color: MB.brass) }
         }

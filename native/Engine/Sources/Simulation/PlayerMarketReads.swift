@@ -34,6 +34,7 @@ public struct MarketListingRow: Equatable, Sendable, Identifiable {
     public var sharePercent: Int?
     public var groupIDs: [Int] = []
     public var isShopStock = false
+    public var realDaysLeft: Int? = nil
 
     public var buyableCount: Int { isShopStock ? GovernmentMachineShop.maxPerOrder : max(1, groupIDs.count) }
 
@@ -140,13 +141,15 @@ extension GameState {
         let quote = DeliveryPlanner.quote(kind: listing.kind, units: 1, fromCountryCode: listing.countryCode, toCountryCode: homeCountryCode,
                                           distance: catalog.regions.distance(from: listing.countryCode, to: homeCountryCode), logistics: logistics, tariff: catalog.tariff, good: listing.good, unitPrice: listing.unitPrice)
         return MarketListingRow(id: listing.id, kind: listing.kind, countryCode: listing.countryCode, title: marketTitle(listing, world: world, catalog: catalog), isMine: listing.seller == playerOwner,
-                                sellerName: marketSellerName(listing.seller, role: listing.kind.governmentRole, catalog: catalog),
-                                sellerKind: sellerKind(listing.seller), quantity: listing.quantity, unitPrice: listing.unitPrice, totalPrice: listing.totalPrice,
-                                referencePrice: reference, lowestPrice: range.lowerBound, highestPrice: range.upperBound, daysLeft: max(0, listing.expiresOnDay - marketToday),
+                                sellerName: listing.kind == .goods && ComputerLandlords.isComputerPlayer(listing.seller)
+                                    ? ComputerLandlords.supplierName(listing.seller, good: listing.good, countries: catalog.data.countries)
+                                    : marketSellerName(listing.seller, role: listing.kind.governmentRole, catalog: catalog),
+                                sellerKind: listing.kind == .goods && ComputerLandlords.isWholesaler(listing.seller) ? .player : sellerKind(listing.seller), quantity: listing.quantity, unitPrice: listing.unitPrice, totalPrice: listing.totalPrice,
+                                referencePrice: reference, lowestPrice: range.lowerBound, highestPrice: range.upperBound, daysLeft: serverGoodsMirror.realDaysLeft?[String(listing.id)] ?? max(0, listing.expiresOnDay - marketToday),
                                 leaseTermMonths: listing.leaseTermMonths, ageYears: listing.ageYears,
                                 good: listing.good, unitName: listing.kind == .goods ? listing.good.flatMap { catalog.production.good($0) }.map { $0.unit.marketName } ?? "" : "",
                                 assets: listing.assets, deliveryDays: quote?.days ?? 0, shippingPerUnit: quote?.shippingCost ?? 0, businessCompanyID: world.businessListings[listing.id] ?? listing.bundle?.share?.companyID, sharePercent: listing.bundle?.share?.percent,
-                                groupIDs: [listing.id], isShopStock: listing.kind == .equipmentOrVehicle && listing.seller == MarketFiller.owner)
+                                groupIDs: [listing.id], isShopStock: listing.kind == .equipmentOrVehicle && listing.seller == MarketFiller.owner, realDaysLeft: serverGoodsMirror.realDaysLeft?[String(listing.id)])
     }
 
     func marketTitle(_ listing: Listing, world: MarketWorld, catalog: MarketCatalog) -> String {

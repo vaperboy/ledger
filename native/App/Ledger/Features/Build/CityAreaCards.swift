@@ -2,6 +2,7 @@ import SwiftUI
 import GameCore
 import Countries
 import Property
+import Businesses
 import Simulation
 
 struct CityAreaRow: View {
@@ -21,7 +22,7 @@ struct CityAreaRow: View {
                     if !detail.isEmpty { Text(detail).mbFace(12, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: MB.Space.s)
-                if !value.isEmpty { Text(value).mbFace(15, 800, MB.ink, .figure).lineLimit(1).fixedSize() }
+                if !value.isEmpty { Text(value).mbFace(15, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.7).mbFixedUnlessLarge() }
             }
             .frame(minHeight: MB.Space.touch)
         }
@@ -71,9 +72,10 @@ struct CityAreaNotices: View {
 
     var body: some View {
         if let read = summary.read {
-            let rising: [CityRisingStreet] = store.engine?.cityRising(in: read) ?? []
-            let notices: [CityStreetNotice] = store.engine?.cityStreetNotices(in: read) ?? []
-            let weather: [CityWeatherRow] = store.engine?.cityWeatherRows(cityID: read.cityID, countryCode: read.countryCode) ?? []
+            let stamp: String = "\(read.countryCode).\(read.cityID).\(CityShared.shared.revision)"
+            let rising: [CityRisingStreet] = store.memo("area.rising." + stamp) { $0.cityRising(in: read) } ?? []
+            let notices: [CityStreetNotice] = store.memo("area.notices." + stamp) { $0.cityStreetNotices(in: read) } ?? []
+            let weather: [CityWeatherRow] = store.memo("area.weather." + stamp) { $0.cityWeatherRows(cityID: read.cityID, countryCode: read.countryCode) } ?? []
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 switch open {
                 case .week?: week(read, rows: weather)
@@ -96,7 +98,7 @@ struct CityAreaNotices: View {
                 if let winner = street?.winner {
                     BuildChip(title: "\(winner.street) won", selected: false, identifier: "city-street-winner") { open = .winner }
                 }
-                if !weather.isEmpty {
+                if !weather.isEmpty || store.engine?.weatherDays(countryCode: read.countryCode).contains(where: \.deliveriesLate) == true {
                     BuildChip(title: "This week", selected: false, identifier: "city-week") { open = .week }
                 }
                 if !notices.isEmpty {
@@ -111,15 +113,44 @@ struct CityAreaNotices: View {
 
     private func week(_ read: CityMapRead, rows: [CityWeatherRow]) -> some View {
         CityAreaCard(title: "This week", line: "What it does to your places", close: { open = nil }) {
+            forecast(read)
             ForEach(rows) { (row: CityWeatherRow) in
                 CityAreaRow(icon: icon(row.kind), tint: row.percent > 0 ? MB.gain : MB.loss, title: row.name,
                             detail: words(row.kind, good: row.percent > 0), value: CityAreaText.signed(row.percent))
             }
+            late(read)
             if let first = rows.first {
                 Button("Open \(first.name)") { store.openCompany(first.companyID) }
                     .buttonStyle(BuildButtonStyle())
                     .accessibilityIdentifier("city-week-company")
             }
+        }
+    }
+
+    @ViewBuilder private func forecast(_ read: CityMapRead) -> some View {
+        let days: [DayWeather] = store.engine?.weatherDays(countryCode: read.countryCode) ?? []
+        if !days.isEmpty {
+            HStack(spacing: MB.Space.xs) {
+                ForEach(Array(days.enumerated()), id: \.offset) { (i: Int, day: DayWeather) in
+                    VStack(spacing: MB.Space.xxs) {
+                        Text(CityAreaText.weekday(day.day)).mbFace(11, 600, i == 0 ? MB.gain : MB.inkSoft).lineLimit(1).minimumScaleFactor(0.6)
+                        MBIconView(icon(day.kind), size: MB.Icon.m, color: i == 0 ? MB.gain : MB.ink)
+                        Text("\(Int(day.temperature.rounded()))\u{00B0}").mbFace(13, 800, MB.ink, .figure)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, MB.Space.s)
+                    .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MBInk(i == 0 ? MB.selectedTop : MB.well)))
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .accessibilityIdentifier("city-forecast")
+        }
+    }
+
+    @ViewBuilder private func late(_ read: CityMapRead) -> some View {
+        if let day = store.engine?.weatherDays(countryCode: read.countryCode).first(where: { (d: DayWeather) -> Bool in d.deliveriesLate }) {
+            CityAreaRow(icon: .truck, tint: MB.loss, title: "\(CityAreaText.weekday(day.day)): snow", detail: "Deliveries come a day late")
+                .accessibilityIdentifier("city-snow-late")
         }
     }
 
@@ -147,8 +178,8 @@ struct CityAreaNotices: View {
         CityAreaCard(title: "On your streets", line: "From the city of \(read.cityName)", close: { open = nil }) {
             ForEach(rows) { (row: CityStreetNotice) in
                 CityAreaRow(icon: row.roadworks ? .warning : .truck, tint: row.roadworks ? MB.loss : MB.gain,
-                            title: row.roadworks ? "Roadworks on \(row.street)" : "Station by \(row.street)",
-                            detail: row.roadworks ? "Fewer people pass while it lasts" : "More people pass your door",
+                            title: row.tram ? "Tram stop on \(row.street)" : row.roadworks ? "Roadworks on \(row.street)" : "Station by \(row.street)",
+                            detail: row.tram ? "Opens \(CityAreaText.date(row.opensAt)), more people pass" : row.roadworks ? "Fewer people pass while it lasts" : "More people pass your door",
                             value: CityAreaText.signed(row.percent))
             }
             if let name = rows.first?.street, let place = read.places.first(where: { $0.status == .mine && CityAreaView.street($0.place.address) == name }) {
@@ -247,7 +278,7 @@ struct CityLandRows: View {
         VStack(spacing: 0) {
             ForEach(rows) { (row: CityLandRow) in
                 if let yield = row.yieldPercent {
-                    CityAreaRow(icon: .check, tint: MB.gain, title: "\(CityLandText.name(row.resource)) found", detail: "What you make from it here", value: CityAreaText.percent(yield))
+                    CityAreaRow(icon: .check, tint: MB.gain, title: "\(CityLandText.name(row.resource)) found", detail: CityLandText.wantedBy(row.resource), value: CityAreaText.percent(yield))
                 } else if let chance = row.chancePercent {
                     CityAreaRow(icon: .question, title: "\(CityLandText.name(row.resource)) not checked", detail: "A survey may find it", value: CityAreaText.percent(chance))
                 } else {
@@ -260,6 +291,15 @@ struct CityLandRows: View {
 }
 
 enum CityLandText {
+    static func wantedBy(_ resource: AreaResource) -> String {
+        switch resource {
+        case .soil: return "Farms and vineyards want this"
+        case .oil: return "Oil companies want this"
+        case .fishing: return "Salmon farms want this"
+        case .forest, .stone: return "What you make from it here"
+        }
+    }
+
     static func name(_ resource: AreaResource) -> String {
         switch resource {
         case .soil: return "Soil"
@@ -290,4 +330,29 @@ enum CityAreaText {
     static func percent(_ points: Int) -> String { Figures.percent(Double(points) / 100, decimals: 0) }
 
     static func signed(_ points: Int) -> String { (points > 0 ? "+" : points < 0 ? "-" : "") + percent(abs(points)) }
+
+    static func weekday(_ day: Int) -> String {
+        let names: [String] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        return names[min(6, max(0, day))]
+    }
+
+    static func date(_ seconds: Double?) -> String {
+        seconds.map { Date(timeIntervalSince1970: $0).formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) } ?? ""
+    }
+}
+
+struct CityReputationRows: View {
+    var read: AreaReputationRead
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            CityAreaRow(icon: .people, tint: read.good ? MB.gain : MB.ink, title: "Your name in this city",
+                        detail: read.good ? "Better staff and quicker permits" : "Better staff and quicker permits from \(read.goodFrom)", value: "\(read.score)")
+            ForEach(read.lines) { (line: AreaReputationLine) in
+                CityAreaRow(icon: line.points > 0 ? .check : line.points < 0 ? .cross : .minus, tint: line.points > 0 ? MB.gain : line.points < 0 ? MB.loss : MB.inkSoft,
+                            title: line.text, value: line.points == 0 ? "" : line.points > 0 ? "+\(line.points)" : "\(line.points)")
+            }
+        }
+        .accessibilityIdentifier("city-reputation")
+    }
 }

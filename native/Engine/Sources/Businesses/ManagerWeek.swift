@@ -66,6 +66,10 @@ extension ManagerModel {
         for o in EquipmentMarket.owned(s, companyID: id, data: data) where o.serviceCost > 0 && o.subscription == nil && o.licence == nil {
             guard o.units.contains(where: { $0.daysInRepair == 0 && $0.seenCondition < EquipmentMarket.careCondition }) else { continue }
             let co = s.companies[ci]
+            if asksFirst(co, kind: "service") {
+                askOwner(&s, companyIndex: ci, kind: "service", id: o.equipmentID, cost: o.serviceCost, title: "Service the \(o.name.lowercased()) at \(co.name)", reason: "it is worn", data: data)
+                continue
+            }
             if authority(of: co) != .fullTrust && o.serviceCost > budgetLeft(of: co, s, data: data) + 1e-9 { continue }
             let before = s
             let avoided = WeekEstimate.repairsAvoided(s, companyID: id, equipmentID: o.equipmentID, data: data)
@@ -215,6 +219,18 @@ extension ManagerModel {
         case "letgo": letGo(&s, ci, staffID: dp.staffID, manager: n, reason: "the load has been low for weeks", data: data)
         case "fill": StaffingPlan.approvedHire(&s, companyIndex: ci, role: dp.role, data: data)
         case "price": ManagerStore.pricing(&s, ci, data: data, approved: true)
+        case "ads":
+            if let bd = data.catalog[co.type] { ManagerStore.marketing(&s, ci, bd, utilisation: co.lastWeek.utilization, data: data, approved: true) }
+        case "service":
+            guard let o = EquipmentMarket.owned(s, companyID: co.id, data: data).first(where: { $0.equipmentID == dp.id }),
+                  EquipmentMarket.serviceAll(&s, companyID: co.id, equipmentID: dp.id, data: data) == .ok else { break }
+            let cur = World(state: s, data: data).currency(co)
+            recordAction(&s, companyIndex: ci, kind: "service", title: "Had the \(o.name.lowercased()) serviced for \(cur.amount(o.serviceCost))", amount: o.serviceCost, reason: "you approved it")
+        case "lines":
+            let cost = FarmFactory.lineCost(s, co)
+            if FarmFactory.setUpLines(&s, companyID: co.id) {
+                recordAction(&s, companyIndex: ci, kind: "equipment", title: "Set up the production line", amount: cost, reason: "Nothing can be made without it")
+            }
         case "ad":
             let ch = (data.catalog[co.type]?.audience ?? 0) > 0.5 ? "google" : "meta"
             var mkt = co.value(CompanyKey.marketing)

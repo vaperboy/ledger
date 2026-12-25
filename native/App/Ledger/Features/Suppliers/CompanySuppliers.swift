@@ -26,19 +26,20 @@ struct CompanySuppliers: View {
                     NavigationLink { WarehouseScreen() } label: { MBRow(title: "Harbour warehouse", subtitle: "Cheaper imports for all your companies", chevron: true) }
                         .buttonStyle(MBPressStyle())
                         .accessibilityIdentifier("suppliers-warehouse")
-                    NavigationLink { SupplyDealsScreen() } label: { MBRow(title: "Supply deals", subtitle: "Weekly supply between players", chevron: true) }
+                    NavigationLink { SupplyDealsScreen() } label: { MBRow(title: "Supply deals", subtitle: "Between players, \(SupplyDealWords.every.lowercased())", chevron: true) }
                         .buttonStyle(MBPressStyle())
                         .accessibilityIdentifier("suppliers-deals")
                 }
+                CompanyVansCard(companyID: company.id)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .navigationDestination(item: $opened) { (r: SupplierNeedRoute) in SupplierListScreen(companyID: company.id, need: r) }
+            .navigationDestination(item: $opened) { (r: SupplierNeedRoute) in SupplierListScreen(companyID: company.id, need: r).modifier(CompanyColours(companyID: company.id)) }
         }
     }
 
     private func header(_ missing: [SupplierGoodRow]) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(SupplierListModel.headline(missing.map(\.name))).mbText(.cardTitle)
+            Text(SupplierListModel.headline(missing.map(\.name))).mbText(.pageTitle)
             if !missing.isEmpty {
                 Text("Everything else arrives by itself.").mbText(.caption, color: MB.inkSoft)
             }

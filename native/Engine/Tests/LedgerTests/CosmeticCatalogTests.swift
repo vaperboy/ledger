@@ -6,6 +6,9 @@ import Countries
 @testable import Simulation
 
 final class CosmeticCatalogTests: XCTestCase {
+
+    override func setUp() { SeasonStartForTests.runningNow() }
+    override func tearDown() { SeasonStartForTests.usual() }
     private static let native: URL = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
@@ -35,7 +38,7 @@ final class CosmeticCatalogTests: XCTestCase {
         XCTAssertNil(badge?.price)
         XCTAssertFalse(GoldCosmetics.storeItems.contains { $0.id == "gold.flair.tester" })
         for rarity in BoxRarity.allCases { XCTAssertFalse(GoldCosmetics.boxPool(rarity, owned: []).contains { $0.id == "gold.flair.tester" }, "\(rarity)") }
-        XCTAssertEqual(CosmeticCatalog.entries(today: start2).first { $0.id == "gold.flair.tester" }?.drop, "Given by the Ledger team")
+        XCTAssertEqual(CosmeticCatalog.entries(today: start2).first { $0.id == "gold.flair.tester" }?.drop, "Given by the Magnate team")
         XCTAssertFalse(CosmeticCatalog.earned(level: 99, bestRank: 99, goalRewards: []).contains("gold.flair.tester"))
     }
 
@@ -351,7 +354,8 @@ final class CosmeticCatalogTests: XCTestCase {
             }
         }
         let empty: [String] = Luxury.categories.filter { Luxury.pictureCategories.contains($0.id) }.flatMap { $0.items }.filter { $0.art.isEmpty }.map(\.id)
-        XCTAssertEqual(empty, ["j5"], "only the jet with no picture yet is empty")
+        let cars: [String] = Luxury.categories.filter { $0.id == "cars" }.flatMap { $0.items }.map(\.id)
+        XCTAssertEqual(Set(empty), Set(cars + ["j5"]), "cars and the last jet show their own file, not a sheet cell")
         for (art, id) in used {
             let parts: [String] = art.split(separator: "/").map { String($0) }
             XCTAssertEqual(parts.count, 2, id)

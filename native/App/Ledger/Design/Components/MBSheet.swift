@@ -63,6 +63,7 @@ struct MBSheet<Content: View>: View {
     @AccessibilityFocusState private var titleFocused: Bool
 
     private static var headerHeight: CGFloat { 64 }
+    private static var headerButtonRow: CGFloat { MB.Space.touch }
 
     private var bottomInset: CGFloat { keyboardUp || !detent.drags ? 0 : MBSheetEdge.bottomInset }
 
@@ -176,7 +177,7 @@ struct MBSheet<Content: View>: View {
                             .accessibilityFocused($titleFocused)
                     }
                     .padding(.horizontal, 72)
-                    .frame(maxWidth: .infinity, minHeight: Self.headerHeight - 12)
+                    .frame(maxWidth: .infinity, minHeight: Self.headerButtonRow)
                     .padding(.top, 12)
                 }
             }
@@ -187,10 +188,11 @@ struct MBSheet<Content: View>: View {
             HStack {
                 if detent != .page { Spacer(minLength: 0) }
                 MBRoundButton(icon: detent == .page ? .back : .close, label: detent == .page ? "Back" : "Close") { onClose() }
-                    .coachAnchor(.sheetClose)
+                    .coachAnchor(detent == .page ? CoachStop.sheetBack : CoachStop.sheetClose)
                     .accessibilityIdentifier("popup-close")
                 if detent == .page { Spacer(minLength: 0) }
             }
+            .frame(height: Self.headerButtonRow)
             .padding(.horizontal, MB.Space.page)
             .padding(.top, 12)
         }
@@ -345,6 +347,11 @@ extension View {
     func mbSheetFooter<F: View>(@ViewBuilder _ f: () -> F) -> some View {
         let built: F = f()
         return preference(key: MBSheetFooterKey.self, value: AnyView(MBSheetFooterBar { built }))
+    }
+
+    func mbSheetFooter<F: View>(when shown: Bool, @ViewBuilder _ f: () -> F) -> some View {
+        let built: F = f()
+        return preference(key: MBSheetFooterKey.self, value: shown ? AnyView(MBSheetFooterBar { built }) : nil)
     }
 
     func mbSheetLocked(_ locked: Bool = true) -> some View {

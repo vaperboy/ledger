@@ -235,17 +235,21 @@ struct BuildHeader: View {
     var title: String
     var trailing: String = ""
     var place: String = "Map"
+    var subtitle: String = ""
 
     var body: some View {
         HStack(spacing: MB.Space.xs) {
             MBAppBack()
-            Text(title)
-                .mbFace(16, 800, MB.ink, .title)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title)
+                    .mbFace(16, 800, MB.ink, .title)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
+                if !subtitle.isEmpty { Text(subtitle).mbFace(12, 500, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.8) }
+            }
             Spacer(minLength: MB.Space.s)
-            if !trailing.isEmpty { Text(trailing).mbFace(13, 500, MB.inkSoft).lineLimit(1) }
+            if !trailing.isEmpty { Text(trailing).mbFace(13, 500, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7) }
             MBAppTools(place: place)
         }
         .mbHeaderRow(inset: MB.Space.s)
@@ -304,11 +308,13 @@ struct BuildLine: View {
     var value: String
     var tint: Color = MB.ink
     var ruled = true
+    var mark: ClockMark? = nil
     @Environment(\.mbPalette) private var palette
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                if let mark { ClockMarkView(mark: mark) }
                 Text(label).mbFace(13, 500, MB.inkSoft)
                 Spacer(minLength: MB.Space.s)
                 Text(value).mbFace(13, 700, tint).multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.6)

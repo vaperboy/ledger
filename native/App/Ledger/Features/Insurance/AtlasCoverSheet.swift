@@ -55,7 +55,9 @@ struct AtlasCoverSheet: View {
             if let cur {
                 amounts(row, cur)
                 facts(s, company, row, cur, chosen)
+                effect(row, cur, chosen)
             }
+            risks(company, row)
             notes(row, chosen)
             if let cur, row.id == CoverKind.theft.rawValue || row.id == CoverKind.fire.rawValue {
                 alarms(company, cur)
@@ -86,13 +88,56 @@ struct AtlasCoverSheet: View {
             fact("Insured for up to", cur.amount(option(row, chosen)?.amount ?? row.insuredAmount))
             fact("Price a week", cur.unitPrice(weekly(row, chosen)))
             fact("You pay the first", cur.amount(row.ownShare))
-            if let day = row.renewalDay { fact("Renews", AtlasSummary.dayText(day) + " " + String(GameCalendar.year(week: day / 7))) }
+            if let day = row.renewalDay { fact("Renews", AtlasSummary.dayText(day) + " " + String(GameCalendar.year(week: day / 7))) } else { fact("Renews", "A year after you buy it") }
             if let day = row.sinceDay {
                 fact("In force since", AtlasSummary.dayText(day) + " " + String(GameCalendar.year(week: day / 7)))
                     .accessibilityIdentifier("atlas-since")
             }
             if !row.number.isEmpty { fact("Policy number", row.number) }
             fact("Paid from", company.name)
+        }
+    }
+
+    @ViewBuilder private func risks(_ company: AtlasCompany, _ row: InsurancePolicyRow) -> some View {
+        let lines: [String] = CoverKind(rawValue: row.id).flatMap { (k: CoverKind) -> [String]? in store.engine?.coverRisks(companyID: company.id, kind: k) } ?? []
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text("What it answers at " + company.name).mbText(.cardTitle).accessibilityAddTraits(.isHeader)
+                ForEach(lines, id: \.self) { (line: String) in effectLine(line) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("atlas-risks")
+        }
+    }
+
+    private func effect(_ row: InsurancePolicyRow, _ cur: Currency, _ chosen: CoverLevel) -> some View {
+        let insured: Double = option(row, chosen)?.amount ?? row.insuredAmount
+        let paysUpTo: String = cur.amount(max(0, insured - row.ownShare))
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("In the game").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
+            effectLine("A claim pays the damage minus your share, at most " + paysUpTo + ", after the insurer checks it.")
+            effectLine("Without this cover your company pays all of the damage itself.")
+            effectLine("Each claim in the last two years adds 15% to a new price, up to four.")
+            if let line = priceMover(row.id) { effectLine(line) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("atlas-effect")
+    }
+
+    private func effectLine(_ text: String) -> some View {
+        Text(text).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func priceMover(_ product: String) -> String? {
+        switch CoverKind(rawValue: product) {
+        case .fire?: return "Worn equipment raises a new price. Alarms and locks lower it by 10%."
+        case .theft?: return "Alarms and locks lower a new price by 30%."
+        case .injury?: return "Worn equipment raises a new price."
+        case .claims?: return "Higher quality work lowers a new price."
+        case .cyber?: return "Stronger protection and offline backups lower a new price."
+        case .vehicles?, .closed?, nil: return nil
         }
     }
 

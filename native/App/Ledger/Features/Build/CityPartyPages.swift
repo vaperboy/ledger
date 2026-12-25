@@ -8,6 +8,15 @@ import Simulation
 enum CityGiftLook {
     static func title(_ gift: String) -> String { gift.capitalized }
 
+    static func picture(_ gift: String) -> String? {
+        switch gift {
+        case "flowers": return "bouquet"
+        case "cake": return "celebration_cake"
+        case "plant": return "potted_plant"
+        default: return nil
+        }
+    }
+
     static func icon(_ gift: String) -> MBIcon {
         switch gift {
         case "flowers": return .sun
@@ -34,6 +43,7 @@ struct CityPartyCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .top) {
+                if let trade = opening.trade { CityServiceTradeArt(trade: trade) }
                 VStack(alignment: .leading, spacing: 0) {
                     Text("\(opening.company) opened near you").mbFace(17, 800, MB.ink, .title).lineLimit(2)
                     Text(detail).mbFace(12, 500, MB.inkSoft).lineLimit(2)
@@ -72,7 +82,7 @@ struct CityPartyCard: View {
     }
 
     private var detail: String {
-        let left: String = opening.endsAt.map { "The party lasts \(CityNeighbourWords.daysLeft($0)) more days." } ?? ""
+        let left: String = opening.endsAt.map { "The party lasts \(RealTimeWords.days(CityNeighbourWords.daysLeft($0))) more." } ?? ""
         return [opening.owner.map { $0 + "." }, left].compactMap { $0 }.joined(separator: " ")
     }
 
@@ -84,7 +94,11 @@ struct CityPartyCard: View {
             chosen = p.gift
         } label: {
             VStack(spacing: MB.Space.xxs) {
-                MBIconView(CityGiftLook.icon(p.gift), size: MB.Icon.l, color: MB.brass)
+                if let cell = CityGiftLook.picture(p.gift) {
+                    MBArt(.cell(sheet: "products", cell: cell), contentMode: .fit).frame(height: 40).accessibilityHidden(true)
+                } else {
+                    MBIconView(CityGiftLook.icon(p.gift), size: MB.Icon.l, color: MB.brass).frame(height: 40)
+                }
                 Text(CityGiftLook.title(p.gift)).mbFace(12, 800, MB.ink).lineLimit(1).minimumScaleFactor(0.7)
                 Text(money(p.price)).mbFace(11, 600, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
             }
@@ -105,7 +119,7 @@ struct CityPartyCard: View {
             do {
                 try await online.service.cityPartyVisit(placeID: opening.placeID)
                 await CityNeighbours.shared.loadParties(town, service: online.service)
-                MBHaptics.play(.success)
+                MBHaptics.play(.outcomeGood)
                 store.push(.cityPlace(countryCode: town.countryCode, cityID: town.cityID, placeID: opening.placeID))
             } catch {
                 problem = CityNeighbourWords.refusal(error)
@@ -123,7 +137,7 @@ struct CityPartyCard: View {
                 _ = try await OnlineBackend.shared.runOnce(key: RequestKey.make(), op: "party_gift", args: ["place": .string(opening.placeID), "gift": .string(gift)], device: DeviceIdentity.current)
                 await online.bookSettlements(store: store)
                 await CityNeighbours.shared.loadParties(town, service: online.service)
-                MBHaptics.play(.success)
+                MBHaptics.play(.outcomeGood)
                 store.show("Gift sent to \(opening.company)")
                 close()
             } catch {

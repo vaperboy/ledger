@@ -17,6 +17,12 @@ import OnlineLogic
     @Published private(set) var pulsing: Set<String> = []
     private var prints: [String: Int] = [:]
     let service: any ExchangeLiveService = OnlineBackend.exchangeLive
+    private static var lastOthers: [LiveListing] = []
+
+    init() {
+        board = Self.lastOthers
+        loaded = !board.isEmpty
+    }
 
     var live: Bool { service.isLive }
 
@@ -26,6 +32,7 @@ import OnlineLogic
             let fresh: [LiveListing] = try await service.board()
             me = try await service.me()
             board = fresh
+            Self.lastOthers = fresh.filter { (l: LiveListing) -> Bool in !l.mine }
             record(fresh)
             pulse(fresh)
             failed = false
@@ -96,6 +103,7 @@ import OnlineLogic
 }
 
 struct LiveListingCard: View {
+    @Environment(\.dynamicTypeSize) private var type
     var listing: LiveListing
     var currency: Currency
     var history: [Double]
@@ -112,30 +120,35 @@ struct LiveListingCard: View {
             MBHaptics.play(.tick)
             action()
         } label: {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+            VStack(spacing: 0) {
+                HStack(spacing: MB.Space.s) {
+                    if !type.isAccessibilitySize { MarketCodeText(code: MarketCode.of(listing.name)) }
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(listing.name).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                         if listing.mine {
                             MBStatusPill(text: "Yours", state: .live)
                         } else {
-                            Text(listing.ownerName).mbText(.micro, color: MB.inkSoft)
+                            Text(listing.ownerName).mbText(.caption, color: MB.inkSoft)
                         }
-                        Text(listing.name).mbText(.name, color: MB.ink)
+                        Text("Cap " + currency.compact(listing.marketCap * currency.rate) + " \u{00B7} Vol " + listing.volume.formatted())
+                            .mbText(.caption, color: MB.inkSoft)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer(minLength: MB.Space.s)
-                    MarketPriceFigure(value: listing.price * currency.rate, currency: currency, role: .rowFigure)
-                    MBPill(text: MarketFormat.percent(listing.change, decimals: 2), direction: marketDirection(listing.change))
-                }
-                HStack(spacing: MB.Space.m) {
-                    if history.count >= 2 {
-                        MBSparkline(points: history, tone: marketTone(listing.change >= 0)).frame(width: 64, height: 28)
+                    Spacer(minLength: MB.Space.xs)
+                    if history.count >= 2, !type.isAccessibilitySize {
+                        MBSparkline(points: history, tone: marketTone(listing.change >= 0))
+                            .frame(width: MarketMetrics.spark.width, height: MarketMetrics.spark.height)
                     }
-                    Text("Cap " + currency.compact(listing.marketCap * currency.rate) + " \u{00B7} Vol " + listing.volume.formatted())
-                        .mbText(.caption, color: MB.inkSoft)
+                    VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                        MarketPriceFigure(value: listing.price * currency.rate, currency: currency, role: .rowFigure)
+                        MBPill(text: MarketFormat.percent(listing.change, decimals: 2), direction: marketDirection(listing.change))
+                    }
                 }
+                .padding(.vertical, MB.Space.s)
+                .frame(maxWidth: .infinity, minHeight: MarketMetrics.row, alignment: .leading)
+                MBHairline()
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard(lift: .flat)
+            .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
         .accessibilityElement(children: .ignore)
@@ -145,7 +158,71 @@ struct LiveListingCard: View {
     }
 }
 
+struct LiveOrdersSection: View {
+    @Environment(GameStore.self) var store
+    @ObservedObject var model: ExchangeLiveModel
+    var engine: GameEngine
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack {
+                Text("Your open orders").mbText(.cardTitle, color: MB.ink)
+                Spacer(minLength: MB.Space.s)
+                Text("\(model.me.orders.count + model.sending.count)").mbText(.caption, color: MB.inkSoft)
+            }
+            ForEach(model.sending) { (o: LiveOrder) in
+                let l: LiveListing? = model.board.first { (x: LiveListing) -> Bool in x.id == o.listingID }
+                let cur: Currency = ExchangeLive.currency(l?.currency ?? "", engine)
+                let buy: Bool = o.side == "buy"
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                    MBStatusPill(text: buy ? "Buy" : "Sell", state: buy ? .ok : .bad)
+                    Text(o.name).mbText(.name, color: MB.ink)
+                    Spacer(minLength: MB.Space.s)
+                    Text("Sending").mbText(.caption, color: MB.inkSoft)
+                    Text("\(o.remaining.formatted()) at " + ExchangeLive.price(o.price, cur)).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbCard()
+                .mbPending(true)
+                .transition(.opacity)
+            }
+            ForEach(model.me.orders) { (o: LiveOrder) in
+                let l: LiveListing? = model.board.first { (x: LiveListing) -> Bool in x.id == o.listingID }
+                let cur: Currency = ExchangeLive.currency(l?.currency ?? "", engine)
+                let buy: Bool = o.side == "buy"
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                        MBStatusPill(text: buy ? "Buy" : "Sell", state: buy ? .ok : .bad)
+                        Text(o.name).mbText(.name, color: MB.ink)
+                        Spacer(minLength: MB.Space.s)
+                        Text("\(o.remaining.formatted()) at " + ExchangeLive.price(o.price, cur)).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
+                    }
+                    if o.queued { Text("Waits for the market to open.").mbText(.caption, color: MB.caution) }
+                    HStack {
+                        Spacer()
+                        Button("Cancel") { cancel(o) }.buttonStyle(MBQuietButtonStyle())
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbCard()
+                .opacity(OnlineActions.shared.isPending(scope: "order:" + o.id) ? 0.4 : 1)
+                .animation(MBMotion.fade, value: OnlineActions.shared.isPending(scope: "order:" + o.id))
+            }
+        }
+    }
+
+    private func cancel(_ o: LiveOrder) {
+        let spec = WriteSpec(op: "cancel_exchange_order", args: ["order": .string(o.id)], label: "Cancel order for " + o.name,
+                             scope: "order:" + o.id, overlay: .remove)
+        Task {
+            if case .done = await OnlineActions.shared.perform(spec) { store.show("Order cancelled.") }
+            await model.refresh()
+        }
+    }
+}
+
 struct ExchangeLivePage: View {
+    @Environment(\.mbTabActive) private var tabActive
     @Environment(GameStore.self) var store
     @ObservedObject var model: ExchangeLiveModel
     var open: (MarketRoute) -> Void
@@ -164,8 +241,8 @@ struct ExchangeLivePage: View {
                     content(e)
                 }
             }
-            .task {
-                while !Task.isCancelled {
+            .task(id: tabActive) {
+                while tabActive && !Task.isCancelled {
                     await model.refresh()
                     try? await Task.sleep(nanoseconds: 15_000_000_000)
                 }
@@ -178,18 +255,17 @@ struct ExchangeLivePage: View {
         let others: [LiveListing] = model.board.filter { (l: LiveListing) -> Bool in !l.mine }
         let mine: [LiveListing] = model.board.filter { (l: LiveListing) -> Bool in l.mine }
         statusRow
-        if !model.me.orders.isEmpty || !model.sending.isEmpty { orders(e) }
         if !model.me.holdings.isEmpty { holdings(e) }
         heading("Companies of other players")
         if others.isEmpty {
             MBEmptyState.nothingYet(title: "No other company is listed yet. When another player lists a company, its shares can be bought here.")
         } else {
-            LazyVStack(spacing: MB.Space.s) {
+            LazyVStack(spacing: 0) {
                 ForEach(others) { (l: LiveListing) in listing(e, l) }
             }
         }
         heading("Your companies")
-        LazyVStack(spacing: MB.Space.s) {
+        LazyVStack(spacing: 0) {
             ForEach(mine) { (l: LiveListing) in listing(e, l) }
         }
         listable(e, mine)
@@ -223,54 +299,6 @@ struct ExchangeLivePage: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func orders(_ e: GameEngine) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack {
-                Text("Your open orders").mbText(.cardTitle, color: MB.ink)
-                Spacer(minLength: MB.Space.s)
-                Text("\(model.me.orders.count + model.sending.count)").mbText(.caption, color: MB.inkSoft)
-            }
-            ForEach(model.sending) { (o: LiveOrder) in
-                let l: LiveListing? = model.board.first { (x: LiveListing) -> Bool in x.id == o.listingID }
-                let cur: Currency = ExchangeLive.currency(l?.currency ?? "", e)
-                let buy: Bool = o.side == "buy"
-                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    MBStatusPill(text: buy ? "Buy" : "Sell", state: buy ? .ok : .bad)
-                    Text(o.name).mbText(.name, color: MB.ink)
-                    Spacer(minLength: MB.Space.s)
-                    Text("Sending").mbText(.caption, color: MB.inkSoft)
-                    Text("\(o.remaining.formatted()) at " + ExchangeLive.price(o.price, cur)).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .mbCard()
-                .mbPending(true)
-                .transition(.opacity)
-            }
-            ForEach(model.me.orders) { (o: LiveOrder) in
-                let l: LiveListing? = model.board.first { (x: LiveListing) -> Bool in x.id == o.listingID }
-                let cur: Currency = ExchangeLive.currency(l?.currency ?? "", e)
-                let buy: Bool = o.side == "buy"
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                        MBStatusPill(text: buy ? "Buy" : "Sell", state: buy ? .ok : .bad)
-                        Text(o.name).mbText(.name, color: MB.ink)
-                        Spacer(minLength: MB.Space.s)
-                        Text("\(o.remaining.formatted()) at " + ExchangeLive.price(o.price, cur)).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
-                    }
-                    if o.queued { Text("Waits for the market to open.").mbText(.caption, color: MB.caution) }
-                    HStack {
-                        Spacer()
-                        Button("Cancel") { cancel(o) }.buttonStyle(MBQuietButtonStyle())
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .mbCard()
-                .opacity(OnlineActions.shared.isPending(scope: "order:" + o.id) ? 0.4 : 1)
-                .animation(MBMotion.fade, value: OnlineActions.shared.isPending(scope: "order:" + o.id))
-            }
-        }
     }
 
     private func holdings(_ e: GameEngine) -> some View {
@@ -315,15 +343,6 @@ struct ExchangeLivePage: View {
                     }
                 }
             }
-        }
-    }
-
-    private func cancel(_ o: LiveOrder) {
-        let spec = WriteSpec(op: "cancel_exchange_order", args: ["order": .string(o.id)], label: "Cancel order for " + o.name,
-                             scope: "order:" + o.id, overlay: .remove)
-        Task {
-            if case .done = await OnlineActions.shared.perform(spec) { store.show("Order cancelled.") }
-            await model.refresh()
         }
     }
 }

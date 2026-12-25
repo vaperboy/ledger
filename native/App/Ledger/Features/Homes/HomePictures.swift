@@ -12,6 +12,8 @@ enum HomePictures {
 
     static func photo(design: String) -> ArtSource? { art("home." + design + ".photo") }
 
+    static func photo(design: String, stage: String?) -> ArtSource? { stage.flatMap { art("home." + design + ".photo." + $0) } }
+
     static func photo(countryCode: String, tier: Int, luxuryItemID: String = "") -> ArtSource? {
         if !luxuryItemID.isEmpty, let own = ArtLibrary.luxurySource(itemID: luxuryItemID) { return own }
         return art(HomeArt.homeKey(countryCode: countryCode, tier: tier) + ".photo")
@@ -128,6 +130,7 @@ struct HomePlotPicture: View {
 struct HomeRoomPicture: View {
     let room: HomeRoomID
     let furniture: String
+    var styles: [String: String] = [:]
     var art: [String] = []
     var wines: [String] = []
 
@@ -137,6 +140,9 @@ struct HomeRoomPicture: View {
             .overlay(alignment: .topLeading) {
                 GeometryReader { (geo: GeometryProxy) in
                     ZStack(alignment: .topLeading) {
+                        ForEach(HomeArt.layerKeys(room, styles: styles.merging([HomeStyleSlot.furniture.rawValue: furniture]) { $1 }), id: \.self) { (layer: String) in
+                            ArtImage(source: HomePictures.art(layer), size: geo.size, contentMode: .fit, shape: .rounded(0)) { Color.clear }
+                        }
                         ForEach(Array(zip(art, HomeArt.frames(key)).enumerated()), id: \.offset) { (_, pair: (String, [[Double]])) in
                             painting(pair.0, corners: pair.1, in: geo.size)
                         }

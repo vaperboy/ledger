@@ -374,15 +374,15 @@ struct FranchisingBody: View {
     }
 
     private func pictures(_ s: FranchisingSummary) -> some View {
-        HStack(spacing: MB.Space.xs) {
-            ForEach(s.pictures.indices, id: \.self) { (i: Int) in
-                MBArt(s.pictures[i])
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 120)
-                    .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card))
+        CompanyPageArt(height: 170) {
+            HStack(spacing: MB.Space.xs) {
+                ForEach(s.pictures.indices, id: \.self) { (i: Int) in
+                    MBArt(s.pictures[i], contentMode: .fit)
+                        .frame(maxWidth: .infinity)
+                }
             }
+            .padding(.horizontal, MB.Space.page)
         }
-        .accessibilityHidden(true)
     }
 
     private func headline(_ s: FranchisingSummary, _ cur: Currency) -> some View {
@@ -497,7 +497,7 @@ struct FranchisingBody: View {
                     Spacer(minLength: MB.Space.s)
                     NavigationLink { talk(first.id) } label: { Text("Meet") }
                         .buttonStyle(MBPrimaryButtonStyle(size: .compact))
-                        .fixedSize()
+                        .mbFixedUnlessLarge()
                         .accessibilityIdentifier("franchise-meet")
                 }
                 .mbCard()
@@ -563,7 +563,7 @@ struct FranchisingBody: View {
     private func sellMaster() {
         guard let list = GroupEntities.cached(store), let entity = GroupEntities.find(list, companyID: companyID) else { return }
         MBHaptics.play(.tick)
-        store.push(.entity(entity.id, .owners))
+        store.push(.entityOwners(entity.id), here: true)
     }
 }
 

@@ -1,5 +1,6 @@
 import SwiftUI
 import Simulation
+import GameCore
 
 struct AdGoldBubble: View {
     var listed = false
@@ -22,6 +23,7 @@ private struct AdGoldBubbleBody: View {
     @State private var busy = false
     @State private var paid: Int?
     @State private var waitUntil: Date?
+    @State private var missed: String?
 
     private var hidden: Bool {
         !ads.available || ads.isShowing || session.adminPowers || covered || (session.isServerBacked && !online.isLinked)
@@ -59,12 +61,14 @@ private struct AdGoldBubbleBody: View {
             HStack(spacing: MB.Space.snug) {
                 if busy {
                     MBLoadingDots(color: MB.brassHi)
+                } else if let missed {
+                    Text(missed).mbText(.buttonS)
                 } else if let paid {
                     Text("+\(paid)").mbText(.buttonS)
                     MBIconView(.coin, size: 16, color: MB.brassHi)
                 } else if left == 0 {
-                    MBIconView(.calendar, size: 14, color: MB.brassHi)
-                    Text("Tomorrow").mbText(.buttonS)
+                    MBIconView(.clock, size: 14, color: MB.brassHi)
+                    Text(RealTimeWords.wait(Self.untilMidnight)).mbText(.buttonS)
                 } else if let waiting {
                     MBIconView(.hourglass, size: 14, color: MB.brassHi)
                     TimelineView(.periodic(from: .now, by: 1)) { (tl: TimelineViewDefaultContext) in
@@ -76,7 +80,7 @@ private struct AdGoldBubbleBody: View {
                 }
             }
             .padding(.horizontal, MB.Space.s)
-            .frame(height: 40)
+            .frame(minHeight: 40)
             .background(Capsule().fill(MB.chromeTop))
             .overlay(Capsule().strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair))
             .mbLift(.chrome)
@@ -85,17 +89,19 @@ private struct AdGoldBubbleBody: View {
         }
         .buttonStyle(MBPressStyle())
         .disabled(!ready)
-        .opacity(ready || paid != nil || busy ? 1 : 0.4)
+        .opacity(ready || paid != nil || busy || missed != nil ? 1 : 0.4)
         .transition(.opacity)
-        .accessibilityLabel(label(left: left, gold: gold, next: waiting))
+        .accessibilityLabel(missed ?? label(left: left, gold: gold, next: waiting))
         .accessibilityIdentifier("ad-gold-bubble")
     }
 
     private func label(left: Int, gold: Int, next: Date?) -> String {
-        if left == 0 { return "Ad gold: back tomorrow" }
+        if left == 0 { return "Ad gold: back in " + RealTimeWords.wait(Self.untilMidnight) + ", real time" }
         if let next { return "Next ad for gold in " + Self.clock(next.timeIntervalSince(Date())) }
         return "Watch an ad for \(StoreText.gold(gold)). \(left) left today."
     }
+
+    static var untilMidnight: Double { 86_400 - Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 86_400) }
 
     static func clock(_ seconds: TimeInterval) -> String {
         let s: Int = max(0, Int(seconds.rounded(.up)))
@@ -106,7 +112,7 @@ private struct AdGoldBubbleBody: View {
         busy = true
         Task {
             let proof: AdVerification? = await session.adVerification()
-            guard await ads.watchForGold(verification: proof) else { busy = false; return }
+            guard await ads.watchForGold(verification: proof) else { busy = false; await say("Ad did not finish"); return }
             let out: StoreSession.AdGold = await session.claimAdGold(claim: proof?.claim)
             busy = false
             switch out {
@@ -116,9 +122,19 @@ private struct AdGoldBubbleBody: View {
                 paid = nil
             case .wait(let s):
                 waitUntil = Date().addingTimeInterval(TimeInterval(s))
-            case .doneToday, .checking, .failed:
+            case .doneToday:
                 break
+            case .checking:
+                await say("Still checking")
+            case .failed:
+                await say("Not paid. Try later")
             }
         }
+    }
+
+    private func say(_ line: String) async {
+        missed = line
+        try? await Task.sleep(nanoseconds: 2_500_000_000)
+        missed = nil
     }
 }

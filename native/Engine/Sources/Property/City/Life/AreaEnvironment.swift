@@ -42,6 +42,14 @@ public enum AreaEnvironment {
         homeCategories.contains(category) ? homeValuePercent(air, tuning: tuning) : 100
     }
 
+    public static func powerPercent(solar: Bool, filtered: Bool, park: Bool, tuning: AreaTuning = .bundled) -> Int {
+        let rules = tuning.environment
+        return (solar ? 100 - rules.solarPowerSavedPercent : 100) * (filtered ? 100 - rules.filterPowerSavedPercent : 100) / 100
+            * (park ? 100 - rules.parkPowerSavedPercent : 100) / 100
+    }
+
+    public static func needsPower(_ category: String, tuning: AreaTuning = .bundled) -> Bool { (tuning.environment.power[category] ?? 0) > 0 }
+
     public static func weeklyPower(_ category: String, m2: Int, solar: Bool, tuning: AreaTuning = .bundled) -> [GoodID: Double] {
         let each = tuning.environment.power[category] ?? 0
         guard each > 0, m2 > 0 else { return [:] }

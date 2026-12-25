@@ -159,7 +159,7 @@ struct BankStatementsTab: View {
             MBFigureItem(label: "In", value: s.currency.compact(s.moneyIn), tint: MB.gain),
             MBFigureItem(label: "Out", value: s.currency.compact(s.moneyOut)),
             MBFigureItem(label: "Closing", value: s.currency.compact(s.closing), tint: s.closing < 0 ? MB.loss : MB.ink),
-        ], columns: 4)
+        ], columns: 3)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("bank-statement-figures")
     }

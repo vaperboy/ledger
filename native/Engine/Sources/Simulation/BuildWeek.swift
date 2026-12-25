@@ -19,6 +19,7 @@ enum BuildWeek {
         rules.refreshBuildingValues(&s)
         rules.runProduction(&s, data: data)
         s.settleForwardSales(data: data)
+        GroupChain.deliver(&s, data: data)
         rules.runSpoilage(&s)
         s.runAutoSell(data: data)
         rules.refreshPlotValues(&s)
@@ -27,6 +28,6 @@ enum BuildWeek {
     static func monthly(_ s: inout GameState, data: GameData) {
         guard !s.holdings.held(by: s.playerOwner, kind: .building).isEmpty else { return }
         BuildRules(state: s, data: data).runBuildingsMonthly(&s)
-        BuildingFloorWeek.monthly(&s)
+        BuildingFloorWeek.monthly(&s, data: data)
     }
 }

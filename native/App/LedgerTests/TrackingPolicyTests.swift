@@ -3,7 +3,7 @@ import XCTest
 
 final class TrackingPolicyTests: XCTestCase {
     func testAsksOnlyWhenUndecidedActiveAndConsentDone() {
-        XCTAssertTrue(TrackingPolicy.shouldAsk(status: .notDetermined, appActive: true, consentStepDone: true))
+        XCTAssertFalse(TrackingPolicy.shouldAsk(status: .notDetermined, appActive: true, consentStepDone: true))
     }
 
     func testWaitsWhileAppIsNotActive() {

@@ -57,8 +57,8 @@ struct RootView: View {
         @Bindable var store = store
         return ZStack {
             Group {
-                if let e = store.engine, !store.isLoadingSave, LaunchState.shared.hasGame(store) {
-                    if store.showsGameOverPage { GameOverView(engine: e).transition(.opacity) } else { GameShell() }
+                if !store.isLoadingSave, LaunchState.shared.hasGame(store) {
+                    if store.showsGameOverPage { GameOverPage().transition(.opacity) } else { GameShell() }
                 } else {
                     MB.ground
                 }
@@ -66,12 +66,11 @@ struct RootView: View {
             .environment(\.mbArrival, LaunchState.shared.arrivalPending)
             .accessibilityHidden(true, isEnabled: startShown)
             if startShown { StartView().transition(.opacity).zIndex(5) }
-            if let blocker = LaunchGuard.shared.blocker { LaunchBlockScreen(blocker: blocker).transition(.opacity).zIndex(22) } else if online.noConnection { NoConnectionScreen().transition(.opacity).zIndex(21) } else if online.mustSignInWithApple && online.termsSettled && LaunchState.shared.phase == .done { AppleStartGate().transition(.opacity).zIndex(20) }
+            if let blocker = LaunchGuard.shared.blocker { LaunchBlockScreen(blocker: blocker).transition(.opacity).zIndex(22) } else if online.noConnection { NoConnectionScreen().transition(.opacity).zIndex(21) } else if StartRule.showsSignInGate(mustSignIn: online.mustSignInWithApple && online.termsSettled, surface: LaunchState.shared.surface(store)) { AppleStartGate(close: { LaunchState.shared.note(.asked) }).transition(.opacity).zIndex(20) }
             if FoundingCenter.shared.isActive { FoundingMoment().accessibilityAddTraits(.isModal).transition(.identity).zIndex(10) }
         }
         .animation(MBMotion.resolved(.fade, motion), value: store.isLoadingSave)
         .onAppear { TestHookRunner.online = online }
-        .task(id: firstScreenShown) { if firstScreenShown { await ads.askTrackingIfNeeded() } }
         .modifier(StartStateSync())
         .modifier(MoneyTroubleLanding())
         .background(MB.ground.ignoresSafeArea())
@@ -99,7 +98,6 @@ struct RootView: View {
 
     private var startShown: Bool { LaunchState.shared.surface(store) != .game }
 
-    private var firstScreenShown: Bool { LaunchState.shared.phase == .done && !store.isLoadingSave && !LaunchState.shared.menuOpen && !FoundingCenter.shared.isActive }
 }
 
 private struct PopupPlace: ViewModifier {
@@ -120,7 +118,7 @@ private struct PopupPlace: ViewModifier {
 private struct StartStateSync: ViewModifier {
     @Environment(GameStore.self) private var store
 
-    private var noSavedGame: Bool { !store.isLoadingSave && store.engine == nil }
+    private var noSavedGame: Bool { !store.isLoadingSave && !store.hasEngine }
     private var startShown: Bool { LaunchState.shared.surface(store) != .game }
 
     func body(content: Content) -> some View {
@@ -138,6 +136,14 @@ private struct StartStateSync: ViewModifier {
     }
 }
 
+private struct GameOverPage: View {
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        if let e = store.engine { GameOverView(engine: e) }
+    }
+}
+
 struct GameShell: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
@@ -149,6 +155,7 @@ struct GameShell: View {
             if sizeClass == .regular { SidebarShell() } else { PhoneShell() }
         }
         .onAppear { Perf.launchEnded() }
+        .task { store.prepareMapScreens() }
         .task { await TestHookRunner.runLaunchHooks(store: store, ent: ent) }
         .task(id: SeasonModel.shared.pass.equipped) { await NamePlateFace.prepare(worn: SeasonModel.shared.pass.equipped) }
         .task(id: store.engine?.state.week ?? 0) { await online.shareProgress(from: store.engine, trigger: .weekPlayed) }
@@ -165,7 +172,7 @@ struct PhoneShell: View {
             TabContent(tab: tab)
         }
         .environment(\.mbTabBarTop, showsBar ? barTop : nil)
-        .accessibilityAction(.escape) { store.returnToPreviousTab() }
+        .accessibilityAction(.escape) { store.escapeBack() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if showsBar {
                 TabDock(travel: travel)

@@ -216,6 +216,7 @@ private struct OutlineBody: View {
             configuration.label
                 .mbText(size.role, color: color)
                 .lineLimit(wraps ? nil : 1)
+                .minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: wraps)
                 .opacity(loading ? 0 : 1)
@@ -265,6 +266,7 @@ private struct OutlineBody: View {
             configuration.label
                 .mbText(size.role, color: MB.paperOnButton)
                 .lineLimit(wraps ? nil : 1)
+                .minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: wraps)
                 .opacity(loading ? 0 : 1)
@@ -290,6 +292,7 @@ private struct OutlineBody: View {
                 .fontWeight(onGlass ? .bold : nil)
                 .shadow(color: MB.ground.opacity(onGlass ? 0.45 : 0), radius: 2, y: 1)
                 .lineLimit(wraps ? nil : 1)
+                .minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: wraps)
                 .opacity(loading ? 0 : 1)
@@ -411,7 +414,7 @@ private struct QuietLabel: View {
 
     var body: some View {
         ZStack {
-            label.mbText(.button, color: isEnabled ? color : MB.inkFaint).lineLimit(1).opacity(loading ? 0 : 1)
+            label.mbText(.button, color: isEnabled ? color : MB.inkFaint).lineLimit(1).minimumScaleFactor(0.7).opacity(loading ? 0 : 1)
             if loading { MBLoadingDots(color: color) }
         }
         .padding(.horizontal, 12)

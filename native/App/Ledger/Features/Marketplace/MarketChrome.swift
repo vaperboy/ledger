@@ -119,7 +119,7 @@ private struct MarketHeader<Trailing: View>: View {
                 .minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
             if !subtitle.isEmpty {
-                Text(subtitle).marketType(12, 400, MB.inkSoft).lineLimit(1)
+                Text(subtitle).marketType(12, 400, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
             }
         }
     }

@@ -31,7 +31,6 @@ final class GoodsMarketTests: XCTestCase {
         XCTAssertEqual(GoodsMarket.priceClass(of: timber), rules.classes["processed"])
         XCTAssertEqual(GoodsMarket.priceClass(of: GoodID(rawValue: "bread")), rules.classes["finished"])
         XCTAssertNil(GoodsMarket.priceClass(of: GoodID(rawValue: "power")))
-        XCTAssertEqual(rules.importMarkupLow, 1.25)
         XCTAssertEqual(rules.importMarkupHigh, 1.5)
         XCTAssertEqual(rules.deliveryDays, 5)
     }

@@ -7,7 +7,7 @@ public enum Payments {
     static let monthlyCategories: Set<String> = ["oth", "mkt", "ins", "acc", "rent"]
 
     @discardableResult
-    public static func companyPays(_ s: inout GameState, companyID: Int, amount: Double, category: String?, label: String? = nil) -> Bool {
+    public static func companyPays(_ s: inout GameState, companyID: Int, amount: Double, category: String?, label: String? = nil, note: String? = nil) -> Bool {
         guard let i = s.companyIndex(companyID) else { return false }
         var amt = amount
         if category == "fine" {
@@ -20,7 +20,7 @@ public enum Payments {
             let a = jsRound(amt)
             if a <= 0 { return true }
             s.bills.add("other", by: companyID, a)
-            book(&s, companyID: companyID, category: cat, amount: a)
+            book(&s, companyID: companyID, category: cat, amount: a, note: note ?? label)
             return true
         }
         amt = jsRound(amt)
@@ -28,7 +28,7 @@ public enum Payments {
         if Ledger.observer != nil { Ledger.cause = "pays:\(category ?? "-"):\(label ?? "")" }
         AccountingLedger.note(category: category, label: label ?? defaultLabel(category, income: false))
         Ledger.moveRaw(&s, -amt, businessID: companyID)
-        if let cat = category { book(&s, companyID: companyID, category: cat, amount: amt) }
+        if let cat = category { book(&s, companyID: companyID, category: cat, amount: amt, note: note ?? label) }
         return s.cash >= 0
     }
 
@@ -42,11 +42,12 @@ public enum Payments {
         if Ledger.observer != nil { Ledger.cause = "gets:\(category ?? "-"):\(label ?? "")" }
         AccountingLedger.note(category: category, label: label ?? defaultLabel(category, income: true))
         Ledger.moveRaw(&s, amt, businessID: companyID)
-        if let cat = category, bookInPnL { book(&s, companyID: companyID, category: cat, amount: amt) }
+        if let cat = category, bookInPnL { book(&s, companyID: companyID, category: cat, amount: amt, note: label) }
     }
 
-    public static func book(_ s: inout GameState, companyID: Int, category: String, amount: Double) {
+    public static func book(_ s: inout GameState, companyID: Int, category: String, amount: Double, note: String? = nil) {
         guard let i = s.companyIndex(companyID) else { return }
+        s.noteDayCost(companyID: companyID, book: category, name: note ?? "", amount: amount)
         s.books.add(category, amount)
         var activity = s.companies[i].activity
         activity.add(category, amount)
@@ -73,12 +74,17 @@ public enum Payments {
         s.companies[i].injectedCapital += amount
     }
 
+    public static func payoutRoom(_ s: GameState, _ co: Company, _ fc: FinanceContext) -> Double {
+        let year = co.activityHistory.suffix(12).reduce(0) { $0 + $1.profit }
+        return max(0, min(year, s.cash - fc.weeklyCost(co, s) * 2)).rounded(.down)
+    }
+
     public enum DividendResult: Equatable, Sendable { case ok, notEnoughCash }
 
-    public static func payDividend(_ s: inout GameState, companyID: Int, amount: Double) -> DividendResult {
+    public static func payDividend(_ s: inout GameState, companyID: Int, amount: Double, serverPaidPercent: Double = 0) -> DividendResult {
         guard amount.isFinite, let i = s.companyIndex(companyID) else { return .notEnoughCash }
         let co = s.companies[i]
-        let outside = jsRound(amount * (1 - co.ownership / 100))
+        let outside = jsRound(amount * max(0, 1 - (co.ownership + serverPaidPercent) / 100))
         if outside <= 0 { return .ok }
         if s.cash - outside < 0 { return .notEnoughCash }
         AccountingLedger.note(category: "owner", label: "Dividend to other shareholders")

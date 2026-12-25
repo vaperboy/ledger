@@ -10,7 +10,7 @@ struct DeliveryVanCard: View {
     var countryCode: String
     var cityID: String
     var onClose: () -> Void
-    var onOpenCompany: (Int) -> Void
+    var onOpenCompany: ((Int) -> Void)?
 
     var body: some View {
         if let e = store.engine, let read = e.deliveryCard(tripID: tripID, countryCode: countryCode, cityID: cityID) {
@@ -22,8 +22,7 @@ struct DeliveryVanCard: View {
                         Text(route(read)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: MB.Space.s)
-                    Button(action: onClose) { MBIconView(.close, size: 14, color: MB.ink).frame(width: MB.Space.touch, height: MB.Space.touch) }
-                        .accessibilityLabel("Close")
+                    closer
                 }
                 MBRow(title: "Arrives", leading: { MBIconView(.truck, size: 16, color: MB.gain) }, trailing: { Text("today \(clock(read.arrivesMinute))").mbText(.rowFigure) })
                 if read.tripCost > 0 {
@@ -33,7 +32,7 @@ struct DeliveryVanCard: View {
                     }
                     .buttonStyle(MBPressStyle())
                 }
-                if let sender = read.senderCompanyID {
+                if let sender = read.senderCompanyID, let onOpenCompany {
                     Button("Open \(read.fromName)") { onOpenCompany(sender) }
                         .buttonStyle(MBSecondaryButtonStyle(size: .large))
                         .accessibilityIdentifier("van-open-company")
@@ -41,7 +40,20 @@ struct DeliveryVanCard: View {
             }
             .mbCard()
             .accessibilityIdentifier("van-card")
+        } else {
+            HStack {
+                Text("This delivery is no longer on the road.").mbText(.body, color: MB.inkSoft)
+                Spacer(minLength: MB.Space.s)
+                closer
+            }
+            .mbCard()
+            .accessibilityIdentifier("van-card")
         }
+    }
+
+    private var closer: some View {
+        Button(action: onClose) { MBIconView(.close, size: 14, color: MB.ink).frame(width: MB.Space.touch, height: MB.Space.touch) }
+            .accessibilityLabel("Close")
     }
 
     private func route(_ r: DeliveryCardRead) -> String {

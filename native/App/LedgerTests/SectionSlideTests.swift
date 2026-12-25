@@ -11,6 +11,13 @@ final class SectionSlideTests: XCTestCase {
         XCTAssertEqual(MBTabOrder.barOrder, [.build, .group, .company, .phone, .custom])
     }
 
+    func testInPageSectionsSlideFromTheSideOfTheNewOne() {
+        let items: [Int] = [0, 1, 2]
+        XCTAssertEqual(MBSectionSlide<Int>.edge(from: 0, to: 2, items: items), .trailing)
+        XCTAssertEqual(MBSectionSlide<Int>.edge(from: 2, to: 1, items: items), .leading)
+        XCTAssertEqual(MBSectionSlide<Int>.edge(from: nil, to: 1, items: items), .trailing)
+    }
+
     func testPageProgressIsSharedPerSelectionTypeAndIgnoresNoise() {
         let one = MBPageProgress.channel(Int.self)
         XCTAssertTrue(one === MBPageProgress.channel(Int.self))

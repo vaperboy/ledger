@@ -14,7 +14,7 @@ struct FundingInviteScreen: View {
         LookPage(title: "Invite friends", detail: model.funding?.label ?? "") {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 if let f = model.funding {
-                    FundingHeading(title: "Bring your friends", detail: "The more who give, the sooner it is built.")
+                    FundingHeading(title: "Bring your friends", detail: "The more who give, the sooner \(["stadium", "theatre", "station", "mill", "airport", "bridge", "centre"].contains(f.kind) ? "the \(f.kind)" : "it") is built.")
                     card(f)
                     list
                     if let link = FundingLink.url(model.ref) {
@@ -46,7 +46,9 @@ struct FundingInviteScreen: View {
     }
 
     @ViewBuilder private var list: some View {
-        if let friends = model.friends {
+        if let failure = model.friendsFailure, model.friends == nil {
+            MBEmptyState.error(title: failure, retry: { Task { if let online { await model.loadFriends(online: online) } } })
+        } else if let friends = model.friends {
             VStack(alignment: .leading, spacing: 0) {
                 FundingSection(title: "Your friends", side: "\(friends.filter { $0.invited }.count) invited")
                 if friends.isEmpty {
@@ -65,7 +67,7 @@ struct FundingInviteScreen: View {
     private func row(_ friend: FundingFriend) -> some View {
         let country: String = (try? CountryBook.bundled())?.countries.first { (c: Country) -> Bool in c.code == friend.player.countryCode }?.name ?? ""
         let level: String = friend.player.level.map { "level \($0)" } ?? ""
-        let line: String = friend.gave > 0 ? "Gave \(store.amount(Double(friend.gave)))" : [country, level].filter { !$0.isEmpty }.joined(separator: ", ")
+        let line: String = friend.gave > 0 ? "Gave \(store.amount(Double(friend.gave)))" : [friend.town.map { $0.capitalized } ?? country, level].filter { !$0.isEmpty }.joined(separator: ", ")
         return HStack(spacing: MB.Space.s) {
             FundingRow(title: friend.player.displayName, detail: line) { PlayerFace(identity: PlayerIdentity(profile: friend.player), size: 40) }
             if friend.gave > 0 {

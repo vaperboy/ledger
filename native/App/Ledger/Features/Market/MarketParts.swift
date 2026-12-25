@@ -3,6 +3,31 @@ import GameCore
 import Countries
 import Simulation
 
+enum MarketCode {
+    static func of(_ name: String) -> String {
+        let letters: [Character] = name.uppercased().filter { $0.isLetter || $0.isNumber }.map { $0 }
+        guard let first = letters.first else { return "" }
+        let consonants: [Character] = letters.dropFirst().filter { !"AEIOUY".contains($0) }
+        let vowels: [Character] = letters.dropFirst().filter { "AEIOUY".contains($0) }
+        return String(([first] + consonants + vowels).prefix(4))
+    }
+}
+
+struct MarketCodeText: View {
+    var code: String
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+
+    var body: some View {
+        Text(code)
+            .font(MBFont.custom(size: MarketMetrics.tab, weight: 700, figure: true, relativeTo: .subheadline, type: type, family: palette.fonts.figure))
+            .foregroundStyle(MBInk(MB.ink))
+            .mbOneLine(shrinkTo: 0.6)
+            .frame(width: MarketMetrics.symbol, alignment: .leading)
+            .accessibilityHidden(true)
+    }
+}
+
 enum MarketMetrics {
     static let row: CGFloat = 58
     static let symbol: CGFloat = 52
@@ -14,8 +39,25 @@ enum MarketMetrics {
     static let tab: CGFloat = 14
 }
 
+enum MarketGroup: CaseIterable, Hashable {
+    case portfolio, exchange, orders
+
+    var tabs: [MarketUI.Tab] {
+        switch self {
+        case .portfolio: return [.invest, .overview]
+        case .exchange: return [.exchange, .prices, .players]
+        case .orders: return [.orders]
+        }
+    }
+
+    var first: MarketUI.Tab { tabs[0] }
+    var label: String { first.label }
+}
+
 extension MarketUI.Tab {
     var label: String { self == .invest ? "Portfolio" : rawValue }
+    var partLabel: String { self == .invest ? "Holdings" : self == .exchange ? "Shares" : rawValue }
+    var group: MarketGroup { MarketGroup.allCases.first { $0.tabs.contains(self) } ?? .portfolio }
 }
 
 struct InvestTabs: View {
@@ -27,10 +69,13 @@ struct InvestTabs: View {
     @Environment(\.mbAccent) private var accent
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            row(spread: true)
-            ScrollView(.horizontal) { row(spread: false) }
-                .scrollIndicators(.hidden)
+        VStack(spacing: MB.Space.xs) {
+            ViewThatFits(in: .horizontal) {
+                row(spread: true)
+                ScrollView(.horizontal) { row(spread: false) }
+                    .scrollIndicators(.hidden)
+            }
+            if selection.group.tabs.count > 1 { parts }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Market sections")
@@ -38,27 +83,45 @@ struct InvestTabs: View {
 
     private func row(spread: Bool) -> some View {
         HStack(spacing: spread ? 0 : MB.Space.l) {
-            ForEach(MarketUI.Tab.allCases, id: \.self) { (t: MarketUI.Tab) in
-                button(t)
-                if spread && t != MarketUI.Tab.allCases.last { Spacer(minLength: MB.Space.m) }
+            ForEach(MarketGroup.allCases, id: \.self) { (g: MarketGroup) in
+                button(g)
+                if spread && g != MarketGroup.allCases.last { Spacer(minLength: MB.Space.m) }
             }
         }
         .padding(.horizontal, MB.Space.page)
     }
 
-    private func button(_ t: MarketUI.Tab) -> some View {
-        let on: Bool = t == selection
+    private var parts: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: MB.Space.l) {
+                ForEach(selection.group.tabs, id: \.self) { (t: MarketUI.Tab) in part(t) }
+            }
+            .padding(.horizontal, MB.Space.page)
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    private func pick(_ t: MarketUI.Tab) {
+        MBHaptics.play(.select)
+        MBSound.play(.select)
+        withAnimation(reduceMotion ? nil : MBMotion.pill) { selection = t }
+    }
+
+    private func words(_ text: String, on: Bool) -> some View {
+        Text(text)
+            .font(MBFont.custom(size: MarketMetrics.tab, weight: on ? 700 : 500, figure: false, relativeTo: .subheadline, type: type, family: palette.fonts.title))
+            .foregroundStyle(MBInk(on ? MB.ink : MB.inkSoft))
+            .fixedSize()
+            .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
+    }
+
+    private func button(_ g: MarketGroup) -> some View {
+        let on: Bool = g == selection.group
         return Button {
             guard !on else { return }
-            MBHaptics.play(.select)
-            MBSound.play(.select)
-            withAnimation(reduceMotion ? nil : MBMotion.pill) { selection = t }
+            pick(g.first)
         } label: {
-            Text(t.label)
-                .font(MBFont.custom(size: MarketMetrics.tab, weight: on ? 700 : 500, figure: false, relativeTo: .subheadline, type: type, family: palette.fonts.title))
-                .foregroundStyle(MBInk(on ? MB.ink : MB.inkSoft))
-                .fixedSize()
-                .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
+            words(g.label, on: on)
                 .overlay(alignment: .bottom) {
                     if on {
                         Rectangle()
@@ -70,8 +133,23 @@ struct InvestTabs: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(MBScalePressStyle())
-        .accessibilityLabel(t.label)
-        .accessibilityIdentifier("market-tab-" + t.rawValue)
+        .accessibilityLabel(g.label)
+        .accessibilityIdentifier("market-tab-" + g.first.rawValue)
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+    }
+
+    private func part(_ t: MarketUI.Tab) -> some View {
+        let on: Bool = t == selection
+        return Button {
+            guard !on else { return }
+            pick(t)
+        } label: {
+            words(t.partLabel, on: on)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(MBScalePressStyle())
+        .accessibilityLabel(t.partLabel)
+        .accessibilityIdentifier((t == t.group.first ? "market-part-" : "market-tab-") + t.rawValue)
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 }
@@ -116,9 +194,9 @@ struct MarketValueRow<Figure: View>: View {
             Text(label).mbText(.caption, color: MB.inkSoft)
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    figure().fixedSize()
+                    figure().mbFixedUnlessLarge()
                     Spacer(minLength: MB.Space.s)
-                    changeText.fixedSize()
+                    changeText.mbFixedUnlessLarge()
                 }
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     figure().lineLimit(1).minimumScaleFactor(0.5)
@@ -142,7 +220,7 @@ struct MarketValueRow<Figure: View>: View {
 }
 
 enum MarketRange: String, CaseIterable {
-    case week = "1W", month = "1M", quarter = "3M", year = "1Y"
+    case week = "1W", month = "1M", quarter = "3M", year = "1Y", all = "All"
 
     var count: Int {
         switch self {
@@ -150,6 +228,7 @@ enum MarketRange: String, CaseIterable {
         case .month: return 28
         case .quarter: return 13
         case .year: return 52
+        case .all: return Int.max
         }
     }
 
@@ -163,6 +242,7 @@ enum MarketRange: String, CaseIterable {
         case .month: return "One month"
         case .quarter: return "Three months"
         case .year: return "One year"
+        case .all: return "All"
         }
     }
 }
@@ -359,7 +439,7 @@ struct MarketHoldingRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     HStack(spacing: MB.Space.s) {
-                        lead.frame(width: MarketMetrics.symbol, alignment: .leading)
+                        MarketCodeText(code: symbol ?? MarketCode.of(position.name))
                         words
                         Spacer(minLength: MB.Space.xs)
                         if position.history.count >= 2 {
@@ -376,17 +456,6 @@ struct MarketHoldingRow: View {
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder private var lead: some View {
-        if let symbol {
-            Text(symbol)
-                .font(MBFont.custom(size: MarketMetrics.tab, weight: 700, figure: true, relativeTo: .subheadline, type: type, family: palette.fonts.figure))
-                .foregroundStyle(MBInk(MB.ink))
-                .mbOneLine(shrinkTo: 0.6)
-        } else {
-            MBIconView(position.assetClass.mbIcon, size: MB.Icon.m, color: MB.inkSoft)
-        }
     }
 
     private var words: some View {

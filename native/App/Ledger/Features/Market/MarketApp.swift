@@ -8,6 +8,7 @@ struct MarketApp: View {
     static let introSeenKey = "market.introSeen"
 
     @Environment(GameStore.self) var store
+    @Environment(\.mbTabActive) private var tabActive
     @Environment(MBEventCenter.self) private var events
     @DayKept("invest.tab") private var tab: MarketUI.Tab = .invest
     @State private var route: MarketRoute?
@@ -28,8 +29,8 @@ struct MarketApp: View {
             .navigationDestination(item: $route) { (r: MarketRoute) in
                 MarketDestination(route: r, live: live, replace: { (next: MarketRoute) in route = next })
             }
-            .task(id: store.revision) {
-                guard let e = store.engine else { return }
+            .task(id: tabActive ? store.revision : -1) {
+                guard tabActive, let e = store.engine else { return }
                 ticker = MarketTickerSummary.make(e, exchangeOpen: store.levelOpen(.exchange)).adding(headlines)
                 exchangeProgress = LevelGates.progress(.exchange, e.state)
             }
@@ -68,6 +69,7 @@ struct MarketApp: View {
         case .exchange: gated { MarketExchangePage(open: open) }
         case .prices: gated { ExchangePriceBoard() }
         case .players: gated { ExchangeLivePage(model: live, open: open) }
+        case .orders: gated { MarketOrdersPage(live: live) }
         }
     }
 
@@ -113,6 +115,7 @@ enum MarketRoute: Hashable, Identifiable {
     case venture(Int)
     case pitch(Int)
     case order(MarketOrderKind)
+    case trade(String, ExchangeSide)
     case sellPick
     case listShares(Int)
     case pitchNew
@@ -130,6 +133,7 @@ enum MarketRoute: Hashable, Identifiable {
         case .venture(let id): return "venture.\(id)"
         case .pitch(let id): return "pitch.\(id)"
         case .order(let kind): return "order." + kind.id
+        case .trade(let id, let side): return "trade.\(id).\(side.rawValue)"
         case .sellPick: return "sellPick"
         case .listShares(let id): return "list.\(id)"
         case .pitchNew: return "pitchNew"
@@ -163,6 +167,8 @@ struct MarketDestination: View {
                 } else {
                     MarketTaskPage(title: kind.title) { MarketOrderTicket(kind: kind) }
                 }
+            case .trade(let id, let side):
+                MarketTaskPage(title: MarketOrderKind.exchange(instrumentID: id).title) { MarketOrderTicket(kind: .exchange(instrumentID: id), side: side) }
             case .sellPick:
                 MarketTaskPage(title: "What to sell") { MarketSellPick() }
             case .listShares(let id):
@@ -170,7 +176,7 @@ struct MarketDestination: View {
                     MarketTaskPage(title: "List " + company.name) { ExchangeListingSheet(company: company, live: live) }
                 }
             case .pitchNew:
-                MBTaskPage(title: "Pitch a venture") { PitchBuilderSheet(open: replace, done: {}) }
+                PitchNewPage(open: replace)
             case .partner(let s):
                 PartnerDetailPage(sheet: s)
             case .dataAnalyst:
@@ -180,6 +186,18 @@ struct MarketDestination: View {
         }
         .id(route)
         .mbPhoneStyle(PhoneApp.market.look)
+    }
+}
+
+private struct PitchNewPage: View {
+    var open: (MarketRoute) -> Void
+    @State private var trade: PitchTradeOption?
+    @Environment(\.mbTabActive) private var tabActive
+
+    var body: some View {
+        MBTaskPage(title: "Pitch a venture") { PitchBuilderSheet(open: open, done: {}, trade: $trade) }
+            .mbBack(trade == nil ? nil : { trade = nil })
+            .swipeBackEnabled(canStep: { tabActive && trade != nil }, step: { trade = nil })
     }
 }
 
@@ -197,11 +215,12 @@ private struct MarketTaskPage<Content: View>: View {
 private struct MarketLiveTask<Content: View>: View {
     @ObservedObject var live: ExchangeLiveModel
     @ViewBuilder var content: () -> Content
+    @Environment(\.mbTabActive) private var tabActive
 
     var body: some View {
         content()
-            .task {
-                while !Task.isCancelled {
+            .task(id: tabActive) {
+                while tabActive && !Task.isCancelled {
                     await live.refresh()
                     try? await Task.sleep(nanoseconds: 15_000_000_000)
                 }
