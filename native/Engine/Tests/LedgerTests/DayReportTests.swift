@@ -3,7 +3,7 @@ import GameCore
 import Countries
 import Finance
 import Businesses
-import Simulation
+@testable import Simulation
 
 final class DayReportTests: XCTestCase {
     private func cafeEngine() throws -> (GameEngine, Int) {
@@ -108,6 +108,100 @@ final class DayReportTests: XCTestCase {
         }
         XCTAssertTrue(seen.isSuperset(of: ["revenue", "supplies", "rent"]), "\(seen)")
         XCTAssertTrue(itemised)
+    }
+
+    private func dayWithFixedCosts(_ e: inout GameEngine, _ id: Int, slot: Bool, booked: [String: Double]) -> GameState.DayCompanyFacts {
+        var facts = GameState.DayCompanyFacts()
+        facts.daily = false
+        facts.slotDay = slot
+        facts.fixed = 1000
+        facts.made = -1000 - booked.values.reduce(0, +)
+        facts.booked = booked
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            var year = s.companies[i].activity
+            year.add("oth", 900_000)
+            s.companies[i].activity = year
+            var accrual = s.companies[i].value(CompanyKey.dayAccrual).object
+            accrual["fb"] = .object(["wages": .number(3000), "rent": .number(1000)])
+            s.companies[i].set(CompanyKey.dayAccrual, .object(accrual))
+        }
+        return facts
+    }
+
+    func testDailyFixedCostsAreSplitByTheWeeklyAmountsAndOneOffsStandAlone() throws {
+        var (e, id) = try cafeEngine()
+        let facts = dayWithFixedCosts(&e, id, slot: false, booked: ["oth": 2500])
+        let co = try XCTUnwrap(e.state.company(id))
+        let parts = e.moneyLines(co, facts: facts, booked: [:], soldRevenue: 0, made: facts.made)
+        XCTAssertEqual(parts["wages"] ?? 0, -750, accuracy: 0.01)
+        XCTAssertEqual(parts["rent"] ?? 0, -250, accuracy: 0.01)
+        XCTAssertEqual(parts["oneoff"] ?? 0, -2500, accuracy: 0.01)
+        XCTAssertNil(parts["other"])
+    }
+
+    func testTheWeeklyRunRecordsWhatRecursByBook() throws {
+        var (e, id) = try cafeEngine()
+        for _ in 0..<14 { e.nextDay() }
+        let co = try XCTUnwrap(e.state.company(id))
+        XCTAssertGreaterThan(co.value(CompanyKey.dayAccrual)["fb"]["rent"].double, 0)
+    }
+
+    func testAOneOffPaymentIsNamedWhenItsLineIsOpened() throws {
+        var (e, id) = try cafeEngine()
+        let before = e
+        let out = e.nextDay()
+        e.update { s, _, _ in
+            _ = Payments.companyPays(&s, companyID: id, amount: 800, category: "oth", label: "Staff training")
+            s.transient.dayFacts[id]?.booked["oth"] = 800
+            s.transient.dayFacts[id]?.slotDay = false
+        }
+        let r = e.dayReport(from: before, fresh: out.newMessages)
+        let line = try XCTUnwrap(r.lines.first { $0.id == "oneoff" })
+        XCTAssertEqual(line.label, "One-off payments")
+        XCTAssertNotNil(line.note)
+        let business = try XCTUnwrap(line.businesses.first { $0.id == id })
+        XCTAssertTrue(business.items.contains { $0.label == "Staff training" })
+        XCTAssertEqual(business.items.reduce(0) { $0 + $1.amount }, business.amount, accuracy: 0.01)
+    }
+
+    func testTheLineNamesAreEverydayWords() throws {
+        let names = Dictionary(uniqueKeysWithValues: GameEngine.dayLineOrder.map { ($0.id, $0.label) })
+        XCTAssertEqual(names["revenue"], "Sales")
+        XCTAssertEqual(names["equipment"], "Equipment wear")
+    }
+
+    func testTheDayCardsAndOffersUseEverydayWords() throws {
+        var (e, id) = try cafeEngine()
+        for _ in 0..<60 where e.dayCard == nil {
+            e.nextDay()
+        }
+        let card = try XCTUnwrap(e.dayCard)
+        let co = try XCTUnwrap(e.state.company(id))
+        XCTAssertFalse(card.title.contains(co.name), card.title)
+        for option in card.value("opts").array {
+            let text = option["d"].string
+            XCTAssertFalse(text.contains(" today."), text)
+            XCTAssertTrue(text.contains("next open day") || text.contains(" days."), text)
+        }
+    }
+
+    func testTheCheaperRentOfferSaysWhoPaysAndWhatIsLeft() throws {
+        var (e, id) = try cafeEngine()
+        e.update { s, _, _ in s.arrangePremises(businessID: id, squareMetres: 40, monthlyRent: 520 * 52 / 12) }
+        let co = try XCTUnwrap(e.state.company(id))
+        var offer: DayOffer?
+        for seed in 0..<80 where offer?.kind != .cheapLease {
+            var random = HashedRandom("lease\(seed)")
+            var s = e.state
+            offer = DayOffers.make(&s, data: e.data, figures: [id: DayFigures(revenue: 2_000)], random: &random)
+        }
+        let lease = try XCTUnwrap(offer)
+        XCTAssertEqual(lease.kind, .cheapLease)
+        XCTAssertEqual(lease.title, "Cheaper rent at \(co.name)")
+        XCTAssertTrue(lease.detail.hasPrefix("\(co.name) pays \(e.currency(for: co).amount(lease.fee)) now."), lease.detail)
+        XCTAssertTrue(lease.detail.contains("You keep about "), lease.detail)
+        XCTAssertFalse(lease.detail.lowercased().contains("lease"), lease.detail)
     }
 
     func testALostCustomerDayExplainsWhoLeftAndWhy() throws {

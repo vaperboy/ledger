@@ -1141,3 +1141,22 @@ Branch claude/w-o-phone-apps (parse check, guards and the board server test; app
 - 274: the Hall of Fame line names your title and what gets you in.
 - 276: a top tab leaves the Helpers board.
 - 25 Dec 2026, on claude/w-a-backdrops2 (app not compiled, in no build): the 14 screen backgrounds that were stretched from small pictures have tall pictures of their own, used full screen and, top part, in small previews; veil, button tints and picture readings recomputed. Contrast of backdrops and buttons passes in tools/ci/background-contrast.py. Test: PictureLoadTests.testEveryScreenBackgroundHasATallPictureOfItsOwn. Still wide only: Velvet strongroom and Aurora sky.
+
+## 25 Dec: the owner's screenshots of build 75, package day-report
+Branch claude/w-o-day-report. Not compiled on a Mac and not in a build yet.
+- 38: the week chart always has seven slots, narrow bars, weekday letters and a zero line with losses below it, from three days.
+- 39: a day with no result is drawn in a neutral ink.
+- 40: a loss names its biggest bill, also with no history.
+- 41: one-off and labelled payments are listed by name, and running costs carry a plain reason.
+- 42: daily fixed costs are split by the weekly run's amounts per book; one-offs have their own line.
+- 43: the report is shorter, set-aside rows sit in the same card, and a fade sits above Continue.
+- 44: the cash change is shown under the cash after.
+- 45: "lost today" or "earned today", Sales, Today's total, Equipment wear.
+- 46: the headline gives the cause and no amount.
+- 47: smaller head figure and chart, small costs share one row.
+- 48: company mark in the head and a glyph on each line; no new picture.
+- 49: the row arrow points down when closed and up when open.
+- 50: the "Next day" line ends the report. There is no source yet for an "In 5 hours" line.
+- 53: the cheaper rent offer says who pays, what changes and about what is left.
+- 117: day card titles no longer repeat the company name.
+- 121: day card options say "on the next open day" or "in N days".
