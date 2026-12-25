@@ -249,8 +249,14 @@ final class CityRulesTests: XCTestCase {
                 let degrees = atan2(Double(edge.to.y - edge.from.y), Double(edge.to.x - edge.from.x)) * 180 / Double.pi
                 bins[((Int(degrees.rounded()) % 90) + 90) % 90] += 1
             }
-            let best = (0..<90).map { middle in (-4...4).reduce(0) { $0 + bins[(middle + $1 + 90) % 90] } }.max() ?? 0
-            return best * 100 / max(bins.reduce(0, +), 1)
+            var best = 0
+            for middle in 0..<90 {
+                var near = 0
+                for step in -4...4 { near += bins[(middle + step + 90) % 90] }
+                best = max(best, near)
+            }
+            let total: Int = bins.reduce(0, +)
+            return best * 100 / max(total, 1)
         }
         let phoenix = try aligned("US", "phx"), oslo = try aligned("NO", "oslo")
         XCTAssertGreaterThan(phoenix, 70, "\(phoenix) \(oslo)")
