@@ -179,7 +179,8 @@
     "0345_city_service_deals.sql",
     "0350_together_app_reads.sql",
     "0351_together_bargain_age.sql",
-    "0352_together_social_pushes.sql"
+    "0352_together_social_pushes.sql",
+    "0340_funding_pages.sql"
    ],
    "sqltests": [
     "city_*.sql",
@@ -190,7 +191,8 @@
     "late_game_app_reads.sql",
     "together_reads.sql",
     "together_bargain_age.sql",
-    "together_social_pushes.sql"
+    "together_social_pushes.sql",
+    "funding_pages.sql"
    ],
    "engine": [
     "LateGame"
@@ -512,7 +514,8 @@
     "Features/Profile/NicheCell.swift",
     "Core/ProfileStreak.swift",
     "Core/Online/ProfileRules.swift",
-    "Core/Online/ProfileVisibility.swift"
+    "Core/Online/ProfileVisibility.swift",
+    "Features/Profile/FunderBadgeViews.swift"
    ]
   },
   "Rankings": {

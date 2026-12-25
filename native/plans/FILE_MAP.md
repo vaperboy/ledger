@@ -9,14 +9,14 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 73 (tabs 6, phone apps 11, systems 53, screens 3).
 - Features with no files: 2.
-- Files read: app 905, engine 1008, tours 77, migrations 210, server functions 12, SQL tests 124.
-- Shared infrastructure files (design system, core, test kits; not a feature): 339.
+- Files read: app 916, engine 1008, tours 77, migrations 211, server functions 12, SQL tests 125.
+- Shared infrastructure files (design system, core, test kits; not a feature): 341.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Map | tab | 58 | 21 | 31 | 3 |
-| Map | tab | 58 | 21 | 31 | 3 |
+| Map | tab | 66 | 21 | 32 | 3 |
+| Map | tab | 66 | 21 | 32 | 3 |
 | Group | tab | 17 | 0 | 0 | 2 |
 | Home | tab | 43 | 0 | 2 | 26 |
 | Phone | tab | 6 | 0 | 0 | 0 |
@@ -29,7 +29,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | AirStay | phone app | 4 | 1 | 1 | 2 |
 | Rankings | phone app | 15 | 0 | 4 | 0 |
 | Inbox | phone app | 16 | 0 | 1 | 3 |
-| Profile | phone app | 19 | 0 | 0 | 1 |
+| Profile | phone app | 20 | 0 | 0 | 1 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 19 | 0 | 7 | 1 |
 | Found a business, trades (72) | system | 18 | 272 | 9 | 9 |
@@ -93,7 +93,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Map (tab)
 - Screens and app logic:
-  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingPicture, BuildingScreen, BuildingUseSheets, BuyLandScreen, CentrePages, CityAreaCards, CityAreaPages, CityDealing, CityFlips, CityLand, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRecordsSheet, CityStreetscape, CityTerrain, CityWantsHome, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlacePictures, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, TownTenantChoice, WhoBuildsScreen
+  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingPicture, BuildingScreen, BuildingUseSheets, BuyLandScreen, CentrePages, CityAreaCards, CityAreaPages, CityDealing, CityFlips, CityLand, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRecordsSheet, CityStreetscape, CityTerrain, CityWantsHome, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, FundingInviteScreen, FundingKit, FundingListScreen, FundingModel, FundingPlaceSection, FundingPlaqueScreen, FundingPledgeScreen, FundingScreens, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlacePictures, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, TownTenantChoice, WhoBuildsScreen
   - `A:Features/Luxury/`: MuseumPages
   - `A:Features/Settings/`: CityHelp
 - Engine rules:
@@ -101,13 +101,13 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:LateGame/Resources/`: late_game.json
   - `E:Property/City/Life/`: AreaCrowds, AreaEnvironment, AreaInputs, AreaMapLayers, AreaResources, AreaRise, AreaRisk, AreaStreets, AreaTraffic, AreaTuning, AreaWhy
   - `E:Simulation/`: CityAreaLife, CityAreaView
-- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0345_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes
-- Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_noise, city_race, city_service_deals, city_services, city_street_votes, city_trades_new, city_work, city_zones, late_game, late_game_app_reads, late_game_pushes, shared_land, together, together_bargain_age, together_reads, together_social_pushes
+- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0340_funding_pages, 0345_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes
+- Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_noise, city_race, city_service_deals, city_services, city_street_votes, city_trades_new, city_work, city_zones, funding_pages, late_game, late_game_app_reads, late_game_pushes, shared_land, together, together_bargain_age, together_reads, together_social_pushes
 - Tours: FeatureToursBuild, ScreenShotsTests, FeatureToursContracts
 
 ### Map (tab)
 - Screens and app logic:
-  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingPicture, BuildingScreen, BuildingUseSheets, BuyLandScreen, CentrePages, CityAreaCards, CityAreaPages, CityDealing, CityFlips, CityLand, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRecordsSheet, CityStreetscape, CityTerrain, CityWantsHome, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlacePictures, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, TownTenantChoice, WhoBuildsScreen
+  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingPicture, BuildingScreen, BuildingUseSheets, BuyLandScreen, CentrePages, CityAreaCards, CityAreaPages, CityDealing, CityFlips, CityLand, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRecordsSheet, CityStreetscape, CityTerrain, CityWantsHome, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, FundingInviteScreen, FundingKit, FundingListScreen, FundingModel, FundingPlaceSection, FundingPlaqueScreen, FundingPledgeScreen, FundingScreens, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlacePictures, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, TownTenantChoice, WhoBuildsScreen
   - `A:Features/Luxury/`: MuseumPages
   - `A:Features/Settings/`: CityHelp
 - Engine rules:
@@ -115,8 +115,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:LateGame/Resources/`: late_game.json
   - `E:Property/City/Life/`: AreaCrowds, AreaEnvironment, AreaInputs, AreaMapLayers, AreaResources, AreaRise, AreaRisk, AreaStreets, AreaTraffic, AreaTuning, AreaWhy
   - `E:Simulation/`: CityAreaLife, CityAreaView
-- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0345_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes
-- Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_noise, city_race, city_service_deals, city_services, city_street_votes, city_trades_new, city_work, city_zones, late_game, late_game_app_reads, late_game_pushes, shared_land, together, together_bargain_age, together_reads, together_social_pushes
+- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0340_funding_pages, 0345_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes
+- Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_noise, city_race, city_service_deals, city_services, city_street_votes, city_trades_new, city_work, city_zones, funding_pages, late_game, late_game_app_reads, late_game_pushes, shared_land, together, together_bargain_age, together_reads, together_social_pushes
 - Tours: FeatureToursBuild, ScreenShotsTests, FeatureToursContracts
 
 ### Group (tab)
@@ -226,7 +226,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/`: ProfileStreak
   - `A:Core/Online/`: ProfileRules, ProfileVisibility
-  - `A:Features/Profile/`: NicheCell, OwnPlayerCard, PlayerCardData, PlayerCardShare, ProfileAccountCard, ProfileBadge, ProfileBento, ProfileHeader, ProfileLocal, ProfileSettingsCard, ProfileSummary, ProfileTile, ProfileView, RenameCard, UsernameChange, YourCardView
+  - `A:Features/Profile/`: FunderBadgeViews, NicheCell, OwnPlayerCard, PlayerCardData, PlayerCardShare, ProfileAccountCard, ProfileBadge, ProfileBento, ProfileHeader, ProfileLocal, ProfileSettingsCard, ProfileSummary, ProfileTile, ProfileView, RenameCard, UsernameChange, YourCardView
 - Tours: FeatureToursWardrobe
 
 ### Settings (phone app)
@@ -707,7 +707,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: GameStore, ScreenSummary, TabStack
   - `A:Core/Coach/`: CoachDirector, CoachScript
   - `A:Core/Diagnostics/`: EventProbe, MainThreadWatchdog, NavMeter
-  - `A:Core/Online/`: ActivePlayerCache, AppAttestClient, CityService, CityStreetService, HomesOnlineService, KeptGame, LateGameActions, LateGameService, MockOnlineService, OnlineActions, OnlineConfig, OnlineLink, OnlineLive, OnlineService, OnlineSession, OnlineWiring, PlayerBusinessMarketService, RealtimeSocket, ResilientTransport, SupabaseOnlineService, SupabasePlayerDealsService, SupabaseSocialTrade, SupabaseWire
+  - `A:Core/Online/`: ActivePlayerCache, AppAttestClient, CityService, CityStreetService, FundingService, HomesOnlineService, KeptGame, LateGameActions, LateGameService, MockOnlineService, OnlineActions, OnlineConfig, OnlineLink, OnlineLive, OnlineService, OnlineSession, OnlineWiring, PlayerBusinessMarketService, RealtimeSocket, ResilientTransport, SupabaseOnlineService, SupabasePlayerDealsService, SupabaseSocialTrade, SupabaseWire
 - Server and tours: 0084_server_trust.sql, 0086_online_trust.sql, 0130_money_ledger.sql, 0135_server_derived_trust.sql, 0174_ledger_updates_known.sql, 0182_remove_notebook_feature_level.sql, 0189_wallet_amounts_are_game_money.sql, 0194_fines_fees_boards_game_money.sql
 
 ### Design system
@@ -716,7 +716,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Art/`: ArtLibrary, ArtLoader, ArtTone, BuildingArt, BuildingComposer, CosmeticArt, FaceSheet, ItemArt, MBArt, MBThumbnail, PlateInsets, ProductPicture, TileSet, TradeArt
   - `A:Design/Charts/`: MBBarSlots, MBGlowChart, MBGlowLine, MBProgressBar, MBRingGauge, MBShareBar, MBSparkline
   - `A:Design/Chat/`: MBChatBubble, MBChatComposer, MBChatFiguresCard, MBChatMessage, MBChatOfferCard, MBChatThread, MBChatTyping, MBChatVoteCard, MBTalk, MBTalkArchive, MBTalkRouter, MBTalkSamples
-  - `A:Design/Components/`: BusinessHealthStyle, ClaimMoment, CompanyCardFace, CompanyChrome, CompanyLook, CompanySign, LogoTile, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFloorShadow, MBFounderCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBNetworkMap, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBStoreKit, MBTabBar, MBTabHost, MBTabTravel, MBTicker, MBTradeHero, PictureFill, PlayerCardFace, ProfileFront, SeasonColor, WrapRow
+  - `A:Design/Components/`: BusinessHealthStyle, ClaimMoment, CompanyCardFace, CompanyChrome, CompanyLook, CompanySign, FunderMedal, LogoTile, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFloorShadow, MBFounderCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBNetworkMap, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBStoreKit, MBTabBar, MBTabHost, MBTabTravel, MBTicker, MBTradeHero, PictureFill, PlayerCardFace, ProfileFront, SeasonColor, WrapRow
   - `A:Design/Cosmetics/`: BackdropArt, FlairMark, RarityFrame
   - `A:Design/Events/`: MBAlarm, MBErrorSheet, MBEvent, MBEventCatalog, MBEventCenter, MBEventKit, MBEventRouter, MBMoment, MBMomentObject, MBToast
   - `A:Design/Events/Families/`: MBBoardEvents, MBBreakEvents, MBDealLostEvents, MBDealSignedEvents, MBDebtEvents, MBDecisionEvents, MBEconomyEvents, MBLawEvents, MBMoneyInEvents, MBMoneyOutEvents, MBPeopleJoinEvents, MBPeopleLeaveEvents, MBRewardEvents, MBRivalEvents, MBSeriousDecisionEvents, MBWeatherEvents

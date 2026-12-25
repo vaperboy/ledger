@@ -60,6 +60,7 @@ enum NavRoute: Hashable {
     case allCompanies
     case house(String)
     case cityServices(CityServicesRoute)
+    case funding(String)
 
     var key: String {
         switch self {
@@ -107,6 +108,7 @@ enum NavRoute: Hashable {
         case .cityStreet(_, let city): return "build.cityStreet.\(city)"
         case .cityMeasures(let place): return "build.cityMeasures.\(place)"
         case .moneyTrouble: return "money.trouble"
+        case .funding(let ref): return "funding.\(ref)"
         case .allCompanies: return "companies.all"
         case .house(let key): return key.isEmpty ? "house" : "house.\(key)"
         case .cityServices(let page): return "services.\(page.key)"
