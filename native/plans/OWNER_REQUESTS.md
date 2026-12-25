@@ -28,6 +28,40 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - 58 and 59: never built (GitHub handed out no Mac machine); nothing uploaded.
 - 60 = 4a697089 (uploaded 14 Dec 15:43 UTC, run 49319778847; code tested as d1bfe9544 in run 49286096269: compile, 18 unit tests): glass buttons, chat answers capped at a third, ventures exploit closed, Suppliers (no Order once, no Pick the cheapest, no power supplier), manager places staff across locations, 12 more money holes and 2 crashes closed, jumpy-transition fixes (root kept on pop, rows within 0.14 s), "Open market" seller name, Rankings real players only. `main` = this commit. NOT in 60: the player-or-computer answers, government names, land limit, staff-per-location removal.
 
+## 25 Dec: the owner's screenshots of build 75, package home-inbox
+On claude/w-o-home-inbox (not on main, app not compiled, tests not run, in no build). Numbers are the review faults.
+- 56: Home header wider than the phone: feedback button and gold pill left the row, the date line can shrink; width test at 375 and 402.
+- 102: Home header wider than the phone: feedback button and gold pill left the row, the date line can shrink; width test at 375 and 402.
+- 123: Home header wider than the phone: feedback button and gold pill left the row, the date line can shrink; width test at 375 and 402.
+- 57: gold "1M": pill is off Home; the short format itself is not changed here.
+- 105: gold "1M": pill is off Home; the short format itself is not changed here.
+- 58: header holds only the look button and the bell.
+- 124: header holds only the look button and the bell.
+- 59: one level mark, "Level N, 25 Oct", no badge, flag or year.
+- 104: one level mark, "Level N, 25 Oct", no badge, flag or year.
+- 60: bell shows a red dot.
+- 61: tile says name, one figure, one plain line (plus the payback countdown); net worth line reads "Up X in N days".
+- 127: tile says name, one figure, one plain line (plus the payback countdown); net worth line reads "Up X in N days".
+- 62: fade behind the bottom bar is design-shared, not changed here.
+- 181: fade behind the bottom bar is design-shared, not changed here.
+- 103: header has a soft fade in the backdrop's tone.
+- 106: news is off Home; Around town shows city changes only.
+- 107: news is off Home; Around town shows city changes only.
+- 108: a finished goal says "Goal done" and has Claim.
+- 109: the two bank figures say Bank, the date, Paid in, Paid out.
+- 110: "Yesterday you lost X", "better" or "worse than the day before".
+- 111: deliveries name each company once.
+- 112: compact goal and season rows, lighter two-line rows.
+- 113: "Next reward: <name> <kind>", reward drawn on the backdrop's tile.
+- 114: season length is a rule fault, not changed here.
+- 125: the needs-you row is above the company tiles; the fade above the round button is not changed here.
+- 126: the bell is a dot, so it no longer counts against the other numbers.
+- 278: Inbox opens on Needs you and the chip row scrolls the selected chip into view.
+- 279: large Inbox title.
+- 280: smaller chips.
+- 281: back from News already returned to the Inbox on this branch; UI test added. Opening Inbox can still land on News when it was left there.
+- 282: no change. Question for the owner: should the bought backdrop sit behind the Inbox, against the rule that phone apps stay plain?
+
 ## Homes app (branch v-homes, not in a build)
 - Phone > Homes: regular homes studio to villa per city, buy or pay day by day, sell, move in, let on AirStay, weekly tax and power.
 - Garage and drive for Marketplace, Luxury and own-factory cars; furnished rooms; wine cellar; collections; homes sold player to player, friend visits, likes, guest book (migration 0250, not applied to the live server).
