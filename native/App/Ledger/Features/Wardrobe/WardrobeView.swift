@@ -40,10 +40,34 @@ final class WardrobeFocus {
     }
 }
 
+struct LookTrial: Equatable {
+    var kept: AvatarLook?
+    var locked: WardrobeItem?
+
+    func look(over worn: AvatarLook) -> AvatarLook {
+        let base: AvatarLook = kept ?? worn
+        return locked.map { (i: WardrobeItem) -> AvatarLook in base.applying(i) } ?? base
+    }
+
+    mutating func pick(_ item: WardrobeItem, over worn: AvatarLook) {
+        if item.owned {
+            let next: AvatarLook = (kept ?? worn).applying(item)
+            kept = next == worn ? nil : next
+            locked = nil
+        } else {
+            locked = item
+        }
+    }
+
+    func wearing(_ item: WardrobeItem, over worn: AvatarLook) -> AvatarLook? {
+        item.owned ? (kept ?? worn).applying(item) : nil
+    }
+}
+
 enum MyLookRoute: Hashable {
     case more
-    case name
-    case stage(LookSide)
+    case name(String?)
+    case stage(LookSide, String?)
     case company(Int)
     case things
     case clothes
@@ -53,15 +77,15 @@ struct MyLookAsk {
     var tab: WardrobeTab
     var route: MyLookRoute?
 
-    static func make(part: WardrobePart?, youTab: WardrobeTab?, lookTab: AppLookTab?, companyID: Int?) -> MyLookAsk {
+    static func make(part: WardrobePart?, youTab: WardrobeTab?, lookTab: AppLookTab?, companyID: Int?, pickedID: String? = nil) -> MyLookAsk {
         let look: [WardrobeTab] = [.outfit, .hair, .face]
         var ask = MyLookAsk(tab: youTab.flatMap { (t: WardrobeTab) -> WardrobeTab? in look.contains(t) ? t : nil } ?? .outfit, route: nil)
         switch part {
-        case .appLook: ask.route = .stage(lookTab == .card ? .card : .home)
+        case .appLook: ask.route = lookTab.map { (t: AppLookTab) -> MyLookRoute in .stage(t == .card ? .card : .home, pickedID) }
         case .businesses: ask.route = companyID.map { (id: Int) -> MyLookRoute in .company(id) }
         case .you:
-            if youTab == .backdrop { ask.route = .stage(.profile) }
-            if youTab == .flair || youTab == .name { ask.route = .name }
+            if youTab == .backdrop { ask.route = .stage(.profile, pickedID) }
+            if youTab == .flair || youTab == .name { ask.route = .name(pickedID) }
         case nil: break
         }
         return ask
@@ -79,7 +103,7 @@ struct WardrobeView: View {
     @State private var summary: WardrobeSummary?
     @State private var pickedID: String?
     @State private var wanted: String?
-    @State private var trial: AvatarLook?
+    @State private var trial = LookTrial()
     @State private var route: MyLookRoute?
     @State private var tryOn: TryOnRequest?
     @State private var shortOfGold = false
@@ -90,7 +114,7 @@ struct WardrobeView: View {
 
     static func tabTitle(_ tab: WardrobeTab) -> String { tab == .outfit ? "Clothes" : tab.rawValue }
 
-    private var shownLook: AvatarLook { trial ?? local.avatar }
+    private var shownLook: AvatarLook { trial.look(over: local.avatar) }
     private var items: [WardrobeItem] { summary?.items(tab) ?? [] }
     private var swatches: [WardrobeItem] { summary?.swatches(tab) ?? [] }
     private var picked: WardrobeItem? { (items + swatches).first { (i: WardrobeItem) -> Bool in i.id == pickedID } }
@@ -147,9 +171,10 @@ struct WardrobeView: View {
         let focus = WardrobeFocus.shared
         guard focus.part != nil else { return }
         let ask = MyLookAsk.make(part: focus.part, youTab: focus.youTab, lookTab: focus.lookTab,
-                                 companyID: store.engine?.state.companies.first { (c: Company) -> Bool in c.status.isLive }?.id)
+                                 companyID: store.engine?.state.companies.first { (c: Company) -> Bool in c.status.isLive }?.id,
+                                 pickedID: focus.pickedID)
         tab = ask.tab
-        wanted = focus.pickedID
+        wanted = ask.route == nil ? focus.pickedID : nil
         route = ask.route
         focus.clear()
     }
@@ -210,28 +235,27 @@ struct WardrobeView: View {
     }
 
     private func place() {
-        trial = nil
+        trial = LookTrial()
         pickedID = items.first { (i: WardrobeItem) -> Bool in i.worn }?.id ?? items.first?.id
     }
 
     private func pick(_ item: WardrobeItem) {
         pickedID = item.id
-        let next: AvatarLook = shownLook.applying(item)
-        trial = next == local.avatar ? nil : next
+        trial.pick(item, over: local.avatar)
     }
 
     private func wear() {
-        guard let item = picked, item.owned else { return }
+        guard let item = picked, let look = trial.wearing(item, over: local.avatar) else { return }
         MBHaptics.play(.stamp)
-        local.setAvatar(shownLook.applying(item))
-        trial = nil
+        local.setAvatar(look)
+        trial = LookTrial()
     }
 
     @ViewBuilder private func destination(_ r: MyLookRoute) -> some View {
         switch r {
         case .more: MyCardPage()
-        case .name: MyNamePage()
-        case .stage(let side): LookStagePage(side: side)
+        case .name(let id): MyNamePage(picked: id)
+        case .stage(let side, let id): LookStagePage(side: side, picked: id)
         case .company(let id): CompanyLookPage(companyID: id)
         case .things: MyThingsPage()
         case .clothes: MyClothesPage()

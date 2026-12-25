@@ -21,6 +21,12 @@ struct WarehouseScreen: View {
         spaces.filter(\.mine).reduce(0) { $0 + Double($1.price * $1.taken) }
     }
 
+    static func costLine(_ site: HarbourSiteRead, _ cur: Currency) -> String {
+        let land: String = "Land at \(site.address) costs \(DeliveryMoney.total(Double(site.price), cur))."
+        guard site.buildPrice > 0 else { return land + " Then build a warehouse on it." }
+        return land + " Building costs about \(DeliveryMoney.total(site.buildPrice, cur)), then \(DeliveryMoney.total(site.monthlyUpkeep, cur)) a month to keep up."
+    }
+
     static func goodsLine(_ goods: [String]) -> String {
         if goods.count > 3 { return goodsLine([goods[0], goods[1], "\(goods.count - 2) more"]) }
         let text: String = goods.count > 1 ? goods.dropLast().joined(separator: ", ") + " and " + goods[goods.count - 1] : goods.first ?? "Goods from abroad"
@@ -47,7 +53,7 @@ struct WarehouseScreen: View {
                     main(read, board, e)
                     if let read { savers(read, e) }
                     if !active { rentRow(board) }
-                    if let problem = deals.problem, problem != .missing { rentingNotice(problem) }
+                    if let problem = deals.problem { rentingNotice(problem) }
                     NavigationLink { WarehouseMoreScreen(countryCode: code) } label: { MBMoreLine(detail: active ? "Tenants, how it saves, feedback" : "How it saves, feedback") }
                         .buttonStyle(MBPressStyle())
                         .accessibilityIdentifier("warehouse-more")
@@ -98,7 +104,7 @@ struct WarehouseScreen: View {
             Button { store.showOnMap(offerID: "city:" + harbour.placeID) } label: { Text("See warehouses on the map").frame(maxWidth: .infinity) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("warehouse-find")
-            Text("Land at \(harbour.address) costs \(DeliveryMoney.total(Double(harbour.price), DeliveryMoney.home(e))). Then build a warehouse on it.")
+            Text(Self.costLine(harbour, DeliveryMoney.home(e)))
                 .mbText(.caption, color: MB.inkSoft)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
@@ -133,7 +139,7 @@ struct WarehouseScreen: View {
 
     private func rentingNotice(_ problem: ServerFeatureProblem) -> some View {
         VStack(spacing: MB.Space.xs) {
-            Text(problem == .signIn ? "Sign in to rent space out or from others." : "Renting space did not load.")
+            Text(problem == .signIn ? "Sign in to rent space out or from others." : problem == .missing ? "Not available yet. " + problem.line : "Renting space did not load.")
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
             if problem == .failed {

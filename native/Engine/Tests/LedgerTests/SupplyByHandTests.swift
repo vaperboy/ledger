@@ -145,6 +145,28 @@ final class SupplyByHandTests: XCTestCase {
         XCTAssertGreaterThan(onTheDay, early * 0.95)
     }
 
+    func testASellerThatCannotDeliverAsksWhatToDo() throws {
+        var (e, id) = try cafe()
+        let real = try XCTUnwrap(SupplierBook.contracts(e.state, companyID: id).first { $0.good.rawValue == "milk" })
+        let late = SupplierContract(id: real.id, companyID: id, good: real.good, source: .seller("cp-late"), sellerName: "Late Dairy",
+                                    unitPrice: real.unitPrice, unitsPerWeek: real.unitsPerWeek, startWeek: real.startWeek, endWeek: real.endWeek)
+        e.update { s, _, _ in _ = SupplierBook.put(&s, late) }
+        let result = e.orderSupply(companyID: id, good: real.good)
+        XCTAssertEqual(result.orders, 0)
+        let m = try XCTUnwrap(e.state.messages.first { $0.status == "open" && $0.actionID == SupplierFailure.action })
+        XCTAssertEqual(m.options.map { $0["do"].string }, ["once", "switch", "wait"])
+        var today = e
+        let cash = today.state.cash
+        XCTAssertTrue(today.answer(messageID: m.id, option: 0))
+        XCTAssertLessThan(today.state.cash, cash)
+        XCTAssertGreaterThan(try XCTUnwrap(today.supplyOutlook(companyID: id)?.lines.first { $0.good == real.good }).onHand, 0)
+        XCTAssertTrue(Ledger.gaps(today.state).isEmpty)
+        XCTAssertTrue(e.answer(messageID: m.id, option: 1))
+        let line = try XCTUnwrap(e.supplyOutlook(companyID: id)?.lines.first { $0.good == real.good })
+        XCTAssertGreaterThan(line.onTheWay, 0)
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+    }
+
     func testALateOrderStillRunsTheDayAndTheShortGoodsSellLess() throws {
         var (e, id) = try cafe()
         let slot = GameCalendar.slot(ofCompany: id)

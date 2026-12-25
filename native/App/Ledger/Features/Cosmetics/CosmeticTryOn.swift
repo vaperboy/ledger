@@ -356,8 +356,13 @@ struct CosmeticTryOn: View {
                 MBStatusPill(text: "Owned", state: .ok)
             }
         } else {
-            Text(eventKind.flatMap { (k: BoxKind) -> String? in TryOnStage.boxLine(r.id, kind: k) } ?? WardrobeSummary.how(r)).storeText(.body, MBStoreTone.gold)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(WardrobeSummary.how(r)).storeText(.body, MBStoreTone.gold)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let chance = eventKind.flatMap({ (k: BoxKind) -> String? in TryOnStage.boxLine(r.id, kind: k) }) {
+                    Text(chance).storeText(.note, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
     }
 

@@ -87,12 +87,56 @@ final class CompanyLookTests: XCTestCase {
         XCTAssertEqual(CompanyLookWords.lost(keeps: 0.67), "1 in 3")
     }
 
-    func testARowWhereEverythingIsOwnedSaysOnlyWhatIsInUse() {
-        var item = WardrobeItem(id: "a", title: "Teal", owned: true, worn: false, how: "", source: .other, rarity: nil, art: .swatch(0))
-        XCTAssertEqual(LookChoiceRow.stateText(item, allOwned: true), "")
-        XCTAssertEqual(LookChoiceRow.stateText(item, allOwned: false), "Yours")
-        item.worn = true
-        XCTAssertEqual(LookChoiceRow.stateText(item, allOwned: true), "In use")
+    func testTheRowSaysOnlyWhatCostsGold() {
+        var item = WardrobeItem(id: "a", title: "Teal", owned: true, worn: true, how: "", source: .other, rarity: nil, art: .swatch(0))
+        XCTAssertEqual(LookChoiceRow.priceText(item), "")
+        item.owned = false
+        item.worn = false
+        XCTAssertEqual(LookChoiceRow.priceText(item), "")
+        item.price = 15
+        XCTAssertEqual(LookChoiceRow.priceText(item), StoreText.gold(15))
+    }
+
+    func testALockedThingTriedOnIsNeverWornWithTheNextChoice() throws {
+        let worn = AvatarLook()
+        let style = try XCTUnwrap(AvatarParts.hairStyles.first { $0.id != worn.hair })
+        let lockedHair = WardrobeItem(id: style.itemID, title: "Locked", owned: false, worn: false, how: "Cosmetic boxes", source: .boxes, rarity: nil, art: .head(worn))
+        let colour = WardrobeItem(id: "colour.2", title: "Colour", owned: true, worn: false, how: "", source: .other, rarity: nil, art: .swatch(0))
+        var trial = LookTrial()
+        trial.pick(lockedHair, over: worn)
+        XCTAssertNil(trial.wearing(lockedHair, over: worn))
+        trial.pick(colour, over: worn)
+        XCTAssertNil(trial.locked)
+        XCTAssertEqual(trial.wearing(colour, over: worn), worn.applying(colour))
+        XCTAssertEqual(trial.wearing(colour, over: worn)?.hair, worn.hair)
+    }
+
+    func testTheCompanyMenuHasEightWaysInAndNoColourOne() {
+        let ids = CompanyLookTile.all(parts: BuildingLookPart.allCases).map(\.id)
+        XCTAssertEqual(ids, ["company-look-logo", "company-look-banner", "company-look-name", "company-look-walls", "company-look-roof",
+                             "company-look-season", "company-look-styles", "company-where"])
+        XCTAssertEqual(CompanyLookTile.all(parts: [.outside, .season]).count, 6)
+    }
+
+    func testTheSkipButtonNamesBothPrices() {
+        let title = CompanyLookWords.renameButton(cost: "7 500 kr", skip: true)
+        XCTAssertTrue(title.contains("7 500 kr"))
+        XCTAssertTrue(title.contains(StoreText.gold(CompanyRenameHost.skipPrice)))
+        XCTAssertEqual(CompanyLookWords.renameButton(cost: "7 500 kr", skip: false), "Pay 7 500 kr and change it")
+    }
+
+    func testAWornOrLockedLogoKeepsItsName() {
+        let locked = CompanyLogoItem(id: "owl", name: "Owl", unlocked: false, worn: false, source: .box("rare"), usedOn: nil)
+        XCTAssertEqual(locked.name, "Owl")
+        XCTAssertEqual(locked.tileLine, "In boxes")
+        XCTAssertEqual(CompanyLogoItem(id: "leaf", name: "Leaf", unlocked: true, worn: false, source: .free, usedOn: nil).tileLine, "Yours")
+    }
+
+    func testABankCardTriedOnHomeStaysACardPage() {
+        XCTAssertEqual(LookSide.card.switches, [.card, .home])
+        XCTAssertEqual(LookSide.home.switches, [.home, .profile])
+        XCTAssertEqual(LookSide.profile.switches, [])
+        XCTAssertEqual(LookSide.card.pageTitle, "Bank card")
     }
 
     func testTheWornTileIsRingedUntilAnotherIsPicked() {
@@ -103,9 +147,10 @@ final class CompanyLookTests: XCTestCase {
     }
 
     func testMyThingsCountsWhatIsOwned() {
-        let rows = MyThings.rows(clothes: ("Blazer", 6), cards: ("Gold", 3), backdrops: ("City night", 3), forCard: ("Crown", 3), forCompanies: ("Wave logo", 2), badges: 2, companyID: 1)
+        let rows = MyThings.rows(clothes: ("Blazer", 6), cards: ("Gold", 3), backdrops: ("City night", 3), emblems: ("Crown", 2), pictures: ("Marina", 1),
+                                 forCompanies: ("Wave logo", 2), badges: 2, companyID: 1)
         XCTAssertEqual(MyThings.heading(rows), "19 things are yours")
-        XCTAssertEqual(rows.map(\.title), ["Clothes", "Bank cards", "Backdrops", "For your card", "For your companies", "Badges"])
+        XCTAssertEqual(rows.map(\.title), ["Clothes", "Bank cards", "Backdrops", "Emblems", "Card pictures", "For your companies", "Badges"])
     }
 
     func testTheShelfIsNamedForWhatItHolds() {

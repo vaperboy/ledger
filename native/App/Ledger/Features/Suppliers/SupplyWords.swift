@@ -16,12 +16,13 @@ enum SupplyWords {
         if let first = outlook.runsOutInDays {
             return short.count == 1 ? "\(short[0].name): runs out \(when(first))." : "\(short.count) run out \(when(first))."
         }
-        return outlook.byHand ? "Nothing to order yet." : "Your manager orders the goods."
+        if let missing = outlook.lines.first(where: { $0.sellerName == nil }) { return "\(missing.name): no supplier yet." }
+        return outlook.byHand ? "Nothing to order yet." : "Everything arrives by itself."
     }
 
     static func detail(_ outlook: SupplyOutlook) -> String {
         if let last = outlook.lastOrderInDays { return lastDay(last) }
-        if let first = outlook.lines.first { return "\(first.name): \(left(first.runsOutInDays)) left." }
+        if let first = outlook.lines.first { return outlook.byHand ? "\(first.name) is the first to run out, \(when(first.runsOutInDays))." : "Your manager orders the goods." }
         return "This business buys no goods."
     }
 
@@ -34,6 +35,12 @@ enum SupplyWords {
     static func left(_ days: Int) -> String { days == 1 ? "1 day" : "\(days) days" }
 
     static func arrives(_ days: Int) -> String { "arrives \(when(days))" }
+
+    static func arrival(lead: Int, runsOut: Int) -> String {
+        let comes: String = "Arrives \(when(lead))."
+        guard lead > runsOut else { return comes }
+        return comes + " You will be short for \(left(lead - runsOut))."
+    }
 
     static func button(_ outlook: SupplyOutlook) -> String {
         let short: [SupplyLine] = outlook.short
@@ -50,19 +57,10 @@ enum SupplyWords {
         return "Ordered. It \(arrives(result.arrivesInDays))."
     }
 
-    static func late(_ history: [SupplierWeekRecord]) -> Int { history.suffix(4).filter { !$0.onTime }.count }
-
     static func record(_ history: [SupplierWeekRecord]) -> String {
         if history.isEmpty { return "New to you" }
         let late: Int = history.filter { !$0.onTime }.count
         return late == 0 ? "Always on time" : "Late \(late) of \(history.count)"
-    }
-
-    static func versus(_ price: Double, average: Double?, money: (Double) -> String) -> String? {
-        guard let average, average > 0 else { return nil }
-        let gap: Double = price - average
-        if abs(gap) < average * 0.01 { return "about average" }
-        return money(abs(gap)) + (gap < 0 ? " below average" : " above average")
     }
 
     static func standing(current: Double?, others: [Double]) -> (title: String, detail: String) {

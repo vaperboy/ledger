@@ -111,10 +111,24 @@ struct BuildingFloorPage: View {
     @ViewBuilder private func stayTerms(_ unit: FloorUnitRead) -> some View {
         MBSegmented(selection: $to, items: FloorStayTo.allCases, title: { (t: FloorStayTo) -> String in t.rawValue }, label: "Who can rent it",
                     identifier: { (t: FloorStayTo) -> String in "floor-to-" + (t == .players ? "players" : "town") })
-        OwnBuildingRow(title: "Rent a month", value: store.buildingMoney(Double(asked(unit))))
-        MBSlider(value: $percent, range: 50...150, step: 5, label: "Rent a month")
-            .accessibilityValue(store.buildingMoney(Double(asked(unit))))
-            .accessibilityIdentifier("floor-rent")
+        let rent: Int = asked(unit)
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                Text(store.buildingMoney(Double(rent))).mbFace(40, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
+                Text("a month").mbFace(17, 700, MB.inkSoft)
+            }
+            .accessibilityElement(children: .combine)
+            Text(PlaceDealWords.against(each: Double(rent), market: Double(unit.fairRent), money: store.buildingMoney(Double(unit.fairRent))))
+                .mbFace(15, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+        }
+        VStack(spacing: MB.Space.xs) {
+            MarketMarkButton(atMarket: percent == 100, share: 0.5, identifier: "floor-rent-market") { percent = 100 }
+            MBSlider(value: $percent, range: 50...150, step: 5, label: "Rent a month")
+                .accessibilityValue(store.buildingMoney(Double(rent)))
+                .accessibilityIdentifier("floor-rent")
+            PriceRangeEnds(low: store.buildingMoney(Double(unit.rentRange.lowerBound)), high: store.buildingMoney(Double(unit.rentRange.upperBound)))
+        }
+        if to == .town { townOutlook(rent: rent, fair: unit.fairRent) }
         if let offer = listed?.askRent {
             OwnBuildingRow(title: "Offered to players", value: store.buildingMoney(Double(offer)))
             Button("Take the offer down") { offerToPlayers(nil) }
@@ -122,6 +136,20 @@ struct BuildingFloorPage: View {
                 .disabled(sending)
                 .accessibilityIdentifier("floor-offer-down")
         }
+    }
+
+    private func townOutlook(rent: Int, fair: Int) -> some View {
+        let share: Double = FloorRules.occupancyTarget(rent: Double(rent), fair: Double(fair))
+        let tint: Color = share >= 0.9 ? MB.gain : share >= 0.5 ? MB.caution : MB.loss
+        return VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text("A town tenant moves in at once").mbText(.name, color: tint)
+            Text("and pays about \(Figures.percent(share, decimals: 0)) of the time, \(store.buildingMoney(Double(rent) * share)) a month").mbText(.caption, color: tint)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbWell()
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("rent-outlook")
     }
 
     @ViewBuilder private func action(_ unit: FloorUnitRead, read: BuildingFloorsRead, own: Double) -> some View {

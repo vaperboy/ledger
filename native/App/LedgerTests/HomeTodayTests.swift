@@ -14,7 +14,7 @@ final class HomeTodayTests: XCTestCase {
     }
 
     func testHomeHasOneFixedOrderAndNoArrange() throws {
-        XCTAssertEqual(HomePart.allCases, [.shortcuts, .profit, .businesses, .offer, .today, .goal, .season])
+        XCTAssertEqual(HomePart.allCases, [.shortcuts, .profit, .businesses, .offer, .today])
         let e = try played()
         let before = HomeSummary.make(e, cards: [], seasonReady: 0).parts
         UserDefaults.standard.set(Data(#"{"order":["offer","profit","businesses","shortcuts"],"hidden":["businesses"]}"#.utf8), forKey: "ledger.home.order")
@@ -71,29 +71,6 @@ final class HomeTodayTests: XCTestCase {
         let e = try played()
         let profit = HomeSummary.make(e, cards: [], seasonReady: 0).profit
         XCTAssertEqual(profit.days, Array(e.recentDayProfits.suffix(7)))
-    }
-
-    func testTheNextGoalIsAReadyOneOrTheClosestOne() throws {
-        let e = try played()
-        let entries = e.missionEntries(.day)
-        guard let picked = HomeGoalSummary.pick(entries) else { return }
-        XCTAssertFalse(picked.claimed)
-        if entries.contains(where: { $0.ready }) {
-            XCTAssertTrue(picked.ready)
-        } else {
-            XCTAssertEqual(picked.fraction, entries.filter { !$0.claimed }.map(\.fraction).max())
-        }
-    }
-
-    func testTheSeasonCardIsGoneWhenTheSeasonIsOver() {
-        let pass = SeasonModel.shared.pass
-        let today: Int = SeasonCatalog.today()
-        XCTAssertNil(HomeSeasonSummary.make(pass, today: today + 100_000))
-        if let s = HomeSeasonSummary.make(pass, today: today) {
-            XCTAssertEqual(s.tier, pass.tier)
-            XCTAssertTrue((0...1).contains(s.fraction))
-            if !s.nextTitle.isEmpty { XCTAssertGreaterThan(s.nextTier, s.tier) }
-        }
     }
 
     func testAnOpenOfferNeedsYouOnHome() throws {

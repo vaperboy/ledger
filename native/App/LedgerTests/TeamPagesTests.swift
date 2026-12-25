@@ -2,6 +2,7 @@ import XCTest
 import GameCore
 import Simulation
 import Businesses
+import Countries
 @testable import Ledger
 
 @MainActor
@@ -122,7 +123,7 @@ final class TeamPagesTests: XCTestCase {
         XCTAssertFalse(words.isEmpty)
         for screen: CGFloat in [375, 402, 440] {
             let room = screen - 2 * MB.Space.page
-            let columns = max(1, floor((room + MB.Space.s) / (HireWorkersView.roleCardMinimum + MB.Space.s)))
+            let columns = max(1, floor((room + MB.Space.s) / (HireWorkersView.roleCardMinimum(e.data.catalog.tables.roles.values.map(\.name)) + MB.Space.s)))
             let text = (room - (columns - 1) * MB.Space.s) / columns - 2 * MB.Space.m
             for word in words {
                 XCTAssertLessThanOrEqual(MBFont.width(word, size: MBTextRole.name.size, weight: MBTextRole.name.weight), text, "\(word) at \(screen)")
@@ -133,6 +134,36 @@ final class TeamPagesTests: XCTestCase {
     func testTheHirePageSaysWhatToTypeAndKeepsTheLogoOffTheBar() {
         XCTAssertEqual(HireWords.otherJob, "Another job")
         XCTAssertEqual(HireWords.otherJobHint, "Type the job, like gardener")
-        XCTAssertGreaterThanOrEqual(HireWorkersView.titleAir, 12)
+        XCTAssertEqual(HireWorkersView.headline(64), "64 people a day give up waiting")
+        XCTAssertEqual(HireWorkersView.headline(1), "1 person a day gives up waiting")
+        XCTAssertEqual(HireWorkersView.appliedTitle(3), "3 people applied")
+    }
+
+    func testAPickedJobShowsWhatItWouldChangeOnTheHourChart() {
+        var lastDay = Array(repeating: 0, count: 24)
+        var weights = Array(repeating: 0.0, count: 24)
+        for h in 8..<12 { lastDay[h] = 10; weights[h] = 1 }
+        var hours = CustomerHours(openFrom: 8, openTo: 12, daysAgo: 1, lastDay: lastDay, average: Array(repeating: 0, count: 24), daysAveraged: 1,
+                                  served: 40, turnedAway: 20, soldOut: 0, theyWait: false, staffByHour: Array(repeating: 1, count: 24), staffTotal: 1)
+        hours.weights = weights
+        let now = HireHourChart.bars(hours, extra: 0)
+        XCTAssertEqual(now.served.reduce(0, +), 40)
+        XCTAssertEqual(now.lost.reduce(0, +), 20)
+        let with = HireHourChart.bars(hours, extra: 12)
+        XCTAssertEqual(with.served.reduce(0, +), 52)
+        XCTAssertEqual(with.lost.reduce(0, +), 8)
+        XCTAssertEqual(HireWorkersView.previewWords(role: "barista", left: 8, of: 20, stillWaiting: false), "One more barista: about 8 of 20 would still give up.")
+        XCTAssertEqual(HireWorkersView.previewWords(role: "cleaner", left: 20, of: 20, stillWaiting: false), "One more cleaner does not shorten the queue.")
+    }
+
+    func testThePayoffAfterAYesShowsOnlyFiguresTheGameHas() throws {
+        let cur = try GameEngine.showcase(wealthy: false).homeCurrency
+        let all = HirePayoff.figures(HireEffect(gaveUp: 64, stillGiveUp: 0, profitADay: 96), trialWeeks: 4, currency: cur)
+        XCTAssertEqual(all.map(\.id), ["hire-payoff-gave-up", "hire-payoff-profit", "hire-payoff-trial"])
+        XCTAssertEqual(all[0].value, "0")
+        XCTAssertEqual(all[1].value, "+" + cur.amount(96))
+        XCTAssertEqual(all[2].value, "4 weeks")
+        XCTAssertTrue(HirePayoff.figures(HireEffect(gaveUp: nil, stillGiveUp: nil, profitADay: nil), trialWeeks: nil, currency: cur).isEmpty)
+        XCTAssertEqual(JobMarketBlock.signedPercent(2), "+" + Figures.percentPoints(2, decimals: 0))
     }
 }

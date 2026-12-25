@@ -79,9 +79,8 @@ final class NavigationMapBackTests: XCTestCase {
     }
 
     func testTheHomeCountryListDoesNotReplaceTheSection() throws {
-        let page: String = try source("Features/Homes/HouseScreen.swift")
-        XCTAssertTrue(page.contains(".mbSheet(isPresented: $choosing"))
-        XCTAssertFalse(page.contains("if choosing {"))
+        XCTAssertTrue(try source("Features/Marketplace/MarketplaceApp.swift").contains("chooseCountry: { open(.trade(.country)) }"))
+        XCTAssertFalse(try source("Features/Homes/HouseScreen.swift").contains("if choosing {"))
     }
 
     func testTheMapPickerHasNoDoorsBehindItsCover() throws {

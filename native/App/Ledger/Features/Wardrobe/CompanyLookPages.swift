@@ -16,13 +16,15 @@ struct CompanyLogoTile: View {
                 LogoTile(logoID: item.id, tradeID: tradeID, hue: "", mark: "", size: 72)
                     .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(on ? MB.brass : .clear, lineWidth: MB.Stroke.icon))
                     .overlay(alignment: .topTrailing) {
+                        if item.worn { LookTick().padding(MB.Space.xxs) }
                         if !item.unlocked {
                             MBIconView(.lock, size: MB.Icon.s, color: MB.ink)
                                 .padding(MB.Space.xxs)
                                 .background(Circle().fill(MBInk(MB.ground)))
                         }
                     }
-                Text(item.label.isEmpty ? item.name : item.label).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
+                Text(item.name).mbText(.caption, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
+                Text(item.tileLine).mbText(.micro, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(width: 80)
             .contentShape(Rectangle())
@@ -50,8 +52,13 @@ struct CompanyBannerTile: View {
                     .frame(width: width, height: width * 0.62)
                     .clipShape(shape)
                     .overlay(shape.strokeBorder(on ? MB.brass : .clear, lineWidth: MB.Stroke.icon))
+                    .overlay(alignment: .topTrailing) {
+                        if item.worn { LookTick().padding(MB.Space.xxs) }
+                    }
                 Text(item.title).mbText(.caption, color: MB.ink).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
-                if !item.label.isEmpty {
+                if item.id.isEmpty {
+                    Text("Your own rooms").mbText(.micro, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
+                } else if !item.label.isEmpty {
                     Text(item.label).mbText(.micro, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
@@ -191,105 +198,6 @@ struct CompanyAllBannersPage: View {
     }
 }
 
-struct CompanyLookMorePage: View {
-    var companyID: Int
-
-    @Environment(GameStore.self) var store
-    @State private var route: CompanyLookRoute?
-
-    var body: some View {
-        MBScroll(lazy: false) {
-            if let e = store.engine, let co = e.state.company(companyID) {
-                let look: BusinessLook = BusinessLook.of(e, co)
-                let note: String = BuildingLookText.tileNote(e, companyID: co.id)
-                VStack(alignment: .leading, spacing: MB.Space.m) {
-                    CompanyHeroPicture(company: co, look: look)
-                    Text("All of this is set already.").mbText(.body, color: MB.inkSoft)
-                    VStack(spacing: 0) {
-                        row("Building style", note, "company-look-styles") { route = .building(.styles) }
-                        row("Walls", note, "company-look-walls") { route = .building(.walls) }
-                        row("Roof and outside", note, "company-look-roof") { route = .building(.outside) }
-                        row("Season and night", seasonLine(e, co), "company-look-season") { route = .building(.season) }
-                        row("Lettering", look.lettering.rawValue.capitalized, "company-look-lettering") { route = .lettering }
-                        row("Where it shows", "\(CompanyShowPlace.allCases.count + 1) places", "company-where") { store.push(.companyShows(companyID), here: true) }
-                        ShareLink(item: CompanyCardShare(face: CompanyLookPreview.face(e, co, look)), preview: SharePreview("Company card")) {
-                            MBRow(title: "Share the company card", chevron: true)
-                        }
-                        .buttonStyle(MBRowButtonStyle())
-                        .accessibilityIdentifier("company-card-share")
-                        MBFeedbackRow(place: "Company look")
-                    }
-                }
-            }
-        }
-        .mbScreen(title: "More")
-        .environment(\.mbFeedbackBelow, true)
-        .modifier(CompanyColours(companyID: companyID))
-        .navigationDestination(item: $route) { (r: CompanyLookRoute) in
-            switch r {
-            case .building(let part): CompanyBuildingLookPage(companyID: companyID, part: part)
-            default: CompanyLetteringPage(companyID: companyID)
-            }
-        }
-    }
-
-    private func seasonLine(_ e: GameEngine, _ co: Company) -> String {
-        guard let read = e.premisesLookRead(companyID: co.id) else { return BuildingLookText.tileNote(e, companyID: co.id) }
-        return read.look.followSeason ? "Follows the season" : BuildingLookText.sceneTitle(read.look.scene)
-    }
-
-    private func row(_ title: String, _ detail: String, _ identifier: String, _ open: @escaping () -> Void) -> some View {
-        VStack(spacing: 0) {
-            Button { MBHaptics.play(.tick); open() } label: {
-                MBRow(title: title, subtitle: detail.isEmpty ? nil : detail, chevron: true)
-            }
-            .buttonStyle(MBRowButtonStyle())
-            .accessibilityIdentifier(identifier)
-            MBHairline()
-        }
-    }
-}
-
-struct CompanyLetteringPage: View {
-    var companyID: Int
-
-    @Environment(GameStore.self) var store
-    @State private var trial: SignLettering?
-
-    var body: some View {
-        MBScroll(lazy: false) {
-            if let e = store.engine, let co = e.state.company(companyID) {
-                let now: BusinessLook = BusinessLook.of(e, co)
-                let shown: SignLettering = trial ?? now.lettering
-                VStack(alignment: .leading, spacing: MB.Space.m) {
-                    Text(shown == now.lettering ? CompanyLookWords.sign : "You are trying \(shown.rawValue.capitalized).")
-                        .mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                    CompanySign(name: co.name, logoID: now.logo, tradeID: co.type, hue: now.banner, mark: "", style: now.sign, lettering: shown)
-                    Text("Letters on the sign").mbText(.name, color: MB.ink)
-                    MBSegmented(selection: Binding<SignLettering>(get: { shown }, set: { (v: SignLettering) in trial = v }), items: SignLettering.allCases,
-                                title: { (l: SignLettering) -> String in l.rawValue.capitalized }, style: .tabs, label: "Letters on the sign",
-                                identifier: { (l: SignLettering) -> String in "company-lettering-" + l.rawValue })
-                        .editorTabSize()
-                    if shown != now.lettering {
-                        Button("Use it") {
-                            MBHaptics.play(.stamp)
-                            let id: Int = co.id
-                            let style: SignStyle = now.sign
-                            _ = store.act { (g: inout GameEngine) -> SettingResult in g.setCompanySign(companyID: id, style: style, lettering: shown) }
-                            trial = nil
-                        }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                        .frame(maxWidth: .infinity)
-                        .accessibilityIdentifier("company-lettering-use")
-                    }
-                }
-            }
-        }
-        .mbScreen(title: "Lettering")
-        .modifier(CompanyColours(companyID: companyID))
-    }
-}
-
 struct CompanyNewNamePage: View {
     var companyID: Int
     var skip: Bool
@@ -345,7 +253,7 @@ struct CompanyNewNamePage: View {
                 figure(CompanyLookWords.lost(keeps: e.data.balance.oneName.rebrandKeeps), "customers lose track of you")
                 figure("\(GameEngine.renameCooldownWeeks) weeks", "until you can change it again")
             }
-            Button(wait > 0 ? "Skip the wait and change it" : "Pay \(cost) and change it") { MBHaptics.play(.tick); pay(clean) }
+            Button(CompanyLookWords.renameButton(cost: cost, skip: wait > 0)) { MBHaptics.play(.tick); pay(clean) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .frame(maxWidth: .infinity)
                 .disabled(clean.count < 2 || clean == co.name || NameFilter.isBlocked(clean))
@@ -387,7 +295,7 @@ struct CompanyLookPreview: View {
         let review: ReviewSummary = engine.reviewSummary(company, limit: 1)
         return CompanyFace(name: company.name, detail: engine.tradeName(company) + " \u{00B7} " + engine.cityName(company), tradeID: company.type,
                            logoID: look.logo, hue: look.banner, mark: "", backdropID: look.banner,
-                           rating: review.enough ? NumberStyle.home.number(review.rating, decimals: 1) : "",
+                           rating: review.enough ? NumberStyle.home.number(review.rating, decimals: 1) + " of 5" : "",
                            funder: FunderShared.shared.mine?.tier?.rawValue ?? "")
     }
 
@@ -501,9 +409,8 @@ struct CompanyShowsPage: View {
         let standing: CompanyTradeStanding? = e.companyTradeStanding(companyID: co.id)
         return MBScroll(lazy: false) {
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                Text("One look, \(CompanyShowPlace.allCases.count + 1) places.").mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
-                CompanyLookPreview(company: co, look: look)
                 CompanyHeroPicture(company: co, look: look, neighbours: e.state.companies.filter { (c: Company) -> Bool in c.status.isLive && c.id != co.id }.map { (c: Company) -> Int in c.id })
+                Text("One look, everywhere").mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
                 VStack(spacing: 0) {
                     ForEach(CompanyShowPlace.allCases) { (place: CompanyShowPlace) in
                         MBHairline()

@@ -154,6 +154,12 @@ struct GroupEntityPage: View {
                 }
                 GroupEntityActions(entity: entity, grow: $grow)
                 BusinessLocationsSection(companyID: entity.companyID)
+                if store.ownerSetsAuthorityInGroup && e.state.company(entity.companyID)?.managerID != nil {
+                    VStack(alignment: .leading, spacing: MB.Space.s) {
+                        Text("What the manager may decide").mbText(.cardTitle, color: MB.inkBright)
+                        ManagerAuthorityBlock(companyID: entity.companyID)
+                    }
+                }
                 GroupEntityManagement(engine: e, entity: entity)
             }
         case .board: GroupBoardroom(engine: e, entity: entity).padding(.top, MB.Space.s)

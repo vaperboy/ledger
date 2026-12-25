@@ -223,4 +223,36 @@ final class CityMapMenuTests: XCTestCase {
         XCTAssertEqual(CityMapScene.roadsBy([CGPoint(x: 90, y: 5)], roads: roads) { $0 }.map(\.bend.x), [100, 0, 200])
         XCTAssertTrue(CityMapScene.roadsBy([], roads: roads) { $0 }.isEmpty)
     }
+
+    func testMyPlacesListsEverythingThePropertyListHad() {
+        let ref = AssetRef(kind: .building, id: 1)
+        let other = AssetRef(kind: .building, id: 2)
+        func thing(_ ref: AssetRef, _ status: PropertyThingStatus, rent: Double = 0) -> PropertyThing {
+            PropertyThing(ref: ref, projectID: nil, kind: nil, status: status, district: "Centre", value: 100, monthlyRent: rent,
+                          unitsLet: 0, units: 1, floors: 1, sizeM2: 50, frozen: false)
+        }
+        var summary = BuildRootSummary()
+        summary.cities = [PropertyCityView(id: "here", name: "Here", things: [thing(ref, .livedIn)]),
+                          PropertyCityView(id: "there", name: "There", things: [thing(other, .rentedOut, rent: 40)])]
+        XCTAssertEqual(summary.listed(.all, shown: [ref]).map(\.ref), [other])
+        XCTAssertEqual(summary.listed(.buildings, shown: []).map(\.ref), [ref])
+        XCTAssertEqual(summary.listed(.rentedOut, shown: []).map(\.ref), [other])
+        XCTAssertEqual(summary.towns(summary.things, besides: "here"), ["build-building-2": "There"])
+        XCTAssertEqual(summary.rent(other), 40)
+        XCTAssertNil(summary.rent(ref))
+    }
+
+    func testAPlacePageLinkStaysWhereNoButtonOpensIt() {
+        XCTAssertTrue(CityCardWords.needsSeeRow(kind: .free, listed: true, mine: false))
+        XCTAssertTrue(CityCardWords.needsSeeRow(kind: .theirs, listed: true, mine: false))
+        XCTAssertFalse(CityCardWords.needsSeeRow(kind: .rentedOut, listed: true, mine: true))
+        XCTAssertTrue(CityCardWords.needsSeeRow(kind: .home, listed: false, mine: true))
+        XCTAssertFalse(CityCardWords.needsSeeRow(kind: .business, listed: false, mine: true))
+    }
+
+    func testTheRentListSaysHowManyFit() {
+        XCTAssertEqual(StayWords.fitting(count: 5, fitting: 2), "2 fit you.")
+        XCTAssertEqual(StayWords.fitting(count: 5, fitting: 0), "None fits you yet.")
+        XCTAssertEqual(StayWords.fitting(count: 1, fitting: 1), "It fits you.")
+    }
 }

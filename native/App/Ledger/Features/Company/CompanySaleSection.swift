@@ -101,7 +101,6 @@ struct CompanySalePage: View {
                     Text("Your \(Figures.percentPoints(s.ownership, decimals: 0)) is worth about \(cur.amount(s.yourPartWorth)).").mbText(.caption, color: MB.inkSoft)
                 }
             }
-            if let worth = s.worth { CompanyWorthRow(worth: worth, currency: cur) }
             if s.isListedPublic {
                 NavigationLink {
                     PublicCompanyPage(companyID: co.id).environment(store).modifier(CompanyColours(companyID: co.id))
@@ -110,17 +109,16 @@ struct CompanySalePage: View {
                 }
                 .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                 .accessibilityIdentifier("sell-page-exchange")
+                if let worth = s.worth { CompanyWorthRow(worth: worth, currency: cur) }
             } else if s.isListedInMarketplace {
                 Text("For sale in Marketplace. Bids arrive there.").mbText(.body, color: MB.inkSoft)
+                if let worth = s.worth { CompanyWorthRow(worth: worth, currency: cur) }
                 Button("Open Marketplace") { MBHaptics.play(.tick); store.openApp(.marketplace) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("sell-open-marketplace")
             } else {
                 TradeListingEditor(target: .business(co.id), listed: {}, heading: false)
-                MBRowStack {
-                    MBRow(title: "Your team is safe", subtitle: "They keep their jobs for 90 days in the buyer's game", leading: { MBIconView(.team, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
-                    MBRow(title: "Money is held safely", subtitle: "Held from the buyer's bid until you sign or refuse", leading: { MBIconView(.lock, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
-                }
+                if let worth = s.worth { CompanyWorthRow(worth: worth, currency: cur) }
                 NavigationLink {
                     GoPublicPage(companyID: co.id).environment(store).modifier(CompanyColours(companyID: co.id))
                 } label: {

@@ -141,7 +141,6 @@ struct HomeLocal: Equatable, Sendable {
     var holder: String
     var avatar: MBArtKey?
     var seasonExpiry: String?
-    var season: HomeSeasonSummary? = nil
 
     @MainActor
     static func current(_ e: GameEngine) -> HomeLocal {
@@ -156,8 +155,7 @@ struct HomeLocal: Equatable, Sendable {
             let parts = calendar.dateComponents([.month, .year], from: date)
             expiry = String(format: "%02d/%02d", parts.month ?? 1, (parts.year ?? 2000) % 100)
         }
-        return HomeLocal(holder: local.shown(e.state.player.name), avatar: local.hasAvatar ? .avatarHead(lookHash: local.avatar.hashValue) : nil, seasonExpiry: expiry,
-                         season: HomeSeasonSummary.make(pass, today: SeasonCatalog.today()))
+        return HomeLocal(holder: local.shown(e.state.player.name), avatar: local.hasAvatar ? .avatarHead(lookHash: local.avatar.hashValue) : nil, seasonExpiry: expiry)
     }
 }
 
@@ -173,12 +171,8 @@ struct HomeSummary: Equatable, Sendable {
     var groupName: String = ""
     var waitingDecisions: HomeWaitingSummary? = nil
     var today: HomeTodaySummary = HomeTodaySummary()
-    var goal: HomeGoalSummary? = nil
-    var season: HomeSeasonSummary? = nil
     var dayOffer: HomeDayOfferSummary? = nil
     var trading: Bool = false
-
-    static let maxCompanies = 4
 
     var bell: Int { (waitingDecisions?.count ?? 0) + (dayOffer == nil ? 0 : 1) }
 
@@ -212,7 +206,7 @@ struct HomeSummary: Equatable, Sendable {
             header: makeHeader(e, local: local), card: makeCard(e), goalsTile: makeGoalsTile(e, seasonReady: seasonReady),
             companies: companies, canStartCompany: e.canStartCompany, profit: makeProfit(e), debt: HomeDebtSummary.make(e),
             firstSteps: HomeFirstStepsSummary.make(e), groupName: e.groupName, waitingDecisions: HomeWaitingSummary.make(e),
-            today: HomeTodaySummary.make(e), goal: HomeGoalSummary.make(e), season: local.season, dayOffer: HomeDayOfferSummary.make(e),
+            today: HomeTodaySummary.make(e), dayOffer: HomeDayOfferSummary.make(e),
             trading: makeTrading(e, companies: companies))
     }
 

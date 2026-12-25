@@ -4,7 +4,7 @@ import Property
 import Simulation
 
 extension GameStore {
-    func buildingPicture(_ ref: AssetRef, kind: BuildingKind, floors: Int) -> ArtShape? {
+    func buildingPicture(_ ref: AssetRef, kind: BuildingKind, floors: Int, trying: String? = nil) -> ArtShape? {
         guard let engine, let place = engine.buildStyle(of: ref) else { return nil }
         if let looked = PlaceLooks.art(engine, ref: ref, country: place.country) { return looked }
         guard let composer = BuildingComposer.bundled else { return nil }
@@ -23,11 +23,23 @@ extension GameStore {
         if kind == .house || kind == .mansion {
             let picks: [CityHomePictures.Choice] = CityHomePictures.ranked(country: place.country, floorM2: homeArea(ref, kind: kind, floors: floors, city: cityPlace),
                                                                            floors: floors, id: spot?.placeID ?? "\(place.country).\(ref.id)")
-            return picks.lazy.compactMap { composer.home(country: $0.country, floorM2: CityHomePictures.sizes[$0.level - 1], side: side) }.first
+            let turn: Int = CityHomePictures.turn(style: trying ?? place.style, country: place.country)
+            return CityHomePictures.turned(picks, by: turn).lazy.compactMap { composer.home(country: $0.country, floorM2: CityHomePictures.sizes[$0.level - 1], side: side) }.first
         }
         let request = BuildingRequest(country: place.country, style: style, floors: floors, floorM2: cityPlace?.floorM2 ?? 0, side: side,
                                       seed: seed, tenants: trade.map { [$0] } ?? [])
         return composer.company(trade: trade, request: request) ?? composer.building(request, look: composer.look(request, near: []))
+    }
+
+    func houseLooks(_ ref: AssetRef, kind: BuildingKind, floors: Int) -> [HouseLook] {
+        guard kind == .house || kind == .mansion, let engine else { return [] }
+        var seen: Set<String> = []
+        var looks: [HouseLook] = []
+        for style: CityTuning.Style in engine.buildStyleChoices(plot: ref) {
+            guard let art = buildingPicture(ref, kind: kind, floors: floors, trying: style.id), seen.insert(art.name).inserted else { continue }
+            looks.append(HouseLook(style: style.id, art: art))
+        }
+        return looks
     }
 
     func homeArea(_ ref: AssetRef, kind: BuildingKind, floors: Int, city: CityPlace?) -> Int {
@@ -35,6 +47,12 @@ extension GameStore {
         guard let land = engine?.state.plot(ref) ?? engine?.state.building(ref)?.plot else { return kind == .mansion ? 400 : 120 }
         return Int(BuildingSize.make(land, kind: kind, floors: floors).floorAreaM2)
     }
+}
+
+struct HouseLook: Identifiable {
+    var style: String
+    var art: ArtShape
+    var id: String { style }
 }
 
 enum BuildingArtKind {

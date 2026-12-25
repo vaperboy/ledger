@@ -52,7 +52,7 @@ private enum WardrobeHow {
         return StoreRotation.price(c)
     }
 
-    static func passText(_ s: SeasonReward) -> String { "Season Pass tier \(s.tier)" + (s.premium ? ", premium track" : "") }
+    static func passText(_ s: SeasonReward) -> String { "Season Pass step \(s.tier)" + (s.premium ? ", premium track" : "") }
 
     private static func entry(_ g: GoldCosmetic) -> Entry {
         switch g.source {
