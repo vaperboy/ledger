@@ -64,7 +64,7 @@ struct CityMapView: View {
 
     var body: some View {
         let hour: Int = Calendar.current.component(.hour, from: Date())
-        let held: CityMapSummary? = store.cityMapSummary(key, live: tabActive)
+        let held: CityMapSummary? = store.cityMapShown(key, live: tabActive)
         let prepares: Bool = tabActive || (drawn == nil && CitySceneKeep.scene(key) == nil)
         let job: CitySceneJob? = prepares ? held.flatMap { store.citySceneJob(key, summary: $0, filter: filter, need: need, hour: hour, layer: layer) } : nil
         let vans: [CityVan] = showsVans && !listed ? onTheRoad(hour: hour) : []

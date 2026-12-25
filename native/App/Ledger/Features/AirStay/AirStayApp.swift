@@ -143,6 +143,31 @@ enum StayKind: String, CaseIterable, Sendable {
     }
 }
 
+struct AirStayDirectory: ScreenSummary {
+    struct Row: Equatable, Sendable {
+        var card: StayCard
+        var kind: StayKind
+        var city: String
+        var hay: String
+    }
+
+    var rows: [Row]
+    var nothingListed: Bool
+    var focusName: String?
+
+    static func make(_ e: GameEngine, focus: Int, towns: [String: CityTownState] = [:]) -> AirStayDirectory {
+        let all: [PlaceMarket.Offer] = e.placeDirectory(towns: towns)
+        let visible: [PlaceMarket.Offer] = focus == 0 ? all : all.filter { (o: PlaceMarket.Offer) -> Bool in
+            e.placeCandidates(for: o).contains { (c: PlaceMarket.Candidate) -> Bool in c.companyID == focus }
+        }
+        let rows: [Row] = visible.map { (o: PlaceMarket.Offer) -> Row in
+            Row(card: AirStayExploreSummary.card(e, o, focus: focus), kind: StayKind.of(o.placeKind), city: o.cityName,
+                hay: (o.title + " " + o.listing.name + " " + o.cityName + " " + o.buildingType + " " + o.listing.landlord).lowercased())
+        }
+        return AirStayDirectory(rows: rows, nothingListed: all.isEmpty, focusName: focus == 0 ? nil : e.state.company(focus)?.name)
+    }
+}
+
 struct AirStayExploreSummary: ScreenSummary {
     var offers: [StayCard]
     var chosen: StayKind?
@@ -152,33 +177,32 @@ struct AirStayExploreSummary: ScreenSummary {
     var cities: [String] = []
 
     static func make(_ e: GameEngine, category: StayKind?, query: String, focus: Int, towns: [String: CityTownState] = [:]) -> AirStayExploreSummary {
-        let all: [PlaceMarket.Offer] = e.placeDirectory(towns: towns)
-        let visible: [PlaceMarket.Offer] = focus == 0 ? all : all.filter { (o: PlaceMarket.Offer) -> Bool in
-            e.placeCandidates(for: o).contains { (c: PlaceMarket.Candidate) -> Bool in c.companyID == focus }
-        }
+        make(AirStayDirectory.make(e, focus: focus, towns: towns), category: category, query: query)
+    }
+
+    static func make(_ directory: AirStayDirectory, category: StayKind?, query: String) -> AirStayExploreSummary {
         let q: String = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let shown: [PlaceMarket.Offer] = visible.filter { (o: PlaceMarket.Offer) -> Bool in
-            if let category, StayKind.of(o.placeKind) != category { return false }
+        let shown: [AirStayDirectory.Row] = directory.rows.filter { (r: AirStayDirectory.Row) -> Bool in
+            if let category, r.kind != category { return false }
             if q.isEmpty { return true }
-            let hay: String = (o.title + " " + o.listing.name + " " + o.cityName + " " + o.buildingType + " " + o.listing.landlord).lowercased()
-            return hay.contains(q)
+            return r.hay.contains(q)
         }
-        let cards: [StayCard] = shown.map { (o: PlaceMarket.Offer) -> StayCard in card(e, o, focus: focus) }
-        let cities: [String] = Array(Set(shown.map { (o: PlaceMarket.Offer) -> String in o.cityName })).sorted()
+        let cards: [StayCard] = shown.map { (r: AirStayDirectory.Row) -> StayCard in r.card }
+        let cities: [String] = Array(Set(shown.map { (r: AirStayDirectory.Row) -> String in r.city })).sorted()
         var parts: [String] = [shown.count == 1 ? "1 place" : "\(shown.count) places"]
         if !cities.isEmpty { parts.append(cities.prefix(3).joined(separator: ", ") + (cities.count > 3 ? " and more" : "")) }
         let rents: [StayCard] = cards.filter { (c: StayCard) -> Bool in !c.isSale }
         if let low = rents.min(by: { (a: StayCard, b: StayCard) -> Bool in a.amount < b.amount }) { parts.append("from " + low.currency.compact(low.amount) + " a month") }
-        let empty: String = all.isEmpty
+        let empty: String = directory.rows.isEmpty && directory.nothingListed
             ? "No places are for rent right now. Players list buildings all the time."
             : "Nothing matches. Try another group or search."
         let forSale: [StayCard] = cards.filter { (c: StayCard) -> Bool in c.isSale }
         return AirStayExploreSummary(offers: StayWords.fittingFirst(rents) + forSale, chosen: category, resultsLine: parts.joined(separator: " \u{00B7} "),
-                                     emptyText: empty, focusName: focus == 0 ? nil : e.state.company(focus)?.name,
-                                     cities: Array(Set(visible.map { (o: PlaceMarket.Offer) -> String in o.cityName })).sorted())
+                                     emptyText: empty, focusName: directory.focusName,
+                                     cities: Array(Set(directory.rows.map { (r: AirStayDirectory.Row) -> String in r.city })).sorted())
     }
 
-    private static func card(_ e: GameEngine, _ o: PlaceMarket.Offer, focus: Int) -> StayCard {
+    fileprivate static func card(_ e: GameEngine, _ o: PlaceMarket.Offer, focus: Int) -> StayCard {
         let all: [PlaceMarket.Candidate] = e.placeCandidates(for: o)
         let able: [PlaceMarket.Candidate] = all.filter { (c: PlaceMarket.Candidate) -> Bool in o.isSale ? c.canBuy : c.canRent }
         let fits: PlaceMarket.Candidate? = able.first { (c: PlaceMarket.Candidate) -> Bool in c.companyID == focus } ?? able.first
@@ -523,7 +547,8 @@ struct AirStayApp: View {
         let cat: StayKind? = category
         let q: String = query
         let focus: Int = focusCompany
-        let s = store.summary("stay.explore.\(cat?.rawValue ?? "all").\(focus).\(q).\(CityShared.shared.revision)") { AirStayExploreSummary.make($0, category: cat, query: q, focus: focus, towns: CityShared.shared.states) }
+        let directory: AirStayDirectory? = store.summary("stay.directory.\(focus)", stamp: "\(CityShared.shared.revision)") { AirStayDirectory.make($0, focus: focus, towns: CityShared.shared.states) }
+        let s: AirStayExploreSummary? = directory.map { (d: AirStayDirectory) -> AirStayExploreSummary in AirStayExploreSummary.make(d, category: cat, query: q) }
         VStack(spacing: 0) {
             AirStaySearchPill(query: $query, hint: StayWords.searchHint(cities: s?.cities ?? []))
             AirStayCategoryTabs(items: categoryTabs)
@@ -631,7 +656,7 @@ struct AirStayApp: View {
         let p: Int = payerID
         let f: Int = focusCompany
         let a: Bool = another
-        return store.summary("stay.listing.\(id).\(p).\(f).\(a).\(CityShared.shared.revision)") { AirStayListingSummary.make($0, offerID: id, payerID: p, focus: f, another: a, towns: CityShared.shared.states) }
+        return store.summary("stay.listing.\(id)", stamp: "\(p).\(f).\(a).\(CityShared.shared.revision)") { AirStayListingSummary.make($0, offerID: id, payerID: p, focus: f, another: a, towns: CityShared.shared.states) }
     }
 
     private func listingScreen(_ id: String) -> some View {

@@ -88,7 +88,7 @@ struct MarketListingPage: View {
 
     @ViewBuilder private func engine(_ id: Int) -> some View {
         let q: Int = quantity
-        let summary = store.summary("mk.page.\(id).\(q)") { MarketPageSummary.make($0, listingID: id, quantity: q) }
+        let summary = store.summary("mk.page.\(id)", stamp: "\(q)") { MarketPageSummary.make($0, listingID: id, quantity: q) }
         if let summary, let row = summary.row {
             engineContent(id, row, summary)
         } else {

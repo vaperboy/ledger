@@ -44,7 +44,8 @@ struct BuildRootScreen: View {
     @State private var filter: PropertyFilter = .all
 
     var body: some View {
-        let summary: BuildRootSummary = store.summary("build.root.\(CityShared.shared.revision)", live: tabActive) { (e: GameEngine) -> BuildRootSummary in BuildRootSummary.make(e, towns: CityShared.shared.states) } ?? BuildRootSummary()
+        let towns: [String: CityTownState] = CityShared.shared.states
+        let summary: BuildRootSummary = store.refreshedSummary("build.root", stamp: "\(CityShared.shared.revision)", live: tabActive) { (e: GameEngine) -> BuildRootSummary in BuildRootSummary.make(e, towns: towns) } ?? BuildRootSummary()
         Group {
             if listed && !summary.isEmpty {
                 BuildPropertyList(summary: summary, filter: $filter, showMap: { listed = false }, crew: { sheet = .crew })

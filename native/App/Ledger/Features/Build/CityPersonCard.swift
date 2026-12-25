@@ -78,7 +78,7 @@ struct CityPersonCard: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
-        let held: CityPersonSummary? = store.summary("city.person.\(personID).\(CityShared.shared.revision)") { (e: GameEngine) -> CityPersonSummary in
+        let held: CityPersonSummary? = store.summary("city.person.\(personID)", stamp: "\(CityShared.shared.revision)") { (e: GameEngine) -> CityPersonSummary in
             CityPersonSummary.make(e, personID: personID)
         }
         if let held, let person = held.person {
