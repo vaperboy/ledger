@@ -232,7 +232,11 @@ final class VehiclesTravelTests: XCTestCase {
         _ = try hireLead(&e, id)
         XCTAssertEqual(e.toggleStaffPerk(companyID: id, perk: "car"), true)
         let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(VehicleRunning.weeklyCharges(e.state, co, data: e.data), VehicleRunning.Charges(), "no sourced figures for DE: nothing is charged")
+        var expected = VehicleRunning.Charges()
+        expected.vehicleTax = 3_600.0 / 52
+        XCTAssertEqual(VehicleRunning.weeklyCharges(e.state, co, data: e.data), expected, "no sourced figures for DE: only the 3,600 kr a year road tax, not converted by the exchange rate")
+        XCTAssertEqual(e.cityRoadTaxPerYear(countryCode: "DE"), 3_600)
+        XCTAssertEqual(e.cityRoadTaxPerYear(countryCode: "JP"), 3_600)
         let d2 = dataWith("DE", { $0.motorInsuranceShare = 0.04; $0.roadTaxPerYear = ["car": 52_000]; $0.benefitInKindShare = 0.1 }, from: e)
         let c = VehicleRunning.weeklyCharges(e.state, co, data: d2)
         let car = try XCTUnwrap(e.state.vehicles(of: co.id).first { !$0["perk"].isNull }, "the perk car is leased at once")
