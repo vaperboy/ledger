@@ -85,6 +85,30 @@ final class NavSecondRoundTests: XCTestCase {
         XCTAssertTrue(root.contains("AppleStartGate(close: { LaunchState.shared.note(.asked) })"))
     }
 
+    func testAllHomesAndAHomeFromTheListArePagesOfTheTabSoFindLandStacksOnTheDesigns() throws {
+        let store = GameStore()
+        store.tab = .build
+        store.setPath([.house("h1")], for: .build)
+        store.openAllHomes()
+        XCTAssertEqual(store.path(for: .build), [.house("h1"), .house("")])
+        XCTAssertTrue(store.openHomesPage(.designs))
+        store.push(.findLand(.house))
+        XCTAssertEqual(store.path(for: .build), [.house("h1"), .house(""), .homeDesigns, .findLand(.house)])
+        store.setPath([.house("")], for: .build)
+        store.openListedHome("h2")
+        XCTAssertEqual(store.path(for: .build), [.house(""), .house("h2")])
+        let pages: String = try source("Features/Homes/HomePages.swift")
+        XCTAssertFalse(pages.contains("HouseListPage("))
+        let screen: String = try source("Features/Homes/HouseScreen.swift")
+        XCTAssertFalse(screen.contains("opened = .designs"))
+        XCTAssertFalse(screen.contains("opened = .home("))
+    }
+
+    func testABoughtListingIsClosedBeforeTheHouseIsPushed() throws {
+        let screen: String = try source("Features/Homes/HouseScreen.swift")
+        XCTAssertTrue(screen.contains("await MBMotion.sleep(MBMotion.medium)\n            store.openHouse(key)"))
+    }
+
     func testEveryTapOnTheOpenTabCountsAsAReturnToItsFirstPage() {
         let store = GameStore()
         store.tab = .build
