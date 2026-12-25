@@ -122,7 +122,7 @@
     "roadworksWeeks": 3,
     "roadworksPercent": 8
   },
-  "reputation": { "start": 50, "good": 65, "jobPoints": 2, "jobMost": 25, "rentAllowedPercent": 110, "rentPoints": 15, "staffPull": 0.5, "permitWeeksSaved": 1 },
+  "reputation": { "start": 50, "good": 70, "jobPoints": 2, "jobMost": 25, "rentAllowedPercent": 110, "rentPoints": 15, "staffPull": 0.5, "permitWeeksSaved": 1 },
   "why": {
     "lines": 3,
     "offices": 3,
