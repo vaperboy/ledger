@@ -148,7 +148,8 @@ final class PhoneOneWayInTests: XCTestCase {
         func receipt(_ payment: MachinePayment) -> MachineReceipt {
             MachineReceipt.make(title: "Oven", price: 1_000, shipping: 50, count: 1, quote: quote, payment: payment, money: { "\(Int($0))" })
         }
-        for (payment, now) in [(MachinePayment.cash, 1_050.0), (.finance, 350), (.lease, 90)] {
+        let expected: [(MachinePayment, Double)] = [(.cash, 1_050), (.finance, 350), (.lease, 90)]
+        for (payment, now) in expected {
             XCTAssertEqual(receipt(payment).now, now, accuracy: 0.01)
             XCTAssertEqual(receipt(payment).lines.reduce(0) { $0 + $1.amount }, now, accuracy: 0.01)
         }
