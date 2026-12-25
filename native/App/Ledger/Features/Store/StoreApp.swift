@@ -285,7 +285,7 @@ struct StoreApp: View {
 
     @ViewBuilder private var celebrationLayer: some View {
         if let celebration {
-            StoreCelebration(data: celebration, useNow: { self.celebration = nil; store.push(.customise) }, close: { self.celebration = nil })
+            StoreCelebration(data: celebration, useNow: { self.celebration = nil; WardrobeFocus.shared.show(celebration.items.first?.item); store.push(.customise) }, close: { self.celebration = nil })
                 .transition(.opacity)
         }
     }
@@ -346,8 +346,10 @@ struct StoreApp: View {
     }
 
     private func claimFree() {
+        guard ads.canOfferFreeMoney else { return }
         Task {
-            if await ads.watchForFreeMoney(), await session.claimFreeMoney() { MBHaptics.play(.rewardRise) }
+            guard await ads.watchForFreeMoney() else { store.tell("", AdCoordinator.missedLine, tone: "n"); return }
+            if await session.claimFreeMoney() { MBHaptics.play(.rewardRise) }
         }
     }
 
