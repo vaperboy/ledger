@@ -13,6 +13,13 @@ final class AdminHealthTests: XCTestCase {
         XCTAssertEqual(AdminHealthSummary.spending(health).map(\.value), ["60 gold"])
     }
 
+    func testActivityRowsKeepTheirGroups() {
+        let activity = AdminActivity(rows: [.init(group: "Looks", title: "Listed", value: 2), .init(group: "Traffic", title: "Lawsuits", value: 1),
+                                            .init(group: "Looks", title: "Sold", value: 1)])
+        XCTAssertEqual(AdminHealthSummary.activity(activity).map(\.title), ["Looks", "Traffic"])
+        XCTAssertEqual(AdminHealthSummary.activity(activity)[0].lines.map(\.value), ["2", "1"])
+    }
+
     func testACityPushOpensTheMap() {
         XCTAssertEqual(PushRoute.from(category: "bid", message: nil, page: "city"), .map)
     }

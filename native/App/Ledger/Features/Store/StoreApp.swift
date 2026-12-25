@@ -37,7 +37,7 @@ struct StoreApp: View {
     @State private var celebration: StoreCelebrationData?
     @State private var tryOn: TryOnRequest?
     @State private var feedback: FeedbackModel?
-    @State private var scrolled = false
+    @State private var edge = MBScrollEdge()
     @State private var jump: StoreRow?
 
     private var summaryKey: Int {
@@ -92,9 +92,8 @@ struct StoreApp: View {
         }
         .padding(.top, MB.Space.snug)
         .padding(.bottom, MB.Space.xxs)
-        .background(MBStoreTone.navy.opacity(scrolled ? 1 : 0).ignoresSafeArea(edges: .top))
+        .background(MBStoreTone.navy.ignoresSafeArea(edges: .top).modifier(MBScrollEdgeReveal(edge: edge)))
         .overlay(alignment: .bottom) { headerEdge }
-        .animation(MBMotion.fade, value: scrolled)
     }
 
     private var aisles: [StoreAisle] { StoreAisle.shown(hasSeason: summary.offer.kind != .none) }
@@ -114,7 +113,7 @@ struct StoreApp: View {
         LinearGradient(colors: [MBStoreTone.navy, MBStoreTone.navy.opacity(0)], startPoint: .top, endPoint: .bottom)
             .frame(height: Self.headerFade)
             .offset(y: Self.headerFade)
-            .opacity(scrolled ? 1 : 0)
+            .modifier(MBScrollEdgeReveal(edge: edge))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
@@ -163,15 +162,16 @@ struct StoreApp: View {
     }
 
     private var page: some View {
-        ScrollViewReader { (proxy: ScrollViewProxy) in
+        let sets: [ItemBundle] = session.itemSets
+        return ScrollViewReader { (proxy: ScrollViewProxy) in
             ScrollView {
                 LazyVStack(spacing: 0) {
                     front.id(StoreRow.top)
                     StoreLookShelf(part: .cards, tryOn: preview).id(StoreRow.looks)
-                    matchingShelf
+                    matchingShelf(sets)
                     todayShelf
-                    outfitShelves.id(StoreRow.outfits)
-                    backdropShelves.id(StoreRow.backdrops)
+                    outfitShelves(sets).id(StoreRow.outfits)
+                    backdropShelves(sets).id(StoreRow.backdrops)
                     collectionShelves
                     boxShelves.id(StoreRow.boxes)
                     StoreGoldShelf().id(StoreRow.gold)
@@ -183,7 +183,7 @@ struct StoreApp: View {
                 .containerRelativeFrame(.horizontal)
             }
             .scrollIndicators(.hidden)
-            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 4 } action: { _, now in scrolled = now }
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 4 } action: { _, now in edge.note(now) }
             .onChange(of: focus.target) { _, _ in takeFocus(proxy) }
             .onChange(of: jump) { _, row in
                 guard let row else { return }
@@ -211,8 +211,8 @@ struct StoreApp: View {
             .id(StoreRow.deals)
     }
 
-    private var matchingShelf: some View {
-        let matching: [ItemBundle] = session.itemSets.filter { $0.isMatching }
+    private func matchingShelf(_ sets: [ItemBundle]) -> some View {
+        let matching: [ItemBundle] = sets.filter { $0.isMatching }
         return StoreBundleShelf(title: "Matching sets", starter: nil, sets: matching, bundles: [], ask: ask)
             .storeScene(top: MBStoreTone.matchTop, ray: MBStoreTone.matchRay, empty: matching.isEmpty)
     }
@@ -227,19 +227,19 @@ struct StoreApp: View {
         }
     }
 
-    private var outfitShelves: some View {
+    private func outfitShelves(_ sets: [ItemBundle]) -> some View {
         VStack(spacing: MB.Space.l) {
-            StoreBundleShelf(title: "Complete sets", starter: nil, sets: session.itemSets.filter { !$0.isMatching && $0.kind != .backdrop }, bundles: [], ask: ask)
+            StoreBundleShelf(title: "Complete sets", starter: nil, sets: sets.filter { !$0.isMatching && $0.kind != .backdrop }, bundles: [], ask: ask)
             StorePicksShelf(picks: session.limited, daysLeft: session.limitedDaysLeft, ask: ask).id(StoreRow.featured)
         }
-        .storeScene(top: MBStoreTone.outfitTop, ray: MBStoreTone.outfitRay, empty: session.limited.isEmpty && !session.itemSets.contains { !$0.isMatching && $0.kind != .backdrop })
+        .storeScene(top: MBStoreTone.outfitTop, ray: MBStoreTone.outfitRay, empty: session.limited.isEmpty && !sets.contains { !$0.isMatching && $0.kind != .backdrop })
     }
 
-    private var backdropShelves: some View {
+    private func backdropShelves(_ sets: [ItemBundle]) -> some View {
         VStack(spacing: MB.Space.l) {
             StoreLookShelf(part: .backdrops, tryOn: preview)
                 .padding(.horizontal, -MB.Space.page)
-            StoreBundleShelf(title: "Backdrop sets", starter: nil, sets: session.itemSets.filter { $0.kind == .backdrop }, bundles: [], ask: ask)
+            StoreBundleShelf(title: "Backdrop sets", starter: nil, sets: sets.filter { $0.kind == .backdrop }, bundles: [], ask: ask)
         }
         .storeScene(top: MBStoreTone.backdropTop, ray: MBStoreTone.backdropRay)
     }

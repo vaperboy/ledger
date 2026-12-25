@@ -223,7 +223,7 @@ struct CityRouteMap: View {
     @Environment(GameStore.self) private var store
     @State private var picture: UIImage?
 
-    private static let size = CGSize(width: 354, height: 214)
+    private nonisolated static let size = CGSize(width: 354, height: 214)
 
     var body: some View {
         let held: CityMapSummary? = store.cityMapSummary(key)
@@ -247,7 +247,11 @@ struct CityRouteMap: View {
                 await CityShared.shared.load(key)
                 var scene: CityMapScene? = CitySceneKeep.scene(key)
                 if scene == nil, let job { scene = await CitySceneKeep.refresh(key, job: job) }
-                if let scene { picture = Self.draw(scene, home: home, work: work) }
+                if let scene {
+                    let from: String = home
+                    let to: String = work
+                    picture = await Task.detached(priority: .userInitiated) { CityRouteMap.draw(scene, home: from, work: to) }.value
+                }
             }
     }
 
@@ -261,7 +265,7 @@ struct CityRouteMap: View {
         .mbCard()
     }
 
-    static func draw(_ scene: CityMapScene, home: String, work: String) -> UIImage? {
+    nonisolated static func draw(_ scene: CityMapScene, home: String, work: String) -> UIImage? {
         guard let from = scene.centre(home), let to = scene.centre(work) else { return nil }
         let span: CGFloat = max(abs(from.x - to.x) * 1.4, abs(from.y - to.y) * 1.4 * size.width / size.height, 320)
         let area = CGRect(x: (from.x + to.x) / 2 - span / 2, y: (from.y + to.y) / 2 - span * size.height / size.width / 2,

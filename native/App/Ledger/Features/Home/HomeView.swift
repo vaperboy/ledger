@@ -14,7 +14,7 @@ struct HomeScreen: View {
     @ObservedObject private var season = SeasonModel.shared
     @State private var summary = HomeSummary.placeholder
     @State private var flashes: [Int: HomeCompanyTile.Flash] = [:]
-    @State private var scrolled = false
+    @State private var edge = MBScrollEdge()
     @State private var pageWidth: CGFloat = 390
     @DayKept("home.range") private var range: HomeProfitRange = .month
 
@@ -29,8 +29,8 @@ struct HomeScreen: View {
         VStack(spacing: 0) {
             HomeTopBar(header: summary.header, unread: store.unreadCount, showsGold: store.levelOpen(.store))
                 .background(alignment: .top) {
-                    LookTone.scrimColour.color.opacity(scrolled ? 0.92 : 0).ignoresSafeArea(edges: .top).allowsHitTesting(false)
-                        .animation(MBMotion.fade, value: scrolled)
+                    LookTone.scrimColour.color.ignoresSafeArea(edges: .top).allowsHitTesting(false)
+                        .modifier(MBScrollEdgeReveal(edge: edge, shown: 0.92))
                 }
                 .zIndex(1)
             MBScroll(lazy: false) {
@@ -44,7 +44,9 @@ struct HomeScreen: View {
         }
         .frame(minWidth: 0, maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
-        .onPreferenceChange(MBScrolledKey.self) { scrolled = $0 }
+        .onPreferenceChange(MBScrolledKey.self) { (now: Bool) in
+            MainActor.assumeIsolated { edge.note(now) }
+        }
         .mbClearsTabBar { LookBackdrop(backgroundID: backgroundID) }
         .environment(\.mbSheetLook, look)
         .task(id: tabActive ? store.revision : -1) { if tabActive || !summary.isReady { refresh() } }

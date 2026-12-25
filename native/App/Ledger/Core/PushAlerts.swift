@@ -73,7 +73,7 @@ enum PushCategory: String, CaseIterable, Identifiable, Sendable {
         case .contracts: return "When a lease or supply contract changes"
         case .franchise: return "When someone applies to your brand or answers you"
         case .gift: return "When a friend sends you a piece"
-        case .friends: return "When someone asks or accepts to be your friend"
+        case .friends: return "Friend requests and the shared goal"
         case .messages: return "When a friend writes to you"
         case .rank: return "When a rival overtakes you"
         case .race: return "When the friend race week closes"

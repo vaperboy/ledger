@@ -168,6 +168,12 @@ struct CityJobSketch: View {
 
     private func draw(_ context: inout GraphicsContext, _ fit: CityJobFit) {
         guard let map else { return }
+        for ground in map.plan.grounds where ground.kind == .water {
+            var path = Path()
+            path.addLines(ground.outline.map { fit.place(CGPoint(x: $0.x, y: $0.y)) })
+            path.closeSubpath()
+            context.fill(path, with: .color(MB.brass.opacity(0.18)))
+        }
         let edges: [CityStreetEdge] = map.plan.edges(in: fit.area)
         for edge in edges {
             context.stroke(line(edge, fit), with: .color(MB.inkSoft.opacity(edge.main ? 0.45 : 0.25)), lineWidth: edge.main ? 6 : 3)
