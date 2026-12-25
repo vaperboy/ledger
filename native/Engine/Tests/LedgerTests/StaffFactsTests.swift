@@ -247,7 +247,7 @@ final class StaffFactsTests: XCTestCase {
         _ = try worker(&e, id, skill: 90, payShare: 1.3)
         let profile = try XCTUnwrap(e.staffProfile(companyID: id, staffID: 9001))
         XCTAssertFalse(profile.feedback.enoughToJudge)
-        XCTAssertEqual(profile.feedback.summary, "No work report yet. It comes after \(WorkLog.minimumWeeks) weeks of work.")
+        XCTAssertEqual(profile.feedback.summary, "No work report yet. It comes after four weeks of work.")
     }
 
     func testACourseAtTheTopIsNotWorthPaying() {

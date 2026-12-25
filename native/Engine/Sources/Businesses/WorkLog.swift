@@ -36,6 +36,7 @@ public enum WorkLog {
     public static let weeksKept = 26
     public static let window = 13
     public static let minimumWeeks = 4
+    public static let minimumWeeksWord = ["no", "one", "two", "three", "four", "five", "six"][minimumWeeks]
 
     public static func weeks(_ m: StaffMember) -> [Week] { m.value(key).array.map { Week(json: $0) } }
 
@@ -130,7 +131,7 @@ public enum WorkLog {
         let recent = weeks(m).filter { week - $0.week < window && $0.hoursContracted > 0 }
         let worked = recent.filter { !$0.sickWeek }
         guard worked.count >= minimumWeeks else {
-            return Feedback(weeksObserved: worked.count, observations: [], summary: "No work report yet. It comes after \(minimumWeeks) weeks of work.", enoughToJudge: false)
+            return Feedback(weeksObserved: worked.count, observations: [], summary: "No work report yet. It comes after \(minimumWeeksWord) weeks of work.", enoughToJudge: false)
         }
         return compose(recent: recent, worked: worked, trial: false)
     }
