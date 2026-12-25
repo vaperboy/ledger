@@ -70,11 +70,7 @@ struct CompanySettings: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            CompanyBackdrop(backdropID: engine.companyBackdrop(companyID: company.id), tradeID: company.type)
-                .frame(maxWidth: .infinity)
-                .frame(height: 170)
-                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
-                .accessibilityHidden(true)
+            CompanyPageArt(height: 210) { CompanyBackdrop(backdropID: engine.companyBackdrop(companyID: company.id), tradeID: company.type) }
             if let s = summary { rows(s) }
         }
         .companyRename(companyID: company.id, isPresented: $renaming)
@@ -163,13 +159,11 @@ struct CompanyPageHero: View {
     var dimmed = false
 
     var body: some View {
-        MBArt(TradeArt.hero(tradeID: company.type, premisesKind: engine.tradeInfo(companyID: company.id)?.premisesKind,
-                            squareMetres: engine.state.premises(ofBusiness: company.id).squareMetres, companyID: company.id))
-            .frame(maxWidth: .infinity)
-            .frame(height: 180)
-            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
-            .saturation(dimmed ? 0.35 : 1)
-            .accessibilityHidden(true)
+        CompanyPageArt(height: 240) {
+            MBArt(TradeArt.hero(tradeID: company.type, premisesKind: engine.tradeInfo(companyID: company.id)?.premisesKind,
+                                squareMetres: engine.state.premises(ofBusiness: company.id).squareMetres, companyID: company.id), contentMode: .fit)
+        }
+        .saturation(dimmed ? 0.35 : 1)
     }
 }
 
