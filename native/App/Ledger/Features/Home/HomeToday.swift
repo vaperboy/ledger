@@ -57,7 +57,7 @@ struct HomeTodaySummary: Equatable, Sendable {
         let last: Double = e.recentDayProfits.last ?? 0
         let before: DayBefore? = e.dayBefore
         return HomeTodaySummary(lines: [supply(e), delivery(e), weather(e), team(e)].compactMap { (line: Line?) -> Line? in line },
-                                trade: trade, profit: last, mood: HomeWords.dayMood(profit: last, before: before?.profit),
+                                trade: trade, profit: last, mood: HomeDayWords.dayMood(profit: last, before: before?.profit),
                                 change: before?.change ?? 0, dayText: e.shortDay,
                                 cashIn: moved.moneyIn, cashOut: moved.moneyOut, bankDate: bankDate(e), contractsPaid: paidContracts(e))
     }
