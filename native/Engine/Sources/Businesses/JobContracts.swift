@@ -249,7 +249,7 @@ public enum JobContracts {
                     let n = target - rec.stock - rec.onOrder
                     let due = week + Int(saturating: lead.rounded(.up))
                     rec.onOrder += n
-                    rec.plans.append(ItemModels.Plan(kind: "order:\(n)", text: "Reorder of \(n) arrives in week \(due).", week: due))
+                    rec.plans.append(ItemModels.Plan(kind: "order:\(n)", text: "Reorder of \(n) arrives in week \(GameCalendar.weekNumber(due)).", week: due))
                 }
             }
         }
