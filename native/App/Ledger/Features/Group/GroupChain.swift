@@ -417,7 +417,7 @@ struct GroupChainGapPage: View {
 
     private func fact(_ figure: String, _ words: String, _ color: Color, _ look: PlayerLook) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(figure).mbText(.name, color: color).lineLimit(1).fixedSize()
+            Text(figure).mbText(.name, color: color).lineLimit(1).mbFixedUnlessLarge()
             Text(words).mbText(.caption, color: look.soft)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
