@@ -1,6 +1,6 @@
 import Foundation
 
-public enum HomeWords {
+public enum HomeDayWords {
     public static func weekHeadline(total: Double, companies: [(name: String, profit: Double)]) -> String {
         guard !companies.isEmpty else { return "Start your first business" }
         if total < -0.5 {

@@ -12,7 +12,7 @@ struct HomeResultsSummary: ScreenSummary {
 
     static func make(_ e: GameEngine) -> HomeResultsSummary {
         let since: HistoryChange? = e.netWorthChange(days: ChangeWords.days)
-        return HomeResultsSummary(headline: HomeWords.resultsHeadline(e.recentDayList), profit: HomeSummary.makeProfit(e),
+        return HomeResultsSummary(headline: HomeDayWords.resultsHeadline(e.recentDayList), profit: HomeSummary.makeProfit(e),
                                   netWorth: e.netWorth.total, change: since?.amount, changeDays: since?.days ?? 0)
     }
 
