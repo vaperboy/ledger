@@ -36,6 +36,7 @@ struct SupplierProfileScreen: View {
                     who(profile).mbStagger(1)
                     record(profile, offer).mbStagger(2)
                     figures(offer, average: average, cur: cur).mbStagger(3)
+                    delivery(e, good)
                     Button(more ? "Show less" : "More about them") { withAnimation(MBMotion.enter) { more.toggle() } }
                         .buttonStyle(MBQuietButtonStyle())
                         .accessibilityIdentifier("supplier-more")
@@ -58,6 +59,16 @@ struct SupplierProfileScreen: View {
                 .frame(maxWidth: .infinity, minHeight: 360)
                 .accessibilityIdentifier("empty-supplier-profile")
                 .mbScreen(title: "Supplier")
+        }
+    }
+
+    @ViewBuilder private func delivery(_ e: GameEngine, _ good: GoodID) -> some View {
+        if let chosen = e.deliveryOptions(companyID: companyID, good: good, sellerID: route.sellerID).first(where: { (o: DeliveryOptionRead) -> Bool in o.chosen }) {
+            NavigationLink { DeliverySpeedScreen(companyID: companyID, good: route.good, sellerID: route.sellerID) } label: {
+                MBRow(title: "Delivery speed", subtitle: DeliveryWords.arrives(days: chosen.days), chevron: true) { Text(DeliveryWords.speed(chosen.speed)).mbText(.rowFigure) }
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityIdentifier("supplier-delivery-speed")
         }
     }
 
