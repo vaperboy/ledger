@@ -95,10 +95,10 @@ public enum MarketResearch {
     static func document(optionID: String, title: String, company co: Company, reportID: Int, lines: [String], state s: GameState) -> InboxDocument {
         let topic = ["forecast": "Demand", "rivals": "Competitors", "benchmark": "Prices", "product": "Products"][optionID] ?? "Findings"
         let advice = [
-            "forecast": "Plan stock and staffing for the demand above, and do not commit to large purchases before the season turns.",
-            "rivals": "Watch the biggest competitor first; answer a price cut with value, not a price war, unless your margin allows it.",
-            "benchmark": "Move items that sit far from the market price back towards it, one step at a time, and watch sales for two weeks.",
-            "product": "Develop the top product first if the pay-back is under a year; the second only when the first is selling.",
+            "forecast": "Plan stock and staff for this. Do not make big purchases before the season turns.",
+            "rivals": "Watch the biggest one first. Answer a price cut with better value, not with a price war, unless you earn enough on each sale.",
+            "benchmark": "Move items that are far from the market price back towards it, one step at a time. Watch sales for two weeks.",
+            "product": "Take the top product first if it pays itself back in less than a year. Take the second one when the first is selling.",
         ][optionID] ?? "Review the findings with your manager."
         var sections = [InboxDocument.Section(heading: "Summary", lines: Array(lines.prefix(1)))]
         if lines.count > 1 { sections.append(InboxDocument.Section(heading: topic, lines: Array(lines.dropFirst()))) }
@@ -107,7 +107,11 @@ public enum MarketResearch {
                              reference: "LMR-\(String(format: "%05d", reportID))", sections: sections)
     }
 
-    static func pct(_ x: Double) -> String { Figures.percentChange(x, decimals: 1) }
+    static func pct(_ x: Double) -> String { Figures.percent(abs(x), decimals: 0) }
+
+    static func compared(_ x: Double, more: String, less: String, same: String) -> String {
+        abs(x) < 0.005 ? same : "\(pct(x)) \(x > 0 ? more : less)"
+    }
 
     static func findings(_ s: GameState, _ co: Company, optionID: String, data: GameData) -> [String] {
         guard let bd = data.catalog[co.type] else { return [] }
@@ -128,22 +132,22 @@ public enum MarketResearch {
         let pressure = MarketPressure.demandMultiplier(co, week: s.week + 8) / max(0.01, MarketPressure.demandMultiplier(co, week: s.week)) - 1
         let econ = (1 - s.economy.demand) * 0.4 * 0.5
         let total = (1 + season) * (1 + pressure) * (1 + econ) - 1
-        var out = ["Expected demand over the next 8 weeks: \(pct(total)) against now."]
-        out.append("Season: \(pct(season)). Economy: \(pct(econ)).")
+        var out = ["In 8 weeks, \(compared(total, more: "more people want to buy from you than now", less: "fewer people want to buy from you than now", same: "about as many people want to buy from you as now"))."]
+        out.append("The season: \(compared(season, more: "more", less: "less", same: "no change")). The economy: \(compared(econ, more: "more", less: "less", same: "no change")).")
         let now = MarketPressure.pressure(co, week: s.week)
-        out.append(abs(now) < 0.0005 ? "No competitor pressure on demand at the moment." : "Competitor pressure takes \(pct(-now)) of demand now; in 8 weeks it will be \(pct(-MarketPressure.pressure(co, week: s.week + 8))).")
+        out.append(abs(now) < 0.005 ? "No competitor takes customers from you at the moment." : "Competitors take \(pct(now)) of your customers now. In 8 weeks it will be \(pct(MarketPressure.pressure(co, week: s.week + 8))).")
         return out
     }
 
     static func competitorScan(_ s: GameState, _ co: Company, _ bd: Trade, _ w: World) -> [String] {
         let players = Competitors.members(s, for: co).sorted { $0.size != $1.size ? $0.size > $1.size : $0.id < $1.id }
         guard !players.isEmpty else { return ["No other player runs a company in your market right now."] }
-        var out = ["\(players.count) competing player\(players.count == 1 ? "" : "s") in your market; the biggest is \(players[0].companyName), run by \(players[0].ownerName)."]
+        var out = ["\(players.count) competing player\(players.count == 1 ? "" : "s"). The biggest is \(players[0].companyName), run by \(players[0].ownerName)."]
         for p in players.prefix(3) {
-            out.append("\(p.companyName) (\(p.ownerName)): \(Competitors.sizeWord(p).lowercased()), \(p.health.title.lowercased()), prices \(pct(p.priceFactor - 1)) against the market\(p.cheapEntrant ? ", selling far below normal prices" : "").")
+            out.append("\(p.companyName) (\(p.ownerName)): \(Competitors.sizeWord(p).lowercased()), \(p.health.title.lowercased()), prices \(compared(p.priceFactor - 1, more: "over the market", less: "under the market", same: "at the market price"))\(p.cheapEntrant ? ", selling far below normal prices" : "").")
         }
         let launches = MarketPressure.pressure(co, week: s.week, kind: .launch) + MarketPressure.pressure(co, week: s.week, kind: .response)
-        if launches > 0.0005 { out.append("Their moves take \(pct(-launches)) of your demand right now.") }
+        if launches > 0.0005 { out.append("Their moves take \(pct(launches)) of your customers now.") }
         return out
     }
 
@@ -151,13 +155,14 @@ public enum MarketResearch {
         let mine = Pricing.priceIndex(co, w) / max(0.01, co.num("ig", 1))
         let mkt = s.rest[StateKey.cityMarkets]?[Competitors.key(co)]["pi"] ?? .null
         let market = mkt.isNull ? 1 : mkt.double
-        var out = ["Your prices are \(pct(mine / max(0.01, market) - 1)) against the market average."]
+        let gap: Double = mine / max(0.01, market) - 1
+        var out = ["Your prices are \(compared(gap, more: "higher than the market average", less: "lower than the market average", same: "the same as the market average"))."]
         let rivals = Competitors.members(s, for: co)
         if let lo = rivals.map({ $0.priceFactor }).min(), let hi = rivals.map({ $0.priceFactor }).max() {
-            out.append("Competing players charge from \(pct(lo - 1)) to \(pct(hi - 1)) against the market.")
+            out.append("Competing players charge from \(compared(lo - 1, more: "more", less: "less", same: "the same")) to \(compared(hi - 1, more: "more", less: "less", same: "the same")) than the market.")
         }
         for it in SalesItems.items(co, bd) where abs(it.effectiveMultiplier - 1) >= 0.05 {
-            out.append("\(it.name): \(pct(it.effectiveMultiplier - 1)) against its market price.")
+            out.append("\(it.name): \(compared(it.effectiveMultiplier - 1, more: "over", less: "under", same: "at")) its market price.")
         }
         if out.count == (rivals.isEmpty ? 1 : 2) { out.append("Your items are all at their market prices.") }
         return out

@@ -27,6 +27,7 @@ struct InboxView: View {
     @State private var detailID: Int?
     @State private var opened: InboxRowSummary?
     @State private var scrollTarget: Int?
+    @State private var messageOptions = false
     @State private var showOptions = false
     @State private var groupKey: String?
     @State private var searching = false
@@ -151,7 +152,7 @@ struct InboxView: View {
             }
             .onChange(of: kind) { _, _ in limit = Self.page }
             .onChange(of: store.depth(.phone)) { _, _ in detailID = nil }
-            .mbSheet(isPresented: sheetShown, title: sheetTitle, detent: .page) { sheetContent }
+            .navigationDestination(isPresented: sheetShown) { messagePage }
             .mbSheet(isPresented: $showOptions, title: "Inbox", detent: .page, onDismiss: sendFeedback) { optionsSheet(summary) }
             .mbSheet(isPresented: $showFilter, title: "Filter", detent: .page) {
                 InboxFilterPage(tab: $tab, companyFilter: $companyFilter, kind: $kind, companies: summary?.companies ?? [],
@@ -177,10 +178,6 @@ struct InboxView: View {
                 groupKey = nil
             }
         })
-    }
-
-    private var sheetTitle: String {
-        detailID == nil ? (groupRows.first?.groupLabel ?? "Messages") : "Message"
     }
 
     private var header: some View {
@@ -271,37 +268,96 @@ struct InboxView: View {
         if !searching { query = "" }
     }
 
-    @ViewBuilder private var sheetContent: some View {
-        if detailID != nil {
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                if groupKey != nil {
-                    Button("Back") { detailID = nil }.buttonStyle(MBQuietButtonStyle())
-                }
-                detailSheet
+    private var messagePage: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: MB.Space.xs) {
+                MBAppBack().environment(\.mbBack, { stepBack() })
+                Spacer(minLength: MB.Space.xs)
+                MBRoundButton(icon: .more, label: "Message options", size: 32) { messageOptions = true }
+                    .accessibilityIdentifier("message-options")
+            }
+            .overlay {
+                Text(pageName).mbText(.screenTitle).lineLimit(1).minimumScaleFactor(0.7)
+                    .padding(.horizontal, MB.Space.touch * 2)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .mbHeaderRow(inset: MB.Space.s)
+            pageContent
+        }
+        .mbAppPage()
+        .mbPhoneStyle(PhoneApp.inbox.look)
+        .mbSheet(isPresented: $messageOptions, title: pageName, detent: .fit, onDismiss: sendFeedback) { messageMenu }
+    }
+
+    private var openedDocument: InboxDocument? {
+        guard let id = detailID else { return nil }
+        return store.engine?.state.messages.first { $0.id == id }?.doc
+    }
+
+    private var pageName: String {
+        if detailID == nil { return groupRows.first?.groupLabel ?? "Messages" }
+        return openedDocument == nil ? "Message" : "Report"
+    }
+
+    private func stepBack() {
+        if groupKey != nil && detailID != nil { detailID = nil } else { closeSheet() }
+    }
+
+    @ViewBuilder private var pageContent: some View {
+        if let id = detailID, let d = openedDocument {
+            ScrollView {
+                InboxDocumentView(doc: d, close: { detailID = nil })
+                    .padding(.horizontal, MB.Space.page)
+                    .padding(.vertical, MB.Space.m)
+            }
+            .onAppear { store.markRead(id) }
+        } else if let id = detailID, let r = row(id) {
+            MessageDetail(row: r, onAnswer: { (a: InboxAnswer) in answer(r, a) }, leave: closeSheet)
+                .onAppear { store.markRead(id) }
+        } else if detailID == nil {
+            ScrollView {
+                groupPage.padding(.horizontal, MB.Space.page).padding(.vertical, MB.Space.m)
             }
         } else {
-            groupSheet
+            Color.clear.onAppear { detailID = nil }
         }
     }
 
-    private var groupSheet: some View {
-        VStack(spacing: MB.Space.s) {
+    private var groupPage: some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text(InboxWords.group(groupRows.first?.groupLabel ?? "Messages", count: groupRows.count))
+                .mbText(.pageTitle)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
             ForEach(groupRows) { (r: InboxRowSummary) in
                 InboxMessageView(row: r, onOpen: { show(r) }, onAnswer: { (a: InboxAnswer) in answer(r, a) })
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .onChange(of: groupRows.isEmpty) { _, empty in if empty && detailID == nil { groupKey = nil } }
     }
 
-    @ViewBuilder private var detailSheet: some View {
-        if let e = store.engine, let id = detailID, let m = e.state.messages.first(where: { $0.id == id }), let d = m.doc {
-            InboxDocumentView(doc: d, close: { detailID = nil })
-                .onAppear { store.markRead(m.id) }
-        } else if let id = detailID, let r = row(id) {
-            MessageDetail(row: r, onPin: { togglePin(r.id) }, leave: closeSheet)
-        } else {
-            Color.clear.onAppear { detailID = nil }
+    private var messageMenu: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let id = detailID, let r = row(id) {
+                option(r.isPinned ? "Unpin this message" : "Pin this message", icon: r.isPinned ? .unpin : .pin, id: "message-pin") {
+                    togglePin(id)
+                    messageOptions = false
+                }
+            }
+            option("Help with messages", icon: .inbox, id: "message-help") { helpShown.toggle() }
+            if helpShown, let text = PhoneApp.inbox.helpText {
+                Text(text).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, MB.Space.m)
+            }
+            if FeedbackAccess.shared.canSend {
+                option("Send feedback", icon: .newspaper, id: "header-feedback") {
+                    wantsFeedback = true
+                    messageOptions = false
+                }
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder private func optionsSheet(_ s: InboxSummary?) -> some View {

@@ -47,4 +47,9 @@ enum InboxWords {
     }
 
     static func realLeft(_ days: Int) -> String { days == 1 ? "1 real day left" : "\(days) real days left" }
+
+    static func group(_ label: String, count: Int) -> String {
+        if label == "Pay requests" { return count == 1 ? "1 person asks for more pay" : "\(count) people ask for more pay" }
+        return count == 1 ? "1 message: " + label.lowercased() : "\(count) messages: " + label.lowercased()
+    }
 }

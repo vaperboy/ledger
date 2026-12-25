@@ -1,4 +1,5 @@
 import SwiftUI
+import Countries
 import GameCore
 import Finance
 import Simulation
@@ -241,8 +242,9 @@ struct MessageDetail: View {
     @Environment(GameStore.self) private var store
     @Environment(\.popupClose) private var popupClose
     let row: InboxRowSummary
-    let onPin: () -> Void
+    let onAnswer: (InboxAnswer) -> Void
     let leave: () -> Void
+    @Environment(\.mbPalette) private var palette
 
     private var link: (title: String, run: () -> Void)? {
         guard let e = store.engine, let m = e.state.messages.first(where: { $0.id == row.id }) else { return nil }
@@ -260,31 +262,128 @@ struct MessageDetail: View {
         run()
     }
 
+    private var message: Message? { store.engine?.state.messages.first { $0.id == row.id } }
+
+    private var card: DecisionCardSummary? {
+        guard row.isDecisionCard, let e = store.engine, let m = message else { return nil }
+        return DecisionCardSummary.make(m, in: e)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            HStack(spacing: MB.Space.m) {
-                InboxSenderDisc(row: row)
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(row.sender).mbText(.name, color: MB.ink).lineLimit(2)
-                    Text([row.date, row.age].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")).mbText(.caption, color: MB.inkSoft)
+        ScrollView {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                sender
+                Text(row.fullTitle).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                if !row.isOpen && !row.outcome.isEmpty {
+                    Text(row.outcome).mbText(.bodyStrong, color: MB.gain).fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 0)
-                MBRoundButton(icon: row.isPinned ? .unpin : .pin, label: row.isPinned ? "Unpin" : "Pin", action: onPin)
+                Text(row.body).mbText(.body).fixedSize(horizontal: false, vertical: true)
+                if !row.handledBy.isEmpty {
+                    Text("Handled by " + row.handledBy).mbText(.bodyStrong, color: MB.brass)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                taxBill
             }
-            .accessibilityElement(children: .contain)
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text(row.fullTitle).mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                Text(row.body).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                if !row.outcome.isEmpty { Text(row.outcome).mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true) }
-                if !row.handledBy.isEmpty { Text("Handled by " + row.handledBy).mbText(.caption, color: MB.brass) }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, MB.Space.page)
+            .padding(.vertical, MB.Space.m)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { dock }
+    }
+
+    private var sender: some View {
+        HStack(spacing: MB.Space.m) {
+            InboxSenderDisc(row: row)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(row.sender).mbText(.name).fixedSize(horizontal: false, vertical: true)
+                Text([row.date, row.age].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")).mbText(.caption, color: MB.inkSoft)
+                if row.isOpen, let days = row.daysLeft {
+                    Text(InboxWords.left(days) + " to answer").mbText(.caption, color: MB.brass)
+                }
+                if row.isPinned { Text("Pinned at the top of the Inbox").mbText(.caption, color: MB.brass) }
             }
-            if let link {
-                Button { Self.follow({ popupClose?(); link.run() }, leaving: leave) } label: { Text(link.title).frame(maxWidth: .infinity) }.buttonStyle(MBSecondaryButtonStyle(size: .regular))
-            }
-            if row.isUnread && !row.isOpen {
-                Button("Mark read") { store.markRead(row.id) }.buttonStyle(MBQuietButtonStyle())
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var taxBill: some View {
+        if let e = store.engine, message?.actionID == TaxBills.noticeAction, let due = TaxBills.record(e.state).dueDay, TaxBills.billDue(e.state) > 0 {
+            let today: Int = e.state.week * 7 + e.state.day
+            let date: GameCalendar.Date = GameCalendar.date(week: e.state.week, dayOffset: e.state.day + due - today)
+            let owed: Double = TaxBills.billDue(e.state)
+            let currency: Currency = e.homeCurrency
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                HStack(spacing: MB.Space.l) {
+                    VStack(spacing: MB.Space.xxs) {
+                        Text(GameCalendar.monthNames[date.month]).mbText(.bodyStrong, color: MB.brass)
+                        Text("\(date.day)").mbText(.dashFigure)
+                        Text(Self.weekdays[date.weekday]).mbText(.caption, color: MB.inkSoft)
+                    }
+                    .padding(MB.Space.m)
+                    .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(palette.look.raised))
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(Self.dueWords(due - today)).mbText(.momentTitle)
+                        Text(e.state.cash >= owed ? "You have enough money to pay it now." : "You do not have enough money to pay all of it yet.")
+                            .mbText(.caption, color: MB.inkSoft)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .padding(MB.Space.l)
+                .background(RoundedRectangle(cornerRadius: palette.look.radii.photo, style: .continuous).fill(palette.look.accent.opacity(0.09)))
+                figure("To pay", currency.amount(owed))
+                figure("In the bank", currency.amount(e.state.cash))
+                if e.state.cash >= owed { figure("Left after paying", currency.amount(e.state.cash - owed)) }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private static let weekdays: [String] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+    static func dueWords(_ days: Int) -> String {
+        if days < 0 { return "Late" }
+        if days == 0 { return "Due today" }
+        return days == 1 ? "1 day left" : "\(days) days left"
+    }
+
+    private func figure(_ label: String, _ value: String) -> some View {
+        VStack(spacing: MB.Space.m) {
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                Text(label).mbText(.body, color: MB.inkSoft)
+                Spacer(minLength: MB.Space.s)
+                Text(value).mbText(.name)
+            }
+            MBHairline()
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var dock: some View {
+        VStack(spacing: MB.Space.s) {
+            if let card {
+                DecisionAnswerDock(summary: card)
+            } else if row.isOpen && !row.answers.isEmpty {
+                HStack(spacing: MB.Space.s) {
+                    ForEach(row.answers) { (a: InboxAnswer) in
+                        Button { onAnswer(a) } label: { Text(a.title).frame(maxWidth: .infinity) }
+                            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    }
+                }
+            }
+            if let link {
+                Button { Self.follow({ popupClose?(); link.run() }, leaving: leave) } label: { Text(link.title).frame(maxWidth: .infinity) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                if row.isUnread && !row.isOpen {
+                    Button("Mark as read") { store.markRead(row.id) }.buttonStyle(MBQuietButtonStyle())
+                }
+            } else if row.isUnread && !row.isOpen {
+                Button { store.markRead(row.id) } label: { Text("Mark as read").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            }
+        }
+        .padding(.horizontal, MB.Space.page)
+        .padding(.vertical, MB.Space.s)
     }
 }

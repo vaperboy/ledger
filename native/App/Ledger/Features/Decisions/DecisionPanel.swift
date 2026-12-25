@@ -65,3 +65,28 @@ struct DecisionPanel: View {
         store.openApp(.inbox)
     }
 }
+
+struct DecisionAnswerDock: View {
+    let summary: DecisionCardSummary
+    @Environment(GameStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var type
+    @State private var pending: PendingAction?
+
+    var body: some View {
+        InboxAnswerBoxes(options: summary.options, stacked: type.isAccessibilitySize || summary.options.count > 2, onAnswer: answer)
+            .mbConfirm($pending)
+    }
+
+    private func answer(_ option: DecisionOptionSummary) {
+        guard option.holds else {
+            commit(option)
+            return
+        }
+        pending = PendingAction(title: option.title, message: option.effect.isEmpty ? summary.question : option.effect, button: option.title,
+                                tone: .info) { commit(option) }
+    }
+
+    private func commit(_ option: DecisionOptionSummary) {
+        _ = DecisionAnswering.applyOnCard(store, messageID: summary.id, option: option.id)
+    }
+}
