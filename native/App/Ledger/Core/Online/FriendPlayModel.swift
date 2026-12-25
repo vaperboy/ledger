@@ -345,8 +345,8 @@ final class FriendPlayModel {
         var span: Int? = nil
         var pendingSpan: Int? = nil
 
-        var average: Double { FriendRace.perWeek(growth, weeks: span ?? 1) }
-        var pendingAverage: Double { FriendRace.perWeek(pendingGrowth, weeks: pendingSpan ?? 1) }
+        var average: Double { FriendRace.raceAverage(growth, weeks: span ?? 1) }
+        var pendingAverage: Double { FriendRace.raceAverage(pendingGrowth, weeks: pendingSpan ?? 1) }
         var mineAverage: Double {
             let weeks: Int = (counted.last ?? 0) - (counted.first ?? 0) + 1
             return FriendRace.perWeek(mine, weeks: weeks).rounded()

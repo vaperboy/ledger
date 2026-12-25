@@ -45,6 +45,14 @@ public enum LoginStreakRules {
         return (n, reward(day: n.count))
     }
 
+    public static func today(serverBacked: Bool, zone: TimeZone = .current, local: Date = Date(), uptime: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Int {
+        let now = TrustedClock.now(local: local, uptime: uptime)
+        let shift = serverBacked ? 0 : TimeInterval(zone.secondsFromGMT(for: now))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? calendar.timeZone
+        return calendar.ordinality(of: .day, in: .era, for: now.addingTimeInterval(shift)) ?? 0
+    }
+
     public static func openedToday(_ st: LoginStreak, today: Int) -> Bool { st.lastDay == today }
 
     public static func daysToBox(_ st: LoginStreak) -> Int {
@@ -121,6 +129,10 @@ public enum FriendRace {
     }
 
     public static func perWeek(_ total: Double, weeks: Int) -> Double { total / Double(max(1, weeks)) }
+
+    public static let fewestRaceWeeks = 4
+
+    public static func raceAverage(_ total: Double, weeks: Int) -> Double { total / Double(max(fewestRaceWeeks, weeks)) }
 
     public static func growth(base: Double, now: Double) -> Double {
         guard base > 0, now.isFinite else { return 0 }

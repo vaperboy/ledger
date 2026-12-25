@@ -207,6 +207,7 @@
     "045*_city_service*.sql",
     "0431_goods_deal_fee_game_money.sql",
     "0432_city_link_holding.sql",
+    "0531_server_says_who_is_new.sql",
     "0542_landmark_paid_until.sql",
     "0560_city_service_posting.sql",
     "0551_city_job_supply.sql",
@@ -229,6 +230,7 @@
     "together_phone_reads.sql",
     "cheat_city_*.sql",
     "goods_deal_fee_abroad.sql",
+    "who_is_new.sql",
     "rent_game_month.sql",
     "rebuild_game_weeks.sql"
    ],
@@ -609,7 +611,10 @@
     "0333_fair_friends.sql",
     "0334_fair_pass.sql",
     "0442_friend_weeks_from_the_engine.sql",
-    "0511_rankings_waiting_moves_and_race_stake.sql"
+    "0511_rankings_waiting_moves_and_race_stake.sql",
+    "0532_race_counts_at_least_four_weeks.sql",
+    "0533_company_earnings_need_real_days.sql",
+    "0534_best_profit_counts_own_companies.sql"
    ],
    "sqltests": [
     "rankings_waiting_and_stake.sql",
@@ -622,7 +627,10 @@
     "fair_pass.sql",
     "fair_time.sql",
     "friend_weeks_engine.sql",
-    "cheat_follow_growth_ceiling.sql"
+    "cheat_follow_growth_ceiling.sql",
+    "race_needs_weeks.sql",
+    "company_real_days.sql",
+    "board_own_earnings.sql"
    ]
   },
   "Run a business (sales, prices, products, customers, marketing)": {
