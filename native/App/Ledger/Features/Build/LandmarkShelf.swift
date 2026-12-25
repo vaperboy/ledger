@@ -51,7 +51,7 @@ enum LandmarkWords {
 
     static func gives(_ kind: String) -> String {
         switch kind {
-        case "stadium": return "More customers for every business in the city in weeks with a hosted event."
+        case "stadium": return "More customers for every business in the city, from 3 real days before a hosted event to 3 real days after it."
         case "bridge": return "A crossing over the river for the whole city."
         case "airport": return "Brings visitors: more customers for every business in the city."
         default: return ""
@@ -61,8 +61,16 @@ enum LandmarkWords {
     static func checks(_ kind: String) -> [String] {
         guard kind == "stadium" else { return [gives(kind)] }
         let effect: String = LateTuning.bundled.landmarks.kinds[kind].map { Figures.percent($0.effect, decimals: 0) } ?? ""
-        return ["\(effect) more customers on event days", "Big events with more than \(LateTuning.bundled.events.stadiumAboveStands) stands"]
+        return ["\(effect) more customers every day you play on an event day", "Big events with more than \(LateTuning.bundled.events.stadiumAboveStands) stands"]
     }
+
+    static let upkeepRealDays = 4
+    static let importRealDays = 2
+    static var upkeepEvery: String { "Upkeep every \(upkeepRealDays) real days" }
+
+    static func buildTime(_ kind: String) -> String { RoadText.realDays(stages(kind)) }
+
+    static func opensIn(_ stagesLeft: Int) -> String { "Stage by stage. Opens in about \(RoadText.realDays(max(1, stagesLeft)))." }
 
     static func price(_ kind: String) -> Double {
         LandmarkKindID(rawValue: kind).map { Double(LandmarkRules.price($0)) } ?? 0
