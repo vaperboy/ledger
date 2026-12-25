@@ -26,18 +26,16 @@ Decided by the owner: a high ceiling per real day.
 - At the full 1040 weeks this is still about 16 times the noted net worth in one real day.
 - An honest, very active player who grows faster than 1.5% a week through a long day can be held back. This is accepted.
 
-## Needs a decision, no limit today
+## What remains
 
-- A purchase refunded after its gold was traded away leaves the debt on the refunding account only, and deleting the account removes it.
-- `city_build`, `land_claim` and `land_confirm` trust the app to charge; land is bounded by `land.claim_day` 40 and `land.max_m2`, not by money.
-- `road_vehicle_tax` adds what the app reports, up to 50,000 a period, without charging anyone.
-- Race and goal scores would need the server to compute them.
-- An Apple identity moved from one account to another does not link the two while the Apple gate is off.
-- Partners of a deleted account can still take back up to what they paid into a venture without the departed chair being charged.
-- `sale_repossess` on your own listed home turns a binding auction into a forced sale.
-- A seller can block an auction winner during the payment window and unblock before it ends; the winner loses the down payment.
-- Leasing an eligible place before anyone has bid skips sealed bidding.
-- `join_club` does not check that the company exists (50 memberships at most).
-- `track_events` and `report_crash` have no rate limit.
-- The text filter misses stretched spellings.
-- Belgium and Netherlands blind paid boxes are blocked by the app only.
+| Item | Why it is accepted, or what it needs |
+|---|---|
+| Building costs on open city land are settled by the app | A server charge needs a new app build |
+| Sealed places and renting | A player with a business that uses the land may still rent it directly |
+| Refunded purchases | The debt follows the Apple purchase account or Apple sign-in after deletion |
+| Club memberships | Bounded by the companies the app reports |
+| Venture partners of a deleted account | Refunds never exceed what they paid in |
+| Race and goal scores | Reported by the app; rewards are capped weekly |
+| Text filter | Catches letters repeated three or more times, not every altered spelling |
+| Paid box rules by country | Rest on the store country from Apple's purchase records and from the app |
+| Rate limits | Per account, and on only while `gate_limits` is on |
