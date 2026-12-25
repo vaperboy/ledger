@@ -822,3 +822,6 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - Upgrades stay with the landlord, said before paying (already on the building look page, now as a banner).
 - Country styles free; architect styles through the company's building look. No neon style until the nightlife street exists.
 - 25 Dec 2026, owner's choices on fair time (branch claude/w-w-fair-time, not joined, not compiled, no server file applied): a ceiling of game weeks per real day and one money allowance per game week, bought money arrives in full; two boards (Profit per week first, after 26 game weeks and 7 real days; Richest stays); friend races, challenges and the shared goal compare averages per game week; season pass points capped by real days. Shared buying has no limit, as chosen. Server files 0330 to 0334.
+## 25 Dec: Next day ends in a card that cannot be cleared (branch claude/mac-map, in no build)
+- Owner bug: an endless loop after Next day. Reproduced on a lawsuit alarm: the confirm box for "Settle" opened behind the card, so nothing happened. `main` has the same layer order.
+- Fixed: the alarm card draws its own confirm box. `AlarmConfirmTests` failed before the fix and passes after it. Not yet confirmed that this is the only way the owner saw the loop.
