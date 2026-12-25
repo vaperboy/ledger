@@ -133,11 +133,11 @@ enum PushPlanner {
 enum PushRoute: Equatable {
     case message(Int)
     case inbox, buy, auctions, shares, suppliers, franchise, friends, rankings, home
-    case tax, trouble, insurance, map, goals, pass, homes, myListings, offers
+    case tax, trouble, insurance, map, goals, pass, homes, myListings, offers, groupGoals
 
     static let pages: [String: PushRoute] = [
         "tax": .tax, "trouble": .trouble, "insurance": .insurance, "map": .map, "city": .map, "goals": .goals, "pass": .pass,
-        "homes": .homes, "marketplace": .buy, "mylistings": .myListings, "offers": .offers, "rankings": .rankings,
+        "homes": .homes, "marketplace": .buy, "mylistings": .myListings, "offers": .offers, "rankings": .rankings, "group": .groupGoals, "inbox": .inbox,
     ]
 
     static func from(category: String?, message: Int?, page: String? = nil) -> PushRoute {
