@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 81 (tabs 6, phone apps 11, systems 61, screens 3).
 - Features with no files: 2.
-- Files read: app 1016, engine 1063, tours 87, migrations 318, server functions 12, SQL tests 219.
+- Files read: app 1018, engine 1063, tours 87, migrations 318, server functions 12, SQL tests 219.
 - Shared infrastructure files (design system, core, test kits; not a feature): 355.
 - Orphans (match no feature and no shared group): 0.
 
@@ -25,7 +25,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
 | Invest (market) | phone app | 18 | 0 | 2 | 3 |
 | Luxury | phone app | 5 | 2 | 0 | 2 |
-| Marketplace | phone app | 35 | 33 | 39 | 3 |
+| Marketplace | phone app | 36 | 33 | 39 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
 | Rankings | phone app | 15 | 0 | 14 | 1 |
 | Inbox | phone app | 16 | 0 | 1 | 3 |
@@ -72,7 +72,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Private offers | system | 2 | 1 | 2 | 0 |
 | Market research | system | 0 | 1 | 0 | 0 |
 | Weekly plan | system | 0 | 1 | 0 | 0 |
-| House, garage, rooms, wine, collections, renovations | system | 12 | 11 | 13 | 0 |
+| House, garage, rooms, wine, collections, renovations | system | 13 | 11 | 13 | 0 |
 | Football club | system | 1 | 1 | 0 | 0 |
 | Expand abroad | system | 1 | 2 | 2 | 1 |
 | Goals, missions, level ladder, streak | system | 16 | 1 | 4 | 0 |
@@ -199,7 +199,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: MarketPayments, MarketplaceBridge
   - `A:Core/Online/`: MarketplaceService, MockMarketplace, PlayerDealsService, PlayerMarketGateway, PlayerMarketService, SupabaseMarketplace
   - `A:Core/Online/Sim/`: FakeSupabase, NetSim, SimTokens
-  - `A:Features/Marketplace/`: ClosingSalePages, MarketCards, MarketChrome, MarketFilterSheet, MarketItems, MarketListingPage, MarketMineOrder, MarketModelPictures, MarketMyListings, MarketShop, MarketStripLoader, MarketStripPlaces, MarketStripReads, MarketThumbs, MarketplaceApp, MarketplaceMoves, MarketplacePlayers, MaterialsViews, TradeKit, TradeListingEditor, TradeMachinesSection, TradeSellPicker, TradeSummaries
+  - `A:Features/Marketplace/`: ClosingSalePages, MarketCards, MarketChrome, MarketFilterSheet, MarketItems, MarketListingPage, MarketMineOrder, MarketModelPictures, MarketMyListings, MarketShop, MarketStripLoader, MarketStripPlaces, MarketStripReads, MarketThumbs, MarketplaceApp, MarketplaceMoves, MarketplacePlayers, MaterialsViews, PlaceListingPage, TradeKit, TradeListingEditor, TradeMachinesSection, TradeSellPicker, TradeSummaries
   - `A:Features/Phone/`: BrandKit
 - Engine rules:
   - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketSearch, MarketState, ModelKey, MoneyMove, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice
@@ -592,7 +592,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### House, garage, rooms, wine, collections, renovations (system)
 - Screens and app logic:
   - `A:Core/Online/`: HomeFlipOnlineService, HomeSaleOnlineService
-  - `A:Features/Homes/`: HomeDesigns, HomeFlipPages, HomeGaragePage, HomePages, HomePictures, HomeSalePage, HomeScenePages, HomeVisits, HouseScreen, PlaceSalePages
+  - `A:Features/Homes/`: HomeDesigns, HomeFlipPages, HomeGaragePage, HomePages, HomePictures, HomeRepairsPage, HomeSalePage, HomeScenePages, HomeVisits, HouseScreen, PlaceSalePages
 - Engine rules:
   - `E:Simulation/`: HomeArt, HomeCatalog, HomeGarage, HomeMarket, HomeOnline, HomeParking, HomeRooms, HomeTenancy, HomeWeek, Homes, PlaceSales
 - Server migrations: 0250_homes, 0253_home_flips, 0254_home_loose_ends, 0255_property_sales, 0256_place_sales, 0257_forced_and_sealed_sales, 0409_city_sold_once, 0410_city_auctions_hold_up, 0411_city_sealed_and_twins, 0435_sales_tick_survives, 0456_home_flip_prices, 0457_home_places, 0520_rent_by_game_month
