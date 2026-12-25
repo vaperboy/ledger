@@ -69,6 +69,8 @@ public struct CityPlaceRead: Equatable, Sendable, Identifiable {
     public var civic: String? { place.civic }
     public var role: CityRole { place.role }
 
+    public func rules(trade: String? = nil) -> CityPlaceRules { CityZones.placeRules(trade: trade ?? holder?.trade, at: place, country: countryCode, city: cityID) }
+
     public func refusal(trade: String) -> String? { CityZones.refusal(trade: trade, at: place, country: countryCode, city: cityID) }
 
     public func refusal(building kind: BuildingKind) -> String? {

@@ -250,7 +250,7 @@ struct OwnerReviewHost: View {
     var body: some View {
         Group {
             if let summary, let scene = summary.scene {
-                LookPage(title: "Review", detail: summary.company) { page(summary, scene) }
+                LookPage(title: "Review", detail: summary.company, sky: 180) { page(summary, scene) }
             } else if loaded {
                 MBEmptyState.nothingYet(title: "They are not here any more.", action: nil)
                     .mbScreen(title: "Review", showsBack: true)
@@ -268,7 +268,7 @@ struct OwnerReviewHost: View {
 
     private func page(_ s: OwnerReviewSummary, _ scene: OwnerMeetings.Scene) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text(s.headline).mbText(.momentTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            Text(s.headline).mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             GroupFigureRow(figures: s.figures.map { (f: OwnerReviewSummary.ReviewFigure) -> GroupFigure in
                 GroupFigure(value: f.value, label: f.label, tint: f.change == 0 ? MB.ink : MB.change(f.change))
@@ -359,11 +359,11 @@ struct OwnerReviewHost: View {
             }
             HStack(spacing: MB.Space.s) {
                 Button { MBHaptics.play(.tick); withAnimation(MBMotion.enter) { picks.reset() } } label: { Text("Choose again").frame(maxWidth: .infinity) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
                     .disabled(picks.picks.isEmpty)
                     .accessibilityIdentifier("boardroom-review-again")
                 Button { settle() } label: { Text("Settle it").frame(maxWidth: .infinity) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .disabled(!picks.canSettle)
                     .accessibilityIdentifier("boardroom-review-settle")
             }
@@ -520,7 +520,7 @@ struct BoardMeetingScreen: View {
         let asked: String = flow.raised.contains(d.id) ? "Asked by " + d.advisor : "Put forward by you"
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(d.title).mbText(.momentTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                Text(d.title).mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                 Text(asked).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             GroupFigureRow(figures: figures(d))
@@ -540,10 +540,10 @@ struct BoardMeetingScreen: View {
             } else {
                 HStack(spacing: MB.Space.s) {
                     Button { cast(false, flow) } label: { Text("Vote no").frame(maxWidth: .infinity) }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                        .buttonStyle(MBSecondaryButtonStyle(size: .large))
                         .accessibilityIdentifier("board-vote-no")
                     Button { cast(true, flow) } label: { Text("Vote yes").frame(maxWidth: .infinity) }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
                         .accessibilityIdentifier("board-vote-yes")
                 }
             }

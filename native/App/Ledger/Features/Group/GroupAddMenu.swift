@@ -39,7 +39,7 @@ struct GroupGrowPage: View {
 
     var body: some View {
         let sum: GroupGrowSummary? = store.summary("groupGrow") { (e: GameEngine) -> GroupGrowSummary in GroupGrowSummary.make(e) }
-        MBTaskPage(title: "Grow the group", subtitle: store.engine?.groupName ?? "") {
+        LookPage(title: "Grow the group", detail: store.engine?.groupName ?? "") {
             GroupAddMenu(onPick: { (d: GroupAddDestination) in
                 if d == .friend { partnersOpen = true } else { onPick(d) }
             }, forSale: sum?.forSale ?? 0)
@@ -80,7 +80,7 @@ struct GroupAddMenu: View {
                 Spacer(minLength: MB.Space.s)
                 if !type.isAccessibilitySize {
                     MBArt(TradeArt.hero(tradeID: "", premisesKind: kind, squareMetres: metres, companyID: 0))
-                        .frame(width: 112, height: 128)
+                        .frame(width: 128, height: 144)
                         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
                         .accessibilityHidden(true)
                 }

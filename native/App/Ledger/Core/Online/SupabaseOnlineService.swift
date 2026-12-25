@@ -47,6 +47,10 @@ actor SupabaseOnlineService: OnlineService {
 
     nonisolated var createsAccountsItself: Bool { true }
 
+    func holdsAccount() async -> Bool { await tokens.holdsAccount() }
+
+    func holdsSession() async -> Bool { await tokens.currentUserID() != nil }
+
     func currentAccount() async -> OnlineAccount? { try? await startSession(createIfMissing: false) }
 
     func startSession(createIfMissing: Bool) async throws -> OnlineAccount {
@@ -77,9 +81,13 @@ actor SupabaseOnlineService: OnlineService {
         pendingSwitch = nil
         let session: SupabaseSession = try await tokens.signInExisting(request)
         let name: String? = (try? decode(PlayerProfile.self, try await raw(path: "/rest/v1/rpc/view_profile", method: "POST", body: Data("{}".utf8), as: session)))?.displayName
-        let game: String? = try? await savedGame(as: session)
+        let game: String?
+        do { game = try await savedGame(as: session) } catch {
+            await tokens.release(session)
+            throw error
+        }
         pendingSwitch = (session, game)
-        return AccountSwitchOffer(provider: request.provider, playerID: session.userID, name: name, savedGame: game.flatMap(AccountGameCodec.info(of:)))
+        return AccountSwitchOffer(provider: request.provider, playerID: session.userID, name: name, savedGame: game.map(AccountGameCodec.described))
     }
 
     func completeSwitch() async throws -> OnlineAccount {
@@ -307,7 +315,12 @@ actor SupabaseOnlineService: OnlineService {
     func rpcData(_ name: String, _ params: [String: Any] = [:], key: String? = nil, read: Bool = false) async throws -> Data {
         var extra: [String: String] = ["X-Ledger-Class": read ? "read" : "write"]
         if let key { extra["X-Ledger-Key"] = key }
-        return try await raw(path: "/rest/v1/rpc/" + name, method: "POST", body: try JSONSerialization.data(withJSONObject: params), extra: extra)
+        do {
+            return try await raw(path: "/rest/v1/rpc/" + name, method: "POST", body: try JSONSerialization.data(withJSONObject: params), extra: extra)
+        } catch OnlineError.notSignedIn {
+            await AccountGate.shared.refused(call: name, op: params["p_op"] as? String)
+            throw OnlineError.notSignedIn
+        }
     }
 
     func functionData(_ name: String, _ params: [String: Any]) async throws -> Data {

@@ -65,8 +65,8 @@ public struct PlaceLeaseRead: Equatable, Sendable {
 
 extension GameState {
     func guestRule(building: AssetRef) -> GuestRentRule? {
-        let value = marketAssetValue(building)
-        return value > 0 ? GuestRentRule(fairRent: CentRounding.cents(value * MarketCatalog.fairRentShare)) : nil
+        let fair = fairRent(building: building)
+        return fair > 0 ? GuestRentRule(fairRent: fair) : nil
     }
 }
 

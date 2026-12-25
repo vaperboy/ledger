@@ -100,7 +100,8 @@ public extension GameEngine {
     func marketReference(asset: AssetRef, rent: Bool = false) -> MarketReferenceBand? {
         let value = state.marketAssetValue(asset)
         guard value > 0 else { return nil }
-        let base = rent ? CentRounding.cents(value * MarketCatalog.fairRentShare) : value
+        let base = rent ? state.fairRent(building: asset) : value
+        guard base > 0 else { return nil }
         return MarketReferenceBand(referencePrice: base, lowestPrice: base * PriceBand.lowerFactor, highestPrice: base * PriceBand.upperFactor, fromTrades: false)
     }
 
@@ -201,6 +202,7 @@ extension GoodUnit {
 
 extension GameState {
     func marketPropertyTitle(_ record: HoldingRecord) -> String {
+        if let space = companySpace(record.ref) { return space.property.name }
         if let title = record.detail[BuildingDetail.title]?.string, !title.isEmpty { return title }
         if let building = building(record) { return "\(building.kind.rawValue.capitalized) in \(building.plot.district)" }
         if let plot = plot(record) { return "Plot in \(plot.district)" }

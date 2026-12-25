@@ -78,7 +78,8 @@ jobs:
           mkdir -p "$B"
           echo "B=$B" >> "$GITHUB_ENV"
           T0=$(date +%s)
-          swift build --build-tests --build-path "$B" > build.log 2>&1; c=$?
+          c=0
+          swift build --build-tests --build-path "$B" > build.log 2>&1 || c=$?
           grep "error:" build.log | sort -u | head -n 60
           tail -n 3 build.log
           echo "engine build $(( $(date +%s) - T0 )) s, exit $c"
@@ -683,7 +684,7 @@ jobs:
           T0=$(date +%s)
           xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
             -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$DD" \
-            $SELECT $PARALLEL \
+            $SELECT $PARALLEL -collect-test-diagnostics never \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 180 \
             -resultBundlePath "$RUNNER_TEMP/unit.xcresult" > "$RUNNER_TEMP/unit.log" 2>&1 || echo "UNIT_FAILED=1" >> "$GITHUB_ENV"
           grep -E "Executed [0-9]+ tests|error: -\[|exceeded execution time allowance" "$RUNNER_TEMP/unit.log" | head -400
@@ -721,7 +722,7 @@ jobs:
           perl -e 'alarm shift; exec @ARGV' 300 xcrun simctl bootstatus "$UDID" -b || true
           perl -e 'alarm shift; exec @ARGV' 600 xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
             -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$DD" \
-            -only-testing:LedgerUITests/FilmTests/testF00_Warm -parallel-testing-enabled NO \
+            -only-testing:LedgerUITests/FilmTests/testF00_Warm -parallel-testing-enabled NO -collect-test-diagnostics never \
             > "$RUNNER_TEMP/warm.log" 2>&1 || echo "warm failed or ran over 10 minutes"
       - name: Film the clips
         working-directory: native/App
@@ -761,7 +762,7 @@ jobs:
                 rm -rf "$RUNNER_TEMP/$CLIP.xcresult"
                 TEST_RUNNER_TOUR_OUT="$FILM/$CLIP.result.txt" capped 600 xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
                   -destination "platform=iOS Simulator,id=$1" -derivedDataPath "$DD" \
-                  -only-testing:LedgerUITests/$SUITE/$CLIP -parallel-testing-enabled NO \
+                  -only-testing:LedgerUITests/$SUITE/$CLIP -parallel-testing-enabled NO -collect-test-diagnostics never \
                   -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300 \
                   -resultBundlePath "$RUNNER_TEMP/$CLIP.xcresult" > "$FILM/$CLIP.log" 2>&1 < /dev/null; C=$?
                 if [ $C = 0 ]; then echo "PASS $CLIP $(( $(date +%s) - S0 )) s"; else echo "FAIL $CLIP $(( $(date +%s) - S0 )) s"; grep -E "error: -\[|: error:|Timed out|exceeded execution time" "$FILM/$CLIP.log" | sed -E "s#.*LedgerUITests/##" | cut -c1-600 | head -n 12; fi
@@ -846,7 +847,7 @@ jobs:
               rm -rf "$RUNNER_TEMP/$M.xcresult"
               TEST_RUNNER_TOUR_OUT="$FILM/$M.result.txt" capped 600 xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
                 -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$DD" \
-                -only-testing:LedgerUITests/$SUITE/$M -parallel-testing-enabled NO \
+                -only-testing:LedgerUITests/$SUITE/$M -parallel-testing-enabled NO -collect-test-diagnostics never \
                 -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300 \
                 -resultBundlePath "$RUNNER_TEMP/$M.xcresult" >> "$FILM/$M.log" 2>&1
             }

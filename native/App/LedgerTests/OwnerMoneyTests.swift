@@ -1,5 +1,6 @@
 import XCTest
 import GameCore
+@testable import Businesses
 import Events
 import Simulation
 @testable import Ledger
@@ -31,5 +32,12 @@ import Simulation
         XCTAssertTrue(s.holders.isEmpty)
         XCTAssertFalse(s.paysOwners)
         XCTAssertFalse(s.listed)
+    }
+
+    func testEveryShareEventSaysWhatHappened() {
+        let public_: ShareEvent = ShareEvent(id: 0, week: 0, day: 0, kind: .youSold, name: PublicCompany.investors, from: "", percent: 30, amount: 5)
+        let gift: ShareEvent = ShareEvent(id: 1, week: 0, day: 0, kind: .youSold, name: "Nora", from: "", percent: 5, amount: 0)
+        XCTAssertTrue(ShareWords.title(public_).hasPrefix("You went public"))
+        XCTAssertTrue(ShareWords.title(gift).hasPrefix("You gave Nora"))
     }
 }

@@ -80,6 +80,11 @@ public enum StaffingPlan {
             if h.mayGrow, ManagerModel.hireShort(s, co, cost: wage * 12, data: data) <= 0 { out[role] = (out[role] ?? 0) + 1 }
         }
         for (role, v) in owner where role != seasonalKey && isStaffRole(role, data: data) { out[role] = v.int }
+        if FarmFactory.handles(co.type), let first = bd.standardStaff.first?.role, owner[first] == nil {
+            let others = out.filter { $0.key != first && FarmFactory.productionRoles.contains($0.key) }.reduce(0) { $0 + $1.value }
+            let own = co.ownerHours >= FarmFactory.ownerHoursForAWorker ? 1 : 0
+            out[first] = max(out[first] ?? 0, FarmFactory.workersNeeded(s, companyID: co.id) - others - own)
+        }
         return out
     }
 
@@ -187,7 +192,7 @@ public enum StaffingPlan {
             if trimOne(&s, i, rows, data: data) { continue }
             let owner = ownerTargets(co)
             let standing = Delegation.autoRehire(s, co)
-            guard standing || !owner.isEmpty, !s.staff(of: co).isEmpty || !owner.isEmpty else { continue }
+            guard standing || !owner.isEmpty, !s.staff(of: co).isEmpty || !owner.isEmpty || FarmFactory.handles(co.type) else { continue }
             if !fillOne(&s, i, rows, boss, standing: standing, waitForSearch: true, data: data) { seasonalStep(&s, i, boss, data: data) }
         }
     }
@@ -263,9 +268,11 @@ public enum StaffingPlan {
     static func hire(_ s: inout GameState, _ ci: Int, _ row: Row, waitForSearch: Bool, data: GameData) -> Bool {
         let co = s.companies[ci]
         let outlay = hireOutlay(s, co, role: row.role, data: data)
+        let before = s
         guard let r = ManagerHiring.fill(&s, companyID: co.id, role: row.role, target: row.target, waitForSearch: waitForSearch, data: data) else { return true }
         s.note("\(co.name): \(r.person.name) hired as \(row.roleName.lowercased()) by the manager\(ManagerHiring.earlyNote(r.verdict)).", tone: "n", companyID: co.id)
-        ManagerModel.recordAction(&s, companyIndex: ci, kind: "hire", title: "Hired \(r.person.name) as \(row.roleName.lowercased())", amount: outlay, reason: gapReason(row))
+        ManagerModel.recordAction(&s, companyIndex: ci, kind: "hire", title: "Hired \(r.person.name) as \(row.roleName.lowercased())", amount: outlay, reason: gapReason(row),
+                                  gain: WeekEstimate.gain(from: before, to: s, companyID: co.id, data: data))
         return true
     }
 

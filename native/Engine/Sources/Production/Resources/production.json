@@ -1850,8 +1850,8 @@
   },
   {
    "id": "make-machine-parts",
-   "chain": "machineParts",
-   "step": 1,
+   "chain": "pipes",
+   "step": 2,
    "inputs": [
     {
      "good": "steel",
@@ -1870,8 +1870,8 @@
   },
   {
    "id": "make-boat",
-   "chain": "boat",
-   "step": 1,
+   "chain": "pipes",
+   "step": 2,
    "inputs": [
     {
      "good": "timber",

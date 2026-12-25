@@ -155,6 +155,7 @@ final class PurchaseManager {
 
     private func canStart(_ item: PurchaseItem) -> Bool {
         guard !isBusy else { return false }
+        if AccountGate.shared.stops(.buyWithMoney) { return false }
         guard let product = products[PurchaseCatalog.productID(item)] else {
             notice = PurchaseNotice(kind: .failure, title: "Not available", lines: [catalogError ?? "This is not available right now. Try again later."])
             return false
@@ -174,7 +175,7 @@ final class PurchaseManager {
     }
 
     func buy(_ item: PurchaseItem) async {
-        guard !isBusy else { return }
+        guard !isBusy, !AccountGate.shared.stops(.buyWithMoney) else { return }
         guard let product = products[PurchaseCatalog.productID(item)] else {
             notice = PurchaseNotice(kind: .failure, title: "Not available", lines: ["This is not available right now. Try again later."])
             return
@@ -222,7 +223,7 @@ final class PurchaseManager {
             await drainUnfinished()
             await refreshEntitlements()
             if entitlements.hasStorePurchase {
-                notice = PurchaseNotice(kind: .success, title: "Purchases restored", lines: ["Your Ledger purchases are active again on this device."])
+                notice = PurchaseNotice(kind: .success, title: "Purchases restored", lines: ["Your Magnate purchases are active again on this device."])
             } else {
                 notice = PurchaseNotice(kind: .info, title: "Nothing to restore",
                                         lines: ["No earlier purchases were found for this Apple ID.", "Gold packs are used up when bought and cannot be restored."])
@@ -246,6 +247,7 @@ final class PurchaseManager {
         let fresh = EntitlementSnapshot(owned: owned, plusExpires: plusEnd, plusGraceUntil: await graceEnd())
         entitlements.apply(fresh, storeAnswered: storeAnswered)
         SeasonModel.shared.plus = entitlements.isPlus
+        if entitlements.isPlus, let piece = SupporterClub.current() { SeasonModel.shared.grantOwned(piece.item.id) }
         await grantPerks(owned, receipts: receipts)
     }
 

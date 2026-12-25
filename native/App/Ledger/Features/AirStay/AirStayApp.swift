@@ -229,7 +229,7 @@ struct AirStayListingSummary: ScreenSummary {
     var rentAsked: Double = 0
 
     static func make(_ e: GameEngine, offerID: String, payerID: Int, focus: Int, another wanted: Bool = false, towns: [String: CityTownState] = [:]) -> AirStayListingSummary {
-        guard let o = e.placeDirectory(towns: towns).first(where: { (x: PlaceMarket.Offer) -> Bool in x.id == offerID }) else {
+        guard let o = e.placeOffer(id: offerID, towns: towns) else {
             return AirStayListingSummary(currency: e.homeCurrency, available: false)
         }
         let cur: Currency = e.state.company(o.originCompanyID).map { (co: Company) -> Currency in e.currency(for: co) } ?? e.homeCurrency
@@ -389,7 +389,6 @@ struct AirStayApp: View {
     @DayKept("airStay") private var tab: StayTab = .explore
     @State private var category: StayKind?
     @State private var query = ""
-    @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var focusCompany = 0
     @State private var focusLetting = 0
     @State private var payerID = 0
@@ -431,7 +430,7 @@ struct AirStayApp: View {
                 .environment(\.popupClose, { letting = nil })
                 .mbPhoneStyle(PhoneApp.airStay.look)
             }
-            .mbSheet(item: $acting, detent: .card, onDismiss: { runAfterSheet() }) { (a: StayPick) in actionsSheet(a.id) }
+            .mbSheet(item: $acting, detent: .page, onDismiss: { runAfterSheet() }) { (a: StayPick) in actionsSheet(a.id) }
             .onAppear { take() }
             .task { await store.loadPlayerTowns() }
             .onChange(of: store.appRequest) { _, _ in take() }
@@ -499,7 +498,7 @@ struct AirStayApp: View {
             switch t {
             case .explore: explorePage
             case .rented: headed("Rented") { rentedPage }
-            case .lettings: headed("Let out") { AirStayLettingsPage(focus: focusLetting, letPlace: { (pick: StayLettingPick) in letting = pick }) }
+            case .lettings: headed("Let out") { AirStayLettingsPage(focus: focusLetting, letPlace: { (pick: StayLettingPick) in letting = pick }, placeOpened: { focusLetting = 0 }) }
             }
         }
         .contentMargins(.bottom, MB.Space.stageFoot + MB.Space.xxl, for: .scrollContent)
@@ -604,7 +603,7 @@ struct AirStayApp: View {
     private func stayCard(_ c: StayCard) -> some View {
         Button { open(c.id) } label: {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                AirStayPhoto(source: c.photo, badge: c.fits)
+                AirStayPhoto(source: c.photo, badge: c.fits, place: .offer(c.id))
                     .padding(.bottom, MB.Space.s)
                 Text(c.title).stayType(16, 700).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 Text(c.line).stayType(14, 400, MB.inkSoft).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
@@ -659,7 +658,7 @@ struct AirStayApp: View {
 
     private func listingBody(_ s: AirStayListingSummary) -> some View {
         MBScroll {
-            AirStayPhoto(source: s.photo)
+            AirStayPhoto(source: s.photo, place: .offer(s.id))
             listingLines(s)
             Button("Show on map") {
                 MBHaptics.play(.tick)
@@ -744,7 +743,7 @@ struct AirStayApp: View {
 
     private func rentFromCity(_ s: AirStayListingSummary) async -> BrandPayResult {
         let towns: [String: CityTownState] = CityShared.shared.states
-        guard let offer = store.engine?.placeDirectory(towns: towns).first(where: { (x: PlaceMarket.Offer) -> Bool in x.id == s.id }) else {
+        guard let offer = store.engine?.placeOffer(id: s.id, towns: towns) else {
             return .refused("This place has just been taken.")
         }
         let choice = CityPlaceChoice(placeID: s.cityPlaceID, countryCode: s.countryCode, cityID: s.cityID, address: s.title,
@@ -847,7 +846,7 @@ struct AirStayApp: View {
 
     private func featuredCard(_ r: StayRented) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            AirStayPhoto(source: r.photo, ratio: MBPhoneGlass.widePhotoRatio)
+            AirStayPhoto(source: r.photo, ratio: MBPhoneGlass.widePhotoRatio, place: r.atHome ? nil : .premises(r.id))
             HStack(alignment: .center, spacing: MB.Space.s) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(r.place).mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)

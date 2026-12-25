@@ -43,8 +43,10 @@ public enum ManagerOpening {
             let reason = "\(e.name) is needed for the customers expected"
             switch ManagerModel.gate(s, co, power: .equipment, amount: unit * missing, data: data) {
             case .go:
+                let before = s
                 guard CompanySetup.buyEquipment(&s, companyID: co.id, equipmentID: e.id, quantity: missing, data: data) else { continue }
-                ManagerModel.recordAction(&s, companyIndex: ci, kind: "equipment", title: "Bought \(Int(missing)) x \(e.name)", amount: unit * missing, reason: reason)
+                ManagerModel.recordAction(&s, companyIndex: ci, kind: "equipment", title: "Bought \(Int(missing)) x \(e.name)", amount: unit * missing, reason: reason,
+                                          gain: WeekEstimate.gain(from: before, to: s, companyID: co.id, data: data))
                 return true
             case .ask:
                 ManagerModel.askOwner(&s, companyIndex: ci, kind: "eq", id: e.id, qty: Int(missing), cost: unit * missing, title: "Buy \(e.name) for \(co.name)", reason: reason, data: data)

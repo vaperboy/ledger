@@ -67,7 +67,9 @@ final class GoldDealsTests: XCTestCase {
 
     func testBundlesHoldOnlyEligibleItemsAndChangeByWeek() {
         let eligible: Set<String> = Set(StoreRotation.eligible(today: today).map { $0.id })
-        for b in GoldDeals.itemBundles(day: today, today: today) { XCTAssertTrue(b.items.allSatisfy { eligible.contains($0.id) && $0.item.kind == b.kind }) }
+        for b in GoldDeals.itemBundles(day: today, today: today) {
+            XCTAssertTrue(b.items.allSatisfy { eligible.contains($0.id) && (b.isMatching || $0.item.kind == b.kind) }, b.id)
+        }
         let sameWeek: [String] = GoldDeals.itemBundles(day: today, today: today).flatMap { $0.items.map { $0.id } }
         XCTAssertEqual(sameWeek, GoldDeals.itemBundles(day: today - today % 7 + 6, today: today).flatMap { $0.items.map { $0.id } })
         let later: [[String]] = (1...6).map { GoldDeals.itemBundles(day: today + 7 * $0, today: today).flatMap { $0.items.map { $0.id } } }

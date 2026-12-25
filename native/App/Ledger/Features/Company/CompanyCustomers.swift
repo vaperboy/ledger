@@ -31,6 +31,7 @@ struct CustomersSummary: ScreenSummary {
     var openComplaints: Int
     var contractCount: Int
     var requests: [BusinessRequest]
+    var causes: [LostCause] = []
 
     static func make(_ e: GameEngine, company co: Company) -> CustomersSummary {
         let companyID: Int = co.id
@@ -49,27 +50,44 @@ struct CustomersSummary: ScreenSummary {
             salesADay: Int(saturating: (co.lastWeekUnits / 7).rounded()),
             openComplaints: e.complaintItems(companyID: companyID).count,
             contractCount: e.volumeContracts(companyID: companyID).count,
-            requests: e.businessRequests(companyID: companyID))
+            requests: e.businessRequests(companyID: companyID),
+            causes: e.lostCauses(companyID: companyID))
     }
 
     struct Leaving: Equatable {
         var today: Bool
-        var queue: Int
-        var soldOut: Int
-        var total: Int { queue + soldOut }
+        var causes: [LostCause]
+        var total: Int { causes.reduce(0) { $0 + $1.count } }
+    }
+
+    struct WhoBuysSegment: Equatable, Identifiable {
+        var id: String
+        var share: Double
+    }
+
+    static func whoBuysSegments(consumerShare: Double) -> [WhoBuysSegment] {
+        [WhoBuysSegment(id: "People", share: consumerShare), WhoBuysSegment(id: "Businesses", share: 1 - consumerShare)]
     }
 
     var leaving: Leaving {
-        let today: Bool = lost.queueToday + lost.soldOutToday > 0
-        return Leaving(today: today, queue: today ? lost.queueToday : lost.queueLastWeek, soldOut: today ? lost.soldOutToday : lost.soldOutLastWeek)
+        let week: [LostCause] = causes.filter { $0.count > 0 }.sorted { $0.count > $1.count }
+        let now: [LostCause] = [LostCause(kind: .queue, count: lost.queueToday), LostCause(kind: .soldOut, count: lost.soldOutToday)].filter { $0.count > 0 }
+        if week.isEmpty { return Leaving(today: !now.isEmpty, causes: now.sorted { $0.count > $1.count }) }
+        return Leaving(today: false, causes: week)
     }
 
     var headline: String {
         let why: Leaving = leaving
         let liked: Bool = review.enough && review.rating >= 3.8
-        if why.total > 0 {
-            if why.queue >= why.soldOut { return liked ? "They like you, not the queue" : "The queue is turning people away" }
-            return liked ? "They like you, but things sell out" : "Selling out is turning people away"
+        if let top = why.causes.first {
+            switch top.kind {
+            case .queue: return liked ? "They like you, not the queue" : "The queue is turning people away"
+            case .staff: return "Too few staff to serve everyone"
+            case .soldOut: return liked ? "They like you, but things sell out" : "Selling out is turning people away"
+            case .price: return liked ? "They like you, not the price" : "The price is turning people away"
+            case .reviews: return "Your name is keeping people away"
+            case .hours: return "People come when you are closed"
+            }
         }
         if !review.enough { return "No reviews yet" }
         if review.rating < 3 { return "Customers are not happy" }
@@ -98,6 +116,7 @@ struct CompanyCustomers: View {
         let summary: CustomersSummary? = store.summary("customers.\(company.id)") { CustomersSummary.make($0, company: company) }
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             if let s = summary {
+                CustomersRegulars(company: company)
                 Text(s.headline).mbText(.screenTitle)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("customers-headline")
@@ -331,14 +350,26 @@ private struct WhoBuysCard: View {
 
     private var people: Double { min(1, max(0, mix.consumerShare)) }
 
+    private var segments: [CustomersSummary.WhoBuysSegment] {
+        CustomersSummary.whoBuysSegments(consumerShare: people)
+    }
+
     private var spoken: String {
-        "Who buys: people \(Figures.percent(people, decimals: 0)), businesses \(Figures.percent(1 - people, decimals: 0)). \(salesADay) sales a day."
+        let parts: [String] = segments.map { (p: CustomersSummary.WhoBuysSegment) -> String in p.id.lowercased() + " " + Figures.percent(p.share, decimals: 0) }
+        return "Who buys: " + parts.joined(separator: ", ") + ". \(salesADay) sales a day."
+    }
+
+    private func color(_ index: Int) -> Color {
+        let colors: [Color] = [accent.color, MB.caution, MB.brass, MB.gain]
+        return colors[index % colors.count]
     }
 
     private var donut: some View {
         ZStack {
-            Circle().trim(from: 0, to: people).stroke(accent.color, lineWidth: Self.thickness).rotationEffect(.degrees(-90))
-            Circle().trim(from: people, to: 1).stroke(MB.caution, lineWidth: Self.thickness).rotationEffect(.degrees(-90))
+            ForEach(Array(segments.enumerated()), id: \.element.id) { (i: Int, p: CustomersSummary.WhoBuysSegment) in
+                let start: Double = segments.prefix(i).reduce(0) { $0 + $1.share }
+                Circle().trim(from: start, to: start + p.share).stroke(color(i), lineWidth: Self.thickness).rotationEffect(.degrees(-90))
+            }
             VStack(spacing: 0) {
                 Text("\(salesADay)").mbText(.cardFigure).monospacedDigit()
                 Text("sales a day").mbText(.micro, color: MB.inkSoft)
@@ -379,16 +410,21 @@ private struct WhyTheyLeftSection: View {
             if leaving.total == 0 {
                 Text("Nobody was turned away.").mbText(.body, color: MB.inkSoft)
             } else {
-                bar("Queue too long", leaving.queue, note: leaving.today && lost.queueLastWeek > 0 ? "\(lost.queueLastWeek) last week" : nil)
-                bar("Sold out", leaving.soldOut, note: soldOutNote)
+                ForEach(leaving.causes) { (c: LostCause) in bar(c.kind.title, c.count, note: note(c.kind)) }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("customers-lost")
     }
 
-    private var soldOutNote: String? {
-        if leaving.today { return lost.soldOutLastWeek > 0 ? "\(lost.soldOutLastWeek) last week" : nil }
+    private func note(_ kind: LostCause.Kind) -> String? {
+        if leaving.today {
+            if kind == .queue { return lost.queueLastWeek > 0 ? "\(lost.queueLastWeek) last week" : nil }
+            return lost.soldOutLastWeek > 0 ? "\(lost.soldOutLastWeek) last week" : nil
+        }
+        if kind == .queue || kind == .staff { return lost.queueToday > 0 ? "\(lost.queueToday) today" : nil }
+        guard kind == .soldOut else { return nil }
+        if lost.soldOutToday > 0 { return "\(lost.soldOutToday) today" }
         return lost.soldOutDays > 0 ? "on " + Figures.counted(lost.soldOutDays, "day", "days") : nil
     }
 
@@ -454,6 +490,9 @@ struct CompanyBusinessPage: View {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     Text(s.businessHeadline).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
                     if s.accountsAllowed || !s.accounts.isEmpty { accounts(e, co, s) }
+                    else if s.businessCount == 0 && s.requests.isEmpty {
+                        MBEmptyState(drawing: .emptyCustomers, title: "No business customers yet.").accessibilityIdentifier("empty-customers")
+                    }
                     ForEach(s.requests) { (r: BusinessRequest) in request(r, e.currency(for: co)) }
                     CompanyContracts(engine: e, company: co)
                 }
@@ -536,14 +575,19 @@ struct CompanyBusinessPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
             HStack(spacing: MB.Space.m) {
-                if let decline = r.declineLabel {
-                    Button(decline) { answer(r, 1) }
+                if let talk = r.talkOption {
+                    Button("Talk price") { answer(r, talk) }
                         .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                        .accessibilityIdentifier("business-request-decline")
+                        .accessibilityIdentifier("business-request-talk")
                 }
-                Button("Sign") { askSign(r) }
+                Button(r.signLabel) { askSign(r) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("business-request-sign")
+            }
+            if let decline = r.declineLabel, let option = r.declineOption {
+                Button(decline) { answer(r, option) }
+                    .buttonStyle(MBQuietButtonStyle())
+                    .accessibilityIdentifier("business-request-decline")
             }
         }
     }
@@ -558,7 +602,7 @@ struct CompanyBusinessPage: View {
     }
 
     private func askSign(_ r: BusinessRequest) {
-        pending = PendingAction(title: "Sign with \(r.customer)?", message: "Their orders start under this agreement.", button: "Sign", alwaysAsk: true,
+        pending = PendingAction(title: "Sign with \(r.customer)?", message: "Their orders start under this agreement.", button: r.signLabel, alwaysAsk: true,
                                 tone: .info, icon: "signature", run: { answer(r, 0) })
     }
 

@@ -261,7 +261,7 @@ struct EquipmentDetailScreen: View {
                 detailBody(f)
             }
         }
-        .mbSheet(isPresented: $repairOpen, title: "Repair") { repairSheet(f) }
+        .mbSheet(isPresented: $repairOpen, title: "Repair", detent: .page) { repairSheet(f) }
     }
 
     @ViewBuilder private func detailBody(_ f: EquipmentDetailSummary) -> some View {
@@ -315,13 +315,19 @@ struct EquipmentDetailScreen: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("equipment-risk")
-            MBProgressBar(fraction: now, tint: now >= 0.05 ? MB.caution : MB.gain)
+            BreakRiskLine(lines: riskLines(f), chosen: f.choosable ? choice.title : Choice.wait.title, week: n)
             MBSlider(value: $weeks, range: 1...26, step: 1, label: "Weeks ahead")
                 .accessibilityIdentifier("equipment-weeks")
             if f.choosable { choices(f, over: n) }
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func riskLines(_ f: EquipmentDetailSummary) -> [BreakRiskLine.Line] {
+        let waiting = BreakRiskLine.Line(id: Choice.wait.title, weekly: f.weekly)
+        guard f.choosable else { return [waiting] }
+        return [BreakRiskLine.Line(id: Choice.service.title, weekly: f.servicedWeekly), BreakRiskLine.Line(id: Choice.replace.title, weekly: f.newWeekly), waiting]
     }
 
     private func choices(_ f: EquipmentDetailSummary, over n: Int) -> some View {

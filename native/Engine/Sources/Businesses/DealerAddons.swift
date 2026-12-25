@@ -315,6 +315,12 @@ public enum DealerAddons {
     }
 
     public static func reserve(_ co: Company, bills: PlayerBills) -> Double { bills.owed(reserveKey, by: co.id) }
+    public static func reserveTarget(_ co: Company, week: Int) -> Double {
+        let perYear: Double = n(.warranty, "claimShare") * meanSpread()
+        return jsRound(co.value(CompanyKey.dealerAddons)["wty"].array.reduce(0.0) { (total: Double, w: JSONValue) -> Double in
+            total + w["lam"].double * max(0, w["until"].double - Double(week)) / 52 * perYear * w["px"].double
+        })
+    }
     public static func totals(_ co: Company) -> DealerAddonTotals {
         let t = co.value(CompanyKey.dealerAddons)["st"]
         var r = DealerAddonTotals()

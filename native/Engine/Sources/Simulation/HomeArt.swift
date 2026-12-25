@@ -51,6 +51,8 @@ public struct HomeCarBox: Identifiable, Equatable, Sendable {
     public var width: Double
     public var height: Double
     public var spotY: Double
+    public var shadow: [[Double]] = []
+    public var shadowBlur: Double = 0
     public var id: Int { index }
 }
 
@@ -130,7 +132,20 @@ public enum HomeArt {
 
     public static func placeInGarage(_ styles: [CarStyle]) -> [HomeCarBox] {
         guard let sceneAspect = aspect("garage.simple") else { return [] }
-        return place(styles, at: data.garage.bays, sceneMetres: data.garage.metresWide, sceneAspect: sceneAspect, angle: .sw)
+        let metres = data.garage.metresWide
+        return place(styles, at: data.garage.bays, sceneMetres: metres, sceneAspect: sceneAspect, angle: .sw).map { box in
+            var out = box
+            let size = styles[box.index].size
+            let spot = data.garage.bays[box.index]
+            let along = size.length * 0.46, across = size.width * 0.55
+            out.shadow = [(1.0, 1.0), (1.0, -1.0), (-1.0, -1.0), (-1.0, 1.0)].map { a, b in
+                let dx = (a * along + b * across) * cos(Double.pi / 6)
+                let dy = (b * across - a * along) * sin(Double.pi / 6)
+                return [spot[0] + dx / metres, spot[1] + dy / metres * sceneAspect]
+            }
+            out.shadowBlur = 0.22 / metres
+            return out
+        }
     }
 
     public static func carMetresWide(_ style: CarStyle, angle: CarAngle) -> Double? {

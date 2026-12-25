@@ -41,6 +41,7 @@ public enum Authority: Int, CaseIterable, Comparable, Sendable {
     static func record(_ a: Authority, chosen: Bool, keeping old: JSONValue) -> JSONValue {
         var o: [String: JSONValue] = [:]
         if !old["wb"].isNull { o["wb"] = old["wb"] }
+        if !old["svc"].isNull { o["svc"] = old["svc"] }
         o["bud"] = .number(Double(a.rawValue))
         o["chosen"] = .bool(chosen)
         return .object(o)

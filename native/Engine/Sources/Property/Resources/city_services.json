@@ -1,0 +1,56 @@
+{
+  "jobs": {
+    "periodHours": 24,
+    "offerWaitHours": 72,
+    "advertPercent": 5,
+    "baseChanceMille": 8,
+    "wornChanceMille": 60,
+    "floorChanceMille": 1,
+    "chanceCapMille": 90,
+    "cooldownPeriods": 3,
+    "priceMinPercent": 85,
+    "priceMaxPercent": 115,
+    "travelBaseMinutes": 10,
+    "travelMinutesPerStep": 2,
+    "pairPaidPerWeek": 3,
+    "demandSharePercent": 50,
+    "kinds": [
+      {"id": "burstPipe", "name": "Burst pipe", "minFloors": 1, "workHours": 3, "deadlineHours": 12, "conditionLoss": 6,
+       "trades": [{"trade": "plumber", "item": "Leak and pipe repair"}]},
+      {"id": "deadLights", "name": "Dead lights", "minFloors": 1, "workHours": 3, "deadlineHours": 48, "conditionLoss": 3,
+       "trades": [{"trade": "electrician", "item": "Socket and fitting job"}, {"trade": "handy", "item": "Emergency call-out"}]},
+      {"id": "brokenLift", "name": "Broken lift", "minFloors": 4, "workHours": 2, "deadlineHours": 24, "conditionLoss": 4,
+       "trades": [{"trade": "electrician", "item": "Call-out and fault finding"}]},
+      {"id": "dirtyOffice", "name": "Dirty office", "minFloors": 1, "workHours": 4, "deadlineHours": 72, "conditionLoss": 2,
+       "trades": [{"trade": "cleaning", "item": "Deep clean"}]},
+      {"id": "brokenDoor", "name": "Broken door", "minFloors": 1, "workHours": 2, "deadlineHours": 48, "conditionLoss": 2,
+       "trades": [{"trade": "handy", "item": "Door and lock fitting"}]},
+      {"id": "alarm", "name": "Alarm going off", "minFloors": 1, "workHours": 1, "deadlineHours": 6, "conditionLoss": 3,
+       "trades": [{"trade": "security", "item": "Alarm response and key holding"}]}
+    ]
+  },
+  "areas": {
+    "trades": ["security", "cleaning", "laundry", "courier"],
+    "minCustomers": 3,
+    "winSharePercent": 50,
+    "densityStepPercent": 8,
+    "densityFloorPercent": 52
+  },
+  "agents": {
+    "saleFeeMille": 20,
+    "letFeeMonthPercent": 100,
+    "feeMinPercent": 80,
+    "feeMaxPercent": 125,
+    "baseWeight": 10,
+    "dealWeight": 2,
+    "reputationCap": 30,
+    "memoryWeeks": 26,
+    "repeatWeeks": 8
+  },
+  "streets": {
+    "walkPercentByHour": [1, 1, 0, 0, 0, 1, 4, 12, 18, 10, 8, 10, 14, 11, 8, 10, 15, 18, 14, 11, 9, 7, 4, 2],
+    "walkersPerStreet": 12,
+    "vansPerCompany": 6,
+    "vansInCity": 60
+  }
+}

@@ -89,6 +89,7 @@ struct SellLeftoversSheet: View {
                 }
                 MBSlider(value: Binding(get: { chosen }, set: { (v: Double) in amount = v.rounded() }), range: 1...max(item.quantity.rounded(.down), 1), step: 1, marks: [], label: "Quantity to sell")
                     .accessibilityIdentifier("sell-quantity")
+                SellWhereChoice(good: good, country: nil)
             }
             .mbSheetFooter {
                 Button("Sell on the market") { sell(chosen, all: chosen >= item.quantity - 0.5) }
@@ -106,6 +107,32 @@ struct SellLeftoversSheet: View {
         store.buildAction("Sold on the market.", { (e: inout GameEngine) -> Result<Double, BuildRefusal> in
             e.sellAtMarket(good: item, quantity: all ? nil : quantity, building: ref)
         }, then: { (_: Double) in popupClose?() })
+    }
+}
+
+struct SellWhereChoice: View {
+    let good: GoodID
+    let country: String?
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        let abroad: Bool = store.engine?.sellsAbroad(good) ?? true
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            MBSegmented(selection: Binding(get: { abroad }, set: { (on: Bool) in choose(on) }), items: [false, true],
+                        title: { (on: Bool) -> String in on ? "Best price, also abroad" : "Home market" }, label: "Where to sell")
+                .accessibilityIdentifier("sell-where")
+            if abroad, let offer = store.engine?.bestExport(good, from: country) {
+                Text("\(offer.countryName): \(store.unitPrice(offer.left)) left after freight and customs, \(offer.days) days away.")
+                    .mbText(.caption, color: MB.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func choose(_ abroad: Bool) {
+        let item: GoodID = good
+        store.act { (e: inout GameEngine) in e.setSellsAbroad(item, abroad) }
+        MBHaptics.play(.select)
     }
 }
 

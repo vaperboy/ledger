@@ -167,7 +167,7 @@ struct ContractDealScreen: View {
             defer { paying = false }
             switch await store.cityDeal(.buy, at: choice, online: online) {
             case .done(let ref):
-                MBHaptics.play(.success)
+                MBHaptics.play(.outcomeGood)
                 store.show("\(choice.address) is yours.", tone: "good")
                 if let ref { store.replaceTop(with: ref.kind == .plot ? .plot(ref.id) : .building(ref.id)) }
             case .refused(let why): store.show(why, tone: "warn")

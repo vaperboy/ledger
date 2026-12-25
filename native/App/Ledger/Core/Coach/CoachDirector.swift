@@ -3,7 +3,7 @@ import Foundation
 enum CoachStop: Hashable {
     case founderFace, founderName, founderCountry
     case nextDay, homeCompany
-    case startBusiness, tradeList, foundContinue, foundReview, foundPay
+    case startBusiness, tradeList, tradeOpen, foundContinue, foundReview, foundPay
     case firstItemRow, itemPrice
     case companyBar, manageGrid, managePrices, manageCustomers, manageStock, manageSuppliers, manageTeam, teamHire
     case customersPage, supplierList, teamWall, results

@@ -35,6 +35,9 @@ struct TeamWallSummary: ScreenSummary {
         var issue: String?
         var note: String = ""
         var worried: Bool = false
+        var skill: String = ""
+
+        var line: String { worried || skill.isEmpty ? note : note + ", " + skill }
     }
 
     struct RoleGroup: Equatable, Sendable, Identifiable {
@@ -99,7 +102,8 @@ struct TeamWallSummary: ScreenSummary {
             return Face(id: m.id, name: name, firstName: name.split(separator: " ").first.map(String.init) ?? name, role: m.role,
                         roleName: profile?.roleName ?? roleLabel(m.role), face: person?.faceKey, mood: MoodScale.value(word),
                         moodWord: word, monthlyWage: m.monthlyWage, onNotice: m.noticeWeeks > 0, issue: issue,
-                        note: note(word: word, issue: issue, reason: profile?.moodBad.first), worried: issue != nil || word == "Unhappy" || word == "Leaving")
+                        note: note(word: word, issue: issue, reason: profile?.moodBad.first), worried: issue != nil || word == "Unhappy" || word == "Leaving",
+                        skill: profile.map { WorkerProfileSummary.skillText($0.skillStars) + " skill" } ?? "")
         }
         let ordered = faces.sorted { ($0.role, $0.name) < ($1.role, $1.name) }
         let everyone = ordered.filter { $0.issue == nil }
@@ -233,7 +237,7 @@ struct TeamWall: View {
                     MBPortrait(face: f.face.map { MBArtKey.face($0) }, name: f.name, mood: nil, size: .m, label: f.name, ring: .none, state: state)
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text("\(f.firstName), \(f.roleName.lowercased())").mbText(.name)
-                        Text(f.note).mbText(.caption, color: f.worried ? MB.caution : MB.inkSoft)
+                        Text(f.line).mbText(.caption, color: f.worried ? MB.caution : MB.inkSoft)
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: MB.Space.s)

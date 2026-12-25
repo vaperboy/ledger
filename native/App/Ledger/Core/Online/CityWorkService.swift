@@ -1,0 +1,139 @@
+import Foundation
+import GameCore
+import Simulation
+
+struct CityJobMarketRead: Decodable, Equatable, Sendable {
+    struct Role: Decodable, Equatable, Sendable {
+        var factor: Double
+        var wanted: Int
+        var supply: Int
+    }
+
+    var roles: [String: Role]
+
+    var factors: [String: Double] { roles.mapValues(\.factor) }
+}
+
+struct CityAdditionsRead: Decodable, Equatable, Sendable {
+    var additions: [CityAddition]
+}
+
+struct AdminCityState: Decodable, Equatable, Sendable {
+    struct Area: Decodable, Equatable, Sendable {
+        var area: Int
+        var name: String
+        var blocks: Int
+        var border: Int
+        var taxPercent: Int
+    }
+
+    struct Added: Decodable, Equatable, Sendable, Identifiable {
+        var id: Int
+        var placeID: String
+        var kind: String
+        var address: String
+    }
+
+    struct Town: Decodable, Equatable, Sendable, Identifiable {
+        var city: String
+        var name: String
+        var occupancy: Int
+        var atBorder: Bool
+        var areas: [Area]
+        var additions: [Added]
+        var id: String { city }
+    }
+
+    struct Next: Decodable, Equatable, Sendable {
+        var name: String
+        var opensAt: Double
+    }
+
+    var cities: [Town]
+    var next: Next?
+}
+
+protocol CityWorkService: Sendable {
+    func cityJobMarket(country: String, city: String) async throws -> CityJobMarketRead
+    func cityStaffReport(_ heads: [CityStaffHeads]) async throws
+    func cityAdditions(country: String, city: String) async throws -> CityAdditionsRead
+    func adminCityState(country: String) async throws -> AdminCityState
+    func adminCityNextTown(country: String) async throws
+    func adminCityStreet(country: String, city: String, area: Int) async throws
+    func adminCityAdd(country: String, city: String, area: Int, kind: String) async throws
+    func adminCityRemove(id: Int) async throws
+    func adminCityTax(country: String, city: String, area: Int, percent: Int) async throws
+}
+
+extension CityWorkService {
+    func cityJobMarket(country: String, city: String) async throws -> CityJobMarketRead { throw OnlineError.offline }
+    func cityStaffReport(_ heads: [CityStaffHeads]) async throws { throw OnlineError.offline }
+    func cityAdditions(country: String, city: String) async throws -> CityAdditionsRead { throw OnlineError.offline }
+    func adminCityState(country: String) async throws -> AdminCityState { throw OnlineError.offline }
+    func adminCityNextTown(country: String) async throws { throw OnlineError.offline }
+    func adminCityStreet(country: String, city: String, area: Int) async throws { throw OnlineError.offline }
+    func adminCityAdd(country: String, city: String, area: Int, kind: String) async throws { throw OnlineError.offline }
+    func adminCityRemove(id: Int) async throws { throw OnlineError.offline }
+    func adminCityTax(country: String, city: String, area: Int, percent: Int) async throws { throw OnlineError.offline }
+}
+
+extension SupabaseOnlineService {
+    func cityJobMarket(country: String, city: String) async throws -> CityJobMarketRead {
+        try decode(CityJobMarketRead.self, try await rpcData("city_job_market", ["p_country": country, "p_city": city], read: true))
+    }
+
+    func cityStaffReport(_ heads: [CityStaffHeads]) async throws {
+        let rows: [[String: Any]] = heads.map { (h: CityStaffHeads) -> [String: Any] in ["company": h.companyKey, "role": h.role, "heads": h.heads] }
+        _ = try await rpcData("city_staff_report", ["p_rows": rows])
+    }
+
+    func cityAdditions(country: String, city: String) async throws -> CityAdditionsRead {
+        try decode(CityAdditionsRead.self, try await rpcData("city_additions", ["p_country": country, "p_city": city], read: true))
+    }
+
+    func adminCityState(country: String) async throws -> AdminCityState {
+        try decode(AdminCityState.self, try await rpcData("city_admin_state", ["p_country": country], read: true))
+    }
+
+    func adminCityNextTown(country: String) async throws {
+        _ = try await rpcData("city_admin_next_town", ["p_country": country])
+    }
+
+    func adminCityStreet(country: String, city: String, area: Int) async throws {
+        _ = try await rpcData("city_admin_street", ["p_country": country, "p_city": city, "p_area": area])
+    }
+
+    func adminCityAdd(country: String, city: String, area: Int, kind: String) async throws {
+        _ = try await rpcData("city_admin_add", ["p_country": country, "p_city": city, "p_area": area, "p_kind": kind])
+    }
+
+    func adminCityRemove(id: Int) async throws {
+        _ = try await rpcData("city_admin_remove", ["p_id": id])
+    }
+
+    func adminCityTax(country: String, city: String, area: Int, percent: Int) async throws {
+        _ = try await rpcData("city_admin_tax", ["p_country": country, "p_city": city, "p_area": area, "p_percent": percent])
+    }
+}
+
+@MainActor enum CityWorkSync {
+    static var last: Date = .distantPast
+    static let gap: TimeInterval = 600
+}
+
+extension GameStore {
+    func syncCityWork(_ service: any CityWorkService, now: Date = Date()) async {
+        guard !isAdvancing, let engine, now.timeIntervalSince(CityWorkSync.last) >= CityWorkSync.gap else { return }
+        CityWorkSync.last = now
+        let towns: Set<CityKey> = Set(engine.state.companies.filter { $0.status.isLive }.map { CityKey(countryCode: $0.countryCode, cityID: $0.cityID) })
+        try? await service.cityStaffReport(engine.cityStaffHeads())
+        for key in towns where !key.cityID.isEmpty {
+            if let added = try? await service.cityAdditions(country: key.countryCode, city: key.cityID) {
+                act { (e: inout GameEngine) in e.rememberCityAdditions(key.text, additions: added.additions) }
+            }
+            if let market = try? await service.cityJobMarket(country: key.countryCode, city: key.cityID) {
+                act { (e: inout GameEngine) in e.rememberCityJobMarket(key.text, factors: market.factors) }
+            }
+        }
+    }
+}
