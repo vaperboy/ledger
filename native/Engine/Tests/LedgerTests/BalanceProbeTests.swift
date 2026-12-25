@@ -189,10 +189,10 @@ final class BalanceGuardTests: XCTestCase {
     }
 
     func testCapitalHeavyTradesEarnModestReturns() throws {
-        try assertModestReturns(["grocery", "hardware", "cardealer", "carrepair", "hotel", "vineyard", "wh3pl", "courier", "brewery", "casino", "skires", "kiosk", "boutique", "furniture"])
+        try Self.assertModestReturns(["grocery", "hardware", "cardealer", "carrepair", "hotel", "vineyard", "wh3pl", "courier", "brewery", "casino", "skires", "kiosk", "boutique", "furniture"])
     }
 
-    fileprivate func assertModestReturns(_ trades: [String]) throws {
+    static func assertModestReturns(_ trades: [String]) throws {
         var rois: [Double] = []
         for t in trades {
             var roi = 0.0, ratio = 0.0
@@ -260,7 +260,7 @@ final class BalanceGuardTests: XCTestCase {
 
 final class BalanceGuardCityTradesTests: XCTestCase {
     func testCityTradesEarnModestReturns() throws {
-        try BalanceGuardTests().assertModestReturns(BalanceGuardTests.cityTrades)
+        try BalanceGuardTests.assertModestReturns(BalanceGuardTests.cityTrades)
     }
 }
 

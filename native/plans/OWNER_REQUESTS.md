@@ -777,6 +777,7 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - Health and care: pharmacy, optician, vet, nursery, care home. Street shops: florist, butcher and fishmonger, bookshop, jeweller, bicycle shop, phone repair. Evenings and culture: pub, ice cream parlour, cinema, theatre. Business services: recycling, moving company, solar installer, printer.
 - Each has its own goods, staff, equipment, premises, seasons, licences, courses, events, cover and pictures. Nursery and care home cannot cover a missing care role.
 - Server: migrations 0260 (equipment prices in the player market) and 0261 (place in the city).
+- 25 Dec, balance: the 19 trades are in the balance guard (BalanceGuardCityTradesTests). Year-3 return, mean of 6 seeds: moving -29 to 27 (swings -49 to 87 between seeds), recycling -10 to 0, butcher -11 to 5 (it never opened in the probe: team of 4 to 3), optician -10 to 8, nursery -3 to 4, bookshop -12 to 6, florist -11 to 4; hardware 59 to 28 (85 on the older tree). Both guard classes pass on Linux, release build; not in a build.
 
 
 ## 24 Dec: the map is finished only when all of it is there
