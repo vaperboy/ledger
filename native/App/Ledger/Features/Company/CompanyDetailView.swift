@@ -103,9 +103,10 @@ struct CompanyDetailView: View {
 
     var body: some View {
         if let e = store.engine {
-            let summary: CompanyPageSummary = store.summary("company.\(companyID)", live: tabActive) { (engine: GameEngine) -> CompanyPageSummary in
-                CompanyPageSummary.make(engine, companyID: companyID)
-            } ?? CompanyPageSummary.make(e, companyID: companyID)
+            let id: Int = companyID
+            let summary: CompanyPageSummary = store.refreshedSummary("company.\(id)", live: tabActive) { (engine: GameEngine) -> CompanyPageSummary in
+                CompanyPageSummary.make(engine, companyID: id)
+            } ?? CompanyPageSummary.make(e, companyID: id)
             if !summary.exists {
                 MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
                     .frame(maxWidth: .infinity, minHeight: 360)

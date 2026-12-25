@@ -11,6 +11,7 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.displayScale) private var displayScale
     @Environment(\.mbMotion) private var motion
     @StateObject private var popups = MBPopupHost()
     @ObservedObject private var season = SeasonModel.shared
@@ -47,6 +48,11 @@ struct RootView: View {
             guard online.isSignedIn, scenePhase == .active else { return }
             await LaunchGuard.shared.check(service: online.service)
             await CrashReporter.shared.flush(service: online.service)
+        }
+        .task(id: season.pass.equipped) {
+            for kind in [SeasonReward.Kind.screenBackground, SeasonReward.Kind.backdrop] {
+                if let reward = SeasonRewards.item(season.pass.equipped[kind.rawValue] ?? "") { await BackdropPicture.prepare(reward, slot: kind.rawValue, scale: displayScale) }
+            }
         }
         .environment(\.mbScreenBackground, MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]))
         .modifier(PopupPlace())
@@ -156,6 +162,7 @@ struct GameShell: View {
         }
         .onAppear { Perf.launchEnded() }
         .task { store.prepareMapScreens() }
+        .task(id: store.engine?.state.companies.count ?? 0) { store.prepareCompanyScreens() }
         .task { await TestHookRunner.runLaunchHooks(store: store, ent: ent) }
         .task(id: SeasonModel.shared.pass.equipped) { await NamePlateFace.prepare(worn: SeasonModel.shared.pass.equipped) }
         .task(id: store.engine?.state.week ?? 0) { await online.shareProgress(from: store.engine, trigger: .weekPlayed) }

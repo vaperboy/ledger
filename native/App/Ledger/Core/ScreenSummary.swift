@@ -1,5 +1,7 @@
 import Countries
+import GameCore
 import Simulation
+import Businesses
 
 protocol ScreenSummary: Equatable, Sendable {}
 
@@ -62,6 +64,23 @@ extension GameStore {
     }
 
     var keptSummaryCount: Int { keptSummaries.count }
+}
+
+extension GameStore {
+    static let companiesPrepared = 6
+
+    func prepareCompanyScreens() {
+        guard let e = engine else { return }
+        let live: [Company] = e.state.companies.filter { $0.status.isLive }
+        for company in live.prefix(Self.companiesPrepared) {
+            let id: Int = company.id
+            prepare("company.\(id)") { (held: GameEngine) -> CompanyPageSummary in CompanyPageSummary.make(held, companyID: id) }
+            prepare("coDashboard\(id)") { (held: GameEngine) -> CompanyDashboardSummary in CompanyDashboardSummary.make(held, companyID: id) }
+        }
+        Task.detached(priority: .utility) {
+            for company in live { e.warmCityTown(countryCode: company.countryCode, cityID: company.cityID) }
+        }
+    }
 }
 
 extension Optional: ScreenSummary where Wrapped: ScreenSummary {}

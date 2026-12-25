@@ -54,7 +54,7 @@ struct BackdropPicture: View {
 
     @ViewBuilder private func picture(_ size: CGSize) -> some View {
         #if canImport(UIKit)
-        ArtLoaded(source: source, size: PictureFill.decodeSize(size)) { phase in
+        ArtLoaded(source: source, size: Self.decodeSize(size)) { phase in
             switch phase {
             case .image(let img):
                 BackdropDrift(running: drifts) {
@@ -71,6 +71,22 @@ struct BackdropPicture: View {
     }
 
     #if canImport(UIKit)
+    static let tallest: CGFloat = 2.17
+    static var screenSide: CGFloat { UIScreen.main.bounds.height }
+
+    static func decodeSize(_ shown: CGSize, screen: CGFloat = BackdropPicture.screenSide) -> CGSize {
+        let needed: CGFloat = max(shown.height, shown.width * tallest)
+        let side: CGFloat = needed <= 0 || needed >= screen * 0.6 ? screen : needed
+        return CGSize(width: side, height: side)
+    }
+
+    @MainActor static func prepare(_ reward: SeasonReward, slot: String, scale: CGFloat) async {
+        guard let source = CosmeticArt.tallSource(reward) ?? CosmeticArt.source(reward) else { return }
+        let pixels: Int = ArtLoader.bucket(points: decodeSize(.zero), scale: scale)
+        guard let image = await ArtLoader.shared.image(source, pixels: pixels, scale: scale) else { return }
+        ArtLoader.shared.pin(image, source: source, pixels: pixels, slot: slot)
+    }
+
     private var source: ArtSource? {
         if tall, let t = CosmeticArt.tallSource(reward) { return t }
         return CosmeticArt.source(reward) ?? CosmeticArt.tallSource(reward)
