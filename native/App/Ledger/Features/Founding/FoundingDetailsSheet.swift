@@ -86,6 +86,8 @@ struct FoundingDetailsSheet: View {
 
     private func firstRunTotals(_ quote: FirstRunQuote) -> some View {
         MBCardSection("In total") {
+            detailRow("It costs in all", nil) { MBMoney(amount: plan.price, currency: currency, role: .cardFigure, kind: .cost) }
+            MBHairline()
             detailRow("Paid from your savings", nil) { MBMoney(amount: quote.paidFromSavings, currency: currency, role: .cardFigure, kind: .cost) }
             MBHairline()
             detailRow("Bank loan", quote.monthlyPayment > 0 ? "Repaid over five years, about \(currency.amount(quote.monthlyPayment)) a month." : nil) {
@@ -145,7 +147,7 @@ struct FoundingDetailsSheet: View {
             }
             MBCardSection("In total") {
                 detailRow("You pay now", nil) { MBMoney(amount: plan.payToday, currency: currency, role: .cardFigure, kind: .cost) }
-                FoundingOpenCost(toOpen: summary.trades.first { $0.id == plan.tradeID }?.cost, payNow: plan.payToday, staysWithYou: plan.firstRun == nil, currency: currency)
+                FoundingOpenCost(toOpen: plan.price, payNow: plan.payToday, staysWithYou: plan.firstRun == nil, currency: currency)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 MBHairline()
                 detailRow("You have now", nil) { MBMoney(amount: plan.available, currency: currency, role: .rowFigure, kind: .amount) }

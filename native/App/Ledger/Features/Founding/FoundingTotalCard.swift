@@ -6,16 +6,19 @@ import Simulation
 struct FoundingTotalCard: View {
     var plan: NewCompanyPlan
     var currency: Currency
-    var toOpen: Double?
     var onDetails: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("You pay now").mbText(.cardTitle, color: MB.ink)
-            MBMoney(amount: plan.payToday, currency: currency, role: .displayFigure, kind: .cost, countsUp: true)
-            FoundingOpenCost(toOpen: toOpen, payNow: plan.payToday, staysWithYou: plan.firstRun == nil, currency: currency)
+            Text("It costs in all").mbText(.cardTitle, color: MB.ink)
+            MBMoney(amount: plan.price, currency: currency, role: .displayFigure, kind: .cost, countsUp: true)
+                .accessibilityIdentifier("founding-price")
+            FoundingPriceRows(plan: plan, currency: currency)
             if let quote = plan.firstRun {
-                firstRunRows(quote)
+                MBRow(title: "Left in your account") { MBMoney(amount: quote.cashAfter, currency: currency, role: .rowFigure, kind: .amount) }
+                if let refusal = quote.refusal {
+                    Text(refusal).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
+                }
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     Text("Left in your account after paying").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -44,19 +47,46 @@ struct FoundingTotalCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }
+}
 
-    @ViewBuilder private func firstRunRows(_ quote: FirstRunQuote) -> some View {
-        VStack(spacing: MB.Space.xs) {
-            MBRow(title: "Your savings") { MBMoney(amount: quote.savings, currency: currency, role: .rowFigure, kind: .amount) }
-            MBRow(title: "Bank loan", subtitle: quote.monthlyPayment > 0 ? "about \(currency.amount(quote.monthlyPayment)) a month" : nil) {
-                MBMoney(amount: quote.loan, currency: currency, role: .rowFigure, kind: .cost)
+struct FoundingPriceRows: View {
+    var plan: NewCompanyPlan
+    var currency: Currency
+
+    var body: some View {
+        if let quote = plan.firstRun {
+            VStack(spacing: MB.Space.xs) {
+                MBRow(title: "The bank lends", subtitle: quote.monthlyPayment > 0 ? "about \(currency.amount(quote.monthlyPayment)) a month" : nil) {
+                    MBMoney(amount: quote.loan, currency: currency, role: .rowFigure, kind: .amount)
+                }
+                MBRow(title: "Start-up grant") { MBMoney(amount: quote.grant, currency: currency, role: .rowFigure, kind: .amount) }
+                MBRow(title: "You pay", subtitle: "of your \(currency.amount(quote.savings)) savings") {
+                    MBMoney(amount: quote.paidFromSavings, currency: currency, role: .rowFigure, kind: .cost)
+                }
             }
-            MBRow(title: "Start-up grant") { MBMoney(amount: quote.grant, currency: currency, role: .rowFigure, kind: .amount) }
-            MBRow(title: "Left in your account") { MBMoney(amount: quote.cashAfter, currency: currency, role: .rowFigure, kind: .amount) }
+        } else {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                MBRow(title: "You pay now") { MBMoney(amount: plan.payToday, currency: currency, role: .rowFigure, kind: .cost) }
+                FoundingOpenCost(toOpen: plan.price, payNow: plan.payToday, staysWithYou: true, currency: currency)
+            }
         }
-        if let refusal = quote.refusal {
-            Text(refusal).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+struct FoundingPriceCard: View {
+    var plan: NewCompanyPlan
+    var currency: Currency
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            MBRow(title: "It costs in all") {
+                MBMoney(amount: plan.price, currency: currency, role: .cardFigure, kind: .cost)
+            }
+            .accessibilityIdentifier("founding-price")
+            FoundingPriceRows(plan: plan, currency: currency)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 }
 

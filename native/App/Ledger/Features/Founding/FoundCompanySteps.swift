@@ -82,7 +82,7 @@ extension FoundCompanyScreen {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(alignment: .top, spacing: MB.Space.m) {
-                    if let cost = choice.cost { fact(s.currency.amount(cost), "to open") }
+                    if let cost = s.plan?.tradeID == choice.id ? s.plan?.price : choice.cost { fact(s.currency.amount(cost), "to open, in all") }
                     if let payback = choice.payback { fact(payback, "to earn back") }
                     if let people = store.engine.flatMap({ estimator.done[StartEstimator.key($0, draft.tradeID, draft.cityID)]?.facts.staffCount }) {
                         fact("\(people)", people == 1 ? "person to start" : "people to start")
@@ -136,6 +136,7 @@ extension FoundCompanyScreen {
                 cityChip("City: \(s.cityName)").frame(maxWidth: .infinity, alignment: .leading)
                 SalesChannelPicker(tradeID: draft.tradeID, channel: Binding(get: { draft.choices.channel ?? .consumers }, set: { draft.choices.channel = $0 }))
                 FoundingPlaceStep(plan: plan, currency: s.currency, refusal: s.placeRefusal, rentIndex: rentBinding(plan), buying: buyBinding(plan))
+                FoundingPriceCard(plan: plan, currency: s.currency)
             }
         } else {
             waiting
@@ -193,13 +194,7 @@ extension FoundCompanyScreen {
                                 items: [false, true], title: { $0 ? "Buy it now" : "Later" }, style: .tabs, label: "Extra equipment")
                 }
                 if plan.estimate.stock > 0 { stockCard(plan) }
-                HStack(alignment: .firstTextBaseline) {
-                    Text("You pay now").mbText(.body, color: MB.inkSoft)
-                    Spacer(minLength: MB.Space.s)
-                    MBMoney(amount: plan.payToday, currency: s.currency, role: .cardFigure, kind: .cost)
-                }
-                FoundingOpenCost(toOpen: s.trades.first { $0.id == draft.tradeID }?.cost, payNow: plan.payToday, staysWithYou: plan.firstRun == nil, currency: s.currency)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                FoundingPriceCard(plan: plan, currency: s.currency)
                 Text(plan.risks.first ?? (plan.shortfall > 0 ? "Short by \(short(plan.shortfall)): opening waits for money." : "The money covers it."))
                     .mbText(.caption, color: plan.shortfall > 0 || !plan.risks.isEmpty ? MB.caution : MB.inkSoft)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -216,7 +211,7 @@ extension FoundCompanyScreen {
                 Text("Sign").mbText(.cardTitle).frame(maxWidth: .infinity, alignment: .leading)
                 Text(shownName).mbText(.name).frame(maxWidth: .infinity, alignment: .leading)
                 if let quote = plan.firstRun { MoneySources(quote: quote, currency: s.currency) }
-                FoundingTotalCard(plan: plan, currency: s.currency, toOpen: s.trades.first { $0.id == draft.tradeID }?.cost) { showDetails = true }
+                FoundingTotalCard(plan: plan, currency: s.currency) { showDetails = true }
                 card {
                     if let monthly = s.monthly { MBRow(title: "Each month after opening") { Text("about " + short(monthly.total)).mbText(.rowFigure, color: MB.ink) } }
                     MBRow(title: "Premises") { Text(premisesText(plan)).mbText(.body, color: MB.ink).multilineTextAlignment(.trailing) }
@@ -259,7 +254,7 @@ private struct MoneySources: View {
     var currency: Currency
 
     var body: some View {
-        let parts: [(String, Double, Color)] = [("Your savings", quote.savings, MB.brass), ("Bank loan", quote.loan, MB.caution), ("Grant", quote.grant, MB.gain)]
+        let parts: [(String, Double, Color)] = [("You pay", quote.paidFromSavings, MB.brass), ("Bank loan", quote.loan, MB.caution), ("Grant", quote.grant, MB.gain)]
         let total: Double = parts.reduce(0) { $0 + max(0, $1.1) }
         GeometryReader { (g: GeometryProxy) in
             HStack(spacing: MB.Space.xxs) {
@@ -273,6 +268,6 @@ private struct MoneySources: View {
         .frame(height: 12)
         .clipShape(Capsule())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Savings \(currency.amount(quote.savings)), bank loan \(currency.amount(quote.loan)), grant \(currency.amount(quote.grant))")
+        .accessibilityLabel("You pay \(currency.amount(quote.paidFromSavings)), bank loan \(currency.amount(quote.loan)), grant \(currency.amount(quote.grant))")
     }
 }

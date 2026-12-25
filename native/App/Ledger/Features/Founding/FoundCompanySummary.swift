@@ -13,10 +13,7 @@ struct NewCompanyDraft: Equatable {
     var choices = SetupChoices()
 
     func size(_ e: GameEngine) -> Double? {
-        guard let t = e.data.catalog[tradeID] else { return nil }
-        let country = e.homeCountry
-        let city: Country.City = country.cities.first { $0.id == cityID } ?? country.cities[0]
-        return e.affordableStartSize(tradeID: tradeID, cityID: cityID) ?? CompanySetup.recommendedSize(t, city: city)
+        e.openingSize(tradeID: tradeID, cityID: cityID)
     }
     func plan(_ e: GameEngine) -> NewCompanyPlan? {
         guard let s = size(e) else { return nil }
@@ -94,9 +91,10 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
             let est: StartEstimate? = r.isFunded ? estimates[StartEstimator.key(e, r.tradeID, draft.cityID)] : nil
             if choosable, let est { ranked.append(est) }
             if !sectors.contains(r.sector) { sectors.append(r.sector) }
+            let price: Double? = r.blocked == nil && r.startUpCost != nil ? e.openingPrice(tradeID: r.tradeID, cityID: draft.cityID) ?? r.startUpCost : r.startUpCost
             trades.append(TradeChoice(
-                id: r.tradeID, name: r.name, sector: r.sector, cost: r.startUpCost, choosable: choosable,
-                reason: reason(r, cash: cash, currency: currency), demand: r.demand,
+                id: r.tradeID, name: r.name, sector: r.sector, cost: price, choosable: choosable,
+                reason: reason(r, price: price, cash: cash, currency: currency), demand: r.demand,
                 payback: est.map { StartText.weeks($0.paybackLow, $0.paybackHigh) }, paybackHigh: est?.paybackHigh,
                 pill: est?.pill, handsOff: bd?.isHandsOff ?? false, needsSkill: bd?.needsOwnerSkill ?? false,
                 lowCost: r.startUpCost.map { tiers.budget(for: $0) == .small } ?? false,
@@ -124,9 +122,9 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
         return made
     }
 
-    private static func reason(_ r: TradePickerRow, cash: Double, currency: Currency) -> String? {
+    private static func reason(_ r: TradePickerRow, price: Double?, cash: Double, currency: Currency) -> String? {
         if let b = r.blocked { return b }
-        guard let c = r.startUpCost else { return "Cannot be priced here." }
+        guard let c = price else { return "Cannot be priced here." }
         if !r.isFunded {
             let short: Double = max(0, (r.minimumCost ?? c) - cash)
             return "Needs \(currency.amount(short)) more than you have to start"
