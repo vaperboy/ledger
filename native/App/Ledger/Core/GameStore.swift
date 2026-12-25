@@ -849,6 +849,10 @@ final class GameStore {
         return collapse(old, pushing: route)
     }
 
+    static func stacked(_ old: [NavRoute], _ route: NavRoute) -> [NavRoute] {
+        old.contains { (r: NavRoute) -> Bool in r.key == route.key } ? old + [route] : pushed(old, route)
+    }
+
     static func collapse(_ old: [NavRoute], pushing route: NavRoute) -> [NavRoute] {
         var base = old
         if route.companyID != nil, base.last == .newCompany { base.removeLast() }
@@ -856,10 +860,10 @@ final class GameStore {
         return base + [route]
     }
 
-    func push(_ route: NavRoute, here: Bool = false, hereWhenLocked: Bool = false, now: Date = Date()) {
+    func push(_ route: NavRoute, here: Bool = false, hereWhenLocked: Bool = false, above: Bool = false, now: Date = Date()) {
         if pushIsRepeat(route, now: now) { return }
         if MBSheetWatch.shared.open > 0 {
-            MBSheetWatch.shared.afterClose { [weak self] in self?.push(route, here: here, hereWhenLocked: hereWhenLocked) }
+            MBSheetWatch.shared.afterClose { [weak self] in self?.push(route, here: here, hereWhenLocked: hereWhenLocked, above: above) }
             return
         }
         lastPush = LastPush(route: route, at: now)
@@ -872,7 +876,7 @@ final class GameStore {
             return
         }
         let old: [NavRoute] = path(for: tab)
-        let next: [NavRoute] = Self.pushed(old, resolved)
+        let next: [NavRoute] = above ? Self.stacked(old, resolved) : Self.pushed(old, resolved)
         if next != old {
             ScreenOpenTimer.begin(resolved.key)
             setStack(tab, next)
@@ -983,7 +987,7 @@ final class GameStore {
         if appRequest != nil { appRequest = nil }
     }
 
-    func openApp(_ app: PhoneApp, tab: PhoneTab? = nil, request: AppRequest? = nil) {
+    func openApp(_ app: PhoneApp, tab: PhoneTab? = nil, request: AppRequest? = nil, above: Bool = false) {
         let forCompany: Bool = request?.servesCompany ?? false
         if !forCompany, !appOpen(app) {
             MBHaptics.play(.refuse)
@@ -994,11 +998,11 @@ final class GameStore {
         if pushIsRepeat(target) { return }
         if app == .settings { FeedbackScreenMemory.shared.remember() }
         appRequest = request
-        if tab == nil, request == nil, self.tab == .phone, phonePath.isEmpty, let kept = appPages[app] {
+        if !above, tab == nil, request == nil, self.tab == .phone, phonePath.isEmpty, let kept = appPages[app] {
             lastPush = LastPush(route: target, at: Date())
             setStack(.phone, kept)
         } else {
-            push(target, hereWhenLocked: forCompany)
+            push(target, hereWhenLocked: forCompany, above: above)
         }
     }
 
@@ -1028,8 +1032,7 @@ final class GameStore {
     }
 
     func openStoreGold() {
-        StoreFocus.shared.target = "store-gold"
-        openStore()
+        push(.goldPacks)
     }
 
     func openVentures() {
