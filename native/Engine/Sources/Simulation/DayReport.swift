@@ -75,6 +75,7 @@ public struct DayReport: Equatable, Sendable {
     public var nextStep: DayNextStep? = nil
     public var why: DayWhy? = nil
     public var win: DayWin? = nil
+    public var nextDay: NextDayPromise? = nil
 
     public var costs: Double { max(0, sales - profit) }
     public var resultLines: [DayReportLine] { lines.filter(\.countsInResult) }
@@ -97,6 +98,7 @@ public extension GameEngine {
         update { s, _, _ in s.rest[Self.dayProfitKey] = .array(kept) }
         report.recentProfits = kept.map { $0["p"].double }
         report.nextStep = dayNextStep()
+        report.nextDay = nextDayPromise()
         return report
     }
 

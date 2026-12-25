@@ -181,7 +181,8 @@ struct VentureInviteRow: Decodable, Equatable, Sendable {
     var pct: Double
     var price: Double
     var status: String
-    enum CodingKeys: String, CodingKey { case id, inviteeID = "invitee_id", pct, price, status }
+    var expiresAt: Date? = nil
+    enum CodingKeys: String, CodingKey { case id, inviteeID = "invitee_id", pct, price, status, expiresAt = "expires_at" }
 }
 
 struct VentureBuybackRow: Decodable, Equatable, Sendable {

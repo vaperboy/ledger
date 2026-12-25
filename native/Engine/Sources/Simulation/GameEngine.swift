@@ -247,6 +247,7 @@ public struct GameEngine: Sendable {
             TaxSettlement.day(&state, data: data, context: context)
         }
         DayLoop.settle(&state, profit: DayAccrual.close(&state, mark: accrual, dailyGross: gross, data: data, context: context))
+        StorePayback.day(&state, data: data)
         recordDay()
         if !completed { sweepLadder() }
         sweepLevel()

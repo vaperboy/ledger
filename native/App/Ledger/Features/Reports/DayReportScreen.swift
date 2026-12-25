@@ -21,7 +21,7 @@ struct DayReportSummary: Equatable, Sendable, Identifiable {
         return (best.map { [$0] } ?? [], all.filter { (c: Celebration) -> Bool in c.id != best?.id })
     }
 
-    var headline: String { Self.headline(report) }
+    var headline: String { report.why?.text ?? Self.headline(report) }
 
     static func headline(_ r: DayReport) -> String {
         let before: Double? = r.recentProfits.dropLast().last
@@ -99,6 +99,12 @@ struct DayReportTable: View {
             Text(summary.headline).mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("day-report-headline")
+            if let onStep, let why = r.why, let id = why.companyID {
+                Button("See why") { onStep(.openCompany(id, section: why.section)) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                    .accessibilityIdentifier("day-report-why")
+            }
+            if let win = r.win { winRow(win) }
             MBMoney(amount: r.profit, currency: homeCurrency, role: .dashFigure, kind: .change, countsUp: counting)
                 .mbSuccessPulse(totalPulse)
                 .accessibilityIdentifier("day-report-total")
@@ -111,6 +117,16 @@ struct DayReportTable: View {
             .accessibilityIdentifier("day-report-balance")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func winRow(_ win: DayWin) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+            MBIconView(.check, size: MB.Icon.m, color: MB.gain).accessibilityHidden(true)
+            Text(win.text).mbText(.name, color: MB.gain).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("day-report-win")
     }
 
     private var hasReasons: Bool { !r.missed.isEmpty || !r.good.isEmpty || !r.bad.isEmpty || r.companies.count > 1 }

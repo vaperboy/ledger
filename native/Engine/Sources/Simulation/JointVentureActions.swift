@@ -121,7 +121,7 @@ public extension GameEngine {
         return PlayerInventory.fromServer(amount, currency: code, state, data)
     }
     mutating func jvSetRemote(companyID: Int, ventureID: String) { update { s, _, _ in JointVenture.setRemote(&s, companyID: companyID, ventureID: ventureID) } }
-    mutating func jvLinkInvite(companyID: Int, inviteID: Int, remoteID: String) { update { s, _, _ in JointVenture.linkInvite(&s, companyID: companyID, inviteID: inviteID, remoteID: remoteID) } }
+    mutating func jvLinkInvite(companyID: Int, inviteID: Int, remoteID: String, endsAt: Double? = nil) { update { s, _, _ in JointVenture.linkInvite(&s, companyID: companyID, inviteID: inviteID, remoteID: remoteID, endsAt: endsAt) } }
     @discardableResult
     mutating func jvDropInvite(companyID: Int, inviteID: Int, status: String = "failed", why: String? = nil) -> Bool {
         var ok = false
