@@ -17,7 +17,7 @@ struct MBFourPoint: Shape {
     }
 }
 
-struct MBMomentRow: Identifiable, Equatable {
+struct MBMomentRow: Identifiable {
     var title: String
     var detail: String
     var reward: Unlockable? = nil
