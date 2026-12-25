@@ -33,6 +33,7 @@ struct RankingsBoards: View {
     @State private var profiles: [String: PlayerProfile] = [:]
     @State private var opened: RankOpened?
     @State private var helpful = false
+    @State private var waiting: [WaitingFriend] = []
 
     private static let service: any LeaderboardService = LeaderboardBackend.make()
     private static let publishedKey = "rankings.publishedWeek"
@@ -43,6 +44,7 @@ struct RankingsBoards: View {
         if let e = store.engine {
             content(e)
                 .task(id: e.state.week) { await load(e) }
+                .task { waiting = (try? await online.service.waitingFriends()) ?? [] }
                 .onChange(of: kind) { _, _ in Task { await refresh(e) } }
                 .onChange(of: selection.boardScope) { _, _ in
                     loaded = false
@@ -55,6 +57,21 @@ struct RankingsBoards: View {
                 .navigationDestination(item: $opened) { (o: RankOpened) in
                     PlayerProfileView(playerID: o.id, knownName: o.name).id(o.id)
                 }
+        }
+    }
+
+    @ViewBuilder private var waitingLines: some View {
+        if kind == .weekProfit && !waiting.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                ForEach(waiting.prefix(3)) { (f: WaitingFriend) in
+                    Text(f.line).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, MB.Space.stageSide)
+            .padding(.vertical, MB.Space.m)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("board-waiting-friends")
         }
     }
 
@@ -200,6 +217,7 @@ struct RankingsBoards: View {
                     if loaded, let b = board {
                         if b.count <= 1 && (view != .friends || friends.isEmpty) && (kind != .weekProfit || b.you != nil) { alone }
                         board(b)
+                        waitingLines
                         unlisted
                     } else if !loaded {
                         MBSkeletonCard(kind: .half)
