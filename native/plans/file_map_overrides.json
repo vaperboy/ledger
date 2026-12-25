@@ -7,7 +7,9 @@
     "0254_home_loose_ends.sql",
     "0255_property_sales.sql",
     "0256_place_sales.sql",
-    "0257_forced_and_sealed_sales.sql"
+    "0257_forced_and_sealed_sales.sql",
+    "0455_home_flip_prices.sql",
+    "0456_home_places.sql"
    ],
    "sqltests": [
     "homes.sql",
@@ -16,7 +18,8 @@
     "homes_sales.sql",
     "homes_sales_race.sql",
     "homes_place_sales.sql",
-    "homes_forced_sealed.sql"
+    "homes_forced_sealed.sql",
+    "homes_flip_prices_and_places.sql"
    ]
   },
   "Account, delete account, export": {

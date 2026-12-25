@@ -11,7 +11,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Features with no files: 2.
 - Files read: app 982, engine 1027, tours 78, migrations 252, server functions 12, SQL tests 162.
 - Shared infrastructure files (design system, core, test kits; not a feature): 346.
-- Orphans (match no feature and no shared group): 1.
+- Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -574,7 +574,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Simulation/`: HomeArt, HomeCatalog, HomeGarage, HomeMarket, HomeOnline, HomeParking, HomeRooms, HomeTenancy, HomeWeek, Homes, PlaceSales
 - Server migrations: 0250_homes, 0253_home_flips, 0254_home_loose_ends, 0255_property_sales, 0256_place_sales, 0257_forced_and_sealed_sales, 0409_city_sold_once, 0410_city_auctions_hold_up, 0411_city_sealed_and_twins, 0455_home_flip_prices, 0456_home_places
-- Server SQL tests: homes, homes_flip, homes_forced_sealed, homes_place_sales, homes_rent, homes_sales, homes_sales_race
+- Server SQL tests: homes, homes_flip, homes_flip_prices_and_places, homes_forced_sealed, homes_place_sales, homes_rent, homes_sales, homes_sales_race
 
 ### Football club (system)
 - Screens and app logic:
@@ -803,9 +803,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-
-**Server SQL tests (1)**
-- `supabase/tests/./`: homes_place_and_flip_prices.sql
+- None.
 
 ## Duplicates and dead code
 
