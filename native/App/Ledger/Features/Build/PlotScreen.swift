@@ -50,6 +50,7 @@ struct PlotScreen: View {
     let plotID: Int
     @Environment(GameStore.self) private var store
     @State private var selling = false
+    @State private var dressing = false
 
     private var ref: AssetRef { AssetRef(kind: .plot, id: plotID) }
 
@@ -66,6 +67,9 @@ struct PlotScreen: View {
         .buildPage()
         .mbSheet(isPresented: $selling, title: "Sell the plot", detent: .page) {
             TradeListingEditor(target: .property(ref), listed: {}).environment(store)
+        }
+        .mbSheet(isPresented: $dressing, title: "Dress your plot", detent: .full) {
+            PlotLookPage(plot: ref).environment(store)
         }
     }
 
@@ -145,6 +149,9 @@ struct PlotScreen: View {
                 store.push(.rentPlot(plotID))
             }
             .disabled(frozen && letting == nil)
+            BuildWayRow(icon: .eye, title: "Dress the plot", detail: "Lawn, trees, fence and more", value: "Looks", identifier: "plot-dress") {
+                dressing = true
+            }
             BuildWayRow(icon: .tag, title: "Sell it", detail: "To players in Marketplace", value: store.compact(plot.value), identifier: "plot-sell") {
                 selling = true
             }

@@ -644,7 +644,8 @@
    "slot": "tables",
    "name": "Bench",
    "price": 500,
-   "art": "look.bench"
+   "art": "look.bench",
+   "plot": true
   },
   {
    "id": "tables.deck",
@@ -660,14 +661,16 @@
    "slot": "plants",
    "name": "Flower boxes",
    "price": 600,
-   "art": "look.plant.flowers"
+   "art": "look.plant.flowers",
+   "plot": true
   },
   {
    "id": "plants.bushes",
    "slot": "plants",
    "name": "Box bushes",
    "price": 800,
-   "art": "look.plant.bushes"
+   "art": "look.plant.bushes",
+   "plot": true
   },
   {
    "id": "plants.hedge",
@@ -681,14 +684,16 @@
    "slot": "plants",
    "name": "Olive trees",
    "price": 1400,
-   "art": "look.plant.olive"
+   "art": "look.plant.olive",
+   "plot": true
   },
   {
    "id": "lights.lamps",
    "slot": "lights",
    "name": "Street lamps",
    "price": 1200,
-   "art": "look.light.lamp"
+   "art": "look.light.lamp",
+   "plot": true
   },
   {
    "id": "lights.string",
@@ -696,6 +701,59 @@
    "name": "Light strings",
    "price": 800,
    "art": "look.season.lights"
+  },
+  {
+   "id": "lawn.mown",
+   "slot": "lawn",
+   "name": "Mown lawn",
+   "price": 400
+  },
+  {
+   "id": "lawn.meadow",
+   "slot": "lawn",
+   "name": "Meadow",
+   "price": 200
+  },
+  {
+   "id": "lawn.flowering",
+   "slot": "lawn",
+   "name": "Flower lawn",
+   "price": 700
+  },
+  {
+   "id": "trees.linden",
+   "slot": "trees",
+   "name": "Linden trees",
+   "price": 1500,
+   "art": "tree.linden"
+  },
+  {
+   "id": "trees.olive",
+   "slot": "trees",
+   "name": "Olive grove",
+   "price": 1800,
+   "art": "tree.olive"
+  },
+  {
+   "id": "fence.wood",
+   "slot": "fence",
+   "name": "Wood fence",
+   "price": 900,
+   "art": "street.fence"
+  },
+  {
+   "id": "fence.hedge",
+   "slot": "fence",
+   "name": "Hedge",
+   "price": 900,
+   "art": "street.hedge"
+  },
+  {
+   "id": "sign.logo",
+   "slot": "sign",
+   "name": "Sign with your logo",
+   "price": 500,
+   "art": "look.board"
   }
  ]
 }
