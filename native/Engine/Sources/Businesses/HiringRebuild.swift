@@ -249,7 +249,7 @@ public enum RoleEffects {
     static let table: [String: Extra] = [
         "guard": Extra(id: "guard", effect: "Cuts losses from theft and shrinkage by 65%."),
         "marketer": Extra(id: "marketer", effect: "Ads reach \(points(marketingGain))% more people. \(points(marketingGainOwnerAway))% more if you work here under \(Int(ownerAwayHours)) hours a week."),
-        "advisor": Extra(id: "advisor", effect: "Shows what a new product or service would do to profit and market share. Does not set prices."),
+        "advisor": Extra(id: "advisor", effect: "Shows what a new item would do to profit and share. Does not set prices."),
         "acct": Extra(id: "acct", effect: "Safety checks fine you less often (\(points(accountantInspection)) fewer in 100)."),
         "cleaner": Extra(id: "cleaner", effect: "Safety checks fine you less often (\(points(cleanerInspection)) fewer in 100)."),
         "recept": Extra(id: "recept", effect: "Ads and word of mouth make \(points(receptionistGain))% more people hear of you."),

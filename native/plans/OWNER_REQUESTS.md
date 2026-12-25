@@ -2,6 +2,63 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 25 Dec: the owner's newest screenshots, package staff-facts
+On claude/w-p-staff-facts (not on main, engine tests run on Linux, app not compiled, in no build). Fault numbers as in the package brief.
+
+- 1. No face: faces given at hiring and on load.
+- 2. Pay against mood: skill figure shown, one sentence.
+- 3. Underpaid note and mood use one gap.
+- 4. 38 h against 37.5: one hours format.
+- 5. "0 weeks here. New this month": "started this week".
+- 6. Mood word shown, reason under the bar.
+- 7. Course at top skill: "little to gain".
+- 8. Full report has its own icon.
+- 9. Two back controls: one, the header arrow.
+- 10. Course page titled.
+- 11. Course page shows skill, chances and warning; opening in place waits for an owner picture.
+- 12. Course at 5 of 5: said; Pay off at 100.
+- 13. Course odds spelled out.
+- 14. Single course preselected, warning and Pay at once.
+- 15. Selection bar no longer covers text.
+- 16. Left edges line up (link gone).
+- 17. Full price on the Pay button.
+- 18. Failed course no longer good news, one full stop.
+- 19. Poaching said in the result.
+- 20. Manager keeps setting prices beside an advisor duty.
+- 21. Duty someone already does is marked; own job left out.
+- 22. Accountant and Cleaner say they add up.
+- 23. Safety check words.
+- 24. Front door words.
+- 25. Marketer 20 hour rule said.
+- 26. "No extra pay. One extra job per person.".
+- 27. Duty page titled.
+- 28. Duty page: one back control.
+- 29. Duty dividers aligned.
+- 30. Duty icons.
+- 31. Duty page filled at the top.
+- 32. Duty messages true.
+- 33. Leaving person: duty warning.
+- 34. Contract header sentence gone, history title "Hired".
+- 35. Pay shown on contract page.
+- 36. "more/less than the city average pay".
+- 37. Pay statements agree.
+- 38. "No raise yet" for a new hire.
+- 39. Real raise week, "This week", "1 week".
+- 40. One hours format on the contract page.
+- 41. History under its own title.
+- 42. Contract page: one back control.
+- 43. Written warning asks first.
+- 44. Notice words.
+- 45. Contract page values as large as titles; grouped layout waits for an owner picture.
+- 46. One three-way verdict: chip, row, sentence.
+- 47. "Someone this good usually gets more".
+- 48. Heading says how they feel.
+- 49. Skill shows "5 of 5" only; rows renamed.
+- 50. Work report says after 4 weeks.
+- 51. "How they are doing" titled.
+- 52. One back control on that page.
+- 53. Indented "Profile" link gone.
+
 ## Builds on TestFlight (contents checked)
 - 25 Dec 2026, owner: "no exploits no bugs no cheating". Server audit on claude/w-f-exploits (not on main, in no build, no server file applied live): migrations 0400 to 0419, tests supabase/tests/cheat_*. Closed: marketplace deals that paid the seller without charging the buyer, weekly money compounding, venture payouts creating money, city jobs and warehouse rent multiplied by currency, sold homes sold again, unbacked auction bids and many smaller ones. Server and app must ship together: an older build pays venture dividends twice once 0403 is applied. What an edited app can still do and its limits: docs/qa/SERVER_RESIDUAL_RISKS.md.
 - 25 Dec 2026, on claude/w-h-world (app not compiled, 0505 and 0506 not applied to the live server): signed papers are kept and reopen from Bank, the property, home and building pages; buy-abroad deals; event dates, progress, affected companies and actions; country page "What it means for you" and labelled charts; material chart values; factory "Offer a contract" (weekly deliveries to a computer buyer, signed).
