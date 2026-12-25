@@ -557,6 +557,17 @@ final class StoreSession {
         await claimFriendGold { (online: SupabaseOnlineService) async throws -> Data in try await online.storeClaimRace(week: week) }
     }
 
+    func joinRaceStake() async -> Bool {
+        problem = nil
+        let key: String = OnlineActions.shared.makeKey()
+        return await claimFriendGold { (online: SupabaseOnlineService) async throws -> Data in try await online.storeJoinRaceStake(request: key) }.settled
+    }
+
+    func claimRaceStake(week: Int) async -> (gold: Int, settled: Bool) {
+        problem = nil
+        return await claimFriendGold { (online: SupabaseOnlineService) async throws -> Data in try await online.storeClaimRaceStake(week: week) }
+    }
+
     func claimChallengeGold(_ id: String) async -> (gold: Int, settled: Bool) {
         await claimFriendGold { (online: SupabaseOnlineService) async throws -> Data in try await online.storeClaimChallenge(id) }
     }

@@ -104,12 +104,12 @@
    "migrations": [
     "0066_auction_holds.sql",
     "0407_auction_bid_holds.sql",
-        "0510_auction_highest_bid.sql"
+    "0510_auction_highest_bid.sql"
    ],
    "sqltests": [
     "auctions_open.sql",
     "cheat_follow_auction_hold.sql",
-        "auction_highest_bid.sql"
+    "auction_highest_bid.sql"
    ],
    "tours": [
     "FilmTests+Auctions.swift"
@@ -195,6 +195,7 @@
     "0461_agents_let_homes_and_sender_rating.sql",
     "0462_company_card.sql",
     "049*_*.sql",
+    "0512_city_shop_tax_figures.sql",
     "0350_together_app_reads.sql",
     "0351_together_bargain_age.sql",
     "0352_together_social_pushes.sql",
@@ -539,7 +540,8 @@
     "0126_retire_startups.sql"
    ],
    "sqltests": [
-    "pitch_escrow.sql"
+    "pitch_escrow.sql",
+    "cheat_follow_pitch_founder_deleted.sql"
    ],
    "tours": [
     "FeatureToursVentures.swift"
@@ -587,9 +589,11 @@
     "0330_fair_time.sql",
     "0333_fair_friends.sql",
     "0334_fair_pass.sql",
-    "0442_friend_weeks_from_the_engine.sql"
+    "0442_friend_weeks_from_the_engine.sql",
+    "0511_rankings_waiting_moves_and_race_stake.sql"
    ],
    "sqltests": [
+    "rankings_waiting_and_stake.sql",
     "net_worth_company_records.sql",
     "board_history.sql",
     "profile_extras.sql",
@@ -598,7 +602,8 @@
     "fair_money.sql",
     "fair_pass.sql",
     "fair_time.sql",
-    "friend_weeks_engine.sql"
+    "friend_weeks_engine.sql",
+    "cheat_follow_growth_ceiling.sql"
    ]
   },
   "Run a business (sales, prices, products, customers, marketing)": {
@@ -671,7 +676,8 @@
    ],
    "sqltests": [
     "cheat_money_guest_gold.sql",
-    "cheat_platform_guest_gate.sql"
+    "cheat_platform_guest_gate.sql",
+    "cheat_follow_shared_device_key.sql"
    ]
   },
   "Stock exchange, funds, prices": {
@@ -740,7 +746,8 @@
     "world_economy.sql",
     "cheat_money_broke_buyer_supply.sql",
     "cheat_follow_supply_price.sql",
-    "cheat_follow_unbacked_supply.sql"
+    "cheat_follow_unbacked_supply.sql",
+    "cheat_follow_stop_listing_fee.sql"
    ]
   },
   "Trophies, collections, artifacts": {

@@ -27,9 +27,13 @@ protocol FriendPlayService: Sendable {
     func sendChallenge(to playerID: String, goal: ChallengeGoal) async throws
     func answerChallenge(_ id: String, accept: Bool) async throws
     func cancelChallenge(_ id: String) async throws
+    func waitingFriends() async throws -> [WaitingFriend]
+    func raceStake(week: Int) async throws -> RaceStake
 }
 
 extension FriendPlayService {
+    func waitingFriends() async throws -> [WaitingFriend] { [] }
+    func raceStake(week: Int) async throws -> RaceStake { throw OnlineError.offline }
     func raceEntries(week: Int, day: Int, friends: [PlayerProfile]) async throws -> [RaceEntry] { [] }
     func groupContributions(week: Int, day: Int, friends: [PlayerProfile]) async throws -> [Double] { [] }
     func sendGift(to playerID: String, item: ArtifactItem, fromName: String) async throws { throw OnlineError.offline }

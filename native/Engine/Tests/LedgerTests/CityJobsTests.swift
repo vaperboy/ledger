@@ -76,6 +76,9 @@ final class CityJobsTests: XCTestCase {
         var charged = e.state
         charged.chargeCityShopTax(companyIndex: index, before: earned, data: e.data)
         XCTAssertEqual(charged.companies[index].activity.total["oth", default: 0] - now["oth", default: 0], 3_000, accuracy: 1)
+        var told = e
+        told.update { s, data, _ in s.chargeCityShopTax(companyIndex: index, before: earned, data: data) }
+        XCTAssertEqual(told.cityShopTaxPayments(), [CityShopTaxPayment(companyID: game.company, town: game.town, amount: 3_000)])
         var lost = now
         lost["rev", default: 0] += 100_000
         var spared = e.state

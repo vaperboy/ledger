@@ -7,6 +7,10 @@ struct FriendRaceBoard: View {
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
     @State private var rules = false
+    @State private var stake: RaceStake?
+    @State private var lastStake: RaceStake?
+    @State private var busy = false
+    private let session = StoreSession.shared
 
     private var model: FriendPlayModel { FriendPlayModel.shared }
 
@@ -18,6 +22,7 @@ struct FriendRaceBoard: View {
                     standing(race, at: at)
                     ForEach(Array(race.prefix(8).enumerated()), id: \.element.id) { (i: Int, r: RaceEntry) in row(r, place: i + 1) }
                     prize
+                    stakeBlock
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("board-friend-race")
@@ -26,6 +31,7 @@ struct FriendRaceBoard: View {
         .task {
             let friends: [PlayerProfile] = (try? await online.service.friends())?.friends ?? []
             await model.refresh(engine: store.engine, friends: friends, service: online.service)
+            await loadStakes()
         }
     }
 
@@ -62,7 +68,12 @@ struct FriendRaceBoard: View {
         HStack(spacing: MB.Space.m) {
             Text("\(place)").mbText(.cardFigure, color: r.isYou ? MB.brassInk : MB.ink)
             PlayerFace(identity: PlayerIdentity(id: r.id, name: r.name, isYou: r.isYou), size: 32)
-            Text(r.isYou ? "You" : r.name).mbText(.bodyStrong, color: r.isYou ? MB.brassInk : MB.ink).lineLimit(1)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(r.isYou ? "You" : r.name).mbText(.bodyStrong, color: r.isYou ? MB.brassInk : MB.ink).lineLimit(1)
+                if let grew = r.isYou ? model.saved.span.map({ "Grew \(Figures.counted($0, "week", "weeks"))" }) : r.grewLine {
+                    Text(grew).mbText(.caption, color: r.isYou ? MB.brassInk : MB.inkSoft)
+                }
+            }
             Spacer(minLength: MB.Space.s)
             Text(Figures.percentChange(r.growth, decimals: 1)).mbText(.rowFigure, color: r.isYou ? MB.brassInk : MB.ink)
         }
@@ -92,6 +103,51 @@ struct FriendRaceBoard: View {
         }
         .padding(.horizontal, MB.Space.stageSide)
         .padding(.vertical, MB.Space.m)
+    }
+
+    @ViewBuilder private var stakeBlock: some View {
+        if let stake, session.isServerBacked {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text(stake.title).mbText(.momentTitle).fixedSize(horizontal: false, vertical: true)
+                Text(stake.standing).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                if stake.canJoin {
+                    Button("Stake \(stake.stake) gold") { Task { await join() } }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                        .disabled(busy)
+                        .accessibilityIdentifier("board-race-stake")
+                }
+                if let last = lastStake, last.canSettle {
+                    Button("Settle last week's \(last.gold) gold") { Task { await settle(last.week) } }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                        .disabled(busy)
+                        .accessibilityIdentifier("board-race-stake-settle")
+                }
+                if let why = session.problem { Text(why).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
+            }
+            .padding(.horizontal, MB.Space.stageSide)
+            .padding(.vertical, MB.Space.m)
+        }
+    }
+
+    private func loadStakes() async {
+        let week: Int = FriendRace.week(ofDay: GameStore.calendarDay())
+        stake = try? await online.service.raceStake(week: week)
+        lastStake = try? await online.service.raceStake(week: week - 1)
+    }
+
+    private func join() async {
+        busy = true
+        if await session.joinRaceStake() { MBHaptics.play(.pressMain) }
+        busy = false
+        await loadStakes()
+    }
+
+    private func settle(_ week: Int) async {
+        busy = true
+        let out = await session.claimRaceStake(week: week)
+        if out.settled { store.show(out.gold > 0 ? "You won \(out.gold) gold." : "Last week's stake went to the winner.", tone: "n") }
+        busy = false
+        await loadStakes()
     }
 
     private func ordinal(_ n: Int) -> String {

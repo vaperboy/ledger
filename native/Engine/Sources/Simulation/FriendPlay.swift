@@ -1,3 +1,4 @@
+import Countries
 import Foundation
 import GameCore
 import Businesses
@@ -57,16 +58,67 @@ public struct RaceEntry: Codable, Equatable, Hashable, Identifiable, Sendable {
     public var name: String
     public var growth: Double
     public var isYou: Bool
+    public var weeks: Int?
 
-    public init(id: String, name: String, growth: Double, isYou: Bool = false) {
-        self.id = id; self.name = name; self.growth = growth; self.isYou = isYou
+    public init(id: String, name: String, growth: Double, isYou: Bool = false, weeks: Int? = nil) {
+        self.id = id; self.name = name; self.growth = growth; self.isYou = isYou; self.weeks = weeks
     }
+
+    public var grewLine: String? { weeks.map { "Grew \(Figures.counted($0, "week", "weeks"))" } }
+}
+
+public struct WaitingFriend: Codable, Equatable, Identifiable, Sendable {
+    public var playerID: String
+    public var name: String
+    public var weeks: Int
+    public var needWeeks: Int
+    public var days: Int
+    public var needDays: Int
+
+    public var id: String { playerID }
+
+    public init(playerID: String, name: String, weeks: Int, needWeeks: Int, days: Int, needDays: Int) {
+        self.playerID = playerID; self.name = name; self.weeks = weeks; self.needWeeks = needWeeks; self.days = days; self.needDays = needDays
+    }
+
+    public var line: String { "\(name), your friend, is not counted yet: \(weeks) of \(needWeeks) game weeks, \(days) of \(needDays) days." }
+}
+
+public struct RaceStake: Codable, Equatable, Sendable {
+    public var week: Int
+    public var stake: Int
+    public var entrants: Int
+    public var gold: Int
+    public var joined: Bool
+    public var open: Bool
+    public var paid: Bool
+    public var names: [String]
+
+    public init(week: Int, stake: Int, entrants: Int, gold: Int, joined: Bool, open: Bool, paid: Bool, names: [String]) {
+        self.week = week; self.stake = stake; self.entrants = entrants; self.gold = gold; self.joined = joined; self.open = open; self.paid = paid; self.names = names
+    }
+
+    public var title: String { "\(stake) gold from each, winner takes all" }
+
+    public var standing: String {
+        if joined { return entrants < 2 ? "You are in. Your gold comes back if nobody joins." : "You are in. \(gold) gold from \(entrants) players." }
+        if !open { return "Stakes open Sunday to Tuesday." }
+        return entrants == 0 ? "Put up the first stake this week." : "\(Figures.counted(entrants, "player", "players")) in, \(gold) gold."
+    }
+
+    public var canJoin: Bool { open && !joined }
+    public var canSettle: Bool { joined && !paid }
 }
 
 public enum FriendRace {
     public static let rewardGold = [3, 2, 1]
 
     public static func week(ofDay day: Int) -> Int { day / 7 }
+
+    public static func movedThisMonth(_ moved: Int?) -> String? {
+        guard let m = moved, m != 0 else { return nil }
+        return (m > 0 ? "Up " : "Down ") + Figures.counted(abs(m), "place", "places") + " this month"
+    }
 
     public static func perWeek(_ total: Double, weeks: Int) -> Double { total / Double(max(1, weeks)) }
 

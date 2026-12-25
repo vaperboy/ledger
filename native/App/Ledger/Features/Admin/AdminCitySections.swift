@@ -147,10 +147,19 @@ struct AdminTownSection: View {
         let size: String = candidate.population >= 500_000 ? "Big city" : candidate.population >= 100_000 ? "City" : "Town"
         return AdminCard {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
+                townPicture
                 Text(candidate.name).mbText(.screenTitle)
                 Text("\(size), about \(candidate.places.formatted()) places").mbText(.caption, color: MB.inkSoft)
             }
         }
+    }
+
+    private var townPicture: some View {
+        Color.clear
+            .frame(height: 120)
+            .overlay { GeometryReader { (geo: GeometryProxy) in BrandPhoto(source: ArtAsset.source("account.city"), size: geo.size, icon: .building) } }
+            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous))
+            .accessibilityHidden(true)
     }
 
     private func newest(_ state: AdminCityState) -> AdminCityState.Town? { state.cities.first { $0.city == state.newest } }
@@ -206,6 +215,9 @@ struct AdminShopTaxSection: View {
     let model: AdminCityModel
     @Binding var pending: PendingAction?
     @State private var chosen: Double?
+    @Environment(GameStore.self) private var store
+
+    private func weekly(_ amount: Int?) -> String { amount.map { store.unitPrice(Double($0)) + " a week" } ?? "No payment yet" }
 
     var body: some View {
         AdminCityNotices(model: model)
@@ -226,6 +238,8 @@ struct AdminShopTaxSection: View {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text("Small shop means under 200 m\u{00B2}").mbText(.caption, color: MB.inkSoft)
                     AdminFigureRow(title: "Shops of players that pay", value: town.shops.formatted())
+                    AdminFigureRow(title: "A normal shop pays", value: weekly(town.shopPays))
+                    AdminFigureRow(title: "City budget gets", value: weekly(town.shopBudget))
                 }
             }
             AdminCard {

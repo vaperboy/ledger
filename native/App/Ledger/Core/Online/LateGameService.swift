@@ -73,6 +73,7 @@ struct HelpfulRow: Decodable, Equatable, Identifiable, Sendable {
     var helped: Int
     var place: Int
     var mine: Bool
+    var moved: Int? = nil
 
     var id: String { player }
 }
@@ -82,6 +83,7 @@ struct HelpfulRead: Decodable, Equatable, Sendable {
         var points: Int
         var helped: Int
         var place: Int
+        var moved: Int? = nil
     }
 
     var rows: [HelpfulRow]
