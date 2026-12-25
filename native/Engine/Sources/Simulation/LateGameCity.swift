@@ -19,10 +19,7 @@ public extension GameEngine {
     }
 
     func cityEffects(_ key: String) -> CityEffectInputs {
-        let town = state.rest[GameState.lateKey]?["fx"][key] ?? .null
-        func paid(_ kind: String) -> Bool? { town[kind].isNull ? nil : town[kind].bool }
-        return CityEffectInputs(stadiumUpkeepPaid: paid("stadium"), bridgeUpkeepPaid: paid("bridge"), airportUpkeepPaid: paid("airport"),
-                                eventToday: !town["event"].isNull && town["event"].int == state.lateDay)
+        state.cityEffects(key)
     }
 
     func cityEventFootfall(_ key: String) -> Double {
