@@ -93,17 +93,18 @@ struct PhoneHome: View {
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(s.dayTitle + " \u{00B7} " + s.dayLine)
-                    .mbText(.bodyStrong, color: look.ink)
+                    .mbText(.bodyStrong, color: .white)
                     .accessibilityLabel(s.daySpoken)
                 Text(PhoneHomeWords.headline(waiting: waiting))
-                    .mbText(.dashFigure, color: look.ink)
+                    .mbText(.dashFigure, color: .white)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("phone-headline")
                 if !line.isEmpty {
-                    Text(line).mbText(.body, color: look.soft).fixedSize(horizontal: false, vertical: true)
+                    Text(line).mbText(.body, color: .white).fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .mbPictureText()
             .padding(.horizontal, MB.Space.xs)
             if let q = s.question { questionCard(q, look: look) }
         }
@@ -223,7 +224,6 @@ private struct PhoneIconLabel: View {
     let unlocking: Bool
     let reduceMotion: Bool
     @Environment(\.dynamicTypeSize) private var type
-    @Environment(\.mbPalette) private var palette
     @State private var grey: Double = 1
     @State private var sheen: CGFloat = -0.4
     @State private var sheenOn = false
@@ -251,7 +251,7 @@ private struct PhoneIconLabel: View {
     }
 
     private var title: some View {
-        Text(app.title).mbText(.caption, color: locked ? palette.player?.soft ?? MB.inkSoft : palette.player?.ink ?? MB.ink)
+        Text(app.title).mbText(.caption, color: .white.opacity(locked ? 0.75 : 1)).mbPictureText()
     }
 
     private var icon: some View {

@@ -84,7 +84,7 @@ struct HomeFirstSteps: View {
             MBHaptics.play(.rewardRise)
             MBSound.play(.reward)
         }
-        .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+        .buttonStyle(MBPrimaryButtonStyle(size: .compact))
         .fixedSize()
         .accessibilityLabel("Claim " + line.title)
         .accessibilityIdentifier(id)

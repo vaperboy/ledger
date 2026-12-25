@@ -37,6 +37,9 @@ final class PhoneFaultTests: XCTestCase {
         XCTAssertEqual(PhoneHomeWords.headline(waiting: 0), "All quiet today")
         XCTAssertEqual(PhoneHomeWords.headline(waiting: 3), "3 questions need you")
         XCTAssertEqual(PhoneHomeWords.line(waiting: 3, dueToday: 1), "One is due today. The other two are in the Inbox.")
+        XCTAssertEqual(PhoneHomeWords.line(waiting: 4, dueToday: 2), "Two are due today. The other two are in the Inbox.")
+        XCTAssertEqual(PhoneHomeWords.line(waiting: 3, dueToday: 3), "They are all due today.")
+        XCTAssertEqual(PhoneHomeWords.line(waiting: 3, dueToday: 0), "The other two are in the Inbox.")
     }
 
     func testEveryPhoneAppHasItsWhiteAndBrassPicture() {

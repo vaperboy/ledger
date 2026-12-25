@@ -40,7 +40,8 @@ enum PhoneHomeWords {
     static func line(waiting: Int, dueToday: Int) -> String {
         guard waiting > 0 else { return "" }
         if waiting == 1 { return dueToday > 0 ? "It is due today." : "" }
-        let rest: Int = waiting - 1
+        if dueToday >= waiting { return "They are all due today." }
+        let rest: Int = waiting - max(1, dueToday)
         let others: String = rest == 1 ? "The other one is in the Inbox." : "The other \(number(rest)) are in the Inbox."
         guard dueToday > 0 else { return others }
         let first: String = number(dueToday)
