@@ -80,6 +80,7 @@ struct ProfileShelfSection: View {
                         .accessibilityIdentifier("shelf-toggle")
                 }
             }
+            YearTrophyStrip()
             MBRowStack {
                 Button { MBHaptics.play(.tick); store.push(.trophies) } label: {
                     MBRow(title: "Trophies", chevron: true, leading: { MBIconView(.trophy, size: 24, color: MB.brass) }, trailing: {

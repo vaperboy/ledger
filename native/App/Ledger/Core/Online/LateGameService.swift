@@ -107,8 +107,42 @@ struct MuseumListing: Decodable, Equatable, Identifiable, Sendable {
     var visit: HomeVisit
     var mine: Bool
     var visits: Int
+    var loans: [MuseumLoan]? = nil
 
     var id: String { owner + "." + key }
+}
+
+struct MuseumLoan: Decodable, Equatable, Identifiable, Sendable {
+    var id: String
+    var title: String
+    var kind: String
+    var artItemID: String
+    var name: String?
+    var until: String
+}
+
+struct MuseumLendTarget: Decodable, Equatable, Identifiable, Sendable {
+    var owner: String
+    var name: String?
+    var room: Int
+
+    var id: String { owner }
+}
+
+struct MuseumGivenLoan: Decodable, Equatable, Sendable {
+    var thingID: String
+    var title: String
+    var name: String?
+    var until: String
+}
+
+struct MuseumLoansRead: Decodable, Equatable, Sendable {
+    var given: [MuseumGivenLoan]
+    var received: [MuseumLoan]
+}
+
+struct MuseumLendAnswer: Decodable, Equatable, Sendable {
+    var until: String
 }
 
 struct SponsorRoomRead: Decodable, Equatable, Sendable {
@@ -141,6 +175,9 @@ protocol LateGameService: Sendable {
     func sponsorships() async throws -> SponsorshipsRead
     func museums(country: String?) async throws -> [MuseumListing]
     func visitMuseum(owner: String) async throws -> MuseumListing
+    func museumLendTargets() async throws -> [MuseumLendTarget]
+    func lendToMuseum(borrower: String, thing: String, title: String, kind: String, artItemID: String, days: Int) async throws -> MuseumLendAnswer
+    func museumLoans() async throws -> MuseumLoansRead
 }
 
 extension LateGameService {
@@ -154,6 +191,9 @@ extension LateGameService {
     func sponsorships() async throws -> SponsorshipsRead { throw OnlineError.offline }
     func museums(country: String?) async throws -> [MuseumListing] { throw OnlineError.offline }
     func visitMuseum(owner: String) async throws -> MuseumListing { throw OnlineError.offline }
+    func museumLendTargets() async throws -> [MuseumLendTarget] { throw OnlineError.offline }
+    func lendToMuseum(borrower: String, thing: String, title: String, kind: String, artItemID: String, days: Int) async throws -> MuseumLendAnswer { throw OnlineError.offline }
+    func museumLoans() async throws -> MuseumLoansRead { throw OnlineError.offline }
 }
 
 extension SupabaseOnlineService {
@@ -197,6 +237,19 @@ extension SupabaseOnlineService {
     func visitMuseum(owner: String) async throws -> MuseumListing {
         try decode(MuseumListing.self, try await rpcData("museum_visit", ["p_owner": owner]))
     }
+
+    func museumLendTargets() async throws -> [MuseumLendTarget] {
+        try decode([MuseumLendTarget].self, try await rpcData("museum_lend_targets", read: true))
+    }
+
+    func lendToMuseum(borrower: String, thing: String, title: String, kind: String, artItemID: String, days: Int) async throws -> MuseumLendAnswer {
+        try decode(MuseumLendAnswer.self, try await rpcData("museum_lend", ["p_borrower": borrower, "p_thing": thing, "p_title": title, "p_kind": kind,
+                                                                            "p_art": artItemID, "p_days": days]))
+    }
+
+    func museumLoans() async throws -> MuseumLoansRead {
+        try decode(MuseumLoansRead.self, try await rpcData("my_museum_loans", read: true))
+    }
 }
 
 enum LateGameWire {
@@ -210,7 +263,9 @@ enum LateGameWire {
         case "own_landmark": return "You funded this landmark, so you cannot supply it."
         case "no_open_stage": return "This landmark is finished."
         case "not_needed": return "This landmark does not need that material."
-        case "no_room": return "That is more than this stage can take from you."
+        case "no_room": return "There is no room for that here."
+        case "bad_days": return "Lend it for 1, 2 or 4 weeks."
+        case "already_lent": return "That piece is already lent."
         case "paid_ahead": return "Upkeep is already paid two months ahead."
         case "not_open": return "The landmark is not open yet."
         case "too_new": return "New players can host after the first 60 days."

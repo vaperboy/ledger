@@ -108,6 +108,7 @@ public enum Trophies {
         one("pe1", "Private equity", "legacy") { f in (f.s.rest[StateKey.privateEquity]?["mine"].array.count ?? 0) >= 1 ? "You committed money to a private equity fund." : nil }
         one("pe2", "Twice your money", "legacy") { f in (f.s.rest[StateKey.privateEquity]?["mine"].array ?? []).contains { $0["paid"].double > 0 && $0["dist"].double >= $0["paid"].double * 2 } ? "A fund paid you back twice what you put in." : nil }
         one("boty", "Business of the year", "legacy") { f in Awards.wonCount(f.s, kind: "boty") >= 1 ? "One of your companies was named business of the year." : nil }
+        for (kind, name) in yearGoalNames { one("yg_" + kind, name, "legacy") { _ in nil } }
         L += TrophiesMore.list
         return L
     }()
@@ -117,6 +118,19 @@ public enum Trophies {
     public static let milestoneGold: [String: Int] = ["million": 5, "tenm": 15, "hm": 40, "bn": 100]
 
     static let netWorthChain: [[String]] = [["million", "nw5m", "tenm", "nw50m", "hm", "nw500m", "bn", "nw5b", "nw10b", "nw50b"]]
+
+    static let yearGoalNames: [(String, String)] = [
+        ("chain", "The missing link"), ("country", "A new flag"), ("profit", "A better year"),
+        ("noLosers", "Nobody in the red"), ("directors", "A full head office"), ("grow", "A bigger group")]
+
+    public static func grant(_ s: inout GameState, id: String, text: String) {
+        var rec = record(s)
+        guard rec[id].isNull, let trophy = all.first(where: { $0.id == id }) else { return }
+        rec[id] = .object(["w": .number(Double(s.week)), "t": .string(text), "old": .bool(false)])
+        s.rest["ach28"] = rec
+        s.addMessage(from: "Trophy wall", title: trophy.name, body: text, tone: "good")
+        Celebrations.add(&s, kind: "trophy", title: trophy.name, detail: text, reward: "", art: "trophy." + trophy.group, tier: 2)
+    }
 
     static func record(_ s: GameState) -> JSONValue { s.rest["ach28"] ?? .object([:]) }
 

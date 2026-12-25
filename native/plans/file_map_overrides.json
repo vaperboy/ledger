@@ -179,12 +179,14 @@
     "0314_hosted_events.sql",
     "0315_late_game_calls.sql",
     "0316_museum_visits.sql",
+    "0460_museum_loans.sql",
     "0360_late_game_pushes.sql",
     "0320_city_services.sql",
     "0361_late_game_app_reads.sql",
     "0380_city_street_votes.sql",
     "0321_city_service_deals.sql",
     "0461_agents_let_homes_and_sender_rating.sql",
+    "0462_company_card.sql",
     "0350_together_app_reads.sql",
     "0351_together_bargain_age.sql",
     "0352_together_social_pushes.sql",
@@ -197,6 +199,7 @@
    "sqltests": [
     "city_*.sql",
     "late_game.sql",
+    "museum_loans.sql",
     "shared_land.sql",
     "together.sql",
     "late_game_pushes.sql",
@@ -214,6 +217,7 @@
    ],
    "app": [
     "Features/Luxury/MuseumPages.swift",
+    "Features/Luxury/MuseumLendingPages.swift",
     "Features/Settings/CityHelp.swift"
    ]
   },
@@ -294,12 +298,14 @@
     "0061_player_directory.sql",
     "0181_friends_play.sql",
     "0413_social_abuse.sql",
-    "0414_social_text.sql"
+    "0414_social_text.sql",
+    "0442_friend_weeks_from_the_engine.sql"
    ],
    "sqltests": [
     "chat_presence.sql",
     "friends_play.sql",
-    "cheat_social_*.sql"
+    "cheat_social_*.sql",
+    "friend_weeks_engine.sql"
    ],
    "tours": [
     "FilmTests+Online.swift"
