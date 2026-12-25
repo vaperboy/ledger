@@ -33,6 +33,11 @@ extension GameState {
                         insured: d[BuiltDetail.insured]?.bool ?? false, use: use)
     }
 
+    public func buildingSpend(_ ref: AssetRef) -> Double {
+        guard let record = holdings.record(ref) else { return 0 }
+        return (building(ref)?.buildCost ?? 0) + (record.detail[BuildingDetail.spent]?.double ?? 0)
+    }
+
     public func buildingsOwned() -> [Building] {
         holdings.held(by: playerOwner, kind: .building).compactMap { building($0) }.sorted { $0.id < $1.id }
     }

@@ -317,6 +317,7 @@ public extension GameEngine {
         guard !charged || state.cash >= fee else { return .failure(.notEnoughCash) }
         update { s, _, _ in
             if charged { Payments.playerPays(&s, fee, label: "Building work") }
+            if let ref = s.cityRecord(placeID: placeID)?.ref { s.addBuildingSpend(ref, fee) }
             var plan = site.plan
             plan.units.removeAll { $0.level == level }
             plan.divided = divided ? (plan.divided + [level]).sorted() : plan.divided.filter { $0 != level }
@@ -336,6 +337,7 @@ public extension GameEngine {
         stopWholeTownRent(placeID: other)
         update { s, _, _ in
             if charged { Payments.playerPays(&s, Double(option.fee), label: "Building work") }
+            if let ref = s.cityRecord(placeID: placeID)?.ref { s.addBuildingSpend(ref, Double(option.fee)) }
             var plan = site.plan
             plan.joined = other
             plan.units = []
@@ -373,6 +375,7 @@ public extension GameEngine {
         stopWholeTownRent(placeID: placeID)
         update { s, _, _ in
             if charged { Payments.playerPays(&s, Double(option.cost), label: "Rebuilding") }
+            if let ref = s.cityRecord(placeID: placeID)?.ref { s.addBuildingSpend(ref, Double(option.cost)) }
             var plan = site.plan
             plan.works = FloorWorks(floors: floors, readyWeek: s.week + option.weeks, cost: Double(option.cost))
             s.setFloorPlan(placeID, plan)

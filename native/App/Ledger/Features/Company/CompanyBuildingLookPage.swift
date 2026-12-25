@@ -258,7 +258,8 @@ struct CompanyBuildingLookPage: View {
             if read.rented {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Upgrades stay with the landlord").mbText(.bodyStrong, color: MB.caution)
-                    Text(BuildingLookText.stays).mbText(.caption, color: MB.ink)
+                    let spent: Double = store.engine?.state.buildingSpend(read.building) ?? 0
+                    Text(BuildingLookText.stays + (spent > 0 ? " Spent here so far: \(s.currency.compact(spent))." : "")).mbText(.caption, color: MB.ink)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(MB.Space.m)
