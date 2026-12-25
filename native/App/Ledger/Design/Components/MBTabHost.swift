@@ -127,9 +127,9 @@ enum MBTabOrder {
 }
 
 enum MBTabFade {
-    static let ramp: CGFloat = 14
+    static let ramp: CGFloat = 8
 
-    static func clearPoint(barTop: CGFloat) -> CGFloat { barTop + MBOrb.raise + MBTabBarMetrics.barHeight / 2 }
+    static func clearPoint(barTop: CGFloat) -> CGFloat { barTop }
 
     static func solidPoint(barTop: CGFloat) -> CGFloat { barTop - ramp }
 
