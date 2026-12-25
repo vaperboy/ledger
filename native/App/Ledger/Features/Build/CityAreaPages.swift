@@ -102,7 +102,7 @@ struct CityStreetScreen: View {
             defer { sending = false }
             if let answer = await store.loadCityStreet(key, voting: chosen) {
                 read = answer
-                MBHaptics.play(.success)
+                MBHaptics.play(.outcomeGood)
             } else {
                 store.show("The vote did not go through. Try again.", tone: "warn")
             }

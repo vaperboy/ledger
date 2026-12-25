@@ -162,7 +162,7 @@ public enum Hiring {
         return pool.max { valueScore(skill: $0.skill, price: $0.askingMonthlyWage) < valueScore(skill: $1.skill, price: $1.askingMonthlyWage) } ?? cands[0]
     }
 
-    static func valueScore(skill: Double, price: Double) -> Double { (0.5 + skill / 100) / max(1, price) }
+    static func valueScore(skill: Double, price: Double) -> Double { StaffModel.outputFactor(skill: skill) / max(1, price) }
 
     static func payBasis(_ n: Person, terms: Terms, fixedSalaryRoles: Set<String>) -> (basis: String, factor: Double) {
         let part = terms.isPartTime

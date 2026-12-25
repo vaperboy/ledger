@@ -187,7 +187,7 @@ struct PopupPicker: View {
                     BuildChip(title: "\(count)", selected: min(weeks, picked.maxWeeks) == count, identifier: "popup-weeks-\(count)") { weeks = count }
                 }
             }
-            Button("Open for \(money(picked.price(weeks: weeks)))") { open(picked) }
+            Button("Open for \(money(picked.price(weeks: weeks)))") { self.open(picked) }
                 .buttonStyle(BuildButtonStyle())
                 .disabled(sending)
                 .accessibilityIdentifier("popup-pay")
@@ -205,7 +205,7 @@ struct PopupPicker: View {
             if let why = await store.openPopup(place: placeID, kind: quote.kind, weeks: count, companyID: nil, atMost: quote.price(weeks: count), online: online) {
                 store.show(why, tone: "warn")
             } else {
-                MBHaptics.play(.success)
+                MBHaptics.play(.outcomeGood)
                 store.show("Your pop-up is open.", tone: "good")
                 opened()
             }

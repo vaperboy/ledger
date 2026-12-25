@@ -56,7 +56,7 @@ public enum FinanceModel {
         var t = 0.0
         for s in state.staff(of: co) where s.role == "agent" {
             let v = s.value("ver")[k]
-            if !v.isNull && v["done"].double <= Double(week) { t += 0.92 * (0.75 + 0.5 * StaffModel.skill(s, person: people[s.id], salesRoles: salesRoles) / 100) }
+            if !v.isNull && v["done"].double <= Double(week) { t += 0.92 * StaffModel.outputFactor(skill: StaffModel.skill(s, person: people[s.id], salesRoles: salesRoles)) }
         }
         return t
     }

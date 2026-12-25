@@ -186,7 +186,7 @@ struct WorkerHomePage: View {
         }
     }
 
-    private func option(_ value: Choice, picked: Choice?, icon: MBGlyph, title: String, note: String) -> some View {
+    private func option(_ value: Choice, picked: Choice?, icon: MBIcon, title: String, note: String) -> some View {
         Button { MBHaptics.play(.select); choice = value } label: {
             MBRow(title: title, subtitle: note,
                   leading: { MBIconView(icon, size: MB.Icon.m, color: MB.brass) },
@@ -251,7 +251,7 @@ struct CityRouteMap: View {
             }
     }
 
-    private func tag(_ text: String, icon: MBGlyph) -> some View {
+    private func tag(_ text: String, icon: MBIcon) -> some View {
         HStack(spacing: MB.Space.xs) {
             MBIconView(icon, size: MB.Icon.s, color: MB.ink)
             Text(text).mbText(.bodyStrong, color: MB.ink)

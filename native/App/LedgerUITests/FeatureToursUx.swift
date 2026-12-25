@@ -3,8 +3,7 @@ import XCTest
 extension FeatureToursTests {
 
     private func pickRole() -> Bool {
-        guard let head = find(wait: 3, { $0.label.localizedCaseInsensitiveCompare("Which role") == .orderedSame }) else { return false }
-        return tapWhere(wait: 1) { $0.type == .button && $0.frame.minY > head.frame.maxY && $0.frame.minY < head.frame.maxY + 160 && !$0.label.isEmpty }
+        tapWhere(wait: 3, search: true) { $0.type == .button && $0.id.hasPrefix("hire-role-") }
     }
 
     private func openTeamHiring() -> Bool {
@@ -65,7 +64,7 @@ extension FeatureToursTests {
         step("hiring: the agency brings applicants at once") {
             guard openTeamHiring() else { return .skip("hiring screen not reachable") }
             if has("hire-talk-terms", wait: 2) { return .pass("applicants already waiting") }
-            guard tapID("segment-Agency", wait: 3) || tapLabel("Agency"), pickRole(), tapEnabled("hire-engage-agency") else { return .skip("could not engage the agency") }
+            guard pickRole(), tapWhere(wait: 3, search: true, { $0.type == .button && $0.label.hasPrefix("Agency") }), tapEnabled("hire-engage-agency") else { return .skip("could not engage the agency") }
             if let go = find(wait: 3, { $0.id == "confirm-open" }) { _ = hold(go, 0.1) }
             var n = 0
             while n < 3 && popupUp(2) { closePopup(prefer: ["confirm-go"]); n += 1 }
@@ -140,7 +139,7 @@ extension FeatureToursTests {
         step("discussion: the hiring talk shows compact answer cards") {
             guard openTeamHiring() else { return .skip("hiring screen not reachable") }
             if !has("hire-talk-terms", wait: 2) {
-                guard tapID("segment-Agency", wait: 3) || tapLabel("Agency"), pickRole(), tapEnabled("hire-engage-agency") else { return .skip("could not engage the agency") }
+                guard pickRole(), tapWhere(wait: 3, search: true, { $0.type == .button && $0.label.hasPrefix("Agency") }), tapEnabled("hire-engage-agency") else { return .skip("could not engage the agency") }
                 if let go = find(wait: 3, { $0.id == "confirm-open" }) { _ = hold(go, 0.1) }
                 var n = 0
                 while n < 3 && popupUp(2) { closePopup(prefer: ["confirm-go"]); n += 1 }

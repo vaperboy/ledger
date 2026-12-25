@@ -130,8 +130,8 @@ struct CustomersRegulars: View {
 
     @ViewBuilder private func fix(_ reason: CityPersonReason?) -> some View {
         switch reason {
-        case .queue: action("Add staff for the queue", .team)
-        case .price: action("Look at your prices", .sales)
+        case .queue: action("Add staff for the queue", .staff)
+        case .price: action("Look at your prices", .salesMarket)
         case .closed: action("See your opening hours", .operations)
         default: EmptyView()
         }

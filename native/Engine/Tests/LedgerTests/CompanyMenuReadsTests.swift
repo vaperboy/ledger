@@ -6,8 +6,16 @@ import Finance
 import Simulation
 
 final class CompanyMenuReadsTests: XCTestCase {
+    private func source() -> CustomersCompetitionTests {
+        #if canImport(ObjectiveC)
+        return CustomersCompetitionTests()
+        #else
+        return CustomersCompetitionTests(name: "reads", testClosure: { _ in })
+        #endif
+    }
+
     private func cafe() throws -> (GameEngine, Int) {
-        try CustomersCompetitionTests().engineWithCafe(weeks: 2)
+        try source().engineWithCafe(weeks: 2)
     }
 
     func testAPreviewGivesEngineFiguresAndAddsNothing() throws {
@@ -63,7 +71,7 @@ final class CompanyMenuReadsTests: XCTestCase {
     }
 
     private func shop() throws -> (GameEngine, Int) {
-        try CustomersCompetitionTests().engine(trade: "hardware", weeks: 8)
+        try source().engine(trade: "hardware", weeks: 8)
     }
 
     private func requests(_ e: GameEngine, weeks: Int) -> [String] {

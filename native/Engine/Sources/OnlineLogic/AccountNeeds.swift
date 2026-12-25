@@ -1,7 +1,7 @@
 import Foundation
 
 public enum PlayAction: String, CaseIterable, Sendable {
-    case playDay, tutorial, foundCompany, runCompany, hireStaff, buyStock, buyEquipment, firstPremises, borrow, insure, localShares, dealerHome, missions, earnGold, localSave
+    case playDay, tutorial, foundCompany, runCompany, hireStaff, buyStock, buyEquipment, firstPremises, borrow, insure, localShares, dealerHome, missions, earnGold, localSave, buyPlan
     case cityPlace, playerMarket, auction, homeDeal, exchange, funding, supply, companyDeal, venture, franchise, friends, chat, race, rankings, playerGroup, election
     case spendGold, claimGold, openBoxes, buyWithMoney, redeemCode, report, sharedDeal
 }
@@ -10,7 +10,7 @@ public enum AccountNeeds {
     public static func needsAccount(_ action: PlayAction) -> Bool {
         switch action {
         case .playDay, .tutorial, .foundCompany, .runCompany, .hireStaff, .buyStock, .buyEquipment, .firstPremises, .borrow, .insure, .localShares, .dealerHome,
-             .missions, .earnGold, .localSave:
+             .missions, .earnGold, .localSave, .buyPlan:
             return false
         case .cityPlace, .playerMarket, .auction, .homeDeal, .exchange, .funding, .supply, .companyDeal, .venture, .franchise, .friends, .chat, .race, .rankings,
              .playerGroup, .election, .spendGold, .claimGold, .openBoxes, .buyWithMoney, .redeemCode, .report, .sharedDeal:
