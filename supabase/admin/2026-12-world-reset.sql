@@ -68,6 +68,8 @@ insert into reset_kept values
   ('private.store_rarity_prices'),
   ('private.purchase_claims'),
   ('private.store_regions'),
+  ('private.departed_debts'),
+  ('private.purchase_accounts'),
   ('private.store_retired'),
   ('private.store_seasons'),
   ('private.store_services'),

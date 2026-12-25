@@ -61,6 +61,8 @@ begin
     values ('pg.test000001', 'Oslo Only', 'NO', 0, 0.05, '{}', (select id from who where k = 'b'), 'Ben', false, 0);
   perform pg_temp.fails('select public.join_club(''pg.test000001'', ''own.1'', ''Bakery'', ''Oslo'', null)', 'invalid_company');
   perform pg_temp.fails('select public.apply_to_group(''pg.test000001'', ''own.1'', ''Firm'', ''Bakery'', null, '''')', 'invalid_application');
+  insert into public.companies_public (owner_id, company_key, name, trade, city, country)
+    select a, 'own.' || n, 'Firm', 'Bakery', 'Oslo', 'NO' from generate_series(1, 12) n;
   for i in 1 .. 50 loop
     perform public.join_club('pg.test000001', 'own.' || i, 'Bakery', 'Oslo', 'NO');
   end loop;
