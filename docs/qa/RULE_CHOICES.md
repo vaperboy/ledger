@@ -141,3 +141,14 @@
 - The town name comes from the bundled country list, so every funding page gets it, also those without the game store.
 - A failed price request gets an 'Ask again' button (funding-quote-retry). Reason: a lost connection would otherwise leave Start off until the choice changes.
 - Not changed: the server refuses a round below its smallest sum only when 'Start collecting' is pressed; the quote does not carry that sum.
+
+## 25 Dec: faults seen in the Mac's pictures
+- One founding price. In all = bank loan + start-up grant + what the player pays; at a later founding it is the sum of the chosen cost lines plus share capital. Reason: it equals the money the founding really spends (tested in FR, UK, NO). "You pay now" stays as the owner asked, with the total and its parts beside it.
+- Coach line at the top in its own band, pushing the page down. Reason: searching each page for free space cannot promise it; a reserved band can.
+- Face names are short unisex first names. Reason: a name is needed for VoiceOver and the store; a skin colour with a number is not one.
+- Company names: one fitting word per trade and language (Café, Boulangerie); the word goes first in German, French, Spanish, Dutch, Portuguese, Italian, Polish and Lithuanian. Consulting words stay only for consulting, marketing, law, accounting, staffing, brokers, engineering consultancy and finance. The wording in the less common languages should be read by a native speaker.
+- Number style follows the home country, as money already does.
+- Required means the business cannot open or serve without it (machines flagged required or capacity, documents its active setup needs). Everything else is an optional extra.
+- Turned away: the sentence comes from the last trading day's count and replaces "Room for more customers"; it suggests stock if stock ran out, a hire if there is no staff, otherwise more staff or equipment.
+- Pay figures are not forced to one number: pay is contract pay, "with employer costs" adds employer charges, perks and expenses, and the next pay run is what has built up by pay day.
+- A perk with nobody to get it shows the price per person at the country's price level (the car lease is an estimate until a car is chosen).
