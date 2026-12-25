@@ -111,10 +111,11 @@ enum SalesSheet: Identifiable, Hashable {
         }
     }
 
-    var title: String {
+    func title(_ e: GameEngine?, companyID: Int) -> String {
         switch self {
         case .newItem(let s): return s ? "Add a service" : "Add a product"
-        case .price, .allPrices: return ""
+        case .price(let id): return e?.salesItems(companyID: companyID).first { $0.id == id }?.name ?? "Price"
+        case .allPrices: return "All prices"
         case .more: return "More"
         }
     }
@@ -160,6 +161,9 @@ struct CompanySales: View {
             } else {
                 let on: Int = s.items.filter { $0.isOffered }.count
                 CompanyHeadline(text: "\(on) of \(s.items.count) \(on == 1 ? "is" : "are") on sale.", line: "Switch one on to sell it. Tap a name to set its price.")
+                if let due = orderDue {
+                    Text(due).mbText(.cardTitle, color: MB.caution).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("stock-order-due")
+                }
                 OfferedItemsSection(companyID: company.id, rows: s.items, cur: cur, onOpen: { (id: String) in sheet = .price(id) })
                 allPrices(words)
                 if company.status == .open {
@@ -167,9 +171,15 @@ struct CompanySales: View {
                         .buttonStyle(MBPrimaryButtonStyle(size: .large))
                         .accessibilityIdentifier("sales-add-item")
                 }
+                CompanyAddOns(companyID: company.id, cur: cur)
                 if company.type == "carrepair" { CompanyInventorySection(companyID: company.id, tradeID: company.type) }
             }
         }
+    }
+
+    private var orderDue: String? {
+        guard company.status == .open, let outlook = engine.supplyOutlook(companyID: company.id), outlook.byHand, !outlook.short.isEmpty else { return nil }
+        return SupplyWords.headline(outlook) + " " + SupplyWords.detail(outlook)
     }
 
     private func allPrices(_ words: OfferWords) -> some View {
@@ -206,7 +216,7 @@ private struct SalesTaskPage: View {
     @State private var pricePage = PriceSheetPage.price
 
     var body: some View {
-        MBTaskPage(title: page.title, subtitle: company.name) {
+        MBTaskPage(title: page.title(store.engine, companyID: company.id), subtitle: company.name) {
             switch page {
             case .newItem(let service):
                 NewItemSheet(companyID: company.id, isService: service, onClose: { sheet = nil },

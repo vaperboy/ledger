@@ -36,15 +36,13 @@ struct OfferedItemsSection: View {
         return "about \(week) a week"
     }
 
-    private func stock(_ d: Double?) -> String {
+    static func stock(_ d: Double?) -> String {
         guard let d, d < 4 else { return "" }
-        if d < 1 { return "Runs out today" }
-        if d < 2 { return "Runs out tomorrow" }
-        return Figures.counted(Int(saturating: d.rounded(.down)), "day", "days") + " of stock left"
+        return "Runs out " + SupplyWords.when(Int(saturating: max(0, d).rounded(.down)))
     }
 
     private func line(_ r: ItemRowSummary, best: Bool) -> some View {
-        let short: String = r.isOffered ? stock(r.daysLeft) : ""
+        let short: String = r.isOffered ? Self.stock(r.daysLeft) : ""
         return HStack(spacing: MB.Space.s) {
             Button { if r.isOffered { onOpen(r.id) } } label: {
                 HStack(spacing: MB.Space.m) {

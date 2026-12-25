@@ -26,6 +26,7 @@ final class MarketCardTextTests: XCTestCase {
         XCTAssertEqual(item().subline, "Mira H., in stock")
         XCTAssertEqual(item(chip: "Good", online: true).subline, "Mira H., good, online")
         XCTAssertEqual(item(mine: true).subline, "You, in stock")
+        XCTAssertEqual(item(chip: TradeWords.age(0)).subline, "Mira H., new")
     }
 
     func testTagSaysWhoseListingThenShareThenCheapness() {

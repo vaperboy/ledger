@@ -1733,3 +1733,6 @@ Branch claude/w-q-firsthour (engine tests run on Linux, app not compiled, app an
 - 172: the chart is labelled as weekly history.
 - 175: bought-in hours are not in the Supplies list.
 - 179: Team and Sales sit on the plain company ground.
+## 25 Dec: decided by the owner: supplies by hand without a manager
+"You only find suppliers the stock is auto ordered if a manager is hired. If no manager you order a day or two before depending what shipping is chosen."
+On claude/w-m-supplies (engine tests run on Linux, app not compiled, app and UI tests not run, in no build). What was built and what was not: docs/built/supplies.md.

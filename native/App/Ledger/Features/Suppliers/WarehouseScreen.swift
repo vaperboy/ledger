@@ -17,6 +17,15 @@ struct WarehouseScreen: View {
         return composer.company(trade: "wholesale", request: request) ?? composer.building(request, look: composer.look(request, near: []))
     }
 
+    static func rentIn(_ spaces: [WarehouseSpaceWire]) -> Double {
+        spaces.filter(\.mine).reduce(0) { $0 + Double($1.price * $1.taken) }
+    }
+
+    static func goodsLine(_ goods: [String]) -> String {
+        let text: String = goods.count > 1 ? goods.dropLast().joined(separator: ", ") + " and " + goods[goods.count - 1] : goods.first ?? "Goods from abroad"
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
     var body: some View {
         if let e = store.engine {
             let code: String = e.state.homeCountryCode
@@ -24,73 +33,101 @@ struct WarehouseScreen: View {
             let read: WarehouseCountryRead? = reads.first { (r: WarehouseCountryRead) -> Bool in r.active } ?? reads.first { (r: WarehouseCountryRead) -> Bool in r.countryCode == code }
             let building: Building? = e.state.buildingsOwned().first { (b: Building) -> Bool in read?.ownBuildingIDs.contains(b.id) == true }
             let board: WarehouseBoardWire? = deals.board
-            let mine: [WarehouseSpaceWire] = (board?.spaces ?? []).filter { (s: WarehouseSpaceWire) -> Bool in s.mine }
-            let others: [WarehouseSpaceWire] = (board?.spaces ?? []).filter { (s: WarehouseSpaceWire) -> Bool in !s.mine }
+            let active: Bool = read?.active == true
             MBScroll {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     if let art = building.flatMap({ (b: Building) -> ArtShape? in store.buildingPicture(b.assetRef, kind: b.kind, floors: b.floors) }) ?? Self.standardArt(country: code) {
                         BuildingPicture(art: art, height: 190)
                     }
-                    if let read { savings(read, e) }
-                    if let harbour, read?.active != true { find(harbour, e) }
-                    if let read, read.floorM2 > 0 { floorArea(read) }
-                    ForEach(mine) { (s: WarehouseSpaceWire) in space(s, e) }
-                    if deals.problem != .missing, let board, !board.places.isEmpty {
-                        NavigationLink { WarehouseRentOutScreen(countryCode: code) } label: { Text(mine.isEmpty ? "Rent out space" : "Change the rent").frame(maxWidth: .infinity) }
-                            .buttonStyle(MBSecondaryButtonStyle(size: .large))
-                            .accessibilityIdentifier("warehouse-rent-out")
+                    if let read {
+                        headline(read, board, e)
+                        if active, read.floorM2 > 0 { floorArea(read, address: building.flatMap { (b: Building) -> String? in e.cityPlace(of: b.assetRef)?.address }) }
                     }
-                    if deals.problem != .missing, !others.isEmpty {
-                        Text("Rent space from others").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
-                        MBRowStack {
-                            ForEach(others) { (s: WarehouseSpaceWire) in offer(s, e) }
-                        }
-                    }
+                    main(read, board, e)
+                    if let read { savers(read, e) }
+                    if !active { rentRow(board) }
                     if let problem = deals.problem, problem != .missing { rentingNotice(problem) }
+                    NavigationLink { WarehouseMoreScreen(countryCode: code) } label: { MBMoreLine(detail: active ? "Tenants, how it saves, feedback" : "How it saves, feedback") }
+                        .buttonStyle(MBPressStyle())
+                        .accessibilityIdentifier("warehouse-more")
                 }
                 .padding(.bottom, MB.Space.l)
             }
             .accessibilityIdentifier("warehouse")
-            .mbScreen(title: "Harbour warehouse", subtitle: building.flatMap { (b: Building) -> String? in e.cityPlace(of: b.assetRef)?.address } ?? "")
+            .mbScreen(title: "Harbour warehouse", subtitle: "For all your companies")
+            .environment(\.mbFeedbackBelow, true)
             .task { await load() }
         }
     }
 
-    @ViewBuilder private func savings(_ r: WarehouseCountryRead, _ e: GameEngine) -> some View {
+    @ViewBuilder private func headline(_ r: WarehouseCountryRead, _ board: WarehouseBoardWire?, _ e: GameEngine) -> some View {
         let cur: Currency = DeliveryMoney.home(e)
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(r.active ? "Saves your companies every game month" : "With a warehouse here you save each game month").mbText(.body, color: MB.ink)
+        let saved: Double = r.weeklySaving * 52 / 12
+        let upkeep: Double = r.weeklyUpkeep * 52 / 12
+        let rent: Double = Self.rentIn(board?.spaces ?? []) * OnlineSettlements.rate("NOK", e.state, e.data)
+        let total: Double = r.active ? saved + rent - upkeep : saved
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            (Text(r.active ? (total < 0 ? "Costs you " : "Earns you ") : "Would save you ")
+                + Text(SupplierWords.money(abs(total), cur)).foregroundColor(total < 0 ? MB.loss : MB.gain)
+                + Text(" a month."))
+                .mbText(.pageTitle)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(DeliveryMoney.monthly(r.weeklySaving, cur)).mbText(.bigFigure, color: MB.gain).lineLimit(1).minimumScaleFactor(0.6)
+                .accessibilityIdentifier("warehouse-saving")
+            if !r.active {
+                Text("Things that come by ship get cheaper.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("warehouse-saving")
+        if r.active {
+            MBFacts(facts: [
+                MBFact(value: SupplierWords.money(saved, cur), label: "saved on goods", tone: MB.gain),
+                MBFact(value: SupplierWords.money(rent, cur), label: "rent coming in", tone: MB.gain),
+                MBFact(value: "\u{2212}" + SupplierWords.money(upkeep, cur), label: "upkeep", tone: MB.loss),
+            ])
+        }
+    }
+
+    @ViewBuilder private func main(_ r: WarehouseCountryRead?, _ board: WarehouseBoardWire?, _ e: GameEngine) -> some View {
+        if let r, r.active {
+            if r.freeM2 >= 1, deals.problem != .missing, board?.places.isEmpty == false {
+                NavigationLink { WarehouseRentOutScreen(countryCode: r.countryCode) } label: { Text("Rent out the free \(Int(r.freeM2)) m\u{00B2}").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("warehouse-rent-out")
+            }
+        } else if let harbour {
+            Button { store.showOnMap(offerID: "city:" + harbour.placeID) } label: { Text("See warehouses on the map").frame(maxWidth: .infinity) }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("warehouse-find")
+            Text("Land at \(harbour.address) costs \(DeliveryMoney.total(Double(harbour.price), DeliveryMoney.home(e))). Then build a warehouse on it.")
+                .mbText(.caption, color: MB.inkSoft)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder private func savers(_ r: WarehouseCountryRead, _ e: GameEngine) -> some View {
         if r.savers.isEmpty {
             MBEmptyState.nothingYet(title: "None of your companies buys imports yet.")
         } else {
             MBRowStack {
                 ForEach(r.savers) { (s: WarehouseSaverRead) in
-                    MBRow(title: s.name, subtitle: DeliveryWords.savedGoods(s.goods), leading: { logo(s.companyID, e) }, trailing: {
-                        Text(DeliveryMoney.monthly(s.weeklySaving, cur)).mbText(.rowFigure, color: MB.ink)
+                    MBRow(title: s.name, subtitle: Self.goodsLine(s.goods), leading: { logo(s.companyID, e) }, trailing: {
+                        VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                            Text(DeliveryMoney.monthly(s.weeklySaving, DeliveryMoney.home(e))).mbText(.rowFigure, color: MB.gain)
+                            Text("a month").mbText(.caption, color: MB.inkSoft)
+                        }
                     })
                 }
             }
         }
-        if r.weeklyUpkeep > 0 {
-            Text("Upkeep \(DeliveryMoney.monthly(r.weeklyUpkeep, cur)) a game month").mbText(.caption, color: MB.inkSoft)
-        }
     }
 
-    private func find(_ site: HarbourSiteRead, _ e: GameEngine) -> some View {
-        VStack(spacing: MB.Space.xs) {
-            Button { store.showOnMap(offerID: "city:" + site.placeID) } label: { Text("Find a warehouse at the harbour").frame(maxWidth: .infinity) }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .accessibilityIdentifier("warehouse-find")
-            Text("Land at \(site.address) costs \(DeliveryMoney.total(Double(site.price), DeliveryMoney.home(e))). Then build a warehouse on it.")
-                .mbText(.caption, color: MB.inkSoft)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-        }
+    private func rentRow(_ board: WarehouseBoardWire?) -> some View {
+        let offered: Int = (board?.spaces ?? []).filter { !$0.mine }.count
+        let line: String = deals.problem == .signIn ? "Sign in to see who offers one" : offered == 0 ? "Nobody offers one yet" : offered == 1 ? "1 player offers one" : "\(offered) offers"
+        return NavigationLink { WarehouseOffersScreen() } label: { MBRow(title: "Rent a corner from a player", subtitle: line, chevron: true) }
+            .buttonStyle(MBPressStyle())
+            .accessibilityIdentifier("warehouse-rent-from")
     }
 
     private func rentingNotice(_ problem: ServerFeatureProblem) -> some View {
@@ -109,11 +146,15 @@ struct WarehouseScreen: View {
         .accessibilityIdentifier("warehouse-renting-notice")
     }
 
-    private func floorArea(_ r: WarehouseCountryRead) -> some View {
+    private func floorArea(_ r: WarehouseCountryRead, address: String?) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("\(Int(r.floorM2)) m\u{00B2} of floor").mbText(.cardTitle)
+            HStack {
+                Text("\(Int(r.floorM2)) m\u{00B2}").mbText(.cardTitle)
+                Spacer(minLength: MB.Space.s)
+                if let address { Text(address).mbText(.caption, color: MB.inkSoft) }
+            }
             MBProgressBar(fraction: min(1, (r.rentedOutM2 + r.goodsM2) / max(1, r.floorM2)), tint: MB.brass)
-            Text("\(Int(r.goodsM2)) m\u{00B2} holds your goods, \(Int(r.rentedOutM2)) m\u{00B2} is rented out, \(Int(r.freeM2)) m\u{00B2} is free.")
+            Text("Your goods \(Int(r.goodsM2)), rented out \(Int(r.rentedOutM2)), free \(Int(r.freeM2))")
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -124,6 +165,104 @@ struct WarehouseScreen: View {
     private func logo(_ companyID: Int, _ e: GameEngine) -> some View {
         let style: (theme: String, badge: String) = e.companyStyle(companyID: companyID)
         return LogoTile(logoID: e.companyLogoID(companyID: companyID), tradeID: e.state.company(companyID)?.type ?? "", hue: style.theme, mark: style.badge, size: MBRowMetrics.slot)
+    }
+
+    private func load() async {
+        harbour = store.engine?.freeHarbourSite()
+        guard let service = ServerWorldStore.shared.service, let code = store.engine?.state.homeCountryCode else { return }
+        await deals.sync(store: store, service: service)
+        await deals.loadBoard(country: code, service: service)
+    }
+}
+
+struct WarehouseOffersScreen: View {
+    @Environment(GameStore.self) var store
+    @ObservedObject private var deals = GoodsDealsStore.shared
+
+    var body: some View {
+        let others: [WarehouseSpaceWire] = (deals.board?.spaces ?? []).filter { !$0.mine }
+        MBScroll {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                if let e = store.engine, !others.isEmpty {
+                    MBRowStack {
+                        ForEach(others) { (s: WarehouseSpaceWire) in offer(s, e) }
+                    }
+                } else if let problem = deals.problem {
+                    DeliveryUnavailable(problem: problem) { Task { await load() } }
+                } else {
+                    MBEmptyState.nothingYet(title: "Nobody offers space yet.")
+                }
+                MBFeedbackRow(place: "Rent a corner")
+            }
+            .padding(.bottom, MB.Space.l)
+        }
+        .accessibilityIdentifier("warehouse-offers")
+        .mbScreen(title: "Rent a corner", subtitle: "From a player")
+        .environment(\.mbFeedbackBelow, true)
+        .task { await load() }
+    }
+
+    private func offer(_ s: WarehouseSpaceWire, _ e: GameEngine) -> some View {
+        MBRow(title: s.ownerName, subtitle: "\(s.address), \(DeliveryMoney.serverTotal(Double(s.price), code: "NOK", e)) a game month") {
+            AuthorSafetyButton(author: ContentAuthor(kind: .warehouse, ref: s.id, name: s.ownerName), compact: true)
+            if s.rented {
+                Button("Leave") { run { try await $0.warehouseSpaceLeave(s.id) } }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+            } else if s.taken < s.slots {
+                Button("Rent") { run { try await $0.warehouseSpaceTake(s.id) } }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                    .accessibilityIdentifier("warehouse-take-\(s.id)")
+            } else {
+                MBStatusPill(text: "Full", state: .closed)
+            }
+        }
+    }
+
+    private func load() async {
+        guard let service = ServerWorldStore.shared.service, let code = store.engine?.state.homeCountryCode else { return }
+        await deals.sync(store: store, service: service)
+        await deals.loadBoard(country: code, service: service)
+    }
+
+    private func run(_ work: @escaping @Sendable (SupabaseOnlineService) async throws -> Void) {
+        guard let service = ServerWorldStore.shared.service else { return }
+        Task {
+            do { try await work(service) } catch { store.show(GoodsDealsStore.refusal(error), tone: "warn") }
+            await load()
+        }
+    }
+}
+
+struct WarehouseMoreScreen: View {
+    @Environment(GameStore.self) var store
+    @ObservedObject private var deals = GoodsDealsStore.shared
+    var countryCode: String
+
+    var body: some View {
+        let mine: [WarehouseSpaceWire] = (deals.board?.spaces ?? []).filter(\.mine)
+        MBScroll {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                if let e = store.engine {
+                    VStack(alignment: .leading, spacing: MB.Space.xs) {
+                        Text("How it saves").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
+                        Text("Goods that come by ship cost \(Figures.percent(e.warehouseSavingShare, decimals: 0)) less when you have a warehouse at the harbour. The warehouse has upkeep.")
+                            .mbText(.body, color: MB.inkSoft)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    ForEach(mine) { (s: WarehouseSpaceWire) in space(s, e) }
+                    if deals.problem != .missing, deals.board?.places.isEmpty == false {
+                        NavigationLink { WarehouseRentOutScreen(countryCode: countryCode) } label: { MBRow(title: mine.isEmpty ? "Rent out space" : "Change the rent", chevron: true) }
+                            .buttonStyle(MBPressStyle())
+                            .accessibilityIdentifier("warehouse-rent-change")
+                    }
+                }
+                MBFeedbackRow(place: "Harbour warehouse")
+            }
+            .padding(.bottom, MB.Space.l)
+        }
+        .accessibilityIdentifier("warehouse-more-page")
+        .mbScreen(title: "More", subtitle: "Harbour warehouse")
+        .environment(\.mbFeedbackBelow, true)
     }
 
     private func space(_ s: WarehouseSpaceWire, _ e: GameEngine) -> some View {
@@ -154,36 +293,13 @@ struct WarehouseScreen: View {
         .mbCard()
     }
 
-    private func offer(_ s: WarehouseSpaceWire, _ e: GameEngine) -> some View {
-        MBRow(title: s.ownerName, subtitle: "\(s.address), \(DeliveryMoney.serverTotal(Double(s.price), code: "NOK", e)) a game month") {
-            if !s.mine { AuthorSafetyButton(author: ContentAuthor(kind: .warehouse, ref: s.id, name: s.ownerName), compact: true) }
-            if s.rented {
-                Button("Leave") { run { try await $0.warehouseSpaceLeave(s.id) } }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
-            } else if s.taken < s.slots {
-                Button("Rent") { run { try await $0.warehouseSpaceTake(s.id) } }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
-                    .accessibilityIdentifier("warehouse-take-\(s.id)")
-            } else {
-                MBStatusPill(text: "Full", state: .closed)
-            }
-        }
-    }
-
     private func close(_ s: WarehouseSpaceWire) { run { try await $0.warehouseSpaceClose(s.id) } }
-
-    private func load() async {
-        harbour = store.engine?.freeHarbourSite()
-        guard let service = ServerWorldStore.shared.service, let code = store.engine?.state.homeCountryCode else { return }
-        await deals.sync(store: store, service: service)
-        await deals.loadBoard(country: code, service: service)
-    }
 
     private func run(_ work: @escaping @Sendable (SupabaseOnlineService) async throws -> Void) {
         guard let service = ServerWorldStore.shared.service else { return }
         Task {
             do { try await work(service) } catch { store.show(GoodsDealsStore.refusal(error), tone: "warn") }
-            await load()
+            await deals.loadBoard(country: countryCode, service: service)
         }
     }
 }
@@ -205,8 +321,11 @@ struct WarehouseRentOutScreen: View {
                             MBChoiceRow(title: p.address, selected: p.placeID == (place ?? board.places.first?.placeID)) { place = p.placeID }
                         }
                     }
+                    let rate: Double = OnlineSettlements.rate("NOK", e.state, e.data)
                     Text(DeliveryMoney.serverTotal(price, code: "NOK", e) + " a game month for each place").mbText(.cardTitle)
-                    MBStepper(value: $price, range: Double(board.priceMin) ... Double(board.priceMax), step: 500, label: "Rent a game month")
+                    MBStepper(value: Binding(get: { RentStepper.shown(price, rate: rate) }, set: { price = RentStepper.server($0, rate: rate) }),
+                              range: RentStepper.shown(Double(board.priceMin), rate: rate) ... RentStepper.shown(Double(board.priceMax), rate: rate),
+                              step: RentStepper.step(rate: rate), label: "Rent a game month")
                     MBConfirmButton(title: "Offer space", doneTitle: "Offered", identifier: "warehouse-offer") { offer(place ?? board.places.first?.placeID) }
                         .direct()
                 } else {
@@ -231,5 +350,18 @@ struct WarehouseRentOutScreen: View {
                 store.show(GoodsDealsStore.refusal(error), tone: "warn")
             }
         }
+    }
+}
+
+enum RentStepper {
+    static func shown(_ server: Double, rate: Double) -> Double { (server * rate).rounded() }
+
+    static func server(_ shown: Double, rate: Double) -> Double { rate > 0 ? (shown / rate).rounded() : shown }
+
+    static func step(rate: Double) -> Double {
+        let raw: Double = 500 * rate
+        guard raw > 0 else { return 500 }
+        let size: Double = pow(10, floor(log10(raw)))
+        return max(1, (raw / size).rounded() * size)
     }
 }
