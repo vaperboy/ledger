@@ -120,6 +120,18 @@ struct AuditEntry: Codable, Identifiable, Hashable, Sendable {
     var title: String {
         switch action {
         case "rule_change": return "Rule changed"
+        case "city_next_town": return "Next town announced"
+        case "city_street": return "Street opened"
+        case "city_add": return "Added to the map"
+        case "city_remove": return "Removed from the map"
+        case "city_tax": return "Area tax changed"
+        case "city_shop_tax": return "Small shop tax changed"
+        case "report_dismiss": return "Report dismissed"
+        case "report_hide": return "Text hidden"
+        case "report_warn": return "Warning sent"
+        case "report_suspend_chat": return "Messages paused for 7 days"
+        case "report_suspend_listing": return "Listings paused for 7 days"
+        case "report_lift": return "Pause lifted"
         case "confirm": return "Change confirmed"
         case "reject": return "Change rejected"
         case "admin_granted": return "Administrator added"

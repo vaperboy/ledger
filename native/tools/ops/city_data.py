@@ -41,7 +41,7 @@ RULES = {
     "customerM2": 3,
 }
 
-PERCENT_TIERS = [85, 100, 100, 115, 130]
+PERCENT_TIERS = [85, 88, 91, 94, 97, 100, 100, 103, 106, 109, 112, 115, 118, 121, 124, 127, 130]
 SIZES = {"capital": [600, 350, 450, 400, 1300, 300], "big": [300, 170, 230, 200, 650, 150], "town": [100, 80, 60, 100, 180, 60]}
 CAPITALS = {
     "NO": "oslo", "SE": "sthlm", "DK": "cph", "FI": "hel", "PL": "waw", "LT": "vln", "DE": "ber", "UK": "lon", "IE": "dub", "FR": "par",
@@ -76,7 +76,7 @@ MODERN_CAP, OLD_CAP = 16, 8
 
 LABELS = {"house": "Houses", "flats": "Flats", "shop": "Small shops", "market": "Supermarkets", "food": "Cafes and restaurants",
           "nightclub": "Nightclubs", "casino": "Casinos", "craft": "Craft workshops", "hotel": "Hotels", "office": "Offices",
-          "clinic": "Clinics", "gym": "Gyms", "leisure": "Entertainment", "petrol": "Filling stations", "carlot": "Car lots",
+          "clinic": "Clinics", "care": "Nurseries and care homes", "gym": "Gyms", "leisure": "Entertainment", "petrol": "Filling stations", "carlot": "Car lots",
           "parking": "Parking houses", "workshop": "Workshops", "factory": "Factories", "warehouse": "Warehouses", "farm": "Farms",
           "fishfarm": "Fish farms", "nature": "Forest, mining and ski land", "power": "Power plants"}
 TRADE_CATEGORY = {"barber": "shop", "estate": "shop", "kiosk": "shop", "boutique": "shop", "pcbang": "shop", "travel": "shop",
@@ -87,7 +87,11 @@ TRADE_CATEGORY = {"barber": "shop", "estate": "shop", "kiosk": "shop", "boutique
                   "carrepair": "workshop", "construction": "workshop", "electrician": "workshop", "plumber": "workshop",
                   "laundry": "workshop", "brewery": "craft", "furniture": "craft", "factory": "factory", "cardealer": "carlot",
                   "usedcar": "carlot", "carrental": "carlot", "salmon": "fishfarm", "farm": "farm", "vineyard": "farm",
-                  "power": "power", "fuelstation": "petrol"}
+                  "power": "power", "fuelstation": "petrol",
+                  "pharmacy": "shop", "optician": "shop", "vet": "clinic", "nursery": "care", "carehome": "care", "florist": "shop",
+                  "butcher": "shop", "bookshop": "shop", "jeweller": "shop", "bikeshop": "shop", "phonerepair": "shop", "pub": "food",
+                  "icecream": "food", "cinema": "leisure", "theatre": "leisure", "recycling": "workshop", "moving": "warehouse",
+                  "solar": "workshop", "printer": "shop"}
 BUILDING_CATEGORY = {"house": "house", "apartments": "flats", "mansion": "house", "hotel": "hotel", "casino": "casino",
                      "restaurant": "food", "shop": "shop", "office": "office", "dataCentre": "factory", "factory": "factory",
                      "warehouse": "warehouse", "farm": "farm", "parking": "parking"}
@@ -95,18 +99,19 @@ NOISY = ["nightclub", "workshop", "factory"]
 NOISE_REACH = {"nightclub": 2, "workshop": 2, "factory": 6}
 LOCAL_RULES = {"quietHour": 23, "quietReach": 2, "quietCategories": ["food", "nightclub", "casino"],
                "woodenStyles": ["wooden", "falured", "fiwood", "timber", "chalet", "halftimber", "colombage", "tudor", "hanok", "machiya"],
-               "calmColours": ["white", "cream", "ochre", "sage", "grey", "terracotta"]}
+               "calmColours": ["white", "cream", "ochre", "sage", "grey", "terracotta"],
+               "boldStyles": ["neon"], "nightBlocks": 5}
 
 ZONES = [
     {"name": "Commercial zone", "inland": "Commercial zone", "maxSide": 0, "maxFloors": 0, "flatsFrom": 2,
-     "rules": {"house": 0, "flats": 0, "shop": 0, "market": 0, "food": 0, "nightclub": 0, "casino": 0, "craft": 200, "hotel": 0,
+     "rules": {"care": 0, "house": 0, "flats": 0, "shop": 0, "market": 0, "food": 0, "nightclub": 0, "casino": 0, "craft": 200, "hotel": 0,
                "office": 0, "clinic": 0, "gym": 0, "leisure": 0, "parking": 0, "warehouse": 500},
      "near": [1, 3, 2, 4, 5]},
     {"name": "Old town", "inland": "Old town", "maxSide": 2, "maxFloors": 5, "flatsFrom": 1,
      "rules": {"house": 0, "flats": 0, "shop": 300, "food": 300, "craft": 200, "hotel": 0, "office": 200, "clinic": 200, "parking": 0},
      "near": [0, 2, 4, 3, 5]},
     {"name": "Riverside", "inland": "Riverside", "maxSide": 0, "maxFloors": 8, "flatsFrom": 1,
-     "rules": {"house": 0, "flats": 0, "shop": 300, "food": 0, "craft": 200, "hotel": 0, "office": 200, "clinic": 200, "gym": 0,
+     "rules": {"care": 0, "house": 0, "flats": 0, "shop": 300, "food": 0, "craft": 200, "hotel": 0, "office": 200, "clinic": 200, "gym": 0,
                "leisure": 0, "parking": 0, "workshop": 200},
      "near": [1, 0, 4, 3, 5]},
     {"name": "Harbour and industry", "inland": "Industrial park", "maxSide": 0, "maxFloors": 0, "flatsFrom": 1,
@@ -114,7 +119,7 @@ ZONES = [
                "warehouse": 0, "fishfarm": 0, "power": 0},
      "near": [5, 0, 4, 1, 2]},
     {"name": "Suburbs", "inland": "Suburbs", "maxSide": 0, "maxFloors": 4, "flatsFrom": 1,
-     "rules": {"house": 0, "flats": 0, "shop": 300, "market": 0, "food": 300, "craft": 200, "office": 200, "clinic": 300, "gym": 0,
+     "rules": {"care": 0, "house": 0, "flats": 0, "shop": 300, "market": 0, "food": 300, "craft": 200, "office": 200, "clinic": 300, "gym": 0,
                "petrol": 0, "parking": 0, "warehouse": 500},
      "near": [2, 0, 1, 5, 3]},
     {"name": "Countryside", "inland": "Countryside", "maxSide": 0, "maxFloors": 3, "flatsFrom": 1,

@@ -26,7 +26,7 @@ $$;
 do $$
 declare
   ann uuid := pg_temp.mk('Ann Work'); ben uuid := pg_temp.mk('Ben Work'); cat uuid := pg_temp.mk('Cat Work'); dan uuid := pg_temp.mk('Dan Work');
-  boss uuid := pg_temp.mk('Boss Work'); r jsonb; supply int; f numeric; n int; blocks int; town text;
+  boss uuid := pg_temp.mk('Boss Work'); r jsonb; spot text; supply int; f numeric; n int; blocks int; town text;
 begin
   insert into public.admins (user_id) values (boss);
 
@@ -65,19 +65,29 @@ begin
   perform pg_temp.fails('select public.city_admin_state(''NO'')', 'not_admin');
   perform pg_temp.fails('select public.city_admin_next_town(''NO'')', 'not_admin');
   perform pg_temp.fails('select public.city_admin_street(''NO'', ''oslo'', 2)', 'not_admin');
-  perform pg_temp.fails('select public.city_admin_add(''NO'', ''oslo'', 2, ''tram'')', 'not_admin');
+  perform pg_temp.fails('select public.city_admin_add(''x'', ''tram'')', 'not_admin');
+  perform pg_temp.fails('select public.city_admin_shop_tax(''NO'', ''oslo'', 30)', 'not_admin');
   perform pg_temp.fails('select public.city_admin_remove(1)', 'not_admin');
   perform pg_temp.fails('select public.city_admin_tax(''NO'', ''oslo'', 2, 200)', 'not_admin');
   perform public.city_browse('NO', 'oslo');
 
   perform pg_temp.as_user(boss);
   perform pg_temp.fails('select public.city_admin_next_town(''NO'')', 'city_not_full');
-  r := public.city_admin_add('NO', 'oslo', 2, 'tram');
-  perform public.city_admin_add('NO', 'oslo', 2, 'park');
+  select p.id into spot from public.city_places p join public.city_areas a using (country_code, city_id, area)
+   where p.country_code = 'NO' and p.city_id = 'oslo' and p.area = 2 and p.block < a.blocks order by p.block, p.lot limit 1;
+  r := public.city_admin_add(spot, 'tram');
+  perform public.city_admin_add(spot, 'park');
+  perform pg_temp.fails(format('select public.city_admin_add(%L, ''park'')', spot), 'no_room');
+  perform pg_temp.fails('select public.city_admin_add(''nowhere'', ''park'')', 'invalid_place');
   if jsonb_array_length(public.city_additions('NO', 'oslo') -> 'additions') <> 2 then raise exception 'additions missing'; end if;
   perform public.city_admin_remove((r ->> 'id')::bigint);
   if jsonb_array_length(public.city_additions('NO', 'oslo') -> 'additions') <> 1 then raise exception 'addition not removed'; end if;
-  perform pg_temp.fails('select public.city_admin_add(''NO'', ''oslo'', 2, ''castle'')', 'invalid_request');
+  perform pg_temp.fails(format('select public.city_admin_add(%L, ''castle'')', spot), 'invalid_request');
+  perform public.city_admin_shop_tax('NO', 'oslo', 30);
+  if (public.city_job_market('NO', 'oslo') ->> 'shopTax')::int <> 0 then raise exception 'shop tax started without notice'; end if;
+  update public.city_shop_tax set next_from = now() - interval '1 second';
+  if (public.city_job_market('NO', 'oslo') ->> 'shopTax')::int <> 30 then raise exception 'shop tax not in force'; end if;
+  perform pg_temp.fails('select public.city_admin_shop_tax(''NO'', ''oslo'', 81)', 'invalid_request');
 
   select a.blocks into blocks from public.city_areas a where a.country_code = 'NO' and a.city_id = 'oslo' and a.area = 2;
   r := public.city_admin_street('NO', 'oslo', 2);
@@ -88,12 +98,13 @@ begin
   insert into public.city_areas (country_code, city_id, area, blocks)
     select 'NO', 'oslo', k.area, private.city_border('NO', 'oslo', k.area) from public.city_area_kinds k on conflict do nothing;
   perform pg_temp.fails('select public.city_admin_street(''NO'', ''oslo'', 2)', 'at_border');
-  r := public.city_admin_next_town('NO');
-  town := r ->> 'city';
-  if not exists (select 1 from public.city_opened where country_code = 'NO' and city_id = town) then raise exception 'town not opened %', r; end if;
   r := public.city_admin_state('NO');
-  if jsonb_array_length(r -> 'cities') <> 2 then raise exception 'state wrong %', r; end if;
-
-  select count(*) into n from public.admin_audit where actor_id = boss and action in ('city_add', 'city_remove', 'city_street', 'city_tax', 'city_next_town');
-  if n <> 6 then raise exception 'actions not logged %', n; end if;
+  if (r -> 'cities' -> 0 ->> 'total')::int <= 0 or r -> 'candidate' ->> 'name' is null then raise exception 'state wrong %', r; end if;
+  r := public.city_admin_next_town('NO', true);
+  town := r ->> 'city';
+  if exists (select 1 from public.city_opened where country_code = 'NO' and city_id = town) then raise exception 'town opened without notice'; end if;
+  if public.city_admin_state('NO') -> 'next' ->> 'name' is null then raise exception 'next town not waiting'; end if;
+  perform pg_temp.fails('select public.city_admin_next_town(''NO'', true)', 'town_opening');
+  select count(*) into n from public.admin_audit where actor_id = boss and action in ('city_add', 'city_remove', 'city_street', 'city_tax', 'city_next_town', 'city_shop_tax');
+  if n <> 7 then raise exception 'actions not logged %', n; end if;
 end $$;

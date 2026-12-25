@@ -64,6 +64,7 @@ public struct CityUseQuote: Codable, Equatable, Sendable, Identifiable {
     public var cost: Int
     public var days: Int
     public var refusal: String?
+    public var permit: Int? = nil
 
     public var id: BuildingKind { kind }
 }

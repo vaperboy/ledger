@@ -33,7 +33,8 @@ final class CityInsightTests: XCTestCase {
 
     func testFreeAndNoiseOnlyMarkWhatTheyName() throws {
         let read = try read()
-        for layer in CityLayer.allCases {
+        XCTAssertTrue(CityInsight.heat(.traffic, places: read.places).isEmpty)
+        for layer in CityLayer.allCases where layer != .traffic {
             let heat = CityInsight.heat(layer, places: read.places, money: 1_000_000)
             XCTAssertEqual(heat.count, read.places.count, layer.rawValue)
             XCTAssertTrue(heat.values.allSatisfy { [0, 0.5, 1].contains($0) }, layer.rawValue)

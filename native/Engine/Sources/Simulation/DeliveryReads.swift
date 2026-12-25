@@ -108,8 +108,8 @@ extension GameState {
             left -= units
             guard let from = entry.lot.countryCode, from != countryCode else { continue }
             let distance = regions.distance(from: from, to: countryCode).rawValue
-            cost += units * (TradeRoutes.freight(volume: volume, price: entry.lot.unitCost, distance: distance)
-                             + TradeRoutes.duty(priceClass: priceClass, price: entry.lot.unitCost, distance: distance))
+            cost += units * (TradeRoutes.table.freight(volume: volume, price: entry.lot.unitCost, distance: distance)
+                             + TradeRoutes.table.customs(priceClass: priceClass, price: entry.lot.unitCost, distance: distance))
         }
         return CentRounding.cents(cost)
     }
@@ -231,7 +231,8 @@ public extension GameEngine {
             }
             guard let from, from.hasPrefix(prefix), from != to else { return nil }
             return CityTrip(id: "supply-\(contract.id)", companyID: sender, purpose: .delivery, fromPlaceID: from, toPlaceID: to,
-                            startMinute: 360 + (contract.id * 97) % 720, minutes: 30 + contract.id % 30)
+                            startMinute: 360 + (contract.id * 97) % 720,
+                            minutes: TrafficRules.minutes(30 + contract.id % 30, level: TrafficRules.deliveryLevel(state, companyID: contract.companyID, sellerID: contract.sellerID ?? "")))
         }.sorted { $0.id < $1.id }
     }
 

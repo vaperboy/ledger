@@ -340,7 +340,16 @@ public enum CompanyWeek {
         if !ctx.goodsHandled, !ctx.cogsIsAccounting { CircleBuying.apply(&s, i, bd, &ctx, data: data) }
         var co = s.companies[i]
         let rev = jsRound(ctx.rev), cogs = jsRound(ctx.cogs)
-        let city = CityWork.displace(&co, takings: rev - jsRound(ctx.acct.reduce(0) { $0 + $1.rev }) - ctx.retentionHeld.values.reduce(0, +))
+        let city = CityWork.displace(&co, takings: rev)
+        if city > 0 {
+            let contracted = ctx.acct.reduce(0) { $0 + $1.rev } + ctx.retentionHeld.values.reduce(0, +)
+            let beyondWalkIns = city - max(0, rev - contracted)
+            if beyondWalkIns > 0, contracted > 0 {
+                let kept = max(0, contracted - beyondWalkIns) / contracted
+                ctx.acct = ctx.acct.map { (id: $0.id, rev: $0.rev * kept) }
+                ctx.retentionHeld = ctx.retentionHeld.mapValues { $0 * kept }
+            }
+        }
         var books = co.activity
         books.add("rev", rev - city)
         books.add("cogs", cogs - jsRound(ctx.stockChange))

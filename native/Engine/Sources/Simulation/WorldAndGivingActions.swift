@@ -7,6 +7,9 @@ import Businesses
 public extension GameEngine {
     var giftOptions: [Giving.Gift] { Giving.gifts }
     var givingPlaces: [Giving.Place] { Giving.places(state, data) }
+    var givingGiven: Double { Giving.given(state) }
+    var givingGrantShare: Double { Giving.grantShare }
+    func givingHireEase(_ place: Giving.Place) -> Double { Giving.hireEase(countryCode: place.countryCode, cityID: place.cityID, state) }
     func giftCost(_ giftID: String) -> Double { Giving.cost(of: giftID, state, data) }
     func giftDone(_ giftID: String, place: Giving.Place) -> Bool { Giving.isDone(state, giftID: giftID, placeKey: place.key) }
     var givingMarks: [(name: String, yearly: Bool, week: Int)] { Giving.marks(state) }

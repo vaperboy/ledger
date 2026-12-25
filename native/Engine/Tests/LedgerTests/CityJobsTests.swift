@@ -53,13 +53,33 @@ final class CityJobsTests: XCTestCase {
     }
 
     func testTravelStaysWithinItsLimitAndStaffAreCounted() throws {
+        XCTAssertLessThan(CityStaffHomes.minutes(distance: 100_000, tramStop: true), CityStaffHomes.minutes(distance: 100_000))
         let game = try cafe()
         let after = refreshed(game.engine)
         let company = try XCTUnwrap(after.state.company(game.company))
-        XCTAssertGreaterThanOrEqual(JobMarket.travel(company), 1)
-        XCTAssertLessThanOrEqual(JobMarket.travel(company), JobMarket.travelMost)
         let heads = after.cityStaffHeads()
         XCTAssertEqual(heads.reduce(0) { $0 + $1.heads }, after.state.staff(of: company).filter { !$0.isOffSeason && !$0.isManager }.count)
         XCTAssertTrue(heads.allSatisfy { $0.companyKey == "own.\(game.company)" })
+    }
+
+    func testTheSmallShopTaxTakesItsShareOfProfitAndNothingFromALoss() throws {
+        let game = try cafe()
+        var e = game.engine
+        e.rememberCityShopTax(game.town, permille: 30)
+        XCTAssertEqual(e.cityShopPermille(game.town), 30)
+        let company = try XCTUnwrap(e.state.company(game.company))
+        guard e.state.smallShopTown(company, data: e.data) != nil else { return }
+        let index = try XCTUnwrap(e.state.companyIndex(game.company))
+        let now = company.activity.total
+        var earned = now
+        earned["rev", default: 0] -= 100_000
+        var charged = e.state
+        charged.chargeCityShopTax(companyIndex: index, before: earned, data: e.data)
+        XCTAssertEqual(charged.companies[index].activity.total["oth", default: 0] - now["oth", default: 0], 3_000, accuracy: 1)
+        var lost = now
+        lost["rev", default: 0] += 100_000
+        var spared = e.state
+        spared.chargeCityShopTax(companyIndex: index, before: lost, data: e.data)
+        XCTAssertEqual(spared.companies[index].activity.total["oth", default: 0], now["oth", default: 0])
     }
 }

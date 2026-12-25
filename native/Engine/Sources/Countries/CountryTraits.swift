@@ -25,6 +25,12 @@ public enum CountryTraits {
         let e = entry(code)
         return e["lat"].isNull || e["lon"].isNull ? nil : (e["lat"].double, e["lon"].double)
     }
+    public static func kilometres(from p: (lat: Double, lon: Double), to q: (lat: Double, lon: Double)) -> Double {
+        let r = 6371.0, rad = Double.pi / 180
+        let dLat = (q.lat - p.lat) * rad, dLon = (q.lon - p.lon) * rad
+        let h = sin(dLat / 2) * sin(dLat / 2) + cos(p.lat * rad) * cos(q.lat * rad) * sin(dLon / 2) * sin(dLon / 2)
+        return 2 * r * asin(min(1, h.squareRoot()))
+    }
     public static func customsZone(_ code: String) -> String { text(code, "customsZone") ?? code }
     public static func region(_ code: String) -> String? { text(code, "region") }
 

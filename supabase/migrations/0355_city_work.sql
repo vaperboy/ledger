@@ -46,6 +46,23 @@ create function private.city_job_wanted(cc text, p_city text) returns table (rol
    group by x.role;
 $$;
 
+create table public.city_shop_tax (
+  country_code text not null,
+  city_id text not null,
+  permille int not null default 0 check (permille between 0 and 80),
+  next_permille int check (next_permille between 0 and 80),
+  next_from timestamptz,
+  primary key (country_code, city_id),
+  foreign key (country_code, city_id) references public.city_cities (country_code, city_id)
+);
+alter table public.city_shop_tax enable row level security;
+revoke all on public.city_shop_tax from anon, authenticated;
+
+create function private.city_shop_permille(cc text, p_city text) returns int language sql stable security definer set search_path = '' as $$
+  select coalesce((select case when next_from is not null and next_from <= now() then next_permille else permille end
+    from public.city_shop_tax where country_code = cc and city_id = p_city), 0);
+$$;
+
 create function public.city_job_market(p_country text, p_city text) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare supply int; res jsonb;
 begin
@@ -55,7 +72,7 @@ begin
   select coalesce(jsonb_object_agg(w.role, jsonb_build_object('wanted', w.wanted, 'supply', supply,
       'factor', round(1 + least(private.city_num('jobWageMost'), private.city_num('jobWageSpan') * greatest(0, w.wanted - supply) / supply), 3))), '{}'::jsonb)
     into res from private.city_job_wanted(p_country, p_city) w;
-  return jsonb_build_object('roles', res);
+  return jsonb_build_object('roles', res, 'shopTax', private.city_shop_permille(p_country, p_city));
 end $$;
 
 create function public.city_staff_report(p_rows jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -90,45 +107,100 @@ create function private.city_admin_note(actor uuid, act text, cc text, p_city te
   select private.audit(actor, act, cc || '.' || p_city, before_v, after_v, '');
 $$;
 
+create function private.city_admin_town(cc text, p_city text) returns jsonb language sql stable security definer set search_path = '' as $$
+  with open_places as (
+    select p.id, p.floor_m2, p.role, (h.place_id is not null) as held, h.since
+      from public.city_places p
+      join public.city_areas a on a.country_code = p.country_code and a.city_id = p.city_id and a.area = p.area and p.block < a.blocks
+      left join public.city_holds h on h.place_id = p.id
+     where p.country_code = cc and p.city_id = p_city),
+  n as (
+    select count(*)::int as total,
+           count(*) filter (where held or role in ('home', 'public'))::int as used,
+           count(*) filter (where not held and role not in ('home', 'public') and floor_m2 > 0)::int as ready,
+           count(*) filter (where not held and role not in ('home', 'public') and floor_m2 = 0)::int as plots,
+           count(*) filter (where held and since > now() - interval '28 days')::int as recent
+      from open_places),
+  k as (
+    select c.owner_id, private.is_computer(c.owner_id) as game from public.companies_public c, public.city_cities t
+     where t.country_code = cc and t.city_id = p_city and c.country = cc and (c.city = t.city_id or c.city = t.name)),
+  l as (
+    select sum(coalesce(a.blocks, private.city_initial(cc, p_city, z.area)))::numeric as blocks, sum(private.city_border(cc, p_city, z.area))::numeric as border
+      from public.city_area_kinds z left join public.city_areas a on a.country_code = cc and a.city_id = p_city and a.area = z.area)
+  select jsonb_build_object('total', n.total, 'used', n.used, 'ready', n.ready, 'plots', n.plots,
+      'players', (select count(distinct owner_id) from k where not game),
+      'playerCompanies', (select count(*) from k where not game), 'gameCompanies', (select count(*) from k where game),
+      'streetsPercent', floor(100 * least(l.blocks, l.border) / greatest(1, l.border))::int,
+      'usedPercent', private.city_occupancy(cc, p_city),
+      'weeksToFull', case when n.recent > 0 and ceil(n.total * private.city_num('cityBusyPercent') / 100) > n.used
+          then ceil((ceil(n.total * private.city_num('cityBusyPercent') / 100) - n.used) * 4 / n.recent)::int end)
+    from n, l;
+$$;
+
+create function private.city_next_candidate(cc text) returns public.city_cities language sql stable security definer set search_path = '' as $$
+  select c.* from public.city_cities c where c.country_code = cc and not exists (select 1 from public.city_opened o where o.country_code = cc and o.city_id = c.city_id)
+   order by c.population desc, c.city_id limit 1;
+$$;
+
 create function public.city_admin_state(p_country text) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare rows jsonb;
+declare rows jsonb; candidate public.city_cities; newest text; town jsonb;
 begin
   perform private.require_admin();
-  select coalesce(jsonb_agg(jsonb_build_object('city', c.city_id, 'name', c.name, 'occupancy', private.city_occupancy(p_country, c.city_id),
-      'atBorder', private.city_at_border(p_country, c.city_id),
+  select coalesce(jsonb_agg(private.city_admin_town(p_country, c.city_id) || jsonb_build_object('city', c.city_id, 'name', c.name,
+      'atBorder', private.city_at_border(p_country, c.city_id), 'shopPermille', private.city_shop_permille(p_country, c.city_id),
+      'shopNext', (select case when t.next_from > now() then t.next_permille end from public.city_shop_tax t where t.country_code = p_country and t.city_id = c.city_id),
+      'shops', (select count(*) from public.city_holds h join public.city_places p on p.id = h.place_id
+          where p.country_code = p_country and p.city_id = c.city_id and h.company_key is not null and p.floor_m2 between 1 and 199 and not private.is_computer(h.owner_id)),
       'areas', (select jsonb_agg(jsonb_build_object('area', k.area, 'name', private.city_zone_name(p_country, c.city_id, k.area),
           'blocks', coalesce(a.blocks, private.city_initial(p_country, c.city_id, k.area)), 'border', private.city_border(p_country, c.city_id, k.area),
           'taxPercent', private.city_tax_percent(p_country, c.city_id, k.area)) order by k.area)
         from public.city_area_kinds k left join public.city_areas a on a.country_code = p_country and a.city_id = c.city_id and a.area = k.area),
       'additions', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'placeID', d.place_id, 'kind', d.kind, 'address', p.address) order by d.id)
         from public.city_additions d join public.city_places p on p.id = d.place_id where d.country_code = p_country and d.city_id = c.city_id), '[]'::jsonb)
-    ) order by o.opened_at, c.city_id), '[]'::jsonb)
+    ) order by o.opened_at, c.population desc, c.city_id), '[]'::jsonb)
     into rows from public.city_opened o join public.city_cities c on c.country_code = o.country_code and c.city_id = o.city_id where o.country_code = p_country;
-  return jsonb_build_object('cities', rows, 'next', (select jsonb_build_object('name', c.name, 'opensAt', extract(epoch from n.opens_at))
-    from public.city_next n join public.city_cities c on c.country_code = n.country_code and c.city_id = n.city_id where n.country_code = p_country));
+  candidate := private.city_next_candidate(p_country);
+  select o.city_id into newest from public.city_opened o join public.city_cities c on c.country_code = o.country_code and c.city_id = o.city_id
+   where o.country_code = p_country order by o.opened_at desc, c.population, o.city_id desc limit 1;
+  if candidate.city_id is not null then
+    town := jsonb_build_object('city', candidate.city_id, 'name', candidate.name, 'population', candidate.population,
+      'places', (select sum(private.city_initial(p_country, candidate.city_id, k.area)) * private.city_num('lotsPerBlock')::int from public.city_area_kinds k));
+  end if;
+  return jsonb_build_object('cities', rows, 'candidate', town, 'newest', newest,
+    'noticeDays', private.city_num('townNoticeDays')::int, 'busyPercent', private.city_num('cityBusyPercent')::int,
+    'next', (select jsonb_build_object('name', c.name, 'opensAt', extract(epoch from n.opens_at))
+      from public.city_next n join public.city_cities c on c.country_code = n.country_code and c.city_id = n.city_id where n.country_code = p_country));
 end $$;
 
-create function public.city_admin_next_town(p_country text) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare me uuid := private.require_admin(); newest text; town_id text; town text;
+create function public.city_admin_next_town(p_country text, p_early boolean default false) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare me uuid := private.require_admin(); newest text; candidate public.city_cities; met boolean;
 begin
   perform pg_advisory_xact_lock(hashtextextended('city-open:' || p_country, 0));
-  select n.city_id into town_id from public.city_next n where n.country_code = p_country;
-  if town_id is null then
-    select o.city_id into newest from public.city_opened o join public.city_cities c on c.country_code = o.country_code and c.city_id = o.city_id
-     where o.country_code = p_country order by o.opened_at desc, c.population, o.city_id desc limit 1;
-    if newest is null or not private.city_at_border(p_country, newest) then raise exception 'city_not_full' using errcode = 'P0001'; end if;
-    select c.city_id into town_id from public.city_cities c
-     where c.country_code = p_country and not exists (select 1 from public.city_opened o where o.country_code = p_country and o.city_id = c.city_id)
-     order by c.population desc, c.city_id limit 1;
-    if town_id is null then raise exception 'no_more_towns' using errcode = 'P0001'; end if;
-  end if;
-  delete from public.city_next where country_code = p_country;
-  insert into public.city_opened (country_code, city_id) values (p_country, town_id) on conflict do nothing;
-  perform private.city_fill_one(p_country, town_id);
-  select name into town from public.city_cities where country_code = p_country and city_id = town_id;
-  perform private.city_announce(p_country, 'A new town is open', town || ' is open.');
-  perform private.city_admin_note(me, 'city_next_town', p_country, town_id, null, jsonb_build_object('town', town));
-  return jsonb_build_object('city', town_id, 'name', town);
+  if exists (select 1 from public.city_next n where n.country_code = p_country) then raise exception 'town_opening' using errcode = 'P0001'; end if;
+  select o.city_id into newest from public.city_opened o join public.city_cities c on c.country_code = o.country_code and c.city_id = o.city_id
+   where o.country_code = p_country order by o.opened_at desc, c.population, o.city_id desc limit 1;
+  candidate := private.city_next_candidate(p_country);
+  if candidate.city_id is null then raise exception 'no_more_towns' using errcode = 'P0001'; end if;
+  met := newest is not null and private.city_at_border(p_country, newest) and private.city_occupancy(p_country, newest) >= private.city_num('cityBusyPercent');
+  if not met and not coalesce(p_early, false) then raise exception 'city_not_full' using errcode = 'P0001'; end if;
+  insert into public.city_next (country_code, city_id, opens_at) values (p_country, candidate.city_id, now() + private.game_days(private.city_num('townNoticeDays')::int));
+  perform private.city_announce(p_country, 'A new town is opening', candidate.name || ' opens in ' || private.city_num('townNoticeDays')::int || ' game days.');
+  perform private.city_admin_note(me, 'city_next_town', p_country, candidate.city_id, null, jsonb_build_object('town', candidate.name, 'early', not met));
+  return jsonb_build_object('city', candidate.city_id, 'name', candidate.name);
+end $$;
+
+create function public.city_admin_shop_tax(p_country text, p_city text, p_permille int) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare me uuid := private.require_admin(); was int; town text;
+begin
+  select name into town from public.city_cities where country_code = p_country and city_id = p_city;
+  if town is null then raise exception 'invalid_city' using errcode = 'P0001'; end if;
+  if p_permille is null or p_permille not between 0 and 80 then raise exception 'invalid_request' using errcode = 'P0001'; end if;
+  was := private.city_shop_permille(p_country, p_city);
+  insert into public.city_shop_tax (country_code, city_id, permille, next_permille, next_from) values (p_country, p_city, was, p_permille, now() + private.game_days(7))
+    on conflict (country_code, city_id) do update set permille = excluded.permille, next_permille = excluded.next_permille, next_from = excluded.next_from;
+  perform private.city_announce(p_country, 'Small shop tax', town || ': ' || trim(to_char(p_permille / 10.0, '990.0')) || ' percent of weekly profit for shops under 200 m2, in 7 game days.');
+  perform private.city_admin_note(me, 'city_shop_tax', p_country, p_city, jsonb_build_object('permille', was), jsonb_build_object('permille', p_permille));
+  return jsonb_build_object('permille', was, 'next', p_permille);
 end $$;
 
 create function public.city_admin_street(p_country text, p_city text, p_area int) returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -147,23 +219,23 @@ begin
   return jsonb_build_object('area', p_area, 'blocks', now_blocks);
 end $$;
 
-create function public.city_admin_add(p_country text, p_city text, p_area int, p_kind text) returns jsonb language plpgsql security definer set search_path = '' as $$
+create function public.city_admin_add(p_place text, p_kind text) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare me uuid := private.require_admin(); p public.city_places; new_id bigint; town text;
 begin
   if p_kind is null or p_kind not in ('tram', 'park') then raise exception 'invalid_request' using errcode = 'P0001'; end if;
-  if not exists (select 1 from public.city_opened where country_code = p_country and city_id = p_city) then raise exception 'city_closed' using errcode = 'P0001'; end if;
   select q.* into p from public.city_places q join public.city_areas a on a.country_code = q.country_code and a.city_id = q.city_id and a.area = q.area
-   where q.country_code = p_country and q.city_id = p_city and q.area = p_area and q.block < a.blocks
-     and not exists (select 1 from public.city_additions d join public.city_places o on o.id = d.place_id
-       where d.kind = p_kind and o.country_code = p_country and o.city_id = p_city and o.area = q.area and o.block = q.block)
-   order by q.block, q.lot limit 1;
-  if not found then raise exception 'no_room' using errcode = 'P0001'; end if;
-  insert into public.city_additions (country_code, city_id, place_id, kind) values (p_country, p_city, p.id, p_kind) returning id into new_id;
-  select name into town from public.city_cities where country_code = p_country and city_id = p_city;
-  perform private.city_announce(p_country, case p_kind when 'tram' then 'A new tram stop' else 'A new park' end,
+   where q.id = p_place and q.block < a.blocks;
+  if not found then raise exception 'invalid_place' using errcode = 'P0001'; end if;
+  if exists (select 1 from public.city_additions d join public.city_places o on o.id = d.place_id
+       where d.kind = p_kind and o.country_code = p.country_code and o.city_id = p.city_id and o.area = p.area and o.block = p.block) then
+    raise exception 'no_room' using errcode = 'P0001';
+  end if;
+  insert into public.city_additions (country_code, city_id, place_id, kind) values (p.country_code, p.city_id, p.id, p_kind) returning id into new_id;
+  select name into town from public.city_cities where country_code = p.country_code and city_id = p.city_id;
+  perform private.city_announce(p.country_code, case p_kind when 'tram' then 'A new tram stop' else 'A new park' end,
     town || ' has a new ' || case p_kind when 'tram' then 'tram stop' else 'park' end || ' at ' || p.address || '.');
-  perform private.city_admin_note(me, 'city_add', p_country, p_city, null, jsonb_build_object('id', new_id, 'kind', p_kind, 'address', p.address));
-  perform private.push_city(p_country, p_city, 'town', 'add');
+  perform private.city_admin_note(me, 'city_add', p.country_code, p.city_id, null, jsonb_build_object('id', new_id, 'kind', p_kind, 'address', p.address));
+  perform private.push_city(p.country_code, p.city_id, 'town', 'add');
   return jsonb_build_object('id', new_id, 'placeID', p.id, 'kind', p_kind, 'address', p.address);
 end $$;
 
@@ -194,7 +266,7 @@ end $$;
 insert into private.gate_rules (rpc, per_minute, per_day, needs_apple, needs_attest) values
   ('city_job_market', 60, 3000, false, false), ('city_staff_report', 10, 500, false, false), ('city_additions', 60, 3000, false, false),
   ('city_admin_state', 60, 3000, false, false), ('city_admin_next_town', 5, 20, true, true), ('city_admin_street', 10, 200, true, true),
-  ('city_admin_add', 20, 200, true, true), ('city_admin_remove', 20, 200, true, true)
+  ('city_admin_add', 20, 200, true, true), ('city_admin_remove', 20, 200, true, true), ('city_admin_shop_tax', 10, 100, true, true)
 on conflict (rpc) do nothing;
 
 do $$
@@ -204,8 +276,8 @@ begin
   execute replace(def, marker, $a$'cityStaffPosts', private.acct_rows('select * from public.city_staff_posts where owner_id = $1', uid), $a$ || marker);
 end $$;
 
-revoke all on function private.city_job_supply(text, text), private.city_job_wanted(text, text), private.city_admin_note(uuid, text, text, text, jsonb, jsonb) from public, anon, authenticated;
+revoke all on function private.city_job_supply(text, text), private.city_job_wanted(text, text), private.city_shop_permille(text, text), private.city_admin_town(text, text), private.city_next_candidate(text), private.city_admin_note(uuid, text, text, text, jsonb, jsonb) from public, anon, authenticated;
 revoke execute on function public.city_job_market(text, text), public.city_staff_report(jsonb), public.city_additions(text, text), public.city_admin_state(text),
-  public.city_admin_next_town(text), public.city_admin_street(text, text, int), public.city_admin_add(text, text, int, text), public.city_admin_remove(bigint) from public, anon, authenticated;
+  public.city_admin_next_town(text, boolean), public.city_admin_street(text, text, int), public.city_admin_add(text, text), public.city_admin_remove(bigint), public.city_admin_shop_tax(text, text, int) from public, anon, authenticated;
 grant execute on function public.city_job_market(text, text), public.city_staff_report(jsonb), public.city_additions(text, text), public.city_admin_state(text),
-  public.city_admin_next_town(text), public.city_admin_street(text, text, int), public.city_admin_add(text, text, int, text), public.city_admin_remove(bigint) to authenticated;
+  public.city_admin_next_town(text, boolean), public.city_admin_street(text, text, int), public.city_admin_add(text, text), public.city_admin_remove(bigint), public.city_admin_shop_tax(text, text, int) to authenticated;
