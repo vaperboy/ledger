@@ -194,6 +194,7 @@ struct CityMapSearchLine: View {
         .background(Capsule().fill(CityMapGlass.card).mbMapShadow())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("city-search-line")
+        .coachAnchor(.mapActions)
     }
 
     private func pill(_ chip: CityMapChipRead) -> some View {

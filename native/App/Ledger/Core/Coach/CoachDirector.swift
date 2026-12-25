@@ -74,14 +74,15 @@ struct CoachScene: Equatable {
     var sights: [CoachStop: CoachSight] = [:]
     var blockers: Set<CoachBlocker> = []
     var idle: TimeInterval = 0
+    var openTab: String? = nil
 }
 
 enum CoachTiming {
-    static let calm: TimeInterval = 0.45
-    static let lost: TimeInterval = 4
+    static let calm: TimeInterval = 0.2
+    static let lost: TimeInterval = 3
     static let ring: TimeInterval = 8
-    static let arrow: TimeInterval = 16
-    static let done: TimeInterval = 2.6
+    static let arrow: TimeInterval = 13
+    static let done: TimeInterval = 1.5
 
     static let marks: [TimeInterval] = [lost, ring, arrow]
 }
@@ -127,6 +128,7 @@ enum CoachDirector {
         if let done { return sheet ? nil : CoachCue(kind: .done, text: done) }
         if sheet { return inSheet(marks: marks, scene: scene, words: words, guides: guides) }
         for mark in marks {
+            if let open = scene.openTab, mark.stop == .tabItem(open) { continue }
             guard let found = sight(mark, scene) else { continue }
             let stop: CoachStop = found.stop
             switch found.sight {
