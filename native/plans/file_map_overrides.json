@@ -176,6 +176,7 @@
     "0314_hosted_events.sql",
     "0315_late_game_calls.sql",
     "0316_museum_visits.sql",
+    "0460_museum_loans.sql",
     "0360_late_game_pushes.sql",
     "0320_city_services.sql",
     "0361_late_game_app_reads.sql",
@@ -191,6 +192,7 @@
    "sqltests": [
     "city_*.sql",
     "late_game.sql",
+    "museum_loans.sql",
     "shared_land.sql",
     "together.sql",
     "late_game_pushes.sql",
@@ -207,6 +209,7 @@
    ],
    "app": [
     "Features/Luxury/MuseumPages.swift",
+    "Features/Luxury/MuseumLendingPages.swift",
     "Features/Settings/CityHelp.swift"
    ]
   },

@@ -50,3 +50,20 @@ final class LateGameAppReadsTests: XCTestCase {
         _ = try e.sellWine(wines[0]).get()
     }
 }
+
+final class MuseumLendingTests: XCTestCase {
+    func testALentPieceCannotBeSoldOrShownUntilItComesBack() throws {
+        var e = try BuildTestSupport.engine(seed: 7, cash: 1_000_000_000)
+        let wine = try e.buyWine(HomeCatalog.wines[0].id).get()
+        XCTAssertNotNil(e.museumLendable(wine))
+        XCTAssertTrue(e.lendToMuseum(wine, until: "2027-01-10"))
+        XCTAssertEqual(e.lentUntil(wine), "2027-01-10")
+        XCTAssertFalse(e.lendToMuseum(wine, until: "2027-02-01"))
+        XCTAssertThrowsError(try e.sellWine(wine).get())
+        e.bringBackLoans(today: "2027-01-10")
+        XCTAssertEqual(e.lentUntil(wine), "2027-01-10")
+        e.bringBackLoans(today: "2027-01-11")
+        XCTAssertNil(e.lentUntil(wine))
+        XCTAssertNoThrow(try e.sellWine(wine).get())
+    }
+}
