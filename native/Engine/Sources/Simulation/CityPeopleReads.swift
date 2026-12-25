@@ -57,7 +57,7 @@ extension CityTownView {
         return wanted.map { entry in
             let each = Double(entry.place.baseRent) / Double(max(1, entry.place.residents()))
             let surroundings = PeopleSurroundings(
-                area: entry.place.area, schoolDistance: schools.compactMap { map.distance(entry.place.id, $0) }.min(),
+                area: entry.place.area, schoolDistance: schools.compactMap { map.metres(entry.place.id, $0) }.min(),
                 rentLevel: rent > 0 ? each / rent : 1, noisy: noisy.contains { map.nextTo(entry.place.id, $0) },
                 busyness: footfall > 0 ? Double(entry.place.footfall) / footfall : 1)
             return PeopleHome(placeID: entry.place.id, residents: entry.place.residents(), rentPerPerson: each.rounded(), distance: entry.distance, surroundings: surroundings)
@@ -98,7 +98,7 @@ extension CityTownView {
 
     func reachable(from home: String, shops: [PeopleShop]) -> [PeopleShop] {
         shops.compactMap { shop in
-            guard map.walkable(home, shop.placeID), let distance = map.distance(home, shop.placeID) else { return nil }
+            guard map.walkable(home, shop.placeID), let distance = map.metres(home, shop.placeID) else { return nil }
             var near = shop
             near.distance = distance
             return near
@@ -121,7 +121,7 @@ extension GameState {
     func cityStaffHomes(companyIndex i: Int, placeID: String, view: CityTownView) -> [(member: StaffMember, home: PeopleStaffHome)] {
         let staff = self[staffAt: i]
         guard !staff.isEmpty else { return [] }
-        let homes = view.homes(view.houses.compactMap { house in view.map.distance(house.id, placeID).map { (place: house, distance: $0) } })
+        let homes = view.homes(view.houses.compactMap { house in view.map.metres(house.id, placeID).map { (place: house, distance: $0) } })
         let mine = Set(localCityHolders().map(\.placeID))
         let tram = hasTramStop(near: placeID, view: view)
         return staff.compactMap { member in
@@ -171,6 +171,8 @@ public struct CityReachRead: Equatable, Sendable {
     public var address: String
     public var homes: Int
     public var shops: Int
+
+    public static var gridRadius: Double { Double(minutes * PeopleTuning.bundled.staff.walkPerMinute) / Double(CityPlace.cellM2).squareRoot() }
 }
 
 public struct CityStaffingRead: Equatable, Sendable {
@@ -184,7 +186,7 @@ public struct CityStaffingRead: Equatable, Sendable {
 public extension GameEngine {
     func cityStaffing(placeID: String) -> CityStaffingRead? {
         guard let view = cityView(ofPlace: placeID), let place = view.place(placeID), place.floorM2 > 0 else { return nil }
-        let homes = view.homes(view.houses.compactMap { house in view.map.distance(house.id, placeID).map { (place: house, distance: $0) } })
+        let homes = view.homes(view.houses.compactMap { house in view.map.metres(house.id, placeID).map { (place: house, distance: $0) } })
         let tram = state.hasTramStop(near: placeID, view: view)
         let drawn = (0..<15).compactMap { CityStaffHomes.home(staffKey: "new.\(placeID).\($0)", monthlyWage: 0, homes: homes, tramStop: tram) }
         guard !drawn.isEmpty, let key = GameState.cityKey(ofPlace: placeID) else { return nil }
@@ -200,7 +202,7 @@ public extension GameEngine {
     func cityReach(placeID: String) -> CityReachRead? {
         guard let view = cityView(ofPlace: placeID), let place = view.place(placeID) else { return nil }
         let reach = CityReachRead.minutes * PeopleTuning.bundled.staff.walkPerMinute
-        let near = { (id: String) -> Bool in view.map.distance(id, placeID).map { $0 <= reach } ?? false }
+        let near = { (id: String) -> Bool in view.map.metres(id, placeID).map { $0 <= reach } ?? false }
         return CityReachRead(address: place.address, homes: view.houses.filter { near($0.id) }.count,
                              shops: view.read.places.filter { $0.holder?.trade != nil && near($0.id) }.count)
     }
@@ -225,7 +227,7 @@ public extension GameEngine {
               index >= 0, index < home.residents else { return nil }
         let person = CityResidents.person(home: home, index: index, names: cityNames(ofPlace: parts[0]))
         let workplaces = view.read.places.map(\.place).filter { $0.workers() > 0 }.compactMap { place in
-            view.map.distance(home.placeID, place.id).map { PeopleWorkplace(placeID: place.id, kind: place.kind, jobs: place.workers(), distance: $0) }
+            view.map.metres(home.placeID, place.id).map { PeopleWorkplace(placeID: place.id, kind: place.kind, jobs: place.workers(), distance: $0) }
         }
         var day = CityShopping.day(person, workplaces: workplaces, shops: view.reachable(from: home.placeID, shops: view.shops(state: state, data: data)))
         day.homeAddress = view.place(home.placeID)?.address ?? ""
@@ -238,7 +240,7 @@ public extension GameEngine {
         let shops = view.shops(state: state, data: data)
         guard shops.contains(where: { $0.placeID == placeID }) else { return nil }
         let homes = view.homes(view.houses.compactMap { house in
-            view.map.walkable(house.id, placeID) ? view.map.distance(house.id, placeID).map { (place: house, distance: $0) } : nil
+            view.map.walkable(house.id, placeID) ? view.map.metres(house.id, placeID).map { (place: house, distance: $0) } : nil
         })
         return CityShopping.regulars(of: placeID, catchments: homes.map { PeopleCatchment(home: $0, shops: view.reachable(from: $0.placeID, shops: shops)) },
                                      names: cityNames(ofPlace: placeID))

@@ -6,9 +6,12 @@ import Simulation
 
 struct SupplierPlacesSummary: ScreenSummary {
     var lines: [String: String] = [:]
+    var metres: [String: Int] = [:]
 
     static func make(_ e: GameEngine, companyID: Int, good: GoodID) -> SupplierPlacesSummary {
-        SupplierPlacesSummary(lines: e.supplierHauls(companyID: companyID, good: good).mapValues { (haul: SupplierHaul) -> String in line(haul) })
+        let hauls = e.supplierHauls(companyID: companyID, good: good)
+        return SupplierPlacesSummary(lines: hauls.mapValues { (haul: SupplierHaul) -> String in line(haul) },
+                                     metres: hauls.compactMapValues { (haul: SupplierHaul) -> Int? in haul.metres })
     }
 
     static func line(_ haul: SupplierHaul) -> String {

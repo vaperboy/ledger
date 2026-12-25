@@ -30,7 +30,7 @@ public extension GameEngine {
         let around = home.surroundings
         let rules = PeopleTuning.bundled.residents
         func nearest(_ wanted: (CityPlace) -> Bool) -> Int? {
-            view.read.places.map(\.place).filter(wanted).compactMap { view.map.distance(placeID, $0.id) }.min()
+            view.read.places.map(\.place).filter(wanted).compactMap { view.map.metres(placeID, $0.id) }.min()
         }
         func note(_ stage: CityLifeStage) -> String {
             switch stage {

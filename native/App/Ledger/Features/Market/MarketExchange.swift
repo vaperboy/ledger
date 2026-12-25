@@ -100,6 +100,11 @@ struct MarketCloseMemory: Codable, Equatable {
         UserDefaults.standard.set(data, forKey: MarketCloseMemory.key(saveID))
     }
 
+    static func remember(_ s: ExchangeBoardSummary) {
+        guard let memory = load(s.saveID), memory.lastRun == s.lastRun else { return }
+        MarketCloseMemory(lastRun: s.lastRun, orders: seen(s)).save(s.saveID)
+    }
+
     static func seen(_ summary: ExchangeBoardSummary) -> [SeenOrder] {
         summary.orders.map { (o: ExchangeOpenOrder) -> SeenOrder in
             SeenOrder(id: o.id, name: summary.orderNames[o.id] ?? o.instrument, side: o.side == .buy ? "buy" : "sell", shares: o.shares)
@@ -170,13 +175,7 @@ struct MarketExchangePage: View {
                 board("Biggest moves at the last close", rows: Array(ranked.prefix(ExchangeMoves.shown)), from: 0, s)
             }
             VentureExchangeSection(open: open)
-            if !s.orders.isEmpty || !(bell?.fills ?? []).isEmpty {
-                ordersSection(s)
-            } else {
-                MBEmptyState(drawing: .emptyExchange, title: "No open orders. Leave one on a share; it settles at the day's close.")
-                    .mbCard()
-                    .accessibilityIdentifier("empty-exchange")
-            }
+            if !(bell?.fills ?? []).isEmpty { fills }
             if ranked.count > ExchangeMoves.shown {
                 board("Other shares", rows: Array(ranked.dropFirst(ExchangeMoves.shown)), from: ExchangeMoves.shown, s)
             }
@@ -184,7 +183,7 @@ struct MarketExchangePage: View {
             if !s.positions.isEmpty || !s.listed.isEmpty { shares(s) }
         }
         .task(id: s.lastRun) { await close(s) }
-        .onChange(of: s.orders) { _, _ in remember(s) }
+        .onChange(of: s.orders) { _, _ in MarketCloseMemory.remember(s) }
     }
 
     private func nextClose(_ day: Int) -> String {
@@ -262,30 +261,13 @@ struct MarketExchangePage: View {
         .accessibilityIdentifier("exchange-index")
     }
 
-    private func ordersSection(_ s: ExchangeBoardSummary) -> some View {
-        InvestSection(title: "Your orders", trailing: {
-            Text("\(s.orders.count) of \(ExchangeRules.maxOpenOrders)").mbText(.caption, color: MB.inkSoft)
-        }) {
+    private var fills: some View {
+        InvestSection("Filled at the close") {
             ForEach(bell?.fills ?? [], id: \.id) { (f: MarketCloseMemory.SeenOrder) in
                 fillCard(f).transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
             }
-            if !s.orders.isEmpty {
-                MBRowStack(inset: 0) {
-                    ForEach(Self.book(s.orders)) { (o: ExchangeOpenOrder) in
-                        ExchangeOrderCard(order: o, name: s.orderNames[o.id] ?? o.instrument, cur: s.currency, day: s.day) { cancel(o) }
-                            .transition(.opacity)
-                    }
-                }
-            }
         }
-        .animation(MBMotion.exit, value: s.orders.map { (o: ExchangeOpenOrder) -> Int in o.id })
         .animation(MBMotion.enter, value: (bell?.fills ?? []).count)
-    }
-
-    private static func book(_ orders: [ExchangeOpenOrder]) -> [ExchangeOpenOrder] {
-        let sells: [ExchangeOpenOrder] = orders.filter { (o: ExchangeOpenOrder) -> Bool in o.side == .sell }.sorted { (a: ExchangeOpenOrder, b: ExchangeOpenOrder) -> Bool in a.limit > b.limit }
-        let buys: [ExchangeOpenOrder] = orders.filter { (o: ExchangeOpenOrder) -> Bool in o.side == .buy }.sorted { (a: ExchangeOpenOrder, b: ExchangeOpenOrder) -> Bool in a.limit > b.limit }
-        return sells + buys
     }
 
     private func fillCard(_ f: MarketCloseMemory.SeenOrder) -> some View {
@@ -313,16 +295,6 @@ struct MarketExchangePage: View {
                 MBRow(title: r.name, subtitle: "\(r.mine.formatted()) shares \u{00B7} worth " + s.currency.compact(r.value))
             }
         }
-    }
-
-    private func cancel(_ o: ExchangeOpenOrder) {
-        let ok: Bool? = store.act { (g: inout GameEngine) -> Bool in g.cancelExchangeOrder(id: o.id) }
-        if ok == true { store.show("Order cancelled.") } else { store.show("That order is already settled.", tone: "warn") }
-    }
-
-    private func remember(_ s: ExchangeBoardSummary) {
-        guard let memory = MarketCloseMemory.load(s.saveID), memory.lastRun == s.lastRun else { return }
-        MarketCloseMemory(lastRun: s.lastRun, orders: MarketCloseMemory.seen(s)).save(s.saveID)
     }
 
     private func close(_ s: ExchangeBoardSummary) async {
@@ -357,6 +329,56 @@ struct MarketExchangePage: View {
         await MBMotion.sleep(0.4)
         withAnimation(MBMotion.fade) { bell = nil }
         if total > 0 { store.show("Closing auction: \(total) orders filled.") }
+    }
+}
+
+struct MarketOrdersPage: View {
+    @Environment(GameStore.self) var store
+    @Environment(\.mbTabActive) private var tabActive
+    @ObservedObject var live: ExchangeLiveModel
+
+    var body: some View {
+        if let e = store.engine, let s = store.summary("market.board", { (g: GameEngine) -> ExchangeBoardSummary in ExchangeBoardSummary.make(g) }) {
+            let waiting: Bool = !s.orders.isEmpty || !live.me.orders.isEmpty || !live.sending.isEmpty
+            MBScroll {
+                if !s.orders.isEmpty { atClose(s) }
+                if !live.me.orders.isEmpty || !live.sending.isEmpty { LiveOrdersSection(model: live, engine: e) }
+                if !waiting {
+                    MBEmptyState(drawing: .emptyExchange, title: "No open orders. Leave one on a share; it settles at the day's close.")
+                        .mbCard()
+                        .accessibilityIdentifier("empty-exchange")
+                }
+            }
+            .onChange(of: s.orders) { _, _ in MarketCloseMemory.remember(s) }
+            .task(id: tabActive) {
+                if tabActive { await live.refresh() }
+            }
+        }
+    }
+
+    private func atClose(_ s: ExchangeBoardSummary) -> some View {
+        InvestSection(title: "Your orders", trailing: {
+            Text("\(s.orders.count) of \(ExchangeRules.maxOpenOrders)").mbText(.caption, color: MB.inkSoft)
+        }) {
+            MBRowStack(inset: 0) {
+                ForEach(Self.book(s.orders)) { (o: ExchangeOpenOrder) in
+                    ExchangeOrderCard(order: o, name: s.orderNames[o.id] ?? o.instrument, cur: s.currency, day: s.day) { cancel(o) }
+                        .transition(.opacity)
+                }
+            }
+        }
+        .animation(MBMotion.exit, value: s.orders.map { (o: ExchangeOpenOrder) -> Int in o.id })
+    }
+
+    private static func book(_ orders: [ExchangeOpenOrder]) -> [ExchangeOpenOrder] {
+        let sells: [ExchangeOpenOrder] = orders.filter { (o: ExchangeOpenOrder) -> Bool in o.side == .sell }.sorted { (a: ExchangeOpenOrder, b: ExchangeOpenOrder) -> Bool in a.limit > b.limit }
+        let buys: [ExchangeOpenOrder] = orders.filter { (o: ExchangeOpenOrder) -> Bool in o.side == .buy }.sorted { (a: ExchangeOpenOrder, b: ExchangeOpenOrder) -> Bool in a.limit > b.limit }
+        return sells + buys
+    }
+
+    private func cancel(_ o: ExchangeOpenOrder) {
+        let ok: Bool? = store.act { (g: inout GameEngine) -> Bool in g.cancelExchangeOrder(id: o.id) }
+        if ok == true { store.show("Order cancelled.") } else { store.show("That order is already settled.", tone: "warn") }
     }
 }
 

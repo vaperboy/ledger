@@ -123,12 +123,14 @@ struct TradeListingEditor: View {
         let reason: String? = refusal ?? spec.block
         return VStack(alignment: .leading, spacing: MB.Space.l) {
             if heading {
-                HStack(spacing: MB.Space.m) {
-                    MarketThumb(source: photo, icon: .cart, width: 96, height: 72)
-                    VStack(alignment: .leading, spacing: MB.Space.xs) {
-                        Text(spec.title).mbText(.cardTitle)
-                        Text(spec.detail).mbText(.caption, color: MB.inkSoft)
-                    }
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Color.clear
+                        .frame(height: 140)
+                        .overlay { GeometryReader { (geo: GeometryProxy) in BrandPhoto(source: photo, size: geo.size, icon: .cart) } }
+                        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+                        .accessibilityHidden(true)
+                    Text(spec.title).mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
+                    Text(spec.detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
             }
             VStack(alignment: .leading, spacing: MB.Space.s) {

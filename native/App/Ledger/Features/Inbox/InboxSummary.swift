@@ -157,6 +157,10 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
     }
 }
 
+extension InboxRowSummary {
+    var needsAnswer: Bool { isOpen && (isDecision || isDue) }
+}
+
 struct InboxRowSection: Equatable, Sendable, Identifiable {
     var id: String
     var title: String
@@ -216,6 +220,11 @@ struct InboxSummary: Equatable, Sendable {
     var companies: [InboxCompany]
     var kinds: [InboxKind]
     var isEmpty: Bool
+
+    var pinnedAsking: [InboxRowSummary] { pinned.filter { $0.needsAnswer } }
+    var pinnedOther: [InboxRowSummary] { pinned.filter { !$0.needsAnswer } }
+    var askingSections: [InboxRowSection] { sections.filter { $0.id == "needs" } }
+    var otherSections: [InboxRowSection] { sections.filter { $0.id != "needs" } }
 
     @MainActor
     static func make(_ e: GameEngine, filter: InboxFilter, query: String, companyFilter: Int?, limit: Int, pinned: Set<Int>, kind: InboxKind? = nil) -> InboxSummary {

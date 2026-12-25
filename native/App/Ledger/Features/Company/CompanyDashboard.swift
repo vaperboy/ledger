@@ -173,7 +173,7 @@ struct CompanyDashboardSummary: ScreenSummary {
             offer: offer,
             sellers: sellers,
             sellsServices: !items.isEmpty && items.allSatisfy { (i: SalesItem) -> Bool in i.isService },
-            month: e.businessResults(companyID: co.id)?.month.estimatedProfit,
+            month: e.businessResults(companyID: co.id)?.lastThirtyDays.estimatedProfit,
             reason: reason(co, h, ops),
             chart: chart(e, co, ops),
             hours: e.customerHours(companyID: co.id),
@@ -240,7 +240,7 @@ struct CompanyDashboardSummary: ScreenSummary {
             let limit: String = label.isEmpty ? "Staff or equipment is missing: nothing comes in"
                 : machine ? "\(label) stopped the work" : "No \(label.lowercased()) to serve them: hire one or work the role yourself"
             let target: Target = machine ? .ops(.equipment) : (label.isEmpty ? .page(.run) : .tab(.team))
-            out.append(Issue(id: "nocap", icon: machine ? .wrench : .warning, tone: .loss, title: "Served no one last week",
+            out.append(Issue(id: "nocap", icon: machine ? .wrench : .warning, tone: .loss, title: "Served no one in the last 7 days",
                              sub: "\(Int(saturating: w.demand.rounded())) customers wanted to buy. " + limit,
                              action: machine ? "Equipment" : (label.isEmpty ? "Manage" : "Team"), target: target))
         }
@@ -331,7 +331,7 @@ struct CompanyDashboard: View {
 
     private func monthFigure(_ s: CompanyDashboardSummary, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("This month").mbText(.body, color: MB.inkSoft)
+            Text("Last 30 days").mbText(.body, color: MB.inkSoft)
             Text(s.month.map { (v: Double) -> String in shown(v, cur) } ?? "\u{2013}")
                 .mbText(.dashFigure, color: s.month.map { (v: Double) -> Color in tone(v) } ?? MB.inkSoft)
                 .lineLimit(1)
@@ -375,7 +375,7 @@ struct CompanyDashboard: View {
             total = shown(sum, cur)
         case .served:
             title = "Served each week"
-            total = ItemPriceWords.units(chart.values.last ?? 0) + " last week"
+            total = ItemPriceWords.units(chart.values.last ?? 0) + " in the last 7 days"
         }
         return CompanyBars(title: title, total: total, values: chart.values, labels: chart.labels, spoken: title + ", " + total)
             .accessibilityIdentifier("company-week-profit")
