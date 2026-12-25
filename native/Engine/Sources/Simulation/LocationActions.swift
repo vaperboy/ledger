@@ -26,7 +26,11 @@ public extension GameEngine {
     mutating func openLocation(companyID: Int, cityID: String, listing: CompanySetup.Listing, buy: Bool = false) -> CompanySetup.PremisesResult {
         guard canOpenLocations else { return .bad }
         var r = CompanySetup.PremisesResult.bad
-        update { s, d, _ in r = BusinessLocations.open(&s, businessID: companyID, cityID: cityID, listing: listing, buy: buy, data: d) }
+        update { s, d, _ in
+            let had = s.cash
+            r = BusinessLocations.open(&s, businessID: companyID, cityID: cityID, listing: listing, buy: buy, data: d)
+            if r == .ok { StorePayback.open(&s, companyID: companyID, building: listing.building.id, cost: had - s.cash) }
+        }
         return r
     }
 
@@ -59,7 +63,11 @@ public extension GameEngine {
     mutating func openStore(companyID: Int, site: StorePlans.Site, choices: StorePlans.Choices) -> CompanySetup.PremisesResult {
         guard canOpenLocations else { return .bad }
         var r = CompanySetup.PremisesResult.bad
-        update { s, d, _ in r = StorePlans.open(&s, companyID: companyID, site: site, choices: choices, data: d) }
+        update { s, d, _ in
+            let had = s.cash
+            r = StorePlans.open(&s, companyID: companyID, site: site, choices: choices, data: d)
+            if r == .ok { StorePayback.open(&s, companyID: companyID, building: site.listing.building.id, cost: had - s.cash) }
+        }
         return r
     }
 }

@@ -171,6 +171,7 @@
     "0204_city_replaces_land_claims.sql",
     "0207_city_zones_rules.sql",
     "0208_city_live.sql",
+    "0516_city_raw_goods_land.sql",
     "0300_together_base.sql",
     "0301_together_centres.sql",
     "0302_together_joint_building.sql",
@@ -203,8 +204,7 @@
     "0408_city_money_is_game_money.sql",
     "045*_city_service*.sql",
     "0431_goods_deal_fee_game_money.sql",
-    "0432_city_link_holding.sql",
-    "0516_city_surveys.sql"
+    "0432_city_link_holding.sql"
    ],
    "sqltests": [
     "city_*.sql",
@@ -820,6 +820,14 @@
     "company_sale_stock.sql"
    ]
   },
+  "Your own building floor by floor: each floor shop, office or flats; your business moves in and pays the building, players rent it through AirStay (deposit, three missed payments), town tenants, or empty; divide the street floor or join next door; rebuild bigger (8 weeks notice, 20 weeks plus 5 a floor); style of the country, architect styles from the company look": {
+   "migrations": [
+    "0485_place_looks.sql"
+   ],
+   "sqltests": [
+    "place_looks.sql"
+   ]
+  },
   "Trade between countries": {
    "migrations": [
     "0500_export_arrival.sql",
@@ -827,6 +835,11 @@
    ],
    "sqltests": [
     "import_freight_and_duty.sql"
+   ]
+  },
+  "Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup)": {
+   "migrations": [
+    "0502_warehouse_floor_area.sql"
    ]
   }
  },

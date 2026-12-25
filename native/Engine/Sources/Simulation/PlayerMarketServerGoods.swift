@@ -221,8 +221,10 @@ extension GameState {
             addMarketStock(owner: playerOwner, good: good, quantity: purchase.quantity, unitCost: purchase.unitPrice, countryCode: purchase.toCountryCode)
         } else {
             var world = marketWorld
-            world.deliveries.append(Delivery(buyer: playerOwner, good: good, quantity: purchase.quantity, fromCountryCode: purchase.fromCountryCode, toCountryCode: purchase.toCountryCode,
-                                             unitCost: purchase.unitPrice, arrivesOnDay: marketToday + purchase.transitDays))
+            var delivery = Delivery(buyer: playerOwner, good: good, quantity: purchase.quantity, fromCountryCode: purchase.fromCountryCode, toCountryCode: purchase.toCountryCode,
+                                    unitCost: purchase.unitPrice, arrivesOnDay: marketToday + purchase.transitDays)
+            delivery.exchangeRate = exchangeRate(from: purchase.fromCountryCode)
+            world.deliveries.append(delivery)
             marketWorld = world
         }
         return true

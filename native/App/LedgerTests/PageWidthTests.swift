@@ -79,6 +79,9 @@ final class PageWidthTests: XCTestCase {
             let preview = LookEditorMetrics.previewHeight(room: room)
             XCTAssertLessThanOrEqual(preview + 46 + 44 + 80, room, "rows and choices fit in \(room)")
         }
+        XCTAssertTrue(LookEditorMetrics.scrollsEverything(room: 250, largeText: false))
+        XCTAssertTrue(LookEditorMetrics.scrollsEverything(room: 700, largeText: true))
+        XCTAssertFalse(LookEditorMetrics.scrollsEverything(room: 500, largeText: false))
         XCTAssertEqual(LookEditorMetrics.previewScale(natural: 372, height: 186), 0.5)
         XCTAssertEqual(LookEditorMetrics.previewScale(natural: 120, height: 232), 1)
     }

@@ -329,9 +329,14 @@ struct CityPlaceScreen: View {
         let rows: [CityLandRow] = store.memo("panel.land.\(place.id).\(CityShared.shared.revision)") { $0.cityLand(place.id, in: read) } ?? []
         if !rows.isEmpty { CityLandRows(rows: rows) }
         if place.status == .mine, let ref = store.engine?.areaRef(placeID: place.id), let status = store.engine?.areaStatus(ref) {
+            if let weeks = status.surveyReadyInWeeks {
+                BuildNote(text: weeks == 1 ? "The survey is out. The result comes next week." : "The survey is out. The result comes in \(weeks) weeks.")
+                    .accessibilityIdentifier("city-survey-wait")
+            }
             if status.canSurvey {
                 Button("Survey for \(store.engine?.homeCurrency.amount(Double(status.surveyCost)) ?? "")") {
                     if store.act({ (e: inout GameEngine) in e.surveyLand(ref) }) != true { store.show("Not enough cash for the survey.", tone: "warn") }
+                    else if let service = online?.service { Task { try? await service.citySurvey(place: place.id) } }
                 }
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("city-survey")
@@ -364,6 +369,9 @@ struct CityPlaceScreen: View {
 
     @ViewBuilder private func own(_ place: CityPlaceRead) -> some View {
         HomeEntry.mapCard(cityPlaceID: place.id)
+        if let reputation = store.engine?.state.areaReputationRead(cityID: cityID, countryCode: countryCode) {
+            CityReputationRows(read: reputation)
+        }
         if let ref = store.engine?.state.cityRecord(placeID: place.id)?.ref {
             if let row = store.publishedListing(ref) { PublishedPlaceCard(row: row) }
             if let company = store.engine?.state.holdings.record(ref)?.usedBy {

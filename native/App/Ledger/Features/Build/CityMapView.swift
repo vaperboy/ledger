@@ -144,6 +144,7 @@ struct CityMapView: View {
             if CityShared.shared.town(key) != nil {
                 await CityShared.shared.register(store)
                 await store.cityRelink(key)
+                await CityShared.shared.shareLooks(key, store)
                 await store.loadCityStreet(key)
                 await store.syncCentreTenancies()
             }

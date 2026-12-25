@@ -174,4 +174,42 @@ final class DayPayoffTests: XCTestCase {
         let state = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(saved))
         XCTAssertTrue(DayPayoff.samples(state, companyID: id).isEmpty)
     }
+
+    private func pounds() throws -> Currency { try cafe().0.homeCurrency }
+
+    func testTheCountdownForAStoreThatPaysBack() throws {
+        let p = StorePayback.make(cost: 100_000, earned: 38_000, days: Array(repeating: 188, count: 56), currency: try pounds())
+        XCTAssertEqual(p.percent, 38)
+        XCTAssertEqual(p.monthsLeft, 11)
+        XCTAssertEqual(p.text, "Paid back 38%, about 11 months left.")
+    }
+
+    func testTheCountdownIsHonestForAStoreThatLoses() throws {
+        let cur = try pounds()
+        let p = StorePayback.make(cost: 50_000, earned: -12_400, days: Array(repeating: -400, count: 31), currency: cur)
+        XCTAssertNil(p.monthsLeft)
+        XCTAssertEqual(p.percent, 0)
+        XCTAssertEqual(p.text, "Not paying back yet: \(cur.change(-12_400)) so far.")
+        let turned = StorePayback.make(cost: 50_000, earned: 5_000, days: Array(repeating: -100, count: 20), currency: cur)
+        XCTAssertNil(turned.monthsLeft)
+        XCTAssertEqual(turned.text, "Paid back 10%. It is losing money right now.")
+    }
+
+    func testTheCountdownWaitsForAWeekAndEndsWhenPaidBack() throws {
+        let cur = try pounds()
+        XCTAssertNil(StorePayback.make(cost: 100, earned: 10, days: [5, 5], currency: cur).monthsLeft)
+        let done = StorePayback.make(cost: 100, earned: 150, days: [], currency: cur)
+        XCTAssertEqual(done.percent, 100)
+        XCTAssertFalse(done.isPaying)
+    }
+
+    func testARealOpeningIsPaidForAndEarnsItsMoneyBackDayByDay() throws {
+        var (e, id) = try cafe()
+        for _ in 0..<10 { _ = e.nextDay() }
+        let p = try XCTUnwrap(e.companyStorePaybacks(companyID: id).first?.payback)
+        XCTAssertGreaterThan(p.cost, 0)
+        let kept = StorePayback.store(e.state).values.first
+        XCTAssertGreaterThan(kept?["d"].array.count ?? 0, 0)
+        XCTAssertEqual(p.earned, kept?["d"].array.reduce(0) { $0 + $1.double } ?? .nan, accuracy: 0.01)
+    }
 }

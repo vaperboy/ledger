@@ -185,21 +185,21 @@ insert into reset_wiped select t from unnest(array['private.late_requests', 'pub
 
 insert into reset_wiped select t from unnest(array['private.town_ledger']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['private.city_deals', 'private.listing_worths', 'private.company_deals']) t where to_regclass(t) is not null;
-insert into reset_wiped select t from unnest(array['private.auction_holds']) t where to_regclass(t) is not null;
+insert into reset_wiped select t from unnest(array['private.auction_holds', 'private.auction_limits']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['private.growth_ceiling_days']) t where to_regclass(t) is not null;
 
 insert into reset_kept select t from unnest(array['public.road_trips', 'public.road_rooms']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['private.road_night', 'private.road_ledger', 'private.road_paid', 'private.road_bonus', 'private.road_jams', 'private.road_projects', 'private.road_takings', 'private.road_taken']) t where to_regclass(t) is not null;
 
 create temp table reset_together(t text primary key) on commit drop;
-insert into reset_together select t from unnest(array['private.city_centre_units', 'private.city_centres', 'private.city_ventures', 'private.city_party', 'private.city_rivalries',
+insert into reset_together select t from unnest(array['private.city_centre_rents', 'private.city_centre_units', 'private.city_centres', 'private.city_ventures', 'private.city_party', 'private.city_rivalries',
   'private.city_popups', 'private.city_landmarks', 'private.city_pledges', 'private.city_funding', 'private.funding_invites', 'private.use_changes', 'private.together_events', 'private.together_seen']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from reset_together;
-insert into reset_wiped select t from unnest(array['public.city_additions', 'public.city_staff_posts', 'public.city_shop_tax', 'public.city_street_votes', 'private.building_layouts', 'private.building_floors', 'private.building_works']) t where to_regclass(t) is not null;
+insert into reset_wiped select t from unnest(array['public.city_additions', 'public.city_staff_posts', 'public.city_shop_tax', 'public.city_street_votes', 'private.building_layouts', 'private.place_looks', 'private.building_floors', 'private.building_works']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['private.sanctions']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['public.apple_revocations']) t where to_regclass(t) is not null;
-insert into reset_kept select t from unnest(array['private.auction_limits', 'public.race_stakes', 'public.race_pots']) t where to_regclass(t) is not null;
-insert into reset_wiped select t from unnest(array['private.city_centre_rents', 'public.city_shop_tax_paid', 'public.city_surveys', 'private.trade_shipments']) t where to_regclass(t) is not null;
+insert into reset_kept select t from unnest(array['public.race_stakes', 'public.race_pots']) t where to_regclass(t) is not null;
+insert into reset_wiped select t from unnest(array['public.city_shop_tax_paid', 'public.city_surveys', 'private.trade_shipments']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['public.storefront_rules', 'private.player_storefronts']) t where to_regclass(t) is not null;
 
 do $$
@@ -213,6 +213,10 @@ begin
    where to_regclass(t) is null;
   if missing is not null then raise exception 'reset stopped: the lists name tables that do not exist: %', missing; end if;
   if exists (select 1 from public.auctions where status = 'live') then raise exception 'reset stopped: auctions are still running; wait until they end'; end if;
+  if to_regclass('public.race_stakes') is not null and exists (select 1 from public.race_stakes r
+       where not exists (select 1 from public.race_pots p where p.week = r.week and p.host_id = r.host_id)) then
+    raise exception 'reset stopped: race stakes are not settled; settle them or hand the gold back first';
+  end if;
 end $$;
 
 -- PREVIEW: what goes and what stays
