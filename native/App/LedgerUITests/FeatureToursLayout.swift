@@ -141,7 +141,7 @@ extension FeatureToursTests {
 
     func testL09_HomeProfitTitle() {
         step("layout: the Home profit title is whole at Week, Month and Year") {
-            guard goTab("Home") else { return .skip("no Home") }
+            guard goTab("Home"), tapID("home-results", wait: 4, search: true) else { return .skip("no results page") }
             for range in ["week", "month", "year"] {
                 guard tapID("profit-range-\(range)", wait: 4, search: true) else { return .fail("no \(range) chip") }
                 pause(0.8)

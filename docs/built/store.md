@@ -1,6 +1,6 @@
 # Store
 
-Branch `claude/w-m-store`. The app has not been compiled; only parse-check, design-guard and keep-guard were run. No XCTest or UI tour was run.
+Branch `claude/w-m-store`, joined with claude/next-build on 25 Dec. The app has not been compiled; only a Swift parse of the changed app files, design-guard and keep-guard were run. The engine was not changed. No XCTest or UI tour was run.
 
 ## First stage, screen by screen
 

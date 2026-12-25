@@ -3,27 +3,13 @@ import Property
 
 final class CityMapTagLayer: UIView {
     private var content = CityMapContent()
-    private var dots: [CityMapDot] = []
     private var serial = -1
     private var ask = CityMapAsk()
     private var step: CityMapStep?
     private var placed: [CityMapCallout] = []
     private var shown: [String: (callout: CityMapCallout, view: UIImageView)] = [:]
     private var stamps: [String: CityMapStamp] = [:]
-    private let freeDots = CAShapeLayer()
-    private let offerDots = CAShapeLayer()
     private(set) var jobs: Set<String> = []
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        for (dots, hex) in [(freeDots, CityMapTones.freeBuilding), (offerDots, CityMapTones.offer)] {
-            dots.fillColor = CityMapTones.colour(hex)
-            dots.strokeColor = CityMapTones.colour(CityMapTones.paper)
-            layer.addSublayer(dots)
-        }
-    }
-
-    required init?(coder: NSCoder) { nil }
 
     func show(_ scene: CityMapScene, ask next: CityMapAsk, jobs pins: [CityJobPin]) {
         let spots: [CityMapJobSpot] = pins.compactMap { (pin: CityJobPin) -> CityMapJobSpot? in
@@ -32,7 +18,6 @@ final class CityMapTagLayer: UIView {
         if serial == scene.serial && ask == next && spots == content.jobs { return }
         content = scene.content
         content.jobs = spots
-        dots = scene.dots
         serial = scene.serial
         ask = next
         step = nil
@@ -44,7 +29,6 @@ final class CityMapTagLayer: UIView {
         if step != next {
             step = next
             placed = content.callouts(ask, step: next)
-            spread(next)
         }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -76,23 +60,10 @@ final class CityMapTagLayer: UIView {
         view.center = callout.at
         switch callout.kind {
         case .own, .ownDot: view.layer.zPosition = 3
-        case .price, .verdict: view.layer.zPosition = 2
+        case .price: view.layer.zPosition = 2
         default: view.layer.zPosition = 1
         }
         addSubview(view)
         return view
-    }
-
-    private func spread(_ step: CityMapStep) {
-        let radius: CGFloat = CGFloat(CityMapCalm.bundled.dot) / step.scale
-        let spots: [CityMapDot] = ask.mode == .plain && ask.selection == nil && step.detail != .city ? dots : []
-        for (layer, offer) in [(freeDots, false), (offerDots, true)] {
-            let path = CGMutablePath()
-            for spot in spots where spot.offer == offer {
-                path.addEllipse(in: CGRect(x: spot.at.x - radius, y: spot.at.y - radius, width: radius * 2, height: radius * 2))
-            }
-            layer.lineWidth = 1.4 / step.scale
-            layer.path = path
-        }
     }
 }

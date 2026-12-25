@@ -378,11 +378,8 @@ struct StoreLegalFooter: View {
 }
 
 struct StoreMorePage: View {
-    @State private var feedback: FeedbackModel?
     @Environment(GameStore.self) private var store
-    @Environment(OnlineSession.self) private var online
     @Environment(Entitlements.self) private var ent
-    private let access = FeedbackAccess.shared
 
     private static let rarities: [BoxRarity] = [.common, .rare, .epic, .legendary]
 
@@ -393,14 +390,10 @@ struct StoreMorePage: View {
             StoreRowLink(title: "All the rules", identifier: "store-rules") { store.push(.storePage(.rules)) }
             StoreLegalFooter()
             StoreRowLink(title: "Renew or cancel a plan", identifier: "plans-manage") { Task { await ent.manageSubscription() } }
-            if access.canSend {
-                StoreRowLink(title: "Tell us what you think", identifier: "store-feedback") {
-                    feedback = FeedbackModel(service: online.service, device: FeedbackDevice.current(), screenshot: FeedbackScreenMemory.shared.take(), place: "Store")
-                }
-            }
+            MBFeedbackRow(place: "Store")
             StoreBeyondShelf()
         }
-        .mbFeedbackHost($feedback)
+        .environment(\.mbFeedbackBelow, true)
     }
 
     private var table: some View {

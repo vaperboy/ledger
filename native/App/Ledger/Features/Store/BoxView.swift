@@ -1,5 +1,6 @@
 import SwiftUI
 import Businesses
+import GameCore
 import Simulation
 
 struct BoxPlan: Equatable {

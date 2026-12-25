@@ -20,6 +20,7 @@ struct CompanySectionScreen: View {
             }
             .mbScreen(title: title(co), subtitle: co.name)
             .modifier(CompanyColours(companyID: companyID))
+            .environment(\.mbFeedbackBelow, section == .suppliers)
         } else {
             MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
                 .frame(maxWidth: .infinity, minHeight: 360)
@@ -37,6 +38,7 @@ struct CompanySectionScreen: View {
         case .energy: return tradeID == "power" ? "Plant" : "Fields"
         case .salmon: return "Pens"
         case .club: return "The club"
+        case .suppliers: return "Supplies"
         default: return section.rawValue
         }
     }

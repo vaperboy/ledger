@@ -37,7 +37,7 @@ struct MissionsPage: View {
             : AnyLayout(HStackLayout(alignment: .center, spacing: MB.Space.l))
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             layout {
-                MBRingGauge(value: info.progress, label: "Level progress", tone: .brass, size: .s64)
+                MBRingGauge(value: info.progress, label: "Level progress", tone: .brass, size: .s64, centre: "\(info.level)")
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Level \(info.level)").mbText(.cardTitle).monospacedDigit()

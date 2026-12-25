@@ -52,12 +52,14 @@ extension FeatureToursTests {
             attachment.name = "report"
             attachment.lifetime = .keepAlways
             add(attachment)
+            guard tapID("day-report-whole", wait: 3) else { return .fail("no way to the whole day") }
             guard let line = ids(prefix: "day-report-line-", wait: 2).first else { return .fail("no money line to tap") }
             guard tapID(line) else { return .fail("the money line did not tap") }
             guard has("day-report-detail-" + line.dropFirst("day-report-line-".count), wait: 2) else { return .fail("the money line opened no detail") }
             pause(2.0)
             snap("report-detail")
             guard tapID(line) else { return .fail("the open money line did not tap") }
+            guard tapID("day-report-back", wait: 3) else { return .fail("no way back from the whole day") }
             return has("day-report-table", wait: 2) ? .pass() : .fail("the report is gone after closing the line")
         }
         step("home: the report closes back to Home") {
@@ -352,10 +354,11 @@ extension FeatureToursTests {
             snap("events-normal-card")
             return .pass()
         }
-        step("events: answering the card shows nothing afterwards") {
+        step("events: answering the card shows its result, then nothing") {
             guard let opt = find(wait: 2, { $0.id.hasPrefix("home-decision-option-") && $0.type == .button }) else { return .fail("no answer on the card") }
             touch(opt)
-            if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
+            if has("home-decision-confirm", wait: 1.5) { tapID("home-decision-confirm") }
+            if has("decision-next", wait: 2) { tapID("decision-next") }
             pause(1.5)
             if has("decision-panel") { return .fail("the card is still up after answering: \(signature().text)") }
             if let id = leftoverAfterChoice() { return .fail("something showed after the answer: \(id)") }
@@ -445,7 +448,8 @@ extension FeatureToursTests {
     private func answerDecisionCard() -> Bool {
         guard let opt = find(wait: 3, { $0.id.hasPrefix("home-decision-option-") && $0.type == .button }) else { return false }
         touch(opt)
-        if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
+        if has("home-decision-confirm", wait: 1.5) { tapID("home-decision-confirm") }
+        if has("decision-next", wait: 2) { tapID("decision-next") }
         return true
     }
 

@@ -4,50 +4,8 @@ import Countries
 import Businesses
 import Simulation
 
-struct DocumentFormSummary: ScreenSummary {
-    var form: DocumentForm?
-}
-
 struct LicencesSummary: ScreenSummary {
     var lines: [LicenceLine]
-}
-
-struct DocumentSignSheet: View {
-    @Environment(GameStore.self) var store
-    var companyID: Int
-    var documentID: String
-    var onClose: () -> Void
-    var onApproved: (() -> Void)? = nil
-
-    var body: some View {
-        let summary = store.summary("doc.\(companyID).\(documentID)") {
-            DocumentFormSummary(form: $0.documentForm(companyID: companyID, documentID: documentID))
-        }
-        Group {
-            if let f = summary?.form, let co = store.engine?.state.company(companyID) {
-                SignPopup(title: f.name, to: f.issuer, note: f.note,
-                          fee: f.fee > 0 ? store.compact(f.fee, in: co) : "Free",
-                          wait: f.weeks == 0 ? "at once" : "in about \(Figures.counted(f.weeks, "week", "weeks"))",
-                          button: f.status == "rejected" ? "Sign and apply again" : "Sign and send",
-                          caption: f.weeks == 0 ? "The authority approves it as soon as you send it." : "The authority answers in about \(Figures.counted(f.weeks, "week", "weeks")).",
-                          closesFirst: false, onSend: { send(f, co) }, onClose: onClose)
-            }
-        }
-    }
-
-    private func send(_ f: DocumentForm, _ co: Company) {
-        let r = store.act { $0.applyForDocument(companyID: companyID, documentID: documentID) }
-        switch r {
-        case .ok?:
-            store.show("\(f.name): approved.", tone: "good")
-            onApproved?()
-        case .notEnoughCash?:
-            store.show("Not enough cash in \(co.name) for the \(store.compact(f.fee, in: co)) fee.", tone: "warn")
-        default:
-            store.show("That application is already in.", tone: "warn")
-        }
-        onClose()
-    }
 }
 
 enum LicenceWords {
@@ -94,7 +52,6 @@ struct CompanyLicences: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
-    @State private var signing: String?
     @State private var stamped: String?
     @State private var sealShown = false
 
@@ -103,9 +60,8 @@ struct CompanyLicences: View {
             LicencesSummary(lines: $0.licences(companyID: company.id))
         }?.lines ?? []
         let shown: LicenceLine? = LicenceWords.card(lines)
-        let formName = lines.first { $0.id == signing }?.form.name ?? ""
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            CompanyPageArt { MBArt(.file("moment.law")) }
+            CompanyPageArt { MBArt(.file("moment.contract")) }
             if lines.isEmpty {
                 MBEmptyState(drawing: .emptyLicences, title: "This business has no licences to add.")
                     .accessibilityIdentifier("empty-licences")
@@ -129,11 +85,6 @@ struct CompanyLicences: View {
                 try? await Task.sleep(for: .milliseconds(2400))
                 withAnimation(MBMotion.exit) { sealShown = false }
                 stamped = nil
-            }
-        }
-        .mbSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } }), title: formName, detent: .page) {
-            if let id = signing {
-                DocumentSignSheet(companyID: company.id, documentID: id, onClose: { signing = nil }, onApproved: { stamped = id })
             }
         }
     }
@@ -197,7 +148,7 @@ struct CompanyLicences: View {
                     }
                 }
             } else if LicenceWords.canApply(l.form.status) {
-                Button(price) { signing = l.id }
+                Button(price) { apply(l) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .small))
                     .mbFixedUnlessLarge()
                     .accessibilityLabel("\(l.form.status == "" ? "Apply" : "Apply again") for \(l.form.name), \(price)")
@@ -209,6 +160,21 @@ struct CompanyLicences: View {
         .padding(.vertical, MB.Space.s)
         .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
         .overlay { seal(l) }
+    }
+
+    private func apply(_ l: LicenceLine) {
+        let id: Int = company.id
+        switch store.act({ $0.applyForDocument(companyID: id, documentID: l.id) }) {
+        case .ok?:
+            store.show("\(l.form.name): approved.", tone: "good")
+            stamped = l.id
+        case .notEnoughCash?:
+            MBHaptics.play(.refuse)
+            store.show("Not enough cash in \(company.name) for the \(store.compact(l.form.fee, in: company)) fee.", tone: "warn")
+        case nil: break
+        default:
+            store.show("That application is already in.", tone: "warn")
+        }
     }
 
     @ViewBuilder private func seal(_ l: LicenceLine) -> some View {

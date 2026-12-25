@@ -148,6 +148,17 @@ public extension GameEngine {
     }
 
     @discardableResult
+    mutating func takePricesBack(companyID: Int) -> SettingResult {
+        applySetting(refuse: { s in
+            guard let co = s.company(companyID) else { return "That company no longer exists." }
+            if SalesItems.helper(s, co).isOwner { return "You already set the prices." }
+            return SalesItems.pricesTakenBack(co) ? "You already set the prices." : nil
+        }, probe: { $0.companySnapshot(companyID) }) { s, _, _ in
+            SalesItems.setPricesTakenBack(&s, companyID: companyID, true)
+        }
+    }
+
+    @discardableResult
     mutating func handPricesBack(companyID: Int) -> SettingResult {
         applySetting(refuse: { s in
             guard let co = s.company(companyID) else { return "That company no longer exists." }

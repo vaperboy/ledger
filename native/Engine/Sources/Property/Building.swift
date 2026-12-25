@@ -30,7 +30,7 @@ public struct Building: Codable, Equatable, Sendable, Identifiable {
     public var assetRef: AssetRef { AssetRef(kind: .building, id: id) }
 
     public func capacity(tuning: PropertyTuning = .bundled) -> Int {
-        tuning.spec(for: kind).capacity.capacity(floors: floors, extraRooms: extraRooms)
+        plot.scaled(tuning.spec(for: kind).capacity.capacity(floors: floors, extraRooms: extraRooms), kind, tuning: tuning)
     }
 
     public func capacityUnit(tuning: PropertyTuning = .bundled) -> CapacityUnit {

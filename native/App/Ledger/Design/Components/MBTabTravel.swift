@@ -107,6 +107,7 @@ final class TabTravel {
     private(set) var velocity: Double = 0
     private(set) var strip: [AppTab: Double]?
     private(set) var dragging: Bool = false
+    private(set) var byFinger: Bool = false
     private(set) var moving: Bool = false
     private(set) var settled: AppTab
     private(set) var mounted: Set<AppTab>
@@ -206,6 +207,7 @@ final class TabTravel {
         leg = nil
         target = nil
         dragging = false
+        byFinger = false
         priming = 0
         strip = index(of: tab) == nil ? [tab: at] : nil
         moving = false
@@ -220,6 +222,7 @@ final class TabTravel {
         let unbuilt: Bool = !mounted.contains(tab)
         mount(tab)
         dragging = false
+        if !moving { byFinger = false }
         guard animated, let i = index(of: tab) else {
             let changed: Bool = settled != tab
             rest(at: tab)
@@ -274,6 +277,7 @@ final class TabTravel {
         mount(stop(Int(position.rounded()) - 1))
         mount(stop(Int(position.rounded()) + 1))
         dragging = true
+        byFinger = true
         target = nil
         finger = at
         gap = position - at

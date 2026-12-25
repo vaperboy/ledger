@@ -41,7 +41,7 @@ struct MBDecisionCard: View {
                     if !summary.role.isEmpty { Text(summary.role).mbText(.caption, color: MB.inkSoft) }
                 }
                 Spacer(minLength: MB.Space.s)
-                if summary.hasSenderArt, let lead = summary.look.lead { leadView(lead) }
+                if summary.hasSenderArt, let lead = Self.sideMark(summary.look.lead) { leadView(lead) }
             }
             if let caption = summary.look.caption {
                 Text(caption).mbText(.micro, color: MB.inkFaint)
@@ -77,6 +77,11 @@ struct MBDecisionCard: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(headerLabel)
         .accessibilityAddTraits(.isHeader)
+    }
+
+    static func sideMark(_ lead: MBEventLead?) -> MBEventLead? {
+        if case .glyph(let icon)? = lead, icon == MBEventFamily.decision.glyph { return nil }
+        return lead
     }
 
     @ViewBuilder private var factsLine: some View {
