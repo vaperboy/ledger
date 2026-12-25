@@ -1861,3 +1861,4 @@ On claude/w-m-people (engine tests run on Linux, app not compiled, app and UI te
 - D121: the older Home top (large net worth, large bank card, Bank/Invest/Goals/More, profit line, company cards side by side), today's parts below. Built from the picture; not compiled, not seen.
 - D122: one way in on Home. What went where is in native/plans/REMOVALS.md.
 - D121: the day report's first page follows thirteen-screens screen 1. Not compiled, not seen.
+- 25 Dec 2026: 363 screens of the older approved mockups compared with the code: 174 built, 38 real gaps, listed per builder in docs/qa/OLDER_MOCKUPS.md together with the pages where yesterday's picture now counts. Not fixed yet.
