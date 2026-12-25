@@ -5,75 +5,110 @@ import Simulation
 import OnlineLogic
 
 struct RootView: View {
-    @Environment(GameStore.self) var store
-    @Environment(OnlineSession.self) private var online
-    @Environment(AdCoordinator.self) private var ads
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.displayScale) private var displayScale
-    @Environment(\.mbMotion) private var motion
+    @Environment(GameStore.self) private var store
     @StateObject private var popups = MBPopupHost()
     @ObservedObject private var season = SeasonModel.shared
 
     var body: some View {
-        layers
-        .overlay(alignment: .bottom) { MBToastHost() }
-        .overlay { MBReceiptHost() }
-        .modifier(CoachTourHost())
-        .overlay(alignment: .topTrailing) { if FrameMeter.isOn { FrameMeterOverlay() } }
-        .overlay(alignment: .bottomLeading) { if NavMeter.isOn { NavMeterProbe() } }
-        #if DEBUG
-        .overlay(alignment: .topLeading) { if EventProbe.isOn { EventProbe(popups: popups) } }
-        #endif
-        .environment(\.mbPopupHost, popups)
-        .environment(\.outcomeStore, store)
-        .environment(store.events)
-        .mbSheet(isPresented: Binding(get: { store.errorText != nil }, set: { if !$0 { store.errorText = nil } }), title: store.errorIsSave ? "Not saved" : "Could not open", detent: .card) {
-            MBErrorSheet(title: store.errorIsSave ? "Not saved" : "Could not open", text: store.errorText ?? "", canRetry: store.errorIsSave,
-                         onRetry: { store.errorText = nil; store.saveNow() }, onClose: { store.errorText = nil })
-        }
-        .fullScreenCover(isPresented: Binding(get: { store.reminderPromptOpen }, set: { store.reminderPromptOpen = $0 })) {
-            ReminderPromptSheet(close: { store.reminderPromptOpen = false })
-        }
-        .mbSheet(item: Binding(get: { online.leaseIssue }, set: { online.leaseIssue = $0 }), title: { (issue: LeaseIssue) -> String in issue == .otherDevice ? "Open on another device" : "A newer saved game" }, detent: .page) { (issue: LeaseIssue) in
-            DeviceLeaseSheet(issue: issue)
-        }
-        .onChange(of: popups.hasVisible, initial: true) { _, open in
-            MBAmbient.shared.covered = open
-            if open { store.events.beginTask("sheet") } else { store.events.endTask("sheet") }
-        }
-        .onChange(of: store.tab == .company && store.depth(.company) == 0, initial: true) { _, home in store.events.onHome = home }
-        .onChange(of: store.events.stage?.id) { _, id in if id == nil { store.requestRatingIfDue() } }
-        .onChange(of: store.isAdvancing, initial: true) { _, v in MBAmbient.shared.dayTurning = v }
-        .onChange(of: scenePhase, initial: true) { _, v in MBAmbient.shared.sceneActive = (v == .active) }
-        .task(id: online.isSignedIn && scenePhase == .active) {
-            guard online.isSignedIn, scenePhase == .active else { return }
-            await LaunchGuard.shared.check(service: online.service)
-            await CrashReporter.shared.flush(service: online.service)
-        }
-        .task(id: season.pass.equipped) {
-            for kind in [SeasonReward.Kind.screenBackground, SeasonReward.Kind.backdrop] {
-                if let reward = SeasonRewards.item(season.pass.equipped[kind.rawValue] ?? "") { await BackdropPicture.prepare(reward, slot: kind.rawValue, scale: displayScale) }
-            }
-        }
-        .environment(\.mbScreenBackground, MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]))
-        .modifier(PopupPlace())
-        .mbInputGated()
+        RootLayers(popups: popups)
+            .modifier(RootFrontLayers(popups: popups))
+            .environment(\.mbPopupHost, popups)
+            .environment(\.outcomeStore, store)
+            .environment(store.events)
+            .modifier(RootSheets())
+            .modifier(RootWatch(popups: popups))
+            .modifier(RootTasks())
+            .environment(\.mbScreenBackground, MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]))
+            .modifier(PopupPlace())
+            .mbInputGated()
     }
+}
 
-    private var layers: some View {
-        @Bindable var store = store
-        return ZStack {
-            Group {
-                if !store.isLoadingSave, LaunchState.shared.hasGame(store) {
-                    if store.showsGameOverPage { GameOverPage().transition(.opacity) } else { GameShell() }
-                } else {
-                    MB.ground
+private struct RootFrontLayers: ViewModifier {
+    @ObservedObject var popups: MBPopupHost
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .bottom) { MBToastHost() }
+            .overlay { MBReceiptHost() }
+            .modifier(CoachTourHost())
+            .overlay(alignment: .topTrailing) { if FrameMeter.isOn { FrameMeterOverlay() } }
+            .overlay(alignment: .bottomLeading) { if NavMeter.isOn { NavMeterProbe() } }
+            #if DEBUG
+            .overlay(alignment: .topLeading) { if EventProbe.isOn { EventProbe(popups: popups) } }
+            #endif
+    }
+}
+
+private struct RootSheets: ViewModifier {
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online
+
+    func body(content: Content) -> some View {
+        content
+            .mbSheet(isPresented: Binding(get: { store.errorText != nil }, set: { if !$0 { store.errorText = nil } }), title: store.errorIsSave ? "Not saved" : "Could not open", detent: .card) {
+                MBErrorSheet(title: store.errorIsSave ? "Not saved" : "Could not open", text: store.errorText ?? "", canRetry: store.errorIsSave,
+                             onRetry: { store.errorText = nil; store.saveNow() }, onClose: { store.errorText = nil })
+            }
+            .fullScreenCover(isPresented: Binding(get: { store.reminderPromptOpen }, set: { store.reminderPromptOpen = $0 })) {
+                ReminderPromptSheet(close: { store.reminderPromptOpen = false })
+            }
+            .mbSheet(item: Binding(get: { online.leaseIssue }, set: { online.leaseIssue = $0 }), title: { (issue: LeaseIssue) -> String in issue == .otherDevice ? "Open on another device" : "A newer saved game" }, detent: .page) { (issue: LeaseIssue) in
+                DeviceLeaseSheet(issue: issue)
+            }
+    }
+}
+
+private struct RootWatch: ViewModifier {
+    @Environment(GameStore.self) private var store
+    @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject var popups: MBPopupHost
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: popups.hasVisible, initial: true) { _, open in
+                MBAmbient.shared.covered = open
+                if open { store.events.beginTask("sheet") } else { store.events.endTask("sheet") }
+            }
+            .onChange(of: store.tab == .company && store.depth(.company) == 0, initial: true) { _, home in store.events.onHome = home }
+            .onChange(of: store.events.stage?.id) { _, id in if id == nil { store.requestRatingIfDue() } }
+            .onChange(of: store.isAdvancing, initial: true) { _, v in MBAmbient.shared.dayTurning = v }
+            .onChange(of: scenePhase, initial: true) { _, v in MBAmbient.shared.sceneActive = (v == .active) }
+    }
+}
+
+private struct RootTasks: ViewModifier {
+    @Environment(OnlineSession.self) private var online
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.displayScale) private var displayScale
+    @ObservedObject private var season = SeasonModel.shared
+
+    func body(content: Content) -> some View {
+        content
+            .task(id: online.isSignedIn && scenePhase == .active) {
+                guard online.isSignedIn, scenePhase == .active else { return }
+                await LaunchGuard.shared.check(service: online.service)
+                await CrashReporter.shared.flush(service: online.service)
+            }
+            .task(id: season.pass.equipped) {
+                for kind in [SeasonReward.Kind.screenBackground, SeasonReward.Kind.backdrop] {
+                    if let reward = SeasonRewards.item(season.pass.equipped[kind.rawValue] ?? "") { await BackdropPicture.prepare(reward, slot: kind.rawValue, scale: displayScale) }
                 }
             }
-            .environment(\.mbArrival, LaunchState.shared.arrivalPending)
-            .accessibilityHidden(true, isEnabled: startShown)
+    }
+}
+
+private struct RootLayers: View {
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online
+    @Environment(\.mbMotion) private var motion
+    @ObservedObject var popups: MBPopupHost
+
+    var body: some View {
+        ZStack {
+            RootGame()
+                .environment(\.mbArrival, LaunchState.shared.arrivalPending)
+                .accessibilityHidden(true, isEnabled: startShown)
             if startShown { StartView().transition(.opacity).zIndex(5) }
             if let blocker = LaunchGuard.shared.blocker { LaunchBlockScreen(blocker: blocker).transition(.opacity).zIndex(22) } else if online.noConnection { NoConnectionScreen().transition(.opacity).zIndex(21) } else if StartRule.showsSignInGate(mustSignIn: online.mustSignInWithApple && online.termsSettled, surface: LaunchState.shared.surface(store)) { AppleStartGate(close: { LaunchState.shared.note(.asked) }).transition(.opacity).zIndex(20) }
             if FoundingCenter.shared.isActive { FoundingMoment().accessibilityAddTraits(.isModal).transition(.identity).zIndex(10) }
@@ -87,26 +122,58 @@ struct RootView: View {
         .allowsHitTesting(!store.popupOpen)
         .accessibilityHidden(true, isEnabled: popups.hasVisible)
         .scrollBounceBehavior(.basedOnSize, axes: [.vertical, .horizontal])
-        .rewardRevealPopup(store)
-        .modifier(PostM7Paywall())
-        .modifier(PaywallHost())
-        .modifier(PurchaseHost())
-        .overlay(alignment: .top) { LinkRewardBanner() }
-        .modifier(AccountChoiceHost())
-        .accountPage()
-        .modifier(NextDayCoverHost())
-        .modifier(DayReportHost())
-        .overlay { if !LaunchState.shared.menuOpen { PopupLayer() } }
-        .overlay { MBPopupLayer(host: popups) }
-        .overlay { MBRewardFlightHost() }
-        .overlay { WhatsNewHost(popups: popups) }
-        .overlay { MBMomentStage() }
-        .overlay { MBAlarmStage() }
-        .overlay { if store.events.gameOverStarted != nil && !store.gameOverShown { MBGameOverStage() } }
+        .modifier(RootPayHosts())
+        .modifier(RootStages(popups: popups))
     }
 
     private var startShown: Bool { LaunchState.shared.surface(store) != .game }
+}
 
+private struct RootGame: View {
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        Group {
+            if !store.isLoadingSave, LaunchState.shared.hasGame(store) {
+                if store.showsGameOverPage { GameOverPage().transition(.opacity) } else { GameShell() }
+            } else {
+                MB.ground
+            }
+        }
+    }
+}
+
+private struct RootPayHosts: ViewModifier {
+    @Environment(GameStore.self) private var store
+
+    func body(content: Content) -> some View {
+        content
+            .rewardRevealPopup(store)
+            .modifier(PostM7Paywall())
+            .modifier(PaywallHost())
+            .modifier(PurchaseHost())
+            .overlay(alignment: .top) { LinkRewardBanner() }
+            .modifier(AccountChoiceHost())
+            .accountPage()
+            .modifier(NextDayCoverHost())
+            .modifier(DayReportHost())
+    }
+}
+
+private struct RootStages: ViewModifier {
+    @Environment(GameStore.self) private var store
+    @ObservedObject var popups: MBPopupHost
+
+    func body(content: Content) -> some View {
+        content
+            .overlay { if !LaunchState.shared.menuOpen { PopupLayer() } }
+            .overlay { MBPopupLayer(host: popups) }
+            .overlay { MBRewardFlightHost() }
+            .overlay { WhatsNewHost(popups: popups) }
+            .overlay { MBMomentStage() }
+            .overlay { MBAlarmStage() }
+            .overlay { if store.events.gameOverStarted != nil && !store.gameOverShown { MBGameOverStage() } }
+    }
 }
 
 private struct PopupPlace: ViewModifier {
