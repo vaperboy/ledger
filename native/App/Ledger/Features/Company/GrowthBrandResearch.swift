@@ -140,7 +140,7 @@ struct GrowthPage: View {
                                 add: { (service: Bool) in addingService = service })
         } else if let e = store.engine, let co = e.state.company(companyID) {
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                CompanyPageArt(height: 180) { CompanyBackdrop(backdropID: e.companyBackdrop(companyID: co.id), tradeID: co.type) }
+                CompanyPageArt(height: 220) { CompanyBackdrop(backdropID: e.companyBackdrop(companyID: co.id), tradeID: co.type) }
                 Text(co.name).mbText(.caption, color: MB.inkSoft)
                 MBSegmented(selection: $tab, items: GrowthTab.allCases, title: { (t: GrowthTab) -> String in t.rawValue }, style: .tabs,
                             label: "Growth sections", identifier: { (t: GrowthTab) -> String in "growth-tab-" + t.rawValue.lowercased() })
@@ -173,21 +173,39 @@ struct GrowthPage: View {
             ForEach(s.places) { (p: KnownPlace) in
                 MBMeterRow(title: p.title, value: Figures.percent(p.share, decimals: 0), detail: p.settling ? "New place, still becoming known" : "", fraction: p.share)
             }
-            MBMeterRow(title: "Brand strength", value: BrandWords.label(score: s.brand.score), fraction: s.brand.score / 100)
-            strength("Reputation", BrandWords.level(value: s.brand.reputation, of: 40))
-            strength("Years trading", BrandWords.level(value: s.brand.yearsTrading, of: 15))
-            strength("Reach", BrandWords.level(value: s.brand.reach, of: 25))
-            strength("Awards", BrandWords.level(value: s.brand.awards, of: 20))
             Text("Make it stronger").mbText(.cardTitle, color: MB.inkBright).padding(.top, MB.Space.m)
             ForEach(e.brandActionOffers(companyID: companyID)) { (o: BrandActions.Offer) in
                 brandActionRow(o, e)
                 MBHairline()
             }
+            surveyRow(e)
             stronger(.star, "Marketing", "More people hear of you", "growth-marketing") { store.openCompany(companyID, section: .marketing) }
             MBHairline()
             stronger(.team, "Customers", "What they think of you", "growth-customers") { openCustomers() }
+            MBMeterRow(title: "Brand strength", value: BrandWords.label(score: s.brand.score), fraction: s.brand.score / 100)
+                .padding(.top, MB.Space.m)
+            strength("Reputation", BrandWords.level(value: s.brand.reputation, of: 40))
+            strength("Years trading", BrandWords.level(value: s.brand.yearsTrading, of: 15))
+            strength("Reach", BrandWords.level(value: s.brand.reach, of: 25))
+            strength("Awards", BrandWords.level(value: s.brand.awards, of: 20))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private func surveyRow(_ e: GameEngine) -> some View {
+        if let co = e.state.company(companyID), e.unlockItem("research", companyID: companyID)?.unlocked != false,
+           let o = e.researchOptions(companyID: companyID).first,
+           !MarketResearch.pending(co).contains(where: { (x: (optionID: String, dueWeek: Int)) -> Bool in x.optionID == o.id }) {
+            let cur: Currency = e.currency(for: co)
+            Button { ask(o, cur) } label: {
+                MBRow(title: o.title, subtitle: "Report in " + o.weeks.weeksText,
+                      leading: { MBIconView(.document, size: MB.Icon.m, color: MB.brass) },
+                      trailing: { Text(cur.compact(o.cost)).mbText(.rowFigure, color: MB.ink) })
+            }
+            .buttonStyle(MBRowButtonStyle())
+            .accessibilityIdentifier("growth-survey")
+            MBHairline()
+        }
     }
 
     private func openCustomers() {

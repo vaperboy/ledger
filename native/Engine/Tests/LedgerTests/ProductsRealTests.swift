@@ -131,7 +131,7 @@ final class ProductsRealTests: XCTestCase {
             var checked = 0
             for row in rows {
                 let stamp = row["s"].int
-                let log = [co.value(CompanyKey.dayLog), co.value(CompanyKey.lastDayLog)].first { !$0["w"].isNull && $0["w"].int == stamp / 7 }
+                let log = [co.value(CompanyKey.dayLog), co.value(CompanyKey.lastDayLog)].first { !$0["w"].isNull && $0["w"].int == GameCalendar.cycle(companyID: id, week: stamp / 7, day: stamp % 7) }
                 guard let log else { continue }
                 let actual = log["days"][String(stamp % 7)]["u"].double
                 let split = row["i"].object.values.reduce(0.0) { $0 + $1["u"].double }

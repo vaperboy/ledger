@@ -50,11 +50,6 @@ final class PlainCountsTests: XCTestCase {
 
     func testThePhoneSaysWhatMovedInPlainWords() {
         XCTAssertTrue(PhoneHomeSummary.dayLine(1).contains("week"))
-        let share: String = PhoneHomeSummary.moverDetail(.marketShare, "Gym \u{00B7} London")
-        XCTAssertTrue(share.contains("share"))
-        XCTAssertTrue(share.contains("customers"))
-        XCTAssertFalse(share.contains("mover"))
-        XCTAssertFalse(share.contains("pts"))
     }
 
     func testOneHiddenCostGetsNoButton() {

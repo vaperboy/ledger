@@ -82,3 +82,23 @@ final class PeoplePagesBuildTests: XCTestCase {
         XCTAssertEqual(ManagerPage.shown(100, rate: 0), 100)
     }
 }
+
+@MainActor
+final class PeopleOneWayInTests: XCTestCase {
+    private func source(_ path: String) throws -> String {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger")
+        return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    func testTheCompanyPageHoldsWhatOnlyTheGroupPageHad() throws {
+        let page: String = try source("Features/Staff/ManagerPage.swift")
+        for id in ["manager-assistant", "manager-works-here", "management-delegation"] {
+            XCTAssertTrue(page.contains("\"\(id)\""), id)
+        }
+    }
+
+    func testTheAuthorityIsSetInOnePlaceAtATime() throws {
+        XCTAssertTrue(try source("Features/Staff/ManagerPage.swift").contains("manager-authority-in-group"))
+        XCTAssertTrue(try source("Features/Group/GroupEntityPage.swift").contains("ManagerAuthorityBlock(companyID: entity.companyID)"))
+    }
+}

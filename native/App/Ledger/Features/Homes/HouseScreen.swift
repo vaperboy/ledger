@@ -92,6 +92,20 @@ struct HomeCard: Equatable, Identifiable, Sendable {
     var countryCode: String
     var tier: Int
     var luxuryItemID: String
+    var amount: Double = 0
+
+    static func ordered(_ cards: [HomeCard], by sort: MarketSort) -> [HomeCard] {
+        switch sort {
+        case .newest: return cards
+        case .low: return cards.sorted { $0.amount < $1.amount }
+        case .high: return cards.sorted { $0.amount > $1.amount }
+        }
+    }
+
+    static func found(_ cards: [HomeCard], query: String) -> [HomeCard] {
+        let q: String = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return q.isEmpty ? cards : cards.filter { ($0.title + " " + $0.line).lowercased().contains(q) }
+    }
 }
 
 struct HomesBrowseSummary: ScreenSummary {
@@ -111,9 +125,15 @@ struct HomesBrowseSummary: ScreenSummary {
         let cur: Currency = e.homeCurrency
         let offers: [HomeCard] = e.homeOffers(countryCode: country, cityID: chosen).map { (o: HomeOffer) -> HomeCard in
             HomeCard(id: o.id, title: o.title, line: HomeCatalog.design(countryCode: o.countryCode, o.classID).title + " \u{00B7} \(o.district) \u{00B7} \(Int(o.area)) m\u{00B2} \u{00B7} " + HomeWords.spaces(o.driveSpaces + o.garageSpaces),
-                     price: cur.compact(o.price), countryCode: o.countryCode, tier: HomeCatalog.homeClass(o.classID).tier, luxuryItemID: "")
+                     price: cur.compact(o.price), countryCode: o.countryCode, tier: HomeCatalog.homeClass(o.classID).tier, luxuryItemID: "", amount: o.price)
         }
         return HomesBrowseSummary(countries: countries, country: country, cities: cities, city: chosen, offers: offers)
+    }
+
+    static func everyOffer(_ e: GameEngine, country: String) -> HomesBrowseSummary {
+        var out: HomesBrowseSummary = make(e, country: country, city: "")
+        out.offers = out.cities.flatMap { make(e, country: country, city: $0.id).offers }
+        return out
     }
 }
 
@@ -361,42 +381,10 @@ struct MapPriceTag: View {
     }
 }
 
-struct HomesForSalePage: View {
-    @Environment(GameStore.self) private var store
-    @Environment(\.mbTabActive) private var tabActive
-    @State private var opened: HomesRoute?
-    @State private var country = ""
-    @State private var choosing = false
-
-    var body: some View {
-        let code: String = country.isEmpty ? (store.engine?.homeCountry.code ?? "") : country
-        let countries: [(code: String, name: String)] = store.engine?.marketCountryChoices ?? []
-        MBScroll {
-            MarketHomesSection(country: code, chooseCountry: { choosing = true }, open: { (route: HomesRoute) in
-                if !store.openHomesPage(route) { opened = route }
-            })
-        }
-        .mbScreen(title: "Homes for sale")
-        .mbBack(choosing ? { choosing = false } : nil)
-        .swipeBackEnabled(canStep: { tabActive && choosing }, step: { choosing = false })
-        .mbSheet(isPresented: $choosing, title: "Country", detent: .page) {
-            VStack(spacing: 0) {
-                ForEach(countries, id: \.code) { (c: (code: String, name: String)) in
-                    MBChoiceRow(title: c.name, selected: c.code == code) {
-                        country = c.code
-                        choosing = false
-                    }
-                }
-            }
-        }
-        .navigationDestination(item: $opened) { (route: HomesRoute) in HomesRouteView(route: route, country: code) { opened = nil } }
-    }
-}
-
 extension GameStore {
     func openHomesMarket(start: MarketHomesFilter? = nil) {
         homesMarketStart = start
-        if appOpen(.marketplace) { openMarketHomes() } else { push(.homesForSale, hereWhenLocked: true) }
+        openMarketHomes()
     }
 
     func openAllHomes() { push(.house(""), hereWhenLocked: true, above: true) }
@@ -485,6 +473,7 @@ enum MarketHomesFilter: String, CaseIterable, Hashable { case ready = "Ready bui
 struct MarketHomesSection: View {
     let country: String
     var query = ""
+    var sort: MarketSort = .newest
     let chooseCountry: () -> Void
     let open: (HomesRoute) -> Void
     @Environment(GameStore.self) private var store
@@ -564,7 +553,7 @@ struct MarketHomesSection: View {
                     MBChip(title: c.name, isSelected: c.id == s.city) { city = c.id }
                 }
             }
-            ForEach(s.offers.filter { matches($0.title + " " + $0.line) }) { (card: HomeCard) in
+            ForEach(HomeCard.ordered(HomeCard.found(s.offers, query: query), by: sort)) { (card: HomeCard) in
                 HomeCardRow(card: card) { open(.offer(card.id)) }
             }
         }

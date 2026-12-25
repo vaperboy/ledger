@@ -221,7 +221,7 @@ struct BankAccountScreen: View {
 
     private func nextBill(_ title: String, _ s: BankHomeSummary) -> some View {
         MBRow(title: title, subtitle: s.nextBillDate) {
-            MBMoney(amount: -s.nextBillAmount, currency: s.currency, role: .rowFigure, kind: .change, tint: MB.ink, countsUp: true)
+            MBMoney(amount: -s.nextBillAmount, currency: s.currency, role: .rowFigure, kind: .change, countsUp: true, tint: MB.ink)
         }
         .accessibilityIdentifier("bank-next-bill")
     }

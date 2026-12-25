@@ -10,10 +10,10 @@ extension FeatureToursTests {
     func testT53_NavMapBack() {
         step("map: a place from the rent list is one Back away from the list") {
             guard openMapRoot(), tapID("build-rent-place", wait: 4, search: true) else { return .skip("no Rent a place button") }
-            guard tapPrefix("rent-place-", wait: 6) else { return .skip("no place to rent") }
+            guard tapPrefix("stay-listing-", wait: 6) else { return .skip("no place to rent") }
             guard has("stay-rent", wait: 8) else { return .fail("the listing did not open: " + signature().text) }
             guard tapBack() else { return .fail("no Back on the listing") }
-            return find(wait: 5, { (h: Hit) -> Bool in h.id.hasPrefix("rent-place-") }) != nil ? .pass() : .fail("Back did not return to the rent list: " + signature().text)
+            return find(wait: 5, { (h: Hit) -> Bool in h.id.hasPrefix("stay-listing-") }) != nil ? .pass() : .fail("Back did not return to the rent list: " + signature().text)
         }
         step("map: after buying land Back does not show the contract again") {
             guard openMapRoot(), tapID("build-buy-plot", wait: 4, search: true) else { return .fail("Buy land did not open") }

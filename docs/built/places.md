@@ -88,7 +88,7 @@ Differs: with one home the Map still opens it directly; Rent a place shows up to
 | city-life/people 2, 3, 5, 6 | already pages of their own (Customers, Team, tenant choice); not changed by me |
 | city-life/people 4, who wants to live here | on the plot card and plot page as the build builder made them (plot pages keep D116) |
 | city-life/own-buildings 1 to 5, 7 | already built (the map card, floors, one floor, rebuild, shop, style); "Open the building" is the card's button |
-| city-life/own-buildings 6, rented place upgrades | not rebuilt: "Improve this place" opens the look page with its "stays with the landlord" words |
+| city-life/own-buildings 6, rented place upgrades | built, see below |
 | city-life/areas 3, why this place | the map card is the map builder's `CityPlaceCard`; not checked against this picture |
 | city-life/areas 1, 2, 4 to 9 | map layers and notices, the map builder's |
 | city-life/service-jobs | built earlier; not changed |
@@ -99,6 +99,26 @@ One way in: a place with a city spot opens one page (`CityPlaceScreen`) from the
 ## The three removals keep-guard named
 `DesignBuildingScreen.swift` lives on as `BuildHereScreen`, `CityWantsHome.swift` as `CitySeekerList` (both listed in `REMOVALS.md` by their builder). `testAPlotTooSmallForABuildingRefusesIt` is in `CityRulesTests.swift` again. keep-guard now passes.
 
+## docs/qa/OLDER_MOCKUPS.md, heading "places"
+### Gaps
+- [x] `city-life/museum-fairness.jpg` 1: "Your museum" row on a house with a gallery; cars stand in the gallery and garage pictures.
+- [x] `city-life/museum-fairness.jpg` 3: a friend's museum opens from their house card; one heart count. Their profile page is unchanged.
+- [x] `city-life/own-buildings.jpg` 5: pictures on Now, After and Join; joined size and rent; one button for a let shop. Differs: the game has no "tenant must agree" rule, so a town tenant gets 8 weeks notice, your own business moves out, and a player tenant opens the floor page.
+- [x] `home-from-map.jpg` 2: room tags, eye, cars in the photo, street and city, Renovate, Let, Sell, room hint. Renovate is the extend floors and finish rule, on buildings you own only. The new drive positions were checked on composed pictures, not in the app.
+- [ ] `home-from-map.jpg` 3: floor, wall and light choices need 224 layer pictures that do not exist. No code change.
+
+### Yesterday's picture counts
+- [ ] `city-life/areas-layers.jpg` 9: the rows of what the land gives and the survey are on your countryside plot's first page and on a free plot. The coloured zones on the map are not drawn, and only your own land can be surveyed.
+- [x] `city-life/own-buildings.jpg` 6: `PremisesUpgradePage`: the landlord warning, pick upgrades, one Upgrade button. Only upgrades the game has (tables, plants, lights, roof); walls, styles and season are one row below.
+- [x] `city-life/market-prices.jpg` 2: the plot for sale shows address, price, market price and last sales, then Buy. No "Make an offer" on the city's own land.
+- [x] `city-life/market-prices.jpg` 3: a floor's rent shows the market price like Let it out. No chance within 2 weeks exists for a floor.
+- [x] `hiring-stores-buying-homes.html` Home for sale: day by day or cash. Rent, mortgage, price history and buyer count do not exist for a ready-built home. Homes sold by players keep their page.
+- [x] `hiring-stores-buying-homes.html` Home (yours): done with `home-from-map.jpg` 2.
+- [x] `hiring-stores-buying-homes.html` Garage: true car sizes and a Move mark on All your cars.
+
+## The engine tests could not start
+`ClockScanTests.swift` in the shared next build listed six files twice, which crashes every test run ("Dictionary literal contains duplicate keys"). The entries are combined here, and one sentence with "friends in" is allowed.
+
 ## Where a compile error is most likely
 `PlaceListingPage.swift`, `TradeListingEditor.swift` (members no longer private), `RentPlacesScreen.swift`, `HomeRepairsPage.swift`, the `@ViewBuilder` switches in `CityUseChangePage.swift`, and
 `CityPlacePanel.swift`, `FundingPlaceSection.swift`, `PlotScreen.swift`, `CityPersonCard.swift`, `BusinessPlacePage.swift`, `CitiesPage.swift`, app tests that name removed functions.
@@ -108,3 +128,6 @@ Engine builds; 98 tests passed: TogetherPhone, PlaceSentences, PlotPageReads, Ci
 
 ## Not checked
 No Mac build, no app tests, no UI tests, no pictures, large text and narrow phones. The full engine suite was not run.
+
+Last run: 195 engine tests in the word scans, homes, floors, plots, cities and places suites, all passing after the scan fix. The full suite was not run.
+After joining the shared next build again: 195 tests, 1 failure. The clock words scan lists sentences in `PrivateOffersView`, `InboxMailRow`, `InboxWords` and `RankHeroView`. Those files are the same here as in the next build, so they are left to their owners.

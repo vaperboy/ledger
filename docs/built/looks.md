@@ -43,13 +43,14 @@ Second stage: no sheets for this part.
 
 Also removed, because they were second ways in: the Company look row on Growth, and the building look with part tabs behind "Improve this place" (its row "Walls, roof and season", and Improve on a place you own, open Company look), and the second page for a new company name. "Use it now" on something for a company opens that company's look.
 
-Left to other parts, with what the test needs:
-- "Change look" on Home: still in next-build batch 41, already gone on claude/w-m-home.
-- The link "Clothes and hair are in My look" in the Store becomes words: store part. The StoreBeyond row is gone.
-- `OneWayLookTests.testMyLookOpensFromTheProfileOnly` stays red until those are joined.
+Joined with next-build batch 42:
+- "Change look" on Home is gone (home part).
+- The Store's line about clothes and hair is words now, not a link.
+- "Look" in company Settings shows only for a closed company, whose page has no brush. Company-pages-2 picture 21 draws it for an open one; D123 is newer and wins.
+
+Left to other parts:
 - The Profile row in Settings: phone part.
-- Company Settings: here the "Company look" row shows only for a closed company, whose page has no brush. The newer claude/w-m-company shows a "Look" row for a live company too (company-pages-2 picture 21); D123 allows only the brush, so that row must go at the join: `testCompanySettingsLeadsToTheLookOnlyWhenTheBrushIsGone` fails until it does.
-- "Name" under Name and owners in company Settings opens the same new-name page as Company look. The page is one; whether that second row stays is for the company part (picture 21 draws it, D123 speaks against it).
+- "Name" in company Settings opens the same new-name page as Name and sign in Company look. One page, two ways to it: picture 21 draws the row, so it stands until the company part or the owner decides.
 
 ## What differs from the pictures
 - The Logo, Banner and Name tabs are three, not four: no Colour (D121).

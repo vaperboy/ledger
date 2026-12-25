@@ -29,7 +29,7 @@ public extension GameEngine {
             let n: Int = max(0, e - state.week)
             detail = n == 0 ? "Closes this week." : "Closes in \(n) week\(n == 1 ? "" : "s")."
         }
-        return DayNextStep(title: m.title, detail: detail, buttonTitle: "Open Inbox", action: .openMessage(m.id))
+        return DayNextStep(title: m.title, detail: detail, buttonTitle: m.options.isEmpty ? "Open Inbox" : "Decide", action: .openMessage(m.id))
     }
 
     static func firstSentence(_ text: String) -> String {

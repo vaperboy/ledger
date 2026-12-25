@@ -106,7 +106,9 @@ struct CompanyProperties: View {
         let pf = s.portfolio
         let count: String = "\(pf.rows.count) \(pf.rows.count == 1 ? "property" : "properties") \u{00B7} " + PropertyFloor.amount(Int(saturating: pf.totalUnits.rounded()), pf.unitWord)
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            PagePicture(art: pf.rows.first.map { (p: PropertyRow) -> MBArtKey in TradeArt.property(kind: company.type, propertyID: p.id) } ?? CompanyPictures.premises(engine, company))
+            TradeHead(height: 220) {
+                MBArt(pf.rows.first.map { (p: PropertyRow) -> MBArtKey in TradeArt.property(kind: company.type, propertyID: p.id) } ?? CompanyPictures.premises(engine, company), contentMode: .fit)
+            }
             MBHeroFigure(label: "Portfolio value", amount: pf.totalValue, currency: s.currency)
             FactBox(items: [
                 MBFigureItem(label: "rent a week", value: s.currency.compact(pf.weeklyRent)),
@@ -219,7 +221,7 @@ private struct PropertyPage: View {
                 let currency: Currency = e.currency(for: company)
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     picture(p, company, currency)
-                    Text(PropertyFloor.headline(p, unitWord: pf.unitWord)).mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+                    TradeSentence(title: PropertyFloor.headline(p, unitWord: pf.unitWord))
                     floors(p, pf.unitWord, currency)
                     FactBox(items: [
                         MBFigureItem(label: "worth", value: currency.compact(p.value)),
@@ -248,7 +250,7 @@ private struct PropertyPage: View {
 
     private func picture(_ p: PropertyRow, _ company: Company, _ currency: Currency) -> some View {
         ZStack(alignment: .bottomLeading) {
-            PagePicture(art: TradeArt.property(kind: company.type, propertyID: p.id))
+            TradeHead(height: 270) { MBArt(TradeArt.property(kind: company.type, propertyID: p.id), contentMode: .fit) }
             if let seal {
                 MBSeal(text: seal, feel: .sealThud, cue: seal == "Sold" ? nil : .stamp)
                     .padding(MB.Space.m)

@@ -39,7 +39,7 @@ struct CompanyRouteDestination: View {
             switch route {
             case .company, .companyAt, .companyPart, .ops, .wardrobeBusiness, .dealerAddons, .companySettings, .newCompany,
                  .hire, .franchising, .franchises, .abroad, .companyShows, .businessPlace, .productionPlan, .factory,
-                 .allCompanies, .homeResults, .moneyTrouble, .bankTransaction, .bankLoans, .customise:
+                 .homeResults, .moneyTrouble, .bankTransaction, .bankLoans, .customise:
                 CompanyRoutePage(route: route)
             case .hireTalk, .tenderTalk, .contractTalk, .reviewTalk, .dealChat, .loanTalk, .contractDeal, .contract:
                 TalkRoutePage(route: route)
@@ -47,7 +47,7 @@ struct CompanyRouteDestination: View {
                  .whoBuilds, .rentBuilding, .rentPlaces, .ownBuilding, .tenants, .sharedBuild, .funding:
                 LandRoutePage(route: route)
             case .cityPlace, .cityResidents, .workerHome, .cityRecords, .cityLife, .cityStreet, .cityMeasures, .cityServices,
-                 .house, .stayListing, .homesForSale, .homeOffer, .homeDesigns:
+                 .house, .stayListing, .homeOffer, .homeDesigns:
                 CityRoutePage(route: route)
             case .market, .app, .appTab, .entity, .entityOwners, .groupPage, .box, .trophies,
                  .goldPacks, .storePage, .galleryEmpire, .gallery, .galleryStates:
@@ -93,7 +93,6 @@ private struct CompanyRoutePage: View {
         case .factory(let line): FactoryScreen(lineID: line)
         case .moneyTrouble: MoneyTroublePage()
         case .bankLoans: BankLoansPage()
-        case .allCompanies: HomeCompaniesRoute()
         case .companyShows(let id): CompanyShowsPage(companyID: id, open: { (place: CompanyShowPlace) in place.open(in: store, companyID: id) })
         case .businessPlace(let id, let building): BusinessPlacePage(companyID: id, buildingID: building)
         case .homeResults: HomeResultsPage()
@@ -136,7 +135,7 @@ private struct LandRoutePage: View {
         case .extendBuilding(let id): ExtendBuildingScreen(buildingID: id)
         case .whoBuilds(let purchase): WhoBuildsScreen(purchase: purchase)
         case .rentBuilding(let id): RentBuildingScreen(buildingID: id)
-        case .rentPlaces: RentPlacesScreen()
+        case .rentPlaces: PhoneAppScreen(app: .airStay)
         case .tenants(let building): TownTenantPage(buildingID: building)
         case .ownBuilding(let placeID, let page): OwnBuildingScreen(placeID: placeID, page: page)
         case .sharedBuild(let shared): SharedBuildScreen(route: shared)
@@ -161,7 +160,6 @@ private struct CityRoutePage: View {
         case .house(let key): HomeEntry.screen(key)
         case .cityServices(let page): CityServicesPage(route: page)
         case .stayListing(let id): AirStayApp(single: id)
-        case .homesForSale: HomesForSalePage()
         case .homeOffer(let id): HomesRouteView(route: .offer(id), done: {})
         case .homeDesigns: HomesRouteView(route: .designs, done: {})
         default: EmptyView()

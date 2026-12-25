@@ -15,10 +15,8 @@ extension FeatureToursTests {
     }
 
     private func openBuildList() -> Bool {
-        guard openBuildTab() else { return false }
-        if has("build-show-map", wait: 1) { return true }
-        _ = tapID("city-more", wait: 3, search: true)
-        return tapID("build-show-list", wait: 4) && has("build-show-map", wait: 4)
+        guard openBuildTab(), openMapPanel() else { return false }
+        return tapID("build-filter-Buildings", wait: 4, search: true)
     }
 
     func testT25_Build() {
@@ -30,17 +28,11 @@ extension FeatureToursTests {
             guard find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("build-building-") }) != nil else { return .fail("no finished building in the list: " + signature().text) }
             return health("build tab")
         }
-        step("build: the list button shows every property and the pin goes back to the map") {
-            guard openBuildTab() else { return .fail("the Map tab did not open") }
-            _ = tapID("city-more", wait: 3, search: true)
-            guard let list = find(wait: 3, { (h: Hit) -> Bool in h.id == "build-show-list" }) else { return .fail("no list button: " + tabState()) }
-            let real: XCUIElement = app.buttons["build-show-list"].firstMatch
-            guard tapID("build-show-list") else { return .fail("the list button could not be tapped at \(list.frame), shown \(list.shown)") }
-            guard has("build-show-map", wait: 5) else {
-                return .fail("the list did not open after a tap at \(list.frame), hittable \(real.isHittable), now: " + tabState())
-            }
-            guard tapID("build-show-map"), openMapPanel() else { return .fail("the map did not come back") }
-            return health("property list")
+        step("build: My places holds every property and its filters") {
+            guard openBuildTab(), openMapPanel() else { return .fail("My places did not open: " + tabState()) }
+            guard has("city-property-worth", wait: 4) else { return .fail("My places shows no worth: " + signature().text) }
+            guard tapID("build-filter-Buildings", wait: 4, search: true), tapID("build-filter-All", wait: 4, search: true) else { return .fail("the filters do not work: " + signature().text) }
+            return health("my places")
         }
         step("build: Buy land shows the districts and buys the plot for cash") {
             guard openBuildTab(), tapID("build-buy-plot", wait: 4) else { return .fail("Buy land did not open") }
@@ -92,7 +84,7 @@ extension FeatureToursTests {
         }
         step("build: Back returns to the Build list") {
             guard tapBack() else { return .fail("no Back button") }
-            return find(wait: 4, { (h: Hit) -> Bool in h.id == "build-show-map" || h.id == "city-more" || h.id == "build-buy-plot" }) != nil ? .pass() : .fail("Back did not land on Build: " + signature().text)
+            return find(wait: 4, { (h: Hit) -> Bool in h.id == "city-more" || h.id == "build-buy-plot" }) != nil ? .pass() : .fail("Back did not land on Build: " + signature().text)
         }
     }
 

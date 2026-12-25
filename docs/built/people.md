@@ -61,4 +61,20 @@ The 24 Dec picture is followed:
 - Offer (hiring-stores-buying-homes, 3): pay, slider, average, three quick wages, staff flat and terms, chance of a yes, Send the offer.
 - Candidates for manager: face chips to switch person, "Talk to <name>".
 Not in the pictures' way: extra chips "Extra day off" and "Barista course" on the offer (the game has no such offer), "can start Monday" (no start date in the game).
-Worker hiring screens 1, 2 and 4 and Team, Perks, Pay less: see below.
+Team, Perks, Pay less: see the team note below.
+
+## Worker hiring (hiring-stores-buying-homes.html, city-life/job-market.jpg)
+- [x] N people a day give up waiting, with what a hire would change (`hiring-stores-buying-homes.html`).
+- [x] N people applied: face chips, one person at a time, Talk to them (same file).
+- [x] Name starts today: the payoff page after a yes (same file).
+- [x] Why the wage is up: the third figure is the rise from prices and demand (`city-life/job-market.jpg` 1).
+Differs: the red on the chart spreads the day's total by the shape of the served bars (no hourly record), "can start" is always today, the backdrop is the company room. Tests in `TeamFactsTests`, `CityJobsTests`, `TeamPagesTests` (app tests not run).
+
+## Older mockup list, heading "people" (docs/qa/OLDER_MOCKUPS.md)
+- [x] Gaps: the three hiring rows above.
+- [x] One person (`company-pages-1.jpg` 5): `WorkerProfileSheet.swift`.
+- [x] Your offer (`hiring-stores-buying-homes.html`): `HireOfferPage`.
+- [x] Your manager (`suppliers-equipment-manager.html`): `ManagerPage.swift`.
+- [x] A person asking for more pay (`thirteen-screens.html` 2): the person page's request state.
+- [ ] Team (`company-pages-1.jpg` 4): see the team note.
+

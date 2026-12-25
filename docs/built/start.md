@@ -1,6 +1,6 @@
 # Starting a company and marketing: what is built
 
-Branch `claude/w-m-start`. The app was not compiled (no Mac); parse-check, design-guard, keep-guard and file_map pass.
+Branch `claude/w-m-start`. The app was not compiled by this helper (no Mac); parse-check, design-guard, keep-guard and file_map passed on its commits. Engine tests `Founding|StartPayback` on d98c3a35a (batch 40): 40 run, 0 failures.
 
 ## First stage (start-marketing)
 

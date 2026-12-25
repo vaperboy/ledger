@@ -39,6 +39,7 @@ public struct HomeArtData: Decodable, Sendable {
     public var shelves: [String: Shelf] = [:]
     public var bottle = Bottle(top: 0, bottom: 1)
     public var tags: [String: [String: [Double]]] = [:]
+    public var photos: [String: Plot] = [:]
     public var garage = Garage(size: [1, 1], metresWide: 1, bays: [])
 
     public init() {}
@@ -145,6 +146,18 @@ public enum HomeArt {
     public static func place(_ styles: [CarStyle], on homeKey: String, angle: CarAngle = .sw) -> [HomeCarBox] {
         guard let plot = data.homes[homeKey], let plotAspect = aspect(homeKey) else { return [] }
         return place(styles, at: plot.spots, sceneMetres: plot.metresWide, sceneAspect: plotAspect, angle: angle)
+    }
+
+    public static func photoKey(design: String) -> String { "home." + design + ".photo" }
+
+    public static func photoAspect(design: String) -> Double? {
+        guard let size = data.photos[photoKey(design: design)]?.size, size.count == 2, size[1] > 0 else { return nil }
+        return size[0] / size[1]
+    }
+
+    public static func placeOnPhoto(_ styles: [CarStyle], design: String) -> [HomeCarBox] {
+        guard let photo = data.photos[photoKey(design: design)], let sceneAspect = photoAspect(design: design) else { return [] }
+        return place(styles, at: photo.spots, sceneMetres: photo.metresWide, sceneAspect: sceneAspect, angle: .sw)
     }
 
     public static func placeInGarage(_ styles: [CarStyle]) -> [HomeCarBox] {

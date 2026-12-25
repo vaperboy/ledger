@@ -108,3 +108,15 @@ D122, one way in:
 
 Maintenance mode keeps its switch on Launch, as the list says.
 
+
+## One way in (docs/qa/ONE_WAY_IN.md, part 2, "build")
+| Row | State |
+|---|---|
+| BuyLandScreen, LandPlotScreen, BuildCityPicker | not done, nothing moved. Removing them would take away two things: paying for land over time (the shared city takes one payment) and buying land in a town with no open map where the player already has a business or property. Both need a decision or server work first |
+| Rent, Sell and Dress rows in the plot's More | done. They are on the plot's first page; while paying, building or letting it keeps Dress and "See the letting" |
+| "Everything about this place" for a plot | done. Survey, what is allowed, name in the city, party and bids, area prices and the starter rule are on the plot's More page; the second page is gone |
+| HomesForSalePage and `.homesForSale` | done. It was only shown if the Marketplace was locked, which it never is (level 1). Back from "Find a run-down home" was not tried on a phone |
+| Places kind in Marketplace | done. Private sellers' buildings and plots are under Homes, sorted with it; a search over All also finds ready built homes in every city of the country. Homes listed by players are not in that search. No rent listings were in Places, so nothing had to go to AirStay |
+| dead code: BuildWayRow, PlotFigures | deleted |
+
+Test: OneWayInBuildTests (not run). The app was not compiled.

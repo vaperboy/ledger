@@ -283,7 +283,7 @@ final class MotionFilmTests: XCTestCase {
         if app.buttons["back-button"].firstMatch.exists { back() }
         tap("city-place-list", settle: 2)
         dump("map-list")
-        if app.buttons["back-button"].firstMatch.exists { back() } else { tap("build-show-map", wait: 2) }
+        if app.buttons["back-button"].firstMatch.exists { back() }
         end()
     }
 

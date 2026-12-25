@@ -4,6 +4,11 @@ import Countries
 import Employees
 
 extension Wages {
+    public static func pricesAndDemand(country code: String, state s: GameState) -> Double {
+        let demand = SharedEconomy.demand(s, countryCode: code)
+        return s.economy.inflationIndex * SharedEconomy.wageIndex(s, countryCode: code) * (1 + 0.03 * max(0, demand - 1) * 4)
+    }
+
     public static func market(role: String, company co: Company?, state s: GameState, data: GameData) -> Double {
         let w = World(state: s, data: data)
         let base = w.catalog.tables.roles[role]?.baseMonthlyWage ?? ReferenceEconomy.medianWage

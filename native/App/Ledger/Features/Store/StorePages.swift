@@ -100,7 +100,10 @@ struct StoreLooksPage: View {
             case .cards: StoreLookShelf(part: .cards, tryOn: { (r: SeasonReward) in shown = r.id })
             case .offers: offers
             }
-            StoreRowLink(title: "Clothes and hair are in My look", identifier: "store-beyond-wardrobe") { store.push(.customise) }
+            Text("Clothes and hair are in My look, on your Profile.").mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("store-looks-mylook")
         }
         .navigationDestination(item: $shown) { (id: String) in StoreLookPage(id: id) }
         .storeShop(shop)
