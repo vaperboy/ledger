@@ -70,8 +70,8 @@ final class SalesItemsTests: XCTestCase {
         let (e, id) = try engine("tutor", weeks: 3)
         let hours = e.supplierGoods(companyID: id).filter { $0.isService && $0.weeklyUnits > 0 }
         XCTAssertFalse(hours.isEmpty)
-        let rows = e.stockOutlook(companyID: id, supplies: true).filter { $0.kind == .supply }
-        XCTAssertEqual(Set(rows.filter { $0.isService }.map { $0.id }), Set(hours.map { "supply." + $0.good.rawValue }))
+        let rows = Set(e.stockOutlook(companyID: id, supplies: true).map { $0.id })
+        XCTAssertTrue(hours.allSatisfy { !rows.contains("supply." + $0.good.rawValue) })
     }
 
     func testDefaultsAreRevenueNeutral() throws {

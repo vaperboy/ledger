@@ -193,14 +193,17 @@ struct BuildingFloorPage: View {
             .buttonStyle(BuildButtonStyle(kind: .outline))
             .accessibilityIdentifier("floor-move-out")
         case .player(let rent):
-            OwnBuildingRow(title: listed?.tenant ?? "Player tenant", detail: (listed?.missed ?? 0) > 0 ? "Missed payments: \(listed?.missed ?? 0) of \(server?.missedLimit ?? 3)" : "Rent is paid", value: store.buildingMoney(rent))
-            if listed?.noticeAt == nil {
-                Button("Give 8 weeks notice") { end() }
+            OwnBuildingRow(title: listed?.tenant ?? "Player tenant", detail: (listed?.missed ?? 0) > 0 ? "Missed months: \(listed?.missed ?? 0) of \(server?.missedLimit ?? 3)" : "Paid when their game reaches month end", value: store.buildingMoney(rent))
+            if let paid = listed?.paidAt {
+                RealTimeLabel("Rent last arrived, or they moved in, \(RealTimeWords.when(Date(timeIntervalSince1970: paid))).", identifier: "floor-paid")
+            }
+            if listed?.noticeAt == nil || listed?.unpaid == true {
+                Button(listed?.unpaid == true ? "Remove, no rent for 30 real days" : "Give notice, 8 real days") { end() }
                     .buttonStyle(BuildButtonStyle(kind: .outline))
                     .disabled(sending)
                     .accessibilityIdentifier("floor-notice")
-            } else {
-                BuildNote(text: "Notice has been given.")
+            } else if let leaving = listed?.noticeAt {
+                RealTimeLabel("Notice given. They leave \(RealTimeWords.when(Date(timeIntervalSince1970: leaving))).", identifier: "floor-leaving")
             }
         case nil:
             EmptyView()

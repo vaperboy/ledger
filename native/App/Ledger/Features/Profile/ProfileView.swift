@@ -170,6 +170,6 @@ struct ProfileView: View {
 
     private func loadFriends() async {
         guard online.isSignedIn else { friends = []; return }
-        friends = (try? await online.service.friends().friends) ?? []
+        friends = try? await online.service.friends().friends
     }
 }

@@ -83,7 +83,6 @@ struct ItemPriceSheet: View {
         let tutorial: Bool = store.tutorialStep == .setPrice
         let shown: Double = draft * (1 - pg.item.discountPercent / 100)
         let parts: PriceParts? = store.engine?.priceParts(companyID: companyID, price: shown, unitCost: pg.unitCost)
-        let changed: Bool = Self.showsFooter(owner: owner, draft: cents(draft, cur), current: cents(pg.item.price, cur), tutorial: tutorial)
         return VStack(alignment: .leading, spacing: MB.Space.l) {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 if !owner {
@@ -98,18 +97,14 @@ struct ItemPriceSheet: View {
             }
             .coachAnchor(.itemPrice, enabled: !(owner && tutorial))
             keepLine(parts, cur)
-            lossBlock(pg, parts, cur)
+            lossBlock(pg, cur)
             pageLinks()
             moreSection(pg)
         }
         .mbConfirm($pending)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbSheetTitle(pg.item.name)
-        .preference(key: MBSheetFooterKey.self, value: changed ? AnyView(MBSheetFooterBar { footer(owner: owner, current: pg.item.price, cur: cur) }) : nil)
-    }
-
-    static func showsFooter(owner: Bool, draft: Double, current: Double, tutorial: Bool) -> Bool {
-        tutorial || (owner && abs(draft - current) > 1e-9)
+        .mbSheetFooter(when: showsUsePrice(owner: owner, current: pg.item.price, cur: cur)) { footer(owner: owner, current: pg.item.price, cur: cur) }
     }
 
     static func setterWords(_ setter: SalesItems.PriceSetter) -> String {
@@ -120,11 +115,6 @@ struct ItemPriceSheet: View {
         case .manager(let name): who = "Your manager " + (name.split(separator: " ").first.map(String.init) ?? name) + " sets"
         }
         return who + " this price. Move it to set it yourself."
-    }
-
-    static func biggestCost(_ p: PriceParts) -> (name: String, value: Double) {
-        let all: [(name: String, value: Double)] = [("Pay for staff", p.staff), ("Rent and power", p.rent), ("Supplies", p.materials), ("Other costs", p.running)]
-        return all.max { $0.value < $1.value } ?? all[0]
     }
 
     @ViewBuilder private func priceHero(_ pg: ItemPageData) -> some View {
@@ -281,11 +271,6 @@ struct ItemPriceSheet: View {
         return curve.units(at: draft)
     }
 
-    private func cents(_ v: Double, _ cur: Currency) -> Double {
-        guard let c = curve else { return v }
-        return roundedToCent(v, cur, c.lo, c.hi)
-    }
-
     private func roundedToCent(_ v: Double, _ cur: Currency, _ lo: Double, _ hi: Double) -> Double {
         let cent: Double = 0.01 * cur.rate
         return min(max((v / cent).rounded() * cent, lo), hi)
@@ -377,22 +362,20 @@ struct ItemPriceSheet: View {
         }
     }
 
-    @ViewBuilder private func lossBlock(_ pg: ItemPageData, _ parts: PriceParts?, _ cur: Currency) -> some View {
-        let shared: PriceParts? = parts.flatMap { (p: PriceParts) -> PriceParts? in p.hasWeek && p.keep < 0 ? p : nil }
-        if pg.live.outcome == .loss || shared != nil {
+    @ViewBuilder private func lossBlock(_ pg: ItemPageData, _ cur: Currency) -> some View {
+        if pg.live.outcome == .loss {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Why it loses money").mbText(.name)
-                Text(pg.live.outcome == .loss ? lossWords(pg, cur) : sharedWords(shared, cur))
-                    .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Text(lossWords(pg, cur)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityIdentifier("item-loss-reason")
+        } else if let reason = store.engine?.priceLossReason(companyID: companyID, price: pg.live.price, unitCost: pg.live.cost) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Why it loses money").mbText(.name)
+                Text(reason).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityIdentifier("item-loss-reason")
         }
-    }
-
-    private func sharedWords(_ parts: PriceParts?, _ cur: Currency) -> String {
-        guard let parts else { return "" }
-        let most = Self.biggestCost(parts)
-        return "\(most.name) is the biggest cost: \(itemAmount(most.value, cur)) of every sale. Raise the price, or sell more so the cost is shared."
     }
 
     private func lossWords(_ pg: ItemPageData, _ cur: Currency) -> String {
@@ -451,6 +434,11 @@ struct ItemPriceSheet: View {
         }
     }
 
+    private func showsUsePrice(owner: Bool, current: Double, cur: Currency) -> Bool {
+        guard owner, let c = curve else { return false }
+        return store.tutorialStep == .setPrice || PriceDraft.changed(draft, from: current, range: c.lo...c.hi, cent: 0.01 * cur.rate)
+    }
+
     private func footer(owner: Bool, current: Double, cur: Currency) -> some View {
         Button("Use this price") { finish(owner: owner, current: current, cur: cur) }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
@@ -461,7 +449,7 @@ struct ItemPriceSheet: View {
     private func finish(owner: Bool, current: Double, cur: Currency) {
         if owner, let c = curve {
             let v: Double = roundedToCent(draft, cur, c.lo, c.hi)
-            if abs(v - current) > 1e-9 || store.tutorialStep == .setPrice { commitPrice(v, cur) }
+            if PriceDraft.changed(draft, from: current, range: c.lo...c.hi, cent: 0.01 * cur.rate) || store.tutorialStep == .setPrice { commitPrice(v, cur) }
         }
         onClose()
     }

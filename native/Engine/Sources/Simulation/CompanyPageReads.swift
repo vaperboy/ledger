@@ -21,7 +21,6 @@ public struct StockOutlookRow: Equatable, Sendable, Identifiable {
     public var perDay: Double
     public var daysLeft: Double?
     public var onTheWay: Int
-    public var isService: Bool = false
 }
 
 public struct ProductionStep: Equatable, Sendable, Identifiable {
@@ -250,10 +249,10 @@ public extension GameEngine {
                                         daysLeft: pace > 0.001 ? Double(held) / pace : nil, onTheWay: record.onOrder))
         }
         if supplies {
-            for good in supplierGoods(companyID: companyID) where good.weeklyUnits > 0 {
+            for good in supplierGoods(companyID: companyID) where good.weeklyUnits > 0 && !good.isService {
                 let pace = Double(good.weeklyUnits) / 7
                 rows.append(StockOutlookRow(id: "supply." + good.good.rawValue, kind: .supply, name: good.name, onHand: good.onHand, perDay: pace,
-                                            daysLeft: Double(good.onHand) / pace, onTheWay: good.inTransit, isService: good.isService))
+                                            daysLeft: Double(good.onHand) / pace, onTheWay: good.inTransit))
             }
         }
         return rows.sorted { a, b in

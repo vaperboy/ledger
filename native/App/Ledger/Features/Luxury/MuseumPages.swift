@@ -100,6 +100,7 @@ struct MuseumPage: View {
     @State private var browsing = false
     @State private var loans: MuseumLoansRead?
     @State private var lending: MuseumLendable?
+    @State private var failure: String?
 
     var body: some View {
         let read: MuseumRead? = store.engine?.museum()
@@ -111,6 +112,7 @@ struct MuseumPage: View {
                     choose
                 }
                 if let message { Text(message).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
+                if let failure { MBEmptyState.error(title: failure, retry: { Task { await loadVisits() } }) }
                 Button("Other museums") { browsing = true }
                     .buttonStyle(MBQuietButtonStyle(textOnly: true))
                     .frame(minHeight: MB.Space.touch)
@@ -118,15 +120,23 @@ struct MuseumPage: View {
             }
         }
         .mbPageLook(MBAppLook.museum)
-        .task {
-            visitors = try? await online.service.museumVisitors()
-            store.act { (e: inout GameEngine) in e.bringBackLoans(today: EventDays.text(.now)) }
-            loans = try? await online.service.museumLoans()
-        }
+        .task { await loadVisits() }
         .navigationDestination(item: $lending) { (thing: MuseumLendable) in LendPiecePage(piece: thing) }
         .navigationDestination(isPresented: $arranging) { MuseumArrangePage() }
         .navigationDestination(isPresented: $showingVisitors) { MuseumVisitorsPage(visitors: visitors) }
         .navigationDestination(isPresented: $browsing) { MuseumBrowsePage() }
+    }
+
+    private func loadVisits() async {
+        store.act { (e: inout GameEngine) in e.bringBackLoans(today: EventDays.text(.now)) }
+        guard online.isSignedIn else { return }
+        do {
+            visitors = try await online.service.museumVisitors()
+            loans = try await online.service.museumLoans()
+            failure = nil
+        } catch {
+            failure = OnlineWords.friendly(error)
+        }
     }
 
     @ViewBuilder private var choose: some View {

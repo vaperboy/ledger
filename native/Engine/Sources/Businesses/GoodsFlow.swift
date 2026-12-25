@@ -106,7 +106,7 @@ public enum GoodsFlow {
     private static func buyShortfall(_ s: inout GameState, _ co: Company, good: GoodID, unit: Double, units: Double, expressCategory: String?) -> Double {
         guard units > 0 else { return 0 }
         let price = shortfallPrice(s, co, good: good, unit: unit)
-        GoodsMarket.imported(&s, good, co.countryCode, units: units)
+        if ServiceHelp.isService(good) { GoodsMarket.bought(&s, good, co.countryCode, units: units) } else { GoodsMarket.imported(&s, good, co.countryCode, units: units) }
         if let expressCategory {
             let surcharge = jsRound(units * expressSurcharge(co, good: good, price: price))
             if surcharge > 0 {
@@ -126,7 +126,8 @@ public enum GoodsFlow {
     public struct Used: Equatable, Sendable {
         public var stock = 0.0
         public var open = 0.0
-        public var total: Double { stock + open }
+        public var paid = 0.0
+        public var total: Double { stock + open + paid }
     }
 
     public static func supplyFactor(_ s: GameState, _ co: Company, good: GoodID, _ w: World) -> Double {
@@ -146,7 +147,13 @@ public enum GoodsFlow {
         guard value > 0, unit > 0 else { return Used() }
         let quantity = value / tradePrice(good, co, w)
         let got = s.takeMarketGoods(owner: s.playerOwner, good: good, quantity: quantity, countryCode: co.countryCode, forBusiness: co.id)
-        let missing = max(0, quantity - got.quantity)
+        var missing = max(0, quantity - got.quantity)
+        if ServiceHelp.isService(good) {
+            let help = ServiceHelp.use(&s, companyID: co.id, good: good, units: missing, w)
+            missing -= help.units
+            let spot = buyShortfall(&s, co, good: good, unit: unit, units: missing, expressCategory: nil)
+            return Used(stock: got.cost, open: (spot + help.billed) * priceFactor, paid: help.paid)
+        }
         return Used(stock: got.cost, open: buyShortfall(&s, co, good: good, unit: unit, units: missing, expressCategory: express ? "oth" : nil) * priceFactor)
     }
 

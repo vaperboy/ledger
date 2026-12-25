@@ -17,6 +17,7 @@ begin
     '[{"kind":"companyRecord","id":1,"value":100000},{"kind":"companyRecord","id":2,"value":50000}]'::jsonb);
   base := private.server_net_worth_nok(a);
   if private.company_profit_value_nok(a) <> 0 then raise exception 'a young company must add nothing: %', private.company_profit_value_nok(a); end if;
+  update public.company_profit_records set first_seen = now() - interval '8 days' where owner_id = a;
   r := public.sync_player_account('{"currency":"NOK","cash":190000,"netWorth":1,"gameWeek":30,"graceWeek":0}'::jsonb,
     '[{"kind":"companyRecord","id":1,"value":100000},{"kind":"companyRecord","id":2,"value":50000}]'::jsonb);
   v := private.company_profit_value_nok(a);

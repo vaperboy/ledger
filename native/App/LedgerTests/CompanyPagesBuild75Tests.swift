@@ -57,11 +57,11 @@ final class CompanyPagesBuild75Tests: XCTestCase {
         XCTAssertTrue(try source("Features/Company/PaperSignSheet.swift").contains("Circle().fill(palette.well)"))
     }
 
-    func testThePriceFooterShowsOnlyForAChangedPrice() {
-        XCTAssertFalse(ItemPriceSheet.showsFooter(owner: true, draft: 510.42, current: 510.42, tutorial: false))
-        XCTAssertFalse(ItemPriceSheet.showsFooter(owner: false, draft: 520, current: 510.42, tutorial: false))
-        XCTAssertTrue(ItemPriceSheet.showsFooter(owner: true, draft: 520, current: 510.42, tutorial: false))
-        XCTAssertTrue(ItemPriceSheet.showsFooter(owner: false, draft: 510.42, current: 510.42, tutorial: true))
+    func testThePriceFooterShowsOnlyForAChangedPrice() throws {
+        let text = try source("Features/Company/ItemPriceSheet.swift")
+        XCTAssertTrue(text.contains(".mbSheetFooter(when: showsUsePrice("))
+        XCTAssertFalse(PriceDraft.changed(510.42, from: 510.42, range: 100...900, cent: 0.01))
+        XCTAssertTrue(PriceDraft.changed(520, from: 510.42, range: 100...900, cent: 0.01))
     }
 
     func testThePricePageSaysWhoSetsThePriceAndAlwaysShowsThePicture() throws {
@@ -73,9 +73,8 @@ final class CompanyPagesBuild75Tests: XCTestCase {
     }
 
     func testSalesWordsArePlain() {
-        XCTAssertEqual(ItemPriceWords.pace(weekly: 0.7), "about 1 a week")
-        XCTAssertEqual(ItemPriceWords.pace(weekly: 14), "2 a day")
-        XCTAssertEqual(SalesSummary.rowWords(status: "Service", discount: 0, weekly: 0.7), "about 1 a week")
+        XCTAssertEqual(SalesWords.pace(weeklyUnits: 0.7, numbers: NumberStyle.home), "about 1 a week")
+        XCTAssertNil(SalesWords.status("Service", isService: true))
         XCTAssertEqual(BrandWords.plain(score: 15), "Few people know your name yet")
         XCTAssertEqual(SalesSummary.caption(brand: "B", bestSeller: "Cut", onSale: 1), "B")
         XCTAssertEqual(SalesSummary.caption(brand: "B", bestSeller: "Cut", onSale: 2), "B \u{00B7} best seller Cut")
@@ -84,7 +83,8 @@ final class CompanyPagesBuild75Tests: XCTestCase {
     }
 
     func testTheSalesPageHasNoChartWithoutHistoryAndSitsOnPlainGround() throws {
-        XCTAssertTrue(try source("Features/Company/CompanySales.swift").contains("if s.revenue.count >= 2"))
+        XCTAssertTrue(SalesHistoryRead(series: [5]).points.isEmpty)
+        XCTAssertTrue(try source("Features/Company/CompanySales.swift").contains("if !s.revenue.isEmpty"))
         XCTAssertTrue(try source("Features/Company/CompanyDetailView.swift").contains("if current == .team || current == .sales {"))
         XCTAssertFalse(try source("Features/Company/CompanyOfferedItems.swift").contains("CompanySlot"))
     }
@@ -92,6 +92,9 @@ final class CompanyPagesBuild75Tests: XCTestCase {
     func testADayOfferNamesWhatItCosts() throws {
         let e = try GameEngine.showcase(wealthy: false)
         let co = try XCTUnwrap(e.state.liveCompanies.first)
-        XCTAssertTrue(CompanyDashboardSummary.takeWords(pay: 500, e.currency(for: co)).hasPrefix("Pay "))
+        let offer = DayOffer(kind: .cheapLease, companyID: co.id, title: "t", detail: "d", fee: 500, saving: 900)
+        XCTAssertTrue(offer.acceptWords(e.currency(for: co)).hasPrefix("Pay "))
+        let text = try source("Features/Company/CompanyDashboard.swift")
+        XCTAssertTrue(text.contains("Button(\"No thanks\")"))
     }
 }

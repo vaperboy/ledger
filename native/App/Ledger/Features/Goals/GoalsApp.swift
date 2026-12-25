@@ -83,7 +83,7 @@ struct GoalsContent: View {
 
     private func rebuild() {
         guard let e = store.engine else { return }
-        let premium: Bool = season.premiumClaimable(plus: ent.isPlus, founder: ent.isFounder)
+        let premium: Bool = season.premiumClaimable(plus: ent.hasPlusPerks, founder: ent.isFounder)
         summary = GoalsSummary.make(e, pass: season.pass, today: season.today, premium: premium, login: login)
     }
 

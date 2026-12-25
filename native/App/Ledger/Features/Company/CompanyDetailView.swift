@@ -52,6 +52,12 @@ struct CompanyBackSteps: Equatable {
     mutating func jump(from: CompanyStop) { stops.append(from) }
 
     mutating func back() -> CompanyStop? { stops.popLast() }
+
+    var fromTheTop: CompanyBackSteps {
+        var copy = self
+        copy.stops = stops.map { (s: CompanyStop) -> CompanyStop in CompanyStop(tab: s.tab, part: s.part) }
+        return copy
+    }
 }
 
 private final class CompanyScrollMark {
@@ -339,7 +345,7 @@ struct CompanyDetailView: View {
         if let co = e.state.company(id) {
             Button {
                 switcherOpen = false
-                store.replaceTop(with: Self.switched(to: id, segment: segment, salesPart: salesPart))
+                store.switchCompany(to: Self.switched(to: id, segment: segment, salesPart: salesPart), carrying: backSteps)
             } label: {
                 CompanyRow(identity: CompanyIdentity.mine(e, co), detail: e.cityName(co)) { EmptyView() }
             }
@@ -554,11 +560,15 @@ struct CompanyDetailView: View {
     private func applyPart(_ tabs: [CompanyTab]) {
         guard !appliedPart else { return }
         appliedPart = true
-        guard let part else { return }
-        if let t = CompanyTab(rawValue: part), tabs.contains(t) { segment = t; return }
-        if let p = CompanyLanding(rawValue: part) {
-            if p == .customers { salesPart = .customers } else if p == .work { salesPart = .work }
+        let carried: CompanyBackSteps? = store.takeCarriedSteps(for: companyID)
+        if let part {
+            if let t = CompanyTab(rawValue: part), tabs.contains(t) {
+                segment = t
+            } else if let p = CompanyLanding(rawValue: part) {
+                if p == .customers { salesPart = .customers } else if p == .work { salesPart = .work }
+            }
         }
+        if let carried, segment == .team || segment == .sales { backSteps = carried }
     }
 
     static func tabs(_ co: Company, _ e: GameEngine) -> [CompanyTab] {

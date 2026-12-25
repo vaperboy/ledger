@@ -52,7 +52,6 @@ struct TabDrop: Equatable {
 struct TabBarShape: View {
     let width: CGFloat
     let drop: TabDrop
-    let home: CGFloat
     let raised: Double
     let shades: TabShades
 
@@ -60,9 +59,6 @@ struct TabBarShape: View {
         let y: Double = Double(MBTabBarMetrics.midline) - Double(MBOrb.raise) * raised
         ZStack {
             plate
-            Circle().fill(shades.accent.color.opacity(0.14 * (1 - raised)))
-                .frame(width: 44, height: 44)
-                .position(x: home, y: MBTabBarMetrics.midline)
             Ellipse()
                 .fill(EllipticalGradient(colors: [shades.accent.color.opacity(0.55), shades.accent.color.opacity(0)]))
                 .frame(width: drop.width + 30, height: drop.height + 30)
@@ -127,7 +123,7 @@ struct MBTabBar: View {
         let drop: TabDrop = TabDrop.make(at: TabTrack.x(position: position, centers: centers), raised: raised,
                                          velocity: travel.velocity, reduceMotion: motion.reduceMotion)
         return ZStack {
-            TabBarShape(width: width, drop: drop, home: MBTabBarMetrics.center(of: .company, width: width), raised: raised, shades: shades)
+            TabBarShape(width: width, drop: drop, raised: raised, shades: shades)
             ForEach(Array(tabs.enumerated()), id: \.element) { (i: Int, tab: AppTab) in
                 let lit: Bool = abs(position - Double(i)) < 0.5
                 if tab == .company {

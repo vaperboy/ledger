@@ -26,9 +26,9 @@ enum EventWords {
 
     static func when(_ day: String) -> String {
         let ahead: Int = EventDays.ahead(day)
-        if ahead > 1 { return "In \(ahead) days" }
-        if ahead == 1 { return "Tomorrow" }
-        return ahead == 0 ? "Today" : "Over"
+        if ahead > 0 { return "In " + RealTimeWords.days(ahead) }
+        guard ahead == 0, let date = EventDays.date(day) else { return "Over" }
+        return "On now, " + RealTimeWords.day(date, timeZone: .gmt)
     }
 
     @MainActor static func cityName(_ key: CityKey, store: GameStore) -> String {
@@ -160,8 +160,8 @@ struct HostEventPage: View {
                 MBHairline()
                 HStack {
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(EventWords.date(day)).mbText(.name)
-                        Text("\(rules.minDaysAhead) to \(rules.maxDaysAhead) days ahead").mbText(.caption, color: MB.inkSoft)
+                        RealTimeLabel(EventWords.date(day), role: .name, color: MB.ink)
+                        Text("\(rules.minDaysAhead) to \(RealTimeWords.days(rules.maxDaysAhead)) ahead").mbText(.caption, color: MB.inkSoft)
                     }
                     Spacer(minLength: MB.Space.s)
                     stepper(label: "Day", less: { ahead = max(rules.minDaysAhead, ahead - 1) }, more: { ahead = min(rules.maxDaysAhead, ahead + 1) })
@@ -180,7 +180,7 @@ struct HostEventPage: View {
                     .disabled(working)
                     .accessibilityIdentifier("event-host-confirm")
                 if let message { Text(message).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
-                Text("Stand fees can pay back up to what it cost, never more. One event every \(rules.hostEveryDays / 7) weeks.")
+                Text("Stand fees can pay back up to what it cost, never more. One event every \(RealTimeWords.days(rules.hostEveryDays)).")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -254,9 +254,9 @@ struct EventPage: View {
     }
 
     private func content(_ event: CityEventRow) -> some View {
-        let fresh: Bool = store.engine?.newPlayerProtection.active ?? false
+        let fresh: Bool = event.youAreNew ?? store.engine?.newPlayerProtection.active ?? false
         let standing: Bool = event.taken.contains { $0.mine }
-        let fee: Double = fresh ? 0 : event.fee
+        let fee: Double = event.yourFee ?? (fresh ? 0 : event.fee)
         let companies: [Company] = (store.engine?.state.companies ?? []).filter { $0.status == .open }
         let selected: String = companies.contains { "own.\($0.id)" == company } ? company : companies.first.map { "own.\($0.id)" } ?? ""
         return VStack(alignment: .leading, spacing: MB.Space.m) {
@@ -266,7 +266,7 @@ struct EventPage: View {
             MBHairline()
             fact(.cart, "Your own stand on the day", "Watch visitors stop at it")
             MBHairline()
-            fact(.chartUp, "A busy day for the whole city", EventWords.boost(event.day))
+            fact(.clock, "A busy day for the whole city", EventWords.boost(event.day))
             MBHairline()
             HStack {
                 Text("\(event.taken.count) of \(event.stands) stands taken").mbText(.name)
@@ -313,7 +313,7 @@ struct EventPage: View {
 
     private func take(_ event: CityEventRow, company chosen: String, fee: Double) {
         pending = PendingAction(title: "Take a stand?", message: fee == 0 ? "It is free for you." : "You pay " + store.compact(fee) + " now.",
-                                button: "Take it", alwaysAsk: fee > 0, amount: fee, currency: store.engine?.homeCurrency) {
+                                button: "Take it", alwaysAsk: true, amount: fee, currency: store.engine?.homeCurrency) {
             working = true
             Task {
                 switch await EventActions.takeStand(event: event.id, companyKey: chosen, key: requestKey, store: store, online: online) {

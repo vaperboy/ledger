@@ -30,9 +30,9 @@ struct AvatarDef: Identifiable, Equatable {
         case .free: return "Free"
         case .gold: return "Bought with gold"
         case .rank(let i): return "Reach the rank " + (i < PlayerRanks.all.count ? PlayerRanks.all[i].title : "of a legend")
-        case .pro: return "Magnate Pro"
+        case .pro: return "Plus for life"
         case .plus: return "Magnate Plus"
-        case .proOwner: return "Magnate Pro"
+        case .proOwner: return "Plus for life"
         case .founder: return "Founder's Edition"
         case .badge(let b): return "Earn the " + Cosmetics.badge(b).title.lowercased() + " badge in Goals"
         case .collection(let c): return "Complete the " + (ArtifactCatalog.collection(c)?.name ?? "") + " collection"

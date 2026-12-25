@@ -22,6 +22,12 @@ public struct OnlineSettlement: Equatable, Sendable {
     }
 }
 
+extension GameState {
+    var bookedCompanyProfit: Double { companies.reduce(0) { $0 + PeriodTotals.profit($1.activity.total) } }
+
+    public var ownGameCompanyEarnings: Double { bookedCompanyProfit - (rest[StateKey.earnedFromPlayers]?.double ?? 0) }
+}
+
 public enum OnlineSettlements {
     public static let memory = 5000
 
@@ -77,7 +83,10 @@ public enum OnlineSettlements {
         var done: [String] = []
         for item in items {
             if !seen.contains(item.id) {
+                let before = s.bookedCompanyProfit
                 bookOne(&s, item, data: data, handler: handler)
+                let fromPlayers = s.bookedCompanyProfit - before
+                if fromPlayers > 0 { s.rest[StateKey.earnedFromPlayers] = .number((s.rest[StateKey.earnedFromPlayers]?.double ?? 0) + fromPlayers) }
                 booked.append(.string(item.id))
                 seen.insert(item.id)
             }
