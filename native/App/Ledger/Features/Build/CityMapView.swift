@@ -77,7 +77,7 @@ struct CityMapView: View {
                 if listed, let held {
                     CityPlaceList(summary: held, filter: filter, need: need, top: headerHeight) { (id: String) in show(id) }
                 } else {
-                    CityMapSurface(scene: scene, selection: selection, aim: aim, pins: pins(scene), vans: vans, marks: vans.isEmpty ? [:] : vanMarks) { (id: String?) in pick(id) }
+                    CityMapSurface(scene: scene, selection: selection, aim: aim, pins: pins(scene), vans: vans, marks: vans.isEmpty ? [:] : vanMarks, ring: walkRing) { (id: String?) in pick(id) }
                         .accessibilityLabel("City map")
                         .ignoresSafeArea()
                 }
@@ -143,6 +143,11 @@ struct CityMapView: View {
         drawn = scene
         drawnKey = key
         if moved { aim = CityMapAim(placeID: focus ?? firstOwn(), serial: aim.serial + 1) }
+    }
+
+    private var walkRing: Double? {
+        guard let selection, let place = store.cityMapSummary(key)?.read?.place(selection), place.place.floorM2 > 0, place.place.kind != .house else { return nil }
+        return Double(CityNeighbourhood.walkMetres()) / Double(CityPlace.cellM2).squareRoot()
     }
 
     private var fetchStamp: String {
