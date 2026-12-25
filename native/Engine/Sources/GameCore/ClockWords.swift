@@ -45,6 +45,8 @@ public enum RealTimeWords {
 public enum GameDaysWords {
     public static func count(_ days: Int) -> String { "\(days) of your days" }
 
+    public static func left(_ days: Int) -> String { days == 1 ? "1 day left" : "\(days) days left" }
+
     public static func after(_ days: Int) -> String {
         if days <= 0 { return "at once" }
         return days == 1 ? "on your next day" : "after \(count(days))"

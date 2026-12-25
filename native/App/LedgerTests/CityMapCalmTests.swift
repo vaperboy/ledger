@@ -41,8 +41,9 @@ final class CityMapCalmTests: XCTestCase {
         XCTAssertFalse(shown.contains("job.p7"))
     }
 
-    func testPriceTagsComeWhenYouAreClose() {
-        XCTAssertGreaterThan(starts(ids(content(), close), "price."), 0)
+    func testNoPriceTagUntilYouAsk() {
+        XCTAssertEqual(starts(ids(content(), close), "price."), 0)
+        XCTAssertGreaterThan(starts(ids(content(searching: true), close), "price."), 0)
     }
 
     func testALayerShowsNoNameAndNoMarkPerPlotAtAnyDistance() {

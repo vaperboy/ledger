@@ -5,11 +5,11 @@ Not compiled and not seen on a screen: there is no Mac here. No screenshot was c
 ## Screens
 | Mockup | State |
 |---|---|
-| home-top | built |
-| more | built (second row opens in place) |
+| home-top | replaced by the older top (D121), see below |
+| more | second row opens in place; now holds only Records and Feedback |
 | home-today | built; Today sits under the companies with tighter spacing |
 | results | built (new page, `Features/Home/HomeResultsPage.swift`) |
-| day-report | built |
+| day-report | reshaped to thirteen-screens 1 (D121), see below |
 | whole-day | built |
 | choice | built |
 | offer | built |
@@ -27,8 +27,21 @@ Next day, the date turning and the report closing are unchanged; "Day report" re
 - The offer is also a row in the Inbox, so "waits in your Inbox" is true.
 - The team row is the newest message a hired person handled today.
 
-## Behind More or moved
-Change look, Records, Feedback (only when feedback can be sent), All apps. "N things need you" is the bell number. The day offer row is the bell and the Inbox. Profit chart is on Results. Rivals, "Also today", your moves, cash changes and tax are on The whole day. "Around town" is one row in Today with the count of the rest. "Mostly <company>" on the old trading line is gone.
+## D121 and D122 (older top, one way in)
+First screen follows docs/mockups/round2-home-group-profile-company-store-1.jpg: header (face, name, level and date, gold, brush, bell), net worth large with the change over the month, large bank card with its picture and balance, Bank/Invest/Goals/More, "Profit this month" with its line, company cards side by side. Scrolling gives approved-2026-12-25/home/home-today.jpg (Today, deliveries, weather, team, city, Goals). Not compiled, not run, not seen on a screen; not measured that the cards sit above the bar on a small phone.
+
+Differs from the older picture: the gold amount is added (asked); the company card also says "7 days" and one plain line (kept facts); the card logo is the company's own on its banner, not a drawn object; the end of the row has "See all" and "Start a business" cards; the profit line draws months (days until two months exist) and is missing until there are two points; with a debt, its title stands above the net worth and the debt card above the circles.
+
+The earlier "Today a little higher, first row without scrolling" no longer holds: the older top fills the first screen (D121).
+
+One way in: see native/plans/REMOVALS.md. Under More: Records, Feedback (when it can be sent). "N things need you" is the bell number. The day offer row is the bell and the Inbox. Rivals, your moves, cash changes and tax are on The whole day.
+
+Left for the coordinator: Results (from the profit line) and Records (Profile) both show results over time; merging them needs the Records page's builder. The gold amount and the bell are shortcuts to the Store's gold page and the Inbox, both drawn, so kept. docs/qa/ONE_WAY_IN.md did not exist when this was built.
+
+## Day report first page (thirteen-screens.html, screen 1)
+- [x] Back arrow and date on top, reason headline, figure with its word, seven bars, plain rows with the amount, one button at the bottom. Not compiled, not seen.
+- Kept: paid-off stamp (green line on the company's row), bank line under the figure, "Next day" line, The whole day (lines open there, D107), the day animation and what follows (unchanged).
+- Differs: colours stay the app's own, not the cream of that sheet; rows are one per company (name, reason, that company's result) because the game does not price each reason; the button is the report's next step, with Continue on the arrow; with no next step the button is Continue and there is no arrow; bars appear from three days.
 
 ## Faults (docs/qa/screens34/home-goals-pass.md)
 Fixed with a test: 5/232, 6/248, 15/245, 132/149, 158, 244, 7/157 (word "step"; SeasonPassTests, MBSkinCatalogTests). 8, 9, 10, 235, 275/281 have source checks in HomeInboxFaultTests, not measured layouts.

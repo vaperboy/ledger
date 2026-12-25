@@ -355,7 +355,6 @@ struct HireOfferPage: View {
     var flat: () -> Void
     var done: () -> Void
     var terms: (() -> Void)? = nil
-    @State private var more = false
     @Environment(\.dynamicTypeSize) private var type
 
     private var cur: Currency { summary.currency.value }
@@ -413,20 +412,55 @@ struct HireOfferPage: View {
             if let problem = summary.problem {
                 Text(problem).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true)
             }
-            cards
-            if summary.recruits {
-                Text(summary.freeReplacement ? "Free replacement, no hiring cost" : "Plus \(cur.amount(Hiring.recruitmentFee(monthlyWage: summary.market))) once to hire")
-                    .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: MB.Space.xxs) {
+                Text(cur.amount(summary.shownOffer)).mbText(.pageTitle).lineLimit(1).minimumScaleFactor(0.6)
+                    .accessibilityIdentifier("hire-talk-pay")
+                Text("a month").mbText(.caption, color: MB.inkSoft)
             }
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .combine)
+            MBPayTalk(track: MBTalkRouter.payTrack(summary, theirAsk: summary.listedAsk)) { (v: Double) -> Void in drag(v) }
+                .id(picks)
+            Text("Average \(cur.amount(summary.market))").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity)
+            cards
+            VStack(spacing: MB.Space.xxs) {
+                Text("Costs you \(cur.amount(summary.monthlyCost)) a month in all").mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
+                if summary.recruits {
+                    Text(summary.freeReplacement ? "Free replacement, no hiring cost" : "Plus \(cur.amount(Hiring.recruitmentFee(monthlyWage: summary.shownOffer))) once to hire")
+                        .mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
+                }
+                if summary.lifted { Text("Lifted to the minimum wage.").mbText(.caption, color: MB.caution) }
+            }
+            .frame(maxWidth: .infinity)
+            HStack(spacing: MB.Space.s) {
+                if let flatTitle {
+                    Button(flatTitle, action: flat)
+                        .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                        .accessibilityIdentifier("hire-staff-flat")
+                }
+                if let terms {
+                    Button("Change the terms", action: terms)
+                        .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                        .accessibilityIdentifier("hire-talk-change-terms")
+                }
+            }
+            .frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                HStack {
+                    Text("Chance of a yes").mbText(.name)
+                    Spacer(minLength: MB.Space.s)
+                    Text(Figures.percent(summary.chance, decimals: 0)).mbText(.rowFigure)
+                }
+                MBProgressBar(fraction: summary.chance, tint: summary.chance < 0.34 ? MB.caution : MB.gain)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("hire-talk-chance")
+            if !summary.claims.isEmpty { Text(summary.claims).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+            PeopleWideButton(title: "Send the offer", disabled: summary.problem != nil, id: "hire-talk-send", action: send)
             Button("Walk away", action: walk)
                 .buttonStyle(MBQuietButtonStyle(textOnly: true))
                 .frame(maxWidth: .infinity)
                 .accessibilityIdentifier("hire-talk-walk")
-            Button(more ? "Fewer choices" : "More choices") { withAnimation(MBMotion.fade) { more.toggle() } }
-                .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                .frame(maxWidth: .infinity)
-                .accessibilityIdentifier("hire-talk-more")
-            if more { extras }
         }
     }
 
@@ -441,10 +475,10 @@ struct HireOfferPage: View {
 
     private func card(_ n: Int, _ tier: Int, _ title: String) -> some View {
         let wage: Double = HireTalkSummary.tierWage(market: summary.market, tier: tier, cur: cur)
+        let on: Bool = abs(wage - summary.shownOffer) < 0.5
         return Button {
             MBHaptics.play(.select)
             pick(wage)
-            send()
         } label: {
             VStack(spacing: MB.Space.xs) {
                 Text(title).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
@@ -454,51 +488,13 @@ struct HireOfferPage: View {
             .padding(.horizontal, MB.Space.xs)
             .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
             .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.well))
-            .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(MB.hair, lineWidth: MB.Stroke.hair))
+            .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(on ? MB.brass : MB.hair, lineWidth: MB.Stroke.hair))
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
-        .disabled(summary.problem != nil)
+        .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityLabel("\(title). \(cur.amount(wage)) a month")
         .accessibilityIdentifier("chat-answer-\(n)")
-    }
-
-    private var extras: some View {
-        VStack(spacing: MB.Space.l) {
-            MBPayTalk(track: MBTalkRouter.payTrack(summary, theirAsk: summary.listedAsk)) { (v: Double) -> Void in drag(v) }
-                .id(picks)
-            VStack(spacing: MB.Space.xxs) {
-                Text(cur.amount(summary.shownOffer)).mbText(.pageTitle).lineLimit(1).minimumScaleFactor(0.6)
-                    .accessibilityIdentifier("hire-talk-pay")
-                Text("a month").mbText(.caption, color: MB.inkSoft)
-                Text("Costs you \(cur.amount(summary.monthlyCost)) a month in all").mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
-                if summary.lifted { Text("Lifted to the minimum wage.").mbText(.caption, color: MB.caution) }
-            }
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .combine)
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                HStack {
-                    Text("Chance of a yes").mbText(.name)
-                    Spacer(minLength: MB.Space.s)
-                    Text(Figures.percent(summary.chance, decimals: 0)).mbText(.rowFigure)
-                }
-                MBProgressBar(fraction: summary.chance, tint: summary.chance < 0.34 ? MB.caution : MB.gain)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("hire-talk-chance")
-            if !summary.claims.isEmpty { Text(summary.claims).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
-            PeopleWideButton(title: "Send the offer", primary: false, disabled: summary.problem != nil, id: "hire-talk-send", action: send)
-            if let flatTitle {
-                Button(flatTitle, action: flat)
-                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                    .accessibilityIdentifier("hire-staff-flat")
-            }
-            if let terms {
-                Button("Change the terms", action: terms)
-                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                    .accessibilityIdentifier("hire-talk-change-terms")
-            }
-        }
     }
 }
 

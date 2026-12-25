@@ -196,7 +196,7 @@ extension FeatureToursTests {
         }
         step("hire: Offer the going rate with a tap and the talk answers") {
             guard openHiring(), tapID("hire-talk-terms", wait: 4, search: true) else { return .waiting("no applicant waiting") }
-            guard tapWhere(wait: 4, answerCard("Offer the going rate")) || tapWhere(wait: 2, answerCard("The usual")) else { return .fail("no going-rate answer") }
+            guard tapWhere(wait: 4, answerCard("Offer the going rate")) || (tapWhere(wait: 2, answerCard("The usual")) && tapID("hire-talk-send", wait: 3)) else { return .fail("no going-rate answer") }
             if find(wait: 1, { $0.id.hasPrefix("chat-hold-") }) != nil { return .fail("the answer still asks for a hold") }
             var n = 0
             while n < 2 && popupUp(1) { closePopup(); n += 1 }

@@ -59,6 +59,14 @@ struct BuildingScreen: View {
     var body: some View {
         let building: BuildBuildingRead? = store.buildBuildingNow(buildingID)
         let place: PremisesPlace? = building == nil ? premises : nil
+        if place != nil, let spot = store.cityKey(of: ref) {
+            CityPlaceScreen(countryCode: spot.key.countryCode, cityID: spot.key.cityID, placeID: spot.placeID)
+        } else {
+            page(building, place: place)
+        }
+    }
+
+    private func page(_ building: BuildBuildingRead?, place: PremisesPlace?) -> some View {
         VStack(spacing: 0) {
             if place == nil { BuildHeader(title: building.map { "\($0.kind.title) in \($0.district)" } ?? "Building") }
             MBScroll {
@@ -97,6 +105,7 @@ struct BuildingScreen: View {
     @ViewBuilder private func content(_ building: BuildBuildingRead) -> some View {
         let wanted: Int = buildingID
         let lets: BuildingLets = store.summary("build.lets.\(wanted)") { (e: GameEngine) -> BuildingLets in BuildingLets.make(e, buildingID: wanted) } ?? BuildingLets()
+        if let place = store.engine?.state.cityPlaceID(of: ref) { BuildingJobRow(placeID: place) }
         if let art = store.buildingPicture(ref, kind: building.kind, floors: building.floors) {
             BuildingPicture(art: art)
         } else {

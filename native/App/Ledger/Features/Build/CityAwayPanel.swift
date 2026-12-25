@@ -14,7 +14,7 @@ struct CityAwayCard: View {
 
     var body: some View {
         CityMapCard(title: "While you were away",
-                    line: changes.count == 1 ? "One thing changed near your places." : "\(CityMapText.count(changes.count)) things changed near your places.",
+                    line: "Near your places, closest first",
                     close: { shared.dismissAway(town) }, identifier: "city-away") {
             CityMapCardFit(most: 0.4) {
                 VStack(spacing: 0) {

@@ -29,7 +29,7 @@ enum MBSample {
     static let heroFamilies: [String] = ["venue", "retail", "svc", "prod", "logi", "project", "rent", "fin", "energy", "club"]
 
     private static let heroRows: [String: (trade: String, kind: String, picture: String, label: String, centre: String, caption: String, fraction: Double)] = [
-        "venue": ("cafe", "Café · London", "kitchen-large", "Covers served", "84", "of 120 today", 0.7),
+        "venue": ("cafe", "Café · London", "kitchen-large", "Customers served", "84", "room for 120 today", 0.7),
         "retail": ("kiosk", "Kiosk · Leeds", "shop-small", "Shelves full", "62%", "until the next delivery", 0.62),
         "svc": ("cleaning", "Cleaning · Bristol", "home-medium", "Hours booked", "48%", "of the week's capacity", 0.48),
         "prod": ("bakery", "Bakery · York", "kitchen-large", "Line running", "73%", "of capacity last week", 0.73),
