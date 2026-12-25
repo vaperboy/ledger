@@ -43,7 +43,7 @@ struct HomeScreen: View {
                     .background(MBNoTopBounce().frame(width: 0, height: 0))
                 worthCard
                 if summary.isReady {
-                    LookPanel(look: look) { panel(look) }
+                    LookPanel(look: look) { HomePanel(summary: summary, look: look, stepsLook: PlayerLook.forBackground(id: backgroundID), flashes: flashes) }
                         .padding(.horizontal, -MB.Space.page)
                 }
             }
@@ -112,60 +112,11 @@ struct HomeScreen: View {
         .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(LookTone.scrimColour.color.opacity(0.4)))
     }
 
-    private var firstDays: Bool {
-        guard summary.debt == nil else { return false }
-        return summary.firstSteps?.goal != nil || (summary.isReady && summary.companies.isEmpty)
-    }
-
-    private var firstFrame: some View {
-        HomeFirstSteps(summary: summary.firstSteps, company: summary.companies.first, look: PlayerLook.forBackground(id: backgroundID))
-    }
-
     private func pictureLook(_ look: PlayerLook) -> PlayerLook {
         var out: PlayerLook = look.isDark ? look : PlayerLook.forBackground(id: MBSkinCatalog.background(nil).id)
         out.ink = LookTone.white.color
         out.soft = LookTone.white.color
         return out
-    }
-
-    private func panel(_ look: PlayerLook) -> some View {
-        VStack(spacing: MB.Space.m) {
-            if let debt = summary.debt { HomeDebtCard(summary: debt, look: look) }
-            if firstDays { firstFrame }
-            ForEach(summary.parts) { (part: HomePart) in section(part, look) }
-            if !firstDays, let steps = summary.firstSteps { HomeFirstSteps(summary: steps, company: summary.companies.first, look: look) }
-        }
-    }
-
-    @ViewBuilder private func section(_ part: HomePart, _ look: PlayerLook) -> some View {
-        switch part {
-        case .shortcuts:
-            HomeShortcuts(goals: summary.goalsTile, look: look)
-        case .businesses:
-            businesses(look)
-        case .offer:
-            HomeOfferCard()
-        case .today:
-            HomeTodayCard(summary: summary.today, look: look)
-        case .goal:
-            goalsHeading(look)
-            if let goal = summary.goal { HomeGoalCard(summary: goal, look: look) }
-        case .season:
-            if !summary.parts.contains(.goal) { goalsHeading(look) }
-            if let season = summary.season { HomeSeasonCard(summary: season, look: look) }
-        }
-    }
-
-    private func goalsHeading(_ look: PlayerLook) -> some View {
-        Text("Goals").mbText(.momentTitle, color: look.ink)
-            .accessibilityAddTraits(.isHeader)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func businesses(_ look: PlayerLook) -> some View {
-        HomeCompaniesSection(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,
-                             canStart: summary.canStartCompany, look: look, flashes: flashes, groupName: summary.groupName, showAll: { store.push(.allCompanies) })
-            .equatable()
     }
 
     private func openBell() {
@@ -231,6 +182,63 @@ struct HomeScreen: View {
             if next != summary { withAnimation(MBMotion.enter) { summary = next } }
             flashes = [:]
         }
+    }
+}
+
+private struct HomePanel: View {
+    let summary: HomeSummary
+    let look: PlayerLook
+    let stepsLook: PlayerLook
+    let flashes: [Int: HomeCompanyTile.Flash]
+    @Environment(GameStore.self) private var store
+
+    private var firstDays: Bool {
+        guard summary.debt == nil else { return false }
+        return summary.firstSteps?.goal != nil || (summary.isReady && summary.companies.isEmpty)
+    }
+
+    var body: some View {
+        VStack(spacing: MB.Space.m) {
+            if let debt = summary.debt { HomeDebtCard(summary: debt, look: look) }
+            if firstDays { HomeFirstSteps(summary: summary.firstSteps, company: summary.companies.first, look: stepsLook) }
+            ForEach(summary.parts) { (part: HomePart) in section(part) }
+            if !firstDays, let steps = summary.firstSteps { HomeFirstSteps(summary: steps, company: summary.companies.first, look: look) }
+        }
+    }
+
+    @ViewBuilder private func section(_ part: HomePart) -> some View {
+        switch part {
+        case .shortcuts:
+            HomeShortcuts(goals: summary.goalsTile, look: look)
+        case .businesses:
+            businesses
+        case .offer:
+            HomeOfferCard()
+        case .today:
+            HomeTodayCard(summary: summary.today, look: look)
+        case .goal:
+            HomeGoalsHeading(ink: look.ink)
+            if let goal = summary.goal { HomeGoalCard(summary: goal, look: look) }
+        case .season:
+            if !summary.parts.contains(.goal) { HomeGoalsHeading(ink: look.ink) }
+            if let season = summary.season { HomeSeasonCard(summary: season, look: look) }
+        }
+    }
+
+    private var businesses: some View {
+        HomeCompaniesSection(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,
+                             canStart: summary.canStartCompany, look: look, flashes: flashes, groupName: summary.groupName, showAll: { store.push(.allCompanies) })
+            .equatable()
+    }
+}
+
+private struct HomeGoalsHeading: View {
+    let ink: Color
+
+    var body: some View {
+        Text("Goals").mbText(.momentTitle, color: ink)
+            .accessibilityAddTraits(.isHeader)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
