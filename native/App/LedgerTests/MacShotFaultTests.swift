@@ -21,4 +21,9 @@ final class MacShotFaultTests: XCTestCase {
             XCTAssertLessThanOrEqual(width(face, at: room), room + 0.5, "face at \(screen)")
         }
     }
+
+    func testTheCoachLineHasItsOwnRoomWheneverItShows() {
+        XCTAssertEqual(MBSpotlight.band(bubble: 56, top: 8, visible: false), 0)
+        XCTAssertGreaterThanOrEqual(MBSpotlight.band(bubble: 56, top: 8, visible: true), 64)
+    }
 }

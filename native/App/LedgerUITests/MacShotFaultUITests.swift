@@ -26,4 +26,20 @@ final class MacShotFaultUITests: XCTestCase {
         XCTAssertLessThanOrEqual(text.frame.maxY, age.frame.minY + 0.5, "the terms text runs behind the age line")
         XCTAssertLessThanOrEqual(text.frame.maxY, accept.frame.minY + 0.5, "the terms text runs behind the button")
     }
+
+    func testTheCoachLineCoversNothingOnTheFirstTradePage() {
+        launch(["-showcase", "-showcase-no-game", "-ui-no-prompts", "-ui-calm"])
+        press("start-new", wait: 60)
+        let accept: XCUIElement = app.buttons["terms-accept"]
+        if accept.waitForExistence(timeout: 3) { accept.tap() }
+        for id in ["avatar-continue", "founder-next-name", "country-UK", "founder-start"] { press(id) }
+        press("home-start-business", wait: 90)
+        let bubble: XCUIElement = app.descendants(matching: .any)["coach-bubble"].firstMatch
+        XCTAssertTrue(bubble.waitForExistence(timeout: 20), "no coach line")
+        let line: CGRect = bubble.frame
+        let others: [XCUIElement] = [app.buttons["first-trade-open"], app.buttons["start-see-all"]] + app.staticTexts.allElementsBoundByIndex
+        for other in others where other.exists && !line.contains(other.frame) {
+            XCTAssertFalse(line.intersects(other.frame), "the coach line covers \(other.label)")
+        }
+    }
 }
