@@ -31,12 +31,12 @@ extension FeatureToursTests {
 
     private func openHomeBackdrops() -> Bool { openRow("wardrobe-backdrop") }
 
-    private func openCompanyLook() -> Bool { openRow("wardrobe-companies") }
+    private func openCompanyLook() -> Bool { openCompany("Caf") && tapID("company-customise", wait: 4) }
 
     func testT37c_EditorRowsStayAboveTheBar() {
-        step("profile: both buttons, level and trophies sit on the first screen") {
+        step("profile: the one button, level and trophies sit on the first screen") {
             guard openProfile() else { return .skip("no Profile app") }
-            return clearOfBar(["profile-customise", "profile-card", "profile-level", "profile-trophies-all"])
+            return clearOfBar(["profile-customise", "profile-level", "profile-trophies-all"])
         }
         step("my look: the last choice and the last row can be scrolled clear of the bar") {
             guard openWardrobe() else { return .skip("no My look") }

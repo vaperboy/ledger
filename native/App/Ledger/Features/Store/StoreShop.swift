@@ -82,8 +82,7 @@ private struct StoreShopHost: ViewModifier {
         if let celebration = shop.celebration {
             StoreCelebration(data: celebration, useNow: {
                 shop.celebration = nil
-                WardrobeFocus.shared.show(celebration.items.first?.item)
-                store.push(.customise)
+                store.openLook(for: celebration.items.first?.item)
             }, close: { shop.celebration = nil })
                 .transition(.opacity)
         }

@@ -237,7 +237,7 @@ extension FeatureToursTests {
 
     func testT60_OwnerBugs() {
         step("sheet at the bottom edge: Username") {
-            guard openPhoneApp("Profile"), let rename = seen("rename-", wait: 6).first, tapID(rename) else { return .skip("no username button") }
+            guard openPhoneApp("Profile"), tapID("profile-customise", wait: 6, search: true), tapID("wardrobe-more", wait: 4, search: true), tapID("wardrobe-name", wait: 4, search: true), tapID("wardrobe-username", wait: 4, search: true) else { return .skip("no username button") }
             pause(1.2)
             snap("sheet-username-bottom")
             let card: Hit? = find(wait: 2) { (h: Hit) -> Bool in h.id == "popup-card" }

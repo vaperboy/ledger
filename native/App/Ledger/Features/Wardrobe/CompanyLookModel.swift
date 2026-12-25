@@ -168,16 +168,6 @@ enum CompanyLookWords {
         "You can change it again in \(weeks) game \(weeks == 1 ? "week" : "weeks")."
     }
 
-    static func renameButton(cost: String, skip: Bool) -> String {
-        skip ? "Pay \(cost) and \(StoreText.gold(CompanyRenameHost.skipPrice))" : "Pay \(cost) and change it"
-    }
-
-    static func lost(keeps: Double) -> String {
-        let share: Double = max(0, 1 - keeps)
-        guard share > 0 else { return "None" }
-        return "1 in \(max(1, Int((1 / share).rounded())))"
-    }
-
     static func head(now: BusinessLook, shown: BusinessLook, tab: BusinessTab, logo: CompanyLogoItem?, banner: CompanyBannerItem?,
                      renameWait: Int) -> (title: String, detail: String) {
         if tab == .logo, shown.logo != now.logo, let logo { return ("You are trying the \(logo.name).", logo.tryingDetail) }

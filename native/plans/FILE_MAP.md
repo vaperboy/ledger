@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 85 (tabs 5, phone apps 11, systems 65, screens 4).
 - Features with no files: 2.
-- Files read: app 1054, engine 1069, tours 87, migrations 319, server functions 12, SQL tests 220.
+- Files read: app 1052, engine 1069, tours 87, migrations 319, server functions 12, SQL tests 220.
 - Shared infrastructure files (design system, core, test kits; not a feature): 364.
 - Orphans (match no feature and no shared group): 0.
 
@@ -28,7 +28,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | AirStay | phone app | 5 | 1 | 1 | 2 |
 | Rankings | phone app | 16 | 0 | 14 | 1 |
 | Inbox | phone app | 19 | 0 | 1 | 3 |
-| Profile | phone app | 20 | 0 | 0 | 2 |
+| Profile | phone app | 18 | 0 | 0 | 2 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 26 | 0 | 10 | 1 |
 | Found a business, trades (72) | system | 21 | 280 | 11 | 12 |
@@ -227,7 +227,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/`: ProfileStreak
   - `A:Core/Online/`: ProfileRules, ProfileVisibility
-  - `A:Features/Profile/`: FunderBadgeViews, NicheCell, OwnPlayerCard, PlayerCardData, PlayerCardShare, ProfileAccountCard, ProfileBadge, ProfileBento, ProfileHeader, ProfileLocal, ProfileSettingsCard, ProfileSummary, ProfileTile, ProfileView, RenameCard, UsernameChange, YourCardView
+  - `A:Features/Profile/`: FunderBadgeViews, NicheCell, OwnPlayerCard, PlayerCardData, PlayerCardShare, ProfileBadge, ProfileBento, ProfileHeader, ProfileLocal, ProfileSettingsCard, ProfileSummary, ProfileTile, ProfileView, RenameCard, UsernameChange
 - Tours: FeatureToursWardrobe, ScreenShotsApps
 
 ### Settings (phone app)

@@ -105,12 +105,12 @@ struct CompanyNamePage: View {
         let trade = e.tradeInfo(companyID: co.id)
         let kind: String? = e.state.premises(of: co).kind ?? trade?.premisesKind
         if ShopLook.asksForSign(kind) && !FarmFactory.handles(co.type) {
-            let style = e.companyStyle(companyID: co.id)
+            let look: BusinessLook = BusinessLook.of(e, co)
             CompanyPageHero(engine: e, company: co)
                 .padding(.horizontal, MB.Space.page)
                 .overlay(alignment: .bottom) {
-                    CompanySign(name: shown, logoID: e.companyLogoID(companyID: co.id), tradeID: co.type, hue: style.theme, mark: style.badge,
-                                style: .board, lettering: .clean)
+                    CompanySign(name: shown, logoID: look.logo, tradeID: co.type, hue: look.banner, mark: "",
+                                style: look.sign, lettering: look.lettering)
                         .padding(.horizontal, MB.Space.l)
                 }
         } else {
@@ -167,21 +167,5 @@ enum CompanyRenameHost {
             store.show(CompanyNamePage.message(blocked: false, check: result) ?? "The name cannot change yet.", tone: "warn")
         }
         return false
-    }
-}
-
-private struct CompanyNameDestination: ViewModifier {
-    var companyID: Int
-    @Binding var isPresented: Bool
-    @Environment(GameStore.self) private var store
-
-    func body(content: Content) -> some View {
-        content.navigationDestination(isPresented: $isPresented) { CompanyNamePage(companyID: companyID).environment(store) }
-    }
-}
-
-extension View {
-    func companyRename(companyID: Int, isPresented: Binding<Bool>) -> some View {
-        modifier(CompanyNameDestination(companyID: companyID, isPresented: isPresented))
     }
 }

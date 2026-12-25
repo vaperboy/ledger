@@ -182,8 +182,6 @@ struct GrowthPage: View {
             stronger(.star, "Marketing", "More people hear of you", "growth-marketing") { store.openCompany(companyID, section: .marketing) }
             MBHairline()
             stronger(.team, "Customers", "What they think of you", "growth-customers") { openCustomers() }
-            MBHairline()
-            stronger(.edit, "Company look", "Logo, banner and name", "growth-look") { store.push(.wardrobeBusiness(companyID)) }
             MBMeterRow(title: "Brand strength", value: BrandWords.label(score: s.brand.score), fraction: s.brand.score / 100)
                 .padding(.top, MB.Space.m)
             strength("Reputation", BrandWords.level(value: s.brand.reputation, of: 40))
