@@ -205,9 +205,12 @@ struct DayReportTable: View {
     }
 
     private var setAsideCard: some View {
-        VStack(spacing: 0) {
-            ForEach(r.lines.filter { !$0.countsInResult }, id: \.id) { (line: DayReportLine) in
-                lineRow(line)
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Not in today's result").mbText(.overline, color: MB.inkSoft).accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                ForEach(r.lines.filter { !$0.countsInResult }, id: \.id) { (line: DayReportLine) in
+                    lineRow(line)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

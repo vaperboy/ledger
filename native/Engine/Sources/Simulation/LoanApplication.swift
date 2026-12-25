@@ -149,7 +149,7 @@ public extension GameEngine {
         return [
             LoanClause(title: "1. The loan", body: "The bank lends \(borrower) \(cur.amount(q.amount)) for \(q.termMonths) months. The loan owed is the full \(cur.amount(q.amount))."),
             LoanClause(title: "2. Fee and disbursal", body: "An arrangement fee of \(cur.amount(q.fee)) (\(pct(q.feeRate))) is taken when the money is paid out, so \(cur.amount(q.disbursal)) reaches the account."),
-            LoanClause(title: "3. Interest", body: "Interest is the central bank rate plus the bank's margin for credit band \(q.creditBand): \(pct(q.yearlyRate)) a year today. The rate follows the central bank and the bank re-works the instalment each month so the loan ends on time."),
+            LoanClause(title: "3. Interest", body: "Interest is the central bank rate plus the bank's margin for your credit, which is \(Banking.creditWord(state.credit).lowercased()): \(pct(q.yearlyRate)) a year today. The rate follows the central bank and the bank re-works the monthly payment each month so the loan ends on time."),
             LoanClause(title: "4. Repayment", body: "\(cur.amount(q.monthlyPayment)) a month at today's rate, \(cur.amount(q.totalRepaid)) in all, of which \(cur.amount(q.totalInterest)) interest. Payments are taken on the \(q.paymentDayText.lowercased()), the first on \(q.firstPaymentText)."),
             LoanClause(title: "5. Missed payments", body: "A payment the account cannot cover lowers the credit score. A player who cannot pay gets a grace period of four weeks, then the bank sells assets until the debt is paid."),
         ] + securityClause

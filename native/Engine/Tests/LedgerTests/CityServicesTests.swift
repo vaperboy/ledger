@@ -8,6 +8,16 @@ final class CityServicesTests: XCTestCase {
         let json = #"{"id":"a","placeID":"p","address":"1 Mill Street","area":0,"x":0,"y":0,"kind":"burstPipe","stage":"advertised","government":false,"market":2000,"trades":["plumbing"],"openedAt":0,"expiresAt":10,"poster":"Ingrid Berg"}"#
         let job = try JSONDecoder().decode(CityServiceJob.self, from: Data(json.utf8))
         XCTAssertEqual(job.poster, "Ingrid Berg")
+        XCTAssertEqual(job.market(for: "plumbing"), 2000)
+        XCTAssertFalse(job.freeToPost)
+    }
+
+    func testAJobKnowsTheTradePriceAndWhenNobodyCanCome() throws {
+        let json = #"{"id":"a","placeID":"p","address":"1 Mill Street","area":0,"x":0,"y":0,"kind":"deadLights","stage":"waiting","government":true,"market":2200,"trades":["electrician","handy"],"openedAt":0,"expiresAt":10,"tradeMarkets":{"electrician":2200,"handy":950},"nobody":true}"#
+        let job = try JSONDecoder().decode(CityServiceJob.self, from: Data(json.utf8))
+        XCTAssertEqual(job.market(for: "handy"), 950)
+        XCTAssertEqual(job.market(for: nil), 2200)
+        XCTAssertTrue(job.freeToPost)
     }
 
     private let tuning = CityServicesTuning.bundled

@@ -144,7 +144,7 @@ struct PriceMenuPage: View {
                 }
             }
             HStack {
-                Text("Profit a day before other costs").mbText(.caption, color: MB.inkSoft)
+                Text("A day after materials").mbText(.caption, color: MB.inkSoft)
                 Spacer(minLength: MB.Space.s)
                 MBRollingFigure(value: rows.reduce(0) { $0 + $1.profit } / 7, currency: cur, role: .rowFigure, kind: .change, feedback: false)
             }

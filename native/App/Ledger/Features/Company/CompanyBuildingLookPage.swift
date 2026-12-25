@@ -99,6 +99,8 @@ struct CompanyBuildingLookPage: View {
     @State private var autoLights: Bool?
     @State private var followSeason: Bool?
     @State private var pending: PendingAction?
+    @State private var shortOfGold = false
+    @State private var shortNeed = 0
 
     init(companyID: Int, part: BuildingLookPart = .walls) {
         self.companyID = companyID
@@ -110,6 +112,9 @@ struct CompanyBuildingLookPage: View {
         content(summary)
             .modifier(CompanyColours(companyID: companyID))
             .mbConfirm($pending)
+            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .page) {
+                ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; StorePurchase.afterPopup { store.openStoreGold() } })
+            }
     }
 
     @ViewBuilder private func content(_ summary: BuildingLookSummary?) -> some View {
@@ -310,7 +315,7 @@ struct CompanyBuildingLookPage: View {
             if owns(choice) {
                 use(itemID, styles: [itemID])
             } else if let cosmetic = GoldCosmetics.cosmetic(itemID) {
-                StorePurchase.ask(.cosmetic(cosmetic), pending: $pending, onShort: { _ in store.openStoreGold() }, then: { (done: Bool) in
+                StorePurchase.ask(.cosmetic(cosmetic), pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, then: { (done: Bool) in
                     if done { use(itemID, styles: [itemID]) }
                 })
             }
