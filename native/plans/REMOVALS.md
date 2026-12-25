@@ -405,3 +405,6 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testEveryLookPartKeepsItsIdentifierAndPageTitle`: D114 and D115. Now testCompanyLookHasThreePartsAndNoColourPart.
 - `test testEditorPreviewStaysSmallEnoughForTheRows`: D115, the fixed preview editor is replaced by scrolling pages.
 - `test testTheWardrobeHoldsTheChosenCompanyAndTabs`: D115 rebuild. Now testTheWardrobeAsksForThePageThatHoldsTheThing.
+- `screen Company look > More`: owner, 25 Dec 2026 (D121, D122). The 24 Dec menu is the first page of Company look; Walls, Roof, Season, Styles, Where seen, Share and Send feedback moved onto it.
+- `screen Company look > Lettering`: owner, 25 Dec 2026 (D121, D122). Lettering moved onto Name and sign, the one page for the sign.
+- `test testARowWhereEverythingIsOwnedSaysOnlyWhatIsInUse`: owner, 25 Dec 2026 (D115, My look built as drawn: a tick marks what is used, only unowned things carry a price). Now testTheRowSaysOnlyWhatCostsGold.

@@ -9,6 +9,17 @@ enum LookEditorMetrics {
     static let tabTextCap: DynamicTypeSize = .xxxLarge
 }
 
+struct LookTick: View {
+    var body: some View {
+        ZStack {
+            Circle().fill(MB.ink)
+            Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(MBInk(MB.ground))
+        }
+        .frame(width: 20, height: 20)
+        .accessibilityHidden(true)
+    }
+}
+
 struct LookChoiceRow: View {
     var items: [WardrobeItem]
     var pickedID: String?
@@ -19,11 +30,9 @@ struct LookChoiceRow: View {
         pickedID ?? items.first { (item: WardrobeItem) -> Bool in item.worn }?.id
     }
 
-    static func stateText(_ item: WardrobeItem, allOwned: Bool) -> String {
-        if item.worn { return "In use" }
-        if item.owned { return allOwned ? "" : "Yours" }
-        if let price = item.price { return StoreText.gold(price) }
-        return "See how"
+    static func priceText(_ item: WardrobeItem) -> String {
+        guard !item.owned, let price = item.price else { return "" }
+        return StoreText.gold(price)
     }
 
     private var cards: Bool {
@@ -60,7 +69,7 @@ struct LookChoiceRow: View {
         let locked: Bool = !item.owned
         let picked: Bool = pickedID == item.id
         let ringed: Bool = tileWidth == nil ? picked : Self.ringedID(items, pickedID: pickedID) == item.id
-        let state: String = Self.stateText(item, allOwned: items.allSatisfy { (i: WardrobeItem) -> Bool in i.owned })
+        let price: String = Self.priceText(item)
         let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
         return Button {
             MBHaptics.play(.tick)
@@ -79,9 +88,11 @@ struct LookChoiceRow: View {
                         if let background = backgroundID(item) { LookDots(backgroundID: background).padding(MB.Space.xs) }
                     }
                     .overlay(shape.strokeBorder(ringed ? MB.brassHi : Color.clear, lineWidth: 3))
-                Text(item.title).mbText(.caption, color: MB.ink).lineLimit(2).multilineTextAlignment(.center)
-                if !state.isEmpty {
-                    Text(state).mbText(.micro, color: item.worn ? MB.gain : MB.inkSoft).lineLimit(1).minimumScaleFactor(0.9)
+                    .overlay(alignment: .topTrailing) {
+                        if item.worn { LookTick().padding(MB.Space.xxs) }
+                    }
+                if !price.isEmpty {
+                    Text(price).mbText(.micro, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.9)
                 }
             }
             .frame(maxWidth: .infinity)

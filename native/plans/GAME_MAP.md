@@ -65,7 +65,7 @@ Tabs inside apps are `PhoneTab`: Buy (Marketplace Browse, Deals, Sell, My listin
 ### Where the shared screens live
 - Profile: avatar on Home, or Phone > You > Profile.
 - My look: Profile > Wardrobe (`A:Features/Wardrobe/Wardrobe*`, `A:Features/Wardrobe/MyLookPages`). The Store only sells and links there. Sounds and haptics are in Settings only.
-- Company look: the brush on a company page, Growth > Company look, or Wardrobe: Logo, Banner, Name; more pages for the building style, walls, roof, season and lettering (`A:Features/Wardrobe/CompanyLookModel`, `CompanyLookPage`, `CompanyLookPages`). No Colour part: the colours come from the banner (D114).
+- Company look: the brush on a company page, Growth > Company look, or Wardrobe: a menu (Logo, Banner, Name, Walls, Roof, Season, Styles, Where seen, share); lettering sits on Name and sign (`A:Features/Wardrobe/CompanyLookModel`, `CompanyLookPage`, `CompanyLookPages`). No Colour part: the colours come from the banner (D114).
 - Settings: Phone > You > Settings.
 - Inbox: bell on Home, or Phone > Daily.
 - Bank: Home button, or Phone > Money.

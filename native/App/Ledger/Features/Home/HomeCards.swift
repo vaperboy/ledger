@@ -230,7 +230,6 @@ struct HomeShortcuts: View {
             if more {
                 HStack(alignment: .top, spacing: MB.Space.s) {
                     item(.edit, "Change look", id: "home-look") {
-                        WardrobeFocus.shared.part = .appLook
                         store.push(.customise)
                     }
                     item(.stats, "Records", id: "home-records") { store.openApp(.profile, request: .stats) }
