@@ -68,7 +68,7 @@ public enum Wealth {
     }
 }
 
-public enum LeaderboardKind: String, CaseIterable, Sendable { case netWorth, tradingResult }
+public enum LeaderboardKind: String, CaseIterable, Sendable { case weekProfit, netWorth, tradingResult }
 
 public struct LeaderboardSubmission: Equatable, Sendable {
     public var playerID: String
@@ -76,12 +76,21 @@ public struct LeaderboardSubmission: Equatable, Sendable {
     public var week: Int
     public var netWorth: Double
     public var tradingResult: Double
+    public var weekProfit: Double?
 
-    public init(playerID: String, name: String, week: Int, netWorth: Double, tradingResult: Double) {
-        self.playerID = playerID; self.name = name; self.week = week; self.netWorth = netWorth; self.tradingResult = tradingResult
+    public init(playerID: String, name: String, week: Int, netWorth: Double, tradingResult: Double, weekProfit: Double? = nil) {
+        self.playerID = playerID; self.name = name; self.week = week; self.netWorth = netWorth; self.tradingResult = tradingResult; self.weekProfit = weekProfit
     }
 
-    public func value(_ kind: LeaderboardKind) -> Double { kind == .netWorth ? netWorth : tradingResult }
+    public func value(_ kind: LeaderboardKind) -> Double {
+        switch kind {
+        case .weekProfit: return weekProfit ?? 0
+        case .netWorth: return netWorth
+        case .tradingResult: return tradingResult
+        }
+    }
+
+    public func counts(_ kind: LeaderboardKind) -> Bool { kind != .weekProfit || weekProfit != nil }
 }
 
 public struct LeaderboardEntry: Equatable, Identifiable, Sendable {
@@ -115,7 +124,7 @@ public enum Leaderboards {
     }
 
     public static func view(_ kind: LeaderboardKind, me: LeaderboardSubmission, others: [LeaderboardSubmission], topCount: Int = 10, around: Int = 3) -> LeaderboardView {
-        let all = (others.filter { $0.playerID != me.playerID } + [me]).sorted {
+        let all = (others.filter { $0.playerID != me.playerID } + [me]).filter { $0.counts(kind) }.sorted {
             $0.value(kind) != $1.value(kind) ? $0.value(kind) > $1.value(kind) : $0.name < $1.name
         }
         let entries = all.enumerated().map { LeaderboardEntry(id: $0.element.playerID, rank: $0.offset + 1, name: $0.element.name, value: $0.element.value(kind), isYou: $0.element.playerID == me.playerID) }

@@ -89,6 +89,9 @@ struct PlotScreen: View {
         let s: PlotPayments = store.summary("build.plotPayments.\(plotID)") { (e: GameEngine) -> PlotPayments in PlotPayments.make(e, plot: target) } ?? PlotPayments()
         payments(s)
         FrozenNotice(asset: plot.ref)
+        if let spot = store.cityKey(of: plot.ref) {
+            FundingPlaceSection(countryCode: spot.key.countryCode, cityID: spot.key.cityID, placeID: spot.placeID, emptyPlot: plot.projectID == nil, mine: true)
+        }
         if let projectID = plot.projectID {
             Button("Open the build") { store.push(.buildProject(projectID)) }
                 .buttonStyle(BuildButtonStyle())

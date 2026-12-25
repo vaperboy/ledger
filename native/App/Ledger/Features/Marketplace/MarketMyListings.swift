@@ -59,6 +59,7 @@ struct MarketMyListings: View {
             }
             listingsCard(items)
             MarketHomeListings(open: openHome)
+            LookMineSection()
             Button("List something") { sellSomething() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("trade-new-listing")

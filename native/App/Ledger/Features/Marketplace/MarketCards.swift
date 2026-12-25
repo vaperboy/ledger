@@ -121,6 +121,7 @@ struct MarketCard: View {
         case .businesses: return .storefront
         case .luxury: return .diamond
         case .homes: return .building
+        case .looks: return .tag
         }
     }
 }

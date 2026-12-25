@@ -41,7 +41,7 @@ struct CityMapView: View {
                 if listed {
                     CityPlaceList(summary: held, filter: filter, need: need, top: headerHeight) { (id: String) in show(id) }
                 } else {
-                    CityMapSurface(scene: scene, selection: selection, aim: aim) { (id: String?) in pick(id) }
+                    CityMapSurface(scene: scene, selection: selection, aim: aim, pins: CityJobPin.pins(CityServicesModel.shared.jobs[key] ?? [])) { (id: String?) in pick(id) }
                         .accessibilityLabel("City map")
                         .ignoresSafeArea()
                 }
@@ -76,6 +76,9 @@ struct CityMapView: View {
                 await store.loadCityStreet(key)
                 await store.syncCentreTenancies()
             }
+        }
+        .task(id: key) {
+            if let online { await CityServicesModel.shared.loadMap(key, online: online) }
         }
         .onChange(of: focus) { _, new in
             if let new { show(new) }
@@ -381,6 +384,9 @@ struct CityBottomPanel: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             if let id = selection, id.hasPrefix("walker|") {
                 CityWalkerCard(selection: id) { selection = nil }
+            } else if let read = summary.read, let id = selection, choose == nil,
+               let job = CityServicesModel.shared.job(at: id, in: CityKey(countryCode: read.countryCode, cityID: read.cityID)) {
+                CityJobMapCard(job: job) { selection = nil }
             } else if let read = summary.read, let id = selection, let place = read.place(id) {
                 CityPlacePanel(summary: summary, place: place, choose: choose) { selection = nil }
             } else {

@@ -727,6 +727,7 @@ struct MarketSellView: View {
                         .accessibilityIdentifier("empty-marketplace")
                 }
                 TradeMachinesSection(sell: { (ref: AssetRef) in onSell(.sell(.machine(ref))) })
+                LookSellSection()
                 TradeSellPicker(includeMachines: false, choose: { (t: TradeSellTarget) in onSell(.sell(t)) })
                 if !items.isEmpty || !pieces.isEmpty { ownedPanel(e, items, pieces) }
             }
