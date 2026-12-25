@@ -48,9 +48,9 @@ struct InboxChip: View {
             action()
         } label: {
             Text(title)
-                .mbText(.button, color: isOn ? MB.brassInk : MB.ink)
+                .mbText(.buttonS, color: isOn ? MB.brassInk : MB.ink)
                 .fixedSize()
-                .padding(.horizontal, MB.Space.l + MB.Space.xxs)
+                .padding(.horizontal, MB.Space.l)
                 .frame(minHeight: MB.Space.touch)
                 .background { InboxChipFill(isOn: isOn).padding(.vertical, MB.Space.xs) }
                 .contentShape(Capsule())
@@ -77,14 +77,21 @@ private struct InboxChipFill: View {
 
 struct InboxChipStrip<Content: View>: View {
     var label: String
+    var selected: String = ""
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: MB.Space.s) { content() }
-                .padding(.horizontal, MB.Space.stageSide)
+        ScrollViewReader { (proxy: ScrollViewProxy) in
+            ScrollView(.horizontal) {
+                HStack(spacing: MB.Space.s) { content() }
+                    .padding(.horizontal, MB.Space.stageSide)
+            }
+            .scrollIndicators(.hidden)
+            .onAppear { proxy.scrollTo(selected) }
+            .onChange(of: selected) { _, id in
+                withAnimation(MBMotion.pill) { proxy.scrollTo(id) }
+            }
         }
-        .scrollIndicators(.hidden)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
     }
@@ -111,7 +118,7 @@ struct InboxTitleBar<Actions: View>: View {
 
     private var heading: some View {
         Text(title)
-            .mbText(.screenTitle)
+            .mbText(titleBelow ? .dashFigure : .screenTitle)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -139,7 +146,7 @@ struct InboxHeader: View {
                     .disabled(unread == 0)
                 optionsButton
             }
-            InboxChipStrip(label: "Inbox filter") {
+            InboxChipStrip(label: "Inbox filter", selected: "inbox-filter-" + tab.rawValue) {
                 filterChip(.needsYou)
                 filterChip(.people)
                 filterChip(.money)
@@ -169,5 +176,6 @@ struct InboxHeader: View {
         return InboxChip(title: title, isOn: tab == f, identifier: "inbox-filter-" + f.rawValue) {
             withAnimation(MBMotion.pill) { tab = f }
         }
+        .id("inbox-filter-" + f.rawValue)
     }
 }
