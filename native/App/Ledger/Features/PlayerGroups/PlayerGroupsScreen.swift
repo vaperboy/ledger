@@ -280,6 +280,11 @@ struct PlayerGroupEditor: View {
             MBHaptics.play(.refuse)
             return
         }
+        if NameFilter.isBlocked(commitment) {
+            problem = "Those words are not allowed. Change them and try again."
+            MBHaptics.play(.refuse)
+            return
+        }
         problem = nil
         saving = true
         let isNew: Bool = existing == nil

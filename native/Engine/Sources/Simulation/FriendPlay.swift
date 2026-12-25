@@ -68,6 +68,8 @@ public enum FriendRace {
 
     public static func week(ofDay day: Int) -> Int { day / 7 }
 
+    public static func perWeek(_ total: Double, weeks: Int) -> Double { total / Double(max(1, weeks)) }
+
     public static func growth(base: Double, now: Double) -> Double {
         guard base > 0, now.isFinite else { return 0 }
         return ((now - base) / base * 10_000).rounded() / 10_000
@@ -94,7 +96,7 @@ public enum ChallengeGoal: String, CaseIterable, Sendable {
     case growth, sales
 
     public var title: String { self == .growth ? "Most profit" : "Most sales" }
-    public var note: String { self == .growth ? "Whose net worth grows more in a week" : "Who sells more units in a week" }
+    public var note: String { self == .growth ? "Whose net worth grows more per game week" : "Who sells more units per game week" }
 }
 
 public enum ChallengeStanding: Equatable, Sendable {

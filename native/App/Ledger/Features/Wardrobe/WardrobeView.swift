@@ -31,7 +31,7 @@ struct WardrobeView: View {
         .transition(.opacity)
         .id(part)
         .animation(MBMotion.fade, value: part)
-        .mbScreen(title: "Wardrobe", accent: PhoneApp.profile.mbAccent, pinned: {
+        .mbScreen(title: "Change your look", accent: PhoneApp.profile.mbAccent, pinned: {
             MBSegmented(selection: $part, items: WardrobePart.allCases, title: { (p: WardrobePart) -> String in p.rawValue }, style: .tabs, label: "Wardrobe parts",
                         identifier: { (p: WardrobePart) -> String in "wardrobe-part-" + p.rawValue.lowercased() })
                 .editorTabSize()

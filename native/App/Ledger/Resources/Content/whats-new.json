@@ -1,14 +1,62 @@
 {
   "updates": [
     {
+      "id": "together",
+      "fromBuild": 75,
+      "name": "One city, every company",
+      "date": "2026-12-25",
+      "features": [
+        {
+          "title": "A city you share",
+          "text": "Every country has cities with streets, homes and places to rent or buy. Other players build and trade in the same streets.",
+          "painting": "moment.founding",
+          "priority": 1,
+          "order": 1,
+          "focus": 0.45
+        },
+        {
+          "title": "Company pages rebuilt",
+          "text": "Today, team, menu, places, licences, growth, franchising and selling each have their own page, in your company's colours.",
+          "painting": "moment.launch",
+          "priority": 2,
+          "order": 2,
+          "focus": 0.5
+        },
+        {
+          "title": "Your group has a boardroom",
+          "text": "See who owns what, vote with co-owners, pay owners and follow what happened to the shares.",
+          "painting": "moment.board",
+          "priority": 3,
+          "order": 3,
+          "focus": 0.5
+        },
+        {
+          "title": "New trades and real goods",
+          "text": "Nineteen new trades to start. Farms and factories earn from the goods they make, and goods can be sold abroad.",
+          "painting": "moment.economy",
+          "priority": 4,
+          "order": 4,
+          "focus": 0.5
+        },
+        {
+          "title": "Make the building yours",
+          "text": "Choose walls, roof, season and style for each company's building. Everyone sees it on the map.",
+          "painting": "moment.awards",
+          "priority": 5,
+          "order": 5,
+          "focus": 0.45
+        }
+      ]
+    },
+    {
       "id": "calmer",
       "fromBuild": 74,
       "name": "Calmer and more yours",
       "date": "2026-12-24",
       "features": [
         {
-          "title": "Arrange your Home",
-          "text": "Tap Arrange to move or hide parts of the page. Every background now brings its own colours to pages, popups and buttons.",
+          "title": "Backgrounds colour everything",
+          "text": "Every background now brings its own colours to pages, popups and buttons.",
           "painting": "moment.launch",
           "priority": 1,
           "order": 1,
@@ -54,11 +102,46 @@
       "name": "A whole new look",
       "date": "2026-12-24",
       "features": [
-        {"title": "New Home, Group and Store", "text": "Your background fills Home and Group, your bank card is always in view, and the Store shows prizes on you before you buy.", "painting": "moment.launch", "priority": 1, "order": 1, "focus": 0.5},
-        {"title": "Make it yours, live", "text": "Edit your profile, your Home and every company, and watch the page change as you tap.", "painting": "moment.awards", "priority": 2, "order": 2, "focus": 0.45},
-        {"title": "Your city on a map", "text": "Buy land, design a building and follow the work on the site. Empty plots can be rented out.", "painting": "moment.founding", "priority": 3, "order": 3, "focus": 0.45},
-        {"title": "Every phone app has its own style", "text": "Bank, Invest, AirStay and the others each look and feel different now.", "painting": "moment.listed", "priority": 4, "order": 4, "focus": 0.6},
-        {"title": "Tax is paid in Bank", "text": "A bill comes every quarter and you have 30 days to pay it yourself. Waiting too long costs more.", "painting": "moment.levy", "priority": 5, "order": 5, "focus": 0.5}
+        {
+          "title": "New Home, Group and Store",
+          "text": "Your background fills Home and Group, your bank card is always in view, and the Store shows prizes on you before you buy.",
+          "painting": "moment.launch",
+          "priority": 1,
+          "order": 1,
+          "focus": 0.5
+        },
+        {
+          "title": "Make it yours, live",
+          "text": "Edit your profile, your Home and every company, and watch the page change as you tap.",
+          "painting": "moment.awards",
+          "priority": 2,
+          "order": 2,
+          "focus": 0.45
+        },
+        {
+          "title": "Your city on a map",
+          "text": "Buy land, design a building and follow the work on the site. Empty plots can be rented out.",
+          "painting": "moment.founding",
+          "priority": 3,
+          "order": 3,
+          "focus": 0.45
+        },
+        {
+          "title": "Every phone app has its own style",
+          "text": "Bank, Invest, AirStay and the others each look and feel different now.",
+          "painting": "moment.listed",
+          "priority": 4,
+          "order": 4,
+          "focus": 0.6
+        },
+        {
+          "title": "Tax is paid in Bank",
+          "text": "A bill comes every quarter and you have 30 days to pay it yourself. Waiting too long costs more.",
+          "painting": "moment.levy",
+          "priority": 5,
+          "order": 5,
+          "focus": 0.5
+        }
       ]
     },
     {
@@ -67,11 +150,46 @@
       "name": "Contracts and a new start",
       "date": "2026-12-23",
       "features": [
-        {"title": "Big purchases are now contracts", "text": "Put 20% down, draw your signature and pay a little every day. Pay extra whenever you like and finish sooner.", "painting": "moment.contract", "priority": 1, "order": 1, "focus": 0.5},
-        {"title": "A new start menu", "text": "Open the game to your city, see what happened while you were away and continue with one tap.", "painting": "moment.rank", "priority": 2, "order": 2, "focus": 0.55},
-        {"title": "One goal at a time", "text": "A new game now starts with one clear goal: open a business, set prices, make your first sale, hire.", "painting": "moment.founding", "priority": 3, "order": 3, "focus": 0.45},
-        {"title": "One cash warning", "text": "All your businesses share one account, so you get one warning. It shows how many weeks are left and what costs you most.", "painting": "moment.listed", "priority": 4, "order": 4, "focus": 0.6},
-        {"title": "Big moments look and sound new", "text": "Big events now have their own paintings, and the game has new sounds.", "painting": "moment.awards", "priority": 5, "order": 5, "focus": 0.45}
+        {
+          "title": "Big purchases are now contracts",
+          "text": "Put 20% down, draw your signature and pay a little every day. Pay extra whenever you like and finish sooner.",
+          "painting": "moment.contract",
+          "priority": 1,
+          "order": 1,
+          "focus": 0.5
+        },
+        {
+          "title": "A new start menu",
+          "text": "Open the game to your city, see what happened while you were away and continue with one tap.",
+          "painting": "moment.rank",
+          "priority": 2,
+          "order": 2,
+          "focus": 0.55
+        },
+        {
+          "title": "One goal at a time",
+          "text": "A new game now starts with one clear goal: open a business, set prices, make your first sale, hire.",
+          "painting": "moment.founding",
+          "priority": 3,
+          "order": 3,
+          "focus": 0.45
+        },
+        {
+          "title": "One cash warning",
+          "text": "All your businesses share one account, so you get one warning. It shows how many weeks are left and what costs you most.",
+          "painting": "moment.listed",
+          "priority": 4,
+          "order": 4,
+          "focus": 0.6
+        },
+        {
+          "title": "Big moments look and sound new",
+          "text": "Big events now have their own paintings, and the game has new sounds.",
+          "painting": "moment.awards",
+          "priority": 5,
+          "order": 5,
+          "focus": 0.45
+        }
       ]
     },
     {
@@ -80,11 +198,46 @@
       "name": "Marketplace and managers",
       "date": "2026-12-22",
       "features": [
-        {"title": "Sell a business in Marketplace", "text": "List a whole business or a share of it and choose the price.", "painting": "moment.acquire", "priority": 1, "order": 1, "focus": 0.32},
-        {"title": "One Marketplace with search", "text": "Search every listing in one place, see your own, and buy government equipment in any quantity.", "painting": "moment.tender", "priority": 2, "order": 2, "focus": 0.4},
-        {"title": "Managers you can trust", "text": "They work within the authority and weekly budget you give them, and show what they did and why.", "painting": "moment.board", "priority": 3, "order": 3, "focus": 0.5},
-        {"title": "A day report by money line", "text": "Tap a line to see each business and product behind it, and why.", "painting": "moment.record", "priority": 4, "order": 4, "focus": 0.55},
-        {"title": "More on every screen", "text": "Everything is a little smaller, so more fits on each screen.", "painting": "moment.economy", "priority": 5, "order": 5, "focus": 0.3}
+        {
+          "title": "Sell a business in Marketplace",
+          "text": "List a whole business or a share of it and choose the price.",
+          "painting": "moment.acquire",
+          "priority": 1,
+          "order": 1,
+          "focus": 0.32
+        },
+        {
+          "title": "One Marketplace with search",
+          "text": "Search every listing in one place, see your own, and buy government equipment in any quantity.",
+          "painting": "moment.tender",
+          "priority": 2,
+          "order": 2,
+          "focus": 0.4
+        },
+        {
+          "title": "Managers you can trust",
+          "text": "They work within the authority and weekly budget you give them, and show what they did and why.",
+          "painting": "moment.board",
+          "priority": 3,
+          "order": 3,
+          "focus": 0.5
+        },
+        {
+          "title": "A day report by money line",
+          "text": "Tap a line to see each business and product behind it, and why.",
+          "painting": "moment.record",
+          "priority": 4,
+          "order": 4,
+          "focus": 0.55
+        },
+        {
+          "title": "More on every screen",
+          "text": "Everything is a little smaller, so more fits on each screen.",
+          "painting": "moment.economy",
+          "priority": 5,
+          "order": 5,
+          "focus": 0.3
+        }
       ]
     }
   ]

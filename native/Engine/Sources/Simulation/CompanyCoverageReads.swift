@@ -108,7 +108,7 @@ public extension GameEngine {
         return state.buildingsOwned().filter(\.insured).map { b in
             let value = state.buildingValue(b.assetRef)
             return BuildingCoverRow(id: b.id, name: "The \(b.kind.rawValue) in \(b.plot.district)", insuredAmount: max(value, b.buildCost),
-                                    weeklyPremium: PropertyInsurance.monthlyPremium(b, value: value, tuning: rules.property) * 12 / 52)
+                                    weeklyPremium: PropertyInsurance.monthlyPremium(b, value: value, area: state.areaPremiumShare(b.assetRef), tuning: rules.property) * 12 / 52)
         }
     }
 

@@ -16,6 +16,7 @@ enum MarketplaceRoute: Hashable {
     case auction(String)
     case auctionListing(ArtifactItem)
     case home(HomesRoute)
+    case look(LookRoute)
 
     var title: String {
         switch self {
@@ -31,6 +32,7 @@ enum MarketplaceRoute: Hashable {
         case .auction: return "Auction"
         case .auctionListing: return "Put it up for auction"
         case .home: return "Home"
+        case .look(let route): return route.title
         }
     }
 }
@@ -119,12 +121,13 @@ struct MarketplaceApp: View {
                 MarketSellButton(selected: currentSection == .sell) { selection.open(.sell) }
             })
             .environment(\.mbHeaderHelp, sectionHelp)
+            .environment(\.openLook, { (route: LookRoute) in opened = .look(route) })
             .navigationDestination(item: $opened) { (r: MarketplaceRoute) in destination(r) }
             .task { await players.watch(online) }
             .task { await keepBusinessesFresh() }
             .task { landOnEquipment() }
-            .task { landOnHomes() }
-            .onChange(of: store.appRequest) { _, _ in landOnHomes() }
+            .task { landOnHomes(); landOnLook() }
+            .onChange(of: store.appRequest) { _, _ in landOnHomes(); landOnLook() }
             .onAppear { recomputePlayers() }
             .onChange(of: players.listings) { _, _ in recomputePlayers() }
             .onChange(of: MBReceiptCenter.shared.current) { old, new in
@@ -160,6 +163,12 @@ struct MarketplaceApp: View {
     private func landOnEquipment() {
         guard let request = store.takeMarketEquipmentRequest() else { return }
         shopFor(companyID: request.companyID, equipmentID: request.equipmentID)
+    }
+
+    private func landOnLook() {
+        guard let look = store.takeMarketLookRequest() else { return }
+        selection.marketMode = .sell
+        open(.look(.sell(look)))
     }
 
     private func landOnHomes() {
@@ -260,6 +269,8 @@ struct MarketplaceApp: View {
                 .mbPhoneStyle(PhoneApp.marketplace.look)
         case .needs:
             taskPage(r) { needsSheet }
+        case .look(let route):
+            taskPage(r) { LookRoutePage(route: route, close: { opened = nil }) }
         case .trade(let item):
             trade(item, route: r)
         case .deal(let id, _, let toSign):
@@ -412,10 +423,15 @@ struct MarketplaceApp: View {
                 Button { category = .homes } label: { MBRow(title: "Homes", subtitle: "Ready built, from players, plots and run-down", chevron: true) }
                     .buttonStyle(MBRowButtonStyle())
                     .accessibilityIdentifier("mk-homes")
+                Button { category = .looks } label: { MBRow(title: "Looks", subtitle: "Clothes, bank cards and backdrops from players, for gold", chevron: true) }
+                    .buttonStyle(MBRowButtonStyle())
+                    .accessibilityIdentifier("mk-looks")
             }
-            if category != .homes { dealShelf(shelves) }
+            if category != .homes && category != .looks { dealShelf(shelves) }
             if category == .homes {
                 MarketHomesSection(country: browsedCountry, query: query, chooseCountry: { open(.trade(.country)) }, open: { (route: HomesRoute) in open(.home(route)) })
+            } else if category == .looks {
+                LookBrowse(query: query, sort: sort)
             } else if category == .materials {
                 materialsList
             } else {

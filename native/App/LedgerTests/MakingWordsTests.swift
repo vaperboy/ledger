@@ -40,4 +40,20 @@ final class MakingWordsTests: XCTestCase {
         XCTAssertEqual(SoftwareWords.saving(weeks: 1), "One more saves 1 week")
         XCTAssertEqual(SoftwareWords.ownTitle(companies: 4), "4 of your companies use it")
     }
+
+    func testFieldAndOrderWords() {
+        XCTAssertEqual(MakingWords.fieldTitle(name: "North field", crop: "Grain"), "North field, grain")
+        XCTAssertEqual(MakingWords.fieldTitle(name: nil, crop: "Grain"), "Grain")
+        XCTAssertEqual(MakingWords.harvest(days: 1), "Harvest tomorrow")
+        XCTAssertEqual(MakingWords.soil(1.15), "rested soil")
+        XCTAssertEqual(MakingWords.soil(0.92), "tired soil")
+        XCTAssertEqual(MakingWords.weather(kind: "storm"), "Storm")
+        XCTAssertEqual(MakingWords.due(weeks: 0), "Due now")
+    }
+
+    func testSoftwareTesterWords() {
+        XCTAssertEqual(SoftwareWords.testers(type: "shop"), "caf\u{00E9}s")
+        XCTAssertEqual(SoftwareWords.testSplit(own: 2, others: 8), "2 of yours, 8 outside")
+        XCTAssertEqual(SoftwareWords.testSplit(own: 0, others: 10), "All outside companies")
+    }
 }

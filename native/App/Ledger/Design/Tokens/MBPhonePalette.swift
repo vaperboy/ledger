@@ -249,7 +249,25 @@ private struct MBOverPicture: ViewModifier {
     }
 }
 
+private struct MBPageLook: ViewModifier {
+    let look: MBAppLook?
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
+    @Environment(\.mbPaper) private var paper
+    @Environment(\.mbPlaceGround) private var place
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.mbPlaceGround, look.map { (l: MBAppLook) -> MBPlaceGround in MBPlaceGround.plain(l.ground) } ?? place)
+            .environment(\.mbPalette, look.map { (l: MBAppLook) -> MBPalette in MBPalette.inside(l) } ?? palette)
+            .environment(\.mbAccent, look?.accentPair ?? accent)
+            .environment(\.mbPaper, look == nil && paper)
+    }
+}
+
 extension View {
+    func mbPageLook(_ look: MBAppLook?) -> some View { modifier(MBPageLook(look: look)) }
+
     func mbPhoneStyle(_ look: MBAppLook?) -> some View { modifier(MBPhoneStyle(look: look)) }
 
     func mbPlayerStyle(_ look: PlayerLook?) -> some View { modifier(MBPlayerStyle(look: look)) }

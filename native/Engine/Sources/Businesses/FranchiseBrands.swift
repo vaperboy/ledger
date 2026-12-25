@@ -11,7 +11,10 @@ public enum FranchiseBrands {
     static let globalNames = ["Everest", "Nova", "Atlas", "Orbit", "Zenith", "Vertex", "Aurora", "Meridian", "Pulse", "Horizon", "Quantum", "Apex", "Lumen", "Titan",
                               "Spark", "Cosmos", "Vanguard", "Elevate", "Unity", "Crest", "Fusion", "Stellar", "Axis", "Radiant", "Polaris"]
 
-    static let nouns: [String: String] = ["cons": "Consulting", "tutor": "Tutoring", "carclean": "Car Care", "carrepair": "Auto Service", "photo": "Photo", "handy": "Handyman",
+    static let nouns: [String: String] = ["pharmacy": "Pharmacy", "optician": "Optics", "vet": "Vet Clinic", "nursery": "Nursery", "carehome": "Care", "florist": "Flowers",
+        "butcher": "Butchers", "bookshop": "Books", "jeweller": "Jewellers", "bikeshop": "Cycles", "phonerepair": "Phone Repair", "pub": "Pub", "icecream": "Ice Cream",
+        "cinema": "Cinema", "theatre": "Theatre", "recycling": "Recycling", "moving": "Removals", "solar": "Solar", "printer": "Print",
+        "cons": "Consulting", "tutor": "Tutoring", "carclean": "Car Care", "carrepair": "Auto Service", "photo": "Photo", "handy": "Handyman",
         "cleaning": "Cleaning", "webdev": "Digital", "mktg": "Marketing", "law": "Law", "acctfirm": "Accounting", "staffing": "Staffing", "barber": "Hair", "drivsk": "Driving School",
         "physio": "Physio", "estate": "Estate", "pets": "Pet Care", "foodtruck": "Street Food", "cafe": "Café", "restaurant": "Restaurant", "nightclub": "Club", "gym": "Gym",
         "hotel": "Hotel", "casino": "Casino", "fun": "Entertainment", "kiosk": "Convenience", "boutique": "Clothing", "webshop": "Online", "grocery": "Supermarket",

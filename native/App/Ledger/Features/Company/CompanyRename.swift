@@ -18,8 +18,8 @@ struct CompanyRenameHost: ViewModifier {
     func body(content: Content) -> some View {
         content
             .mbConfirm($pending)
-            .mbSheet(isPresented: $isPresented, title: "Company name", detent: .fit) { card }
-            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) { shortCard }
+            .mbSheet(isPresented: $isPresented, title: "Company name", detent: .page) { card }
+            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .card) { shortCard }
                 .onChange(of: isPresented) { _, now in if now { name = "" } }
     }
 
@@ -36,6 +36,7 @@ struct CompanyRenameHost: ViewModifier {
                     MBField(text: $name)
                         .accessibilityIdentifier("company-name-field")
                     Text(note).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    if NameFilter.isBlocked(clean) { Text("That name is not allowed.").mbText(.caption, color: MB.loss) }
                 }
                 .mbSheetFooter {
                     Button { MBHaptics.play(.tick); if left > 0 { skipAndRename(clean) } else { confirmRename(clean, cost, cur) } } label: {
@@ -49,7 +50,7 @@ struct CompanyRenameHost: ViewModifier {
                         }
                     }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                    .disabled(clean.count < 2)
+                    .disabled(clean.count < 2 || NameFilter.isBlocked(clean))
                     .accessibilityIdentifier("company-name-save")
                 }
             }

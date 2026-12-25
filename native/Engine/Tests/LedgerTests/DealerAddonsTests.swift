@@ -122,6 +122,22 @@ final class DealerAddonsTests: XCTestCase {
         balanced(e, "after expiry")
     }
 
+    func testReserveTargetIsWhatTheSoldWarrantiesAreStillExpectedToCost() throws {
+        var (e, id) = try game()
+        XCTAssertEqual(e.dealerWarrantyTarget(companyID: id), 0)
+        ready(&e, id, [.warranty])
+        e.setDealerWarranty(companyID: id, includedMonths: 12, extraMonths: 12, extraRate: 0.03)
+        var reserve = 0.0
+        for k in 0..<40 { reserve += sell(&e, id, sale(e, id, k)).warrantyReserve }
+        let target = e.dealerWarrantyTarget(companyID: id)
+        XCTAssertGreaterThan(target, 0)
+        XCTAssertEqual(target, reserve, accuracy: 40, "at the sale the reserve holds exactly what is expected")
+        week(&e, id, by: 26)
+        XCTAssertLessThan(e.dealerWarrantyTarget(companyID: id), target, "less is still to come as warranties run down")
+        week(&e, id, by: 120)
+        XCTAssertEqual(e.dealerWarrantyTarget(companyID: id), 0)
+    }
+
     func testWarrantyTakeRateFollowsPriceAndAge() throws {
         var (e, id) = try game()
         ready(&e, id, [.warranty])

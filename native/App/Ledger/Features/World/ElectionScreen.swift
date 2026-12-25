@@ -659,6 +659,11 @@ struct StandForm: View {
 
     private func submit() {
         guard !filing else { return }
+        if NameFilter.isBlocked(manifesto) {
+            store.show("Those words are not allowed. Change them and try again.", tone: "warn")
+            withAnimation(MBMotion.enter) { confirming = false }
+            return
+        }
         filing = true
         let promises: [PromiseDraft] = chosen
         Task { @MainActor in

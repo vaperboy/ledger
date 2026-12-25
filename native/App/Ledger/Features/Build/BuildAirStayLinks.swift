@@ -83,6 +83,16 @@ struct PublishedPlaceCard: View {
 }
 
 extension GameStore {
+    func cityListingRequest(_ place: CityPlaceRead) -> AppRequest? {
+        if let offer = place.offer {
+            let listed: Bool = engine?.placeOffer(id: offer.offerID, towns: CityShared.shared.states) != nil
+            return !offer.isSale && listed ? .airStayListing(offer.offerID) : nil
+        }
+        guard place.status == .mine, let ref = engine?.state.cityRecord(placeID: place.id)?.ref,
+              engine?.state.holdings.record(ref)?.usedBy == nil, let row = publishedListing(ref) else { return nil }
+        return .airStayLetting(row.id)
+    }
+
     func publishedListing(_ ref: AssetRef) -> MarketListingRow? {
         engine?.myPlaceListings().first { $0.assets.contains(ref) }
     }

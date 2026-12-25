@@ -35,7 +35,7 @@ public enum Hiring {
         let exp = jsRound(s.random.range(T.exp.0, T.exp.1) * 2) / 2
         let superOne = s.random.chance(["sales", "cardealer", "estate"].contains(role) ? 0.04 : 0.015)
         if superOne { skill = Double(s.random.int(88, 100)) }
-        let pull = co.map { StaffPerks.pull($0, role: role) } ?? 0
+        let pull = co.map { StaffPerks.pull($0, role: role) + $0.value(CompanyKey.areaStaff).double } ?? 0
         if pull > 0 && !superOne { skill = min(97, skill + jsRound(pull * s.random.range(2, 7))) }
         let claimSkill = lie ? clamp(skill + Double(s.random.int(8, 28)), 0, 98) : clamp(skill + Double(s.random.int(-4, 4)), 0, 98)
         let claimExp = lie ? exp + Double(s.random.int(2, 8)) : exp
@@ -282,5 +282,6 @@ public enum Hiring {
     public static func recruitmentFee(monthlyWage: Double) -> Double { monthlyWage * 12 / 52 * recruitmentWeeks }
 
     public static let fixedSalaryNorm: Set<String> = ["dentist", "dentnurse", "vintner", "physio", "lawyer", "paralegal", "acct", "dev", "designer", "marketer",
-                                                      "consult", "foreman", "engineer", "architect", "fishtech", "underw", "claims", "banker", "credit", "analyst", "propm"]
+                                                      "consult", "foreman", "engineer", "architect", "fishtech", "underw", "claims", "banker", "credit", "analyst", "propm",
+                                                      "pharmacist", "optician", "vet", "vetnurse", "nurse", "preschool", "goldsmith"]
 }

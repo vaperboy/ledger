@@ -73,14 +73,14 @@ struct PieceActions: View {
                         .accessibilityIdentifier("piece-refusal")
                 }
             }
-            .mbSheet(item: $listing, title: { _ in "Put it up for auction" }, detent: .fit) { (piece: ArtifactItem) in
+            .mbSheet(item: $listing, title: { _ in "Put it up for auction" }, detent: .page) { (piece: ArtifactItem) in
                 ListingCard(item: piece) { (listed: Bool) in
                     listing = nil
                     if listed { desk.markListed(piece) }
                 }
             }
         } else {
-            Text("Open a game to sell it for cash.").mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
+            Text("Open a game to sell it for game money.").mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
         }
     }
 

@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Countries
+import Businesses
 import Simulation
 
 struct BuildTabView: View {
@@ -46,18 +47,25 @@ struct BuildRootScreen: View {
         Group {
             if listed && !summary.isEmpty {
                 BuildPropertyList(summary: summary, filter: $filter, showMap: { listed = false }, crew: { sheet = .crew })
+                    .buildPage()
+                    .onAppear { store.mapShown = false }
             } else {
                 CityBuildPage(summary: summary, cityID: cityID, focus: focus, showList: { listed = true }, pickCity: { sheet = .city }, showRecords: { let key = store.cityKey(summary.city(cityID).id); store.push(.cityRecords(countryCode: key.countryCode, cityID: key.cityID)) }, showRentals: { sheet = .rentals })
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .mbClearsTabBar { Color.clear }
+                    .toolbar(.hidden, for: .navigationBar)
+                    .navigationBarBackButtonHidden(true)
+                    .swipeBackEnabled()
+                    .onAppear { store.mapShown = true }
             }
         }
-        .buildPage()
         .onAppear {
             takeFocus(summary)
             takeBuilt()
         }
         .onChange(of: store.engine?.builtHome()) { _, _ in takeBuilt() }
         .onChange(of: store.mapFocus) { _, _ in takeFocus(summary) }
-        .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: .full) { (s: BuildRootSheet) in
+        .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: .page) { (s: BuildRootSheet) in
             if s == .rentals {
                 CityPlaceRows(places: summary.places.filter { $0.rentedByCity && $0.cityID == summary.city(cityID).id }, focus: focus)
             } else if s == .crew {
@@ -121,45 +129,19 @@ struct BuildCityPicker: View {
     }
 }
 
-struct BuildTopControls: View {
-    var cityName: String
-    var showsList: Bool
-    var pickCity: () -> Void
-    var showList: () -> Void
-    @Environment(\.mbPalette) private var palette
+struct CityDayLine: ScreenSummary {
+    var text: String
 
-    var body: some View {
-        HStack(spacing: MB.Space.s) {
-            Button(action: pickCity) {
-                HStack(spacing: MB.Space.snug) {
-                    Text(cityName).mbFace(15, 800).lineLimit(1).minimumScaleFactor(0.7)
-                    MBIconView(.chevronUpChevronDown, size: MB.Icon.s, color: MB.ink)
-                }
-                .padding(.horizontal, MB.Space.page)
-                .frame(minHeight: MB.Space.touch)
-                .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(palette.surface))
-                .mbMapShadow()
-            }
-            .buttonStyle(MBPressStyle())
-            .accessibilityIdentifier("build-city")
-            Spacer(minLength: MB.Space.s)
-            HStack(spacing: 0) {
-                MBAppTools(place: "Map")
-                if showsList {
-                    Button(action: showList) {
-                        MBIconView(.list, size: MB.Icon.l, color: MB.ink)
-                            .frame(width: MB.Space.touch, height: MB.Space.touch)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(MBPressStyle())
-                    .accessibilityLabel("Show as a list")
-                    .accessibilityIdentifier("build-show-list")
-                }
-            }
-            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(palette.surface))
-            .mbMapShadow()
+    static func make(_ e: GameEngine) -> CityDayLine {
+        let d = GameCalendar.date(week: e.state.week, dayOffset: e.state.day)
+        let days: [String] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        let months: [String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        var parts: [String] = ["\(days[d.weekday % 7]) \(d.day) \(months[d.month % 12])"]
+        if Gates.isOpen(.weather, e.state, data: e.data) {
+            let now = e.weatherForecast(countryCode: e.state.homeCountryCode).now
+            parts += [WeatherText.word(now.kind).lowercased(), WeatherText.deg(now.temperature)]
         }
-        .padding(.horizontal, MB.Space.page)
+        return CityDayLine(text: parts.joined(separator: ", "))
     }
 }
 
@@ -172,13 +154,15 @@ struct CityBuildPage: View {
     var showRecords: () -> Void
     var showRentals: () -> Void
     @Environment(GameStore.self) private var store
+    @State private var latePage: LatePage?
+    @State private var starterPlace: String?
 
     var body: some View {
         let city: PropertyCityView = summary.city(cityID)
-        VStack(spacing: MB.Space.xs) {
-            BuildTopControls(cityName: city.name, showsList: !summary.isEmpty, pickCity: pickCity, showList: showList)
-            CityMapView(key: store.cityKey(city.id), panelHeader: AnyView(CityNeighbourPanel(town: store.cityKey(city.id), regular: AnyView(panel))), focus: cityFocus)
-        }
+        CityMapView(key: store.cityKey(city.id), panelHeader: AnyView(CityNeighbourPanel(town: store.cityKey(city.id), regular: AnyView(panel))), focus: starterPlace ?? cityFocus,
+                    title: CityMapTitle(city: city.name, day: store.summary("map.day") { (e: GameEngine) -> CityDayLine in CityDayLine.make(e) }?.text ?? "",
+                                        pickCity: pickCity, showList: summary.isEmpty ? nil : showList))
+            .modifier(LateGameMapRoutes(key: store.cityKey(city.id), page: $latePage, show: { (id: String) in starterPlace = id }))
     }
 
     private var cityFocus: String? {
@@ -206,6 +190,14 @@ struct CityBuildPage: View {
                 worth
             }
             actions
+            LateGameMapRow { (p: LatePage) in latePage = p }
+            Button("Built together") {
+                MBHaptics.play(.tick)
+                let key = store.cityKey(summary.city(cityID).id)
+                store.push(.sharedBuild(.city(countryCode: key.countryCode, cityID: key.cityID)))
+            }
+            .buttonStyle(BuildButtonStyle(kind: .outline))
+            .accessibilityIdentifier("build-together")
             Button("My home") {
                 MBHaptics.play(.tick)
                 store.openHouse()

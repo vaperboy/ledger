@@ -142,7 +142,7 @@ public enum EventEngine {
     static let soloCustomerEvents: Set<String> = ["g_late", "g_review", "g_lawsuit", "g_offer", "c_scope", "c_clientloss", "c_damage", "c_wedding", "c_malprac", "c_patient",
                                                   "v_critic", "v_poison", "v_overbook", "v_injury", "v_churn", "v_bigwin", "v_cheat", "v_addict"]
     static let soloMarketingEvents: Set<String> = ["g_press", "g_award", "v_ota"]
-    static let packTrades: Set<String> = ["cons", "tutor", "carclean", "photo", "handy", "cleaning", "webdev", "mktg", "law", "acctfirm", "staffing", "barber"]
+    static let packTrades: Set<String> = ["pharmacy", "optician", "vet", "nursery", "carehome", "florist", "butcher", "bookshop", "jeweller", "bikeshop", "phonerepair", "pub", "icecream", "cinema", "theatre", "recycling", "moving", "solar", "printer", "cons", "tutor", "carclean", "photo", "handy", "cleaning", "webdev", "mktg", "law", "acctfirm", "staffing", "barber"]
     static func soloAllowed(_ id: String, _ co: Company) -> Bool {
         if soloCustomerEvents.contains(id) { return true }
         if soloMarketingEvents.contains(id) { return co.value(CompanyKey.marketing).object.values.contains { $0["b"].double > 0 } }

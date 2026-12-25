@@ -212,6 +212,16 @@ struct MBAppLook: Equatable, Sendable {
         radii: MBLookRadii(card: 26, control: 16, button: 22, segment: 14, photo: 16), shadow: 0, bordered: false,
         fonts: MBLookFonts(.schibsted))
 
+    static let city = MBAppLook(
+        id: "city", isLight: false,
+        ground: Color(hex: 0x101B32), surface: Color(hex: 0xFFFFFF, opacity: 0.09), raised: Color(hex: 0x1C2740), well: Color(hex: 0xFFFFFF, opacity: 0.08),
+        hair: Color(hex: 0xFFFFFF, opacity: 0.11), edge: Color(hex: 0xFFFFFF, opacity: 0.16), track: Color(hex: 0xFFFFFF, opacity: 0.13),
+        ink: Color(hex: 0xFFFFFF), inkSoft: Color(hex: 0xC5CBD8), accent: Color(hex: 0xA9C6FF), onAccent: Color(hex: 0x0F1C36),
+        gain: Color(hex: 0x7FE0A8), loss: Color(hex: 0xFFB3A8), warn: Color(hex: 0xFFD58A), barTint: Color(hex: 0xA9C6FF),
+        selected: Color(hex: 0xA9C6FF, opacity: 0.15),
+        radii: MBLookRadii(card: 22, control: 18, button: 25, segment: 14, photo: 16), shadow: 0, bordered: false,
+        fonts: MBLookFonts(.game))
+
     static let bankNotice: MBAppLook = {
         var look: MBAppLook = .bankSheet
         look.id = "bankNotice"
@@ -286,7 +296,7 @@ struct MBAppLook: Equatable, Sendable {
         return look
     }
 
-    static let all: [MBAppLook] = [.phoneHome, .goals, .bank, .bankSheet, .bankNotice, .atlas, .atlasCover, .market, .luxury, .marketplace, .airStay, .rankings, .inbox, .inboxAsk, .profile, .settings, .admin, .land, .blueprint, .contractPaper]
+    static let all: [MBAppLook] = [.phoneHome, .goals, .bank, .bankSheet, .bankNotice, .atlas, .atlasCover, .market, .luxury, .marketplace, .airStay, .rankings, .inbox, .inboxAsk, .profile, .settings, .admin, .land, .blueprint, .contractPaper, .city]
 }
 
 extension PhoneApp {

@@ -90,16 +90,21 @@ extension GameStore {
 
     func postCelebrations(_ list: [Celebration]) {
         for c in list {
-            var shown: Celebration = c
-            if c.kind == "trophy", let gold = MBRewardEvents.rollParts(c.reward)?.value, c.reward.hasSuffix("gold") {
-                StoreSession.shared.receiveMilestoneGold(c.title, gold)
-                if !StoreSession.shared.paysMilestoneGold {
-                    shown.reward = ""
-                    shown.detail += " Your gold arrives with the next server update."
-                }
-            }
-            postSource(.celebration(shown))
+            postSource(.celebration(settleCelebration(c)))
         }
+    }
+
+    @discardableResult
+    func settleCelebration(_ c: Celebration) -> Celebration {
+        var shown: Celebration = c
+        if c.kind == "trophy", let gold = MBRewardEvents.rollParts(c.reward)?.value, c.reward.hasSuffix("gold") {
+            StoreSession.shared.receiveMilestoneGold(c.title, gold)
+            if !StoreSession.shared.paysMilestoneGold {
+                shown.reward = ""
+                shown.detail += " Your gold arrives with the next server update."
+            }
+        }
+        return shown
     }
 
     var showsGameOverPage: Bool {

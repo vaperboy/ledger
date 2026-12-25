@@ -94,25 +94,26 @@ public struct GameEngine: Sendable {
         if story == .loan {
             let sized = StartLoanSizing.loan(base: loan, state: state, country: country, data: data, currency: currency)
             StartLoanSizing.raise(&state, to: sized, country: country)
-            state.note("Welcome to Ledger. You have a start-up loan of \(currency.amount(sized)). Tap Start a business on Home to open your first business.", tone: "good")
+            state.note("Welcome to Magnate. You have a start-up loan of \(currency.amount(sized)). Tap Start a business on Home to open your first business.", tone: "good")
         } else if story == .fresh {
             let ctx = FinanceContext(countries: data.countries, trades: data.catalog)
             if let tradeID {
                 guard LifeStories.applyFresh(&state, data: data, context: ctx, tradeID: tradeID, name: companyName ?? "") else { throw CocoaError(.fileReadUnknown) }
                 if let channel, SalesChannel.canChoose(channel, tradeID: tradeID), let first = state.companies.indices.first { state.companies[first].set("chan", channel.rawValue) }
-                state.note("Welcome to Ledger. \(state.companies.first?.name ?? "Your business") is open. The guide shows your first steps.", tone: "good")
+                state.note("Welcome to Magnate. \(state.companies.first?.name ?? "Your business") is open. The guide shows your first steps.", tone: "good")
             } else {
                 guard LifeStories.applySavings(&state, data: data, context: ctx) else { throw CocoaError(.fileReadUnknown) }
-                state.note("Welcome to Ledger. You have \(currency.amount(state.cash)) in savings, and the bank lends what your first business costs beyond them. Tap Start a business on Home.", tone: "good")
+                state.note("Welcome to Magnate. You have \(currency.amount(state.cash)) in savings, and the bank lends what your first business costs beyond them. Tap Start a business on Home.", tone: "good")
             }
             if tutorial { Tutorial.start(&state) }
         } else {
             let ctx = FinanceContext(countries: data.countries, trades: data.catalog)
             guard LifeStories.applyHeir(&state, data: data, context: ctx) else { throw CocoaError(.fileReadUnknown) }
-            state.note("Welcome to Ledger. The family café is yours, open and trading, with \(currency.amount(state.cash)) in your account and no loan.", tone: "good")
+            state.note("Welcome to Magnate. The family café is yours, open and trading, with \(currency.amount(state.cash)) in your account and no loan.", tone: "good")
         }
         let bank = country.pack["authorities"]["cb"].string
-        state.news("\(bank): policy rate unchanged at \(Figures.percent(state.economy.policyRate, decimals: 2)). New year, new opportunities.")
+        let newYear = GameCalendar.month(week: state.week) == 0 ? " New year, new opportunities." : ""
+        state.news("\(bank): policy rate unchanged at \(Figures.percent(state.economy.policyRate, decimals: 2)).\(newYear)")
         var engine = GameEngine(state: state, data: data, events: events, marketing: marketing)
         engine.openReportBaselines()
         engine.settleTutorial()
@@ -302,6 +303,7 @@ public struct GameEngine: Sendable {
         let due = state.companies.indices.filter { state.companies[$0].status.isLive && GameCalendar.slot(ofCompany: state.companies[$0].id) == day }
         let seen = self
         state.refreshCityFootfall(companies: due, data: data, engine: seen)
+        if day == 0 { state.refreshAreaLife(data: data, engine: seen) }
         for i in state.companies.indices {
             guard state.companies[i].status.isLive, GameCalendar.slot(ofCompany: state.companies[i].id) == day else { continue }
             let booked: [String: Double] = state.companies[i].activity.total

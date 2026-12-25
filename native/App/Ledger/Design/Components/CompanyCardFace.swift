@@ -1,4 +1,5 @@
 import SwiftUI
+import Property
 import Simulation
 
 struct CompanyFace: Equatable {
@@ -10,6 +11,7 @@ struct CompanyFace: Equatable {
     var mark: String
     var backdropID: String
     var rating: String
+    var funder: String = ""
 }
 
 struct CompanyBackdrop: View {
@@ -29,6 +31,8 @@ struct CompanyBackdrop: View {
         "oilgas": "yard", "parking": "yard", "pcbang": "shop", "pets": "warehouse", "physio": "clinic", "power": "yard",
         "realdev": "office", "salmon": "yard", "skires": "slope", "taxi": "yard", "travel": "shop", "usedcar": "yard",
         "vineyard": "yard", "webshop": "warehouse", "wholesale": "warehouse",
+        "pharmacy": "shop", "optician": "shop", "vet": "clinic", "nursery": "clinic", "carehome": "hotel", "florist": "shop", "butcher": "shop", "bookshop": "shop", "jeweller": "shop", "bikeshop": "shop",
+        "phonerepair": "shop", "pub": "kitchen", "icecream": "kitchen", "cinema": "gym", "theatre": "gym", "recycling": "yard", "moving": "warehouse", "solar": "industrial", "printer": "shop",
     ]
 
     static func place(tradeID: String) -> String {
@@ -75,6 +79,11 @@ struct CompanyCardFace: View {
             LogoTile(logoID: face.logoID, tradeID: face.tradeID, hue: face.hue, mark: face.mark, size: width * 0.25, still: still)
                 .padding(edge)
             words
+            if let tier = CityFunderBadge.Tier(rawValue: face.funder) {
+                FunderMedal(tier: tier, size: width * 0.11)
+                    .padding(edge)
+                    .frame(width: width, height: height, alignment: .topTrailing)
+            }
         }
         .frame(width: width, height: height)
         .clipShape(RoundedRectangle(cornerRadius: width * 0.068, style: .continuous))

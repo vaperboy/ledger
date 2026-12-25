@@ -495,6 +495,7 @@ final class ScreenShotsTests: FeatureTourCase {
         screen("founding-2-trade-chosen") {
             let picked: Bool = has("trade-cafe") ? tapID("trade-cafe") : tapPrefix("trade-", wait: 2)
             guard picked else { return "no trade row" }
+            guard tapID("first-trade-open", search: true) else { return "no button to open the chosen trade" }
             return ok(has("new-company-start", wait: 5), "Continue did not show")
         }
         screen("founding-3-setup") {
@@ -742,12 +743,13 @@ extension ScreenShotsTests {
         clearPopups(4)
         guard goTab("Map") else { return false }
         toRoot()
-        return has("build-buy-plot", wait: 6) || has("build-filter-All", wait: 2)
+        return has("build-overview-open", wait: 6) || has("build-buy-plot", wait: 2) || has("build-filter-All", wait: 2)
     }
 
     private func buildMap() -> Bool {
         guard openBuild() else { return false }
         if has("build-show-map", wait: 1) { _ = tapID("build-show-map") }
+        if has("build-overview-open", wait: 3) { _ = tapID("build-overview-open") }
         return has("build-buy-plot", wait: 6)
     }
 

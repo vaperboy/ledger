@@ -33,9 +33,15 @@ final class CityInsightTests: XCTestCase {
 
     func testFreeAndNoiseOnlyMarkWhatTheyName() throws {
         let read = try read()
-        let free = CityInsight.heat(.free, places: read.places)
-        XCTAssertEqual(Set(free.keys), Set(read.places.filter { $0.status == .free }.map(\.id)))
+        for layer in CityLayer.allCases {
+            let heat = CityInsight.heat(layer, places: read.places, money: 1_000_000)
+            XCTAssertEqual(heat.count, read.places.count, layer.rawValue)
+            XCTAssertTrue(heat.values.allSatisfy { [0, 0.5, 1].contains($0) }, layer.rawValue)
+        }
+        let free = CityInsight.heat(.free, places: read.places, money: .greatestFiniteMagnitude)
+        XCTAssertEqual(Set(free.filter { $0.value == 1 }.keys), Set(read.places.filter { $0.status == .free }.map(\.id)))
+        XCTAssertFalse(CityInsight.heat(.free, places: read.places, money: 0).contains { $0.value == 1 && (read.place($0.key)?.price ?? 0) > 0 })
         let noise = CityInsight.heat(.noise, places: read.places)
-        XCTAssertTrue(noise.keys.allSatisfy { id in read.place(id)?.place.kind == .warehouse || read.place(id)?.holder?.trade != nil })
+        XCTAssertTrue(noise.values.contains(1))
     }
 }

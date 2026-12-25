@@ -11,8 +11,68 @@ public struct PlaceLettable: Equatable, Sendable, Identifiable {
     public var usage: String
     public var rentBand: MarketReferenceBand
     public var block: String?
+    public var paidTo: String? = nil
 
     public var id: Int { ref.id }
+}
+
+struct CompanySpace {
+    static let listedKey = "alu"
+
+    var companyID: Int
+    var property: Property
+    var units: Double
+
+    var fairMonthly: Double { CentRounding.cents(units * property.rentPerUnit * 52 / 12) }
+
+    var unitsText: String {
+        let count = Int(saturating: units.rounded())
+        switch property.kind {
+        case "res": return count == 1 ? "1 flat" : "\(count) flats"
+        case "com": return "\(count) m\u{00B2}"
+        default: return count == 1 ? "1 space" : "\(count) spaces"
+        }
+    }
+}
+
+extension GameState {
+    func companySpace(_ ref: AssetRef) -> CompanySpace? {
+        guard ref.kind == .building, let record = holdings.record(ref), record.owner == playerOwner, let companyID = record.usedBy,
+              record.detail[BuildingDetail.placeKind] == nil, record.detail["rentU"] != nil else { return nil }
+        let property = Property(raw: record.detail)
+        let open = max(0, property.units - property.leasedUnits)
+        var units = min(open, (open * property.vacancy).rounded())
+        if let listed = record.detail[CompanySpace.listedKey]?.double, listed > 0,
+           marketWorld.market.listings.contains(where: { $0.kind == .buildingForRent && $0.seller == playerOwner && $0.assets.first == ref && $0.isLive(on: marketToday) }) {
+            units = listed
+        }
+        return CompanySpace(companyID: companyID, property: property, units: units)
+    }
+
+    func fairRent(building ref: AssetRef) -> Double {
+        if let space = companySpace(ref) { return space.fairMonthly }
+        return CentRounding.cents(marketAssetValue(ref) * MarketCatalog.fairRentShare)
+    }
+
+    mutating func letCompanySpace(_ space: CompanySpace, listing: Listing) -> Bool {
+        var list = properties(ofBusiness: space.companyID)
+        guard let ref = listing.assets.first, let k = list.firstIndex(where: { $0.id == ref.id }), space.units >= 1 else { return false }
+        let open = max(0, list[k].units - list[k].leasedUnits)
+        let taken = min(open, space.units)
+        guard taken >= 1 else { return false }
+        var lease = TenantLease(raw: [:])
+        lease.name = "AirStay tenant"
+        lease.squareMetres = taken
+        lease.weeklyRentPerM2 = listing.unitPrice * 12 / 52 / space.units
+        lease.untilWeek = week + max(1, (listing.leaseTermMonths ?? 1) * 52 / 12)
+        list[k].vacancy = open > taken ? max(0, open * list[k].vacancy - taken) / (open - taken) : 0
+        list[k].leasedUnits += taken
+        list[k].leases = list[k].leases + [lease]
+        setProperties(list, ofBusiness: space.companyID)
+        addMessage(from: company(space.companyID)?.name ?? list[k].name, title: "Space let", body: "A tenant from AirStay took space in \(list[k].name).",
+                   companyID: space.companyID, tone: "good")
+        return true
+    }
 }
 
 public extension GameEngine {
@@ -27,16 +87,21 @@ public extension GameEngine {
             var trial = self
             var block: String?
             if case .refused(let text) = trial.letPlace(building: record.ref, monthlyRent: min(band.referencePrice, offered.highestPrice), termMonths: 12) { block = text }
-            return PlaceLettable(ref: record.ref, title: state.marketPropertyTitle(record), countryCode: country, usage: marketUsageText(record), rentBand: offered, block: block)
+            return PlaceLettable(ref: record.ref, title: state.marketPropertyTitle(record), countryCode: country, usage: marketUsageText(record), rentBand: offered, block: block,
+                                 paidTo: state.companySpace(record.ref).flatMap { state.company($0.companyID)?.name })
         }
     }
 
     @discardableResult
     mutating func letPlace(building: AssetRef, monthlyRent: Double, termMonths: Int) -> MarketActionResult {
+        if state.floorsHeld(building) { return .refused("Floors of this building are let one by one.") }
         if let rule = state.guestRule(building: building), monthlyRent > rule.highestRent {
             return .refused(BuildRefusal.rentNobodyPays.message)
         }
-        return listBuildingForRent(building: building, monthlyRent: monthlyRent, termMonths: termMonths)
+        let space = state.companySpace(building)
+        let result = listBuildingForRent(building: building, monthlyRent: monthlyRent, termMonths: termMonths)
+        if let space, !result.isRefused { update { s, _, _ in s.setBuildingDetail(building, CompanySpace.listedKey, .number(space.units)) } }
+        return result
     }
 }
 
@@ -45,6 +110,11 @@ enum PlaceGuests {
     static let quietDays = 3
 
     static func guest(listingID: Int) -> OwnerRef { .player(prefix + String(listingID)) }
+
+    static func isGuest(_ owner: OwnerRef) -> Bool {
+        if case .player(let id) = owner { return id.hasPrefix(prefix) }
+        return false
+    }
 
     static func weekly(_ s: inout GameState, data: GameData) {
         let me = s.playerOwner

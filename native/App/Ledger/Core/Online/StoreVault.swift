@@ -126,8 +126,8 @@ actor GoldVault {
             guard let price = GoldDeals.limitedPrice(id: id) else { throw StoreError.unknownItem }
             guard !owned.contains(id) else { throw StoreError.alreadyOwned }
             guard wallet.spend(price) else { throw StoreError.notEnoughGold(missing: price - wallet.available) }
-        case .itemSet(let kind):
-            guard let set = GoldDeals.itemBundle(kind, day: day, owned: owned) else { throw StoreError.alreadyOwned }
+        case .itemSet(let id):
+            guard let set = GoldDeals.itemBundle(id: id, day: day, owned: owned) else { throw StoreError.alreadyOwned }
             guard wallet.spend(set.price) else { throw StoreError.notEnoughGold(missing: set.price - wallet.available) }
         case .starter:
             guard paidBoxesAllowed else { throw StoreError.paidBoxesUnavailable }

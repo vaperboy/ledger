@@ -27,7 +27,12 @@ public enum TownTenants {
         tenancy.occupancy += (target - tenancy.occupancy) * tuning.tenants.weeklyAdjust
         var next = building
         next.use = .rentedToTown(tenancy)
+        if let kind = lodgerKind(tenancy) { next.condition = max(0, next.condition - kind.wearPerWeek) }
         return next
+    }
+
+    public static func lodgerKind(_ tenancy: TownTenancy) -> PeopleTuning.TenantKind? {
+        tenancy.lodger.flatMap { PeopleTuning.bundled.tenantKind($0.kind) }
     }
 
     public static func startRenting(_ building: Building, rentPerUnit: Double? = nil, districtIndex: Double, cityRentLevel: Double = 1, tuning: PropertyTuning = .bundled) -> Building? {
@@ -39,7 +44,8 @@ public enum TownTenants {
 
     public static func monthlyRent(_ building: Building, tuning: PropertyTuning = .bundled) -> [PropertyEffect] {
         guard case .rentedToTown(let tenancy) = building.use else { return [] }
-        let income = tenancy.rentPerUnitMonthly * Double(units(building, tuning: tuning)) * tenancy.occupancy
+        let share = Double(lodgerKind(tenancy)?.rentPercent ?? 100) / 100
+        let income = tenancy.rentPerUnitMonthly * Double(units(building, tuning: tuning)) * tenancy.occupancy * share
         return income > 0 ? [.receive(income, .rentIncome)] : []
     }
 }

@@ -16,12 +16,12 @@ public enum PropertyRandom {
 }
 
 public enum PropertyInsurance {
-    public static func monthlyPremium(_ building: Building, value: Double, tuning: PropertyTuning = .bundled) -> Double {
-        building.insured ? value * tuning.insurance.monthlyPremiumShare : 0
+    public static func monthlyPremium(_ building: Building, value: Double, area: Double = 1, tuning: PropertyTuning = .bundled) -> Double {
+        building.insured ? value * tuning.insurance.monthlyPremiumShare * area : 0
     }
 
-    public static func monthly(_ building: Building, value: Double, tuning: PropertyTuning = .bundled) -> [PropertyEffect] {
-        let premium = monthlyPremium(building, value: value, tuning: tuning)
+    public static func monthly(_ building: Building, value: Double, area: Double = 1, tuning: PropertyTuning = .bundled) -> [PropertyEffect] {
+        let premium = monthlyPremium(building, value: value, area: area, tuning: tuning)
         return premium > 0 ? [.pay(premium, .insurancePremium)] : []
     }
 

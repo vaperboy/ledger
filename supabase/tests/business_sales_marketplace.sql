@@ -214,8 +214,10 @@ begin
   perform pg_temp.company(b, 7, 40000, 20000, 0, 100);
   update public.player_accounts set game_week = 101 where owner_id = b;
   perform pg_temp.expect_error($q$select pg_temp.pub(7, 100000)$q$, 'just_bought');
-  update public.player_accounts set game_week = 102 where owner_id = b;
-  if pg_temp.pub(7, 100000) ->> 'status' <> 'open' then raise exception 'after 14 game days it can be sold'; end if;
+  update public.player_accounts set game_week = 100000 where owner_id = b;
+  perform pg_temp.expect_error($q$select pg_temp.pub(7, 100000)$q$, 'just_bought');
+  update public.company_offers set answered_at = now() - interval '3 days' where buyer_id = b and status = 'accepted';
+  if pg_temp.pub(7, 100000) ->> 'status' <> 'open' then raise exception 'after two real days it can be sold'; end if;
 end $$;
 
 do $$
@@ -312,8 +314,10 @@ begin
   perform pg_temp.expect_error(format('select public.counter_company_bid(%L, 80000)', bid), 'invalid_request');
   perform pg_temp.expect_error(format('select public.counter_company_bid(%L, 90000)', bid), 'invalid_request');
   perform pg_temp.expect_error(format('select public.counter_company_bid(%L, 200000)', bid), 'company_band');
-  perform public.counter_company_bid(bid, 90000, true);
-  perform public.counter_company_bid(bid, 90000, true);
+  if not (select keep_team from public.company_offers where id = bid) then raise exception 'a bid placed without the term still keeps the team'; end if;
+  perform pg_temp.expect_error(format('select public.counter_company_bid(%L, 90000, true)', bid), 'invalid_request');
+  perform public.counter_company_bid(bid, 135000, true);
+  perform public.counter_company_bid(bid, 135000, true);
   perform public.counter_company_bid(bid, 130000, true);
   perform public.counter_company_bid(bid, 125000, true);
   perform pg_temp.expect_error(format('select public.counter_company_bid(%L, 124000, true)', bid), 'round_limit');
@@ -350,13 +354,14 @@ begin
   update private.computer_players set cash = 10000000 where user_id = bot;
   perform pg_temp.as_user(s);
   lid := pg_temp.open_listing(9);
-  update public.company_listings set updated_at = now() - interval '1 day' where id = lid;
+  update public.company_listings set updated_at = now() - interval '1 day', ask = round(value * 0.9, 2) where id = lid;
   perform public.company_market();
   select id into bid from public.company_offers where listing_id = lid and status = 'pending';
+  if not (select keep_team from public.company_offers where id = bid) then raise exception 'a computer bid keeps the team'; end if;
   select sum(p.cash) into cash from private.computer_players p;
   cash := cash + (select hold from public.company_offers where id = bid);
   sb := private.money_balance(s);
-  r := public.counter_company_bid(bid, (select price from public.company_offers where id = bid), true);
+  r := public.counter_company_bid(bid, (select price from public.company_offers where id = bid) + 0.01, true);
   if r ->> 'status' <> 'accepted' then raise exception 'a computer buyer takes a fair counter: %', r; end if;
   select sum(p.cash) into after from private.computer_players p;
   if cash - after <> (select price + tax_paid from public.company_offers where id = bid) then raise exception 'the computer pays price and tax once'; end if;

@@ -53,6 +53,8 @@ insert into reset_kept values
   ('private.store_cosmetics'),
   ('private.store_event_boxes'),
   ('private.store_event_items'),
+  ('private.store_matching_sets'),
+  ('private.store_club'),
   ('private.store_event_sets'),
   ('private.store_flags'), ('private.start_cash'),
   ('private.store_gold_products'),
@@ -121,6 +123,8 @@ insert into reset_kept values
   ('public.city_building_categories'),
   ('public.city_extra_rules'),
   ('public.city_inland'),
+  ('public.city_service_kinds'),
+  ('public.city_trade_uses'),
   ('public.grant_notices'),
   ('public.job_runs'),
   ('public.level_card_grants'),
@@ -158,27 +162,31 @@ insert into reset_kept select t from unnest(array['private.analytics_salt', 'pri
   'private.push_categories', 'private.push_players', 'private.push_local', 'private.usage_counters', 'private.usage_weeks']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['private.market_classes', 'private.market_goods']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['private.together_uses', 'private.popup_kinds', 'private.city_gifts', 'private.funding_kinds', 'private.build_specs']) t where to_regclass(t) is not null;
+insert into reset_kept select t from unnest(array['private.look_trade_sources', 'private.look_trade_kinds', 'public.look_listings', 'private.look_bids', 'private.look_sales']) t where to_regclass(t) is not null;
 create temp table reset_special(t text primary key) on commit drop;
 insert into reset_special values ('public.profiles'), ('public.association_clubs'), ('public.bots'), ('public.bot_trades'), ('private.computer_players'), ('private.computer_player_assets');
-insert into reset_special select t from unnest(array['private.goods_prices', 'private.goods_price_days']) t where to_regclass(t) is not null;
+insert into reset_special select t from unnest(array['private.goods_prices', 'private.goods_price_days', 'private.economy', 'private.economy_days', 'private.economy_events', 'private.trade_countries', 'private.trade_goods', 'private.trade_exports']) t where to_regclass(t) is not null;
 create temp table reset_wiped(t text primary key) on commit drop;
 insert into reset_wiped values
   ('public.land_plots'), ('public.land_registrations'),
   ('private.company_devices'),
-  ('private.city_fake'), ('private.city_known_companies'), ('public.city_growth'), ('public.city_holds'), ('public.city_opened'), ('public.city_next'), ('public.city_places'), ('public.city_areas'), ('public.city_requests'), ('public.city_registrations'),
+  ('private.city_fake'), ('private.city_known_companies'), ('public.city_growth'), ('public.city_holds'), ('public.city_opened'), ('public.city_next'), ('public.city_places'), ('public.city_areas'), ('public.city_requests'), ('public.city_registrations'), ('public.city_service_offers'), ('public.city_service_jobs'), ('public.city_service_done'), ('public.city_service_mutes'), ('public.city_service_authority'), ('public.city_service_deals'), ('public.city_service_customers'), ('public.city_agent_mandates'), ('public.goods_deals'), ('public.warehouse_spaces'), ('public.warehouse_tenants'),
   ('public.money_entries'), ('public.pitch_escrow'), ('public.pitches'), ('public.company_profit_records'), ('public.money_accounts'), ('public.holding_registrations'), ('public.holding_retired'), ('public.venture_votes'), ('public.election_ballots'), ('public.supply_complaints'), ('public.supply_orders'), ('public.venture_items'), ('public.venture_meeting_shares'), ('public.accountant_hires'), ('public.bot_ledger'), ('public.company_offers'), ('public.desk_requests'), ('public.election_candidates'), ('public.election_voters'), ('public.exchange_holdings'), ('public.exchange_orders'), ('public.exchange_trades'), ('public.exchange_value_log'), ('public.franchise_applications'), ('public.market_offers'), ('public.player_market_leases'), ('public.player_market_trades'), ('public.supply_contracts'), ('public.supply_reports'), ('public.treasury_entries'), ('public.venture_buybacks'), ('public.venture_invites'), ('public.venture_meetings'), ('public.venture_partners'), ('public.venture_payouts'), ('public.venture_value_log'), ('public.account_signals'), ('public.accountant_offices'), ('public.association_applications'), ('public.association_bans'), ('public.association_members'), ('public.bot_companies'), ('public.companies_public'), ('public.company_listings'), ('public.convictions'), ('public.country_offices'), ('public.country_policy'), ('public.elections'), ('public.exchange_listings'), ('public.franchise_listings'), ('public.friend_challenges'), ('public.friend_goal_units'), ('public.friend_notices'), ('public.friend_race_scores'), ('public.gov_confirmations'), ('public.leaderboard_entries'), ('public.leaderboard_flags'), ('public.live_feed'), ('public.market_listings'), ('public.player_accounts'), ('public.player_activity'), ('public.player_events'), ('public.player_holdings'), ('public.player_market_listings'), ('public.push_outbox'), ('public.save_blobs'), ('public.settlements'), ('public.supply_listings'), ('public.supply_wants'), ('public.treasuries'), ('public.ventures'),
   ('private.save_history'), ('private.supply_calls'), ('private.supply_wanted');
 
 insert into reset_wiped select t from unnest(array['private.market_reports', 'private.market_report_lines']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['private.home_flip_faults', 'public.home_flips', 'public.home_listings', 'public.home_shows', 'public.home_likes', 'public.home_notes', 'private.sealed_bids', 'private.sealed_lots', 'private.rare_places']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['public.private_offers', 'public.board_positions', 'public.company_looks']) t where to_regclass(t) is not null;
-insert into reset_kept select t from unnest(array['private.late_rules']) t where to_regclass(t) is not null;
-insert into reset_wiped select t from unnest(array['private.late_requests', 'public.museum_visits', 'public.sponsorships', 'public.help_points', 'public.event_visits', 'public.event_stands', 'public.hosted_events', 'public.landmark_supplies', 'public.landmarks']) t where to_regclass(t) is not null;
+insert into reset_wiped select t from unnest(array['public.agencies', 'public.agency_briefs', 'public.agency_orders']) t where to_regclass(t) is not null;
+insert into reset_kept select t from unnest(array['private.late_rules', 'private.landmark_goods']) t where to_regclass(t) is not null;
+insert into reset_wiped select t from unnest(array['private.late_requests', 'public.museum_visits', 'public.sponsorships', 'public.help_points', 'public.event_visits', 'public.event_stands', 'public.hosted_events', 'public.landmark_supplies', 'public.landmarks', 'private.delivered_out']) t where to_regclass(t) is not null;
 
 create temp table reset_together(t text primary key) on commit drop;
 insert into reset_together select t from unnest(array['private.city_centre_units', 'private.city_centres', 'private.city_ventures', 'private.city_party', 'private.city_rivalries',
-  'private.city_popups', 'private.city_landmarks', 'private.city_pledges', 'private.city_funding', 'private.use_changes', 'private.together_events', 'private.together_seen']) t where to_regclass(t) is not null;
+  'private.city_popups', 'private.city_landmarks', 'private.city_pledges', 'private.city_funding', 'private.funding_invites', 'private.use_changes', 'private.together_events', 'private.together_seen']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from reset_together;
+insert into reset_wiped select t from unnest(array['public.city_additions', 'public.city_staff_posts', 'public.city_street_votes']) t where to_regclass(t) is not null;
+insert into reset_kept select t from unnest(array['private.sanctions']) t where to_regclass(t) is not null;
 
 do $$
 declare unknown text; missing text;
@@ -210,6 +218,8 @@ delete from public.venture_meeting_shares;
 delete from public.accountant_hires;
 delete from public.bot_ledger;
 select format('delete from %s', t) from unnest(array['public.private_offers', 'public.board_positions', 'public.company_looks']) t where to_regclass(t) is not null
+\gexec
+select format('delete from %s', t) from unnest(array['public.agency_orders', 'public.agency_briefs', 'public.agencies']) t where to_regclass(t) is not null
 \gexec
 delete from public.company_offers;
 delete from private.company_devices;
@@ -267,11 +277,23 @@ delete from public.event_stands;
 delete from public.hosted_events;
 delete from public.landmark_supplies;
 delete from public.landmarks;
+delete from private.delivered_out;
 delete from public.sponsorships;
 delete from public.help_points;
 delete from private.late_requests;
 delete from private.city_fake;
 delete from private.city_known_companies;
+delete from public.city_agent_mandates;
+delete from public.city_service_deals;
+delete from public.city_service_customers;
+delete from public.city_service_offers;
+delete from public.city_service_jobs;
+delete from public.city_service_done;
+delete from public.city_service_mutes;
+delete from public.city_service_authority;
+delete from public.goods_deals;
+delete from public.warehouse_tenants;
+delete from public.warehouse_spaces;
 delete from public.city_growth;
 select format('delete from %s', t) from reset_together where t <> 'private.together_events'
 \gexec
@@ -320,6 +342,14 @@ delete from public.username_reservations where owner_id not in (select id from p
 -- Goods prices start again at their base, before the computer players price their offers.
 do $$
 begin
+  if to_regclass('private.economy') is not null then
+    delete from private.economy_days;
+    delete from private.trade_exports;
+    delete from private.economy_events;
+    update private.economy set step = 0, phase = 'steady', phase_left = 14 + floor(random() * 43)::int, next_phase = null, demand = 1, inflation = 0.025,
+      policy_rate = base_rate, previous_rate = base_rate, rate_step = 0, fx = 1, unemployment = 0.05, wage_index = 1, sales_usual = null, wages_usual = null,
+      build_usual = null, sales_ratio = 1, wages_ratio = 1, build_ratio = 1, updated_at = now();
+  end if;
   if to_regclass('private.goods_prices') is not null then
     delete from private.market_report_lines;
     delete from private.market_reports;

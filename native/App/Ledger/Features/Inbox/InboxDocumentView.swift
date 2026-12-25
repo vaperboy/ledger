@@ -16,7 +16,7 @@ struct InboxDocumentView: View {
             ForEach(Array(doc.sections.enumerated()), id: \.offset) { (_: Int, sec: InboxDocument.Section) in
                 sectionView(sec)
             }
-            Text(refPrefix + "Ledger").mbText(.caption, color: MB.inkSoft)
+            Text(refPrefix + "Magnate").mbText(.caption, color: MB.inkSoft)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

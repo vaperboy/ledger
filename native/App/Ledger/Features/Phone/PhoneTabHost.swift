@@ -5,6 +5,7 @@ import GameCore
     var tab: PhoneTab
     var marketMode: MarketMode = .browse
     var boardScope: LeaderboardScope = .global
+    var boardFriends = false
 
     init(_ tab: PhoneTab) { self.tab = tab }
 
@@ -55,7 +56,7 @@ struct PhoneTabHost: View {
 
     @ViewBuilder private func page(_ tab: PhoneTab) -> some View {
         switch tab {
-        case .buy, .auctions: AppleGate(feature: "the marketplace") { MarketplaceApp() }
+        case .buy, .auctions: AppleGate(feature: "the marketplace", openToGuests: true) { MarketplaceApp() }
         case .board: AppleGate(feature: "the rankings") { RankingsApp() }
         case .reviews: CompetitionApp()
         case .inbox: InboxView()

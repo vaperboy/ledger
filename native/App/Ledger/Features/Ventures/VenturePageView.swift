@@ -4,7 +4,7 @@ import Countries
 import Simulation
 
 struct VentureScreen: ScreenSummary {
-    var page: VenturePage?
+    var page: Simulation.VenturePage?
     var currency: Currency
 
     static func make(_ e: GameEngine, _ id: Int) -> VentureScreen {
@@ -55,7 +55,7 @@ struct VenturePageView: View {
         }
     }
 
-    private func hero(_ p: VenturePage, _ c: Currency) -> some View {
+    private func hero(_ p: Simulation.VenturePage, _ c: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text(p.mineShares > 0 ? "You own" : "Worth in all").mbText(.caption, color: MB.inkSoft)
             Text(p.mineShares > 0 ? Figures.percentPoints(p.minePercent, decimals: 1) : c.compact(p.worth)).mbText(.heroFigure, color: MB.inkBright)
@@ -67,7 +67,7 @@ struct VenturePageView: View {
         .accessibilityIdentifier("venture-hero")
     }
 
-    private func account(_ p: VenturePage, _ c: Currency) -> some View {
+    private func account(_ p: Simulation.VenturePage, _ c: Currency) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("The venture").mbText(.cardTitle, color: MB.ink).padding(.bottom, MB.Space.xs)
             MBRowStack {
@@ -84,12 +84,12 @@ struct VenturePageView: View {
         .accessibilityIdentifier("venture-account")
     }
 
-    private func priceRange(_ p: VenturePage, _ c: Currency) -> String? {
+    private func priceRange(_ p: Simulation.VenturePage, _ c: Currency) -> String? {
         guard let low = p.lowestPrice, let high = p.highestPrice else { return nil }
         return "Owners sell from \(VentureFormat.price(low, c)); investors pay up to \(VentureFormat.price(high, c))"
     }
 
-    private func owners(_ p: VenturePage) -> some View {
+    private func owners(_ p: Simulation.VenturePage) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Owners").mbText(.cardTitle, color: MB.ink).padding(.bottom, MB.Space.xs)
             MBRowStack {
@@ -105,7 +105,7 @@ struct VenturePageView: View {
         .accessibilityIdentifier("venture-owners")
     }
 
-    private func votes(_ p: VenturePage) -> some View {
+    private func votes(_ p: Simulation.VenturePage) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Votes").mbText(.cardTitle, color: MB.ink)
             Text("A vote passes with more than \(Int(p.votesNeededPercent)) in 100 of the shares.").mbText(.caption, color: MB.inkSoft)
@@ -119,7 +119,7 @@ struct VenturePageView: View {
         .accessibilityIdentifier("venture-votes")
     }
 
-    private func actions(_ p: VenturePage) -> some View {
+    private func actions(_ p: Simulation.VenturePage) -> some View {
         HStack(spacing: MB.Space.s) {
             if p.onOfferShares > 0 {
                 Button("Buy shares") { trade = .buy }
@@ -139,7 +139,7 @@ struct VenturePageView: View {
         }
     }
 
-    private func vote(_ p: VenturePage, _ v: VentureVoteLine, _ approve: Bool) {
+    private func vote(_ p: Simulation.VenturePage, _ v: VentureVoteLine, _ approve: Bool) {
         guard let result = store.act({ $0.voteOnVenture(ventureID: p.id, voteID: v.id, approve: approve) }) else { return }
         MBHaptics.play(result.isDone ? .outcomeGood : .refuse)
         store.show(result.words, tone: result.isDone ? "good" : "warn")

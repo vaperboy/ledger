@@ -160,7 +160,8 @@ struct StorePassShelf: View {
 
     static func termsLine(_ bundle: SeasonBundle) -> String {
         let gold: String = bundle.gold > 0 ? " and " + StoreText.gold(bundle.gold) : ""
-        return "Premium rewards, " + StorePurchase.boxText(bundle) + gold + ". One season, nothing renews."
+        let odds: String = bundle.boxes.map { " " + $0.kind.title + " odds: " + StoreOdds.line($0.kind) + "." }.joined()
+        return "Premium rewards, " + StorePurchase.boxText(bundle) + gold + ". One season, nothing renews." + odds
     }
 
     private func terms(_ bundle: SeasonBundle) -> some View {

@@ -51,7 +51,8 @@ struct CoachScript: Equatable {
     }
 
     private var founding: [CoachMark] {
-        [CoachMark(stop: .tradeList, text: "Tap the business you want to run."),
+        [CoachMark(stop: .tradeOpen, text: "Now tap the button to go on."),
+         CoachMark(stop: .tradeList, text: "Tap the business you want to run."),
          CoachMark(stop: .startBusiness, text: "Tap here to start your first business.")]
     }
 

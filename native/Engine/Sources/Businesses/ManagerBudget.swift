@@ -48,6 +48,7 @@ public struct ManagerAction: Equatable, Identifiable, Sendable {
     public var reason: String
     public var digested: Bool
     public var weekly: Double = 0
+    public var weeklyGain: Double?
     public var spendsBudget: Bool { ManagerModel.budgetKinds.contains(kind) }
 }
 
@@ -88,9 +89,25 @@ extension ManagerModel {
         s.companies[ci].set(CompanyKey.authority, rec)
     }
 
+    public static func serviceLimit(of co: Company) -> Double {
+        max(0, co.value(CompanyKey.authority)["svc"].double)
+    }
+
+    public static func setServiceLimit(_ s: inout GameState, companyID: Int, amount: Double) {
+        guard let ci = s.companyIndex(companyID) else { return }
+        let rec = s.companies[ci].value(CompanyKey.authority)
+        var o = rec.isNull ? Authority.initialAuth.object : rec.object
+        o["svc"] = .number(max(0, amount))
+        s.companies[ci].set(CompanyKey.authority, .object(o))
+    }
+
+    public static func acceptsService(_ co: Company, price: Double) -> Bool {
+        co.managerID != nil && price > 0 && price <= serviceLimit(of: co)
+    }
+
     public static func actions(_ co: Company) -> [ManagerAction] {
         co.value(actionsKey).array.enumerated().map { i, j in
-            ManagerAction(id: i, week: j["w"].int, kind: j["k"].string, title: j["t"].string, amount: j["a"].double, reason: j["r"].string, digested: j["d"].bool, weekly: j["s"].double)
+            ManagerAction(id: i, week: j["w"].int, kind: j["k"].string, title: j["t"].string, amount: j["a"].double, reason: j["r"].string, digested: j["d"].bool, weekly: j["s"].double, weeklyGain: j["v"].isNull ? nil : j["v"].double)
         }
     }
 
@@ -144,10 +161,11 @@ extension ManagerModel {
         return "\(turned) \(turned == 1 ? "customer was" : "customers were") turned away last week"
     }
 
-    static func recordAction(_ s: inout GameState, companyIndex ci: Int, kind: String, title: String, amount: Double = 0, weekly: Double = 0, reason: String) {
+    static func recordAction(_ s: inout GameState, companyIndex ci: Int, kind: String, title: String, amount: Double = 0, weekly: Double = 0, reason: String, gain: Double? = nil) {
         var log = s.companies[ci].value(actionsKey).array
         var entry: [String: JSONValue] = ["w": .number(Double(s.week)), "k": .string(kind), "t": .string(title), "a": .number(amount), "r": .string(reason)]
         if weekly != 0 { entry["s"] = .number(weekly) }
+        if let gain { entry["v"] = .number(jsRound(gain)) }
         log.append(.object(entry))
         s.companies[ci].set(actionsKey, .array(Array(log.suffix(keptActions))))
     }
