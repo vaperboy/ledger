@@ -822,6 +822,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - Upgrades stay with the landlord, said before paying (already on the building look page, now as a banner).
 - Country styles free; architect styles through the company's building look. No neon style until the nightlife street exists.
 - 25 Dec 2026, owner's choices on fair time (branch claude/w-w-fair-time, not joined, not compiled, no server file applied): a ceiling of game weeks per real day and one money allowance per game week, bought money arrives in full; two boards (Profit per week first, after 26 game weeks and 7 real days; Richest stays); friend races, challenges and the shared goal compare averages per game week; season pass points capped by real days. Shared buying has no limit, as chosen. Server files 0330 to 0334.
-||||||| 31f26e9c4
-=======
 - 25 Dec 2026 (deliveries sheet approved as drawn): screens written (not compiled on a Mac): delivery speed page, local or imported page, harbour warehouse page with renting out, supply deals list, deal and offer pages (ending a deal still brings the next delivery), van card for the map. Left out because no rule gives the number: km to a supplier, origin country and exchange rate of imports, extra weekly sales from local goods, warehouse floor area in square metres.
