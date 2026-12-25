@@ -17,7 +17,7 @@ final class PlanPerksTests: XCTestCase {
 
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
-    func testProForLifeAndFounderOwnEverythingPlusOwns() {
+    func testProBySubscriptionOrPurchaseOwnsProAndNeitherIsPlusOrFounder() {
         for p in [LedgerProduct.pro, .founder] {
             let e = EntitlementSnapshot(owned: [p])
             XCTAssertTrue(e.ownsPro(), p.rawValue)
