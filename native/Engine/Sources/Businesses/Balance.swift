@@ -2,6 +2,7 @@ import Foundation
 import GameCore
 
 public struct Balance: Sendable {
+    public var replacementGuaranteeWeeks: Int
     public var demandDesignFactor: Double
     public var economySensitivity: [String: Double]
 
@@ -89,6 +90,7 @@ public struct Balance: Sendable {
         let ramp = j["eventRamp"].array.map { (week: $0["week"].int, mult: $0["mult"].double) }.sorted { $0.week < $1.week }
         eventRamp = ramp
         firstYear = FirstYear(json: j["firstYear"])
+        replacementGuaranteeWeeks = j["hiring"]["replacementGuaranteeWeeks"].int
         let d = j["demand"]
         demandDesignFactor = d["DK"].double
         economySensitivity = d["SENS"].object.mapValues { $0.double }

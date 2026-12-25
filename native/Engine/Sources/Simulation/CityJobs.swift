@@ -3,6 +3,7 @@ import GameCore
 import Businesses
 import Countries
 import Property
+import Finance
 
 public struct CityAddition: Equatable, Sendable, Identifiable, Codable {
     public var id: Int
@@ -29,9 +30,15 @@ public struct JobPressureLine: Equatable, Sendable, Identifiable {
     public var id: String { role }
 }
 
-public struct JobPressureRead: Equatable, Sendable {
-    public var roles: [JobPressureLine]
-    public var travelPercent: Int
+public struct CityJobCount: Equatable, Sendable {
+    public var wanted: Int
+    public var supply: Int
+    public init(wanted: Int, supply: Int) { self.wanted = wanted; self.supply = supply }
+}
+
+public struct CityJobRole: Equatable, Sendable {
+    public var count: CityJobCount?
+    public var percent: Int
 }
 
 enum CityAdditions {
@@ -39,8 +46,11 @@ enum CityAdditions {
     static let tram = "tram"
     static let park = "park"
     static let tramPassengers = 2000
+    static let shopTaxKey = "cityShopTax"
+    static let countsKey = "cityJobCounts"
+    static let shopTaxMostPermille = 80
+    static let smallShopM2 = 200
     static let parkLift = 1.03
-    static let tramRelief = 0.35
 }
 
 extension GameState {
@@ -62,38 +72,50 @@ extension GameState {
         return near ? min(CityFootfall.highest, found * CityAdditions.parkLift) : found
     }
 
-    mutating func refreshStaffTravel(companies: [Int], engine: GameEngine) {
-        var reads: [String: (town: CityFootfall.Town, map: CityNeighbourhood)] = [:]
-        for index in companies {
-            let company = self.companies[index]
-            var found = 1.0
-            if let record = premisesRecord(ofBusiness: company.id), let placeID = cityPlaceID(of: record.ref) {
-                let parts = placeID.split(separator: ".").map(String.init)
-                if parts.count > 2 {
-                    let key = parts[0] + "." + parts[1]
-                    if reads[key] == nil, let town = CityTownCache.shared.town(key, make: {
-                        engine.cityBaseRead(cityID: parts[1], countryCode: parts[0]).map(CityFootfall.town)
-                    }) {
-                        reads[key] = (town, town.read.neighbourhood())
-                    }
-                    if let held = reads[key], let inputs = held.town.read.customerInputs(for: placeID, transportStops: cityStops(key, map: held.map), in: held.map) {
-                        let short = max(0, 1 - Double(inputs.residents + inputs.workers) / max(1, held.town.people))
-                        let relief = inputs.transportStops.isEmpty ? 1 : CityAdditions.tramRelief
-                        found = 1 + (JobMarket.travelMost - 1) * short * relief
-                    }
-                }
-            }
-            let rounded = (found * 1000).rounded() / 1000
-            if rounded > 1 {
-                self.companies[index].set(JobMarket.travelKey, JSONValue.number(rounded))
-            } else if !company.value(JobMarket.travelKey).isNull {
-                self.companies[index].set(JobMarket.travelKey, JSONValue.null)
-            }
-        }
+    func hasTramStop(near placeID: String, view: CityTownView) -> Bool {
+        guard let key = Self.cityKey(ofPlace: placeID) else { return false }
+        return view.read.customerInputs(for: placeID, transportStops: cityStops(key, map: view.map), in: view.map)?.transportStops.isEmpty == false
+    }
+}
+
+extension GameState {
+    func cityShopPermille(_ town: String) -> Int {
+        guard case .object(let towns)? = rest[CityAdditions.shopTaxKey] else { return 0 }
+        return min(CityAdditions.shopTaxMostPermille, max(0, towns[town]?.int ?? 0))
+    }
+
+    func smallShopTown(_ company: Company, data: GameData) -> String? {
+        guard Competition.isFootTraffic(premises(of: company).kind ?? ""), let record = premisesRecord(ofBusiness: company.id),
+              let placeID = cityPlaceID(of: record.ref), let town = Self.cityKey(ofPlace: placeID) else { return nil }
+        let parts = town.split(separator: ".").map(String.init)
+        guard let city = data.countries[parts[0]]?.city(parts[1]),
+              let place = CityLayout.place(id: placeID, city: CityProfile(countryCode: parts[0], city: city)),
+              place.floorM2 > 0, place.floorM2 < CityAdditions.smallShopM2 else { return nil }
+        return town
+    }
+
+    mutating func chargeCityShopTax(companyIndex i: Int, before: [String: Double], data: GameData) {
+        guard rest[CityAdditions.shopTaxKey] != nil, let town = smallShopTown(companies[i], data: data) else { return }
+        let profit = PeriodTotals.profit(companies[i].activity.total) - PeriodTotals.profit(before)
+        let amount = (profit * Double(cityShopPermille(town)) / 1000).rounded()
+        guard amount > 0 else { return }
+        Payments.companyPays(&self, companyID: companies[i].id, amount: amount, category: "oth", label: "City small shop tax")
     }
 }
 
 public extension GameEngine {
+    mutating func rememberCityShopTax(_ town: String, permille: Int) {
+        var towns: [String: JSONValue] = [:]
+        if case .object(let held)? = state.rest[CityAdditions.shopTaxKey] { towns = held }
+        let next: JSONValue? = permille > 0 ? .number(Double(permille)) : nil
+        guard towns[town] != next else { return }
+        towns[town] = next
+        let stored = towns
+        update { s, _, _ in s.rest[CityAdditions.shopTaxKey] = stored.isEmpty ? nil : .object(stored) }
+    }
+
+    func cityShopPermille(_ town: String) -> Int { state.cityShopPermille(town) }
+
     func cityAdditions(_ town: String) -> [CityAddition] { state.cityAdditionList(town) }
 
     mutating func rememberCityAdditions(_ town: String, additions: [CityAddition]) {
@@ -104,6 +126,28 @@ public extension GameEngine {
             towns[town] = .array(additions.map { JSONValue.object(["id": .number(Double($0.id)), "place": .string($0.placeID), "kind": .string($0.kind)]) })
             s.rest[CityAdditions.key] = .object(towns)
         }
+    }
+
+    mutating func rememberCityJobCounts(_ town: String, counts: [String: CityJobCount]) {
+        var towns: [String: JSONValue] = [:]
+        if case .object(let held)? = state.rest[CityAdditions.countsKey] { towns = held }
+        let roles = counts.mapValues { JSONValue.object(["wanted": .number(Double($0.wanted)), "supply": .number(Double($0.supply))]) }
+        let next: JSONValue? = roles.isEmpty ? nil : .object(roles)
+        guard towns[town] != next else { return }
+        towns[town] = next
+        let stored = towns
+        update { s, _, _ in s.rest[CityAdditions.countsKey] = stored.isEmpty ? nil : .object(stored) }
+    }
+
+    func cityJobRole(companyID: Int, role: String) -> CityJobRole? {
+        guard let company = state.company(companyID) else { return nil }
+        var count: CityJobCount?
+        if case .object(let towns)? = state.rest[CityAdditions.countsKey], case .object(let roles)? = towns[JobMarket.townKey(company)],
+           let held = roles[role] {
+            count = CityJobCount(wanted: held["wanted"].int, supply: held["supply"].int)
+        }
+        let percent = Int(((JobMarket.demand(role: role, company: company, state: state) - 1) * 100).rounded())
+        return CityJobRole(count: count, percent: max(0, percent))
     }
 
     mutating func rememberCityJobMarket(_ town: String, factors: [String: Double]) {
@@ -127,17 +171,14 @@ public extension GameEngine {
         }
     }
 
-    func jobPressure(companyID: Int) -> JobPressureRead {
-        guard let company = state.company(companyID) else { return JobPressureRead(roles: [], travelPercent: 0) }
+    func jobPressure(companyID: Int) -> [JobPressureLine] {
+        guard let company = state.company(companyID), case .object(let towns)? = state.rest[JobMarket.demandKey],
+              case .object(let listed)? = towns[JobMarket.townKey(company)] else { return [] }
         let tables = World(state: state, data: data).catalog.tables.roles
-        var roles: [JobPressureLine] = []
-        if case .object(let towns)? = state.rest[JobMarket.demandKey], case .object(let listed)? = towns[JobMarket.townKey(company)] {
-            let hired = Set(state.staff(of: company).map(\.role))
-            for role in listed.keys.sorted() where hired.contains(role) {
-                let percent = Int(((JobMarket.demand(role: role, company: company, state: state) - 1) * 100).rounded())
-                if percent > 0 { roles.append(JobPressureLine(role: role, title: tables[role]?.name ?? role, percent: percent)) }
-            }
+        let hired = Set(state.staff(of: company).map(\.role))
+        return listed.keys.sorted().compactMap { role in
+            let percent = Int(((JobMarket.demand(role: role, company: company, state: state) - 1) * 100).rounded())
+            return hired.contains(role) && percent > 0 ? JobPressureLine(role: role, title: tables[role]?.name ?? role, percent: percent) : nil
         }
-        return JobPressureRead(roles: roles, travelPercent: Int(((JobMarket.travel(company) - 1) * 100).rounded()))
     }
 }

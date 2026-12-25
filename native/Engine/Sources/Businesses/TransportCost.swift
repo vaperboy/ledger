@@ -16,10 +16,7 @@ public enum TransportCost {
 
     public static func distanceKm(from a: String, to b: String) -> Double {
         guard let p = CountryTraits.capital(a), let q = CountryTraits.capital(b) else { return a == b ? minimumKm : 8000 }
-        let r = 6371.0, rad = Double.pi / 180
-        let dLat = (q.lat - p.lat) * rad, dLon = (q.lon - p.lon) * rad
-        let h = sin(dLat / 2) * sin(dLat / 2) + cos(p.lat * rad) * cos(q.lat * rad) * sin(dLon / 2) * sin(dLon / 2)
-        return max(minimumKm, 2 * r * asin(min(1, h.squareRoot())))
+        return max(minimumKm, CountryTraits.kilometres(from: p, to: q))
     }
 
     public static func crossesBorder(from a: String, to b: String) -> Bool {

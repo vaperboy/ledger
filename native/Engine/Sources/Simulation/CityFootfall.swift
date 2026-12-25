@@ -21,6 +21,7 @@ public enum CityFootfall {
         var people: Double
         var passing: Double
         var index: [String: Int]
+        var map: CityNeighbourhood
     }
 
     static func town(_ found: CityMapRead) -> Town {
@@ -37,7 +38,7 @@ public enum CityFootfall {
             count += 1
         }
         let index = Dictionary(read.places.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { first, _ in first })
-        return Town(read: read, people: people / max(1, count), passing: passing / max(1, count), index: index)
+        return Town(read: read, people: people / max(1, count), passing: passing / max(1, count), index: index, map: map)
     }
 
     struct Parts: Sendable {
@@ -98,7 +99,6 @@ final class CityTownCache: @unchecked Sendable {
 
 extension GameState {
     mutating func refreshCityFootfall(companies: [Int], data: GameData, engine: GameEngine) {
-        refreshStaffTravel(companies: companies, engine: engine)
         var wanted: [(index: Int, place: String, walkIn: Bool)] = []
         for i in companies {
             let company = self.companies[i]
@@ -135,11 +135,16 @@ extension GameState {
         return parts.count > 2 ? parts[0] + "." + parts[1] : nil
     }
 
-    func cityTownView(_ key: String, data: GameData, engine: GameEngine) -> CityTownView? {
+    func cityTownView(_ key: String, data: GameData, engine: GameEngine, holding placeID: String? = nil) -> CityTownView? {
         let parts = key.split(separator: ".").map(String.init)
-        guard parts.count == 2, let base = CityTownCache.shared.town(key, make: {
+        guard parts.count == 2, var base = CityTownCache.shared.town(key, make: {
             engine.cityBaseRead(cityID: parts[1], countryCode: parts[0]).map(CityFootfall.town)
         }) else { return nil }
+        if let placeID, base.index[placeID] == nil, let profile = engine.cityProfile(cityID: parts[1], countryCode: parts[0]),
+           let place = CityLayout.place(id: placeID, city: profile),
+           let wider = engine.cityMap(cityID: parts[1], countryCode: parts[0], openBlocks: [place.area: place.block + 1]) {
+            base = CityFootfall.town(wider)
+        }
         let world = World(state: self, data: data)
         var read = base.read
         var prices: [String: Double] = [:]
@@ -154,7 +159,7 @@ extension GameState {
         for (place, holder) in holders {
             if let at = base.index[place] { read.places[at].holder = holder }
         }
-        return CityTownView(town: base, read: read, map: read.neighbourhood(), prices: prices)
+        return CityTownView(town: base, read: read, map: base.map, prices: prices)
     }
 
     func premisesKind(_ company: Company) -> String { premises(of: company).kind ?? "" }

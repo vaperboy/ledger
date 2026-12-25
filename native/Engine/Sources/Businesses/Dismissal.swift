@@ -66,6 +66,7 @@ public enum Dismissal {
         let claims = why == .unjustified && q.canClaimUnfairDismissal && s.random.chance(!m.value("flag").isNull ? 0.35 : 0.55)
         let name = s.people[staffID]?.name ?? "A team member"
         s[staffAt: ci].remove(at: k)
+        if why == .resignation { Hiring.guaranteeIfEarlyLeaver(&s.companies[ci], member: m, week: s.week, data: data) }
         if var p = s.people[staffID] { p.employerID = 0; s.people[staffID] = p }
         book(&s, payer: .company(companyID), notice: q.notice, severance: q.severance, fine: q.fine)
         var comp = 0.0

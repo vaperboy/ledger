@@ -43,7 +43,8 @@ public enum Hiring {
         let country = co.map { w.country($0) } ?? w.countries[s.homeCountryCode]!
         let cityWage = (co.flatMap { w.city($0) }?.wage) ?? 1
         let spread = Wages.paySpread(baseMonthlyWage: base, country: country)
-        let perkAsk = 1 - askCutPerPull * pull
+        let knownName = co.map { Giving.hireEase(countryCode: $0.countryCode, cityID: $0.cityID, s) } ?? 0
+        let perkAsk = (1 - askCutPerPull * pull) * (1 - knownName)
         let ask = roundTo(base * cityWage * askSpread(skill: skill, experience: exp, lie: lie) * w.inflationIndex * (w.catalog.tables.roles[role] != nil ? spread : 1) * perkAsk, step: 100)
         let trait: String? = s.random.chance(0.14 * (1 - 0.4 * pull)) ? s.random.pick(traits) : nil
         let rel = clamp(s.random.range(0.55, 1) - (trait != nil ? 0.12 : 0), 0.3, 1)
@@ -271,11 +272,37 @@ public enum Hiring {
         staff.append(m)
         s[staffAt: ci] = staff
         for d in terms.promises { StaffPromises.make(&s, companyID: companyID, personID: personID, draft: d) }
-        if chargesRecruitment(s.companies[ci]) { Payments.companyPays(&s, companyID: companyID, amount: recruitmentFee(monthlyWage: wage0), category: "oth", label: "Recruitment and onboarding") }
+        if chargesRecruitment(s.companies[ci]) {
+            if useFreeReplacement(&s.companies[ci], role: n.role) { s.note("\(n.name) is a free replacement under the recruiter's guarantee.", tone: "good", companyID: companyID) }
+            else { Payments.companyPays(&s, companyID: companyID, amount: recruitmentFee(monthlyWage: wage0), category: "oth", label: "Recruitment and onboarding") }
+        }
         return .ok
     }
 
     public static let recruitmentWeeks = 6.0
+
+    static let freeReplacementKey = "freeRepl"
+    static let quitWeekKey = "qw"
+
+    public static func freeReplacements(_ co: Company, role: String) -> Int { co.value(freeReplacementKey)[role].int }
+
+    static func guaranteeIfEarlyLeaver(_ co: inout Company, member m: StaffMember, week: Int, data: GameData) {
+        let resigned = m.raw[quitWeekKey].map { $0.isNull ? week : $0.int } ?? week
+        guard resigned - m.hiredWeek < data.balance.replacementGuaranteeWeeks else { return }
+        var owed = co.value(freeReplacementKey)
+        if owed.isNull { owed = .object([:]) }
+        owed[m.role] = .number(Double(freeReplacements(co, role: m.role) + 1))
+        co.set(freeReplacementKey, owed)
+    }
+
+    static func useFreeReplacement(_ co: inout Company, role: String) -> Bool {
+        let owed = freeReplacements(co, role: role)
+        guard owed > 0 else { return false }
+        var all = co.value(freeReplacementKey)
+        all[role] = .number(Double(owed - 1))
+        co.set(freeReplacementKey, all)
+        return true
+    }
 
     public static func chargesRecruitment(_ co: Company) -> Bool { co.status != .setup }
 

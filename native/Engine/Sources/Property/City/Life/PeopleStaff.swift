@@ -12,19 +12,19 @@ public struct PeopleStaffHome: Equatable, Sendable {
 }
 
 public enum CityStaffHomes {
-    public static func minutes(distance: Int, tuning: PeopleTuning = .bundled) -> Int {
+    public static func minutes(distance: Int, tramStop: Bool = false, tuning: PeopleTuning = .bundled) -> Int {
         let rules = tuning.staff
         if distance <= rules.walkLimit { return (distance + rules.walkPerMinute - 1) / rules.walkPerMinute }
-        return rules.transitWait + (distance + rules.transitPerMinute - 1) / rules.transitPerMinute
+        return (tramStop ? rules.transitWait / 2 : rules.transitWait) + (distance + rules.transitPerMinute - 1) / rules.transitPerMinute
     }
 
     public static func home(staffKey: String, monthlyWage: Double, homes: [PeopleHome], staffFlat: PeopleHome? = nil, paidPercent: Int = 0,
-                            tuning: PeopleTuning = .bundled) -> PeopleStaffHome? {
+                            tramStop: Bool = false, tuning: PeopleTuning = .bundled) -> PeopleStaffHome? {
         let rules = tuning.staff
         let chosen = staffFlat ?? PeopleDraw.pick("staffhome|\(staffKey)", homes, id: { $0.placeID },
                                                   weight: { Double($0.residents) / pow(1 + Double($0.distance) / rules.distanceScale, 2) })
         guard let chosen else { return nil }
-        let travel = minutes(distance: chosen.distance, tuning: tuning)
+        let travel = minutes(distance: chosen.distance, tramStop: tramStop, tuning: tuning)
         let commute = max(0, Double(travel - rules.freeMinutes)) * rules.percentPerMinute
         let burden = monthlyWage > 0 ? chosen.rentPerPerson / monthlyWage : 0
         let rent = max(0, burden - rules.fairRentShare) * 100 * rules.percentPerRentPoint

@@ -32,6 +32,7 @@ struct RankingsBoards: View {
     @State private var heroShown: Int?
     @State private var profiles: [String: PlayerProfile] = [:]
     @State private var opened: RankOpened?
+    @State private var helpful = false
 
     private static let service: any LeaderboardService = LeaderboardBackend.make()
     private static let publishedKey = "rankings.publishedWeek"
@@ -63,7 +64,10 @@ struct RankingsBoards: View {
             : AnyLayout(HStackLayout(spacing: MB.Space.s))
         return layout {
             ForEach(Array(LeaderboardKind.allCases), id: \.self) { (k: LeaderboardKind) in kindButton(k) }
+            helpfulButton
         }
+        .padding(MB.Space.xxs)
+        .overlay { Capsule().strokeBorder(MBInk(MB.ink), lineWidth: MB.Stroke.rim) }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, MB.Space.stageSide)
         .padding(.top, MB.Space.s)
@@ -96,12 +100,34 @@ struct RankingsBoards: View {
         .padding(.horizontal, MB.Space.stageSide)
     }
 
+    private var helpfulButton: some View {
+        Button {
+            guard !helpful else { return }
+            MBHaptics.play(.select)
+            MBSound.play(.select)
+            helpful = true
+        } label: {
+            Text("Helpful")
+                .mbText(.momentTitle, color: helpful ? MB.brassInk : MB.ink)
+                .padding(.horizontal, MB.Space.l)
+                .frame(minHeight: MB.Space.touch)
+                .background {
+                    if helpful { Capsule().fill(MBInk(MB.ink)) }
+                }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("board-kind-helpful")
+        .accessibilityAddTraits(helpful ? .isSelected : [])
+    }
+
     private func kindButton(_ k: LeaderboardKind) -> some View {
-        let on: Bool = kind == k
+        let on: Bool = kind == k && !helpful
         return Button {
             guard !on else { return }
             MBHaptics.play(.select)
             MBSound.play(.select)
+            helpful = false
             kind = k
         } label: {
             Text(Self.title(k))
@@ -109,10 +135,9 @@ struct RankingsBoards: View {
                 .padding(.horizontal, MB.Space.l)
                 .frame(minHeight: MB.Space.touch)
                 .background {
-                    if on { Rectangle().fill(MBInk(MB.ink)) }
+                    if on { Capsule().fill(MBInk(MB.ink)) }
                 }
-                .overlay { Rectangle().strokeBorder(MBInk(MB.ink), lineWidth: MB.Stroke.rim) }
-                .contentShape(Rectangle())
+                .contentShape(Capsule())
         }
         .buttonStyle(MBPressStyle())
         .accessibilityIdentifier("board-kind-\(k.rawValue)")
@@ -121,7 +146,7 @@ struct RankingsBoards: View {
 
     private static func title(_ k: LeaderboardKind) -> String {
         switch k {
-        case .weekProfit: return "Profit per week"
+        case .weekProfit: return "Best profit"
         case .netWorth: return "Richest"
         case .tradingResult: return "Trading result"
         }
@@ -129,8 +154,8 @@ struct RankingsBoards: View {
 
     private var caption: String {
         switch kind {
-        case .weekProfit: return "Profit for each game week played. Counts after 26 game weeks and 7 real days."
-        case .netWorth: return "Net worth counts companies you cannot sell in a day for less."
+        case .weekProfit: return "Profit per game week. Counted after 26 game weeks and 7 real days."
+        case .netWorth: return "Net worth today: everything you own, minus what you owe."
         case .tradingResult: return "Trading result is what you made on the exchange: shares sold and shares still held, fees included."
         }
     }
@@ -152,21 +177,29 @@ struct RankingsBoards: View {
     private func content(_ e: GameEngine) -> some View {
         MBScroll {
             VStack(spacing: 0) {
-                hero
+                if !helpful { hero }
                 RankRule()
-                selectors
-                if view != .friends { places }
-                if loaded, realCount == 0, online.offline {
-                    MBEmptyState.error(title: "You are offline, so other players could not be loaded.", retry: { Task { await load(e) } })
-                }
-                if loaded, let b = board {
-                    if b.count <= 1 && (view != .friends || friends.isEmpty) && (kind != .weekProfit || b.you != nil) { alone }
-                    board(b)
-                    unlisted
-                } else if !loaded {
-                    MBSkeletonCard(kind: .half)
+                ScrollView(.horizontal) { selectors }
+                    .scrollIndicators(.hidden)
+                if helpful {
+                    HelpfulBoard()
                         .padding(.horizontal, MB.Space.stageSide)
                         .padding(.top, MB.Space.page)
+                } else {
+                    if view != .friends { places }
+                    if view == .friends { FriendRaceBoard() }
+                    if loaded, realCount == 0, online.offline {
+                        MBEmptyState.error(title: "You are offline, so other players could not be loaded.", retry: { Task { await load(e) } })
+                    }
+                    if loaded, let b = board {
+                        if b.count <= 1 && (view != .friends || friends.isEmpty) && (kind != .weekProfit || b.you != nil) { alone }
+                        board(b)
+                        unlisted
+                    } else if !loaded {
+                        MBSkeletonCard(kind: .half)
+                            .padding(.horizontal, MB.Space.stageSide)
+                            .padding(.top, MB.Space.page)
+                    }
                 }
             }
             .padding(.horizontal, -MB.Space.page)
@@ -208,16 +241,23 @@ struct RankingsBoards: View {
     }
 
     @ViewBuilder private func board(_ b: RankBoardSummary) -> some View {
-        RankBoardList(title: view == .world ? "Top players" : view.rawValue,
-                      lines: showBefore ? (replay?.before ?? b.top) : b.top, around: showBefore ? [] : b.around,
-                      tradingResult: kind != .netWorth, onOpen: { (o: RankOpened) in opened = o })
-            .id("\(kind.rawValue).\(scope.rawValue).\(view.rawValue)")
         Text(caption)
             .mbText(.caption, color: MB.inkSoft)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, MB.Space.stageSide)
-            .padding(.top, MB.Space.m)
+            .padding(.vertical, MB.Space.s)
+        RankBoardList(title: view == .world ? "Top players" : view.rawValue,
+                      lines: showBefore ? (replay?.before ?? b.top) : b.top, around: showBefore ? [] : b.around,
+                      tradingResult: kind != .netWorth, onOpen: { (o: RankOpened) in opened = o })
+            .id("\(kind.rawValue).\(scope.rawValue).\(view.rawValue)")
+        if kind == .netWorth {
+            Text("Richest counts from your first day.")
+                .mbText(.caption, color: MB.inkSoft)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, MB.Space.stageSide)
+                .padding(.top, MB.Space.m)
+        }
         RankingRecords()
     }
 

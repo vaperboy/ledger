@@ -130,6 +130,10 @@ extension AdminApp.Section {
     var detail: String {
         switch self {
         case .overview: return "The game at a glance."
+        case .city: return "The town as it is now."
+        case .town: return "One town at a time."
+        case .map: return "Tram stops, parks and roads."
+        case .tax: return "One rate for small shops in a town."
         case .usage: return "Who comes back and what is used."
         case .reports: return "Player reports. Answer within 24 hours."
         case .launch: return "Maintenance, lowest build and crashes."
@@ -144,6 +148,7 @@ extension AdminApp.Section {
         case .queue: return "Changes waiting for a decision."
         case .computers: return "Computer players and their listings."
         case .world: return "Elections and the president."
+        case .roads: return "Start road projects."
         case .log: return "Every administrator change."
         }
     }
@@ -151,6 +156,10 @@ extension AdminApp.Section {
     var icon: MBIcon {
         switch self {
         case .overview: return .stats
+        case .city: return .globe
+        case .town: return .plus
+        case .map: return .pin
+        case .tax: return .tag
         case .usage: return .chartUp
         case .reports: return .warning
         case .launch: return .rocket
@@ -165,6 +174,7 @@ extension AdminApp.Section {
         case .queue: return .hourglass
         case .computers: return .laptop
         case .world: return .globe
+        case .roads: return .flag
         case .log: return .document
         }
     }

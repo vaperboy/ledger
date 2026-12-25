@@ -1,0 +1,216 @@
+import SwiftUI
+import Countries
+import Simulation
+
+struct TakingPage: View {
+    var key: CityKey
+    var takingID: String
+    @Environment(GameStore.self) private var store
+    @State private var next: RoadPage?
+    @State private var shown: String?
+    @State private var working = false
+    @State private var message: String?
+    @State private var pending: PendingAction?
+
+    private var taking: RoadTakingRead? { RoadStore.shared.state(key)?.takings.first { $0.id == takingID } }
+
+    var body: some View {
+        MBTaskPage(title: "From the city", subtitle: taking?.address ?? "") {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                if let taking {
+                    strip(taking)
+                    Text("\(taking.address) is needed for \(kind(taking))").mbText(.momentTitle).fixedSize(horizontal: false, vertical: true)
+                    offer(taking)
+                    foot(taking)
+                } else {
+                    MBSkeletonCard(kind: .hero)
+                }
+                if let message { BuildNote(text: message, color: MB.loss) }
+            }
+        }
+        .mbConfirm($pending)
+        .task { await RoadStore.shared.load(key, store: store) }
+        .navigationDestination(item: $next) { (p: RoadPage) in RoadPageView(page: p, key: key) }
+    }
+
+    private func kind(_ t: RoadTakingRead) -> String {
+        RoadStore.shared.state(key)?.projects.first { $0.street == t.street }?.kind == "new" ? "a new road" : "a wider road"
+    }
+
+    @ViewBuilder private func strip(_ t: RoadTakingRead) -> some View {
+        if let scene = CitySceneKeep.scene(key) {
+            let place: String = shown ?? t.placeID
+            CityMapSurface(scene: scene, selection: place, aim: CityMapAim(placeID: place, serial: shown == nil ? 1 : 2)) { (_: String?) in }
+                .frame(height: 180)
+                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+                .allowsHitTesting(false)
+                .accessibilityLabel("Map of the place")
+        }
+    }
+
+    private func offer(_ t: RoadTakingRead) -> some View {
+        RoadCard {
+            if t.tenure == "own" {
+                RoadRow(title: "Market value", detail: "Recent sales nearby", value: store.roadMoney(key, t.value))
+                RoadRow(title: Figures.percent(t.value > 0 ? Double(t.bonus) / Double(t.value) : 0, decimals: 0) + " on top", value: store.roadMoney(key, t.bonus))
+            } else {
+                RoadRow(title: "Your deposit", detail: "You rent this place", value: store.roadMoney(key, t.value))
+            }
+            RoadRow(title: "Moving costs", value: store.roadMoney(key, t.moving))
+            if let free = t.free, t.open {
+                Button { shown = free.placeID } label: {
+                    RoadRow(title: "First pick of a free plot", detail: "\(free.address), \(free.landM2) m\u{00B2}, held for 4 weeks after you are paid", value: "See")
+                }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityIdentifier("road-free-plot")
+            }
+            MBHairline()
+            RoadRow(title: headline(t), value: store.roadMoney(key, t.paid ?? (t.status == "moved" ? 0 : t.total)))
+        }
+    }
+
+    private func headline(_ t: RoadTakingRead) -> String {
+        switch t.status {
+        case "offered", "accepted": return "Paid to you in " + RoadText.weekCount(max(1, RoadText.weeks(until: t.deadline)))
+        case "sued": return "The offer, while the court decides"
+        case "moved": return "The road moved, nothing is paid"
+        default: return "Paid to you"
+        }
+    }
+
+    @ViewBuilder private func foot(_ t: RoadTakingRead) -> some View {
+        switch t.status {
+        case "offered":
+            Button("Accept and sell") {
+                pending = PendingAction.online(title: "Sell \(t.address) to the city?", effect: "you get \(store.roadMoney(key, t.total)) when the notice ends. You cannot sue after this.",
+                                               button: "Accept and sell", tone: .info, icon: "flag") { accept(t) }
+            }
+            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .disabled(working)
+            .accessibilityIdentifier("road-accept")
+            Button("Sue") { next = .suit(t.id) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("road-sue")
+        case "accepted":
+            BuildNote(text: "You agreed to sell.")
+        case "sued":
+            BuildNote(text: "Your case is in court. The answer comes in " + RoadText.weekCount(max(1, RoadText.weeks(until: t.suitEnds ?? 0))) + ".")
+        case "moved":
+            BuildNote(text: "You won. You keep the place.")
+        case "more":
+            BuildNote(text: "You won more money.")
+        default:
+            BuildNote(text: "The city has the place.")
+        }
+    }
+
+    private func accept(_ t: RoadTakingRead) {
+        working = true
+        Task {
+            do {
+                guard let service = ServerWorldStore.shared.service else { throw OnlineError.offline }
+                try await service.roadAccept(t.id)
+                message = nil
+                await RoadStore.shared.load(key, store: store)
+            } catch {
+                message = RoadStore.refusal(error)
+            }
+            working = false
+        }
+    }
+}
+
+struct SuitPage: View {
+    var key: CityKey
+    var takingID: String
+    @Environment(GameStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var firm: RoadFirmRead?
+    @State private var working = false
+    @State private var message: String?
+    @State private var pending: PendingAction?
+
+    private var taking: RoadTakingRead? { RoadStore.shared.state(key)?.takings.first { $0.id == takingID } }
+
+    var body: some View {
+        MBTaskPage(title: "Lawsuit", subtitle: taking?.address ?? "") {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                if let t = taking {
+                    let more: Int = firm == nil ? t.more : t.firmMore
+                    let moved: Int = firm == nil ? t.moved : t.firmMoved
+                    RoadCard {
+                        BuildNote(text: "Chance you get something")
+                        Text(RoadText.chance(more: more, moved: moved)).mbText(.dashFigure)
+                    }
+                    facts(t)
+                    outcomes(t, more: more, moved: moved)
+                    sueButton(t)
+                } else {
+                    MBSkeletonCard(kind: .hero)
+                }
+                if let message { BuildNote(text: message, color: MB.loss) }
+            }
+        }
+        .mbConfirm($pending)
+        .task { await RoadStore.shared.load(key, store: store) }
+    }
+
+    private func facts(_ t: RoadTakingRead) -> some View {
+        let extra: Int = max(0, t.firmMore + t.firmMoved - t.more - t.moved)
+        return RoadCard(title: "What the court looks at") {
+            RoadRow(title: "A busy shop", value: t.facts.busy ? "Yes" : "No", tint: t.facts.busy ? MB.gain : MB.inkSoft)
+            RoadRow(title: "Jobs on the plot", value: t.facts.jobs ? "Yes" : "No", tint: t.facts.jobs ? MB.gain : MB.inkSoft)
+            RoadRow(title: "A landmark", value: t.facts.landmark ? "Yes" : "No", tint: t.facts.landmark ? MB.gain : MB.inkSoft)
+            ForEach(t.firms) { (f: RoadFirmRead) in
+                Button {
+                    MBHaptics.play(.tick)
+                    firm = firm == f ? nil : f
+                } label: {
+                    RoadRow(title: "\(f.name) takes your case", detail: "A player's law firm, fee \(store.roadMoney(key, t.firmFee)), +\(extra) in 100",
+                            value: firm == f ? "On" : "Add", tint: firm == f ? MB.gain : MB.inkSoft)
+                }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityIdentifier("road-firm")
+            }
+        }
+    }
+
+    private func outcomes(_ t: RoadTakingRead, more: Int, moved: Int) -> some View {
+        let bonus: Int = t.value > 0 && t.bonus > 0 ? (t.bonus * 100 + t.value / 2) / t.value : 15
+        return RoadCard(title: "One of three") {
+            RoadRow(title: "More money", detail: t.tenure == "own" ? "Market value plus " + Figures.percentPoints(Double(bonus * 2), decimals: 0) : "Your deposit plus " + Figures.percentPoints(Double(bonus), decimals: 0), value: Figures.percentPoints(Double(more), decimals: 0), tint: MB.gain)
+            RoadRow(title: "The road is moved", detail: "You keep the plot", value: Figures.percentPoints(Double(moved), decimals: 0), tint: MB.gain)
+            RoadRow(title: "You lose", detail: "The plot goes, you still get the first offer", value: Figures.percentPoints(Double(RoadText.lose(more: more, moved: moved)), decimals: 0), tint: MB.loss)
+        }
+    }
+
+    private func sueButton(_ t: RoadTakingRead) -> some View {
+        let fee: Int = t.courtFee + (firm == nil ? 0 : t.firmFee)
+        let short: Bool = (store.engine?.state.cash ?? 0) < Double(fee)
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Button("Sue, court fee \(store.roadMoney(key, t.courtFee))") {
+                pending = PendingAction.online(title: "Take the city to court?", effect: "you pay \(store.roadMoney(key, fee)) now. The answer comes in about 2 weeks.",
+                                               button: "Sue", tone: .info, icon: "flag") { sue(t) }
+            }
+            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .disabled(working || short || t.status != "offered")
+            .accessibilityIdentifier("road-sue-confirm")
+            if short { BuildNote(text: "Not enough money.", color: MB.loss) }
+        }
+    }
+
+    private func sue(_ t: RoadTakingRead) {
+        working = true
+        Task {
+            do {
+                guard let service = ServerWorldStore.shared.service else { throw OnlineError.offline }
+                try await service.roadSue(t.id, firm: firm)
+                await RoadStore.shared.load(key, store: store)
+                dismiss()
+            } catch {
+                message = RoadStore.refusal(error)
+            }
+            working = false
+        }
+    }
+}
