@@ -163,7 +163,8 @@
     "0314_hosted_events.sql",
     "0315_late_game_calls.sql",
     "0316_museum_visits.sql",
-    "0360_late_game_pushes.sql"
+    "0360_late_game_pushes.sql",
+    "0320_city_services.sql"
    ],
    "sqltests": [
     "city_*.sql",
