@@ -195,3 +195,11 @@ Day pictures use the app clock in New York time (14:45).
 - [pass/15-season-collection.jpg](pass/15-season-collection.jpg)
 - [pass/22-profile-shelf.jpg](pass/22-profile-shelf.jpg)
 - not reached: G16-season-claimed: no reward ready to claim in this game; G17-loot-box: no box in stock and no paid boxes offered here; G18-loot-box-confirm: the box page did not open; G19-loot-box-opening: no box was opened; G20-loot-box-opened: no box was opened; G21-loot-box-not-enough-gold: not shown: gold was enough, or no box could be tried; 
+
+## apps (testE_AppsShopsAndWorld)
+
+- [apps/01-app-marketplace.jpg](apps/01-app-marketplace.jpg)
+- [apps/02-app-auctions.jpg](apps/02-app-auctions.jpg)
+- [apps/03-app-airstay.jpg](apps/03-app-airstay.jpg)
+- [apps/04-app-rankings.jpg](apps/04-app-rankings.jpg)
+- [apps/05-app-rankings-second-board.jpg](apps/05-app-rankings-second-board.jpg)
