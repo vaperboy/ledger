@@ -3,6 +3,11 @@ import XCTest
 @testable import Property
 
 final class CityTogetherTests: XCTestCase {
+    func testAShopRentStaysBetweenHalfAndTwiceTheSuggestion() {
+        XCTAssertEqual(CityCentre.rentRange(suggested: 30_000), 15_000...60_000)
+        XCTAssertEqual(CityCentre.rentRange(suggested: 101), 51...202)
+    }
+
     private func unit(_ n: Int, _ company: String?, rent: Int = 100) -> CityCentreUnit {
         CityCentreUnit(unit: n, anchor: n == 0, m2: 100, rent: rent, company: company, trade: nil, mine: false)
     }

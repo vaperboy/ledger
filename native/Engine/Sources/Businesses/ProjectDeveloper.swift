@@ -140,6 +140,44 @@ public enum ProjectDeveloper {
         setProjects(&s, i, list)
     }
 
+    public static let quickSaleShare = 0.9
+
+    public static func quickPrice(_ s: GameState, companyID: Int, projectID: Int, bd: Trade) -> Double? {
+        guard let co = s.company(companyID), co.status == .open, let p = projects(co).first(where: { $0.id == projectID }), p.sold < p.units else { return nil }
+        let ready = p.stage == "sell" || (p.stage == "build" && Double(p.weeksLeft) < (bd.traits["wks"] ?? 70) * 0.7)
+        guard ready, p.raw["quickW"]?.int != s.week else { return nil }
+        return jsRound(p.unitPrice * s.economy.housing * p.priceMultiplier * quickSaleShare)
+    }
+
+    @discardableResult
+    public static func sellOne(_ s: inout GameState, companyID: Int, projectID: Int, bd: Trade) -> Double? {
+        guard let price = quickPrice(s, companyID: companyID, projectID: projectID, bd: bd), let i = s.companyIndex(companyID) else { return nil }
+        var list = projects(s.companies[i])
+        guard let k = list.firstIndex(where: { $0.id == projectID }) else { return nil }
+        var p = list[k]
+        let held = p.raw["wip"] == nil || p.raw["wip"] == .null ? max(0, p.land + p.spent) : p.workInProgress
+        let cost = held / Double(p.units - p.sold)
+        p.workInProgress = held - cost
+        p.sold += 1
+        p.revenue += price
+        p.set("quickW", s.week)
+        list[k] = p
+        setProjects(&s, i, list)
+        Payments.companyReceives(&s, companyID: companyID, amount: price, category: "rev", label: "Unit sold")
+        Payments.book(&s, companyID: companyID, category: "cogs", amount: jsRound(cost))
+        if p.loanID != 0, let li = s.loans.firstIndex(where: { $0.id == p.loanID }) {
+            let repaid = min(s.loans[li].balance, price * 0.7)
+            s.loans[li].balance -= repaid
+            Ledger.moveRaw(&s, -repaid, businessID: companyID)
+            if s.loans[li].balance < 1 {
+                s.loans.remove(at: li)
+                var after = projects(s.companies[i])
+                if let n = after.firstIndex(where: { $0.id == projectID }) { after[n].loanID = 0; setProjects(&s, i, after) }
+            }
+        }
+        return price
+    }
+
     static func week(_ s: inout GameState, _ i: Int, _ bd: Trade, data: GameData, context: FinanceContext) -> CompanyWeek.WeekContext {
         autoStart(&s, i, bd, data: data, context: context)
         let tw = bd.traits

@@ -195,6 +195,7 @@
     "0461_agents_let_homes_and_sender_rating.sql",
     "0462_company_card.sql",
     "0512_city_shop_tax_figures.sql",
+    "049*_*.sql",
     "0350_together_app_reads.sql",
     "0351_together_bargain_age.sql",
     "0352_together_social_pushes.sql",
@@ -206,6 +207,7 @@
    ],
    "sqltests": [
     "city_*.sql",
+    "funding_friend_towns.sql",
     "late_game.sql",
     "museum_loans.sql",
     "shared_land.sql",
@@ -306,12 +308,14 @@
     "0061_player_directory.sql",
     "0181_friends_play.sql",
     "0413_social_abuse.sql",
-    "0414_social_text.sql"
+    "0414_social_text.sql",
+    "0451_clubs_for_company_grant.sql"
    ],
    "sqltests": [
     "chat_presence.sql",
     "friends_play.sql",
-    "cheat_social_*.sql"
+    "cheat_social_*.sql",
+    "clubs_for_company.sql"
    ],
    "tours": [
     "FilmTests+Online.swift"

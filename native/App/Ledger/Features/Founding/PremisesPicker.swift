@@ -53,8 +53,8 @@ struct PremisesPicker: View {
         } label: {
             VStack(alignment: .leading, spacing: 0) {
                 PremisesPicture(key: ArtLibrary.premisesKey(kind: kind, squareMetres: o.squareMetres, variant: o.index))
-                    .padding(.horizontal, -MB.Space.l)
-                    .padding(.top, -MB.Space.l)
+                    .padding(.horizontal, -MB.Space.card)
+                    .padding(.top, -MB.Space.card)
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(o.name).mbText(.name, color: MB.ink).multilineTextAlignment(.leading)
