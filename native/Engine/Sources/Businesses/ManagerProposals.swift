@@ -136,7 +136,7 @@ extension ManagerModel {
             let cur0 = co.value(CompanyKey.marketing)[ch]["b"].double
             let steps: [Double] = marketingSteps(ch, cur)
             if let nx = steps.first(where: { $0 > cur0 }) {
-                out.append(ManagerProposal(kind: "mkt_more", title: "Spend more on \(ch == "google" ? "Google" : "Meta")", why: "We are not known enough locally. More people need to hear about us.", role: "", id: "",
+                out.append(ManagerProposal(kind: "mkt_more", title: "Spend more on \(ch == "google" ? "search" : "social") ads", why: "We are not known enough locally. More people need to hear about us.", role: "", id: "",
                                            addedCost: nx - cur0, addedRevenue: (nx - cur0) * (1.1 + (70 - co.awareness) / 60) * (util < 0.9 ? 1 : 0.4), once: 0))
             }
         }

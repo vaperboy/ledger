@@ -18,7 +18,7 @@ public enum CompanyWeek {
         s.companies[i] = co
     }
 
-    static func sellsByDemand(_ bd: Trade) -> Bool {
+    package static func sellsByDemand(_ bd: Trade) -> Bool {
         isSupported(bd) && !["project", "energy", "club"].contains(bd.family) && !FarmFactory.handles(bd.id) && !RentalFinance.handles(bd) && !Brokers.handles(bd)
             && !SpecialFamilies.handles(bd) && bd.id != UsedCarDealer.tradeID && bd.id != CarDealer.tradeID
     }

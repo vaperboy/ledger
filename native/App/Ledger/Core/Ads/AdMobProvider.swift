@@ -1,7 +1,6 @@
 #if canImport(GoogleMobileAds) && canImport(UserMessagingPlatform)
 import Foundation
 import UIKit
-import AppTrackingTransparency
 import GoogleMobileAds
 import UserMessagingPlatform
 
@@ -18,35 +17,6 @@ final class AdMobProvider: NSObject, AdProvider, FullScreenContentDelegate {
         var v = root
         while let p = v?.presentedViewController { v = p }
         return v
-    }
-
-    private var trackingStatus: TrackingStatus {
-        switch ATTrackingManager.trackingAuthorizationStatus {
-        case .notDetermined: return .notDetermined
-        case .restricted: return .restricted
-        case .denied: return .denied
-        case .authorized: return .authorized
-        @unknown default: return .denied
-        }
-    }
-
-    func askTracking() async -> Bool {
-        guard isAvailable else { return false }
-        var asked = 0
-        while trackingStatus == .notDetermined && asked < 3 && !Task.isCancelled {
-            await untilActive()
-            try? await Task.sleep(for: .seconds(1))
-            guard TrackingPolicy.shouldAsk(status: trackingStatus, appActive: UIApplication.shared.applicationState == .active, consentStepDone: true) else { continue }
-            _ = await ATTrackingManager.requestTrackingAuthorization()
-            asked += 1
-        }
-        return trackingStatus == .authorized
-    }
-
-    private func untilActive() async {
-        while UIApplication.shared.applicationState != .active && !Task.isCancelled {
-            try? await Task.sleep(for: .milliseconds(300))
-        }
     }
 
     func gatherConsent() async -> Bool {

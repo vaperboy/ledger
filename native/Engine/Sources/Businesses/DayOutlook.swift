@@ -54,7 +54,8 @@ public extension DailyTrade {
             guard sh[wd] > 0 else { continue }
             let dl: JSONValue = co.value(CompanyKey.dayLog)
             let log: Log = (!dl["w"].isNull && dl["w"].int == cycle) ? Log(json: dl) : newLog(for: co, week: cycle)
-            return DayOutlook(daysAhead: ahead, arrivals: u.demand.customers * sh[wd], carried: log.queue * keepShare(bd, sh),
+            let weather = week == s.week ? u.weather[day] : Weather.dayMultipliers(for: co, trade: bd, week: week, seed: s.seed, shares: weekShares(bd, week: week), tables: data.balance.weather)[day]
+            return DayOutlook(daysAhead: ahead, arrivals: u.demand.customers * sh[wd] * weather, carried: log.queue * keepShare(bd, sh),
                               shelf: goods ? Shelf.openingStock(co, bd, weekday: wd, demand: u.demand.customers) : nil,
                               stockFactor: u.stockFactor, price: u.price, unitCost: u.unitCost, goods: goods,
                               weeklyCapacity: goods && !servedFamilies.contains(bd.family) ? nil : cap * stretch, carry: log.carry, used: log.units,

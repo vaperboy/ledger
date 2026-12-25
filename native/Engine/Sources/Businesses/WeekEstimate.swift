@@ -4,7 +4,7 @@ import Countries
 import Employees
 import Finance
 
-enum WeekEstimate {
+package enum WeekEstimate {
     struct Costs {
         var correction: Double
     }
@@ -21,7 +21,7 @@ enum WeekEstimate {
         return Costs(correction: clamp(week.cogs / week.revenue / expected, 0.8, 1.6))
     }
 
-    static func sold(_ co: Company, _ bd: Trade, _ w: World) -> Double {
+    package static func sold(_ co: Company, _ bd: Trade, _ w: World) -> Double {
         let units = min(DemandModel.compute(co, bd, w).customers, CapacityModel.compute(co, bd, w).capacity)
         guard bd.family == "venue", bd.hasTrait("sub") else { return units }
         let churn = (bd.trait("churn") ?? 0) * (1.5 - co.quality / 100)

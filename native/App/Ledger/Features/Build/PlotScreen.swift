@@ -97,6 +97,7 @@ struct PlotScreen: View {
                 Text("Let as \(letting.use.buildTitle.lowercased()), +\(store.buildMoney(letting.monthlyRent)) a month").mbFace(13, 700, MB.gain)
             }
         }
+        if plot.projectID == nil && spot != nil { BuildNote(text: CityPlaceWords.taxRules()) }
         PlotFigures(figures: PlotWords.dressing(pieces))
         HStack(spacing: MB.Space.s) {
             Button("Sell or build") {

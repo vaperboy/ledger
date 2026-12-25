@@ -33,6 +33,7 @@ public struct StoredFloor: Codable, Equatable, Sendable {
     public var occupancy: Double
     public var emptyWeek: Int?
     public var noticeWeek: Int?
+    public var movedWeek: Int?
 
     public init(level: Int, part: Int, use: FloorUse, holder: FloorHolder? = nil, occupancy: Double = 0) {
         self.level = level
@@ -61,10 +62,11 @@ public struct FloorPlan: Codable, Equatable, Sendable {
     public var joined: String?
     public var floors: Int?
     public var works: FloorWorks?
+    public var closedUntil: Int?
 
     public init() {}
 
-    public var isEmpty: Bool { units.isEmpty && divided.isEmpty && joined == nil && floors == nil && works == nil }
+    public var isEmpty: Bool { units.isEmpty && divided.isEmpty && joined == nil && floors == nil && works == nil && closedUntil == nil }
     public var held: Bool { units.contains { $0.holder != nil } }
 }
 
@@ -82,6 +84,11 @@ public enum FloorRules {
     public static let companyPercent = 95
     public static let smallUnitPercent = 120
     public static let noticeWeeks = 8
+    public static let emptyUpkeepPercent = 8
+    public static let moveWeeks = 1
+    public static let dividingWeeks = 3
+
+    public static func emptyUpkeep(fair: Int) -> Int { fair * emptyUpkeepPercent / 100 }
 
     public static func buildWeeks(floors: Int) -> Int { 20 + 5 * floors }
 

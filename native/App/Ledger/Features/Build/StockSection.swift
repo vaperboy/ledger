@@ -36,6 +36,10 @@ struct StockSection: View {
                     }
                 }
             }
+            ForEach(store.engine?.exportsOnTheWay ?? []) { (sent: ExportShipmentRead) in
+                MBHairline()
+                ExportOnTheWayRow(sent: sent)
+            }
             if building.isCold {
                 Text("Cold storage installed. Food keeps.").mbText(.caption, color: MB.gain)
             } else {
@@ -48,6 +52,24 @@ struct StockSection: View {
     private func installCold() {
         let ref: AssetRef = building.ref
         store.buildAction("Cold storage installed.", { (e: inout GameEngine) -> Result<Double, BuildRefusal> in e.installColdStorage(building: ref) })
+    }
+}
+
+struct ExportOnTheWayRow: View {
+    let sent: ExportShipmentRead
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        let days: Int = sent.daysLeft(now: Date().timeIntervalSince1970)
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text("\(store.engine?.goodTitle(sent.good) ?? sent.good.rawValue) to \(sent.countryName)").mbText(.name)
+                Text(days > 0 ? "Arrives in \(Figures.counted(days, "day", "days"))" : "Arriving now").mbText(.caption, color: MB.inkSoft)
+            }
+            Spacer()
+            Text(store.compact(sent.expected)).mbText(.rowFigure, color: MB.gain)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -138,7 +160,7 @@ struct SellWhereChoice: View {
                         title: { (on: Bool) -> String in on ? "Best price, also abroad" : "Home market" }, label: "Where to sell")
                 .accessibilityIdentifier("sell-where")
             if abroad, let offer = store.engine?.bestExport(good, from: country) {
-                Text("\(offer.countryName): \(store.unitPrice(offer.left)) left after freight and customs, paid at once.")
+                Text("\(offer.countryName): \(store.unitPrice(offer.left)) left after freight and customs. Arrives in \(Figures.counted(offer.days, "day", "days")) and is paid then.")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }

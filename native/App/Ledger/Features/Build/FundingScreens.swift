@@ -270,6 +270,7 @@ struct FundProjectScreen: View {
     @ViewBuilder private func privateProject(_ f: CityFunding) -> some View {
         FundingPicture(kind: f.kind, height: 120)
         FundingHeading(title: f.label, detail: FundingWords.line(f))
+        if !f.mine, let fundingID = f.fundingID { AuthorSafetyButton(author: ContentAuthor(kind: .funding, ref: fundingID, name: f.owner ?? "this player")) }
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                 Text(money(f.raised)).mbText(.bigFigure, color: look.ink)

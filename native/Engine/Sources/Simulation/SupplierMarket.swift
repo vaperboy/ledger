@@ -57,7 +57,7 @@ extension GameState {
     func supplierStandingOrder(_ listing: Listing) -> Listing {
         guard listing.seller == MarketFiller.owner, let good = listing.good, GoodsMarket.priceClass(of: good) != nil else { return listing }
         var standing = listing
-        standing.unitPrice = CentRounding.cents(GoodsMarket.standingOrderPrice(self, good, countryCode: listing.countryCode, importPrice: listing.unitPrice) * DeliveryRules.importFactor(self, countryCode: listing.countryCode))
+        standing.unitPrice = CentRounding.cents(listing.unitPrice * DeliveryRules.importFactor(self, countryCode: listing.countryCode))
         return standing
     }
 
@@ -97,7 +97,7 @@ extension GameState {
     }
 
     mutating func supplierBuy(listing: Listing, quantity: Int, unitPrice: Double, companyID: Int, buyerCountryCode: String,
-                              world: inout MarketWorld, catalog: MarketCatalog, atOnce: Bool = false) -> Result<SupplierDelivery, SupplierShortfall> {
+                              world: inout MarketWorld, catalog: MarketCatalog, atOnce: Bool = false, weather: WeatherTables? = nil) -> Result<SupplierDelivery, SupplierShortfall> {
         guard quantity > 0, let index = world.market.listingIndex(listing.id) else { return .failure(.noOffer) }
         let listed = world.market.listings[index].unitPrice
         let carriedImport = listing.seller == MarketFiller.owner && listing.good.flatMap({ GoodsMarket.priceClass(of: $0) }) != nil
@@ -122,10 +122,15 @@ extension GameState {
             if atOnce || !carriedImport { world.deliveries[k].arrivesOnDay = marketToday }
             if !atOnce && speed != .normal { world.deliveries[k].arrivesOnDay = marketToday + DeliveryRules.days(speed, imported: carriedImport) }
             if !atOnce { world.deliveries[k].arrivesOnDay += TrafficRules.extraDays(world.deliveries[k].arrivesOnDay - marketToday, level: road) }
+            if !atOnce, let weather { world.deliveries[k].arrivesOnDay += weatherDelayDays(countryCode: buyerCountryCode, tables: weather) }
             world.deliveries[k].forBusiness = companyID
         }
         arriveMarketDeliveries(world: &world)
         return .success(SupplierDelivery(units: quantity, paid: cashBefore - cash, listedUnitPrice: listed, unitPrice: price))
+    }
+
+    func weatherDelayDays(countryCode: String, tables: WeatherTables) -> Int {
+        return Weather.day(country: countryCode, week: week, day: day, seed: seed, tables: tables).deliveriesLate ? 1 : 0
     }
 
     mutating func supplierOwnSupply(good: GoodID, quantity: Int, companyID: Int, countryCode: String, regions: RegionTable) -> SupplierDelivery? {
@@ -272,7 +277,7 @@ enum SupplierRestock {
                         let units = min(remaining, imports ? remaining : listing.quantity, Int(budget / max(0.01, price)))
                         if units <= 0 { blockedByBudget = budget <= 0; break }
                         guard case .success(let bought) = s.supplierBuy(listing: listing, quantity: units, unitPrice: price, companyID: co.id,
-                                                                        buyerCountryCode: co.countryCode, world: &world, catalog: catalog, atOnce: atOnce) else { break }
+                                                                        buyerCountryCode: co.countryCode, world: &world, catalog: catalog, atOnce: atOnce, weather: data.balance.weather) else { break }
                         budget -= bought.paid
                         remaining -= bought.units
                         got = got.map { $0.adding(bought) } ?? bought
@@ -299,7 +304,7 @@ enum SupplierRestock {
                 let price = s.supplierPrice(listed: listing.unitPrice, companyID: co.id, good: good)
                 let units = min(missing, Int(budget / max(0.01, price)))
                 if units > 0, case .success(let bought) = s.supplierBuy(listing: listing, quantity: units, unitPrice: price, companyID: co.id,
-                                                                       buyerCountryCode: co.countryCode, world: &world, catalog: catalog, atOnce: atOnce) {
+                                                                       buyerCountryCode: co.countryCode, world: &world, catalog: catalog, atOnce: atOnce, weather: data.balance.weather) {
                     budget -= bought.paid
                     spent += bought.paid
                     missing -= bought.units

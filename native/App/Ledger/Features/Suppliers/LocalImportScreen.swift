@@ -79,6 +79,9 @@ struct LocalImportScreen: View {
             if r.qualityLoss > 0 {
                 line("Quality points lost", "0", "\(Int(r.qualityLoss.rounded()))")
             }
+            if r.localExtraSales > 0 {
+                line("Extra sales a week", has ? "+" + DeliveryMoney.text(r.localExtraSales, cur) : "none", "none")
+            }
             line("Your cost", r.localPrice.map { (p: Double) -> String in DeliveryMoney.text(p * pack, cur) } ?? "none",
                  r.importPrice.map { (p: Double) -> String in DeliveryMoney.text(p * pack, cur) } ?? "none", strong: true)
         }

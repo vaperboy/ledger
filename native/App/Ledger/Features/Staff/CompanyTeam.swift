@@ -26,6 +26,7 @@ struct CompanyTeam: View {
                 } else {
                     TeamHeadline(summary: summary, currency: currency, onHire: { hireRole = nil; hiring = true })
                 }
+                TeamThankYous(companyID: id)
                 if CompanyManagement.showsRoster(company) {
                     VStack(spacing: 0) {
                         MBHairline()

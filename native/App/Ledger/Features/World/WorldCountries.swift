@@ -34,7 +34,7 @@ struct CountriesSummary: ScreenSummary {
             moods[line.id] = Mood(word: economy.word, tone: economy.mood, reason: economy.warning ?? economy.reasons.first ?? move ?? "")
             guard line.isHome || line.yourCompanies > 0, let country = e.data.countries[line.id] else { continue }
             happening += economy.events.map { (x: CountryEconomy.Event) -> WorldNewsSummary.EventRead in
-                WorldNewsSummary.read(x, economy: economy, country: country)
+                WorldNewsSummary.read(x, economy: economy, country: country, engine: e)
             }
         }
         return CountriesSummary(mine: mine, rest: rest, countries: abroad == 0 ? 0 : abroad + 1, sites: sites, homeName: e.homeCountry.name,
@@ -222,6 +222,14 @@ struct CountryPageSummary: ScreenSummary {
         var warning: String?
         var events: [WorldNewsSummary.EventRead]
         var moves: [PriceMove]
+        var mine: [Mine] = []
+    }
+
+    struct Mine: Equatable, Sendable, Identifiable {
+        var id: String
+        var label: String
+        var value: String
+        var warns: Bool
     }
 
     struct PriceMove: Equatable, Sendable, Identifiable {
@@ -278,13 +286,22 @@ struct CountryPageSummary: ScreenSummary {
             Figure(label: "Out of work", value: Figures.percent(economy.unemployment, decimals: 1)),
         ]
         let events: [WorldNewsSummary.EventRead] = economy.events.map { (x: CountryEconomy.Event) -> WorldNewsSummary.EventRead in
-            WorldNewsSummary.read(x, economy: economy, country: c)
+            WorldNewsSummary.read(x, economy: economy, country: c, engine: e)
         }
         let moves: [PriceMove] = economy.moves.map { (m: CountryEconomy.Move) -> PriceMove in
             PriceMove(id: m.good, name: MarketWords.good(m.good), reason: m.line(name: MarketWords.good), change: m.change)
         }
+        var mine: [Mine] = e.countryReach(c.code).map { (r: CountryReach) -> Mine in
+            let flat: Bool = abs(r.salesChange) < 0.005
+            let value: String = flat ? "Sells about the same" : "Sells \(Figures.percent(abs(r.salesChange), decimals: 0)) \(r.salesChange < 0 ? "less" : "more")"
+            return Mine(id: "company\(r.id)", label: r.name, value: value, warns: r.salesChange < -0.005)
+        }
+        if c.code == e.state.homeCountryCode && !e.state.loans.isEmpty && abs(economy.policyRate - economy.previousRate) > 0.0001 {
+            let up: Bool = economy.policyRate > economy.previousRate
+            mine.append(Mine(id: "loans", label: "Your loans", value: up ? "New rates are higher" : "New rates are lower", warns: up))
+        }
         return Outlook(headline: economy.headline, tone: economy.mood, sales: economy.salesLine(sensitivity: e.data.balance.economySensitivity["retail"] ?? 0.9),
-                       history: economy.history, figures: figures, reasons: economy.reasons, warning: economy.warning, events: events, moves: moves)
+                       history: economy.history, figures: figures, reasons: economy.reasons, warning: economy.warning, events: events, moves: moves, mine: mine)
     }
 }
 
@@ -379,7 +396,7 @@ struct CountryPage: View {
             Text("The economy is").mbText(.caption, color: MB.inkSoft)
             Text(o.headline).mbText(.bigFigure, color: MB.inkBright)
             if let sales = o.sales { Text(sales).mbText(.bodyStrong, color: EconomyColours.colour(o.tone)) }
-            if o.history.count > 1 { MBSparkline(points: o.history, tone: .neutral, spoken: "Spending, \(o.headline)").frame(height: 54) }
+            if o.history.count > 1 { spending(o) }
             if let warning = o.warning { Text(warning).mbText(.body, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -398,6 +415,17 @@ struct CountryPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
         }
+        if !o.mine.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("What it means for you").mbText(.cardTitle, color: MB.ink)
+                ForEach(o.mine) { (m: CountryPageSummary.Mine) in
+                    MBRow(title: m.label) { Text(m.value).mbText(.bodyStrong, color: m.warns ? MB.loss : MB.ink) }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+            .accessibilityIdentifier("world-country-yours")
+        }
         if !o.moves.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Biggest price moves this week").mbText(.cardTitle, color: MB.ink)
@@ -412,6 +440,19 @@ struct CountryPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
         }
+    }
+
+    private func spending(_ o: CountryPageSummary.Outlook) -> some View {
+        let points: [Double] = o.history.map { $0 * 100 }
+        let low: Double = points.min() ?? 0
+        let high: Double = points.max() ?? 0
+        let pad: Double = max(high - low, abs(high) * 0.002, 1) * 0.08
+        let top: Double = high + pad
+        let step: Double = (top - (low - pad)) / 3
+        let marks: [String] = (0..<4).map { (i: Int) -> String in Figures.percent((top - step * Double(i)) / 100, decimals: 0) }
+        let when: [String] = points.indices.map { (i: Int) -> String in i == 0 ? "\(points.count - 1) days ago" : (i == points.count - 1 ? "Now" : "") }
+        return MBGlowChart(points: points, range: .year, labels: when, valueLabels: marks, title: "Spending, \(o.headline)")
+            .frame(height: MBGlowChart.height)
     }
 
     private func figures(_ list: [CountryPageSummary.Figure]) -> some View {

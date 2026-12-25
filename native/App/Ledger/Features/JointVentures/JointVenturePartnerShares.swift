@@ -360,6 +360,7 @@ struct PartnerOfferSheet: View {
                     let price: String = PartnerShareText.money(o.price, o.currency)
                     let lockEnd: Date = Date().addingTimeInterval(Double(o.lockWeeks ?? JVRules.lockUpWeeks) * 86400)
                     Text("\(o.chairName ?? "A player") invites you into \(o.companyName)").mbText(.cardTitle)
+                    AuthorSafetyButton(author: ContentAuthor(kind: .venture, ref: o.ventureID, name: o.chairName ?? "this player"))
                     PartnerTerms(terms: [
                         PartnerTerm(label: "Your share", value: PartnerShareText.percent(o.pct)),
                         PartnerTerm(label: "Price", value: price),
@@ -573,6 +574,7 @@ struct PartnerHoldingSheet: View {
                 let fair: Double = v.totalShares > 0 ? (v.value * Double(me.shares) / Double(v.totalShares) * 100).rounded() / 100 : 0
                 Text(v.name).mbText(.cardTitle)
                 Text("Run by \(v.chairName ?? "a player"). \(PartnerShareText.policy(v.dividendPolicy)).").mbText(.caption, color: MB.inkSoft)
+                if v.chairID != online.accountID { AuthorSafetyButton(author: ContentAuthor(kind: .venture, ref: v.id, name: v.chairName ?? "this player")) }
                 PartnerTerms(terms: [
                     PartnerTerm(label: "Your share", value: PartnerShareText.percent(pct)),
                     PartnerTerm(label: "Worth now", value: PartnerShareText.money(fair, v.currency)),

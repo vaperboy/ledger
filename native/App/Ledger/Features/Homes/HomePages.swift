@@ -311,6 +311,7 @@ struct HomePage: View {
             if !h.isLuxury && !h.isRented { HomeListControl(homeKey: homeKey) }
         }
         if !h.isRented { saleButton(read) }
+        SignedDeedList(key: homeKey)
         if let s = store.summary("homes.yours", HomesYoursSummary.make) { HomeCollections(plaques: s.plaques) }
     }
 

@@ -3,6 +3,7 @@ import GameCore
 import Businesses
 import Countries
 import Property
+import LateGame
 import Simulation
 
 struct CityWhy: ScreenSummary {
@@ -19,6 +20,17 @@ extension GameStore {
 }
 
 enum CityPlaceWords {
+    static let reserved = "Reserved for new players"
+
+    static func reservedRefusal(_ e: GameEngine, _ place: CityPlaceRead) -> String? {
+        e.cityProfile(cityID: place.cityID, countryCode: place.countryCode).flatMap { e.starterRefusal(place.place, profile: $0) }
+    }
+
+    static func taxRules() -> String {
+        let rules = CityTuning.bundled.rules
+        return "Land tax goes up \(Figures.percentPoints(Double(rules.emptyPlotStepPercent), decimals: 0)) for every month a plot stays empty, up to \(rules.emptyPlotCapPercent / 100) times as much. Holding more than \(Figures.percent(rules.hoardFreeShare, decimals: 0)) of an area raises the tax and adds a one-time city fee when you buy."
+    }
+
     static func heading(_ place: CityPlaceRead) -> String {
         "\(place.status == .free ? "Free " + CityMapText.kind(place.place.kind).lowercased() : CityMapText.kind(place.place.kind)), \(place.place.address)"
     }
@@ -106,6 +118,7 @@ struct CityPlacePanel: View {
             }
             if place.place.residents() > 0 { residents }
             if place.status == .taken && choose == nil { FriendHomeDoor(placeID: place.id) }
+            holderSafety(place)
             if place.status == .free, place.place.floorM2 > 0 { CityStaffingCard(placeID: place.id, town: summary.read?.cityName ?? "") }
             if choose != nil {
                 chooser
@@ -116,6 +129,12 @@ struct CityPlacePanel: View {
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("city-see")
             }
+        }
+    }
+
+    @ViewBuilder private func holderSafety(_ place: CityPlaceRead) -> some View {
+        if let holder = place.holder, !holder.mine {
+            AuthorSafetyButton(author: ContentAuthor(kind: .place, ref: place.id, name: holder.name))
         }
     }
 
@@ -146,6 +165,9 @@ struct CityPlacePanel: View {
                 Text(CityPlaceWords.heading(place)).mbFace(17, 800, MB.ink, .title).lineLimit(2)
                 Text(CityPlaceWords.size(place, currency: summary.currency)).mbFace(12, 500, MB.inkSoft).lineLimit(2)
                 Text(CityMapText.state(place)).mbFace(12, 700, place.status == .mine ? MB.gain : MB.ink).lineLimit(2)
+                if place.place.starter && place.status != .taken {
+                    Text(CityPlaceWords.reserved).mbFace(12, 700, MB.brass).lineLimit(2).accessibilityIdentifier("city-reserved")
+                }
             }
             Spacer(minLength: MB.Space.s)
             Button(action: close) {
@@ -161,11 +183,13 @@ struct CityPlacePanel: View {
 
     @ViewBuilder private var chooser: some View {
         if place.status == .free {
+            if let why = store.engine.flatMap({ CityPlaceWords.reservedRefusal($0, place) }) { BuildNote(text: why) }
             Button("Choose this place") {
                 choose?(CityPlaceChoice(placeID: place.id, countryCode: summary.read?.countryCode ?? "", cityID: summary.read?.cityID ?? "",
                                         address: place.place.address, monthlyRent: place.monthlyRent, price: place.price))
             }
             .buttonStyle(BuildButtonStyle())
+            .disabled(store.engine.flatMap { CityPlaceWords.reservedRefusal($0, place) } != nil)
             .accessibilityIdentifier("city-choose")
         } else {
             BuildNote(text: "This place is taken. Pick a free one.")
@@ -282,6 +306,14 @@ struct CityPlaceScreen: View {
                 figure(currency.compact(Double(place.monthlyLandTax)), "land tax a month")
             }
             if !place.allowed.isEmpty { BuildNote(text: "Allowed here: \(place.allowed.joined(separator: ", ")).") }
+            if place.place.starter && place.status != .taken {
+                BuildNote(text: place.status == .mine ? "Starter place for new players. It can be sold \(LateTuning.bundled.newPlayer.starterResaleDays) days after you take it." : CityPlaceWords.reserved + ".")
+            }
+            if place.status == .free && place.hoardingFee > 0 {
+                BuildNote(text: "City fee for holding much of this area: \(currency.amount(Double(place.hoardingFee))), included in the price.")
+            }
+            if place.place.floorM2 == 0 { BuildNote(text: CityPlaceWords.taxRules()) }
+            if let holder = place.holder, !holder.mine { AuthorSafetyButton(author: ContentAuthor(kind: .place, ref: place.id, name: holder.name)) }
         }
     }
 
@@ -380,9 +412,12 @@ struct CityPlaceScreen: View {
         let companies: [Company] = store.engine.flatMap { (e: GameEngine) -> [Company]? in
             e.cityProfile(cityID: cityID, countryCode: countryCode).map { e.cityCompanies(for: place.place, in: $0) }
         } ?? []
+        let reserved: String? = store.engine.flatMap { CityPlaceWords.reservedRefusal($0, place) }
+        if let reserved { BuildNote(text: reserved) }
         if place.place.kind == .house && !isCityLand(place) || place.place.floorM2 == 0 && !isCityLand(place) {
             Button(place.place.floorM2 == 0 ? "See price" : "Buy for \(held.currency.amount(Double(place.price)))") { openPurchase(place, shared: held.shared) }
                 .buttonStyle(BuildButtonStyle())
+                .disabled(reserved != nil)
                 .accessibilityIdentifier("city-buy")
         }
         if place.place.floorM2 > 0 && place.place.kind != .house {
@@ -390,7 +425,7 @@ struct CityPlaceScreen: View {
                 .buttonStyle(BuildButtonStyle(kind: .outline))
                 .accessibilityIdentifier("city-airstay")
         }
-        ForEach(companies) { (company: Company) in offer(company, place: place, currency: held.currency) }
+        ForEach(companies) { (company: Company) in offer(company, place: place, currency: held.currency).disabled(reserved != nil) }
         if companies.isEmpty && place.place.floorM2 > 0 {
             BuildNote(text: "No business of yours in this city can use this place. It suits: \(place.place.uses.joined(separator: ", ")).")
             Button("Start a business") { store.push(.newCompany) }

@@ -117,7 +117,7 @@ struct SupplierListScreen: View {
                 MBStatusPill(text: SupplierListModel.noticeLine(weeks: weeks), state: .tight)
                     .accessibilityIdentifier("suppliers-notice-\(c.id)")
             } else {
-                Button("Cancel contract") { confirmCancel(c.sellerName) }
+                Button("End this supplier") { if c.isOwn { confirmEndOwn() } else { confirmCancel(c.sellerName) } }
                     .buttonStyle(MBSecondaryButtonStyle(size: .small))
                     .mbFixedUnlessLarge()
                     .accessibilityIdentifier("supplier-cancel-\(c.sellerID ?? "own")")
@@ -174,10 +174,19 @@ struct SupplierListScreen: View {
         if case .refused(let why)? = result { store.show(why, tone: "warn") } else { store.show("Your own production now supplies this.", tone: "good") }
     }
 
+    private func confirmEndOwn() {
+        let id: Int = companyID
+        let good = GoodID(rawValue: need.good)
+        pending = PendingAction(title: "End this supplier?", message: "Your own production stops supplying this business at once. Nothing is charged.", button: "End this supplier", destructive: true) {
+            let result: SupplierResult? = store.act { (e: inout GameEngine) -> SupplierResult in e.supplierEnd(companyID: id, good: good, sellerID: nil) }
+            if case .refused(let why)? = result { store.show(why, tone: "warn") }
+        }
+    }
+
     private func confirmCancel(_ seller: String) {
         let id: Int = companyID
         let good = GoodID(rawValue: need.good)
-        pending = PendingAction(title: "Cancel this contract?", message: "\(seller) keeps supplying for one more week. Nothing else is charged.", button: "Cancel contract", destructive: true) {
+        pending = PendingAction(title: "End this supplier?", message: "\(seller) keeps supplying for one more week. Nothing else is charged.", button: "End this supplier", destructive: true) {
             let result: SupplierResult? = store.act { (e: inout GameEngine) -> SupplierResult in e.supplierCancel(companyID: id, good: good) }
             if case .refused(let why)? = result { store.show(why, tone: "warn") }
         }

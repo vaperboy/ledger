@@ -108,7 +108,7 @@ final class PurchaseManager {
     }
 
     func start() {
-        StoreSession.shared.accountArrived = { [weak self] in Task { await self?.refreshEntitlements() } }
+        StoreSession.shared.accountArrived = { [weak self] in Task { await StoreGate.refreshStorefront(); await self?.refreshEntitlements() } }
         if updates == nil {
             updates = Task { [weak self] in
                 for await result in StoreKit.Transaction.updates { await self?.handle(result, interactive: false) }

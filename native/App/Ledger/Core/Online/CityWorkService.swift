@@ -52,6 +52,8 @@ struct AdminCityState: Decodable, Equatable, Sendable {
         var shopPermille: Int
         var shopNext: Int?
         var shops: Int
+        var shopPays: Int? = nil
+        var shopBudget: Int? = nil
         var areas: [Area]
         var additions: [Added]
         var id: String { city }
@@ -82,6 +84,7 @@ protocol CityWorkService: Sendable {
     func cityStaffReport(_ heads: [CityStaffHeads]) async throws
     func cityAdditions(country: String, city: String) async throws -> CityAdditionsRead
     func adminCityState(country: String) async throws -> AdminCityState
+    func reportShopTax(country: String, city: String, companyKey: String, amount: Int) async throws
     func adminCityNextTown(country: String, early: Bool) async throws
     func adminCityShopTax(country: String, city: String, permille: Int) async throws
     func adminCityStreet(country: String, city: String, area: Int) async throws
@@ -95,6 +98,7 @@ extension CityWorkService {
     func cityStaffReport(_ heads: [CityStaffHeads]) async throws { throw OnlineError.offline }
     func cityAdditions(country: String, city: String) async throws -> CityAdditionsRead { throw OnlineError.offline }
     func adminCityState(country: String) async throws -> AdminCityState { throw OnlineError.offline }
+    func reportShopTax(country: String, city: String, companyKey: String, amount: Int) async throws {}
     func adminCityNextTown(country: String, early: Bool) async throws { throw OnlineError.offline }
     func adminCityShopTax(country: String, city: String, permille: Int) async throws { throw OnlineError.offline }
     func adminCityStreet(country: String, city: String, area: Int) async throws { throw OnlineError.offline }
@@ -115,6 +119,10 @@ extension SupabaseOnlineService {
 
     func cityAdditions(country: String, city: String) async throws -> CityAdditionsRead {
         try decode(CityAdditionsRead.self, try await rpcData("city_additions", ["p_country": country, "p_city": city], read: true))
+    }
+
+    func reportShopTax(country: String, city: String, companyKey: String, amount: Int) async throws {
+        _ = try await rpcData("report_city_shop_tax", ["p_country": country, "p_city": city, "p_company": companyKey, "p_amount": amount])
     }
 
     func adminCityState(country: String) async throws -> AdminCityState {
@@ -157,6 +165,11 @@ extension GameStore {
         CityWorkSync.last = now
         let towns: Set<CityKey> = Set(engine.state.companies.filter { $0.status.isLive }.map { CityKey(countryCode: $0.countryCode, cityID: $0.cityID) })
         try? await service.cityStaffReport(engine.cityStaffHeads())
+        for paid in engine.cityShopTaxPayments() {
+            let parts: [String] = paid.town.split(separator: ".").map(String.init)
+            guard parts.count == 2 else { continue }
+            try? await service.reportShopTax(country: parts[0], city: parts[1], companyKey: "own.\(paid.companyID)", amount: paid.amount)
+        }
         for key in towns where !key.cityID.isEmpty {
             if let added = try? await service.cityAdditions(country: key.countryCode, city: key.cityID) {
                 act { (e: inout GameEngine) in e.rememberCityAdditions(key.text, additions: added.additions) }

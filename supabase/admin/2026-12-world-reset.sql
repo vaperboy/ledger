@@ -185,6 +185,7 @@ insert into reset_wiped select t from unnest(array['private.late_requests', 'pub
 
 insert into reset_wiped select t from unnest(array['private.city_deals', 'private.listing_worths', 'private.company_deals']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['private.auction_holds']) t where to_regclass(t) is not null;
+insert into reset_wiped select t from unnest(array['private.growth_ceiling_days']) t where to_regclass(t) is not null;
 
 insert into reset_kept select t from unnest(array['public.road_trips', 'public.road_rooms']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['private.road_night', 'private.road_ledger', 'private.road_paid', 'private.road_bonus', 'private.road_jams', 'private.road_projects', 'private.road_takings', 'private.road_taken']) t where to_regclass(t) is not null;
@@ -196,6 +197,7 @@ insert into reset_wiped select t from reset_together;
 insert into reset_wiped select t from unnest(array['public.city_additions', 'public.city_staff_posts', 'public.city_shop_tax', 'public.city_street_votes', 'private.building_layouts', 'private.building_floors', 'private.building_works']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['private.sanctions']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['public.apple_revocations']) t where to_regclass(t) is not null;
+insert into reset_kept select t from unnest(array['public.storefront_rules', 'private.player_storefronts']) t where to_regclass(t) is not null;
 
 do $$
 declare unknown text; missing text;
@@ -278,6 +280,8 @@ delete from public.market_listings;
 delete from public.company_profit_records;
 delete from public.pitch_escrow;
 delete from public.pitches;
+select format('delete from %s', t) from unnest(array['private.growth_ceiling_days']) t where to_regclass(t) is not null
+\gexec
 delete from public.land_plots;
 delete from public.land_registrations;
 delete from public.museum_visits;

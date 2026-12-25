@@ -54,6 +54,30 @@ public struct EntitlementSnapshot: Equatable, Sendable {
     }
 }
 
+public enum PlanOverlap: Equatable, Sendable {
+    case plusOverProSubscription, plusOverProOwned, proOverPlus
+
+    public static func buyingPlus(_ held: EntitlementSnapshot, now: Date) -> PlanOverlap? {
+        if held.isPlus(now: now) { return nil }
+        if held.owned.contains(.pro) || held.owned.contains(.founder) { return .plusOverProOwned }
+        return held.owned.contains(.proYearly) ? .plusOverProSubscription : nil
+    }
+
+    public static func buyingPro(_ held: EntitlementSnapshot, now: Date) -> PlanOverlap? {
+        held.isPlus(now: now) && !held.ownsPro() ? .proOverPlus : nil
+    }
+
+    public var note: String {
+        switch self {
+        case .plusOverProSubscription: return "You have a Magnate Pro subscription. Plus covers no ads too and adds the premium pass. If Pro still renews after you subscribe, cancel it under Manage subscriptions so you do not pay for both."
+        case .plusOverProOwned: return "You already own Magnate Pro, so you have no ads. Plus adds the premium pass and club flairs. Pro has nothing to cancel."
+        case .proOverPlus: return "You have Magnate Plus. Buying Pro does not end it, and Plus keeps applying while it runs. If you only want Pro, cancel Plus under Manage subscriptions."
+        }
+    }
+
+    public var canManage: Bool { self != .plusOverProOwned }
+}
+
 public struct StoredEntitlements: Codable, Equatable, Sendable {
     public var owned: [String]
     public var plusExpires: Date?
