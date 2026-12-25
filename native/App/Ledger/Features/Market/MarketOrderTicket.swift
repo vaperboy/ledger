@@ -876,7 +876,7 @@ struct ExchangeListingSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            Text("All shares are created and you keep them. Other players can buy what you sell, but you keep at least 51%, cannot sell in the first 28 days, and a listing fee goes to the state. The price is set by the trades, never by you.")
+            Text("All shares are created and you keep them. Other players can buy what you sell, but you keep at least 51%, cannot sell for \(RealTimeWords.days(4)) after listing, and a listing fee goes to the state. The price is set by the trades, never by you.")
                 .mbText(.body, color: MB.ink)
                 .fixedSize(horizontal: false, vertical: true)
             if let cur = currency {

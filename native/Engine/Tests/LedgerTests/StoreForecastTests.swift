@@ -75,6 +75,14 @@ final class StoreForecastTests: XCTestCase {
 
     static let band = 0.25
 
+    func testTheBadYearCoversAnUnluckyRealYear() throws {
+        let (e, id) = try running("kiosk", seed: 7, known: 60)
+        for site in sites(e, id) {
+            let forecast = try XCTUnwrap(e.storeForecast(companyID: id, site: site, choices: StorePlans.Choices()))
+            XCTAssertLessThanOrEqual(forecast.balance(.bad, month: 12), try real(e, id, site, weeks: 52), site.id)
+        }
+    }
+
     func testTheSameChoiceGivesTheSameForecastAndChangesNothing() throws {
         let (e, id) = try running("cafe", seed: 1)
         let site = try XCTUnwrap(sites(e, id).last)

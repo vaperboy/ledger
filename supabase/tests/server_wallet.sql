@@ -1,4 +1,6 @@
 -- Server wallet rules (0032): purchases grant once, claims cannot repeat, pity, weekly and daily limits, refunds, gifts, import.
+update private.store_seasons set starts = private.utc_today() - 80 where season = 1;
+
 create function pg_temp.as_user(u uuid) returns void language sql as $$
   select set_config('request.jwt.claim.sub', u::text, true), set_config('request.jwt.claim.role', 'authenticated', true);
 $$;
@@ -42,23 +44,23 @@ do $$
 declare a uuid := pg_temp.id('a'); b uuid := pg_temp.id('b'); r jsonb;
 begin
   r := public.grant_purchase(a, 'g-1', 'com.ledger.gold.pouch', pg_temp.tx('g-1', 'com.ledger.gold.pouch') || jsonb_build_object('appAccountToken', a));
-  if (r ->> 'gold')::int <> 30 or pg_temp.gold(a) <> 30 then raise exception 'first pouch should pay 20 + 10 bonus: %', r - 'state'; end if;
+  if (r ->> 'gold')::int <> 40 or pg_temp.gold(a) <> 40 then raise exception 'first pouch should pay double: %', r - 'state'; end if;
   r := public.grant_purchase(a, 'g-1', 'com.ledger.gold.pouch', pg_temp.tx('g-1', 'com.ledger.gold.pouch') || jsonb_build_object('appAccountToken', a));
-  if (r ->> 'granted')::boolean or pg_temp.gold(a) <> 30 or r ->> 'reason' <> 'already' then raise exception 'second grant of one transaction paid: %', r - 'state'; end if;
+  if (r ->> 'granted')::boolean or pg_temp.gold(a) <> 40 or r ->> 'reason' <> 'already' then raise exception 'second grant of one transaction paid: %', r - 'state'; end if;
   r := public.grant_purchase(b, 'g-1', 'com.ledger.gold.pouch', pg_temp.tx('g-1', 'com.ledger.gold.pouch') || jsonb_build_object('appAccountToken', b));
   if (r ->> 'granted')::boolean or r ->> 'reason' <> 'other_account' or coalesce(pg_temp.gold(b), 0) <> 0 then raise exception 'one transaction paid two accounts: %', r - 'state'; end if;
   r := public.grant_purchase(a, 'g-2', 'com.ledger.gold.pouch', pg_temp.tx('g-2', 'com.ledger.gold.pouch') || jsonb_build_object('appAccountToken', a));
   if (r ->> 'gold')::int <> 20 then raise exception 'first-purchase bonus paid twice: %', r - 'state'; end if;
 
   r := public.grant_purchase(a, 'pro-1', 'com.ledger.pro', pg_temp.tx('pro-1', 'com.ledger.pro'));
-  if (r ->> 'gold')::int <> 250 then raise exception 'pro gold missing: %', r - 'state'; end if;
+  if (r ->> 'gold')::int <> 500 then raise exception 'pro gold missing: %', r - 'state'; end if;
   r := public.grant_purchase(a, 'pro-2', 'com.ledger.pro.yearly', pg_temp.tx('pro-2', 'com.ledger.pro.yearly'));
   if (r ->> 'gold')::int <> 0 then raise exception 'pro gold paid twice on one account: %', r - 'state'; end if;
   r := public.grant_purchase(b, 'pro-1', 'com.ledger.pro', pg_temp.tx('pro-1', 'com.ledger.pro'));
   if (r ->> 'granted')::boolean then raise exception 'restore on another account paid pro gold again'; end if;
 
   r := public.grant_purchase(b, 'f-1', 'com.ledger.founder', pg_temp.tx('f-1', 'com.ledger.founder'));
-  if (r ->> 'gold')::int <> 600 or (r ->> 'passTiers')::int <> 10 or not private.has_premium(b, 1) then raise exception 'founder grant wrong: %', r - 'state'; end if;
+  if (r ->> 'gold')::int <> 2500 or (r ->> 'passTiers')::int <> 10 or not private.has_premium(b, 1) then raise exception 'founder grant wrong: %', r - 'state'; end if;
 
   perform pg_temp.expect_error($q$select public.grant_purchase(pg_temp.id('a'), 'x-1', 'com.ledger.gold.pouch', pg_temp.tx('x-1', 'com.ledger.gold.pouch', '{"bundleId":"com.other"}'))$q$, 'wrong_app');
   perform pg_temp.expect_error($q$select public.grant_purchase(pg_temp.id('a'), 'x-2', 'com.ledger.gold.pouch', pg_temp.tx('x-1', 'com.ledger.gold.pouch'))$q$, 'mismatch');

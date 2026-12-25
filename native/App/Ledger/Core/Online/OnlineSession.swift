@@ -727,6 +727,7 @@ final class OnlineSession {
         await OnlineActions.shared.settleRequestHolds(store)
         await bookSettlements(store: store)
         await store.syncCityWork(service)
+        if let server = service as? SupabaseOnlineService { await SharedRentSync.run(store: store, service: server) }
         PlayerMarketGateway.shared.attach(self)
         PlayerMarketModel.shared.warm(self)
         await PlayerMarketGateway.shared.refresh(store: store)

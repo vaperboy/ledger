@@ -17,6 +17,8 @@ public struct PlayerBooks: Equatable, Sendable {
         .object(["totals": totals.json, "history": .array(history.map { .object($0.raw) })])
     }
 
+    public mutating func accrue(_ category: String, _ amount: Double) { totals.accrue(category, amount) }
+
     public var week: [String: Double] { totals.week }
     public var month: [String: Double] { totals.month }
     public var year: [String: Double] { totals.year }

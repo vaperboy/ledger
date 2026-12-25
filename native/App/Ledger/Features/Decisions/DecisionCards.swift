@@ -58,9 +58,13 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
         let name: String = m.senderName
         let sender: String = name.isEmpty ? company : name
         let title: String = m.from.split(separator: ",").dropFirst().joined(separator: ",").trimmingCharacters(in: .whitespaces)
+        let face: MBArtKey? = m.inboxFace(e).map { MBArtKey.face($0) }
+        let trade: MBArtKey? = face == nil && !company.isEmpty && m.from.hasPrefix(company)
+            ? e.state.company(m.companyID).map { MBArtKey.file("trade." + $0.type) }
+            : nil
         return DecisionCardSummary(
             id: m.id, sender: sender, role: company.isEmpty ? title : (sender == company ? "" : company),
-            face: m.inboxFace(e).map { MBArtKey.face($0) }, crest: m.senderCrest(e), companyID: m.companyID,
+            face: face, crest: m.senderCrest(e) ?? trade, companyID: m.companyID,
             question: withoutCompany(e.displayText(look.intro ?? m.title, companyID: m.companyID), company: company),
             options: options, waiting: e.pendingDecisionCount,
             isStrategic: m.sev >= 3 && m.kind == "decision",

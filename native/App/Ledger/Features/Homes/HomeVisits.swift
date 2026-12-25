@@ -268,8 +268,8 @@ struct HomeRentalPage: View {
             if let l = rental, let design {
                 let rent: String = store.engine?.homeCurrency.compact(l.unitPrice) ?? ""
                 HomePhoto(source: HomePictures.photo(design: design.id), ratio: 1, fills: true)
-                HomeFigure(label: "Rent a month", value: rent)
-                HomeFigure(label: "Length", value: "12 months")
+                HomeFigure(label: "Rent a game month", value: rent)
+                HomeFigure(label: "Length", value: "12 game months")
                 HomeFigure(label: "Due now", value: rent + ", no deposit")
                 if let average = store.engine?.homeRentAverage(design.classID, countryCode: l.countryCode) {
                     HomeFigure(label: "Average rent for this design", value: store.engine?.homeCurrency.compact(average) ?? "")
@@ -279,7 +279,7 @@ struct HomeRentalPage: View {
                 HomeFigure(label: "District", value: l.home?.district ?? "")
                 HomeFigure(label: "Parking", value: "\(design.garageSpaces) garage, \(design.driveSpaces) drive")
                 HomeNotice(text: problem)
-                Button("Rent for " + rent + " a month") { confirm(l, rent: rent) }
+                Button("Rent for " + rent + " a game month") { confirm(l, rent: rent) }
                     .buttonStyle(MBPrimaryButtonStyle())
                     .disabled(working)
                     .accessibilityIdentifier("home-rent-sign")
@@ -292,7 +292,7 @@ struct HomeRentalPage: View {
     }
 
     private func confirm(_ l: HomeRentRow, rent: String) {
-        pending = PendingAction(title: "Sign the lease", message: rent + " a month for 12 months. The first month is paid now.", button: "Sign", alwaysAsk: true) {
+        pending = PendingAction(title: "Sign the lease", message: rent + " a game month for 12 game months. The first month is paid now, the next ones when your game reaches month end.", button: "Sign", alwaysAsk: true) {
             working = true
             Task {
                 do {

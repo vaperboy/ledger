@@ -28,7 +28,7 @@ struct CityUseChangeScreen: View {
                 if let work = store.engine?.cityUseWork(placeID: placeID) {
                     hero(work.kind)
                     Text("Becoming \(work.kind.title.lowercased())").mbFace(24, 800, MB.ink, .title)
-                    Text("Ready \(CityNeighbourWords.when(work.readyAt)).").mbFace(14, 500, MB.inkSoft)
+                    RealTimeLabel("Ready \(CityNeighbourWords.when(work.readyAt)).")
                 } else if let block = store.engine?.cityUseBlock(placeID: placeID) {
                     hero(store.engine?.cityUseKind(placeID: placeID) ?? .shop)
                     BuildNote(text: block)
@@ -75,10 +75,7 @@ struct CityUseChangeScreen: View {
         if let art = art(kind) { BuildingPicture(art: art) }
     }
 
-    private func readyText(_ days: Int) -> String {
-        let weeks: Int = max(1, days / 7)
-        return weeks == 1 ? "Ready in 1 week" : "Ready in \(weeks) weeks"
-    }
+    private func readyText(_ days: Int) -> String { "Ready in " + RealTimeWords.days(max(1, days / 7)) }
 
     @ViewBuilder private var choices: some View {
         let now: BuildingKind? = store.engine?.cityUseKind(placeID: placeID)
@@ -100,7 +97,7 @@ struct CityUseChangeScreen: View {
                     figure(money(Double(permit)), "permit")
                     figure(money(Double(max(0, quote.cost - permit))), "building work")
                 }
-                figure("\(max(1, quote.days / 7)) days", "real time")
+                figure(RealTimeWords.days(max(1, quote.days / 7)), "waiting")
             }
             Button("Apply and start work") { ask(quote) }
                 .buttonStyle(MBPrimaryButtonStyle())
@@ -133,7 +130,11 @@ struct CityUseChangeScreen: View {
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(kind.title).mbFace(14, 800, MB.ink)
-                    Text(q.refusal == nil ? readyText(q.days) : "Not allowed in this area").mbFace(12, 500, MB.inkSoft)
+                    if q.refusal == nil {
+                        RealTimeLabel(readyText(q.days))
+                    } else {
+                        Text("Not allowed in this area").mbFace(12, 500, MB.inkSoft)
+                    }
                 }
                 Spacer(minLength: MB.Space.s)
                 if q.refusal == nil { Text(money(Double(q.cost))).mbFace(14, 800, MB.ink, .figure) }

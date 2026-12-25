@@ -63,7 +63,7 @@ final class AccessFixesTests: XCTestCase {
         let line: String = PlanPerks.premiumUnlockLine(season: 2, ownsPro: true)
         XCTAssertTrue(line.contains("Magnate Plus"))
         XCTAssertTrue(line.contains("Season 2"))
-        XCTAssertTrue(line.contains("Magnate Pro does not include it"))
+        XCTAssertTrue(line.contains("You have Plus for life, so it is open."))
         XCTAssertFalse(line.contains("Founder"))
         XCTAssertTrue(PlanPerks.premiumUnlockLine(season: 1, ownsPro: false).contains("Founder's Edition"))
         XCTAssertFalse(PlanPerks.premiumUnlockLine(season: 1, ownsPro: false).contains("Pro does not"))

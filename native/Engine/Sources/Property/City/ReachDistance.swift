@@ -33,7 +33,7 @@ public struct CityPort: Equatable, Sendable {
 }
 
 public enum CityPorts {
-    static func place(_ city: CityProfile, _ area: CityArea, salt: Int = 0, tuning: CityTuning) -> CityPlace? {
+    public static func place(_ city: CityProfile, _ area: CityArea, salt: Int = 0, tuning: CityTuning) -> CityPlace? {
         let places = CityLayout.places(city, area, blocks: 0..<CityLayout.initialBlocks(city, area, tuning: tuning), tuning: tuning)
         let works = places.filter { $0.kind == .warehouse || $0.kind == .farm }
         let kept = works.isEmpty ? places : works

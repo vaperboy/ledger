@@ -28,9 +28,12 @@ struct HomeScreen: View {
     var body: some View {
         let look: PlayerLook = PlayerLook.forBackground(id: backgroundID)
         VStack(spacing: 0) {
-            HomeTopBar(header: summary.header, unread: store.unreadCount, showsGold: store.levelOpen(.store))
+            HomeTopBar(header: summary.header, unread: store.unreadCount)
                 .background(alignment: .top) {
-                    LookTone.scrimColour.color.ignoresSafeArea(edges: .top).allowsHitTesting(false)
+                    headerFade(look)
+                        .padding(.bottom, -MB.Space.xl)
+                        .ignoresSafeArea(edges: .top)
+                        .allowsHitTesting(false)
                         .modifier(MBScrollEdgeReveal(edge: edge, shown: 0.92))
                 }
                 .zIndex(1)
@@ -63,11 +66,17 @@ struct HomeScreen: View {
         .onAppear {
             store.ambient = ambient
             store.motion = motion
-            store.premiumOpen = SeasonModel.shared.premiumClaimable(plus: ent.isPlus, founder: ent.isFounder)
+            store.premiumOpen = SeasonModel.shared.premiumClaimable(plus: ent.hasPlusPerks, founder: ent.isFounder)
         }
-        .onChange(of: ent.isPlus) { _, plus in
+        .onChange(of: ent.hasPlusPerks) { _, plus in
             store.premiumOpen = SeasonModel.shared.premiumClaimable(plus: plus, founder: ent.isFounder)
         }
+    }
+
+    private func headerFade(_ look: PlayerLook) -> LinearGradient {
+        let tone: Color = look.isDark ? look.solid : LookTone.scrimColour.color
+        return LinearGradient(stops: [.init(color: tone, location: 0), .init(color: tone, location: 0.7), .init(color: tone.opacity(0), location: 1)],
+                              startPoint: .top, endPoint: .bottom)
     }
 
     private var worthCard: some View {
@@ -98,11 +107,11 @@ struct HomeScreen: View {
         case .shortcuts:
             HomeShortcuts(goals: summary.goalsTile, look: look)
         case .businesses:
-            businesses(look)
             waiting(look)
+            businesses(look)
         case .today:
             HomeTodayCard(summary: summary.today, look: look)
-            HomeCityCard(news: summary.today.news, look: look)
+            HomeCityCard(look: look)
         case .profit:
             HomeProfitCard(summary: summary.profit, look: look, range: $range)
         case .goal:
@@ -116,6 +125,12 @@ struct HomeScreen: View {
 
     @ViewBuilder private func waiting(_ look: PlayerLook) -> some View {
         if let waiting = summary.waitingDecisions { HomeWaitingCard(summary: waiting, look: look) }
+        if let offer = summary.dayOffer {
+            HomeLineRow(icon: .handshake, tint: look.accent, title: offer.title, detail: offer.detail, look: look) { store.reopenOffer() }
+                .padding(.horizontal, MB.Space.m)
+                .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(look.tile))
+                .accessibilityIdentifier("home-day-offer")
+        }
     }
 
     private func businesses(_ look: PlayerLook) -> some View {
@@ -165,6 +180,7 @@ struct HomeScreen: View {
             summary.profit = next.profit
             summary.today = next.today
             summary.waitingDecisions = next.waitingDecisions
+            summary.dayOffer = next.dayOffer
         }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(0.70))

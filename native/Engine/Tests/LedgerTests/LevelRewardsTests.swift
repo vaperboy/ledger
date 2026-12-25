@@ -4,6 +4,9 @@ import Businesses
 @testable import Simulation
 
 final class LevelRewardsTests: XCTestCase {
+
+    override func setUp() { SeasonStartForTests.runningNow() }
+    override func tearDown() { SeasonStartForTests.usual() }
     func testTheLevelStopsAtOneHundred() throws {
         XCTAssertEqual(PlayerLevel.maxLevel, 100)
         XCTAssertEqual(PlayerLevel.level(forXP: PlayerLevel.threshold(100)), 100)
