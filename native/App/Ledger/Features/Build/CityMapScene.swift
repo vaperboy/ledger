@@ -652,6 +652,14 @@ final class CityMapScene: Sendable {
     }
 
     func footprint(_ id: String) -> [CGPoint] {
+        let walker: [Substring] = id.split(separator: "|")
+        if walker.count == 3 && walker[0] == "walker", let number = Int(walker[1]), people.indices.contains(number) {
+            let feet: CGPoint = point(people[number].x, people[number].y)
+            return (0..<24).map { (turn: Int) -> CGPoint in
+                let angle: Double = Double(turn) / 24 * 2 * Double.pi
+                return CGPoint(x: Double(feet.x) + 6 * cos(angle), y: Double(feet.y) - 4 + 9 * sin(angle))
+            }
+        }
         guard let at = index[id] else { return [] }
         return lot(items[at])
     }
