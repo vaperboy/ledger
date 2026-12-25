@@ -113,3 +113,10 @@ No Swift in `native/App` was compiled and no app test or UI tour was run. Engine
 | 12 American court, two licences "Unlocks beer and wine" | fixed: the page shows a contract picture, not a court; licences needed together say so (`LicenceFactsTests`) |
 | 13 licence counts disagree | fixed: tile, Settings and page count with `GameEngine.licenceCount` (`LicenceFactsTests`) |
 | Way back: Manage, Customers goes to Home | fixed: `CompanyDetailView.stepTarget` (`testBackFromCustomersOpenedInManageReturnsToManage`, app test, not run; not reproduced on a simulator) |
+
+## Not done (stopped, low usage)
+- One way in (D122, D123, `docs/qa/ONE_WAY_IN.md` "company"): no row is applied. The duplicate pages and second ways in are still there. Owner rows (owners and dividends, sell, close for good, manager's authority) stay on the company page at every level, also after Group opens, so nothing is out of reach. The test at levels 1, 6, 7 and 20 is not written.
+- Company look has two ways in (the brush and the Settings row); both are drawn on 24 December.
+- Expand abroad: no head-office country desk can be set up.
+- The second-stage places screens stay with `next-build`'s page.
+- Nothing was compiled on a Mac.
