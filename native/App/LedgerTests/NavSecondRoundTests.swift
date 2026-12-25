@@ -79,6 +79,12 @@ final class NavSecondRoundTests: XCTestCase {
         XCTAssertFalse(plan.contains("Back to the building"))
     }
 
+    func testTheSignInGateOverTheGameHasAWayBackToTheStartMenu() throws {
+        let root: String = try source("Features/Root/RootView.swift")
+        XCTAssertTrue(root.contains("StartRule.showsSignInGate("))
+        XCTAssertTrue(root.contains("AppleStartGate(close: { LaunchState.shared.note(.asked) })"))
+    }
+
     func testEveryTapOnTheOpenTabCountsAsAReturnToItsFirstPage() {
         let store = GameStore()
         store.tab = .build
