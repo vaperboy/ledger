@@ -25,6 +25,16 @@ struct HomeNotice: View {
     }
 }
 
+struct HomePair<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: MB.Space.xs)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
+        layout { content() }
+    }
+}
+
 struct HomeHeading: View {
     let text: String
 
@@ -113,6 +123,7 @@ struct HomeRead: Equatable, Sendable {
     var noticeGiven: Bool
     var playerLet: Bool
     var tags: [HomeTag]
+    var garageLook: GarageLook
 }
 
 struct HomeSummaryHome: Equatable, Sendable {
@@ -161,7 +172,8 @@ struct HomeReadSummary: ScreenSummary {
         let things: [HomeThing] = e.homeThings().filter { $0.homeID == key }
         let rooms: [HomeRoomLine] = h.rooms.map { (room: HomeRoomID) -> HomeRoomLine in
             let n: Int = things.filter { $0.room == room }.count
-            return HomeRoomLine(room: room, detail: n == 0 ? "" : (n == 1 ? "1 piece" : "\(n) pieces"), style: e.homeRoom(key, room)?.chosen[.furniture] ?? "simple")
+            let word: String = room == .cellar ? "bottle" : "piece"
+            return HomeRoomLine(room: room, detail: n == 0 ? "" : (n == 1 ? "1 \(word)" : "\(n) \(word)s"), style: e.homeRoom(key, room)?.chosen[.furniture] ?? "simple")
         }
         let marks: [String: [Double]] = HomeArt.data.tags["home." + h.designID] ?? [:]
         let tags: [HomeTag] = marks.keys.sorted().compactMap { (name: String) -> HomeTag? in
@@ -182,7 +194,7 @@ struct HomeReadSummary: ScreenSummary {
             saleText: "Sell for " + cur.compact(quote.price), saleBlocked: quote.refusal?.message, sellMessage: message,
             evictLeaseID: h.tenancy?.lease.evictable == true ? h.tenancy?.lease.id : nil,
             endLeaseID: h.isRented && h.tenancy?.lease.active == true && h.tenancy?.lease.noticeGiven != true ? h.tenancy?.lease.id : nil,
-            noticeGiven: h.isRented && h.tenancy?.lease.noticeGiven == true, playerLet: h.tenancy != nil, tags: tags))
+            noticeGiven: h.isRented && h.tenancy?.lease.noticeGiven == true, playerLet: h.tenancy != nil, tags: tags, garageLook: e.garageLook(key)))
     }
 }
 
@@ -245,7 +257,16 @@ struct HomePage: View {
         }
         VStack(spacing: 0) {
             let outside: Int = read.cars.filter(\.onDrive).count
-            link("Garage and driveway", subtitle: "\(read.cars.count - outside) inside, \(outside) on the drive", id: "home-garage", to: .garage)
+            Button { part = .garage } label: {
+                MBRow(title: "Garage and driveway", subtitle: "\(read.cars.count - outside) inside, \(outside) on the drive") {
+                    HomeGaragePicture(look: read.garageLook, styles: []).frame(width: MB.Space.touch * 1.4)
+                } trailing: {
+                    Text("Open").mbText(.caption, color: MB.gain)
+                }
+            }
+            .buttonStyle(MBRowButtonStyle())
+            .accessibilityIdentifier("home-garage")
+            MBHairline()
             link("All homes, renovations and new builds", id: "home-all", to: .all)
             if online.isSignedIn && store.engine?.isHomeShown(homeKey) == true { link("Visitors and guest book", id: "home-visitors", to: .visitors) }
             if let building = HomeKey.buildingID(homeKey), !h.isRented {
@@ -290,8 +311,8 @@ struct HomePage: View {
         if let s = store.summary("homes.yours", HomesYoursSummary.make) { HomeCollections(plaques: s.plaques) }
     }
 
-    @ViewBuilder private func link(_ title: String, subtitle: String? = nil, id: String, to target: HousePart) -> some View {
-        Button { part = target } label: { MBRow(title: title, subtitle: subtitle, chevron: true) }
+    @ViewBuilder private func link(_ title: String, id: String, to target: HousePart) -> some View {
+        Button { part = target } label: { MBRow(title: title, chevron: true) }
             .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier(id)
         MBHairline()
@@ -372,6 +393,8 @@ struct HomePage: View {
 
 struct HomeRoomSummary: ScreenSummary {
     var read: HomeRoomRead?
+    var home: String
+    var chosen: [String: String]
     var wines: [HomeWineLine]
     var prices: [String: String]
     var values: [String: String]
@@ -380,7 +403,14 @@ struct HomeRoomSummary: ScreenSummary {
 
     static func make(_ e: GameEngine, key: String, room: HomeRoomID) -> HomeRoomSummary {
         let cur: Currency = e.homeCurrency
-        let read: HomeRoomRead? = e.homeRoom(key, room)
+        var read: HomeRoomRead? = e.homeRoom(key, room)
+        for (slot, list) in read?.choices ?? [:] {
+            read?.choices[slot] = list.filter { (c: HomeStyleChoice) -> Bool in
+                HomeArt.offered(c.style, in: room, has: { (key: String) -> Bool in HomePictures.art(key) != nil })
+            }
+        }
+        var chosen: [String: String] = [:]
+        for (slot, style) in read?.chosen ?? [:] { chosen[slot.rawValue] = style }
         var prices: [String: String] = [:]
         for list in (read?.choices ?? [:]).values {
             for c in list where !c.owned { prices[c.id] = cur.compact(c.price) }
@@ -388,7 +418,7 @@ struct HomeRoomSummary: ScreenSummary {
         var values: [String: String] = [:]
         for t in (read?.things ?? []) + (read?.spare ?? []) { values[t.id] = cur.compact(t.value) }
         let wines: [HomeWineLine] = read?.capacity[.wine] == nil ? [] : e.wineOffers().map { HomeWineLine(id: $0.id, name: $0.wine.name, price: cur.compact($0.price)) }
-        return HomeRoomSummary(read: read, wines: wines, prices: prices, values: values, frameArt: e.homeFrameArt(key, room: room),
+        return HomeRoomSummary(read: read, home: e.home(key)?.title ?? "", chosen: chosen, wines: wines, prices: prices, values: values, frameArt: e.homeFrameArt(key, room: room),
                                shelfWines: room == .cellar ? e.homeShelfWines(key) : [])
     }
 }
@@ -417,10 +447,12 @@ struct HomeRoomPage: View {
         MBScroll {
             if let s, let read = s.read {
                 let furniture: String = preview?.style.slot == .furniture ? (preview?.style.id ?? "") : (read.chosen[.furniture] ?? "")
-                HomeRoomPicture(room: room, furniture: furniture, art: s.frameArt, wines: s.shelfWines)
+                HomeRoomPicture(room: room, furniture: furniture, styles: preview.map { s.chosen.merging([$0.style.slot.rawValue: $0.style.id]) { $1 } } ?? s.chosen,
+                                art: s.frameArt, wines: s.shelfWines)
                 HomeNotice(text: problem)
                 if !bare {
-                let slots: [HomeStyleSlot] = HomeCatalog.slots(for: room)
+                let open: [HomeStyleSlot] = HomeCatalog.slots(for: room).filter { (read.choices[$0]?.count ?? 0) > 1 }
+                let slots: [HomeStyleSlot] = open.filter { $0 == .furniture } + open.filter { $0 != .furniture }
                 let names: [String] = slots.map(\.title) + [room == .cellar ? "Wine" : (room == .dock ? "Boat" : "Art")]
                 let shown: String = names.contains(tab) ? tab : (names.first ?? "")
                 MBSegmented(selection: Binding(get: { shown }, set: { (v: String) in tab = v; preview = nil }), items: names, title: { $0 }, label: room.title)
@@ -433,16 +465,18 @@ struct HomeRoomPage: View {
                                 if slot == .furniture {
                                     HomePhoto(source: HomePictures.room(room, furniture: c.style.id), scene: .room, ratio: 112.0 / 92.0)
                                 } else {
-                                    Text(c.style.title).mbText(.caption, color: MB.inkSoft)
+                                    HomeRoomPicture(room: room, furniture: furniture, styles: [slot.rawValue: c.style.id])
                                 }
                             }
                         }
                     }
                     if let picked = preview, picked.style.slot == slot {
-                        Button("Undo") { preview = nil }.buttonStyle(MBSecondaryButtonStyle())
-                        Button(picked.owned ? "Use this" : "Buy for " + (s.prices[picked.id] ?? "")) { choose(picked) }
-                            .buttonStyle(MBPrimaryButtonStyle())
-                            .accessibilityIdentifier("home-style-buy")
+                        HomePair {
+                            Button("Undo") { preview = nil }.buttonStyle(MBSecondaryButtonStyle())
+                            Button(picked.owned ? "Use this" : "Buy for " + (s.prices[picked.id] ?? "")) { choose(picked) }
+                                .buttonStyle(MBPrimaryButtonStyle())
+                                .accessibilityIdentifier("home-style-buy")
+                        }
                     }
                 } else {
                 if !read.things.isEmpty {
@@ -474,7 +508,7 @@ struct HomeRoomPage: View {
                 MBEmptyState.nothingFound(title: HomeRefusal.noRoom.message)
             }
         }
-        .mbScreen(title: room.title, trailing: {
+        .mbScreen(title: room.title, subtitle: s?.home ?? "", trailing: {
             Button { bare.toggle() } label: {
                 MBIconView(.eye, size: 20, color: MB.ink).frame(width: MB.Space.touch, height: MB.Space.touch)
             }
