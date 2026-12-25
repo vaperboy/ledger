@@ -1,6 +1,6 @@
 # Supplies (package "company": supplies, milk, sup-furniture, sup-hours, more-supplier, warehouse, warehouse-yours)
 
-Branch `claude/w-m-supplies`, with `claude/w-o-suppliers` and `claude/next-build` joined in. The app has not been compiled and no app or UI test has been run. No Mac run was started.
+Branch `claude/w-m-supplies`, with `claude/w-o-suppliers` and `claude/next-build` joined in. The app has not been compiled and no app or UI test has been run. No Mac run was started. Work stopped on 25 Dec in finishing mode.
 
 ## Rule built in the engine (the owner's words, 25 Dec)
 - Goods come by themselves only when the company has a hired manager. Without one `SupplyOrders.keepDeals` keeps the deals and buys nothing.
@@ -25,17 +25,47 @@ Branch `claude/w-m-supplies`, with `claude/w-o-suppliers` and `claude/next-build
 
 "Orders when told" means ordering as soon as the page shows something short, or on the last day it names. Small owner-only places live off the opening stock for the whole month, so they see no difference yet.
 
-## Screens
-| Picture | Built | Differs from the picture, and why |
+## Screens (24 Dec pictures count where a page was drawn twice, D121)
+| Picture | State | Differs, and why |
 |---|---|---|
-| supplies | yes | No bought hours in the list (not goods). Button says "Order all three", not "1 week of all three": it tops up to about two weeks. More is at the end of the page, not pinned above the bar. |
-| milk, sup-furniture, sup-hours | yes (one screen) | "Runs out ..." without the good's name in the headline (plural names). Seller pictures: one harbour building for every government seller, the company crest or the good for players. Hours have no order button (brief). |
-| more-supplier | yes | Also has "Use my own" when own goods exist. |
-| warehouse, warehouse-yours | yes | "Rent a corner from a player" opens its own page. More: how it saves, tenants, change the rent, feedback. No "sell" row: the old page had none. |
+| suppliers-equipment-manager: what needs a supplier | built (title "Suppliers", lasting bar, price per unit, dashed box and "Choose") | Keeps the runs-out headline and the order button of the D115 rule. |
+| suppliers-equipment-manager: everyone who sells it | built (price now, sort tabs, a tap opens the seller) | Adds run-out line, order button with arrival day, "Yours", More. |
+| suppliers-equipment-manager: one seller | unchanged page (`SupplierProfileScreen`), already that design | |
+| suppliers-equipment-manager: Milk did not come | built: the existing question now reads "did not come" with "Buy from the city today", "Find a new supplier", "Sell without ..."; without a manager it is asked when a hand order's seller cannot deliver | An inbox decision, not a new popup. No "you have milk until noon": the game has no hours of stock. |
+| suppliers-equipment-manager: equipment | not reworked | Not compared picture by picture. |
+| approved-2026-12-25/company: warehouse, warehouse-yours, more-supplier | built earlier | No "sell" row. |
+| city-life/deliveries 3, local or imported | not built | Needs origin name, foreign price and exchange rate, which the engine does not have. |
+| hiring-stores-buying-homes: stock shelf and fill slider | not built | Today's supplies list with the order button stands. |
+| thirteen-screens: what you sell | not mine to change | |
 
-Feedback is the last row of every More on these pages; the header button is hidden there.
+Feedback is the last row of every More on these pages.
 
-Added parts: `Design/Components/MBMoreLine.swift` (`MBMoreLine`, `MBFeedbackRow`, `MBFacts`, `mbFeedbackBelow`).
+## Tester and owner-shot items
+| Item | State |
+|---|---|
+| No drawn way to order | done: one button on the sellers list and one for all that is short, with price and arrival day |
+| Home says what to order | Home calls `GameEngine.supplyAlerts()`; the company page uses `supplyOutlook(companyID:)` and `supplyShortage(companyID:)`. `SupplyOutlook.short` lists the goods, `runsOutInDays` and `lastOrderInDays` are days from today (negative: too late) |
+| Managed firm asked to order | not the case: every shortage value needs `byHand` |
+| 210 sellers told apart | done: a different harbour picture per government seller |
+| 214 warehouse says nothing when the server lacks it | done |
+| 223 building cost and upkeep before buying | done |
+| 219 page and bar colours differ | not done (RootView, not on these files) |
+
+## Doubles (docs/qa/ONE_WAY_IN.md, part 2 "supplies")
+Not done. The message came with the order to finish and start nothing new. `claude/w-m-crash` is not merged into this branch.
+
+## Marketplace sheets (second stage)
+See `docs/built/supplies-marketplace.md`.
+
+## Not merged: the newest next-build (batch 42)
+Merging it into this branch conflicts in `Features/Marketplace/PlaceListingPage.swift`, `Features/Marketplace/TradeListingEditor.swift`, `FILE_MAP.md`, `OWNER_REQUESTS.md` and `REMOVALS.md`: both sides rebuilt those two pages. It was left for the join.
+
+## Engine tests (Linux)
+- New rule tests, supplier, delivery, add-on, board and money-literal suites pass.
+- Failing the same way on the untouched next-build: MissionPaceTests (9), MileageAndCommissionFloorTests, GovernmentNamesTests, ComputerPlayerWorldTests, AccountRewardsTests, CityReachTests, ClockScanTests, DayReportExplainsTests, DeterminismSavesDatesTests, EconomyCircleTests, EmploymentTests, GoldenSaveGeneratorTests.
+- Seen failing earlier and not run again after their fix: HiringPaybackTests, LadderTests, MarketOnlyRestockTests (their scripted players now order what is short).
+- Not run on this code: the balance guard suites, test groups NOPQ to Z, and SupplierServiceListTests and SupplierProfileTests after the batch 40 merge changed them.
+- The golden save fixture was not regenerated.
 
 ## Faults of company-items-suppliers
 | Fault | State | Test |
@@ -67,4 +97,4 @@ Tests named for app code are written and not run. None of them was seen failing 
 - Server screens (warehouse renting, player deals) against the live server.
 
 ## Where a compile error is most likely
-`SupplierListScreen.swift`, `WarehouseScreen.swift`, `SupplierMoreScreen.swift`, `Design/Components/MBMoreLine.swift`, `CompanyAddOns.swift`, `CompanyItemsFaultTests.swift`, `SupplierListModelTests.swift`.
+`SupplierListScreen.swift`, `CompanySuppliers.swift`, `WarehouseScreen.swift`, `SupplierMoreScreen.swift`, `CompanyAddOns.swift`, `CompanyItemsFaultTests.swift`, `SupplierListModelTests.swift`.
