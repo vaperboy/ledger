@@ -17,7 +17,7 @@ final class BalanceProbeTests: XCTestCase {
         #endif
     }
 
-    static func play(trade: String, country: String = "UK", seed: Int, years: Int = 3, aggressive: Bool = false) throws -> Outcome? {
+    static func play(trade: String, country: String = "UK", seed: Int, years: Int = 3, aggressive: Bool = false, weekly: ((inout GameEngine, Int) -> Void)? = nil) throws -> Outcome? {
         var e = try GameEngine.newTestGame(countryCode: country, playerName: "T", seed: seed)
         var id = 0, invested = 0.0
         e.update { s, data, ctx in
@@ -64,6 +64,7 @@ final class BalanceProbeTests: XCTestCase {
             }
             BalanceProbeTests.drained {
                 if day % 7 == 0 { e.markOwnerAction(id) }
+                if day % 7 == 0 { weekly?(&e, day / 7) }
                 e.nextDay()
                 e.payTaxBillIfAffordable()
                 if day % 7 == 6 { drawn = max(drawn, -(e.state.businessFlow(id))) }

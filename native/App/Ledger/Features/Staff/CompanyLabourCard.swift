@@ -28,7 +28,7 @@ struct CompanyLabourCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
-        .mbSheet(isPresented: $about, title: "Pay rules", detent: .fit) {
+        .mbSheet(isPresented: $about, title: "Pay rules", detent: .card) {
             Text("Offers below the minimum are raised to it. Hours over the standard week cost the overtime premium and tire people. Letting someone go pays notice and severance by years of service.")
                 .mbText(.body, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)

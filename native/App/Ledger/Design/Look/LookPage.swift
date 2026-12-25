@@ -3,12 +3,19 @@ import SwiftUI
 struct LookPage<Content: View>: View {
     private let title: String
     private let detail: String
+    private let sky: CGFloat
+    private let add: (() -> Void)?
+    private let addIdentifier: String
     private let content: Content
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var type
 
-    init(title: String, detail: String = "", @ViewBuilder content: () -> Content) {
+    init(title: String, detail: String = "", sky: CGFloat = 0, add: (() -> Void)? = nil, addIdentifier: String = "", @ViewBuilder content: () -> Content) {
         self.title = title
         self.detail = detail
+        self.sky = sky
+        self.add = add
+        self.addIdentifier = addIdentifier
         self.content = content()
     }
 
@@ -20,6 +27,7 @@ struct LookPage<Content: View>: View {
             MBScroll(lazy: false) {
                 LookPanel(look: look) { content }
                     .padding(.horizontal, -MB.Space.page)
+                    .padding(.top, type.isAccessibilitySize ? 0 : sky)
             }
         }
         .mbClearsTabBar { LookBackdrop(backgroundID: background) }
@@ -53,7 +61,24 @@ struct LookPage<Content: View>: View {
             if !detail.isEmpty {
                 Text(detail).mbText(.body, color: .white).lineLimit(1).mbPictureText()
             }
+            if let add { addButton(add) }
         }
         .mbHeaderRow()
+    }
+
+    private func addButton(_ add: @escaping () -> Void) -> some View {
+        let look: PlayerLook = PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID())
+        return Button {
+            MBHaptics.play(.tick)
+            add()
+        } label: {
+            MBIconView(.plus, size: MB.Icon.l, color: look.buttonInk)
+                .frame(width: MB.Space.touch, height: MB.Space.touch)
+                .background(Circle().fill(look.button))
+                .contentShape(Circle())
+        }
+        .buttonStyle(MBScalePressStyle(scale: 0.94))
+        .accessibilityLabel("Add to group")
+        .accessibilityIdentifier(addIdentifier)
     }
 }

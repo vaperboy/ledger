@@ -69,6 +69,7 @@ struct CompanyCardSummary: Equatable, Sendable, Identifiable {
     var customers: String = ""
     var reason: String = ""
     var faces: [String] = []
+    var recentDays: [Double] = []
 }
 
 struct GoalsTileSummary: Equatable, Sendable {
@@ -330,7 +331,8 @@ struct HomeSummary: Equatable, Sendable {
             identity: CompanyIdentity.make(e, co, ownerName: ""),
             logoID: logo, hue: e.companyStyle(companyID: co.id).theme, styleMark: e.companyStyle(companyID: co.id).badge,
             backdropID: e.companyBackdrop(companyID: co.id),
-            today: e.companyDayProfits(companyID: co.id).last, customers: customers, reason: reason, faces: faces)
+            today: e.companyDayProfits(companyID: co.id).last, customers: customers, reason: reason, faces: faces,
+            recentDays: Array(e.companyDayProfits(companyID: co.id).suffix(7)))
     }
 }
 

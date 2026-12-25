@@ -6,6 +6,7 @@ import Simulation
 extension GameStore {
     func buildingPicture(_ ref: AssetRef, kind: BuildingKind, floors: Int) -> ArtShape? {
         guard let engine, let place = engine.buildStyle(of: ref) else { return nil }
+        if let looked = PlaceLooks.art(engine, ref: ref, country: place.country) { return looked }
         guard let composer = BuildingComposer.bundled else { return nil }
         let spot = cityKey(of: ref)
         let listed: String? = spot.flatMap { (s: (key: CityKey, placeID: String)) -> String? in

@@ -300,7 +300,7 @@ struct MBMomentCard: View {
         return MBSeal(text: text, feel: nil, cue: nil)
             .scaleEffect(landed ? 1 : 1.5)
             .opacity(landed ? 1 : 0)
-            .offset(y: 7)
+            .offset(x: event.layout == .trophy ? 96 : 0, y: event.layout == .trophy ? -30 : 7)
             .animation(curve(MBMotion.reward), value: landed)
     }
 

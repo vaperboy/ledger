@@ -51,13 +51,15 @@ extension ManagerModel {
         let co = s.companies[ci]
         let w = World(state: s, data: data)
         let reason = demandReason(co)
+        let before = s
+        func gain(_ after: GameState) -> Double? { WeekEstimate.gain(from: before, to: after, companyID: co.id, data: data) }
         let name = data.catalog[co.type]?.equipment.first { $0.id == dp.id }?.name ?? "equipment"
         switch dp.kind {
         case "eq":
             let r = CompanySetup.buyEquipment(&s, companyID: co.id, equipmentID: dp.id, quantity: Double(dp.qty), data: data)
             if r {
                 s.note("\(n.name) bought equipment for \(co.name).", tone: "n", companyID: co.id)
-                recordAction(&s, companyIndex: ci, kind: "equipment", title: dp.qty > 1 ? "Bought \(dp.qty) x \(name)" : "Bought \(name)", amount: dp.cost, reason: reason)
+                recordAction(&s, companyIndex: ci, kind: "equipment", title: dp.qty > 1 ? "Bought \(dp.qty) x \(name)" : "Bought \(name)", amount: dp.cost, reason: reason, gain: gain(s))
             }
             else if s.week - co.value(CompanyKey.flags)["cashAsk"].int > 8 || co.value(CompanyKey.flags)["cashAsk"].isNull {
                 var f = s.companies[ci].value(CompanyKey.flags); f["cashAsk"] = .number(Double(s.week)); s.companies[ci].set(CompanyKey.flags, f)
@@ -66,7 +68,7 @@ extension ManagerModel {
         case "veh":
             if CompanySetup.buyEquipment(&s, companyID: co.id, equipmentID: dp.id, quantity: 1, data: data) {
                 s.note("\(n.name) bought a vehicle for \(co.name).", tone: "n", companyID: co.id)
-                recordAction(&s, companyIndex: ci, kind: "equipment", title: "Added a vehicle", amount: dp.cost, reason: reason)
+                recordAction(&s, companyIndex: ci, kind: "equipment", title: "Added a vehicle", amount: dp.cost, reason: reason, gain: gain(s))
             }
         case "space":
             let prem = s.premises(of: co)
@@ -80,7 +82,7 @@ extension ManagerModel {
                 s.setPremisesValue(prem.value + dv, ofBusiness: co.id)
             } else { Payments.companyPays(&s, companyID: co.id, amount: dp.cost * 0.5, category: "oth", label: "Fit-out of the extra space") }
             s.note("\(n.name) expanded the premises of \(co.name) by \(Int(add)) m2.", tone: "n", companyID: co.id)
-            recordAction(&s, companyIndex: ci, kind: "equipment", title: "Took \(Int(add)) m2 more space", amount: dp.cost, reason: reason)
+            recordAction(&s, companyIndex: ci, kind: "equipment", title: "Took \(Int(add)) m2 more space", amount: dp.cost, reason: reason, gain: gain(s))
         default: break
         }
     }

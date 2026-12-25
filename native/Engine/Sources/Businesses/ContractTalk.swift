@@ -725,8 +725,9 @@ public enum ContractTalk {
             st[k].set("askW", s.week)
             let lastRaise = m.raw["lr"].map { $0.isNull ? m.hiredWeek : $0.int } ?? m.hiredWeek
             let years = (s.week - lastRaise) / 52
-            let big = max(StaffTalks.raiseNeeded(role: m.role, tables: data.catalog.tables), 0.06)
-            let why = s.week - lastRaise >= 52 ? "It has been \(years > 1 ? "\(years) years" : "a year") since my last raise." : "I have looked around, and people doing my job earn more."
+            let big = max(StaffTalks.raiseNeeded(role: m.role, tables: data.catalog.tables), 0.06, m.homeAsk)
+            let home = m.homeAskIsRent ? "My rent takes too much of my pay." : "I have a long way to work."
+            let why = m.homeAsk > 0.06 ? home : s.week - lastRaise >= 52 ? "It has been \(years > 1 ? "\(years) years" : "a year") since my last raise." : "I have looked around, and people doing my job earn more."
             talk = Talk(opener: .employee, proposal: Proposal(.payRise, amount: big), week: s.week); talk.ask = big; talk.reason = why
             title = "\(n.name) asks about pay at \(co.name)"; body = "\(why) I like it here and would like to stay. Could we look at my pay? (\(roleName))"
             agree = "\(Figures.percentChange(big, decimals: 0)) · +\(cur.amount(m.monthlyWage * big))/month"; kind = "payask"

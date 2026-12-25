@@ -1,0 +1,336 @@
+{
+ "nature": {
+  "look.bench": {
+   "anchor": [
+    15,
+    20
+   ],
+   "file": "look.bench.webp",
+   "size": [
+    30,
+    27
+   ]
+  },
+  "look.light.lamp": {
+   "anchor": [
+    7,
+    55
+   ],
+   "file": "look.light.lamp.webp",
+   "size": [
+    14,
+    58
+   ]
+  },
+  "look.plant.bushes": {
+   "anchor": [
+    15,
+    15
+   ],
+   "file": "look.plant.bushes.webp",
+   "size": [
+    30,
+    21
+   ]
+  },
+  "look.plant.flowers": {
+   "anchor": [
+    15,
+    19
+   ],
+   "file": "look.plant.flowers.webp",
+   "size": [
+    30,
+    26
+   ]
+  },
+  "look.plant.olive": {
+   "anchor": [
+    11,
+    25
+   ],
+   "file": "look.plant.olive.webp",
+   "size": [
+    22,
+    30
+   ]
+  },
+  "look.season.blossom": {
+   "anchor": [
+    27,
+    51
+   ],
+   "file": "look.season.blossom.webp",
+   "size": [
+    54,
+    63
+   ]
+  },
+  "look.season.bunting": {
+   "anchor": [
+    22,
+    16
+   ],
+   "file": "look.season.bunting.webp",
+   "size": [
+    44,
+    33
+   ]
+  },
+  "look.season.fir": {
+   "anchor": [
+    13,
+    34
+   ],
+   "file": "look.season.fir.webp",
+   "size": [
+    26,
+    40
+   ]
+  },
+  "look.season.garland": {
+   "anchor": [
+    22,
+    16
+   ],
+   "file": "look.season.garland.webp",
+   "size": [
+    44,
+    33
+   ]
+  },
+  "look.season.icicles": {
+   "anchor": [
+    22,
+    20
+   ],
+   "file": "look.season.icicles.webp",
+   "size": [
+    44,
+    41
+   ]
+  },
+  "look.season.lanterns": {
+   "anchor": [
+    10,
+    17
+   ],
+   "file": "look.season.lanterns.webp",
+   "size": [
+    20,
+    21
+   ]
+  },
+  "look.season.lights": {
+   "anchor": [
+    22,
+    15
+   ],
+   "file": "look.season.lights.webp",
+   "size": [
+    44,
+    30
+   ]
+  },
+  "look.season.pumpkins": {
+   "anchor": [
+    12,
+    11
+   ],
+   "file": "look.season.pumpkins.webp",
+   "size": [
+    24,
+    16
+   ]
+  },
+  "look.season.snowman": {
+   "anchor": [
+    8,
+    16
+   ],
+   "file": "look.season.snowman.webp",
+   "size": [
+    15,
+    19
+   ]
+  },
+  "look.season.snowpile": {
+   "anchor": [
+    15,
+    12
+   ],
+   "file": "look.season.snowpile.webp",
+   "size": [
+    30,
+    17
+   ]
+  },
+  "look.season.stall": {
+   "anchor": [
+    24,
+    43
+   ],
+   "file": "look.season.stall.webp",
+   "size": [
+    48,
+    54
+   ]
+  },
+  "look.season.wreath": {
+   "anchor": [
+    7,
+    8
+   ],
+   "file": "look.season.wreath.webp",
+   "size": [
+    14,
+    17
+   ]
+  },
+  "look.table.bench": {
+   "anchor": [
+    25,
+    26
+   ],
+   "file": "look.table.bench.webp",
+   "size": [
+    50,
+    37
+   ]
+  },
+  "look.table.deck": {
+   "anchor": [
+    42,
+    26
+   ],
+   "file": "look.table.deck.webp",
+   "size": [
+    84,
+    46
+   ]
+  },
+  "look.table.four": {
+   "anchor": [
+    20,
+    51
+   ],
+   "file": "look.table.four.webp",
+   "size": [
+    40,
+    60
+   ]
+  },
+  "look.table.parasol": {
+   "anchor": [
+    20,
+    37
+   ],
+   "file": "look.table.parasol.webp",
+   "size": [
+    40,
+    46
+   ]
+  },
+  "look.table.two": {
+   "anchor": [
+    17,
+    18
+   ],
+   "file": "look.table.two.webp",
+   "size": [
+    34,
+    25
+   ]
+  }
+ },
+ "roofs": {
+  "look.roof.bar": {
+   "anchor": [
+    121,
+    176
+   ],
+   "file": "look.roof.bar.webp",
+   "size": [
+    242,
+    178
+   ]
+  },
+  "look.roof.fountain": {
+   "anchor": [
+    121,
+    136
+   ],
+   "file": "look.roof.fountain.webp",
+   "size": [
+    242,
+    138
+   ]
+  },
+  "look.roof.garden": {
+   "anchor": [
+    121,
+    165
+   ],
+   "file": "look.roof.garden.webp",
+   "size": [
+    242,
+    167
+   ]
+  },
+  "look.roof.greenhouse": {
+   "anchor": [
+    121,
+    155
+   ],
+   "file": "look.roof.greenhouse.webp",
+   "size": [
+    242,
+    157
+   ]
+  },
+  "look.roof.helipad": {
+   "anchor": [
+    121,
+    133
+   ],
+   "file": "look.roof.helipad.webp",
+   "size": [
+    242,
+    135
+   ]
+  },
+  "look.roof.lounge": {
+   "anchor": [
+    121,
+    158
+   ],
+   "file": "look.roof.lounge.webp",
+   "size": [
+    242,
+    160
+   ]
+  },
+  "look.roof.pergola": {
+   "anchor": [
+    121,
+    174
+   ],
+   "file": "look.roof.pergola.webp",
+   "size": [
+    242,
+    176
+   ]
+  },
+  "look.roof.solar": {
+   "anchor": [
+    121,
+    138
+   ],
+   "file": "look.roof.solar.webp",
+   "size": [
+    242,
+    140
+   ]
+  }
+ }
+}

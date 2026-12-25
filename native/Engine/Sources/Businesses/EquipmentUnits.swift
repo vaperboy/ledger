@@ -197,6 +197,12 @@ public enum EquipmentUnits {
 
     static func chance(_ weekly: Double, over weeks: Int) -> Double { 1 - pow(1 - min(1, max(0, weekly)), Double(max(0, weeks))) }
 
+    static let repairShare = 0.05...0.2
+
+    static func usualRepairCost(price: Double, currency cur: Currency) -> Double {
+        max(cur.scaledPrice(400), price * (repairShare.lowerBound + repairShare.upperBound) / 2)
+    }
+
     static func breakUnit(_ s: inout GameState, _ u: inout JSONValue, spec: EquipmentSpec, kind k: String, tables: TradeTables, currency cur: Currency) -> (String, Double) {
         let days = downtimeDays(k, &s, tables)
         let name = u["nm"].string.isEmpty ? spec.name : u["nm"].string
@@ -205,7 +211,7 @@ public enum EquipmentUnits {
             return ("\(name) broke down. Covered by warranty, back in about \(Figures.counted(days, "day", "days")).", 0)
         }
         let price = u["price"].double != 0 ? u["price"].double : spec.cost
-        let cost = max(cur.scaledPrice(400), jsRound(price * s.random.range(0.05, 0.2)))
+        let cost = max(cur.scaledPrice(400), jsRound(price * s.random.range(repairShare.lowerBound, repairShare.upperBound)))
         let down = max(1, Int(saturating: jsRound(Double(days) * 0.6)))
         u["down"] = .number(Double(down))
         return ("\(name) broke down. No warranty, so the repair cost \(cur.amount(cost)). Back in about \(Figures.counted(down, "day", "days")).", cost)
@@ -219,7 +225,7 @@ public enum EquipmentUnits {
             v["down"] = .number(Double(days))
             return ("\(name) broke down. Covered by warranty, back in about \(Figures.counted(days, "day", "days")).", 0)
         }
-        let cost = max(cur.scaledPrice(400), jsRound(v["cost"].double * s.random.range(0.05, 0.2)))
+        let cost = max(cur.scaledPrice(400), jsRound(v["cost"].double * s.random.range(repairShare.lowerBound, repairShare.upperBound)))
         let down = max(1, Int(saturating: jsRound(Double(days) * 0.6)))
         v["down"] = .number(Double(down))
         return ("\(name) broke down. No warranty, so the repair cost \(cur.amount(cost)). Back in about \(Figures.counted(down, "day", "days")).", cost)

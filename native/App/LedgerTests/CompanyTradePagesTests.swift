@@ -28,6 +28,9 @@ final class CompanyTradePagesTests: XCTestCase {
         XCTAssertEqual(PropertyFloor.amount(40, "m2"), "40 m\u{00B2}")
         XCTAssertEqual(UsedCarYardSummary.waitText(0.4), "1 week")
         XCTAssertEqual(UsedCarYardSummary.waitText(80), "Over a year")
+        XCTAssertEqual(CarDealerSummary.lookingText(0), "Nobody looking")
+        XCTAssertEqual(CarDealerSummary.lookingText(0.2), "Few looking")
+        XCTAssertEqual(CarDealerSummary.lookingText(2.6), "3 looking")
         XCTAssertEqual(CarDealerSummary.soldWhen(weeksAgo: 1), "Sold this week")
         XCTAssertEqual(CarDealerSummary.soldWhen(weeksAgo: 3), "Sold 3 weeks ago")
     }
@@ -36,7 +39,7 @@ final class CompanyTradePagesTests: XCTestCase {
         let (e, co) = try founded("cardealer")
         let s = CarDealerSummary.make(e, co)
         XCTAssertEqual(s.headline, "\(s.used) of \(s.total) places full")
-        XCTAssertEqual(s.facts.map(\.label), ["sold this month", "reserved", "profit"])
+        XCTAssertEqual(s.facts.map(\.label), ["sold this month", "people looking", "profit"])
         XCTAssertTrue(s.sold.isEmpty)
     }
 

@@ -108,10 +108,9 @@ struct PartnersPage: View {
     }
 
     var body: some View {
-        MBTaskPage(title: "Partners", subtitle: store.engine?.groupName ?? "") {
+        LookPage(title: "Partners", detail: store.engine?.groupName ?? "") {
             if let e = store.engine, let sum = store.summary("partners", { (g: GameEngine) -> PartnersSummary in PartnersSummary.make(g) }) {
                 page(e, sum)
-                    .mbSheetFooter { start(sum) }
             }
         }
         .navigationDestination(item: $route) { (r: PartnersRoute) in destination(r) }
@@ -137,11 +136,7 @@ struct PartnersPage: View {
         let feature: Feature? = featured(e, sum)
         let list: [Ask] = asks(e, sum, skipping: feature?.target)
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            MBArt(feature?.picture ?? TradeArt.hero(tradeID: "", premisesKind: "industrial", squareMetres: 500, companyID: 0))
-                .frame(height: 180)
-                .frame(maxWidth: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
-                .accessibilityHidden(true)
+            GroupEntityPicture(picture: feature?.picture ?? TradeArt.hero(tradeID: "", premisesKind: "industrial", squareMetres: 500, companyID: 0))
             Text(feature?.headline ?? PartnersSummary.headline(friends: 0, thing: ""))
                 .mbText(.storyTitle)
                 .fixedSize(horizontal: false, vertical: true)
@@ -166,6 +161,7 @@ struct PartnersPage: View {
                         .buttonStyle(MBQuietButtonStyle())
                 }
             }
+            start(sum)
             Button("How partners work") { MBHaptics.play(.tick); rulesOpen = true }
                 .buttonStyle(MBQuietButtonStyle())
                 .accessibilityIdentifier("partners-how")

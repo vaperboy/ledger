@@ -196,18 +196,18 @@ struct GroupHome: View {
     private func rows(_ sum: GroupHomeSummary, _ look: PlayerLook) -> some View {
         let currency: Currency = engine.homeCurrency
         return VStack(spacing: 0) {
-            GroupLinkRow(icon: .building, title: "Companies", detail: "\(sum.companies)", look: look, identifier: "group-companies") { onPage(.companies) }
             GroupLinkRow(icon: .team, title: "People", detail: "\(sum.staff) staff", look: look, identifier: "group-home-tab-People") { onPage(.people) }
             GroupLinkRow(icon: .projects, title: "Work", detail: sum.jobs == 0 ? "No jobs going" : (sum.jobs == 1 ? "1 job going" : "\(sum.jobs) jobs going"), look: look,
                          identifier: "group-home-tab-Work") { onPage(.work) }
+            GroupLinkRow(icon: .chartUp, title: "Results", detail: currency.change(sum.profit, compact: true) + " this month", look: look,
+                         identifier: "group-results") { onPage(.results) }
+            GroupLinkRow(icon: .building, title: "Companies", detail: "\(sum.companies)", look: look, identifier: "group-companies") { onPage(.companies) }
             GroupLinkRow(icon: .storefront, title: "Brand",
                          detail: sum.offers == 0 ? BrandWords.label(score: engine.groupBrandValue().score) : (sum.offers == 1 ? "1 offer" : "\(sum.offers) offers"),
                          look: look, identifier: "group-brand") { onPage(.brand) }
             if sum.companies > 1 {
                 GroupLinkRow(icon: .group, title: "Who owns what", detail: "", look: look, identifier: "group-structure") { onPage(.structure) }
             }
-            GroupLinkRow(icon: .chartUp, title: "Results", detail: currency.change(sum.profit, compact: true), look: look,
-                         identifier: "group-results") { onPage(.results) }
             GroupLinkRow(icon: .handshake, title: "Partners", detail: "", look: look, identifier: "group-partners") { onPage(.partners) }
             GroupLinkRow(icon: .gift, title: "Giving back", detail: "", look: look, identifier: "group-giving") { onPage(.giving) }
             GroupRunningCostCard(look: look)
@@ -468,7 +468,7 @@ struct GroupLinkRow: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, minHeight: 56)
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
@@ -536,6 +536,7 @@ struct GroupBrandPage: View {
                         .accessibilityAddTraits(.isHeader)
                     names(sum, look)
                 }
+                OneNameCard()
                 GroupBrandLine(engine: engine)
                 ForEach(franchisors) { (g: GroupEntity) in
                     VStack(alignment: .leading, spacing: MB.Space.s) {

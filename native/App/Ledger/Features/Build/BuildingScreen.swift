@@ -76,7 +76,7 @@ struct BuildingScreen: View {
             }
         }
         .buildPage(print: true)
-        .mbSheet(item: $sheet, title: { (s: BuildingSheet) -> String in s.title }, detent: .full) { (s: BuildingSheet) in
+        .mbSheet(item: $sheet, title: { (s: BuildingSheet) -> String in s.title }, detent: .page) { (s: BuildingSheet) in
             BuildingSheetContent(buildingID: buildingID, sheet: s)
         }
     }

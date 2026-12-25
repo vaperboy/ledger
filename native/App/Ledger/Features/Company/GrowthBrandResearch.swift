@@ -68,7 +68,6 @@ private struct GrowthPagePresenter: ViewModifier {
                         .environment(store)
                 }
                 .modifier(CompanyColours(companyID: companyID))
-                .environment(\.mbSheetForced, nil)
         }
     }
 }
