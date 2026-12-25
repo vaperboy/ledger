@@ -24,8 +24,8 @@ struct AtlasClaimsPage: View {
         let count = summary.claims.count
         let open = summary.openClaims.count
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
-            AtlasTitle(text: currency.amount(summary.paidThisYear), size: AtlasMetrics.headline)
             Text("Paid to you this year").mbText(.body, color: MB.inkSoft)
+            AtlasTitle(text: currency.amount(summary.paidThisYear), size: AtlasMetrics.headline)
             if count > 0 {
                 Text("\(count) \(count == 1 ? "claim" : "claims"), \(open) still open").mbText(.caption, color: MB.inkSoft)
             }

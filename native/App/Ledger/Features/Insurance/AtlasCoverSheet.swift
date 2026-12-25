@@ -55,6 +55,7 @@ struct AtlasCoverSheet: View {
             if let cur {
                 amounts(row, cur)
                 facts(s, company, row, cur, chosen)
+                effect(row, cur, chosen)
             }
             notes(row, chosen)
             if let cur, row.id == CoverKind.theft.rawValue || row.id == CoverKind.fire.rawValue {
@@ -93,6 +94,36 @@ struct AtlasCoverSheet: View {
             }
             if !row.number.isEmpty { fact("Policy number", row.number) }
             fact("Paid from", company.name)
+        }
+    }
+
+    private func effect(_ row: InsurancePolicyRow, _ cur: Currency, _ chosen: CoverLevel) -> some View {
+        let insured: Double = option(row, chosen)?.amount ?? row.insuredAmount
+        let paysUpTo: String = cur.amount(max(0, insured - row.ownShare))
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("In the game").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
+            effectLine("A claim pays the damage minus your share, at most " + paysUpTo + ", after the insurer checks it.")
+            effectLine("Without this cover your company pays all of the damage itself.")
+            effectLine("Each claim in the last two years adds 15% to a new price, up to four.")
+            if let line = priceMover(row.id) { effectLine(line) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("atlas-effect")
+    }
+
+    private func effectLine(_ text: String) -> some View {
+        Text(text).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func priceMover(_ product: String) -> String? {
+        switch CoverKind(rawValue: product) {
+        case .fire?: return "Worn equipment raises a new price. Alarms and locks lower it by 10%."
+        case .theft?: return "Alarms and locks lower a new price by 30%."
+        case .injury?: return "Worn equipment raises a new price."
+        case .claims?: return "Higher quality work lowers a new price."
+        case .cyber?: return "Stronger protection and offline backups lower a new price."
+        case .vehicles?, .closed?, nil: return nil
         }
     }
 
