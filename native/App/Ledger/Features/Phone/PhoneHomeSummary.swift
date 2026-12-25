@@ -72,6 +72,13 @@ struct PhoneHomeSummary: ScreenSummary {
 
     static func dayLine(_ day: Int) -> String { "Day \(day + 1) of this week" }
 
+    static func moverDetail(_ kind: MarketMover.Kind, _ detail: String) -> String {
+        switch kind {
+        case .marketShare: return "Your share of customers, " + detail
+        case .investment: return "Your investment, " + detail
+        }
+    }
+
     static func make(_ e: GameEngine) -> PhoneHomeSummary {
         let d = GameCalendar.date(week: e.state.week, dayOffset: e.state.day)
         let shortDays: [String] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
