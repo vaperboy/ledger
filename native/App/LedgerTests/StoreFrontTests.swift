@@ -10,14 +10,35 @@ final class StoreFrontTests: XCTestCase {
         XCTAssertFalse(EventBoxes.sets.isEmpty)
         for set in EventBoxes.sets {
             let all: [GoldCosmetic] = StoreFront.prizes(set)
-            let worn: GoldCosmetic? = all.first { $0.item.kind == .outfit }
-            let orbs: [GoldCosmetic] = StoreFront.orbs(all, worn: worn)
+            let worn: GoldCosmetic? = StoreFront.outfit(all)
+            let hall: GoldCosmetic? = StoreFront.hall(all)
+            let orbs: [GoldCosmetic] = StoreFront.orbs(all, worn: worn, hall: hall)
+            XCTAssertNotNil(worn, set.title)
+            XCTAssertNotNil(hall, set.title)
             XCTAssertEqual(all.count, set.items.count, set.title)
             XCTAssertEqual(orbs.count, 4, set.title)
             XCTAssertEqual(Set(orbs.map(\.id)).count, orbs.count, set.title)
             XCTAssertTrue(orbs.allSatisfy { set.items.contains($0.id) }, set.title)
             XCTAssertFalse(orbs.contains { $0.id == worn?.id }, set.title)
+            XCTAssertFalse(orbs.contains { $0.id == hall?.id }, set.title)
         }
+    }
+
+    func testWinterGalaShowsTheThingsOfTheApprovedPicture() throws {
+        let set: EventSet = try XCTUnwrap(EventBoxes.sets.first { $0.id == "winter" })
+        let all: [GoldCosmetic] = StoreFront.prizes(set)
+        let worn: GoldCosmetic = try XCTUnwrap(StoreFront.outfit(all))
+        let hall: GoldCosmetic = try XCTUnwrap(StoreFront.hall(all))
+        XCTAssertEqual(worn.id, "outfit.ev.winter.wintermonarchrobe")
+        XCTAssertEqual(hall.id, "backdrop.ev.winter.icepalacehall")
+        XCTAssertEqual(StoreFront.orbs(all, worn: worn, hall: hall).map(\.id),
+                       ["flair.ev.winter.snowqueenstar", "flair.ev.winter.silverbells", "backdrop.ev.winter.galaballroom", "outfit.ev.winter.frostcrowncape"])
+    }
+
+    func testTheSceneFillsATallPhoneAndLeavesTheOpenButtonOnASmallOne() {
+        XCTAssertEqual(StoreHero.artHeight(screen: 667), 270)
+        XCTAssertEqual(StoreHero.artHeight(screen: 844), 337.6, accuracy: 0.01)
+        XCTAssertEqual(StoreHero.artHeight(screen: 1_366), 340)
     }
 
     func testTheEventLineCountsPrizesAndRealDays() {
@@ -76,6 +97,7 @@ final class StoreFrontTests: XCTestCase {
         }
         XCTAssertFalse(try source("GoldPacksPage.swift").contains("storePage(.freeGold)"))
         XCTAssertFalse(try source("StorePages.swift").contains("StoreEventCard"))
-        XCTAssertFalse(try source("StoreBeyond.swift").contains("push(.customise)"))
+        XCTAssertFalse(try source("StorePages.swift").contains("openApp("))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("StoreBeyond.swift").path))
     }
 }
