@@ -172,8 +172,9 @@ struct CityBuildPage: View {
         let city: PropertyCityView = summary.city(cityID)
         CityMapView(key: store.cityKey(city.id), panelHeader: AnyView(CityNeighbourPanel(town: store.cityKey(city.id), regular: AnyView(panel))), focus: starterPlace ?? cityFocus,
                     title: CityMapTitle(city: city.name, day: store.summary("map.day", live: tabActive) { (e: GameEngine) -> CityDayLine in CityDayLine.make(e) }?.text ?? "",
-                                        pickCity: pickCity, showList: summary.isEmpty ? nil : showList))
-            .modifier(LateGameMapRoutes(key: store.cityKey(city.id), page: $latePage, show: { (id: String) in starterPlace = id }))
+                                        pickCity: pickCity, showList: summary.isEmpty ? nil : showList),
+                    idle: AnyView(NewPlayerHeadStart(key: store.cityKey(city.id), show: { (id: String) in starterPlace = id })))
+            .modifier(LateGameMapRoutes(key: store.cityKey(city.id), page: $latePage))
     }
 
     private var cityFocus: String? {
