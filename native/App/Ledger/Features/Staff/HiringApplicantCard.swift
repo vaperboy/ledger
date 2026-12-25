@@ -22,6 +22,8 @@ struct ApplicantCardSummary: Equatable, Sendable, Identifiable {
     var experienceYears: Double?
     var trialCost: Double
     var order: Int
+    var stars: Int = 0
+    var minutes: Int? = nil
 }
 
 struct ApplicantPerson: View {

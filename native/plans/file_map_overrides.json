@@ -99,10 +99,12 @@
     "Core/Online/*Auction*"
    ],
    "migrations": [
-    "0066_auction_holds.sql"
+    "0066_auction_holds.sql",
+    "0407_auction_bid_holds.sql"
    ],
    "sqltests": [
-    "auctions_open.sql"
+    "auctions_open.sql",
+    "cheat_follow_auction_hold.sql"
    ],
    "tours": [
     "FilmTests+Auctions.swift"
@@ -298,14 +300,12 @@
     "0061_player_directory.sql",
     "0181_friends_play.sql",
     "0413_social_abuse.sql",
-    "0414_social_text.sql",
-    "0442_friend_weeks_from_the_engine.sql"
+    "0414_social_text.sql"
    ],
    "sqltests": [
     "chat_presence.sql",
     "friends_play.sql",
-    "cheat_social_*.sql",
-    "friend_weeks_engine.sql"
+    "cheat_social_*.sql"
    ],
    "tours": [
     "FilmTests+Online.swift"
@@ -427,7 +427,8 @@
     "0403_one_dividend_per_window.sql"
    ],
    "sqltests": [
-    "cheat_money_venture_dividend.sql"
+    "cheat_money_venture_dividend.sql",
+    "cheat_money_venture_payout.sql"
    ]
   },
   "Luxury": {
@@ -482,7 +483,8 @@
     "wallet_game_money.sql",
     "market_item_prices.sql",
     "market_averages.sql",
-    "cheat_market_*.sql"
+    "cheat_market_*.sql",
+    "cheat_follow_machine_model.sql"
    ],
    "tours": [
     "FeatureToursMarket.swift"
@@ -727,7 +729,9 @@
     "farm_factory_goods.sql",
     "trade_between_countries.sql",
     "world_economy.sql",
-    "cheat_money_broke_buyer_supply.sql"
+    "cheat_money_broke_buyer_supply.sql",
+    "cheat_follow_supply_price.sql",
+    "cheat_follow_unbacked_supply.sql"
    ]
   },
   "Trophies, collections, artifacts": {

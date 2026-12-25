@@ -39,6 +39,7 @@ begin
   if goal = 'growth' then
     if sa is not null then insert into public.friend_race_scores (user_id, week, growth) values (a, wk, sa) on conflict (user_id, week) do update set growth = excluded.growth; end if;
     if sb is not null then insert into public.friend_race_scores (user_id, week, growth) values (b, wk, sb) on conflict (user_id, week) do update set growth = excluded.growth; end if;
+    update public.friend_race_scores set start_week = 0, end_week = 1 where week = wk and user_id in (a, b);
   else
     if sa is not null then insert into public.friend_goal_units (user_id, week, units) values (a, wk, sa) on conflict (user_id, week) do update set units = excluded.units; end if;
     if sb is not null then insert into public.friend_goal_units (user_id, week, units) values (b, wk, sb) on conflict (user_id, week) do update set units = excluded.units; end if;

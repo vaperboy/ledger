@@ -294,6 +294,10 @@ enum HomeSettlements {
             } else {
                 Payments.playerReceives(&s, held, label: item.label.isEmpty ? "Held money back" : item.label)
             }
+        case "auction_win":
+            let paid: Double = max(0, -item.meta["gameMoney"].double)
+            guard paid > 0, item.accountAmount != 0 else { return true }
+            Payments.playerPays(&s, paid, label: item.label.isEmpty ? "Auction purchase" : item.label)
         case "repossession":
             let ref = AssetRef(kind: AssetKind(rawValue: item.meta["itemKind"].string == "plot" ? "plot" : "building") ?? .building, id: item.meta["itemID"].int)
             guard s.homesRecord.repossessions.contains(where: { $0.buildingID == ref.id }), ref.kind == .building else { return true }
