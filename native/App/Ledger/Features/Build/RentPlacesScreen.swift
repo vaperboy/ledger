@@ -115,10 +115,3 @@ struct RentPlacesScreen: View {
         .accessibilityIdentifier("rent-place-\(card.id)")
     }
 }
-
-enum RentPlaceWords {
-    static func headline(count: Int, fitting: Int) -> String {
-        if count == 1 { return fitting == 1 ? "1 place, and it fits you." : "1 place, it does not fit you yet." }
-        return fitting == 0 ? "\(count) places, none fits you yet." : "\(count) places, \(fitting) \(fitting == 1 ? "fits" : "fit") you."
-    }
-}

@@ -4,6 +4,7 @@ import Countries
 import Businesses
 import Finance
 import PlayerMarket
+import Property
 
 extension GameState {
     func premisesOffers(data: GameData) -> [PlaceMarket.Offer] {
@@ -30,22 +31,8 @@ extension GameState {
         return out
     }
 
-    fileprivate func cityTerms(_ co: Company, offer: PlaceMarket.Offer, data: GameData) -> (upfront: Double, rent: Double, refund: Double)? {
-        guard let terms = CompanySetup.premisesTerms(co, offer.listing, data: data, world: World(state: self, data: data)) else { return nil }
-        let old = premises(of: co)
-        return (terms.deposit + terms.fitOut, terms.monthlyRent, old.hasPlace && !old.owned ? old.deposit : 0)
-    }
-
     func premisesCandidates(offer: PlaceMarket.Offer, data: GameData, another: Bool = false) -> [PlaceMarket.Candidate] {
-        if offer.fromCity {
-            return PlaceMarket.eligible(self, data: data).compactMap { co in
-                guard let bd = data.catalog[co.type], PlaceMarket.placeKind(co, bd) == offer.placeKind, another ? premises(of: co).hasPlace && co.countryCode == offer.countryCode : co.cityID == offer.cityID && co.countryCode == offer.countryCode,
-                      let t = cityTerms(co, offer: offer, data: data) else { return nil }
-                return PlaceMarket.Candidate(companyID: co.id, name: co.name, cash: cash, monthlyRent: t.rent, upfrontRent: t.upfront, upfrontBuy: 0,
-                                             canRent: cash + (another ? 0 : t.refund) >= t.upfront, canBuy: false, hasPlace: premises(of: co).hasPlace)
-            }
-        }
-        return PlaceMarket.eligible(self, data: data).compactMap { co in
+        PlaceMarket.eligible(self, data: data).compactMap { co in
             guard let bd = data.catalog[co.type], PlaceMarket.placeKind(co, bd) == offer.placeKind, another || co.cityID == offer.cityID else { return nil }
             let prem = premises(of: co)
             if another && !prem.hasPlace { return nil }
@@ -129,7 +116,31 @@ extension GameState {
     }
 }
 
+extension GameEngine {
+    func cityOfferCandidates(_ offer: PlaceMarket.Offer, another: Bool) -> [PlaceMarket.Candidate] {
+        guard let profile = cityProfile(cityID: offer.cityID, countryCode: offer.countryCode),
+              let place = CityLayout.place(id: offer.cityPlaceID, city: profile) else { return [] }
+        let world = World(state: state, data: data)
+        return cityCompanies(for: place, in: profile, addingLocations: another).compactMap { co in
+            let old = state.premises(of: co)
+            guard let bd = data.catalog[co.type], PlaceMarket.placeKind(co, bd) != nil, !another || old.hasPlace,
+                  let made = state.cityListing(place, profile: profile, companyID: co.id, amount: offer.price, buying: false, data: data),
+                  let terms = CompanySetup.premisesTerms(co, made.listing, data: data, world: world) else { return nil }
+            let upfront = terms.deposit + terms.fitOut
+            let back = !another && old.hasPlace && !old.owned ? old.deposit : 0
+            return PlaceMarket.Candidate(companyID: co.id, name: co.name, cash: state.cash, monthlyRent: terms.monthlyRent, upfrontRent: upfront, upfrontBuy: 0,
+                                         canRent: state.cash + back >= upfront, canBuy: false, hasPlace: old.hasPlace)
+        }
+    }
+}
+
 public extension GameEngine {
+    func offerRefusal(_ offer: PlaceMarket.Offer) -> String? {
+        guard offer.fromCity, let profile = cityProfile(cityID: offer.cityID, countryCode: offer.countryCode),
+              let place = CityLayout.place(id: offer.cityPlaceID, city: profile) else { return nil }
+        return starterRefusal(place, profile: profile)
+    }
+
     func placeDirectory(towns: [String: CityTownState] = [:]) -> [PlaceMarket.Offer] {
         state.premisesOffers(data: data) + freeCityOffers(towns: towns)
     }
@@ -242,7 +253,7 @@ public extension GameEngine {
         let parts = placeID.split(separator: ".").map(String.init)
         guard parts.count > 2 else { return nil }
         let town = towns[parts[0] + "." + parts[1]] ?? CityTownState()
-        guard let read = cityMap(cityID: parts[1], countryCode: parts[0], holders: town.holders, openBlocks: town.openBlocks, taxPercent: town.taxPercent),
+        guard let read = cityMap(cityID: parts[1], countryCode: parts[0], holders: town.holders, openBlocks: town.openBlocks, taxPercent: town.taxPercent, demandMille: town.demandMille),
               let profile = cityProfile(cityID: read.cityID, countryCode: read.countryCode), let place = read.place(placeID),
               place.status == .free, place.place.floorM2 > 0, place.place.kind != .house else { return nil }
         let wanted = PlaceMarket.eligible(state, data: data).filter { $0.cityID == parts[1] && $0.countryCode == parts[0] }

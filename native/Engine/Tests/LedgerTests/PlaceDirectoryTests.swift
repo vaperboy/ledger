@@ -5,6 +5,7 @@ import Finance
 import Businesses
 @testable import PlayerMarket
 @testable import Simulation
+import Property
 
 final class PlaceDirectoryTests: XCTestCase {
     private func shelf(_ kinds: [String], _ offers: [PlaceMarket.Offer]) -> [PlaceMarket.Offer] {
@@ -124,5 +125,42 @@ final class PlaceDirectoryTests: XCTestCase {
         XCTAssertEqual(offer.title, unlisted.place.address)
         XCTAssertEqual(offer.price, Double(unlisted.monthlyRent), accuracy: max(1, offer.price * 0.01))
         XCTAssertNil(e.placeOffer(id: "city:" + unlisted.id + ".nowhere"))
+    }
+
+    func testEveryCompanyTheMapWouldOfferCanSignTheSameListing() throws {
+        let (e, _) = try cafeGame()
+        let cityID = e.state.player.cityID
+        let country = e.state.homeCountryCode
+        let read = try XCTUnwrap(e.cityMap(cityID: cityID, countryCode: country))
+        let profile = try XCTUnwrap(e.cityProfile(cityID: cityID, countryCode: country))
+        var checked = 0
+        for place in read.places where place.status == .free && place.place.floorM2 > 0 && place.place.kind != .house {
+            let companies = e.cityCompanies(for: place.place, in: profile)
+            guard !companies.isEmpty else { continue }
+            let offer = try XCTUnwrap(e.placeOffer(id: "city:" + place.id))
+            XCTAssertEqual(e.placeCandidates(for: offer).map(\.companyID), companies.map(\.id))
+            for candidate in e.placeCandidates(for: offer) {
+                let terms = try XCTUnwrap(e.cityDealTerms(placeID: place.id, companyID: candidate.companyID, cityID: cityID, countryCode: country,
+                                                          rent: place.monthlyRent, price: place.price))
+                XCTAssertEqual(candidate.upfrontRent, terms.deposit + terms.fitOut, accuracy: 0.01)
+            }
+            checked += 1
+            if checked == 5 { break }
+        }
+        XCTAssertGreaterThan(checked, 0)
+    }
+
+    func testAListingSaysWhyAReservedPlaceCannotBeSigned() throws {
+        var (e, _) = try cafeGame()
+        let cityID = e.state.player.cityID
+        let country = e.state.homeCountryCode
+        let read = try XCTUnwrap(e.cityMap(cityID: cityID, countryCode: country))
+        let profile = try XCTUnwrap(e.cityProfile(cityID: cityID, countryCode: country))
+        let starter = try XCTUnwrap(read.places.first { $0.status == .free && $0.place.starter && $0.place.floorM2 > 0 && $0.place.kind != .house })
+        let offer = try XCTUnwrap(e.placeOffer(id: "city:" + starter.id))
+        XCTAssertEqual(e.offerRefusal(offer), e.starterRefusal(starter.place, profile: profile))
+        e.update { s, _, _ in s.week += 520 }
+        XCTAssertNotNil(e.offerRefusal(offer))
+        XCTAssertEqual(e.offerRefusal(offer), e.starterRefusal(starter.place, profile: profile))
     }
 }

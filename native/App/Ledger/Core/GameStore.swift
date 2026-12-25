@@ -73,6 +73,7 @@ final class GameStore {
     @ObservationIgnored var onNewGame: (@MainActor () async -> Void)?
     let events = MBEventCenter()
     @ObservationIgnored var postedWeather: Set<String> = []
+    @ObservationIgnored private var stayPayers: [String: Int] = [:]
     @ObservationIgnored var postedSerious: Set<Int> = []
     @ObservationIgnored var errorIsSave = false
 
@@ -1091,7 +1092,7 @@ final class GameStore {
             tellLocked(app, reason: app.feature.map { (f: LevelFeature) -> String in LevelGates.lockLine(f) } ?? "Not open yet")
             return
         }
-        if case .airStayListing(let id)? = request { push(.stayListing(id), hereWhenLocked: true); return }
+        if case .airStayListing(let id)? = request { stayPayers[id] = nil; push(.stayListing(id), hereWhenLocked: true); return }
         let target: NavRoute = tab.map { (t: PhoneTab) -> NavRoute in NavRoute.appTab(t) } ?? NavRoute.app(app)
         if pushIsRepeat(target) { return }
         if app == .settings { FeedbackScreenMemory.shared.remember() }
@@ -1291,6 +1292,13 @@ final class GameStore {
         act { (e: inout GameEngine) in e.expectBuiltHome(classID) }
         push(.findLand(plot))
     }
+
+    func openStayListing(_ offerID: String, companyID: Int) {
+        openApp(.airStay, request: .airStayListing(offerID))
+        stayPayers[offerID] = companyID
+    }
+
+    func stayPayer(_ offerID: String) -> Int { stayPayers[offerID] ?? 0 }
 
     func takeAirStayRequest() -> Int? {
         guard case .airStay(let id)? = appRequest else { return nil }

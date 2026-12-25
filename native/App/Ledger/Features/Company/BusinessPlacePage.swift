@@ -221,7 +221,7 @@ struct BusinessPlacePage: View {
         PlaceHeadline(title: s.headline, sentence: s.sentence)
         if let noPlace = s.noPlace { PlaceFacts(facts: homeFacts(noPlace, currency: s.currency)) }
         if s.canRent {
-            Button("Find a place on the map") { store.push(.rentPlaces) }
+            Button("Find a place in AirStay") { store.openAirStay(companyID: companyID) }
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("place-find")
         }

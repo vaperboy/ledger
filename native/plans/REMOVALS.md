@@ -415,3 +415,7 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - Second "Go inside" and "Open the property" for a home on the place page: D122 owner 25 Dec. The home part's Go inside; the home page leads to the building.
 - Tapping the tags on the home photo (HomeScenePages.swift): D122 owner 25 Dec. Room cards and the Garage row.
 - "Protect it" opening Insurance (BusinessPlacePage.swift): D122 owner 25 Dec. Insurance stays on the Phone.
+- "D122 owner 25 Dec": whole-building half of `RentBuildingScreen` (`RentWay`, fair rent, "List the whole building", change the rent, withdraw, end the letting). Now AirStay > Let out, opened by "Let it out in AirStay".
+- "D122 owner 25 Dec": the letting sheet on the Map place page. Now AirStay > Let out, opened at that building.
+- "D122 owner 25 Dec": "Published for rent" card for a building on the Map place page (plots keep it). Now the listing under AirStay > Let out.
+- "D122 owner 25 Dec": renting at once from the Map place page, and its deposit and month-end notes. Now the AirStay listing, opened with the company filled in.
