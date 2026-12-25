@@ -22,6 +22,22 @@ enum MBStoreTone {
     static let lookTop = Color(hex: 0x2B1257)
     static let lookRay = Color(hex: 0xC48CFF)
     static let revealGround = Color(hex: 0x05070D)
+    static let dealTop = Color(hex: 0x0D4640)
+    static let dealRay = Color(hex: 0x4FE0C0)
+    static let outfitTop = Color(hex: 0x531736)
+    static let outfitRay = Color(hex: 0xFF8FB1)
+    static let backdropTop = Color(hex: 0x0E3A5E)
+    static let backdropRay = Color(hex: 0x6FC3FF)
+    static let boxTop = Color(hex: 0x521A12)
+    static let boxRay = Color(hex: 0xFF9461)
+    static let moneyTop = Color(hex: 0x14432A)
+    static let moneyRay = Color(hex: 0x7BE495)
+    static let matchTop = Color(hex: 0x35205F)
+    static let matchRay = Color(hex: 0x9C8CFF)
+    static let collectionTop = Color(hex: 0x4A3A0C)
+    static let collectionRay = Color(hex: 0xE8D36A)
+    static let planTop = Color(hex: 0x3A2E0E)
+    static let planRay = Color(hex: 0xF2D27A)
 
     static let radius: CGFloat = 20
     static let tileRadius: CGFloat = 16

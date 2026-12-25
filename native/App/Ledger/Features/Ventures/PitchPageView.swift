@@ -36,10 +36,13 @@ struct PitchPageView: View {
                     backers(page, s.currency)
                 }
                 .mbScreen(title: page.name, subtitle: "Pitch", accent: PhoneApp.market.mbAccent)
-                .mbSheet(isPresented: $backing, title: "Back this pitch") {
-                    PitchBackSheet(page: page, currency: s.currency) { backing = false }
+                .navigationDestination(isPresented: $backing) {
+                    MBTaskPage(title: "Back this pitch") {
+                        PitchBackSheet(page: page, currency: s.currency) { backing = false }
+                    }
+                    .mbPhoneStyle(PhoneApp.market.look)
                 }
-                .mbSheet(isPresented: $withdrawing, title: "Withdraw the pitch") {
+                .mbSheet(isPresented: $withdrawing, title: "Withdraw the pitch", detent: .card) {
                     withdrawSheet(page, s.currency)
                 }
             } else {

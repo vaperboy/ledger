@@ -144,6 +144,8 @@ public extension GameEngine {
         update { s, _, _ in ok = EquipmentMarket.endLease(&s, companyID: companyID, equipmentID: equipmentID) }
         return ok
     }
+    func managerOrdersServices(companyID: Int) -> Bool { state.company(companyID).map { ManagerModel.ordersServices($0) } ?? false }
+    mutating func setManagerOrdersServices(companyID: Int, on: Bool) { update { s, _, _ in ManagerModel.setOrdersServices(&s, companyID: companyID, on: on) } }
     @discardableResult
     mutating func serviceEquipment(companyID: Int, equipmentID: String) -> EquipmentMarket.Result {
         var r = EquipmentMarket.Result.notPossible
@@ -173,6 +175,7 @@ public extension GameEngine {
     }
     @discardableResult
     mutating func sellLuxury(pieceID: Int) -> Double {
+        guard !museumShows(HomeKey.luxury(pieceID)) else { return 0 }
         var v = 0.0
         update { s, _, _ in v = Luxury.sell(&s, pieceID: pieceID) }
         return v

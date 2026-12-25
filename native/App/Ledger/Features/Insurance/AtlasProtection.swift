@@ -24,8 +24,11 @@ struct AtlasProtection: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("atlas-protection")
             .mbConfirm($pending)
-            .mbSheet(isPresented: sheetOpen, title: choosing == .law ? "Law firm" : "Insurer") {
-                if let kind = choosing { providerChoices(e, o, kind, cur) }
+            .navigationDestination(isPresented: sheetOpen) {
+                MBTaskPage(title: choosing == .law ? "Law firm" : "Insurer") {
+                    if let kind = choosing { providerChoices(e, o, kind, cur) }
+                }
+                .mbPhoneStyle(PhoneApp.atlas.look)
             }
             .task { if needsAdvisers { store.act { $0.prepareAdvisers(companyID: companyID) } } }
         }
@@ -74,7 +77,6 @@ struct AtlasProtection: View {
                 }
             }
         }
-        .padding(MB.Space.l)
     }
 
     private func currentAdviser(_ kind: Advisers.Kind, _ o: CoverageOverview) -> AdviserOption? {

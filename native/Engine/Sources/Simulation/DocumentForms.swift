@@ -13,6 +13,9 @@ public struct DocumentForm: Equatable, Sendable {
     public var weeks: Int
     public var status: String
     public var answerWeek: Int?
+    public var renewsWeek: Int? = nil
+    public var renewalDue: Bool = false
+    public var renewalFee: Double = 0
 }
 
 public struct LicenceLine: Equatable, Identifiable, Sendable {
@@ -27,8 +30,15 @@ public extension GameEngine {
         let w = World(state: state, data: data)
         guard let dd = Documents.definition(documentID, country: w.country(co), tables: data.catalog.tables) else { return nil }
         let d = co.value(CompanyKey.documents)[documentID]
-        return DocumentForm(id: documentID, name: dd.name, issuer: dd.issuer, note: dd.note, fee: Documents.cost(documentID, company: co, bd, w),
-                            weeks: Documents.waitWeeks(documentID, definition: dd, company: co, w), status: d["st"].string, answerWeek: d["done"].isNull ? nil : d["done"].int)
+        var form = DocumentForm(id: documentID, name: dd.name, issuer: dd.issuer, note: dd.note, fee: Documents.cost(documentID, company: co, bd, w),
+                                weeks: Documents.waitWeeks(documentID, definition: dd, company: co, w), status: d["st"].string, answerWeek: d["done"].isNull ? nil : d["done"].int)
+        if form.status == "ok" && dd.renewalCost > 0 && !d["ok"].isNull {
+            let bought = d["ok"].int
+            form.renewsWeek = bought + 52 * (max(0, state.week - bought) / 52 + 1)
+            form.renewalDue = d["due"].double > 0
+            form.renewalFee = Documents.renewalCost(documentID, company: co, w)
+        }
+        return form
     }
 
     mutating func applyForDocument(companyID: Int, documentID: String) -> Documents.ApplyResult {

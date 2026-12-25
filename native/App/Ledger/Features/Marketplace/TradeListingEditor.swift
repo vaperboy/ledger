@@ -17,11 +17,14 @@ struct TradeEditorSpec: Equatable {
     var sharePercent: Int = 100
     var shareCeiling: Int = 0
     var businessID: Int = 0
+    var paidTo: String? = nil
 }
 
 struct TradeListingEditor: View {
     let target: TradeSellTarget
     var listed: () -> Void
+    var heading = true
+    var startShare: Int? = nil
     @Environment(GameStore.self) private var store
     @Environment(\.popupClose) private var popupClose
     @State private var price: Double?
@@ -77,12 +80,12 @@ struct TradeListingEditor: View {
             }
         case .place(let ref):
             return s.places.first { $0.ref == ref }.map { place in
-                TradeEditorSpec(title: place.title, detail: place.usage, band: place.rentBand, maxQuantity: 1, unitName: "", isRent: true, isBusiness: false, block: place.block, loanNote: nil)
+                TradeEditorSpec(title: place.title, detail: place.usage, band: place.rentBand, maxQuantity: 1, unitName: "", isRent: true, isBusiness: false, block: place.block, loanNote: nil, paidTo: place.paidTo)
             }
         case .business(let id):
             return s.businesses.first { $0.companyID == id }.map { (business: MarketSellableBusiness) -> TradeEditorSpec in
                 let ceiling: Int = business.percentCeiling
-                let percent: Int = min(max(Int(sharePercentValue ?? Double(ceiling)), 1), ceiling)
+                let percent: Int = min(max(Int(sharePercentValue ?? Double(startShare ?? ceiling)), 1), ceiling)
                 guard percent < 100 else {
                     return TradeEditorSpec(title: business.name, detail: "\(Figures.counted(business.buildingCount, "building", "buildings")), \(Figures.counted(business.machineCount, "machine", "machines")), \(business.staffCount) staff", band: business.band, maxQuantity: 1, unitName: "", isRent: false, isBusiness: true,
                                            block: business.block, loanNote: business.loanCount > 0 ? "Loans of \(store.unitPrice(business.loanBalance)) go to the buyer." : nil,
@@ -117,11 +120,13 @@ struct TradeListingEditor: View {
         let fee: Double = spec.isRent ? 0 : (store.engine?.marketSaleFee(on: total) ?? 0)
         let reason: String? = refusal ?? spec.block
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            HStack(spacing: MB.Space.m) {
-                MarketThumb(source: photo, icon: .cart, width: 96, height: 72)
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text(spec.title).mbText(.cardTitle)
-                    Text(spec.detail).mbText(.caption, color: MB.inkSoft)
+            if heading {
+                HStack(spacing: MB.Space.m) {
+                    MarketThumb(source: photo, icon: .cart, width: 96, height: 72)
+                    VStack(alignment: .leading, spacing: MB.Space.xs) {
+                        Text(spec.title).mbText(.cardTitle)
+                        Text(spec.detail).mbText(.caption, color: MB.inkSoft)
+                    }
                 }
             }
             VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -146,7 +151,7 @@ struct TradeListingEditor: View {
                 }
             }
             if spec.shareCeiling > 1 { sharePicker(spec) }
-            if spec.isRent { termPicker }
+            if spec.isRent { termPicker(spec) }
             if let moves = businessMoves(spec) { TradeMovesList(moves: moves, forBuyer: false) }
             if let note = spec.loanNote { Text(note).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
             figures(spec: spec, each: each, count: count, total: total, fee: fee)
@@ -173,7 +178,7 @@ struct TradeListingEditor: View {
         }
     }
 
-    private var termPicker: some View {
+    private func termPicker(_ spec: TradeEditorSpec) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Lease term").mbText(.overline, color: MB.inkFaint)
             HStack(spacing: MB.Space.s) {
@@ -181,13 +186,14 @@ struct TradeListingEditor: View {
                     MBChip(title: "\(months) months", isSelected: months == term) { term = months }
                 }
             }
-            Text("Paid monthly, fixed term, one month of notice. The tenant pays the first month when they sign.").mbText(.caption, color: MB.inkSoft)
+            Text(spec.paidTo.map { "Paid to \($0) each week for the fixed term." } ?? "Paid monthly, fixed term, one month of notice. The tenant pays the first month when they sign.").mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private func figures(spec: TradeEditorSpec, each: Double, count: Int, total: Double, fee: Double) -> some View {
-        VStack(spacing: MB.Space.s) {
+        let tax: Double = gainsTax(spec, total: total)
+        return VStack(spacing: MB.Space.s) {
             if spec.maxQuantity > 1 { TradeFigure(label: "Price each", value: store.unitPrice(each)) }
             TradeFigure(label: spec.isRent ? "Rent a month" : "Buyer pays", value: store.unitPrice(total))
             if spec.isRent {
@@ -195,10 +201,17 @@ struct TradeListingEditor: View {
             } else {
                 TradeFigure(label: "Sales fee \(Figures.percent(store.engine?.marketFeeRate ?? 0, decimals: 0))", value: "\u{2212}" + store.unitPrice(fee))
             }
-            TradeFigure(label: spec.isRent ? "You get each month" : "You get", value: store.unitPrice(total - fee), tint: MB.gain)
-            Text("The listing stays up for \(store.engine?.marketListingDays ?? 28) days. " + (spec.isRent ? "Change or withdraw it \(store.appOpen(.airStay) ? "in AirStay" : "from Build")." : "Renew it or withdraw it from My listings.")).mbText(.caption, color: MB.inkSoft)
+            if tax > 0 { TradeFigure(label: "Capital gains tax", value: "\u{2212}" + store.unitPrice(tax)) }
+            TradeFigure(label: spec.paidTo != nil ? "The company gets each month" : (spec.isRent ? "You get each month" : "You get"), value: store.unitPrice(total - fee - tax), tint: MB.gain)
+            Text("The listing stays up for \(store.engine?.marketListingDays ?? 28) days. " + (spec.isRent ? "Change or withdraw it \(store.appOpen(.airStay) ? "in AirStay" : "from the Map")." : "Renew it or withdraw it from My listings.")).mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private func gainsTax(_ spec: TradeEditorSpec, total: Double) -> Double {
+        guard case .business(let id) = target else { return 0 }
+        let percent: Int? = spec.sharePercent < 100 ? spec.sharePercent : nil
+        return store.engine?.businessSaleQuote(companyID: id, percent: percent, price: total)?.capitalGainsTax ?? 0
     }
 
     private func businessMoves(_ spec: TradeEditorSpec) -> MarketBusinessMoves? {
@@ -239,13 +252,28 @@ struct TradeListingEditor: View {
             })
             return
         }
+        if case .property(let ref) = chosen, await store.citySellsDirectly(ref) {
+            refusal = await store.cityAsk(ref, price: Int(each.rounded()))
+            if refusal == nil {
+                store.show("Listed.", tone: "n")
+                popupClose?()
+                listed()
+            }
+            return
+        }
+        if case .property(let ref) = chosen {
+            refusal = await store.tradeActOnline("Listed.", { await PlayerMarketGateway.shared.listPlace(store: store, ref: ref, price: each) }, then: { (_: MarketActionResult) in
+                popupClose?()
+                listed()
+            })
+            return
+        }
         refusal = store.tradeAct("Listed.", { (e: inout GameEngine) -> MarketActionResult in
             switch chosen {
             case .good: return .refused("That is gone.")
             case .machine(let ref): return e.listMachineForSale(asset: ref, unitPrice: each)
             case .place(let ref): return e.letPlace(building: ref, monthlyRent: each, termMonths: months)
-            case .property(let ref):
-                return ref.kind == .plot ? e.listPlotForSale(plot: ref, price: each) : e.listBuildingForSale(building: ref, price: each)
+            case .property: return .refused("That is gone.")
             case .business(let id): return spec.sharePercent < 100 ? e.listBusinessShare(companyID: id, percent: spec.sharePercent, price: each) : e.listBusinessForSale(companyID: id, price: each)
             }
         }, then: { (_: MarketActionResult) in

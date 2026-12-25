@@ -108,13 +108,14 @@
   const describe = (e) => (e.kind === "offline" ? "Could not reach the server. Check the connection." : e.message || "Something went wrong.");
 
   function todaySection(results) {
-    const { overview, store, errors } = results;
+    const { overview, store, errors, reports } = results;
     const day = today();
     const at = lookup(overview.data && overview.data.rows);
     const rolled = at(day, "dau") !== null;
     const sum = (result, pick) => (result.data ? format(pick(result.data)) : "\u2013");
     return [
       tiles(
+        tile("Open reports", reports.data ? format(Number(reports.data.open)) : "\u2013", reports.data && Number(reports.data.overdue) ? format(Number(reports.data.overdue)) + " older than 24 hours" : null),
         tile("Players active today", format(at(day, "dau")), null, true),
         tile("New players today", format(at(day, "new_players"))),
         tile("Sessions today", format(at(day, "sessions"))),
@@ -285,6 +286,34 @@
       timing("Next day, compute time", "compute_ms"));
   }
 
+  const FEATURES = [
+    ["Homes", [["players_with_homes", "Players with a home"], ["homes_owned", "Homes owned"], ["players_letting", "Players letting a home"],
+      ["home_sharers", "Players showing homes"], ["home_listed", "Homes listed for sale"], ["home_sold", "Homes sold"], ["home_likes", "Room likes"], ["home_notes", "Guest book notes"]]],
+    ["Company sales", [["company_listed", "Companies listed"], ["company_bids", "Bids"], ["company_sold", "Sales"], ["private_offers", "Private offers"], ["private_offers_done", "Private offers accepted"]]],
+    ["Map", [["players_with_places", "Players with a place"], ["places_owned", "Buildings owned"], ["city_taken", "Town places taken first"], ["places_held", "Town places held"]]],
+    ["Marketing", [["players_with_agency", "Players with an agency"], ["agency_campaigns", "Agency campaigns"]]],
+    ["Season and missions", [["pass_owners", "Battle Pass owners, new"], ["pass_players", "Players claiming pass rewards"], ["pass_claims", "Pass rewards claimed"],
+      ["mission_players", "Players claiming missions"], ["mission_claims", "Mission rewards claimed"]]],
+    ["Store", [["store_set", "Purchases by set"], ["store_set_gold", "Gold by set"], ["store_money", "Paid purchases"]]],
+    ["Notifications", [["push_sent", "Sent by the server"], ["push_local", "Shown by the phone"], ["push_open", "Opened"]]]
+  ];
+
+  function featuresSection(data) {
+    const all = list(data.rows);
+    const weeks = [...new Set(all.map((r) => r.week))].sort().slice(-4);
+    const at = lookup(all.map((r) => ({ day: r.week, metric: r.metric, key: r.key, value: r.value })));
+    return cards(...FEATURES.map(([title, metrics]) => {
+      const lines = [];
+      for (const [metric, name] of metrics) {
+        const keys = [...new Set(all.filter((r) => r.metric === metric && weeks.includes(r.week)).map((r) => r.key || ""))].sort();
+        for (const key of keys) {
+          lines.push([key ? name + ": " + key : name, ...weeks.map((w) => format(at(w, metric, key) || 0))]);
+        }
+      }
+      return card(title, lines.length ? table(["Week from", ...weeks.map((w) => w.slice(5))], lines) : empty("Nothing counted yet."), true);
+    }));
+  }
+
   function failure(error) {
     const retry = el("button", { type: "button" }, "Try again");
     retry.addEventListener("click", load);
@@ -298,6 +327,7 @@
     ["retention", "Retention"],
     ["economy", "Economy"],
     ["store", "Store"],
+    ["features", "Feature use by week"],
     ["health", "Errors, slow screens and crashes"]
   ];
 
@@ -310,9 +340,10 @@
       retention: () => retentionSection(results.retention.data),
       economy: () => economySection(results.economy.data),
       store: () => storeSection(results.store.data),
+      features: () => featuresSection(results.usage.data),
       health: () => healthSection(results.errors.data, results.crashes)
     };
-    const source = { today: "overview", players: "overview", funnel: "funnel", retention: "retention", economy: "economy", store: "store", health: "errors" };
+    const source = { today: "overview", players: "overview", funnel: "funnel", retention: "retention", economy: "economy", store: "store", features: "usage", health: "errors" };
     for (const [id] of SECTIONS) {
       const result = results[source[id]];
       let content;
@@ -338,7 +369,9 @@
       economy: ["admin_analytics_economy", args],
       store: ["admin_analytics_store", args],
       errors: ["admin_analytics_errors", args],
-      crashes: ["admin_crash_list", { p_limit: 5 }]
+      usage: ["admin_usage", { p_weeks: Math.min(104, Math.ceil(range / 7) + 1) }],
+      crashes: ["admin_crash_list", { p_limit: 5 }],
+      reports: ["admin_report_count", {}]
     };
     const results = {};
     await Promise.all(Object.entries(calls).map(async ([key, [name, body]]) => {

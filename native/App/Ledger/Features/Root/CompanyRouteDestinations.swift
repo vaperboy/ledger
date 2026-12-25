@@ -21,6 +21,11 @@ struct CompanyRouteDestination: View {
         }
     }
 
+    private var placeLook: MBPopupLook? {
+        guard let id = route.coloursOf, let e = store.engine, let look = CompanyColours.look(e, id) else { return nil }
+        return .app(look)
+    }
+
     private var barHidden: Bool { route.coversTabBar || sizeClass == .regular }
 
     private var phoneHome: (() -> Void)? {
@@ -36,7 +41,7 @@ struct CompanyRouteDestination: View {
             case .companyAt(let id, let sec): CompanyPage(companyID: id, section: sec, part: nil)
             case .companyPart(let id, let sec, let part): CompanyPage(companyID: id, section: sec, part: part)
             case .ops(let id, let part): OpsPageDestination(part: OpsPart(rawValue: part) ?? .equipment, companyID: id)
-            case .wardrobeBusiness(let id): WardrobeView(business: id)
+            case .wardrobeBusiness(let id): CompanyLookPage(companyID: id)
             case .dealerAddons(let id): DealerAddonsPage(companyID: id)
             case .companySettings(let id): CompanySettingsScreen(companyID: id)
             case .newCompany: NewCompanyRoute()
@@ -57,7 +62,8 @@ struct CompanyRouteDestination: View {
             case .customise: WardrobeView()
             case .abroad(let id): AbroadOptionsView(companyID: id)
             case .hireTalk(let r): HireTalkHost(companyID: r.companyID ?? 0, personID: r.personID, onHired: nil, request: r)
-            case .tenderTalk(let bid): TenderChatHost(bid: bid)
+            case .tenderTalk(let bid):
+                if bid.isVolume { TenderChatHost(bid: bid) } else { JobBidPage(bid: bid) }
             case .contractTalk(let c, let p, let t): ContractDiscussionHost(companyID: c, personID: p, startTopic: t)
             case .reviewTalk(let c, let p): OwnerReviewHost(companyID: c, personID: p)
             case .dealChat(let id, let name): DealChatHost(deal: id, otherName: name)
@@ -80,7 +86,20 @@ struct CompanyRouteDestination: View {
             case .whoBuilds(let purchase): WhoBuildsScreen(purchase: purchase)
             case .rentBuilding(let id): RentBuildingScreen(buildingID: id)
             case .rentPlaces: RentPlacesScreen()
+            case .cityPlace(let country, let city, let place): CityPlaceScreen(countryCode: country, cityID: city, placeID: place)
+            case .cityResidents(let placeID): CityResidentsPage(placeID: placeID)
+            case .workerHome(let company, let person): WorkerHomePage(companyID: company, employeeID: person)
+            case .tenants(let building): TownTenantPage(buildingID: building)
+            case .ownBuilding(let placeID, let page): OwnBuildingScreen(placeID: placeID, page: page)
+            case .cityRecords(let country, let city): CityRecordsScreen(countryCode: country, cityID: city)
+            case .sharedBuild(let shared): SharedBuildScreen(route: shared)
+            case .cityStreet(let country, let city): CityStreetScreen(countryCode: country, cityID: city)
+            case .cityMeasures(let place): CityMeasuresScreen(placeID: place)
             case .moneyTrouble: MoneyTroublePage()
+            case .allCompanies: HomeCompaniesRoute()
+            case .house(let key): HomeEntry.screen(key)
+            case .cityServices(let page): CityServicesPage(route: page)
+            case .funding(let ref): FundProjectScreen(ref: ref)
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }
@@ -90,6 +109,7 @@ struct CompanyRouteDestination: View {
         .environment(\.mbPlaceGround, route.placeGround)
         .mbArea(route.area)
         .mbPhoneStyle(route.look)
+        .environment(\.mbPlaceLook, placeLook)
         .mbTabLive()
         .allowsHitTesting(store.isOnTop(route))
         .id(route)
@@ -121,7 +141,7 @@ struct CompanyPage: View {
         if let e = store.engine, let co = e.state.company(companyID) {
             if let tab = CompanyDetailView.tab(for: section, co, e) {
                 CompanyDetailView(companyID: companyID, initial: tab, part: part ?? CompanyDetailView.landing(section))
-            } else if section == .growth || section == .suppliers || CompanyDetailView.availableSections(co, e).contains(section) {
+            } else if section == .growth || section == .suppliers || section == .software || CompanyDetailView.availableSections(co, e).contains(section) {
                 CompanySectionScreen(companyID: companyID, section: section)
             } else {
                 CompanyDetailView(companyID: companyID)

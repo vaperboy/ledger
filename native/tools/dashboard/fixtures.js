@@ -27,6 +27,9 @@ function build(days) {
       rows: rows([['server_error', 3, 'save_game:offline'], ['server_error', 1, 'report_goods_week_with_a_very_long_name:rateLimited'], ['slow_screen', 4, 'marketplace'], ['slow_screen_ms_p50', 620, 'marketplace'], ['slow_screen_ms_p95', 1400, 'marketplace'],
         ['slow_screen', 1, 'launch'], ['slow_screen_ms_p50', 3400, 'launch'], ['slow_screen_ms_p95', 5200, 'launch'],
         ['total_ms_p50', wave(850, 90)], ['total_ms_p95', wave(2100, 300)], ['compute_ms_p50', wave(60, 9)], ['compute_ms_p95', wave(190, 40)]]) },
+    admin_usage: { from, rows: [3, 2, 1, 0].flatMap((w) => [['home_sold', '', 4 + w], ['company_bids', '', 9 + w], ['places_held', 'lease', 30], ['agency_campaigns', '', 12],
+      ['pass_claims', 'free', 80], ['store_set_gold', 'Neon Nights', 4200], ['push_sent', 'sale', 17], ['push_open', 'sale', 6]].map(([metric, key, value]) => ({ week: iso(7 * w), metric, key, value }))) },
+    admin_report_count: { open: 2, overdue: 1 },
     admin_crash_list: [{ build: 71, version: '1.0', count: 8, lastAt: 1, signatures: [
       { signature: '<img src=x onerror=window.pwned=1>', kind: 'crash', count: 3, os: 'iOS 18.2', device: 'iPhone16,1', summary: '' },
       { signature: 'EXC_BAD_ACCESS_GameEngine.advanceDay_ledgerPostingWithAVeryLongSymbolNameAndNoSpacesAtAll', kind: 'hang', count: 5, os: 'iOS 26.0', device: 'iPhone17,3', summary: '' }] }]
@@ -42,7 +45,9 @@ function empty(days) {
     admin_analytics_economy: { from, rows: [] },
     admin_analytics_store: { from, rows: [] },
     admin_analytics_errors: { from, crashes: [], rows: [] },
-    admin_crash_list: []
+    admin_usage: { from, rows: [] },
+    admin_crash_list: [],
+    admin_report_count: { open: 0, overdue: 0 }
   };
 }
 

@@ -19,6 +19,7 @@ struct DesignFigures: ScreenSummary {
     var district: String = ""
     var size: BuildingSize?
     var worth: BuildWorthRead?
+    var tooSmall: String?
 
     static func make(_ e: GameEngine, plot: Int, kind asked: BuildingKind?, floors wanted: Int, luxury: Int) -> DesignFigures {
         var s = DesignFigures()
@@ -29,6 +30,8 @@ struct DesignFigures: ScreenSummary {
         }
         s.district = land.district
         s.kinds = PlotTrial.choices(e, plot: ref)
+        let outgrown: BuildKindRead? = e.buildKinds(forPlot: ref).filter { !$0.fitsPlot && $0.allowedOnPlot }.min { $0.plotSizeM2 < $1.plotSizeM2 }
+        s.tooSmall = outgrown.map { "\($0.kind.title) needs \(Int($0.plotSizeM2)) m², this plot is \(Int(land.sizeM2)) m²." }
         let preferred: BuildingKind = asked ?? land.intendedKind
         let found: PlotChoiceRead? = s.kinds.first { $0.kind == preferred } ?? s.kinds.first
         s.kind = found?.kind ?? preferred
@@ -125,7 +128,8 @@ struct DesignBuildingScreen: View {
         let chosen: BuildingKind? = kind
         let count: Int = Int(floors.rounded())
         let finish: Int = luxury
-        let s: DesignFigures = store.summary("build.design.\(plot).\(chosen?.rawValue ?? "").\(count).\(finish)") { (e: GameEngine) -> DesignFigures in
+        let look: String = store.engine?.buildStyle(of: AssetRef(kind: .plot, id: plot))?.style ?? ""
+        let s: DesignFigures = store.summary("build.design.\(plot).\(chosen?.rawValue ?? "").\(count).\(finish).\(look)") { (e: GameEngine) -> DesignFigures in
             DesignFigures.make(e, plot: plot, kind: chosen, floors: count, luxury: finish)
         } ?? DesignFigures()
         VStack(spacing: 0) {
@@ -134,12 +138,19 @@ struct DesignBuildingScreen: View {
                 if s.missing {
                     MBEmptyState.nothingYet(title: "This plot is no longer in your list.")
                 } else {
-                    TowerDrawing(floors: s.floors, look: .design(finish: finish))
+                    if let home = store.engine?.wantedHomeDesign(plotID: plot) { HomeDesignBuild(plotID: plot, design: home) }
+                    if let art = store.buildingPicture(AssetRef(kind: .plot, id: plot), kind: s.kind, floors: s.floors) {
+                        BuildingPicture(art: art)
+                    } else {
+                        TowerDrawing(floors: s.floors, look: .design(finish: finish))
+                    }
                     if let size = s.size {
                         BuildNote(text: "\(size.footprintText), \(size.heightText)")
                         BuildNote(text: size.areaText)
                     }
                     kinds(s)
+                    if let why = s.tooSmall { BuildNote(text: why) }
+                    DesignStylePicker(plotID: plot, chosen: look)
                     if s.floorsHigh > s.floorsLow {
                         DesignCountRow(title: "Floors",
                                        value: Binding(get: { Double(s.floors) }, set: { (v: Double) in floors = v }),
@@ -172,5 +183,31 @@ struct DesignBuildingScreen: View {
             }
         }
         .scrollIndicators(.hidden)
+    }
+}
+
+struct DesignStylePicker: View {
+    let plotID: Int
+    var chosen: String
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        let ref = AssetRef(kind: .plot, id: plotID)
+        let styles: [CityTuning.Style] = store.engine?.buildStyleChoices(plot: ref) ?? []
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            ScrollView(.horizontal) {
+                HStack(spacing: MB.Space.s) {
+                    ForEach(styles) { (style: CityTuning.Style) in
+                        BuildChip(title: style.name, selected: style.id == chosen, identifier: "build-style-\(style.id)") {
+                            store.act { (e: inout GameEngine) in e.setBuildStyle(plot: ref, style: style.id) }
+                        }
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            if let style = styles.first(where: { $0.id == chosen }), let cap = style.floorsMax {
+                BuildNote(text: "\(style.name) ends at \(cap) floors.")
+            }
+        }
     }
 }

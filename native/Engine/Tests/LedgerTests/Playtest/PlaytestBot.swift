@@ -263,6 +263,10 @@ final class PlayBot {
                     else { stuck.append("eq \(eid): not on the list"); break }
                 }
                 if done { bought() } else if !stuck.contains(where: { $0.hasPrefix("eq \(eid)") }) { stuck.append("eq \(eid): not bought") }
+            } else if it.id == "team" {
+                if let role = e.data.catalog[e.state.company(id)?.type ?? ""]?.standardStaff.first?.role { hireWorker(id, role: role) }
+            } else if it.id == "stock" {
+                if e.orderOpeningStock(companyID: id) { bought() }
             }
         }
         var r = e.openCompany(companyID: id)

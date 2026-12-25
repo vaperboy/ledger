@@ -14,8 +14,6 @@ func shortDate(week: Int) -> String {
 
 struct ActiveVenture: Identifiable, Equatable, Sendable {
     enum Kind: Sendable { case job, event, build }
-    struct Figure: Equatable, Sendable { var label: String; var value: String }
-
     var id: String
     var kind: Kind
     var title: String
@@ -27,18 +25,17 @@ struct ActiveVenture: Identifiable, Equatable, Sendable {
     var weeksLeft: Int?
     var dueWeek: Int?
     var late: Bool
-    var figures: [Figure]
+    var companyName: String
+    var tradeID: String
+    var logoID: String
+    var hue: String
+    var mark: String
+    var valueText: String
+    var dueText: String
+    var progress: Double
     var lineID: String?
     var stagesTotal: Int
     var stagesDone: Int
-
-    var icon: MBIcon {
-        switch kind {
-        case .job: return .projects
-        case .event: return .calendar
-        case .build: return .home
-        }
-    }
 
     var kindWord: String {
         switch kind {
@@ -112,16 +109,15 @@ struct BidsSummary: ScreenSummary {
         let current: ProjectTimeline.Stage? = l.stages.first { (s: ProjectTimeline.Stage) -> Bool in s.state == .current }
         let step: String = current.map { (s: ProjectTimeline.Stage) -> String in "Next: " + s.name.lowercased() } ?? (done == l.stages.count ? "Complete" : "")
         let (word, state): (String, MBStatusPill.State) = lineStatus(l)
-        let cost: ActiveVenture.Figure = l.costSoFar.map { (c: Double) -> ActiveVenture.Figure in .init(label: "Costs so far", value: short(c)) }
-            ?? l.receivedSoFar.map { (r: Double) -> ActiveVenture.Figure in .init(label: "Paid so far", value: short(r)) } ?? .init(label: "Costs so far", value: "None yet")
-        let dueText: String = l.dueWeek.map { (w: Int) -> String in shortDate(week: w) } ?? "None set"
-        let figures: [ActiveVenture.Figure] = [.init(label: l.kind == .development ? "Expected sales" : "Value", value: short(l.value)), cost,
-                                               .init(label: "Next date", value: dueText)]
+        let style: (theme: String, badge: String) = e.companyStyle(companyID: co.id)
+        let reached: Double = l.progress ?? (l.stages.isEmpty ? 0 : Double(done) / Double(l.stages.count))
         let kind: ActiveVenture.Kind = l.kind == .development ? .build : (l.kind == .event ? .event : .job)
         return ActiveVenture(id: l.id, kind: kind, title: l.title, companyID: co.id, line: "\(co.name) · \(l.subtitle)", status: word, state: state,
                              step: step, weeksLeft: l.dueWeek.map { (w: Int) -> Int in max(0, w - now) }, dueWeek: l.dueWeek,
-                             late: l.delayed || l.overdueWeeks > 0, figures: figures, lineID: l.id,
-                             stagesTotal: l.stages.count, stagesDone: done)
+                             late: l.delayed || l.overdueWeeks > 0,
+                             companyName: co.name, tradeID: co.type, logoID: e.companyLogoID(companyID: co.id), hue: style.theme, mark: style.badge,
+                             valueText: short(l.value), dueText: l.dueWeek.map { (w: Int) -> String in "due " + shortDate(week: w) } ?? "No date set",
+                             progress: min(1, max(0, reached)), lineID: l.id, stagesTotal: l.stages.count, stagesDone: done)
     }
 }
 
@@ -130,41 +126,40 @@ struct ActiveVentureCard: View {
 
     var body: some View {
         let v: ActiveVenture = venture
-        return VStack(alignment: .leading, spacing: MB.Space.m) {
+        return VStack(alignment: .leading, spacing: MB.Space.l) {
             HStack(alignment: .top, spacing: MB.Space.m) {
-                MBIconView(v.icon, size: MB.Icon.m, color: v.late ? MB.caution : MB.brass)
-                    .mbSlotWell(radius: MBRowMetrics.slot / 2)
+                LogoTile(logoID: v.logoID, tradeID: v.tradeID, hue: v.hue, mark: v.mark, size: 48)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(v.title).mbText(.name).lineLimit(2).multilineTextAlignment(.leading)
-                    Text(v.kindWord + " · " + v.line).mbText(.caption)
+                    Text(v.companyName).mbText(.caption)
+                    if v.state != .ok { Text(v.status).mbText(.caption, color: v.late ? MB.loss : MB.caution) }
                 }
                 Spacer(minLength: MB.Space.s)
-                MBStatusPill(text: v.status, state: v.state)
-            }
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                MBTermCapsules(total: max(1, v.stagesTotal), done: v.stagesDone)
-                HStack {
-                    Text(v.step).mbText(.caption)
-                    Spacer(minLength: MB.Space.s)
-                    Text(v.timeLeft).mbText(.caption)
+                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                    Text(v.valueText).mbText(.name)
+                    Text(v.dueText).mbText(.caption)
                 }
             }
-            HStack(alignment: .top, spacing: MB.Space.s) {
-                ForEach(v.figures, id: \.label) { (f: ActiveVenture.Figure) in
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(f.label).mbText(.caption)
-                        Text(f.value).mbText(.name)
-                    }
-                    .padding(MB.Space.s)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .mbFixedWell()
-                }
-            }
+            MBProgressBar(fraction: v.progress, tint: v.late ? MB.loss : MB.brass, height: 7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard(lift: .flat)
         .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(v.title), \(v.kindWord), \(v.line), worth \(v.valueText), \(v.status), \(v.timeLeft), \(v.step)")
+    }
+}
+
+enum WorkWords {
+    static let numbers: [String] = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"]
+
+    static func headline(total: Int, late: Int) -> String {
+        let count: String = numbers.indices.contains(total) ? numbers[total] : "\(total)"
+        let base: String = "\(count) \(total == 1 ? "job" : "jobs") going"
+        guard late > 0 else { return base }
+        let behind: String = numbers.indices.contains(late) ? numbers[late].lowercased() : "\(late)"
+        return base + ", \(behind) late"
     }
 }
 
@@ -174,10 +169,11 @@ struct ProjectsActiveSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Active").mbText(.cardTitle)
-                Spacer(minLength: MB.Space.s)
-                if !active.isEmpty { Text("\(active.count) running").mbText(.caption) }
+            if !active.isEmpty {
+                Text(WorkWords.headline(total: active.count, late: active.filter { (v: ActiveVenture) -> Bool in v.late }.count))
+                    .mbText(.pageTitle)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
             }
             if active.isEmpty {
                 MBEmptyState(drawing: .emptyProjects,
@@ -286,7 +282,7 @@ struct ProjectsFinishedTab: View {
 }
 
 struct GroupProjectsTab: View {
-    enum Part: String, CaseIterable, Hashable { case active = "Active", bids = "Bids", done = "Done" }
+    enum Part: String, CaseIterable, Hashable { case active = "Now", bids = "Bids", done = "Done" }
 
     @Environment(GameStore.self) var store
     var engine: GameEngine

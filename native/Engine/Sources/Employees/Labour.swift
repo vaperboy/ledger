@@ -165,7 +165,7 @@ public struct LabourRules: Equatable, Sendable {
     public func summary(currency: Currency) -> [(label: String, value: String)] {
         func w(_ x: Double) -> String { x == x.rounded() ? "\(Int(x))" : NumberStyle.home.number(x, decimals: 1) }
         var out: [(label: String, value: String)] = []
-        out.append(("Minimum wage", hasMinimum ? "\(currency.country.currencySymbol) \(Int(saturating: minMonthly.rounded())) a month" + (statutory ? "" : " (agreements)") : "None"))
+        out.append(("Minimum wage", hasMinimum ? "\(currency.amount(minMonthly * currency.rate)) a month" + (statutory ? "" : " (agreements)") : "None"))
         out.append(("Standard week", "\(w(stdHours)) h"))
         out.append(("Overtime", overtimePremium > 0 ? "\(Figures.percentChange(overtimePremium, decimals: 0))" : "Basic rate"))
         out.append(("Notice", !noticeBands.isEmpty ? "\(w(noticeBands.first?.value ?? 0)) to \(w(noticeBands.last?.value ?? 0)) weeks by service" : noticeWeeks > 0 || noticePerYear > 0 ? "\(w(noticeWeeks)) weeks, +\(w(noticePerYear)) a year" : "None"))

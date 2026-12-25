@@ -32,8 +32,8 @@ final class CityLayoutTests: XCTestCase {
         for area in CityArea.allCases {
             let initial = CityLayout.initialBlocks(town, area)
             let places = CityLayout.places(town, area, blocks: 0..<initial)
-            XCTAssertEqual(CityLayout.openBlocks(town, area, current: 0, taken: places.count * 84 / 100), initial)
-            let grown = CityLayout.openBlocks(town, area, current: initial, taken: (places.count * 85 + 99) / 100)
+            XCTAssertEqual(CityLayout.openBlocks(town, area, current: 0, taken: places.count * 88 / 100), initial)
+            let grown = CityLayout.openBlocks(town, area, current: initial, taken: (places.count * 89 + 99) / 100)
             XCTAssertEqual(grown, initial + CityLayout.blocksPerCycle(area))
             let more = CityLayout.places(town, area, blocks: 0..<grown)
             XCTAssertEqual(Array(more.prefix(places.count)), places)
@@ -111,10 +111,14 @@ final class CityLayoutTests: XCTestCase {
     func testEachCountryStartsWithItsLargestCityAndBusyMeansOccupied() throws {
         for country in try CountryBook.bundled().countries {
             let start = try XCTUnwrap(country.startCity)
-            XCTAssertEqual(start.population, country.cities.map(\.population).max(), country.code)
+            if let capital = country.cities.first(where: { CityLayout.isCapital(country: country.code, city: $0.id) }) {
+                XCTAssertEqual(start.id, capital.id, country.code)
+            } else {
+                XCTAssertEqual(start.population, country.cities.map(\.population).max(), country.code)
+            }
         }
-        XCTAssertFalse(CityHoldingRules.isBusy(taken: 59, open: 100))
-        XCTAssertTrue(CityHoldingRules.isBusy(taken: 60, open: 100))
+        XCTAssertFalse(CityHoldingRules.isBusy(taken: 84, open: 100))
+        XCTAssertTrue(CityHoldingRules.isBusy(taken: 85, open: 100))
         XCTAssertEqual(CityHoldingRules.monthlyLandTax(value: 1_200_000, held: 0, open: 200, areaTaxPercent: 150), 1500)
     }
 
@@ -290,9 +294,10 @@ final class CityDeedTests: XCTestCase {
         let city = BuildTestSupport.cityID(e)
         let map = try XCTUnwrap(e.cityMap(cityID: city))
         let shop = try XCTUnwrap(map.places.first { $0.place.area == .oldTown && !$0.place.isLandOnly })
-        let near = try XCTUnwrap(map.places.first { shop.place.isWalkable(to: $0.place) })
+        let neighbourhood = map.neighbourhood()
+        let near = try XCTUnwrap(map.places.first { neighbourhood.walkable(shop.id, $0.id) })
         let seen = try XCTUnwrap(e.cityMap(cityID: city, holders: [CityHolder(placeID: near.id, name: "Ann", mine: false, tenure: .lease, trade: "cafe")]))
-        let inputs = try XCTUnwrap(seen.customerInputs(for: shop.id, transportStops: [CityTransportStop(x: shop.place.x, y: shop.place.y, passengers: 500), CityTransportStop(x: 999, y: 999, passengers: 1)], priceLevels: [near.id: 1.2]))
+        let inputs = try XCTUnwrap(seen.customerInputs(for: shop.id, transportStops: [CityTransportStop(x: try XCTUnwrap(neighbourhood.plan.spots[shop.id]).x / CityPlan.cell, y: try XCTUnwrap(neighbourhood.plan.spots[shop.id]).y / CityPlan.cell, passengers: 500), CityTransportStop(x: 999, y: 999, passengers: 1)], priceLevels: [near.id: 1.2]))
         XCTAssertEqual(inputs.neighbours, [CityNeighbour(placeID: near.id, trade: "cafe", mine: false, priceLevel: 1.2)])
         XCTAssertEqual(inputs.transportStops.map(\.passengers), [500])
         XCTAssertGreaterThan(inputs.residents + inputs.workers, 0)

@@ -78,7 +78,7 @@ final class PopupShotsTests: FeatureTourCase {
             triedPieces.insert(piece.id)
             guard touch(piece), let buy = bringIn({ $0.id == "luxury-confirm" }, wait: 4) else { continue }
             if buy.enabled { return true }
-            closePopup()
+            closePopup(prefer: ["back-button"])
         }
         return false
     }
@@ -159,14 +159,14 @@ final class PopupShotsTests: FeatureTourCase {
     }
 
     func testPopupsLuxury() {
-        popupStep("luxury-item") { self.openAffordablePiece() }
+        popupStep("luxury-item", requiresPopup: false) { self.openAffordablePiece() }
         step("popup luxury-receipt") {
             guard let buy = self.bringIn({ $0.id == "luxury-confirm" }, wait: 4) else { return .fail("no confirm button on the item sheet: \(self.signature().text)") }
             guard self.buyAffordablePiece(buy) else { return .fail("buying showed no receipt: \(self.signature().text)") }
             self.pause(0.6)
             return self.health("luxury-receipt", title: false)
         }
-        popupStep("luxury-inspect") {
+        popupStep("luxury-inspect", requiresPopup: false) {
             self.clearPopups()
             guard self.openPhoneApp("Luxury"), self.tapID("luxury-tab-vault", wait: 4) else { return false }
             return self.tapWhere(wait: 4, search: true, { $0.type == .button && $0.id.hasPrefix("luxury-inspect-") && $0.id != "luxury-inspect-sheet" })
@@ -200,10 +200,6 @@ final class PopupShotsTests: FeatureTourCase {
     }
 
     func testPopupsCompany() {
-        popupStep("sales-item") {
-            guard self.openAnyCompany(), self.tapID("company-tab-sales") else { return false }
-            return self.tapWhere(wait: 4, search: true, { $0.type == .button && $0.id.hasPrefix("sales-item-") && $0.id != "sales-item-price" })
-        }
         func openHiring() -> Bool {
             guard self.openAnyCompany(), self.tapID("company-tab-team") else { return false }
             return self.tapID("team-hire-workers", wait: 4) && self.has("back-button", wait: 3)

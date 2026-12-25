@@ -1,0 +1,435 @@
+import SwiftUI
+import GameCore
+import Countries
+import Property
+import Simulation
+
+struct CityPlaceChoice: Hashable, Sendable {
+    var placeID: String
+    var countryCode: String
+    var cityID: String
+    var address: String
+    var monthlyRent: Int
+    var price: Int
+}
+
+struct CityMapView: View {
+    var key: CityKey
+    var need: CityPlaceNeed? = nil
+    var choose: ((CityPlaceChoice) -> Void)? = nil
+    var panelHeader: AnyView? = nil
+    var topInset: CGFloat = 0
+    var focus: String? = nil
+    var title: CityMapTitle? = nil
+    @State private var opened = false
+    @State private var headerHeight: CGFloat = 0
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online: OnlineSession?
+    @State private var filter: CityMapFilter = .all
+    @State private var layer: CityLayer?
+    @State private var listed = false
+    @State private var selection: String?
+    @State private var aim = CityMapAim()
+    @State private var drawn: CityMapScene?
+
+    var body: some View {
+        let hour: Int = Calendar.current.component(.hour, from: Date())
+        let held: CityMapSummary? = store.cityMapSummary(key)
+        let job: CitySceneJob? = held.flatMap { store.citySceneJob(key, summary: $0, filter: filter, need: need, hour: hour, layer: layer) }
+        ZStack(alignment: .top) {
+            if let held, let scene = drawn ?? CitySceneKeep.scene(key) {
+                if listed {
+                    CityPlaceList(summary: held, filter: filter, need: need, top: headerHeight) { (id: String) in show(id) }
+                } else {
+                    CityMapSurface(scene: scene, selection: selection, aim: aim, pins: CityJobPin.pins(CityServicesModel.shared.jobs[key] ?? [])) { (id: String?) in pick(id) }
+                        .accessibilityLabel("City map")
+                        .ignoresSafeArea()
+                }
+                header
+                    .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.height } action: { (now: CGFloat) in headerHeight = now }
+                if !listed {
+                    bottom(held)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .mbPhoneStyle(MBAppLook.land)
+        .mbLive(topics: [.city(key.text)], screen: .other) { await CityShared.shared.load(key) }
+        .task(id: job?.stamp) {
+            guard let job, let made = await CitySceneKeep.refresh(key, job: job) else { return }
+            drawn = made
+        }
+        .onChange(of: key) { drawn = nil }
+        .task(id: "flips." + key.text) {
+            guard let online, online.isSignedIn else { return }
+            await CityFlips.shared.load(country: key.countryCode, service: online.service)
+        }
+        .task(id: key) {
+            selection = focus ?? selection
+            aim = CityMapAim(placeID: focus ?? firstOwn(), serial: aim.serial + 1)
+            store.act { (e: inout GameEngine) in e.settleCity() }
+            await CityShared.shared.load(key)
+            if CityShared.shared.town(key) != nil {
+                await CityShared.shared.register(store)
+                await store.cityRelink(key)
+                await store.loadCityStreet(key)
+                await store.syncCentreTenancies()
+            }
+        }
+        .task(id: key) {
+            if let online { await CityServicesModel.shared.loadMap(key, online: online) }
+        }
+        .onChange(of: focus) { _, new in
+            if let new { show(new) }
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(alignment: .top, spacing: MB.Space.xs) {
+                if let title { CityMapTitleButton(title: title) }
+                Spacer(minLength: MB.Space.xs)
+                if let title {
+                    MBAppTools(place: "Map")
+                        .background(Capsule().fill(CityMapGlass.card))
+                    if let showList = title.showList {
+                        CityMapRoundButton(icon: .store, label: "Show your property as a list", identifier: "build-show-list", action: showList)
+                    }
+                }
+                CityMapRoundButton(icon: listed ? .globe : .magnifier, label: listed ? "Map" : "List", identifier: "city-list") { listed.toggle() }
+                if !listed {
+                    CityMapRoundButton(icon: .pin, label: "Go to your place", identifier: "city-locate") {
+                        aim = CityMapAim(placeID: firstOwn(), serial: aim.serial + 1)
+                    }
+                }
+            }
+            .padding(.horizontal, MB.Space.page)
+            if listed {
+                CityFilterRow(filter: $filter)
+            } else {
+                CityLayerRow(layer: $layer)
+                if let legend = layer.flatMap(CityMapText.legend) {
+                    CityLegendPill(text: legend)
+                        .padding(.vertical, MB.Space.xs)
+                        .background(Capsule().fill(CityMapGlass.card))
+                        .padding(.horizontal, MB.Space.page)
+                }
+            }
+        }
+        .padding(.top, topInset + MB.Space.xs)
+        .padding(.bottom, MB.Space.xs)
+        .background {
+            LinearGradient(colors: [CityMapGlass.fill, CityMapGlass.fill.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea(edges: .top)
+                .allowsHitTesting(false)
+        }
+    }
+
+    @ViewBuilder private func bottom(_ held: CityMapSummary) -> some View {
+        if selection != nil || opened {
+            CityBottomPanel(summary: held, selection: $selection, opened: $opened, header: panelHeader, choose: choose)
+                .padding(.horizontal, MB.Space.s)
+                .padding(.bottom, MB.Space.s)
+        } else if choose == nil {
+            CityMapRoundButton(icon: .list, label: "Your property and the city", identifier: "build-overview-open") { opened = true }
+                .padding(MB.Space.page)
+        }
+    }
+
+    private func firstOwn() -> String? {
+        store.cityMapSummary(key)?.read?.places.first { $0.status == .mine }?.id
+    }
+
+    private func pick(_ id: String?) {
+        if id != nil { MBHaptics.play(.tick) }
+        if let id, id.hasPrefix("site:") {
+            LandmarkShelf.shared.tapped = String(id.dropFirst(5))
+            return
+        }
+        selection = id
+        if choose == nil, let id, let place = store.cityMapSummary(key)?.read?.place(id), let request = store.cityListingRequest(place) {
+            store.openApp(.airStay, request: request)
+        }
+    }
+
+    private func show(_ id: String) {
+        MBHaptics.play(.tick)
+        listed = false
+        selection = id
+        aim = CityMapAim(placeID: id, serial: aim.serial + 1)
+    }
+}
+
+struct CityMapTitle {
+    var city: String
+    var day: String
+    var pickCity: () -> Void
+    var showList: (() -> Void)?
+}
+
+struct CityMapTitleButton: View {
+    var title: CityMapTitle
+
+    var body: some View {
+        Button(action: title.pickCity) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: MB.Space.xs) {
+                    Text(title.city).mbFace(28, 800, CityMapGlass.ink, .title).lineLimit(1).minimumScaleFactor(0.55)
+                    MBIconView(.chevronUpChevronDown, size: MB.Icon.s, color: CityMapGlass.ink)
+                }
+                if !title.day.isEmpty { Text(title.day).mbFace(13, 600, CityMapGlass.ink).lineLimit(1) }
+            }
+            .frame(minHeight: MB.Space.touch, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("build-city")
+    }
+}
+
+enum CityMapGlass {
+    static var ink: Color { Color(cgColor: CityMapTones.colour(CityMapTones.glassInk)) }
+    static var fill: Color { Color(cgColor: CityMapTones.colour(CityMapTones.glass, alpha: 0.72)) }
+    static var lit: Color { Color(cgColor: CityMapTones.colour(CityMapTones.glassLit)) }
+    static var dark: Color { Color(cgColor: CityMapTones.colour(CityMapTones.glass)) }
+    static var card: Color { Color(cgColor: CityMapTones.colour(CityMapTones.card)) }
+}
+
+struct CityMapRoundButton: View {
+    var icon: MBIcon
+    var label: String
+    var identifier: String
+    var action: () -> Void
+
+    var body: some View {
+        Button {
+            MBHaptics.play(.select)
+            action()
+        } label: {
+            MBIconView(icon, size: MB.Icon.l, color: CityMapGlass.ink)
+                .frame(width: MB.Space.touch, height: MB.Space.touch)
+                .background(Circle().fill(CityMapGlass.fill))
+                .contentShape(Circle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+struct CityGlassChip: View {
+    var title: String
+    var icon: MBIcon?
+    var selected: Bool
+    var identifier: String
+    var action: () -> Void
+
+    var body: some View {
+        Button {
+            MBHaptics.play(.select)
+            action()
+        } label: {
+            HStack(spacing: MB.Space.xs) {
+                if let icon { MBIconView(icon, size: MB.Icon.s, color: selected ? CityMapGlass.dark : CityMapGlass.ink) }
+                Text(title).mbFace(13, 700, selected ? CityMapGlass.dark : CityMapGlass.ink).lineLimit(1)
+            }
+            .padding(.horizontal, MB.Space.m)
+            .frame(minHeight: MB.Space.touch)
+            .background(Capsule().fill(selected ? CityMapGlass.lit : CityMapGlass.fill))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+struct CityFilterRow: View {
+    @Binding var filter: CityMapFilter
+
+    var body: some View {
+        MBHScroll {
+            HStack(spacing: MB.Space.s) {
+                ForEach(CityMapFilter.allCases) { (f: CityMapFilter) in
+                    CityGlassChip(title: CityMapText.title(f), icon: nil, selected: f == filter, identifier: "city-filter-\(f.rawValue)") { filter = f }
+                }
+            }
+            .padding(.horizontal, MB.Space.page)
+        }
+    }
+}
+
+struct CityLayerRow: View {
+    @Binding var layer: CityLayer?
+
+    var body: some View {
+        MBHScroll {
+            HStack(spacing: MB.Space.s) {
+                ForEach(CityLayer.allCases) { (l: CityLayer) in
+                    CityGlassChip(title: CityMapText.layer(l), icon: icon(l), selected: l == layer, identifier: "city-layer-\(l.rawValue)") { layer = layer == l ? nil : l }
+                }
+            }
+            .padding(.horizontal, MB.Space.page)
+        }
+    }
+
+    private func icon(_ layer: CityLayer) -> MBIcon {
+        switch layer {
+        case .customers: return .group
+        case .prices: return .chartUp
+        case .noise: return .sound
+        case .free: return .flag
+        }
+    }
+}
+
+struct CityPlaceList: View {
+    var summary: CityMapSummary
+    var filter: CityMapFilter
+    var need: CityPlaceNeed?
+    var top: CGFloat
+    var show: (String) -> Void
+    @Environment(GameStore.self) private var store
+    @Environment(\.mbPalette) private var palette
+
+    private var fits: [String: String] {
+        guard let engine = store.engine, let read = summary.read,
+              let profile = engine.cityProfile(cityID: read.cityID, countryCode: read.countryCode) else { return [:] }
+        var out: [String: String] = [:]
+        var known: [[String]: String] = [:]
+        for place in read.places where place.status == .free && place.place.floorM2 > 0 {
+            let name: String = known[place.place.uses] ?? engine.cityCompanies(for: place.place, in: profile).first?.name ?? ""
+            known[place.place.uses] = name
+            if !name.isEmpty { out[place.id] = "Fits " + name }
+        }
+        return out
+    }
+
+    private var places: [CityPlaceRead] {
+        (summary.read?.places ?? []).filter { CityMapText.keeps($0, filter: filter, need: need) }
+            .sorted { (a: CityPlaceRead, b: CityPlaceRead) -> Bool in (rank(a), cost(a), a.id) < (rank(b), cost(b), b.id) }
+    }
+
+    private func rank(_ p: CityPlaceRead) -> Int { p.status == .mine ? 0 : p.status == .free ? 1 : 2 }
+
+    private func cost(_ p: CityPlaceRead) -> Int { p.offer?.price ?? (p.place.floorM2 == 0 ? p.price : p.monthlyRent) }
+
+    var body: some View {
+        let shown: [CityPlaceRead] = places
+        let suits: [String: String] = fits
+        ScrollView {
+            LazyVStack(spacing: MB.Space.s) {
+                Color.clear.frame(height: top)
+                if shown.isEmpty { BuildNote(text: CityMapText.empty(filter)) }
+                ForEach(shown) { (p: CityPlaceRead) in row(p, fit: suits[p.id]) }
+            }
+            .padding(.horizontal, MB.Space.page)
+            .padding(.bottom, MB.Space.page)
+        }
+        .background(palette.look.ground)
+        .accessibilityIdentifier("city-place-list")
+    }
+
+    private func picture(_ p: CityPlaceRead) -> ArtShape? {
+        store.engine.flatMap { CityMapPictures.art(p, slot: ArtSlot(side: CityPlan.footprint(p.place.side)), engine: $0) }
+    }
+
+    private func row(_ p: CityPlaceRead, fit: String?) -> some View {
+        let shape = RoundedRectangle(cornerRadius: palette.look.radii.control, style: .continuous)
+        return Button { show(p.id) } label: {
+            HStack(alignment: .center, spacing: MB.Space.s) {
+            if let art = picture(p) { BuildingPicture(art: art, height: 64).frame(width: 64) }
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                    Text(p.place.address).mbFace(14, 700).lineLimit(1)
+                    Spacer(minLength: MB.Space.xs)
+                    Text(CityMapText.figure(p, currency: summary.currency)).mbFace(14, 800, MB.ink, .figure).lineLimit(1).fixedSize()
+                }
+                Text("\(p.place.area.name()), \(CityMapText.kind(p.place.kind).lowercased()), \(CityMapText.size(p))").mbFace(12, 500, MB.inkSoft).lineLimit(2)
+                Text(CityMapText.state(p)).mbFace(12, 700, p.status == .mine ? MB.gain : MB.inkSoft).lineLimit(1)
+                if let fit { Text(fit).mbFace(12, 700, MB.gain).lineLimit(1) }
+            }
+            }
+            .padding(MB.Space.m)
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+            .background(shape.fill(palette.surface))
+            .contentShape(shape)
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("city-row-\(p.status.rawValue)-\(p.id)")
+    }
+}
+
+struct CityBottomPanel: View {
+    var summary: CityMapSummary
+    @Binding var selection: String?
+    @Binding var opened: Bool
+    var header: AnyView?
+    var choose: ((CityPlaceChoice) -> Void)?
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: MBLandShape.sheet, style: .continuous)
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(shape.fill(CityMapGlass.card).mbMapShadow())
+        .clipShape(shape)
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            if let id = selection, id.hasPrefix("walker|") {
+                CityWalkerCard(selection: id) { selection = nil }
+            } else if let read = summary.read, let id = selection, choose == nil,
+               let job = CityServicesModel.shared.job(at: id, in: CityKey(countryCode: read.countryCode, cityID: read.cityID)) {
+                CityJobMapCard(job: job) { selection = nil }
+            } else if let read = summary.read, let id = selection, let place = read.place(id) {
+                CityPlacePanel(summary: summary, place: place, choose: choose) { selection = nil }
+            } else {
+                overview
+            }
+        }
+        .padding(MB.Space.page)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var overview: some View {
+        let places: [CityPlaceRead] = summary.read?.places ?? []
+        HStack(alignment: .firstTextBaseline, spacing: MB.Space.l) {
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.l) {
+                count(places.filter { CityMapFilter.freePlots.keeps($0) }.count, "free plots")
+                count(places.filter { CityMapFilter.freeBuildings.keeps($0) }.count, "free buildings")
+                count(places.filter { $0.status == .mine }.count, "yours")
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("city-counts")
+            Spacer(minLength: MB.Space.s)
+            Button {
+                opened = false
+                selection = nil
+            } label: {
+                MBIconView(.close, size: MB.Icon.m, color: MB.ink)
+                    .frame(width: MB.Space.touch, height: MB.Space.touch)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityLabel("Close")
+            .accessibilityIdentifier("build-overview-close")
+        }
+        CityAreaNotices(summary: summary, selection: $selection)
+        if !summary.shared { BuildNote(text: "Other players appear when the city is online.") }
+        header
+    }
+
+    private func count(_ value: Int, _ words: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("\(value)").mbFace(19, 800, MB.ink, .figure)
+            Text(words).mbFace(11, 600, MB.inkSoft)
+        }
+        .lineLimit(1)
+    }
+}

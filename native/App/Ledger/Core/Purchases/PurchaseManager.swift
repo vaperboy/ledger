@@ -29,6 +29,30 @@ struct PurchaseNotice: Identifiable, Equatable {
     var paid = false
 }
 
+enum StorePlan: String, Identifiable, CaseIterable {
+    case plus, pro, founder
+    var id: String { rawValue }
+}
+
+enum PurchasePageRequest: Identifiable, Hashable {
+    case plan(StorePlan)
+    case item(PurchaseItem)
+
+    var id: Int { hashValue }
+
+    static func of(_ item: PurchaseItem) -> PurchasePageRequest {
+        switch item {
+        case .plan(let product): return .plan(product == .pro || product == .proYearly ? .pro : product == .founder ? .founder : .plus)
+        default: return .item(item)
+        }
+    }
+}
+
+enum PurchasePageRule {
+    static func rootShows(covers: Int) -> Bool { covers == 0 }
+    static func hostTakesResults(pagesUp: Int) -> Bool { pagesUp == 0 }
+}
+
 @MainActor @Observable
 final class PurchaseManager {
     private(set) var products: [String: Product] = [:]
@@ -40,6 +64,10 @@ final class PurchaseManager {
     var notice: PurchaseNotice?
     var receiptShown: PurchaseSummary?
     private(set) var priceVersion = 0
+    var page: PurchasePageRequest?
+    var covers = 0
+    private(set) var pagesUp = 0
+    var linkDue = false
 
     @ObservationIgnored var purchaseAction: PurchaseAction?
     @ObservationIgnored private let entitlements: Entitlements
@@ -81,6 +109,7 @@ final class PurchaseManager {
     }
 
     func start() {
+        StoreSession.shared.accountArrived = { [weak self] in Task { await self?.refreshEntitlements() } }
         if updates == nil {
             updates = Task { [weak self] in
                 for await result in StoreKit.Transaction.updates { await self?.handle(result, interactive: false) }
@@ -111,18 +140,33 @@ final class PurchaseManager {
         }
     }
 
+    func pageAppeared() { pagesUp += 1 }
+    func pageGone() { pagesUp = max(0, pagesUp - 1) }
+
     func request(_ item: PurchaseItem) {
-        guard !isBusy else { return }
+        guard canStart(item) else { return }
+        notice = nil
+        page = PurchasePageRequest.of(item)
+    }
+
+    func confirm(_ item: PurchaseItem) {
+        guard canStart(item) else { return }
+        Task { await buy(item) }
+    }
+
+    private func canStart(_ item: PurchaseItem) -> Bool {
+        guard !isBusy else { return false }
+        if AccountGate.shared.stops(item.playAction) { return false }
         guard let product = products[PurchaseCatalog.productID(item)] else {
             notice = PurchaseNotice(kind: .failure, title: "Not available", lines: [catalogError ?? "This is not available right now. Try again later."])
-            return
+            return false
         }
         if PurchaseCatalog.isConsumable(item), StoreSession.shared.isServerBacked, !StoreSession.shared.canSpend {
             notice = PurchaseNotice(kind: .info, title: "Connect first", lines: ["Gold and the Season Pass are kept on your account. Connect to the internet, then try again."])
             Task { await StoreSession.shared.load() }
-            return
+            return false
         }
-        Task { await buy(item) }
+        return true
     }
 
     func request(_ item: PurchaseItem, leaving close: (() -> Void)?) {
@@ -132,7 +176,7 @@ final class PurchaseManager {
     }
 
     func buy(_ item: PurchaseItem) async {
-        guard !isBusy else { return }
+        guard !isBusy, !AccountGate.shared.stops(item.playAction) else { return }
         guard let product = products[PurchaseCatalog.productID(item)] else {
             notice = PurchaseNotice(kind: .failure, title: "Not available", lines: ["This is not available right now. Try again later."])
             return
@@ -180,7 +224,7 @@ final class PurchaseManager {
             await drainUnfinished()
             await refreshEntitlements()
             if entitlements.hasStorePurchase {
-                notice = PurchaseNotice(kind: .success, title: "Purchases restored", lines: ["Your Ledger purchases are active again on this device."])
+                notice = PurchaseNotice(kind: .success, title: "Purchases restored", lines: ["Your Magnate purchases are active again on this device."])
             } else {
                 notice = PurchaseNotice(kind: .info, title: "Nothing to restore",
                                         lines: ["No earlier purchases were found for this Apple ID.", "Gold packs are used up when bought and cannot be restored."])
@@ -204,17 +248,21 @@ final class PurchaseManager {
         let fresh = EntitlementSnapshot(owned: owned, plusExpires: plusEnd, plusGraceUntil: await graceEnd())
         entitlements.apply(fresh, storeAnswered: storeAnswered)
         SeasonModel.shared.plus = entitlements.isPlus
+        if entitlements.isPlus, let piece = SupporterClub.current() { SeasonModel.shared.grantOwned(piece.item.id) }
         await grantPerks(owned, receipts: receipts)
     }
 
     private func grantPerks(_ owned: Set<LedgerProduct>, receipts: [LedgerProduct: PurchaseReceipt]) async {
+        let account: UUID? = await StoreSession.shared.accountToken()
         var gold: Int = 0
         let season: Int = SeasonModel.shared.pass.seasonNumber
         for p in owned {
             PlanPerks.cosmetics(for: p).forEach { SeasonModel.shared.grantOwned($0) }
             if StoreSession.shared.isServerBacked {
-                guard let receipt = receipts[p], reportedPlans.insert(receipt.originalID).inserted else { continue }
-                guard let r = await StoreSession.shared.deliver(.plan(p), receipt: receipt) else { reportedPlans.remove(receipt.originalID); continue }
+                guard let account, let receipt = receipts[p] else { continue }
+                let sent: String = Self.deliveryKey(account: account, receipt: receipt)
+                guard reportedPlans.insert(sent).inserted else { continue }
+                guard let r = await StoreSession.shared.deliver(.plan(p), receipt: receipt) else { reportedPlans.remove(sent); continue }
                 if r.delivered { gold += r.gold }
                 if r.passTiers > 0 { SeasonModel.shared.unlockTiers(r.passTiers) }
                 continue
@@ -236,6 +284,8 @@ final class PurchaseManager {
             notice = PurchaseNotice(kind: .success, title: "Gold added", lines: [StoreText.gold(gold) + " added to your wallet."])
         }
     }
+
+    static func deliveryKey(account: UUID, receipt: PurchaseReceipt) -> String { account.uuidString + "|" + receipt.transactionID }
 
     private func takePerkGold() -> Int {
         defer { perkGold = 0 }
@@ -269,7 +319,7 @@ final class PurchaseManager {
         let signed = PurchaseReceipt(transactionID: transactionID, originalID: String(transaction.originalID), jws: result.jwsRepresentation)
         switch item {
         case .plan:
-            if transaction.revocationDate != nil, StoreSession.shared.isServerBacked { await StoreSession.shared.revoke(signed) }
+            if transaction.revocationDate != nil, await StoreSession.shared.accountToken() != nil { await StoreSession.shared.revoke(signed) }
             await transaction.finish()
             await refreshEntitlements()
             let granted: Int = takePerkGold()
@@ -321,6 +371,7 @@ final class PurchaseManager {
             title = product?.displayName ?? "Your plan"
             rows.append(.init(name: title, value: "Active"))
             if gold > 0 { rows.append(.init(name: "Gold", value: StoreText.gold(gold))) }
+            if AccountGate.shared.isGuest() { rows.append(.init(name: "Gold and pass rewards", value: "Added when you make an account")) }
         case .goldPack:
             title = "Gold pack"
             rows.append(.init(name: product?.displayName ?? title, value: StoreText.gold(gold)))

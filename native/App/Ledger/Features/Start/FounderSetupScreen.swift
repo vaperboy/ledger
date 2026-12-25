@@ -88,7 +88,7 @@ struct FounderSetupScreen: View {
     private var card: MBFounderCard.Summary {
         MBFounderCard.Summary(
             name: step.rawValue >= FounderStep.name.rawValue || startStep != .face ? ProfileRules.clean(draft.username) : "",
-            look: cardStage == .blank ? nil : draft.look,
+            look: draft.look,
             flag: country?.flag ?? "",
             country: country?.name ?? "",
             tradeLine: "",
@@ -132,7 +132,7 @@ struct FounderSetupScreen: View {
         .keyboardDismissable(showsDone: false)
         .submitLabel(.done)
         .onSubmit { KeyboardDismiss.hide() }
-        .mbSheet(isPresented: $startFailed, title: "Could not start") {
+        .mbSheet(isPresented: $startFailed, title: "Could not start", detent: .card) {
             VStack(spacing: MB.Space.l) {
                 Text("Your career could not be started. Nothing was saved.").mbText(.body, color: MB.inkSoft)
                 Button("Try again") { startFailed = false; begin() }

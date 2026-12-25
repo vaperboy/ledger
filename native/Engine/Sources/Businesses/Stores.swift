@@ -18,6 +18,8 @@ public enum Stores {
         var weekFactor: Double { self == .quick ? 0.6 : 1 }
     }
 
+    static let storeKey = "st"
+
     struct Store {
         var record: HoldingRecord
         var status: Status
@@ -42,6 +44,7 @@ public enum Stores {
     static let weeksToBeKnown = 52.0
     static let crowdWorthFollowing = 1.15
     static let townSizeExponent = 0.4
+    static let supportRoundsDownBy = 0.25
 
     static func homes(_ s: GameState, businessID: Int) -> [HoldingRecord] {
         s.locationRecords(ofBusiness: businessID).filter { $0.detail[BuildingDetail.fitReady] == nil }
@@ -74,7 +77,7 @@ public enum Stores {
     static func staffNeed(_ bd: Trade, size: Double) -> [(role: String, count: Int)] {
         bd.standardStaff.enumerated().map { i, spec in
             let n = Int(jsRound((spec.count + (i == 0 ? bd.ownerFTE : 0)) * size))
-            return (role: spec.role, count: i == 0 ? max(1, n) : max(0, n))
+            return (role: spec.role, count: i == 0 ? max(1, n) : max(0, Int(jsRound(spec.count * size - supportRoundsDownBy))))
         }
     }
 
@@ -89,10 +92,13 @@ public enum Stores {
         let branches = branches(w.state, businessID: co.id)
         guard !branches.isEmpty else { return out }
         let needsStaff = !bd.hasTrait("noStaff")
-        let staff = w.state.staff(of: co).sorted { $0.id < $1.id }
+        let everyone = w.state.staff(of: co).sorted { $0.id < $1.id }
+        let pinned = Set(branches.map(\.ref.id))
+        let staff = everyone.filter { !pinned.contains($0.value(storeKey).int) }
         var spareStaff: [String: [StaffMember]] = [:]
-        for spec in bd.standardStaff {
-            let atHome = Int(max(1, jsRound(spec.count * co.size)))
+        let kept = branches.lazy.compactMap { $0.detail[BuildingDetail.homeTeam] }.first { !$0.isNull }
+        for (i, spec) in bd.standardStaff.enumerated() {
+            let atHome = kept.map { Int($0[spec.role].double) } ?? Int(max(i == 0 ? 1 : 0, jsRound(spec.count * co.size)))
             spareStaff[spec.role] = Array(staff.filter { $0.role == spec.role }.dropFirst(atHome))
         }
         var spareEquipment: [String: Int] = [:]
@@ -116,7 +122,8 @@ public enum Stores {
             var core = 1.0
             if needsStaff {
                 for (i, need) in staffNeed(bd, size: size).enumerated() where need.count > 0 {
-                    let pool = spareStaff[need.role] ?? []
+                    let moved = everyone.filter { $0.role == need.role && $0.value(storeKey).int == record.ref.id }
+                    let pool = moved + (spareStaff[need.role] ?? [])
                     let got = Array(pool.prefix(need.count))
                     let fte = StaffModel.fullTimeEquivalents(role: need.role, staff: got, people: w.state.people, week: w.week, salesRoles: w.catalog.tables.salesRoles)
                     let share = fte / (Double(need.count) * 0.92)
@@ -174,6 +181,12 @@ public enum Stores {
         return home + plan(co, bd, w).stores.filter { $0.status == .trading }.count
     }
 
+    static func unreached(_ co: Company, _ w: World) -> Double {
+        guard !branches(w.state, businessID: co.id).isEmpty, let bd = w.catalog[co.type] else { return 0 }
+        let trading = zip(plan(co, bd, w).stores, demandFactors(co, bd, w).stores).filter { $0.0.status == .trading }
+        return trading.reduce(0) { $0 + 1 - min(1, $1.1) }
+    }
+
     private static func place(_ record: HoldingRecord, _ co: Company, _ w: World) -> (cityID: String, pull: Double) {
         let cityID = w.state.cityID(ofBuilding: record, fallback: co.cityID)
         let country = w.state.countryCode(ofBuilding: record, fallback: co.countryCode)
@@ -186,6 +199,13 @@ public enum Stores {
 
     static func known(weeksOpen: Int) -> Double {
         unknownAtOpening + (1 - unknownAtOpening) * clamp(Double(weeksOpen) / weeksToBeKnown, 0, 1)
+    }
+
+    public static func settling(_ s: GameState, businessID: Int) -> [(building: AssetRef, known: Double)] {
+        branches(s, businessID: businessID)
+            .filter { !isMove($0) && readyWeek($0) <= s.week }
+            .map { (building: $0.ref, known: known(weeksOpen: s.week - readyWeek($0))) }
+            .filter { $0.known < 1 }
     }
 
     private static func people(_ record: HoldingRecord, _ co: Company, _ w: World) -> Double {
@@ -257,15 +277,11 @@ public enum Stores {
         }
     }
 
-    static func sellable(demand: Double, _ dm: DemandResult, _ cp: CapacityResult) -> Double {
-        guard !cp.storeCapacities.isEmpty, cp.storeCapacities.count == dm.storeShares.count else { return cp.capacity }
-        let home = cp.capacity - cp.storeCapacities.reduce(0, +)
+    static func servable(_ capacities: [Double], home: Double, _ dm: DemandResult) -> Double {
         let homeShare = max(0, 1 - dm.storeShares.reduce(0, +))
-        let atHome = homeShare * demand
-        let proven = min(atHome, home * crowdWorthFollowing)
-        let demands = dm.storeShares.map { homeShare > 0 ? $0 / homeShare * proven : 0 }
-        if atHome <= home && zip(demands, cp.storeCapacities).allSatisfy({ $0 <= $1 }) { return cp.capacity }
-        return zip(demands, cp.storeCapacities).reduce(min(atHome, home)) { $0 + min($1.0, $1.1) }
+        guard homeShare > 0, dm.storeShares.count == capacities.count else { return 0 }
+        let proven = min(homeShare * dm.customers, home * crowdWorthFollowing)
+        return zip(dm.storeShares, capacities).reduce(0) { $0 + min($1.0 / homeShare * proven, $1.1) }
     }
 
     static func overhead(_ co: Company, _ bd: Trade, _ w: World) -> Double {

@@ -9,16 +9,17 @@ public struct ProductionRunResult: Sendable, Equatable {
 }
 
 public enum ProductionRun {
-    public static func week(line: ProductionLine, warehouse: Warehouse, week: Int, catalogue: ProductionCatalogue) -> ProductionRunResult {
+    public static func week(line: ProductionLine, warehouse: Warehouse, week: Int, catalogue: ProductionCatalogue, wanted: Int = .max,
+                            machineHoursFactor: Double = 1, yieldBoost: Double = 1, extraWear: Double = 0, yields: [GoodID: Double] = [:]) -> ProductionRunResult {
         guard let recipeID = line.recipeID, let recipe = catalogue.recipe(recipeID) else {
             return idle(line, warehouse, .noRecipe, [.noRecipeChosen])
         }
         let season = ProductionSeason(week: week)
-        let capacity = ProductionCapacity.assess(line: line, recipe: recipe, warehouse: warehouse, catalogue: catalogue, season: season)
+        let capacity = ProductionCapacity.assess(line: line, recipe: recipe, warehouse: warehouse, catalogue: catalogue, season: season, wanted: wanted, machineHoursFactor: machineHoursFactor)
         guard capacity.batches > 0 else {
             return idle(line, warehouse, capacity.limit, idleNotices(line, recipe, warehouse, capacity, catalogue))
         }
-        return execute(line: line, recipe: recipe, warehouse: warehouse, week: week, catalogue: catalogue, season: season, capacity: capacity)
+        return execute(line: line, recipe: recipe, warehouse: warehouse, week: week, catalogue: catalogue, season: season, capacity: capacity, yieldBoost: yieldBoost, extraWear: extraWear, yields: yields)
     }
 
     private static func idle(_ line: ProductionLine, _ warehouse: Warehouse, _ limit: ProductionLimit, _ notices: [ProductionNotice]) -> ProductionRunResult {
@@ -34,7 +35,8 @@ public enum ProductionRun {
         }
     }
 
-    private static func execute(line: ProductionLine, recipe: ProductionRecipe, warehouse: Warehouse, week: Int, catalogue: ProductionCatalogue, season: ProductionSeason, capacity: ProductionCapacity) -> ProductionRunResult {
+    private static func execute(line: ProductionLine, recipe: ProductionRecipe, warehouse: Warehouse, week: Int, catalogue: ProductionCatalogue, season: ProductionSeason, capacity: ProductionCapacity,
+                                yieldBoost: Double, extraWear: Double, yields: [GoodID: Double]) -> ProductionRunResult {
         var effects = ProductionEffects()
         var stock = warehouse
         let batches = capacity.batches
@@ -49,9 +51,9 @@ public enum ProductionRun {
         effects.wagesOwed = wages(line: line, recipe: recipe, batches: batches)
         let condition = working.reduce(0) { $0 + $1.condition } / Double(max(1, working.count))
         let efficiency = 0.8 + 0.2 * condition
-        let factor = recipe.yieldFactor(in: season) * efficiency
+        let factor = recipe.yieldFactor(in: season) * efficiency * yieldBoost
         let totalCost = effects.inputCost + effects.totalWages + effects.wearCost
-        let outputs = recipe.outputs.map { (output: $0, quantity: $0.quantity * Double(batches) * factor) }
+        let outputs = recipe.outputs.map { (output: $0, quantity: $0.quantity * Double(batches) * factor * (yields[$0.good] ?? 1)) }
         let outputWeight = outputs.reduce(0) { $0 + $1.quantity * (catalogue.good($1.output.good)?.basePrice ?? 1) }
         for entry in outputs where entry.quantity > 0 {
             let weight = entry.quantity * (catalogue.good(entry.output.good)?.basePrice ?? 1)
@@ -63,7 +65,7 @@ public enum ProductionRun {
         }
         var next = line
         let share = Double(batches) / Double(max(1, working.count))
-        let loss = (spec?.conditionLossPerBatch ?? 0) * share
+        let loss = (spec?.conditionLossPerBatch ?? 0) * share * (1 + extraWear)
         for index in next.machines.indices where next.machines[index].kind == recipe.machine && next.machines[index].isWorking {
             next.machines[index].condition = max(0, next.machines[index].condition - loss)
             if !next.machines[index].isWorking { effects.notices.append(.machineWornOut(machineID: next.machines[index].id)) }

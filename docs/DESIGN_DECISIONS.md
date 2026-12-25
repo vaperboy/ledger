@@ -6,6 +6,10 @@ Newest first. Only decisions the owner approved are listed as decided.
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see".
 
 ## Decided
+- 24 Dec 2026, owner on the map mockup (docs/mockups/map-first-open.jpg): "Map looks amazing. One thing I don't like. They're quite small. City center should be massive old town suburbs. All these places are massive in real life especially if we're starting in countries capitals."
+  - The look of the map is approved.
+  - Every country starts in its capital (this replaces "largest city"). Where the game has no capital in its city list, the largest city stays.
+  - Places at opening: capital about 3,000 to 4,000, big city 1,500 to 2,000, small town 400 to 700. Centre, old town, riverside, suburbs, harbour and countryside are each a large district; suburbs are several neighbourhoods.
 - 24 Dec 2026, owner left the town rules to Claude: commercial, protected, residential, production and farming zones, a finished city built by the state at the start. All in docs/CITY_ZONES.md.
 - 24 Dec 2026, owner: "Yes" to the building style for homes, rooms and cars too. City land follows real geography, some with mountains, some flat; roads follow each country (docs/city_roads.json). Test pictures shown and approved ("Perfect as long as there's more variations"): docs/mockups/homes-cheap-and-luxury.jpg, map-norway.jpg, map-usa.jpg.
 - 24 Dec 2026, from the owner's words on sizes and growth: buildings stand at true size on plots of 1 to 10 cells a side. A building is put together from storeys, side wings, wall colours and roofs; every tenant's floor shows its trade. Small ones grow with floors or wings, large companies in drawn steps that need more land. Test picture: docs/mockups/buildings-that-grow.jpg.

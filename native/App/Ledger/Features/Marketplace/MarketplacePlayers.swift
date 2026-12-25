@@ -413,7 +413,7 @@ struct MarketPriceField: View {
     }
 }
 
-struct MarketSellerPick: Identifiable, Equatable {
+struct MarketSellerPick: Identifiable, Hashable {
     var id: String
     var name: String
 }
@@ -582,9 +582,8 @@ struct MarketDealsView: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject var model: PlayerMarketModel
+    var open: (MarketDeal, Bool) -> Void
     @Environment(\.mbMotion) private var motion
-    @State private var opened: MarketDeal? = nil
-    @State private var signingID: String? = nil
 
     var body: some View {
         MBScroll {
@@ -612,9 +611,6 @@ struct MarketDealsView: View {
             MBSound.play(.toast)
         }
         .accessibilityIdentifier("mk-deals")
-        .mbSheet(item: $opened, title: { (d: MarketDeal) in "Deal with " + d.otherName }, detent: .full) { (d: MarketDeal) in
-            DealScreen(dealID: d.id, model: model, toSign: signingID == d.id, onClose: { opened = nil })
-        }
     }
 
     private func run(_ success: String, tone: String = "n", _ work: @escaping () async -> MarketWrite) {
@@ -666,8 +662,8 @@ struct MarketDealsView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard(lift: .flat)
         .contentShape(Rectangle())
-        .onTapGesture { signingID = nil; opened = d }
-        .accessibilityAction(named: "Open deal") { signingID = nil; opened = d }
+        .onTapGesture { open(d, false) }
+        .accessibilityAction(named: "Open deal") { open(d, false) }
         .mbPending(model.sending.contains(d.id))
         .mbLivePulse(!d.isBuyer && d.status == "pending")
         .transition(motion.reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
@@ -676,10 +672,7 @@ struct MarketDealsView: View {
 
     @ViewBuilder private func actions(_ d: MarketDeal) -> some View {
         if !d.isBuyer && d.status == "pending" {
-            Button("Accept") {
-                signingID = d.id
-                opened = d
-            }
+            Button("Accept") { open(d, true) }
             .buttonStyle(MBPrimaryButtonStyle(size: .regular))
             .disabled(model.busy)
             HStack(spacing: MB.Space.s) {
@@ -687,7 +680,7 @@ struct MarketDealsView: View {
                     .buttonStyle(MBSecondaryButtonStyle(size: .small))
                     .frame(maxWidth: .infinity)
                     .disabled(model.busy)
-                Button("Discuss") { signingID = nil; opened = d }
+                Button("Discuss") { open(d, false) }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 .frame(maxWidth: .infinity)
                 .disabled(model.busy)
@@ -734,6 +727,7 @@ struct MarketSellView: View {
                         .accessibilityIdentifier("empty-marketplace")
                 }
                 TradeMachinesSection(sell: { (ref: AssetRef) in onSell(.sell(.machine(ref))) })
+                LookSellSection()
                 TradeSellPicker(includeMachines: false, choose: { (t: TradeSellTarget) in onSell(.sell(t)) })
                 if !items.isEmpty || !pieces.isEmpty { ownedPanel(e, items, pieces) }
             }
@@ -819,7 +813,6 @@ struct InventoryItemPage: View {
     @ObservedObject var model: PlayerMarketModel
     var itemID: String
 
-    @State private var price: Double = 0
     @State private var listing = false
     @State private var pending: PendingAction? = nil
 
@@ -846,7 +839,12 @@ struct InventoryItemPage: View {
             .accessibilityIdentifier("mk-inventory-item")
             .mbConfirm($pending)
             .safeAreaInset(edge: .bottom, spacing: 0) { actions(e, i) }
-            .mbSheet(isPresented: $listing, title: "List for sale", detent: .fit) { listSheet(e, i) }
+            .navigationDestination(isPresented: $listing) {
+                InventoryListPage(model: model, itemID: itemID, onSend: { listing = false }, onListed: { dismiss() })
+                    .environment(store)
+                    .environment(online)
+                    .mbPhoneStyle(PhoneApp.marketplace.look)
+            }
         } else {
             MBEmptyState.nothingFound(title: "That item is gone.", actionTitle: "Back", action: { dismiss() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -915,7 +913,6 @@ struct InventoryItemPage: View {
             if i.isFree {
                 Button("List for sale") {
                     MBHaptics.play(.tick)
-                    price = e.serverAmount(e.inventorySuggestedPrice(itemID: i.id), currency: e.homeCurrencyCode).rounded()
                     listing = true
                 }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
@@ -937,14 +934,34 @@ struct InventoryItemPage: View {
         .padding(.top, MB.Space.m)
         .background(palette.ground)
     }
+}
 
-    private func listSheet(_ e: GameEngine, _ i: InventoryItem) -> some View {
+struct InventoryListPage: View {
+    @ObservedObject var model: PlayerMarketModel
+    var itemID: String
+    var onSend: () -> Void
+    var onListed: () -> Void
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online
+    @State private var price: Double = 0
+
+    var body: some View {
+        MBTaskPage(title: "List for sale", subtitle: "Marketplace") {
+            if let e = store.engine, let i = e.inventoryItem(itemID) { form(e, i) }
+        }
+        .onAppear {
+            guard price == 0, let e = store.engine else { return }
+            price = e.serverAmount(e.inventorySuggestedPrice(itemID: itemID), currency: e.homeCurrencyCode).rounded()
+        }
+    }
+
+    private func form(_ e: GameEngine, _ i: InventoryItem) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("Buyers see the item and how it looks. You can take the listing down any time.").mbText(.body).fixedSize(horizontal: false, vertical: true)
             AveragePriceLine(read: e.averagePrice(luxury: i.ref), money: { (v: Double) -> String in e.homeCurrency.compact(v) })
             MarketPriceField(symbol: e.homeCurrency.country.currencySymbol, value: $price)
             Button("List it") {
-                listing = false
+                onSend()
                 let p: Double = price
                 Task { @MainActor in
                     switch await model.list(itemID: i.id, price: p, store: store, online: online) {
@@ -953,7 +970,7 @@ struct InventoryItemPage: View {
                         store.show(why, tone: "bad")
                     case .done:
                         store.show("\(i.title) is for sale.", tone: "good")
-                        dismiss()
+                        onListed()
                     case .answered:
                         break
                     }

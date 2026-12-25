@@ -6,7 +6,7 @@ import Businesses
 
 struct ManageTile: Identifiable, Equatable, Sendable {
     enum Target: Equatable, Sendable {
-        case team, sales, stock, customers, work, marketing
+        case team, sales, stock, customers, work, marketing, growth, services
         case station(StationSummary)
     }
 
@@ -35,6 +35,8 @@ struct ManageTilesSummary: ScreenSummary {
         if sections.contains(.operations) {
             out.append(marketing(e, co))
             out.append(customers(page))
+            out.append(growth(e, co))
+            out.append(ManageTile(id: "manage-services", icon: .handshake, title: "Jobs and offers", state: "Other players", warning: false, target: .services))
             if sections.contains(.projects) {
                 out.append(ManageTile(id: "manage-work", icon: .projects, title: CompanyDetailView.workTitle(co, e), state: "", warning: false, target: .work))
             }
@@ -75,6 +77,11 @@ struct ManageTilesSummary: ScreenSummary {
         let spend: Double = co.value("mkt").object.values.reduce(0) { $0 + $1["b"].double }
         let text: String = spend > 0 ? e.currency(for: co).compact(spend) + " a week" : "No campaign"
         return ManageTile(id: "manage-marketing", icon: .bell, title: "Marketing", state: text, warning: false, target: .marketing)
+    }
+
+    private static func growth(_ e: GameEngine, _ co: Company) -> ManageTile {
+        let state: String = BrandWords.label(score: e.brandValue(companyID: co.id))
+        return ManageTile(id: "manage-growth", icon: .chartUp, title: "Growth", state: state, warning: false, target: .growth)
     }
 
     private static func customers(_ page: CompanyDashboardSummary) -> ManageTile {

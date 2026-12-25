@@ -145,45 +145,6 @@ final class TreemapLayoutTests: XCTestCase {
     }
 }
 
-@MainActor
-final class HomeOrderTests: XCTestCase {
-    private func defaults() throws -> UserDefaults {
-        let name = "home-order-tests"
-        let d = try XCTUnwrap(UserDefaults(suiteName: name))
-        d.removePersistentDomain(forName: name)
-        return d
-    }
-
-    func testOrderAndHiddenPartsAreSaved() throws {
-        let d = try defaults()
-        let first = HomeLayoutStore(defaults: d)
-        XCTAssertEqual(first.layout, .standard)
-        var next = first.layout
-        next.move(.businesses, by: -2)
-        next.toggle(.profit)
-        first.save(next)
-        let again = HomeLayoutStore(defaults: d)
-        XCTAssertEqual(again.layout.order, [.businesses, .shortcuts, .profit, .offer])
-        XCTAssertEqual(again.layout.shown, [.businesses, .shortcuts, .offer])
-    }
-
-    func testResetRestoresTheStandardOrder() throws {
-        let d = try defaults()
-        let store = HomeLayoutStore(defaults: d)
-        var next = store.layout
-        next.toggle(.shortcuts)
-        store.save(next)
-        store.reset()
-        XCTAssertEqual(HomeLayoutStore(defaults: d).layout, .standard)
-    }
-
-    func testAnOldOrBrokenSaveStillShowsEveryPart() {
-        let layout = HomeLayout(order: [.profit, .profit], hidden: []).normalised
-        XCTAssertEqual(layout.order.count, HomePart.allCases.count)
-        XCTAssertEqual(layout.order.first, .profit)
-    }
-}
-
 final class GroupBlockTests: XCTestCase {
     private let measure: (String, CGFloat) -> CGFloat = { (s: String, size: CGFloat) -> CGFloat in CGFloat(s.count) * size * 0.6 }
 
@@ -230,7 +191,8 @@ final class GroupBlockTests: XCTestCase {
     }
 
     func testAManageTileStaysCompact() {
-        XCTAssertLessThanOrEqual(height(CompanyTileFace(icon: .team, title: "Team", state: "5 of 7 places filled", warning: false), width: 170), 92)
+        let tile = ManageTile(id: "company-tab-team", icon: .team, title: "Team", state: "5 of 7 places filled", warning: false, target: .team)
+        XCTAssertLessThanOrEqual(height(CompanyManageGrid(tiles: [tile], open: { (_: ManageTile.Target) in }), width: 170 * 2 + MB.Space.gutter), 92)
     }
 
     func testAWorldRoomRowNeverNeedsATallTile() {
@@ -288,7 +250,7 @@ final class GroupBlockTests: XCTestCase {
     }
 
     func testTheBuildTopControlsFitWithALongCityName() {
-        assertFits(BuildTopControls(cityName: "Newcastle upon Tyne", showsList: true, pickCity: {}, showList: {}), height: 64)
+        assertFits(CityMapTitleButton(title: CityMapTitle(city: "Newcastle upon Tyne", day: "Wed 4 Feb, light rain, 6°", pickCity: {}, showList: nil)), height: 64)
     }
 
     func testTheCompanyHeaderFitsWithALongName() {

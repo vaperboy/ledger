@@ -38,8 +38,27 @@ struct TimelineSummary: ScreenSummary {
         var dueText: String?
     }
 
+    struct Development: Equatable, Sendable {
+        var projectID: Int
+        var tradeID: String
+        var step: Int
+        var units: Int
+        var sold: Int
+        var unitPrice: String
+        var spent: String
+        var budget: String
+        var keep: String
+        var keepGains: Bool
+        var sales: String
+        var loan: String?
+        var loanShare: Double
+        var multiplier: Double
+    }
+
+    var companyID: Int
     var title: String
     var subtitle: String
+    var development: Development?
     var figures: [TimelineFigure]
     var progress: Double?
     var delayed: Bool
@@ -49,7 +68,7 @@ struct TimelineSummary: ScreenSummary {
     var atStake: (label: String, value: String)?
 
     static func == (a: TimelineSummary, b: TimelineSummary) -> Bool {
-        a.title == b.title && a.subtitle == b.subtitle && a.figures == b.figures && a.progress == b.progress && a.delayed == b.delayed
+        a.companyID == b.companyID && a.title == b.title && a.subtitle == b.subtitle && a.development == b.development && a.figures == b.figures && a.progress == b.progress && a.delayed == b.delayed
             && a.blocking == b.blocking && a.stages == b.stages && a.ifLate == b.ifLate
             && a.atStake?.label == b.atStake?.label && a.atStake?.value == b.atStake?.value
     }
@@ -72,6 +91,22 @@ struct TimelineSummary: ScreenSummary {
         let soon = l.dueWeek.map { $0 - now <= 2 } ?? false
         figures.append(TimelineFigure(label: "Next date", value: l.dueWeek.map { GameCalendar.dateString(week: $0) } ?? "None set",
                                sub: l.dueWeek.map { dueText($0, now: now) } ?? "no fixed date", soon: soon))
+        var development: Development?
+        if l.kind == .job || l.kind == .event, let board = e.projectBoard(companyID: co.id),
+           let row = (board.jobs + board.queuedJobs).first(where: { (r: ProjectBoard.JobRow) -> Bool in "j\(co.id)-\(r.id)" == lineID }) {
+            figures.append(TimelineFigure(label: "Margin before pay", value: Figures.percent(row.margin, decimals: 0), sub: row.isPublic ? "public client" : ""))
+            figures.append(TimelineFigure(label: "Hours", value: "\(Int(saturating: row.hoursDone.rounded())) of \(Int(saturating: row.hours.rounded())) h",
+                                          sub: "quoted \(Int(saturating: row.quotedHours.rounded())) h"))
+        }
+        if l.kind == .development, let board = e.projectBoard(companyID: co.id),
+           let row = board.developments.first(where: { (r: ProjectBoard.DevelopmentRow) -> Bool in "d\(co.id)-\(r.id)" == lineID }),
+           let o = e.developmentOutlook(companyID: co.id, projectID: row.id) {
+            development = Development(projectID: row.id, tradeID: co.type, step: row.stage == "zoning" ? 1 : row.stage == "build" ? 2 : 3,
+                                      units: row.units, sold: row.sold, unitPrice: short(row.unitPrice * row.priceMultiplier), spent: short(o.spent),
+                                      budget: short(o.expectedCost), keep: (o.expectedKeep >= 0 ? "+" : "") + short(o.expectedKeep), keepGains: o.expectedKeep >= 0,
+                                      sales: short(o.expectedSales), loan: o.loanBalance > 0 ? short(o.loanBalance) : nil,
+                                      loanShare: o.loanStart > 0 ? min(1, o.loanBalance / o.loanStart) : 0, multiplier: row.priceMultiplier)
+        }
         let stages: [Stage] = l.stages.enumerated().map { (n: Int, s: ProjectTimeline.Stage) -> Stage in
             let state: StageState = s.state == .done ? .done : s.state == .current ? .current : .upcoming
             return Stage(id: n, name: s.name, detail: s.detail, state: state,
@@ -79,7 +114,8 @@ struct TimelineSummary: ScreenSummary {
                          dueText: s.week.flatMap { s.state == .done ? nil : dueText($0, now: now) })
         }
         let stake: (label: String, value: String)? = l.atStake.flatMap { $0 > 0 ? (label: l.atStakeLabel, value: short($0)) : nil }
-        return TimelineSummary(title: l.title, subtitle: "\(l.companyName) · \(kindWord(l.kind)) · \(l.subtitle)", figures: figures,
+        return TimelineSummary(companyID: co.id, title: l.title, subtitle: "\(l.companyName) · \(kindWord(l.kind)) · \(l.subtitle)",
+                               development: development, figures: figures,
                                progress: l.progress, delayed: l.delayed, blocking: l.blocking, stages: stages, ifLate: l.ifLate, atStake: stake)
     }
 }
@@ -93,6 +129,9 @@ struct ProjectTimelineDetail: View {
         let found = store.summary("timeline.\(id)") { (e: GameEngine) -> TimelineSummary? in TimelineSummary.make(e, lineID: id) } ?? nil
         MBScroll {
             if let s = found {
+                if let d = s.development {
+                    DevelopmentPanel(companyID: s.companyID, title: s.title, ready: s.figures.first { $0.label == "Next date" }, development: d)
+                } else {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.s), GridItem(.flexible(), spacing: MB.Space.s)], spacing: MB.Space.s) {
                     ForEach(s.figures) { (f: TimelineFigure) in
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
@@ -109,6 +148,7 @@ struct ProjectTimelineDetail: View {
                     MBRingGauge(value: p, label: "Progress", tone: s.delayed ? .caution : .gain, size: .s96)
                         .mbGaugeSettle(p)
                         .frame(maxWidth: .infinity)
+                }
                 }
                 if let b = s.blocking {
                     VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -140,7 +180,77 @@ struct ProjectTimelineDetail: View {
                 }
             }
         }
-        .mbScreen(title: found?.title ?? "Work", subtitle: found?.subtitle ?? "")
+        .mbScreen(title: found?.development != nil ? "Development" : found?.title ?? "Work", subtitle: found?.subtitle ?? "")
+        .modifier(CompanyColours(companyID: found?.companyID ?? -1))
+    }
+}
+
+private struct DevelopmentPanel: View {
+    @Environment(GameStore.self) var store
+    var companyID: Int
+    var title: String
+    var ready: TimelineFigure?
+    var development: TimelineSummary.Development
+
+    private let steps: [String] = ["Land", "Permit", "Build", "Sell"]
+
+    var body: some View {
+        let d: TimelineSummary.Development = development
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            MBArt(EmpireArt.trade(d.tradeID), contentMode: .fit)
+                .frame(maxWidth: .infinity)
+                .frame(height: 200)
+                .accessibilityHidden(true)
+            Text(title).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            HStack(spacing: MB.Space.xs) {
+                ForEach(steps.indices, id: \.self) { (i: Int) in
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        MBProgressBar(fraction: i < d.step ? 1 : i == d.step ? 0.5 : 0, height: 6)
+                        Text(steps[i]).mbText(.caption, color: i <= d.step ? MB.ink : MB.inkSoft).lineLimit(1).minimumScaleFactor(0.6)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Step \(d.step + 1) of 4, \(steps[min(d.step, 3)])")
+            ProjectFigureRow(figures: [
+                ProjectFigure(value: Figures.counted(d.units, "unit", "units"), label: "\(d.unitPrice) each"),
+                ProjectFigure(value: d.spent, label: "spent of about \(d.budget)"),
+                ProjectFigure(value: d.keep, label: "expected on \(d.sales) sales")
+            ])
+            if let ready, ready.value != "None set" {
+                MBRow(title: "Ready") { Text("\(ready.value) · \(ready.sub)").mbText(.caption, color: ready.soon ? MB.caution : MB.ink) }
+            }
+            bar(d.step < 3 ? "Sold before it is ready" : "Sold", "\(d.sold) of \(d.units)", d.units > 0 ? Double(d.sold) / Double(d.units) : 0, tint: MB.brass)
+            if let loan = d.loan {
+                bar("Construction loan left", loan, d.loanShare, tint: MB.info)
+                Text("Repaid from 70% of each sale.").mbText(.caption)
+            }
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text("Price per unit").mbText(.name)
+                HStack(spacing: MB.Space.s) {
+                    ForEach([0.9, 1.0, 1.1], id: \.self) { (m: Double) in
+                        MBChip(title: m == 0.9 ? "−10%" : m == 1.0 ? "Standard" : "+10%", isSelected: abs(d.multiplier - m) < 0.001) {
+                            if store.act({ $0.setDevelopmentPrice(companyID: companyID, projectID: d.projectID, multiplier: m) }) != nil {
+                                store.saved("unit price \(m == 1.0 ? "standard" : m < 1 ? "10% lower" : "10% higher")")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func bar(_ label: String, _ value: String, _ fraction: Double, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            HStack {
+                Text(label).mbText(.name)
+                Spacer(minLength: MB.Space.s)
+                Text(value).mbText(.rowFigure)
+            }
+            MBProgressBar(fraction: fraction, tint: tint, height: 8)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

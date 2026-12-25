@@ -1,3 +1,4 @@
+import Finance
 import Foundation
 import GameCore
 import Businesses
@@ -40,6 +41,8 @@ public struct BuildPlotRead: Equatable, Sendable, Identifiable {
     public var value: Double
     public var intendedKind: BuildingKind
     public var projectID: Int?
+    public var zoneName = ""
+    public var allowed: [String] = []
 
     public var id: Int { ref.id }
 }
@@ -235,15 +238,15 @@ extension BuildRules {
         }
     }
 
-    func lineReads(_ building: Building, state s: GameState) -> [BuildLineRead] {
-        s.productionLines.filter { $0.building == building.id }.compactMap { record in
+    func lineReads(_ ref: AssetRef, countryCode: String, state s: GameState) -> [BuildLineRead] {
+        s.productionLines.filter { $0.building == ref.id }.compactMap { record in
             guard let recipe = production.recipe(record.recipeID) else { return nil }
             let machines = s.machines(inLine: record.id)
             let outputName = recipe.outputs.first.map { goodName($0.good) } ?? record.recipeID
             return BuildLineRead(
                 id: record.id, recipeID: record.recipeID, outputName: outputName, inputNames: recipe.inputs.map { goodName($0.good) }, machine: recipe.machine,
-                machinePrice: production.machineSpec(recipe.machine).map { machinePrice($0, in: building.plot.country, state: s) } ?? 0, machinesWorking: machines.filter { $0.kind == recipe.machine && $0.isWorking }.count,
-                machinesTotal: machines.count, workersAssigned: s.businessUsing(building.assetRef).map { s.workers(inLine: record.id, business: $0, wagePerHourBasis: production.workerHoursPerWeek).count } ?? 0,
+                machinePrice: production.machineSpec(recipe.machine).map { machinePrice($0, in: countryCode, state: s) } ?? 0, machinesWorking: machines.filter { $0.kind == recipe.machine && $0.isWorking }.count,
+                machinesTotal: machines.count, workersAssigned: s.businessUsing(ref).map { s.lineWorkers(record, business: $0, hoursPerWeek: production.workerHoursPerWeek).count } ?? 0,
                 workersNeeded: recipe.workers, lastBatches: record.lastBatches, limit: record.lastLimit
             )
         }.sorted { $0.id < $1.id }
@@ -267,14 +270,29 @@ extension BuildRules {
             usage: usage(of: building, state: s), units: units, unitName: building.capacityUnit(tuning: property).rawValue,
             rentPerUnit: rent, fairRentPerUnit: spec.rentable ? TownTenants.fairRentPerUnit(building, districtIndex: index, cityRentLevel: level, tuning: property) : 0,
             occupancy: occupancy, monthlyRent: rent * Double(units) * occupancy, insured: building.insured,
-            monthlyPremium: value * property.insurance.monthlyPremiumShare,
+            monthlyPremium: value * property.insurance.monthlyPremiumShare * s.areaPremiumShare(building.assetRef),
             weeklyUpkeep: BuildingCondition.fullUpkeepWeekly(kind: building.kind, floors: building.floors, luxury: building.luxury, tuning: property),
-            rentable: spec.rentable, upgradeProjectID: s.buildProject(upgrading: building.id)?.id, floorsMax: spec.floorsMax,
+            rentable: spec.rentable, upgradeProjectID: s.buildProject(upgrading: building.id)?.id, floorsMax: max(building.floors, s.floorRange(building.kind, plot: building.plot, of: building.assetRef, tuning: property).upperBound),
             canAddRooms: [.hotel, .apartments].contains(building.kind), isStorage: storage,
             isProduction: [.factory, .farm].contains(building.kind), isCold: s.isCold(building.assetRef),
             coldStorageFee: building.buildCost * Self.coldStorageShareOfBuildCost,
             stockCapacity: warehouse?.capacity ?? 0, stockUsed: warehouse?.usedSpace(production) ?? 0,
-            lines: lineReads(building, state: s), stock: warehouse.map { stockReads($0.lots) } ?? []
+            lines: lineReads(building.assetRef, countryCode: building.plot.country, state: s), stock: warehouse.map { stockReads($0.lots) } ?? []
+        )
+    }
+
+    func siteRead(_ site: ProductionSite, state s: GameState, data: GameData) -> BuildBuildingRead? {
+        guard let warehouse = s.warehouse(at: site.ref, tuning: property), let business = site.businessID, let co = s.company(business) else { return nil }
+        let kind: BuildingKind = site.isFarm ? .farm : .factory
+        let premises = s.premises(ofBusiness: business)
+        let plot = Plot(id: site.ref.id, country: site.countryCode, city: co.cityID, district: premises.tierName.isEmpty ? cityName(country: site.countryCode, city: co.cityID, data: data) : premises.tierName,
+                        sizeM2: site.squareMetres, price: 0)
+        return BuildBuildingRead(
+            ref: site.ref, kind: kind, floors: 1, luxury: 1, condition: 100, value: 0, cityName: cityName(country: site.countryCode, city: co.cityID, data: data), district: plot.district,
+            sizeM2: site.squareMetres, size: BuildingSize.make(plot, kind: kind, floors: 1, tuning: property), usage: .business(id: business, name: co.name), units: 0, unitName: "",
+            rentPerUnit: 0, fairRentPerUnit: 0, occupancy: 0, monthlyRent: 0, insured: false, monthlyPremium: 0, weeklyUpkeep: 0, rentable: false, upgradeProjectID: nil, floorsMax: 1,
+            canAddRooms: false, isStorage: true, isProduction: true, isCold: s.isCold(site.ref), coldStorageFee: 0, stockCapacity: warehouse.capacity, stockUsed: warehouse.usedSpace(production),
+            lines: lineReads(site.ref, countryCode: site.countryCode, state: s), stock: stockReads(warehouse.lots)
         )
     }
 
@@ -297,11 +315,14 @@ extension BuildRules {
     func overview(state s: GameState, data: GameData) -> BuildOverview {
         let records = s.buildProjects.sorted { $0.id < $1.id }
         let plots = s.plotsOwned().map { plot in
-            BuildPlotRead(
+            let area = s.plotZoneSpot(plot, of: plot.assetRef, kind: nil).area
+            return BuildPlotRead(
                 ref: plot.assetRef, cityName: cityName(country: plot.country, city: plot.city, data: data), district: plot.district, sizeM2: plot.sizeM2, ground: GroundSize.plot(plot), paid: plot.price,
                 value: s.holdings.record(plot.assetRef)?.detail[PlotDetail.value]?.double ?? plot.price,
                 intendedKind: s.intendedKind(ofPlot: plot.assetRef) ?? .house,
-                projectID: s.buildProject(onPlot: plot)?.id
+                projectID: s.buildProject(onPlot: plot)?.id,
+                zoneName: CityZones.name(area, country: plot.country, city: plot.city),
+                allowed: CityZones.allowed(area, country: plot.country, city: plot.city)
             )
         }
         let builders = s.builderCrew().map { member in
@@ -326,7 +347,8 @@ public extension GameEngine {
 
     func buildBuilding(_ id: Int) -> BuildBuildingRead? {
         let rules = BuildRules(state: state, data: data)
-        return state.buildingsOwned().first { $0.id == id }.map { rules.buildingRead($0, state: state, data: data) }
+        if let owned = state.buildingsOwned().first(where: { $0.id == id }) { return rules.buildingRead(owned, state: state, data: data) }
+        return state.productionSite(AssetRef(kind: .building, id: id)).flatMap { rules.siteRead($0, state: state, data: data) }
     }
 
     func buildProject(_ id: Int) -> BuildProjectRead? {

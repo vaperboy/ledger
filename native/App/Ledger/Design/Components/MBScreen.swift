@@ -91,7 +91,7 @@ struct MBHeaderMenuButton: View {
                     }
             }
         }
-        .mbSheet(isPresented: $open, title: help.title, detent: .fit, onDismiss: leave) {
+        .mbSheet(isPresented: $open, title: help.title, detent: .card, onDismiss: leave) {
             Text(help.text).mbText(.body)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .mbSheetFooter { footer }

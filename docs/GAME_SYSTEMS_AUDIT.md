@@ -95,7 +95,12 @@ Method: a copy scan of every app and engine file (blocks of 8 or more lines repe
 12. Reports: day report, daily digest, week recap and story, report summary, digest and annual report each write their own sentences; `netWorthChange` defined five times.
 13. Progression: XP and gold granted in ladder, missions, milestones, trophies, shared goals and login streak with no single grant; `sweepLadder` runs twice on week close.
 14. Net worth worked out about 30 times a day turn, plus a second simpler formula in `Holdings+Reads`.
-15. Still two each (known): business money stores. Rivals vs computer players is now one (done 20 Dec). Selling a business (Marketplace only) and renting out places (AirStay only) are now one each.
+15. Business money: one store (checked 24 Dec). The second store was a retained-cash number on every business (`act.retained`); it was deleted on 20 Dec with save step 22 (`one-store-for-business-money`). What is left is not a copy, and `BusinessMoneyStoresTests` keeps it so:
+    - `GameState.cash`: the only spendable money of the player. No business has a balance. A joint venture (`Venture.cash`) and computer players (`computerCash`) have their own money; it moves to or from the player only through `Ledger`.
+    - `cash0` and `flow`: opening money and the sum of all moves, read only by `Ledger.gaps` to report cash changed outside the ledger.
+    - `led` (`AccountingLedger`): exact money moved per business, per week, for 104 weeks. `log` (`statement`): whole-number bank lines per day with the balance after, for all money, last 600 lines.
+    - `Company.activity`: the results of one business, with costs that move no money (wear) or are paid later. `PlayerBooks`: the player's own results, with homes and buildings, without the past of a bought business; its week starts on day 0, a business week on that business's own day.
+    Rivals vs computer players is now one (done 20 Dec). Selling a business (Marketplace only) and renting out places (AirStay only) are now one each.
 16. Trade files: `AppointmentServices`, `JobContracts`, `IndustrialItems` share the item set-up (`mix` identical); `RentalUnits`, `TransportItems`, `VenueItems` share season and history code; seasons read inline in seven more places.
 17. Small: `SupplierActions.supplierEnd` has no caller (checked); about 11 save keys are raw strings outside `StateKey`; payback is worked out five ways (mostly on purpose).
 Not a duplicate after checking: `PlayerGameOver.check` and `CreditorPressure.weekly` are called from `PlayerDebt` (a review said otherwise); day forecasts.

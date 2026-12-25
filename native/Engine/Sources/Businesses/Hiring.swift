@@ -5,6 +5,8 @@ import Employees
 import Finance
 
 public enum Hiring {
+    public static let askCutPerPull = 0.04
+
     public enum SearchMode: Sendable { case ads, network, agency }
 
     static let tiers: [String: (age: (Int, Int), skill: (Double, Double), exp: (Double, Double), lie: Double)] = [
@@ -33,7 +35,7 @@ public enum Hiring {
         let exp = jsRound(s.random.range(T.exp.0, T.exp.1) * 2) / 2
         let superOne = s.random.chance(["sales", "cardealer", "estate"].contains(role) ? 0.04 : 0.015)
         if superOne { skill = Double(s.random.int(88, 100)) }
-        let pull = co.map { StaffPerks.pull($0, role: role) } ?? 0
+        let pull = co.map { StaffPerks.pull($0, role: role) + $0.value(CompanyKey.areaStaff).double } ?? 0
         if pull > 0 && !superOne { skill = min(97, skill + jsRound(pull * s.random.range(2, 7))) }
         let claimSkill = lie ? clamp(skill + Double(s.random.int(8, 28)), 0, 98) : clamp(skill + Double(s.random.int(-4, 4)), 0, 98)
         let claimExp = lie ? exp + Double(s.random.int(2, 8)) : exp
@@ -41,7 +43,7 @@ public enum Hiring {
         let country = co.map { w.country($0) } ?? w.countries[s.homeCountryCode]!
         let cityWage = (co.flatMap { w.city($0) }?.wage) ?? 1
         let spread = Wages.paySpread(baseMonthlyWage: base, country: country)
-        let perkAsk = 1 - 0.04 * pull
+        let perkAsk = 1 - askCutPerPull * pull
         let ask = roundTo(base * cityWage * askSpread(skill: skill, experience: exp, lie: lie) * w.inflationIndex * (w.catalog.tables.roles[role] != nil ? spread : 1) * perkAsk, step: 100)
         let trait: String? = s.random.chance(0.14 * (1 - 0.4 * pull)) ? s.random.pick(traits) : nil
         let rel = clamp(s.random.range(0.55, 1) - (trait != nil ? 0.12 : 0), 0.3, 1)
@@ -160,7 +162,7 @@ public enum Hiring {
         return pool.max { valueScore(skill: $0.skill, price: $0.askingMonthlyWage) < valueScore(skill: $1.skill, price: $1.askingMonthlyWage) } ?? cands[0]
     }
 
-    static func valueScore(skill: Double, price: Double) -> Double { (0.5 + skill / 100) / max(1, price) }
+    static func valueScore(skill: Double, price: Double) -> Double { StaffModel.outputFactor(skill: skill) / max(1, price) }
 
     static func payBasis(_ n: Person, terms: Terms, fixedSalaryRoles: Set<String>) -> (basis: String, factor: Double) {
         let part = terms.isPartTime

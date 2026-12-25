@@ -18,6 +18,8 @@ public extension GameEngine {
 
     var canOpenLocations: Bool { levelOpen(.chain) }
 
+    func settlingLocations(companyID: Int) -> [(building: AssetRef, known: Double)] { Stores.settling(state, businessID: companyID) }
+
     @discardableResult
     mutating func openLocation(companyID: Int, cityID: String, listing: CompanySetup.Listing, buy: Bool = false) -> CompanySetup.PremisesResult {
         guard canOpenLocations else { return .bad }
@@ -47,15 +49,15 @@ public extension GameEngine {
         StorePlans.preparation(state, companyID: companyID, site: site, pace: pace, data: data)
     }
 
-    func storeForecast(companyID: Int, site: StorePlans.Site, pace: Stores.FitOutPace, buy: Bool, year: StorePlans.Year) -> StorePlans.Forecast? {
-        StorePlans.forecast(state, companyID: companyID, site: site, pace: pace, buy: buy, year: year, data: data)
+    func storeForecast(companyID: Int, site: StorePlans.Site, choices: StorePlans.Choices, purchase: StoreForecast.Purchase? = nil) -> StoreForecast? {
+        StoreForecast.make(state, companyID: companyID, site: site, choices: choices, purchase: purchase, data: data)
     }
 
     @discardableResult
-    mutating func openStore(companyID: Int, site: StorePlans.Site, pace: Stores.FitOutPace, buyMachines: Bool, hireTeam: Bool) -> CompanySetup.PremisesResult {
+    mutating func openStore(companyID: Int, site: StorePlans.Site, choices: StorePlans.Choices) -> CompanySetup.PremisesResult {
         guard canOpenLocations else { return .bad }
         var r = CompanySetup.PremisesResult.bad
-        update { s, d, _ in r = StorePlans.open(&s, companyID: companyID, site: site, pace: pace, buyMachines: buyMachines, hireTeam: hireTeam, data: d) }
+        update { s, d, _ in r = StorePlans.open(&s, companyID: companyID, site: site, choices: choices, data: d) }
         return r
     }
 }

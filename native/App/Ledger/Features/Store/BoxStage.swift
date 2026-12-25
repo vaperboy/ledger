@@ -29,8 +29,11 @@ extension View {
                 t.disablesAnimations = true
                 withTransaction(t) { request.wrappedValue = nil }
             })
+            .purchasePages(inCover: true)
+            .accountPage(inCover: true)
             .presentationBackground(MBStoreTone.revealGround)
         }
+        .modifier(PurchaseCoverCount(up: request.wrappedValue != nil))
     }
 }
 
@@ -458,7 +461,7 @@ struct BoxStage: View {
             model.cancelAll()
             store.events.endTask("boxStage")
         }
-        .mbSheet(isPresented: $showShort, title: "Not enough gold", detent: .fit) {
+        .mbSheet(isPresented: $showShort, title: "Not enough gold", detent: .card) {
             ShortOfGoldCard(needed: model.again.cost, onPacks: { showShort = false; leave { store.openStoreGold() } })
         }
         .environment(\.rewardPlaceOpener, { (place: RewardPlace) in

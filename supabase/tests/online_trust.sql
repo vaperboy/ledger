@@ -137,14 +137,14 @@ do $$
 declare nl uuid := pg_temp.mk('Noor Dutch', 'NL'); no_nl uuid := pg_temp.mk('Ola Store', 'NO'); no uuid := pg_temp.mk('Per Norsk', 'NO');
         r jsonb; t private.store_pass_rewards;
 begin
-  r := public.grant_purchase(nl, 'pass-nl', 'com.ledger.season.bundle', pg_temp.tx('pass-nl', 'com.ledger.season.bundle', 'NLD'));
+  r := public.grant_purchase(nl, 'pass-nl', 'com.ledger.season.bundle', pg_temp.tx('pass-nl', 'com.ledger.season.bundle', 'NLD') || jsonb_build_object('appAccountToken', nl));
   if (r ->> 'boxes')::int <> 0 or (r ->> 'gold')::int <> 10 + private.box_gold('cabinet')
      or exists (select 1 from public.gold_box_stock where user_id = nl and count > 0) then
     raise exception 'NL pass delivered a box: %', r - 'state';
   end if;
-  r := public.grant_purchase(no_nl, 'pass-st', 'com.ledger.season.bundle', pg_temp.tx('pass-st', 'com.ledger.season.bundle', 'BEL'));
+  r := public.grant_purchase(no_nl, 'pass-st', 'com.ledger.season.bundle', pg_temp.tx('pass-st', 'com.ledger.season.bundle', 'BEL') || jsonb_build_object('appAccountToken', no_nl));
   if (r ->> 'boxes')::int <> 0 then raise exception 'Belgian storefront delivered a box: %', r - 'state'; end if;
-  r := public.grant_purchase(no, 'pass-no', 'com.ledger.season.bundle', pg_temp.tx('pass-no', 'com.ledger.season.bundle', 'NOR'));
+  r := public.grant_purchase(no, 'pass-no', 'com.ledger.season.bundle', pg_temp.tx('pass-no', 'com.ledger.season.bundle', 'NOR') || jsonb_build_object('appAccountToken', no));
   if (r ->> 'boxes')::int <> 1 or (r ->> 'gold')::int <> 10 then raise exception 'Norwegian pass lost its box: %', r - 'state'; end if;
   select * into t from private.store_pass_rewards
    where season = private.pass_season_def(private.current_season()) and track = 'p' and kind = 'box' order by tier limit 1;

@@ -1,0 +1,59 @@
+import SwiftUI
+import GameCore
+import Countries
+import Businesses
+import Simulation
+
+enum DeliveryWords {
+    static func speed(_ s: DeliverySpeed) -> String {
+        switch s {
+        case .cheap: "Cheap"
+        case .normal: "Normal"
+        case .fast: "Fast"
+        }
+    }
+
+    static func arrives(days: Int) -> String {
+        switch days {
+        case 0: "Arrives the same day"
+        case 1: "Arrives the next morning"
+        default: "Arrives in \(days) days"
+        }
+    }
+
+    static func days(_ n: Int) -> String { n == 0 ? "same day" : n == 1 ? "1 day" : "\(n) days" }
+}
+
+enum DeliveryMoney {
+    static func home(_ e: GameEngine) -> Currency {
+        let code: String = e.state.homeCountryCode
+        return Currency(country: e.data.countries.resolve(code, orHome: code), rates: ExchangeRates(drift: e.state.exchangeRates.values))
+    }
+
+    static func server(_ amount: Double, code: String, _ e: GameEngine) -> String {
+        MBMoneyFormat.price(amount * OnlineSettlements.rate(code, e.state, e.data), home(e)).text
+    }
+
+    static func text(_ value: Double, _ cur: Currency) -> String { MBMoneyFormat.price(value, cur).text }
+}
+
+struct DeliveryFigure: View {
+    var value: String
+    var label: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(value).mbText(.cardTitle, color: MB.inkBright).lineLimit(1).minimumScaleFactor(0.7)
+            Text(label).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct DeliveryUnavailable: View {
+    var body: some View {
+        MBEmptyState.nothingYet(title: "Not available yet. Sign in and try again soon.")
+            .accessibilityIdentifier("delivery-unavailable")
+    }
+}

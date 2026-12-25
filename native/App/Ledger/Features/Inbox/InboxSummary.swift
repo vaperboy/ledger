@@ -170,6 +170,8 @@ struct InboxCompany: Equatable, Sendable, Identifiable {
 
 enum InboxFilter: String, CaseIterable, Hashable, Sendable {
     case needsYou = "Needs you"
+    case people = "People"
+    case money = "Money"
     case handled = "Handled"
     case all = "All"
 
@@ -177,6 +179,8 @@ enum InboxFilter: String, CaseIterable, Hashable, Sendable {
         let needs: Bool = m.status == "open" && m.isOwnerAddressed
         switch self {
         case .needsYou: return needs
+        case .people: return InboxKind.of(m) == .team || InboxKind.of(m) == .customers
+        case .money: return InboxKind.of(m) == .money
         case .handled: return !needs
         case .all: return true
         }
@@ -229,7 +233,7 @@ struct InboxSummary: Equatable, Sendable {
         let present: Set<InboxKind> = Set(tagged.map { $0.kind })
         let list: [Message] = tagged.filter { kind == nil || $0.kind == kind }.map { $0.message }
         let allAlerts: [PayrollAlert] = e.payrollAlerts()
-        let alerts: [PayrollAlert] = q.isEmpty && filter != .handled && (kind == nil || kind == .money) ? allAlerts.filter { companyFilter == nil || $0.companyID == companyFilter } : []
+        let alerts: [PayrollAlert] = q.isEmpty && filter != .handled && filter != .people && (kind == nil || kind == .money) ? allAlerts.filter { companyFilter == nil || $0.companyID == companyFilter } : []
         let payroll: [String] = alerts.map { (a: PayrollAlert) -> String in
             let cur: Currency = e.state.company(a.companyID).map { (c: Company) -> Currency in e.currency(for: c) } ?? e.homeCurrency
             return "Payroll \(cur.amount(a.amount)) is late. \(a.reason) It is paid on the 15th once you have the cash."
@@ -240,7 +244,7 @@ struct InboxSummary: Equatable, Sendable {
         let plain: [InboxGroup] = sectioned.map { (s: InboxSection) -> InboxGroup in InboxGroup(id: s.id, title: s.title, messages: s.messages) }
         let layout: [InboxGroup]
         switch filter {
-        case .all: layout = byDay(sectioned, today: e.state.week * 7 + e.state.day)
+        case .all, .people, .money: layout = byDay(sectioned, today: e.state.week * 7 + e.state.day)
         case .handled: layout = plain.filter { $0.id == "handled" } + plain.filter { $0.id != "handled" }
         case .needsYou: layout = plain
         }
@@ -260,7 +264,7 @@ struct InboxSummary: Equatable, Sendable {
                     hidden += 1
                 }
             }
-            if !rows.isEmpty { sections.append(InboxRowSection(id: s.id, title: filter == .all ? s.title : "", rows: rows)) }
+            if !rows.isEmpty { sections.append(InboxRowSection(id: s.id, title: filter == .all || filter == .people || filter == .money ? s.title : "", rows: rows)) }
         }
         let ids: [Int] = Array(Set(e.state.inboxMessages.map { $0.companyID })).sorted { (e.state.company($0)?.name ?? "") < (e.state.company($1)?.name ?? "") }
         let companies: [InboxCompany] = ids.map { (id: Int) -> InboxCompany in

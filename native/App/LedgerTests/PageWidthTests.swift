@@ -40,16 +40,17 @@ final class PageWidthTests: XCTestCase {
     }
 
     func testLookShelfFits() {
-        assertFits(StoreLookShelf(tryOn: { _ in }), "look shelf")
+        assertFits(StoreLookShelf(part: .cards, tryOn: { _ in }), "card shelf")
+        assertFits(StoreLookShelf(part: .backdrops, tryOn: { _ in }), "backdrop shelf")
     }
 
     func testGoldShelfFits() {
         assertFits(StoreGoldShelf().environment(purchases), "gold shelf")
     }
 
-    func testPassShelfFits() {
+    func testPassShelfFits() throws {
         let offer = OfferSummary(kind: .pass, title: "Season pass", fact: "30 days left in this season")
-        assertFits(StorePassShelf(offer: offer, openPass: {}).environment(purchases), "pass shelf")
+        assertFits(hosted(StorePassShelf(offer: offer, openPass: {}), try game()), "pass shelf")
     }
 
     func testReadyBoxesFitAndTheHeroStaysShort() throws {
@@ -116,10 +117,28 @@ final class PageWidthTests: XCTestCase {
         card.cash = 9_876_543_210
         card.change = 9_876_543_210
         assertFits(hosted(HomeTopBar(header: summary.header, unread: 99, showsGold: true), store), "home header")
-        assertFits(hosted(page(WorthCard(cardID: MBSkinCatalog.skin(nil).id, summary: card, width: 292, openRecords: {}, openBank: {})), store), "net worth card")
+        for width in widths {
+            let worth = WorthCard(cardID: MBSkinCatalog.skin(nil).id, summary: card, width: HomeScreen.cardWidth(page: width), openRecords: {}, openBank: {})
+            let size = UIHostingController(rootView: hosted(page(worth), store)).sizeThatFits(in: CGSize(width: width, height: 10_000))
+            XCTAssertLessThanOrEqual(size.width, width + 0.5, "net worth card at \(width)")
+        }
         assertFits(hosted(page(HomeShortcuts(goals: summary.goalsTile, look: look)), store), "home shortcuts")
         assertFits(hosted(page(HomeProfitCard(summary: summary.profit, look: look, range: .constant(.month))), store), "home profit")
         assertFits(hosted(page(HomeCompaniesSection(rows: summary.companies, total: 20, canStart: true, look: look, flashes: [:], showAll: {})), store), "home businesses")
+    }
+
+    func testHomeGroupAndStoreRowsFitAtTheLargestText() throws {
+        let store = try game()
+        let summary: HomeSummary = HomeSummary.make(try XCTUnwrap(store.engine), cards: [], seasonReady: 0)
+        let look: PlayerLook = PlayerLook.forBackground(id: MBSkinCatalog.background(nil).id)
+        let parts: [OwnerPart] = [OwnerPart(id: "you", name: "You", percent: 60), OwnerPart(id: "other", name: long, percent: 40)]
+        let link = GroupLinkRow(icon: .group, title: "Who owns what", detail: "+\u{00A3}9,876,543 a month", look: look, identifier: "row", action: {})
+        let offer = OfferSummary(kind: .pass, title: "Season pass", fact: "30 days left in this season")
+        assertFits(page(link).dynamicTypeSize(.accessibility5), "group link")
+        assertFits(page(OwnerStakes(parts: parts, total: 9_876_543_210, money: { (v: Double) -> String in "\u{00A3}\(Int(v))" }, accent: .yellow)).dynamicTypeSize(.accessibility5), "owner stakes")
+        assertFits(hosted(page(HomeCompaniesSection(rows: summary.companies, total: 20, canStart: true, look: look, flashes: [:], showAll: {})), store).dynamicTypeSize(.accessibility5), "home businesses")
+        assertFits(StoreReadyBoxes(stock: BoxKind.allCases, openAll: {}, see: { _ in }).dynamicTypeSize(.accessibility5), "ready boxes")
+        assertFits(hosted(StorePassShelf(offer: offer, openPass: {}), store).dynamicTypeSize(.accessibility5), "pass shelf")
     }
 
     func testPhoneFits() throws {

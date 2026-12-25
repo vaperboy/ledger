@@ -19,11 +19,13 @@ public extension GameEngine {
                     return true
                 }
                 if item.kind.hasPrefix("city_") {
-                    return CitySettlements.book(&st, item, amount: amount)
+                    return CitySettlements.book(&st, item, amount: amount, data: d)
                 }
                 if item.kind.hasPrefix("company_") {
                     return PlayerCompanyDeals.book(&st, item, data: d, context: fc)
                 }
+                if AgencySettlements.book(&st, item, data: d) { return true }
+                if HomeSettlements.book(&st, item, data: d) { return true }
                 if PlayerMarketRentSettlements.book(&st, item, amount: amount) { return true }
                 if PlayerMarketSettlements.book(&st, item, amount: amount) { return true }
                 return JointVentureSettlements.book(&st, item, amount: amount)

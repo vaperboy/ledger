@@ -130,6 +130,8 @@ extension AdminApp.Section {
     var detail: String {
         switch self {
         case .overview: return "The game at a glance."
+        case .usage: return "Who comes back and what is used."
+        case .reports: return "Player reports. Answer within 24 hours."
         case .launch: return "Maintenance, lowest build and crashes."
         case .prices: return "Gold prices in the store."
         case .limits: return "How often an offer can be bought."
@@ -149,6 +151,8 @@ extension AdminApp.Section {
     var icon: MBIcon {
         switch self {
         case .overview: return .stats
+        case .usage: return .chartUp
+        case .reports: return .warning
         case .launch: return .rocket
         case .prices: return .tag
         case .limits: return .sort

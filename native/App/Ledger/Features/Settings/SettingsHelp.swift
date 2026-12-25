@@ -21,6 +21,8 @@ struct SettingsHelp: View {
             }
             SettingsLinkRow(icon: .question, tint: MBSettingsTint.help, title: "Support", detail: "Questions, problems and account help.",
                             identifier: "settings-support", action: { openURL(LedgerLinks.support) })
+            SettingsLinkRow(icon: .warning, tint: MBSettingsTint.help, title: "Report an ad", detail: "Tell us about an ad that should not be shown.",
+                            identifier: "settings-report-ad", action: { openURL(LedgerLinks.support) })
             if feedbackAccess.canSend {
                 SettingsLinkRow(icon: .feedback, tint: MBSettingsTint.privacy, title: "Send feedback", detail: "Report a bug or share an idea.",
                                 identifier: "settings-feedback", action: { openFeedback() })
@@ -29,10 +31,10 @@ struct SettingsHelp: View {
                             identifier: "settings-acknowledgements", action: { showAcknowledgements = true })
         }
         .mbConfirm($pending)
-        .mbSheet(item: $feedback, title: { _ in "Send feedback" }, detent: .full) { (m: FeedbackModel) in
+        .mbSheet(item: $feedback, title: { _ in "Send feedback" }, detent: .page) { (m: FeedbackModel) in
             FeedbackSheet(model: m, onSent: { store.tell("", "Feedback sent. Thank you.", tone: "good") })
         }
-        .mbSheet(isPresented: $showAcknowledgements, title: "Acknowledgements", detent: .full) {
+        .mbSheet(isPresented: $showAcknowledgements, title: "Acknowledgements", detent: .page) {
             ScrollView { Text(acknowledgements).mbText(.body, color: MB.ink).padding(MB.Space.l) }
         }
         .task(id: online.isSignedIn) {

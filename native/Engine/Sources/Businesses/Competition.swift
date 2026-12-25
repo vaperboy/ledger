@@ -28,7 +28,7 @@ public enum Competition {
         return 1 - clamp(dis["depth"].double * expo * (1 - shield), 0, 0.45)
     }
 
-    static func isFootTraffic(_ kind: String) -> Bool { ["shop", "kitchen", "hotel", "gym", "clinic"].contains(kind) }
+    public static func isFootTraffic(_ kind: String) -> Bool { ["shop", "kitchen", "hotel", "gym", "clinic"].contains(kind) }
 
     static func overlap(_ a: Company, _ b: Company, _ w: World) -> Double {
         let pop = w.city(a)?.population ?? 100
@@ -70,7 +70,12 @@ public enum Competition {
         return max(1, n)
     }
 
+    static func reachingOutlets(_ co: Company, _ w: World) -> Double {
+        let empty = w.state.companies.filter { $0.type == co.type && ($0.status == .open || $0.id == co.id) }.reduce(0) { $0 + Stores.unreached($1, w) }
+        return max(1, Double(chainOutlets(co, w)) - empty)
+    }
+
     public static func chainReachFactor(_ co: Company, _ w: World) -> Double {
-        1 + w.balance.mastery.chainReach * log2(Double(chainOutlets(co, w)))
+        1 + w.balance.mastery.chainReach * log2(reachingOutlets(co, w))
     }
 }

@@ -399,6 +399,7 @@ class FeatureTourCase: XCTestCase {
         if let card = hs.first(where: { $0.id == "popup-card" }) {
             return (w.minY + 52, min(card.frame.maxY, w.maxY - 24) - 2)
         }
+        if hs.contains(where: { $0.id == "day-report" }) { return (w.minY + 52, w.maxY - 24) }
         let bar: CGFloat = hs.filter { ($0.id.hasPrefix("tab-") || $0.id == "next-day") && $0.type == .button && $0.frame.minY > w.midY }.map { $0.frame.minY }.min() ?? (w.maxY - 24)
         let pane: CGFloat = hs.filter { (h: Hit) -> Bool in
             [.scrollView, .collectionView, .table].contains(h.type) && h.frame.width >= w.width * 0.9 && h.frame.height >= w.height * 0.4 && h.frame.minY < w.midY
@@ -536,6 +537,7 @@ class FeatureTourCase: XCTestCase {
             }
             if h.frame.midY >= b.top && h.frame.midY <= b.bottom { return h }
             if !h.inPane && h.frame.minY >= win().minY + 44 && h.frame.midY < b.top { return h }
+            if h.inPane && !h.id.isEmpty && h.frame.minY >= win().minY + 44 && h.frame.midY < b.top && app.descendants(matching: h.type).matching(identifier: h.id).firstMatch.isHittable { return h }
             if h.frame.midY > b.bottom && h.frame.maxY <= win().maxY && tabBarCovered() { return h }
             let dy: CGFloat = h.frame.midY > b.bottom ? -min(300, h.frame.midY - b.bottom + 80) : min(300, b.top - h.frame.midY + 80)
             dragPage(dy, x: max(win().minX + 30, min(win().maxX - 30, h.frame.midX)))
@@ -648,7 +650,7 @@ class FeatureTourCase: XCTestCase {
     func engageAgency() -> Bool {
         if has("hire-talk-terms", wait: 2) { return true }
         guard tapWhere(wait: 3, { $0.type == .button && $0.id.hasPrefix("hire-role-") }) else { return false }
-        guard tapID("segment-Agency", wait: 3) || tapLabel("Agency"), tapEnabled("hire-engage-agency", wait: 3) else { return false }
+        guard tapWhere(wait: 3, search: true, { $0.type == .button && $0.label.hasPrefix("Agency") }), tapEnabled("hire-engage-agency", wait: 3) else { return false }
         if has("confirm-go", wait: 3) { closePopup(prefer: ["confirm-go"]) }
         return has("hire-talk-terms", wait: 6)
     }

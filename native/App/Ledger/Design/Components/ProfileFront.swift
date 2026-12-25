@@ -1,4 +1,5 @@
 import SwiftUI
+import Property
 
 struct ProfileCompanyTile: Identifiable, Equatable {
     var id: Int
@@ -55,6 +56,7 @@ struct ProfileFront<Buttons: View, Rest: View>: View {
     @ViewBuilder var buttons: () -> Buttons
     @ViewBuilder var rest: () -> Rest
     @Environment(\.dynamicTypeSize) private var type
+    @ScaledMetric(relativeTo: .caption) private var tileTextWidth: CGFloat = 92
 
     static var figureWidth: CGFloat { 156 }
     static var plateWidth: CGFloat { 184 }
@@ -64,7 +66,11 @@ struct ProfileFront<Buttons: View, Rest: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             hero
-            plate.padding(.top, -lift).zIndex(1)
+            plate
+                .overlay(alignment: .trailing) {
+                    if let tier = CityFunderBadge.Tier(rawValue: data.funder) { FunderMedal(tier: tier, size: 26).allowsHitTesting(false) }
+                }
+                .padding(.top, -lift).zIndex(1)
             panel.padding(.top, -overlap)
         }
     }
@@ -192,9 +198,11 @@ struct ProfileFront<Buttons: View, Rest: View>: View {
                     .fill(LinearGradient(colors: [look.top, look.bottom], startPoint: .topLeading, endPoint: .bottomTrailing))
                     .frame(width: 80, height: 44)
                     .overlay { LogoTile(logoID: c.logoID, tradeID: c.tradeID, hue: c.hue, mark: c.mark, size: 32) }
-                Text(c.name).mbText(.caption, color: MB.ink).lineLimit(1).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                Text(c.name).mbText(.caption, color: MB.ink).multilineTextAlignment(.center).lineLimit(2)
+                    .minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
-            .frame(width: 80)
+            .frame(width: min(tileTextWidth, 132))
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())

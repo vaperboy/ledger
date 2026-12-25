@@ -6,14 +6,14 @@ actor MockMarketBook {
 
     private struct Seed { var title: String, kind: String, family: String, price: Double, cond: Double, age: Int, km: Int }
     private static let seeds: [Seed] = [
-        Seed(title: "Volvo V70 estate", kind: "car", family: "Car", price: 38_000, cond: 0.62, age: 9, km: 188_000),
-        Seed(title: "Ford Transit panel van", kind: "van", family: "Van", price: 64_000, cond: 0.55, age: 7, km: 214_000),
-        Seed(title: "Cessna 172 Skyhawk", kind: "plane", family: "Plane", price: 1_450_000, cond: 0.7, age: 21, km: 0),
-        Seed(title: "Beneteau Oceanis 38", kind: "boat", family: "Boat", price: 890_000, cond: 0.66, age: 11, km: 0),
+        Seed(title: "Nordhav 70 estate", kind: "car", family: "Car", price: 38_000, cond: 0.62, age: 9, km: 188_000),
+        Seed(title: "Fenwick Carrier panel van", kind: "van", family: "Van", price: 64_000, cond: 0.55, age: 7, km: 214_000),
+        Seed(title: "Larkfield 12 light plane", kind: "plane", family: "Plane", price: 1_450_000, cond: 0.7, age: 21, km: 0),
+        Seed(title: "Marenco Sail 38", kind: "boat", family: "Boat", price: 890_000, cond: 0.66, age: 11, km: 0),
         Seed(title: "Heavy duty pizza oven", kind: "equipment", family: "Oven", price: 24_000, cond: 0.8, age: 3, km: 0),
         Seed(title: "Vintage dive watch", kind: "luxury", family: "Watch", price: 120_000, cond: 0.9, age: 12, km: 0),
-        Seed(title: "Peugeot 308", kind: "car", family: "Car", price: 52_000, cond: 0.74, age: 5, km: 96_000),
-        Seed(title: "Mercedes Sprinter", kind: "van", family: "Van", price: 98_000, cond: 0.6, age: 8, km: 240_000),
+        Seed(title: "Vallon 30 hatchback", kind: "car", family: "Car", price: 52_000, cond: 0.74, age: 5, km: 96_000),
+        Seed(title: "Halden Courier van", kind: "van", family: "Van", price: 98_000, cond: 0.6, age: 8, km: 240_000),
     ]
     private static let sellers: [(String, String)] = [("Ingrid Solheim", "NO"), ("Oliver Whitfield", "UK"), ("Camille Laurent", "FR"), ("Erik Lindqvist", "SE"),
                                                        ("Magnus Berg", "NO"), ("Priya Shah", "UK"), ("Manon Girard", "FR"), ("Mikkel Jensen", "DK")]

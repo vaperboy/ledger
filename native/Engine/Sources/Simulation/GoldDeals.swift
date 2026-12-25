@@ -33,10 +33,18 @@ public struct ItemBundle: Equatable, Sendable, Identifiable {
     public var singlesPrice: Int
     public var price: Int
     public var percent: Int
-    public var id: String { kind.rawValue }
-    public var title: String { GoldDeals.bundleTitle(kind) }
+    public var setID: String
+    public var name: String
+    public var full: Int
+    public var id: String { setID.isEmpty ? kind.rawValue : setID }
+    public var title: String { name.isEmpty ? GoldDeals.bundleTitle(kind) : name }
+    public var isMatching: Bool { !setID.isEmpty }
 
-    public init(kind: SeasonReward.Kind, items: [GoldCosmetic], singlesPrice: Int, price: Int, percent: Int) {
+    public init(kind: SeasonReward.Kind, items: [GoldCosmetic], singlesPrice: Int, price: Int, percent: Int,
+                setID: String = "", name: String = "", full: Int = GoldDeals.bundleSize) {
+        self.setID = setID
+        self.name = name
+        self.full = full
         self.kind = kind
         self.items = items
         self.singlesPrice = singlesPrice
@@ -148,6 +156,22 @@ public enum GoldDeals {
 
     public static func itemBundles(day: Int, today: Int = SeasonCatalog.today(), owned: Set<String> = []) -> [ItemBundle] {
         bundleKinds.compactMap { (k: SeasonReward.Kind) -> ItemBundle? in itemBundle(k, day: day, today: today, owned: owned) }
+            + MatchingSets.all.compactMap { (s: MatchingSet) -> ItemBundle? in matchingBundle(s, today: today, owned: owned) }
+    }
+
+    public static func matchingBundle(_ set: MatchingSet, today: Int = SeasonCatalog.today(), owned: Set<String> = []) -> ItemBundle? {
+        let pool: [String: GoldCosmetic] = Dictionary(StoreRotation.eligible(today: today).map { (c: GoldCosmetic) -> (String, GoldCosmetic) in (c.id, c) },
+                                                      uniquingKeysWith: { (a: GoldCosmetic, _: GoldCosmetic) -> GoldCosmetic in a })
+        let open: [GoldCosmetic] = set.items.compactMap { (id: String) -> GoldCosmetic? in owned.contains(id) ? nil : pool[id] }
+        guard open.count >= 2 else { return nil }
+        let singles: Int = open.reduce(0) { (sum: Int, c: GoldCosmetic) -> Int in sum + (StoreRotation.price(c) ?? 0) }
+        return ItemBundle(kind: .theme, items: open, singlesPrice: singles, price: discounted(singles, percent: bundlePercent), percent: bundlePercent,
+                          setID: set.id, name: set.title, full: set.items.count)
+    }
+
+    public static func itemBundle(id: String, day: Int, today: Int = SeasonCatalog.today(), owned: Set<String> = []) -> ItemBundle? {
+        if let set = MatchingSets.set(id) { return matchingBundle(set, today: today, owned: owned) }
+        return SeasonReward.Kind(rawValue: id).flatMap { (k: SeasonReward.Kind) -> ItemBundle? in itemBundle(k, day: day, today: today, owned: owned) }
     }
 
     public static var starter: StarterPack {

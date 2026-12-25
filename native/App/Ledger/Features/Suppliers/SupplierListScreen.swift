@@ -30,7 +30,8 @@ struct SupplierListScreen: View {
             let models: [SupplierRowModel] = SupplierListModel.sorted(SupplierListModel.rows(offers: offers, current: current, cur: cur), by: sort, offers: offers)
             MBScroll {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
-                    header(row?.name ?? need.good, offers: offers, cur: cur)
+                    header(row?.name ?? need.good, offers: offers, cur: cur, change: SupplierListModel.changeLine(e.goodWeeklyChange(good, companyID: companyID)))
+                    abroad(e.localImport(companyID: companyID, good: good), cur: cur)
                     ForEach(contracts) { (c: SupplierContractRow) in contract(c) }
                     if let row, row.ownStock > 0, current?.isOwn != true {
                         Button("Use my own") { useOwn() }
@@ -66,14 +67,35 @@ struct SupplierListScreen: View {
         }
     }
 
-    private func header(_ name: String, offers: [SupplierOffer], cur: Currency) -> some View {
+    private func header(_ name: String, offers: [SupplierOffer], cur: Currency, change: String?) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text(name).mbText(.cardTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("suppliers-need-title")
             if let average = GameEngine.averageSupplierPrice(offers), let pack = offers.first {
-                Text("Average price \(SupplierWords.perPack(average, packUnits: pack.packUnits, packName: pack.packName, cur))")
-                    .mbText(.caption, color: MB.inkSoft)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(MBMoneyFormat.price(average * Double(max(1, pack.packUnits)), cur).text)
+                        .mbText(.bigFigure, color: MB.inkBright)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    Text(["average per \(pack.packName)", change].compactMap { $0 }.joined(separator: ", ")).mbText(.caption, color: MB.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.top, MB.Space.s)
+                .accessibilityElement(children: .combine)
             }
+        }
+    }
+
+    @ViewBuilder private func abroad(_ read: LocalImportRead?, cur: Currency) -> some View {
+        if let read, read.importPrice != nil {
+            let gap: String? = read.importExtra.map { (x: Double) -> String in
+                "Imported costs \(MBMoneyFormat.price(abs(x) * Double(read.packUnits), cur).text) \(x < 0 ? "less" : "more") per \(read.packName)"
+            }
+            NavigationLink { LocalImportScreen(companyID: companyID, good: need.good) } label: {
+                MBRow(title: "Local or imported", subtitle: gap ?? "Only imports right now", chevron: true)
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityIdentifier("suppliers-local-import")
         }
     }
 

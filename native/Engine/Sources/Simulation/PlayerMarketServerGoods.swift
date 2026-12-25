@@ -38,6 +38,7 @@ struct ServerGoodsMirror: Codable, Equatable {
     var shadowSellers: [String] = []
     var approved: [Int] = []
     var appliedTrades: [String] = []
+    var places: [String: Int]?
 }
 
 extension GameState {
@@ -57,7 +58,8 @@ extension GameState {
 
 public extension GameEngine {
     func serverListingID(forLocal listingID: Int) -> String? {
-        state.serverGoodsMirror.localIDs.first { $0.value == listingID }?.key
+        let mirror = state.serverGoodsMirror
+        return mirror.localIDs.first { $0.value == listingID }?.key ?? mirror.places?.first { $0.value == listingID }?.key
     }
 
     func marketBuyRoute(listingID: Int) -> MarketBuyRoute {
@@ -234,15 +236,37 @@ public enum PlayerMarketSettlements {
     static func book(_ s: inout GameState, _ item: OnlineSettlement, amount: Double) -> Bool {
         guard handledKinds.contains(item.kind) else { return false }
         if item.kind == "pm_purchase" {
+            if !item.meta["package"].object.isEmpty { s.receivePlace(item.meta["package"], saleID: item.meta["tradeID"].string, serverID: item.meta["assetIDs"].array.first?["newID"].int ?? 0) }
             let good = item.meta["good"].string
             if !good.isEmpty, item.meta["kind"].string == "goods" {
                 _ = s.bookServerPurchase(ServerGoodsPurchase(tradeID: item.meta["tradeID"].string, good: good, quantity: item.meta["quantity"].int, unitPrice: item.meta["unitPrice"].double,
                                                               total: item.meta["price"].double, fromCountryCode: item.meta["fromCountryCode"].string,
                                                               toCountryCode: item.meta["toCountryCode"].string, transitDays: item.meta["transitDays"].int))
             }
+            if item.meta["kind"].string == "equipmentOrVehicle" {
+                for row in item.meta["assetIDs"].array {
+                    s.receiveMarketMachine(tradeID: item.meta["tradeID"].string, model: good, kind: row["kind"].string, serverID: row["newID"].int,
+                                           ageYears: item.meta["ageYears"].int, price: item.meta["price"].double)
+                }
+            }
             return true
         }
+        if item.kind == "pm_listing_expired" { s.dropMirroredPlaceListing(item.meta["listingID"].string) }
         guard item.kind == saleKind else { return true }
+        if let kind = ListingKind(rawValue: item.meta["kind"].string), kind == .plot || kind == .buildingForSale || kind == .equipmentOrVehicle {
+            for row in item.meta["assets"].array {
+                guard let assetKind = AssetKind(rawValue: row["kind"].string) else { continue }
+                s.releasePlace(AssetRef(kind: assetKind, id: row["id"].int))
+            }
+            var mirror = s.serverGoodsMirror
+            if let localID = mirror.places?[item.meta["listingID"].string] {
+                var world = s.marketWorld
+                world.market.listings.removeAll { $0.id == localID }
+                s.marketWorld = world
+                mirror.places?[item.meta["listingID"].string] = nil
+                s.serverGoodsMirror = mirror
+            }
+        }
         let good = item.meta["good"].string
         let quantity = item.meta["quantity"].int
         if !good.isEmpty, quantity > 0 {

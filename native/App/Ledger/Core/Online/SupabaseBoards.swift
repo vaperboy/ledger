@@ -8,11 +8,14 @@ struct LeaderboardRow: Decodable, Equatable {
     var week: Int
     var netWorth: Double
     var tradingResult: Double
+    var weekProfit: Double? = nil
 }
 
 struct BoardChanges: Decodable, Equatable, Sendable {
     var netWorth: [String: Int] = [:]
     var tradingResult: [String: Int] = [:]
+    var weekProfit: [String: Int]? = nil
+    var mine: Double? = nil
 }
 
 extension SupabaseOnlineService {
@@ -59,7 +62,7 @@ actor SupabaseLeaderboardService: LeaderboardService {
     }
 
     private static func submission(_ r: LeaderboardRow) -> LeaderboardSubmission {
-        LeaderboardSubmission(playerID: r.playerID, name: r.name, week: r.week, netWorth: r.netWorth, tradingResult: r.tradingResult)
+        LeaderboardSubmission(playerID: r.playerID, name: r.name, week: r.week, netWorth: r.netWorth, tradingResult: r.tradingResult, weekProfit: r.weekProfit)
     }
 }
 

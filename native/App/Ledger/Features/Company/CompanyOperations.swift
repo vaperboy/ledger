@@ -63,6 +63,12 @@ struct ManageSummary: ScreenSummary {
                                       gauge: portfolio.map { (p: PropertyPortfolio) -> MBObjectGauge in MBObjectGauge(value: p.occupancy, label: "Let", tone: .brass) },
                                       statusText: nil, statusState: nil, target: .premises, sheet: false, leaf: nil))
         }
+        let places: Int = family == "rent" ? 0 : e.locationLines(companyID: companyID).count
+        if places > 0 {
+            out.append(StationSummary(id: "manage-places", picture: nil, icon: .building, name: "Places",
+                                      detail: Figures.counted(places, "place", "places"), gauge: nil,
+                                      statusText: nil, statusState: nil, target: .premises, sheet: false, leaf: nil))
+        }
         if relevance.machines || relevance.vehicles || relevance.software {
             let missing: Int = needs.filter { $0.ofTrade && $0.need > 0 && $0.have < $0.need }.count
             var seen: [Double] = []
@@ -87,7 +93,7 @@ struct ManageSummary: ScreenSummary {
         }
         if sections.contains(.energy) {
             out.append(StationSummary(id: "manage-plant", picture: TradeArt.hero(tradeID: co.type, premisesKind: nil, squareMetres: 0, companyID: companyID), icon: .factory,
-                                      name: CompanySection.energy.rawValue, detail: "The plant", gauge: gauge.map { (g: TradeGauge) -> MBObjectGauge in MBObjectGauge(value: g.fraction, label: g.label, tone: .brass) },
+                                      name: CompanySection.energy.rawValue, detail: CompanySectionScreen.title(.energy, tradeID: co.type), gauge: gauge.map { (g: TradeGauge) -> MBObjectGauge in MBObjectGauge(value: g.fraction, label: g.label, tone: .brass) },
                                       statusText: nil, statusState: nil, target: nil, sheet: false, leaf: .energy))
         }
         if sections.contains(.salmon) {

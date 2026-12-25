@@ -9,8 +9,9 @@ public struct StockLot: Codable, Sendable, Equatable {
     public var receivedWeek: Int
     public var countryCode: String?
     public var businessID: Int?
+    public var makerID: Int?
 
-    public init(id: Int, good: GoodID, quantity: Double, unitCost: Double, owner: OwnerRef, receivedWeek: Int, countryCode: String? = nil, businessID: Int? = nil) {
+    public init(id: Int, good: GoodID, quantity: Double, unitCost: Double, owner: OwnerRef, receivedWeek: Int, countryCode: String? = nil, businessID: Int? = nil, makerID: Int? = nil) {
         self.id = id
         self.good = good
         self.quantity = quantity
@@ -19,6 +20,7 @@ public struct StockLot: Codable, Sendable, Equatable {
         self.receivedWeek = receivedWeek
         self.countryCode = countryCode
         self.businessID = businessID
+        self.makerID = makerID
     }
 
     public var assetRef: AssetRef { AssetRef(kind: .stockLot, id: id) }

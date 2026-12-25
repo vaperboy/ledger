@@ -7,16 +7,23 @@ struct CampaignPoster: View {
     var headline: String
     var name: String
     var colour: Int
+    var art: MBArtKey
+    var height: CGFloat = 150
 
     var body: some View {
         let pair = PosterColours.pair(at: colour)
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(headline).mbText(.cardTitle, color: .white).fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: MB.Space.l)
+            Text(headline).mbText(.screenTitle, color: .white).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: MB.Space.s)
+            MBArt(art)
+                .frame(maxWidth: .infinity)
+                .frame(height: height * 0.42)
+                .accessibilityHidden(true)
+            Spacer(minLength: MB.Space.s)
             Text(name).mbText(.caption, color: .white)
         }
         .padding(MB.Space.l)
-        .frame(maxWidth: .infinity, minHeight: 150, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: height, alignment: .leading)
         .background(LinearGradient(colors: [pair.0, pair.1], startPoint: .top, endPoint: .bottom))
         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
         .accessibilityElement(children: .combine)
@@ -108,13 +115,14 @@ struct CampaignResult: View {
     var week: Int
     var currency: Currency
     var companyName: String
+    var art: MBArtKey
     var onNew: () -> Void
 
     var body: some View {
         let last: Int = campaign.weeks.last?.week ?? week
         VStack(alignment: .leading, spacing: MB.Space.l) {
             Text("How it went").mbText(.cardTitle)
-            CampaignPoster(headline: campaign.headline, name: companyName, colour: campaign.colour)
+            CampaignPoster(headline: campaign.headline, name: companyName, colour: campaign.colour, art: art, height: 220)
             if !campaign.weeks.isEmpty {
                 Text(campaign.net >= 0 ? "Worth it" : "Cost more than it brought").mbText(.name, color: campaign.net >= 0 ? MB.gain : MB.loss)
                 CampaignFigures(campaign: campaign, currency: currency)

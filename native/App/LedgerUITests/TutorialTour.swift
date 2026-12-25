@@ -5,6 +5,7 @@ final class TutorialTour: LoopTourCase {
     private static let interruptions: [String] = ["founding-continue", "moment-continue", "alarm-choice-0", "alert-continue", "report-continue", "day-event-skip"]
     private static let taps: [String: String] = [
         "Tap here to start your first business.": "home-start-business",
+        "Now tap the button to go on.": "first-trade-open",
         "Tap Open my own to take this business.": "new-company-start",
         "Set it up, then go on at the bottom.": "new-company-review",
         "Go on at the bottom to see the price.": "new-company-review",
@@ -20,7 +21,7 @@ final class TutorialTour: LoopTourCase {
         "Tap Team to see your people.": "company-tab-team",
         "Tap Bank to see your money.": "home-bank",
         "Tap Bank.": "phone-app-Bank",
-        "Tap Tax.": "bank-tab-Tax",
+        "Tap Pay tax.": "bank-tab-Tax",
         "Tap Insurance.": "phone-app-Insurance",
         "Tap Phone at the bottom.": "tab-Phone",
         "Tap Goals to see your prizes.": "home-goals",
@@ -44,7 +45,7 @@ final class TutorialTour: LoopTourCase {
 
     private var heard: [String] = []
 
-    override var launchFlags: [String] { Self.freshFlags + Self.keep + ["-ui-fresh-saves"] }
+    override var launchFlags: [String] { Self.freshFlags + Self.keep + ["-ui-fresh-saves"] + (name.contains("AGuest") ? ["-ui-require-apple"] : []) }
 
     private func says() -> String {
         let b: XCUIElement = element("coach-bubble")
@@ -62,10 +63,13 @@ final class TutorialTour: LoopTourCase {
     private func checkRoom(_ words: String, _ target: XCUIElement) {
         let tip: XCUIElement = element("coach-bubble")
         guard tip.exists, target.exists else { return }
-        let covered: CGRect = tip.frame.intersection(target.frame)
+        let parts: [CGRect] = [tip.staticTexts[words], app.buttons["coach-skip"], app.buttons["coach-next"]].filter { $0.exists }.map { $0.frame }
+        guard let first = parts.first else { return record(false, "'\(words)' has words on screen", "none") }
+        let box: CGRect = parts.dropFirst().reduce(first) { $0.union($1) }.insetBy(dx: -16, dy: -8)
+        let covered: CGRect = box.intersection(target.frame)
         let hidden: Bool = !covered.isNull && covered.width > 2 && covered.height > 2
-        record(!hidden, "'\(words)' does not cover its target", "tip \(tip.frame), target \(target.frame)")
-        record(app.windows.firstMatch.frame.insetBy(dx: -1, dy: -1).contains(tip.frame), "'\(words)' fits on screen", "tip \(tip.frame)")
+        record(!hidden, "'\(words)' does not cover its target", "tip \(box), target \(target.frame)")
+        record(app.windows.firstMatch.frame.insetBy(dx: -1, dy: -1).contains(box), "'\(words)' fits on screen", "tip \(box)")
     }
 
     private func clearInterruptions() -> Bool {
@@ -100,7 +104,7 @@ final class TutorialTour: LoopTourCase {
     }
 
     private func follow(detour: (String) -> Void = { _ in }) {
-        let deadline: Date = Date().addingTimeInterval(600)
+        let deadline: Date = Date().addingTimeInterval(1500)
         var quiet: Date = Date()
         var finished: Bool = false
         while Date() < deadline && !finished {
@@ -136,9 +140,32 @@ final class TutorialTour: LoopTourCase {
         follow()
     }
 
+    func testAGuestPlaysTheTutorialAndTheCityAsksForAnAccount() {
+        chooseFounderProfile()
+        record(!element("apple-start-gate").exists, "a guest is not stopped before the first game", "no sign-in screen")
+        follow()
+        record(!element("account-page").exists, "the tutorial and the first company never ask for an account", heard.joined(separator: " | "))
+        app.open(URL(string: "ledger://test/open?route=cityOffer")!)
+        let buy: XCUIElement = app.buttons["city-buy"]
+        guard buy.waitForExistence(timeout: LoopBudget.screen) else { return record(false, "a free place on the map has a price", "no buy button") }
+        var tries: Int = 0
+        while !buy.isHittable && tries < 6 { app.swipeUp(velocity: .slow); tries += 1 }
+        buy.tap()
+        record(element("account-page").waitForExistence(timeout: 10), "buying on the map asks for an account on a full page", "account-page")
+        record(app.buttons["sign-in-apple"].waitForExistence(timeout: 10), "the page has Sign in with Apple", "sign-in-apple")
+        shot("guest-account-page")
+        record(element("account-page-kept").exists, "the page says the progress is kept", element("account-page-kept").label)
+        let later: XCUIElement = app.buttons["account-page-later"]
+        if !later.isHittable { app.swipeUp(velocity: .slow) }
+        later.tap()
+        let back: Bool = waitFor("the page closes", within: 8, report: false) { !element("account-page").exists } != nil
+        record(back && buy.exists, "Not now returns to the place and nothing is bought", "city-buy still there")
+    }
+
     func testTheWholeTutorialWithWrongTurns() {
         for id in ["start-new", "terms-accept"] where app.buttons[id].waitForExistence(timeout: 20) { app.buttons[id].tap() }
-        expectGuide("Pick how you look, then tap Next.", "idle on the first screen", within: 25)
+        let returning: Bool = !app.buttons["avatar-continue"].waitForExistence(timeout: 6)
+        expectGuide(returning ? "Tap your country, then tap Start." : "Pick how you look, then tap Next.", "idle on the first screen", within: 25)
         for id in Self.founderSteps.dropFirst(2) {
             let button: XCUIElement = app.buttons[id].firstMatch
             if button.waitForExistence(timeout: LoopBudget.screen) { button.tap() }

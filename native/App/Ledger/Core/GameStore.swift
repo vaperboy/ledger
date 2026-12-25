@@ -1,6 +1,7 @@
 import SwiftUI
 import Observation
 import GameCore
+import Property
 import Countries
 import Finance
 import Businesses
@@ -46,6 +47,10 @@ enum AppRequest: Equatable {
     case goals(tab: GoalsTab, focus: String?)
     case world(WorldSection)
     case stats
+    case marketHomes
+    case marketLook(String)
+    case marketMode(MarketMode)
+    case privateOffers
 
     var servesCompany: Bool {
         switch self {
@@ -111,6 +116,7 @@ final class GameStore {
     @ObservationIgnored var gameGeneration: Int = 0
     @ObservationIgnored var pendingHome: HomeSummary?
     @ObservationIgnored var turnTask: Task<Void, Never>?
+    @ObservationIgnored var dayTaps = DayTapGuard()
     @ObservationIgnored var premiumOpen: Bool = false
     func openGoals(tab: GoalsTab? = nil, focus: String? = nil) {
         let request: AppRequest? = tab.map { (t: GoalsTab) -> AppRequest in AppRequest.goals(tab: t, focus: focus) }
@@ -130,15 +136,23 @@ final class GameStore {
     func scheduleReminders() -> [LocalAlert] {
         guard let e = engine else { return [] }
         let name: (Int) -> String = { (id: Int) -> String in
-            e.state.companies.first(where: { $0.id == id })?.name ?? e.state.companies.first?.name ?? "Ledger"
+            e.state.companies.first(where: { $0.id == id })?.name ?? e.state.companies.first?.name ?? "Magnate"
         }
         let serious: PushPlanner.Waiting? = e.queuedEvents
             .first { $0.severity == .serious && $0.message.status == "open" && $0.message.isOwnerAddressed }
             .map { PushPlanner.Waiting(id: "ledger.serious", title: name($0.message.companyID), message: $0.message.id) }
+        let pass: SeasonPass = SeasonModel.shared.pass
+        let standing = PassStanding(season: pass.season, tier: pass.tier, ready: seasonRewardsReady())
+        let save: String = Self.saveID(e.state) + "."
+        let news: [PushPlanner.News] = e.awayNotices(pass: standing, today: Self.calendarDay()).compactMap { (n: AwayNotice) -> PushPlanner.News? in
+            guard let category = PushCategory(rawValue: n.category.rawValue) else { return nil }
+            return PushPlanner.News(category: category, page: n.page.rawValue, keys: n.keys.map { save + $0 }, title: n.title, body: n.body, urgent: n.urgent)
+        }
         let input = PushPlanner.Input(now: Date(), calendar: .current, reminderHour: PushAlerts.reminderHour,
                                       enabled: Set(PushAlerts.enabledCategories), sentToday: PushAlerts.sentToday(),
-                                      companyName: e.state.companies.first?.name ?? "Ledger", serious: serious,
-                                      waiting: SessionHooks.reminders(e.state).map { PushPlanner.Waiting(id: $0.id, title: $0.title) })
+                                      companyName: e.state.companies.first?.name ?? "Magnate", serious: serious,
+                                      waiting: SessionHooks.reminders(e.state).map { PushPlanner.Waiting(id: $0.id, title: $0.title) },
+                                      news: news, delivered: PushAlerts.newsDelivered())
         let alerts: [LocalAlert] = PushPlanner.plan(input)
         Reminders.schedule(alerts)
         return alerts
@@ -170,7 +184,8 @@ final class GameStore {
     var gameOverPreview = false
     var tab: AppTab = AppTab.launch
     private(set) var previousTab: AppTab?
-    @ObservationIgnored var quietTabSwitch = false
+    @ObservationIgnored var holdsLeftPages = false
+    @ObservationIgnored private var leftPages: Set<AppTab> = []
     func returnToPreviousTab() {
         guard let p = previousTab, p != tab else { return }
         selectTab(p, resetRoot: false)
@@ -379,9 +394,9 @@ final class GameStore {
 
     nonisolated static func describe(_ error: Error) -> String {
         switch error {
-        case SaveError.notAGameSave: return "The file is not a Ledger save."
-        case SaveError.newerThanThisApp(let v): return "It was saved by a newer version of Ledger (save format \(v)). Update the app to open it."
-        case SaveError.olderThanThisApp: return "This save is from an older version of Ledger and cannot be opened. Start a new game."
+        case SaveError.notAGameSave: return "The file is not a Magnate save."
+        case SaveError.newerThanThisApp(let v): return "It was saved by a newer version of Magnate (save format \(v)). Update the app to open it."
+        case SaveError.olderThanThisApp: return "This save is from an older version of Magnate and cannot be opened. Start a new game."
         case SaveError.unreadable(let why): return "The file is damaged: \(why)."
         case is DecodingError: return "The file is damaged and its contents could not be read."
         default: return error.localizedDescription
@@ -503,6 +518,20 @@ final class GameStore {
         }
     }
 
+    func keepThisGameAside() -> Bool {
+        guard let saves else { return false }
+        saveNow()
+        do {
+            _ = try saves.keepCurrentAside(tag: "phone")
+            return true
+        } catch { return false }
+    }
+
+    func keepAside(accountGame text: String) -> Bool {
+        guard let saves else { return false }
+        return (try? saves.keepAside(text: text, tag: "account")) != nil
+    }
+
     func quitToMenu() async {
         abandonDayTurn()
         save()
@@ -518,7 +547,7 @@ final class GameStore {
     }
 
     func nextDay() {
-        guard !isAdvancing, !isDayTurning, engine != nil else { return }
+        guard !isAdvancing, !isDayTurning, !nextDayShut, engine != nil else { return }
         if let hold = dayHold {
             pointAt(hold)
             return
@@ -568,7 +597,9 @@ final class GameStore {
         drainJournal(.day, netWorthBefore: r.nwBefore ?? 0)
         postUnlocks()
         if UIApplication.shared.applicationState == .background { saveForBackground() } else if r.outcome.completedWeek { save(backup: r.engine.state.week % 4 == 0) } else { save() }
-        postCelebrations(r.celebrations)
+        let split = DayReportSummary.split(r.celebrations)
+        postCelebrations(split.featured)
+        split.listed.forEach { settleCelebration($0) }
         postWeatherWarnings()
         refreshCashStage(posting: true)
         Task { @MainActor in
@@ -905,10 +936,16 @@ final class GameStore {
             quiet.disablesAnimations = true
             withTransaction(quiet) {
                 clearStack(t)
-                rootTokens[t] = rootToken(t) + 1
+                if deep || t == .group { rootTokens[t] = rootToken(t) + 1 }
             }
         }
         if appRequest != nil { appRequest = nil }
+    }
+
+    func clearLeftPages() {
+        let left: Set<AppTab> = leftPages
+        leftPages = []
+        for t in left where t != tab && !path(for: t).isEmpty { popToRoot(t) }
     }
 
     private func keepAppPage(_ stack: [NavRoute]) {
@@ -922,16 +959,11 @@ final class GameStore {
         keepAppPage(path(for: .phone))
         if tab != .phone { keepAppPage(path(for: tab)) }
         if tab != .phone {
-            var quiet = Transaction()
-            quiet.disablesAnimations = true
-            withTransaction(quiet) {
-                clearStack(tab)
-                rootTokens[tab] = rootToken(tab) + 1
-                clearStack(.phone)
-                rootTokens[.phone] = rootToken(.phone) + 1
-                quietTabSwitch = true
-                switchTab(.phone)
-            }
+            let left: AppTab = tab
+            popToRoot(.phone)
+            switchTab(.phone)
+            leftPages.insert(left)
+            if !holdsLeftPages { clearLeftPages() }
         } else {
             popToRoot(.phone)
         }
@@ -963,21 +995,23 @@ final class GameStore {
 
     func openStore() {
         if tab != .custom, let reason = tabLockReason(.custom) { MBHaptics.play(.refuse); tellTabLocked(.custom, reason: reason); return }
-        if !path(for: .custom).isEmpty {
-            clearStack(.custom)
-            rootTokens[.custom] = rootToken(.custom) + 1
-        }
-        if tab != .custom { switchTab(.custom) }
+        showRoot(of: .custom)
     }
 
     func showOnMap(offerID: String) {
         if tab != .build, let reason = tabLockReason(.build) { MBHaptics.play(.refuse); tellTabLocked(.build, reason: reason); return }
         mapFocus = offerID
-        if !path(for: .build).isEmpty {
-            clearStack(.build)
-            rootTokens[.build] = rootToken(.build) + 1
+        showRoot(of: .build)
+    }
+
+    private func showRoot(of t: AppTab) {
+        if tab != t {
+            if !path(for: t).isEmpty { popToRoot(t) }
+            switchTab(t)
+        } else if !path(for: t).isEmpty {
+            clearStack(t)
+            rootTokens[t] = rootToken(t) + 1
         }
-        if tab != .build { switchTab(.build) }
     }
 
     func openStoreGold() {
@@ -995,6 +1029,7 @@ final class GameStore {
 
     var pendingLoanApply: Double?
     var mapFocus: String?
+    var mapShown = true
 
     func openMarket(companyID: Int? = nil) {
         openApp(.market, request: .market(companyID: companyID ?? 0))
@@ -1021,7 +1056,16 @@ final class GameStore {
         switch route {
         case .message(let id): openMessage(id)
         case .inbox: openApp(.inbox, tab: .inbox)
-        case .buy: openApp(.marketplace, tab: .buy)
+        case .buy: openApp(.marketplace, tab: .buy, request: .marketMode(.browse))
+        case .myListings: openApp(.marketplace, tab: .buy, request: .marketMode(.mine))
+        case .offers: openApp(.inbox, tab: .inbox, request: .privateOffers)
+        case .tax: openBank(tab: .tax)
+        case .trouble: push(.moneyTrouble)
+        case .insurance: openApp(.atlas)
+        case .map: selectTab(.build, resetRoot: true)
+        case .goals: openGoals(tab: .missions)
+        case .pass: openGoals(tab: .pass)
+        case .homes: openHouse()
         case .auctions: openApp(.marketplace, tab: .auctions)
         case .shares: openVentures()
         case .friends: openFriends()
@@ -1033,6 +1077,16 @@ final class GameStore {
         }
     }
 
+    func takeMarketModeRequest() -> MarketMode? {
+        guard case .marketMode(let mode)? = appRequest else { return nil }
+        appRequest = nil
+        return mode
+    }
+    func takePrivateOffersRequest() -> Bool {
+        guard case .privateOffers? = appRequest else { return false }
+        appRequest = nil
+        return true
+    }
     func takeAuctionListing() -> String? {
         guard case .auctionListing(let id)? = appRequest else { return nil }
         appRequest = nil
@@ -1073,6 +1127,45 @@ final class GameStore {
         appRequest = nil
         return t
     }
+    func openHome(buildingID: Int) {
+        guard engine?.home(buildingID: buildingID) != nil else { return }
+        openHouse(HomeKey.building(buildingID))
+    }
+
+    func openRentedHome(_ key: String) {
+        guard engine?.homeTenancyKeys().contains(key) == true else { return }
+        openHouse(key)
+    }
+
+    func houseRoute(_ key: String? = nil) -> NavRoute {
+        let owned: [Home] = engine?.homes() ?? []
+        if let key, owned.contains(where: { $0.id == key }) { return .house(key) }
+        return .house(owned.count == 1 ? owned[0].id : "")
+    }
+
+    func openHouse(_ key: String? = nil) { push(houseRoute(key), hereWhenLocked: true) }
+
+    func openMarketHomes() { openApp(.marketplace, tab: .buy, request: .marketHomes) }
+
+    func openMarketLook(_ look: String) { openApp(.marketplace, tab: .buy, request: .marketLook(look)) }
+
+    func takeMarketLookRequest() -> String? {
+        guard case .marketLook(let look)? = appRequest else { return nil }
+        appRequest = nil
+        return look
+    }
+
+    func takeMarketHomesRequest() -> Bool {
+        guard case .marketHomes? = appRequest else { return false }
+        appRequest = nil
+        return true
+    }
+
+    func buildHome(_ classID: HomeClassID, plot: BuildingKind) {
+        act { (e: inout GameEngine) in e.expectBuiltHome(classID) }
+        push(.findLand(plot))
+    }
+
     func takeAirStayRequest() -> Int? {
         guard case .airStay(let id)? = appRequest else { return nil }
         appRequest = nil
@@ -1120,6 +1213,7 @@ final class GameStore {
         tab = .company
         for box in stackBoxes.values where !box.routes.isEmpty { box.routes = [] }
         rootTokens = [:]; appRequest = nil
+        dayTaps = DayTapGuard()
         dailySheet = nil; dayReport = nil; workerPopup = nil; seedUpdateMarks(); dayChip = nil; decisionQueue = []; events.resetAll()
     }
 

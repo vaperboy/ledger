@@ -115,6 +115,7 @@ enum LifeStories {
         s.companies[i].set(CompanyKey.documents, docs)
         s.companies[i].raw["ownOut"] = nil
         s.companies[i].ownerHours = 40
+        OpeningChecklist.orderStock(&s, companyIndex: i, data: data)
         _ = OpeningChecklist.open(&s, companyIndex: i, data: data)
     }
 

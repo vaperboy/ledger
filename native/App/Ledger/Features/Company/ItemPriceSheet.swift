@@ -54,7 +54,8 @@ struct ItemPriceSheet: View {
             if let page, let cur {
                 switch sheetPage {
                 case .price: content(page, cur)
-                case .parts: PricePartsPage(companyID: companyID, name: page.item.name, price: draft, unitCost: page.unitCost, cur: cur) { sheetPage = .price }
+                case .parts: PricePartsPage(companyID: companyID, itemID: itemID, name: page.item.name, price: draft, unitCost: page.unitCost, cur: cur,
+                                                   onBack: { sheetPage = .price }, onSource: { sourceChanged() })
                 case .menu: PriceMenuPage(companyID: companyID, cur: cur, onBack: { sheetPage = .price }, onClose: onClose)
                 }
             } else if loaded {
@@ -236,6 +237,15 @@ struct ItemPriceSheet: View {
             withAnimation(MBMotion.enter) { draft = v }
         }
         typing = false
+    }
+
+    private func sourceChanged() {
+        let kept: Double = draft
+        sheetPage = .price
+        Task {
+            await load()
+            draft = kept
+        }
     }
 
     private func load() async {

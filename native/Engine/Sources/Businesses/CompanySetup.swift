@@ -40,11 +40,8 @@ public enum CompanySetup {
 
     static func coined(_ starts: [String], endings: [String], _ r: inout DeterministicRandom) -> String {
         let endings = endings.isEmpty ? ["ia", "ex", "ora", "on", "ix"] : endings
-        var root = starts.isEmpty ? "Nova" : r.pick(starts).filter { $0.isLetter }
-        if root.count > 6 { root = String(root.prefix(5)) }
-        var tail = r.pick(endings)
-        if let l = root.last?.lowercased(), let f = tail.first?.lowercased(), l == f { tail.removeFirst() }
-        return root + tail
+        let start = starts.isEmpty ? "Nova" : r.pick(starts)
+        return PlaceNames.joined(start, r.pick(endings))
     }
 
     public enum PremisesResult: Equatable { case ok, notEnoughCash, bad }
@@ -69,7 +66,7 @@ public enum CompanySetup {
         let rent = m2 > 0 ? w.currency(co).tidy(rent0 * m2 / 12) * 12 / m2 : w.currency(co).tidy(rent0)
         let fit = (catalog.tables.fitOut[kind] ?? 0) * m2
         let price = jsRound(P.pricePerM2 * listing.rentFactor * pow(city.rent, 0.9) * m2 * w.economy.housing)
-        return PremisesTerms(rentPerM2Year: rent, monthlyRent: rent * m2 / 12, deposit: rent * m2 / 12 * 3, fitOut: fit, purchasePrice: price, downPayment: price * 0.35, squareMetres: m2)
+        return PremisesTerms(rentPerM2Year: rent, monthlyRent: rent * m2 / 12, deposit: rent * m2 / 12 * 3, fitOut: fit, purchasePrice: price, downPayment: price - min(price * 0.75, price * 0.65 * listing.loanShare), squareMetres: m2)
     }
 
     public static func equipmentPrice(_ e: EquipmentSpec, company co: Company, _ w: World) -> Double {
@@ -93,6 +90,21 @@ public enum CompanySetup {
             base = bd.standardStaff.enumerated().map { (i, s) in (role: s.role, count: i == 0 ? Int(max(1, jsRound(s.count * size))) : Int(max(0, jsRound(s.count * size)))) }
         }
         return base
+    }
+
+    static func ownerFillsPost(_ co: Company, _ bd: Trade) -> Bool {
+        bd.ownerFillsFirstPost && !FarmFactory.handles(bd.id) && co.managerID == nil && co.ownerHours >= 20
+    }
+
+    public static func minimumTeam(_ co: Company, _ bd: Trade) -> (role: String, count: Int)? {
+        guard !bd.hasTrait("noStaff"), bd.family != "rent", let first = openingStaff(bd, co, size: co.size).first else { return nil }
+        return (first.role, max(0, first.count - (ownerFillsPost(co, bd) ? 1 : 0)))
+    }
+
+    static func openingStaff(_ bd: Trade, _ co: Company, size: Double) -> [(role: String, count: Int)] {
+        var team = standardStaff(bd, size: size)
+        if FarmFactory.handles(bd.id) && !team.isEmpty { team[0].count = max(team[0].count, FarmFactory.recipes(for: co).reduce(0) { $0 + $1.workers }) }
+        return team
     }
 
     @discardableResult
@@ -156,7 +168,7 @@ public enum CompanySetup {
         co.priceLevel = 0; co.ownerHours = 40; co.reputation = 45; co.quality = 45; co.ownerSkill = 40
         co.set("bid", 1); co.inventory = 0
         co.activity = ActivityFigures(); co.set(CompanyKey.modifiers, .array([]));
-        co.set(CompanyKey.insurance, .object([:])); co.set(CompanyKey.flags, .object([:])); co.set(CompanyKey.tradeModel, .object([:]))
+        co.set(CompanyKey.insurance, .object([:])); co.set(CompanyKey.flags, .object([OpeningChecklist.newStepsKey: .number(1)])); co.set(CompanyKey.tradeModel, .object([:]))
         co.set("capital", 0); co.set("inj", 0)
         co.set("unitsW", 0); co.set("mgrQ", 0); co.set("eqc", 1); co.set("books", 0.5); co.set("group", 0)
         SalesItems.startNothingOffered(&co, bd)
@@ -225,6 +237,10 @@ public enum CompanySetup {
                 }
             }
         }
+        let lineCost = FarmFactory.lineCost(tmp, co)
+        r.equipment += lineCost
+        r.requiredEquipment += lineCost
+        r.requiredEquipmentUpfront += lineCost
         if let kind = bd.premisesKind, let P = data.catalog.tables.premises[kind], bd.premisesM2 > 0 {
             let m2 = jsRound(bd.premisesM2 * size)
             let rent = P.rentPerM2Year * city.rent * w.inflationIndex
@@ -236,7 +252,8 @@ public enum CompanySetup {
         }
         r.stock = bd.id == CarDealer.tradeID ? CarDealer.stockBudget(co, bd, tmp, data) : OpeningChecklist.initialStockCost(co, bd, w)
         for (i, st) in bd.standardStaff.enumerated() {
-            let n = (i == 0 && bd.ownerFillsFirstPost) ? max(0, st.count - 1) : st.count
+            let needed = FarmFactory.handles(bd.id) && i == 0 ? max(st.count, Double(FarmFactory.recipes(for: co).reduce(0) { $0 + $1.workers })) : st.count
+            let n = (i == 0 && bd.ownerFillsFirstPost && !FarmFactory.handles(bd.id)) ? max(0, needed - 1) : needed
             let cost = n * Wages.market(role: st.role, company: co, state: tmp, data: data) * country.employerCostFactor
             r.firstPayroll += cost
             if i == 0 { r.minimumPayroll += cost }
@@ -324,11 +341,13 @@ public enum CompanySetup {
             while !ok && qq > 1 { qq = max(1, (qq / 2).rounded(.down)); ok = buyEquipment(&s, companyID: companyID, equipmentID: e.id, quantity: qq, data: data) }
             if !ok { rep.log.append("equipment \(e.id): not enough cash") }
         }
+        if FarmFactory.handles(bd.id) && !options.equipmentInPlace && !FarmFactory.setUpLines(&s, companyID: companyID) { rep.log.append("production line: not set up") }
         if options.buyProperty { RentalFinance.buyFirstProperty(&s, companyID: companyID, data: data, log: &rep.log) }
         if !bd.hasTrait("noStaff") && bd.family != "rent" && !options.teamInPlace {
             hireStandardTeam(&s, companyID: companyID, bd: bd, data: data, faithfulHiring: faithfulHiring, options: options, report: &rep)
         }
         RentalFinance.finishSetup(&s, companyID: companyID, data: data)
+        if !options.teamInPlace, let j = s.companyIndex(companyID) { OpeningChecklist.orderStock(&s, companyIndex: j, data: data) }
         return rep
     }
 
@@ -375,17 +394,17 @@ public enum CompanySetup {
         guard let i = s.companyIndex(companyID) else { return }
         let w = World(state: s, data: data)
         let factor = w.country(s.companies[i]).employerCostFactor
-        for (idx, st) in standardStaff(bd, size: s.companies[i].size).enumerated() {
+        for (idx, st) in openingStaff(bd, s.companies[i], size: s.companies[i].size).enumerated() {
             let have = s[staffAt: i].filter { $0.role == st.role }.count
             var n = st.count - have
-            if idx == 0 && bd.ownerFillsFirstPost && s.companies[i].managerID == nil && s.companies[i].ownerHours >= 20 { n = max(0, n - 1) }
+            if idx == 0 && ownerFillsPost(s.companies[i], bd) { n = max(0, n - 1) }
             let roleName = data.catalog.tables.roles[st.role]?.name ?? st.role
             let wage = Wages.market(role: st.role, company: s.companies[i], state: s, data: data) * factor
             if options.team == .minimum && idx > 0 {
                 if n > 0 { rep.skipped.append(SetupSkipped(id: "staff:\(st.role)", kind: .staff, title: roleName, count: n, cost: wage * Double(n), reason: "Not needed to open; hire when the money is coming in.")) }
                 continue
             }
-            var attempts = 0; let allowed = faithfulHiring ? max(0, n) : 6
+            var attempts = 0; let allowed = faithfulHiring || FarmFactory.handles(bd.id) ? max(6, n) : 6
             while n > 0 && attempts < allowed {
                 if let months = options.payrollMonthsReserve, !carries(s, s.companies[i], cash: s.cash, extraMonthly: wage, months: months, instalments: s.loans(onAssetsOf: companyID).reduce(0.0) { $0 + $1.monthlyPayment }) {
                     rep.skipped.append(SetupSkipped(id: "staff:\(st.role)", kind: .staff, title: roleName, count: n, cost: wage * Double(n),

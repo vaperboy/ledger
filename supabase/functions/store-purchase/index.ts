@@ -30,7 +30,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
   } catch {
     return reply({ message: "invalid_receipt" }, 400);
   }
-  if (String(tx.appAccountToken ?? "").toLowerCase() !== uid.toLowerCase()) return reply({ message: "wrong_account" }, 400);
+  const token = String(tx.appAccountToken ?? "").toLowerCase();
+  if (token !== "" && token !== uid.toLowerCase()) return reply({ message: "wrong_account" }, 400);
   const key = env("SUPABASE_SERVICE_ROLE_KEY");
   const rpc = await fetch(`${env("SUPABASE_URL")}/rest/v1/rpc/grant_purchase`, {
     method: "POST",

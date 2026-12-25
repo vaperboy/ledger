@@ -36,6 +36,7 @@ struct AirStayPhoto: View {
     let source: ArtSource?
     var ratio: CGFloat = 350.0 / 220.0
     var badge: String? = nil
+    var place: PlacePictureKey? = nil
     @Environment(\.mbPalette) private var palette
 
     var body: some View {
@@ -43,8 +44,10 @@ struct AirStayPhoto: View {
             .aspectRatio(ratio, contentMode: .fit)
             .overlay {
                 GeometryReader { (geo: GeometryProxy) in
-                    BrandPhoto(source: source, size: geo.size, icon: .building, iconSize: 40)
-                        .modifier(AirStaySettle())
+                    PlaceArtLayer(key: place) {
+                        BrandPhoto(source: source, size: geo.size, icon: .building, iconSize: 40)
+                            .modifier(AirStaySettle())
+                    }
                 }
                 .accessibilityHidden(true)
             }

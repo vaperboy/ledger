@@ -1,0 +1,24 @@
+{
+  "salmonLice": {
+    "seasonTarget": [0.03, 0.03, 0.035, 0.045, 0.06, 0.08, 0.1, 0.11, 0.1, 0.075, 0.05, 0.035],
+    "densityPower": 2,
+    "rise": 0.1,
+    "fall": 0.2,
+    "harmless": 0.08,
+    "deathsPerPoint": 10,
+    "slowPerPoint": 2,
+    "maxSlow": 0.5,
+    "treatAt": 0.08,
+    "treatmentKeeps": 0.2,
+    "treatmentWeeks": 2,
+    "treatmentCostPerFish": 2
+  },
+  "oil": {
+    "stakePricePerBarrel": 110,
+    "stakeShares": [0.1, 0.2, 0.3, 0.4, 0.5],
+    "petroleumTax": true
+  },
+  "power": {
+    "fixedTermWeeks": 52
+  }
+}

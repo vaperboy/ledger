@@ -16,6 +16,11 @@ public struct ImportQuote: Equatable, Sendable {
 public struct AveragePriceRead: Equatable, Sendable {
     public var price: Double
     public var estimated: Bool
+
+    public init(price: Double, estimated: Bool) {
+        self.price = price
+        self.estimated = estimated
+    }
 }
 
 extension GameEngine {

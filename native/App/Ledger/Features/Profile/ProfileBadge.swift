@@ -10,7 +10,7 @@ enum ProfileBadge: String, CaseIterable {
     var title: String { self == .creator ? "Creator" : "Beta tester" }
     var symbol: String { self == .creator ? "hammer.fill" : "flask.fill" }
     var tint: Color { self == .creator ? MB.brass : MB.badgeTeal }
-    var explanation: String { self == .creator ? "Given to the people who build Ledger." : "Given to players who tested Ledger before release." }
+    var explanation: String { self == .creator ? "Given to the people who build Magnate." : "Given to players who tested Magnate before release." }
 
     static func ids(isAdmin: Bool, isBeta: Bool) -> [String] {
         var out: [String] = []
@@ -64,7 +64,7 @@ struct ProfileBadgeMark: View {
         .buttonStyle(MBPressStyle())
         .accessibilityLabel(badge.title)
         .accessibilityIdentifier(badge.rawValue)
-        .mbSheet(isPresented: $open, title: "", detent: .fit) {
+        .mbSheet(isPresented: $open, title: "", detent: .card) {
             VStack(spacing: MB.Space.m) {
                 ProfileBadgePicture(badge: badge, size: 64)
                 Text(badge.title).mbText(.cardTitle, color: MB.ink)

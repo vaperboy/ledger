@@ -514,7 +514,7 @@ struct StandForm: View {
         MBScroll {
             if confirming { confirmPage.transition(.offset(x: 12).combined(with: .opacity)) } else { form.transition(.offset(x: -12).combined(with: .opacity)) }
         }
-        .mbSheet(isPresented: $choosingTrade, title: "Choose a trade", detent: .fit) {
+        .mbSheet(isPresented: $choosingTrade, title: "Choose a trade", detent: .page) {
             VStack(spacing: 0) {
                 ForEach(summary.trades) { (t: TradeOption) in
                     Button {
@@ -659,6 +659,11 @@ struct StandForm: View {
 
     private func submit() {
         guard !filing else { return }
+        if NameFilter.isBlocked(manifesto) {
+            store.show("Those words are not allowed. Change them and try again.", tone: "warn")
+            withAnimation(MBMotion.enter) { confirming = false }
+            return
+        }
         filing = true
         let promises: [PromiseDraft] = chosen
         Task { @MainActor in

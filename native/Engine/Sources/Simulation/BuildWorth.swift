@@ -31,7 +31,8 @@ extension BuildRules {
 
     func worth(plot: Plot, landPrice: Double, kind: BuildingKind, floors: Int, luxury: Int, districtIndex: Double, cityRentLevel: Double, owner: OwnerRef) -> BuildWorthRead {
         let spec = property.spec(for: kind)
-        let count = min(max(floors, spec.floorsMin), spec.floorsMax)
+        let range = spec.floorRange(caps: CityTuning.bundled.roads[plot.country]?.towerFloorsMax)
+        let count = min(max(floors, range.lowerBound), range.upperBound)
         let finish = min(max(luxury, 1), 3)
         let project = ConstructionProject(id: 0, owner: owner, plot: plot, kind: kind, scope: .newBuilding(floors: count), luxury: finish, mode: .projectManager, tuning: property)
         let cost = project.plan.buildCost + project.projectManagerFee

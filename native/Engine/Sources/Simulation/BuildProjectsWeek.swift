@@ -64,9 +64,15 @@ extension BuildRules {
     private func complete(_ project: ConstructionProject, projectID: Int, plotRef: AssetRef, _ s: inout GameState) {
         let existing = project.targetBuildingID.flatMap { s.building(AssetRef(kind: .building, id: $0)) }
         guard let built = ConstructionCompletion.finish(project, existing: existing, newBuildingID: s.makeID(), tuning: property) else { return }
+        let dressing = project.scope.isNewBuilding ? s.holdings.record(plotRef)?.detail[BuildingDetail.look] : nil
         if project.scope.isNewBuilding { s.removePlot(plotRef) }
         s.finishContractWork(projectID: projectID, replacing: project.scope.isNewBuilding ? plotRef : nil, with: project.scope.isNewBuilding ? built.assetRef : nil)
         let index = s.districtIndex(country: built.plot.country, city: built.plot.city, name: built.plot.district)
         s.writeBuilding(built, value: BuildingValuation.value(built, districtIndex: index, tuning: property).total)
+        if let dressing { s.setBuildingDetail(built.assetRef, BuildingDetail.look, dressing) }
+        if project.scope.isNewBuilding, let homeClass = project.homeClass {
+            s.setBuildingDetail(built.assetRef, HomeDetail.homeClass, .string(homeClass))
+            s.setBuildingDetail(built.assetRef, HomeDetail.paid, .number((built.plot.price + built.buildCost).rounded()))
+        }
     }
 }

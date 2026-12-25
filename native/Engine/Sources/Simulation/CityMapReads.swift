@@ -33,6 +33,18 @@ public struct CityHolder: Codable, Equatable, Sendable {
     }
 }
 
+public struct CityTownState: Equatable, Sendable {
+    public var holders: [CityHolder]
+    public var openBlocks: [CityArea: Int]
+    public var taxPercent: [CityArea: Int]
+
+    public init(holders: [CityHolder] = [], openBlocks: [CityArea: Int] = [:], taxPercent: [CityArea: Int] = [:]) {
+        self.holders = holders
+        self.openBlocks = openBlocks
+        self.taxPercent = taxPercent
+    }
+}
+
 public enum CityPlaceStatus: String, Codable, Sendable {
     case free, mine, taken
 }
@@ -46,6 +58,22 @@ public struct CityPlaceRead: Equatable, Sendable, Identifiable {
     public var monthlyLandTax: Int
     public var landValue: Int
     public var buildingValue: Int
+    public var offer: CityOffer? = nil
+    public var countryCode = ""
+    public var cityID = ""
+    public var zoneName = ""
+    public var allowed: [String] = []
+
+    public var civic: String? { place.civic }
+    public var role: CityRole { place.role }
+
+    public func rules(trade: String? = nil) -> CityPlaceRules { CityZones.placeRules(trade: trade ?? holder?.trade, at: place, country: countryCode, city: cityID) }
+
+    public func refusal(trade: String) -> String? { CityZones.refusal(trade: trade, at: place, country: countryCode, city: cityID) }
+
+    public func refusal(building kind: BuildingKind) -> String? {
+        CityZones.category(kind).flatMap { CityZones.refusal($0, at: place, country: countryCode, city: cityID) }
+    }
 
     public var customerCapacity: Int { place.customerCapacity }
     public var style: String { holder?.style ?? place.style }
@@ -64,6 +92,9 @@ public struct CityAreaRead: Equatable, Sendable, Identifiable {
     public var share: Double
     public var priceMultiplier: Double
     public var yearlyLandTaxRate: Double
+    public var zoneName = ""
+    public var borderBlocks = 0
+    public var allowed: [String] = []
 
     public var id: Int { area.rawValue }
 }
@@ -108,10 +139,16 @@ public struct CityMapRead: Equatable, Sendable {
 
     public func place(_ id: String) -> CityPlaceRead? { places.first { $0.id == id } }
 
-    public func customerInputs(for placeID: String, transportStops: [CityTransportStop] = [], priceLevels: [String: Double] = [:]) -> CityCustomerInputs? {
+    public func neighbourhood() -> CityNeighbourhood {
+        CityNeighbourhood(countryCode: countryCode, cityID: cityID, places: places.map(\.place))
+    }
+
+    public func customerInputs(for placeID: String, transportStops: [CityTransportStop] = [], priceLevels: [String: Double] = [:], in known: CityNeighbourhood? = nil) -> CityCustomerInputs? {
         guard let here = place(placeID)?.place else { return nil }
-        let reach = CityTuning.bundled.rules.walkDistance
-        let near = places.filter { here.isWalkable(to: $0.place) }
+        let map = known ?? neighbourhood()
+        let reach = CityTuning.bundled.rules.walkDistance * CityNeighbourhood.walkPerStep
+        let near = places.filter { map.walkable(placeID, $0.id) }
+        let spot = map.plan.spots[placeID]
         return CityCustomerInputs(
             placeID: placeID,
             residents: near.reduce(here.residents()) { $0 + $1.place.residents() },
@@ -119,12 +156,17 @@ public struct CityMapRead: Equatable, Sendable {
             neighbours: near.compactMap { read in
                 read.holder.map { CityNeighbour(placeID: read.id, trade: $0.trade, mine: $0.mine, priceLevel: priceLevels[read.id]) }
             },
-            transportStops: transportStops.filter { abs($0.x - here.x) + abs($0.y - here.y) <= reach },
+            transportStops: transportStops.filter { stop in
+                guard let spot else { return false }
+                let cell = CityPlan.cell, size = spot.side * cell
+                let x = stop.x * cell, y = stop.y * cell
+                return max(0, max(spot.x - x, x - spot.x - size)) + max(0, max(spot.y - y, y - spot.y - size)) <= reach
+            },
             hourlyPassing: here.hourlyProfile())
     }
 
     public func free(suiting trade: String? = nil) -> [CityPlaceRead] {
-        places.filter { read in read.status == .free && (trade.map { read.place.suits(trade: $0) } ?? true) }
+        places.filter { read in read.status == .free && (trade.map { read.place.suits(trade: $0) && read.refusal(trade: $0) == nil } ?? true) }
     }
 }
 
@@ -141,11 +183,12 @@ public extension GameEngine {
         placed.settleCityPlaces(data: data)
         var byPlace = Dictionary(placed.localCityHolders().map { ($0.placeID, $0) }, uniquingKeysWith: { first, _ in first })
         for holder in holders { byPlace[holder.placeID] = holder }
+        let offers = placed.cityOfferPlaces(profile, taken: Set(byPlace.keys), data: data)
 
         var blocks: [CityArea: Int] = [:]
         for area in CityArea.allCases {
             var open = max(openBlocks[area] ?? 0, CityLayout.initialBlocks(profile, area))
-            for id in byPlace.keys {
+            for id in Array(byPlace.keys) + Array(offers.keys) {
                 if let place = CityLayout.place(id: id, city: profile), place.area == area { open = max(open, place.block + 1) }
             }
             blocks[area] = open
@@ -156,25 +199,29 @@ public extension GameEngine {
         for area in CityArea.allCases {
             let places = CityLayout.places(profile, area, blocks: 0..<(blocks[area] ?? 0))
             let held = places.filter { byPlace[$0.id]?.mine == true }.count
-            let taken = places.filter { byPlace[$0.id] != nil }.count
+            let taken = places.filter { $0.role.heldByState || byPlace[$0.id] != nil || offers[$0.id] != nil }.count
+            let zoneName = CityZones.name(area, country: profile.countryCode, city: profile.cityID)
+            let allowed = CityZones.allowed(area, country: profile.countryCode, city: profile.cityID)
             for place in places {
                 let holder = byPlace[place.id]
                 let mine = holder?.mine == true
                 reads.append(CityPlaceRead(
                     place: place,
-                    status: holder == nil ? .free : mine ? .mine : .taken,
+                    status: mine ? .mine : holder == nil && offers[place.id] == nil && !place.role.heldByState ? .free : .taken,
                     holder: holder,
                     price: CityHoldingRules.askingPrice(place, heldAlready: held, open: places.count),
                     monthlyRent: CityHoldingRules.askingRent(place, heldAlready: held, open: places.count),
                     monthlyLandTax: CityHoldingRules.monthlyLandTax(value: place.basePrice, held: mine ? held : held + 1, open: places.count, areaTaxPercent: taxPercent[area] ?? 100),
                     landValue: place.landValue(in: profile),
-                    buildingValue: place.buildingValue(in: profile)))
+                    buildingValue: place.buildingValue(in: profile),
+                    offer: offers[place.id], countryCode: profile.countryCode, cityID: profile.cityID, zoneName: zoneName, allowed: allowed))
             }
             areas.append(CityAreaRead(
                 area: area, name: area.name(), openBlocks: blocks[area] ?? 0, places: places.count, free: places.count - taken, mine: held,
                 share: CityHoldingRules.share(held: held, open: places.count),
                 priceMultiplier: Double(CityHoldingRules.priceMultiplierMille(held: held + 1, open: places.count)) / 1000,
-                yearlyLandTaxRate: Double(CityHoldingRules.landTaxPpm(held: held, open: places.count) * (taxPercent[area] ?? 100)) / 100_000_000))
+                yearlyLandTaxRate: Double(CityHoldingRules.landTaxPpm(held: held, open: places.count) * (taxPercent[area] ?? 100)) / 100_000_000,
+                zoneName: zoneName, borderBlocks: CityLayout.borderBlocks(profile, area), allowed: allowed))
         }
         return CityMapRead(countryCode: profile.countryCode, cityID: profile.cityID, cityName: country.city(profile.cityID)?.name ?? profile.cityID,
                            layoutVersion: CityTuning.bundled.rules.layoutVersion, areas: areas, places: reads)

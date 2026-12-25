@@ -21,7 +21,7 @@ struct DealChatHost: View {
                     .onAppear { thread.open() }
                     .onDisappear { thread.close() }
             } else {
-                MBGround().ignoresSafeArea()
+                Color.clear.mbScreen(title: otherName, subtitle: "Player")
             }
         }
         .task {

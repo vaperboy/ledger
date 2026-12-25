@@ -66,20 +66,61 @@ extension FeatureToursTests {
         }
     }
 
+    func dayNumber() -> Int? {
+        let orb: XCUIElement = app.descendants(matching: .any)["next-day"].firstMatch
+        guard orb.waitForExistence(timeout: 4) else { return nil }
+        let value: String = orb.value as? String ?? ""
+        let words: [Substring] = value.split(separator: " ")
+        guard words.count > 1, words[0] == "Day" else { return nil }
+        return Int(words[1])
+    }
+
+    func pixels() -> [UInt8] {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return [] }
+        let wide: Int = 40
+        let tall: Int = 80
+        var data: [UInt8] = [UInt8](repeating: 0, count: wide * tall * 4)
+        data.withUnsafeMutableBytes { (raw: UnsafeMutableRawBufferPointer) in
+            let context = CGContext(data: raw.baseAddress, width: wide, height: tall, bitsPerComponent: 8, bytesPerRow: wide * 4,
+                                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            context?.draw(image, in: CGRect(x: 0, y: 0, width: wide, height: tall))
+        }
+        return data
+    }
+
+    func alike(_ a: [UInt8], _ b: [UInt8]) -> Double {
+        guard !a.isEmpty, a.count == b.count else { return 1 }
+        let same: Int = zip(a, b).filter { (x: UInt8, y: UInt8) -> Bool in abs(Int(x) - Int(y)) < 8 }.count
+        return Double(same) / Double(a.count)
+    }
+
     func testT20d_TheDayFilmEndsWithTheDay() {
-        for day in 1...4 {
-            step("home: day \(day): Continue leaves Home free and no film running") {
+        for day in 1...10 {
+            step("home: day \(day): one tap is one day, a double tap on Continue starts nothing") {
                 guard goTab("Home") else { return .fail("no Home tab") }
+                _ = drainPopups(firstWait: 0)
+                guard goTab("Home"), let before = dayNumber() else { return .fail("no day number: \(signature().text)") }
                 guard tapID("next-day", wait: 4) else { return .fail("Next day cannot be tapped: \(signature().text)") }
-                guard has("day-report", wait: 10) else { return .fail("no day report") }
-                guard tapID("report-continue", wait: 3) else { return .fail("no Continue") }
+                if !has("day-report", wait: 25) { _ = tapID("alarm-choice-0", wait: 2) }
+                guard has("day-report", wait: 5) else { return .fail("no day report") }
+                let button: XCUIElement = app.buttons["report-continue"].firstMatch
+                guard button.waitForExistence(timeout: 3) else { return .fail("no Continue") }
+                pause(1)
+                let report: [UInt8] = pixels()
+                button.doubleTap()
                 pause(1.6)
+                let left: Double = alike(report, pixels())
+                guard left < 0.8 else { return .fail("the day report is still drawn after Continue (\(left) alike)") }
                 snap("after-day-\(day)")
                 let state: String = probe()
                 guard state.contains("films=0") else { return .fail("the day film still runs: \(state)") }
                 guard !has("next-day-cover", wait: 0) else { return .fail("the day cover is still up") }
                 let d = drainPopups(firstWait: 1)
-                return d.problems.isEmpty ? .pass() : .fail(d.problems.prefix(3).joined(separator: "; "))
+                guard d.problems.isEmpty else { return .fail(d.problems.prefix(3).joined(separator: "; ")) }
+                guard !d.seen.contains("report-continue") else { return .fail("a second day started by itself") }
+                guard goTab("Home"), let after = dayNumber() else { return .fail("no day number after: \(signature().text)") }
+                let want: Int = before == 7 ? 1 : before + 1
+                return after == want ? .pass() : .fail("the day went from \(before) to \(after)")
             }
         }
     }
@@ -427,8 +468,7 @@ extension FeatureToursTests {
     }
 
     private func openBuyableMachine() -> Bool {
-        guard openPhoneApp("Marketplace"), tapID("mk-filter", wait: 5), tapID("mk-chip-Machines", wait: 3) else { return false }
-        closePopup()
+        guard openPhoneApp("Marketplace"), tapID("mk-filter", wait: 5), tapID("mk-chip-Machines", wait: 3), tapBack() else { return false }
         var tried: [String] = []
         for _ in 0..<6 {
             let untried: (Hit) -> Bool = { $0.id.hasPrefix("mk-listing-e") && $0.type == .button && !tried.contains($0.id) }
@@ -446,8 +486,10 @@ extension FeatureToursTests {
                     prepare: { openBuyableMachine() }, hold: "mk-buy")
         holdReceipt("airstay: Rent holds to the receipt, the receipt closes and keeps the listing",
                     prepare: { openPhoneApp("AirStay") && tapPrefix("stay-listing-", wait: 5) }, hold: "stay-rent")
-        roundTrip("atlas: a covered policy's cancel sheet closes and keeps Atlas", prepare: { openPhoneApp("Insurance") }) {
-            driveUntilPopup(["prefix:atlas-cancel-"])
+        step("atlas: a covered policy opens its page and goes back to Atlas") {
+            guard openPhoneApp("Insurance"), tapPrefix("atlas-cancel-", wait: 5) else { return .skip("no covered policy") }
+            guard has("atlas-cancel", wait: 4), tapID("back-button", wait: 2) else { return .fail("the covered policy page did not open or has no back button") }
+            return has("atlas-home", wait: 4) ? .pass() : .fail("back did not return to Atlas: \(signature().text)")
         }
         step("atlas: a policy card opens its hold-to-buy page") {
             guard openPhoneApp("Insurance"), tapPrefix("atlas-policy-", wait: 5) else { return .skip("no policy card") }
@@ -662,7 +704,11 @@ extension FeatureToursTests {
             guard has("plan-plus", wait: 4) || scrollToFind(limit: 30, { $0.id == "plan-plus" }) != nil else { return .fail("no plan-plus card on the Store front page") }
             return health("store plans")
         }
-        roundTrip("luxury: item sheet closes and keeps the showroom", prepare: { openPhoneApp("Luxury") }) { tapID("luxury-hero", wait: 2) }
+        step("luxury: an item opens its page and goes back to the showroom") {
+            guard openPhoneApp("Luxury"), tapID("luxury-hero", wait: 2) else { return .skip("no showroom piece") }
+            guard has("luxury-item-sheet", wait: 4), tapID("back-button", wait: 2) else { return .fail("the item page did not open or has no back button") }
+            return has("luxury-hero", wait: 4) ? .pass() : .fail("back did not return to the showroom: \(signature().text)")
+        }
         step("market: a listing shows the market price and a Buy button") {
             guard openPhoneApp("Marketplace"), tapPrefix("mk-listing-", wait: 5) else { return .skip("no listing in the Marketplace") }
             guard has("mk-prices", wait: 4) else { return .fail("the listing shows no market price: \(signature().text)") }

@@ -115,10 +115,18 @@ enum SupabaseWire {
         case "already_reported": return .rejected(key)
         case "adult_required": return .adultRequired
         case "not_admin": return .notAdmin
+        case "forced_sale": return .rejected("The bank or the tax office is selling this. It cannot be taken back.")
+        case "sealed_bids": return .rejected("This place is sold by sealed bids.")
+        case "not_sealed": return .rejected("This place is not open for sealed bids.")
+        case "already_bid": return .rejected("You have already placed your bid.")
+        case "zone_refused", "not_built", "still_building": return .rejected(hint.isEmpty ? "The town rules do not allow this." : hint)
         case "not_live", "auction_low", "auction_cash", "too_low", "already_leading", "market_refund", "listing_closed", "offer_expired", "not_enough_gold", "rate_limited",
              "other_device", "save_conflict", "changed_meanwhile", "gone", "message_rejected", "not_your_thread",
              "company_band", "bid_too_low", "bid_limit", "bid_age", "same_device", "pair_limit", "sales_limit", "just_bought", "company_listed", "frozen", "hidden_debt", "value_not_backed", "no_value", "company_has_bids", "company_jump", "company_invalid", "round_limit":
             return .rejected(ConflictVoice.voice(serverKey: key, amount: amount, context: .none).text)
+        case _ where LookMarketWords.problems[key] != nil: return .rejected(LookMarketWords.problems[key] ?? key)
+        case "text_not_allowed": return .rejected("Those words are not allowed. Change them and try again.")
+        case "suspended": return .rejected("Moderators have paused this for your account. Contact support if you think that is wrong.")
         case "reason_required": return .rejected("Give a reason of at least three characters.")
         case "outside_hard_limits": return .rejected("That value is outside the fixed limits of this rule.")
         case "rules_conflict": return .rejected("That would make two rules contradict each other.")
@@ -178,7 +186,7 @@ enum SupabaseWire {
         case "link_account": return .linkAccount
         case "apple_required": return .appleRequired
         case "attest_required", "attest_unknown_key", "attest_replay": return .deviceNotVerified
-        case "apple_taken": return .rejected("That Apple ID already has a Ledger account. Sign in with it instead.")
+        case "apple_taken": return .rejected("That Apple ID already has a Magnate account. Sign in with it instead.")
         case "attest_device_full": return .rejected("Two accounts already use this iPhone.")
         case "attest_keys_full": return .rejected("This account has verified too many devices.")
         case "attest_challenge", "attest_known": return .rejected("Device check did not finish. Try again.")
@@ -193,6 +201,12 @@ enum SupabaseWire {
         case "capacity_below_commitments": return .rejected("Capacity cannot go below what is already contracted.")
         case "deal_open": return .rejected("You already have a deal open on this.")
         case "own_listing": return .rejected("You cannot buy your own listing or one from a linked account.")
+        case "rent_owed": return .rejected("You still owe rent on an earlier lease.")
+        case "already_leased": return .rejected("Someone already rents this home.")
+        case "listing_expired": return .rejected("This home is no longer to let.")
+        case "eviction_not_allowed": return .rejected("A tenant can only be removed after missed rent.")
+        case "insufficient_funds": return .rejected("You do not have the first month\u{2019}s rent.")
+        case "not_ready": return .rejected("The work is not finished yet.")
         case "offer_used": return .rejected("You have already made your offer on this.")
         case "offer_not_lower": return .rejected("An offer has to be lower than the asking price.")
         case "offer_too_low": return .rejected("That offer is too far below the asking price.")
@@ -202,6 +216,12 @@ enum SupabaseWire {
         case "price_not_lower": return .rejected("The new price has to be lower than the asking price.")
         case "already_discussing": return .rejected("A price is already on the table.")
         case "invalid_action": return .rejected("That cannot be done now.")
+        case "bidding": return .rejected("There is a bidding round. Place a bid.")
+        case "closed": return .rejected("Bidding has closed.")
+        case "binding": return .rejected("A bid at your price is binding.")
+        case "not_the_custom": return .rejected("Homes are not sold that way in this country.")
+        case "notice_already_given": return .rejected("You have already given notice.")
+        case "warehouse_abroad": return .rejected("Your warehouse is in another country.")
         case "not_friends": return .rejected("Only a friend can be invited as a partner.")
         case "already_partner": return .rejected("That player is a partner already.")
         case "too_many_partners": return .rejected("The company has as many partners as it can have.")
@@ -249,6 +269,7 @@ enum SupabaseWire {
             if key.hasPrefix("auction_") { return .rejected(AuctionWireText.message(key)) }
             if let text = AssociationWireText.message(key, amount) { return .rejected(text) }
             if let text = ExchangeWireText.message(key) { return .rejected(text) }
+            if let text = LateGameWire.message(key) { return .rejected(text) }
         }
         if code == "23514", (message + hint).contains("display_name") { return .nameRejected("Use 2 to 20 letters, numbers and . - _ ' only.") }
         if code == "23505", (message + hint).contains("friendships") { return .requestPending }
@@ -271,7 +292,7 @@ enum SupabaseWire {
             return mine ? .rejected("This \(provider.title) account is already linked to you.") : .identityTaken(provider)
         }
         if code == "email_exists" || lower.contains("email address has already been registered") {
-            return .rejected("Another Ledger account already uses the email of this \(provider.title) account. Sign in the way you did before.")
+            return .rejected("Another Magnate account already uses the email of this \(provider.title) account. Sign in the way you did before.")
         }
         if code == "manual_linking_disabled" || lower.contains("manual linking") {
             return .rejected("Linking accounts is not switched on for the server yet.")

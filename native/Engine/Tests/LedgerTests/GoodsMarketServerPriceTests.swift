@@ -10,7 +10,8 @@ final class GoodsMarketServerPriceTests: XCTestCase {
     private func migration() throws -> String {
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0..<5 { root.deleteLastPathComponent() }
-        return try String(contentsOf: root.appendingPathComponent("supabase/migrations/0195_goods_prices_match_the_game.sql"), encoding: .utf8)
+        return try ["0195_goods_prices_match_the_game", "0198_farm_factory_goods"]
+            .map { try String(contentsOf: root.appendingPathComponent("supabase/migrations/\($0).sql"), encoding: .utf8) }.joined()
     }
 
     private func state() throws -> GameState { try ScenarioTests.engine("NO", seed: 3).state }

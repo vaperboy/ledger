@@ -30,6 +30,10 @@ begin
   perform public.share_company_looks('[{"id":"own.2","logo":"logo-4","hue":"ocean","mark":"star","trade":"cafe"}]');
   if (select count(*) from public.company_looks where owner_id = b) <> 1 then raise exception 'looks were not replaced'; end if;
   perform pg_temp.expect_error($q$select public.share_company_looks('{"id":"own.1"}')$q$, 'invalid_value');
+  perform public.share_company_looks('[{"id":"own.2","logo":"logo-4","hue":"ocean","mark":"star","trade":"cafe","sign":"neon","lettering":"hand"},{"id":"own.3","sign":"marble"}]');
+  if (select sign || '/' || lettering from public.company_looks where owner_id = b and company_key = 'own.2') <> 'neon/hand' then raise exception 'sign was not kept'; end if;
+  if (select sign || lettering from public.company_looks where owner_id = b and company_key = 'own.3') <> '' then raise exception 'unknown sign was kept'; end if;
+  perform public.share_company_looks('[{"id":"own.2","logo":"logo-4","hue":"ocean","mark":"star","trade":"cafe","sign":"neon","lettering":"hand"}]');
   insert into public.leaderboard_entries (user_id, game_week, net_worth, trading_result) values (b, 10, 500000, 1000);
 
   perform pg_temp.as_user(a);
@@ -41,7 +45,7 @@ begin
   if public.player_profile_extras(b) ->> 'netWorth' is not null then raise exception 'friends only leaked net worth'; end if;
   insert into public.friendships (requester_id, addressee_id, status) values (a, b, 'accepted');
   r := public.player_profile_extras(b);
-  if (r ->> 'netWorth')::numeric <> 500000 or r #>> '{looks,0,logo}' <> 'logo-4' then raise exception 'friend: %', r; end if;
+  if (r ->> 'netWorth')::numeric <> 500000 or r #>> '{looks,0,logo}' <> 'logo-4' or r #>> '{looks,0,sign}' <> 'neon' or r #>> '{looks,0,lettering}' <> 'hand' then raise exception 'friend: %', r; end if;
   update public.profiles set privacy = 'private' where id = b;
   r := public.player_profile_extras(b);
   if r ->> 'netWorth' is not null or r -> 'looks' <> '[]'::jsonb then raise exception 'private leaked: %', r; end if;

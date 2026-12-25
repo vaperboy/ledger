@@ -3,6 +3,7 @@ import SwiftUI
 struct MBGoldPill: View {
     let id: String
     var showsPlus: Bool = true
+    var short: Bool = false
 
     @Environment(GameStore.self) private var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
@@ -16,9 +17,10 @@ struct MBGoldPill: View {
         let amount: Int
     }
 
-    init(id: String, showsPlus: Bool = true) {
+    init(id: String, showsPlus: Bool = true, short: Bool = false) {
         self.id = id
         self.showsPlus = showsPlus
+        self.short = short
         _shown = State(initialValue: StoreSession.shared.gold)
     }
 
@@ -55,7 +57,7 @@ struct MBGoldPill: View {
             if session.adminPowers {
                 Text("Unlimited").mbText(.button, color: MB.brassPale)
             } else {
-                Text(shown, format: .number)
+                Text(amountText)
                     .mbText(.button, color: MB.brassPale)
                     .monospacedDigit()
                     .contentTransition(abs(delta?.amount ?? 100) < 10 ? .identity : .numericText(value: Double(shown)))
@@ -72,6 +74,12 @@ struct MBGoldPill: View {
                     .accessibilityHidden(true)
             }
         }
+    }
+
+    private var amountText: String {
+        guard short, shown >= 1_000 else { return shown.formatted() }
+        let thousands = (Double(shown / 100) / 10).formatted(.number.precision(.fractionLength(0...1)))
+        return thousands + "k"
     }
 
     private func deltaText(_ n: Int) -> String {

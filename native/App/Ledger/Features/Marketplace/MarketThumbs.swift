@@ -9,11 +9,15 @@ struct MarketThumb: View {
     var icon: MBIcon
     var width: CGFloat = 56
     var height: CGFloat = 44
+    var place: PlacePictureKey? = nil
 
     var body: some View {
-        ArtImage(source: source, size: CGSize(width: width, height: height), shape: .rounded(0.22)) {
-            MBIconWell(icon: icon)
+        PlaceArtLayer(key: place) {
+            ArtImage(source: source, size: CGSize(width: width, height: height), shape: .rounded(0.22)) {
+                MBIconWell(icon: icon)
+            }
         }
+        .frame(width: width, height: height)
         .accessibilityHidden(true)
     }
 }
@@ -28,6 +32,11 @@ enum MarketPictures {
         let family: String = line.isEmpty ? (model.last ?? "") : line
         let trade: String = record.usedBy.flatMap { e.state.company($0)?.type } ?? (model.count == 3 ? model[1] : "")
         return MarketPhoto.engineEquipment(family: family, trade: m.isVehicle ? "" : trade, isVehicle: m.isVehicle, seed: String(m.id))
+    }
+
+    static func building(_ ref: AssetRef, title: String, _ e: GameEngine) -> ArtSource? {
+        if ref.kind == .building, let home = e.home(buildingID: ref.id), let photo = HomePictures.photo(design: home.designID) { return photo }
+        return TradePicture.premises(title: title, seed: String(ref.id))
     }
 
     static func property(_ p: MarketSellableProperty) -> ArtSource? {
@@ -45,13 +54,14 @@ enum MarketPictures {
         switch target {
         case .good(let id):
             guard let good = summary.goods.first(where: { $0.id == id }) else { return nil }
+            if let own: String = GoodPictures.cell(good.good.rawValue) { return ArtLibrary.productSource([own]) }
             return ArtLibrary.productSource(MarketPhoto.goodProducts[good.good.rawValue] ?? ProductArt.keys(tradeID: "", name: good.name, brand: ""))
         case .machine(let ref):
             return summary.machines.first { $0.ref == ref }.flatMap { ownedMachine($0, e) }
         case .property(let ref):
-            return summary.properties.first { $0.ref == ref }.flatMap { property($0) }
+            return summary.properties.first { $0.ref == ref }.flatMap { $0.isPlot ? property($0) : building(ref, title: $0.title, e) }
         case .place(let ref):
-            return summary.places.first { $0.ref == ref }.flatMap { TradePicture.premises(title: $0.title, seed: String($0.ref.id)) }
+            return summary.places.first { $0.ref == ref }.flatMap { building(ref, title: $0.title, e) }
         case .business(let id):
             return business(id)
         }

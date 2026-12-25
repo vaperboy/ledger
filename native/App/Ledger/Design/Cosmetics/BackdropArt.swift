@@ -64,8 +64,7 @@ struct BackdropPicture: View {
                 .clipped()
                 .allowsHitTesting(false)
                 .transition(.opacity)
-            case .loading: ArtPlaceholder(shape: .rounded(0))
-            case .missing: EmptyView()
+            case .loading, .missing: EmptyView()
             }
         }
         #endif

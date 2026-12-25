@@ -44,8 +44,16 @@ Zero supply gives the top of the range. Zero demand gives the bottom.
 - The recipe quote shows the weekly profit with local and with imported inputs, and warns when the line makes more than the country buys.
 - Households in a country spend 40000 a week per million people on each good.
 
+## Selling abroad
+- A farm or factory good has one choice: Home market or Best price, also abroad (default).
+- What the seller keeps per unit: the other country's market price, times its exchange rate over the home one, minus freight (volume x rate by distance, plus 2% handling) and customs duty (raw 5%, processed 4%, finished 8%; a quarter of that inside the same region).
+- The units count as supply in the country where they land, so the price there falls like any local supply. One account can take at most one player share of a country's weekly trade in a good.
+- A good cannot be sent back to the country it came from within the same week.
+- The server holds the prices, freight, duty and the cap; the sale is booked in the game at those figures and reported to the server.
+- One table of freight and duty in the game and on the server. Imports still use the import markup, not this table.
+
 ## Open points
-- Small countries buy little. Norway takes about 11 timber a week and one sawmill line makes 15; it takes 4 steel and one furnace line makes 8; 244 furniture against 280 from one workshop line; 1 car against 2. There is no export outlet and no floor buyer: the approved trade between countries stage solves this.
+- Small countries buy little. Norway takes about 11 timber a week and one sawmill line makes 15; it takes 4 steel and one furnace line makes 8; 244 furniture against 280 from one workshop line; 1 car against 2. Trade between countries is the outlet: see below. There is no floor buyer.
 - The server rule table needs `expressMarkup` 1.5 next to the import markups; the migrations do not carry it yet.
 
 ## Land
@@ -55,3 +63,7 @@ Zero supply gives the top of the range. Zero demand gives the bottom.
 - Only empty plots bought from the state use land. Existing buildings and plots bought from another player do not. Demolishing leaves the owner the plot.
 - When the state has none left, plots are bought from other players in Marketplace.
 - Plots already owned in saved games keep their owner and count as taken.
+
+## Farm and factory companies
+
+A farm or factory company has no sales of its own. It earns when a good from one of its production lines is sold: by auto-sell at the market price, by a listing or by a supply contract. Lines stop when the company holds about one and a half weeks of the country's demand. A missing input is bought for the line at the import price.

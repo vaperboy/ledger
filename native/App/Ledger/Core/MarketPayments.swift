@@ -3,7 +3,7 @@ import GameCore
 import Businesses
 import Simulation
 
-struct WorkerPopupRef: Identifiable, Equatable {
+struct WorkerPopupRef: Identifiable, Hashable {
     var id: Int
     var companyID: Int
     var name: String

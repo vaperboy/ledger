@@ -8,6 +8,7 @@ struct ManagerHomeSummary: ScreenSummary {
     var face: String?
     var sentence: String
     var caution: Bool
+    var wage: String? = nil
 
     static func make(_ e: GameEngine, companyID: Int) -> ManagerHomeSummary? {
         guard let co = e.state.company(companyID) else { return nil }
@@ -20,8 +21,12 @@ struct ManagerHomeSummary: ScreenSummary {
         if !co.value("mgrNotice").isNull {
             return ManagerHomeSummary(name: person.name, face: person.faceKey, sentence: "Is leaving. Find a successor.", caution: true)
         }
-        return ManagerHomeSummary(name: person.name, face: person.faceKey,
-                                  sentence: "Runs it day to day: hiring, stock and prices, inside the budget you set.", caution: false)
+        let desk: ManagerDesk? = e.managerDesk(companyID: companyID)
+        let waiting: Int = desk?.asks.count ?? 0
+        let said: String = desk.map { ManagerPage.headline(onTrack: $0.onTrack, questions: waiting) } ?? "Runs it day to day."
+        let monthly: Double = e.state.managerWage(ofBusiness: co.id)
+        return ManagerHomeSummary(name: person.name, face: person.faceKey, sentence: said, caution: waiting > 0,
+                                  wage: monthly > 0 ? e.currency(for: co).compact(monthly) : nil)
     }
 }
 
@@ -38,15 +43,15 @@ struct ManagerHomeRow: View {
             if let summary {
                 Button { MBHaptics.play(.tick); open = true } label: {
                     ThinPersonRow(name: summary.name, title: "Manager", note: summary.sentence, noteTint: summary.caution ? MB.caution : MB.inkFaint,
+                                  wage: summary.wage, wageNote: "a month",
                                   cue: summary.name == nil ? "Hire" : nil, chevron: summary.name != nil, roleKey: "Manager", face: summary.face)
                 }
                 .buttonStyle(MBPressStyle())
                 .accessibilityIdentifier("manager-row")
             }
         }
-        .mbSheet(isPresented: $open, title: "Manager", detent: .full) {
-            ManagerSheet(companyID: id, candidates: $candidates)
-                .environment(store)
+        .navigationDestination(isPresented: $open) {
+            ManagerPage(companyID: id, candidates: $candidates)
         }
     }
 }

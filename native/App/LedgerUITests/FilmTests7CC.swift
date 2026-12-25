@@ -49,8 +49,11 @@ final class FilmTests7CC: XCTestCase {
 
     func testF7CC03_SellSheet() {
         launch(["-showcase", "-showcase-empire", "-ui-slow", "1", "-ui-open", "entity:trade:bakery:money"])
-        let open = app.buttons["sell-open"]
-        XCTAssertTrue(open.waitForExistence(timeout: 30))
+        let part = app.descendants(matching: .any)["owners-sell-part"].firstMatch
+        XCTAssertTrue(part.waitForExistence(timeout: 30))
+        part.tap()
+        let open = app.descendants(matching: .any)["sell-open-public"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 10))
         open.tap()
         let slider = app.otherElements["sell-percent"]
         XCTAssertTrue(slider.waitForExistence(timeout: 10))

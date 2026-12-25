@@ -24,11 +24,12 @@ enum ContractPurchase: Hashable, Sendable {
     case plot(city: String, district: String, kind: BuildingKind)
     case construction(plot: Int, kind: BuildingKind, floors: Int, luxury: Int)
     case upgrade(building: Int, work: UpgradeWork, luxury: Int?)
-    case premises(company: Int, listing: Int, city: String?)
+    case premises(company: Int, listing: Int, city: String?, store: StorePlans.Choices? = nil)
     case franchise(brand: String, city: String, name: String, listing: Int?, buy: Bool)
     case expansion(company: Int, country: String)
     case founding(FoundingOrder)
     case listing(company: Int, offer: String)
+    case cityPlace(CityPlaceChoice, shared: Bool)
 
     var choosesPremisesFinancing: Bool {
         switch self {
@@ -39,7 +40,7 @@ enum ContractPurchase: Hashable, Sendable {
 
     var homeTab: AppTab {
         switch self {
-        case .plot, .construction, .upgrade: return .build
+        case .plot, .construction, .upgrade, .cityPlace: return .build
         case .premises, .franchise, .expansion, .founding, .listing: return .company
         }
     }
@@ -176,11 +177,12 @@ struct ContractDealSummary: ScreenSummary {
         case .plot(let city, let district, let kind): return plot(e, city: city, district: district, kind: kind, pay: pay)
         case .construction(let plot, let kind, let floors, let luxury): return construction(e, plot: plot, kind: kind, floors: floors, luxury: luxury)
         case .upgrade(let building, let work, let luxury): return upgrade(e, building: building, work: work, luxury: luxury)
-        case .premises(let company, let listing, let city): return premises(e, company: company, listing: listing, city: city, pay: pay)
+        case .premises(let company, let listing, let city, let store): return premises(e, company: company, listing: listing, city: city, store: store, pay: pay)
         case .franchise(let brand, let city, _, let listing, let buy): return franchise(e, brand: brand, city: city, listing: buy ? listing : nil, pay: pay)
         case .expansion(let company, let country): return expansion(e, company: company, country: country)
         case .founding(let order): return founding(e, order: order, pay: pay)
         case .listing(let company, let offer): return listed(e, company: company, offer: offer)
+        case .cityPlace(let choice, let shared): return cityPlace(e, choice: choice, shared: shared, pay: pay)
         }
     }
 
@@ -306,6 +308,41 @@ struct ContractDealSummary: ScreenSummary {
         return s
     }
 
+    private static func cityPlace(_ e: GameEngine, choice: CityPlaceChoice, shared: Bool, pay: ContractPayChoice) -> ContractDealSummary {
+        let cur: Currency = e.homeCurrency
+        let desk: String = "Buying from the city"
+        let quote: ContractQuote
+        switch e.quoteCityPlaceContract(placeID: choice.placeID, cityID: choice.cityID, countryCode: choice.countryCode, price: choice.price) {
+        case .failure(let why): return failed(desk, why.message)
+        case .success(let q): quote = q
+        }
+        var s = ContractDealSummary()
+        s.desk = desk
+        s.title = choice.address
+        s.lines = costLines(quote, cur)
+        let cashWhy: String? = e.state.cash < quote.cashPrice ? "You do not have enough money for this." : nil
+        let contractWhy: String? = shared ? "The online city is paid in one payment." : quote.signBlock?.message
+        s.pays = [
+            ContractOption(id: ContractPayChoice.contract.rawValue, title: "Over \(ContractWords.term(days: quote.termDays))", subtitle: "", blocked: contractWhy),
+            ContractOption(id: ContractPayChoice.cash.rawValue, title: "All at once", subtitle: "", blocked: cashWhy),
+        ]
+        var chosen: ContractPayChoice = pay == .cash ? .cash : .contract
+        if chosen == .contract && contractWhy != nil && (shared || cashWhy == nil) { chosen = .cash }
+        s.pay = chosen
+        s.paper = paper(e, quote, heading: "Contract of sale", about: choice.address, noun: "place",
+                        use: ContractClause(lead: "It is yours to use", text: "from the day you sign."))
+        if chosen == .contract {
+            s.blocked = contractWhy
+        } else {
+            s.paper.rows = [ContractRowLine("Price", cur.amount(quote.cashPrice))]
+            s.paper.clauses = [ContractClause(lead: "Today", text: "you pay \(cur.amount(quote.cashPrice)) and the place is yours.")]
+            s.action = .buyNow
+            s.actionTitle = "Buy for \(cur.amount(quote.cashPrice))"
+            s.blocked = cashWhy
+        }
+        return s
+    }
+
     private static func construction(_ e: GameEngine, plot: Int, kind: BuildingKind, floors: Int, luxury: Int) -> ContractDealSummary {
         let land: BuildPlotRead? = e.buildPlot(plot)
         let about: String = "\(kind.title) in \(land?.district ?? ""), \(BuildText.floors(floors))"
@@ -346,13 +383,13 @@ struct ContractDealSummary: ScreenSummary {
 
     private static var moveIn: ContractClause { ContractClause(lead: "The place is yours", text: "to use from the day you sign.") }
 
-    private static func premises(_ e: GameEngine, company: Int, listing index: Int, city: String?, pay: ContractPayChoice) -> ContractDealSummary {
+    private static func premises(_ e: GameEngine, company: Int, listing index: Int, city: String?, store: StorePlans.Choices?, pay: ContractPayChoice) -> ContractDealSummary {
         let title: String = "Buy the premises"
         guard let place = listing(e, company: company, listing: index, city: city), let co = e.state.company(company) else {
             return failed(title, ContractRefusal.premisesUnavailable.message)
         }
         return choice(e, title: title, place: place, cityID: city ?? co.cityID, pay: pay) { (financing: ContractFinancing) -> Result<ContractQuote, ContractRefusal> in
-            e.quotePremisesContract(companyID: company, listing: place, financing: financing, cityID: city)
+            e.quotePremisesContract(companyID: company, listing: place, financing: financing, cityID: city, pace: store?.pace ?? .standard)
         }
     }
 
@@ -471,15 +508,17 @@ struct ContractDealSummary: ScreenSummary {
 extension ContractPurchase {
     func sign(_ e: inout GameEngine, pay: ContractPayChoice) -> Result<ContractSignOutcome, ContractRefusal> {
         switch self {
+        case .cityPlace(let choice, _):
+            return e.signCityPlaceContract(placeID: choice.placeID, cityID: choice.cityID, countryCode: choice.countryCode, price: choice.price).map { ContractSignOutcome(contractID: $0) }
         case .plot(let city, let district, let kind):
             return e.signPlotContract(cityID: city, district: district, intendedKind: kind).map { ContractSignOutcome(contractID: $0) }
         case .construction(let plot, let kind, let floors, let luxury):
             return e.signConstructionContract(plot: AssetRef(kind: .plot, id: plot), kind: kind, floors: floors, luxury: luxury).map { ContractSignOutcome(contractID: $0) }
         case .upgrade(let building, let work, let luxury):
             return e.signUpgradeContract(building: AssetRef(kind: .building, id: building), scope: work.scope, luxury: luxury).map { ContractSignOutcome(contractID: $0) }
-        case .premises(let company, let index, let city):
+        case .premises(let company, let index, let city, let store):
             guard let place = ContractDealSummary.listing(e, company: company, listing: index, city: city) else { return .failure(.premisesUnavailable) }
-            return e.signPremisesContract(companyID: company, listing: place, financing: pay == .mortgage ? .bankMortgage : .sellerContract, cityID: city)
+            return e.signPremisesContract(companyID: company, listing: place, financing: pay == .mortgage ? .bankMortgage : .sellerContract, cityID: city, choices: store)
                 .map { ContractSignOutcome(contractID: $0, companyID: company) }
         case .franchise(let brand, let city, let name, let listing, let buy):
             let pick: NewCompanyPlan.Pick? = listing.map { NewCompanyPlan.Pick(listingIndex: $0, buy: buy, financing: buy ? pay.financing : nil) }

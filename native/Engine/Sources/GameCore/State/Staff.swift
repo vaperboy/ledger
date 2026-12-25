@@ -13,6 +13,7 @@ public struct StaffMember: JSONRecord, Identifiable {
     public var skillGain: Double { get { num("skillGain") } set { set("skillGain", newValue) } }
     public var partTimeShare: Double { get { num("pt", 1) } set { set("pt", newValue) } }
     public var weeklyHours: Double? { get { value("hrs").isNull ? nil : num("hrs") } set { raw["hrs"] = newValue.map { .number($0) } ?? .null } }
+    public var lastWeekHours: Double? { get { value("wkh").isNull ? nil : num("wkh") } set { if let newValue { raw["wkh"] = .number(newValue) } else { raw.removeValue(forKey: "wkh") } } }
     public var tiredness: Double { get { num("tired") } set { set("tired", newValue) } }
     public var sickUntilWeek: Int? { get { value("sick").isNull ? nil : int("sick") } set { raw["sick"] = newValue.map { .number(Double($0)) } ?? .null } }
     public var isOffSeason: Bool { flag("off") }
@@ -20,6 +21,10 @@ public struct StaffMember: JSONRecord, Identifiable {
     public var commissionMode: String? { value("pay").isNull ? nil : value("pay")["m"].string }
     public var commissionRate: Double { value("pay")["rate"].double }
     public var happyUntilWeek: Int { get { int("happy") } set { set("happy", newValue) } }
+    public var homeAsk: Double { get { num("homeAsk") / 100 } set { raw["homeAsk"] = newValue > 0 ? .number((newValue * 100).rounded()) : nil } }
+    public var homeAskIsRent: Bool { get { flag("homeRent") } set { raw["homeRent"] = newValue ? .bool(true) : nil } }
+    public var looksForCloserJob: Bool { get { flag("homeLooks") } set { raw["homeLooks"] = newValue ? .bool(true) : nil } }
+    public var staffFlat: String? { get { value("flat").isNull ? nil : value("flat").string } set { raw["flat"] = newValue.map { .string($0) } } }
 }
 
 public struct Person: JSONRecord, Identifiable {

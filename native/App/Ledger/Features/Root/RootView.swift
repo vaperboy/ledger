@@ -28,11 +28,11 @@ struct RootView: View {
         .environment(\.mbPopupHost, popups)
         .environment(\.outcomeStore, store)
         .environment(store.events)
-        .mbSheet(isPresented: Binding(get: { store.errorText != nil }, set: { if !$0 { store.errorText = nil } }), title: store.errorIsSave ? "Not saved" : "Could not open", detent: .fit) {
+        .mbSheet(isPresented: Binding(get: { store.errorText != nil }, set: { if !$0 { store.errorText = nil } }), title: store.errorIsSave ? "Not saved" : "Could not open", detent: .card) {
             MBErrorSheet(title: store.errorIsSave ? "Not saved" : "Could not open", text: store.errorText ?? "", canRetry: store.errorIsSave,
                          onRetry: { store.errorText = nil; store.saveNow() }, onClose: { store.errorText = nil })
         }
-        .mbSheet(isPresented: Binding(get: { store.reminderPromptOpen }, set: { store.reminderPromptOpen = $0 }), title: "Reminders", detent: .fit) {
+        .mbSheet(isPresented: Binding(get: { store.reminderPromptOpen }, set: { store.reminderPromptOpen = $0 }), title: "Reminders", detent: .card) {
             ReminderPromptSheet(close: { store.reminderPromptOpen = false })
         }
         .onChange(of: popups.hasVisible, initial: true) { _, open in
@@ -49,6 +49,7 @@ struct RootView: View {
             await CrashReporter.shared.flush(service: online.service)
         }
         .environment(\.mbScreenBackground, MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]))
+        .modifier(PopupPlace())
         .mbInputGated()
     }
 
@@ -76,6 +77,7 @@ struct RootView: View {
         .background(MB.ground.ignoresSafeArea())
         .scrollDisabled(store.popupOpen)
         .allowsHitTesting(!store.popupOpen)
+        .accessibilityHidden(true, isEnabled: popups.hasVisible)
         .scrollBounceBehavior(.basedOnSize, axes: [.vertical, .horizontal])
         .rewardRevealPopup(store)
         .modifier(PostM7Paywall())
@@ -83,6 +85,7 @@ struct RootView: View {
         .modifier(PurchaseHost())
         .overlay(alignment: .top) { LinkRewardBanner() }
         .modifier(AccountChoiceHost())
+        .accountPage()
         .modifier(NextDayCoverHost())
         .modifier(DayReportHost())
         .overlay { if !LaunchState.shared.menuOpen { PopupLayer() } }
@@ -97,6 +100,21 @@ struct RootView: View {
     private var startShown: Bool { LaunchState.shared.surface(store) != .game }
 
     private var firstScreenShown: Bool { LaunchState.shared.phase == .done && !store.isLoadingSave && !LaunchState.shared.menuOpen && !FoundingCenter.shared.isActive }
+}
+
+private struct PopupPlace: ViewModifier {
+    @Environment(GameStore.self) private var store
+
+    private var place: MBPopupLook? {
+        guard LaunchState.shared.surface(store) == .game else { return nil }
+        return MBPopupLook.place(tab: store.tab, path: store.path(for: store.tab), company: { (id: Int) -> MBAppLook? in
+            store.engine.flatMap { (e: GameEngine) -> MBAppLook? in CompanyColours.look(e, id) }
+        })
+    }
+
+    func body(content: Content) -> some View {
+        content.environment(\.mbPlaceLook, place)
+    }
 }
 
 private struct StartStateSync: ViewModifier {
@@ -195,6 +213,7 @@ struct TabDock: View {
         if let look = store.path(for: tab).compactMap({ (r: NavRoute) -> MBAppLook? in r.look }).last { return TabPalette(look: look) }
         switch tab {
         case .build:
+            if store.mapShown && store.path(for: tab).isEmpty { return .map }
             var map: TabPalette = TabPalette(look: .land)
             map.floor = MBAppLook.land.raised
             return map
@@ -286,10 +305,13 @@ struct SidebarShell: View {
                 }
                 .padding(MB.Space.s)
             }
-            .navigationTitle("Ledger")
+            .navigationTitle("Magnate")
             .background(MB.chromeTop)
         } detail: {
-            TabContent(tab: store.tab).id(store.tab)
+            ZStack {
+                TabContent(tab: store.tab).id(store.tab).transition(.opacity)
+            }
+            .animation(MBMotion.fade, value: store.tab)
         }
     }
 

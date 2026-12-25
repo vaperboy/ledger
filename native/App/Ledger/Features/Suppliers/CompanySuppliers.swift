@@ -22,6 +22,14 @@ struct CompanySuppliers: View {
                 MBRowStack {
                     ForEach(rows) { (row: SupplierGoodRow) in line(row) }
                 }
+                MBRowStack {
+                    NavigationLink { WarehouseScreen() } label: { MBRow(title: "Harbour warehouse", subtitle: "Cheaper imports for all your companies", chevron: true) }
+                        .buttonStyle(MBPressStyle())
+                        .accessibilityIdentifier("suppliers-warehouse")
+                    NavigationLink { SupplyDealsScreen() } label: { MBRow(title: "Supply deals", subtitle: "Weekly supply between players", chevron: true) }
+                        .buttonStyle(MBPressStyle())
+                        .accessibilityIdentifier("suppliers-deals")
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .navigationDestination(item: $opened) { (r: SupplierNeedRoute) in SupplierListScreen(companyID: company.id, need: r) }
@@ -45,7 +53,14 @@ struct CompanySuppliers: View {
                 MBRow(title: row.name, subtitle: SupplierListModel.needLine(row), chevron: true, leading: {
                     SupplierGoodPicture(good: row.good, name: row.name)
                 }, trailing: {
-                    if !row.isCovered { MBStatusPill(text: "Choose", state: .bad) }
+                    if !row.isCovered {
+                        MBStatusPill(text: "Choose", state: .bad)
+                    } else if let c = row.contracts.first {
+                        VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                            Text(c.isOwn ? "At cost" : MBMoneyFormat.price(c.priceAfterGroup, engine.currency(for: company)).text).mbText(.rowFigure, color: MB.ink)
+                            if !c.isOwn { Text(SupplierListModel.perUnit(row.unitName)).mbText(.caption, color: MB.inkSoft) }
+                        }
+                    }
                 })
                 MBProgressBar(fraction: SupplierListModel.bar(row), tint: row.isCovered ? MB.gain : MB.caution)
                     .padding(.leading, MBRowMetrics.separatorInset)

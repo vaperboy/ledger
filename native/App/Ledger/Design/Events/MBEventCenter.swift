@@ -38,6 +38,7 @@ final class MBEventCenter {
         var week: Int
     }
 
+    @ObservationIgnored private(set) var stageTaps = DayTapGuard()
     @ObservationIgnored var heroFrame: CGRect = .zero
     @ObservationIgnored private(set) var postedAt: [String: Date] = [:]
     @ObservationIgnored private var recentIDs: [String: Date] = [:]
@@ -179,6 +180,7 @@ final class MBEventCenter {
     func resolve(_ id: String) {
         guard stage?.id == id else { return }
         if stage?.persists == true { removeStoredAlarm(id) }
+        stageTaps.close()
         stage = nil
         gridEffect = nil
         pump()
@@ -217,6 +219,7 @@ final class MBEventCenter {
         waitingAlarms = []
         waitingMoments = []
         gridEffect = nil
+        stageTaps = DayTapGuard()
         cashStage = .ok
         gameOverStarted = nil
         homeBadge = 0

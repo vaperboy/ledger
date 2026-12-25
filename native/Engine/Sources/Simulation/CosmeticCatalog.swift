@@ -19,8 +19,8 @@ public enum CosmeticCatalog {
         case .store: return "Store (\(c.price ?? 0) gold) and boxes"
         case .box: return "Boxes only"
         case .collection: return "Collection reward"
-        case .plan: return "Ledger plan"
-        case .gift: return "Given by the Ledger team"
+        case .plan: return "Magnate plan"
+        case .gift: return "Given by the Magnate team"
         case .free: return "Free"
         case .level: return "Level \(c.value)"
         case .rank: return "Rank \(c.value): " + (Int(c.value).flatMap { (n: Int) -> String? in n < PlayerRanks.all.count ? PlayerRanks.all[n].title : nil } ?? "")

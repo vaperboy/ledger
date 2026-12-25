@@ -43,6 +43,7 @@ struct MarketMyListings: View {
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject var model: PlayerMarketModel
+    var openHome: (HomesRoute) -> Void = { _ in }
 
     var body: some View {
         let summary = store.summary("mk.mine.all") { MarketMyListingsSummary.make($0) }
@@ -57,6 +58,8 @@ struct MarketMyListings: View {
                 deliveryCard(deliveries)
             }
             listingsCard(items)
+            MarketHomeListings(open: openHome)
+            LookMineSection()
             Button("List something") { sellSomething() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("trade-new-listing")
@@ -162,7 +165,7 @@ struct MarketMineListing: View {
         let state = standing(row, each)
         let count: Int = max(1, item.groupIDs.count)
         return MBScroll {
-            MarketHero(source: item.photo, fallbackIcon: MarketCard.icon(item.category))
+            MarketHero(source: item.photo, fallbackIcon: MarketCard.icon(item.category), place: item.place)
                 .overlay(alignment: .topLeading) { MBPhotoTag(text: "Your listing").padding(MB.Space.m) }
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {

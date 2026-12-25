@@ -65,6 +65,11 @@ struct CompanyCardSummary: Equatable, Sendable, Identifiable {
     var hue: String = ""
     var styleMark: String = ""
     var backdropID: String = ""
+    var today: Double? = nil
+    var customers: String = ""
+    var reason: String = ""
+    var faces: [String] = []
+    var recentDays: [Double] = []
 }
 
 struct GoalsTileSummary: Equatable, Sendable {
@@ -98,6 +103,10 @@ enum HomeProfitRange: String, CaseIterable, Sendable, Identifiable {
         case .year: return 8
         }
     }
+    func span(_ points: Int) -> String {
+        let back: Int = max(1, points - 1)
+        return back == 1 ? "1 \(rawValue) ago" : "\(back) \(rawValue)s ago"
+    }
     var emptyText: String {
         switch self {
         case .week: return "Your line starts when this week closes"
@@ -130,6 +139,7 @@ struct HomeLocal: Equatable, Sendable {
     var holder: String
     var avatar: MBArtKey?
     var seasonExpiry: String?
+    var season: HomeSeasonSummary? = nil
 
     @MainActor
     static func current(_ e: GameEngine) -> HomeLocal {
@@ -144,7 +154,8 @@ struct HomeLocal: Equatable, Sendable {
             let parts = calendar.dateComponents([.month, .year], from: date)
             expiry = String(format: "%02d/%02d", parts.month ?? 1, (parts.year ?? 2000) % 100)
         }
-        return HomeLocal(holder: local.shown(e.state.player.name), avatar: local.hasAvatar ? .avatarHead(lookHash: local.avatar.hashValue) : nil, seasonExpiry: expiry)
+        return HomeLocal(holder: local.shown(e.state.player.name), avatar: local.hasAvatar ? .avatarHead(lookHash: local.avatar.hashValue) : nil, seasonExpiry: expiry,
+                         season: HomeSeasonSummary.make(pass, today: SeasonCatalog.today()))
     }
 }
 
@@ -159,6 +170,9 @@ struct HomeSummary: Equatable, Sendable {
     var firstSteps: HomeFirstStepsSummary? = nil
     var groupName: String = ""
     var waitingDecisions: HomeWaitingSummary? = nil
+    var today: HomeTodaySummary = HomeTodaySummary()
+    var goal: HomeGoalSummary? = nil
+    var season: HomeSeasonSummary? = nil
 
     static let maxCompanies = 4
 
@@ -189,7 +203,8 @@ struct HomeSummary: Equatable, Sendable {
         return HomeSummary(
             header: makeHeader(e, local: local), card: makeCard(e), goalsTile: makeGoalsTile(e, seasonReady: seasonReady),
             companies: companies, canStartCompany: e.canStartCompany, profit: makeProfit(e), debt: HomeDebtSummary.make(e),
-            firstSteps: HomeFirstStepsSummary.make(e), groupName: e.groupName, waitingDecisions: HomeWaitingSummary.make(e))
+            firstSteps: HomeFirstStepsSummary.make(e), groupName: e.groupName, waitingDecisions: HomeWaitingSummary.make(e),
+            today: HomeTodaySummary.make(e), goal: HomeGoalSummary.make(e), season: local.season)
     }
 
     private static func makeHeader(_ e: GameEngine, local: HomeLocal) -> HomeHeaderSummary {
@@ -292,6 +307,17 @@ struct HomeSummary: Equatable, Sendable {
         let named: Bool = cards.contains { (ev: MBEvent) -> Bool in ev.companyID == co.id }
         let attention: Int = alert ? 100 : falling ? 60 : named ? 10 : 0
         let staffText: String = staffCount == 1 ? "1 staff" : "\(staffCount) staff"
+        let gauge: TradeGauge? = e.tradeGauge(companyID: co.id)
+        let customers: String = gauge.flatMap { (g: TradeGauge) -> String? in
+            co.status == .open && g.hasData ? [g.label, g.centre, g.caption].filter { !$0.isEmpty }.joined(separator: " ") : nil
+        } ?? ""
+        let reason: String
+        switch co.status {
+        case .setup: reason = "Finish the setup to open"
+        case .open: reason = e.operationsFigures(companyID: co.id)?.limit.text ?? ""
+        default: reason = "Closed for now"
+        }
+        let faces: [String] = Array(e.state.staff(ofBusiness: co.id).compactMap { (m: StaffMember) -> String? in e.state.people[m.id]?.faceKey }.prefix(3))
         let sales: String = MBMoneyFormat.parts(weekSales, currency: currency, signed: false, short: false).spoken
         let profit: String = MBMoneyFormat.parts(weekProfit, currency: currency, signed: true, short: false).spoken
         return CompanyCardSummary(
@@ -304,7 +330,9 @@ struct HomeSummary: Equatable, Sendable {
             currency: currency, spark: Array(history.suffix(14)), attention: attention, isOpen: co.status == .open, mark: e.businessMark(co),
             identity: CompanyIdentity.make(e, co, ownerName: ""),
             logoID: logo, hue: e.companyStyle(companyID: co.id).theme, styleMark: e.companyStyle(companyID: co.id).badge,
-            backdropID: e.companyBackdrop(companyID: co.id))
+            backdropID: e.companyBackdrop(companyID: co.id),
+            today: e.companyDayProfits(companyID: co.id).last, customers: customers, reason: reason, faces: faces,
+            recentDays: Array(e.companyDayProfits(companyID: co.id).suffix(7)))
     }
 }
 

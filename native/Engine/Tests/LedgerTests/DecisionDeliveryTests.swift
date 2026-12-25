@@ -152,6 +152,22 @@ final class InboxBadgeTests: XCTestCase {
 }
 
 final class LeaderboardIdentityTests: XCTestCase {
+    func testProfitPerWeekBoardOnlyRanksPlayersWhoCount() {
+        let me = LeaderboardSubmission(playerID: "me", name: "Me", week: 3, netWorth: 500, tradingResult: 5)
+        let others = [
+            LeaderboardSubmission(playerID: "a", name: "Ann", week: 40, netWorth: 100, tradingResult: 1, weekProfit: 900),
+            LeaderboardSubmission(playerID: "b", name: "Bob", week: 40, netWorth: 900, tradingResult: 1, weekProfit: 100),
+            LeaderboardSubmission(playerID: "c", name: "Cy", week: 3, netWorth: 9000, tradingResult: 1)
+        ]
+        let board = Leaderboards.view(.weekProfit, me: me, others: others)
+        XCTAssertEqual(board.top.map(\.id), ["a", "b"])
+        XCTAssertNil(board.you)
+        XCTAssertEqual(LeaderboardKind.allCases.first, .weekProfit)
+        var counted = me
+        counted.weekProfit = 500
+        XCTAssertEqual(Leaderboards.view(.weekProfit, me: counted, others: others).you?.rank, 2)
+    }
+
     func testEveryRowKeepsItsOwnPlayerIDWhateverTheOrder() {
         let me = LeaderboardSubmission(playerID: "me", name: "Me", week: 3, netWorth: 500, tradingResult: 5)
         let others = [

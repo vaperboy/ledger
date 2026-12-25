@@ -222,7 +222,7 @@ struct PlayerGroupEditor: View {
             .environment(\.mbButtonLoading, saving)
             .disabled(saving)
             .accessibilityIdentifier("group-edit-save")
-            .mbSheet(item: $picking, title: { _ in "" }, detent: .fit) { (p: Pick) in picker(p, trades: trades, regions: regions) }
+            .mbSheet(item: $picking, title: { _ in "" }, detent: .page) { (p: Pick) in picker(p, trades: trades, regions: regions) }
     }
 
     private func section<Inner: View>(_ title: String, footer: String, @ViewBuilder _ inner: () -> Inner) -> some View {
@@ -277,6 +277,11 @@ struct PlayerGroupEditor: View {
             standards: Array(standards), minLevel: minLevel, needsApproval: approval, commitment: commitment)
         guard let club else {
             problem = "Give the group a name of \(GroupRules.minName) to \(GroupRules.maxName) letters."
+            MBHaptics.play(.refuse)
+            return
+        }
+        if NameFilter.isBlocked(commitment) {
+            problem = "Those words are not allowed. Change them and try again."
             MBHaptics.play(.refuse)
             return
         }

@@ -4,6 +4,7 @@ import GameCore
 import Finance
 import Businesses
 import Simulation
+import Events
 
 struct CloseAsk: Identifiable {
     let id = UUID()
@@ -17,36 +18,107 @@ struct CloseAsk: Identifiable {
     var alone: Bool
 }
 
-struct CompanyCloseForGood: View {
+struct CloseReceipt: Equatable {
+    struct Line: Equatable, Identifiable {
+        var id: String { label }
+        var label: String
+        var amount: Double
+    }
+
+    var lines: [Line]
+    var isPaying: Bool
+    var total: Double
+
+    static func make(_ t: GameEngine.WindUpTerms) -> CloseReceipt {
+        var lines: [Line] = [Line(label: "Equipment, stock and deposits sold", amount: t.saleValue)]
+        if t.loans > 0.5 { lines.append(Line(label: "Loans paid back", amount: -t.loans)) }
+        if t.bills > 0.5 { lines.append(Line(label: "Bills paid", amount: -t.bills)) }
+        if t.fromAccount > 0 {
+            return CloseReceipt(lines: lines, isPaying: true, total: t.fromAccount)
+        }
+        let others: Double = max(0, t.saleValue - t.debts) - t.toOwner
+        if others > 0.5 { lines.append(Line(label: "Other owners' share", amount: -others)) }
+        return CloseReceipt(lines: lines, isPaying: false, total: t.toOwner)
+    }
+}
+
+struct CompanyCloseForGoodPage: View {
     @Environment(GameStore.self) var store
-    var engine: GameEngine
-    var company: Company
+    @Environment(\.dismiss) private var dismiss
+    var companyID: Int
     @State private var ask: CloseAsk?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Close down for good").mbText(.cardTitle, color: MB.ink)
-            Text("Its things are sold, its debts are paid and the rest comes to you. This cannot be undone.")
-                .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            Button("Close \(company.name) for good") { open() }
-                .buttonStyle(MBQuietButtonStyle())
-                .accessibilityIdentifier("company-close")
+        MBTaskPage(title: "Close for good", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
+            if let e = store.engine, let co = e.state.company(companyID), let terms = e.windUpTerms(companyID: companyID) {
+                content(e, co, terms)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("settings-wind-up")
-        .mbSheet(item: $ask, title: { _ in "" }, detent: .fit) { (a: CloseAsk) in
+        .modifier(CompanyColours(companyID: companyID))
+        .modifier(MBPopupModifier(key: "close-for-good", priority: .confirm, active: ask != nil,
+                                  draw: .drawer(title: "", detent: .fit, bleed: false, paper: false),
+                                  onClose: { ask = nil }, onDismiss: nil, card: { closeCard() }))
+    }
+
+    @ViewBuilder private func closeCard() -> some View {
+        if let a = ask {
             CompanyCloseSheet(ask: a, commit: { commit(a) }, finish: { (ok: Bool) in finish(a, ok) }, cancel: { ask = nil })
         }
     }
 
-    private func open() {
-        let id: Int = company.id
-        let terms: GameEngine.WindUpTerms? = engine.windUpTerms(companyID: id)
-        ask = CloseAsk(companyID: id, name: company.name, tradeID: company.type, staff: engine.state.staff(of: company).count, currency: engine.currency(for: company),
-                       toOwner: terms?.toOwner ?? 0, fromAccount: terms?.fromAccount ?? 0,
-                       alone: engine.boardVote(kind: "close", companyID: id).pushedThroughAlone)
+    private func content(_ e: GameEngine, _ co: Company, _ terms: GameEngine.WindUpTerms) -> some View {
+        let cur: Currency = e.currency(for: co)
+        let receipt: CloseReceipt = CloseReceipt.make(terms)
+        let staff: Int = e.state.staff(of: co).count
+        let canSell: Bool = CompanySale.canSell(e.state, companyID: co.id)
+        let refusal: String? = e.windUpRefusal(companyID: co.id)
+        return VStack(alignment: .leading, spacing: MB.Space.l) {
+            CompanyPageHero(engine: e, company: co)
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text("Say goodbye to \(co.name)?").mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                Text(canSell ? "This cannot be undone. You could also sell it." : "This cannot be undone.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                if let refusal {
+                    Text(refusal).mbText(.body, color: MB.caution).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("close-refused")
+                }
+                if staff > 0 {
+                    Text(staff == 1 ? "1 person loses their job." : "\(staff) people lose their jobs.").mbText(.body, color: MB.inkSoft)
+                }
+            }
+            MBRowStack(inset: 0) {
+                ForEach(receipt.lines) { (line: CloseReceipt.Line) in
+                    MBRow(title: line.label, trailing: {
+                        Text((line.amount < 0 ? "\u{2212}" : "+") + cur.amount(abs(line.amount))).mbText(.rowFigure, color: MB.ink).monospacedDigit()
+                    })
+                }
+                MBRow(title: receipt.isPaying ? "You pay" : "You get", trailing: {
+                    Text(cur.amount(receipt.total)).mbText(.rowFigure, color: receipt.isPaying ? MB.loss : MB.gain).monospacedDigit()
+                })
+            }
+            .accessibilityIdentifier("close-receipt")
+        }
+        .mbSheetFooter {
+            HStack(spacing: MB.Space.m) {
+                if canSell {
+                    NavigationLink {
+                        CompanySalePage(companyID: co.id).environment(store)
+                    } label: {
+                        Text("Sell it instead").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("company-sell-instead")
+                }
+                Button("Close for good") { open(e, co, terms) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("company-close")
+                    .disabled(refusal != nil)
+            }
+        }
+    }
+
+    private func open(_ e: GameEngine, _ co: Company, _ terms: GameEngine.WindUpTerms) {
+        ask = CloseAsk(companyID: co.id, name: co.name, tradeID: co.type, staff: e.state.staff(of: co).count, currency: e.currency(for: co),
+                       toOwner: terms.toOwner, fromAccount: terms.fromAccount,
+                       alone: e.boardVote(kind: "close", companyID: co.id).pushedThroughAlone)
     }
 
     private func commit(_ a: CloseAsk) -> Bool {
@@ -64,6 +136,7 @@ struct CompanyCloseForGood: View {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(80))
             store.show("\(a.name) is closed down, its things sold and its debts paid." + (a.alone ? " The other owners did not want this." : ""), tone: "n")
+            dismiss()
         }
     }
 }

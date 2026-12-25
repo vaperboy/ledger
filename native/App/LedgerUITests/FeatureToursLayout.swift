@@ -25,8 +25,8 @@ extension FeatureToursTests {
             return clearOfBar("Add a location")
         }
         step("layout: Owners with the company on the market is a compact card above the tab bar") {
-            guard openSellSection(), tapID("sell-open", wait: 3), popupUp(3) else { return .skip("no Sell company sheet") }
-            guard tapEnabled("trade-list", wait: 4) else { closePopup(); return .fail("trade-list not tappable") }
+            guard openSellSection(), tapID("sell-open", wait: 3), has("sell-page-public", wait: 4) else { return .skip("no Sell page") }
+            guard tapEnabled("trade-list", wait: 4) else { return .fail("trade-list not tappable") }
             _ = waitPopupGone(8)
             var n = 0
             while n < 2 && popupUp(1) { closePopup(); n += 1 }
@@ -98,7 +98,7 @@ extension FeatureToursTests {
             guard goGroup("Overview") else { return .skip("no Group") }
             let entities: [String] = ids(prefix: "group-entity-", wait: 4)
             for id in entities where openEntityTab(id, "Boardroom") {
-                guard tapWhere(wait: 3, search: true, { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Call the meeting") }) else { continue }
+                guard tapWhere(wait: 3, search: true, { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Call a meeting") }) else { continue }
                 pause(3)
                 attachSettledScreen("layout-chat")
                 let panel: Hit? = find(wait: 3) { (h: Hit) -> Bool in h.label == "Choose your response" }
@@ -130,14 +130,14 @@ extension FeatureToursTests {
 
     func testL08_ManagerPayTalk() {
         step("layout: the Manager pay talk has full-width notices and nothing over the answers") {
-            guard openCompany("Caf"), tapID("company-tab-team"), tapID("manager-row", wait: 4), popupUp(3) else { return .skip("no Manager sheet") }
-            guard tapID("manager-pay-talk", wait: 4, search: true) else { attachSettledScreen("layout-manager-sheet"); closePopup(); return .fail("a manager was seeded but the sheet offers no pay talk") }
+            guard openCompany("Caf"), tapID("company-tab-team"), tapID("manager-row", wait: 4), has("manager-header", wait: 3) else { return .skip("no Manager page") }
+            guard tapID("manager-pay-talk", wait: 4, search: true) else { attachSettledScreen("layout-manager-sheet"); _ = tapBack(); return .fail("a manager was seeded but the sheet offers no pay talk") }
             pause(4)
             attachSettledScreen("layout-pay-talk")
             let lines: [Hit] = hits().filter { (h: Hit) -> Bool in h.id == "chat-system-line" }
             let narrow: [Hit] = lines.filter { (h: Hit) -> Bool in h.frame.width < win().width * 0.6 && h.label.count > 40 }
             let panel: Hit? = find { (h: Hit) -> Bool in h.label == "Choose your response" }
-            closePopup()
+            _ = tapBack()
             if !narrow.isEmpty { return .fail("a notice is only \(Int(narrow[0].frame.width)) pt wide") }
             return panel != nil ? .pass("\(lines.count) notices, answers shown") : .fail("no answer panel")
         }

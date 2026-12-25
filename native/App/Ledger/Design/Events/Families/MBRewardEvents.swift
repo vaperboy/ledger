@@ -54,7 +54,7 @@ enum MBRewardEvents {
         m.headline = "Trophy earned"
         m.leftName = c.title
         m.centerArt = entry.map { .cell(sheet: "trophies", cell: ArtLibrary.trophyKey(id: $0.id, group: $0.group)) }
-        m.figureLabel = "Reward"
+        m.figureLabel = rollParts(c.reward) == nil ? "Trophies won" : "Reward"
         if let parts = rollParts(c.reward) {
             m.figure = .count(parts.value, unit: parts.suffix)
         } else {
@@ -399,5 +399,21 @@ enum MBRewardEvents {
             $0.moment = m
         },
         sample(.weeklyRecord, title: "Best week yet", text: "£12,400 profit.") { _ in },
+        sample(.prizeClaimed, title: "", text: "Prize claimed: £500 added to your cash.") {
+            $0.amount = 500
+            $0.currencyCode = "GBP"
+        },
+        sample(.luxuryAcquired, title: "Painting", text: "£48,000") {
+            var m = momentContent("Acquired", "Painting", copy: "", feel: .sealThud, sound: .stamp)
+            m.centerArt = .file("luxury.a1")
+            m.figureLabel = "Price"
+            m.figure = .money(48_000, currencyCode: "GBP")
+            m.wellLeft = "Now in your vault"
+            $0.moment = m
+        },
+        sample(.seasonClaimed, title: "", text: "Season reward claimed.") { _ in },
+        sample(.boxOpened, title: "Rare box", text: "Box opened.") {
+            $0.moment = momentContent("Opened", "Rare box", copy: "Three rewards inside.", feel: .holdClimb, sound: .boxBuild)
+        }
     ]
 }

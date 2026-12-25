@@ -18,6 +18,7 @@ extension ManagerModel {
 
     static func openingWait(_ s: inout GameState, data: GameData) {
         for i in s.companies.indices where !s.companies[i].value("open13").isNull && s.companies[i].status == .setup && s.week >= s.companies[i].value("open13").int {
+            OpeningChecklist.orderStock(&s, companyIndex: i, data: data)
             let r = OpeningChecklist.open(&s, companyIndex: i, data: data)
             let co = s.companies[i]
             if co.status == .open { s.companies[i].set("open13", .null); s.note("\(co.name) opened its doors today.", tone: "good", companyID: co.id); continue }

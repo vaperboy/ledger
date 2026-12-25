@@ -30,7 +30,7 @@ enum OpeningSize: String, CaseIterable {
     }
 }
 
-private struct ShopFront: View {
+struct ShopFront: View {
     var name: String
     var colour: String
     var sign: String
@@ -151,6 +151,7 @@ extension FoundCompanyScreen {
                 Text("Name on the sign").mbText(.name)
                 MBField(text: $draft.name, placeholder: trade?.name ?? "").accessibilityIdentifier("new-company-name")
                 Text("Leave it empty and one is chosen for you.").mbText(.caption, color: MB.inkFaint)
+                if NameFilter.isBlocked(draft.name) { Text("That name is not allowed.").mbText(.caption, color: MB.loss) }
             }
             HStack(spacing: MB.Space.xs) {
                 ForEach(Array(PosterColours.shop.enumerated()), id: \.element) { (i: Int, id: String) in

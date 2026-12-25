@@ -12,7 +12,7 @@ final class BuildSaveTests: XCTestCase {
         var e = try BuildTestSupport.engine()
         let setup = try ProductionTestSupport.setup(&e)
         let city = BuildTestSupport.cityID(e)
-        let plot = try e.buyPlot(cityID: city, district: "Centre", intendedKind: .house).get()
+        let plot = try e.buyPlot(cityID: city, district: "Riverside", intendedKind: .house).get()
         let project = try e.startBuild(plot: plot, kind: .house, floors: 1, mode: .projectManager).get()
         let line = try ProductionTestSupport.runLine(&e, recipe: "extract-grain", in: setup.farm, machine: .harvester, workers: 2, company: setup.company)
         BuildTestSupport.week(&e, count: 3)

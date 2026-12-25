@@ -92,7 +92,7 @@ struct BuyLandScreen: View {
             .preference(key: MBBarBackingKey.self, value: palette.look.raised)
         }
         .buildPage()
-        .mbSheet(isPresented: $choosingCity, title: "Choose a city", detent: .full) {
+        .mbSheet(isPresented: $choosingCity, title: "Choose a city", detent: .page) {
             BuildCityPicker(cities: summary.cities, chosen: summary.city) { (id: String) in cityID = id }
         }
     }

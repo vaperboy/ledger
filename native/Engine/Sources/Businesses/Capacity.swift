@@ -49,7 +49,7 @@ public enum CapacityModel {
         let spread = ProductNeeds.spreadFactor(co, bd)
         res.capacity *= spread
         res.storeCapacities = Stores.capacities(away, co, bd, w).map { $0 * spread }
-        res.capacity += res.storeCapacities.reduce(0, +)
+        if !res.storeCapacities.isEmpty { res.capacity += Stores.servable(res.storeCapacities, home: res.capacity, DemandModel.compute(co, bd, w)) }
         return res
     }
 
@@ -146,7 +146,7 @@ public enum CapacityModel {
         if let kind = bd.premisesKind, bd.premisesM2 > 0, tables.premises[kind] != nil, w.state.premises(of: co).hasPlace {
             let m2 = Stores.homeSquareMetres(w.state, businessID: co.id)
             parts.append(CapacityPart(key: "prem", label: "Space (\(Int(m2)) m2)", kind: .space, have: m2,
-                                      need: jsRound(bd.premisesM2 * co.size), capacity: capD * m2 / bd.premisesM2 + (staff.isEmpty ? 0 : parts.first { $0.kind == .staff }?.capacityPerUnit ?? 0), capacityPerUnit: 0))
+                                      need: jsRound(bd.premisesM2 * co.size), capacity: capD * m2 * PremisesLooks.spaceFactor(w.state, co, bd, squareMetres: m2) / bd.premisesM2 + (staff.isEmpty ? 0 : parts.first { $0.kind == .staff }?.capacityPerUnit ?? 0), capacityPerUnit: 0))
         }
         _ = PersonalEquipment.adjustCapacity(&parts, co, bd, w)
         var cap = Double.infinity

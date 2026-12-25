@@ -8,6 +8,8 @@ struct TabPalette: Equatable, Sendable {
     var accentInk: Color
     var ground: Color
     var floor: Color
+    var behind: Color? = nil
+    var open = false
 
     init(bar: Color, ink: Color, accent: Color, accentInk: Color, ground: Color) {
         self.bar = bar
@@ -25,11 +27,19 @@ struct TabPalette: Equatable, Sendable {
 
     init(player look: PlayerLook) {
         self.init(bar: look.panel, ink: look.ink, accent: look.accent, accentInk: look.buttonInk, ground: look.ground)
+        if !look.isDark { behind = LookTone.scrimColour.color }
     }
 
     init(company look: CompanyLook) {
         self.init(bar: look.bottom, ink: look.ink, accent: look.accent, accentInk: look.accentInk, ground: look.ground)
     }
+
+    static let map: TabPalette = {
+        var made = TabPalette(bar: Color(hex: 0x10291D), ink: Color(hex: 0xE6F0E8), accent: Color(hex: 0xF2C55C),
+                              accentInk: Color(hex: 0x231D05), ground: Color(hex: 0x10291D))
+        made.open = true
+        return made
+    }()
 
     static let store = TabPalette(bar: Color(hex: 0x1C3967), ink: Color(hex: 0xDCE9FF), accent: Color(hex: 0xF7C544),
                                   accentInk: Color(hex: 0x2A1C02), ground: Color(hex: 0x0D1D3A))
@@ -85,14 +95,17 @@ struct TabShades: Equatable, Sendable {
     var accentInk: TabTint
     var ground: TabTint
     var floor: TabTint
+    var behind: TabTint
+    var open: Double = 0
 
-    init(bar: TabTint, ink: TabTint, accent: TabTint, accentInk: TabTint, ground: TabTint, floor: TabTint? = nil) {
+    init(bar: TabTint, ink: TabTint, accent: TabTint, accentInk: TabTint, ground: TabTint, floor: TabTint? = nil, behind: TabTint? = nil) {
         self.bar = bar
         self.ink = ink
         self.accent = accent
         self.accentInk = accentInk
         self.ground = ground
         self.floor = floor ?? ground
+        self.behind = behind ?? ground
     }
 
     init(_ palette: TabPalette) {
@@ -104,7 +117,9 @@ struct TabShades: Equatable, Sendable {
                   accent: drop,
                   accentInk: Self.legible(TabTint(palette.accentInk, over: drop), on: drop, either: []),
                   ground: under,
-                  floor: TabTint(palette.floor, over: under))
+                  floor: TabTint(palette.floor, over: under),
+                  behind: palette.behind.map { (c: Color) -> TabTint in TabTint(c, over: under) })
+        open = palette.open ? 1 : 0
     }
 
     var isLight: Bool { bar.luminance > 0.4 }
@@ -121,12 +136,15 @@ struct TabShades: Equatable, Sendable {
         let s: Double = k * k * (3 - 2 * k)
         let bar: TabTint = a.bar.mix(b.bar, s)
         let accent: TabTint = a.accent.mix(b.accent, s)
-        return TabShades(bar: bar,
+        var made = TabShades(bar: bar,
                          ink: legible(a.ink.mix(b.ink, s), on: bar, either: [a.ink, b.ink]),
                          accent: accent,
                          accentInk: legible(a.accentInk.mix(b.accentInk, s), on: accent, either: [a.accentInk, b.accentInk]),
                          ground: a.ground.mix(b.ground, s),
-                         floor: a.floor.mix(b.floor, s))
+                         floor: a.floor.mix(b.floor, s),
+                         behind: a.behind.mix(b.behind, s))
+        made.open = a.open + (b.open - a.open) * s
+        return made
     }
 
     static let plain = TabShades(TabPalette(look: .phoneHome))

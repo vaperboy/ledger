@@ -8,7 +8,6 @@ struct PaywallView: View {
     @Environment(PurchaseManager.self) private var purchases
     @Environment(AdCoordinator.self) private var ads
     @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var type
     @ObservedObject private var profile = ProfileLocal.shared
     @State private var risen = false
     @State private var sheen: CGFloat = -0.4
@@ -20,39 +19,31 @@ struct PaywallView: View {
     ]
 
     var body: some View {
-        Group {
-            if type.isAccessibilitySize {
-                page { actions }
-            } else {
-                page { EmptyView() }.mbSheetFooter { actions }
+        PurchasePageShell(close: { ent.paywall = nil }) {
+            ProMemberCard(name: memberName, price: purchases.price(.plan(.pro)), perks: Self.perks, sheen: sheen)
+                .opacity(risen ? 1 : 0)
+                .offset(y: risen || reduceMotion ? 0 : 16)
+        } detail: {
+            if !request.lead.isEmpty {
+                Text(request.lead).storeText(.body, MBStoreTone.soft)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            if request.title != "Magnate Pro" {
+                Text(request.title).storeText(.section).fixedSize(horizontal: false, vertical: true)
+            }
+            Text("Comfort and looks, never game progress.").storeText(.note, MBStoreTone.faint)
+            actions
         }
         .task { await enter() }
         .onAppear { Analytics.shared.track(.storeView, ["screen": .text("paywall")]) }
         .onChange(of: ent.isPro) { _, now in if now && request.feature != nil { ent.paywall = nil } }
     }
 
-    private func page<A: View>(@ViewBuilder trailing: () -> A) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            if !request.lead.isEmpty {
-                Text(request.lead).mbText(.body, color: MB.inkSoft)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            ProMemberCard(name: memberName, price: purchases.price(.plan(.pro)), perks: Self.perks, sheen: sheen)
-                .opacity(risen ? 1 : 0)
-                .offset(y: risen || reduceMotion ? 0 : 16)
-            if request.title != "Ledger Pro" {
-                Text(request.title).mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-            }
-            Text("Comfort and looks, never game progress.").mbText(.caption, color: MB.inkSoft)
-            trailing()
-        }
-        .padding(.horizontal, MB.Space.page)
-    }
-
     @ViewBuilder private var actions: some View {
+        if !ent.ownsPro {
+            StoreAppStoreButton(item: .plan(.pro), title: purchases.price(.plan(.pro)).map { (x: String) -> String in "Buy \u{00B7} " + x } ?? "Buy", identifier: "paywall-buy", style: .regular, buysNow: true)
+        }
         Button("Open the Store") {
             ent.paywall = nil
             StorePurchase.afterPopup { store.openStore() }
@@ -61,9 +52,6 @@ struct PaywallView: View {
         .frame(maxWidth: .infinity)
         .accessibilityIdentifier("paywall-store")
         passLink
-        Button("Restore purchases") { Task { await purchases.restore() } }
-            .buttonStyle(MBQuietButtonStyle(role: .cancel))
-            .frame(maxWidth: .infinity)
     }
 
     private var memberName: String { profile.shown(store.engine?.state.player.name ?? "") }
@@ -105,7 +93,7 @@ struct ProMemberCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbFeatureCard(sheenPhase: sheen)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Ledger Pro member card, \(name). " + perks.joined(separator: ", "))
+        .accessibilityLabel("Magnate Pro member card, \(name). " + perks.joined(separator: ", "))
     }
 
     private var top: some View {
@@ -113,7 +101,7 @@ struct ProMemberCard: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xxs))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: MB.Space.s))
         return layout {
-            Text("Ledger Pro").mbText(.overline, color: MB.brassHi)
+            Text("Magnate Pro").mbText(.overline, color: MB.brassHi)
             if !type.isAccessibilitySize { Spacer(minLength: MB.Space.s) }
             priceText
         }
@@ -163,8 +151,10 @@ struct PaywallHost: ViewModifier {
 
     func body(content: Content) -> some View {
         let binding: Binding<PaywallRequest?> = Binding(get: { ent.paywall }, set: { ent.paywall = $0 })
-        return content.mbSheet(item: binding, title: { _ in "Ledger Pro" }, detent: .fit) { (request: PaywallRequest) in
-            PaywallView(request: request).environment(store)
+        return content.fullScreenCover(item: binding) { (request: PaywallRequest) in
+            PaywallView(request: request)
+                .environment(store)
+                .presentationBackground(MBStoreTone.navy)
         }
     }
 }
@@ -199,6 +189,6 @@ struct PostM7Paywall: ViewModifier {
         armed = false
         guard !shownBefore, !ent.isPro else { return }
         UserDefaults.standard.set(true, forKey: Self.shownKey)
-        ent.paywall = PaywallRequest(title: "Ledger Pro", lead: "Your first profitable month. Pro removes ads and adds a gold bundle and an exclusive profile icon. The whole game stays free.")
+        ent.paywall = PaywallRequest(title: "Magnate Pro", lead: "Your first profitable month. Pro removes ads and adds a gold bundle and an exclusive profile icon. The whole game stays free.")
     }
 }
