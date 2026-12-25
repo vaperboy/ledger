@@ -110,7 +110,15 @@ public struct CampaignPlan: Equatable, Sendable {
     }
 }
 
+extension Agencies.Campaign {
+    public func weekNumber(at week: Int) -> Int { max(1, min(week - start + 1, end - start)) }
+}
+
 public enum Marketing {
+
+    public static let managerMark = "manager"
+
+    public static func startedByManager(_ co: Company, channel: String) -> Bool { co.value(CompanyKey.marketing)[channel]["by"].string == managerMark }
 
     public static func decay(_ co: Company) -> Double {
         let core = clamp(0.955 - max(0, 55 - co.reputation) * 0.0015 - max(0, 55 - co.quality) * 0.001 + clamp((co.reputation - 60) * 0.0004, 0, 0.012), 0.9, 0.968)
