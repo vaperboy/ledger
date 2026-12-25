@@ -128,7 +128,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels, 0191_open_company_apps_feature_levels
 - Server SQL tests: feature_levels
-- Tours: FeatureToursFlows, LoopTourKit, FeatureToursTests, ScreenShotsTests, FeatureToursNavHome, MotionFilmTests, TutorialTour, DeviceCheckTour, FeatureToursKit, FeatureToursPrivateDeals (+14 more)
+- Tours: FeatureToursFlows, LoopTourKit, ScreenShotsTests, FeatureToursNavHome, FeatureToursTests, TutorialTour, DeviceCheckTour, FeatureToursKit, FeatureToursPrivateDeals, FilmTests+10 (+14 more)
 
 ### Phone (tab)
 - Screens and app logic:
@@ -780,7 +780,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Gallery/`: MBGallery, MBSample
   - `A:Design/Icons/`: MBGlyph, MBIcon
   - `A:Design/Identity/`: CompanyBanner, CompanyCrest, CompanyIdentity, CompanyStanding, PlayerBadgeLine, PlayerIdentity, PlayerRow, PosterColours, SenderMark
-  - `A:Design/Look/`: LookPage, PlayerLook, TradeTint, WorthCard
+  - `A:Design/Look/`: HomeBankCard, LookPage, PlayerLook, TradeTint
   - `A:Design/Motion/`: MBAmbient, MBAnimations, MBCardIn, MBCountUp, MBDayTurn, MBLetterSet, MBLivePulse, MBMotion, MBRewardFlight, MBRise, MBRollingFigure, MBSkySweep, MBZoom
   - `A:Design/Navigation/`: MBInputGate, NavigationHomes, NavigationRoutes, PageChrome, SwipeBack, TabRetap
   - `A:Design/Sound/`: MBSound, MBSoundCue

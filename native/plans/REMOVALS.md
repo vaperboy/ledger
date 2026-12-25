@@ -406,3 +406,7 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testEveryLookPartKeepsItsIdentifierAndPageTitle`: D114 and D115. Now testCompanyLookHasThreePartsAndNoColourPart.
 - `test testEditorPreviewStaysSmallEnoughForTheRows`: D115, the fixed preview editor is replaced by scrolling pages.
 - `test testTheWardrobeHoldsTheChosenCompanyAndTabs`: D115 rebuild. Now testTheWardrobeAsksForThePageThatHoldsTheThing.
+- `native/App/Ledger/Design/Look/WorthCard.swift`: owner, 25 Dec 2026 (D121, the older Home top). The net worth is large on the page (HomeNetWorth) and the card under it is the bank card (Design/Look/HomeBankCard.swift).
+- `test testNetWorthSitsInASlimCard`: D121, the slim card is replaced by the large one. Now testTheBankCardIsAsLargeAsTheDrawnOne.
+- `test testTheHomeHeaderHoldsOnlyTheProfileTheLookAndTheBell`: D121 puts the look button in the header. Now testTheHomeHeaderHoldsTheProfileGoldLookAndBell.
+- Home, one way in (owner, 25 Dec 2026, D122 and D121). Nothing lost: "All apps" under More is the Phone tab; "Change look" under More is the brush in the header; tapping the net worth (Records) is More, Records; tapping the bank card or the day's money line (Bank) is the Bank circle; tapping the day's figure (Records) is More, Records; "See results" and the week headline are the profit line, with the week headline on Results under 7 days; "Your companies, last 7 days" is the "7 days" on each card; the country flag beside the date is not in the drawn header.
