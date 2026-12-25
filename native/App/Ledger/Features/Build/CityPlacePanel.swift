@@ -57,6 +57,19 @@ struct CityPlacePanel: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
+        if choose == nil, place.status == .mine, let own = store.engine?.buildingFloors(placeID: place.id) {
+            OwnBuildingCard(read: own, areaName: place.zoneName.isEmpty ? place.place.area.name() : place.zoneName,
+                            open: { store.push(.ownBuilding(place.id, .floors)) },
+                            details: { store.push(.cityPlace(countryCode: summary.read?.countryCode ?? "", cityID: summary.read?.cityID ?? "", placeID: place.id)) },
+                            close: close)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("city-place")
+        } else {
+            general
+        }
+    }
+
+    private var general: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             title
             if let read = summary.read, place.status == .taken { CityPlaceStory(read: read, place: place, currency: summary.currency) }

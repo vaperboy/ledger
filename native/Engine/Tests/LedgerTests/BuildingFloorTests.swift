@@ -51,6 +51,22 @@ final class BuildingFloorTests: XCTestCase {
         XCTAssertNil(game.engine.buildingFloors(placeID: game.place)?.units.last?.holder)
     }
 
+    func testTownTenantsGetEightWeeksBeforeRebuilding() throws {
+        var game = try owned()
+        let read = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place))
+        let top = try XCTUnwrap(read.units.last)
+        guard let option = read.rebuild.first else { return }
+        try game.engine.letFloorToTown(placeID: game.place, level: top.level, rent: Double(top.fairRent)).get()
+        let cash = game.engine.state.cash
+        XCTAssertEqual(try game.engine.rebuildBigger(placeID: game.place, floors: option.floors).get(), .noticed(tenants: 1, weeks: 8))
+        XCTAssertEqual(game.engine.state.cash, cash)
+        game.engine.update { s, d, _ in
+            s.week += FloorRules.noticeWeeks
+            BuildingFloorWeek.weekly(&s, data: d)
+        }
+        XCTAssertNil(game.engine.buildingFloors(placeID: game.place)?.units.last?.holder)
+    }
+
     func testDividingChargesOnceAndHalvesTheFloor() throws {
         var game = try owned()
         let before = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place))
@@ -61,6 +77,7 @@ final class BuildingFloorTests: XCTestCase {
         let after = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place))
         XCTAssertEqual(after.units.filter { $0.level == 0 }.count, 2)
         XCTAssertEqual(after.units[0].squareMetres, before.units[0].squareMetres / 2)
+        XCTAssertGreaterThan(after.units[0].fairRent * 2, before.units[0].fairRent)
     }
 
     func testRebuildingTakesWeeksAndAddsFloorsUpToTheLimit() throws {
@@ -69,11 +86,11 @@ final class BuildingFloorTests: XCTestCase {
         XCTAssertThrowsError(try game.engine.rebuildBigger(placeID: game.place, floors: 99).get())
         guard let option = read.rebuild.first else { return }
         let cash = game.engine.state.cash
-        try game.engine.rebuildBigger(placeID: game.place, floors: option.floors).get()
+        XCTAssertEqual(try game.engine.rebuildBigger(placeID: game.place, floors: option.floors).get(), .started(weeks: 20 + 5 * option.floors))
         XCTAssertEqual(game.engine.state.cash, cash - Double(option.cost), accuracy: 1)
         XCTAssertThrowsError(try game.engine.rebuildBigger(placeID: game.place, floors: option.floors).get())
         game.engine.update { s, d, _ in
-            s.week += FloorRules.rebuildWeeks
+            s.week += FloorRules.buildWeeks(floors: option.floors)
             BuildingFloorWeek.weekly(&s, data: d)
         }
         XCTAssertEqual(game.engine.buildingFloors(placeID: game.place)?.floors, option.floors)

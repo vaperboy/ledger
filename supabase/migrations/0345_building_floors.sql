@@ -44,7 +44,7 @@ revoke all on private.building_layouts, private.building_floors, private.buildin
 insert into public.city_rules (key, value) values
   ('floorRentLowPercent', 50), ('floorRentHighPercent', 150), ('floorShopPercent', 120), ('floorFlatPercent', 90),
   ('divideFeePercent', 1), ('joinFeePercent', 3), ('rebuildPercent', 50), ('rebuildDemolishPercent', 5),
-  ('rebuildTallPercent', 3), ('rebuildTallFrom', 4)
+  ('rebuildTallPercent', 3), ('rebuildTallFrom', 4), ('smallUnitPercent', 120), ('noticePeriods', 2)
 on conflict (key) do nothing;
 
 create function private.building_owned(uid uuid, p_place text) returns public.city_places language plpgsql security definer set search_path = '' as $$
@@ -84,7 +84,8 @@ begin
     rent := rent + q.base_rent; m2 := m2 + q.floor_m2; top := greatest(top, q.floors);
   end if;
   if p_level = 0 then percent := private.city_num('floorShopPercent')::int; elsif p_level = top - 1 then percent := private.city_num('floorFlatPercent')::int; end if;
-  return greatest(1, rent * private.building_area(p, p_level, p_part) / greatest(1, m2) * percent / 100);
+  return greatest(1, rent * private.building_area(p, p_level, p_part) / greatest(1, m2) * percent / 100
+    * (case when p_level = any (coalesce(l.divided, '{}')) then private.city_num('smallUnitPercent')::int else 100 end) / 100);
 end $$;
 
 create function private.building_say(uid uuid, title text, body text, place text, tone text default 'n') returns void language plpgsql security definer set search_path = '' as $$

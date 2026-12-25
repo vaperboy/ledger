@@ -31,6 +31,8 @@ public struct StoredFloor: Codable, Equatable, Sendable {
     public var use: FloorUse
     public var holder: FloorHolder?
     public var occupancy: Double
+    public var emptyWeek: Int?
+    public var noticeWeek: Int?
 
     public init(level: Int, part: Int, use: FloorUse, holder: FloorHolder? = nil, occupancy: Double = 0) {
         self.level = level
@@ -77,16 +79,20 @@ public enum FloorRules {
     public static let demolishPercent = 5
     public static let tallPercent = 3
     public static let tallFrom = 4
-    public static let rebuildWeeks = 8
+    public static let companyPercent = 95
+    public static let smallUnitPercent = 120
+    public static let noticeWeeks = 8
+
+    public static func buildWeeks(floors: Int) -> Int { 20 + 5 * floors }
 
     public static func share(floorM2: Int, floors: Int, level: Int) -> Int {
         guard floors > 0, level >= 0, level < floors else { return 0 }
         return level == 0 ? floorM2 - floorM2 / floors * (floors - 1) : floorM2 / floors
     }
 
-    public static func fairRent(baseRent: Int, m2: Int, totalM2: Int, level: Int, floors: Int) -> Int {
+    public static func fairRent(baseRent: Int, m2: Int, totalM2: Int, level: Int, floors: Int, divided: Bool = false) -> Int {
         let percent = level == 0 ? shopPercent : level == floors - 1 ? flatPercent : 100
-        return max(1, baseRent * m2 / max(1, totalM2) * percent / 100)
+        return max(1, baseRent * m2 / max(1, totalM2) * percent / 100 * (divided ? smallUnitPercent : 100) / 100)
     }
 
     public static func rentRange(fair: Int) -> ClosedRange<Int> {

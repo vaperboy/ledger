@@ -90,6 +90,15 @@ begin
    where p.country_code = p_country and p.city_id = p_city and f.tenant_id is null and f.ask_rent is not null and f.landlord_id <> uid and not private.is_blocked_between(uid, f.landlord_id));
 end $$;
 
+create function public.building_mine() returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player();
+begin
+  perform private.building_tick(uid);
+  return (select coalesce(jsonb_agg(jsonb_build_object('placeID', f.place_id, 'level', f.level, 'part', f.part, 'address', p.address, 'rent', f.rent, 'deposit', f.deposit,
+      'arrears', f.arrears, 'landlord', private.display_name(f.landlord_id), 'noticeAt', extract(epoch from f.notice_at)) order by p.address, f.level, f.part), '[]'::jsonb)
+    from private.building_floors f join public.city_places p on p.id = f.place_id where f.tenant_id = uid);
+end $$;
+
 create function public.building_take(p_key uuid, p_place text, p_level int, p_part int, p_rent bigint, p_company_key text default null) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.require_player(); p public.city_places; f private.building_floors; done jsonb; dep bigint;
   args jsonb := jsonb_build_object('place', p_place, 'level', p_level, 'part', p_part, 'rent', p_rent, 'company', p_company_key);
@@ -124,8 +133,8 @@ begin
   if f.tenant_id = uid then
     perform private.building_vacate(f, 'The tenant moved out');
   elsif f.notice_at is null then
-    update private.building_floors set notice_at = now() + private.city_period() where place_id = p.id and level = p_level and part = p_part;
-    perform private.building_say(f.tenant_id, 'Notice on your floor', 'You must leave ' || p.address || ' in ' || private.pm_num('lease.period_days')::int || ' days.', p.id, 'bad');
+    update private.building_floors set notice_at = now() + private.city_period() * private.city_num('noticePeriods')::int where place_id = p.id and level = p_level and part = p_part;
+    perform private.building_say(f.tenant_id, 'Notice on your floor', 'You must leave ' || p.address || ' in ' || private.pm_num('lease.period_days')::int * private.city_num('noticePeriods')::int || ' days.', p.id, 'bad');
   end if;
   return private.building_json(uid, p);
 end $$;
@@ -201,8 +210,8 @@ begin
   delete from private.building_floors where place_id = p.id and tenant_id is null;
   for f in select * from private.building_floors where place_id = p.id loop
     if f.notice_at is null then
-      update private.building_floors set notice_at = now() + private.city_period() where place_id = f.place_id and level = f.level and part = f.part;
-      perform private.building_say(f.tenant_id, 'The building will be knocked down', 'You must leave ' || p.address || ' in ' || private.pm_num('lease.period_days')::int || ' days.', p.id, 'bad');
+      update private.building_floors set notice_at = now() + private.city_period() * private.city_num('noticePeriods')::int where place_id = f.place_id and level = f.level and part = f.part;
+      perform private.building_say(f.tenant_id, 'The building will be knocked down', 'You must leave ' || p.address || ' in ' || private.pm_num('lease.period_days')::int * private.city_num('noticePeriods')::int || ' days.', p.id, 'bad');
     end if;
     told := told + 1;
   end loop;
@@ -211,22 +220,22 @@ begin
     return jsonb_build_object('noticed', told, 'noticeAt', extract(epoch from notice), 'duplicate', false);
   end if;
   if not private.city_can_pay(uid, cost) then raise exception 'insufficient_funds' using errcode = 'P0001'; end if;
-  insert into private.building_works (place_id, owner_id, floors, style, cost, ready_at) values (p.id, uid, p_floors, p_style, cost, now() + private.city_period() * 2);
+  insert into private.building_works (place_id, owner_id, floors, style, cost, ready_at) values (p.id, uid, p_floors, p_style, cost, now() + private.city_period() * ceil((20 + 5 * p_floors) / 4.0)::int);
   perform private.city_note(uid, -cost, 'city_works', 'Rebuilding started', 'Materials and crew for ' || p.address || '.', p.id, jsonb_build_object('tone', 'n'));
-  return private.city_remember(uid, p_key, 'rebuild', args, jsonb_build_object('charged', cost, 'readyAt', extract(epoch from now() + private.city_period() * 2)));
+  return private.city_remember(uid, p_key, 'rebuild', args, jsonb_build_object('charged', cost, 'readyAt', extract(epoch from now() + private.city_period() * ceil((20 + 5 * p_floors) / 4.0)::int)));
 end $$;
 
 insert into private.gate_rules (rpc, per_minute, per_day, needs_apple, needs_attest) values
-  ('building_get', 60, 3000, false, false), ('building_offers', 30, 2000, false, false), ('building_offer', 30, 400, true, true), ('building_take', 10, 100, true, true),
+  ('building_get', 60, 3000, false, false), ('building_mine', 30, 2000, false, false), ('building_offers', 30, 2000, false, false), ('building_offer', 30, 400, true, true), ('building_take', 10, 100, true, true),
   ('building_end', 20, 200, true, true), ('building_divide', 20, 100, true, true), ('building_join', 10, 50, true, true), ('building_separate', 10, 50, true, true),
   ('building_rebuild', 10, 50, true, true)
 on conflict (rpc) do nothing;
 
 revoke all on function private.building_cap(public.city_places, text), private.building_cost(public.city_places, int), private.building_json(uuid, public.city_places) from public, anon, authenticated;
-revoke execute on function public.building_get(text), public.building_offer(text, int, int, bigint), public.building_offers(text, text), public.building_take(uuid, text, int, int, bigint, text),
+revoke execute on function public.building_get(text), public.building_mine(), public.building_offer(text, int, int, bigint), public.building_offers(text, text), public.building_take(uuid, text, int, int, bigint, text),
   public.building_end(text, int, int), public.building_divide(uuid, text, int, boolean), public.building_join(uuid, text, text), public.building_separate(text),
   public.building_rebuild(uuid, text, int, bigint, text) from public, anon, authenticated;
-grant execute on function public.building_get(text), public.building_offer(text, int, int, bigint), public.building_offers(text, text), public.building_take(uuid, text, int, int, bigint, text),
+grant execute on function public.building_get(text), public.building_mine(), public.building_offer(text, int, int, bigint), public.building_offers(text, text), public.building_take(uuid, text, int, int, bigint, text),
   public.building_end(text, int, int), public.building_divide(uuid, text, int, boolean), public.building_join(uuid, text, text), public.building_separate(text),
   public.building_rebuild(uuid, text, int, bigint, text) to authenticated;
 

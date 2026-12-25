@@ -787,3 +787,11 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 
 ## 24 Dec: map and listings show the same places
 - Coded on branch b-maphooks (not compiled on a Mac, in no build): chosen building look drawn on the map and shown on the Places page, Group company page and AirStay/Marketplace listings; renovation houses worn on the map; home listings use the picture of their design; unused place published for rent opens its AirStay listing; free city buildings open in AirStay under the map's ids; facts on other players' places; own vans and residents on the streets. Missing: other players do not see your look (the server holds no look), landmarks and event footfall.
+
+## 25 Dec: your own buildings (branch b-buildings, not compiled on a Mac, in no build)
+- Mix floors, each let or used on its own; your own business moves in and pays the building (95% of the market rent). One business per building.
+- Let floors to other players through AirStay: server holds contract and rent, deposit of 3 payments, after 3 missed payments the tenant loses the floor.
+- Knock down and rebuild bigger: 8 weeks notice to tenants, taller costs more, stops at the country's limit.
+- Divide the street floor or join the place next door.
+- Upgrades stay with the landlord, said before paying (already on the building look page, now as a banner).
+- Country styles free; architect styles through the company's building look. No neon style until the nightlife street exists.

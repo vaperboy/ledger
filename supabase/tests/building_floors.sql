@@ -58,6 +58,7 @@ begin
   r := public.building_take(k, p.id, 1, 0, fair);
   if not (r ->> 'duplicate')::boolean or private.money_balance(ben) <> bal - fair * 4 then raise exception 'retry charged twice'; end if;
 
+  if jsonb_array_length(public.building_mine()) <> 1 then raise exception 'tenancy not listed'; end if;
   update private.building_floors set billed_until = now() - interval '1 second' where place_id = p.id;
   ann_bal := private.money_balance(ann);
   perform private.building_tick();
