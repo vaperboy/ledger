@@ -85,6 +85,7 @@ public enum CompanyKey {
     public static let cityFootfall = "cityFoot"
     public static let areaCover = "areaCover"
     public static let areaStaff = "areaStaff"
+    public static let cityCentre = "cityCtr"
     public static let dayAccrual = "acu"
     public static let dayLog = "dl"
     public static let dealerAddons = "dap"

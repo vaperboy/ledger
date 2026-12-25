@@ -7,16 +7,16 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 71 (tabs 6, phone apps 11, systems 51, screens 3).
+- Features mapped: 72 (tabs 6, phone apps 11, systems 52, screens 3).
 - Features with no files: 2.
-- Files read: app 888, engine 1005, tours 77, migrations 204, server functions 12, SQL tests 118.
+- Files read: app 894, engine 1006, tours 77, migrations 205, server functions 12, SQL tests 119.
 - Shared infrastructure files (design system, core, test kits; not a feature): 338.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Map | tab | 52 | 21 | 28 | 3 |
-| Map | tab | 52 | 21 | 28 | 3 |
+| Map | tab | 56 | 21 | 29 | 3 |
+| Map | tab | 56 | 21 | 29 | 3 |
 | Group | tab | 17 | 0 | 0 | 2 |
 | Home | tab | 43 | 0 | 2 | 26 |
 | Phone | tab | 6 | 0 | 0 | 0 |
@@ -35,7 +35,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Found a business, trades (72) | system | 18 | 272 | 9 | 9 |
 | Run a business (sales, prices, products, customers, marketing) | system | 83 | 278 | 4 | 9 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
-| City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 4 | 17 | 0 | 0 |
+| City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 4 | 12 | 0 | 0 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 5 | 6 | 7 | 1 |
 | Hiring, staff, wages | system | 4 | 11 | 0 | 3 |
@@ -46,6 +46,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Decisions, events, news | system | 3 | 34 | 2 | 0 |
 | Map: plots, construction, buildings, letting empty land | system | 0 | 52 | 2 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
+| Building together: shopping centre with anchor, joint build (land, builder, lender), old landmarks, pop-up places | system | 1 | 6 | 0 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
 | Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup) | system | 1 | 2 | 1 | 0 |
 | More businesses | system | 0 | 1 | 0 | 0 |
@@ -55,7 +56,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Auctions (gold, cash) | system | 2 | 1 | 4 | 1 |
 | Franchising | system | 2 | 2 | 1 | 0 |
 | Joint ventures | system | 7 | 3 | 2 | 0 |
-| Pitch and ventures (replaces Startups) | system | 6 | 40 | 6 | 1 |
+| Pitch and ventures (replaces Startups) | system | 7 | 40 | 6 | 1 |
 | Stock exchange, funds, prices | system | 1 | 4 | 5 | 0 |
 | Bank, loans, tax | system | 10 | 19 | 3 | 3 |
 | Rankings, reviews | system | 0 | 2 | 2 | 0 |
@@ -91,7 +92,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Map (tab)
 - Screens and app logic:
-  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingPicture, BuildingScreen, BuildingUseSheets, BuyLandScreen, CityDealing, CityFlips, CityLand, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRecordsSheet, CityStreetscape, CityTerrain, CityWantsHome, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlacePictures, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, TownTenantChoice, WhoBuildsScreen
+  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingPicture, BuildingScreen, BuildingUseSheets, BuyLandScreen, CentrePages, CityDealing, CityFlips, CityLand, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRecordsSheet, CityStreetscape, CityTerrain, CityWantsHome, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlacePictures, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, TownTenantChoice, WhoBuildsScreen
   - `A:Features/Luxury/`: MuseumPages
   - `A:Features/Settings/`: CityHelp
 - Engine rules:
@@ -99,13 +100,13 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:LateGame/Resources/`: late_game.json
   - `E:Property/City/Life/`: AreaCrowds, AreaEnvironment, AreaInputs, AreaMapLayers, AreaResources, AreaRise, AreaRisk, AreaStreets, AreaTraffic, AreaTuning, AreaWhy
   - `E:Simulation/`: CityAreaLife, CityAreaView
-- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0340_city_street_votes, 0345_city_service_deals, 0360_late_game_pushes, 0361_late_game_app_reads
-- Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_noise, city_race, city_service_deals, city_services, city_street_votes, city_trades_new, city_work, city_zones, late_game, late_game_app_reads, late_game_pushes, shared_land, together
+- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0340_city_street_votes, 0345_city_service_deals, 0350_together_app_reads, 0360_late_game_pushes, 0361_late_game_app_reads
+- Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_noise, city_race, city_service_deals, city_services, city_street_votes, city_trades_new, city_work, city_zones, late_game, late_game_app_reads, late_game_pushes, shared_land, together, together_reads
 - Tours: FeatureToursBuild, ScreenShotsTests, FeatureToursContracts
 
 ### Map (tab)
 - Screens and app logic:
-  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingPicture, BuildingScreen, BuildingUseSheets, BuyLandScreen, CityDealing, CityFlips, CityLand, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRecordsSheet, CityStreetscape, CityTerrain, CityWantsHome, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlacePictures, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, TownTenantChoice, WhoBuildsScreen
+  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingPicture, BuildingScreen, BuildingUseSheets, BuyLandScreen, CentrePages, CityDealing, CityFlips, CityLand, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRecordsSheet, CityStreetscape, CityTerrain, CityWantsHome, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlacePictures, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, TownTenantChoice, WhoBuildsScreen
   - `A:Features/Luxury/`: MuseumPages
   - `A:Features/Settings/`: CityHelp
 - Engine rules:
@@ -113,8 +114,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:LateGame/Resources/`: late_game.json
   - `E:Property/City/Life/`: AreaCrowds, AreaEnvironment, AreaInputs, AreaMapLayers, AreaResources, AreaRise, AreaRisk, AreaStreets, AreaTraffic, AreaTuning, AreaWhy
   - `E:Simulation/`: CityAreaLife, CityAreaView
-- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0340_city_street_votes, 0345_city_service_deals, 0360_late_game_pushes, 0361_late_game_app_reads
-- Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_noise, city_race, city_service_deals, city_services, city_street_votes, city_trades_new, city_work, city_zones, late_game, late_game_app_reads, late_game_pushes, shared_land, together
+- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0340_city_street_votes, 0345_city_service_deals, 0350_together_app_reads, 0360_late_game_pushes, 0361_late_game_app_reads
+- Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_noise, city_race, city_service_deals, city_services, city_street_votes, city_trades_new, city_work, city_zones, late_game, late_game_app_reads, late_game_pushes, shared_land, together, together_reads
 - Tours: FeatureToursBuild, ScreenShotsTests, FeatureToursContracts
 
 ### Group (tab)
@@ -299,7 +300,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Services/`: CityServiceReads, CityServicesModel, CityServicesPage
 - Engine rules:
   - `E:Businesses/`: CityWork
-  - `E:Property/City/Life/`: PeopleResidents, PeopleShopping, PeopleStaff, PeopleTenants, PeopleTuning, ServicesAgents, ServicesAreas, ServicesJobs, ServicesStreets, ServicesTuning, TogetherCentre, TogetherFunding, TogetherPlaces, TogetherSocial, TogetherVenture
+  - `E:Property/City/Life/`: PeopleResidents, PeopleShopping, PeopleStaff, PeopleTenants, PeopleTuning, ServicesAgents, ServicesAreas, ServicesJobs, ServicesStreets, ServicesTuning
   - `E:Simulation/`: CityServicesReads
 
 ### Set prices and marketing (system)
@@ -383,6 +384,13 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Production/`: ProductionCapacity, ProductionCatalogue+Scaling, ProductionCatalogue, ProductionEffects, ProductionGood, ProductionLine, ProductionMachine, ProductionMachineKind, ProductionMachineSpec, ProductionRecipe, ProductionRun, ProductionSeason, ProductionWorker, StockConsumption, StockLot, Warehouse, WarehouseSpoilage
   - `E:Production/Resources/`: production.json
 
+### Building together: shopping centre with anchor, joint build (land, builder, lender), old landmarks, pop-up places (system)
+- Screens and app logic:
+  - `A:Core/Online/`: SharedBuildService
+- Engine rules:
+  - `E:Property/City/Life/`: TogetherCentre, TogetherFunding, TogetherPlaces, TogetherSocial, TogetherVenture
+  - `E:Simulation/`: CityCentreTenancy
+
 ### Factories, farms, production chains, stock, warehouse (system)
 - Screens and app logic:
   - `A:Features/Build/`: ProductionSection, StockSection
@@ -448,6 +456,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Pitch and ventures (replaces Startups) (system)
 - Screens and app logic:
+  - `A:Features/Build/`: VenturePages
   - `A:Features/Ventures/`: PitchBackSheet, PitchBuilderSheet, PitchPageView, VentureExchangeSection, VenturePageView, VentureTradeSheets
 - Engine rules:
   - `E:Businesses/`: VentureCompanyHook

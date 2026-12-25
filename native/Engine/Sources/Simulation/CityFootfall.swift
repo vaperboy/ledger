@@ -104,7 +104,7 @@ extension GameState {
             let company = self.companies[i]
             let premises = self.premises(of: company)
             let walkIn = Competition.isFootTraffic(premises.kind ?? "") || AreaTuning.bundled.crowd.earnShare[company.type] != nil
-            let placeID = premisesRecord(ofBusiness: company.id).flatMap { cityPlaceID(of: $0.ref) }
+            let placeID = premisesRecord(ofBusiness: company.id).flatMap { $0.detail[BuildingDetail.centre]?.string ?? cityPlaceID(of: $0.ref) }
             if let placeID { wanted.append((i, placeID, walkIn)) } else { clearCityStaffHomes(companyIndex: i) }
             if (placeID == nil || !walkIn) && !company.value(CompanyKey.cityFootfall).isNull {
                 self.companies[i].set(CompanyKey.cityFootfall, JSONValue.null)
@@ -123,7 +123,9 @@ extension GameState {
             let foot = !Competition.isFootTraffic(premisesKind(company)) ? 1 : cityParkLift(key, placeID: placeID, map: held.map,
                                      on: CityFootfall.factor(inputs, trade: company.type, price: Pricing.priceIndex(company, world), people: held.town.people, passing: held.town.passing)) * cityLandmarkLift(key)
             let area = CityAreaView(read: held.read, map: held.map, built: areaBuilt(), rise: areaRiseLevels(key), week: week).footfallPercent(placeID, trade: company.type)
-            let total = min(CityFootfall.highest, max(CityFootfall.lowest, foot * Double(area) / 100))
+            let inCentre = premisesRecord(ofBusiness: company.id)?.detail[BuildingDetail.centre] != nil
+            let pull = inCentre && !company.value(CompanyKey.cityCentre).isNull ? company.value(CompanyKey.cityCentre).double / 1000 : 1
+            let total = min(CityFootfall.highest, max(CityFootfall.lowest, foot * pull * Double(area) / 100))
             self.companies[index].set(CompanyKey.cityFootfall, .number((total * 1000).rounded() / 1000))
         }
     }

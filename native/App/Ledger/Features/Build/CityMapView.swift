@@ -72,6 +72,7 @@ struct CityMapView: View {
                 await CityShared.shared.register(store)
                 await store.cityRelink(key)
                 await store.loadCityStreet(key)
+                await store.syncCentreTenancies()
             }
         }
         .onChange(of: focus) { _, new in

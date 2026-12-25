@@ -74,6 +74,7 @@ extension GameStore {
         var keys: Set<CityKey> = [CityKey(countryCode: state.homeCountryCode, cityID: state.player.cityID)]
         for company in state.companies { keys.insert(CityKey(countryCode: company.countryCode, cityID: company.cityID)) }
         for key in keys where !key.cityID.isEmpty { await CityShared.shared.load(key) }
+        await syncCentreTenancies()
     }
 
     func cityKey(of ref: AssetRef) -> (key: CityKey, placeID: String)? {

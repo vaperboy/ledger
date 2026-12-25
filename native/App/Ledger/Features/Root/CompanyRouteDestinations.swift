@@ -91,6 +91,7 @@ struct CompanyRouteDestination: View {
             case .workerHome(let company, let person): WorkerHomePage(companyID: company, employeeID: person)
             case .tenants(let building): TownTenantPage(buildingID: building)
             case .cityRecords(let country, let city): CityRecordsScreen(countryCode: country, cityID: city)
+            case .sharedBuild(let shared): SharedBuildScreen(route: shared)
             case .moneyTrouble: MoneyTroublePage()
             case .allCompanies: HomeCompaniesRoute()
             case .house(let key): HomeEntry.screen(key)
