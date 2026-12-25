@@ -75,3 +75,29 @@ iPhone 18 Pro, stand-in server. Added area by area.
 - Customers rating: "3,1 of 5" on Today, "3.1" on the look page (UK game).
 - Logo choices (21): the label "Bakery and pas.." is cut off.
 - Worker page (26): the photo is black and white, the same person in the team list is in colour.
+
+## Backdrop fix `a8258de7b` (`claude/w-a-backdrops`)
+
+- `PictureLoadTests`: 4 of 4 pass. With the old `EmptyView()` line, `testABackdropStartsLoadingWithNothingCached` fails 3 times (gold.backdrop.brickloft, screen.brickloft, screen.skylinewindows).
+- Sheets: `claude/mac-shots`, `backdrops/after/`. Nothing looks stretched.
+
+| Picture | Painted picture shows | Text easy to read | Sharp |
+|---|---|---|---|
+| Home, default | yes, very faint | yes | yes |
+| Setup, face step | yes (city skyline) | yes | yes |
+| Group, default | yes, very faint | yes | yes |
+| Store row "Your Home could be here" | yes, all three | yes | yes |
+| Preview Skyline windows | yes, dark; grey mock bars over it | yes | yes |
+| Preview Brick loft | yes | yes | yes |
+| Home with Skyline windows | only the strip behind the header; the sheet covers the rest | yes | yes |
+| Home with a second bought background (city street) | only behind the header | yes | yes |
+| Group with that background | yes, behind the total | yes | yes |
+| Banner tab | "None" and Brick loft yes; "Blue rotunda" is a flat dark rectangle | yes | yes |
+| Profile | no: plain navy although a background for "every screen" is equipped | yes | - |
+
+- Brick loft could not be equipped: its preview says "Reach level 8" to a level 30 player and has no button, while the Banner tab lists Brick loft as "Yours". So there are two bought backgrounds plus the default, not three bought.
+
+## The two questions
+
+- (a) Locked Store tab: the test did tap it. In the code (`RootView.tap`, `GameStore.selectTab`) a locked tab other than Group stays on the current page and posts "Store is locked"; only Group opens a page while locked. So firstrun-29 is expected. The notice itself was not captured.
+- (b) Results: the tab works (checked: from Manage > Sales it opens Results). company-15 and 16 were the test: after Marketing the page is scrolled and the Today / Manage / Results strip has scrolled off the top, so there is nothing to tap. The strip does not stay pinned.
