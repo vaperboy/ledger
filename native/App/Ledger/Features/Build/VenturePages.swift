@@ -26,6 +26,7 @@ struct VenturePage: View {
     @State private var loading = true
     @State private var sending = false
     @State private var pending: PendingAction?
+    @State private var paper: SalePaper?
 
     private var now: Double { Date().timeIntervalSince1970 }
 
@@ -43,6 +44,10 @@ struct VenturePage: View {
             }
         }
         .mbConfirm($pending)
+        .fullScreenCover(item: $paper) { (p: SalePaper) in
+            SalePaperPage(paper: p) { paper = nil }
+                .environment(store)
+        }
         .task { await load() }
     }
 
@@ -235,8 +240,8 @@ struct VenturePage: View {
     }
 
     private func askBuyOut(_ venture: CityVenture, price: Int) {
-        pending = PendingAction(title: "Buy the others out?", message: "The building becomes yours alone.", button: "Buy", amount: Double(price),
-                                currency: store.sharedCurrency()) {
+        paper = SalePaper(title: "Buy the others out", heading: "Buy the others out", message: "The building becomes yours alone.",
+                          button: "Sign and buy", amount: store.sharedCurrency()?.amount(Double(price)) ?? "") {
             run { await store.buyOutVenture(venture.id, online: online) }
         }
     }
