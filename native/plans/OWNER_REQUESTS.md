@@ -776,5 +776,5 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 ## 25 Dec: area rules made real (branch b-area, not compiled on a Mac, in no build)
 - Crowds from hotels, clubs, casinos and entertainment change customers of nearby shops; streets that fit lift each other and get a name; cheap streets can rise; bridge, station and roadworks. Engine only.
 - Factory noise and smoke, parks, filters and solar roofs change building values; flood and break-ins change premiums, cover and storm damage; the bank's deposit follows the area; land yields raw goods and can be surveyed; reputation in a city gives better applicants and quicker permits. Engine only, screens wait for mockups.
-- Street of the month: server vote (0340) and app read; no voting screen or plaque drawing yet.
+- Street of the month: server vote (0380) and app read; no voting screen or plaque drawing yet.
 - Map layers colour one thing at a time, green good and red bad; place cards give three short why lines.
