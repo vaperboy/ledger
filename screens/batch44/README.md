@@ -102,3 +102,16 @@ home/02, home/07 (after real trades show), home/18, map/03 to map/05 are from 36
 - [money/12-app-luxury.jpg](money/12-app-luxury.jpg)
 - [money/13-app-luxury-showroom.jpg](money/13-app-luxury-showroom.jpg)
 - [money/14-app-luxury-vault.jpg](money/14-app-luxury-vault.jpg)
+
+## daily (testF_AppsDailyAndYou)
+
+- [daily/01-app-inbox.jpg](daily/01-app-inbox.jpg)
+- [daily/02-app-inbox-message.jpg](daily/02-app-inbox-message.jpg)
+- [daily/03-app-news.jpg](daily/03-app-news.jpg)
+- [daily/04-app-news-players.jpg](daily/04-app-news-players.jpg)
+- [daily/05-app-news-weather.jpg](daily/05-app-news-weather.jpg)
+- [daily/06-app-settings.jpg](daily/06-app-settings.jpg)
+- [daily/07-app-settings-lower.jpg](daily/07-app-settings-lower.jpg)
+- [daily/08-app-profile.jpg](daily/08-app-profile.jpg)
+- [daily/09-app-profile-lower.jpg](daily/09-app-profile-lower.jpg)
+- [daily/10-app-profile-trophies.jpg](daily/10-app-profile-trophies.jpg)
