@@ -14,10 +14,10 @@ struct StoreHero: View {
     var stock: [BoxKind] = []
     var openAll: () -> Void = {}
 
-    static let artHeight: CGFloat = 262
-    static let personWidth: CGFloat = 184
-    static let chestSize: CGFloat = 96
-    static let orbSize: CGFloat = 60
+    static let artHeight: CGFloat = 232
+    static let personWidth: CGFloat = 162
+    static let chestSize: CGFloat = 84
+    static let orbSize: CGFloat = 54
     private static let bleed: CGFloat = 140
 
     @ObservedObject private var local = ProfileLocal.shared
@@ -98,10 +98,10 @@ struct StoreHero: View {
                 .mbDrop(0.5, radius: 12, y: 10)
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .accessibilityHidden(true)
-            orb(orbs, 0, .topLeading, side: MBStoreTone.side, top: 20)
-            orb(orbs, 1, .topTrailing, side: MBStoreTone.side, top: 36)
-            orb(orbs, 2, .topLeading, side: MB.Space.l, top: 112)
-            orb(orbs, 3, .topTrailing, side: MB.Space.l, top: 118)
+            orb(orbs, 0, .topLeading, side: MBStoreTone.side, top: 14)
+            orb(orbs, 1, .topTrailing, side: MBStoreTone.side, top: 28)
+            orb(orbs, 2, .topLeading, side: MB.Space.l, top: 96)
+            orb(orbs, 3, .topTrailing, side: MB.Space.l, top: 102)
         }
         .frame(height: Self.artHeight)
         .frame(maxWidth: .infinity)
@@ -130,6 +130,7 @@ struct StoreHero: View {
                     .storeTile(fill: MBStoreTone.shelf, edge: tone, glow: true)
             }
             .buttonStyle(MBPressStyle())
+            .mbBob(period: 4.2 + Double(index) * 0.4)
             .accessibilityLabel(item.item.title + ", " + item.rarity.title)
             .accessibilityIdentifier("store-prize-" + item.id)
             .padding(.top, top)
