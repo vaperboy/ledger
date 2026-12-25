@@ -194,6 +194,7 @@ insert into reset_wiped select t from reset_together;
 insert into reset_wiped select t from unnest(array['public.city_additions', 'public.city_staff_posts', 'public.city_shop_tax', 'public.city_street_votes', 'private.building_layouts', 'private.building_floors', 'private.building_works']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['private.sanctions']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['public.apple_revocations']) t where to_regclass(t) is not null;
+insert into reset_kept select t from unnest(array['private.review_window', 'private.test_grants']) t where to_regclass(t) is not null;
 
 do $$
 declare unknown text; missing text;
