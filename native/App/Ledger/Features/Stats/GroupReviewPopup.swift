@@ -173,12 +173,9 @@ struct GroupReviewSheet: View {
         }
     }
 
-    private func gradePill(_ grade: ReviewGrade?) -> MBStatusPill {
-        switch grade {
-        case .beat: return MBStatusPill(text: "Beat", state: .ok)
-        case .met: return MBStatusPill(text: "Met", state: .live)
-        default: return MBStatusPill(text: "Missed", state: .bad)
-        }
+    private func gradePill(_ grade: ReviewGrade?) -> MBSeal {
+        let word: ReviewGrade = grade ?? .missed
+        return MBSeal(text: word.word, tone: word == .missed ? .alarm : .gold, feel: nil, cue: nil)
     }
 
     private var choose: some View {

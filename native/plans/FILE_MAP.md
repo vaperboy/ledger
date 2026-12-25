@@ -9,8 +9,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 80 (tabs 5, phone apps 11, systems 60, screens 4).
 - Features with no files: 2.
-- Files read: app 1042, engine 1066, tours 87, migrations 318, server functions 12, SQL tests 219.
-- Shared infrastructure files (design system, core, test kits; not a feature): 361.
+- Files read: app 1041, engine 1066, tours 87, migrations 318, server functions 12, SQL tests 219.
+- Shared infrastructure files (design system, core, test kits; not a feature): 360.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
@@ -774,7 +774,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Chat/`: MBChatBubble, MBChatComposer, MBChatFiguresCard, MBChatMessage, MBChatOfferCard, MBChatThread, MBChatTyping, MBChatVoteCard, MBTalk, MBTalkArchive, MBTalkRouter, MBTalkSamples
   - `A:Design/Components/`: BusinessHealthStyle, ClaimMoment, ClockLabels, CompanyCardFace, CompanyChrome, CompanyLook, CompanySign, FunderMedal, LogoTile, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFloorShadow, MBFounderCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBMore, MBMoreLine, MBNetworkMap, MBNumbers, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBStoreKit, MBTabBar, MBTabHost, MBTabTravel, MBTicker, MBTradeHero, PersonCutout, PictureFill, PlayerCardFace, PriceCup, PriceSlip, ProfileFront, SeasonColor, WrapRow
   - `A:Design/Cosmetics/`: BackdropArt, FlairMark, RarityFrame
-  - `A:Design/Events/`: MBAlarm, MBErrorSheet, MBEvent, MBEventCatalog, MBEventCenter, MBEventKit, MBEventRouter, MBMoment, MBMomentObject, MBToast
+  - `A:Design/Events/`: MBAlarm, MBErrorSheet, MBEvent, MBEventCatalog, MBEventCenter, MBEventKit, MBEventRouter, MBMoment, MBToast
   - `A:Design/Events/Families/`: MBBoardEvents, MBBreakEvents, MBDealLostEvents, MBDealSignedEvents, MBDebtEvents, MBDecisionEvents, MBEconomyEvents, MBLawEvents, MBMoneyInEvents, MBMoneyOutEvents, MBPeopleJoinEvents, MBPeopleLeaveEvents, MBRewardEvents, MBRivalEvents, MBSeriousDecisionEvents, MBWeatherEvents
   - `A:Design/Feel/`: MBFeel, MBHaptics
   - `A:Design/Gallery/`: MBGallery, MBSample

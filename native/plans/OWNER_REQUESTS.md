@@ -8,7 +8,7 @@ On claude/w-m-looks (engine tests on Linux; app not compiled, app tests and tour
 - Company look and My look rebuilt as drawn; store/looks, "Make it yours", the Home card and the map view belong to other builders.
 - Profile faults 53, 54, 55, 154, 165-168, 174-176, 246 and left-over 247 fixed.
 ## 25 Dec: second stage (D118), sheets home-first-days and home-day-turn
-On claude/w-m-home (not compiled, in no build). Open for the owner: "Hold to buy" is drawn but hold buttons are forbidden by the design guard. Not done: big moment pages, alarm extra rows, order of moments and questions.
+On claude/w-m-home (not compiled, in no build). Plain Pay button instead of "Hold to buy" (owner: no holds). Big moments, alarm rows and the order after the day are built; what differs is in docs/built/home.md.
 
 ## 25 Dec: approved Home mockups (D115), package Home
 On claude/w-m-home (app not compiled, not run on a Mac, in no build). Details and what differs: docs/built/home.md.
