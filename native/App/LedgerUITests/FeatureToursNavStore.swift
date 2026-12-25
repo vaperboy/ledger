@@ -1,0 +1,39 @@
+import XCTest
+
+extension FeatureToursTests {
+
+    private func openLookForBusinesses() -> Bool {
+        guard openPhoneApp("Profile"), tapID("profile-customise", wait: 4, search: true) else { return false }
+        guard tapID("wardrobe-part-businesses", wait: 4) else { return false }
+        return bringIn({ (h: Hit) -> Bool in h.id == "company-where" }, wait: 4, search: true) != nil
+    }
+
+    func testT61_BackFromStoreDoors() {
+        for place in ["rankings", "profile", "marketplace"] {
+            step("where seen: Back from the \(place) returns to Where it shows") {
+                guard openLookForBusinesses(), tapID("company-where", wait: 3) else { return .skip("no business look") }
+                guard tapID("company-where-" + place, wait: 4, search: true) else { return .fail("no \(place) row") }
+                guard tapBack() else { return .fail("no Back on the \(place) page: \(signature().text)") }
+                return has("company-where-" + place, wait: 4) ? .pass() : .fail("Back did not return to Where it shows: \(signature().text)")
+            }
+        }
+        step("wardrobe: the chosen business is kept while looking at another part") {
+            guard openLookForBusinesses() else { return .skip("no business look") }
+            let chips: [String] = ids(prefix: "wardrobe-business-", wait: 3)
+            guard chips.count > 1 else { return .waiting("one business only") }
+            guard tapID(chips[1]), tapID("wardrobe-part-settings", wait: 3), tapID("wardrobe-part-businesses", wait: 3) else { return .fail("cannot switch parts") }
+            return find(wait: 3, { (h: Hit) -> Bool in h.id == chips[1] && h.selected }) != nil ? .pass() : .fail("the second business is no longer chosen")
+        }
+        step("store: See all packs opens over the box and Back returns to it") {
+            guard goTab("Store"), tapID("store-hero-prizes", wait: 4, search: true), tapID("box-open-ten", wait: 4) else { return .skip("no box page from the Store front") }
+            guard tapID("short-see-packs", wait: 3) else { return .waiting("enough gold, so no short of gold card") }
+            guard has("gold-packs-page", wait: 4), tapBack() else { return .fail("no gold page with a Back: \(signature().text)") }
+            return has("box-open-ten", wait: 4) ? .pass() : .fail("Back did not return to the box: \(signature().text)")
+        }
+        step("season pass: Other ways in the Store opens the Store front") {
+            guard goTab("Home"), tapID("home-goals", wait: 4, search: true), tapID("goals-tab-Pass", wait: 4) else { return .skip("Goals not reachable") }
+            guard tapID("unlock-battle-pass", wait: 4, search: true), tapID("season-other-ways", wait: 4, search: true) else { return .waiting("premium already owned") }
+            return has("store-open-pass", wait: 6) ? .pass() : .fail("not on the Season Pass shelf: \(signature().text)")
+        }
+    }
+}

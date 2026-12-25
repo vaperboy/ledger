@@ -10,10 +10,11 @@ enum AppLookTab: String, CaseIterable, Hashable {
 struct WardrobeLookPart: View {
     @Binding var pending: PendingAction?
     @Binding var tryOn: TryOnRequest?
+    @Binding var tab: AppLookTab
+    @Binding var wanted: String?
 
     @Environment(GameStore.self) private var store
     @ObservedObject private var season = SeasonModel.shared
-    @State private var tab: AppLookTab = .background
     @State private var pickedID: String?
 
     private var summary: SkinEquipSummary {
@@ -51,6 +52,11 @@ struct WardrobeLookPart: View {
                 .id(tab)
         }
         .onChange(of: tab) { _, _ in pickedID = nil }
+        .onChange(of: wanted, initial: true) { _, id in
+            guard let id else { return }
+            pickedID = id
+            wanted = nil
+        }
     }
 
     private func previewBackground(_ picked: WardrobeItem?) -> String {

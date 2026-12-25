@@ -11,7 +11,7 @@ struct CompanyRouteDestination: View {
         guard let e = store.engine else { return nil }
         switch route {
         case .company(let id), .companyAt(let id, _), .companyPart(let id, _, _), .hire(let id), .ops(let id, _),
-             .wardrobeBusiness(let id), .dealerAddons(let id), .companySettings(let id), .franchising(let id), .abroad(let id):
+             .wardrobeBusiness(let id), .dealerAddons(let id), .companySettings(let id), .franchising(let id), .abroad(let id), .companyShows(let id):
             return LookKit.companyGround(e, id)
         case .entity(let id, _), .entityOwners(let id):
             let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(e)
@@ -108,6 +108,8 @@ struct CompanyRouteDestination: View {
             case .homesForSale: HomesForSalePage()
             case .homeOffer(let id): HomesRouteView(route: .offer(id), done: {})
             case .homeDesigns: HomesRouteView(route: .designs, done: {})
+            case .companyShows(let id): CompanyShowsPage(companyID: id, open: { (place: CompanyShowPlace) in place.open(in: store, companyID: id) })
+            case .goldPacks: GoldPacksPage().storeGround()
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }

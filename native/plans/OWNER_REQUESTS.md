@@ -971,3 +971,12 @@ Not in a build. Not compiled or run yet.
 - Sell an investment: Back on the order ticket returns to What to sell. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
 - Inbox News: Back returns to the messages; News opened by a weather or event card still returns there. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
 - Homes for sale: Back on the country list closes the list, not the page. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
+## 25 Dec: no way back and wrong Back, area store
+Branch claude/w-o-nav-store (parse check and guards only; app not compiled, tests not run, in no build).
+- "Where it shows" is now a page of its own, so Back from Rankings, Profile or the Marketplace returns to it.
+- "Other ways in the Store" on the Season Pass opens the Store front, not the last Store page.
+- "See all packs" opens a gold packs page over the box or wardrobe; Back returns to it.
+- "Use now" after a purchase opens the wardrobe on the thing bought.
+- "Show me" on a reward card in a box opening closes the card and the box, then opens the place.
+- An ad that does not load or finish now says so, and one that did not load no longer counts as a decline.
+- The wardrobe keeps the chosen business and sub-tabs while you look at another part.

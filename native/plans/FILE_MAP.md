@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 81 (tabs 6, phone apps 11, systems 61, screens 3).
 - Features with no files: 2.
-- Files read: app 997, engine 1047, tours 85, migrations 308, server functions 12, SQL tests 212.
+- Files read: app 998, engine 1047, tours 86, migrations 308, server functions 12, SQL tests 212.
 - Shared infrastructure files (design system, core, test kits; not a feature): 351.
 - Orphans (match no feature and no shared group): 0.
 
@@ -20,7 +20,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Group | tab | 20 | 0 | 0 | 3 |
 | Home | tab | 44 | 0 | 2 | 30 |
 | Phone | tab | 6 | 0 | 0 | 1 |
-| Store | tab | 49 | 0 | 11 | 8 |
+| Store | tab | 50 | 0 | 11 | 9 |
 | Bank | phone app | 3 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
 | Invest (market) | phone app | 18 | 0 | 2 | 3 |
@@ -76,7 +76,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Football club | system | 1 | 1 | 0 | 0 |
 | Expand abroad | system | 1 | 2 | 2 | 1 |
 | Goals, missions, level ladder, streak | system | 16 | 1 | 4 | 0 |
-| Battle Pass (seasons 1 to 3) | system | 5 | 4 | 5 | 1 |
+| Battle Pass (seasons 1 to 3) | system | 5 | 4 | 5 | 2 |
 | Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 31 | 0 |
 | What's new | system | 4 | 0 | 0 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 19 | 1 | 9 | 1 |
@@ -158,11 +158,11 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/Purchases/`: PurchaseManager
   - `A:Features/Auctions/`: AuctionCover, AuctionsApp
   - `A:Features/Paywall/`: AdOffers, PaywallView
-  - `A:Features/Store/`: AdGoldBubble, BoxCinema, BoxFan, BoxFilmProfile, BoxHaul, BoxInfo, BoxOpenFilm, BoxPrize, BoxStage, BoxView, LootReveal, PieceGrid, ProPlans, PurchasePage, PurchaseUI, ShortOfGold, SkinShelf, StoreAisles, StoreApp, StoreBeyond, StoreCelebration, StoreFreeGold, StoreFx, StoreGoldShelf, StoreHero, StoreLook, StoreLookShelf, StoreOdds, StoreOfferPage, StoreParts, StorePassShelf, StorePreviews, StorePrizeArt, StorePurchase, StoreSets, StoreShelves, StoreSummary
+  - `A:Features/Store/`: AdGoldBubble, BoxCinema, BoxFan, BoxFilmProfile, BoxHaul, BoxInfo, BoxOpenFilm, BoxPrize, BoxStage, BoxView, GoldPacksPage, LootReveal, PieceGrid, ProPlans, PurchasePage, PurchaseUI, ShortOfGold, SkinShelf, StoreAisles, StoreApp, StoreBeyond, StoreCelebration, StoreFreeGold, StoreFx, StoreGoldShelf, StoreHero, StoreLook, StoreLookShelf, StoreOdds, StoreOfferPage, StoreParts, StorePassShelf, StorePreviews, StorePrizeArt, StorePurchase, StoreSets, StoreShelves, StoreSummary
 - Server migrations: 0155_store_catalog, 0183_auctions_real_players, 0365_guest_plans, 0416_refund_frees_held_bids, 0438_recent_purchase_hold, 0439_plan_follows_recreated_account, 0440_refund_reversed, 0441_app_review_sandbox_window
 - Server functions: _shared/apple_jws.ts, store-notify/index.ts, store-purchase/index.ts
 - Server SQL tests: cheat_platform_refund_held_bids, guest_plans, plan_after_account_recreated, refund_reversed, review_window
-- Tours: FeatureToursWorld, FeatureToursStore, FeatureToursTests, MotionFilmTests, PopupShotsTests, ScreenShotsApps, FilmTests, FeatureToursKit
+- Tours: FeatureToursWorld, FeatureToursStore, FeatureToursNavStore, FeatureToursTests, MotionFilmTests, PopupShotsTests, ScreenShotsApps, FilmTests, FeatureToursKit
 
 ### Bank (phone app)
 - Screens and app logic:
@@ -625,7 +625,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/season/`: bonus_track.json, season_1.json, season_2.json, season_3.json
 - Server migrations: 0032_server_wallet, 0036_pass_50_tiers_catalog, 0080_season_claims, 0081_pass_rewards, 0090_pass_bonus_track
 - Server SQL tests: pass_bonus
-- Tours: FilmTests
+- Tours: FeatureToursNavStore, FilmTests
 
 ### Boxes, packs, gold, cosmetics, deals (system)
 - Engine rules:

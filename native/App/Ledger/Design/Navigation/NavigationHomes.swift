@@ -6,7 +6,7 @@ extension NavRoute {
     var homeTab: AppTab {
         switch self {
         case .company, .newCompany, .companyAt, .companyPart, .ops, .wardrobeBusiness, .dealerAddons, .companySettings,
-             .hire, .workerHome, .abroad, .hireTalk, .tenderTalk, .contractTalk, .dealChat, .franchising, .app(.goals), .allCompanies:
+             .hire, .companyShows, .workerHome, .abroad, .hireTalk, .tenderTalk, .contractTalk, .dealChat, .franchising, .app(.goals), .allCompanies:
             return .company
         case .entity, .entityOwners, .groupPage, .reviewTalk, .franchises:
             return .group
@@ -15,7 +15,7 @@ extension NavRoute {
         case .market, .gallery, .galleryStates, .galleryEmpire, .customise, .trophies,
              .loanTalk, .bankTransaction, .contract, .app, .appTab, .moneyTrouble, .stayListing, .bankLoans:
             return .phone
-        case .box:
+        case .box, .goldPacks:
             return .custom
         case .contractDeal(let purchase):
             return purchase.homeTab

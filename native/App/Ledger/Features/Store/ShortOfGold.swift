@@ -43,6 +43,7 @@ struct ShortOfGoldCard: View {
         .mbSheetFooter {
             Button("See all packs") { onPacks() }
                 .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("short-see-packs")
             Button("Not now") { close() }
                 .buttonStyle(MBQuietButtonStyle())
         }

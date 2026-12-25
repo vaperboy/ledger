@@ -51,12 +51,11 @@ enum BusinessTab: String, CaseIterable, Hashable {
 enum CompanyLookRoute: Hashable {
     case part(BusinessTab)
     case building(BuildingLookPart)
-    case shows
 }
 
 struct WardrobeBusinessPart: View {
+    @Binding var companyID: Int?
     @Environment(GameStore.self) var store
-    @State private var companyID: Int?
 
     private var activeID: Int {
         companyID ?? store.engine?.state.companies.first(where: { (c: Company) -> Bool in c.status.isLive })?.id ?? -1
@@ -84,6 +83,7 @@ struct WardrobeBusinessPart: View {
                                 .background(Capsule().fill(MBInk(c.id == co.id ? MB.brass : MB.well)))
                         }
                         .buttonStyle(MBPressStyle())
+                        .accessibilityAddTraits(c.id == co.id ? .isSelected : [])
                         .accessibilityIdentifier("wardrobe-business-\(c.id)")
                     }
                 }
@@ -146,7 +146,7 @@ struct CompanyLookHub<Top: View>: View {
                 tile(t.title, t.glyph, t.identifier) { route = .part(t) }
             }
             buildingTiles
-            tile("Where seen", .pin, "company-where") { route = .shows }
+            tile("Where seen", .pin, "company-where") { store.push(.companyShows(companyID), here: true) }
         }
         if !explained { BusinessLookIntro { MBHaptics.play(.tick); withAnimation(MBMotion.enter) { explained = true } } }
     }
@@ -186,15 +186,7 @@ struct CompanyLookHub<Top: View>: View {
         switch r {
         case .part(let t): CompanyLookStudio(companyID: companyID, tab: t)
         case .building(let p): CompanyBuildingLookPage(companyID: companyID, part: p)
-        case .shows: CompanyShowsPage(companyID: companyID, open: { (place: CompanyShowPlace) in show(place) })
         }
-    }
-
-    private func show(_ place: CompanyShowPlace) {
-        route = nil
-        let s: GameStore = store
-        let id: Int = companyID
-        Task { @MainActor in place.open(in: s, companyID: id) }
     }
 }
 
