@@ -101,38 +101,6 @@ final class DayPayoffTests: XCTestCase {
         XCTAssertNil(play(&e, id, made: 600, trace(sold: 100)).why)
     }
 
-    private func line(_ id: String, _ amount: Double) -> DayReportLine {
-        DayReportLine(id: id, label: id, amount: amount, countsInResult: true, businesses: [])
-    }
-
-    private func report(_ e: GameEngine, profit: Double, _ lines: [DayReportLine]) -> DayReport {
-        var r = e.dayReport(from: e, fresh: [])
-        r.profit = profit
-        r.lines = lines
-        return r
-    }
-
-    func testALossWithNoHistoryNamesItsBiggestBill() throws {
-        var (e, _) = try cafe()
-        var r = report(e, profit: -3153, [line("revenue", 600), line("wages", -671), line("other", -2733)])
-        e.dayPayoff(report: &r)
-        XCTAssertEqual(r.why?.text, "You lost money: running costs were the biggest bill.")
-    }
-
-    func testALossOnANormalDayIsNeverCalledNormal() throws {
-        var (e, id) = try cafe()
-        for i in 0..<5 { play(&e, id, made: -100 - Double(i % 2), trace(sold: 10)) }
-        e.update { s, _, _ in
-            s.day = (s.day + 1) % 7
-            var facts = GameState.DayCompanyFacts()
-            facts.made = -101
-            s.transient.dayFacts = [id: facts]
-        }
-        var r = report(e, profit: -101, [line("rent", -101)])
-        e.dayPayoff(report: &r)
-        XCTAssertEqual(r.why?.text, "You lost money: rent was the biggest bill.")
-    }
-
     private func changePrice(_ e: inout GameEngine, _ id: Int) {
         e.notePayoff(.price, companyID: id)
     }

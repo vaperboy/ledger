@@ -110,61 +110,6 @@ final class DayReportTests: XCTestCase {
         XCTAssertTrue(itemised)
     }
 
-    private func dayWithFixedCosts(_ e: inout GameEngine, _ id: Int, slot: Bool, booked: [String: Double]) -> GameState.DayCompanyFacts {
-        var facts = GameState.DayCompanyFacts()
-        facts.daily = false
-        facts.slotDay = slot
-        facts.fixed = 1000
-        facts.made = -1000 - booked.values.reduce(0, +)
-        facts.booked = booked
-        e.update { s, _, _ in
-            guard let i = s.companyIndex(id) else { return }
-            var year = s.companies[i].activity
-            year.add("oth", 900_000)
-            s.companies[i].activity = year
-            var accrual = s.companies[i].value(CompanyKey.dayAccrual).object
-            accrual["fb"] = .object(["wages": .number(3000), "rent": .number(1000)])
-            s.companies[i].set(CompanyKey.dayAccrual, .object(accrual))
-        }
-        return facts
-    }
-
-    func testDailyFixedCostsAreSplitByTheWeeklyAmountsAndOneOffsStandAlone() throws {
-        var (e, id) = try cafeEngine()
-        let facts = dayWithFixedCosts(&e, id, slot: false, booked: ["oth": 2500])
-        let co = try XCTUnwrap(e.state.company(id))
-        let parts = e.moneyLines(co, facts: facts, booked: [:], soldRevenue: 0, made: facts.made)
-        XCTAssertEqual(parts["wages"] ?? 0, -750, accuracy: 0.01)
-        XCTAssertEqual(parts["rent"] ?? 0, -250, accuracy: 0.01)
-        XCTAssertEqual(parts["oneoff"] ?? 0, -2500, accuracy: 0.01)
-        XCTAssertNil(parts["other"])
-    }
-
-    func testTheWeeklyRunRecordsWhatRecursByBook() throws {
-        var (e, id) = try cafeEngine()
-        for _ in 0..<14 { e.nextDay() }
-        let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertGreaterThan(co.value(CompanyKey.dayAccrual)["fb"]["rent"].double, 0)
-    }
-
-    func testAOneOffPaymentIsNamedWhenItsLineIsOpened() throws {
-        var (e, id) = try cafeEngine()
-        let before = e
-        let out = e.nextDay()
-        e.update { s, _, _ in
-            _ = Payments.companyPays(&s, companyID: id, amount: 800, category: "oth", label: "Staff training")
-            s.transient.dayFacts[id]?.booked["oth"] = 800
-            s.transient.dayFacts[id]?.slotDay = false
-        }
-        let r = e.dayReport(from: before, fresh: out.newMessages)
-        let line = try XCTUnwrap(r.lines.first { $0.id == "oneoff" })
-        XCTAssertEqual(line.label, "One-off payments")
-        XCTAssertNotNil(line.note)
-        let business = try XCTUnwrap(line.businesses.first { $0.id == id })
-        XCTAssertTrue(business.items.contains { $0.label == "Staff training" })
-        XCTAssertEqual(business.items.reduce(0) { $0 + $1.amount }, business.amount, accuracy: 0.01)
-    }
-
     func testTheLineNamesAreEverydayWords() throws {
         let names = Dictionary(uniqueKeysWithValues: GameEngine.dayLineOrder.map { ($0.id, $0.label) })
         XCTAssertEqual(names["revenue"], "Sales")

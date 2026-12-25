@@ -52,12 +52,14 @@ extension FeatureToursTests {
             attachment.name = "report"
             attachment.lifetime = .keepAlways
             add(attachment)
+            guard tapID("day-report-whole", wait: 3) else { return .fail("no way to the whole day") }
             guard let line = ids(prefix: "day-report-line-", wait: 2).first else { return .fail("no money line to tap") }
             guard tapID(line) else { return .fail("the money line did not tap") }
             guard has("day-report-detail-" + line.dropFirst("day-report-line-".count), wait: 2) else { return .fail("the money line opened no detail") }
             pause(2.0)
             snap("report-detail")
             guard tapID(line) else { return .fail("the open money line did not tap") }
+            guard tapID("day-report-back", wait: 3) else { return .fail("no way back from the whole day") }
             return has("day-report-table", wait: 2) ? .pass() : .fail("the report is gone after closing the line")
         }
         step("home: the report closes back to Home") {
