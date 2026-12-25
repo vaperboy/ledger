@@ -1,6 +1,6 @@
 # Starting a company and marketing: what is built
 
-Branch `claude/w-m-start`. The app was not compiled by this helper (no Mac); parse-check, design-guard, keep-guard and file_map passed on its commits. Engine tests `Founding|StartPayback` on d98c3a35a (batch 40): 40 run, 0 failures.
+Branch `claude/w-m-start`. The app was not compiled by this helper (no Mac); parse-check, design-guard, keep-guard and file_map passed on its commits. Engine tests `Founding|StartPayback` on d98c3a35a (batch 40, with these changes): 44 run, 0 failures. Before batch 39 was joined, `StartPaybackTests.testTrialRunsSetTheBusinessUpSoThatItOpens` failed here; it passes now.
 
 ## First stage (start-marketing)
 
