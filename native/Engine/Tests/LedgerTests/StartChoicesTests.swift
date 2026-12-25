@@ -117,8 +117,8 @@ final class StartChoicesTests: XCTestCase {
                 let savings: Double = fresh.state.cash
                 for id in four {
                     var trial = fresh
-                    let size = trial.affordableStartSize(tradeID: id, cityID: trial.openCityID)
-                        ?? CompanySetup.recommendedSize(try XCTUnwrap(trial.data.catalog[id]), city: TradeSupplyBook.openCity(trial.homeCountry))
+                    let size = try trial.affordableStartSize(tradeID: id, cityID: trial.openCityID)
+                        ?? CompanySetup.recommendedSize(XCTUnwrap(trial.data.catalog[id]), city: TradeSupplyBook.openCity(trial.homeCountry))
                     let choices = trial.suggestedChoices(tradeID: id, cityID: trial.openCityID, size: size)
                     let plan = try XCTUnwrap(trial.newCompanyPlan(tradeID: id, cityID: trial.openCityID, size: size, choices: choices, withAlternatives: false))
                     let quote = try XCTUnwrap(plan.firstRun, "\(country.code) \(id): the bank quotes no first opening")
