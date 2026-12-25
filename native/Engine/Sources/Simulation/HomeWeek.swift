@@ -25,6 +25,7 @@ public extension GameEngine {
         }
         ageWine()
         settleGarages()
+        refreshHomeCollections()
     }
 
     private mutating func ageWine() {
