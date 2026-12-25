@@ -1862,3 +1862,4 @@ On claude/w-m-people (engine tests run on Linux, app not compiled, app and UI te
 - D122: one way in on Home. What went where is in native/plans/REMOVALS.md.
 - D121: the day report's first page follows thirteen-screens screen 1. Not compiled, not seen.
 - 25 Dec 2026: 363 screens of the older approved mockups compared with the code: 174 built, 38 real gaps, listed per builder in docs/qa/OLDER_MOCKUPS.md together with the pages where yesterday's picture now counts. Not fixed yet.
+- 25 Dec 2026: crash seen once by the Mac session on batch 39 (stack overflow after Continue on a game with a character but no company; simulator, Debug build). The bottom bar, the root of the game, the first Home block and the list of routes are split into small views, and a test opens such a game the way Continue does. Not compiled yet; whether it is gone is not known until the Mac repeats the same steps.

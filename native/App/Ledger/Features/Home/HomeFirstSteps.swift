@@ -49,7 +49,6 @@ struct HomeFirstSteps: View {
     let company: CompanyCardSummary?
     let look: PlayerLook
     @Environment(GameStore.self) private var store
-    @Environment(\.dynamicTypeSize) private var type
     @State private var opened = false
 
     private var folded: Bool { summary.map { $0.pastOpening && $0.goal == nil } ?? false }
@@ -69,87 +68,14 @@ struct HomeFirstSteps: View {
 
     private var frame: some View {
         VStack(alignment: .leading, spacing: 0) {
-            picture
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                if let summary, let line = summary.goal {
-                    Button {
-                        MBHaptics.play(.tick)
-                        withAnimation(MBMotion.enter) { opened = true }
-                    } label: {
-                        HStack(spacing: MB.Space.s) {
-                            Text(summary.countText + " \u{203A}").mbText(.caption, color: MB.ink)
-                            Spacer(minLength: MB.Space.s)
-                            if !type.isAccessibilitySize { rewards(line, lead: "You get") }
-                        }
-                        .frame(minHeight: MB.Space.touch)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(MBPressStyle())
-                    .accessibilityIdentifier("home-first-steps-toggle")
-                    Text(HomeFirstStepsSummary.title(line.step)).mbText(.momentTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                    Text(HomeFirstStepsSummary.plain(line.step)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                    action(line.step)
-                } else {
-                    Text("Open a business").mbText(.momentTitle, color: MB.ink)
-                    Text(HomeFirstStepsSummary.plain(.openBusiness)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                    Button { store.push(.newCompany) } label: { Text("Start a business").frame(maxWidth: .infinity) }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                        .coachAnchor(.startBusiness)
-                        .accessibilityIdentifier("home-start-business")
-                }
-            }
-            .padding(MB.Space.l)
+            HomeFirstPicture(company: company)
+            HomeFirstWords(summary: summary, opened: $opened)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(MBInk(MB.well))
         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(company == nil && summary?.goal == nil ? "empty-home" : "home-first-goal")
-    }
-
-    private func action(_ step: FirstSteps.Step) -> some View {
-        Button { store.runFirstStep(step) } label: { Text(step.action).frame(maxWidth: .infinity) }
-            .buttonStyle(MBPrimaryButtonStyle(size: .large))
-            .disabled(step.link == nil && (store.isDayTurning || store.isAdvancing))
-            .coachAnchor(.startBusiness, enabled: step == .openBusiness)
-            .accessibilityIdentifier(step == .openBusiness ? "home-start-business" : "home-first-goal-action")
-    }
-
-    @ViewBuilder private var picture: some View {
-        if let company {
-            CompanyBackdrop(backdropID: company.backdropID, tradeID: company.identity.tradeID, still: true)
-                .frame(maxWidth: .infinity)
-                .frame(height: 84)
-                .overlay { LookTone.scrimColour.color.opacity(0.45) }
-                .overlay(alignment: .leading) {
-                    HStack(spacing: MB.Space.m) {
-                        LogoTile(logoID: company.logoID, tradeID: company.identity.tradeID, hue: company.hue, mark: company.styleMark, size: 46, still: true)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(company.name).mbText(.name, color: .white).lineLimit(2)
-                            Text(company.kindLine).mbText(.caption, color: .white).lineLimit(1)
-                        }
-                        .mbPictureText()
-                    }
-                    .padding(MB.Space.m)
-                }
-                .clipped()
-                .accessibilityElement(children: .combine)
-        } else {
-            MBArtCover(key: .painting("moment.gameover"), alignment: .center)
-                .brightness(0.12)
-                .frame(maxWidth: .infinity)
-                .frame(height: 148)
-                .clipped()
-                .accessibilityHidden(true)
-        }
-    }
-
-    private func rewards(_ line: FirstSteps.Line, lead: String = "") -> some View {
-        HStack(spacing: MB.Space.s) {
-            if !lead.isEmpty { Text(lead).mbText(.caption, color: MB.inkSoft) }
-            if line.gold > 0 { RewardChip(item: .gold(line.gold), text: "+\(line.gold) gold", size: 22, opensPreview: false) }
-            RewardChip(item: .xp(line.xp), text: "+\(line.xp) XP", size: 22, opensPreview: false)
-        }
     }
 
     private func claimButton(_ line: FirstSteps.Line, id: String) -> some View {
@@ -171,7 +97,7 @@ struct HomeFirstSteps: View {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text("Done: " + ready.title.prefix(1).lowercased() + ready.title.dropFirst()).mbText(.name, color: MB.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                rewards(ready)
+                FirstStepRewards(line: ready)
             }
             Spacer(minLength: MB.Space.s)
             claimButton(ready, id: "home-first-goal-claim")
@@ -216,7 +142,7 @@ struct HomeFirstSteps: View {
                     row(line, number: i + 1, current: line.step == summary.currentLine?.step)
                 }
             }
-            if let current = summary.currentLine { action(current.step) }
+            if let current = summary.currentLine { FirstStepAction(step: current.step) }
         }
         .padding(MB.Space.l)
         .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MBInk(MB.well)))
@@ -239,9 +165,9 @@ struct HomeFirstSteps: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if current {
                     Text(HomeFirstStepsSummary.plain(line.step)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                    rewards(line, lead: "You get")
+                    FirstStepRewards(line: line, lead: "You get")
                 } else if line.ready {
-                    rewards(line)
+                    FirstStepRewards(line: line)
                 }
             }
             Spacer(minLength: MB.Space.s)
@@ -269,7 +195,7 @@ struct HomeFirstSteps: View {
                         .frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(summary.foldedText ?? next.title).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                        rewards(next, lead: next.ready ? "" : "You get")
+                        FirstStepRewards(line: next, lead: next.ready ? "" : "You get")
                     }
                     Spacer(minLength: MB.Space.s)
                     if next.ready {
@@ -289,5 +215,103 @@ struct HomeFirstSteps: View {
         .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MBInk(MB.well)))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home-first-steps")
+    }
+}
+
+private struct HomeFirstWords: View {
+    let summary: HomeFirstStepsSummary?
+    @Binding var opened: Bool
+    @Environment(GameStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            if let summary, let line = summary.goal {
+                Button {
+                    MBHaptics.play(.tick)
+                    withAnimation(MBMotion.enter) { opened = true }
+                } label: {
+                    HStack(spacing: MB.Space.s) {
+                        Text(summary.countText + " \u{203A}").mbText(.caption, color: MB.ink)
+                        Spacer(minLength: MB.Space.s)
+                        if !type.isAccessibilitySize { FirstStepRewards(line: line, lead: "You get") }
+                    }
+                    .frame(minHeight: MB.Space.touch)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(MBPressStyle())
+                .accessibilityIdentifier("home-first-steps-toggle")
+                Text(HomeFirstStepsSummary.title(line.step)).mbText(.momentTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                Text(HomeFirstStepsSummary.plain(line.step)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                FirstStepAction(step: line.step)
+            } else {
+                Text("Open a business").mbText(.momentTitle, color: MB.ink)
+                Text(HomeFirstStepsSummary.plain(.openBusiness)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Button { store.push(.newCompany) } label: { Text("Start a business").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .coachAnchor(.startBusiness)
+                    .accessibilityIdentifier("home-start-business")
+            }
+        }
+        .padding(MB.Space.l)
+    }
+}
+
+private struct FirstStepAction: View {
+    let step: FirstSteps.Step
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        Button { store.runFirstStep(step) } label: { Text(step.action).frame(maxWidth: .infinity) }
+            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .disabled(step.link == nil && (store.isDayTurning || store.isAdvancing))
+            .coachAnchor(.startBusiness, enabled: step == .openBusiness)
+            .accessibilityIdentifier(step == .openBusiness ? "home-start-business" : "home-first-goal-action")
+    }
+}
+
+private struct HomeFirstPicture: View {
+    let company: CompanyCardSummary?
+
+    var body: some View {
+        if let company {
+            CompanyBackdrop(backdropID: company.backdropID, tradeID: company.identity.tradeID, still: true)
+                .frame(maxWidth: .infinity)
+                .frame(height: 84)
+                .overlay { LookTone.scrimColour.color.opacity(0.45) }
+                .overlay(alignment: .leading) {
+                    HStack(spacing: MB.Space.m) {
+                        LogoTile(logoID: company.logoID, tradeID: company.identity.tradeID, hue: company.hue, mark: company.styleMark, size: 46, still: true)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(company.name).mbText(.name, color: .white).lineLimit(2)
+                            Text(company.kindLine).mbText(.caption, color: .white).lineLimit(1)
+                        }
+                        .mbPictureText()
+                    }
+                    .padding(MB.Space.m)
+                }
+                .clipped()
+                .accessibilityElement(children: .combine)
+        } else {
+            MBArtCover(key: .painting("moment.gameover"), alignment: .center)
+                .brightness(0.12)
+                .frame(maxWidth: .infinity)
+                .frame(height: 148)
+                .clipped()
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+private struct FirstStepRewards: View {
+    let line: FirstSteps.Line
+    var lead: String = ""
+
+    var body: some View {
+        HStack(spacing: MB.Space.s) {
+            if !lead.isEmpty { Text(lead).mbText(.caption, color: MB.inkSoft) }
+            if line.gold > 0 { RewardChip(item: .gold(line.gold), text: "+\(line.gold) gold", size: 22, opensPreview: false) }
+            RewardChip(item: .xp(line.xp), text: "+\(line.xp) XP", size: 22, opensPreview: false)
+        }
     }
 }
