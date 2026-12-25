@@ -83,13 +83,6 @@ enum HomeProfitRange: String, CaseIterable, Sendable, Identifiable {
     var title: String { self == .week ? "7 days" : rawValue.capitalized }
     var caption: String { self == .week ? "Last 7 days" : "This " + rawValue }
     var heading: String { self == .week ? "Profit, last 7 days" : "Profit by " + rawValue }
-    func profit(_ e: GameEngine) -> Double {
-        switch self {
-        case .week: return e.playerLastSevenDays.estimatedProfit
-        case .month: return e.state.books.profit(.month)
-        case .year: return e.state.books.profit(.year)
-        }
-    }
     var kind: ReportKind {
         switch self {
         case .week: return .week
@@ -121,6 +114,7 @@ struct HomeProfitSeries: Equatable, Sendable {
     var points: [Double]
     var total: Double
     var spoken: String
+    var beforeTax: Double = 0
 }
 
 struct HomeProfitSummary: Equatable, Sendable {
@@ -271,12 +265,13 @@ struct HomeSummary: Equatable, Sendable {
         let currency: Currency = e.homeCurrency
         var out: [HomeProfitRange: HomeProfitSeries] = [:]
         for range in HomeProfitRange.allCases {
-            let current: Double = range.profit(e)
-            let closed: [Double] = e.reports(range.kind).suffix(range.shown - 1).map { (r: PeriodReport) -> Double in r.group.pnl.profitBeforeTax }
-            let points: [Double] = closed + [current]
-            let spoken: String = range.caption + ", " + MBMoneyFormat.parts(current, currency: currency, signed: true, short: false).spoken
-                + (closed.last.map { (p: Double) -> String in ", last " + range.rawValue + " " + MBMoneyFormat.parts(p, currency: currency, signed: true, short: false).spoken } ?? "")
-            out[range] = HomeProfitSeries(points: points, total: current, spoken: spoken)
+            let now: PeriodProfit = e.profitNow(range.kind)
+            let points: [Double] = e.profitHistory(range.kind, count: range.shown)
+            let closed: Double? = points.count >= 2 ? points[points.count - 2] : nil
+            let spoken: String = range.caption + " after tax, " + MBMoneyFormat.parts(now.afterTax, currency: currency, signed: true, short: false).spoken
+                + ", before tax " + MBMoneyFormat.parts(now.beforeTax, currency: currency, signed: true, short: false).spoken
+                + (closed.map { (p: Double) -> String in ", last " + range.rawValue + " " + MBMoneyFormat.parts(p, currency: currency, signed: true, short: false).spoken } ?? "")
+            out[range] = HomeProfitSeries(points: points, total: now.afterTax, spoken: spoken, beforeTax: now.beforeTax)
         }
         return HomeProfitSummary(currency: currency, series: out, days: Array(e.recentDayProfits.suffix(7)))
     }

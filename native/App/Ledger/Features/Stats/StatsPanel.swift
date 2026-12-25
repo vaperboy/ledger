@@ -90,9 +90,14 @@ struct StatsPanel: View {
                            spoken: "Weekly profit, last \(Figures.counted(s.weeks.count, "week", "weeks")), latest " + cur.amount(s.weeks.last?.profit ?? 0))
                 if let last = s.weeks.last {
                     HStack {
-                        Text("Last week").mbText(.caption, color: MB.inkSoft)
+                        Text("Last 7 days, after tax").mbText(.caption, color: MB.inkSoft)
                         Spacer(minLength: MB.Space.s)
                         MBMoney(amount: last.profit, currency: cur, role: .rowFigure, kind: .change, countsUp: true)
+                    }
+                    HStack {
+                        Text("Before tax").mbText(.caption, color: MB.inkSoft)
+                        Spacer(minLength: MB.Space.s)
+                        MBMoney(amount: s.beforeTax, currency: cur, role: .rowFigure, kind: .change)
                     }
                 }
             }

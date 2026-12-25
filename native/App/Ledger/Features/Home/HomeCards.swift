@@ -219,6 +219,8 @@ struct HomeProfitCard: View {
                         .contentTransition(.numericText(value: series.total))
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
+                    Text("After tax. Before tax " + summary.currency.change(series.beforeTax)).mbText(.micro, color: look.soft).lineLimit(2).minimumScaleFactor(0.7)
+                        .accessibilityIdentifier("home-profit-before-tax")
                 }
                 .layoutPriority(1)
                 if line.count >= 2 {

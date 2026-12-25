@@ -19,14 +19,9 @@ Found by reading the code on `engine/player-company` (13 Dec 2026). Nothing is d
 - Player actions: price discount campaign (`PriceMoves.startCampaign`), manager duties and meetings (`setManagerDuty`, `meetForProposals`, `personReport`), office right hand (`setRightHand`), ad that doubles a grant (`DoubleGrantLink`, `watchForDouble`), ending a supplier (`supplierEnd`), releasing a sold company (`releaseSoldCompany`), market recognition (`acknowledgeRecognition`).
 - Not connected yet: `finishRebuild`, `hoardingLevy`, `mayTakeStarterPlace`, `mayResellStarterPlace`, `jobPressure`, `marketHaul`, `deliveryVans`, `locationTerms`, `ChatUnreadCounts`, chat `deliveryLine`, `adminCityTax`, `ventureFund`, `buyAvatar`.
 
-**Duplicates found 25 Dec 2026** (from reading code; nothing changed)
-- Player market for machines: `market_list` (0027, `A:Features/Marketplace/MarketplacePlayers.swift`) and `player_market_listings` (0098). Keep the second.
-- Moving into premises: `E:Businesses/PremisesTake.swift` `setPremises` (company pages) and `E:Simulation/PremisesMarketOffers.swift` `takePremises` (AirStay: no moving period, no franchise rent discount). Route AirStay through `setPremises`.
-- Votes on one company: `E:Businesses/BoardMeetings.swift` and `E:Events/JointVenture.swift` meetings. Keep one per company.
-- Machine leases: `E:Finance/MachineLeases.swift` (monthly) and `E:Businesses/CompanyCosts.swift` `leaseInstalments` (weekly). Keep one record.
-- Average home price: `E:Simulation/HomeMarket.swift` `homeAverages` (home pages) and the server figure (`A:Features/Homes/HomeSalePage.swift`). Keep the server figure.
-- Average price component: `AveragePriceLine` in `A:Features/Marketplace/TradeKit.swift` and `A:Features/Marketplace/MarketStrip.swift`. Keep the strip.
-- Freight: `ShippingTariff` sets costs; `TransportCost.quote` in `E:Businesses/TransportCost.swift` is called only by tests.
-- Debt notice: done 25 Dec 2026, one `DebtNotice` in `A:Features/Bank/BankDebtNotice.swift`, used by Home and Bank.
-- Funding client: `FundingService.fundingStart` is used; `SharedBuildService.ventureFund` has no caller. `funding_read` has two models (`FundingService`, `LateGameService`).
-- Weekly profit: before tax on Home, after tax in Stats. Label or pick one.
+**Duplicates, 25 Dec 2026**
+- Done: player-listed places take the same move-in path as `setPremises` (moving period, franchisor rent); one company car lease rate; home averages from the server (`home_average`, 0460) with the modelled figure offline; averages draw with `MarketStrip`; one freight calculation; one `DebtNotice`; one after-tax profit series on Home and Stats (`E:Simulation/ProfitAfterTax.swift`).
+- Kept, not one thing: `market_list` sells items from your private inventory with offers, `player_market_listings` sells company assets at a set price (`A:Features/Marketplace/MarketplacePlayers.swift`). Joining them needs a server change and would drop the offer buttons.
+- Kept, not one thing: personal machine leases (`E:Finance/MachineLeases.swift`: monthly, 36 months, buy out or give back) and company leases (`E:Businesses/CompanyCosts.swift`: a weekly company cost with VAT). One record needs a save migration and an owner decision.
+- Board meetings (`E:Businesses/BoardMeetings.swift`) and joint venture meetings (`E:Events/JointVenture.swift`) left as asked.
+- `SharedBuildService.ventureFund` and `FundingService.fundingStart` call the same server function; both have callers.
