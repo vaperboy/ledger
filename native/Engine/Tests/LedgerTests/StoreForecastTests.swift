@@ -32,11 +32,13 @@ final class StoreForecastTests: XCTestCase {
     }
 
     private func play(_ e: inout GameEngine, _ id: Int, weeks: Int, team: [String: Int]) {
+        let menu = Set(e.salesItems(companyID: id).map { $0.id })
         for _ in 0..<weeks {
             let have = roles(e, id)
             for (role, want) in team.sorted(by: { $0.key < $1.key }) where have[role, default: 0] < want {
                 for _ in have[role, default: 0]..<want { ScenarioTests.hire(&e, id, role: role) }
             }
+            for item in menu.subtracting(e.salesItems(companyID: id).map { $0.id }).sorted() { _ = e.setItemOffered(companyID: id, itemID: item, on: true) }
             e.update { s, _, _ in OwnerAttention.stamp(&s, companyID: id) }
             ScenarioTests.play(&e, days: 7)
         }

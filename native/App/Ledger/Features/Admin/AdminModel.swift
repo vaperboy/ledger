@@ -13,6 +13,8 @@ final class AdminModel {
     private(set) var launch: LaunchConfig?
     private(set) var crashes: [CrashBuild] = []
     private(set) var usage: AdminUsageReport?
+    private(set) var health: AdminHealth?
+    private(set) var activity: AdminActivity?
     private(set) var reports: AdminReports?
     private(set) var closedReports: AdminReports?
     private(set) var loading = false
@@ -45,6 +47,8 @@ final class AdminModel {
             failure = text(error)
         }
         usage = try? await server.adminUsageReport()
+        health = try? await server.adminHealth()
+        activity = try? await server.adminActivity()
         reports = try? await server.adminReports(open: true)
         do {
             computers = try await server.adminComputerPlayers()

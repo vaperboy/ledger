@@ -5,9 +5,11 @@ import Simulation
 enum FirstRunFlags {
     static func appHelp(_ appID: String) -> String { "firstRun.appHelp." + appID }
     static func tourFlag(_ id: String) -> String { "firstRun.tour." + id }
+    static let skipTutorial = "firstRun.skipTutorial"
 
     static func seen(_ key: String) -> Bool { UserDefaults.standard.bool(forKey: key) }
     static func mark(_ key: String) { UserDefaults.standard.set(true, forKey: key) }
+    static func clear(_ key: String) { UserDefaults.standard.removeObject(forKey: key) }
 }
 
 struct CoachAnchorKey: PreferenceKey {

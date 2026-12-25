@@ -41,6 +41,7 @@ struct CompanyDetailView: View {
     private static let manageAir: CGFloat = 24
 
     @Environment(GameStore.self) var store
+    @Environment(\.mbTabActive) private var tabActive
     var companyID: Int
     var part: String? = nil
     @State private var segment: CompanyTab
@@ -65,7 +66,7 @@ struct CompanyDetailView: View {
 
     var body: some View {
         if let e = store.engine {
-            let summary: CompanyPageSummary = store.summary("company.\(companyID)") { (engine: GameEngine) -> CompanyPageSummary in
+            let summary: CompanyPageSummary = store.summary("company.\(companyID)", live: tabActive) { (engine: GameEngine) -> CompanyPageSummary in
                 CompanyPageSummary.make(engine, companyID: companyID)
             } ?? CompanyPageSummary.make(e, companyID: companyID)
             if !summary.exists {
@@ -113,11 +114,12 @@ struct CompanyDetailView: View {
         let air: CGFloat = headingAir(current)
         return ScrollView {
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                heading(look, summary, air)
+                if current != .team { heading(look, summary, air) }
                 bar(tabs, current)
                 VStack(alignment: .leading, spacing: MB.Space.gutter) {
                     content(current, co, e, summary)
                 }
+                .mbSectionSlide(current, in: tabs, spacing: MB.Space.gutter)
             }
             .padding(.horizontal, MB.Space.page)
             .padding(.bottom, MB.Space.xl)
@@ -128,7 +130,7 @@ struct CompanyDetailView: View {
         .scrollDismissesKeyboard(.interactively)
         .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y + g.contentInsets.top > 4 } action: { (_: Bool, now: Bool) in scrolled = now }
         .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y + g.contentInsets.top > Self.titleDepth + air } action: { (_: Bool, now: Bool) in titleGone = now }
-        .safeAreaInset(edge: .top, spacing: 0) { topBar(co, e, palette) }
+        .safeAreaInset(edge: .top, spacing: 0) { topBar(co, e, palette, pageName: current == .team ? CompanyTab.team.rawValue : nil) }
         .mbClearsTabBar { CompanyHeaderGround(face: look, dimmed: summary.header.lightsOff) }
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
@@ -144,7 +146,8 @@ struct CompanyDetailView: View {
 
     private var staffShortage: String? {
         guard let e = store.engine, let co = e.state.company(companyID), co.status != .setup,
-              CompanyManagement.showsRoster(co), Self.availableSections(co, e).contains(.staff), e.state.staff(of: co).isEmpty
+              CompanyManagement.showsRoster(co), Self.availableSections(co, e).contains(.staff), e.state.staff(of: co).isEmpty,
+              let bd = e.data.catalog[co.type], let need = CompanySetup.minimumTeam(co, bd), need.count > 0
         else { return nil }
         return "No staff yet"
     }
@@ -163,14 +166,21 @@ struct CompanyDetailView: View {
             .padding(.top, MB.Space.l + air)
     }
 
-    private func topBar(_ co: Company, _ e: GameEngine, _ palette: CompanyPalette) -> some View {
+    private func topBar(_ co: Company, _ e: GameEngine, _ palette: CompanyPalette, pageName: String?) -> some View {
         HStack(spacing: MB.Space.s) {
             if !hidesBack {
                 PictureButton(icon: .back, label: "Back") { if let back { back() } else { dismiss() } }
                     .accessibilityIdentifier("back-button")
                     .coachAnchor(.back)
             }
-            if titleGone {
+            if let pageName {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(pageName).mbText(.name, color: MB.ink).lineLimit(1).accessibilityAddTraits(.isHeader)
+                    Text(co.name).mbText(.caption, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+            } else if titleGone {
                 Text(co.name)
                     .mbText(.name, color: MB.ink)
                     .lineLimit(1)
@@ -335,8 +345,8 @@ struct CompanyDetailView: View {
 
     private func tiles(_ co: Company, _ e: GameEngine) -> some View {
         let id: Int = co.id
-        let summary: ManageTilesSummary = store.summary("manageTiles.\(id)") { (engine: GameEngine) -> ManageTilesSummary in
-            ManageTilesSummary.make(engine, companyID: id, page: store.summary("coDashboard\(id)") { (held: GameEngine) -> CompanyDashboardSummary in
+        let summary: ManageTilesSummary = store.summary("manageTiles.\(id)", live: tabActive) { (engine: GameEngine) -> ManageTilesSummary in
+            ManageTilesSummary.make(engine, companyID: id, page: store.summary("coDashboard\(id)", live: tabActive) { (held: GameEngine) -> CompanyDashboardSummary in
                 CompanyDashboardSummary.make(held, companyID: id, team: store.teamOverviewNow)
             })
         } ?? ManageTilesSummary.make(e, companyID: id)
@@ -407,11 +417,14 @@ struct CompanyDetailView: View {
         let current: SalesPart = parts.contains(salesPart) ? salesPart : .sales
         MBSegmented(selection: $salesPart, items: parts, title: { (p: SalesPart) -> String in title(p, summary) }, style: .tabs,
                     label: "Sales sections", identifier: { (p: SalesPart) -> String in "sales-part-" + p.rawValue })
-        switch current {
-        case .sales: CompanySales(engine: e, company: co)
-        case .work: CompanyProjectsPage(engine: e, company: co)
-        case .customers: CompanyCustomers(engine: e, company: co).coachAnchor(.customersPage)
+        VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            switch current {
+            case .sales: CompanySales(engine: e, company: co)
+            case .work: CompanyProjectsPage(engine: e, company: co)
+            case .customers: CompanyCustomers(engine: e, company: co).coachAnchor(.customersPage)
+            }
         }
+        .mbSectionSlide(current, in: parts, spacing: MB.Space.gutter)
     }
 
     private func title(_ part: SalesPart, _ summary: CompanyPageSummary) -> String {

@@ -218,6 +218,7 @@ final class ManagerHiringTests: XCTestCase {
 
     func testGrowthPathReadinessPromotionAndSuccession() throws {
         var (e, id) = try managed(5)
+        e.hireOpeningTeam(companyID: id)
         let staff = e.state.staff(ofBusiness: id)
         let who = staff[0].id
         let p0 = try XCTUnwrap(e.growthPath(companyID: id, employeeID: who))
@@ -229,7 +230,7 @@ final class ManagerHiringTests: XCTestCase {
         e.update { s, _, _ in
             guard let i = s.companyIndex(id), let k = s[staffAt: i].firstIndex(where: { $0.id == who }) else { return }
             var st = s[staffAt: i]
-            st[k].set("w0", s.week - 52 * 5); st[k].skillGain = 40; st[k].set("crsN", 3); st[k].happyUntilWeek = s.week + 20
+            st[k].set("w0", s.week - 52 * 5); st[k].skillGain = 40; st[k].set("crsN", 3); st[k].set("lr", s.week); st[k].monthlyWage *= 1.5; st[k].happyUntilWeek = s.week + 20
             s[staffAt: i] = st
             if var n = s.people[who] { n.skill = 75; s.people[who] = n }
         }

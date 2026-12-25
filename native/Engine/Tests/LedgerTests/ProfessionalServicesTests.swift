@@ -26,6 +26,7 @@ final class ProfessionalServicesTests: XCTestCase {
             }
         }
         guard id != 0 else { throw SetupFailure("could not start \(trade)") }
+        e.hireOpeningTeam(companyID: id)
         for _ in 0..<100 where e.state.company(id)?.status != .open { _ = e.openCompany(companyID: id); _ = e.nextDay() }
         guard e.state.company(id)?.status == .open else { throw SetupFailure("\(trade) did not open") }
         e.update { s, d, _ in offerEveryProduct(&s, companyID: id, data: d) }

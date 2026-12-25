@@ -430,10 +430,10 @@ struct ExchangeShareCard: View {
             action()
         } label: {
             HStack(spacing: MB.Space.s) {
-                MBIconWell(icon: shownChange < -0.00005 ? .chartDown : .chartUp, color: shownChange < -0.00005 ? MB.loss : MB.brass)
+                if !type.isAccessibilitySize { MarketCodeText(code: MarketCode.of(row.name)) }
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     HStack(spacing: MB.Space.xs) {
-                        Text(row.name).mbText(.name, color: MB.ink)
+                        Text(row.name).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                         if row.kind == "own" { MBStatusPill(text: "Yours", state: .live) }
                     }
                     status

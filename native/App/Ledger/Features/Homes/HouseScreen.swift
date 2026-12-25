@@ -244,7 +244,10 @@ struct HomesRouteView: View {
 
     var body: some View {
         switch route {
-        case .offer(let id): HomeOfferPage(offerID: id) { (key: String) in open(key) }
+        case .offer(let id): HomeOfferPage(offerID: id) {
+            done()
+            store.push(.contractDeal(.home(offer: id)))
+        }
         case .home(let key): HouseScreen(homeKey: key)
         case .listing(let id): HomeListingPage(listingID: id, country: country.isEmpty ? (store.engine?.homeCountry.code ?? "") : country) { (key: String) in open(key) }
         case .designs: HomeDesignsPage { (classID: HomeClassID, plot: BuildingKind) in

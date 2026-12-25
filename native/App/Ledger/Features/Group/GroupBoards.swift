@@ -33,10 +33,10 @@ struct BoardAgendaSummary: ScreenSummary {
 
     static func trailing(_ e: GameEngine, _ d: ManagerModel.BoardDecision) -> Trailing {
         let cur: Currency = e.state.company(d.companyID).map { (c: Company) -> Currency in e.currency(for: c) } ?? e.homeCurrency
+        let outlook: ManagerModel.BoardOutlook = e.boardOutlook(d)
+        if let mine = outlook.yourShare, mine > 0 { return Trailing(value: cur.amount(mine), label: "to you") }
         if d.cost > 0 { return Trailing(value: cur.amount(d.cost), label: "now") }
-        let figures: BoardPointFigures = e.boardPointFigures(d)
-        if let mine = figures.yourPayout, mine > 0 { return Trailing(value: cur.amount(mine), label: "to you") }
-        if let monthly = figures.monthlyProfitChange { return Trailing(value: cur.change(monthly, compact: true), label: "a month") }
+        if let monthly = outlook.monthlyGain { return Trailing(value: cur.change(monthly, compact: true), label: "a month") }
         return Trailing(value: cur.amount(0), label: "to pay")
     }
 
@@ -114,7 +114,9 @@ struct BoardDecisions<Middle: View>: View {
 
     private static func icon(_ kind: String) -> MBIcon {
         switch kind {
-        case "dividend": return .coinOut
+        case "dividend", "payout": return .coinOut
+        case "space": return .home
+        case "eq": return .wrench
         case "ceo": return .person
         case "close": return .lock
         default: return .ballotBox

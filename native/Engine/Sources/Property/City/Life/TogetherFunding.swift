@@ -1,3 +1,4 @@
+import Countries
 public struct CityFunder: Codable, Equatable, Sendable {
     public var name: String?
     public var amount: Int
@@ -68,7 +69,7 @@ public struct CityFunding: Codable, Equatable, Sendable, Identifiable {
 
     public func saleExample() -> Int {
         let base = (landValue ?? 0) + target
-        return (base + base / 4) / 1_000_000 * 1_000_000
+        return Int(Currency.nicePrice(Double(base + base / 4)))
     }
 
     public func lenderReturn(lend: Int, sale: Int) -> Int {

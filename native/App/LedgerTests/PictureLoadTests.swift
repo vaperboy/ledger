@@ -17,4 +17,11 @@ final class PictureLoadTests: XCTestCase {
         }
         XCTAssertNotNil(ArtLoader.shared.cached(source, pixels: pixels))
     }
+
+    func testASmallPictureIsNotDecodedAtTheSizeOfTheScreen() {
+        XCTAssertEqual(PictureFill.decodeSize(CGSize(width: 64, height: 64)).width, 128)
+        XCTAssertEqual(PictureFill.decodeSize(CGSize(width: 300, height: 120)).width, 430)
+        XCTAssertEqual(PictureFill.decodeSize(CGSize(width: 390, height: 844)).width, 844)
+        XCTAssertEqual(PictureFill.decodeSize(.zero).width, 430)
+    }
 }

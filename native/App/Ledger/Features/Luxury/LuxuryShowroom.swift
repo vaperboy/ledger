@@ -63,7 +63,7 @@ struct LuxuryShowroom: View {
     @State private var highFirst = true
     @State private var position = ScrollPosition(edge: .top)
 
-    private static let coverHeight: CGFloat = 640
+    private static let coverHeight: CGFloat = 560
 
     private var key: String { category + (highFirst ? "-high" : "-low") }
 
@@ -99,9 +99,7 @@ struct LuxuryShowroom: View {
                 rows(Array(s.pages.dropFirst()), currency)
             } else {
                 ForEach(s.brands) { (b: LuxuryShowroomSummary.Brand) in
-                    Text(b.id).mbText(.cardTitle)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityAddTraits(.isHeader)
+                    LuxuryBrandHeading(name: b.id)
                         .accessibilityIdentifier("luxury-brand-" + b.id)
                     rows(b.pages, currency)
                 }

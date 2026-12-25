@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 enum HomePart: String, CaseIterable, Identifiable, Sendable {
-    case shortcuts, businesses, today, profit, goal, season, offer
+    case shortcuts, profit, businesses, today, goal, season, offer
 
     var id: String { rawValue }
 }
@@ -39,12 +39,42 @@ struct HomeTodaySummary: Equatable, Sendable {
         var id: String { kind.rawValue }
     }
 
+    struct News: Equatable, Sendable, Identifiable {
+        var id: Int
+        var text: String
+        var tone: Int
+    }
+
     var lines: [Line] = []
+    var cashIn: Double = 0
+    var cashOut: Double = 0
+    var news: [News] = []
 
     static let shownDeliveries = 3
 
     static func make(_ e: GameEngine) -> HomeTodaySummary {
-        HomeTodaySummary(lines: [trading(e), delivery(e), weather(e), news(e)].compactMap { (line: Line?) -> Line? in line })
+        let moved: (moneyIn: Double, moneyOut: Double) = money(e)
+        return HomeTodaySummary(lines: [trading(e), delivery(e), weather(e), news(e)].compactMap { (line: Line?) -> Line? in line },
+                                cashIn: moved.moneyIn, cashOut: moved.moneyOut, news: earlierNews(e))
+    }
+
+    static func money(_ e: GameEngine) -> (moneyIn: Double, moneyOut: Double) {
+        guard let latest: Int = e.state.statement.map({ (l: StatementLine) -> Int in l.week * 7 + l.day }).max() else { return (0, 0) }
+        var inflow: Double = 0
+        var outflow: Double = 0
+        for l in e.state.statement where l.week * 7 + l.day == latest {
+            if l.amount > 0 { inflow += l.amount } else { outflow -= l.amount }
+        }
+        return (inflow, outflow)
+    }
+
+    static func weekNews(_ e: GameEngine) -> [NewsItem] {
+        e.news.filter { (n: NewsItem) -> Bool in n.week == e.state.week && !n.text.hasPrefix("Tip: ") }
+            .sorted { (a: NewsItem, b: NewsItem) -> Bool in a.id > b.id }
+    }
+
+    static func earlierNews(_ e: GameEngine) -> [News] {
+        weekNews(e).dropFirst().prefix(2).map { (n: NewsItem) -> News in News(id: n.id, text: n.text, tone: n.tone == "bad" ? -1 : (n.tone == "good" ? 1 : 0)) }
     }
 
     static func trading(_ e: GameEngine) -> Line? {
@@ -108,8 +138,7 @@ struct HomeTodaySummary: Equatable, Sendable {
     }
 
     static func news(_ e: GameEngine) -> Line? {
-        let week: [NewsItem] = e.news.filter { (n: NewsItem) -> Bool in n.week == e.state.week && !n.text.hasPrefix("Tip: ") }
-        guard let item = week.max(by: { (a: NewsItem, b: NewsItem) -> Bool in a.id < b.id }) else { return nil }
+        guard let item = weekNews(e).first else { return nil }
         return Line(kind: .news, title: item.text, detail: "In the news this week", tone: item.tone == "bad" ? -1 : (item.tone == "good" ? 1 : 0), icon: .bell)
     }
 }
@@ -174,6 +203,7 @@ struct HomeTodayCard: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Today").mbText(.cardTitle, color: look.ink).accessibilityAddTraits(.isHeader)
                 .padding(.bottom, MB.Space.xs)
+            if summary.cashIn > 0 || summary.cashOut > 0 { money }
             ForEach(Array(summary.lines.enumerated()), id: \.element.id) { (i: Int, line: HomeTodaySummary.Line) in
                 if i > 0 { Rectangle().fill(look.line).frame(height: 1) }
                 row(line)
@@ -182,6 +212,39 @@ struct HomeTodayCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home-today")
+    }
+
+    private var money: some View {
+        HStack(spacing: MB.Space.s) {
+            figure("Money in", summary.cashIn, look.gain, id: "home-money-in")
+            figure("Money out", summary.cashOut, look.loss, id: "home-money-out")
+        }
+        .padding(.bottom, MB.Space.xs)
+    }
+
+    @ViewBuilder private func figure(_ title: String, _ value: Double, _ tint: Color, id: String) -> some View {
+        if let currency = store.engine?.homeCurrency {
+            Button {
+                MBHaptics.play(.tick)
+                store.openApp(.bank)
+            } label: {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title).mbText(.caption, color: look.soft).lineLimit(1).minimumScaleFactor(0.7)
+                    MBRollingFigure(value: value, currency: currency, role: .cardFigure, tint: tint, start: .zero)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                }
+                .padding(MB.Space.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(look.tile))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(title + " " + currency.amount(value))
+            .accessibilityHint("Opens the bank")
+            .accessibilityIdentifier(id)
+        }
     }
 
     private func row(_ line: HomeTodaySummary.Line) -> some View {

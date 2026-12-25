@@ -50,6 +50,7 @@ public struct LateTuning: Decodable, Equatable, Sendable {
         public var minDaysAhead: Int
         public var maxDaysAhead: Int
         public var visitorsBecomeCustomers: Double
+        public var eventDayFootfall: Double
         public var kinds: [String: EventKind]
     }
 
@@ -71,8 +72,22 @@ public struct LateTuning: Decodable, Equatable, Sendable {
         public var windowDays: Int
     }
 
+    public struct DirectorRules: Decodable, Equatable, Sendable {
+        public var seatsAbove: Int
+        public var groupCut: Double
+        public var feeShare: Double
+        public var rentCut: Double
+    }
+
+    public struct Museum: Decodable, Equatable, Sendable {
+        public var minPieces: Int
+        public var themeSize: Int
+    }
+
+    public var museum: Museum
     public var newPlayer: NewPlayer
     public var group: Group
+    public var directors: DirectorRules
     public var landmarks: Landmarks
     public var events: Events
     public var sponsor: Sponsor

@@ -285,7 +285,10 @@ struct StartView: View {
                 .trim(from: 0, to: drawn)
                 .stroke(MB.brassHi, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                 .frame(width: size, height: size)
-            Text(GameName.shown).mbText(.momentTitle, color: MB.ink)
+            VStack(spacing: MB.Space.xxs) {
+                Text(GameName.shown).mbText(.momentTitle, color: MB.ink)
+                Text(GameName.tagline).mbText(.bodyStrong, color: MB.brass)
+            }
         }
         .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.height } action: { (h: CGFloat) in if !settled { logoHeight = h } }
         .accessibilityElement(children: .ignore)

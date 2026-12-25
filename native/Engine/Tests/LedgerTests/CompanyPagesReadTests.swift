@@ -8,25 +8,21 @@ final class CompanyPagesReadTests: XCTestCase {
     func testAHeldLicenceSaysWhenItRenewsAndWhatThatCosts() throws {
         var e = try ScenarioTests.engine()
         let id = ScenarioTests.start(&e, "cafe")
-        _ = e.applyForDocument(companyID: id, documentID: "food_hygiene")
+        _ = e.applyForDocument(companyID: id, documentID: "alcohol_serving")
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
             var docs = s.companies[i].value(CompanyKey.documents)
-            docs["food_hygiene"] = .object(["st": "ok", "ok": .number(Double(s.week))])
+            docs["alcohol_serving"] = .object(["st": "ok", "ok": .number(Double(s.week))])
             s.companies[i].set(CompanyKey.documents, docs)
         }
         let bought = e.state.week
         let co = try XCTUnwrap(e.state.company(id))
         let country = World(state: e.state, data: e.data).country(co)
-        let definition = try XCTUnwrap(Documents.definition("food_hygiene", country: country, tables: e.data.catalog.tables))
-        let form = try XCTUnwrap(e.documentForm(companyID: id, documentID: "food_hygiene"))
-        if definition.renewalCost > 0 {
-            XCTAssertEqual(form.renewsWeek, bought + 52)
-            XCTAssertGreaterThan(form.renewalFee, 0)
-        } else {
-            XCTAssertNil(form.renewsWeek)
-            XCTAssertEqual(form.renewalFee, 0)
-        }
+        let definition = try XCTUnwrap(Documents.definition("alcohol_serving", country: country, tables: e.data.catalog.tables))
+        let form = try XCTUnwrap(e.documentForm(companyID: id, documentID: "alcohol_serving"))
+        XCTAssertGreaterThan(definition.renewalCost, 0)
+        XCTAssertEqual(form.renewsWeek, bought + 52)
+        XCTAssertGreaterThan(form.renewalFee, 0)
         XCTAssertFalse(form.renewalDue)
     }
 
@@ -37,7 +33,7 @@ final class CompanyPagesReadTests: XCTestCase {
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].set(CompanyKey.documents, .object([:]))
         }
-        let form = try XCTUnwrap(e.documentForm(companyID: id, documentID: "food_hygiene"))
+        let form = try XCTUnwrap(e.documentForm(companyID: id, documentID: "alcohol_serving"))
         XCTAssertNil(form.renewsWeek)
         XCTAssertFalse(form.renewalDue)
     }

@@ -54,7 +54,7 @@ struct BackdropPicture: View {
 
     @ViewBuilder private func picture(_ size: CGSize) -> some View {
         #if canImport(UIKit)
-        ArtLoaded(source: source, size: CGSize(width: max(430, size.width), height: max(430, size.height))) { phase in
+        ArtLoaded(source: source, size: PictureFill.decodeSize(size)) { phase in
             switch phase {
             case .image(let img):
                 BackdropDrift(running: drifts) {

@@ -117,7 +117,7 @@ struct GroupPeoplePage: View {
     private func total(_ sum: GroupCrewSummary) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("work for you, \(sum.wages) a month").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            Text("\(sum.staff)").mbText(.dashFigure, color: MB.ink)
+            Text("\(sum.staff)").mbText(.pageFigure, color: MB.ink)
         }
         .accessibilityElement(children: .combine)
     }
@@ -142,7 +142,7 @@ private struct CrewRow: View {
                 if crew.empty > 0 {
                     Button("Hire") { MBHaptics.play(.tick); store.openHire(companyID: crew.id) }
                         .buttonStyle(MBPrimaryButtonStyle(size: .small))
-                        .fixedSize()
+                        .mbFixedUnlessLarge()
                         .accessibilityIdentifier("group-crew-hire-\(crew.id)")
                 }
             }

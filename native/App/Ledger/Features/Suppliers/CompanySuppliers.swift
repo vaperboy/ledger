@@ -32,13 +32,13 @@ struct CompanySuppliers: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .navigationDestination(item: $opened) { (r: SupplierNeedRoute) in SupplierListScreen(companyID: company.id, need: r) }
+            .navigationDestination(item: $opened) { (r: SupplierNeedRoute) in SupplierListScreen(companyID: company.id, need: r).modifier(CompanyColours(companyID: company.id)) }
         }
     }
 
     private func header(_ missing: [SupplierGoodRow]) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(SupplierListModel.headline(missing.map(\.name))).mbText(.cardTitle)
+            Text(SupplierListModel.headline(missing.map(\.name))).mbText(.pageTitle)
             if !missing.isEmpty {
                 Text("Everything else arrives by itself.").mbText(.caption, color: MB.inkSoft)
             }

@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Businesses
+import Property
 import Simulation
 
 struct CityDealsPage: View {
@@ -35,9 +36,13 @@ struct CityDealsPage: View {
             let on: Bool = held > 0
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 HStack(spacing: MB.Space.m) {
+                    let person: Person? = company.managerID.flatMap { engine.state.people[$0] }
+                    if let person {
+                        MBPortrait(face: person.faceKey.map { MBArtKey.face($0) }, name: person.name, mood: nil, size: .m, label: person.name, ring: .none)
+                    }
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Let your manager accept offers").mbText(.bodyStrong, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                        Text("Says yes for you while you are away").mbText(.caption, color: MB.inkSoft)
+                        Text("\(person.map { "\($0.name) says" } ?? "Says") yes for you while you are away").mbText(.caption, color: MB.inkSoft)
                     }
                     Spacer(minLength: MB.Space.s)
                     MBSwitch(isOn: Binding(get: { on }, set: { set($0 ? engine.cityServiceMoney(nok: 2500) : 0) }),
@@ -53,6 +58,11 @@ struct CityDealsPage: View {
                     }
                     MBSlider(value: Binding(get: { held }, set: { set($0) }), range: 0...max(top, held, 1), step: max(engine.cityServiceMoney(nok: 100), 1),
                              label: "Only offers under")
+                    HStack {
+                        Text(engine.homeCurrency.amount(0)).mbText(.micro, color: MB.inkSoft)
+                        Spacer()
+                        Text(engine.homeCurrency.amount(max(top, held))).mbText(.micro, color: MB.inkSoft)
+                    }
                 }
             }
             .padding(MB.Space.l)
@@ -74,7 +84,11 @@ struct CityDealsPage: View {
         VStack(spacing: 0) {
             ForEach(running) { (d: CityServiceDeal) in
                 HStack(spacing: MB.Space.m) {
-                    CityServiceIcon(icon: .handshake)
+                    if let trade = CityServicesTuning.bundled.kind(d.kind)?.trades.first?.trade {
+                        CityServiceTradeArt(trade: trade)
+                    } else {
+                        CityServiceIcon(icon: .handshake)
+                    }
                     VStack(alignment: .leading, spacing: 0) {
                         Text("\(CityServiceReads.jobName(d.kind)), every week").mbText(.name, color: MB.ink).lineLimit(2)
                         Text("\(d.other ?? "A business"), next \(Date(timeIntervalSince1970: d.nextDue).formatted(.dateTime.weekday(.wide)))")

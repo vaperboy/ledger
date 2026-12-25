@@ -317,6 +317,14 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
     @Environment(\.mbArea) private var area
     @Environment(\.mbPalette) private var palette
     @Environment(\.mbAccent) private var inherited
+    @Environment(\.mbPaper) private var paper
+    @Environment(\.mbCompanyBackdrop) private var companyBackdrop
+    @Environment(\.mbPlaceGround) private var placeGround
+
+    private var dress: PlayerLook? {
+        guard !palette.isPhone, !paper, companyBackdrop == nil, placeGround == nil else { return nil }
+        return palette.player ?? PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID())
+    }
 
     private var tint: MBAccent { palette.isPhone ? inherited : (accent ?? area.accent) }
 
@@ -333,6 +341,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
         }
         .mbClearsTabBar { MBGround() }
         .environment(\.mbAccent, tint)
+        .mbPlayerStyle(dress)
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .swipeBackEnabled()

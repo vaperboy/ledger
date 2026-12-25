@@ -9,5 +9,6 @@ protocol NewsFeedService: AnyObject {
 final class NewsFeedStore: ObservableObject {
     static let shared = NewsFeedStore()
     var service: NewsFeedService
+    var kept: (account: String?, events: [PlayerEvent])?
     init(service: NewsFeedService = NewsFeedBackend.make()) { self.service = service }
 }

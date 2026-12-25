@@ -30,10 +30,11 @@ struct VenturePage: View {
     private var now: Double { Date().timeIntervalSince1970 }
 
     var body: some View {
-        SharedPage(title: venture?.status == .open ? "Build together" : (venture?.address ?? "Build together"), identifier: "venture-page") {
+        SharedPage(title: venture?.status == .open ? "Build together" : (venture?.address ?? "Build together"), identifier: "venture-page",
+                   subtitle: venture.map { subtitle($0) } ?? "") {
             if loading {
                 SharedBusy()
-            } else if let problem {
+            } else if let problem, venture == nil {
                 SharedProblem(why: problem) { Task { await load() } }
             } else if let venture {
                 content(venture)
@@ -52,6 +53,14 @@ struct VenturePage: View {
         loading = false
     }
 
+    private func subtitle(_ venture: CityVenture) -> String {
+        switch venture.status {
+        case .open: return venture.daysOpen(now: now).map { "Offer open \($0) more \($0 == 1 ? "day" : "days")" } ?? ""
+        case .building, .built: return "\(VentureWords.kind(venture.kind)), built together"
+        case .sold, .cancelled: return ""
+        }
+    }
+
     private func money(_ value: Int) -> String { store.sharedCurrency()?.amount(Double(value)) ?? "\(value)" }
 
     private func short(_ value: Int) -> String { store.sharedCurrency()?.compact(Double(value)) ?? "\(value)" }
@@ -67,19 +76,18 @@ struct VenturePage: View {
     }
 
     @ViewBuilder private func offer(_ venture: CityVenture) -> some View {
-        if let days = venture.daysOpen(now: now) { BuildNote(text: "Offer open \(days) more \(days == 1 ? "day" : "days")") }
         Text("\(VentureWords.kind(venture.kind)) on \(venture.address)").mbFace(22, 800, MB.ink, .title).accessibilityAddTraits(.isHeader)
         BuildNote(text: "\(BuildText.floors(venture.floors)). The one who lends is paid back first, then the land. The rest is split by what each put in.")
         let split: CityVentureSplit = venture.split(net: venture.exampleSale)
-        party(venture.owner, "Owns the land", dot: MB.brass, status: "Signed", puts: "Land, \(short(venture.landValue))",
+        party(venture.owner, "Owns the land", status: "Signed", puts: "Land, \(short(venture.landValue))",
               gets: short(split.owner), mine: venture.role == .owner, sale: venture.exampleSale)
         if venture.builder != nil {
-            party(venture.builder, "Builds it, fee \(Figures.percent(Double(venture.builderFee) / Double(max(1, venture.cost)), decimals: 0))", dot: MB.loss,
+            party(venture.builder, "Builds it, fee \(Figures.percent(Double(venture.builderFee) / Double(max(1, venture.cost)), decimals: 0))",
                   status: venture.builderSigned ? "Signed" : (venture.role == .builder ? "Your turn" : "Not signed"),
                   puts: "Work, \(short(venture.cost))", gets: "\(short(split.builder)) + fee", mine: venture.role == .builder, sale: venture.exampleSale)
         }
         if venture.lender != nil {
-            party(venture.lender, "Lends the money", dot: MB.gain,
+            party(venture.lender, "Lends the money",
                   status: venture.lenderSigned ? "Signed" : (venture.role == .lender ? "Your turn" : "Not signed"),
                   puts: short(venture.loan), gets: short(split.lender), mine: venture.role == .lender, sale: venture.exampleSale)
         }
@@ -103,19 +111,30 @@ struct VenturePage: View {
         }
     }
 
-    private func party(_ name: String?, _ role: String, dot: Color, status: String, puts: String, gets: String, mine: Bool, sale: Int) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            SharedRow(title: (name ?? "A player") + (mine ? " (you)" : ""), detail: role, dot: dot) {
+    private func party(_ name: String?, _ role: String, status: String, puts: String, gets: String, mine: Bool, sale: Int) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            SharedRow(title: mine ? "You" : (name ?? "A player"), detail: role, face: name ?? "A player", mine: mine) {
                 Text(status).mbFace(12, 700, status == "Signed" ? MB.gain : MB.brass)
             }
-            BuildLine(label: "Puts in", value: puts, ruled: false)
-            BuildLine(label: "Gets if sold for \(short(sale))", value: gets, tint: MB.gain)
+            HStack(alignment: .top, spacing: MB.Space.m) {
+                figure("Puts in", puts, MB.ink)
+                figure("Gets if sold for \(short(sale))", gets, MB.gain)
+            }
         }
+        .padding(MB.Space.m)
+        .mbCard(lift: .flat)
         .accessibilityElement(children: .combine)
     }
 
+    private func figure(_ label: String, _ value: String, _ tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(label).mbFace(11, 600, MB.inkSoft).lineLimit(2)
+            Text(value).mbFace(15, 800, tint, .figure).lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     @ViewBuilder private func building(_ venture: CityVenture) -> some View {
-        BuildNote(text: "\(VentureWords.kind(venture.kind)), built together")
         SharedHero(trade: nil, progress: venture.builtShare(now: now) ?? 0)
         Text("Walls and floors are going up").mbFace(20, 800, MB.ink, .title)
         if let ready = venture.readyAt {
@@ -123,24 +142,39 @@ struct VenturePage: View {
             BuildNote(text: "Ready in \(days) \(days == 1 ? "day" : "days").")
         }
         if let share = venture.builtShare(now: now) {
-            Text("Built \(Figures.percent(share, decimals: 0))").mbFace(12, 700, MB.ink)
+            HStack {
+                Text("Built").mbFace(13, 600, MB.ink)
+                Spacer(minLength: MB.Space.s)
+                Text(Figures.percent(share, decimals: 0)).mbFace(13, 800, MB.ink, .figure)
+            }
             MBProgressBar(fraction: share, height: 8)
             stages(share)
         }
-        SharedRow(title: venture.owner ?? "A player", detail: "Land", dot: MB.brass) { Text(short(venture.landValue)).mbFace(13, 700, MB.ink) }
+        SharedRow(title: venture.role == .owner ? "You" : (venture.owner ?? "A player"), detail: "Land", face: venture.owner ?? "A player", mine: venture.role == .owner) { Text(short(venture.landValue)).mbFace(13, 700, MB.ink) }
         if venture.builderFee > 0 {
-            SharedRow(title: venture.builder ?? "A player", detail: "Fee held for them", dot: MB.loss) { Text(short(venture.builderFee)).mbFace(13, 700, MB.ink) }
+            SharedRow(title: venture.role == .builder ? "You" : (venture.builder ?? "A player"), detail: "Fee held for them", face: venture.builder ?? "A player", mine: venture.role == .builder) { Text(short(venture.builderFee)).mbFace(13, 700, MB.ink) }
         }
-        SharedRow(title: venture.lender ?? "Raised from players", detail: "Lent", dot: MB.gain) { Text(short(venture.loan)).mbFace(13, 700, MB.ink) }
+        SharedRow(title: venture.role == .lender ? "You" : (venture.lender ?? "Raised from players"), detail: "Lent", face: venture.lender ?? "Players", mine: venture.role == .lender) { Text(short(venture.loan)).mbFace(13, 700, MB.ink) }
         BuildNote(text: "When it is finished, \(venture.role == .owner ? "you" : venture.owner ?? "the owner") can put it up for sale.")
     }
 
     private func stages(_ share: Double) -> some View {
         let names: [String] = ["Ground", "Frame", "Walls", "Finish"]
         let now: Int = min(names.count - 1, Int(share * Double(names.count)))
-        return SharedFigures(items: names.enumerated().map { (index: Int, name: String) -> (String, String) in
-            (name, index < now ? "Done" : (index == now ? "Now" : "Next"))
-        })
+        return HStack(spacing: MB.Space.xs) {
+            ForEach(Array(names.enumerated()), id: \.offset) { (index: Int, name: String) in
+                VStack(spacing: MB.Space.xxs) {
+                    SharedHero(trade: nil, progress: (Double(index) + 0.5) / Double(names.count), height: 46)
+                    Text(name).mbFace(12, 700, MB.ink).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(index < now ? "Done" : (index == now ? "Now" : "Next")).mbFace(11, 600, MB.inkSoft)
+                }
+                .padding(.vertical, MB.Space.xs)
+                .frame(maxWidth: .infinity)
+                .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.well))
+                .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(index == now ? MB.brass : Color.clear, lineWidth: MB.Stroke.rim))
+                .accessibilityElement(children: .combine)
+            }
+        }
     }
 
     @ViewBuilder private func built(_ venture: CityVenture) -> some View {
@@ -291,7 +325,7 @@ struct VentureStartPage: View {
             HomeHeading(text: title)
             ForEach(friends.filter { $0.id != taken }) { (friend: PlayerProfile) in
                 Button { selection.wrappedValue = friend.id } label: {
-                    SharedRow(title: friend.displayName, detail: friend.code, dot: selection.wrappedValue == friend.id ? MB.gain : MB.inkSoft) {
+                    SharedRow(title: friend.displayName, detail: friend.code, face: friend.displayName) {
                         if selection.wrappedValue == friend.id { MBIconView(.check, size: MB.Icon.s, color: MB.gain) }
                     }
                 }

@@ -2,6 +2,7 @@ import SwiftUI
 import GameCore
 import Countries
 import Property
+import Businesses
 import Simulation
 
 struct CityAreaRow: View {
@@ -21,7 +22,7 @@ struct CityAreaRow: View {
                     if !detail.isEmpty { Text(detail).mbFace(12, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: MB.Space.s)
-                if !value.isEmpty { Text(value).mbFace(15, 800, MB.ink, .figure).lineLimit(1).fixedSize() }
+                if !value.isEmpty { Text(value).mbFace(15, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.7).mbFixedUnlessLarge() }
             }
             .frame(minHeight: MB.Space.touch)
         }
@@ -111,6 +112,7 @@ struct CityAreaNotices: View {
 
     private func week(_ read: CityMapRead, rows: [CityWeatherRow]) -> some View {
         CityAreaCard(title: "This week", line: "What it does to your places", close: { open = nil }) {
+            forecast(read)
             ForEach(rows) { (row: CityWeatherRow) in
                 CityAreaRow(icon: icon(row.kind), tint: row.percent > 0 ? MB.gain : MB.loss, title: row.name,
                             detail: words(row.kind, good: row.percent > 0), value: CityAreaText.signed(row.percent))
@@ -120,6 +122,29 @@ struct CityAreaNotices: View {
                     .buttonStyle(BuildButtonStyle())
                     .accessibilityIdentifier("city-week-company")
             }
+        }
+    }
+
+    @ViewBuilder private func forecast(_ read: CityMapRead) -> some View {
+        if let found = store.engine?.weatherForecast(countryCode: read.countryCode) {
+            let tiles: [(String, String, Int)] = [("Now", found.now.kind, Int(found.now.temperature.rounded()))]
+                + found.ahead.enumerated().map { (i: Int, f: WeatherEvents.Forecast) -> (String, String, Int) in
+                    (i == 0 ? "Next week" : "In \(i + 1) weeks", f.kind, Int(((f.temperatureLow + f.temperatureHigh) / 2).rounded()))
+                }
+            HStack(spacing: MB.Space.xs) {
+                ForEach(Array(tiles.enumerated()), id: \.offset) { (i: Int, tile: (String, String, Int)) in
+                    VStack(spacing: MB.Space.xxs) {
+                        Text(tile.0).mbFace(11, 600, i == 0 ? MB.gain : MB.inkSoft).lineLimit(1).minimumScaleFactor(0.6)
+                        MBIconView(icon(tile.1), size: MB.Icon.m, color: i == 0 ? MB.gain : MB.ink)
+                        Text("\(tile.2)\u{00B0}").mbFace(13, 800, MB.ink, .figure)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, MB.Space.s)
+                    .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MBInk(i == 0 ? MB.selectedTop : MB.well)))
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .accessibilityIdentifier("city-forecast")
         }
     }
 

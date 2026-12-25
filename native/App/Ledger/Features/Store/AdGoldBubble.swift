@@ -76,7 +76,7 @@ private struct AdGoldBubbleBody: View {
                 }
             }
             .padding(.horizontal, MB.Space.s)
-            .frame(height: 40)
+            .frame(minHeight: 40)
             .background(Capsule().fill(MB.chromeTop))
             .overlay(Capsule().strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair))
             .mbLift(.chrome)

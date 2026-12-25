@@ -66,6 +66,7 @@ struct StorePassShelf: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 188)
                 .clipShape(shape)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .overlay(shape.strokeBorder(MBStoreTone.gold.opacity(0.7), lineWidth: 1))
                 .mbSheen(cornerRadius: MBStoreTone.radius)
             }
@@ -160,7 +161,8 @@ struct StorePassShelf: View {
 
     static func termsLine(_ bundle: SeasonBundle) -> String {
         let gold: String = bundle.gold > 0 ? " and " + StoreText.gold(bundle.gold) : ""
-        let odds: String = bundle.boxes.map { " " + $0.kind.title + " odds: " + StoreOdds.line($0.kind) + "." }.joined()
+        let shown: [(kind: BoxKind, count: Int)] = StoreGate.paidBoxesAllowed ? bundle.boxes : []
+        let odds: String = shown.map { " " + $0.kind.title + " odds: " + StoreOdds.line($0.kind) + "." }.joined()
         return "Premium rewards, " + StorePurchase.boxText(bundle) + gold + ". One season, nothing renews." + odds
     }
 
@@ -191,10 +193,10 @@ struct StoreBoxesShelf: View {
     private func tile(_ kind: BoxKind) -> some View {
         Button { MBHaptics.play(.tick); see(kind) } label: {
             VStack(spacing: MB.Space.xs) {
-                BoxPicture(kind: kind, size: 88)
+                BoxPicture(kind: kind, size: 68)
                     .mbDrop(0.5, radius: 10, y: 8)
                     .frame(maxWidth: .infinity)
-                    .background { RadialGradient(colors: [kind.drawingColors.first?.opacity(0.65) ?? MBStoreTone.boxRay.opacity(0.5), .clear], center: .center, startRadius: 0, endRadius: 62) }
+                    .background { RadialGradient(colors: [kind.drawingColors.first?.opacity(0.65) ?? MBStoreTone.boxRay.opacity(0.5), .clear], center: .center, startRadius: 0, endRadius: 48) }
                 Text(kind.title).storeText(.note).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
                 HStack(spacing: MB.Space.xs) {
                     MBCoin(size: 16)

@@ -1,6 +1,7 @@
 import Foundation
 import GameCore
 import Finance
+import LateGame
 import PlayerMarket
 
 public enum PremisesLease {
@@ -38,6 +39,7 @@ public enum PremisesLease {
         var r = total
         let r27 = co.value(CompanyKey.flags)["rent27"]
         if !r27.isNull, s.week < r27["until"].int, r27["m"].double > 0 { r *= r27["m"].double }
+        r *= 1 - s.directorRentCut
         s.bills.add("rent", by: id, r)
         var b = co.activity; b.add("rent", r); co.activity = b
         s.books.add("rent", r)

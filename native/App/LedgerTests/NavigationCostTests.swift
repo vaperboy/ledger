@@ -22,6 +22,23 @@ final class NavigationCostTests: XCTestCase {
         XCTAssertFalse(flag.raised)
     }
 
+    func testWatchingWhetherThereIsAGameIsNotWokenByAChangeInsideIt() async {
+        let store: GameStore = GameStore()
+        _ = await store.newGame(name: "Cost", countryCode: "UK")
+        XCTAssertTrue(store.hasEngine)
+        let flag = Flag()
+        withObservationTracking {
+            _ = store.hasEngine
+        } onChange: {
+            flag.raised = true
+        }
+        store.engine = store.engine
+        XCTAssertFalse(flag.raised)
+        await store.quitToMenu()
+        XCTAssertFalse(store.hasEngine)
+        XCTAssertTrue(flag.raised)
+    }
+
     func testARestingPageIsNotCutAndAMovingOneKeepsItsCornersOverTheSafeAreas() {
         let page = CGRect(x: 0, y: 0, width: 390, height: 763)
         let insets = EdgeInsets(top: 47, leading: 0, bottom: 34, trailing: 0)

@@ -55,6 +55,12 @@ struct RoadFactsRead: Decodable, Equatable, Sendable {
     var landmark: Bool
 }
 
+struct RoadPointsRead: Decodable, Equatable, Sendable {
+    var busy: Int
+    var jobs: Int
+    var landmark: Int
+}
+
 struct RoadFirmRead: Decodable, Equatable, Sendable, Identifiable, Hashable {
     var ownerID: String
     var companyKey: String
@@ -84,6 +90,7 @@ struct RoadTakingRead: Decodable, Equatable, Sendable, Identifiable {
     var courtFee: Int
     var firmFee: Int
     var facts: RoadFactsRead
+    var points: RoadPointsRead
     var more: Int
     var moved: Int
     var firmMore: Int

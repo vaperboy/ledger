@@ -16,13 +16,13 @@ struct JobMarketBlock: View {
             let market: CityJobRole? = e.cityJobRole(companyID: companyID, role: role)
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text("Going wage for \(roleName.lowercased()) in \(e.cityName(company)), a month").mbText(.body, color: MB.inkSoft)
-                Text(currency.amount(wage)).mbText(.screenTitle)
+                Text(currency.amount(wage)).mbFace(42, 300, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
                 if let market, market.percent > 0 {
                     Text("Up " + Figures.percentPoints(Double(market.percent), decimals: 0) + ": more places want this role than there are people for it.")
                         .mbText(.body, color: MB.caution)
                 }
                 if let count = market?.count {
-                    Text("Why it is this high").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
+                    Text("Why it is up").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
                     HStack(alignment: .top, spacing: MB.Space.l) {
                         figure("\(count.wanted)", "wanted in the city")
                         figure("\(count.supply)", "people for the job")

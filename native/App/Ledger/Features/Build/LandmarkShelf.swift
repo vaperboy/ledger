@@ -3,6 +3,7 @@ import Observation
 import GameCore
 import Production
 import LateGame
+import Countries
 import Simulation
 
 struct CityLandmarkMark: Equatable, Sendable {
@@ -55,6 +56,12 @@ enum LandmarkWords {
         case "airport": return "Brings visitors: more customers for every business in the city."
         default: return ""
         }
+    }
+
+    static func checks(_ kind: String) -> [String] {
+        guard kind == "stadium" else { return [gives(kind)] }
+        let effect: String = LateTuning.bundled.landmarks.kinds[kind].map { Figures.percent($0.effect, decimals: 0) } ?? ""
+        return ["\(effect) more customers on event days", "Big events with more than \(LateTuning.bundled.events.stadiumAboveStands) stands"]
     }
 
     static func price(_ kind: String) -> Double {

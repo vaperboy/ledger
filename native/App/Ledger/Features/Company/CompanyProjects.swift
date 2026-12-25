@@ -158,7 +158,7 @@ struct CompanyProjects: View {
                 .accessibilityHidden(true)
             MBSegmented(selection: $tab, items: tabs, title: { (t: ProjectTab) -> String in t.rawValue }, style: .tabs,
                         label: board.isDeveloper ? "Developments" : "Jobs", identifier: { (t: ProjectTab) -> String in "project-tab-\(t)" })
-            Group {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
                 switch current {
                 case .running:
                     if board.isDeveloper { developments(summary, board) } else { jobs(summary, board) }
@@ -168,10 +168,8 @@ struct CompanyProjects: View {
                     finished(board)
                 }
             }
-            .transition(.opacity)
-            .id(current)
+            .mbSectionSlide(current, in: tabs)
         }
-        .animation(MBMotion.tabContent, value: current)
     }
 
     private func headline(_ text: String) -> some View {
@@ -381,10 +379,7 @@ struct JobBidPage: View {
         }
         MBTaskPage(title: "Bid", subtitle: bid.companyName) {
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                MBArtCover(key: .file("moment.tender"))
-                    .frame(height: 190)
-                    .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
-                    .accessibilityHidden(true)
+                CompanyPageArt(height: 210) { MBArtCover(key: .file("moment.tender")) }
                 Text(bid.title).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 if let row = found?.row {
                     content(row, found?.weeks)

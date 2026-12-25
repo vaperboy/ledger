@@ -327,7 +327,7 @@ struct DayReportHost: ViewModifier {
     @Environment(GameStore.self) private var store
     @Environment(AdCoordinator.self) private var ads
     @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @State private var leaving = false
+    @State private var leavingID: String?
 
     private var current: DayReportSummary? { store.events.alarmPending ? nil : store.dayReport }
 
@@ -339,14 +339,11 @@ struct DayReportHost: ViewModifier {
                         DayReportStage(summary: s, onFinish: { finish(nil) }, onStep: { (a: Suggestion.Action) in finish(a) })
                             .mbPlayerStyle(PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()))
                             .id(s.id)
-                            .opacity(leaving ? 0 : 1)
-                            .animation(MBMotion.reveal, value: leaving)
+                            .opacity(leavingID == s.id ? 0 : 1)
+                            .animation(MBMotion.reveal, value: leavingID)
                             .transition(.identity)
-                            .task(id: s.id) {
-                                leaving = false
-                                MBHaptics.play(.figureLand)
-                            }
-                        if leaving {
+                            .task(id: s.id) { MBHaptics.play(.figureLand) }
+                        if leavingID == s.id {
                             Color.clear
                                 .contentShape(Rectangle())
                                 .ignoresSafeArea()
@@ -359,8 +356,8 @@ struct DayReportHost: ViewModifier {
     }
 
     private func finish(_ step: Suggestion.Action?) {
-        guard !leaving else { return }
-        leaving = true
+        guard let id = store.dayReport?.id, leavingID != id else { return }
+        leavingID = id
         store.holdNextDay()
         MBHaptics.play(.close)
         Task { @MainActor in

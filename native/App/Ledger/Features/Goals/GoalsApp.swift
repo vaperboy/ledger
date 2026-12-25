@@ -28,6 +28,7 @@ struct FoldedClaim: Equatable {
 
 struct GoalsContent: View {
     @Environment(GameStore.self) var store
+    @Environment(\.mbTabActive) private var tabActive
     @Environment(Entitlements.self) private var ent
     @ObservedObject private var season = SeasonModel.shared
     @ObservedObject private var login = StreakModel.shared
@@ -37,6 +38,9 @@ struct GoalsContent: View {
     @State private var flash: String?
     @State private var folded: [String: FoldedClaim] = [:]
     @State private var moment: ClaimMomentContent?
+    @State private var showUpgrade = false
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
         VStack(spacing: 0) {
@@ -62,12 +66,14 @@ struct GoalsContent: View {
         }
         .overlay {
             if let m = moment {
-                ClaimMoment(content: m, tint: SeasonColor.of(season.pass.seasonNumber), done: { withAnimation(MBMotion.exit) { moment = nil } })
+                ClaimMoment(content: m, tint: palette.ink(MB.brass, accent), done: { withAnimation(MBMotion.exit) { moment = nil } })
                     .id(m.id)
                     .transition(.opacity)
             }
         }
-        .task(id: store.revision &+ season.pass.xp &+ season.pass.owedXP) {
+        .navigationDestination(isPresented: $showUpgrade) { PremiumPassPage() }
+        .task(id: tabActive ? store.revision &+ season.pass.xp &+ season.pass.owedXP : -1) {
+            guard tabActive else { return }
             store.payOwedXP()
             rebuild()
         }
@@ -92,7 +98,8 @@ struct GoalsContent: View {
         case .missions:
             MissionsPage(summary: s, flash: flash, folded: folded, settle: settle, openPass: { tab = .pass })
         case .pass:
-            BattlePassPage(celebrated: { (m: ClaimMomentContent) in withAnimation(MBMotion.enter) { moment = m } })
+            BattlePassPage(celebrated: { (m: ClaimMomentContent) in withAnimation(MBMotion.enter) { moment = m } },
+                           upgrade: { showUpgrade = true })
         }
     }
 

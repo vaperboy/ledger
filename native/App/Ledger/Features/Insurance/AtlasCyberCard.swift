@@ -45,18 +45,16 @@ struct AtlasCyberCard: View {
                 MBSegmented(selection: level, items: Array(Cyber.levels.indices), title: { Cyber.levels[$0].name }, style: .tabs, label: "Cyber protection level")
                 Text(Cyber.levels[c.status.level].text).mbText(.caption, color: MB.inkFaint)
                 Text(c.status.level == 0 ? "Free" : cur.compact(c.levelCosts[c.status.level]) + " a month").mbText(.micro, color: MB.inkFaint)
-                HStack {
-                    MBSwitch(isOn: Binding(
-                        get: { c.status.backups },
-                        set: { _ in store.settle(store.act { $0.toggleBackups(companyID: company.id) }, c.status.backups ? "Offline backups switched off." : "Offline backups switched on.") }
-                    ), label: "Offline backups")
-                    Text("Offline backups").mbText(.body)
-                    Spacer()
-                    Button((c.status.trainedUntil ?? 0) > engine.state.week ? "Staff trained" : "Train staff · " + cur.compact(c.trainingCost)) {
-                        let r = store.act { $0.trainStaff(companyID: company.id) }
-                        if case .refused(let why)? = r { store.show(why, tone: "warn") } else if r != nil { store.show("Staff training booked.", tone: "good") }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: MB.Space.s) {
+                        backupsRow(c)
+                        Spacer(minLength: MB.Space.s)
+                        trainButton(c, cur)
                     }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    VStack(alignment: .leading, spacing: MB.Space.s) {
+                        backupsRow(c)
+                        trainButton(c, cur)
+                    }
                 }
                 if let last = c.status.log.first {
                     Text("Last: \(last.text)").mbText(.caption, color: MB.inkFaint)
@@ -64,5 +62,23 @@ struct AtlasCyberCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func backupsRow(_ c: CyberInfo) -> some View {
+        HStack(spacing: MB.Space.s) {
+            MBSwitch(isOn: Binding(
+                get: { c.status.backups },
+                set: { _ in store.settle(store.act { $0.toggleBackups(companyID: company.id) }, c.status.backups ? "Offline backups switched off." : "Offline backups switched on.") }
+            ), label: "Offline backups")
+            Text("Offline backups").mbText(.body)
+        }
+    }
+
+    private func trainButton(_ c: CyberInfo, _ cur: Currency) -> some View {
+        Button((c.status.trainedUntil ?? 0) > engine.state.week ? "Staff trained" : "Train staff · " + cur.compact(c.trainingCost)) {
+            let r = store.act { $0.trainStaff(companyID: company.id) }
+            if case .refused(let why)? = r { store.show(why, tone: "warn") } else if r != nil { store.show("Staff training booked.", tone: "good") }
+        }
+        .buttonStyle(MBSecondaryButtonStyle(size: .small))
     }
 }

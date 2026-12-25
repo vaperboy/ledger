@@ -375,7 +375,7 @@ struct FoundCompanyScreen: View {
             Button(signature.isReal ? "Found" : "Sign above first") { found() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(blockedReason != nil || founding || !signature.isReal)
-                .coachAnchor(.foundPay, enabled: blockedReason == nil && !founding)
+                .coachAnchor(.foundPay, enabled: signature.isReal && !founding)
                 .accessibilityIdentifier("new-company-pay")
         }
     }
@@ -384,7 +384,7 @@ struct FoundCompanyScreen: View {
         Button(title) { go(next) }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
             .disabled(blocked)
-            .coachAnchor(.foundReview, enabled: !blocked)
+            .coachAnchor(next == .look ? CoachStop.foundPlace : next == .ready ? CoachStop.foundLook : CoachStop.foundReady)
             .accessibilityIdentifier("new-company-review")
     }
 

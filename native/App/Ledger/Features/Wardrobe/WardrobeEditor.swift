@@ -127,7 +127,7 @@ struct LookEditor<Preview: View, Tabs: View, Choices: View>: View {
         if item.owned && (!item.worn || changed) {
             Button("Use it") { onUse() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .fixedSize()
+                .mbFixedUnlessLarge()
                 .accessibilityIdentifier("wardrobe-use")
         } else if item.owned {
             if canTakeOff {

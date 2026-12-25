@@ -40,4 +40,18 @@ extension FilmTests {
             XCTAssertEqual(titleFrames[i].minY, titleFrames[0].minY, accuracy: 0.5, "the header moved on " + name)
         }
     }
+
+    func testF8bG_ProfileSectionsStayClearOfTheBottomBar() {
+        launch(["-ui-signed-in", "-ui-open", "app:profile"])
+        let bar = app.buttons["tab-Store"]
+        expect(bar)
+        for name in ["Records", "Profile"] {
+            let tab = app.buttons["profile-tab-" + name]
+            expect(tab)
+            tab.tap()
+            hold(1.5)
+            XCTAssertLessThan(tab.frame.maxY, bar.frame.minY, "the profile sections cover the bottom bar")
+            XCTAssertLessThan(tab.frame.maxY, app.windows.firstMatch.frame.midY, "the profile sections left the top of the screen")
+        }
+    }
 }

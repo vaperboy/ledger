@@ -214,7 +214,8 @@ struct FoundingMoment: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
             .padding(.horizontal, MB.Space.m)
-            .frame(width: width - 32, height: 58)
+            .frame(width: width - 32)
+        .frame(minHeight: 58)
             .mbFixedWell()
         }
     }

@@ -62,7 +62,7 @@ struct MBChip: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 if let icon { MBIconView(icon, size: Self.iconSize, color: isSelected ? MB.brass : MB.ink) }
-                Text(title).mbText(.buttonS, color: isSelected ? MB.brass : MB.ink).lineLimit(1)
+                Text(title).mbText(.buttonS, color: isSelected ? MB.brass : MB.ink).mbOneLine(shrinkTo: 0.7)
             }
             .padding(.horizontal, MB.Space.l)
             .frame(minHeight: MBPhoneGlass.chipHeight)
@@ -197,7 +197,7 @@ struct MBStatusPill: View {
 
     @ViewBuilder private var label: some View {
         if state == .mark {
-            Text(text).mbText(.overline, color: MB.brass).lineLimit(1)
+            Text(text).mbText(.overline, color: MB.brass).mbOneLine(shrinkTo: 0.7)
         } else {
             Text(text).mbSmallText(12, 700, dot).fixedSize(horizontal: !type.isAccessibilitySize, vertical: true)
         }
@@ -222,7 +222,7 @@ struct MBSeal: View {
                 MBIconView(.check, size: 11, color: alarm ? MB.alarmInk : MB.litBrass)
             }
             .frame(width: 18, height: 18)
-            Text(text).mbText(.overline, color: alarm ? MB.alarmInk : MB.brassInk).lineLimit(1)
+            Text(text).mbText(.overline, color: alarm ? MB.alarmInk : MB.brassInk).mbOneLine(shrinkTo: 0.7)
         }
         .padding(.vertical, 5)
         .padding(.horizontal, 12)

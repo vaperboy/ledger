@@ -78,7 +78,7 @@ struct AirStayHeader: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .accessibilityAddTraits(.isHeader)
-                if !subtitle.isEmpty { Text(subtitle).stayType(12, 400, MB.inkSoft).lineLimit(1) }
+                if !subtitle.isEmpty { Text(subtitle).stayType(12, 400, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7) }
             }
             Spacer(minLength: MB.Space.s)
             MBAppTools(place: title)
@@ -210,7 +210,7 @@ struct AirStayCategoryTabs: View {
         } label: {
             VStack(spacing: MB.Space.xs) {
                 MBIconView(item.icon, size: 20, color: item.selected ? MB.ink : MB.inkSoft)
-                Text(item.title).stayType(12, 600, item.selected ? MB.ink : MB.inkSoft).lineLimit(1).fixedSize()
+                Text(item.title).stayType(12, 600, item.selected ? MB.ink : MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7).mbFixedUnlessLarge()
             }
             .padding(.vertical, MB.Space.xs)
             .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)

@@ -150,6 +150,41 @@ struct MaterialPage: View {
                 MBEmptyState.nothingYet(title: "This material is not traded here.")
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let page {
+                buyAction(order(page))
+                    .padding(.horizontal, MB.Space.page)
+                    .padding(.vertical, MB.Space.s)
+            }
+        }
+    }
+
+    private struct Order {
+        var seller: GoodsSellerRead?
+        var most: Int
+        var units: Int
+        var total: Double
+    }
+
+    private func order(_ page: GoodsPageRead) -> Order {
+        let seller: GoodsSellerRead? = page.sellers.first { (s: GoodsSellerRead) -> Bool in s.id == sellerID } ?? page.sellers.first { (s: GoodsSellerRead) -> Bool in s.isImport }
+        let most: Int = max(1, seller?.available ?? 100_000)
+        let units: Int = min(max(1, Int(saturating: amount)), most)
+        let total: Double = seller.map { (s: GoodsSellerRead) -> Double in
+            s.isImport ? (store.engine?.importQuote(good, quantity: units, countryCode: countryCode)?.total ?? 0) : Double(units) * s.unitPrice
+        } ?? 0
+        return Order(seller: seller, most: most, units: units, total: total)
+    }
+
+    private func buyAction(_ order: Order) -> some View {
+        let cash: Double = store.engine?.state.cash ?? 0
+        return VStack(spacing: MB.Space.xs) {
+            Button("Buy \(order.units) for \(store.compact(order.total))") { if let seller = order.seller { buy(seller, order.units) } }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .disabled(order.seller == nil || buying || cash < order.total)
+                .accessibilityIdentifier("material-buy")
+            if cash < order.total { Text(BuildRefusal.notEnoughCash.message).marketType(13, 400, MB.caution).accessibilityIdentifier("build-why-not") }
+        }
     }
 
     private func priceCard(_ page: GoodsPageRead) -> some View {
@@ -157,20 +192,14 @@ struct MaterialPage: View {
         let top: Double = max(row.wanted, row.made, 1)
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(row.name).marketSerif(22).accessibilityAddTraits(.isHeader)
-                    Text("Marketplace, \(store.engine?.marketCountryName(countryCode) ?? countryCode)").marketType(12, 400, MB.inkSoft)
-                }
+                Text(store.unitPrice(row.price)).marketType(28, 800).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: MB.Space.s)
-                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                    Text(store.unitPrice(row.price)).marketType(28, 800)
-                    if let change = row.monthChange { Text(MaterialWords.month(change)).marketType(13, 700, change >= 0 ? MB.gain : MB.loss) }
-                }
+                if let change = row.monthChange { Text(MaterialWords.month(change)).marketType(13, 700, change >= 0 ? MB.gain : MB.loss) }
             }
             MBGlowChart(points: page.history, range: .year, labels: page.history.indices.map { (i: Int) -> String in i == page.history.count - 1 ? "Now" : "" },
                         valueLabels: ["", "", "", ""], emptyText: "The chart starts after a week", title: "Price each week")
                 .frame(height: MBGlowChart.height)
-            Text("A week").marketType(15, 700)
+            Text("Each week").marketType(15, 700)
             demandLine("Wanted", row.wanted, row.unit, fraction: row.wanted / top, tint: MB.caution)
             demandLine("Made", row.made, row.unit, fraction: row.made / top, tint: MB.gain)
             Text(row.level.reason).marketType(13, 400, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -194,13 +223,10 @@ struct MaterialPage: View {
     }
 
     private func buyCard(_ page: GoodsPageRead) -> some View {
-        let seller: GoodsSellerRead? = page.sellers.first { (s: GoodsSellerRead) -> Bool in s.id == sellerID } ?? page.sellers.first { (s: GoodsSellerRead) -> Bool in s.isImport }
-        let most: Int = max(1, seller?.available ?? 100_000)
-        let units: Int = min(max(1, Int(saturating: amount)), most)
-        let total: Double = seller.map { (s: GoodsSellerRead) -> Double in
-            s.isImport ? (store.engine?.importQuote(good, quantity: units, countryCode: countryCode)?.total ?? 0) : Double(units) * s.unitPrice
-        } ?? 0
-        let cash: Double = store.engine?.state.cash ?? 0
+        let current: Order = order(page)
+        let seller: GoodsSellerRead? = current.seller
+        let most: Int = current.most
+        let units: Int = current.units
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             MarketSectionTitle(title: "Buy from")
             ForEach(page.sellers) { (s: GoodsSellerRead) in
@@ -224,11 +250,6 @@ struct MaterialPage: View {
                 }
             }
             .mbCard()
-            Button("Buy \(units) for \(store.compact(total))") { if let seller { buy(seller, units) } }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .disabled(seller == nil || buying || cash < total)
-                .accessibilityIdentifier("material-buy")
-            if cash < total { Text(BuildRefusal.notEnoughCash.message).marketType(13, 400, MB.caution).accessibilityIdentifier("build-why-not") }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

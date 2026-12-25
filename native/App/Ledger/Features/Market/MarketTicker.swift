@@ -69,7 +69,7 @@ struct MarketTickerBand: View, Equatable {
                     Button {
                         MBHaptics.play(.tick)
                         onTap(item.id)
-                    } label: { cell(item) }
+                    } label: { cell(item).frame(minHeight: MB.Space.touch).contentShape(Rectangle()).padding(.vertical, -MB.Space.s) }
                         .buttonStyle(.plain)
                 }
             }

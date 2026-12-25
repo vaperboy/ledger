@@ -97,7 +97,7 @@ struct GameOverView: View {
             MBScroll {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     MBStatusPill(text: "Bankrupt · " + GameCalendar.dateString(week: endWeek), state: .mark)
-                    Text("The ledger is closed").mbText(.momentTitle, color: MB.ink)
+                    Text("The books are closed").mbText(.momentTitle, color: MB.ink)
                     MBRollingFigure(value: endWorth, currency: engine.homeCurrency, role: .displayFigure, tint: endWorth < 0 ? MB.loss : nil,
                                     start: arrivedFromStage ? .value(endWorth) : .zero, duration: MBMotion.sweep, feedback: false)
                     Text("\(s.player.name)'s net worth at the end").mbText(.caption, color: MB.inkSoft)

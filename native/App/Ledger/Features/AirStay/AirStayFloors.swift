@@ -43,7 +43,7 @@ struct AirStayFloors: View {
                                         amount: rented ? nil : Double(f.deposit + f.rent), currency: store.engine?.homeCurrency, run: { take(f, rented: rented) })
             }
             .buttonStyle(BuildButtonStyle(kind: .outline))
-            .fixedSize()
+            .mbFixedUnlessLarge()
             .disabled(sending)
             .accessibilityIdentifier(rented ? "stay-floor-leave-\(f.id)" : "stay-floor-rent-\(f.id)")
         }
