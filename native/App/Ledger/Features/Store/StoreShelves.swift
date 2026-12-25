@@ -161,7 +161,7 @@ struct StoreTodayShelf: View {
     private static let tints: [UInt32] = [0xC98A3A, 0xD9603F, 0x2E9A72]
     var deals: [StoreDeal]
     var ends: Date
-    var ask: ((GoldGood) -> Void)?
+    var open: ((String) -> Void)?
 
     private func was(_ d: StoreDeal) -> Int? {
         guard d.item.source == .store, d.basePrice > d.price, StoreRotation.price(d.item) == d.basePrice else { return nil }
@@ -185,15 +185,15 @@ struct StoreTodayShelf: View {
 
     private func tile(_ d: StoreDeal, at index: Int) -> some View {
         let tint: Color = MB.swatch(Self.tints[index % Self.tints.count])
-        let buy: (() -> Void)? = ask == nil ? nil : { ask?(.deal(d)) }
-        return StoreItemTile(reward: d.item.item, rarity: MBRarity(d.item.rarity), price: d.price, was: was(d), tint: tint, action: buy)
+        let show: (() -> Void)? = open == nil ? nil : { open?(d.item.id) }
+        return StoreItemTile(reward: d.item.item, rarity: MBRarity(d.item.rarity), price: d.price, was: was(d), tint: tint, action: show)
             .accessibilityIdentifier("store-deal-" + d.id)
     }
 }
 struct StorePicksShelf: View {
     var picks: [SeasonPick]
     var daysLeft: Int
-    var ask: (GoldGood) -> Void
+    var open: (String) -> Void
 
     var body: some View {
         if !picks.isEmpty {
@@ -201,7 +201,7 @@ struct StorePicksShelf: View {
                 StoreShelfTitle(title: "Season picks", note: RealTimeWords.daysLeft(daysLeft))
                 StoreTileGrid(columns: StoreGrid.columns(count: picks.count, most: 3)) {
                     ForEach(picks) { (p: SeasonPick) in
-                        StoreItemTile(reward: p.item.item, rarity: MBRarity(p.item.rarity), price: p.price, mark: "This season") { ask(.limited(p)) }
+                        StoreItemTile(reward: p.item.item, rarity: MBRarity(p.item.rarity), price: p.price, mark: "This season") { open(p.item.id) }
                             .accessibilityIdentifier("store-season-" + p.id)
                     }
                 }

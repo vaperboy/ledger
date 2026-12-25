@@ -82,15 +82,15 @@ extension ScreenShotsTests {
         }
         act { _ = storeTop() }
         scrolled("store", on: appOpen, why: "the Store did not open", pages: 3)
-        popup("store-odds") {
+        screen("store-odds") {
             guard storeTop(), tapID("store-door-boxes", wait: 3) else { return "no Boxes door" }
             guard tapMid("store-box-elite") else { return "no box row" }
-            return ok(tapMid("box-info"), "no odds row")
+            return ok(tapMid("box-info") && has("chances-table", wait: 4), "no chances page")
         }
-        screen("store-buy-confirm") {
+        screen("store-look-page") {
             guard storeTop(), tapID("store-door-looks", wait: 3, search: true) else { return "no Looks door" }
             guard seek(drags: 14, { (h: Hit) -> Bool in h.type == .button && h.enabled && h.id.hasPrefix("skin-") }) else { return "no look to open" }
-            return ok(tapMid("look-buy"), "no gold look left to buy")
+            return ok(has("look-more", wait: 4), "no item page")
         }
         popup("store-plan-options") {
             guard storeTop(), tapID("store-door-plans", wait: 3, search: true) else { return "no Plans door" }

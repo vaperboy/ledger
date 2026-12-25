@@ -15,7 +15,7 @@ extension NavRoute {
         case .market, .gallery, .galleryStates, .galleryEmpire, .customise, .trophies,
              .loanTalk, .bankTransaction, .contract, .app, .appTab, .moneyTrouble, .stayListing, .bankLoans:
             return .phone
-        case .box, .goldPacks, .storePage:
+        case .box, .goldPacks, .storePage, .storeLook, .boxChances:
             return .custom
         case .contractDeal(let purchase):
             return purchase.homeTab

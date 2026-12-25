@@ -51,23 +51,6 @@ struct RarityFrame: View {
     static let legendStops: [Color] = [Color(hex: 0xFFD27A), Color(hex: 0xFF8A1F), Color(hex: 0xFFF1C9), Color(hex: 0xE0631A), Color(hex: 0xFFD27A)]
 }
 
-struct RarityTag: View {
-    var rarity: MBRarity
-
-    var body: some View {
-        Text(rarity.title.uppercased())
-            .mbText(.pill, color: rarity.ink)
-            .padding(.horizontal, MB.Space.s)
-            .frame(height: 20)
-            .background {
-                Capsule().fill(rarity == .legendary ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0xFFD27A), Color(hex: 0xFF8A1F)], startPoint: .leading, endPoint: .trailing))
-                                                    : AnyShapeStyle(rarity == .common ? rarity.color : rarity.vivid))
-            }
-            .fixedSize()
-            .accessibilityLabel(rarity.title)
-    }
-}
-
 extension View {
     func mbRarityFrame(_ rarity: MBRarity?, radius: CGFloat = MB.Radius.card) -> some View {
         overlay { if let rarity { RarityFrame(rarity: rarity, radius: radius) } }

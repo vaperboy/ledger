@@ -1,22 +1,6 @@
 import SwiftUI
 import Simulation
 
-enum StoreRow: String, CaseIterable, Hashable {
-    case events, deals, gold, pass, plans, boxes
-
-    init?(target: String) {
-        switch target {
-        case "store-offer": self = .pass
-        case "store-plans": self = .plans
-        case "store-events": self = .events
-        case "store-boxes": self = .boxes
-        case "store-gold": self = .gold
-        case "store-shelf": self = .deals
-        default: return nil
-        }
-    }
-}
-
 enum StoreArt {
     static func source(_ name: String) -> ArtSource? { ArtAsset.source(name) }
 }

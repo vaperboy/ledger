@@ -188,6 +188,7 @@ private struct PlanPage: View {
                 .padding(MB.Space.m)
                 .storeTile()
             }
+            if plan == .plus, let club = SupporterClub.current() { ClubFlairs(piece: club) }
             PlanOptions(plan: plan, full: full)
             if AccountGate.shared.isGuest() {
                 Text("No account needed. The plan stays with your Apple ID. Gold and pass rewards are added when you make an account.")

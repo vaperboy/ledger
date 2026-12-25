@@ -94,9 +94,7 @@ struct MyNamePage: View {
     @ObservedObject private var avatars = AvatarModel.shared
     @State private var renaming = false
     @State private var pickedID: String?
-    @State private var tryOn: TryOnRequest?
-    @State private var shortOfGold = false
-    @State private var shortNeed = 0
+    @State private var selling: String?
 
     var body: some View {
         let flairs: [WardrobeItem] = WardrobeSummary.make(local: local, season: season, avatars: avatars, cabinet: session.state.cabinet, look: local.avatar).flairs
@@ -123,10 +121,7 @@ struct MyNamePage: View {
         }
         .mbScreen(title: "Name and emblem", accent: PhoneApp.profile.mbAccent, trailing: { MBGoldPill(id: "wardrobe") })
         .usernameChange(isPresented: $renaming)
-        .cosmeticTryOn($tryOn, onShort: { (price: Int) in shortNeed = price; shortOfGold = true })
-        .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .page) {
-            ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; StorePurchase.afterPopup { store.openStoreGold() } })
-        }
+        .storeLookPage($selling)
     }
 
     private func action(_ item: WardrobeItem) -> some View {
@@ -147,7 +142,7 @@ struct MyNamePage: View {
                     .fixedSize()
                     .accessibilityIdentifier("wardrobe-use")
             } else if let price = item.price {
-                Button("Buy for " + StoreText.gold(price)) { if let request = TryOnRequest(itemID: item.id) { tryOn = request } }
+                Button("Buy for " + StoreText.gold(price)) { MBHaptics.play(.tick); selling = item.id }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .fixedSize()
                     .accessibilityIdentifier("wardrobe-buy")
@@ -164,9 +159,7 @@ struct LookStagePage: View {
     private let session = StoreSession.shared
     @State private var side: LookSide
     @State private var pickedID: String?
-    @State private var tryOn: TryOnRequest?
-    @State private var shortOfGold = false
-    @State private var shortNeed = 0
+    @State private var selling: String?
     @State private var room: CGFloat = 320
     private let switches: [LookSide]
 
@@ -183,10 +176,11 @@ struct LookStagePage: View {
         let skins: SkinEquipSummary = SkinEquipSummary.make(season.pass, level: max(store.engine?.playerLevel.level ?? 1, AvatarModel.shared.bestLevel),
                                                             ownsPass: season.premiumSeason != nil)
         let tiles: [SkinTile] = side == .card ? skins.cards : skins.backgrounds
+        let prices = StorePrices()
         let list: [WardrobeItem] = tiles.compactMap { (t: SkinTile) -> WardrobeItem? in
             guard let skin = MBSkinCatalog.item(t.id) ?? (t.id == MBSkinCatalog.defaultBackground.id ? MBSkinCatalog.defaultBackground : nil) else { return nil }
             return WardrobeItem(id: t.id, title: t.title, owned: t.owned, worn: t.equipped, how: t.unlockLine, source: .other, rarity: t.rarity,
-                                art: .skin(skin), price: t.owned ? nil : t.price, theme: skin.theme ?? "")
+                                art: .skin(skin), price: t.owned ? nil : prices.price(t.id), theme: skin.theme ?? "")
         }
         return WardrobeOrder.sorted(list)
     }
@@ -211,10 +205,7 @@ struct LookStagePage: View {
                   titleVisible: false, trailing: { MBGoldPill(id: "wardrobe") })
         .onChange(of: side) { _, _ in pickedID = nil }
         .onAppear { if let id = WardrobeFocus.shared.pickedID { pickedID = id; WardrobeFocus.shared.clear() } }
-        .cosmeticTryOn($tryOn, onShort: { (price: Int) in shortNeed = price; shortOfGold = true })
-        .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .page) {
-            ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; StorePurchase.afterPopup { store.openStoreGold() } })
-        }
+        .storeLookPage($selling)
     }
 
     @ViewBuilder private func stage(_ picked: WardrobeItem?) -> some View {
@@ -272,7 +263,7 @@ struct LookStagePage: View {
                     .fixedSize()
                     .accessibilityIdentifier("wardrobe-take-off")
             } else if let price = item.price, !item.owned {
-                Button("Buy for " + StoreText.gold(price)) { if let request = TryOnRequest(itemID: item.id) { tryOn = request } }
+                Button("Buy for " + StoreText.gold(price)) { MBHaptics.play(.tick); selling = item.id }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .fixedSize()
                     .accessibilityIdentifier("wardrobe-buy")

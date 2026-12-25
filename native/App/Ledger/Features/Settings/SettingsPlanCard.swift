@@ -37,15 +37,10 @@ struct SettingsPlanCard: View {
     }
 
     @ViewBuilder private var action: some View {
-        HStack(spacing: MB.Space.s) {
-            if ent.isPlus {
-                Button("Manage") { Task { await ent.manageSubscription() } }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                    .accessibilityIdentifier("settings-manage-plan")
-            }
-            Button("See plans") { ent.paywall = PaywallRequest(title: "Magnate plans", feature: nil) }
+        if ent.isPlus {
+            Button("Manage") { Task { await ent.manageSubscription() } }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                .accessibilityIdentifier("settings-see-plans")
+                .accessibilityIdentifier("settings-manage-plan")
         }
     }
 

@@ -43,7 +43,7 @@ final class StoreWordsTests: XCTestCase {
     }
 
     func testEveryStoreRuleHasATitle() {
-        XCTAssertEqual(StoreRulesPage.titles.count, LootBoxInfoContent.rules.count)
+        XCTAssertEqual(StoreRulesPage.titles.count, StoreRulesPage.rules.count)
     }
 
     func testAChestSaysItsChanceOfSomethingBetter() {

@@ -3,7 +3,7 @@ import Simulation
 import GameCore
 
 enum StorePage: String, Hashable {
-    case looks, cards, offers, boxes, freeGold, swap, plans, pass, rules, more, friends
+    case looks, cards, offers, boxes, freeGold, swap, plans, pass, rules, more
 }
 
 struct StorePageFrame<Content: View>: View {
@@ -68,7 +68,6 @@ struct StoreSubPage: View {
         case .pass: StoreSeasonPassPage()
         case .rules: StoreRulesPage()
         case .more: StoreMorePage()
-        case .friends: FriendsScreen()
         }
     }
 }
@@ -82,7 +81,6 @@ struct StoreLooksPage: View {
 
     @State private var part: Part
     @State private var shop = StoreShop()
-    @State private var shown: String?
     @Environment(GameStore.self) private var store
     @ObservedObject private var season = SeasonModel.shared
     private let session = StoreSession.shared
@@ -96,13 +94,14 @@ struct StoreLooksPage: View {
             headline
             MBSegmented(selection: $part, items: Part.allCases, title: { (p: Part) -> String in p.rawValue }, style: .tabs, label: "Kind of look", identifier: { (p: Part) -> String in "store-looks-" + p.rawValue })
             switch part {
-            case .backdrops: StoreLookShelf(part: .backdrops, tryOn: { (r: SeasonReward) in shown = r.id })
-            case .cards: StoreLookShelf(part: .cards, tryOn: { (r: SeasonReward) in shown = r.id })
+            case .backdrops: StoreLookShelf(part: .backdrops, open: show)
+            case .cards: StoreLookShelf(part: .cards, open: show)
             case .offers: offers
             }
-            StoreRowLink(title: "Clothes and hair are in My look", identifier: "store-beyond-wardrobe") { store.push(.customise) }
+            Text("Clothes and hair are in My look.").storeText(.note, MBStoreTone.soft)
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("store-looks-clothes")
         }
-        .navigationDestination(item: $shown) { (id: String) in StoreLookPage(id: id) }
         .storeShop(shop)
     }
 
@@ -120,6 +119,8 @@ struct StoreLooksPage: View {
         }
     }
 
+    private func show(_ id: String) { store.push(.storeLook(id)) }
+
     private var wornBackdrop: String {
         let id: String = season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue] ?? MBSkinCatalog.defaultBackground.id
         return SeasonRewards.item(id)?.title ?? MBSkinCatalog.defaultBackground.title
@@ -127,10 +128,10 @@ struct StoreLooksPage: View {
 
     @ViewBuilder private var offers: some View {
         let sets: [ItemBundle] = session.itemSets
-        StoreTodayShelf(deals: session.deals, ends: session.dealsEnd, ask: shop.ask)
-        StorePicksShelf(picks: session.limited, daysLeft: session.limitedDaysLeft, ask: shop.ask)
+        StoreTodayShelf(deals: session.deals, ends: session.dealsEnd, open: show)
+        StorePicksShelf(picks: session.limited, daysLeft: session.limitedDaysLeft, open: show)
         StoreBundleShelf(title: "Sets", starter: nil, sets: sets, bundles: [], ask: shop.ask, open: { (o: StorePageOffer) in shop.offer = o })
-        StoreCollectionShelves(owned: season.pass.owned, ask: shop.ask)
+        StoreCollectionShelves(owned: season.pass.owned, open: show)
     }
 }
 
@@ -197,7 +198,7 @@ struct StoreFreeGoldPage: View {
             StoreHeadline(title: "5 ways to get free gold", line: "An ad pays at once.")
             StoreFreeGoldSection(openPass: { store.openGoals(tab: .pass) },
                                  openLevels: { store.openGoals(tab: .missions) },
-                                 openFriends: { store.push(.storePage(.friends)) })
+                                 openRace: { store.openFriendRace() })
         }
     }
 }
@@ -241,6 +242,7 @@ struct StorePlansPage: View {
             if offer.kind != .none { progress }
             if offer.kind != .none { passRow }
             ProPlansView()
+            StoreAdFreeDay()
         }
     }
 
@@ -276,16 +278,28 @@ struct StorePlansPage: View {
     }
 }
 
-struct StoreSeasonPassPage: View {
+struct StoreAdFreeDay: View {
     @Environment(GameStore.self) private var store
+    @Environment(AdCoordinator.self) private var ads
+
+    var body: some View {
+        if ads.canOfferPass {
+            StoreRowLink(title: "No ads for a day", note: "Watch one ad", identifier: "store-ad-free-day") {
+                Task { if !(await ads.watchForPass()) { store.tell("", AdCoordinator.missedLine, tone: "n") } }
+            }
+            .disabled(ads.isShowing)
+        }
+    }
+}
+
+struct StoreSeasonPassPage: View {
     @Environment(Entitlements.self) private var ent
     @ObservedObject private var season = SeasonModel.shared
 
     var body: some View {
         StorePageFrame(title: "Season Pass") {
             StorePassShelf(offer: StoreSummary.offer(session: StoreSession.shared, season: season,
-                                                     premium: season.premiumOpen(plus: ent.hasPlusPerks, founder: ent.isFounder)),
-                           openPass: { store.openGoals(tab: .pass) })
+                                                     premium: season.premiumOpen(plus: ent.hasPlusPerks, founder: ent.isFounder)))
             StoreLegalFooter()
         }
     }
@@ -321,10 +335,15 @@ struct StoreMorePage: View {
             table
             StoreRowLink(title: "All the rules", identifier: "store-rules") { store.push(.storePage(.rules)) }
             StoreLegalFooter()
-            StoreRowLink(title: "Renew or cancel a plan", identifier: "plans-manage") { Task { await ent.manageSubscription() } }
+            StoreRowLink(title: "Renew or cancel a plan", note: planLine, identifier: "plans-manage") { Task { await ent.manageSubscription() } }
             MBFeedbackRow(place: "Store")
         }
         .environment(\.mbFeedbackBelow, true)
+    }
+
+    private var planLine: String {
+        let now: String = "You have: " + ent.planName
+        return ent.plusRenews.map { (end: Date) -> String in now + ". Renews " + end.formatted(date: .abbreviated, time: .omitted) } ?? now
     }
 
     private var table: some View {

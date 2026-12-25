@@ -39,14 +39,10 @@ struct BoxView: View {
     @State private var shortOfGold = false
     @State private var shortNeed = 0
     @State private var pending: PendingAction?
-    @State private var showInfo = false
     @State private var working = false
     @State private var summary: BoxCounterSummary?
     @State private var scanSweep = false
     @State private var picked: BoxKind?
-    @State private var tryOn: TryOnRequest?
-    @State private var allPrizes = false
-    @Environment(\.dynamicTypeSize) private var type
 
     private var current: BoxKind { picked ?? kind }
 
@@ -77,7 +73,7 @@ struct BoxView: View {
                     odds
                     prizes
                     if showsBlurbLast { story(stock: stock) }
-                    StoreRowLink(title: "Chances and rules", note: "The same for everyone", identifier: "box-info") { showInfo = true }
+                    StoreRowLink(title: "Chances and rules", note: "The same for everyone", identifier: "box-info") { store.push(.boxChances(current), hereWhenLocked: true) }
                 }
                 .padding(.horizontal, MB.Space.page)
                 .padding(.vertical, MB.Space.s)
@@ -93,7 +89,6 @@ struct BoxView: View {
             MBGoldPill(id: "boxScreen", open: { store.openStoreGold() })
         }
         .environment(\.mbPlaceGround, .plain(MBStoreTone.navy))
-        .cosmeticTryOn($tryOn, onShort: { (need: Int) in ask(gold: need) })
         .task {
             Analytics.shared.track(.storeView, ["screen": .text("box")])
             await session.load()
@@ -105,7 +100,6 @@ struct BoxView: View {
         }
         .boxStage($stageRequest)
         .mbConfirm($pending)
-        .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .page) { LootBoxInfoSheet(kind: current) }
         .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .page) {
             ShortOfGoldCard(needed: shortNeed, art: BoxPicture.name(current), what: current.title, onFree: {
                 shortOfGold = false
@@ -155,18 +149,7 @@ struct BoxView: View {
             let rarities: [BoxRarity] = StoreOdds.shares(current).map { $0.rarity }.reversed()
             let all: [GoldCosmetic] = rarities.flatMap { (rarity: BoxRarity) -> [GoldCosmetic] in items(rarity) }
             VStack(alignment: .leading, spacing: MBStoreTone.gap) {
-                HStack {
-                    Text("Prizes").storeText(.name).accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: MB.Space.s)
-                    if all.count > 4 {
-                        Button(allPrizes ? "Fewer" : "All \(all.count)") { MBHaptics.play(.tick); allPrizes.toggle() }
-                            .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                            .accessibilityIdentifier("box-all-prizes")
-                    }
-                }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s, alignment: .top), count: type.isAccessibilitySize ? 2 : 4), spacing: MB.Space.s) {
-                    ForEach(allPrizes ? all : Array(all.prefix(4))) { (c: GoldCosmetic) in prizeTile(c) }
-                }
+                StorePrizeGrid(title: "Prizes", prizes: all, prefix: "box-").id(current)
                 if rarities.contains(where: { (rarity: BoxRarity) -> Bool in items(rarity).isEmpty }) {
                     Text("Other rarities give cosmetics and pieces from the everyday boxes.").storeText(.note, MBStoreTone.faint)
                         .fixedSize(horizontal: false, vertical: true)
@@ -174,30 +157,8 @@ struct BoxView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
-            BoxOddsTable(kind: current)
+            BoxChanceTable(kind: current)
         }
-    }
-
-    private func prizeTile(_ c: GoldCosmetic) -> some View {
-        let tone: MBRarity = MBRarity(c.rarity)
-        return Button { MBHaptics.play(.tick); tryOn = TryOnRequest(c.item, rarity: tone) } label: {
-            VStack(spacing: MB.Space.xxs) {
-                GeometryReader { (g: GeometryProxy) in
-                    StorePrizeArt(reward: c.item, width: g.size.width, height: g.size.height)
-                        .frame(width: g.size.width, height: g.size.height)
-                        .clipped()
-                }
-                .aspectRatio(1, contentMode: .fit)
-                .storeTile(edge: tone.vivid.opacity(0.7), radius: MBStoreTone.tileRadius)
-                Text(c.item.title).storeText(.note).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(MBPressStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(c.item.title + ", " + tone.title)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier("box-prize-" + c.id)
     }
 
     private func counter(stock: Int) -> some View {

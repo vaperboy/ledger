@@ -81,9 +81,7 @@ struct WardrobeView: View {
     @State private var wanted: String?
     @State private var trial: AvatarLook?
     @State private var route: MyLookRoute?
-    @State private var tryOn: TryOnRequest?
-    @State private var shortOfGold = false
-    @State private var shortNeed = 0
+    @State private var selling: String?
     @State private var room: CGFloat = 320
 
     private static let tabs: [WardrobeTab] = [.outfit, .hair, .face]
@@ -120,10 +118,7 @@ struct WardrobeView: View {
             .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.width } action: { (w: CGFloat) in room = w }
         }
         .mbScreen(title: "My look", accent: PhoneApp.profile.mbAccent, trailing: { MBGoldPill(id: "wardrobe") })
-        .cosmeticTryOn($tryOn, onShort: { (price: Int) in shortNeed = price; shortOfGold = true })
-        .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .page) {
-            ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; StorePurchase.afterPopup { store.openStoreGold() } })
-        }
+        .storeLookPage($selling)
         .navigationDestination(item: $route) { (r: MyLookRoute) in destination(r) }
         .task {
             await session.load()
@@ -168,7 +163,7 @@ struct WardrobeView: View {
                         .fixedSize()
                         .accessibilityIdentifier("wardrobe-use")
                 } else if let price = item.price {
-                    Button("Buy for " + StoreText.gold(price)) { if let request = TryOnRequest(itemID: item.id) { tryOn = request } }
+                    Button("Buy for " + StoreText.gold(price)) { MBHaptics.play(.tick); selling = item.id }
                         .buttonStyle(MBPrimaryButtonStyle(size: .large))
                         .fixedSize()
                         .accessibilityIdentifier("wardrobe-buy")

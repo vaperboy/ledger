@@ -199,10 +199,9 @@ class FeatureTourCase: XCTestCase {
     static var zeroReported: Set<String> = []
 
     static let popupIDs: [String] = ["popup-card", "popup-close", "confirm-go", "confirm-cancel", "report-continue", "moment-continue", "store-celebrate-done",
-                                     "alarm-choice-0", "celebration-next-goal", "alert-continue", "error-ok", "unlock-go", "alarm-choice-0", "alarm-choice-0",
-                                     "paywall-pass"]
+                                     "alarm-choice-0", "celebration-next-goal", "alert-continue", "error-ok", "unlock-go", "alarm-choice-0", "alarm-choice-0"]
     static let closeIDs: [String] = ["popup-close", "confirm-cancel", "report-continue", "moment-continue", "alarm-choice-0", "celebration-next-goal", "alert-continue", "error-ok",
-                                     "alarm-choice-0", "alarm-choice-0", "paywall-pass", "store-celebrate-done"]
+                                     "alarm-choice-0", "alarm-choice-0", "store-celebrate-done"]
 
     static let backID: String = "back-button"
     static let baseFlags: [String] = ["-showcase", "-showcase-rich", "-showcase-board"] + SeededGame.flags + ["-showcase-trades", "factory",

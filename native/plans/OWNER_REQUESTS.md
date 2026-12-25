@@ -2,6 +2,11 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 25 Dec: one page and one way in, the Store (D122, D123)
+On claude/w-m-store (app not compiled, app tests and tours not run, in no build). Row by row: docs/built/store.md. Removals with their new home: native/plans/REMOVALS.md.
+- One item page, one price and one purchase code for the Store, My look and box prizes. The second premium page, the paywall and the odds sheet are gone.
+- One page "Chances and rules" per box, with the full table, what a box is worth and the count to a sure rare prize.
+- Tests that fail if a second entrance comes back: StoreOneWayInTests.
 ## 25 Dec: My look and Company look as approved (D114, D115)
 On claude/w-m-looks (engine tests on Linux; app not compiled, app tests and tours not run, in no build). Details: docs/built/looks.md.
 - Drawn logos only, any company may wear any unlocked or bought one; the Colour tab and the colour dots are gone, colours come from the banner.

@@ -5,17 +5,9 @@ import UIKit
 import Simulation
 import GameCore
 
-struct PaywallRequest: Identifiable, Equatable {
-    let id = UUID()
-    var title: String
-    var feature: LockedFeature?
-    var lead: String = ""
-}
-
 @MainActor @Observable
 final class Entitlements {
     private(set) var snapshot: EntitlementSnapshot = .free
-    var paywall: PaywallRequest?
     var plusEndedNotice = false
 
     enum DebugMode: String, CaseIterable { case off, free, pro, plus }
@@ -88,15 +80,6 @@ final class Entitlements {
         return end
     }
     var hasStorePurchase: Bool { !snapshot.owned.isEmpty || snapshot.plusExpires != nil || snapshot.plusGraceUntil != nil }
-
-    func isUnlocked(_ f: LockedFeature) -> Bool { effective.isUnlocked(f, now: now) }
-
-    @discardableResult
-    func require(_ f: LockedFeature, title: String? = nil) -> Bool {
-        if isUnlocked(f) { return true }
-        paywall = PaywallRequest(title: title ?? f.paywallTitle, feature: f)
-        return false
-    }
 
     func apply(_ fresh: EntitlementSnapshot, storeAnswered: Bool) {
         let out = EntitlementCache.resolve(fresh: fresh, cached: cache, storeAnswered: storeAnswered, now: Date())

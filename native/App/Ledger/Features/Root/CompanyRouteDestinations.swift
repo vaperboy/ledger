@@ -50,7 +50,7 @@ struct CompanyRouteDestination: View {
                  .house, .stayListing, .homesForSale, .homeOffer, .homeDesigns:
                 CityRoutePage(route: route)
             case .market, .app, .appTab, .entity, .entityOwners, .groupPage, .box, .trophies,
-                 .goldPacks, .storePage, .galleryEmpire, .gallery, .galleryStates:
+                 .goldPacks, .storePage, .storeLook, .boxChances, .galleryEmpire, .gallery, .galleryStates:
                 AppRoutePage(route: route)
             }
         }
@@ -191,6 +191,8 @@ private struct AppRoutePage: View {
         case .trophies: TrophyShowcase()
         case .goldPacks: GoldPacksPage().storeGround()
         case .storePage(let page): StoreSubPage(page: page).storeGround()
+        case .storeLook(let id): StoreLookPage(id: id).storeGround()
+        case .boxChances(let kind): StoreBoxChancesPage(kind: kind).storeGround()
         default: EmptyView()
         }
     }

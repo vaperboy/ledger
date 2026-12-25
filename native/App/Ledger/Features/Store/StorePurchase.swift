@@ -100,8 +100,9 @@ enum StorePurchase {
                                              alwaysAsk: true, goldPrice: offer.price, tone: .investment, icon: offer.icon, picture: offer.picture, run: run)
     }
 
-    static func ask(_ good: GoldGood, pending: Binding<PendingAction?>, priceShown: Bool = false, onShort: @escaping (Int) -> Void, then: @escaping (Bool) -> Void = { _ in }) {
+    static func ask(_ good: GoldGood, pending: Binding<PendingAction?>, priceShown: Bool = false, onShort: @escaping (Int) -> Void, begin: @escaping () -> Void = {}, then: @escaping (Bool) -> Void = { _ in }) {
         ask(offer: offer(good), pending: pending, priceShown: priceShown, onShort: onShort) {
+            begin()
             Task {
                 let done: Bool = await session.buy(good, paidBoxesAllowed: StoreGate.paidBoxesAllowed)
                 then(done)

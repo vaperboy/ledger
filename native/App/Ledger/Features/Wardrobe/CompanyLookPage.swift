@@ -190,8 +190,8 @@ struct CompanyLookPage: View {
     }
 
     private func buy(_ id: String, _ co: Company, _ now: BusinessLook, _ look: BusinessLook) {
-        guard let cosmetic = GoldCosmetics.cosmetic(id) else { return }
-        StorePurchase.ask(.cosmetic(cosmetic), pending: $pending, priceShown: true, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, then: { (done: Bool) in
+        guard let good = StorePrices().good(id) else { return }
+        StorePurchase.ask(good, pending: $pending, priceShown: true, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, then: { (done: Bool) in
             if done { commit(co, now, look) }
         })
     }

@@ -38,7 +38,7 @@ struct StoreApp: View {
                 StoreFrontBackdrops { push(.looks) }
                 StoreFrontToday(deals: session.deals, ends: session.dealsEnd) { push(.offers) }
                 VStack(spacing: 0) {
-                    StoreFrontGold { store.openStoreGold() }
+                    StoreFrontGold()
                     StoreFrontPass(offer: offer, ready: rewards) { push(.plans) }
                 }
                 StoreRowLink(title: "More", note: "Chances, restore, help", identifier: "store-more") { push(.more) }
@@ -92,10 +92,7 @@ struct StoreApp: View {
     }
 
     private var balance: some View {
-        MBGoldPill(id: "store", showsPlus: false)
-            .allowsHitTesting(false)
-            .accessibilityRemoveTraits(.isButton)
-            .accessibilityHint("")
+        MBGoldPill(id: "store", open: { store.openStoreGold() })
     }
 
     private var stock: [BoxKind] {
@@ -122,13 +119,11 @@ struct StoreApp: View {
     }
 
     private func takeFocus() {
-        guard tabActive, let target = focus.target, let row = StoreRow(target: target) else { return }
+        guard tabActive, let target = focus.target else { return }
         focus.target = nil
-        switch row {
-        case .pass, .plans: push(.plans)
-        case .boxes: push(.boxes)
-        case .gold: store.openStoreGold()
-        case .deals: push(.offers)
+        switch target {
+        case "store-gold": store.openStoreGold()
+        case "store-shelf": push(.offers)
         default: break
         }
     }

@@ -708,7 +708,7 @@ extension ScreenShotsTests {
             return true
         }
         screen("tutorial-light") { ok(route("tutorial") && (buttonUp(prefix: "company-card-", wait: 6) || has("coach-skip", wait: 6)), "the tutorial light did not show") }
-        screen("paywall") { ok(route("paywall") && popupUp(6), "the paywall did not open") }
+        screen("plans") { ok(route("plans") && has("store-pass-row", wait: 6), "Plans and pass did not open") }
         act { clearPopups() }
         screen("founder-card") {
             guard route("gallery:first"), has("gallery-first-founder", wait: 8) else { return "no founder card entry in the gallery" }

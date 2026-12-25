@@ -9,44 +9,12 @@ struct ProPlansView: View {
 
     typealias Plan = StorePlan
 
-    private var club: ClubPiece? { SupporterClub.current() }
-
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             row(.plus)
             row(.pro)
             row(.founder)
-            if let club { clubRow(club) }
         }
-    }
-
-    private func clubRow(_ piece: ClubPiece) -> some View {
-        let next: ClubPiece? = ent.hasPlusPerks ? SupporterClub.next() : nil
-        let fact: String = ent.hasPlusPerks ? "Yours to keep." : "Yours to keep with Magnate Plus."
-        let early: String? = next.map { (p: ClubPiece) -> String in "Next month: " + p.item.item.title }
-        return Button { MBHaptics.play(.tick); purchases.page = .plan(.plus) } label: {
-            HStack(spacing: MB.Space.m) {
-                FlairMark(reward: piece.item.item, size: 56)
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text("Supporter club").storeText(.note, MBStoreTone.soft)
-                    Text(piece.item.item.title).storeText(.name)
-                    Text(fact).storeText(.note, MBStoreTone.soft)
-                    if let early { Text(early).storeText(.note, MBStoreTone.gold) }
-                }
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                if let next { FlairMark(reward: next.item.item, size: 34, glows: false) }
-            }
-            .padding(MB.Space.m)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .storeTile(edge: MBStoreTone.planRay.opacity(0.45))
-        }
-        .buttonStyle(MBPressStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(["Supporter club", piece.item.item.title, fact, early ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier("store-club")
     }
 
     private func title(_ p: Plan) -> String { p.title }
@@ -85,6 +53,44 @@ struct ProPlansView: View {
         return StorePlanRow(art: p.art, title: title(p), fact: fact(p), price: shown.value, per: shown.per, identifier: "plan-" + p.rawValue) {
             purchases.page = .plan(p)
         }
+    }
+}
+
+struct ClubFlairs: View {
+    var piece: ClubPiece
+    @Environment(Entitlements.self) private var ent
+    @Environment(\.dynamicTypeSize) private var type
+
+    private var next: ClubPiece? { ent.hasPlusPerks ? SupporterClub.next() : nil }
+
+    var body: some View {
+        let layout: AnyLayout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.m))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.m))
+        layout {
+            flair(piece, when: "This month", note: ent.hasPlusPerks ? "Yours to keep." : "Yours to keep with Magnate Plus.")
+            if let next { flair(next, when: "Next month", note: "") }
+        }
+        .padding(MB.Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .storeTile()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("plan-club")
+    }
+
+    private func flair(_ p: ClubPiece, when: String, note: String) -> some View {
+        HStack(spacing: MB.Space.s) {
+            FlairMark(reward: p.item.item, size: 44)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(when).storeText(.note, MBStoreTone.gold)
+                Text(p.item.item.title).storeText(.name)
+                if !note.isEmpty { Text(note).storeText(.note, MBStoreTone.soft) }
+            }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
 

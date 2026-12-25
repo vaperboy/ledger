@@ -22,12 +22,6 @@ public enum LockedFeature: String, CaseIterable, Sendable {
     case cloudBackup
 
     public var plusOnly: Bool { false }
-
-    public var paywallTitle: String {
-        switch self {
-        case .cloudBackup: return "Cloud backup"
-        }
-    }
 }
 
 public struct EntitlementSnapshot: Equatable, Sendable {

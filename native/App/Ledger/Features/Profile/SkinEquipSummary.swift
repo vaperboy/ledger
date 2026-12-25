@@ -9,7 +9,6 @@ struct SkinTile: Equatable, Sendable, Identifiable {
     var equipped: Bool
     var unlockLine: String
     var art: MBArtKey?
-    var price: Int?
 }
 
 struct SkinEquipSummary: Equatable, Sendable {
@@ -33,11 +32,9 @@ struct SkinEquipSummary: Equatable, Sendable {
     private static func tiles(_ items: [MBSkinItem], pass: SeasonPass, equipped: String, level: Int, ownsPass: Bool) -> [SkinTile] {
         let all: [SkinTile] = items.map { (item: MBSkinItem) -> SkinTile in
             let free: Bool = item.source == .free
-            var price: Int? = nil
-            if case .store(let gold) = item.source { price = gold }
             return SkinTile(id: item.id, title: item.title, rarity: item.rarity, owned: free || pass.owns(item.id, level: level),
                             equipped: item.id == equipped, unlockLine: MBSkinCatalog.unlockLine(item, level: level, ownsPass: ownsPass),
-                            art: item.art, price: price)
+                            art: item.art)
         }
         let open: [SkinTile] = all.filter { $0.owned }
         let shut: [SkinTile] = all.filter { !$0.owned }.sorted { $0.rarity < $1.rarity }

@@ -6,11 +6,11 @@ struct MBGoldPill: View {
     var short: Bool = false
     var open: (() -> Void)?
 
-    @Environment(GameStore.self) private var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     private let session = StoreSession.shared
     @State private var shown: Int
     @State private var bump = false
+    @State private var showPacks = false
     @State private var delta: Delta?
 
     private struct Delta: Equatable {
@@ -50,9 +50,10 @@ struct MBGoldPill: View {
         .onChange(of: session.gold) { old, new in roll(from: old, to: new) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(session.adminPowers ? "Unlimited gold" : StoreText.gold(session.gold))
-        .accessibilityHint("Opens the Store")
+        .accessibilityHint(showsPlus ? "Opens the Gold page" : "")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("gold-pill-\(id)")
+        .modifier(GoldPillPacks(on: showsPlus && open == nil, shown: $showPacks))
     }
 
     @ViewBuilder private var figure: some View {
@@ -95,8 +96,7 @@ struct MBGoldPill: View {
 
     private func tapped() {
         if let open { open(); return }
-        guard store.tab != .custom else { return }
-        store.selectTab(.custom)
+        if showsPlus { showPacks = true }
     }
 
     private func roll(from old: Int, to new: Int) {
@@ -111,6 +111,19 @@ struct MBGoldPill: View {
         guard new > old, !reduceMotion else { return }
         withAnimation(MBMotion.reward) { bump = true } completion: {
             withAnimation(MBMotion.reward) { bump = false }
+        }
+    }
+}
+
+private struct GoldPillPacks: ViewModifier {
+    var on: Bool
+    @Binding var shown: Bool
+
+    func body(content: Content) -> some View {
+        if on {
+            content.goldPacksPage(isPresented: $shown)
+        } else {
+            content
         }
     }
 }
