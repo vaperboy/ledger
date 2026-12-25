@@ -95,7 +95,7 @@ struct ItemPriceSheet: View {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 if let who = setBy {
                     HStack(alignment: .firstTextBaseline) {
-                        Text("Set by \(who)").mbText(.caption, color: MB.inkSoft)
+                        Text(pg.item.priceSetter == .advisor ? "Your market advisor does not move prices" : "Set by \(who)").mbText(.caption, color: MB.inkSoft)
                         Spacer(minLength: MB.Space.s)
                         Button("Change") { MBHaptics.play(.tick); overriding = true }
                             .buttonStyle(MBSecondaryButtonStyle(size: .small))
@@ -361,7 +361,7 @@ struct ItemPriceSheet: View {
 
     @ViewBuilder private func handBack() -> some View {
         if let who = handBackWho {
-            Button("Let \(who) set prices") {
+            Button(who == "your market advisor" ? "Leave prices to \(who)" : "Let \(who) set prices") {
                 let id: Int = companyID
                 let r = store.act { $0.handPricesBack(companyID: id) }
                 if r?.didChange == true { overriding = false; handBackWho = nil; store.saved("prices handed back") }
@@ -394,7 +394,8 @@ struct ItemPriceSheet: View {
             if r.prep > 0 { parts.append("preparation " + itemAmount(r.prep, cur)) }
         }
         let costWords: String = parts.isEmpty ? "" : " (" + parts.joined(separator: ", ") + ")"
-        let setter: String = pg.item.priceSetter.isOwner ? "You set this price." : "\(pg.item.priceSetter.label) sets this price."
+        let held: String = pg.item.priceSetter == .advisor ? "Your market advisor does not move this price." : "\(pg.item.priceSetter.label) sets this price."
+        let setter: String = pg.item.priceSetter.isOwner ? "You set this price." : held
         let each: Double = pg.live.cost - pg.live.price
         return "Each sale costs \(itemAmount(pg.live.cost, cur))\(costWords) but brings in \(itemAmount(pg.live.price, cur)): you lose \(itemAmount(each, cur)) each time. \(setter) Raise the price above the cost, or stop selling it."
     }

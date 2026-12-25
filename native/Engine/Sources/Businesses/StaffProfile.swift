@@ -11,6 +11,27 @@ public enum StaffProfile {
     public static func stars(_ v: Double) -> Int { 1 + bandFloors.filter { v >= $0 }.count }
     public static func band(_ v: Double) -> String { bandNames[stars(v) - 1] }
 
+    public static let underpaidReason = "someone this good usually gets more"
+    static let underpaidFrom = 0.1
+
+    static let courseNothingOdds = 0.18
+    static let courseSmallOdds = 0.34
+    static let courseSolidOdds = 0.9
+    static let coursePoachOdds = 0.3
+    static let courseTopSkill = 100.0
+
+    public static var courseOdds: String {
+        let nothing = Int((courseNothingOdds * 10).rounded())
+        return "Better at the job: \(10 - nothing) times in 10. Nothing: \(nothing) in 10."
+    }
+
+    public enum CourseOutlook: Equatable, Sendable { case worthwhile, littleToGain, nothingToGain }
+
+    public static func courseOutlook(performance: Double) -> CourseOutlook {
+        if performance >= courseTopSkill { return .nothingToGain }
+        return stars(performance) == topStars ? .littleToGain : .worthwhile
+    }
+
     public static let problemText: [String: String] = [
         "late": "is often late", "lazy": "is under-performing", "conflict": "is causing conflict", "sick": "has high sick leave", "theft": "is suspected of stealing"]
 
@@ -42,6 +63,7 @@ public enum StaffProfile {
         public var complaintsThisQuarter: Int
         public var warnings: Int
         public var underpaid: Bool
+        public var fairPay: Double
         public var newInRole: Bool
         public var dismissalDocumented: Bool
         public var severance: Double
@@ -61,6 +83,7 @@ public enum StaffProfile {
     public struct Course: Equatable, Sendable {
         public var id: String; public var name: String; public var cost: Double
         public var benefit: String
+        public var size: String
         var maxGain: Double
     }
 
@@ -76,7 +99,7 @@ public enum StaffProfile {
     public static func courses(_ co: Company, data: GameData) -> [Course] {
         guard let bd = data.catalog[co.type] else { return [] }
         let cur = Currency(country: data.countries[co.countryCode] ?? data.countries.countries[0], rates: ExchangeRates())
-        return bd.raw["crs"].array.map { Course(id: $0[0].string, name: $0[1].string, cost: cur.scaledPrice($0[2].double), benefit: $0[4].double >= 10 ? "A large boost to what they can do, if it takes." : $0[4].double >= 5 ? "A solid boost to what they can do, if it takes." : "A modest boost to what they can do, if it takes.", maxGain: $0[4].double) }
+        return bd.raw["crs"].array.map { Course(id: $0[0].string, name: $0[1].string, cost: cur.scaledPrice($0[2].double), benefit: courseOdds, size: $0[4].double >= 10 ? "Large boost." : $0[4].double >= 5 ? "Solid boost." : "Modest boost.", maxGain: $0[4].double) }
     }
 
     public static func mood(_ s: GameState, companyID: Int, staffID: Int, data: GameData) -> Mood? {
@@ -85,15 +108,14 @@ public enum StaffProfile {
         let market = marketPay(s, co, m, data: data)
         let perkList = StaffPerks.perks(for: m, in: co)
         let perkWorth = StaffPerks.worthMonthly(co, m, currency: World(state: s, data: data).currency(co))
-        let eff = m.monthlyWage + ((m.commissionMode != nil && m.commissionMode != "fix") ? m.num("commEma") * 52 / 12 : 0) + m.num("bnEma") + perkWorth
-        let gap = (market * (0.7 + n.skill / 160) - eff) / max(1, market)
+        let gap = StaffRoutine.shortfall(market: market, person: n, member: m, perkWorth: perkWorth)
         let lr = m.raw["lr"].map { $0.isNull ? m.hiredWeek : $0.int } ?? m.hiredWeek
         if m.happyUntilWeek != 0 && s.week < m.happyUntilWeek { good.append("pleased with a recent raise or their pay") }
         let fit = StaffWeek.fit(staff: m, tradeID: co.type)
         if fit <= 0.3 { good.append("really likes this kind of work") } else if fit >= 2 { bad.append("this job is not really for them") }
         if let plan = WorkerBonus.level(of: m) { good.append("on the \(plan.name.lowercased())" + (m.num("bnEma") > 0 ? ": bonuses have been paid lately" : "")) }
         if !perkList.isEmpty { good.append("looked after: \(perkList.map { $0.name }.joined(separator: ", "))") }
-        if gap > 0.1 { bad.append("paid less than the job usually pays") }
+        if gap > underpaidFrom { bad.append(underpaidReason) }
         let denied = m.int("denied")
         if denied != 0 && s.week - denied < 26 { bad.append("was turned down for a raise \(s.week - denied) weeks ago") }
         else if s.week - lr >= 52 { bad.append("no raise for over a year") }
@@ -105,7 +127,7 @@ public enum StaffProfile {
         if !co.value(CompanyKey.mood).isNull {
             if co.num(CompanyKey.mood) < 40 { bad.append("the mood in the team is low") } else if co.num(CompanyKey.mood) >= 75 { good.append("the team gets on well") }
         }
-        let word = m.noticeWeeks > 0 ? "Leaving" : (bad.count >= 2 || (!bad.isEmpty && good.isEmpty && gap > 0.1)) ? "Unhappy" : (!good.isEmpty && bad.isEmpty) ? "Happy" : !bad.isEmpty ? "Mixed" : "Content"
+        let word = m.noticeWeeks > 0 ? "Leaving" : (bad.count >= 2 || (!bad.isEmpty && good.isEmpty && gap > underpaidFrom)) ? "Unhappy" : (!good.isEmpty && bad.isEmpty) ? "Happy" : !bad.isEmpty ? "Mixed" : "Content"
         return Mood(word: word, good: good, bad: bad)
     }
 
@@ -115,24 +137,25 @@ public enum StaffProfile {
         let t = data.catalog.tables
         let sev = Dismissal.quote(s, companyID: companyID, staffID: staffID, data: data)?.total ?? 0
         let market = marketPay(s, co, m, data: data)
-        let gap = (market * (0.7 + n.skill / 160) - m.monthlyWage) / max(1, m.monthlyWage)
+        let perkWorth = StaffPerks.worthMonthly(co, m, currency: World(state: s, data: data).currency(co))
+        let gap = StaffRoutine.shortfall(market: market, person: n, member: m, perkWorth: perkWorth)
         let hours = m.weeklyHours ?? StaffModel.fullWeekHours
         return Profile(staffID: staffID, name: n.name, age: n.age, role: m.role, roleName: t.roles[m.role]?.name ?? m.role, monthlyWage: m.monthlyWage, payBasis: m.payBasis,
                        hoursPerWeek: hours, skillGainedSinceStart: m.skillGain >= 3, feedback: WorkLog.feedback(m, week: s.week), disengaged: StaffBehaviour.isDisengaged(m),
                        contract: EmploymentContract.summary(s, companyID: companyID, personID: staffID, data: data), weeksWithYou: max(0, s.week - m.hiredWeek),
-                       lastRaiseWeek: m.raw["lr"].flatMap { $0.isNull ? nil : $0.int }, noticeWeeks: m.noticeWeeks,
+                       lastRaiseWeek: StaffTalks.lastRaiseGiven(m), noticeWeeks: m.noticeWeeks,
                        problem: m.value("flag").isNull ? nil : m.str("flag"), mood: mood, lateThisQuarter: m.int("late"), complaintsThisQuarter: m.int("cmp"),
-                       warnings: m.int("warn"), underpaid: gap > 0.1, newInRole: m.num("nr") > 0, dismissalDocumented: isDocumented(m),
+                       warnings: m.int("warn"), underpaid: gap > underpaidFrom, fairPay: StaffRoutine.fairPay(market: market, person: n), newInRole: m.num("nr") > 0, dismissalDocumented: isDocumented(m),
                        severance: sev, compensationRange: (m.monthlyWage * 2)...(m.monthlyWage * 4), courses: courses(co, data: data),
                        commissionMode: m.commissionMode, commissionRate: m.commissionRate, isSalesRole: PayPlans.eligible(role: m.role, trade: co.type, salesRoles: t.salesRoles),
-                       perks: StaffPerks.perks(for: m, in: co).map { $0.name }, perksWorth: StaffPerks.worthMonthly(co, m, currency: World(state: s, data: data).currency(co)),
+                       perks: StaffPerks.perks(for: m, in: co).map { $0.name }, perksWorth: perkWorth,
                        bonusPlan: WorkerBonus.level(of: m)?.name, bonusPaidThisYear: m.num("bnYtd"), bonusMonthlyAverage: m.num("bnEma"),
                        expenses: StaffExpenses.on(m).map { $0.name })
     }
 
     static func isDocumented(_ m: StaffMember) -> Bool { m.int("warn") >= 2 || m.str("flag") == "theft" }
 
-    public enum CourseResult: Equatable, Sendable { case none, cash, done(String) }
+    public enum CourseResult: Equatable, Sendable { case none, cash, done(String, gained: Bool, poached: Bool) }
 
     public static func takeCourse(_ s: inout GameState, companyID: Int, staffID: Int?, courseID: String, data: GameData) -> CourseResult {
         guard let i = s.companyIndex(companyID), let c = courses(s.companies[i], data: data).first(where: { $0.id == courseID }) else { return .none }
@@ -140,17 +163,17 @@ public enum StaffProfile {
         if !Payments.companyPays(&s, companyID: companyID, amount: c.cost, category: "oth", label: "Course: \(c.name)") { return .cash }
         let roll = s.random.next()
         var gain = 0.0, msg = "No noticeable change"
-        if roll < 0.18 { msg = "Nothing sticks. Wasted money." }
-        else if roll < 0.34 { gain = c.maxGain * 0.4; msg = "Small gain" }
-        else if roll < 0.9 { gain = c.maxGain; msg = "Solid gain" }
+        if roll < courseNothingOdds { msg = "Nothing sticks. Wasted money" }
+        else if roll < courseSmallOdds { gain = c.maxGain * 0.4; msg = "Small gain" }
+        else if roll < courseSolidOdds { gain = c.maxGain; msg = "Solid gain" }
         else { gain = c.maxGain * 1.8; msg = "Great result" }
-        let poach = staffID != nil && roll > 0.9 && s.random.chance(0.3)
+        let poach = staffID != nil && roll > courseSolidOdds && s.random.chance(coursePoachOdds)
         let name: String
         if let id = staffID, let k = s[staffAt: i].firstIndex(where: { $0.id == id }) {
             var st = s[staffAt: i]; st[k].skillGain = clamp(st[k].skillGain + gain, -10, 70); st[k].set("crsN", st[k].int("crsN") + 1); s[staffAt: i] = st
             StaffPromises.noticeChange(&s, companyID: companyID)
             name = s.people[id]?.name ?? "A team member"
-            MarketEvents.log(&s, .recognition, title: "\(name) finished a course", detail: msg, companyID: companyID, tone: "good", employeeID: id)
+            MarketEvents.log(&s, .recognition, title: "\(name) finished a course", detail: msg, companyID: companyID, tone: gain > 0 ? "good" : "n", employeeID: id)
         } else {
             s.companies[i].ownerSkill = clamp(s.companies[i].ownerSkill + gain, 0, 100)
             name = s.player.name
@@ -160,7 +183,7 @@ public enum StaffProfile {
             s.note("\(name) was poached by a competitor after the course.", tone: "bad", companyID: companyID)
             Dismissal.dismiss(&s, companyID: companyID, staffID: id, reason: .resignation, data: data)
         }
-        return .done(msg)
+        return .done(msg, gained: gain > 0, poached: poach)
     }
 
     public static func talk(_ s: inout GameState, companyID: Int, staffID: Int) -> Bool? {
@@ -273,7 +296,7 @@ public enum StaffProfile {
         let rate = PayPlans.mode(mode)?.defaultRate ?? 0
         let co = s.companies[i]
         let cur = World(state: s, data: data).currency(co)
-        let mk = cur.roundedStep(marketPay(s, co, s.staff(of: co)[k], data: data) * (0.7 + n.skill / 160), about: 100)
+        let mk = cur.roundedStep(StaffRoutine.fairPay(market: marketPay(s, co, s.staff(of: co)[k], data: data), person: n), about: 100)
         let floor = World(state: s, data: data).minimumWage(co, hours: s.staff(of: co)[k].weeklyHours ?? StaffModel.fullWeekHours).rounded(.up)
         var st = s.staff(of: co)
         st[k].monthlyWage = mode == "com" ? 0 : max(floor, mode == "fix" ? max(st[k].monthlyWage, cur.roundedStep(mk * 0.95, about: 100)) : cur.roundedStep(mk * (PayPlans.mode("mix")?.baseShare ?? 0.6), about: 100))
