@@ -110,7 +110,7 @@ struct CityPlaceList: View {
                 case .mine: group("Yours", made.read.mine, made: made, whole: true)
                 case .jobs, nil:
                     if need != nil {
-                        group("To rent, cheapest first", made.read.rent, made: made, whole: true)
+                        group(made.fits.isEmpty ? "To rent, cheapest first" : "To rent, the ones that fit first", CityMapText.fitsFirst(made.read.rent, suits: made.fits), made: made, whole: true)
                     } else {
                         if !made.read.mine.isEmpty { group("Yours", made.read.mine, made: made, whole: true) }
                         group("To rent, cheapest first", made.read.rent, made: made, whole: false, all: .rent)

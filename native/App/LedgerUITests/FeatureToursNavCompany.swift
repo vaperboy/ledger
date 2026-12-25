@@ -48,7 +48,7 @@ extension FeatureToursTests {
             guard let row = bringIn(worker, wait: 2, search: true) else { return .skip("no worker on the roster") }
             touch(row)
             guard has("worker-discuss", wait: 4) else { return .fail("the worker profile did not open: \(signature().text)") }
-            guard tapID("worker-course", wait: 3, search: true) else { return .skip("no course row") }
+            guard tapID("worker-duty", wait: 3, search: true) else { return .skip("no course or duty row") }
             guard tapBack() else { return .fail("no Back on the course step") }
             return has("worker-discuss", wait: 4) ? .pass() : .fail("Back skipped the profile: \(signature().text)")
         }

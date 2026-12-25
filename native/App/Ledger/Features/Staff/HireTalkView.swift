@@ -58,7 +58,7 @@ struct HireTalkSummary: ScreenSummary {
 
     static let hourFactor: Double = StaffModel.fullWeekHours * 52 / 12
 
-    static let simplePicks: [(tier: Int, title: String)] = [(-1, "Pay less than most"), (0, "Pay what most pay"), (1, "Pay more than most")]
+    static let simplePicks: [(tier: Int, title: String)] = [(-1, "Below usual"), (0, "The usual"), (1, "Above usual")]
 
     static func tierWage(market: Double, tier: Int, cur: Currency) -> Double {
         tier == 0 ? market : cur.roundedStep(market * (tier < 0 ? 0.9 : 1.1), about: 500)
@@ -354,8 +354,12 @@ struct HireOfferPage: View {
     var walk: () -> Void
     var flat: () -> Void
     var done: () -> Void
+    var terms: (() -> Void)? = nil
+    @State private var more = false
+    @Environment(\.dynamicTypeSize) private var type
 
     private var cur: Currency { summary.currency.value }
+    private var pronoun: PeoplePronoun { PeoplePronoun.of(face: summary.face, name: summary.name) }
 
     static func words(_ outcome: HireOutcome?, firstName: String, cur: Currency) -> String {
         switch outcome {
@@ -370,122 +374,129 @@ struct HireOfferPage: View {
         }
     }
 
+    static func rule(_ p: PeoplePronoun) -> String {
+        "Pay what \(p.subject) asks or more, and \(p.subject) says yes. Pay less, and \(p.subject) may bargain or say no."
+    }
+
+    private var says: String {
+        outcome == nil ? "I ask for \(cur.amount(summary.listedAsk)) a month." : Self.words(outcome, firstName: summary.firstName, cur: cur)
+    }
+
     var body: some View {
-        VStack(spacing: 0) {
-            MBScroll(lazy: false) {
-                VStack(spacing: MB.Space.l) {
-                    face
-                    pay
-                    MBPayTalk(track: MBTalkRouter.payTrack(summary, theirAsk: summary.listedAsk)) { (v: Double) -> Void in drag(v) }
-                        .id(picks)
-                        .allowsHitTesting(!closed)
-                    VStack(spacing: MB.Space.s) {
-                        ForEach(Array(HireTalkSummary.simplePicks.enumerated()), id: \.offset) { n, p in
-                            row(n, p.tier, p.title)
-                        }
+        MBScroll(lazy: false) {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                PeopleCutout(face: summary.face, name: summary.name, height: 260)
+                    .overlay(alignment: .topTrailing) {
+                        PeopleSays(text: says, name: summary.firstName)
+                            .frame(maxWidth: 190)
+                            .padding(.top, MB.Space.xl)
+                            .accessibilityIdentifier("hire-talk-reply")
                     }
-                    if !closed { chance }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.bottom, MB.Space.l)
+                if closed { closedPart } else { openPart }
             }
-            actions.padding(.horizontal, MB.Space.page).padding(.vertical, MB.Space.s)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, MB.Space.xl)
         }
-        .mbScreen(title: "Your offer", subtitle: summary.name)
+        .mbScreen(title: "Your offer", subtitle: "to " + summary.name)
     }
 
-    private var face: some View {
-        VStack(spacing: MB.Space.s) {
-            MBPortrait(face: summary.face.map { (f: String) -> MBArtKey in MBArtKey.face(f) }, name: summary.name, mood: nil, size: .l,
-                       label: summary.name, ring: .none)
-            Text(Self.words(outcome, firstName: summary.firstName, cur: cur)).mbText(.body).multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(MB.Space.m)
-                .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
-                .accessibilityIdentifier("hire-talk-reply")
-            Text(summary.claims).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+    private var closedPart: some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            PeopleHeadline(title: Self.words(outcome, firstName: summary.firstName, cur: cur))
+            PeopleWideButton(title: "Done", id: "hire-talk-done", action: done)
         }
     }
 
-    private var pay: some View {
-        VStack(spacing: MB.Space.xxs) {
-            Text(cur.amount(summary.shownOffer)).mbText(.pageTitle).lineLimit(1).minimumScaleFactor(0.6)
-                .accessibilityIdentifier("hire-talk-pay")
-            Text("a month").mbText(.caption, color: MB.inkSoft)
-            Text("Costs you \(cur.amount(summary.monthlyCost)) a month in all").mbText(.caption, color: MB.inkSoft)
-                .multilineTextAlignment(.center)
+    private var openPart: some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            PeopleHeadline(title: "What will you pay \(summary.firstName)?", line: Self.rule(pronoun))
+            if let problem = summary.problem {
+                Text(problem).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true)
+            }
+            cards
             if summary.recruits {
-                Text(summary.freeReplacement ? "Free replacement, no hiring cost" : "Plus \(cur.amount(Hiring.recruitmentFee(monthlyWage: summary.shownOffer))) once to hire")
-                    .mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
+                Text(summary.freeReplacement ? "Free replacement, no hiring cost" : "Plus \(cur.amount(Hiring.recruitmentFee(monthlyWage: summary.market))) once to hire")
+                    .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
-            if summary.lifted { Text("Lifted to the minimum wage.").mbText(.caption, color: MB.caution) }
+            Button("Walk away", action: walk)
+                .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("hire-talk-walk")
+            Button(more ? "Fewer choices" : "More choices") { withAnimation(MBMotion.fade) { more.toggle() } }
+                .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("hire-talk-more")
+            if more { extras }
         }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
     }
 
-    private func row(_ n: Int, _ tier: Int, _ title: String) -> some View {
+    private var cards: some View {
+        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: MB.Space.s)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
+        return layout {
+            ForEach(Array(HireTalkSummary.simplePicks.enumerated()), id: \.offset) { n, p in
+                card(n, p.tier, p.title)
+            }
+        }
+    }
+
+    private func card(_ n: Int, _ tier: Int, _ title: String) -> some View {
         let wage: Double = HireTalkSummary.tierWage(market: summary.market, tier: tier, cur: cur)
-        let on: Bool = abs(wage - summary.shownOffer) < 0.5
         return Button {
             MBHaptics.play(.select)
             pick(wage)
+            send()
         } label: {
-            HStack(spacing: MB.Space.s) {
-                Text(title).mbText(.name, color: on ? MB.brass : MB.ink).lineLimit(1).minimumScaleFactor(0.7)
-                Spacer(minLength: MB.Space.s)
-                Text(cur.compact(wage)).mbText(.rowFigure, color: on ? MB.brass : MB.inkSoft)
+            VStack(spacing: MB.Space.xs) {
+                Text(title).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
+                Text(cur.amount(wage)).mbText(.rowFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
             }
-            .padding(.horizontal, MB.Space.l)
+            .padding(.vertical, MB.Space.m)
+            .padding(.horizontal, MB.Space.xs)
             .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
             .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.well))
-            .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(on ? MB.brass : MB.hair, lineWidth: MB.Stroke.hair))
+            .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(MB.hair, lineWidth: MB.Stroke.hair))
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
-        .disabled(closed)
-        .accessibilityAddTraits(on ? .isSelected : [])
-        .accessibilityLabel("\(title). \(cur.compact(wage)) a month")
+        .disabled(summary.problem != nil)
+        .accessibilityLabel("\(title). \(cur.amount(wage)) a month")
         .accessibilityIdentifier("chat-answer-\(n)")
     }
 
-    private var chance: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            HStack {
-                Text("Chance of a yes").mbText(.name)
-                Spacer(minLength: MB.Space.s)
-                Text(Figures.percent(summary.chance, decimals: 0)).mbText(.rowFigure)
+    private var extras: some View {
+        VStack(spacing: MB.Space.l) {
+            MBPayTalk(track: MBTalkRouter.payTrack(summary, theirAsk: summary.listedAsk)) { (v: Double) -> Void in drag(v) }
+                .id(picks)
+            VStack(spacing: MB.Space.xxs) {
+                Text(cur.amount(summary.shownOffer)).mbText(.pageTitle).lineLimit(1).minimumScaleFactor(0.6)
+                    .accessibilityIdentifier("hire-talk-pay")
+                Text("a month").mbText(.caption, color: MB.inkSoft)
+                Text("Costs you \(cur.amount(summary.monthlyCost)) a month in all").mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
+                if summary.lifted { Text("Lifted to the minimum wage.").mbText(.caption, color: MB.caution) }
             }
-            MBProgressBar(fraction: summary.chance, tint: summary.chance < 0.34 ? MB.caution : MB.gain)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("hire-talk-chance")
-    }
-
-    @ViewBuilder private var actions: some View {
-        VStack(spacing: MB.Space.xs) {
-            if closed {
-                Button("Done", action: done)
-                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("hire-talk-done")
-            } else {
-                if let problem = summary.problem {
-                    Text(problem).mbText(.caption, color: MB.loss).multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .combine)
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                HStack {
+                    Text("Chance of a yes").mbText(.name)
+                    Spacer(minLength: MB.Space.s)
+                    Text(Figures.percent(summary.chance, decimals: 0)).mbText(.rowFigure)
                 }
-                Button("Send the offer", action: send)
-                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                    .disabled(summary.problem != nil)
-                    .accessibilityIdentifier("hire-talk-send")
-                if let flatTitle {
-                    Button(flatTitle, action: flat)
-                        .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                        .accessibilityIdentifier("hire-staff-flat")
-                }
-                Button("Walk away", action: walk)
+                MBProgressBar(fraction: summary.chance, tint: summary.chance < 0.34 ? MB.caution : MB.gain)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("hire-talk-chance")
+            if !summary.claims.isEmpty { Text(summary.claims).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+            PeopleWideButton(title: "Send the offer", primary: false, disabled: summary.problem != nil, id: "hire-talk-send", action: send)
+            if let flatTitle {
+                Button(flatTitle, action: flat)
                     .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                    .accessibilityIdentifier("hire-talk-walk")
+                    .accessibilityIdentifier("hire-staff-flat")
+            }
+            if let terms {
+                Button("Change the terms", action: terms)
+                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                    .accessibilityIdentifier("hire-talk-change-terms")
             }
         }
     }
@@ -535,7 +546,9 @@ struct HireTalkHost: View {
                 HireOfferPage(summary: latest, outcome: outcome, closed: mode == .closed, picks: picks,
                               flatTitle: flats?.offers.isEmpty == false ? (input.draft.staffFlat == nil ? "Offer a staff flat" : "Staff flat offered") : nil,
                               pick: { (wage: Double) -> Void in choose(wage) }, drag: { (v: Double) -> Void in drag(v) },
-                              send: { offerNow(built) }, walk: { walkAway() }, flat: { offeringFlat = true }, done: { dismiss() })
+                              send: { offerNow(built) }, walk: { walkAway() }, flat: { offeringFlat = true }, done: { dismiss() },
+                              terms: latest.simple ? nil : { showTerms(built) })
+                    .peopleRoom(companyID)
             } else if let talk, let built {
                 TalkScreen(talk: talk, branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in answer(o, built) },
                                                           trackMoved: { (_: String, v: Double) -> Void in drag(v) }), live: live)
@@ -602,7 +615,7 @@ struct HireTalkHost: View {
         }
         built = req
         latest = s
-        offerPage = s.simple
+        offerPage = s.simple || req.post == .manager
         let t: MBTalk = MBTalkRouter.hireTalk(s, request: req, history: [])
         talk = t
         store.talks.upsert(t)
@@ -716,6 +729,15 @@ struct HireTalkHost: View {
         if o.id == "middle", let ask = s.ask { wage = ((ask + s.market) / 2).rounded() }
         if o.id == "market" { wage = s.market }
         return settle(send(wage, req, s, base, party))
+    }
+
+    private func showTerms(_ req: HireRequest) {
+        guard let e = store.engine else { return }
+        let s: HireTalkSummary = HireTalkSummary.make(e, request: req, input: input)
+        latest = s
+        mode = .groups
+        _ = settle(MBTalkStep(messages: [], options: MBTalkRouter.hireGroupOptions(s, draft: input.draft), status: .needsAnswer))
+        offerPage = false
     }
 
     private func walkAway() {

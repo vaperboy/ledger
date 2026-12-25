@@ -98,7 +98,8 @@ extension MacShotFaultTests {
         for _ in 0..<40 {
             _ = e.nextDay()
             let co = try XCTUnwrap(e.state.companies.first { $0.id == out.companyID })
-            let away: Int = e.customerHours(companyID: co.id)?.turnedAway ?? 0
+            let hours: CustomerHours? = e.customerHours(companyID: co.id)
+            let away: Int = (hours?.turnedAway ?? 0) + (hours?.soldOut ?? 0)
             guard away > 0 else { continue }
             seen += 1
             let limit: SalesLimit = e.salesLimit(co)

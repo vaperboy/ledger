@@ -80,6 +80,8 @@ struct HireLine: Identifiable, Equatable {
 }
 
 enum HireWords {
+    static let otherJob = "Another job"
+    static let otherJobHint = "Type the job, like gardener"
     static func hourly(_ v: Double, _ cur: Currency) -> String {
         let local: Double = v / cur.rate
         if local >= 100 { return cur.amount(v) }

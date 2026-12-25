@@ -27,11 +27,9 @@ final class ManagerPeopleBuildTests: XCTestCase {
 
     func testAManagersUsualPayIsAboveTheBestPaidPersonOnTheTeam() throws {
         var (e, id) = try cafe()
-        e.update { s, data, _ in
-            guard let co = s.company(id), let bd = data.catalog[co.type], let need = CompanySetup.minimumTeam(co, bd) else { return }
-            _ = CompanySetup.hireTeam(&s, companyID: id, needs: [(role: need.role, count: 1)], data: data)
-        }
-        XCTAssertFalse(e.state.staff(of: try XCTUnwrap(e.state.company(id))).isEmpty)
+        let first = try XCTUnwrap(e.searchManagers(companyID: id))[0]
+        XCTAssertEqual(e.hireManager(personID: first.id, companyID: id, monthlyWage: first.askingMonthlyWage * 1.3), .ok)
+        e.hireOpeningTeam(companyID: id)
         let before = e.goingRate(for: .manager, companyID: id)
         try payTeamMember(&e, id, before * 2)
         let co = try XCTUnwrap(e.state.company(id))

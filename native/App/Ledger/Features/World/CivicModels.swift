@@ -209,7 +209,7 @@ struct ElectionSummary: ScreenSummary {
 
     private static func noElectionLocal(_ r: WorldRead) -> String {
         if let o = r.gov.office { return "\(o.name) holds the office until \(CivicWords.date(o.termEnd)). A new cycle opens when the term ends." }
-        return "No vote is under way. A new cycle opens soon after the last one ends."
+        return "There is no vote right now. The next one opens soon."
     }
 
     private static func noElectionServer(_ s: ServerElection, isMe: (String) -> Bool) -> String {

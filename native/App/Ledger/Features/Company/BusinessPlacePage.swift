@@ -226,7 +226,7 @@ struct BusinessPlacePage: View {
     @ViewBuilder private var company: some View {
         if let e = store.engine, let co = e.state.company(companyID) {
             let look: BusinessLook = BusinessLook.of(e, co)
-            LogoTile(logoID: look.logo, tradeID: co.type, hue: look.hue, mark: look.mark, size: 64)
+            LogoTile(logoID: look.logo, tradeID: co.type, hue: look.banner, mark: "", size: 64)
         }
     }
 

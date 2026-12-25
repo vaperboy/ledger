@@ -297,6 +297,18 @@ struct CityLegendWord: Equatable, Sendable {
 }
 
 enum CityMapText {
+    static func rank(_ status: CityPlaceStatus, suits: Bool) -> Int {
+        switch status {
+        case .mine: return 0
+        case .free: return suits ? 1 : 2
+        case .taken: return 3
+        }
+    }
+
+    static func fitsFirst(_ places: [CityPlaceRead], suits: [String: String]) -> [CityPlaceRead] {
+        places.filter { suits[$0.id] != nil } + places.filter { suits[$0.id] == nil }
+    }
+
     static func icon(_ layer: CityLayer) -> MBIcon {
         switch layer {
         case .customers: return .team

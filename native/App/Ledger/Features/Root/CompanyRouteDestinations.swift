@@ -111,6 +111,7 @@ struct CompanyRouteDestination: View {
             case .companyShows(let id): CompanyShowsPage(companyID: id, open: { (place: CompanyShowPlace) in place.open(in: store, companyID: id) })
             case .businessPlace(let id, let building): BusinessPlacePage(companyID: id, buildingID: building)
             case .goldPacks: GoldPacksPage().storeGround()
+            case .storePage(let page): StoreSubPage(page: page).storeGround()
             case .homeResults: HomeResultsPage()
             }
         }
