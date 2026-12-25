@@ -38,7 +38,6 @@ struct ManagerHomeRow: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     @State private var open = false
-    @State private var candidates: [Int] = []
 
     var body: some View {
         let id: Int = companyID
@@ -59,7 +58,7 @@ struct ManagerHomeRow: View {
             }
         }
         .navigationDestination(isPresented: $open) {
-            ManagerPage(companyID: id, candidates: $candidates)
+            ManagerPage(companyID: id)
         }
     }
 }
