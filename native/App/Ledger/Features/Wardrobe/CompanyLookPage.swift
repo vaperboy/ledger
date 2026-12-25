@@ -225,14 +225,7 @@ struct CompanyLookPage: View {
         case .allBanners:
             CompanyAllBannersPage(companyID: companyID) { (id: String) in pick("banner." + id, .banner) }
         case .more:
-            CompanyLookMorePage(companyID: companyID) { (next: CompanyLookRoute?) in
-                if let next {
-                    route = next
-                } else {
-                    route = nil
-                    store.push(.companyShows(companyID), here: true)
-                }
-            }
+            CompanyLookMorePage(companyID: companyID)
         case .lettering:
             CompanyLetteringPage(companyID: companyID)
         case .newName(let skip):
