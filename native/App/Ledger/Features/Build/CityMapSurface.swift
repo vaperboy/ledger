@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import Property
 import os
 
 final class CityMapTiles: CATiledLayer {
@@ -39,6 +40,7 @@ struct CityMapSurface: UIViewRepresentable {
     var selection: String?
     var aim: CityMapAim
     var pins: [CityJobPin] = []
+    var vans: [CityVan] = []
     var pick: (String?) -> Void
 
     func makeCoordinator() -> CityMapCoordinator { CityMapCoordinator() }
@@ -55,6 +57,7 @@ struct CityMapSurface: UIViewRepresentable {
         context.coordinator.pick = pick
         view.show(scene, selection: selection, aim: aim)
         view.pin(pins)
+        view.drive(vans)
     }
 }
 
@@ -69,6 +72,10 @@ struct CityMapSurface: UIViewRepresentable {
     @objc func tapped(_ gesture: UITapGestureRecognizer) {
         guard let view, let scene = view.scene else { return }
         let at: CGPoint = gesture.location(in: view.canvas)
+        if let trip = view.van(at) {
+            pick("van:" + trip)
+            return
+        }
         let near: String? = view.zoomScale >= 0.9 ? scene.walker(at, slack: 12 / view.zoomScale) : nil
         pick(near ?? scene.hit(at, slack: 22 / max(view.zoomScale, 0.1)))
     }
@@ -80,6 +87,7 @@ final class CityMapScrollView: UIScrollView {
     private let marker = CAShapeLayer()
     private let rim = CAShapeLayer()
     private let jobPins = CityJobPinLayer()
+    private let vanLayer = CityVanLayer()
     private(set) var scene: CityMapScene?
     private var selection: String?
     private var aimed = -1
@@ -109,6 +117,8 @@ final class CityMapScrollView: UIScrollView {
         canvas.layer.addSublayer(marker)
         jobPins.isUserInteractionEnabled = false
         canvas.addSubview(jobPins)
+        vanLayer.isUserInteractionEnabled = false
+        canvas.addSubview(vanLayer)
         addSubview(canvas)
         canvas.accessibilityIdentifier = "city-map-canvas"
         isAccessibilityElement = false
@@ -162,8 +172,17 @@ final class CityMapScrollView: UIScrollView {
         jobPins.settle(zoom: zoomScale)
     }
 
+    func drive(_ vans: [CityVan]) {
+        guard let scene else { return }
+        vanLayer.show(vans, scene: scene)
+        vanLayer.settle(zoom: zoomScale)
+    }
+
+    func van(_ at: CGPoint) -> String? { vanLayer.tripID(at: at, slack: 28 / max(zoomScale, 0.1)) }
+
     func settleMarker() {
         jobPins.settle(zoom: zoomScale)
+        vanLayer.settle(zoom: zoomScale)
         let points: [CGPoint] = scene.flatMap { made in selection.map { made.footprint($0) } } ?? []
         guard !points.isEmpty else {
             marker.path = nil
