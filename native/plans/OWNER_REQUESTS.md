@@ -723,3 +723,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 25 Dec 2026, owner bug report: map on device far from the mockups (14 faults listed, cause of the blue ground: night and winter tint); plots must not be perfect rectangles; empty plots can be decorated by owner or city. Test: map look film compared to map-first-open.jpg before it counts as fixed.
 - 25 Dec 2026, owner: traffic jams with notices, road tax (tolls + per vehicle), road projects that take land with notice, sell or sue.
 - 25 Dec 2026, owner approved plot decoration; it must also work around buildings; what fits stays when you build.
+- 25 Dec 2026, owner approved the traffic sheet; jam strength as drawn; night deliveries or switch supplier; lawsuit odds shown.
