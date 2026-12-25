@@ -153,7 +153,7 @@ struct SupplierListScreen: View {
         if let average = page.average {
             let change: String? = e.goodWeeklyChange(GoodID(rawValue: need.good), companyID: companyID).map { (c: Double) -> String in
                 let percent: Int = Int((c * 100).rounded())
-                return percent == 0 ? "same as last week" : "\(percent > 0 ? "up" : "down") \(Figures.percentPoints(Double(abs(percent)), decimals: 0)) this week"
+                return percent == 0 ? "market price unchanged" : "market price \(percent > 0 ? "up" : "down") \(Figures.percentPoints(Double(abs(percent)), decimals: 0))"
             }
             out.append(MBFact(value: SupplierWords.money(average * Double(page.shown), page.currency), label: SupplierPage.averageLabel(page.shown, unit: page.unit), note: change))
         }
