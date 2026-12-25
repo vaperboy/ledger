@@ -3,6 +3,8 @@ import SwiftUI
 import GameCore
 import Events
 import Simulation
+import Countries
+import Businesses
 @testable import Ledger
 
 @MainActor
@@ -62,5 +64,26 @@ final class PhoneRankWordsTests: XCTestCase {
         XCTAssertEqual(RankCount.until(weeksLeft: 9), "game weeks until you are counted")
         XCTAssertEqual(RankCount.played(weeksLeft: 9, daysLeft: 0), "17 of 26 game weeks played, 7 real days done")
         XCTAssertEqual(RankChoice.title(RankPick.netWorth), "Richest")
+    }
+}
+
+@MainActor
+final class PhoneStayWordsTests: XCTestCase {
+    func testTheNoteForAPlaceNobodyCanUseIsTwoShortSentences() {
+        let note: String = StayWords.needsCompany(type: "Shop / retail unit", city: "Oslo")
+        XCTAssertEqual(note, "This is a shop in Oslo. None of your companies can use it.")
+        XCTAssertFalse(note.contains("/"))
+        for sentence in note.components(separatedBy: ". ") { XCTAssertLessThanOrEqual(sentence.count, 60) }
+    }
+
+    func testTwoNeighbouringPlacesDoNotShowTheSamePicture() throws {
+        let currency = try GameEngine.newGame(countryCode: "NO", playerName: "Tester", seed: 7, story: .fresh, tradeID: "cafe").homeCurrency
+        func card(_ id: String, _ picture: String) -> StayCard {
+            StayCard(id: id, title: id, line: "", amount: 1, isSale: false, currency: currency, photo: .catalogue(picture), fits: nil)
+        }
+        let shown: [StayCard] = StayWords.apart([card("a", "one"), card("b", "one"), card("c", "two")])
+        XCTAssertEqual(shown.map(\.id), ["a", "c", "b"])
+        XCTAssertEqual(PlaceMarket.priceWord(perMetre: 100, among: [90, 100, 110]), "normal price")
+        XCTAssertNil(PlaceMarket.priceWord(perMetre: 100, among: [100]))
     }
 }
