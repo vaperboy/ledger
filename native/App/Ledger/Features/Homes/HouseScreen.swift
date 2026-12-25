@@ -35,6 +35,7 @@ struct HomeMapCard: View {
         if let key = store.engine?.homeKey(cityPlaceID: cityPlaceID) {
             HomeEntry.peek(key, garage: { garageShown = true }, inside: { store.openHouse(key) })
                 .navigationDestination(isPresented: $garageShown) { HomeGarageScenePage(homeKey: key) }
+                .closesOnRetap(of: .build) { garageShown = false }
         }
     }
 }
