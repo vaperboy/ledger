@@ -99,10 +99,12 @@
     "Core/Online/*Auction*"
    ],
    "migrations": [
-    "0066_auction_holds.sql"
+    "0066_auction_holds.sql",
+    "0407_auction_bid_holds.sql"
    ],
    "sqltests": [
-    "auctions_open.sql"
+    "auctions_open.sql",
+    "cheat_follow_auction_hold.sql"
    ],
    "tours": [
     "FilmTests+Auctions.swift"
@@ -425,7 +427,8 @@
     "0403_one_dividend_per_window.sql"
    ],
    "sqltests": [
-    "cheat_money_venture_dividend.sql"
+    "cheat_money_venture_dividend.sql",
+    "cheat_money_venture_payout.sql"
    ]
   },
   "Luxury": {
@@ -480,7 +483,8 @@
     "wallet_game_money.sql",
     "market_item_prices.sql",
     "market_averages.sql",
-    "cheat_market_*.sql"
+    "cheat_market_*.sql",
+    "cheat_follow_machine_model.sql"
    ],
    "tours": [
     "FeatureToursMarket.swift"
@@ -725,7 +729,9 @@
     "farm_factory_goods.sql",
     "trade_between_countries.sql",
     "world_economy.sql",
-    "cheat_money_broke_buyer_supply.sql"
+    "cheat_money_broke_buyer_supply.sql",
+    "cheat_follow_supply_price.sql",
+    "cheat_follow_unbacked_supply.sql"
    ]
   },
   "Trophies, collections, artifacts": {

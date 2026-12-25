@@ -11,7 +11,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Features with no files: 2.
 - Files read: app 985, engine 1027, tours 78, migrations 268, server functions 12, SQL tests 181.
 - Shared infrastructure files (design system, core, test kits; not a feature): 346.
-- Orphans (match no feature and no shared group): 6.
+- Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -59,7 +59,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Goals for the year | system | 0 | 1 | 0 | 0 |
 | Computer players | system | 0 | 22 | 12 | 0 |
 | Average price now (places, buildings, rents, businesses, card resale) | system | 1 | 1 | 2 | 0 |
-| Auctions (gold, cash) | system | 2 | 1 | 4 | 1 |
+| Auctions (gold, cash) | system | 2 | 1 | 5 | 1 |
 | Looks for gold (clothes, hair, bank cards, backdrops, flair and building styles bought in the Store, won in boxes or bought from a player; fixed price or auction; 5 percent fee that leaves the game; earned looks stay with the player) | system | 5 | 1 | 1 | 0 |
 | Franchising | system | 2 | 2 | 1 | 0 |
 | Joint ventures | system | 7 | 3 | 3 | 0 |
@@ -201,7 +201,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketSearch, MarketState, ModelKey, MoneyMove, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice
 - Server migrations: 0003_supply_market, 0019_supply_settlements_progress, 0023_fake_players_supply_notices, 0031_supply_players, 0043_supply_open, 0064_player_company_sales, 0073_sales_desk, 0077_supply_offers, 0093_supply_open_ended, 0096_desk_personas, 0097_supply_ask_parties, 0098_player_market_tables, 0099_player_market_numbers, 0100_player_market_helpers, 0101_player_market_listings, 0102_player_market_buy, 0103_player_market_leases, 0104_player_market_base_prices, 0105_player_market_server_reference, 0106_player_market_used_numbers, 0107_player_market_used_reference, 0109_market_listing_needs_holdings, 0117_player_market_reads, 0118_player_market_write_ops, 0132_market_wallet_holdings, 0134_server_rent_clock, 0176_player_business_sales_in_marketplace, 0189_wallet_amounts_are_game_money, 0205_market_item_prices, 0250_homes, 0256_place_sales, 0257_forced_and_sealed_sales, 0304_together_social, 0354_together_phone_reads, 0404_market_buyer_pays, 0405_market_one_asset_once, 0406_market_listing_privacy
-- Server SQL tests: business_sales_marketplace, cheat_market_listing_privacy, cheat_market_same_asset_twice, cheat_market_unpaid_deal, desk_personas, market_averages, market_holdings_guard, market_item_prices, player_market_app_ops, player_market_base_prices, player_market_buy, player_market_leases, player_market_listings, player_market_security, player_market_used, sales_desk, supply_ask_parties, supply_offers, supply_open_ended, wallet_game_money
+- Server SQL tests: business_sales_marketplace, cheat_follow_machine_model, cheat_market_listing_privacy, cheat_market_same_asset_twice, cheat_market_unpaid_deal, desk_personas, market_averages, market_holdings_guard, market_item_prices, player_market_app_ops, player_market_base_prices, player_market_buy, player_market_leases, player_market_listings, player_market_security, player_market_used, sales_desk, supply_ask_parties, supply_offers, supply_open_ended, wallet_game_money
 - Tours: FeatureToursMarket, FeatureToursTests, FeatureToursFlows
 
 ### AirStay (phone app)
@@ -328,7 +328,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Businesses/`: SupplierBook, SupplierRules
   - `E:Simulation/`: SupplierActions, SupplierFailure, SupplierMarket, SupplierProfile
 - Server migrations: 0160_supplier_feature_level, 0175_suppliers_from_start_feature_levels_and_health_words, 0178_goods_market, 0195_goods_prices_match_the_game, 0198_farm_factory_goods, 0280_world_economy, 0281_trade_between_countries, 0282_trade_export_indexes
-- Server SQL tests: cheat_money_broke_buyer_supply, farm_factory_goods, goods_market, goods_prices_match_the_game, market_trades_move_prices, supplier_feature_level, trade_between_countries, world_economy
+- Server SQL tests: cheat_follow_supply_price, cheat_follow_unbacked_supply, cheat_money_broke_buyer_supply, farm_factory_goods, goods_market, goods_prices_match_the_game, market_trades_move_prices, supplier_feature_level, trade_between_countries, world_economy
 - Tours: FeatureToursCompany
 - Server names in GAME_MAP found in no migration: none, yet
 
@@ -485,8 +485,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/Online/`: AuctionMock, SupabaseAuctions
 - Engine rules:
   - `E:Simulation/`: AuctionRules
-- Server migrations: 0007_gold_auctions, 0020_cash_auctions, 0048_auctions_open, 0066_auction_holds
-- Server SQL tests: auctions_open, purchase_hold_gifts_auctions
+- Server migrations: 0007_gold_auctions, 0020_cash_auctions, 0048_auctions_open, 0066_auction_holds, 0407_auction_bid_holds
+- Server SQL tests: auctions_open, cheat_follow_auction_hold, purchase_hold_gifts_auctions
 - Tours: FilmTests+Auctions
 
 ### Looks for gold (clothes, hair, bank cards, backdrops, flair and building styles bought in the Store, won in boxes or bought from a player; fixed price or auction; 5 percent fee that leaves the game; earned looks stay with the player) (system)
@@ -512,7 +512,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Events/`: JointVenture, JointVentureRemote, JointVentureRules
 - Server migrations: 0005_joint_ventures, 0028_board_decisions, 0403_one_dividend_per_window
-- Server SQL tests: cheat_money_venture_dividend
+- Server SQL tests: cheat_money_venture_dividend, cheat_money_venture_payout
 
 ### Pitch and ventures (replaces Startups) (system)
 - Screens and app logic:
@@ -805,12 +805,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-
-**Server migrations (1)**
-- `S:./`: 0407_auction_bid_holds.sql
-
-**Server SQL tests (5)**
-- `supabase/tests/./`: cheat_follow_auction_hold.sql, cheat_follow_machine_model.sql, cheat_follow_supply_price.sql, cheat_follow_unbacked_supply.sql, cheat_money_venture_payout.sql
+- None.
 
 ## Duplicates and dead code
 
