@@ -338,7 +338,7 @@ struct CompanyBuildingLookPage: View {
                     title: { (x: PremisesScene) -> String in BuildingLookText.sceneTitle(x) }, label: "Look at",
                     identifier: { (x: PremisesScene) -> String in "building-look-scene-" + x.rawValue })
         VStack(spacing: 0) {
-            MBRow(title: "Lights go on by themselves", subtitle: "In the evening", leading: {
+            MBRow(title: "Lights go on by themselves", subtitle: store.engine?.sunsetTime().map { (at: String) -> String in "At sunset in your city, about " + at } ?? "In the evening", leading: {
                 MBIconView(.sun, size: MB.Icon.m, color: MB.brass)
             }, trailing: {
                 MBSwitch(isOn: Binding<Bool>(get: { lights }, set: { (v: Bool) in autoLights = v }), label: "Lights go on by themselves")
