@@ -136,7 +136,7 @@ final class PremisesLookTests: XCTestCase {
         let styles = PremisesLooks.items.filter(\.isSpecial).map(\.id)
         let cosmetics = GoldCosmetics.everything.filter { $0.item.kind == .buildingStyle }.map(\.item.id)
         XCTAssertEqual(Set(styles), Set(cosmetics))
-        XCTAssertEqual(GoldCosmetics.cosmetic("style.coppercrown").flatMap(StoreRotation.price), 120)
+        XCTAssertEqual(GoldPrices.item("style.coppercrown"), 120)
     }
 
     func testSolarPanelsLowerPowerAndOutsideTablesAddSeats() throws {
@@ -164,8 +164,8 @@ final class PremisesLookTests: XCTestCase {
     }
 
     func testTheOwnerDressesAnEmptyPlotAndItOnlyCostsOnce() throws {
-        var e = try game()
-        guard case .success(let plot) = e.buyPlot(cityID: e.state.player.cityID, district: CityArea.centre.district(), intendedKind: .house) else { throw SetupFailure("no plot") }
+        var e = try BuildTestSupport.engine()
+        guard case .success(let plot) = e.buyPlot(cityID: e.state.player.cityID, district: "Outskirts", intendedKind: .house) else { throw SetupFailure("no plot") }
         let price = try XCTUnwrap(e.plotLookRead(plot: plot)?.choices.first { $0.id == "trees.linden" }?.price)
         let cash = e.state.cash
         XCTAssertEqual(e.usePlotLook(plot: plot, itemID: "trees.linden"), .applied)
@@ -219,8 +219,8 @@ final class PremisesLookTests: XCTestCase {
     }
 
     func testBuildingOnADressedPlotKeepsTheDressing() throws {
-        var e = try game()
-        guard case .success(let plot) = e.buyPlot(cityID: e.state.player.cityID, district: CityArea.centre.district(), intendedKind: .house) else { throw SetupFailure("no plot") }
+        var e = try BuildTestSupport.engine()
+        guard case .success(let plot) = e.buyPlot(cityID: e.state.player.cityID, district: "Outskirts", intendedKind: .house) else { throw SetupFailure("no plot") }
         XCTAssertEqual(e.usePlotLook(plot: plot, itemID: "trees.linden"), .applied)
         _ = try e.startBuild(plot: plot, kind: .house, floors: 1, mode: .projectManager).get()
         for _ in 0..<80 where !e.state.buildProjects.isEmpty { BuildTestSupport.week(&e) }
