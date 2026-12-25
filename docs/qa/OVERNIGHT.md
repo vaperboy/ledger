@@ -7,3 +7,4 @@ Steps: 1 house style; 2 tutorial Map step and page areas company, managed, store
 This runs as a tracked background task of the Mac session and stops after 2 hours at most: auto mode blocked a detached start.
 Films and result bundles stay on the Mac in ~/ledger-live/night-1798238679.
 
+- build for testing: passed, 1 min
