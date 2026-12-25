@@ -76,4 +76,21 @@ begin
   perform pg_temp.as_user(ann);
   lid2 := pg_temp.publish(2, rent);
   if (select (a ->> 'deals')::int from jsonb_array_elements(public.city_agent_list(lid2) -> 'agents') a) <> 1 then raise exception 'not known for it'; end if;
+
+  update public.money_accounts set currency = 'JPY' where owner_kind = 'player' and owner_id = ann;
+  update public.money_accounts set currency = 'USD' where owner_kind = 'player' and owner_id = eve;
+  perform pg_temp.fund(eve, 1000);
+  update public.money_accounts set currency = 'USD' where owner_kind = 'player' and owner_id = eve;
+  if private.wallet_currency(ann) <> 'JPY' or private.wallet_currency(eve) <> 'USD' then raise exception 'wallet currencies not set'; end if;
+  made := public.city_agent_ask(lid2, eve, 'own.1');
+  perform pg_temp.as_user(eve);
+  perform public.city_agent_answer(made, true);
+  wa := private.money_balance(ann);
+  we := private.money_balance(eve);
+  perform pg_temp.as_user(ben);
+  perform public.player_market_start_lease(lid2, gen_random_uuid());
+  set constraints all immediate;
+  perform pg_temp.eq(private.money_balance(ann), wa + rent - rent, 'a yen wallet pays one month of game money');
+  perform pg_temp.eq(private.money_balance(eve), we + rent, 'a dollar wallet is paid one month of game money');
+  if (select fee from public.city_agent_mandates where id = made) <> rent then raise exception 'fee converted'; end if;
 end $$;
