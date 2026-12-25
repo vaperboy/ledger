@@ -237,13 +237,6 @@ final class GroupBlockTests: XCTestCase {
         }
     }
 
-    func testTheProCardShowsTheMemberAndFits() {
-        let perks: [String] = ["No adverts", "1,000 gold, once", "An exclusive profile icon"]
-        let card = ProMemberCard(name: "Maximilian Featherstonehaugh", price: "US$ 24.99", perks: perks)
-        assertFits(card, height: 300)
-        XCTAssertGreaterThan(size(card, width: 375).height, 150)
-    }
-
     func testTheHireSwitchFits() {
         assertFits(CompanySwitchRow(items: HireWorkersView.ApplicantSort.allCases, selected: HireWorkersView.ApplicantSort.best,
                                     title: { (x: HireWorkersView.ApplicantSort) -> String in x.rawValue }, pick: { _ in }), height: 72)

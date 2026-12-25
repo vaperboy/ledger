@@ -40,8 +40,8 @@ final class StoreShelfTests: XCTestCase {
     func testTodayAndPicksShelvesFit() {
         let deals: [StoreDeal] = longest.prefix(3).map { (c: GoldCosmetic) -> StoreDeal in StoreDeal(item: c, basePrice: dearest * 2, percent: 50, price: dearest) }
         let picks: [SeasonPick] = longest.map { (c: GoldCosmetic) -> SeasonPick in SeasonPick(item: c, price: dearest) }
-        assertFits(StoreTodayShelf(deals: deals, ends: Date().addingTimeInterval(86_000), ask: { _ in }), "today")
-        assertFits(StorePicksShelf(picks: picks, daysLeft: 30, ask: { _ in }), "picks")
+        assertFits(StoreTodayShelf(deals: deals, ends: Date().addingTimeInterval(86_000), open: { _ in }), "today")
+        assertFits(StorePicksShelf(picks: picks, daysLeft: 30, open: { _ in }), "picks")
     }
 
     func testBundleShelfFits() {
@@ -54,7 +54,7 @@ final class StoreShelfTests: XCTestCase {
 
     func testFreeGoldListFits() {
         let service = MockOnlineService(suiteName: "test.freegold." + UUID().uuidString, key: "k", latencyMilliseconds: 0)
-        let list = StoreFreeGoldSection(openPass: {}, openLevels: {}, openFriends: {})
+        let list = StoreFreeGoldSection(openPass: {}, openLevels: {}, openRace: {})
             .environment(GameStore())
             .environment(AdCoordinator(entitlements: Entitlements()))
             .environment(OnlineSession(service: service))
@@ -99,7 +99,6 @@ final class StoreShelfTests: XCTestCase {
         XCTAssertEqual(TryOnSurface.list(card).map { $0.title(for: card) }, ["Close up", "On Home"])
         XCTAssertEqual(TryOnSurface.list(card).map(\.rawValue), ["Item", "Home"])
         XCTAssertEqual(TryOnStage.useTitle(card), "Use it")
-        XCTAssertEqual(TryOnStage.wornTitle(card), "In use")
         XCTAssertEqual(TryOnStage.rarityLine(.bankCard, .common), MBRarity.common.title + " card")
     }
 

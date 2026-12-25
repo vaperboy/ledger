@@ -4,7 +4,7 @@ import Simulation
 struct StoreFreeGoldSection: View {
     var openPass: () -> Void
     var openLevels: () -> Void
-    var openFriends: () -> Void
+    var openRace: () -> Void
     private let session = StoreSession.shared
 
     var body: some View {
@@ -13,7 +13,7 @@ struct StoreFreeGoldSection: View {
             choice("Season Pass", "Gold waits on some steps", identifier: "free-gold-pass", action: openPass)
             choice("Goals", "Daily reward and missions. Mission gold has a daily and weekly limit", identifier: "free-gold-missions", action: openLevels)
             choice("Level up", "Many levels pay gold", identifier: "free-gold-levels", action: openLevels)
-            choice("Friends' weekly race", "The best three win gold", identifier: "free-gold-friends", action: openFriends)
+            choice("Friends' weekly race", "The best three win gold", identifier: "free-gold-friends", action: openRace)
             supporter
         }
         .frame(maxWidth: .infinity, alignment: .leading)

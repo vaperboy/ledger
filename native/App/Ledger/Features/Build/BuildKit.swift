@@ -217,18 +217,16 @@ extension GameStore {
 }
 
 struct BuildPageModifier: ViewModifier {
-    var print: Bool
-
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background { if print { MBPrintGround() } }
             .mbAppPage()
+            .mbDayNightLook()
     }
 }
 
 extension View {
-    func buildPage(print: Bool = false) -> some View { modifier(BuildPageModifier(print: print)) }
+    func buildPage() -> some View { modifier(BuildPageModifier()) }
 }
 
 struct BuildHeader: View {

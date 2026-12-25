@@ -115,10 +115,10 @@ final class FeatureToursTests: FeatureTourCase {
                 return lastOpenWhy == "hidden" ? .skip("no tile on the Phone grid: locked by the unlock ladder in this game") : .fail("cannot open phone-app-\(title): \(lastOpenWhy)")
             }
             let gated: Bool = popupUp(1)
-            if gated { closePopup(prefer: ["paywall-pass", "popup-close"]); _ = waitPopupGone(3) }
+            if gated { closePopup(prefer: ["popup-close"]); _ = waitPopupGone(3) }
             let sig: TourSig = signature()
             if lastOpenWhy != "pick" && gridUp() {
-                return gated ? .skip("the tile opens a popup (paywall or gate) instead of the app") : .fail("the app grid is still on screen after tapping the tile")
+                return gated ? .skip("the tile opens a popup (a gate) instead of the app") : .fail("the app grid is still on screen after tapping the tile")
             }
             opened = true
             return .pass((lastOpenWhy == "pick" ? "via the Pick tab (not on the Phone grid in this game) " : "") + sig.text)

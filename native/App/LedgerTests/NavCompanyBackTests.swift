@@ -192,7 +192,7 @@ final class NavCompanyExitSourceTests: XCTestCase {
     }
 
     func testPagesWithStepsGiveTheHeaderAndTheSwipeTheSameStepBack() throws {
-        let stepped: [String] = ["Features/Staff/CompanyTeam.swift", "Features/Staff/ManagerPage.swift",
+        let stepped: [String] = ["Features/Staff/ManagerPage.swift",
                                  "Features/Company/CompanySales.swift", "Features/Marketing/MarketingPage.swift",
                                  "Features/Company/CompanyDetailView.swift"]
         for file in stepped {

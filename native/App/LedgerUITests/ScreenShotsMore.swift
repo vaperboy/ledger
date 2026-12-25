@@ -80,7 +80,7 @@ extension ScreenShotsTests {
         }
     }
 
-    func testL_GalleryAndPaywall() {
+    func testL_GalleryAndPlans() {
         letter = "L"
         screen("gallery") {
             openFromHome("gallery")
@@ -90,9 +90,9 @@ extension ScreenShotsTests {
             openFromHome("gallery:popups")
             return ok(has("gallery-screen", wait: 6), "no Popups section")
         }
-        popup("paywall") {
-            openTestRoute("paywall")
-            return nil
+        screen("plans") {
+            openTestRoute("plans")
+            return ok(has("store-pass-row", wait: 6), "Plans and pass did not open")
         }
     }
 

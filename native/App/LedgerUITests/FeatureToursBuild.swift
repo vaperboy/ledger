@@ -119,6 +119,11 @@ extension FeatureToursTests {
         step("map: renting the place makes it mine") {
             guard has("city-place", wait: 3) else { return .skip("no place is open") }
             guard tapPrefix("city-rent-", wait: 4) else { return .skip("no business can rent this place") }
+            guard let sign = find(wait: 5, { (h: Hit) -> Bool in h.id == "stay-rent" && h.type == .button }) else { return .fail("the AirStay listing did not open: " + signature().text) }
+            hold(sign, 1.8)
+            if popupUp(1), has("confirm-go") { _ = tapID("confirm-go") }
+            if let receipt = find(wait: 4, { (h: Hit) -> Bool in h.id == "receipt" }) { tapCenter(receipt) }
+            guard goTab("Map") else { return .fail("no Map tab") }
             guard tapID("city-search", wait: 4), tapID("city-filter-mine", wait: 3), tapID("city-list", wait: 4) else { return .fail("no Mine filter: " + signature().text) }
             guard let row = find(wait: 6, { (h: Hit) -> Bool in h.id.hasPrefix("city-row-mine-") }) else { return .fail("the rented place is not listed as mine: " + signature().text) }
             address = String(row.label.prefix(while: { $0 != "," }))

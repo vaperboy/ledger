@@ -56,6 +56,7 @@ struct RankingsBoards: View {
                 .task(id: e.state.week) { await load(e) }
                 .task { waiting = (try? await online.service.waitingFriends()) ?? [] }
                 .onChange(of: kind) { _, _ in Task { await refresh(e) } }
+                .onChange(of: store.appRequest, initial: true) { _, _ in answerRace() }
                 .onChange(of: view) { _, now in
                     selection.boardHelpful = false
                     if let before = held[now] {
@@ -81,6 +82,13 @@ struct RankingsBoards: View {
                     PlayerProfileView(playerID: o.id, knownName: o.name).id(o.id)
                 }
         }
+    }
+
+    private func answerRace() {
+        guard store.takeFriendRaceRequest() else { return }
+        selection.boardHelpful = false
+        kind = .weekProfit
+        view = .friends
     }
 
     @ViewBuilder private var waitingLines: some View {

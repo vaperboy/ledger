@@ -205,7 +205,7 @@ enum TestHookRunner {
         case "customise": store.push(.customise)
         case "seasonPass": store.openGoals(tab: .pass)
         case "galleryStates": store.push(.galleryStates)
-        case "paywall": ent.paywall = PaywallRequest(title: "Magnate plans", feature: nil)
+        case "plans": store.push(.storePage(.plans), here: true)
         case "gallery":
             TestHooks.shared.gallerySection = arg
             store.selectTab(.phone)

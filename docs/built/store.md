@@ -1,6 +1,33 @@
 # Store
 
-Branch `claude/w-m-store`, joined with claude/next-build on 25 Dec. The app has not been compiled; only a Swift parse of the changed app files, design-guard and keep-guard were run. The engine was not changed. No XCTest or UI tour was run.
+Branch `claude/w-m-store`, joined with claude/next-build and claude/w-m-crash on 25 Dec. The app has not been compiled; only a Swift parse of the changed app files, design-guard and keep-guard were run. In the engine one unused text was removed (`Monetisation.paywallTitle`). No XCTest or UI tour was run.
+
+## One page and one way in (D122, D123): the rows of "store"
+
+| Row in docs/qa/ONE_WAY_IN.md | State |
+|---|---|
+| Premium pass page | Done. Its steps, terms and prizes are on Store > Plans and pass > Season Pass. "See premium" in Goals opens that page |
+| Paywall and its host | Done. "No ads for a day" is on Plans. The legal links and the starter offer stay, in `StarterOffer.swift` |
+| Buying in the try-on | Done. The try-on only shows. `StoreLookPage` shows the price, box chance, "See it on" and more looks, and is the one item page for the Store, My look and box prizes |
+| StoreBeyond shelf | Already gone |
+| "Clothes and hair are in My look" | Done. Words, no link |
+| Free gold race row | Done. Opens Rankings > Friends. Rankings opens later than the Store, so until then the row opens the Friends page |
+| Gold door on the front | Done. Gold packs are sold there instead |
+| Gold amount opens the Gold page | Done, everywhere the amount is a button |
+| Supporter club row | Done. This and next month's flair are on the Plus page |
+| Second link to the Battle Pass | Done. A tap on a prize shows the prize |
+| Odds sheet | Done. One page per box, `StoreBoxChances.swift`: full table, "Only in this box", worth, guarantee counter |
+| "The chances of all boxes" | Done. Goes back |
+| Dead code: lock path, PieceGrid, ArtifactRow, StoreRow targets, RarityTag | Done. featuredMiddle and backgroundsHeading are in use and stay |
+| Store > More shows the renewal date and the result of Restore | Done. The date is in the plan row; the result is the "Purchase" card that opens over the page |
+| Settings: Manage and Restore | Not done here: the phone part owns that card. "See plans" is gone |
+| docs/qa/OLDER_MOCKUPS.md | It has no "store" heading, so no gaps to build |
+
+Changed for the player: a tap on Today only, Season picks or a collection opens the item page instead of buying at once. Buying asks first only above 500 gold, the rule of the whole game. Sets and bundles are still bought where they stand.
+
+Tests: StoreOneWayInTests, NavStoreTests, BoxOddsShownTests, StoreShelfTests. Written or changed, not run.
+
+Second check (by reading the code, not run): what the removed pages could do was looked up again. Put back: "Get free gold" when an item costs too much, and the premium rewards that wait, shown after buying the pass too (before, only while it was not bought). LookTests still named the removed member card, so the app tests would not have compiled; that test is gone. The gold amount no longer acts as a button on the three places where it opens nothing (box opening, set offer, Gold page).
 
 ## First stage, screen by screen
 
@@ -10,8 +37,8 @@ Branch `claude/w-m-store`, joined with claude/next-build on 25 Dec. The app has 
 | Front, quiet day | Approved pictures 6a and 6b. The player with gold rays behind three chests with prices. Nothing waiting: "No event today", "See every prize" beside the line, chance bar, "Open for N gold". Boxes waiting: chance bar and "Rare or better" under each chest, "Open N boxes" |
 | Boxes | Built. Gold bar with "Open all", list rows with price, "Next event" |
 | Looks | Built. "You wear ..." or "You use ...", owned first, coloured foot on backdrop tiles |
-| One backdrop or bank card | Built (`StoreLookPage`): yours, for sale, only won. "See it on" opens the old try-on. "More looks" goes back |
-| Plans and pass | Built. Ticket art, reward headline, bar, "Collect it", rewards row, four price rows. Season Pass row opens the old pass shelf with its terms |
+| One backdrop or bank card | Built (`StoreLookPage`): yours, for sale, only won. "See it on" opens the try-on, which only shows. More looks of the same kind are at the bottom |
+| Plans and pass | Built. Ticket art, reward headline, bar, "Collect it", rewards row, four price rows. Season Pass row opens the one Season Pass page with its terms |
 | Plus page | Built. Trial headline, period switch, checklist, one button, terms and privacy |
 | Box and gala page | Built in part. Gala headline and end time, four prizes with "All N", gold pill with plus, one rules row. Order of chest and tiers as before |
 | More | Built. Chance table with chevrons and dividers, "All the rules", restore, terms, privacy, renew, feedback row. Ends there, as in both approved pictures |
@@ -32,12 +59,13 @@ Branch `claude/w-m-store`, joined with claude/next-build on 25 Dec. The app has 
 | Cards | Looks, bank cards |
 | Home backgrounds | Looks, backgrounds |
 | Today only | Looks, offers |
-| Gold band | Gold |
+| Gold amount on top | Gold |
+| Gold packs | The purchase itself |
 | Season pass band | Plans and pass |
 | Free gold | Free gold |
 | More | Chances, rules, restore, help |
 
-The front sells nothing itself except opening a box. The gold figure at the top is a figure, not a button. These second ways were taken out: the event card on Boxes, "More free gold" on the Gold page and the wardrobe door in More (the Looks page links to My look), and the doors at the bottom of More to homes, other players' looks and cars (Phone: Marketplace and Luxury).
+The front opens boxes and sells gold packs. The gold amount at the top opens the Gold page. These second ways were taken out: the event card on Boxes, "More free gold" on the Gold page and the wardrobe door in More (the Looks page only says so), and the doors at the bottom of More to homes, other players' looks and cars (Phone: Marketplace and Luxury).
 
 Overlap that remains: the three quiet-day chests open the same box pages as the Boxes list, as drawn in 6a and 6b. The tabs on the Looks page reach the other two parts of Looks.
 
@@ -57,7 +85,7 @@ StoreFrontTests (prizes, days left, snow, gold sizes, looks, boxes row, pass mar
 | Auction page, auction rules, listed state | Old listing card |
 | Failure pages 5a to 5d | Old stage texts |
 | Popups: buy confirm, it is yours | Old popups |
-| Chances page per box, worth pages with guarantee bars | Old info sheet |
+| Chances page per box, worth pages with guarantee bars | Built (`StoreBoxChances.swift`) |
 
 ## Faults
 

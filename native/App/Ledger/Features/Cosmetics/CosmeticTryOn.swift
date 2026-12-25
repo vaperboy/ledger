@@ -11,11 +11,6 @@ struct TryOnRequest: Identifiable, Equatable {
         self.rarity = rarity ?? MBRarity(GoldCosmetics.cosmetic(reward.id)?.rarity ?? reward.rarity ?? .common)
     }
 
-    init?(itemID: String) {
-        guard let r = SeasonRewards.item(itemID) else { return nil }
-        self.init(r)
-    }
-
     static func == (a: TryOnRequest, b: TryOnRequest) -> Bool { a.id == b.id }
 }
 
@@ -64,8 +59,6 @@ enum TryOnStage {
         return "Use it"
     }
 
-    static func wornTitle(_ r: SeasonReward) -> String { r.isWearable ? "Wearing" : "In use" }
-
     static func rarityLine(_ kind: SeasonReward.Kind, _ rarity: MBRarity) -> String {
         switch kind {
         case .bankCard: return rarity.title + " card"
@@ -96,86 +89,31 @@ enum TryOnStage {
 }
 
 extension View {
-    func cosmeticTryOn(_ request: Binding<TryOnRequest?>, onShort: @escaping (Int) -> Void = { _ in }, onBox: ((BoxKind) -> Void)? = nil) -> some View {
+    func cosmeticTryOn(_ request: Binding<TryOnRequest?>) -> some View {
         fullScreenCover(item: request) { (r: TryOnRequest) in
-            CosmeticTryOn(request: r, close: { request.wrappedValue = nil }, onShort: { (need: Int) in
-                request.wrappedValue = nil
-                StorePurchase.afterPopup { onShort(need) }
-            }, onBox: onBox.map { (go: @escaping (BoxKind) -> Void) -> (BoxKind) -> Void in
-                { (kind: BoxKind) in
-                    request.wrappedValue = nil
-                    StorePurchase.afterPopup { go(kind) }
-                }
-            })
-            .presentationBackground(MBStoreTone.navy)
+            CosmeticTryOn(request: r, close: { request.wrappedValue = nil })
+                .presentationBackground(MBStoreTone.navy)
         }
     }
 }
 
 struct CosmeticTryOn: View {
+    var request: TryOnRequest
     var close: () -> Void
-    var onShort: (Int) -> Void
-    var onBox: ((BoxKind) -> Void)?
 
-    private enum Step: Equatable { case look, confirm, busy, failed }
-
-    @Environment(GameStore.self) private var store
-    @Environment(OnlineSession.self) private var online
-    @ObservedObject private var season = SeasonModel.shared
     @ObservedObject private var local = ProfileLocal.shared
-    @State private var request: TryOnRequest
-    @State private var surface: TryOnSurface = .item
-    @State private var step: Step = .look
-    @State private var bought = false
+    @State private var surface: TryOnSurface
 
-    init(request: TryOnRequest, close: @escaping () -> Void, onShort: @escaping (Int) -> Void, onBox: ((BoxKind) -> Void)? = nil) {
+    init(request: TryOnRequest, close: @escaping () -> Void) {
+        self.request = request
         self.close = close
-        self.onShort = onShort
-        self.onBox = onBox
-        _request = State(initialValue: request)
+        let places: [TryOnSurface] = TryOnSurface.list(request.reward)
+        _surface = State(initialValue: places.count > 1 ? places[1] : .item)
     }
 
     private var r: SeasonReward { request.reward }
     private var surfaces: [TryOnSurface] { TryOnSurface.list(r) }
-    private var cosmetic: GoldCosmetic? { GoldCosmetics.cosmetic(r.id) }
-    private var price: Int? { cosmetic.flatMap { (c: GoldCosmetic) -> Int? in c.source == .store ? StoreRotation.price(c) : nil } }
-
-    private var owned: Bool {
-        if bought || season.owns(r.id) { return true }
-        if r.isWearable { return AvatarOwnership().owns(r.id) }
-        return MBSkinCatalog.item(r.id)?.source == .free
-    }
-
-    private var dressed: AvatarLook { Wearing.look(local.avatar, wearing: r) ?? local.avatar }
-
-    private var eventKind: BoxKind? { StoreSession.shared.eventBoxes.last { $0.items.contains(r.id) }?.kind }
-
-    private var related: [GoldCosmetic] {
-        let ids: [String] = StoreSession.shared.eventBoxes.last?.items ?? []
-        let inEvent: Bool = ids.contains(r.id)
-        let pool: [GoldCosmetic] = inEvent
-            ? ids.compactMap { (id: String) -> GoldCosmetic? in GoldCosmetics.cosmetic(id) }
-            : GoldCosmetics.everything.filter { $0.source == .store && $0.item.kind == r.kind }
-        let others: [GoldCosmetic] = pool.filter { $0.id != r.id }
-        return Array(others.prefix(8))
-    }
-
-    private func show(_ c: GoldCosmetic) {
-        MBHaptics.play(.select)
-        request = TryOnRequest(c.item, rarity: MBRarity(c.rarity))
-        step = .look
-        bought = false
-        if !TryOnSurface.list(c.item).contains(surface) { surface = .item }
-    }
-
-    private var worn: Bool {
-        if r.isWearable { return local.avatar == dressed }
-        if r.kind == .bankCard { return (season.pass.equipped[r.kind.rawValue] ?? MBBankCardSkin.standard.id) == r.id }
-        if r.kind == .screenBackground { return (season.pass.equipped[r.kind.rawValue] ?? MBSkinCatalog.defaultBackground.id) == r.id }
-        return season.pass.equipped[r.kind.rawValue] == r.id
-    }
-
-    private var equippable: Bool { r.isWearable || (r.kind.isEquippable && (r.fitsPlayerCard || r.kind != .backdrop)) }
+    private var look: AvatarLook { r.isWearable ? Wearing.look(local.avatar, wearing: r) ?? local.avatar : local.avatar }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -183,13 +121,16 @@ struct CosmeticTryOn: View {
             VStack(spacing: MB.Space.s) {
                 topBar
                 MBPager(items: surfaces, selection: $surface) { (s: TryOnSurface) in
-                    TryOnPage(reward: r, rarity: request.rarity, surface: s, look: r.isWearable ? dressed : local.avatar)
+                    TryOnPage(reward: r, rarity: request.rarity, surface: s, look: look)
                 }
                 if surfaces.count > 1 { surfacePicker }
-                panel
+                Text(r.title + ", " + TryOnStage.rarityLine(r.kind, request.rarity).lowercased()).storeText(.name)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, MB.Space.page)
+                    .padding(.bottom, MB.Space.s)
             }
         }
-        .animation(MBMotion.enter, value: step)
         .animation(MBMotion.enter, value: surface)
         .accessibilityIdentifier("cosmetic-tryon")
     }
@@ -209,202 +150,6 @@ struct CosmeticTryOn: View {
         }
         .padding(.horizontal, MB.Space.page)
         .padding(.top, MB.Space.s)
-    }
-
-    private var panel: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            headline
-            if owned { LookSellLink(look: r.id, close: close) }
-            if !related.isEmpty { relatedRow }
-        }
-        .padding(.horizontal, MBStoreTone.side)
-        .padding(.top, MB.Space.page)
-        .padding(.bottom, MB.Space.s)
-        .frame(maxWidth: .infinity)
-        .background {
-            UnevenRoundedRectangle(topLeadingRadius: MBStoreTone.sheetRadius, topTrailingRadius: MBStoreTone.sheetRadius, style: .continuous)
-                .fill(MBStoreTone.navy)
-                .ignoresSafeArea(edges: .bottom)
-        }
-    }
-
-    private var oneButton: Bool {
-        guard step == .look else { return false }
-        if owned { return !worn && equippable }
-        return price != nil || (eventKind != nil && onBox != nil)
-    }
-
-    @ViewBuilder private var headline: some View {
-        if oneButton {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: MB.Space.l) {
-                    names.frame(idealWidth: 140, maxWidth: .infinity, alignment: .leading)
-                    button(wide: false).fixedSize(horizontal: true, vertical: false)
-                }
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    names
-                    button(wide: true)
-                }
-            }
-        } else {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                names
-                action.frame(minHeight: MB.Space.touch)
-            }
-        }
-    }
-
-    private var names: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(r.title).storeText(.section).lineLimit(2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
-            Text(sourceLine).storeText(.note, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true)
-            if !r.effectLine.isEmpty { Text(r.effectLine).storeText(.note, MBStoreTone.faint).fixedSize(horizontal: false, vertical: true) }
-        }
-    }
-
-    private var sourceLine: String {
-        let line: String = TryOnStage.rarityLine(r.kind, request.rarity)
-        guard let set = EventBoxes.currentSet(), set.items.contains(r.id) else { return line }
-        return line + ", from " + set.title + " boxes"
-    }
-
-    @ViewBuilder private func button(wide: Bool) -> some View {
-        if owned {
-            Button(TryOnStage.useTitle(r)) { equip() }
-                .buttonStyle(MBStoreGoldButtonStyle(wide: wide))
-                .accessibilityIdentifier("tryon-equip")
-        } else if let price {
-            Button { ask(price) } label: { StoreCoinLabel(lead: "Buy,", amount: price) }
-                .buttonStyle(MBStoreGoldButtonStyle(wide: wide))
-                .accessibilityLabel("Buy for " + StoreText.gold(price))
-                .accessibilityIdentifier("tryon-buy")
-        } else if let kind = eventKind, let onBox {
-            Button("See the box") { MBHaptics.play(.tick); onBox(kind) }
-                .buttonStyle(MBStoreGoldButtonStyle(wide: wide))
-                .accessibilityIdentifier("tryon-box")
-        }
-    }
-
-    private var relatedRow: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: MB.Space.m) {
-                relatedTile(r, rarity: request.rarity, selected: true) {}
-                ForEach(related) { (c: GoldCosmetic) in
-                    relatedTile(c.item, rarity: MBRarity(c.rarity), selected: false) { show(c) }
-                }
-            }
-            .padding(.vertical, MB.Space.xs)
-        }
-        .contentMargins(.horizontal, MB.Space.xxs, for: .scrollContent)
-        .scrollIndicators(.hidden)
-    }
-
-    private func relatedTile(_ reward: SeasonReward, rarity: MBRarity, selected: Bool, action: @escaping () -> Void) -> some View {
-        let shape = RoundedRectangle(cornerRadius: MBStoreTone.tileRadius, style: .continuous)
-        return Button(action: action) {
-            MBStoreTone.well
-                .frame(height: 92)
-                .overlay(alignment: .top) {
-                    GeometryReader { (g: GeometryProxy) in
-                        StorePrizeArt(reward: reward, width: TryOnStage.relatedArtWidth(reward.kind, tile: g.size.width), height: 92)
-                            .frame(width: g.size.width, alignment: .top)
-                    }
-                }
-                .clipShape(shape)
-                .overlay(shape.strokeBorder(selected ? MBStoreTone.gold : rarity.vivid.opacity(0.4), lineWidth: selected ? 3 : 1))
-        }
-        .buttonStyle(MBPressStyle())
-        .containerRelativeFrame(.horizontal, count: 4, span: 1, spacing: MB.Space.m)
-        .accessibilityLabel(reward.title + ", " + rarity.title)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier("tryon-related-" + reward.id)
-    }
-
-    @ViewBuilder private var action: some View {
-        switch step {
-        case .confirm:
-            if let price {
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    Text("\(price) gold leaves your balance of \(StoreSession.shared.gold).").storeText(.note, MBStoreTone.soft)
-                    HStack(spacing: MB.Space.s) {
-                        Button("Cancel") { step = .look }.buttonStyle(MBStoreQuietButtonStyle(wide: true)).accessibilityIdentifier("confirm-cancel")
-                        Button { buy(price) } label: { StoreCoinLabel(lead: "Buy for", amount: price) }.buttonStyle(MBStoreGoldButtonStyle(wide: true)).accessibilityIdentifier("confirm-go")
-                    }
-                }
-            }
-        case .busy:
-            Text("Buying…").storeText(.note, MBStoreTone.soft).frame(maxWidth: .infinity)
-        case .failed:
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text("The purchase did not go through. No gold was taken.").storeText(.note, MBStoreTone.urgent)
-                Button("Try again") { step = .look }.buttonStyle(MBStoreQuietButtonStyle())
-            }
-        case .look:
-            look
-        }
-    }
-
-    @ViewBuilder private var look: some View {
-        if owned {
-            if worn {
-                HStack(spacing: MB.Space.m) {
-                    MBSeal(text: TryOnStage.wornTitle(r)).mbSealLand(true)
-                    Spacer(minLength: 0)
-                    Button("Done") { close() }.buttonStyle(MBStoreQuietButtonStyle()).accessibilityIdentifier("tryon-done")
-                }
-            } else {
-                MBStatusPill(text: "Owned", state: .ok)
-            }
-        } else {
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(WardrobeSummary.how(r)).storeText(.body, MBStoreTone.gold)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let chance = eventKind.flatMap({ (k: BoxKind) -> String? in TryOnStage.boxLine(r.id, kind: k) }) {
-                    Text(chance).storeText(.note, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-    }
-
-    private func ask(_ price: Int) {
-        let session: StoreSession = StoreSession.shared
-        MBHaptics.play(.tick)
-        if !session.adminPowers && session.available < price { onShort(price); return }
-        step = .confirm
-    }
-
-    private func buy(_ price: Int) {
-        guard let cosmetic else { return }
-        step = .busy
-        Task {
-            let ok: Bool = await StoreSession.shared.buy(.cosmetic(cosmetic), paidBoxesAllowed: StoreGate.paidBoxesAllowed)
-            if ok {
-                bought = true
-                MBHaptics.play(.rewardRise)
-                MBSound.play(.reward)
-                step = .look
-            } else {
-                step = .failed
-            }
-        }
-    }
-
-    private func equip() {
-        if r.isWearable {
-            local.setAvatar(dressed)
-            equipped()
-            return
-        }
-        _ = season.equip(r.id)
-        if r.kind == .backdrop { season.equipProfileCard(nil) }
-        equipped()
-    }
-
-    private func equipped() {
-        step = .look
-        MBHaptics.play(.select)
-        MBSound.play(.tap)
-        LookSync.push(online)
     }
 }
 

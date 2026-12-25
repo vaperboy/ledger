@@ -45,7 +45,7 @@ enum CityHomePictures {
         let matching: [Choice] = choices(country: country).filter { $0.storeys == min(max(floors, 1), houseFloors) }
         let close: [Choice] = matching.sorted { (abs($0.level - wanted), $0.level) < (abs($1.level - wanted), $1.level) }
         guard let best = close.first.map({ abs($0.level - wanted) }) else { return [] }
-        let alike: [Choice] = close.filter { abs($0.level - wanted) <= max(best, 1) }
+        let alike: [Choice] = close.filter { abs($0.level - wanted) == best || ($0.level < wanted && wanted - $0.level <= 1) }
         let first: Int = CityHash.text(id) % alike.count
         return Array(alike[first...] + alike[..<first]) + close.dropFirst(alike.count)
     }

@@ -41,7 +41,6 @@ private struct CoachFrame {
 
 private struct CoachTourLayer: View {
     @Environment(GameStore.self) var store
-    @Environment(Entitlements.self) private var ent
     @ObservedObject var host: MBPopupHost
     var anchors: [CoachStop: Anchor<CGRect>]
     @Binding var band: CGFloat
@@ -71,7 +70,7 @@ private struct CoachTourLayer: View {
         if store.isAdvancing || store.isDayTurning || store.dayCover != nil { out.insert(.film) }
         if FoundingCenter.shared.isActive { out.insert(.founding) }
         if store.popupOpen || store.awayReport != nil || store.rewardReveal != nil || store.reminderPromptOpen
-            || store.showsGameOverPage || ent.paywall != nil { out.insert(.popup) }
+            || store.showsGameOverPage { out.insert(.popup) }
         if host.claims > 0 { out.insert(.popup) }
         for entry in host.gathered() { out.insert(entry.priority == .panel ? .sheet : .popup) }
         if keyboardUp { out.insert(.keyboard) }

@@ -32,7 +32,7 @@ struct ProductionPlanScreen: View {
                     .padding(.vertical, MB.Space.s)
             }
         }
-        .buildPage(print: true)
+        .buildPage()
     }
 
     private func profitCard(_ plan: ProductionPlanRead) -> some View {

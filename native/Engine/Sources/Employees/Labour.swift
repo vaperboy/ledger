@@ -162,19 +162,82 @@ public struct LabourRules: Equatable, Sendable {
 
     public func canClaimUnfairDismissal(tenureWeeks: Double) -> Bool { !atWill && tenureWeeks >= probationWeeks }
 
-    public func summary(currency: Currency) -> [(label: String, value: String)] {
-        func w(_ x: Double) -> String { x == x.rounded() ? "\(Int(x))" : NumberStyle.home.number(x, decimals: 1) }
-        var out: [(label: String, value: String)] = []
-        out.append(("Minimum wage", hasMinimum ? "\(currency.amount(minMonthly * currency.rate)) a month" + (statutory ? "" : " (agreements)") : "None"))
-        out.append(("Standard week", "\(w(stdHours)) h"))
-        out.append(("Overtime", overtimePremium > 0 ? "\(Figures.percentChange(overtimePremium, decimals: 0))" : "Basic rate"))
-        out.append(("Notice", !noticeBands.isEmpty ? "\(w(noticeBands.first?.value ?? 0)) to \(w(noticeBands.last?.value ?? 0)) weeks by service" : noticeWeeks > 0 || noticePerYear > 0 ? "\(w(noticeWeeks)) weeks, +\(w(noticePerYear)) a year" : "None"))
-        out.append(("Severance", !severanceTiers.isEmpty || severanceBaseWeeks > 0 ? "By service, only if not for cause" : severancePerYear > 0 ? "\(w(severancePerYear)) weeks a year" + (severanceAfterYears > 0 ? " after \(w(severanceAfterYears)) years" : "") : severanceMin > 0 ? "\(w(severanceMin)) weeks" : "None"))
-        out.append(("Paid leave", leaveDays > 0 ? "\(w(leaveDays)) \(leaveCalendarDays ? "calendar" : "working") days" : "None"))
-        out.append(("Sick pay", sickEmployerShare > 0 && sickEmployerDays > 0
-                    ? "Employer pays \(Figures.percent(sickEmployerShare, decimals: 0)) from day \(Int(sickWaitingDays) + 1)" + (sickWeeklyCap > 0 ? ", flat weekly rate" : "")
-                    : sickStateShare > 0 ? "State insurance only" : "None"))
-        out.append(("Probation", atWill ? "At will" : probationWeeks > 0 ? "\(w(probationWeeks)) weeks" : "None"))
-        return out
+    public struct Plain: Equatable, Sendable {
+        public var value: String
+        public var detail: String
+
+        public init(value: String, detail: String) {
+            self.value = value
+            self.detail = detail
+        }
+    }
+
+    public func fullWeekMinimum(rate: Double, inflationIndex: Double) -> Double {
+        minimumMonthly(hours: stdHours, rate: rate, inflationIndex: inflationIndex)
+    }
+
+    public static func number(_ x: Double) -> String { x == x.rounded() ? "\(Int(x))" : NumberStyle.home.number(x, decimals: 1) }
+
+    public static func span(_ weeks: Double) -> String {
+        if weeks == 0.5 { return "half a week" }
+        let months = (weeks * 3 / 13).rounded()
+        if months >= 1 && abs(weeks - months * 13 / 3) < 0.1 { return months == 1 ? "1 month" : "\(Int(months)) months" }
+        return weeks == 1 ? "1 week" : "\(number(weeks)) weeks"
+    }
+
+    private static func sentences(_ parts: [String]) -> String {
+        parts.count == 1 ? parts[0] : parts.map { $0 + "." }.joined(separator: " ")
+    }
+
+    public func extraHours() -> Plain {
+        Plain(value: overtimePremium > 0 ? "\(Figures.percentChange(overtimePremium, decimals: 0)) pay" : "Same pay", detail: "They make people tired")
+    }
+
+    public func lettingGo(currency: Currency) -> Plain {
+        let zero = currency.amount(0)
+        if atWill { return Plain(value: zero, detail: "You or the worker can stop on any day") }
+        if let first = noticeBands.first(where: { $0.value > 0 }), let last = noticeBands.last {
+            let range = first.value == last.value ? Self.span(first.value) : "\(Self.number(first.value)) to \(Self.number(last.value)) weeks"
+            return Plain(value: range, detail: "You pay \(range) more, by how long they worked here")
+        }
+        guard noticeWeeks > 0 || noticePerYear > 0 else { return Plain(value: zero, detail: "Nothing extra to pay") }
+        var main = noticeWeeks > 0 ? "You pay \(Self.span(noticeWeeks).replacingOccurrences(of: "1 month", with: "1 more month"))" : "You pay"
+        if noticeWeeks > 0 && !main.contains("more month") { main += " more" }
+        if noticePerYear > 0 {
+            main += (noticeWeeks > 0 ? " and " : " ") + "\(Self.span(noticePerYear)) for each year"
+            if noticeMax > 0 { main += ", \(Self.number(noticeMax)) weeks at most" }
+        }
+        var parts = [main]
+        if probationWeeks > 0 { parts.append(probationNoticeWeeks > 0 ? "In trial time only \(Self.span(probationNoticeWeeks))" : "In trial time nothing") }
+        return Plain(value: Self.span(noticeWeeks > 0 ? noticeWeeks : noticePerYear), detail: Self.sentences(parts))
+    }
+
+    public func goodbyeMoney() -> Plain {
+        if !severanceTiers.isEmpty || severanceBaseWeeks > 0 || severancePremiumPerYear > 0 {
+            return Plain(value: "By years", detail: "More for each year, if it was not their fault")
+        }
+        if severancePerYear > 0 {
+            return Plain(value: "\(Self.span(severancePerYear)) a year",
+                         detail: severanceAfterYears > 0 ? "After \(Self.number(severanceAfterYears)) years, if it was not their fault" : "If it was not their fault")
+        }
+        if severanceMin > 0 {
+            return Plain(value: Self.span(severanceMin),
+                         detail: severanceAfterYears > 0 ? "After \(Self.number(severanceAfterYears)) years, if it was not their fault" : "If it was not their fault")
+        }
+        return Plain(value: "None", detail: "")
+    }
+
+    public func illness(currency: Currency) -> Plain {
+        guard sickEmployerShare > 0 && sickEmployerDays > 0 else {
+            return Plain(value: currency.amount(0), detail: sickStateShare > 0 ? "The state pays, not you" : "Nobody has to pay")
+        }
+        let value = sickWeeklyCap > 0 ? "Flat rate" : sickEmployerShare >= 1 ? "Full pay" : "\(Figures.percent(sickEmployerShare, decimals: 0)) pay"
+        let allYear = sickEmployerDays >= 260
+        var parts: [String] = []
+        if sickWaitingDays > 0 { parts.append("You pay from day \(Int(sickWaitingDays) + 1)") }
+        if !allYear { parts.append("You pay the first \(Self.number(sickEmployerDays)) days") }
+        if !allYear && sickStateShare > 0 { parts.append("Then the state pays") }
+        if parts.isEmpty { parts.append("You pay while they are ill") }
+        return Plain(value: value, detail: Self.sentences(parts))
     }
 }

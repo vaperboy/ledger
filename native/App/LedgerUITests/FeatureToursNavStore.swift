@@ -32,10 +32,10 @@ extension FeatureToursTests {
             guard has("gold-packs-page", wait: 4), tapBack() else { return .fail("no gold page with a Back: \(signature().text)") }
             return has("box-open-ten", wait: 4) ? .pass() : .fail("Back did not return to the box: \(signature().text)")
         }
-        step("season pass: Other ways in the Store opens the Store front") {
+        step("season pass: the premium button opens the Season Pass page") {
             guard goTab("Home"), tapID("home-goals", wait: 4, search: true), tapID("goals-tab-Pass", wait: 4) else { return .skip("Goals not reachable") }
-            guard tapID("unlock-battle-pass", wait: 4, search: true), tapID("season-other-ways", wait: 4, search: true) else { return .waiting("premium already owned") }
-            return has("store-open-pass", wait: 6) ? .pass() : .fail("not on the Season Pass shelf: \(signature().text)")
+            guard tapID("unlock-battle-pass", wait: 4, search: true) else { return .waiting("premium already owned") }
+            return has("season-premium-how", wait: 6) ? .pass() : .fail("not on the Season Pass page: \(signature().text)")
         }
     }
 }

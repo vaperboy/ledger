@@ -148,7 +148,6 @@ struct CityMeasuresScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buildPage()
-        .mbDayNightLook()
         .accessibilityIdentifier("city-measures-page")
     }
 

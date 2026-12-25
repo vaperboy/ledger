@@ -35,15 +35,16 @@ enum StoreFront {
 
     static func snows(_ setID: String) -> Bool { ["winter", "alpine"].contains(setID) }
 
-    static func looks(_ items: [MBSkinItem], owned: Set<String>) -> [MBSkinItem] {
+    @MainActor static func looks(_ items: [MBSkinItem], owned: Set<String>) -> [MBSkinItem] {
+        let prices = StorePrices()
         let open: [MBSkinItem] = items.filter { !StoreLooks.isOwned($0.id, owned) }
-        let priced: [MBSkinItem] = open.filter { StoreLooks.price($0.id) != nil }
+        let priced: [MBSkinItem] = open.filter { prices.price($0.id) != nil }
             .sorted { (a: MBSkinItem, b: MBSkinItem) -> Bool in
-                let first: Int = StoreLooks.price(a.id) ?? 0
-                let second: Int = StoreLooks.price(b.id) ?? 0
+                let first: Int = prices.price(a.id) ?? 0
+                let second: Int = prices.price(b.id) ?? 0
                 return first != second ? first > second : a.id < b.id
             }
-        let won: [MBSkinItem] = open.filter { StoreLooks.price($0.id) == nil }
+        let won: [MBSkinItem] = open.filter { prices.price($0.id) == nil }
         let mine: [MBSkinItem] = items.filter { StoreLooks.isOwned($0.id, owned) }
         return Array((priced + won + mine).prefix(3))
     }
@@ -267,7 +268,6 @@ struct StoreFrontToday: View {
 }
 
 struct StoreFrontGold: View {
-    var action: () -> Void
     @Environment(PurchaseManager.self) private var purchases
     @Environment(\.dynamicTypeSize) private var type
     private let session = StoreSession.shared
@@ -275,18 +275,29 @@ struct StoreFrontGold: View {
     var body: some View {
         let shown: (lead: GoldPack?, small: [GoldPack]) = StoreFront.gold(GoldStore.packs)
         let columns: Int = type.isAccessibilitySize ? 1 : max(1, shown.small.count)
-        StoreFrontSection(label: spoken(shown.lead, shown.small), identifier: "store-door-gold", action: action) {
-            VStack(alignment: .leading, spacing: MB.Space.l) {
-                if let lead = shown.lead { featured(lead) }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s, alignment: .top), count: columns), spacing: MB.Space.s) {
-                    ForEach(shown.small) { (pack: GoldPack) in small(pack) }
-                }
-                StoreFrontFoot(text: "All gold packs and game money")
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            if let lead = shown.lead { buying(lead) { featured(lead) } }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s, alignment: .top), count: columns), spacing: MB.Space.s) {
+                ForEach(shown.small) { (pack: GoldPack) in buying(pack) { small(pack) } }
             }
-            .padding(.horizontal, MB.Space.page)
-            .padding(.vertical, MB.Space.l)
-            .background { band }
         }
+        .padding(.horizontal, MB.Space.page)
+        .padding(.vertical, MB.Space.l)
+        .background { band }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Gold packs")
+        .accessibilityIdentifier("store-gold-packs")
+    }
+
+    private func buying<Face: View>(_ pack: GoldPack, @ViewBuilder face: () -> Face) -> some View {
+        let label: Face = face()
+        return Button { MBHaptics.play(.tick); purchases.request(.goldPack(pack.id)) } label: { label.contentShape(Rectangle()) }
+            .buttonStyle(MBPressStyle())
+            .disabled(purchases.isBusy || purchases.price(.goldPack(pack.id)) == nil)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel([amount(pack), price(pack), bonus(pack)].filter { !$0.isEmpty }.joined(separator: ", "))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("store-front-pack-" + pack.id)
     }
 
     private var band: some View {
@@ -307,11 +318,6 @@ struct StoreFrontGold: View {
     }
 
     private func price(_ pack: GoldPack) -> String { purchases.priceText(.goldPack(pack.id)) }
-
-    private func spoken(_ lead: GoldPack?, _ small: [GoldPack]) -> String {
-        let packs: [GoldPack] = (lead.map { [$0] } ?? []) + small
-        return "Gold packs. " + packs.map { (pack: GoldPack) -> String in amount(pack) + ", " + price(pack) }.joined(separator: ". ")
-    }
 
     private func featured(_ pack: GoldPack) -> some View {
         HStack(spacing: MB.Space.s) {

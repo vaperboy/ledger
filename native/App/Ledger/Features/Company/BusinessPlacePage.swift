@@ -146,14 +146,20 @@ struct BusinessPlacePage: View {
                 .accessibilityIdentifier("place-improve")
         }
         VStack(spacing: 0) {
-            PlaceLinkRow(icon: .shield, title: "Protect it", detail: "Alarm, locks, cameras", identifier: "place-protect") {
-                if s.placeID.isEmpty { store.openApp(.atlas) } else { store.push(.cityMeasures(placeID: s.placeID)) }
+            if canProtect(s.placeID) {
+                PlaceLinkRow(icon: .shield, title: "Protect it", detail: "Alarm, locks, cameras", identifier: "place-protect") {
+                    store.push(.cityMeasures(placeID: s.placeID))
+                }
             }
             PlaceLinkRow(icon: .exchange, title: "Move or buy", detail: "Find another place, or ask to buy this one", identifier: "places-move") {
                 store.openAirStay(companyID: companyID)
             }
             PlaceLinkRow(icon: .info, title: "More about this place", detail: "Good and bad points, the contract, leaving", identifier: "place-more") { more = true }
         }
+    }
+
+    private func canProtect(_ placeID: String) -> Bool {
+        !placeID.isEmpty && store.engine?.areaRef(placeID: placeID).flatMap { (ref: AssetRef) -> AreaBuildingStatus? in store.engine?.areaStatus(ref) } != nil
     }
 
     private func picture(_ s: BusinessPlaceSummary) -> some View {
@@ -215,7 +221,7 @@ struct BusinessPlacePage: View {
         PlaceHeadline(title: s.headline, sentence: s.sentence)
         if let noPlace = s.noPlace { PlaceFacts(facts: homeFacts(noPlace, currency: s.currency)) }
         if s.canRent {
-            Button("Find a place on the map") { store.push(.rentPlaces) }
+            Button("Find a place in AirStay") { store.openAirStay(companyID: companyID) }
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("place-find")
         }

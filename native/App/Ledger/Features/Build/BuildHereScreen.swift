@@ -214,7 +214,6 @@ struct BuildHereScreen: View {
             }
         }
         .buildPage()
-        .mbDayNightLook()
         .mbBack(stepBack)
         .swipeBackEnabled(canStep: { step != .what }, step: { back() })
         .mbSheet(isPresented: $styling, title: "Style", detent: .page) {

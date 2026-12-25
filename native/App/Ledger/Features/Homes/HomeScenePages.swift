@@ -73,7 +73,6 @@ struct HomeTaggedPhoto: View {
     let design: String
     let tags: [HomeTag]
     var cars: [HomeCar] = []
-    let open: (String) -> Void
     @Environment(\.mbPalette) private var palette
 
     var body: some View {
@@ -87,20 +86,17 @@ struct HomeTaggedPhoto: View {
             .overlay {
                 GeometryReader { (geo: GeometryProxy) in
                     ForEach(tags) { (tag: HomeTag) in
-                        Button { open(tag.id) } label: {
-                            Text(tag.title)
-                                .mbText(.micro, color: MB.ink)
-                                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                                .padding(.horizontal, MB.Space.s)
-                                .padding(.vertical, MB.Space.xs)
-                                .background(Capsule().fill(palette.ground))
-                                .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
-                        }
-                        .buttonStyle(MBPressStyle())
-                        .position(x: min(max(geo.size.width * tag.x, MB.Space.touch), geo.size.width - MB.Space.touch), y: geo.size.height * tag.y)
-                        .accessibilityIdentifier("house-tag-" + tag.id)
+                        Text(tag.title)
+                            .mbText(.micro, color: MB.ink)
+                            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                            .padding(.horizontal, MB.Space.s)
+                            .padding(.vertical, MB.Space.xs)
+                            .background(Capsule().fill(palette.ground))
+                            .position(x: min(max(geo.size.width * tag.x, MB.Space.touch), geo.size.width - MB.Space.touch), y: geo.size.height * tag.y)
+                            .accessibilityIdentifier("house-tag-" + tag.id)
                     }
                 }
+                .allowsHitTesting(false)
             }
     }
 }

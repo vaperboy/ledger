@@ -41,13 +41,13 @@ extension FeatureToursTests {
             snap("store-pass-row")
             return has("store-pass-row", wait: 2) ? .pass() : .fail("no Season Pass price row")
         }
-        step("store front: a daily deal asks before it buys and shows its real price") {
+        step("store front: a daily deal opens its page with its real price") {
             guard openStoreTop(), tapID("store-door-offers", wait: 4, search: true) else { return .skip("Offers not reachable") }
             guard tapWhere(wait: 3, search: true, { (h: Hit) -> Bool in h.id.hasPrefix("store-deal-") && h.type == .button }) else { return .skip("no deal card today") }
-            guard popupUp(3) else { return .fail("the deal asked nothing") }
-            snap("store-deal-confirm")
-            guard tapID("confirm-cancel", wait: 2) else { return .fail("no Cancel on the confirmation") }
-            return waitPopupGone(4) ? .pass() : .fail("Cancel did not close the confirmation")
+            guard has("look-buy", wait: 4) || has("look-short", wait: 1) else { return .fail("the deal opened no page with its price: \(signature().text)") }
+            snap("store-deal-page")
+            guard tapBack() else { return .fail("no Back on the deal page") }
+            return has("store-deals", wait: 4) ? .pass() : .fail("Back did not return to Offers")
         }
         step("store front: a bundle asks before it buys") {
             guard openStoreTop(), tapID("store-door-offers", wait: 4, search: true) else { return .skip("Offers not reachable") }
@@ -57,19 +57,13 @@ extension FeatureToursTests {
             guard tapID("popup-close", wait: 2) else { return .fail("no Back on the bundle page") }
             return waitPopupGone(4) ? .pass() : .fail("Back did not close the bundle page")
         }
-        step("store front: buying the deal of the day with gold celebrates and Use now opens the wardrobe") {
+        step("store front: the deal of the day is bought on its page and is then yours") {
             guard openStoreTop(), tapID("store-door-offers", wait: 4, search: true), tapWhere(wait: 3, search: true, { (h: Hit) -> Bool in h.id.hasPrefix("store-deal-") && h.type == .button }) else { return .skip("no deal to buy today") }
-            guard popupUp(3) else { return .fail("the purchase asked nothing") }
-            guard tapID("confirm-go", wait: 3) else { return .fail("no Buy button on the confirmation") }
-            _ = waitPopupGone(4)
-            guard find(wait: 8, { (h: Hit) -> Bool in h.id == "store-celebration" || h.id == "store-use-now" }) != nil else { return .fail("no celebration after the purchase: \(signature().text)") }
-            pause(0.5)
-            snap("store-celebration")
-            guard tapID("store-use-now", wait: 3) else { return .fail("no Use now button") }
-            pause(1)
-            snap("store-use-now-wardrobe")
-            if has("store-celebration") { return .fail("the celebration is still up after Use now") }
-            return has(Self.backID, wait: 3) ? .pass() : .fail("Use now did not open a screen with Back: \(signature().text)")
+            guard tapID("look-buy", wait: 4) else { return .skip("not enough gold for the deal") }
+            if popupUp(2) { _ = tapID("confirm-go", wait: 2); _ = waitPopupGone(4) }
+            pause(2)
+            snap("store-deal-bought")
+            return has("look-buy") ? .fail("the deal can still be bought: \(signature().text)") : .pass()
         }
         step("store front: Home shows one small offer card for today's deal") {
             guard goTab("Home") else { return .skip("no Home tab") }

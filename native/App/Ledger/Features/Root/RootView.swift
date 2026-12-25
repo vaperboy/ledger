@@ -149,8 +149,7 @@ private struct RootPayHosts: ViewModifier {
     func body(content: Content) -> some View {
         content
             .rewardRevealPopup(store)
-            .modifier(PostM7Paywall())
-            .modifier(PaywallHost())
+            .modifier(StarterOffer())
             .modifier(PurchaseHost())
             .overlay(alignment: .top) { LinkRewardBanner() }
             .modifier(AccountChoiceHost())

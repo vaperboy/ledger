@@ -299,7 +299,7 @@ struct StoreBundleShelf: View {
 
 struct StoreCollectionShelves: View {
     var owned: Set<String>
-    var ask: (GoldGood) -> Void
+    var open: (String) -> Void
 
     var body: some View {
         let pool: [GoldCosmetic] = StoreRotation.eligible()
@@ -311,12 +311,13 @@ struct StoreCollectionShelves: View {
     }
 
     @ViewBuilder private func shelf(_ collection: StoreCollection, _ items: [GoldCosmetic]) -> some View {
+        let prices = StorePrices()
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 StoreShelfTitle(title: collection.title, line: collection == .building ? "Roofs for your company buildings, each made for its part of the world." : "")
                 StoreTileGrid(columns: StoreGrid.columns(count: items.count, most: 3)) {
                     ForEach(items) { (c: GoldCosmetic) in
-                        StoreItemTile(reward: c.item, rarity: MBRarity(c.rarity), price: StoreRotation.price(c) ?? 0, caption: collection == .building ? c.item.detail : "") { ask(.cosmetic(c)) }
+                        StoreItemTile(reward: c.item, rarity: MBRarity(c.rarity), price: prices.price(c.id) ?? 0, caption: collection == .building ? c.item.detail : "") { open(c.id) }
                             .accessibilityIdentifier("store-collection-" + c.id)
                     }
                 }

@@ -62,10 +62,36 @@ final class NavStoreTests: XCTestCase {
         XCTAssertEqual(store.phonePath, [.app(.profile), .customise, .goldPacks])
     }
 
-    func testOtherWaysInTheStoreOpensTheStoreFront() throws {
-        let page = try source("Features/Season/PremiumPassPage.swift")
-        XCTAssertTrue(page.contains("store.openStore()"))
-        XCTAssertFalse(page.contains("store.selectTab(.custom)"))
+    func testAPrizeAndItsChancesOpenOverTheBoxAndBackReturnsToIt() {
+        for page in [NavRoute.storeLook("card.navy"), .boxChances(.cabinet)] {
+            let store = GameStore()
+            store.tab = .custom
+            store.push(.box(.cabinet))
+            store.push(page)
+            XCTAssertEqual(store.path(for: .custom), [.box(.cabinet), page])
+        }
+    }
+
+    func testBoxOddsAndPremiumOpenOverTheBattlePass() {
+        for page in [NavRoute.boxChances(.free), .storePage(.pass)] {
+            let store = GameStore()
+            store.tab = .company
+            store.setPath([.app(.goals)], for: .company)
+            store.push(page, hereWhenLocked: true)
+            XCTAssertEqual(store.tab, .company)
+            XCTAssertEqual(store.path(for: .company), [.app(.goals), page])
+        }
+    }
+
+    func testTheFreeGoldRaceRowAsksRankingsForTheFriendsRace() throws {
+        let store = GameStore()
+        store.tab = .custom
+        store.setPath([.storePage(.freeGold)], for: .custom)
+        store.openFriendRace()
+        XCTAssertEqual(store.path(for: .custom), [.storePage(.freeGold), .appTab(.board)])
+        XCTAssertTrue(store.takeFriendRaceRequest())
+        XCTAssertFalse(store.takeFriendRaceRequest())
+        XCTAssertTrue(try source("Features/Rankings/RankingsBoards.swift").contains("takeFriendRaceRequest()"))
     }
 
     func testUseNowAsksTheWardrobeForTheThingBought() throws {
@@ -109,7 +135,6 @@ final class NavStoreTests: XCTestCase {
 
     func testAFailedAdSaysSo() throws {
         XCTAssertTrue(try source("Features/Store/StorePages.swift").contains("AdCoordinator.missedLine"))
-        XCTAssertTrue(try source("Features/Paywall/PaywallView.swift").contains("AdCoordinator.missedLine"))
         XCTAssertTrue(try source("Features/Store/AdGoldBubble.swift").contains("Ad did not finish"))
     }
 
@@ -135,7 +160,8 @@ final class NavStoreTests: XCTestCase {
             ("Features/Store/BoxStage.swift", "MBRoundButton(icon: .close"),
             ("Features/Store/StoreOfferPage.swift", "MBRoundButton(icon: .back"),
             ("Features/Store/PurchasePage.swift", "MBRoundButton(icon: .back"),
-            ("Features/Paywall/PaywallView.swift", "PurchasePageShell(close:"),
+            ("Features/Store/StoreLookPage.swift", ".mbScreen("),
+            ("Features/Store/StorePages.swift", ".mbScreen("),
             ("Features/Cosmetics/CosmeticTryOn.swift", "MBRoundButton(icon: .back"),
             ("Features/Wardrobe/WardrobeView.swift", ".mbScreen("),
             ("Features/Wardrobe/MyLookPages.swift", ".mbScreen("),
