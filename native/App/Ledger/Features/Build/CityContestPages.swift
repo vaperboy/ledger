@@ -111,7 +111,7 @@ struct CityContestScreen: View {
 
     private func side(_ c: CityRivalry, name: String, who: String, figure: String?, color: Color) -> some View {
         VStack(spacing: MB.Space.xs) {
-            LogoTile(logoID: "", tradeID: c.trade, hue: "", mark: "", size: 64)
+            logo(c, mine: who == "You")
             if let figure { Text(figure).mbFace(34, 800, color, .figure).lineLimit(1).minimumScaleFactor(0.5) }
             Text(name).mbFace(14, 800, MB.ink).lineLimit(2).multilineTextAlignment(.center)
             if figure == nil { Text(who).mbFace(12, 500, MB.inkSoft) }
@@ -120,7 +120,17 @@ struct CityContestScreen: View {
         .accessibilityElement(children: .combine)
     }
 
+    private func logo(_ c: CityRivalry, mine: Bool) -> some View {
+        let own: Int? = mine ? companyID(c) : nil
+        let logoID: String = own.flatMap { id in store.engine?.companyLogoID(companyID: id) } ?? ""
+        let style: (theme: String, badge: String)? = own.flatMap { id in store.engine?.companyStyle(companyID: id) }
+        return LogoTile(logoID: logoID, tradeID: c.trade, hue: style?.theme ?? "", mark: style?.badge ?? "", size: 64)
+    }
+
     @ViewBuilder private func invitation(_ c: CityRivalry) -> some View {
+        if let town = town(c) {
+            CityPlacePicture(read: store.cityMapSummary(town)?.read?.place(c.mine), height: 120).frame(maxWidth: .infinity).accessibilityHidden(true)
+        }
         sides(c, mine: c.myCompany ?? "Your shop", theirs: c.theirCompany ?? "Their shop")
         Text("Who gets most guests?").mbFace(24, 800, MB.ink, .title).multilineTextAlignment(.center)
         Text(c.asked ? "\(c.them ?? "A player") asks you to a contest of one game week, about a real day."
@@ -254,15 +264,15 @@ struct CityContestBars: View {
             HStack {
                 Text("Guests each day").mbFace(14, 800, MB.ink)
                 Spacer(minLength: MB.Space.s)
-                Text("You").mbFace(12, 700, MB.brass)
-                Text(them).mbFace(12, 700, MB.inkSoft)
+                legend("You", MB.brass)
+                legend(them, MB.loss)
             }
             HStack(alignment: .bottom, spacing: MB.Space.s) {
                 ForEach(0..<7, id: \.self) { (day: Int) in
                     VStack(spacing: MB.Space.xs) {
                         HStack(alignment: .bottom, spacing: MB.Space.xxs) {
                             bar(day < mine.count ? mine[day] : 0, top: top, color: MB.brass)
-                            bar(day < theirs.count ? theirs[day] : 0, top: top, color: MB.inkFaint)
+                            bar(day < theirs.count ? theirs[day] : 0, top: top, color: MB.loss)
                         }
                         .frame(height: 96, alignment: .bottom)
                         Text("Day \(day + 1)").mbFace(11, 600, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.6)
@@ -272,6 +282,13 @@ struct CityContestBars: View {
                     .accessibilityLabel("Day \(day + 1): you \(day < mine.count ? mine[day] : 0), \(them) \(day < theirs.count ? theirs[day] : 0)")
                 }
             }
+        }
+    }
+
+    private func legend(_ name: String, _ colour: Color) -> some View {
+        HStack(spacing: MB.Space.xxs) {
+            Circle().fill(colour).frame(width: 8, height: 8).accessibilityHidden(true)
+            Text(name).mbFace(12, 700, MB.ink)
         }
     }
 

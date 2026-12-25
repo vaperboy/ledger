@@ -116,6 +116,7 @@ struct CampaignResult: View {
     var currency: Currency
     var companyName: String
     var art: MBArtKey
+    var onRate: (Int) -> Void
     var onNew: () -> Void
 
     var body: some View {
@@ -129,9 +130,38 @@ struct CampaignResult: View {
                 CampaignInterest(value: campaign.interest(week: last))
                 Text(campaign.reason(week: last)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
+            CampaignStars(agency: campaign.agency, rating: campaign.rating, onRate: onRate)
             Button("Ask agencies for a new version") { MBHaptics.play(.tick); onNew() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("marketing-new")
+        }
+    }
+}
+
+private struct CampaignStars: View {
+    var agency: String
+    var rating: Int?
+    var onRate: (Int) -> Void
+
+    var body: some View {
+        HStack(spacing: MB.Space.xs) {
+            Text(rating == nil ? "Rate the agency" : "Your rating").mbText(.body)
+            Spacer(minLength: MB.Space.s)
+            ForEach(1...5, id: \.self) { (star: Int) in
+                Button {
+                    MBHaptics.play(.select)
+                    onRate(star)
+                } label: {
+                    MBIconView(.star, size: MB.Icon.m, color: star <= (rating ?? 0) ? MB.brass : MB.inkFaint)
+                        .frame(width: 32, height: MB.Space.touch)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(MBPressStyle())
+                .disabled(rating != nil)
+                .accessibilityLabel("Rate \(agency) \(star) of 5")
+                .accessibilityAddTraits(star == rating ? .isSelected : [])
+                .accessibilityIdentifier("marketing-rate-\(star)")
+            }
         }
     }
 }

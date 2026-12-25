@@ -38,7 +38,9 @@ final class TrafficTests: XCTestCase {
         let model = try XCTUnwrap(tables.vehicles.first { $0.value.kind == "van" }?.key)
         for code in ["NO", "DE"] {
             let country = try XCTUnwrap(e.data.countries[code])
-            XCTAssertEqual(VehicleRunning.roadTaxYear(model: model, tables: tables, country: country), 3600, accuracy: 0.001)
+            let currency = Currency(country: country, rates: ExchangeRates(drift: e.state.exchangeRates.values))
+            XCTAssertEqual(VehicleRunning.roadTaxYear(model: model, tables: tables, currency: currency), currency.scaledPrice(3600), accuracy: 0.001)
+            if code == "NO" { XCTAssertEqual(VehicleRunning.roadTaxYear(model: model, tables: tables, currency: currency), 3600, accuracy: 0.001) }
         }
     }
 

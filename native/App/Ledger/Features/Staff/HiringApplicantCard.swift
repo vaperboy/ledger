@@ -44,8 +44,12 @@ struct ApplicantPerson: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            MBPortrait(face: a.face.map { MBArtKey.face($0) }, name: a.name, mood: nil, size: .hero, label: a.name, ring: .none)
-                .frame(maxWidth: .infinity)
+            if let face = a.face {
+                PersonCutout(key: .face(face), name: a.name)
+            } else {
+                MBPortrait(face: nil, name: a.name, mood: nil, size: .hero, label: a.name, ring: .none)
+                    .frame(maxWidth: .infinity)
+            }
             if people.count > 1 { strip }
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(a.name).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)

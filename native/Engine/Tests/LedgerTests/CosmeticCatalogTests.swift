@@ -35,7 +35,7 @@ final class CosmeticCatalogTests: XCTestCase {
         XCTAssertNil(badge?.price)
         XCTAssertFalse(GoldCosmetics.storeItems.contains { $0.id == "gold.flair.tester" })
         for rarity in BoxRarity.allCases { XCTAssertFalse(GoldCosmetics.boxPool(rarity, owned: []).contains { $0.id == "gold.flair.tester" }, "\(rarity)") }
-        XCTAssertEqual(CosmeticCatalog.entries(today: start2).first { $0.id == "gold.flair.tester" }?.drop, "Given by the Ledger team")
+        XCTAssertEqual(CosmeticCatalog.entries(today: start2).first { $0.id == "gold.flair.tester" }?.drop, "Given by the Magnate team")
         XCTAssertFalse(CosmeticCatalog.earned(level: 99, bestRank: 99, goalRewards: []).contains("gold.flair.tester"))
     }
 

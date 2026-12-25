@@ -263,7 +263,7 @@ final class CityMapScene: Sendable {
             case .taken: shade = read.offer != nil || read.forSaleByPlayer ? .offer : .taken
             case .free: shade = landOnly ? .plot : place.kind == .house ? .house : .building
             }
-            let picture: ArtShape? = full3
+            let picture: ArtShape? = full3.map { CityMapScene.fitted($0, side: Double(spot.side)) }
             let full: Double = picture.map { CityMapMetrics.height(art: $0, side: Double(spot.side)) }
                 ?? CityMapMetrics.height(floors: place.floors, landOnly: landOnly, house: place.kind == .house)
             return CityMapItem(id: place.id, area: place.area, x: Double(spot.x) / 1000, y: Double(spot.y) / 1000, side: Double(spot.side),
@@ -586,6 +586,15 @@ final class CityMapScene: Sendable {
         CGRect(x: Double(at.x) - art.anchorX * art.scale, y: Double(at.y) - art.anchorY * art.scale, width: art.width * art.scale, height: art.height * art.scale)
     }
 
+    static func fitted(_ art: ArtShape, side: Double) -> ArtShape {
+        let wide: Double = max(art.anchorX, art.width - art.anchorX) * art.scale
+        let room: Double = side * CityMapMetrics.unit
+        guard wide > room else { return art }
+        var out: ArtShape = art
+        out.scale = art.scale * room / wide
+        return out
+    }
+
     static func project(_ x: Double, _ y: Double, _ z: Double) -> CGPoint {
         let a: Double = CityMapMetrics.unit
         return CGPoint(x: (x - y) * a, y: (x + y) * a * 0.5 - z * a)
@@ -623,17 +632,17 @@ final class CityMapScene: Sendable {
         [(0.2, 0.02), (0.72, 0.05), (0.8, 0.98), (0.26, 0.95)],
     ]
 
-    static func lotShape(_ id: String, narrow: Bool) -> [(Double, Double)] {
+    static func lotShape(_ id: String, narrow: Bool, built: Bool = false) -> [(Double, Double)] {
         var mixed: UInt64 = 1_469_598_103_934_665_603
         for byte in id.utf8 { mixed = (mixed ^ UInt64(byte)) &* 1_099_511_628_211 }
         let pick = Int(mixed % UInt64(narrow ? 3 : 5))
-        let shape = narrow ? lotShapes[[5, 0, 3][pick]] : lotShapes[pick]
+        let shape = built ? lotShapes[[0, 1, 3][Int(mixed % 3)]] : narrow ? lotShapes[[5, 0, 3][pick]] : lotShapes[pick]
         return mixed & (1 << 40) == 0 ? shape : shape.reversed().map { (1 - $0.0, $0.1) }
     }
 
     func lot(_ item: CityMapItem) -> [CGPoint] {
         let x: Double = item.x + CityMapMetrics.inset, y: Double = item.y + CityMapMetrics.inset, side: Double = item.side - 2 * CityMapMetrics.inset
-        let shape: [(Double, Double)] = item.landOnly ? CityMapScene.lotShape(item.id, narrow: item.area == .oldTown) : [(0, 0), (1, 0), (1, 1), (0, 1)]
+        let shape: [(Double, Double)] = CityMapScene.lotShape(item.id, narrow: item.area == .oldTown, built: !item.landOnly)
         return shape.map { share -> CGPoint in
             let turned = CityMapScene.turn(item, x + side * share.0, y + side * share.1)
             return point(turned.x, turned.y)
