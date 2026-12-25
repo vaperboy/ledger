@@ -203,7 +203,8 @@
     "0408_city_money_is_game_money.sql",
     "045*_city_service*.sql",
     "0431_goods_deal_fee_game_money.sql",
-    "0432_city_link_holding.sql"
+    "0432_city_link_holding.sql",
+    "0516_city_surveys.sql"
    ],
    "sqltests": [
     "city_*.sql",
