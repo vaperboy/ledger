@@ -30,7 +30,7 @@ final class SupplierContractTests: XCTestCase {
     }
 
     private func firstOffer(_ e: GameEngine, _ id: Int) throws -> (good: GoodID, offer: SupplierOffer) {
-        for row in e.supplierGoods(companyID: id) {
+        for row in e.supplierGoods(companyID: id) where !row.isService {
             if let offer = e.supplierOffers(companyID: id, good: row.good).first { return (row.good, offer) }
         }
         throw SetupFailure("no supplier offers")
@@ -85,7 +85,7 @@ final class SupplierContractTests: XCTestCase {
         var (e, ids) = try game()
         e.update { s, d, _ in PlayerMarketWeek.run(&s, data: d) }
         var chosen: (good: GoodID, offer: SupplierOffer)?
-        for row in e.supplierGoods(companyID: ids[0]) {
+        for row in e.supplierGoods(companyID: ids[0]) where !row.isService {
             if let offer = e.supplierOffers(companyID: ids[0], good: row.good).first(where: { $0.sellerID != MarketFiller.owner.computerID }) { chosen = (row.good, offer); break }
         }
         let pick = try XCTUnwrap(chosen)
@@ -172,7 +172,7 @@ final class SupplierContractTests: XCTestCase {
 
     func testSeveralBusinessesBuyingTheSameGoodGetTheGroupDiscount() throws {
         var (e, ids) = try game(trades: ["cafe", "bakery"])
-        let shared = try XCTUnwrap(e.supplierGoods(companyID: ids[0]).map(\.good).first { g in e.supplierGoods(companyID: ids[1]).contains { $0.good == g } })
+        let shared = try XCTUnwrap(e.supplierGoods(companyID: ids[0]).filter { !$0.isService }.map(\.good).first { g in e.supplierGoods(companyID: ids[1]).contains { $0.good == g } })
         let offer = try XCTUnwrap(e.supplierOffers(companyID: ids[0], good: shared).first)
         XCTAssertEqual(SupplierBook.groupRate(e.state, companyID: ids[0], good: shared), 0)
         let one = try sign(&e, ids[0], (shared, offer))
@@ -192,7 +192,7 @@ final class SupplierContractTests: XCTestCase {
 
     func testGroupPriceIsWhatIsPaid() throws {
         var (e, ids) = try game(trades: ["cafe", "bakery"])
-        let shared = try XCTUnwrap(e.supplierGoods(companyID: ids[0]).map(\.good).first { g in e.supplierGoods(companyID: ids[1]).contains { $0.good == g } })
+        let shared = try XCTUnwrap(e.supplierGoods(companyID: ids[0]).filter { !$0.isService }.map(\.good).first { g in e.supplierGoods(companyID: ids[1]).contains { $0.good == g } })
         let offer = try XCTUnwrap(e.supplierOffers(companyID: ids[0], good: shared).first)
         _ = try sign(&e, ids[0], (shared, offer))
         let second = try sign(&e, ids[1], (shared, offer))
@@ -214,7 +214,7 @@ final class SupplierContractTests: XCTestCase {
     func testYourOwnProductionSuppliesYourBusinessAtCostWithNoCash() throws {
         var (e, ids) = try game()
         emptyStock(&e)
-        let good = try XCTUnwrap(e.supplierGoods(companyID: ids[0]).first).good
+        let good = try XCTUnwrap(e.supplierGoods(companyID: ids[0]).first { !$0.isService }).good
         XCTAssertTrue(e.supplierSetOwn(companyID: ids[0], good: good).isRefused)
         addProductionStock(&e, good: good, quantity: 50_000, unitCost: 0.4)
         XCTAssertEqual(e.supplierSetOwn(companyID: ids[0], good: good), .done)
@@ -251,7 +251,7 @@ final class SupplierContractTests: XCTestCase {
         e.update { s, d, _ in PlayerMarketWeek.run(&s, data: d) }
         emptyStock(&e)
         var chosen: (good: GoodID, offer: SupplierOffer)?
-        for row in e.supplierGoods(companyID: ids[0]) {
+        for row in e.supplierGoods(companyID: ids[0]) where !row.isService {
             if let offer = e.supplierOffers(companyID: ids[0], good: row.good).first(where: { $0.sellerID != MarketFiller.owner.computerID }) { chosen = (row.good, offer); break }
         }
         let pick = try XCTUnwrap(chosen)
@@ -275,7 +275,7 @@ final class SupplierContractTests: XCTestCase {
         e.update { s, d, _ in PlayerMarketWeek.run(&s, data: d) }
         emptyStock(&e)
         var chosen: (good: GoodID, offer: SupplierOffer)?
-        for row in e.supplierGoods(companyID: ids[0]) {
+        for row in e.supplierGoods(companyID: ids[0]) where !row.isService {
             if let offer = e.supplierOffers(companyID: ids[0], good: row.good).first(where: { $0.sellerID != MarketFiller.owner.computerID }) { chosen = (row.good, offer); break }
         }
         let pick = try XCTUnwrap(chosen)
@@ -331,9 +331,14 @@ final class SupplierContractTests: XCTestCase {
         let revenue = e.state.company(ids[0])?.activity.week["rev"] ?? 0
         let onTheWay = e.state.marketWorld.deliveries.filter { $0.forBusiness == ids[1] }.reduce(0) { $0 + $1.unitCost * Double($1.quantity) }
         e.update { s, d, _ in SupplierRestock.run(&s, companyIndex: s.companyIndex(ids[1])!, data: d) }
+        if ServiceHelp.isService(good) { e.useHelp(companyID: ids[1], good: good, units: 2) }
         let contract = try XCTUnwrap(SupplierBook.contract(e.state, companyID: ids[1], good: good, key: offer.sellerID))
         XCTAssertGreaterThan(contract.delivered, 0)
-        XCTAssertGreaterThan(e.state.suppliedStockQuantity(good: good, countryCode: "UK", forBusiness: ids[1]), 0)
+        if ServiceHelp.isService(good) {
+            XCTAssertEqual(e.state.suppliedStockQuantity(good: good, countryCode: "UK", forBusiness: ids[1]), 0)
+        } else {
+            XCTAssertGreaterThan(e.state.suppliedStockQuantity(good: good, countryCode: "UK", forBusiness: ids[1]), 0)
+        }
         XCTAssertEqual((e.state.company(ids[0])?.activity.week["rev"] ?? 0) - revenue, contract.spent, accuracy: 1.01)
         let imported = e.state.marketWorld.deliveries.filter { $0.forBusiness == ids[1] }.reduce(0) { $0 + $1.unitCost * Double($1.quantity) } - onTheWay
         XCTAssertEqual(e.state.cash, cash - imported, accuracy: 1.01)
@@ -343,4 +348,15 @@ final class SupplierContractTests: XCTestCase {
     func testASalmonFarmSuppliesACafe() throws { try externalSupply(seller: "salmon", buyer: "cafe", good: "salmon") }
     func testAnOilCompanySuppliesFuelToATaxiFirm() throws { try externalSupply(seller: "oilgas", buyer: "taxi", good: "fuel") }
     func testAnAccountingFirmSuppliesAccountingHoursToACafe() throws { try externalSupply(seller: "acctfirm", buyer: "cafe", good: "accounting") }
+}
+
+extension GameEngine {
+    mutating func useHelp(companyID: Int, good: GoodID, units: Double) {
+        update { s, d, _ in
+            guard let i = s.companyIndex(companyID) else { return }
+            let w = World(state: s, data: d)
+            let value = units * GoodsFlow.tradePrice(good, s.companies[i], w)
+            _ = GoodsFlow.consumeLine(&s, companyIndex: i, good: good, valueAtReference: value, w)
+        }
+    }
 }

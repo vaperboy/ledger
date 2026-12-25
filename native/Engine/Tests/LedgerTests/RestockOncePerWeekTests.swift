@@ -22,7 +22,7 @@ final class RestockOncePerWeekTests: XCTestCase {
     }
 
     private func unitsDelivered(_ e: GameEngine, _ id: Int) -> Int {
-        SupplierBook.contracts(e.state, companyID: id).reduce(0) { $0 + $1.delivered }
+        SupplierBook.contracts(e.state, companyID: id).filter { !ServiceHelp.isService($0.good) }.reduce(0) { $0 + $1.delivered }
     }
 
     func testOneWeekPlacesOneRestockNotTwo() throws {
