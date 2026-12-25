@@ -7,9 +7,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 79 (tabs 6, phone apps 11, systems 59, screens 3).
+- Features mapped: 80 (tabs 6, phone apps 11, systems 60, screens 3).
 - Features with no files: 2.
-- Files read: app 944, engine 1015, tours 77, migrations 223, server functions 12, SQL tests 135.
+- Files read: app 945, engine 1016, tours 77, migrations 223, server functions 12, SQL tests 135.
 - Shared infrastructure files (design system, core, test kits; not a feature): 343.
 - Orphans (match no feature and no shared group): 0.
 
@@ -17,7 +17,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 |---|---|---|---|---|---|
 | Map | tab | 73 | 22 | 32 | 3 |
 | Map | tab | 73 | 22 | 32 | 3 |
-| Group | tab | 19 | 0 | 0 | 2 |
+| Group | tab | 20 | 0 | 0 | 2 |
 | Home | tab | 43 | 0 | 2 | 26 |
 | Phone | tab | 6 | 0 | 0 | 0 |
 | Store | tab | 46 | 0 | 6 | 7 |
@@ -57,6 +57,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Group view, boardroom, owners | system | 0 | 3 | 3 | 0 |
 | Group chain (own farm, factory, shops supply each other; gaps and three ways to close them) | system | 0 | 1 | 0 | 0 |
 | Head office and directors (seats past 10 companies, own or rented office) | system | 0 | 2 | 0 | 0 |
+| Goals for the year | system | 0 | 1 | 0 | 0 |
 | Computer players | system | 0 | 22 | 12 | 0 |
 | Average price now (places, buildings, rents, businesses, card resale) | system | 1 | 1 | 2 | 0 |
 | Auctions (gold, cash) | system | 2 | 1 | 4 | 1 |
@@ -127,7 +128,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Group (tab)
 - Screens and app logic:
-  - `A:Features/Group/`: GroupAddMenu, GroupBlocks, GroupBoardroom, GroupBoards, GroupChain, GroupEntityBoard, GroupEntityDeals, GroupEntityManagement, GroupEntityOwners, GroupEntityPage, GroupHeadOffice, GroupHome, GroupName, GroupPeoplePage, GroupRunningCost, GroupStructureTab, GroupTabs, GroupTreemap, GroupView
+  - `A:Features/Group/`: GroupAddMenu, GroupBlocks, GroupBoardroom, GroupBoards, GroupChain, GroupEntityBoard, GroupEntityDeals, GroupEntityManagement, GroupEntityOwners, GroupEntityPage, GroupGoals, GroupHeadOffice, GroupHome, GroupName, GroupPeoplePage, GroupRunningCost, GroupStructureTab, GroupTabs, GroupTreemap, GroupView
 - Tours: FeatureToursTests, FeatureToursLayout
 
 ### Home (tab)
@@ -468,6 +469,10 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Businesses/`: Headquarters
   - `E:Simulation/`: GroupOffice
+
+### Goals for the year (system)
+- Engine rules:
+  - `E:Simulation/`: GroupYearGoals
 
 ### Computer players (system)
 - Engine rules:

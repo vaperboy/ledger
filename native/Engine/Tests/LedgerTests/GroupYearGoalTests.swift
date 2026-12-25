@@ -1,0 +1,60 @@
+import XCTest
+import GameCore
+import Finance
+@testable import Businesses
+@testable import Simulation
+
+final class GroupYearGoalTests: XCTestCase {
+    private func group() throws -> GameEngine {
+        var e = try ScenarioTests.engine("UK", seed: 11)
+        for _ in 0..<2 { XCTAssertGreaterThan(ScenarioTests.start(&e, "cafe"), 0) }
+        return e
+    }
+
+    func testTwoOrThreeGoalsCanBePickedOnceAYear() throws {
+        var e = try group()
+        XCTAssertTrue(e.groupYearGoals().canPick)
+        XCTAssertEqual(e.groupYearGoals().options.filter(\.boardAsks).count, 1)
+        XCTAssertFalse(e.setYearGoals([.grow]))
+        XCTAssertTrue(e.setYearGoals([.grow, .noLosers]))
+        XCTAssertFalse(e.setYearGoals([.grow, .country]))
+        XCTAssertEqual(Set(e.groupYearGoals().picked.map(\.kind)), [.grow, .noLosers])
+    }
+
+    func testAReachedGoalLiftsEveryGoodNameAndUnlocksAMark() throws {
+        var e = try group()
+        XCTAssertTrue(e.setYearGoals([.grow, .country]))
+        for _ in 0..<2 { XCTAssertGreaterThan(ScenarioTests.start(&e, "cafe"), 0) }
+        let before = e.state.companies.map(\.reputation)
+        e.closeYearGoals()
+        let result = try XCTUnwrap(e.groupYearGoals().result)
+        XCTAssertEqual(result.goals.filter(\.done).map(\.kind), [.grow])
+        XCTAssertEqual(result.points, 2)
+        XCTAssertEqual(result.unlocked.count, 1)
+        XCTAssertTrue(e.ownedLogos().contains(result.unlocked[0]))
+        XCTAssertEqual(e.state.companies.map(\.reputation), before.map { min(100, $0 + 2) })
+        XCTAssertTrue(e.groupYearGoals().picked.isEmpty)
+    }
+
+    func testAMissedGoalCostsNothing() throws {
+        var e = try group()
+        XCTAssertTrue(e.setYearGoals([.grow, .country]))
+        let before = e.state.companies.map(\.reputation)
+        let cash = e.state.cash
+        e.closeYearGoals()
+        XCTAssertEqual(try XCTUnwrap(e.groupYearGoals().result).reached, 0)
+        XCTAssertEqual(e.state.companies.map(\.reputation), before)
+        XCTAssertEqual(e.state.cash, cash)
+        XCTAssertTrue(e.ownedLogos().isEmpty)
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
+    }
+
+    func testAnOldSaveHasNoYearGoals() throws {
+        var e = try group()
+        e.update { s, _, _ in s.rest["gyg"] = nil }
+        let loaded = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(e.state))
+        XCTAssertNil(loaded.rest["gyg"])
+        XCTAssertTrue(e.groupYearGoals().picked.isEmpty)
+        XCTAssertNil(e.groupYearGoals().result)
+    }
+}

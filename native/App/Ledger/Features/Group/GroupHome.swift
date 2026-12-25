@@ -6,7 +6,7 @@ import Countries
 
 enum GroupPage: Hashable, Identifiable {
     case people, work, brand, structure, results, partners, giving
-    case companies, chain, office
+    case companies, chain, office, goals
 
     var id: Self { self }
 }
@@ -208,6 +208,7 @@ struct GroupHome: View {
             if sum.companies > 1 {
                 GroupLinkRow(icon: .suppliers, title: "Chain", detail: "", look: look, identifier: "group-chain") { onPage(.chain) }
                 GroupLinkRow(icon: .building, title: "Head office", detail: "", look: look, identifier: "group-head-office") { onPage(.office) }
+                GroupLinkRow(icon: .star, title: "Goals for the year", detail: "", look: look, identifier: "group-goals") { onPage(.goals) }
                 GroupLinkRow(icon: .group, title: "Who owns what", detail: "", look: look, identifier: "group-structure") { onPage(.structure) }
             }
             GroupLinkRow(icon: .handshake, title: "Partners", detail: "", look: look, identifier: "group-partners") { onPage(.partners) }

@@ -68,6 +68,8 @@ struct GroupView: View {
                 GroupChainPage(engine: e)
             case .office:
                 GroupHeadOfficePage(engine: e)
+            case .goals:
+                GroupGoalsPage(engine: e)
             case .partners:
                 PartnersPage()
             case .giving:
