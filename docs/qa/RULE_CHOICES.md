@@ -151,3 +151,9 @@
 - Turned away: the sentence comes from the last trading day's count and replaces "Room for more customers"; it suggests stock if stock ran out, a hire if there is no staff, otherwise more staff or equipment.
 - Pay figures are not forced to one number: pay is contract pay, "with employer costs" adds employer charges, perks and expenses, and the next pay run is what has built up by pay day.
 - A perk with nobody to get it shows the price per person at the country's price level (the car lease is an estimate until a car is chosen).
+
+## 25 Dec: from plot to building
+- What fits a plot is what the town allows there; size no longer refuses a kind. A building larger than its plot is built smaller (homes, materials, crew cost and upkeep by the same share).
+- A plot bought under the zone rules may hold a kind that would have needed dearer land: the zone rules decide, as they already do for collected money.
+- Paying for a building at once costs the price without the 4% of paying over time, with nothing owed afterwards.
+

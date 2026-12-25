@@ -1622,3 +1622,9 @@ Branch claude/w-q-firsthour (engine tests run on Linux, app not compiled, app an
 - 11 The price page of an item opens with its name, picture and figures; only the crowd curve comes after.
 - 12 A perk nobody gets yet says when it starts to matter and what each person costs.
 - 25 Dec 2026, claude/w-f-tutorial (not compiled on a Mac): the first company picks its place on the city map (own page, "Show as a list", back to founding with monthly cost and what is paid at signing; guests too). Fixed: choosing Buy at founding disabled "Take this place". Not done: a signed-in player's founding place is not claimed on the city server.
+
+## 25 Dec: from plot to building (branch claude/w-m-build, engine tests run, app not compiled, in no build)
+- Approved mockups built: plot for sale and details, empty plot and More, what to build, how big, how to pay, collect money, free house, free farm. Buy the plot keeps the shared contract page.
+- The player chooses what to build; nothing is preselected. Demand is shown as advice.
+- Build on it and Collect money use one rule for what fits a plot. A free whole house is only for sale.
+- Faults 205 to 222, 227 and 266 of the build and property list: see docs/built/plot-to-building.md.
