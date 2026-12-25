@@ -134,7 +134,7 @@ final class CoachDirectorTests: XCTestCase {
     }
 
     func testEveryFoundingPageHasItsOwnStep() {
-        let pages: [CoachStop] = [.startBusiness, .tradeList, .tradeOpen, .foundContinue, .foundPlace, .foundLook, .foundReady, .foundSign, .foundPay]
+        let pages: [CoachStop] = [.startBusiness, .tradeList, .tradeOpen, .foundContinue, .cityPicker, .foundPlace, .foundLook, .foundReady, .foundSign, .foundPay]
         let words: [String] = pages.compactMap { (p: CoachStop) -> String? in cue(.signCompany, [p: .seen(rect)])?.text }
         XCTAssertEqual(words.count, pages.count)
         XCTAssertEqual(Set(words).count, pages.count)
@@ -168,6 +168,73 @@ final class CoachDirectorTests: XCTestCase {
         let extra: [String] = [script.routeWords.back, script.routeWords.home, script.routeWords.close, script.routeWords.stuck]
         let words: [String] = everyMark.map { (m: CoachMark) -> String in m.text } + TutorialStep.allCases.map { (s: TutorialStep) -> String in script.done(s) } + extra
         for text in words { XCTAssertLessThanOrEqual(text.split(separator: " ").count, 12, text) }
+    }
+
+    private func identifiers(_ stop: CoachStop) -> [String] {
+        switch stop {
+        case .founderFace: return ["\"avatar-continue\""]
+        case .founderName: return ["\"founder-next-name\""]
+        case .founderCountry: return ["\"founder-start\""]
+        case .nextDay: return ["\"next-day\""]
+        case .homeCompany: return ["\"home-company-\\("]
+        case .startBusiness: return ["\"home-start-business\""]
+        case .tradeList: return ["\"trade-\\("]
+        case .tradeOpen: return ["\"first-trade-open\""]
+        case .foundContinue: return ["\"new-company-start\""]
+        case .cityPicker: return ["\"city-picker\""]
+        case .foundPlace, .foundLook, .foundReady: return ["\"new-company-review\""]
+        case .foundSign: return ["\"signature-pad\""]
+        case .foundPay: return ["\"new-company-pay\""]
+        case .dealNext: return ["\"contract-continue\""]
+        case .dealSign: return ["\"contract-sign\""]
+        case .firstItemRow: return ["\"sales-item-\\("]
+        case .itemPrice: return ["\"item-price-done\""]
+        case .companyBar: return ["\"company-tab-\""]
+        case .manageGrid: return ["\"manage-customers\""]
+        case .managePrices: return ["\"company-tab-sales\""]
+        case .manageCustomers: return ["\"manage-customers\""]
+        case .manageStock: return ["\"manage-stock\""]
+        case .manageSuppliers: return ["\"manage-suppliers\""]
+        case .manageTeam: return ["\"company-tab-team\""]
+        case .manageMarketing: return ["\"manage-marketing\""]
+        case .marketingChoose: return ["\"marketing-offer-\\("]
+        case .marketingAsk: return ["\"marketing-ask\""]
+        case .marketingRunning: return ["\"marketing-extend\"", "\"marketing-new\""]
+        case .teamHire: return ["\"team-hire-workers\""]
+        case .hireRole: return ["\"hire-role-\\("]
+        case .hireApplicant: return ["\"hire-talk-terms\""]
+        case .hireActions: return ["\"hire-post-ad\""]
+        case .hireWait: return ["\"empty-applicants\""]
+        case .homeBank: return ["\"home-bank\""]
+        case .homeGoals: return ["\"home-goals\""]
+        case .bankTaxTab: return ["\"bank-tab-Tax\""]
+        case .phoneApp: return ["\"phone-app-\\("]
+        case .tabItem, .tabBar, .customTab: return ["\"tab-\\("]
+        case .back: return ["\"back-button\""]
+        case .sheetBack, .sheetClose: return ["\"popup-close\""]
+        case .mapActions: return ["\"build-buy-plot\"", "\"build-rent-place\""]
+        case .customersPage, .supplierList, .teamWall, .results, .hireTalk, .phoneHome, .bankAccount, .bankTax, .insuranceHome, .goalsPage,
+             .groupCard, .appHeader: return []
+        }
+    }
+
+    func testNoStepPointsAtAControlThatIsGone() throws {
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0..<2 { root.deleteLastPathComponent() }
+        let folder: URL = root.appendingPathComponent("Ledger")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
+        var declared: [String] = []
+        for case let url as URL in files where url.pathExtension == "swift" && !url.path.contains("/Core/Coach/") {
+            let text = try String(contentsOf: url, encoding: .utf8)
+            declared += text.split(separator: "\n").map(String.init).filter { (line: String) -> Bool in
+                !line.contains("coachAnchor(") && !line.contains(": .manage")
+            }
+        }
+        let source: String = declared.joined(separator: "\n")
+        let stops: [CoachStop] = everyMark.flatMap { (m: CoachMark) -> [CoachStop] in [m.stop] + [m.fallback].compactMap { $0 } } + [.back, .sheetBack, .sheetClose]
+        for stop in stops {
+            for id in identifiers(stop) { XCTAssertTrue(source.contains(id), "\(stop) points at \(id), which no view declares") }
+        }
     }
 
     func testEveryTargetIsAnchoredInTheApp() throws {
