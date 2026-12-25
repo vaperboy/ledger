@@ -14,6 +14,7 @@ struct CityOwnRow: Equatable, Identifiable {
     var line: String
     var profit: Double? = nil
     var mark: CityVanMark? = nil
+    var ref: AssetRef? = nil
 }
 
 struct CityHomeWorker: Equatable {
@@ -27,6 +28,11 @@ struct CityMyPlacesRead: Equatable {
     var places = 0
     var emptyPlot = false
     var loser: String? = nil
+
+    func line(city: String, elsewhere: Bool) -> String {
+        if places == 0 && loser == nil && elsewhere { return "Nothing in \(city) yet." }
+        return summary
+    }
 
     var summary: String {
         var parts: [String] = []
@@ -60,16 +66,19 @@ struct CityMyPlacesRead: Equatable {
             }
             if let placeID { worked.insert(placeID) }
             let line: String = held.map { "\($0.place.address). \(Self.tenure($0))" } ?? "Working in \(read.cityName)."
-            out.rows.append(CityOwnRow(id: "company.\(company.id)", kind: .business, placeID: placeID, title: company.name, line: line, profit: profit, mark: mark))
+            out.rows.append(CityOwnRow(id: "company.\(company.id)", kind: .business, placeID: placeID, title: company.name, line: line, profit: profit, mark: mark,
+                                       ref: e.state.premisesRecord(ofBusiness: company.id)?.ref))
         }
         out.loser = lowest?.name
         let homePlace: CityPlaceRead? = homeID.flatMap { byPlace[$0] }
-        out.rows.append(homeRow(placeID: homePlace?.id, line: homePlace.map { "\($0.place.address). \(Self.tenure($0))" }, workers: atHomeWork))
+        var house: CityOwnRow = homeRow(placeID: homePlace?.id, line: homePlace.map { "\($0.place.address). \(Self.tenure($0))" }, workers: atHomeWork)
+        house.ref = home?.buildingRef
+        out.rows.append(house)
         for place in mine where place.id != homeID && !worked.contains(place.id) {
             let plot: Bool = place.place.floorM2 == 0
             if plot { out.emptyPlot = true }
             out.rows.append(CityOwnRow(id: place.id, kind: .place, placeID: place.id, title: plot ? "Your plot" : "Your building",
-                                       line: "\(place.place.address). \(Self.tenure(place))" + (plot ? " Empty." : "")))
+                                       line: "\(place.place.address). \(Self.tenure(place))" + (plot ? " Empty." : ""), ref: e.state.cityRecord(placeID: place.id)?.ref))
         }
         return out
     }
@@ -90,6 +99,8 @@ struct CityMyPlacesCard: View {
     var summary: CityMapSummary
     var key: CityKey
     var city: String
+    var property: BuildRootSummary
+    var crew: () -> Void
     var focused: [OfferedPlace]
     var news: Int
     var fly: (String) -> Void
@@ -97,6 +108,7 @@ struct CityMyPlacesCard: View {
     var openMore: () -> Void
     var close: () -> Void
     @Environment(GameStore.self) private var store
+    @State private var filter: PropertyFilter = .all
 
     static let rowsShare: CGFloat = 0.28
 
@@ -104,7 +116,7 @@ struct CityMyPlacesCard: View {
         let read: CityMyPlacesRead = summary.read.flatMap { map in
             store.memo("map.myplaces.\(key.text).\(CityShared.shared.revision)") { (e: GameEngine) -> CityMyPlacesRead in CityMyPlacesRead.of(e, read: map) }
         } ?? CityMyPlacesRead()
-        CityMapCard(title: "My places", line: read.summary, close: close, identifier: "city-myplaces") {
+        CityMapCard(title: "My places", line: read.line(city: city, elsewhere: !property.isEmpty), close: close, identifier: "city-myplaces") {
             CityMapCardFit(most: Self.rowsShare) { rows(read) }
             doors
         }
@@ -113,20 +125,24 @@ struct CityMyPlacesCard: View {
     private func rows(_ read: CityMyPlacesRead) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             if !focused.isEmpty { CityPlaceRows(places: focused, focus: focused.first?.id) }
-            VStack(spacing: 0) {
-                ForEach(read.rows) { (row: CityOwnRow) in
-                    MBHairline()
-                    line(row)
+            if !property.isEmpty { CityPropertyTop(property: property, filter: $filter) }
+            if filter == .all {
+                VStack(spacing: 0) {
+                    ForEach(read.rows) { (row: CityOwnRow) in
+                        MBHairline()
+                        line(row)
+                    }
                 }
+                .accessibilityIdentifier(read.places == 0 ? "build-empty" : "city-own-rows")
             }
-            .accessibilityIdentifier(read.places == 0 ? "build-empty" : "city-own-rows")
+            CityPropertyThings(property: property, filter: filter, shown: filter == .all ? read.rows.compactMap(\.ref) : [], cityID: key.cityID, crew: crew)
         }
     }
 
     private var doors: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(spacing: MB.Space.s) {
-                CityMapWideButton(title: "Rent a place", identifier: "build-rent-place") { store.push(.rentPlaces) }
+                CityMapWideButton(title: "Rent a place", identifier: "build-rent-place") { store.openAirStay(companyID: 0) }
                 CityMapWideButton(title: "Buy land", main: false, identifier: "build-buy-plot") { store.push(.findLand(nil)) }
             }
             .coachAnchor(.mapActions)
@@ -137,7 +153,7 @@ struct CityMyPlacesCard: View {
                 MBHairline()
                 door("News near you", detail: news == 0 ? "nothing new" : "\(news) new", identifier: "city-news", open: openNews)
                 MBHairline()
-                door("More in \(city)", detail: "property, city, events", identifier: "city-more", open: openMore)
+                door("More in \(city)", detail: "city, events, records", identifier: "city-more", open: openMore)
             }
         }
     }
@@ -166,6 +182,11 @@ struct CityMyPlacesCard: View {
                     VStack(alignment: .trailing, spacing: 0) {
                         Text((profit >= 0 ? "+" : "\u{2212}") + store.compact(abs(profit))).mbFace(15, 800, profit >= 0 ? MB.gain : MB.loss, .figure).lineLimit(1).minimumScaleFactor(0.6).mbFixedUnlessLarge()
                         Text("last 7 days").mbFace(12, 500, MB.inkSoft).lineLimit(1)
+                    }
+                } else if let rent = property.rent(row.ref) {
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text("+" + store.compact(rent)).mbFace(15, 800, MB.gain, .figure).lineLimit(1).minimumScaleFactor(0.6).mbFixedUnlessLarge()
+                        Text("a month").mbFace(12, 500, MB.inkSoft).lineLimit(1)
                     }
                 } else {
                     MBIconView(.chevron, size: MB.Icon.s, color: MB.inkSoft)

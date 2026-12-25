@@ -749,20 +749,14 @@ extension ScreenShotsTests {
 
     private func buildMap() -> Bool {
         guard openBuild() else { return false }
-        if has("build-show-map", wait: 1) { _ = tapID("build-show-map") }
         if has("city-more-back", wait: 1) { _ = tapID("city-more-back") }
         if !has("build-buy-plot", wait: 1) { _ = tapID("build-overview-open", wait: 3) }
         return has("build-buy-plot", wait: 6)
     }
 
     private func buildList() -> Bool {
-        guard openBuild() else { return false }
-        if !has("build-show-list", wait: 1) {
-            if !has("city-more", wait: 1) { _ = tapID("build-overview-open", wait: 3) }
-            _ = tapID("city-more", wait: 3, search: true)
-        }
-        if has("build-show-list", wait: 2) { _ = tapID("build-show-list") }
-        return has("build-show-map", wait: 6)
+        guard buildMap() else { return false }
+        return tapID("build-filter-Buildings", wait: 4, search: true)
     }
 
     private func buildRow(_ prefix: String) -> Bool {
@@ -794,7 +788,7 @@ extension ScreenShotsTests {
         screen("build-extend") {
             ok(buildRow("build-building-") && tapID("building-upgrade", wait: 3, search: true) && has("upgrade-continue", wait: 6), "the extend page did not open")
         }
-        screen("build-rent-place") { ok(buildMap() && tapID("build-rent-place", wait: 3, search: true) && has("back-button", wait: 6), "the places to rent did not open") }
+        screen("build-rent-place") { ok(buildMap() && tapID("build-rent-place", wait: 3, search: true) && has("stay-explore", wait: 6), "the places to rent did not open") }
     }
 
     func testR2_BuildLand() {

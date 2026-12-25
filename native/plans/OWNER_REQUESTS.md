@@ -20,6 +20,8 @@ On claude/w-m-home (app not compiled, not run on a Mac, in no build). Details an
 
 ## 25 Dec: the approved Map built (D115, branch claude/w-m-map, app not compiled, in no build)
 - One white search line replaces the rows of buttons; one sheet asks what to see; a list, My places, More and the event cards as drawn. What differs is in docs/built/map.md.
+- One page and one way in (D122, D123), map rows: one list in My places, places to rent only in AirStay, place pages only from "See the place". Built, not compiled, in no build.
+
 ## 25 Dec: My look and Company look as approved (D114, D115)
 ## 25 Dec: the owner's newest screenshots, package cities
 On claude/w-p-cities (engine and SQL tests run on Linux; app not compiled, app tests not run, migration 0570 not applied to the live server, in no build).

@@ -131,3 +131,15 @@ Yesterday's picture counts:
 - [ ] city-life/funding.jpg 7, badge on the company card: not done. The company's own logo is not sent with the place.
 
 Not compiled and not run.
+
+## docs/qa/ONE_WAY_IN.md, map (D122, D123)
+
+- [x] City offers: removed from More. AirStay's search has "Who from: Anyone / From the city" next to its city filter.
+- [x] RentPlacesScreen: deleted. "Rent a place" on My places (and on a town that is not open yet) opens AirStay. AirStay's headline now says how many places fit; each card already says why one does not. Saved `rentPlaces` links and the two places-owned buttons that push it open AirStay.
+- [x] Your property: deleted. My places has worth and rent a month, the five filters, rent on a let building's row, other cities' things and building sites, and Builder crew. A town that is not open yet shows the same list.
+- [x] Who lives here, Change use, Records, Prices nearby, What fits here: off the card. All are on the place page ("See the place"). The card keeps "See the place" in Details for a home, a building and a place listed in AirStay that is not yours.
+- [x] "See homes for sale" on a rising street opens Marketplace > Homes.
+
+Changed outside the map's files, because the list needs it first: `AirStay/AirStayApp.swift` (from the city filter, how many fit). The places builder's newest head (265c4429) had not changed that file.
+
+Not compiled and not run. UI tours were rewritten for the new ways in and have not been run.

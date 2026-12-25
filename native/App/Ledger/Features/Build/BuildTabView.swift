@@ -37,11 +37,8 @@ struct BuildRootScreen: View {
     @Environment(GameStore.self) private var store
     @Environment(\.mbTabActive) private var tabActive
     @State private var sheet: BuildRootSheet?
-    @State private var listed = false
     @State private var cityID = ""
     @State private var focus: String?
-    @State private var filter: PropertyFilter = .all
-
     var body: some View {
         let towns: [String: CityTownState] = CityShared.shared.states
         let summary: BuildRootSummary = store.laterSummary("build.root", stamp: "\(CityShared.shared.revision)", live: tabActive) { (e: GameEngine) -> BuildRootSummary in BuildRootSummary.make(e, towns: towns) } ?? BuildRootSummary()
@@ -49,16 +46,12 @@ struct BuildRootScreen: View {
         let shown: String = shownTown(summary, rows: rows)
         let countries: [String] = summary.towns.map(\.countryCode)
         Group {
-            if listed && !summary.isEmpty {
-                BuildPropertyList(summary: summary, filter: $filter, showMap: { listed = false }, crew: { sheet = .crew })
-                    .buildPage()
-                    .onAppear { store.mapShown = false }
-            } else if let town = rows.town(shown), !town.open {
-                ClosedTownPage(town: town, city: summary.city(shown), places: summary.places.filter { $0.cityID == shown }, focus: focus, showList: summary.isEmpty ? nil : { listed = true }, pickCity: { sheet = .city })
+            if let town = rows.town(shown), !town.open {
+                ClosedTownPage(town: town, city: summary.city(shown), places: summary.places.filter { $0.cityID == shown }, focus: focus, property: summary, crew: { sheet = .crew }, pickCity: { sheet = .city })
                     .buildPage()
                     .onAppear { store.mapShown = false }
             } else {
-                CityBuildPage(summary: summary, cityID: shown, focus: focus, showList: { listed = true }, pickCity: { sheet = .city })
+                CityBuildPage(summary: summary, cityID: shown, focus: focus, crew: { sheet = .crew }, pickCity: { sheet = .city })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .mbClearsTabBar { Color.clear }
                     .toolbar(.hidden, for: .navigationBar)
@@ -101,14 +94,12 @@ struct BuildRootScreen: View {
             store.mapFocus = nil
             focus = id
             cityID = city
-            listed = false
             return
         }
         guard let id = store.mapFocus, let place = summary.places.first(where: { $0.id == id }) else { return }
         store.mapFocus = nil
         focus = id
         cityID = place.cityID
-        listed = false
     }
 
     private func shownTown(_ summary: BuildRootSummary, rows: [CityTownRow]) -> String {
@@ -185,9 +176,11 @@ struct ClosedTownPage: View {
     var city: PropertyCityView
     var places: [OfferedPlace]
     var focus: String?
-    var showList: (() -> Void)?
+    var property: BuildRootSummary
+    var crew: () -> Void
     var pickCity: () -> Void
     @Environment(GameStore.self) private var store
+    @State private var filter: PropertyFilter = .all
 
     var body: some View {
         MBScroll {
@@ -204,12 +197,16 @@ struct ClosedTownPage: View {
                     BuildNote(text: said).accessibilityIdentifier("city-closed")
                 }
                 BuildNote(text: CityTownText.detail(town, date: BuildCityChoice.date))
-                if !places.isEmpty { CityPlaceRows(places: places, focus: focus) }
-                if !city.things.isEmpty { BuildThingRows(things: city.things) }
-                if let showList {
-                    Button("Your property", action: showList)
+                if places.contains(where: { $0.id == focus }) { CityPlaceRows(places: places.filter { $0.id == focus }, focus: focus) }
+                if !places.isEmpty {
+                    Button("Rent a place") { store.openAirStay(companyID: 0) }
                         .buttonStyle(BuildButtonStyle(kind: .outline))
-                        .accessibilityIdentifier("city-closed-property")
+                        .accessibilityIdentifier("build-rent-place")
+                }
+                if !property.isEmpty {
+                    Text("My places").mbFace(19, 800, MB.ink, .title).accessibilityAddTraits(.isHeader)
+                    CityPropertyTop(property: property, filter: $filter)
+                    CityPropertyThings(property: property, filter: filter, shown: [], cityID: city.id, crew: crew)
                 }
                 Button("My home") {
                     MBHaptics.play(.tick)
@@ -251,7 +248,7 @@ struct CityBuildPage: View {
     var summary: BuildRootSummary
     var cityID: String
     var focus: String?
-    var showList: () -> Void
+    var crew: () -> Void
     var pickCity: () -> Void
     @Environment(GameStore.self) private var store
     @Environment(\.mbTabActive) private var tabActive
@@ -262,7 +259,7 @@ struct CityBuildPage: View {
         let city: PropertyCityView = summary.city(cityID)
         CityMapView(key: store.cityKey(city.id), focus: starterPlace ?? cityFocus,
                     home: CityMapHome(city: city.name, day: store.summary("map.day", live: tabActive) { (e: GameEngine) -> CityDayLine in CityDayLine.make(e) }?.text ?? "",
-                                      pickCity: pickCity, property: summary, showList: summary.isEmpty ? nil : showList,
+                                      pickCity: pickCity, property: summary, crew: crew,
                                       focused: summary.places.filter { $0.cityID == city.id && $0.id == focus },
                                       openLate: { (p: LatePage) in latePage = p }, showHeadStart: { (id: String) in starterPlace = id }))
             .modifier(LateGameMapRoutes(key: store.cityKey(city.id), page: $latePage))
@@ -276,6 +273,7 @@ struct CityBuildPage: View {
 
 struct BuildThingRows: View {
     var things: [PropertyThing]
+    var towns: [String: String] = [:]
     @Environment(GameStore.self) private var store
     @Environment(\.mbPalette) private var palette
 
@@ -306,7 +304,7 @@ struct BuildThingRows: View {
                 IsoThing(shape: thing.shape)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(thing.title).mbFace(14, 700).lineLimit(2)
-                    Text(thing.line).mbFace(12, 500, MB.inkSoft).lineLimit(2)
+                    Text(towns[thing.id].map { thing.line + ", " + $0 } ?? thing.line).mbFace(12, 500, MB.inkSoft).lineLimit(2)
                 }
                 Spacer(minLength: MB.Space.xs)
                 Text(thing.figure(money: { (v: Double) -> String in store.buildMoney(v) })).mbFace(13, 700, tint(thing), .figure).lineLimit(1).minimumScaleFactor(0.6)
@@ -318,75 +316,5 @@ struct BuildThingRows: View {
         .buttonStyle(MBPressStyle())
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(thing.id)
-    }
-}
-
-struct BuildPropertyList: View {
-    var summary: BuildRootSummary
-    @Binding var filter: PropertyFilter
-    var showMap: () -> Void
-    var crew: () -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            header
-            chips
-            MBScroll {
-                ForEach(PropertyGroup.allCases, id: \.self) { (g: PropertyGroup) in
-                    section(g)
-                }
-                if summary.builders > 0 {
-                    Button("Builder crew, \(summary.builders)", action: crew)
-                        .buttonStyle(BuildButtonStyle(kind: .outline))
-                        .accessibilityIdentifier("build-crew")
-                }
-            }
-        }
-    }
-
-    private var header: some View {
-        HStack(spacing: MB.Space.s) {
-            MBAppBack()
-                .environment(\.mbBack, showMap)
-            Text("Your property")
-                .mbFace(19, 800, MB.ink, .title)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: MB.Space.s)
-            MBAppTools(place: "Map")
-            Button(action: showMap) {
-                MBIconView(.pin, size: MB.Icon.l, color: MB.ink)
-                    .frame(width: MB.Space.touch, height: MB.Space.touch)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(MBPressStyle())
-            .accessibilityLabel("Show on the map")
-            .accessibilityIdentifier("build-show-map")
-        }
-        .padding(.horizontal, MB.Space.page)
-        .padding(.top, MB.Space.s)
-    }
-
-    private var chips: some View {
-        MBHScroll {
-            HStack(spacing: MB.Space.s) {
-                ForEach(PropertyFilter.allCases, id: \.self) { (f: PropertyFilter) in
-                    BuildChip(title: "\(f.rawValue) \(summary.things.filter { f.keeps($0) }.count)", selected: f == filter, identifier: "build-filter-\(f.rawValue)") { filter = f }
-                }
-            }
-            .padding(.horizontal, MB.Space.page)
-        }
-        .padding(.vertical, MB.Space.s)
-    }
-
-    @ViewBuilder private func section(_ group: PropertyGroup) -> some View {
-        let things: [PropertyThing] = summary.things.filter { $0.group == group && filter.keeps($0) }
-        if !things.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(group.rawValue).mbFace(13, 700, MB.inkSoft).accessibilityAddTraits(.isHeader)
-                BuildThingRows(things: things)
-            }
-        }
     }
 }
