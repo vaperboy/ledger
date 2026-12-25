@@ -47,6 +47,7 @@ struct FundingRow<Leading: View>: View {
     var value: String = ""
     var under: String = ""
     var ruled = true
+    var compact = false
     @ViewBuilder var leading: () -> Leading
 
     var body: some View {
@@ -55,7 +56,7 @@ struct FundingRow<Leading: View>: View {
             HStack(spacing: MB.Space.m) {
                 leading()
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(title).mbText(.name, color: look.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(title).mbText(compact ? .caption : .name, color: look.ink).fixedSize(horizontal: false, vertical: true)
                     if !detail.isEmpty { Text(detail).mbText(.caption, color: look.soft).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: MB.Space.s)
@@ -64,8 +65,8 @@ struct FundingRow<Leading: View>: View {
                     if !under.isEmpty { Text(under).mbText(.caption, color: look.soft).lineLimit(1) }
                 }
             }
-            .padding(.vertical, MB.Space.s)
-            .frame(minHeight: MB.Space.touch)
+            .padding(.vertical, compact ? MB.Space.xs : MB.Space.s)
+            .frame(maxWidth: .infinity, minHeight: compact ? 0 : MB.Space.touch)
             if ruled { Rectangle().fill(look.line).frame(height: 1) }
         }
         .accessibilityElement(children: .combine)
